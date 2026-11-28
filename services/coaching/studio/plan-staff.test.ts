@@ -8,7 +8,8 @@ import { careWorld, type CareWorld } from "../../care/safety/test-world";
  * Row 26: a session plan's squad groups and coaches, and "Send to assistant coaches". Groups keep
  * ids only (players of the team's roster, coaches of the team), checked on every save; names are
  * read per request from Schedule's team read. The send goes through Messages as the caller. A
- * player who leaves the roster, or a coach who leaves the team, drops out of the kept groups.
+ * player who leaves the roster, or a coach who leaves the team, drops out of the kept groups, and
+ * the plan's change notes name who went (ids alongside) for its readers only.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -83,6 +84,67 @@ const setU10RosterWithout = (left: string[]) =>
               },
             ],
       ),
+    },
+    { authData: w.owner },
+  );
+
+/** U12's roster, plus the given U10 athletes moved over (as "Kid<i> Family<i>"). */
+const setU12RosterWith = (joined: string[]) =>
+  scheduling.syncRoster(
+    {
+      teamId: w.u12.id,
+      members: [
+        ...w.u12.athletes.map((athleteId, i) => ({
+          athleteId,
+          firstName: `Girl${i}`,
+          lastName: `Family${i}`,
+          dateOfBirth: "2015-05-01",
+        })),
+        ...joined.map((athleteId) => {
+          const i = w.u10.athletes.indexOf(athleteId);
+          return {
+            athleteId,
+            firstName: `Kid${i}`,
+            lastName: `Family${i}`,
+            dateOfBirth: "2017-03-01",
+          };
+        }),
+      ],
+    },
+    { authData: w.owner },
+  );
+
+/** U12's coaches: its own, plus the U10 assistant when reassigned there. */
+const setU12Coaches = (withAssistant: boolean) =>
+  scheduling.syncTeam(
+    {
+      teamId: w.u12.id,
+      name: "U12 Girls",
+      sportKey: "football",
+      ageGroup: "U12",
+      branchScopeId: w.branch.id,
+      branchName: "Downtown",
+      coachStaffIds: withAssistant ? [w.staff.u12, w.staff.assistant] : [w.staff.u12],
+      coaches: [
+        {
+          staffId: w.staff.u12,
+          userId: null,
+          name: "Coach U12 Girls 1",
+          title: "Head coach",
+          role: "head_coach",
+        },
+        ...(withAssistant
+          ? [
+              {
+                staffId: w.staff.assistant,
+                userId: w.staffUserIds.assistant,
+                name: "Lina Assist",
+                title: "Assistant coach",
+                role: "assistant",
+              },
+            ]
+          : []),
+      ],
     },
     { authData: w.owner },
   );
@@ -173,6 +235,8 @@ describe("plan groups", () => {
     );
     version = p.version;
     expect(p.groups.map((g) => g.id)).toEqual(["g1", "g2"]);
+    // Nobody left, so nothing was pruned and no change note was written.
+    expect(p.changeNotes).toEqual([]);
   });
 });
 
@@ -282,13 +346,16 @@ describe("a player or a coach who leaves the team", () => {
     );
     leaversPlanId = p.id;
     leaversVersion = p.version;
-    // Kid1 leaves the team (enrollment's ended feed replaces Schedule's roster).
+    // Kid1 leaves the team for U12 (enrollment's ended feed replaces Schedule's roster).
     await setU10RosterWithout([a1]);
+    await setU12RosterWith([a1]);
   });
 
   afterAll(async () => {
     await setU10RosterWithout([]);
+    await setU12RosterWith([]);
     await setU10Coaches([w.staff.head, w.staff.assistant]);
+    await setU12Coaches(false);
   });
 
   it("the plan view and the staff view leave the player who left out", async () => {
@@ -333,16 +400,29 @@ describe("a player or a coach who leaves the team", () => {
       ["g2", w.staff.head, [a2]],
     ]);
     expect(p.blocks.map((b) => b.groupIds ?? [])).toEqual([[], ["g1"]]);
+    // One change note names the player who left, with their id, read from the squad they joined.
+    expect(p.changeNotes).toHaveLength(1);
+    expect(p.changeNotes[0]).toMatchObject({
+      text: "Removed from groups: Kid1 F. (left the squad)",
+      players: [{ id: a1, name: "Kid1 F." }],
+      coaches: [],
+    });
     // Back on the roster, Kid1 is still out of the group: the stored copy was pruned, not hidden.
     await setU10RosterWithout([]);
+    await setU12RosterWith([]);
     const again = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
     expect(again.groups.find((g) => g.id === "g1")?.athleteIds).toEqual([a0]);
     expect(again.groups.flatMap((g) => g.athleteIds)).not.toContain(a1);
+    expect(again.changeNotes.map((n) => n.text)).toEqual([
+      "Removed from groups: Kid1 F. (left the squad)",
+    ]);
   });
 
   it("a coach reassigned off the team drops out of the stored groups the same way", async () => {
     const { a0 } = athletes();
+    // The assistant is reassigned from U10 to U12.
     await setU10Coaches([w.staff.head]);
+    await setU12Coaches(true);
     const view = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
     expect(view.groups.map((g) => [g.id, g.coachStaffId])).toEqual([
       ["g1", null],
@@ -372,12 +452,42 @@ describe("a player or a coach who leaves the team", () => {
       ["g1", null],
       ["g2", w.staff.head],
     ]);
+    // A second note, newest first, names the coach with their staff id.
+    expect(p.changeNotes.map((n) => n.text)).toEqual([
+      "Lina Assist no longer coaches this team",
+      "Removed from groups: Kid1 F. (left the squad)",
+    ]);
+    expect(p.changeNotes[0]).toMatchObject({
+      players: [],
+      coaches: [{ id: w.staff.assistant, name: "Lina Assist" }],
+    });
     // Back on the team, the assistant no longer runs Bibs: the stored copy was pruned.
     await setU10Coaches([w.staff.head, w.staff.assistant]);
+    await setU12Coaches(false);
     const again = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
     expect(again.groups.map((g) => [g.id, g.coachStaffId])).toEqual([
       ["g1", null],
       ["g2", w.staff.head],
     ]);
+  });
+
+  it("a save that prunes no one writes no change note", async () => {
+    const p = await saveWithoutGroups();
+    leaversVersion = p.version;
+    expect(p.changeNotes).toHaveLength(2);
+  });
+
+  it("the change notes stay with the plan's readers: never in the message to coaches", async () => {
+    const out = await studio.sendStudioPlanToCoaches(
+      { idempotencyKey: idem(), id: leaversPlanId },
+      { authData: w.headCoach },
+    );
+    const t = await messaging.messageThread({ threadId: out.threadId }, { authData: w.coach });
+    const sent = `${t.subject}\n${t.messages.map((m) => m.body).join("\n")}`;
+    expect(sent).not.toMatch(/Kid1|Removed from groups|no longer coach|left the squad/);
+    // Families can't read the plan, so they never see its notes.
+    expect(await code(studio.studioPlan({ id: leaversPlanId }, { authData: w.guardian }))).not.toBe(
+      "ok",
+    );
   });
 });

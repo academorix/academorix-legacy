@@ -293,6 +293,12 @@ export function planView(
       ownerUserId: p.ownerUserId,
     }),
     session,
+    changeNotes: (p.changeNotes ?? []).map((n) => ({
+      at: n.at,
+      text: n.text,
+      players: n.players.map((x) => ({ id: x.id, name: x.name })),
+      coaches: n.coaches.map((x) => ({ id: x.id, name: x.name })),
+    })),
   };
 }
 

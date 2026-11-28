@@ -30,6 +30,7 @@ import type {
   LineupContent,
   MapEvent,
   MyRole,
+  PlanChangeNote,
   PlanContent,
   PlanGroup,
   RsvpStatus,
@@ -196,6 +197,11 @@ export interface StudioPlanView extends SessionPlan {
   canEdit: boolean;
   /** The attached session, for its time and length. */
   session: StudioSessionRef | null;
+  /**
+   * Who a save took out of the groups (a player who left the squad, a coach no longer on the
+   * team), newest first, with their ids; [] when no save has pruned anyone.
+   */
+  changeNotes: readonly PlanChangeNote[];
 }
 
 export interface StudioSessionRef {

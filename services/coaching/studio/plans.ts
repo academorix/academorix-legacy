@@ -1,14 +1,19 @@
 import {
   PlanContentSchema,
   planGroupProblem,
+  planPruneNote,
+  prunedFromPlanGroups,
   prunePlanGroups,
+  withPlanChangeNote,
+  type PlanChangeNote,
   type PlanContent,
+  type PlanGroupsPruned,
   type PlanSquad,
 } from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { scheduling } from "~encore/clients";
+import { people, scheduling, tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
@@ -138,6 +143,62 @@ function checkGroups(c: PlanContent, squad: PlanSquad | null) {
   if (problem) throw coded.invalidArgument("studio_plan_groups_invalid", problem);
 }
 
+/**
+ * Names for the people a save pruned, read at save time: Schedule's team read across the academy
+ * first (a player who moved squad, a coach reassigned to another team: the roster's short name,
+ * the coach's name), then People's athlete names and the academy's staff directory for anyone no
+ * team holds now. A read that fails leaves that person unnamed ("a player" / "a coach"); the ids
+ * are kept either way. The names go into the plan's change note only.
+ */
+async function prunedNames(pruned: PlanGroupsPruned): Promise<{
+  player: (id: string) => string | null;
+  coach: (id: string) => string | null;
+}> {
+  const players = new Map<string, string>();
+  const coaches = new Map<string, string>();
+  const wantPlayers = new Set(pruned.athleteIds);
+  const wantCoaches = new Set(pruned.coachStaffIds);
+  try {
+    for (const t of (await teams()).values()) {
+      for (const r of t.roster)
+        if (wantPlayers.has(r.athleteId) && !players.has(r.athleteId))
+          players.set(r.athleteId, `${r.firstName} ${r.lastName.charAt(0)}.`);
+      for (const c of t.coaches)
+        if (wantCoaches.has(c.staffId) && !coaches.has(c.staffId)) coaches.set(c.staffId, c.name);
+    }
+  } catch (e) {
+    warn("studio plan note: team read unavailable", {
+      code: e instanceof Error ? e.name : "unknown",
+    });
+  }
+  const unnamedPlayers = pruned.athleteIds.filter((id) => !players.has(id));
+  if (unnamedPlayers.length) {
+    try {
+      for (const x of (await people.athleteSummaries({ ids: unnamedPlayers })).athletes)
+        players.set(x.id, `${x.firstName} ${x.lastName.charAt(0)}.`);
+    } catch (e) {
+      warn("studio plan note: athlete names unavailable", {
+        code: e instanceof Error ? e.name : "unknown",
+        players: unnamedPlayers.length,
+      });
+    }
+  }
+  if (pruned.coachStaffIds.some((id) => !coaches.has(id))) {
+    try {
+      for (const x of (await tenancy.staffDirectory()).staff)
+        if (wantCoaches.has(x.staffId) && !coaches.has(x.staffId)) coaches.set(x.staffId, x.name);
+    } catch (e) {
+      warn("studio plan note: staff names unavailable", {
+        code: e instanceof Error ? e.name : "unknown",
+      });
+    }
+  }
+  return {
+    player: (id) => players.get(id) ?? null,
+    coach: (id) => coaches.get(id) ?? null,
+  };
+}
+
 /** Create or update a plan (optimistic lock). Attaching to a session is `attachToSession`. */
 export const saveStudioPlan = api(
   { expose: true, auth: true, method: "POST", path: "/studio/plans" },
@@ -177,7 +238,7 @@ export const saveStudioPlan = api(
             );
           const orm = await getOrm();
           const now = new Date();
-          const p = await withTenant(orm, a, async (em) => {
+          const { p, note } = await withTenant(orm, a, async (em) => {
             if (req.id) {
               const plan = await em.findOne(PlanRow, { id: req.id as never, archivedAt: null });
               if (
@@ -215,23 +276,30 @@ export const saveStudioPlan = api(
               const sameTeam = (t?.id ?? null) === (plan.teamId ?? null);
               const squad = planSquad(t);
               // Sent groups are checked as sent; kept ones drop whoever has left since they were
-              // saved (a player off the roster, a coach no longer on the team) rather than refuse.
-              const content: PlanContent =
-                req.groups || !sameTeam || !stored.success || !stored.data.groups
-                  ? parsed.data
-                  : { ...parsed.data, groups: prunePlanGroups(stored.data.groups, squad) };
+              // saved (a player off the roster, a coach no longer on the team) rather than refuse,
+              // and the plan's change notes say who went (names read now, ids alongside).
+              const kept =
+                !req.groups && sameTeam && stored.success ? stored.data.groups : undefined;
+              const groups = kept ? prunePlanGroups(kept, squad) : undefined;
+              const content: PlanContent = groups ? { ...parsed.data, groups } : parsed.data;
               checkGroups(content, squad);
+              const pruned = kept && groups ? prunedFromPlanGroups(kept, groups) : null;
+              const n: PlanChangeNote | null =
+                pruned && (pruned.athleteIds.length || pruned.coachStaffIds.length)
+                  ? planPruneNote(pruned, await prunedNames(pruned), now.toISOString())
+                  : null;
               Object.assign(plan, {
                 title,
                 sportKey: req.sportKey,
                 teamId: t?.id ?? null,
                 scopePath: t?.scopePath ?? null,
                 content,
+                ...(n ? { changeNotes: withPlanChangeNote(plan.changeNotes, n) } : {}),
                 version: plan.version + 1,
                 updatedAt: now,
               });
               await em.flush();
-              return plan;
+              return { p: plan, note: n };
             }
             if (t && !canEditTeam(a, t))
               throw coded.permissionDenied(
@@ -249,18 +317,26 @@ export const saveStudioPlan = api(
               eventId: null,
               ownerUserId: a.userID as never,
               content: parsed.data as unknown as Record<string, unknown>,
+              changeNotes: null,
               version: 1,
               updatedAt: now,
               archivedAt: null,
             });
             await em.flush();
-            return plan;
+            return { p: plan, note: null };
           });
           await recordAudit(a, a.tenantID, {
             action: "session_plan.saved",
             scopePath: p.scopePath ?? a.grantedPaths[0] ?? "root",
             target: { type: "session_plan", id: p.id, label: p.title },
-            changes: [{ field: "version", after: p.version, class: "public" }],
+            // A pruning save records how many players and coaches went, never their names.
+            changes: note
+              ? [
+                  { field: "version", after: p.version, class: "public" },
+                  { field: "groups_players_removed", after: note.players.length, class: "public" },
+                  { field: "groups_coaches_removed", after: note.coaches.length, class: "public" },
+                ]
+              : [{ field: "version", after: p.version, class: "public" }],
             idempotencyKey: req.idempotencyKey,
           });
           if (p.version > 1) await publishRecordChanged(a, "plan", p.id, p.version);

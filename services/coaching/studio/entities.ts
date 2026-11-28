@@ -1,4 +1,5 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
+import type { PlanChangeNote } from "@academorix/domain";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 /*
@@ -75,6 +76,8 @@ export const PlanRow = defineEntity({
     eventId: p.text().nullable(),
     ownerUserId: publicIdRef("user"),
     content: p.json<Record<string, unknown>>(),
+    /** Who saves took out of the groups (PlanChangeNote, newest first); null before the first. */
+    changeNotes: p.json<PlanChangeNote[]>().nullable(),
     version: p.integer(),
     updatedAt: ts(),
     archivedAt: ts().nullable(),

@@ -4,8 +4,12 @@ import {
   blockPlayers,
   PLAN_MAX_GROUPS,
   PlanContentSchema,
+  PLAN_CHANGE_NOTES_KEPT,
   planGroupProblem,
+  planPruneNote,
+  prunedFromPlanGroups,
   prunePlanGroups,
+  withPlanChangeNote,
   PLAN_SHARE_BODY_MAX,
   planShareMessage,
   type PlanBlock,
@@ -115,6 +119,68 @@ describe("plan groups", () => {
     expect(blockPlayers(p, block("x"))).toBeNull();
     expect(blockPlayers(p, block("x", ["g1"]))).toEqual(["ath_1", "ath_2"]);
     expect(blockPlayers(p, block("x", ["g1", "g2"]))).toEqual(["ath_1", "ath_2", "ath_3"]);
+  });
+});
+
+describe("a plan's change note for whoever the prune took out", () => {
+  const names: Record<string, string> = {
+    ath_2: "Kid1 F.",
+    ath_3: "Kid2 F.",
+    stf_assistant: "Lina Assist",
+    stf_head: "Omar Head",
+  };
+  const name = {
+    player: (id: string) => names[id] ?? null,
+    coach: (id: string) => names[id] ?? null,
+  };
+  const at = "2026-11-28T10:00:00.000Z";
+  const before = plan().groups ?? [];
+
+  it("names the players who left the squad, ids alongside", () => {
+    const squad = { athleteIds: new Set(["ath_1", "ath_3"]), coachStaffIds: team.coachStaffIds };
+    const pruned = prunedFromPlanGroups(before, prunePlanGroups(before, squad));
+    expect(pruned).toEqual({ athleteIds: ["ath_2"], coachStaffIds: [] });
+    expect(planPruneNote(pruned, name, at)).toEqual({
+      at,
+      text: "Removed from groups: Kid1 F. (left the squad)",
+      players: [{ id: "ath_2", name: "Kid1 F." }],
+      coaches: [],
+    });
+  });
+
+  it("names a coach who no longer coaches the team", () => {
+    const squad = { athleteIds: team.athleteIds, coachStaffIds: new Set(["stf_head"]) };
+    const pruned = prunedFromPlanGroups(before, prunePlanGroups(before, squad));
+    expect(pruned).toEqual({ athleteIds: [], coachStaffIds: ["stf_assistant"] });
+    expect(planPruneNote(pruned, name, at)?.text).toBe("Lina Assist no longer coaches this team");
+  });
+
+  it("puts players and coaches in one note, and falls back when no read names someone", () => {
+    const squad = { athleteIds: new Set(["ath_1"]), coachStaffIds: new Set<string>() };
+    const pruned = prunedFromPlanGroups(before, prunePlanGroups(before, squad));
+    const note = planPruneNote(pruned, { player: () => null, coach: name.coach }, at);
+    expect(note?.text).toBe(
+      "Removed from groups: a player, a player (left the squad). Lina Assist and Omar Head no longer coach this team",
+    );
+    expect(note?.players.map((p) => p.id)).toEqual(["ath_2", "ath_3"]);
+    expect(planPruneNote({ athleteIds: [], coachStaffIds: ["stf_x"] }, name, at)?.text).toBe(
+      "A coach no longer coaches this team",
+    );
+  });
+
+  it("writes nothing when the prune took no one out", () => {
+    const pruned = prunedFromPlanGroups(before, prunePlanGroups(before, team));
+    expect(pruned).toEqual({ athleteIds: [], coachStaffIds: [] });
+    expect(planPruneNote(pruned, name, at)).toBeNull();
+  });
+
+  it("keeps the newest notes first, up to the cap", () => {
+    const note = (i: number) => ({ at, text: `n${i}`, players: [], coaches: [] });
+    let notes = withPlanChangeNote(null, note(0));
+    for (let i = 1; i <= PLAN_CHANGE_NOTES_KEPT; i++) notes = withPlanChangeNote(notes, note(i));
+    expect(notes).toHaveLength(PLAN_CHANGE_NOTES_KEPT);
+    expect(notes[0]?.text).toBe(`n${PLAN_CHANGE_NOTES_KEPT}`);
+    expect(notes.at(-1)?.text).toBe("n1");
   });
 });
 

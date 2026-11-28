@@ -74,6 +74,14 @@
   coaches as the caller through `messaging.startThread` / `startGroup` — the body (`planShareMessage`)
   counts each group's players and never names a child. Audit `session_plan.sent_to_coaches`: counts
   and the thread id.
+- Plan change notes (`session_plans.change_notes`, CTO 28 Nov): a save without `groups` that prunes
+  someone (`prunedFromPlanGroups` of the kept groups) adds one `PlanChangeNote` (newest first, 20
+  kept): "Removed from groups: <names> (left the squad)" and / or "<coach> no longer coaches this
+  team", the ids beside the names. Names are read at save time (Schedule's team read across the
+  academy, then `people.athleteSummaries` / `tenancy.staffDirectory`; unnamed → "a player" / "a
+  coach"). Only `planView` answers them (the plan's readers); never in `planShareMessage`, a
+  notification, analytics or the audit body — `session_plan.saved` adds the two counts. A save that
+  prunes no one writes none.
 
 ## PII
 
@@ -97,3 +105,4 @@
 | Season plan: phase names, week themes and notes, last editor (user id) | `studio_season_plans` | internal | the team's coaches and console staff; training words, no personal data; erased with the academy |
 | Board versions: the board content as each save left it (token labels, athlete ids, notes), editor id + display name | `studio_board_versions` | pii | same audience as the board; newest 200 per board; staff-only notes stay staff-only (My role reads the board, never a version); erased with the academy |
 | Plan groups: group names, the coach's staff id, players' athlete ids | `session_plans.content` (`groups`) | pii | the team's staff only (plans are never shared with athletes); names read per request, never stored; a message to the coaches counts players, never names them |
+| Plan change notes: who a save pruned from the groups (players' short names + athlete ids, coaches' names + staff ids, time) | `session_plans.change_notes` | pii | the plan's readers only (`studio.use` on the team; never athletes or families); newest 20 kept; never in a message, notification, analytics or the audit body (counts only); erased with the academy |

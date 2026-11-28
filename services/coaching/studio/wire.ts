@@ -219,6 +219,19 @@ export interface StudioPlanViewWire {
   team: TeamRefWire | null;
   canEdit: boolean;
   session: StudioSessionRefWire | null;
+  /**
+   * Who a save took out of the plan's groups (a player who left the squad, a coach no longer on
+   * the team), newest first; [] when no save has pruned anyone. The plan's readers only.
+   */
+  changeNotes: PlanChangeNoteWire[];
+}
+
+/** A line in a plan's change notes, with the ids of the people it names. */
+export interface PlanChangeNoteWire {
+  at: string;
+  text: string;
+  players: { id: string; name: string }[];
+  coaches: { id: string; name: string }[];
 }
 
 export interface LineupSlotWire {

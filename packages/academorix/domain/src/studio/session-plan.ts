@@ -107,6 +107,87 @@ export function prunePlanGroups(groups: readonly PlanGroup[], team: PlanSquad | 
   }));
 }
 
+/** Who `prunePlanGroups` took out of a plan's groups: each player and coach id once, in order. */
+export interface PlanGroupsPruned {
+  athleteIds: string[];
+  coachStaffIds: string[];
+}
+
+/** The players and coaches in `before` that `after` (its pruned copy) no longer holds. */
+export function prunedFromPlanGroups(
+  before: readonly PlanGroup[],
+  after: readonly PlanGroup[],
+): PlanGroupsPruned {
+  const now = new Map(after.map((g) => [g.id, g]));
+  const athleteIds = new Set<string>();
+  const coachStaffIds = new Set<string>();
+  for (const g of before) {
+    const kept = now.get(g.id);
+    const stays = new Set(kept?.athleteIds ?? []);
+    for (const a of g.athleteIds) if (!stays.has(a)) athleteIds.add(a);
+    if (g.coachStaffId && kept?.coachStaffId !== g.coachStaffId) coachStaffIds.add(g.coachStaffId);
+  }
+  return { athleteIds: [...athleteIds], coachStaffIds: [...coachStaffIds] };
+}
+
+/** A plan keeps its newest change notes only. */
+export const PLAN_CHANGE_NOTES_KEPT = 20;
+
+/** Someone a change note names: their id beside the name they had when it was written. */
+export interface PlanChangeNotePerson {
+  id: string;
+  name: string;
+}
+
+/**
+ * A line in a plan's change notes: who a save took out of the plan's groups because they left the
+ * squad or no longer coach the team, so a coach can see who went. Kept on the plan (newest first)
+ * and shown to the plan's readers only; never in a message, a notification, analytics or the
+ * audit body (the audit records counts).
+ */
+export interface PlanChangeNote {
+  at: Iso;
+  text: string;
+  players: PlanChangeNotePerson[];
+  coaches: PlanChangeNotePerson[];
+}
+
+const listOf = (names: readonly string[]) =>
+  names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
+
+/**
+ * The change note for what a save pruned, or null when it pruned no one. Names come from the
+ * roster and staff read at save time; someone no read can name is "a player" / "a coach", their
+ * id still kept.
+ */
+export function planPruneNote(
+  pruned: PlanGroupsPruned,
+  name: { player: (id: string) => string | null; coach: (id: string) => string | null },
+  at: Iso,
+): PlanChangeNote | null {
+  if (!pruned.athleteIds.length && !pruned.coachStaffIds.length) return null;
+  const players = pruned.athleteIds.map((id) => ({ id, name: name.player(id) ?? "a player" }));
+  const coaches = pruned.coachStaffIds.map((id) => ({ id, name: name.coach(id) ?? "a coach" }));
+  const parts: string[] = [];
+  if (players.length)
+    parts.push(`Removed from groups: ${players.map((p) => p.name).join(", ")} (left the squad)`);
+  if (coaches.length) {
+    const who = listOf(coaches.map((c) => c.name));
+    parts.push(
+      `${who.charAt(0).toUpperCase()}${who.slice(1)} no longer ${coaches.length === 1 ? "coaches" : "coach"} this team`,
+    );
+  }
+  return { at, text: parts.join(". "), players, coaches };
+}
+
+/** A plan's change notes with `note` added first, the newest `PLAN_CHANGE_NOTES_KEPT` kept. */
+export function withPlanChangeNote(
+  notes: readonly PlanChangeNote[] | null | undefined,
+  note: PlanChangeNote,
+): PlanChangeNote[] {
+  return [note, ...(notes ?? [])].slice(0, PLAN_CHANGE_NOTES_KEPT);
+}
+
 /** Which players each block is for: its groups' players, or null for the whole squad. */
 export function blockPlayers(
   c: Pick<PlanContent, "groups">,

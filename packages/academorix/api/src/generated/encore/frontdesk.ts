@@ -316,8 +316,10 @@ export namespace frontdesk {
         }
 
         /**
-         * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
-         * to whoever decides it, and approving applies it in the owning module.
+         * Raise a playing-up, discount or leave request. Staff holding `approvals.request` ask (every
+         * staff role that could before the key existed; coaches on their own teams); a request about an
+         * athlete or a team also needs it on that object (`requireOn`). The inbox shows it to whoever
+         * decides it, and approving applies it in the owning module.
          */
         public async raiseApprovalRequest(params: front_desk.RaiseRequest): Promise<front_desk.ApprovalWire> {
             // Convert our params into the objects we need for the request

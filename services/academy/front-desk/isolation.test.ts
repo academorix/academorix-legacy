@@ -116,6 +116,8 @@ describe("front desk isolation", () => {
 
   describe("coach clash across branches (D3)", () => {
     let marinaCoach: AuthData;
+    let marinaPath = "";
+    let marinaTeamPath = "";
     let clashSession = "";
     let approvalId = "";
     const reason = "Sam is needed for the cup tie";
@@ -130,6 +132,8 @@ describe("front desk isolation", () => {
         { idempotencyKey: idem(), type: "team", parentId: marina.id, name: "U12 Marina" },
         { authData: A.owner },
       );
+      marinaPath = marina.path;
+      marinaTeamPath = team.path;
       marinaCoach = authAs({
         tenantID: A.tenantId,
         grants: [grant("head_coach", team.path)],
@@ -186,6 +190,70 @@ describe("front desk isolation", () => {
       // B's attempt failed per row: A's session is untouched.
       const info = await scheduling.sessionInfo({ eventId: clashSession }, { authData: A.owner });
       expect(info.event.status).toBe("scheduled");
+    });
+
+    it("a head coach of another team in that branch can't decline it; the session's head coach decides (CTO 28 Nov)", async () => {
+      const u12Head = authAs({
+        tenantID: A.tenantId,
+        grants: [grant("head_coach", A.u12.path)],
+        name: "U12 Head",
+      });
+      const seen = await frontdesk.approvals({}, { authData: u12Head });
+      expect(seen.rows.find((r) => r.id === approvalId)?.can.decide).toBe(false);
+      const declined = await frontdesk.decideApprovals(
+        { idempotencyKey: idem(), approvalIds: [approvalId], approve: false, note: "Keep ours" },
+        { authData: u12Head },
+      );
+      expect(declined.ok).toEqual([]);
+      expect(declined.failed.map((f) => f.id)).toEqual([approvalId]);
+      // Still pending: the head coach of the session's own team may decide it.
+      const still = await frontdesk.approvals({}, { authData: A.headCoach });
+      expect(still.rows.find((r) => r.id === approvalId)?.can.decide).toBe(true);
+    });
+
+    it("a branch-scoped admin or owner of the requesting branch can't decline the other branch's clash; the root declines (CTO 28 Nov)", async () => {
+      for (const role of ["admin", "owner"]) {
+        const branchOnly = authAs({
+          tenantID: A.tenantId,
+          grants: [grant(role, marinaPath)],
+          name: `Marina ${role}`,
+        });
+        const seen = await frontdesk.approvals({}, { authData: branchOnly });
+        expect(seen.rows.find((r) => r.id === approvalId)?.can.decide ?? false).toBe(false);
+        const declined = await frontdesk.decideApprovals(
+          { idempotencyKey: idem(), approvalIds: [approvalId], approve: false, note: "Keep ours" },
+          { authData: branchOnly },
+        );
+        expect(declined.ok).toEqual([]);
+        expect(declined.failed.map((f) => f.id)).toEqual([approvalId]);
+      }
+      // Still pending for the root, which decides it.
+      const still = await frontdesk.approvals({}, { authData: A.owner });
+      expect(still.rows.find((r) => r.id === approvalId)?.can.decide).toBe(true);
+      // A second clash from the same branch: the admin at the academy's root declines it.
+      const second = (
+        await frontdesk.raiseApprovalRequest(
+          {
+            idempotencyKey: idem(),
+            kind: "schedule_conflict",
+            reason,
+            eventId: await oneOff(A, 5, "18:00"),
+            scopePath: marinaTeamPath,
+            resolution: "cancel",
+          },
+          { authData: marinaCoach },
+        )
+      ).id;
+      const rootAdmin = authAs({
+        tenantID: A.tenantId,
+        grants: [grant("admin", A.rootPath)],
+        name: "Root Admin",
+      });
+      const rootDecline = await frontdesk.decideApprovals(
+        { idempotencyKey: idem(), approvalIds: [second], approve: false, note: "Keep ours" },
+        { authData: rootAdmin },
+      );
+      expect(rootDecline.ok).toEqual([second]);
     });
 
     it("the requester can't decide it; approving cancels the earlier session", async () => {

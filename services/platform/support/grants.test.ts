@@ -2,7 +2,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, support, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { AccountGrantRow, SupportGrantRow } from "./entities";
 import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
@@ -76,6 +76,86 @@ describe("support grants", () => {
       ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
+  it("academy scope is the owner at the academy's root; a branch-only owner or admin is refused (CTO 28 Nov)", async () => {
+    const branch = `${W.rootPath}.branch_one`;
+    for (const role of ["owner", "admin"])
+      await expect(
+        support.createGrant(
+          { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Academy-wide problem" },
+          { authData: authAs({ tenantID: W.tenantId, grants: [grant(role, branch)] }) },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+    const ok = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Academy-wide problem" },
+      { authData: W.owner },
+    );
+    expect(ok).toMatchObject({ scope: "academy", status: "active", special: false });
+  });
+
+  it("the Special Allowance also needs a special-category reader at the root; any owner may end it", async () => {
+    const input: { scope: "academy"; hours: number; reason: string; special: boolean } = {
+      scope: "academy",
+      hours: 1,
+      reason: "A medical card does not load",
+      special: true,
+    };
+    // The root owner alone does not read special-category records (restricted, never via "*").
+    await expect(
+      support.createGrant({ idempotencyKey: idem(), ...input }, { authData: W.owner }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    // The owner who is also on the DSL rota at the root may.
+    const ownerDsl = authAs({
+      tenantID: W.tenantId,
+      userID: W.owner.userID,
+      name: "Reem Owner",
+      grants: [grant("owner", W.rootPath), grant("dsl", W.rootPath)],
+    });
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), ...input },
+      { authData: ownerDsl },
+    );
+    expect(g.special).toBe(true);
+    // A branch-only owner can't revoke it; the academy's owner can, special reader or not.
+    await expect(
+      support.revokeGrant(
+        { id: g.id, idempotencyKey: idem() },
+        {
+          authData: authAs({
+            tenantID: W.tenantId,
+            grants: [grant("owner", `${W.rootPath}.branch_one`)],
+          }),
+        },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    const owner2 = authAs({
+      tenantID: W.tenantId,
+      name: "Second Owner",
+      grants: [grant("owner", W.rootPath)],
+    });
+    expect(
+      (await support.revokeGrant({ id: g.id, idempotencyKey: idem() }, { authData: owner2 }))
+        .status,
+    ).toBe("revoked");
+  });
+
+  it("the grantor always revokes their own academy grant", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Mine to end later" },
+      { authData: W.owner },
+    );
+    // Their owner grant later narrowed to one branch: still their own grant to end.
+    const narrowed = authAs({
+      tenantID: W.tenantId,
+      userID: W.owner.userID,
+      name: "Reem Owner",
+      grants: [grant("owner", `${W.rootPath}.branch_one`)],
+    });
+    expect(
+      (await support.revokeGrant({ id: g.id, idempotencyKey: idem() }, { authData: narrowed }))
+        .status,
+    ).toBe("revoked");
+  });
+
   it("1.5: an academy grant records the designated member, default the owner", async () => {
     const own = await support.createGrant(
       { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Owner view is broken" },
@@ -111,6 +191,34 @@ describe("support grants", () => {
       (x) => x.id === g.id,
     )!;
     expect(admin.canRevoke).toBe(false);
+  });
+
+  it("canRevoke is the revoke gate: a branch-only owner sees an academy grant but cannot revoke it (CTO 28 Nov)", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Seen from a branch" },
+      { authData: W.owner },
+    );
+    const branchOwner = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("owner", `${W.rootPath}.branch_one`)],
+    });
+    const seen = (await support.listGrants({ authData: branchOwner })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(seen?.canRevoke).toBe(false);
+    const root = (await support.listGrants({ authData: W.owner })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(root?.canRevoke).toBe(true);
+    const owner2 = authAs({
+      tenantID: W.tenantId,
+      name: "Second Owner",
+      grants: [grant("owner", W.rootPath)],
+    });
+    const other = (await support.listGrants({ authData: owner2 })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(other?.canRevoke).toBe(true);
   });
 
   it("2.3 / Property 4: revoke is forward-only and idempotent", async () => {

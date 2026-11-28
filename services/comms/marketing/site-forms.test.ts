@@ -35,8 +35,15 @@ import {
   START_SMS_TENANT,
   START_TENANT,
   viewOf,
-  workerAuthorised,
 } from "./site-forms";
+import {
+  bodyBytes,
+  requireBodyWithin,
+  setSitesWorkerTokenForTests,
+  SITE_START_BODY_LIMIT,
+  SITE_STEP_BODY_LIMIT,
+  workerAuthorised,
+} from "./site-worker-auth";
 import { publicKey } from "./site-v2";
 import { catalogueSeed } from "./site-words-store";
 import { publishSiteV2 } from "./test-fixtures";
@@ -770,5 +777,92 @@ describe("site forms: settings and isolation", () => {
       ),
     );
     expect(inB[0]!.n).toBe(0);
+  });
+});
+
+describe("site forms: the Worker's bearer and the body cap on every public write (ACA-2451)", () => {
+  const TOKEN = "fake-sites-worker-token-for-the-test";
+  const requestsOfA = async () =>
+    withTenant(await getOrm(), { tenantID: A.tenantId }, async (em) => {
+      const [r] = await em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM site_form_requests WHERE tenant_id = ?::uuid`,
+        [fromPublicId("tenant", A.tenantId)],
+      );
+      return r!.n;
+    });
+  const handle = "a".repeat(32);
+
+  it("the cap is the JSON size of the request (pure)", () => {
+    expect(bodyBytes({ a: "é" })).toBe(10);
+    expect(() => requireBodyWithin({ a: "x".repeat(10) }, 100)).not.toThrow();
+    expect(() => requireBodyWithin({ a: "x".repeat(200) }, 100)).toThrow();
+    expect(SITE_STEP_BODY_LIMIT).toBeLessThan(SITE_START_BODY_LIMIT);
+    // The endpoints' Encore `bodyLimit` options are twice these numbers, written as literals.
+    expect([SITE_START_BODY_LIMIT, SITE_STEP_BODY_LIMIT]).toEqual([65536, 4096]);
+  });
+
+  it("with the token set, a start, confirm, resend or view without the bearer is not_found", async () => {
+    const before = await requestsOfA();
+    setSitesWorkerTokenForTests(TOKEN);
+    try {
+      expect(await code(start(A, { workerToken: undefined }))).toBe("not_found");
+      expect(await code(start(A, { workerToken: "not-the-token" }))).toBe("not_found");
+      for (const step of [
+        marketing.confirmSiteForm({ host: A.host, handle, code: "481973" }),
+        marketing.resendSiteForm({ host: A.host, handle }),
+        marketing.viewSiteForm({ host: A.host, handle }),
+        marketing.confirmSiteForm({ host: A.host, handle, code: "481973", workerToken: "nope" }),
+      ])
+        expect(await code(step)).toBe("not_found");
+      // With the bearer, the step is read (an unknown handle is simply expired).
+      const seen = await marketing.viewSiteForm({ host: A.host, handle, workerToken: TOKEN });
+      expect(seen.error).toBe("expired");
+    } finally {
+      setSitesWorkerTokenForTests(null);
+    }
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  // One case per public endpoint (ACA-2451): an oversized body is refused before anything is kept.
+  const pad = "y".repeat(SITE_STEP_BODY_LIMIT);
+
+  it("an oversized start is refused before anything is kept", async () => {
+    const before = await requestsOfA();
+    const big = "x".repeat(SITE_START_BODY_LIMIT);
+    expect(await code(start(A, { details: { ...details, message: big } }))).toBe(
+      "invalid_argument",
+    );
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  it("an oversized confirm is refused before anything is kept", async () => {
+    const before = await requestsOfA();
+    expect(
+      await code(
+        marketing.confirmSiteForm({
+          host: A.host,
+          handle,
+          code: "481973",
+          embed: { key: pad, parent: "https://www.elitesports.example" },
+        }),
+      ),
+    ).toBe("invalid_argument");
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  it("an oversized resend is refused before anything is kept", async () => {
+    const before = await requestsOfA();
+    expect(await code(marketing.resendSiteForm({ host: A.host, handle, channel: pad }))).toBe(
+      "invalid_argument",
+    );
+    expect(await requestsOfA()).toBe(before);
+  });
+
+  it("an oversized view is refused before anything is read", async () => {
+    const before = await requestsOfA();
+    expect(await code(marketing.viewSiteForm({ host: `${pad}.example`, handle }))).toBe(
+      "invalid_argument",
+    );
+    expect(await requestsOfA()).toBe(before);
   });
 });

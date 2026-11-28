@@ -269,6 +269,7 @@ export function buildCatalogue({
       permissionSource: facts?.permissionSource ?? "unread",
       permissionChecks: facts?.permissionChecks ?? [],
       guards: facts?.guards ?? [],
+      roleGates: facts?.roleGates ?? [],
       risk: riskOf(permission, riskTable),
       idempotency: idempotencyOf(row),
       audit: facts?.audit ?? [],

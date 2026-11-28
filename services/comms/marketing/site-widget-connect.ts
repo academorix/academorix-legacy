@@ -45,6 +45,7 @@ import {
   newWidgetKey,
   notFound,
   pgArray,
+  provenShopLeftAt,
   readKey,
   requireWidgets,
   userId,
@@ -53,6 +54,11 @@ import {
   type KeyRow,
 } from "./site-widget-keys";
 import { inTenant, me, namesOf } from "./shared";
+import {
+  requireBodyWithin,
+  SITE_CONNECT_BODY_LIMIT,
+  SITE_POLL_BODY_LIMIT,
+} from "./site-worker-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -68,7 +74,8 @@ import { tid } from "./tenant-sql";
  * Public (no sign-in; the plugin's server calls them, never a visitor's browser):
  *   POST  /sites/connect/requests    ask: a code for the approval address and a poll value
  *   POST  /sites/connect/poll        read the answer (needs code AND poll value)
- *   POST  /sites/connect/left        "the shop disconnected": marks the connection for the console
+ *   POST  /sites/connect/left        "the shop disconnected": recorded; shown on the console's card
+ *                                    only once proven (a plugin release brings the proof)
  *
  * Console (`site.content.edit`, behind `sites.widgets`; tenant from the session):
  *   POST  /marketing/site/widget-connect/preview   what the approval page asks before Allow
@@ -128,11 +135,12 @@ interface RequestRow {
   approved_by: string | null;
   request_region: string | null;
   show_approver_name: boolean;
+  created_at: Date;
 }
 
 const REQUEST_COLUMNS = `code_hash, poll_hash, platform, shop, return_path, state, expires_at,
   tenant_id::text AS tenant_id, key_id, approved_by::text AS approved_by,
-  request_region, show_approver_name`;
+  request_region, show_approver_name, created_at`;
 
 const ended = (r: Pick<RequestRow, "expires_at">, now = Date.now()) =>
   new Date(r.expires_at).getTime() <= now;
@@ -174,12 +182,23 @@ interface StartRequest {
 /**
  * `POST /sites/connect/requests` — PUBLIC on purpose, for a plugin's server: ask to connect one
  * shop address. Answers the code for the approval address (`approveUrl`, a console page) and the
- * poll value. Nothing is granted by this call; an admin's yes is what changes anything.
+ * poll value. Nothing is granted by this call; an admin's yes is what changes anything, and the
+ * approval page shows the shop's host and when it asked. The plugin flow cannot carry a Turnstile
+ * or a signed token, so the compensating controls are the limits per network (`START_IP`), per
+ * shop and network (`START_SHOP`) and on all asks together (`START_ALL`), the per-shop cap on
+ * waiting asks, and the body cap (`SITE_CONNECT_BODY_LIMIT`).
  */
 export const startWidgetConnect = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/connect/requests" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/connect/requests",
+    bodyLimit: 4096, // 2 × SITE_CONNECT_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: StartRequest): Promise<WidgetConnectStartWire> =>
     guard(async () => {
+      requireBodyWithin(req, SITE_CONNECT_BODY_LIMIT);
       await hitIp(sendLimits, START_IP);
       const platform = String(req.platform ?? "");
       if (!isWidgetConnectPlatform(platform))
@@ -247,12 +266,21 @@ export const startWidgetConnect = api(
  * poll value. A wrong code, a wrong poll value and an ended request all answer `expired`, so
  * nothing can be learned by guessing. An approved answer carries the publishable key (public by
  * design), the academy's name and the website's address until the request ends, and who said yes
- * (`approvedByName`) only when the approver chose to show their name (`showApproverName`).
+ * (`approvedByName`) only when the approver chose to show their name (`showApproverName`). The
+ * academy is the one whose admin said yes in the console (the request row), never a value in the
+ * body; the body is capped at `SITE_POLL_BODY_LIMIT`.
  */
 export const pollWidgetConnect = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/connect/poll" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/connect/poll",
+    bodyLimit: 4096, // 2 × SITE_POLL_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: { code: string; poll: string }): Promise<WidgetConnectPollWire> =>
     guard(async () => {
+      requireBodyWithin(req, SITE_POLL_BODY_LIMIT);
       await hitIp(sendLimits, POLL_IP);
       const gone: WidgetConnectPollWire = { state: "expired" };
       const code = String(req.code ?? "");
@@ -320,7 +348,10 @@ async function connectedKey(
 
 /**
  * `POST /marketing/site/widget-connect/preview` — what the approval page asks before Allow: the
- * shop, the academy the person is signed in to, the key's name, and whether it is still open.
+ * shop, when it asked (`requestedAt`), the academy the person is signed in to, the key's name, and
+ * whether it is still open. The ask itself is unauthenticated (a plugin's server cannot carry a
+ * Turnstile or a signed token today), so the admin sees the shop's host and when it asked before
+ * granting anything.
  * Read-only; the code is the capability, so any signed-in member holding it may read it, and the
  * server says whether this member may answer (`canManage`).
  */
@@ -347,6 +378,7 @@ export const previewWidgetConnect = api(
         platform: row.platform,
         shop: row.shop,
         state: stateOf(row),
+        requestedAt: new Date(row.created_at).toISOString(),
         expiresAt: new Date(row.expires_at).toISOString(),
         academyName: academy?.name ?? "",
         keyName: WIDGET_CONNECT_KEY_NAME[row.platform],
@@ -507,7 +539,7 @@ function connectionWire(k: KeyRow, names: ReadonlyMap<string, string>): WidgetCo
     approvedByName: names.get(by ?? "") ?? "",
     approvedById: by,
     approvedAt: iso(k.connect_at)!,
-    shopLeftAt: iso(k.connect_left_at),
+    shopLeftAt: provenShopLeftAt(k),
     ending: !!k.rotated_at,
   };
 }
@@ -562,7 +594,7 @@ export const disconnectWidgetConnection = api(
               `UPDATE site_widget_keys
                   SET sites = ?::text[],
                       connect_platform = NULL, connect_shop = NULL, connect_by = NULL,
-                      connect_at = NULL, connect_left_at = NULL,
+                      connect_at = NULL, connect_left_at = NULL, connect_left_proven = false,
                       revoked_at = CASE WHEN ? THEN now() ELSE revoked_at END,
                       revoked_by = CASE WHEN ? THEN ?::uuid ELSE revoked_by END,
                       grace_until = CASE WHEN ? AND grace_until IS NOT NULL AND grace_until > now()
@@ -587,15 +619,28 @@ export const disconnectWidgetConnection = api(
 
 /**
  * `POST /sites/connect/left` — PUBLIC on purpose, for a plugin's server when the admin presses
- * Disconnect there or the Shopify app is uninstalled. It only MARKS the connection ("the shop
- * disconnected", shown on the console's card); removing the address stays an admin's action,
- * because the key and the shop's address are both public and a public call that removed it would
- * let anyone cut an academy's site off. Answers the same whatever it was given.
+ * Disconnect there or the Shopify app is uninstalled. ADVISORY ONLY: it records the mark
+ * (`connect_left_at`) and nothing else; removing the address stays an admin's action, because the
+ * key and the shop's address are both public and a public call that removed it would let anyone cut
+ * an academy's site off. The call proves nothing today, so the mark stays unproven
+ * (`connect_left_proven` false) and the console's card shows no warning for it
+ * (`provenShopLeftAt`, CTO 28 Nov): a warning would nudge an admin to cut a shop off on a call
+ * anyone could send. The proof (SHA-256 of a per-connection secret from the approved poll) needs a
+ * plugin release. Rate limited per network (`LEFT_IP`); the academy comes from the site host and
+ * the key must be that academy's; answers the same whatever it was given within
+ * `SITE_CONNECT_BODY_LIMIT`.
  */
 export const widgetConnectionLeft = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/connect/left" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/connect/left",
+    bodyLimit: 4096, // 2 × SITE_CONNECT_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: { host: string; key: string; shop: string }): Promise<{ ok: true }> =>
     guard(async () => {
+      requireBodyWithin(req, SITE_CONNECT_BODY_LIMIT);
       await hitIp(sendLimits, LEFT_IP);
       const key = String(req.key ?? "");
       const s = normaliseConnectShop(String(req.shop ?? ""));
@@ -604,7 +649,8 @@ export const widgetConnectionLeft = api(
       if (!found || found.row.connect_shop !== s.shop) return { ok: true };
       await withTenant(await getOrm(), { tenantID: found.tenantId }, (em) =>
         em.execute(
-          `UPDATE site_widget_keys SET connect_left_at = now()
+          // Recorded, unproven: the console shows nothing for it until the plugin can prove it.
+          `UPDATE site_widget_keys SET connect_left_at = now(), connect_left_proven = false
             WHERE tenant_id = ?::uuid AND id = ? AND connect_shop = ? AND connect_left_at IS NULL`,
           [tid(em), found.row.id, s.shop],
         ),

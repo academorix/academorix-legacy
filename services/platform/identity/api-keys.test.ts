@@ -241,6 +241,26 @@ describe("identity: academy API keys", () => {
     expect(a.userID).toBe(admin.userID);
   });
 
+  it("an admin below the academy root manages no keys: canManage false, no keys, create refused", async () => {
+    // mayManage asks settings.tenant.edit on the academy root (no swallowed refusal), so an admin
+    // who holds it only on a branch is told no and refused the write.
+    const branchAdmin = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("admin", `${A.rootPath}.branch_k`)],
+    });
+    const list = await identity.listApiKeys({ authData: branchAdmin });
+    expect(list.canManage).toBe(false);
+    expect(list.keys).toEqual([]);
+    expect(
+      await code(
+        identity.createApiKey(
+          { idempotencyKey: idem(), name: "Branch key", permissions: READ },
+          { authData: branchAdmin },
+        ),
+      ),
+    ).toBe("permission_denied");
+  });
+
   it("keys never grant support access or read special-category services", async () => {
     const made = await identity.createApiKey(
       { idempotencyKey: idem(), name: "Full access", permissions: FULL },

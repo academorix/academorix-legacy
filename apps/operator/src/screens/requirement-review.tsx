@@ -268,32 +268,37 @@ function Reference({ r }: { r: RequirementReview }) {
 }
 
 /**
- * "Open document": each press is a new opening, signed by files for 5 minutes and recorded in the
- * academy's audit log and the operator trail before the link comes back. The tab is opened on the
- * press (so the browser allows it) and pointed at the link when it arrives; the link is never kept.
+ * "Open document": each opening asks a reason (the operator reason rule, never the reference) and a
+ * fresh second factor, is signed by files for 5 minutes and is recorded in the academy's audit log
+ * and the operator trail (who, which, why) before the link comes back. The tab is opened on the
+ * dialog's confirm press (so the browser allows it) and pointed at the link when it arrives; the
+ * link is never kept.
  */
 function DocumentOpener({ r, name }: { r: RequirementReview; name: string }) {
   const { t, format } = useI18n();
   const open = useOpenRequirementDocument();
+  const [asking, setAsking] = useState(false);
   const [opened, setOpened] = useState<string | null>(null);
   const [blocked, setBlocked] = useState(false);
   if (!r.hasDocument)
     return <p className="text-sm text-muted">{t("ops.requirements.doc.noFile")}</p>;
-  const press = () => {
+  const confirm = (reason: string) => {
     setBlocked(false);
     const tab = window.open("", "_blank");
     if (!tab) {
       // Nothing was opened, so nothing is recorded: the reviewer allows pop-ups and tries again.
       setBlocked(true);
+      setAsking(false);
       return;
     }
     tab.opener = null;
     open.mutate(
-      { id: r.id },
+      { id: r.id, reason },
       {
         onSuccess: (res) => {
           tab.location.replace(res.url);
           setOpened(res.expiresAt);
+          setAsking(false);
         },
         onError: () => tab.close(),
       },
@@ -314,11 +319,24 @@ function DocumentOpener({ r, name }: { r: RequirementReview; name: string }) {
           isPending={open.isPending}
           size="sm"
           variant="secondary"
-          onPress={press}
+          onPress={() => {
+            open.reset();
+            setAsking(true);
+          }}
         >
           {t(opened ? "ops.requirements.doc.openAgain" : "ops.requirements.doc.open")}
         </Button>
       </div>
+      <ReasonDialog
+        body={t("ops.requirements.doc.openBody")}
+        confirmLabel={t("ops.requirements.doc.openConfirm")}
+        error={open.error}
+        isOpen={asking}
+        isPending={open.isPending}
+        title={t("ops.requirements.doc.openTitle")}
+        onClose={() => setAsking(false)}
+        onConfirm={confirm}
+      />
       <p className="text-xs text-muted">{t("ops.requirements.doc.openNote")}</p>
       <div aria-live="polite" className="text-xs">
         {opened ? (
@@ -329,7 +347,8 @@ function DocumentOpener({ r, name }: { r: RequirementReview; name: string }) {
             {t("ops.requirements.doc.blocked")}
           </p>
         ) : null}
-        {open.error ? <ErrorLine error={open.error} /> : null}
+        {/* While the dialog is open it shows the error itself. */}
+        {open.error && !asking ? <ErrorLine error={open.error} /> : null}
       </div>
     </div>
   );

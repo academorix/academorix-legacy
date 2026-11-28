@@ -254,6 +254,7 @@ export const openRequirementDocumentFixture: Res<verification.ServiceClient, "op
   url: "url",
   expiresAt: "expiresAt",
   openingsToday: 1,
+  cacheControl: "cacheControl",
 };
 
 /** `POST /verification/cases/:id/consent` (verification.recordConsent) */

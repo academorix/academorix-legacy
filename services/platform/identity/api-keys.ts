@@ -10,7 +10,13 @@ import {
 import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { requirePermission, scopeWithinGrants, tenantCaller, toIamGrants } from "../../lib/authz";
+import {
+  can,
+  requirePermission,
+  scopeWithinGrants,
+  tenantCaller,
+  toIamGrants,
+} from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { API_KEY_PREFIX, hashOf, type ApiKeyAccess } from "./api-key-lookup";
 import { recordAudit } from "./audit-publish";
@@ -167,13 +173,9 @@ async function auditRotated(
   });
 }
 
+/** Whether the caller manages the academy's keys: settings.tenant.edit on the academy root. */
 function mayManage(a: AuthData): boolean {
-  try {
-    requirePermission(a, "settings.tenant.edit", rootOf(a));
-    return true;
-  } catch {
-    return false;
-  }
+  return can(a, "settings.tenant.edit", rootOf(a));
 }
 
 /** `GET /identity/api-keys` — the academy's keys, newest first (revoked ones included). */

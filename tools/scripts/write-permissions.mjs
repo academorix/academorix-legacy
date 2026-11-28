@@ -7,6 +7,8 @@
 //                                                         or on a ledger entry that is wrong
 //   node tools/scripts/write-permissions.mjs --prune     drop ledger entries that are resolved
 //   --root <dir>                                         read (and prune) another checkout
+//   --base <git-ref>                                     with --check: also exit 1 when pending
+//                                                         holds a key the ledger at <ref> did not
 //
 // Input: docs/api/actions.json (pnpm api:catalogue) and the ledger
 // tools/scripts/data/write-permissions.json:
@@ -22,11 +24,21 @@
 //   pending   [ "<service>.<endpoint>", ... ]  the writes that had no permission when the check
 //             started (20 Nov 2026 review: 312). The list only shrinks: a handler that names its
 //             permission, or an entry moved to a reasoned list, leaves it (`--prune`), and nothing
-//             new may join it.
+//             new may join it: `--check --base <ref>` fails on a key the ledger at <ref> did not
+//             have in pending (CI passes the pull request's base).
+//   byDesign  [ { "write": "<service>.<endpoint>", "reason": "…", "ruling": "…" }, ... ]  writes that
+//             need no permission by design, each with its reason and the ruling that decided it
+//             (who, when: "FIG-88, 28 Nov"). Such a write is declared. An entry needs both, and one
+//             naming a write that is no longer an exposed write in the catalogue fails.
 //
-// "Declares nothing" is the catalogue's `permissionSource: "none"`: no permission was read from
-// the handler (a guard alone, such as requireOperator, does not count; name the permission or
-// write the reason). Raw endpoints are not typed writes in the catalogue and are not counted.
+// "Declares nothing" is the catalogue's `permissionSource: "none"` (no permission was read from
+// the handler; a guard alone, such as requireOperator, does not count: name the permission or
+// write the reason) or `"flag"` (permissions were read, but none gates the flow: each one only
+// fills a flag, is swallowed by a `.catch(() => null)` or by a try whose catch lets the refusal go
+// with nothing after the gate, is the alternative of a role name in one condition, or is skipped
+// by a role holder; tools/scripts/lib/handler-facts.mjs). Raw endpoints are not typed writes in
+// the catalogue and are not counted.
+import { spawnSync } from "node:child_process";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -42,18 +54,33 @@ export const REASONED = ["public", "own", "operator"];
 const CHECK = "write-permissions";
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The exposed typed writes that declare no permission. */
+/** The ledger's list of writes allowed by design: entries { write, reason, ruling }. */
+export const BY_DESIGN = "byDesign";
+
+/** Permission sources that gate nothing: no permission read, or only flags / swallowed refusals. */
+export const UNDECLARED_SOURCES = new Set(["none", "flag"]);
+
+/** The exposed typed writes that declare no permission (none gates the flow). */
 export function undeclaredWrites(doc) {
   return doc.actions.filter(
-    (a) => a.endpoint.expose && a.write === true && a.permissionSource === "none",
+    (a) => a.endpoint.expose && a.write === true && UNDECLARED_SOURCES.has(a.permissionSource),
   );
 }
 
-/** The reasoned list a key is in, or null. */
+/** The byDesign entries of a ledger (an absent list is empty). */
+function byDesignEntries(ledger) {
+  return Array.isArray(ledger[BY_DESIGN]) ? ledger[BY_DESIGN] : [];
+}
+
+/** The reasoned list a key is in (byDesign included), or null. */
 function listOf(ledger, key) {
   for (const list of REASONED) if (Object.hasOwn(ledger[list] ?? {}, key)) return list;
+  if (byDesignEntries(ledger).some((e) => e?.write === key)) return BY_DESIGN;
   return null;
 }
+
+/** Whether a byDesign field holds written text. */
+const written = (v) => typeof v === "string" && v.trim().length > 0;
 
 /** Why a reasoned entry does not fit its row, or null when it fits. */
 function misfit(list, a) {
@@ -130,9 +157,55 @@ export function writePermissionFindings(doc, ledger) {
         );
     }
 
+  for (const entry of byDesignEntries(ledger)) {
+    const key = written(entry?.write) ? entry.write : "(an entry without a write)";
+    for (const field of ["reason", "ruling"])
+      if (!written(entry?.[field]))
+        out.push(
+          finding({
+            check: CHECK,
+            rule: `by-design-without-${field}`,
+            severity: "error",
+            path: LEDGER_PATH,
+            message: `${key} is listed as ${BY_DESIGN} without a written ${field}.`,
+            fix:
+              field === "reason"
+                ? "Write one sentence saying why the write needs no permission by design."
+                : 'Name the ruling that decided it, with its date ("FIG-88, 28 Nov").',
+          }),
+        );
+    if (!written(entry?.write)) continue;
+    if (!byKey.has(key))
+      out.push(
+        finding({
+          check: CHECK,
+          rule: "by-design-write-gone",
+          severity: "error",
+          path: LEDGER_PATH,
+          message: `${key} is listed as ${BY_DESIGN} but is no longer an exposed write in the catalogue.`,
+          fix: `Remove the entry from ${LEDGER_PATH} "${BY_DESIGN}" (\`--prune\`).`,
+        }),
+      );
+    const lists = [...(seen.get(key) ?? []), BY_DESIGN];
+    seen.set(key, lists);
+    if (lists.length === 2 || (lists.length === 1 && pending.has(key)))
+      out.push(
+        finding({
+          check: CHECK,
+          rule: "listed-twice",
+          severity: "warn",
+          path: LEDGER_PATH,
+          message: `${key} is in more than one list (${pending.has(key) ? [...lists, "pending"].join(", ") : lists.join(", ")}).`,
+          fix: "Keep it in one list.",
+          fixable: true,
+        }),
+      );
+  }
+
   for (const key of new Set([...pending, ...seen.keys()])) {
     if (undeclared.has(key)) continue;
     const a = byKey.get(key);
+    if (!a && (seen.get(key) ?? []).includes(BY_DESIGN)) continue;
     out.push(
       finding({
         check: CHECK,
@@ -150,12 +223,32 @@ export function writePermissionFindings(doc, ledger) {
   return out;
 }
 
+/**
+ * Findings for keys in the ledger's pending that the base ledger's pending did not hold: pending
+ * only shrinks, and a new write may not join it. Pure.
+ */
+export function pendingGrowth(baseLedger, ledger) {
+  const before = new Set(baseLedger.pending ?? []);
+  return (ledger.pending ?? [])
+    .filter((key) => !before.has(key))
+    .map((key) =>
+      finding({
+        check: CHECK,
+        rule: "pending-grew",
+        severity: "error",
+        path: LEDGER_PATH,
+        message: `${key} joined pending; pending only shrinks and a new write may not join it.`,
+        fix: `Require a permission in the handler, or move the key with its written reason to "public", "own", "operator" or "${BY_DESIGN}" (with its ruling).`,
+      }),
+    );
+}
+
 /** The counts the issue tracks. */
 export function writePermissionSummary(doc, ledger) {
   const pending = new Set(ledger.pending ?? []);
   const list = undeclaredWrites(doc);
   const out = { undeclared: list.length };
-  for (const name of REASONED)
+  for (const name of [...REASONED, BY_DESIGN])
     out[name] = list.filter((a) => listOf(ledger, a.key) === name).length;
   out.pending = list.filter((a) => pending.has(a.key) && !listOf(ledger, a.key)).length;
   out.new = list.filter((a) => !pending.has(a.key) && !listOf(ledger, a.key)).length;
@@ -172,6 +265,10 @@ export function prune(doc, ledger) {
         .filter(([k]) => undeclared.has(k) && listOf(ledger, k) === list)
         .sort(([a], [b]) => byCodePoint(a, b)),
     );
+  if (Array.isArray(ledger[BY_DESIGN]))
+    next[BY_DESIGN] = ledger[BY_DESIGN]
+      .filter((e) => undeclared.has(e?.write) && listOf(ledger, e.write) === BY_DESIGN)
+      .sort((a, b) => byCodePoint(a.write, b.write));
   next.pending = (ledger.pending ?? [])
     .filter((k) => undeclared.has(k) && !listOf(ledger, k))
     .sort(byCodePoint);
@@ -181,6 +278,17 @@ export function prune(doc, ledger) {
 export function readLedger(repoRoot = root) {
   const p = join(repoRoot, LEDGER_PATH);
   return existsSync(p) ? JSON.parse(readFileSync(p, "utf8")) : { public: {}, pending: [] };
+}
+
+/** The ledger as it was at a git revision of the checkout. */
+export function readLedgerAt(ref, repoRoot = root) {
+  const shown = spawnSync("git", ["show", `${ref}:${LEDGER_PATH}`], {
+    cwd: repoRoot,
+    encoding: "utf8",
+  });
+  if (shown.status !== 0)
+    throw new Error(`cannot read ${LEDGER_PATH} at ${ref}: ${shown.stderr.trim()}`);
+  return JSON.parse(shown.stdout);
 }
 
 export function readCatalogue(repoRoot = root) {
@@ -197,11 +305,17 @@ if (process.argv[1] === fileURLToPath(import.meta.url)) {
     const next = prune(doc, ledger);
     writeFileSync(join(repoRoot, LEDGER_PATH), JSON.stringify(next, null, 2) + "\n");
     console.log(
-      `${LEDGER_PATH}: ${REASONED.map((l) => `${Object.keys(next[l]).length} ${l}`).join(", ")}, ${next.pending.length} pending`,
+      `${LEDGER_PATH}: ${REASONED.map((l) => `${Object.keys(next[l]).length} ${l}`).join(", ")}, ${byDesignEntries(next).length} ${BY_DESIGN}, ${next.pending.length} pending`,
     );
     process.exit(0);
   }
-  const findings = writePermissionFindings(doc, ledger);
+  const base = argv.indexOf("--base");
+  const findings = [
+    ...writePermissionFindings(doc, ledger),
+    ...(base >= 0 && argv[base + 1]
+      ? pendingGrowth(readLedgerAt(argv[base + 1], repoRoot), ledger)
+      : []),
+  ];
   console.log(JSON.stringify(writePermissionSummary(doc, ledger), null, 1));
   if (argv.includes("--check")) {
     const bad = findings.filter((f) => f.severity === "error");

@@ -1,7 +1,7 @@
 import { beforeAll, describe, expect, it } from "vitest";
 import { notifications, support } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { supportWorld, type SupportWorld } from "./test-world";
 
 /*
@@ -56,6 +56,51 @@ describe("support tickets", () => {
     await expect(
       support.closeTicket({ id: t.id, idempotencyKey: idem() }, { authData: B.owner }),
     ).rejects.toMatchObject({ code: "not_found" });
+  });
+
+  it("another member's ticket: a branch-only owner / admin cannot reply or close; the root admin can (ACA-2451)", async () => {
+    const t = await file(A);
+    const branch = (role: string) =>
+      authAs({ tenantID: A.tenantId, grants: [grant(role, `${A.rootPath}.branch_one`)] });
+    for (const who of [branch("admin"), branch("owner")]) {
+      await expect(
+        support.postTicketMessage(
+          { id: t.id, idempotencyKey: idem(), body: "Looking into it" },
+          { authData: who },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+      await expect(
+        support.closeTicket({ id: t.id, idempotencyKey: idem() }, { authData: who }),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+    }
+    // Nothing changed: the ticket is still open with no reply.
+    const still = await support.getTicket({ id: t.id }, { authData: A.coach });
+    expect(still.ticket.status).toBe("open");
+    expect(still.messages).toHaveLength(1);
+    // The academy's admin at the root replies and closes it.
+    await support.postTicketMessage(
+      { id: t.id, idempotencyKey: idem(), body: "Looking into it" },
+      { authData: A.admin },
+    );
+    const closed = await support.closeTicket(
+      { id: t.id, idempotencyKey: idem() },
+      { authData: A.admin },
+    );
+    expect(closed.status).toBe("closed");
+  });
+
+  it("the filer replies to and closes their own ticket with no academy-wide permission", async () => {
+    const t = await file(A);
+    const reply = await support.postTicketMessage(
+      { id: t.id, idempotencyKey: idem(), body: "One more detail" },
+      { authData: A.coach },
+    );
+    expect(reply.authorKind).toBe("member");
+    const closed = await support.closeTicket(
+      { id: t.id, idempotencyKey: idem() },
+      { authData: A.coach },
+    );
+    expect(closed.status).toBe("closed");
   });
 
   it("an operator reply waits on the member and reaches their inbox without the body", async () => {

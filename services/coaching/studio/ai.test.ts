@@ -9,7 +9,7 @@ import { ai, safety, studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import type { OpsWorld } from "../../academy/scheduling/test-world";
-import { careWorld } from "../../care/safety/test-world";
+import { careWorld, giveFamilyConsent } from "../../care/safety/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { boardFacts, readProposal, studioSystemPrompt } from "./ai";
 import type { BoardContentWire } from "./wire";
@@ -112,6 +112,7 @@ describe("the endpoint asks safety for AI consent on every call (C9, review test
         { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted },
         { authData: w.guardian },
       );
+    await giveFamilyConsent(w.guardian); // Adam's family uses the app (first-use consent)
     const llm = fakeAi();
     try {
       await propose("Move the winger wider", b); // no decision yet = no

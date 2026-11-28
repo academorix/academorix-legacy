@@ -581,3 +581,59 @@ export interface AdminPickupEventsResponseWire {
   events: AdminPickupEventWire[];
   nextCursor: string | null;
 }
+
+// --- first-use family consent (owner decision 27 Nov 2026) ---------------------------------------
+
+/** A legal document the family consent step links to (a public page). */
+export interface FamilyConsentDocumentWire {
+  kind: "privacy_notice" | "dpa" | "sub_processors";
+  version: string;
+  path: string;
+}
+
+/** Where the data is stored and processed, as values (the apps turn them into words). */
+export interface FamilyConsentLocationsWire {
+  storage: { provider: string; region: string; place: string };
+  ai: string[];
+  video: string[];
+}
+
+/**
+ * The caller's first-use family consent (`GET /safety/family-consent`). `blocking` is the server's
+ * answer the apps rely on (AGENTS rule 5): while it is true the guardian's app shows the consent
+ * step before anything else. Ids and versions only: never the consent text, never a child's name.
+ *   state  not_needed (no child under 18 here) · given · ask_again (a yes to an older version) ·
+ *          required (no decision, or withdrawn)
+ *   children  each child under 18 the caller is a guardian of: `unlocked` is whether video
+ *          analysis, Academorix AI and wearables may process the child's data (the standing
+ *          decision, whoever made it, is a current yes); `pending` is whether the caller still
+ *          has to answer for that child
+ *   canRecord  false while the academy is read-only: an answer cannot be recorded, and the
+ *          gated features stay off
+ */
+export interface FamilyConsentStatusWire {
+  version: string;
+  state: "not_needed" | "given" | "ask_again" | "required";
+  blocking: boolean;
+  canRecord: boolean;
+  given: { at: string; version: string; channel: "mobile" | "console" | null } | null;
+  documents: FamilyConsentDocumentWire[];
+  locations: FamilyConsentLocationsWire;
+  features: ("video_analysis" | "ai" | "wearables")[];
+  children: { athleteId: string; unlocked: boolean; pending: boolean }[];
+}
+
+/** One family (a guardian) in the console's read-only family consent report. */
+export interface FamilyConsentReportRowWire {
+  guardianUserId: string;
+  guardianName: string;
+  state: "given" | "ask_again" | "required";
+  given: { at: string; version: string; channel: "mobile" | "console" | null } | null;
+  children: { athleteId: string; athleteName: string; unlocked: boolean }[];
+}
+
+export interface FamilyConsentReportWire {
+  version: string;
+  rows: FamilyConsentReportRowWire[];
+  totals: { given: number; askAgain: number; required: number; total: number };
+}

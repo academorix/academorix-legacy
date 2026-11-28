@@ -18,6 +18,7 @@ import {
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 import { academyInfoOf, deliverIntent, emailFor, pushData } from "./core";
 import { NotificationRow } from "./entities";
@@ -127,6 +128,7 @@ beforeAll(async () => {
       },
       { authData: W.owner },
     );
+  await giveFamilyConsent(guardian); // the family uses the app (first-use consent)
   await safety.setConsent(
     { idempotencyKey: idem(), athleteId: withYes, kind: "ai", granted: true },
     { authData: guardian },

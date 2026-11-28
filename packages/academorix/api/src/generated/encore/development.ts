@@ -1766,7 +1766,8 @@ export namespace development {
 
         /**
          * Make (or remake) the athlete's stylised avatar. The athlete's coaches or guardians, only while
-         * photo consent is granted — the same rule as the card photo.
+         * photo consent is granted — the same rule as the card photo — and, for a child, once the family
+         * has given the first-use consent (`development_family_consent_required` until then).
          */
         public async createCardAvatar(athleteId: string, params: CreateCardAvatarRequest): Promise<CardAvatarWire> {
             // Convert our params into the objects we need for the request

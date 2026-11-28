@@ -227,6 +227,10 @@
      ],
      "topicsIn": [
       {
+       "topic": "consent-changed",
+       "subscription": "wearables-family-consent"
+      },
+      {
        "topic": "enrollment-changed",
        "subscription": "wearables-placements"
       },

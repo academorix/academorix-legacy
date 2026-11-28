@@ -556,7 +556,7 @@ const SAFETY: PageDoc = {
         {
           icon: "pin",
           title: "Hosted in Doha, Qatar",
-          body: "Records, files and backups are hosted on Google Cloud in Doha, Qatar. We plan to move them to the UAE {{opensOn:uae}} and will tell academies at least 14 days before we do. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
+          body: "Records, files and backups are hosted on Google Cloud in Doha, Qatar. A move to the UAE is planned, and we will tell academies at least 14 days before it happens. If an academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models.",
         },
         {
           icon: "eyeOff",
@@ -609,7 +609,7 @@ const SAFETY: PageDoc = {
         },
         {
           q: "Where is my child's data stored?",
-          a: "On Google Cloud in Doha, Qatar, for now; we plan to move it to the UAE {{opensOn:uae}} and will tell academies at least 14 days before we do. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
+          a: "On Google Cloud in Doha, Qatar, for now; a move to the UAE is planned, and we will tell academies at least 14 days before it happens. If your academy turns Academorix AI on, requests are processed in the United States or the European Union and are not used to train models. Child data is never sent to analytics tools.",
         },
         {
           q: "Can I get a copy of my data, or have it deleted?",

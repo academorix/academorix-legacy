@@ -50,11 +50,13 @@
 - Match video (`match_video`, video analysis phase 5a, ADR 0041; `video-upload.ts`, `video-storage.ts`):
   only `coaching/video-analysis` asks for the slot (internal `requestVideoUpload` /
   `completeVideoUpload`, as the coach); signed single-use part URLs into the private bucket through
-  `LocalFakeVideoStorage`, or, for 3 GB browser uploads, through `S3MultipartVideoStorage` (the real
-  private bucket in me-central-1: S3 multipart, presigned UploadPart links for 60 minutes, resumable
-  by object key with no database column, the server completes with the ETags it lists; no SDK:
-  `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by the global flag
-  `video.storage.provider` (`fake` everywhere). **The real bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
+  `LocalFakeVideoStorage`, or the real store: the private GCS bucket in Qatar (Doha, GCP me-central1)
+  through `GcsResumableVideoStorage` (the Doha bucket item below, ADR 0073; the path to use). History
+  (superseded by ADR 0073, refused everywhere, kept only in the deletion sweep): `S3MultipartVideoStorage`
+  was the private bucket in AWS me-central-1 for 3 GB browser uploads (S3 multipart, presigned UploadPart
+  links for 60 minutes, resumable by object key with no database column, the server completes with the
+  ETags it lists; no SDK: `s3-multipart.ts` over `lib/sigv4.ts`). `videoStorage()` is async and picks by
+  the global flag `video.storage.provider` (`fake` everywhere). **The S3 bucket stays closed:** every method except deletion (`remove`, `removeTenantObjects`: bucket and keys only, so closing the switch never traps video) refuses
   with `files_video_storage_not_configured` unless the global flag `video.privacy.assessmentSigned` is
   on (an operator sets it only after the owner has signed `docs/policies/dpia-video-analysis.md`; off
   in every environment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME` in
@@ -99,7 +101,7 @@
 | File names, uploader | `files` | pii      | the bytes (scans, photos, attachments) are in the bucket and may be special category |
 | Readers (user ids)   | `files` | internal |                                                                                      |
 | Staff official photo (one adult staff member's face) | files (staff_official_photo) | pii | owner = the tenancy staff record; never downloadable except by its uploader; deleted on rejection, replacement, 30 days after leaving, erasure |
-| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` (local fake) or one object `<tenant uuid>/video/<file uuid>` in the private video bucket in me-central-1 (SSE-S3; closed until the privacy assessment is signed) | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
+| Match video (raw, children on the pitch) | `files` (`match_video`) + parts `<objectKey>/p/<n>` in `care-files` (local fake) or one object `<tenant uuid>/video/<file uuid>` stored in the private Qatar (Doha) GCS store (GCP me-central1, ADR 0073; closed until the privacy assessment is signed). Processing uses a temporary copy in Doha, or on the EU GPU job (europe-west4) with the owner's assessments, deleted when the run ends. History: the AWS S3 bucket in me-central-1 (ADR 0045) is superseded and refused | special-category risk | never downloadable or public; purged after 30 days by video-analysis; no faces are derived from it |
 | Highlight clips / reels (blurred, no audio) | `files` (`highlight_clip`, `highlight_reel`) | special-category risk | one featured child; everyone else blurred; signed only through video-analysis; deleted on withdrawal and at the season's end |
 | Trial clips (blurred, no audio, one trialist) | `files` (`trial_clip`) | special-category risk | owned by a video-analysis trial assessment; signed only through video-analysis for `registrations.review` staff while the trialist's consent stands; deleted at the trial's retention date or on withdrawal |
 | Skills challenge clip (raw, one player, up to 60 s, filmed at home or at training) | `files` (`skill_clip`) + parts `<objectKey>/p/<n>` in `care-files` | special-category risk | never downloadable or public (the recorder included); purged by video-analysis after the academy's retention (≤ 30 days after scoring), on deletion or on a video analysis consent withdrawal; only body keypoints and the ball are derived, never a face |

@@ -87,5 +87,5 @@ notes:
   - The AWS IAM trust names the workflow file video-worker.yml on main; renaming the file breaks the deploy roles.
   - The runner stays fake (video.analysis.runner) until an operator sets it; nothing in this workflow switches it on.
   - "data none: the GPU stack keeps nothing (docs/runbooks/video-worker.md, For the DPIA: it works from presigned URLs, deletes its temporary directory when a job ends, logs codes only for 30 days). No image field: the runtime image is our own, built from workers/video-analysis, not a third-party image."
-  - "The CDK stack defaults to me-central-1; the runbook allows eu-west-1 for processing (owner decision 2026-11-12, storage stays in the UAE). Both environments here state the default."
+  - "History (superseded by ADR 0073: video is stored in Qatar (Doha) and processed there or, with the owner's assessments, on the EU GPU job): the CDK stack defaults to me-central-1; the runbook allowed eu-west-1 for processing (owner decision 2026-11-12, storage then planned in the UAE). Both environments here state the default."
   - "The weights bucket (a second object store) is made by the same CDK stack; it holds model weights, no academy data, and is not listed as a need because it is internal to the unit."

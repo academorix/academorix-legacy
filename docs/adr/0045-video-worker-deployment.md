@@ -1,9 +1,10 @@
 # 0045 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
 
 > **Superseded by [ADR 0073](0073-video-analysis-cpu-doha.md) (27 Nov 2026).** Children's footage is
-> stored and processed in GCP me-central1 (Doha) only, on a CPU Cloud Run job with the generic
-> RF-DETR Small weights. The AWS regions below (me-central-1 and the eu-west-1 fallback) are not
-> used. This record is kept as history; the signed-callback design of decision 3 carries over.
+> stored in GCP me-central1 (Doha). It is processed there on a CPU Cloud Run job with the generic
+> RF-DETR Small weights, or, with the owner's assessments, on the EU GPU job (europe-west4) per
+> ADR 0073's EU GPU addendum; the stored video stays in Doha. The AWS regions below (me-central-1
+> and the eu-west-1 fallback) are not used. This record is kept as history; the signed-callback design of decision 3 carries over.
 
 - Status: Superseded by ADR 0073 (2026-11-27); was Proposed
 - Date: 2026-11-12 (revised 2026-11-13: safety review fixes, aligned with the platform app; renumbered

@@ -127,7 +127,7 @@ export const batchPoll = api(
 );
 
 export const _videoBatchPoll = new CronJob("video-batch-poll", {
-  title: "Video analysis: reconcile AWS Batch jobs (timeouts, lost callbacks, leftover outputs)",
+  title: "Video analysis: reconcile remote jobs (timeouts, lost callbacks, leftover outputs)",
   every: "10m",
   endpoint: batchPoll,
 });

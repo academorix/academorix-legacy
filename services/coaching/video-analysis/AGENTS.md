@@ -51,8 +51,9 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
   and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
-  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
-  (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
+  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045; superseded by ADR 0073, history: video is
+  processed on the Cloud Run jobs in Doha or, with the owner's assessments, the EU, never on AWS): AWS
+  Batch in the GPU stack's region (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
   (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`), an AWS runtime
   identity AND a registered Video Analytics allowance; no static AWS keys exist. The worker gets
   presigned URLs only (`platform/files` `video-job-files.ts`), calls back to

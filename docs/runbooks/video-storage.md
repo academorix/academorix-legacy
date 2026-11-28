@@ -79,7 +79,8 @@ switch must never leave video that cannot be purged.)
 3. both secrets `VideoBucketAwsAccessKeyId` and `VideoBucketAwsSecretAccessKey` have a value;
 4. the flag `video.storage.provider` is `s3` (otherwise the fake is used and the bucket is not asked).
 
-The region is fixed in code to **me-central-1**: children's video stays in the UAE.
+The S3 region is fixed in code to **me-central-1**. History: this plan kept children's video in the UAE;
+ADR 0073 superseded it, and children's video is stored in Qatar (Doha) in the GCS store above.
 
 ## 1. Create the private bucket (once per environment)
 

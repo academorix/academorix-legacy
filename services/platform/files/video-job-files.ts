@@ -10,8 +10,9 @@ import { inputUrlTtl } from "./video-job-ttl";
 import { MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
 
 /*
- * Presigned URLs for one AWS Batch video job (ADR 0045). The GPU worker runs outside the UAE when
- * the GPU region is not me-central-1, and never holds bucket credentials: video-analysis asks here,
+ * Presigned URLs for one remote video job: the Cloud Run jobs (ADR 0073: the CPU job in Doha, or
+ * with the owner's assessments the GPU job in the EU) and the superseded AWS Batch seam (ADR 0045,
+ * history). The worker never holds bucket credentials: video-analysis asks here,
  * with the tenant and ids from its own job rows (never from the worker or a client), for
  *
  *   - short-lived GET URLs of the match video (`videoJobInputUrls`, 1 hour: the stored parts of the

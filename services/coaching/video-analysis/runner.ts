@@ -33,8 +33,9 @@ export { BatchRunner, CloudRunJobRunner };
  *   `~/.cache/academorix/video-models/` (never in the repo). Local and test environments only: on
  *   any cloud it refuses before a job is created. The staged video, the job spec and the result
  *   live in a private temp directory deleted when the job ends. Nothing leaves the machine.
- * - `BatchRunner` (batch-runner.ts, ADR 0045): AWS Batch on GPU instances in the GPU stack's
- *   region (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
+ * - `BatchRunner` (batch-runner.ts, ADR 0045; superseded by ADR 0073, history: video is processed
+ *   on the Cloud Run jobs, never on AWS): AWS Batch on GPU instances in the GPU stack's region
+ *   (`infra/video-analysis`). It submits the job; the worker calls back (signed) for its
  *   presigned URLs and with its outcome, and a cron polls Batch as the fallback. Available only when
  *   the environment has its GPU stack, `VideoWorkerCallbackSecret` and an AWS runtime identity
  *   (batch-config.ts) AND a Video Analytics allowance is registered (allowance.ts, fail closed);

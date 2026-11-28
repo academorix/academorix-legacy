@@ -156,6 +156,8 @@ export function AcademyStep({ onCreated }: { onCreated: (name: string) => void }
       const r = await create.mutateAsync({
         ...input,
         ...(attribution ? { attribution } : {}),
+        // T16: the DPA linked under the button is in the page's language; the server records its hash.
+        documentLocale: locale === "ar" ? "ar" : "en",
         idempotencyKey: attempt.current.key,
       });
       track("funnel_step", { step: "academy_created", surface: "console" });

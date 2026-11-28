@@ -57,6 +57,31 @@ export namespace src {
     export type AbVariantKey = "a" | "b" | "c"
 
     /**
+     * The authority the member accepted with, as the server knew it at that moment:
+     * console_role      their owner or admin role in the academy (the role word is kept beside it)
+     * signatory_letter  the academy's signatory authority letter had been approved by Academorix
+     * (requirement `signatory_authority` done) when they accepted
+     */
+    export type AcceptanceAuthority = "console_role" | "signatory_letter"
+
+    /**
+     * How an acceptance was given:
+     * click_through  a signed-in owner or admin opened the document, typed their name and accepted
+     * (`POST /tenancy/agreements/accept`)
+     * sign_up        the founder created the academy under the line that says founding it accepts
+     * the data processing agreement on its behalf (recorded by the server)
+     */
+    export type AcceptanceMethod = "click_through" | "sign_up"
+
+    /**
+     * An agreement binds the academy; an acknowledgement records only that the notice was read. The
+     * privacy notice is acknowledged, never agreed to: acknowledging it is not consent to any
+     * processing. Guardians' consents (photos, medical, marketing) are separate records in their own
+     * services and are never read from, or written to, the acceptance record.
+     */
+    export type AcceptanceNature = "agreement" | "acknowledgement"
+
+    /**
      * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
      */
     export type AccountModel = "managed" | "byo"

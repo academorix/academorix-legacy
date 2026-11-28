@@ -1,25 +1,33 @@
 # Mergify merge queue (owner 20 Nov "go with Mergify", free plan; owner 25 Nov "Yes, development").
-# One queue, into `development` only. Nothing here merges into staging, main or launch/**: those move
-# by hand (a train PR, the CTO's head check, the owner's production run).
+# One queue, into `development` only. No rule here names staging, main or launch/**, so Mergify never
+# merges into them: staging moves by the box's fast-forward, main by the owner's promotion
+# (docs/runbooks/ci.md §10).
 #
-# Entry gate: label `queue` + the `verify` check (ci.yml) + the `box-green` commit status, which the
-# build box posts on the exact head SHA after every suite passed on box 1 within the known-red bars
-# (owner 24 Nov: green on our machines merges, no hosted rerun). The guard stays the entry gate:
-# Mergify never approves, labels or retries on its own.
+# The guard stays the entry gate. A pull request enters the queue only with the label `queue` and a
+# successful `box-green` commit status on its head SHA. The build box posts that status after every
+# suite passed on box 1 within the known-red bars (owner 24 Nov: green on our machines merges; owner
+# 26 Nov: no GitHub-hosted rerun). No GitHub-hosted check (`verify`, `encore tests`) is a condition, so
+# nothing waits on a hosted runner. Mergify never approves, labels or retries on its own.
+#
+# No batching (CTO 27 Nov: the Mergify dashboard shows the Free plan, no subscription; no spend, no
+# trial). Batching is not confirmed on Free, so batch_size stays 1 and the queue can never refuse to
+# start over it. The box trains already batch (one box-green per stacked train, owner 26 Nov "batch +
+# test, then merge"), so this queue only serialises merges into development. With no box-green on a
+# queued head, the pull request waits until checks_timeout, then Mergify takes it out of the queue and
+# nothing merges.
 queue_rules:
   - name: development
     merge_method: merge
-    batch_size: 10
-    batch_max_wait_time: 10 min
+    batch_size: 1
+    checks_timeout: 3 hours
     queue_conditions:
       - base = development
       - label = queue
       - -draft
-      - check-success = verify
+      - -conflict
       - check-success = box-green
     merge_conditions:
       - base = development
-      - check-success = verify
       - check-success = box-green
 
 pull_request_rules:

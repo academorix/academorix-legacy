@@ -20,7 +20,7 @@ import {
   type NavigateOptions,
 } from "react-router";
 
-import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
+import { BootSplash } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
@@ -31,8 +31,9 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
-import { PreferencesSync, TableLayoutSync } from "@/components/platform";
+import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
+import { setMemoryScope } from "@/components/dashboard/crud";
+import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
@@ -54,12 +55,29 @@ import {
 } from "@/lib/kiosk-guard";
 import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
-import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
+import { useLiveModulesVersion } from "@/lib/remote-config";
+import { BOOT_ACADEMY } from "@/lib/boot-academy";
 import { ConsoleTenancy } from "@/lib/tenancy";
-import { useAppActivityPing, useFlag } from "@academorix/api/react";
+import {
+  useAppActivityPing,
+  useFlag,
+  useLockSession,
+  useSessionLockState,
+} from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
+import {
+  CONSOLE_IDLE_LOCK_MINUTES,
+  LockGate,
+  useClearSensitiveOnLock,
+  useIdleLock,
+  useLocked,
+  useLockShortcut,
+} from "@academorix/web-ui/lock";
+import { useQueryClient } from "@tanstack/react-query";
+import { ConsoleLockScreen } from "@/components/security/lock-screen";
+import { sessionLock } from "@/lib/session-lock";
 
 declare module "react-aria-components" {
   interface RouterConfig {
@@ -155,18 +173,6 @@ function ConfiguredRoot() {
   );
 }
 
-/**
- * The academy for the loading screen: the Bootstrap Config this browser had stored when the page
- * started, which is what the page's own boot markup read (index.html). Taken once, so the screen
- * shows the same academy (or Academorix) from first paint until the console is ready.
- */
-const BOOT_ACADEMY: SplashAcademy | null = (() => {
-  const a = cachedBootstrap()?.payload.academy;
-  if (!a?.name) return null;
-  const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
-  return { name: a.name, light: https(a.logo?.light), dark: https(a.logo?.dark) };
-})();
-
 // The new console frame (R1-04, R1-05) is its own chunk, loaded only when `console.shell.v2` is on;
 // the old shell stays in the entry chunk until the gate (R1-16) removes it.
 const ConsoleShellV2 = lazy(() => import("@/components/platform/shell/console-shell-v2"));
@@ -191,10 +197,43 @@ function useSignedOutRedirect() {
   const { status, me, ended } = useConsoleSession();
   useEffect(() => {
     if (status !== "signed_out") return;
-    // An expired / revoked session keeps the way back; a sign-out ends on the signed-out screen.
+    // An expired / revoked session keeps the way back; a sign-out ends on sign-in (ui.md 5g.8).
     void navigate(signedOutTarget(ended, pathname, search), { replace: true });
   }, [status, ended, pathname, search, navigate]);
   return { status, me };
+}
+
+/**
+ * The session lock (ui.md "Lock screen (console and Ops)"): locked here, in another tab, or by the
+ * server. The moment it locks, sensitive caches go; an unlock (here or elsewhere) refetches the
+ * page's reads. `idle`: the console's idle lock and ⌘L run here (not on the check-in station,
+ * which keeps its own PIN lock). Returns whether the page is locked.
+ */
+function useSessionLock(ready: boolean, idle: boolean): boolean {
+  const qc = useQueryClient();
+  const locked = useLocked(sessionLock);
+  useClearSensitiveOnLock(sessionLock, qc);
+  useEffect(
+    () =>
+      sessionLock.subscribe(() => {
+        if (!sessionLock.locked()) void qc.invalidateQueries();
+      }),
+    [qc],
+  );
+  // A lock made in this tab tells the server (the mutation hook adds the idempotency key).
+  const { mutateAsync: lockOnServer } = useLockSession();
+  useEffect(() => {
+    sessionLock.bindServer((reason) => lockOnServer({ reason }));
+    return () => sessionLock.bindServer(null);
+  }, [lockOnServer]);
+  const state = useSessionLockState(ready);
+  const serverLocked = state.data?.locked === true;
+  useEffect(() => {
+    if (serverLocked) sessionLock.markLocked();
+  }, [serverLocked]);
+  useIdleLock(sessionLock, state.data?.idleLockMinutes ?? CONSOLE_IDLE_LOCK_MINUTES, ready && idle);
+  useLockShortcut(sessionLock, ready && idle && !locked);
+  return locked;
 }
 
 /** Every route except /sign-in requires a console session. */
@@ -207,6 +246,7 @@ export function ConsoleGate() {
   const shellV2 = useFlag("console.shell.v2");
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
+  useSessionLock(status === "ready", true);
   // The station hold (review N3, P2, P3) is `StationHold`, at the root above every gate.
   // A ready session means someone signed in by hand: the station sign-out note is spent (R3).
   useEffect(() => {
@@ -235,37 +275,51 @@ export function ConsoleGate() {
     </Suspense>
   );
   return (
-    <ConsoleRefine>
-      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
-      <ConsoleTenancy>
-        <AcademyTitle>
-          {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
-          <ThemeSync />
-          <PreferencesSync />
-          <ActivityPing tenantId={me?.activeTenantId ?? null} />
-          <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
-          <LocaleSync />
-          <AssistantProvider>
-            {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
-            <UiToolsProvider>
-              <GuideHost />
-              {/* A new account's journey opens before the home screen (spec 045). */}
-              <JourneyAutoOpen />
-              {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
-              <PageHelpProvider>
-                {shellV2 ? (
-                  <Suspense fallback={<FullScreenSpinner />}>
-                    <ConsoleShellV2>{routes}</ConsoleShellV2>
-                  </Suspense>
-                ) : (
-                  <ConsoleShell>{routes}</ConsoleShell>
-                )}
-              </PageHelpProvider>
-            </UiToolsProvider>
-          </AssistantProvider>
-        </AcademyTitle>
-      </ConsoleTenancy>
-    </ConsoleRefine>
+    // Nothing of the console is mounted behind the lock screen: the shell and routes unmount.
+    <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
+      <ConsoleRefine>
+        <MemberConfigSync
+          key={me?.activeTenantId ?? "none"}
+          tenantId={me?.activeTenantId ?? null}
+        />
+        <ConsoleTenancy>
+          <AcademyTitle>
+            {/* Spec 043: the academy theme + the member's appearance into the theme runtime. */}
+            <ThemeSync />
+            <PreferencesSync />
+            <ActivityPing tenantId={me?.activeTenantId ?? null} />
+            <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
+            <LocaleSync />
+            {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
+            <FeedbackSettingsSync />
+            <AssistantProvider>
+              {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
+              <UiToolsProvider>
+                <GuideHost />
+                {/* A new account's journey opens before the home screen (spec 045). */}
+                <JourneyAutoOpen />
+                {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
+                <PageHelpProvider>
+                  {/* Set-up mode, one decision per page visit; the first is waited for (at most
+                    the boot wait) here, so the shell paints with its set-up strip in place. */}
+                  <SetupVisitProvider
+                    hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
+                  >
+                    {shellV2 ? (
+                      <Suspense fallback={<FullScreenSpinner />}>
+                        <ConsoleShellV2>{routes}</ConsoleShellV2>
+                      </Suspense>
+                    ) : (
+                      <ConsoleShell>{routes}</ConsoleShell>
+                    )}
+                  </SetupVisitProvider>
+                </PageHelpProvider>
+              </UiToolsProvider>
+            </AssistantProvider>
+          </AcademyTitle>
+        </ConsoleTenancy>
+      </ConsoleRefine>
+    </LockGate>
   );
 }
 
@@ -279,23 +333,32 @@ export function KioskGate() {
   useLiveModulesVersion();
   // No `useConsoleActivityBeacon` here (review M3): people passing the station are not staff using
   // the console, so what happens on this screen must not keep a desk tab or window signed in.
+  // The station keeps its own PIN lock; a session locked elsewhere still shows the lock screen.
+  useSessionLock(status === "ready", false);
   if (status !== "ready") return <FullScreenSpinner />;
   return (
-    <ConsoleRefine>
-      <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
-      <ConsoleTenancy>
-        <AcademyTitle>
-          <ThemeSync />
-          <PreferencesSync />
-          <LocaleSync />
-          <Suspense fallback={<FullScreenSpinner />}>
-            <RouteGate>
-              <Outlet />
-            </RouteGate>
-          </Suspense>
-        </AcademyTitle>
-      </ConsoleTenancy>
-    </ConsoleRefine>
+    <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
+      <ConsoleRefine>
+        <MemberConfigSync
+          key={me?.activeTenantId ?? "none"}
+          tenantId={me?.activeTenantId ?? null}
+        />
+        <ConsoleTenancy>
+          <AcademyTitle>
+            <ThemeSync />
+            <PreferencesSync />
+            <LocaleSync />
+            {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
+            <FeedbackSettingsSync />
+            <Suspense fallback={<FullScreenSpinner />}>
+              <RouteGate>
+                <Outlet />
+              </RouteGate>
+            </Suspense>
+          </AcademyTitle>
+        </ConsoleTenancy>
+      </ConsoleRefine>
+    </LockGate>
   );
 }
 
@@ -318,9 +381,14 @@ export function OnboardingGate() {
     if (status === "signed_out")
       void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
   }, [status, pathname, search, navigate]);
+  // The same session lock as the console (idle and the shortcut included): a request refused with
+  // `session_locked` is held until unlock (lib/live.ts), so a journey locked here, in another tab or
+  // by the server shows the lock screen to unlock from instead of waiting on nothing.
+  useSessionLock(status === "ready", true);
   if (status !== "ready") return <FullScreenSpinner />;
   return (
-    <>
+    // Nothing of the journey is mounted behind the lock screen: its step unmounts.
+    <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
       {/*
         Map S15: the journeys are fed the same theme as the console. Without these two the theme
         runtime was unfed here, so "Academy colours" painted the sign-in page's brand or the
@@ -342,7 +410,7 @@ export function OnboardingGate() {
           <Outlet />
         </Suspense>
       </ConsoleTenancy>
-    </>
+    </LockGate>
   );
 }
 

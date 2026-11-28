@@ -194,7 +194,7 @@ export function DesktopMenuSync({ actions }: { actions: Readonly<Record<string, 
     navigate: (to) => void navigate(to),
     actions: {
       ...actions,
-      "sign-out": () => void signOut().then(() => navigate("/signed-out", { replace: true })),
+      "sign-out": () => void signOut().then(() => navigate("/sign-in", { replace: true })),
     },
     // The id is only a hint: `identity.switchTenant` checks it against the memberships.
     switchAcademy: (tenantId) => {

@@ -27,6 +27,12 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `operatorTickets` / `operatorTicket`         | GET    | `/support/operator/tickets[/:id]`  | operator with `support` (else `not_found`)               |
 | `operatorReply`                              | POST   | `/support/operator/tickets/:id/messages` | → `waiting_on_member` + inbox `account.support_ticket_replied` (no body) |
 | `operatorResolveTicket`                      | PUT    | `/support/operator/tickets/:id/resolve` | → `resolved` (idempotent, audited)                   |
+| `operatorRequestFile`                        | POST   | `/support/operator/tickets/:id/file-requests` | ACA-949: ask for a file (the ask is the operator's message; ≤ 5 open; audited + trail, ids only) |
+| `sendRequestedFile`                          | POST   | `/support/tickets/:id/file-requests/:requestId/send` | whoever sees the ticket: their own clean `support_file` upload, attached to the request (audited, ids only) |
+| `operatorRequestedFile`                      | GET    | `/support/operator/tickets/:id/file-requests/:requestId/file` | operator with `support`: a five-minute signed link through files `ownedFileUrl` (trail) |
+| `apiKeyRequests`                             | GET    | `/support/api-keys/:keyId/requests` | ACA-949: a key's request log + meter (method, route template, status, latency, time; 90 days); `settings.tenant.edit` |
+| `recordApiKeyRequest`                        | POST   | `/internal/support/api-key-requests` | every tenant-data service's middleware, as the key's caller (lib/impersonation.ts) |
+| `supportRouting`                             | GET    | `/support/routing`                 | ACA-949: premium routing (the `premium_support` add-on through the app gate); any member |
 | `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
 | `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider; Chatwoot identity for staff / consenting guardians, outside sessions |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |
@@ -34,6 +40,7 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `addOperator` / `removeOperator` / `listOperators` | POST | `/internal/support/roster/*`   | an operator with `roster` (a request with no caller is refused) |
 | `opsBootstrap`                               | POST   | `/internal/support/ops-bootstrap`  | cron `ops-bootstrap` (10 min): the first operators from the `OpsBootstrapOperators` secret, once |
 | `resetOperatorFactor`                        | PUT    | `/support/operator/roster/:userId/reset-factor` | `roster`: clears another roster member's two-step + passkeys (never self, never a non-operator), reason required, operator trail |
+| `operatorAiProviderSwitch` / `setOperatorAiProviderSwitch` | GET / PUT | `/support/operator/ai/provider-switch` | Ops provider switch (ACA-1386, `ai-provider-switch.ts`): GET for any operator (Operator Flag + second factor), PUT needs roster `platform_config` + a fresh second factor, a reason, an Idempotency-Key and the version it was made from (stale = `aborted`). The rules are ai's (`ai.aiProviderSwitchPlan`): Bedrock off by default and refused while the AI notice does not name it; Bedrock model and Region on the ACA-1383 allow-list. One trail row `ai.provider_switch.changed`, ids and enums only |
 | `operatorAiSpend` / `operatorAiFeedback`     | GET    | `/support/operator/ai/spend`, `/support/operator/ai/feedback` | Operator Flag + second factor (else `not_found` / `permission_denied`): AI credits + provider cost per academy per month (`ai.aiOperatorSpend`), AI feedback counts per capability / model / price version (`assistant.operatorFeedback`); counts and money only (`ai-operator.ts`, ADR 0038) |
 | `expirySweep`                                | POST   | `/internal/support/expiry-sweep`   | cron `support-grant-expiry`, every 5 minutes             |
 

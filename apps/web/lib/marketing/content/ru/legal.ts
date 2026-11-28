@@ -1,5 +1,5 @@
 /**
- * Russian: the legal documents (English prevails; shown with a pending-legal-review notice). See `./index.ts` for the voice and the rules.
+ * Russian: the legal documents (English prevails; shown with the translation-pending notice). See `./index.ts` for the voice and the rules.
  *
  * Terms, privacy and DPA v1.0 (ACA-2108) have no Russian translation yet: the entries of the old
  * drafts whose English changed were removed, so those sentences show the English v1.0 text, and
@@ -7,12 +7,6 @@
  */
 export const STRINGS: Record<string, string> = {
   Contents: "Содержание",
-  "Pending legal review — English prevails":
-    "Ожидает юридической проверки — преимущественную силу имеет английская версия",
-  "This document is a draft prepared for review by our legal counsel. We publish it so academies and families can see how we intend to work. It may change before it takes effect on [effective date — to be set on approval].":
-    "Этот документ — проект, подготовленный для проверки нашими юристами. Мы публикуем его, чтобы академии и семьи могли увидеть, как мы намерены работать. До вступления в силу [дата вступления в силу — будет установлена после утверждения] он может измениться.",
-  "Until then, any signed order form or agreement between your academy and us governs. If a translation differs from the English version, the English version prevails. Last updated: 29 September 2026.":
-    "До этого момента действует любая подписанная форма заказа или договор между вашей академией и нами. Если перевод расходится с английской версией, преимущественную силу имеет английская версия. Последнее обновление: 29 сентября 2026 г.",
   "The short version": "Кратко",
   "A plain summary to help you read the rest. It is not a substitute for the full text.":
     "Простое резюме, которое поможет прочитать остальной текст. Оно не заменяет полный текст.",
@@ -703,6 +697,100 @@ export const STRINGS: Record<string, string> = {
   "An account an academy manages for a child is deleted by the child's guardian or by the academy. Ask the academy first. If you write to us instead, we will pass your request to the academy and help it respond.":
     "Аккаунт, который академия ведёт для ребёнка, удаляет его законный представитель или академия. Сначала обратитесь в академию. Если вы напишете нам, мы передадим запрос академии и поможем ей ответить.",
   "6. Contact": "6. Контакты",
+  // child-safety (ACA-971, a draft of 2026-11-26)
+  "Child safety standards": "Стандарты безопасности детей",
+  "Our standards against child sexual abuse and exploitation (CSAE) in the Academorix apps, console and website: what we prohibit, how to report a concern, what we do about it and who to contact.":
+    "Наши стандарты против сексуального насилия над детьми и их эксплуатации (CSAE) в приложениях, панели управления и на сайте Academorix: что мы запрещаем, как сообщить о проблеме, что мы делаем и к кому обращаться.",
+  "We do not tolerate child sexual abuse and exploitation (CSAE) or child sexual abuse material (CSAM) anywhere in Academorix.":
+    "Мы не допускаем сексуального насилия над детьми и их эксплуатации (CSAE) и материалов сексуального насилия над детьми (CSAM) нигде в Academorix.",
+  "In the app, press and hold a message and choose “Report to the safeguarding lead”.":
+    "В приложении нажмите и удерживайте сообщение и выберите «Сообщить ответственному за защиту детей».",
+  "Without the app, or if your concern is about an academy or its staff, write to legal@academorix.com.":
+    "Без приложения или если ваша проблема касается академии или её сотрудников, напишите на legal@academorix.com.",
+  "We remove CSAM as soon as we know of it, suspend the accounts involved and report it to the authorities.":
+    "Мы удаляем CSAM, как только узнаём о них, блокируем причастные аккаунты и сообщаем о них властям.",
+  "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates.":
+    "Если ребёнку угрожает непосредственная опасность, сначала позвоните в полицию: 999 в Объединённых Арабских Эмиратах.",
+  "1. What these standards cover": "1. На что распространяются эти стандарты",
+  "These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
+    "Эти стандарты распространяются на приложения Academorix для тренеров, семей и спортсменов в Google Play и App Store, на панель управления Academorix и на сайт academorix.com. Academorix — бренд компании Figentra Technologies LLC, общества с ограниченной ответственностью в Объединённых Арабских Эмиратах.",
+  "Sports academies use Academorix to run their programmes, so many of the people it serves are children and their guardians. Keeping those children safe comes before every other feature.":
+    "Спортивные академии ведут в Academorix свои программы, поэтому многие из тех, кому он служит, — дети и их законные представители. Безопасность этих детей важнее любой другой функции.",
+  "2. What we prohibit": "2. Что мы запрещаем",
+  "Child sexual abuse and exploitation is prohibited on Academorix in every form. Nobody may use Academorix to:":
+    "Сексуальное насилие над детьми и их эксплуатация запрещены в Academorix в любой форме. Никто не вправе использовать Academorix, чтобы:",
+  "create, upload, store, share or ask for child sexual abuse material (CSAM), including drawn, edited or AI-generated images;":
+    "создавать, загружать, хранить, распространять или запрашивать материалы сексуального насилия над детьми (CSAM), в том числе нарисованные, отредактированные или созданные ИИ изображения;",
+  "groom a child: build a child's or a family's trust in order to abuse or exploit the child;":
+    "склонять ребёнка к контакту (груминг): завоёвывать доверие ребёнка или семьи, чтобы совершить над ребёнком насилие или эксплуатировать его;",
+  "sexualise a child in words, pictures or video, including comments on a child's photos or clips;":
+    "сексуализировать ребёнка словами, изображениями или видео, в том числе в комментариях к фотографиям или клипам ребёнка;",
+  "ask a child for private photos or contact details, or to keep a conversation secret or move it off Academorix;":
+    "просить у ребёнка личные фотографии или контактные данные, просить его держать разговор в секрете или перенести его за пределы Academorix;",
+  "threaten or pressure a child with images or information about them (sextortion);":
+    "угрожать ребёнку или давить на него с помощью изображений или сведений о нём (сексуальное вымогательство);",
+  "offer, advertise or arrange a child for sexual purposes, or traffic a child.":
+    "предлагать, рекламировать или организовывать встречи с ребёнком в сексуальных целях или торговать детьми.",
+  "These rules apply to everyone: academy staff and coaches, guardians, athletes and our own team.":
+    "Эти правила действуют для всех: сотрудников и тренеров академии, законных представителей, спортсменов и нашей собственной команды.",
+  "3. How Academorix protects children": "3. Как Academorix защищает детей",
+  "Academorix is built so that unsafe contact with a child is hard and is seen:":
+    "Academorix устроен так, чтобы небезопасный контакт с ребёнком был затруднён и заметен:",
+  "families message the academy's staff, never each other, and never see other children's details;":
+    "семьи переписываются с сотрудниками академии, но никогда — друг с другом и никогда не видят данных других детей;",
+  "when a staff member and an athlete under 18 talk, a guardian is copied on the conversation and cannot be removed from it;":
+    "когда сотрудник переписывается со спортсменом младше 18 лет, в разговор добавляется законный представитель, и удалить его оттуда нельзя;",
+  "staff cannot delete messages: conversations are kept as safeguarding evidence, for seven years when a child is in them;":
+    "сотрудники не могут удалять сообщения: переписка хранится как доказательство для защиты детей — семь лет, если в ней участвует ребёнок;",
+  "each academy names safeguarding leads; only they read safeguarding cases, and every read is logged;":
+    "каждая академия назначает ответственных за защиту детей; только они читают обращения о защите детей, и каждый просмотр записывается;",
+  "where an academy turns on its community feed, a child's photo is shown only while their guardian's photo consent stands, and posts or comments that seek private contact with a child are held for review;":
+    "если академия включила ленту сообщества, фото ребёнка показывается только пока действует согласие его законного представителя на фото, а публикации и комментарии, в которых ищут личного контакта с ребёнком, задерживаются для проверки;",
+  "children are released only to people their guardians approved, checked with a one-time code.":
+    "детей отдают только людям, которых одобрили их законные представители, с проверкой по одноразовому коду.",
+  "4. How to report a concern": "4. Как сообщить о проблеме",
+  "In the app, press and hold the message and choose “Report to the safeguarding lead”. In the academy community, use Report on the post or comment. The report reaches the academy's safeguarding lead as a safeguarding concern, and you get a receipt.":
+    "В приложении нажмите и удерживайте сообщение и выберите «Сообщить ответственному за защиту детей». В сообществе академии используйте «Пожаловаться» у публикации или комментария. Сообщение поступает ответственному за защиту детей в академии как обращение о защите детей, а вы получаете подтверждение.",
+  "Without the app, or if your concern is about an academy, its staff or Academorix itself, write to legal@academorix.com. Tell us what happened, when, and who was involved. Never send us an image of a child that may be abuse material: describe it instead.":
+    "Без приложения или если ваша проблема касается академии, её сотрудников или самого Academorix, напишите на legal@academorix.com. Расскажите, что произошло, когда и кто был причастен. Никогда не присылайте нам изображение ребёнка, которое может быть материалом насилия: опишите его словами.",
+  "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates, or the local emergency number where you are.":
+    "Если ребёнку угрожает непосредственная опасность, сначала позвоните в полицию: 999 в Объединённых Арабских Эмиратах или местный номер экстренных служб там, где вы находитесь.",
+  "5. What we do when we learn of abuse": "5. Что мы делаем, когда узнаём о насилии",
+  "When we learn of CSAE or CSAM on Academorix, from a report or in any other way, we:":
+    "Когда мы узнаём о CSAE или CSAM в Academorix — из сообщения или любым другим путём, мы:",
+  "remove the material, or block access to it, at once;":
+    "немедленно удаляем материалы или закрываем к ним доступ;",
+  "suspend the accounts involved while we look into it, and close them when the concern is confirmed;":
+    "блокируем причастные аккаунты на время проверки и закрываем их, если опасения подтвердились;",
+  "keep the evidence securely, open only to the people who must see it, for as long as the law and any investigation require;":
+    "надёжно храним доказательства, открытые только тем, кому необходимо их видеть, столько, сколько требуют закон и любое расследование;",
+  "report confirmed CSAM, and any child at risk, to the competent law-enforcement authorities and, where appropriate, to the National Center for Missing & Exploited Children (NCMEC);":
+    "сообщаем о подтверждённых CSAM и о любом ребёнке в опасности в компетентные правоохранительные органы, а при необходимости — в Национальный центр по делам пропавших и эксплуатируемых детей (NCMEC);",
+  "tell the academy's safeguarding lead, unless the authorities ask us not to or the concern is about the academy itself;":
+    "сообщаем ответственному за защиту детей в академии, если только власти не просят этого не делать или проблема не касается самой академии;",
+  "co-operate fully with the police and the other authorities.":
+    "в полной мере сотрудничаем с полицией и другими органами власти.",
+  "We never warn the person reported.":
+    "Мы никогда не предупреждаем человека, на которого поступило сообщение.",
+  "6. What we expect of academies": "6. Чего мы ждём от академий",
+  "Each academy is responsible for safeguarding in its own programmes. Our terms require it to use Academorix lawfully and safely, and we expect it to:":
+    "Каждая академия отвечает за защиту детей в своих программах. Наши условия обязывают её использовать Academorix законно и безопасно, и мы ожидаем, что она будет:",
+  "name at least one safeguarding lead in Academorix and keep the list up to date;":
+    "назначать в Academorix хотя бы одного ответственного за защиту детей и поддерживать список в актуальном состоянии;",
+  "check its staff before they work with children, and keep those checks current;":
+    "проверять сотрудников до начала работы с детьми и поддерживать эти проверки в силе;",
+  "act on every concern raised with it, and report to the authorities as local law requires.":
+    "реагировать на каждое поступившее обращение и сообщать властям, как того требует местный закон.",
+  "We may suspend an academy that does not act on a confirmed concern.":
+    "Мы можем приостановить работу академии, которая не реагирует на подтверждённое обращение.",
+  "7. The law we follow": "7. Законы, которые мы соблюдаем",
+  "We comply with the child-protection laws that apply to us, including UAE Federal Law No. 3 of 2016 on Child Rights (Wadeema's Law) and Federal Decree-Law No. 34 of 2021 on Combating Rumours and Cybercrimes, and with the law of each country where an academy uses Academorix.":
+    "Мы соблюдаем применимые к нам законы о защите детей, в том числе Федеральный закон ОАЭ № 3 от 2016 года о правах ребёнка (закон Вадимы) и Федеральный декрет-закон № 34 от 2021 года о борьбе со слухами и киберпреступлениями, а также законы каждой страны, где академия использует Academorix.",
+  "We publish these standards as Google Play's Child Safety Standards policy requires.":
+    "Мы публикуем эти стандарты, как того требует политика Google Play о стандартах безопасности детей.",
+  "8. Child-safety contact": "8. Контакт по вопросам безопасности детей",
+  "Our designated child-safety contact handles reports from families, academies, app stores and law enforcement, and can speak to how we prevent CSAM: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
+    "Наш назначенный контакт по вопросам безопасности детей принимает сообщения от семей, академий, магазинов приложений и правоохранительных органов и может рассказать, как мы предотвращаем CSAM: legal@academorix.com. Figentra Technologies LLC, Объединённые Арабские Эмираты.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

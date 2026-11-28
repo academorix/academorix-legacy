@@ -22,7 +22,7 @@
 #   bash tools/scripts/deploy-frontends.sh staging operator   # ops console only (ops. host, ADR-0015)
 #   bash tools/scripts/deploy-frontends.sh staging sites      # academy websites (ADR-0021; its own target,
 #                                                             #   not in `all`: frontends.yml runs it for staging;
-#                                                             #   no routes until the sites apex exists, row 3.14)
+#                                                             #   routes on the sites zone, checked after: ACA-2095)
 #   bash tools/scripts/deploy-frontends.sh prod all           # production: asks you to type the commit
 #   bash tools/scripts/deploy-frontends.sh staging --ensure-keys   # only create missing optional keys
 #   bash tools/scripts/deploy-frontends.sh dev all            # console + ops console + landing on workers.dev
@@ -60,7 +60,9 @@ case "$env_name" in
   staging)
     infisical_env=staging; wrangler_env=(--env staging)
     api=https://staging.api.academorix.com; console_url=https://staging.console.academorix.com
-    sites_apex=academorix.online # academy websites <slug>.academorix.online (25 Nov)
+    # academy websites <slug>-sites-staging.academorix.com (ACA-2171: a leading "-" joins the slug
+    # into one label; the .online previews only redirect there now)
+    sites_apex=-sites-staging.academorix.com
     site=https://staging.academorix.com; cookie_domain=.academorix.com; console_apex=""
     help_url=https://staging.help.academorix.com ;;
   staging-aws)
@@ -102,10 +104,17 @@ web_console=""
 if ((same_origin)) || [[ $env_name == staging-aws ]]; then web_console="$console_url"; fi
 
 # Optional public build keys, read from Infisical /ci (names only here).
-OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL CRM_HANDOFF)
+OPTIONAL_KEYS=(VITE_GOOGLE_CLIENT_ID VITE_POSTHOG_KEY VITE_POSTHOG_HOST VITE_SENTRY_DSN NEXT_PUBLIC_SENTRY_DSN NEXT_PUBLIC_POSTHOG_KEY NEXT_PUBLIC_GA_ID VITE_META_PIXEL_ID VITE_GOOGLE_ADS_ID VITE_GOOGLE_ADS_SIGNUP_LABEL VITE_TURNSTILE_SITE_KEY NEXT_PUBLIC_META_PIXEL_ID NEXT_PUBLIC_GOOGLE_ADS_ID NEXT_PUBLIC_GOOGLE_ADS_SIGNUP_LABEL NEXT_PUBLIC_SNAP_PIXEL_ID NEXT_PUBLIC_TIKTOK_PIXEL_ID NEXT_PUBLIC_LINKEDIN_PARTNER_ID NEXT_PUBLIC_LINKEDIN_SIGNUP_CONVERSION_ID CRM_HANDOFF)
 # CRM_HANDOFF (landing, server): `on` hands every emailed demo / DPA lead to the API for the Twenty CRM
 # (apps/web/lib/forms/persist.ts). Leave it unset until the API runs in the UAE (AWS cutover);
 # docs/runbooks/ops-integrations-uae.md.
+# CF_ACCESS_AUD (console Worker, staging only; CTO 27 Nov): the AUD tag of the Access app in front of
+# Dev tools' routes on staging.console. The Worker verifies the Access token against it before it
+# forwards /api/dev/* and /api/auth/dev/* (apps/console/worker/access-jwt.ts). It is never in
+# wrangler.jsonc or in this script: deploy_console passes it from /ci as `--var CF_ACCESS_AUD:…`.
+# Unset (or __unset__) = no --var, and the Worker refuses every Dev tools call. staging-aws shares
+# staging's /ci, but its academorix.online hosts are not in that Access app, so it gets none.
+if [[ $env_name == staging ]]; then OPTIONAL_KEYS+=(CF_ACCESS_AUD); fi
 
 PLACEHOLDER=__unset__ # Infisical rejects empty values; a key holding this is treated as not set.
 # Run a command with /ci injected, dropping any optional key still on the placeholder.
@@ -192,7 +201,19 @@ deploy_console() {
   fi
   echo "== console: deploy"
   # prod has no --env (empty array): guard it, as below, or macOS bash 3.2 stops on "unbound variable".
-  (cd apps/console && vault pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
+  (cd apps/console && with_access_aud pnpm exec wrangler deploy ${wrangler_env[@]+"${wrangler_env[@]}"} ${var_api[@]+"${var_api[@]}"})
+}
+
+# Run a console wrangler command with /ci injected; on staging, with `--var CF_ACCESS_AUD:<value>`
+# appended when /ci holds a real value (vault() has already dropped the __unset__ placeholder). The
+# value is read inside the injected process only: never printed, never written to a file.
+with_access_aud() {
+  if [[ $env_name != staging ]]; then vault "$@"; return; fi
+  # shellcheck disable=SC2016 # expanded by the inner shell, which holds the injected value
+  vault sh -c 'aud="${CF_ACCESS_AUD:-}"
+    if [ -n "$aud" ] && [ "$aud" != '"$PLACEHOLDER"' ]; then exec "$@" --var "CF_ACCESS_AUD:$aud"; fi
+    echo "note: CF_ACCESS_AUD not set in Infisical $0:/ci: Dev tools on staging refuse every call" >&2
+    exec "$@"' "$infisical_env" "$@"
 }
 
 deploy_web() {
@@ -336,5 +357,13 @@ esac
 case "$env_name" in
   staging | prod) vault node tools/scripts/cf-host-routes.mjs academorix.com || status=1 ;;
 esac
+# The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
+# Worker and a slug host answers from it, not from a console (tools/scripts/lib/sites-routes.mjs).
+if [[ $target == sites ]]; then
+  case "$env_name" in
+    staging) vault node tools/scripts/cf-host-routes.mjs academorix.online --sites staging || status=1 ;;
+    prod) vault node tools/scripts/cf-host-routes.mjs academorix.site --sites prod || status=1 ;;
+  esac
+fi
 echo "done ($env_name, $sha)"
 exit "$status"

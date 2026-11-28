@@ -6,6 +6,7 @@ import {
   type SkillChallengeKind,
 } from "@academorix/domain";
 import {
+  anySampleResult,
   isApiError,
   type SkillAttemptView,
   type SkillBoardRow,
@@ -32,12 +33,11 @@ import { notify } from "@/components/platform/notify";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useT } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
-import type { ConfirmSpec } from "../crud/types";
+import { ConfirmDialog, type ConfirmSpec } from "../crud";
 import { formatDate, formatNumber } from "../format";
-import { EnumCombobox } from "../pickers/enum-combobox";
-import { TeamCombobox } from "../pickers/team-combobox";
+import { EnumCombobox, TeamCombobox } from "../pickers";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
+import { SampleResultNotice } from "./sample-result-notice";
 
 /*
  * Skills challenges (AI scope wave 2; behind `video.skillsChallenges`).
@@ -351,6 +351,8 @@ export function SkillChallengeDetailView({ id }: { id: Id<"skillChallenge"> }) {
           ) : null
         }
       />
+      {/* A page notice: the board or an attempt holds a score the demo engine made (server's mark). */}
+      <SampleResultNotice sample={d.sample || anySampleResult(d.attempts)} />
       {c.note ? <p className="type-small">{c.note}</p> : null}
       {d.coach && toReview.length ? (
         <Panel description={t("console.skills.reviewHelp")} title={t("console.skills.reviewTitle")}>
@@ -449,9 +451,14 @@ function ReviewRow({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
   const review = useReviewSkillAttempt();
   const decide = async (decision: "accept" | "reject") => {
     try {
-      await review.mutateAsync({ id: x.id, decision });
+      const done = await review.mutateAsync({ id: x.id, decision });
+      // A sample score (the server's mark) counts on the board only, never on progress: say so.
       notify.success(
-        decision === "accept" ? t("console.skills.accepted") : t("console.skills.rejected"),
+        decision === "reject"
+          ? t("console.skills.rejected")
+          : done.sample
+            ? t("console.skills.acceptedSample")
+            : t("console.skills.accepted"),
       );
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.skills.reviewFailed"));

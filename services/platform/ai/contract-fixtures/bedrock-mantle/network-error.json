@@ -1,0 +1,5 @@
+{
+  "description": "No answer: the connection drops before a status (fetch rejects with a TypeError).",
+  "source": "hand-written from the fetch behaviour of Node; NOT a recording",
+  "fault": "network"
+}

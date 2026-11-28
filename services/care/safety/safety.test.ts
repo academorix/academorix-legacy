@@ -1,12 +1,14 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   AI_CONSENT_TEXT_VERSION,
+  PHOTO_CONSENT_TEXT_VERSION,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
+import { auditRecorded } from "../../platform/audit/events";
 import { authAs, grant, idem } from "../../lib/testing";
 import { ADULT_DECIDES_AI } from "./core";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
@@ -464,9 +466,11 @@ describe("consent center + access log", () => {
     expect((await rowsOf("skills_challenges")).map((h) => h.textVersion)).toEqual([
       SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
     ]);
-    // An unversioned kind records none.
+    // Photo is versioned since ACA-1883; an unversioned kind records none.
     await decide("photo", true);
-    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([null]);
+    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([PHOTO_CONSENT_TEXT_VERSION]);
+    await decide("video", true);
+    expect((await rowsOf("video")).map((h) => h.textVersion)).toEqual([null]);
   });
 
   it("a yes to an older wording asks again for ai, video_analysis and skills_challenges (ACA-2125)", async () => {
@@ -607,9 +611,9 @@ describe("consent center + access log", () => {
     rows = (await decide("ai", false)).history.filter((h) => h.kind === "ai");
     expect(rows[0]).toMatchObject({ granted: false, textVersion: AI_CONSENT_TEXT_VERSION });
     expect(rows).toHaveLength(3);
-    // A kind without a versioned text records none.
-    const photo = (await decide("photo", true)).history.find((h) => h.kind === "photo");
-    expect(photo?.textVersion).toBeNull();
+    // A kind without a versioned text records none (photo carries its own since ACA-1883).
+    const video = (await decide("video", true)).history.find((h) => h.kind === "video");
+    expect(video?.textVersion).toBeNull();
     // Stored on the row itself, so it survives any wire change.
     const stored = await withTenant(await getOrm(), w.owner, (em) =>
       em.find(ConsentRow, { athleteId: id as never, kind: "ai" }, { orderBy: { at: "asc" } }),
@@ -979,10 +983,28 @@ describe("emergency broadcast + roll-call", () => {
     expect((await settled(w, b.id)).rollCall.total).toBeGreaterThanOrEqual(2);
     const mine = await safety.myEmergencyAlerts({ authData: w.guardian });
     expect(mine.alerts[0]!.athleteNames).toEqual(["Adam"]);
+    const audits = vi.spyOn(auditRecorded, "publish");
     await safety.acknowledgeEmergency(
       { idempotencyKey: idem(), broadcastId: b.id, status: "safe" },
       { authData: w.guardian },
     );
+    // ACA-2369: the guardian's own answer is audited per child (status words, never the note);
+    // the same answer again records nothing new.
+    const answered = () =>
+      audits.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.action === "emergency.acknowledged" && m.target.id === b.id);
+    expect(answered()).toHaveLength(1);
+    expect(answered()[0]!.target.athleteId).toMatch(/^ath_/);
+    expect(answered()[0]!.changes).toEqual([
+      { field: "ackStatus", before: null, after: "safe", class: "internal" },
+    ]);
+    await safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId: b.id, status: "safe", note: "All fine" },
+      { authData: w.guardian },
+    );
+    expect(answered()).toHaveLength(1);
+    audits.mockRestore();
     const after = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
     expect(after.rollCall.acknowledged).toBe(1);
     await safety.closeEmergencyBroadcast(

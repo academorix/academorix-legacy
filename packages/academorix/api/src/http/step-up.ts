@@ -25,6 +25,9 @@ export interface StepUpOptions {
 export const STEP_UP_CODES: Readonly<Record<string, "step_up" | "locked">> = {
   operator_step_up_required: "step_up",
   operator_session_locked: "locked",
+  // The member session lock (console and Ops, CTO 27 Nov 2026): the app shows its lock screen and,
+  // once unlocked, the same request is sent again.
+  session_locked: "locked",
 };
 export const SESSION_EXPIRED_CODE = "operator_session_expired";
 

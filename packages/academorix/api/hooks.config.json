@@ -292,6 +292,50 @@
         "ocr.retryJob": { "hooks": [{ "name": "useRetryOcrJobMutation", "call": "retryOcrJob" }] }
       }
     },
+    "hire": {
+      "resources": ["hireTerms", "hireExtras", "hireQuotes"],
+      "legacyInvalidates": ["facilities", "audit"],
+      "endpoints": {
+        "facilities.hireTerms": {
+          "hooks": [{ "name": "useHireTerms", "call": "hireTerms", "gate": true }]
+        },
+        "facilities.setHireTerms": {
+          "hooks": [{ "name": "useSetHireTermsMutation", "call": "setHireTerms" }]
+        },
+        "facilities.setHireTermsOff": {
+          "hooks": [{ "name": "useSetHireTermsOffMutation", "call": "setHireTermsOff" }]
+        },
+        "facilities.hireExtras": {
+          "hooks": [{ "name": "useHireExtras", "call": "hireExtras", "gate": true }]
+        },
+        "facilities.createHireExtra": {
+          "hooks": [{ "name": "useCreateHireExtraMutation", "call": "createHireExtra" }]
+        },
+        "facilities.updateHireExtra": {
+          "hooks": [{ "name": "useUpdateHireExtraMutation", "call": "updateHireExtra" }]
+        },
+        "facilities.setHireExtraActive": {
+          "hooks": [{ "name": "useSetHireExtraActiveMutation", "call": "setHireExtraActive" }]
+        },
+        "facilities.hireQuotes": {
+          "hooks": [
+            { "name": "useHireQuotes", "call": "hireQuotes", "keepPrevious": true, "gate": true }
+          ]
+        },
+        "facilities.hireQuote": {
+          "hooks": [{ "name": "useHireQuote", "call": "hireQuote", "nullable": true }]
+        },
+        "facilities.createHireQuote": {
+          "hooks": [{ "name": "useCreateHireQuoteMutation", "call": "createHireQuote" }]
+        },
+        "facilities.setHireQuoteStatus": {
+          "hooks": [{ "name": "useSetHireQuoteStatusMutation", "call": "setHireQuoteStatus" }]
+        },
+        "facilities.replaceHireQuote": {
+          "hooks": [{ "name": "useReplaceHireQuoteMutation", "call": "replaceHireQuote" }]
+        }
+      }
+    },
     "forms": {
       "resources": ["forms"],
       "legacyInvalidates": ["admin", "audit"],
@@ -477,7 +521,7 @@
         "ai.aiSettings": { "op": "get", "hooks": [{ "gate": true, "staleTime": 60000 }] },
         "ai.updateAiSettings": { "op": "update", "hooks": [{}] },
         "ai.checkAiProvider": { "op": "action", "hooks": [{}] },
-        "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "retry": false }] },
+        "assistant.myAssistantJobs": { "op": "list", "hooks": [{ "gate": true, "retry": false }] },
         "assistant.assistantRun": { "op": "action", "hooks": [{}] }
       }
     },
@@ -663,6 +707,78 @@
           "hooks": [
             { "name": "useDecideVerificationCaseMutation", "call": "decideVerificationCase" }
           ]
+        },
+        "verification.listRequirements": {
+          "hooks": [
+            {
+              "name": "useAcademyRequirements",
+              "call": "academyRequirements",
+              "key": ["verification", "requirements"]
+            }
+          ]
+        },
+        "verification.submitRequirement": {
+          "op": "create",
+          "hooks": [{ "name": "useSubmitRequirementMutation", "call": "submitRequirement" }]
+        },
+        "verification.requirementQueue": {
+          "hooks": [
+            {
+              "name": "useRequirementQueue",
+              "call": "requirementQueue",
+              "key": ["verification", "requirementQueue"]
+            }
+          ]
+        },
+        "verification.requirementReview": {
+          "hooks": [
+            {
+              "name": "useRequirementReview",
+              "call": "requirementReview",
+              "key": ["verification", "requirement"],
+              "nullable": true
+            }
+          ]
+        },
+        "verification.openRequirementDocument": {
+          "op": "action",
+          "hooks": [
+            { "name": "useOpenRequirementDocumentMutation", "call": "openRequirementDocument" }
+          ]
+        },
+        "verification.requirementOpenings": {
+          "hooks": [
+            {
+              "name": "useRequirementOpenings",
+              "call": "requirementOpenings",
+              "key": ["verification", "openings"]
+            }
+          ]
+        },
+        "verification.revealRequirementReference": {
+          "op": "action",
+          "hooks": [
+            {
+              "name": "useRevealRequirementReferenceMutation",
+              "call": "revealRequirementReference"
+            }
+          ]
+        },
+        "verification.decideRequirementReview": {
+          "hooks": [{ "name": "useDecideRequirementMutation", "call": "decideRequirement" }]
+        },
+        "verification.askRequirement": {
+          "op": "create",
+          "hooks": [{ "name": "useAskRequirementMutation", "call": "askRequirement" }]
+        },
+        "verification.decidedRequirements": {
+          "hooks": [
+            {
+              "name": "useDecidedRequirements",
+              "call": "decidedRequirements",
+              "key": ["verification", "decided"]
+            }
+          ]
         }
       }
     },
@@ -685,6 +801,40 @@
         "competition.fixtures": { "hooks": [{ "key": ["competition", "fixtures"], "gate": true }] },
         "competition.fixture": {
           "hooks": [{ "key": ["competition", "fixture"], "nullable": true }]
+        },
+        "competition.ladders": { "hooks": [{ "key": ["competition", "ladders"], "gate": true }] },
+        "competition.ladder": {
+          "hooks": [{ "key": ["competition", "ladder"], "nullable": true }]
+        }
+      }
+    },
+    "match": {
+      "resources": ["matchLog", "matchLive", "matchReports"],
+      "endpoints": {
+        "competition.matchEventLog": { "op": "get", "hooks": [{ "nullable": true, "gate": true }] },
+        "competition.matchLive": { "op": "get", "hooks": [{ "nullable": true, "gate": true }] },
+        "assistant.matchReports": { "hooks": [{ "gate": true }] }
+      }
+    },
+    "highlights": {
+      "resources": ["highlights"],
+      "endpoints": {
+        "video-analysis.highlightQueue": {
+          "hooks": [{ "key": ["highlights", "queue"], "gate": true }]
+        },
+        "video-analysis.highlightReview": {
+          "hooks": [{ "key": ["highlights", "review"], "nullable": true, "staleTime": 0 }]
+        },
+        "video-analysis.fixtureHighlightReels": {
+          "hooks": [
+            {
+              "name": "useFixtureHighlights",
+              "call": "fixtureHighlights",
+              "key": ["highlights", "fixture"],
+              "nullable": true,
+              "gate": true
+            }
+          ]
         }
       }
     },
@@ -720,7 +870,7 @@
       }
     },
     "tenancy": {
-      "resources": ["tenancy", "academyClosure", "staffAssignments"],
+      "resources": ["tenancy", "academyClosure", "staffAssignments", "staffPhoto"],
       "endpoints": {
         "tenancy.context": {
           "op": "get",
@@ -759,6 +909,17 @@
           "op": "get",
           "hooks": [{ "name": "useAcademyClosure", "call": "academyClosure", "gate": true }]
         },
+        "tenancy.closureCertificate": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useClosureCertificateLink",
+              "call": "closureCertificate",
+              "key": ["academyClosure", "certificate"],
+              "gate": true
+            }
+          ]
+        },
         "tenancy.closeAcademy": { "op": "action", "hooks": [{}] },
         "tenancy.cancelClosing": {
           "hooks": [{ "name": "useCancelAcademyClosureMutation", "call": "cancelAcademyClosure" }]
@@ -766,6 +927,10 @@
         "tenancy.staffAssignments": {
           "op": "get",
           "hooks": [{ "name": "useStaffAssignments", "nullable": true }]
+        },
+        "tenancy.staffTransferInbox": {
+          "op": "get",
+          "hooks": [{ "name": "useStaffTransferInbox", "key": ["staffAssignments", "inbox"] }]
         },
         "tenancy.assignStaff": {
           "op": "action",
@@ -776,6 +941,25 @@
           "hooks": [{ "legacyInvalidates": ["admin"] }]
         },
         "tenancy.decideStaffTransfer": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.removeMyStaffPhoto": {
+          "op": "action",
+          "hooks": [{ "legacyInvalidates": ["admin"] }]
+        },
+        "tenancy.photosElsewhere": {
+          "op": "get",
+          "hooks": [
+            {
+              "name": "useStaffPhotosElsewhere",
+              "call": "photosElsewhere",
+              "key": ["staffPhoto", "elsewhere"],
+              "gate": true
+            }
+          ]
+        },
+        "tenancy.reuseMyStaffPhoto": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["admin"] }]
         }
@@ -1002,6 +1186,13 @@
             }
           ]
         },
+        "website.publicWebsitePrivacyLead": {
+          "hooks": [
+            {
+              "key": ["websitePublic", "publicWebsitePrivacyLead"]
+            }
+          ]
+        },
         "website.publicWebsiteRedirects": {
           "hooks": [
             {
@@ -1149,7 +1340,15 @@
       }
     },
     "ops-console": {
-      "resources": ["opsTickets", "opsReleases", "opsRoster", "opsTrail", "opsJobs"],
+      "resources": [
+        "opsTickets",
+        "opsReleases",
+        "opsReleasesLive",
+        "opsRoster",
+        "opsTrail",
+        "opsJobs",
+        "opsRequests"
+      ],
       "endpoints": {
         "support.operatorTicket": { "hooks": [{ "nullable": true }] },
         "support.operatorReply": {
@@ -1167,6 +1366,7 @@
           "hooks": [{ "legacyInvalidates": ["support"] }]
         },
         "support.operatorReleases": { "hooks": [{}] },
+        "support.operatorLiveReleases": { "hooks": [{ "staleTime": 60000 }] },
         "support.setOperatorRoster": {
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["support"] }]
@@ -1175,7 +1375,8 @@
           "op": "action",
           "hooks": [{ "legacyInvalidates": ["support"] }]
         },
-        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] }
+        "support.operatorTrail": { "hooks": [{ "arg": { "kind": "none" } }] },
+        "support.operatorTenantRequests": { "hooks": [{}] }
       }
     },
     "scheduling": {
@@ -1208,6 +1409,31 @@
         "calendar-sync.connectCalendar": { "op": "action", "hooks": [{}] },
         "calendar-sync.disconnectCalendar": { "op": "action", "hooks": [{}] },
         "calendar-sync.setCalendarSyncPrefs": { "op": "update", "hooks": [{}] }
+      }
+    },
+    "workforce-board": {
+      "resources": ["workforceBoard"],
+      "endpoints": {
+        "workforce.insightToday": {
+          "hooks": [
+            {
+              "name": "useWorkforceToday",
+              "call": "workforceToday",
+              "refetchInterval": 60000,
+              "key": ["workforceBoard", "today"]
+            }
+          ]
+        },
+        "workforce.insightPeriod": {
+          "hooks": [
+            {
+              "name": "useWorkforcePeriod",
+              "call": "workforcePeriod",
+              "nullable": true,
+              "key": ["workforceBoard", "period"]
+            }
+          ]
+        }
       }
     }
   }

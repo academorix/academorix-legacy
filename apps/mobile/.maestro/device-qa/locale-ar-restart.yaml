@@ -1,0 +1,44 @@
+# Device QA (ACA-75): Arabic survives a restart. The device finding this replaces: after choosing
+# العربية the app came back in English, and large titles drew broken Arabic glyphs.
+# Sign in (Zain), switch to Arabic (subflows/set-language.yaml: the in-app restart, then a cold
+# relaunch, checked), cold-start AGAIN and check the app is still Arabic, screenshot the mirrored
+# screens (compared against the `ar` baselines by scripts/compare-screenshots.mjs, which catches
+# broken glyphs), then switch back to English. Run by scripts/device-qa-*.sh.
+#
+# env (from the script; never write a value here): NAME, EMAIL, DEMO_PASSWORD
+appId: app.academorix.mobile
+name: device QA - Arabic survives a restart
+tags: [device-qa, rtl, i18n]
+---
+- runFlow: ../subflows/sign-in-persona.yaml
+- extendedWaitUntil:
+    visible: "Home|Today"
+    timeout: 30000
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG: ar
+- assertNotVisible: "Home|Today"
+- takeScreenshot: dq-ar-01-home
+# The second cold start: the language is the member's setting and must not fall back to English.
+- stopApp
+- launchApp:
+    clearState: false
+- extendedWaitUntil:
+    visible: "الرئيسية|اليوم"
+    timeout: 60000
+    label: "the app reverted to English after a cold start"
+- assertNotVisible: "Home|Today"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: dq-ar-02-home-cold-start
+- tapOn: "حسابي|العائلة"
+- waitForAnimationToEnd:
+    timeout: 5000
+- takeScreenshot: dq-ar-03-me
+# Back to English (the language is stored on the server for this persona).
+- runFlow:
+    file: ../subflows/set-language.yaml
+    env:
+      LANG: en
+- assertNotVisible: "الرئيسية|اليوم"

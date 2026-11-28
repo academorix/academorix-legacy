@@ -5,6 +5,11 @@
 - `accounts` and `tenants` are the global registry (no RLS): a tenant row IS the tenant.
   `custom_domain_index` (hostname → tenant) is global routing data too; every read of it is
   confirmed against the tenant-owned `custom_domains` row under withTenant.
+- Custom domains are a platform mechanism and stay here when the products separate (lead ruling
+  19 Nov, move-window decision 7, PL-8k / ACA-1026): `domains.ts`, `domain-connect.ts`, the health
+  and erasure jobs and both tables. A product that serves hosts (Sites today) is a client: it calls
+  `domain-lookup.ts` (`verifiedDomainTenant`, `verifiedDomainsOf`) and never reads the tables;
+  `site-host.test.ts` holds that line for `site-host.ts`.
   `tenants.previous_slug` (old slug, 90 days after a workspace address change) is routing data
   too: the console Worker 301s the old host via `GET /public/tenancy/slug-moves/:slug`.
   Every other table is tenant-owned (RLS ENABLE + FORCE). `business_entities` is account-owned:
@@ -41,7 +46,10 @@
   images are `staff_official_photo` files owned by the staff record. Tenancy decides every read:
   links are signed per request with `files.ownedFileUrls` (derived copy only, 5 minutes); read
   models carry no file id or URL. Adding one's own photo needs any staff role; approving needs
-  `staff.photos.review` and never one's own photo unless the caller is the only reviewer. Leavers
+  `staff.photos.review` and never one's own photo unless the caller is the only reviewer. Its owner
+  removes their approved photo at any time with no reviewer step (`DELETE /tenancy/staff/me/photo`,
+  SP-8): the file is deleted at once, the audit (`staff_photo.removed`, `byOwner`) carries ids only,
+  and a new photo is reviewed again. Leavers
   (`iam.grant-changed`, no staff role left) stop showing at once and are purged 30 days later
   (`tenancy-staff-photo-purge`, schedule in the global `staff_photo_purge_schedule`). No face
   detection, recognition or matching, ever.
@@ -62,6 +70,41 @@
   `staff_not_cleared`, reason "<name> can't be assigned: official photo not approved", joined to any
   credential reason with "; "). It fails closed. Ratios and existing assignments are untouched.
 
+- Self-service requirements (ACA-2165, `requirements*.ts`, migration 49): the rules are
+  `@academorix/domain` requirements.ts (kinds, rows, statuses, `goLiveGate`, `isVerified`,
+  `LEGAL_DOCUMENTS` with the SHA-256 of each approved file in `docs/legal/v1.0`). The server
+  answers the gate; readiness steps `verification`, `agreements` and `safeguardingLead` are fed by
+  it, so Go live waits for them. An acceptance is append-only (trigger), unique per (academy, kind,
+  version), and records the hash the signer was shown: a different hash or a non-current version is
+  `tenancy_requirements_document_changed`. The founding agreement (order form) is accepted only
+  while a founding offer applies and only once the platform settings
+  `legal.foundingAgreement.version|sha256|path` are set (else
+  `tenancy_requirements_agreement_unavailable`). Acceptances are RETAINED by academy erasure (the
+  contract's retention period); a signer's account erasure replaces only the typed name with
+  `erased`. Documents are `requirement_document` files owned by the item, read only through signed
+  links. The Ops queue (`requirements-ops.ts`, internal) is reached only through support's
+  `/support/operator/requirements*` (Operator Flag + second factor + roster `verification_review`;
+  step-up to decide). A decision sets or clears `tenants.verified_at` in the same transaction.
+  Didit stays off until the owner says yes; a person decides every item.
+- Versioned acceptance (Legal & Compliance Framework v2.2, T16; migration 68, `agreement-records.ts`,
+  `agreement-proof.ts`): every acceptance also records its `method` (`click_through` on
+  `POST /tenancy/agreements/accept`, `sign_up` when the founder creates the academy: the DPA in force,
+  in the language the sign-up page linked), the `authority` the member accepted with
+  (`signatory_letter` while the `signatory_authority` item is approved, else `console_role` beside the
+  role word) and the `supersedes_version` a re-acceptance replaced; all decided by the server. The
+  version in force is `LEGAL_REGISTRY.inForce` in `@academorix/domain`: putting a new version in force
+  makes an older acceptance stop counting (the agreement's `renewal` names it, the gate asks again)
+  and never edits it. Moving `inForce` needs the new documents and hashes in the repository and the
+  effective date set; until then nothing is asked again. The privacy notice is an acknowledgement
+  (`acceptanceNatureOf`), never consent: family consents stay in their own services. Owners and admins
+  (`settings.tenant.edit`, never in a support session) read the archive
+  (`GET /tenancy/agreements/acceptances`, `/acceptances/:id`: another academy's id is
+  `tenancy_agreements_acceptance_not_found`) and export the proof (`GET /tenancy/agreements/proof`,
+  CSV or JSON with UTC times, document hashes and paths, and the file's own SHA-256); the export is
+  audited `agreement.proof_exported` with format, count, acceptance ids and file hash only. An academy
+  founded before sign-up acceptances were recorded shows its academy-record DPA (migration 65) as its
+  own entry (`foundingDpa`), never as an acceptance row.
+
 ## PII
 
 | Data                                            | Table                                                       | Class                                                                 | Notes                                                                        |
@@ -77,13 +120,19 @@
 | Staged academy theme (plan sites-builder §7.2): the theme waiting for the website's Publish, the published theme's version and copy it was staged on | Settings Service key `branding.themeDraft` (tenant scope, operator-only on the generic route) | public | `site.content.edit` or `settings.tenant.edit` read (`GET /tenancy/theme/draft`); `settings.tenant.edit` + `academyBranding` stage and discard (audited "Branding (staged)"); applied only by `applyThemeDraft` as the publisher (same write and audit as `PATCH /tenancy/theme`); behind `sites.builder`; no personal data |
 | Academy email Reply-To address (row 2.36; verified by code, row 15.20) | settings `branding.email.replyTo` (settings service); `reply_to_verifications.address` (RLS; the address the code went to, salted code hash, send / attempt counters, who verified); cached in `brandingFor` only once verified | pii | `settings.tenant.edit` writes, asks for a code and enters it; other members read the status only (never the address); masked in the settings audit; the code is mailed in an Academorix-framed mail, never stored, logged or audited; sent only as the Reply-To header of academy mail, and only after verification; clearing the setting blanks the stored address |
 | Academy country, starting language, plan        | `tenants.country`, `tenants.default_locale`, `tenant_plans` | internal                                                              | owners / admins; the plan is tenant-owned (RLS)                              |
-| Custom domains: hostname, TXT token, DNS / certificate status, Cloudflare hostname id (rows 20.15 / 20.27) | `custom_domains` (RLS), `custom_domain_index` (global: hostname → tenant only) | public / internal | owners / admins (`settings.tenant.edit`) manage; the index answers signed-out branding by host and the 10-min re-check; `CloudflareApiToken` value set by a human |
+| Custom domains: hostname, TXT token, DNS / certificate status, Cloudflare hostname id, the name of the member who added one (as then), the cname found, certificate end, daily health and grace date (rows 20.15 / 20.27, sites revamp wave 3h, migrations 60 and 62) | `custom_domains` (RLS), `custom_domain_index` (global: hostname → tenant only) | public / internal / pii (the added-by name) | owners / admins (`settings.tenant.edit`) manage; the index answers signed-out branding by host and the 5-min re-check, and its `health_due_at` (migration 62: a time for a live domain, null otherwise; ids and a time only) is the daily health sweep's due list, read in pages with a cursor; the list answer says `addedByFormerMember` when the added-by name was cleared; live / needs-attention mails go to the member's own address read at send time (recipient never stored; the same mail once per change); adding is rate-limited (10 an hour per academy); the added-by name is cleared when the member's account is erased (`domain-erasure.ts`); the website's own domains need the `own_domain` add-on (plan feature as fallback); `CloudflareApiToken` value set by a human |
 | One-click DNS setup (E15, `domain-connect.ts`): the domain's `_domainconnect` TXT host and the provider's public settings document, read per request | not stored; allow-list in platform setting `domains.connect.providers` (empty by default) | public | owners / admins only (`GET /tenancy/domains/:id/connect`); no provider token or customer secret is ever held; the apply URL carries the public TXT value and CNAME target only |
 | Brand import preview (plan 2026-11-11 item 12, `brand-import.ts`, flag `branding.import.contextDev` off everywhere): the academy website's domain, and the brand proposal context.dev answers (site title, logo URLs, colours, font names) | not stored: the domain goes to context.dev only; the proposal goes back to the caller; audit `branding.import_previewed` names the domain only; per-academy rate counter in cache `tenancy/brand-import/…` (hashed key) | public | owners / admins (`settings.tenant.edit`); only a public hostname is accepted and only the bare domain is sent (never a path, id or person); every answer field re-checked (`brand-import-rule.ts`); `ContextDevApiKey` read through `readAppSecret`, value set by a human; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
 | Academy data region (row 20.35, ADR 0046 Phase 0): a region id from the registry (`DATA_REGION_REGISTRY` in `@academorix/domain`; `uae` today) | `tenants.data_region` (CHECK = the registry ids, migration 43); returned as `dataRegion` on the tenancy snapshot, memberships, the organization's academy rows and roll-up, and the operator directory; named in the account and athlete data exports | public | set at creation only (`assertDataRegionServed`: this cell's own live region, anything else `tenancy_data_region_not_served`); never editable; no personal data |
 | Academy policy texts (row E10): terms, refund, privacy drafts and published versions; the author's display name and `usr_…` id per save / publish | `policy_drafts`, `policy_versions` (RLS ENABLE + FORCE; raw tables, policies.ts) | public (the published text) / internal (drafts, author name) | owners / admins (`settings.tenant.view` / `.edit`) read and write; the author name is a snapshot at write time; the audit records the kind and version number, never the text; starter texts are built from academy name, country, currency and contact email only, and served only while platform `policies.starterTemplates` is on (off until Figentra's counsel approves) |
+| Agreement acceptances (ACA-2165, T16): kind, version, locale, document SHA-256, signer user id, typed name (the account name for a sign-up acceptance), role, authority, method, superseded version, time, order form flag | `agreement_acceptances` (append-only) | pii (the typed name) / internal | owners / admins (`settings.tenant.view` on the requirements page; `settings.tenant.edit` for the archive and the CSV / JSON proof export, never in a support session); audit names kind, version, hash, method and authority only, and the export audit ids, count and file hash only; retained after academy erasure for the contract's retention period; the typed name becomes `erased` on the signer's account erasure |
+| Requirement items + review trail (ACA-2165): document file ids, identity number last 4, SMS sender / signatory name, status, reviewer's reason, submitter / reviewer ids | `requirement_items`, `requirement_reviews` (append-only), `tenants.verified_at` | pii | owners / admins and the Ops reviewer (`verification_review`); documents through signed links only (5 minutes); never a full number or document content; the reason is shown to the academy and never audited; cleared on the submitter's account erasure, deleted with the academy |
 | Scope node names                                | `scopes`                                                    | public                                                                |                                                                              |
 | Staff name, title, work e-mail, login id        | `structure_staff`                                           | pii                                                                   | published on `staff-changed` (safety, calendar-sync, scheduling, reports)    |
 | Staff official photos (status, reviewer, reason; file ids) | `staff_official_photos` | pii | signed per read through ownedFileUrls; ids and words only in audit; purged 30 days after the last staff role |
+| Starter policy texts (move 6): per kind a draft and approved versions of the template, change note, the operators who edited it and who recorded counsel's approval, counsel's name and a reference | `starter_policy_versions` (global by design, code-enforced: `starter-policies.ts` only, behind the Support Service's operator gate) | internal | Academorix's own wording, no academy or member data; the code's `SEED_TEMPLATES` stays the seed and the fallback; the not-legal-advice notice is added by the code and cannot be removed; academies get the newest approved version only (`approvedTemplate`); another operator than the last editor records counsel's approval (`assertDifferentOperator`); approved versions are never deleted or edited; the operator trail records kind, version and the note, never the text |
 | Team profiles, seasons, settings pages          | `structure_teams`, `structure_seasons`, Setting Values `pages.<page>` (retired `scope_settings`) | public / internal                                                     | coach names travel in `team-changed` snapshots                               |
 | Workflow runs (BL 14.15, `provision-scope-node`) | `workflow_runs`, `workflow_steps`, `workflow_outbox` (RLS ENABLE + FORCE), `workflow_queue` (global: ids and times) | internal | scope id in, node id / type / path / status out, actor user id; outbox holds `scope-changed` + live notices (no personal data); runs view shows names, states and codes only |
+| Organisation website hub: address label, switch, listed academies (tenant ids), who saved it | `org_site_hubs` (migration 58, RLS ENABLE + FORCE; account-owned like `business_entities`) | internal / public (the address) | the organisation's owners / admins; the policy is account-wide (one row per organisation, written from one of its academies) and two read-only lookups cross organisations: the published hub by address (`app.hub_lookup`) and the address question (`app.hub_slug_lookup`, migration 49); the hub page shows listed academies' names, crests and public site addresses only; no person data |
+| Add-ons an academy runs (id, source, start and end, who started it) | `tenant_add_ons` (migration 48, RLS ENABLE + FORCE) | internal | ids, a source word and times; the core's entitlement record (ADR 0047); started by billing or an operator through the internal `startAddOn`, tenant from the caller's own rows, never from client input |
+| Queued background-job input (ACA-2467): a team import's CSV rows and options, the starter's AuthData | `job_inputs` (migration 66, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | pii | the owning job's academy only (its worker runs as the starter); never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `tenancy-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |

@@ -741,13 +741,39 @@ html[dir="rtl"] .v2-bars {
   gap: 12px;
   padding-block-start: 12px;
 }
-.v2-chip {
+/* Status chips and tags take the common look (SITE-T25; ui.md "Radius roles"). A chip names a
+   state (a programme's places, a trial open to booking): a pill with a leading dot and its word. A
+   tag names a kind (a branch's sports): the control corner on the soft ground, no dot. Both are
+   28 px high, and a long word in Arabic or Russian wraps inside instead of running out of the card.
+   The word always carries the meaning; the dot and the fill only repeat it. */
+.v2-chip,
+.v2-tag {
+  display: inline-flex;
+  align-items: center;
   align-self: flex-start;
-  font-size: 14px;
-  font-weight: 600;
+  gap: 6px;
+  max-width: 100%;
+  min-height: 28px;
   padding: 4px 10px;
-  border-radius: var(--v2-radius-chip);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.25;
+  overflow-wrap: anywhere;
+  background: var(--v2-ground-2);
+  color: var(--v2-ink);
+}
+.v2-chip {
+  padding-inline-start: 8px;
   border: 1px solid var(--v2-line);
+  border-radius: var(--v2-radius-chip);
+}
+.v2-chip::before {
+  content: "";
+  flex: none;
+  width: 8px;
+  height: 8px;
+  border-radius: 2px;
+  background: var(--v2-brand);
 }
 .v2-chip[data-tone="few"] {
   border-color: var(--v2-brand);
@@ -755,12 +781,20 @@ html[dir="rtl"] .v2-bars {
 .v2-chip[data-tone="full"] {
   background: var(--v2-ink);
   color: var(--v2-ground);
+  border-color: var(--v2-ink);
+}
+.v2-chip[data-tone="full"]::before {
+  background: var(--v2-ground);
+}
+.v2-tag {
+  border: 1px solid var(--v2-line-soft);
+  border-radius: var(--v2-radius-control);
 }
 .v2-price {
   font-weight: 600;
 }
 /* a branch's sports */
-.v2-chips {
+.v2-tags {
   list-style: none;
   margin: 0;
   padding: 0;
@@ -768,11 +802,10 @@ html[dir="rtl"] .v2-bars {
   flex-wrap: wrap;
   gap: 6px;
 }
-/* A chip that is a link (a filter choice: a plain link to this page with its query, read on the
-   server) takes the common look (ui.md "Radius roles", 5g.3 "Current place"): a pill on the theme's
-   chip corner, one fine edge, ink words, a 44 px target. Hover and press are the lighter ground,
-   never the brand fill. The chosen one has aria-current, the link-colour edge and the lean tick
-   before the word (a shape, never colour alone), mirrored for Arabic. */
+/* A chip that is a link (a filter choice, read on the server; ui.md "Radius roles", 5g.3): a pill,
+   one fine edge, ink words, 44 px. Hover and press are the lighter ground, never the brand fill. It
+   names a choice, not a state, so no status dot; the chosen one (aria-current) has the link-colour
+   edge and the lean tick before the word (a shape, never colour alone), mirrored for Arabic. */
 a.v2-chip {
   display: inline-flex;
   align-items: center;
@@ -792,23 +825,26 @@ a.v2-chip:active {
 a.v2-chip[aria-current] {
   border-color: var(--v2-link);
 }
+a.v2-chip:not([aria-current])::before {
+  content: none;
+}
 a.v2-chip[aria-current]::before {
   content: "";
   flex: none;
   width: 4px;
   height: 14px;
+  border-radius: 0;
   background: var(--v2-link);
   transform: skewX(-12deg);
 }
 html[data-site="v2"][dir="rtl"] a.v2-chip[aria-current]::before {
   transform: skewX(12deg);
 }
-/* The day picker (a row of days, each a plain link to this page with its day, read on the server)
-   takes the common look (ui.md "Radius roles", 5g.3 "Current place"): each day a tile on the theme's
-   control corner with one fine edge, the short weekday in ink over the date in muted words, a 44 px
-   target at least. The row scrolls sideways on a phone, never the page. Hover and press are the
-   lighter ground, never the brand fill. The chosen day has aria-current, the link-colour edge and
-   the lean tick under the words (a shape, never colour alone), mirrored for Arabic. */
+/* The day picker (each day a plain link to this page, read on the server; ui.md "Radius roles",
+   5g.3): tiles on the control corner, one fine edge, the weekday in ink over the date in muted
+   words, 44 px at least; the row scrolls sideways on a phone, never the page. Hover and press as the
+   chips; the chosen day (aria-current) has the link-colour edge and the lean tick under the words,
+   mirrored for Arabic. */
 .v2-daypick {
   list-style: none;
   margin: 0;
@@ -872,6 +908,17 @@ html[data-site="v2"][dir="rtl"] a.v2-chip[aria-current]::before {
 }
 html[data-site="v2"][dir="rtl"] .v2-daypick a[aria-current]::after {
   transform: skewX(12deg);
+}
+/* No fills on forced colours: one fine edge shows where a chip or tag begins, the dot stays. */
+@media (forced-colors: active) {
+  .v2-chip,
+  .v2-tag {
+    border: 1px solid CanvasText;
+  }
+  .v2-chip::before {
+    forced-color-adjust: none;
+    background: CanvasText;
+  }
 }
 
 /* dark band (features "dark" tone, cta "dark") */

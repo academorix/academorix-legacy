@@ -23,6 +23,20 @@ import {
   RobotoCondensed_900Black_Italic,
 } from "@expo-google-fonts/roboto-condensed";
 import { Tajawal_400Regular, Tajawal_500Medium, Tajawal_700Bold } from "@expo-google-fonts/tajawal";
+// One entry per weight (not the package index), so the bundle carries four faces per script, not nine.
+import { NotoSansBengali_400Regular } from "@expo-google-fonts/noto-sans-bengali/400Regular";
+import { NotoSansBengali_500Medium } from "@expo-google-fonts/noto-sans-bengali/500Medium";
+import { NotoSansBengali_600SemiBold } from "@expo-google-fonts/noto-sans-bengali/600SemiBold";
+import { NotoSansBengali_700Bold } from "@expo-google-fonts/noto-sans-bengali/700Bold";
+import { NotoSansDevanagari_400Regular } from "@expo-google-fonts/noto-sans-devanagari/400Regular";
+import { NotoSansDevanagari_500Medium } from "@expo-google-fonts/noto-sans-devanagari/500Medium";
+import { NotoSansDevanagari_600SemiBold } from "@expo-google-fonts/noto-sans-devanagari/600SemiBold";
+import { NotoSansDevanagari_700Bold } from "@expo-google-fonts/noto-sans-devanagari/700Bold";
+import { NotoSansMalayalam_400Regular } from "@expo-google-fonts/noto-sans-malayalam/400Regular";
+import { NotoSansMalayalam_500Medium } from "@expo-google-fonts/noto-sans-malayalam/500Medium";
+import { NotoSansMalayalam_600SemiBold } from "@expo-google-fonts/noto-sans-malayalam/600SemiBold";
+import { NotoSansMalayalam_700Bold } from "@expo-google-fonts/noto-sans-malayalam/700Bold";
+import { loadAsync } from "expo-font";
 import { Platform } from "react-native";
 import { Uniwind } from "uniwind";
 
@@ -44,7 +58,30 @@ import { Uniwind } from "uniwind";
  * header / tab-bar fonts read `scriptFonts()`. Screens keep their classes.
  */
 
-export type Script = "latin" | "arabic" | "cyrillic";
+/**
+ * Devanagari (hi), Bengali (bn) and Malayalam (ml) read in the app's own Noto Sans face for the
+ * script (it carries Latin letters and digits too), loaded only when that language is chosen
+ * (`SCRIPT_FONTS`, `loadScriptFonts`). Han (zh-Hans) keeps Roboto for Latin letters and digits and
+ * the system's own face for the characters (PingFang SC on iOS; Noto Sans CJK on Android). All four
+ * are upright and untracked like Arabic.
+ */
+export type Script =
+  | "latin"
+  | "arabic"
+  | "cyrillic"
+  | "devanagari"
+  | "bengali"
+  | "malayalam"
+  | "han";
+
+/** Scripts set in their own case-less, upright type: no tracking, no italic. */
+const UPRIGHT: ReadonlySet<Script> = new Set([
+  "arabic",
+  "devanagari",
+  "bengali",
+  "malayalam",
+  "han",
+]);
 
 /** Every face the app loads (`useFonts` in app/_layout.tsx). */
 export const APP_FONTS = {
@@ -70,7 +107,62 @@ export const APP_FONTS = {
   RobotoCondensed_900Black_Italic,
 };
 
-type FontName = keyof typeof APP_FONTS;
+/**
+ * The faces of the scripts only some members read, loaded when their language is chosen (start-up:
+ * `startupFonts()` in app/_layout.tsx; a later switch: `applyScriptTypography`). Never in
+ * `APP_FONTS`, so no other member loads them.
+ */
+export const SCRIPT_FONTS = {
+  devanagari: {
+    NotoSansDevanagari_400Regular,
+    NotoSansDevanagari_500Medium,
+    NotoSansDevanagari_600SemiBold,
+    NotoSansDevanagari_700Bold,
+  },
+  bengali: {
+    NotoSansBengali_400Regular,
+    NotoSansBengali_500Medium,
+    NotoSansBengali_600SemiBold,
+    NotoSansBengali_700Bold,
+  },
+  malayalam: {
+    NotoSansMalayalam_400Regular,
+    NotoSansMalayalam_500Medium,
+    NotoSansMalayalam_600SemiBold,
+    NotoSansMalayalam_700Bold,
+  },
+};
+
+type LoadedScript = keyof typeof SCRIPT_FONTS;
+type FontName =
+  | keyof typeof APP_FONTS
+  | { [S in LoadedScript]: keyof (typeof SCRIPT_FONTS)[S] }[LoadedScript];
+
+const needsLoad = (script: Script): script is LoadedScript => script in SCRIPT_FONTS;
+
+/** An upright script in one Noto family: 400 / 500 / 600 / 700, headings 600, titles 700. */
+function notoRoles(
+  regular: FontName,
+  medium: FontName,
+  semibold: FontName,
+  bold: FontName,
+): Record<string, FontName> {
+  return {
+    body: regular,
+    "body-medium": medium,
+    "body-semibold": semibold,
+    "body-bold": bold,
+    normal: regular,
+    medium,
+    semibold,
+    bold,
+    heading: semibold,
+    "heading-semibold": semibold,
+    "heading-bold": bold,
+    display: bold,
+    "display-upright": bold,
+  };
+}
 
 /** The type roles of global.css (`--font-<role>`), per script. Latin mirrors global.css. */
 const ROLES: Record<Script, Record<string, FontName>> = {
@@ -121,6 +213,41 @@ const ROLES: Record<Script, Record<string, FontName>> = {
     display: "RobotoCondensed_900Black_Italic",
     "display-upright": "RobotoCondensed_900Black",
   },
+  devanagari: notoRoles(
+    "NotoSansDevanagari_400Regular",
+    "NotoSansDevanagari_500Medium",
+    "NotoSansDevanagari_600SemiBold",
+    "NotoSansDevanagari_700Bold",
+  ),
+  bengali: notoRoles(
+    "NotoSansBengali_400Regular",
+    "NotoSansBengali_500Medium",
+    "NotoSansBengali_600SemiBold",
+    "NotoSansBengali_700Bold",
+  ),
+  malayalam: notoRoles(
+    "NotoSansMalayalam_400Regular",
+    "NotoSansMalayalam_500Medium",
+    "NotoSansMalayalam_600SemiBold",
+    "NotoSansMalayalam_700Bold",
+  ),
+  // Upright, no condensed italic: the display roles take the heaviest upright Roboto. Also what a
+  // Noto script shows for the moment its faces are still loading (the system face draws the script).
+  han: {
+    body: "Roboto_400Regular",
+    "body-medium": "Roboto_500Medium",
+    "body-semibold": "Roboto_600SemiBold",
+    "body-bold": "Roboto_700Bold",
+    normal: "Roboto_400Regular",
+    medium: "Roboto_500Medium",
+    semibold: "Roboto_600SemiBold",
+    bold: "Roboto_700Bold",
+    heading: "Roboto_600SemiBold",
+    "heading-semibold": "Roboto_600SemiBold",
+    "heading-bold": "Roboto_700Bold",
+    display: "RobotoCondensed_900Black",
+    "display-upright": "RobotoCondensed_900Black",
+  },
 };
 
 /** Tailwind's letter-spacing scale (declared in global.css's `@theme static`) — web only, see below. */
@@ -160,31 +287,89 @@ const NATIVE_FONTS: Record<Script, ScriptFonts> = {
     pageTitle: "RobotoCondensed_800ExtraBold_Italic",
     tabLabel: undefined,
   },
+  devanagari: {
+    title: "NotoSansDevanagari_600SemiBold", // i18n-ignore: font family name
+    pageTitle: "NotoSansDevanagari_700Bold",
+    tabLabel: undefined,
+  },
+  bengali: {
+    title: "NotoSansBengali_600SemiBold", // i18n-ignore: font family name
+    pageTitle: "NotoSansBengali_700Bold",
+    tabLabel: undefined,
+  },
+  malayalam: {
+    title: "NotoSansMalayalam_600SemiBold", // i18n-ignore: font family name
+    pageTitle: "NotoSansMalayalam_700Bold",
+    tabLabel: undefined,
+  },
+  han: {
+    title: "Roboto_600SemiBold", // i18n-ignore: font family name
+    pageTitle: "RobotoCondensed_900Black",
+    tabLabel: undefined,
+  },
 };
 
 let current: Script = "latin";
 
+/** The Noto scripts whose faces are loaded (expo-font). */
+const loaded = new Set<LoadedScript>();
+
 /** The script whose type is applied now. */
 export const currentScript = (): Script => current;
 
-/** Native fonts for the applied script. */
-export const scriptFonts = (script: Script = current): ScriptFonts => NATIVE_FONTS[script];
+/** A script's faces can be drawn now: always, except a Noto script whose faces are still loading. */
+const ready = (script: Script): boolean => !needsLoad(script) || loaded.has(script);
+
+/** Native fonts for the applied script (the Roboto set while a Noto script's faces still load). */
+export const scriptFonts = (script: Script = current): ScriptFonts =>
+  NATIVE_FONTS[ready(script) ? script : "han"];
+
+/**
+ * Every face the first frame needs: the app's own, plus the stored language's script faces, so
+ * `useFonts(startupFonts())` in app/_layout.tsx keeps the splash up until a Hindi, Bengali or
+ * Malayalam reader's type is there. Read after `applyStoredDirection()`.
+ */
+export function startupFonts(): Record<string, number> {
+  return needsLoad(current) ? { ...APP_FONTS, ...SCRIPT_FONTS[current] } : APP_FONTS;
+}
+
+/** Load a Noto script's faces once; a failure keeps the Roboto + system-face set. */
+export async function loadScriptFonts(script: Script): Promise<boolean> {
+  if (!needsLoad(script)) return true;
+  if (loaded.has(script)) return true;
+  try {
+    await loadAsync(SCRIPT_FONTS[script]);
+    loaded.add(script);
+    return true;
+  } catch {
+    return false;
+  }
+}
 
 /**
  * Apply a script's type: the font-role and tracking variables for both colour modes. Cheap and
- * idempotent; call before the first render and whenever the language changes.
+ * idempotent; call before the first render and whenever the language changes. A Noto script whose
+ * faces are not loaded yet shows the Roboto + system-face set and swaps to its own faces once they are.
  */
 export function applyScriptTypography(script: Script): void {
   current = script;
+  writeVariables(script, ready(script) ? script : "han");
+  if (ready(script)) return;
+  void loadScriptFonts(script).then((ok) => {
+    if (ok && current === script) writeVariables(script, script);
+  });
+}
+
+function writeVariables(script: Script, faces: Script): void {
   const vars: Record<string, string | number> = {};
-  for (const [role, font] of Object.entries(ROLES[script])) vars[`--font-${role}`] = font;
+  for (const [role, font] of Object.entries(ROLES[faces])) vars[`--font-${role}`] = font;
   // Letter-spacing pulls Arabic letters apart (it is inserted between joined glyphs).
   // Native: a runtime variable is not unit-processed, so "0.025em" would reach `letterSpacing`
   // as a string and Android's Fabric throws (blank screen). Latin / Cyrillic keep the
   // stylesheet's compiled em values; Arabic takes the number 0; an LTR <-> RTL switch reloads
   // the bundle on native, so nothing needs restoring. Web has no reload, so it restores strings.
   for (const [step, value] of Object.entries(TRACKING)) {
-    if (script === "arabic") vars[`--tracking-${step}`] = 0;
+    if (UPRIGHT.has(script)) vars[`--tracking-${step}`] = 0;
     else if (Platform.OS === "web") vars[`--tracking-${step}`] = value;
   }
   try {
@@ -209,7 +394,7 @@ export function nativeTabsLabelStyle(script: Script) {
  * italic, a tight condensed line height). Empty for Latin.
  */
 export function arabicTextStyle(script: Script, lineHeight?: number) {
-  if (script !== "arabic") return null;
+  if (!UPRIGHT.has(script)) return null;
   return lineHeight === undefined
     ? { letterSpacing: 0, fontStyle: "normal" as const }
     : { letterSpacing: 0, fontStyle: "normal" as const, lineHeight };

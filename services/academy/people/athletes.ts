@@ -14,6 +14,7 @@ import {
   type AthleteStatus,
   type AthleteStatusAction,
   type TransferStatus,
+  isUnder13,
 } from "@academorix/domain";
 import {
   decodeCursor,
@@ -42,6 +43,7 @@ import {
   type JobOutcome,
   type JobProgress,
 } from "../../lib/queued-jobs";
+import { legalGate } from "./legal-gate";
 import { jobs } from "./job-ports";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -54,7 +56,8 @@ import {
   type Caller,
 } from "./access";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
@@ -115,6 +118,7 @@ import type {
   AdminAthleteDetailWire,
   AdminAthletePageWire,
   AdminAthleteRowWire,
+  AthletePickerRowWire,
   ArchiveResultWire,
   AthleteProfileWire,
   AthleteWire,
@@ -227,6 +231,60 @@ export const listAthletes = api(
               ? encodeCursor({ k: last.athlete.lastName, id: last.athlete.id })
               : null,
           total: rows.length,
+        };
+      });
+    }),
+);
+
+interface AthletePickerRequest {
+  q?: Query<"q">;
+  limit?: Query<number, "limit">;
+}
+
+const PICKER_DEFAULT = 25;
+const PICKER_MAX = 50;
+
+/**
+ * `GET /people/athletes/picker` (CN-23, N6-8) — the athletes a form can choose from, narrowed on the server: an id, the name and the
+ * teams, and nothing else (no guardian, phone, e-mail, eligibility, balance or document alert, which the console list carries). The
+ * same reach as the list (`athleteReach` / `visibleAthletes`: the caller sees only athletes they could already see), a name search
+ * only (never a guardian's name, so a search cannot reveal who a guardian is), archived athletes left out, the first 50 by name.
+ */
+export const athletePicker = api(
+  { expose: true, auth: true, method: "GET", path: "/people/athletes/picker" },
+  async (req: AthletePickerRequest): Promise<{ athletes: AthletePickerRowWire[]; more: boolean }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const reach = athleteReach(a);
+      if (
+        req.limit !== undefined &&
+        (!Number.isInteger(req.limit) || req.limit < 1 || req.limit > PICKER_MAX)
+      )
+        throw coded.invalidArgument("people_limit_is_1_50", `limit is 1–${PICKER_MAX}`);
+      const limit = req.limit ?? PICKER_DEFAULT;
+      const needle = req.q?.trim().toLowerCase();
+      return withTenant(await getOrm(), a, async (em) => {
+        const athletes = await visibleAthletes(em, a, reach, { status: { $ne: "archived" } });
+        const b = await loadBundle(
+          em,
+          athletes.map((x) => x.id),
+        );
+        const rows = athletes
+          .map((x) => adminRow(b, x.id))
+          .filter(
+            (r) =>
+              !needle ||
+              `${r.athlete.firstName} ${r.athlete.lastName}`.toLowerCase().includes(needle),
+          )
+          .sort(byName);
+        return {
+          athletes: rows.slice(0, limit).map((r) => ({
+            id: r.athlete.id,
+            firstName: r.athlete.firstName,
+            lastName: r.athlete.lastName,
+            teams: r.teams.map((t) => ({ id: t.id, name: t.name })),
+          })),
+          more: rows.length > limit,
         };
       });
     }),
@@ -533,6 +591,8 @@ export async function placeChild(
   input: PlaceChildInput,
   by: Actor,
 ): Promise<{ athlete: Athlete; enrollment: EnrollmentEntity | null }> {
+  // Legal v2.2 L03: no new profile for a child under 13 while the platform's gate is closed.
+  if (isUnder13(input.profile.dateOfBirth)) await legalGate.require("legal.gates.under13Accounts");
   await assertAthleteRoom(em, a.tenantID);
   const dup = await duplicateOf(em, input.profile);
   if (dup)

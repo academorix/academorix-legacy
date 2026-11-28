@@ -1,5 +1,5 @@
 import type { Persona, UiResult } from "@academorix/domain";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import { router } from "expo-router";
 import { useCallback } from "react";
 import { AccessibilityInfo } from "react-native";

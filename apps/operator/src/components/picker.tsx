@@ -1,3 +1,4 @@
+import { Clock } from "@gravity-ui/icons";
 import {
   Autocomplete,
   Chip,
@@ -89,7 +90,7 @@ export function Picker({
             <SearchField.Group>
               <SearchField.SearchIcon />
               <SearchField.Input
-                className="text-base sm:text-sm"
+                className="type-body sm:type-small"
                 placeholder={t("ops.picker.search")}
               />
               <SearchField.ClearButton />
@@ -99,14 +100,25 @@ export function Picker({
             aria-label={label}
             className="max-h-80 overflow-y-auto"
             renderEmptyState={() => (
-              <div className="px-3 py-2 text-sm text-muted" role="status">
+              <div className="px-3 py-2 type-small text-muted" role="status">
                 {t("ops.picker.noMatches")}
               </div>
             )}
           >
             {visible.map((o) => (
-              <ListBox.Item key={o.id} id={o.id} textValue={o.label}>
-                {o.label}
+              <ListBox.Item key={o.id} id={o.id} isDisabled={o.disabled} textValue={o.label}>
+                {o.note ? (
+                  <span className="flex min-w-0 flex-col gap-0.5">
+                    <span>{o.label}</span>
+                    {/* The reason an entry is greyed: an icon and words, never colour alone. */}
+                    <span className="flex items-start gap-1 text-xs text-muted">
+                      <Clock aria-hidden className="mt-0.5 size-3 shrink-0" />
+                      <span>{o.note}</span>
+                    </span>
+                  </span>
+                ) : (
+                  o.label
+                )}
                 <ListBox.ItemIndicator />
               </ListBox.Item>
             ))}

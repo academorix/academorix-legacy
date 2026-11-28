@@ -16,11 +16,12 @@ import {
 } from "@academorix/api/react";
 import { CircleCheck, CircleExclamation, CircleMinus, Clock } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Label, TextArea, TextField } from "@heroui/react";
+import { Button, buttonVariants, Label, TextArea, TextField } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link, useParams } from "react-router";
 
 import { AiAction } from "@/components/ai-action";
+import { AskForFile, TicketFileRequest } from "@/components/ticket-file-requests";
 import { AiMark } from "@/components/ai-mark";
 import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
@@ -42,7 +43,8 @@ import {
  * Support inbox (ACA-505, spec 046 "support & audit"): every academy's contact-support tickets,
  * newest activity first, filtered by status. A ticket opens its thread; operators reply and
  * resolve here (roster `support`; the server answers `not_found` to anyone else). The member is
- * notified of a reply by id only; message bodies are never cached.
+ * notified of a reply by id only; message bodies are never cached. Operators also ask for a file
+ * (ACA-949): it shows under the asking message and opens through a signed link once sent.
  */
 /** A ticket's status as a tone and an icon (open needs an operator; resolved and closed do not). */
 const TICKET_STATUS_STYLE: Record<SupportTicketStatus, { tone: ChipTone; icon: ChipIcon }> = {
@@ -52,27 +54,22 @@ const TICKET_STATUS_STYLE: Record<SupportTicketStatus, { tone: ChipTone; icon: C
   closed: { tone: "default", icon: CircleMinus },
 };
 
-export function TicketsScreen() {
-  const { t, format } = useI18n();
-  const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
-  const q = useOperatorTickets(status === "all" ? {} : { status });
-  const [search, setSearch] = useState("");
-  const [category, setCategory] = useState("all");
-  const [viewing, setViewing] = useState<OperatorTicket | null>(null);
-  const tenants = useOperatorTenants();
-  // Academy names for the ids (counts-level data the operator already reads); the id stays the fallback.
-  const names = useMemo(
-    () => new Map((tenants.data ?? []).map((a) => [a.id, a.name])),
-    [tenants.data],
-  );
-  const categories = distinctSorted((q.data?.items ?? []).map((x) => x.category));
-  const shown = (q.data?.items ?? []).filter(
-    (x) =>
-      (category === "all" || x.category === category) &&
-      matchesText(search, x.preview, x.category, x.tenantId, names.get(x.tenantId)),
-  );
+type Translate = ReturnType<typeof useI18n>["t"];
+type Format = ReturnType<typeof useI18n>["format"];
 
-  const columns: DataGridColumn<OperatorTicket>[] = [
+/** The tickets grid's columns. Module-level: its cells are not components defined during render. */
+function ticketColumns({
+  t,
+  format,
+  names,
+  onView,
+}: {
+  t: Translate;
+  format: Format;
+  names: ReadonlyMap<string, string>;
+  onView: (x: OperatorTicket) => void;
+}): DataGridColumn<OperatorTicket>[] {
+  return [
     {
       id: "preview",
       header: t("ops.tickets.col.request"),
@@ -89,7 +86,7 @@ export function TicketsScreen() {
       cell: (x) => (
         <Link className="hover:underline" to={`/tenants/${x.tenantId}`}>
           {names.get(x.tenantId) ?? (
-            <code className="text-xs" dir="ltr">
+            <code className="type-caption" dir="ltr">
               {x.tenantId}
             </code>
           )}
@@ -116,57 +113,81 @@ export function TicketsScreen() {
           aria-label={t("ops.tickets.detailsOf", { request: x.preview || x.id })}
           size="sm"
           variant="secondary"
-          onPress={() => setViewing(x)}
+          onPress={() => onView(x)}
         >
           {t("ops.drawer.details")}
         </Button>
       ),
     },
   ];
+}
+
+export function TicketsScreen() {
+  const { t, format } = useI18n();
+  const [status, setStatus] = useState<SupportTicketStatus | "all">("open");
+  const q = useOperatorTickets(status === "all" ? {} : { status });
+  const [search, setSearch] = useState("");
+  const [category, setCategory] = useState("all");
+  const [viewing, setViewing] = useState<OperatorTicket | null>(null);
+  const tenants = useOperatorTenants();
+  // Academy names for the ids (counts-level data the operator already reads); the id stays the fallback.
+  const names = useMemo(
+    () => new Map((tenants.data ?? []).map((a) => [a.id, a.name])),
+    [tenants.data],
+  );
+  const categories = distinctSorted((q.data?.items ?? []).map((x) => x.category));
+  const shown = (q.data?.items ?? []).filter(
+    (x) =>
+      (category === "all" || x.category === category) &&
+      matchesText(search, x.preview, x.category, x.tenantId, names.get(x.tenantId)),
+  );
+
+  const columns = ticketColumns({ t, format, names, onView: setViewing });
 
   return (
     <ListScreen
       after={
-        <>
-          <DetailDrawer
-            eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
-            footer={
-              viewing ? (
-                <Link className="button button--primary button--sm" to={`/tickets/${viewing.id}`}>
-                  {t("ops.tickets.openThread")}
-                </Link>
-              ) : null
-            }
-            isOpen={!!viewing}
-            title={viewing?.preview || viewing?.id || ""}
-            onClose={() => setViewing(null)}
-          >
-            {viewing ? (
-              <Facts
-                single
-                items={[
-                  {
-                    label: t("ops.tickets.col.status"),
-                    value: t(`ops.tickets.status.${viewing.status}`),
-                  },
-                  { label: t("ops.tickets.col.category"), value: viewing.category },
-                  {
-                    label: t("ops.tenants.col.name"),
-                    value: (
-                      <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
-                        {names.get(viewing.tenantId) ?? viewing.tenantId}
-                      </Link>
-                    ),
-                  },
-                  {
-                    label: t("ops.tickets.col.updated"),
-                    value: format.dateTime(viewing.updatedAt),
-                  },
-                ]}
-              />
-            ) : null}
-          </DetailDrawer>
-        </>
+        <DetailDrawer
+          eyebrow={viewing ? t(`ops.tickets.status.${viewing.status}`) : undefined}
+          footer={
+            viewing ? (
+              <Link
+                className={buttonVariants({ variant: "primary", size: "sm" })}
+                to={`/tickets/${viewing.id}`}
+              >
+                {t("ops.tickets.openThread")}
+              </Link>
+            ) : null
+          }
+          isOpen={!!viewing}
+          title={viewing?.preview || viewing?.id || ""}
+          onClose={() => setViewing(null)}
+        >
+          {viewing ? (
+            <Facts
+              single
+              items={[
+                {
+                  label: t("ops.tickets.col.status"),
+                  value: t(`ops.tickets.status.${viewing.status}`),
+                },
+                { label: t("ops.tickets.col.category"), value: viewing.category },
+                {
+                  label: t("ops.tenants.col.name"),
+                  value: (
+                    <Link className="hover:underline" to={`/tenants/${viewing.tenantId}`}>
+                      {names.get(viewing.tenantId) ?? viewing.tenantId}
+                    </Link>
+                  ),
+                },
+                {
+                  label: t("ops.tickets.col.updated"),
+                  value: format.dateTime(viewing.updatedAt),
+                },
+              ]}
+            />
+          ) : null}
+        </DetailDrawer>
       }
       description={t("ops.desc.tickets")}
       emptyText={t("ops.tickets.empty")}
@@ -224,7 +245,7 @@ export function TicketDetailScreen() {
   const [body, setBody] = useState("");
   if (q.isPending) return <Loading />;
   if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
-  const { ticket, messages } = q.data;
+  const { ticket, messages, fileRequests } = q.data;
   const closed = ticket.status === "closed";
   const send = () => {
     const b = body.trim();
@@ -258,7 +279,7 @@ export function TicketDetailScreen() {
           tone={TICKET_STATUS_STYLE[ticket.status].tone}
         />
       </PageHeader>
-      <p className="text-sm text-muted">
+      <p className="type-small text-muted">
         {t(`ops.tickets.status.${ticket.status}`)} · {ticket.category} ·{" "}
         <Link className="hover:underline" to={`/tenants/${ticket.tenantId}`}>
           <code dir="ltr">{ticket.tenantId}</code>
@@ -272,24 +293,29 @@ export function TicketDetailScreen() {
               key={m.id}
               className={`rounded-surface border border-separator p-3 ${m.authorKind === "operator" ? "bg-accent-soft" : ""}`}
             >
-              <p className="text-xs text-muted">
+              <p className="type-caption text-muted">
                 {m.authorName} · {t(`ops.tickets.author.${m.authorKind}`)} ·{" "}
                 {format.dateTime(m.createdAt)}
               </p>
-              <p className="whitespace-pre-wrap text-sm" dir="auto">
+              <p className="whitespace-pre-wrap type-small" dir="auto">
                 {m.body}
               </p>
               {m.fileRefs.length ? (
-                <p className="text-xs text-muted">
+                <p className="type-caption text-muted">
                   {t("ops.tickets.files", { count: m.fileRefs.length })}
                 </p>
               ) : null}
+              {fileRequests
+                .filter((r) => r.messageId === m.id)
+                .map((r) => (
+                  <TicketFileRequest key={r.id} request={r} ticketId={id} />
+                ))}
             </li>
           ))}
         </ol>
       </Section>
       {closed ? (
-        <p className="text-sm text-muted">{t("ops.tickets.closedNote")}</p>
+        <p className="type-small text-muted">{t("ops.tickets.closedNote")}</p>
       ) : (
         <Section
           actions={
@@ -307,7 +333,7 @@ export function TicketDetailScreen() {
               className="space-y-2 rounded-surface border border-separator p-3"
               data-testid="ticket-ai-triage"
             >
-              <p className="flex items-center gap-2 text-xs text-muted">
+              <p className="flex items-center gap-2 type-caption text-muted">
                 <AiMark height={12} width={12} />
                 {t("ops.ai.assist.draftLabel")}
               </p>
@@ -327,7 +353,7 @@ export function TicketDetailScreen() {
               </div>
               {triage.data.reply ? (
                 <>
-                  <p className="whitespace-pre-wrap text-sm" dir="auto">
+                  <p className="whitespace-pre-wrap type-small" dir="auto">
                     {triage.data.reply}
                   </p>
                   <Button size="sm" variant="secondary" onPress={() => setBody(triage.data!.reply)}>
@@ -335,7 +361,7 @@ export function TicketDetailScreen() {
                   </Button>
                 </>
               ) : (
-                <p className="text-sm text-muted">{t("ops.ai.assist.noDraft")}</p>
+                <p className="type-small text-muted">{t("ops.ai.assist.noDraft")}</p>
               )}
             </div>
           ) : null}
@@ -344,7 +370,7 @@ export function TicketDetailScreen() {
             <Label>{t("ops.tickets.reply")}</Label>
             <TextArea maxLength={SUPPORT_TICKET_MESSAGE_MAX} rows={4} />
           </TextField>
-          <p className="text-xs text-muted">{t("ops.tickets.replyHint")}</p>
+          <p className="type-caption text-muted">{t("ops.tickets.replyHint")}</p>
           <ActionError error={reply.error ?? resolve.error} />
           <Button
             isDisabled={!body.trim()}
@@ -356,6 +382,7 @@ export function TicketDetailScreen() {
           </Button>
         </Section>
       )}
+      {closed ? null : <AskForFile ticketId={id} />}
     </div>
   );
 }

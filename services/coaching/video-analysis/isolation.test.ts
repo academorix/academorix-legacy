@@ -169,6 +169,80 @@ describe("video-analysis isolation", () => {
     ).toBe(0);
   });
 
+  it("B can't read or edit A's events, nor cancel, retry or upload A's match", async () => {
+    const [ev] = (await video_analysis.videoEvents({ id: matchA }, { authData: A.coach })).events;
+    expect(ev, "A's run has events").toBeDefined();
+    for (const b of [{ authData: B.coach }, { authData: B.owner }]) {
+      expect(await code(video_analysis.videoEvents({ id: matchA }, b))).toBe("not_found");
+      expect(
+        await code(
+          video_analysis.addVideoEvent(
+            {
+              idempotencyKey: idem(),
+              id: matchA,
+              kind: "pass",
+              tMs: 1000,
+              trackId: null,
+              xM: 10,
+              yM: 10,
+            },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(
+          video_analysis.updateVideoEvent(
+            { idempotencyKey: idem(), id: matchA, eventId: ev!.id, tMs: 1 },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(
+          video_analysis.removeVideoEvent(
+            { idempotencyKey: idem(), id: matchA, eventId: ev!.id },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(
+          video_analysis.restoreVideoEvent(
+            { idempotencyKey: idem(), id: matchA, eventId: ev!.id },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(video_analysis.cancelMatchAnalysis({ idempotencyKey: idem(), id: matchA }, b)),
+      ).toBe("not_found");
+      expect(
+        await code(video_analysis.retryMatchAnalysis({ idempotencyKey: idem(), id: matchA }, b)),
+      ).toBe("not_found");
+      expect(
+        await code(
+          video_analysis.requestMatchUpload(
+            {
+              idempotencyKey: idem(),
+              id: matchA,
+              name: "x.mp4",
+              mime: "video/mp4",
+              sizeBytes: 2048,
+            },
+            b,
+          ),
+        ),
+      ).toBe("not_found");
+      expect(
+        await code(video_analysis.matchUploaded({ idempotencyKey: idem(), id: matchA }, b)),
+      ).toBe("not_found");
+    }
+    // A's event is untouched: not edited, not removed.
+    const after = (await video_analysis.videoEvents({ id: matchA }, { authData: A.coach })).events;
+    expect(after.find((e) => e.id === ev!.id)).toMatchObject({ tMs: ev!.tMs, source: ev!.source });
+  });
+
   it("B's own coach can't use A's fixture id to create a match", async () => {
     expect(
       await code(
@@ -239,8 +313,10 @@ describe("video-analysis isolation", () => {
     await expect(
       withTenant(orm, { tenantID: B.tenantId }, (em) =>
         em.execute(
-          `INSERT INTO video_events (id, tenant_id, match_id, job_id, kind, t_ms, track_id, x_m, y_m, confidence)
-           VALUES (gen_random_uuid(), ?, ?, gen_random_uuid(), 'pass', 0, NULL, 0, 0, 1)`,
+          // Every NOT NULL column is named (`source` has no default since migration 9), so the
+          // only thing that can refuse this row is the tenant policy.
+          `INSERT INTO video_events (id, tenant_id, match_id, job_id, kind, t_ms, track_id, x_m, y_m, confidence, source)
+           VALUES (gen_random_uuid(), ?, ?, gen_random_uuid(), 'pass', 0, NULL, 0, 0, 1, 'detected')`,
           [fromPublicId("tenant", A.tenantId), fromPublicId("videoMatch", matchA)],
         ),
       ),

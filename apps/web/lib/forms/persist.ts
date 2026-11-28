@@ -3,12 +3,16 @@
  * submission goes to the backend (`POST /public/marketing/website-leads`), which keeps it and
  * retries the email until the team inbox has it — so a visitor's request is never lost.
  *
- * CRM hand-off (`handOffLead`): only while the landing's own switch `CRM_HANDOFF` is `on` (default
- * off), a demo, DPA or Enterprise lead the landing DID email goes to the same endpoint after the
- * response, marked `emailed: true`, with the edge proof, so the backend can pass it to the Twenty
- * CRM (flag `marketing.crm.twenty`, off by default). It is never emailed or acknowledged twice. Turn it on
- * only for an environment whose API runs in the UAE (after the AWS cutover): until then the
- * hand-off would send every lead to the API's current region for nothing.
+ * CRM hand-off (`handOffLead`): while the landing's own switch `CRM_HANDOFF` is on, a demo, DPA or
+ * Enterprise lead the landing DID email goes to the same endpoint after the response, marked
+ * `emailed: true`, with the edge proof, so the backend can pass it to the Twenty CRM (platform flag
+ * `marketing.crm.twenty`, which also needs Twenty's keys: the owner's). It is never emailed or
+ * acknowledged twice. The default reads the app environment (`ACADEMORIX_APP_ENV`), never a
+ * region: ON in production (the owner's rule, 20 Nov: every feature is on from day 1) and off in
+ * staging and development, so their test leads never reach the sales CRM; `CRM_HANDOFF` set to on
+ * or off overrides the default in either direction. The hand-off sends nothing new: the same request
+ * as the backend fallback, and the backend passes a lead on only with the edge proof and while
+ * `marketing.crm.twenty` is on (off by default in every environment).
  *
  * The API origin is `ACADEMORIX_API_URL` (as for share links). Only what the visitor typed, the
  * form kind, a reference, the page's language and their IP (for the backend's rate limit) leave
@@ -36,11 +40,12 @@ export type BackendLeadKind = "demo" | "dpa" | "beta";
 
 /**
  * Forms the backend has no lead kind for: the contact message (free text, often not a sales
- * lead) and the newsletter sign-up (a marketing opt-in, whose list is the owner's to choose). They
- * are emailed to the team inbox only; when that email fails, the visitor is told so and nothing is
+ * lead), the newsletter sign-up (a marketing opt-in, whose list is the owner's to choose) and the
+ * Oversight briefing request (an official's request, answered by a person: nothing of it goes to the
+ * CRM). They are emailed to the team inbox only; when that email fails, the visitor is told so and nothing is
  * kept anywhere else.
  */
-export const EMAIL_ONLY_FORMS: readonly FormKind[] = ["contact", "newsletter"];
+export const EMAIL_ONLY_FORMS: readonly FormKind[] = ["contact", "newsletter", "oversight"];
 
 const label = (xs: readonly { id: string; label: string }[], id: unknown) =>
   xs.find((x) => x.id === id)?.label ?? String(id ?? "");
@@ -155,9 +160,16 @@ export async function persistLead<K extends FormKind>(
  */
 export const CRM_FORMS: readonly FormKind[] = ["demo", "dpa", "enterprise"];
 
-/** The landing's switch for the CRM hand-off (`CRM_HANDOFF=on`); off when unset. */
-export const crmHandoffOn = (env: Record<string, string | undefined> = process.env): boolean =>
-  ["on", "1", "true"].includes((env.CRM_HANDOFF ?? "").trim().toLowerCase());
+/**
+ * The landing's switch for the CRM hand-off: `CRM_HANDOFF` on (`on`, `1`, `true`) or off (anything else
+ * that is set) when it is set; when it is unset or empty, ON when `ACADEMORIX_APP_ENV` resolves to
+ * production and off in every other environment.
+ */
+export const crmHandoffOn = (env: Record<string, string | undefined> = process.env): boolean => {
+  const set = (env.CRM_HANDOFF ?? "").trim().toLowerCase();
+  if (set) return ["on", "1", "true"].includes(set);
+  return resolveAppEnv(env.ACADEMORIX_APP_ENV) === "production";
+};
 
 /**
  * After a lead was emailed: hand it to the backend for the CRM (best effort, after the response;

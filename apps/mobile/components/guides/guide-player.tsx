@@ -57,8 +57,10 @@ export function GuidePlayer({
   const reduced = useReducedMotion();
   const window = useWindowDimensions();
   const path = useRef(pathname);
+  // oxlint-disable-next-line react/refs -- latest-value ref: the reducer reads the current path when a guide event arrives
   path.current = pathname;
   const [state, dispatch] = useReducer(
+    // oxlint-disable-next-line react/refs -- the reducer reads the path ref when an event is dispatched, never while rendering
     (s: GuideState, e: GuideEvent) => guideReducer(steps, s, e, path.current),
     undefined,
     () => startGuide(steps, pathname),
@@ -111,6 +113,7 @@ export function GuidePlayer({
   // Each shown step is announced (VoiceOver / TalkBack).
   useEffect(() => {
     if (state.phase !== "shown" || !step) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- a step with no anchor on screen drops the old highlight box as it is announced
     if (state.missing || !step.anchor) setBox(null);
     AccessibilityInfo.announceForAccessibility(
       [step.title, labels.progress(state.index + 1, steps.length), step.body]

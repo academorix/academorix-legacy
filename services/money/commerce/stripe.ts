@@ -15,6 +15,9 @@ import {
   stripeKeyKind,
 } from "../../lib/stripe-mode";
 import { readAppSecret } from "../../lib/secrets";
+import { figentraPayProvider } from "./figentra-pay";
+import { adapterFor } from "./payment-processor";
+import { paymentProcessor } from "./processor-switch";
 
 /*
  * Stripe, without the SDK: PaymentIntents and refunds over the REST API, and webhook signature
@@ -133,6 +136,25 @@ export interface PaymentProvider {
   /** Card display details of a saved PaymentMethod (brand, last 4, expiry — never the number). */
   retrievePaymentMethod(ref: string, accountRef: string | null): Promise<CardDetails>;
   /**
+   * Account erasure: detaches a saved card (`pm_…`) from its Customer on the account it was saved
+   * on (null: platform). `gone` when the provider has no such card or it is attached to no
+   * Customer any more: that is done too. Any other provider trouble throws.
+   */
+  detachPaymentMethod(p: {
+    paymentMethodRef: string;
+    accountRef: string | null;
+    idempotencyKey: string;
+  }): Promise<{ outcome: "detached" | "gone" }>;
+  /**
+   * Account erasure: deletes a payer's Customer (`cus_…`) on the account it lives on (null:
+   * platform). The provider keeps its own charge history. `gone` when there is no such Customer
+   * (already deleted): that is done too. Any other provider trouble throws.
+   */
+  deleteCustomer(p: {
+    customerRef: string;
+    accountRef: string | null;
+  }): Promise<{ outcome: "deleted" | "gone" }>;
+  /**
    * Stripe's own processing fee on a succeeded direct charge, from its balance transaction
    * (`fee_details` other than the application fee); null when Stripe has none to show yet.
    * `currency` is the settlement currency; `exchangeRate` is Stripe's charge → settlement rate
@@ -170,6 +192,16 @@ export interface PaymentProvider {
   exchangeOAuthCode(code: string): Promise<{ id: string }>;
   /** Recent payouts of the connected account to its bank. */
   listPayouts(accountRef: string, limit: number): Promise<ConnectPayout[]>;
+  /**
+   * The money movements one payout carried (M4, R1-35): Stripe's balance transactions with
+   * `payout=<po_…>`, the payout's own line left out. Amounts in minor units; the charge's or
+   * refund's PaymentIntent id only, so the caller can match it to an invoice. Newest first.
+   */
+  listPayoutTransactions(
+    accountRef: string,
+    payoutRef: string,
+    limit: number,
+  ): Promise<{ transactions: PayoutTransaction[]; hasMore: boolean }>;
   /** The connected account's Stripe balance per currency (available + pending), for reconciliation. */
   retrieveBalance(accountRef: string): Promise<ConnectBalanceLine[]>;
   /**
@@ -219,8 +251,23 @@ export interface ConnectAccountState {
 
 /** The connected account's payout bank account (last 4 and bank name only) and schedule. */
 export interface PayoutDetails {
+  /** The bank Stripe pays out to in the account's default currency (CN-17). */
   bank: { last4: string; bankName: string | null } | null;
   schedule: PayoutSchedule | null;
+  /**
+   * One bank per payout currency (Stripe's `default_for_currency` one, else the first in that
+   * currency), so a payout shows the bank of its own currency (CN-17). Absent when the provider
+   * did not list them (the fake): then only `bank` is known.
+   */
+  banks?: PayoutBank[];
+}
+
+/** A payout bank for one currency: last 4 and bank name only. */
+export interface PayoutBank {
+  /** ISO 4217, lower case as Stripe sends it. */
+  currency: string;
+  last4: string;
+  bankName: string | null;
 }
 
 export interface PayoutSchedule {
@@ -277,13 +324,18 @@ export function payoutFailureCode(raw: string | null | undefined): PayoutFailure
   return PAYOUT_FAILURE_CODES.includes(raw) ? (raw as PayoutFailureCode) : "other";
 }
 
-/** Stripe's Account object → the payout bank (last 4, bank name) and schedule. Nothing else is kept. */
+/**
+ * Stripe's Account object → the payout bank (last 4, bank name) for the account's default
+ * currency, one bank per payout currency, and the schedule. Nothing else is kept (CN-17).
+ */
 export function payoutDetailsOf(a: {
+  default_currency?: string | null;
   external_accounts?: {
     data?: {
       object?: string;
       last4?: string;
       bank_name?: string | null;
+      currency?: string | null;
       default_for_currency?: boolean;
     }[];
   } | null;
@@ -301,7 +353,25 @@ export function payoutDetailsOf(a: {
   const banks = (a.external_accounts?.data ?? []).filter(
     (x) => (x.object ?? "bank_account") === "bank_account" && typeof x.last4 === "string",
   );
-  const bank = banks.find((x) => x.default_for_currency) ?? banks[0];
+  const cur = (x: { currency?: string | null }) => (x.currency ?? "").toLowerCase();
+  // Per currency: the bank Stripe pays that currency to, else the first one in it.
+  const byCurrency = new Map<string, (typeof banks)[number]>();
+  for (const x of banks) {
+    const c = cur(x);
+    if (!c) continue;
+    const held = byCurrency.get(c);
+    if (!held || (x.default_for_currency && !held.default_for_currency)) byCurrency.set(c, x);
+  }
+  const home = (a.default_currency ?? "").toLowerCase();
+  // The account's own currency first; a bank with no currency on it only when none matches.
+  const bank =
+    (home ? byCurrency.get(home) : undefined) ??
+    banks.find((x) => x.default_for_currency) ??
+    banks[0];
+  const shown = (x: (typeof banks)[number]) => ({
+    last4: x.last4!.slice(-4),
+    bankName: x.bank_name?.slice(0, 80) ?? null,
+  });
   const sc = a.settings?.payouts?.schedule;
   const interval =
     sc?.interval === "manual" ||
@@ -311,9 +381,8 @@ export function payoutDetailsOf(a: {
       ? sc.interval
       : null;
   return {
-    bank: bank
-      ? { last4: bank.last4!.slice(-4), bankName: bank.bank_name?.slice(0, 80) ?? null }
-      : null,
+    bank: bank ? shown(bank) : null,
+    banks: [...byCurrency].map(([currency, x]) => ({ currency, ...shown(x) })),
     schedule: interval
       ? {
           interval,
@@ -334,7 +403,70 @@ export interface ConnectPayout {
   createdAt: string;
   /** Why the payout failed (Stripe's `failure_code`, as a fixed union); null otherwise. */
   failureCode?: PayoutFailureCode | null;
+  /**
+   * The bank's own reference for the payout (Stripe's `trace_id`, M5, R1-35), only where the
+   * bank returned one (`trace_id.status` "supported"); null while pending or where the bank
+   * gives none. Not every bank returns one (UAE banks were not checked).
+   */
+  bankReference?: string | null;
 }
+
+/** Stripe's `trace_id` as a short printable reference, or null where the bank gave none. */
+export function payoutBankReference(
+  t: { status?: string | null; value?: string | null } | null | undefined,
+): string | null {
+  if (!t || t.status !== "supported" || typeof t.value !== "string") return null;
+  const v = t.value.trim();
+  return /^[\x21-\x7e]{1,64}$/.test(v) ? v : null;
+}
+
+/** What one balance transaction inside a payout was, as a fixed set the console words. */
+export type PayoutTransactionKind = "payment" | "refund" | "dispute" | "fee" | "other";
+
+/** One money movement inside a payout (Stripe balance transaction), minor units. */
+export interface PayoutTransaction {
+  /** Stripe's balance transaction id (`txn_…`). */
+  id: string;
+  kind: PayoutTransactionKind;
+  /** Signed: a payment is positive, a refund or dispute negative. */
+  grossMinor: number;
+  /** Stripe's fees on it (positive: taken from the academy). */
+  feeMinor: number;
+  /** gross − fee, what the payout carried for it. */
+  netMinor: number;
+  currency: string;
+  createdAt: string;
+  /** The PaymentIntent (`pi_…`) behind a payment or refund, when Stripe names one. */
+  paymentIntentRef: string | null;
+}
+
+/** Stripe's balance transaction `type` → the fixed kind; `payout` lines are dropped (null). */
+export function payoutTransactionKind(type: string): PayoutTransactionKind | null {
+  switch (type) {
+    case "payout":
+    case "payout_cancel":
+    case "payout_failure":
+      return null;
+    case "charge":
+    case "payment":
+      return "payment";
+    case "refund":
+    case "payment_refund":
+    case "payment_failure_refund":
+      return "refund";
+    case "adjustment": // a dispute's withdrawal or reinstatement (narrowed by its source)
+      return "dispute";
+    case "stripe_fee":
+    case "application_fee":
+    case "application_fee_refund":
+      return "fee";
+    default:
+      return "other";
+  }
+}
+
+/** A payout id as Stripe writes it; anything else is refused before it reaches Stripe. */
+export const PAYOUT_REF = /^po_[A-Za-z0-9_]{1,96}$/;
 
 export interface ConnectBalanceLine {
   currency: string;
@@ -387,10 +519,14 @@ export const fakeStripeState = {
   /** A dashboard refund's settlement (refund ref → currency + rate); none = pending. */
   refundSettlements: new Map<string, { currency: string; exchangeRate: number | null }>(),
   payouts: new Map<string, ConnectPayout[]>(),
+  /** The money movements per payout (payout ref → transactions, newest first). */
+  payoutTransactions: new Map<string, PayoutTransaction[]>(),
   /** The payout bank and schedule per connected account (account ref → details). */
   payoutDetails: new Map<string, PayoutDetails>(),
   /** Evidence fields each dispute was submitted with (dispute ref → fields). */
   disputes: new Map<string, Record<string, string>>(),
+  /** Cards and Customers the provider no longer has (detached / deleted, or seeded as gone). */
+  gone: new Set<string>(),
 };
 
 /** Test double: no network, deterministic ids, intents wait for a (signed) webhook to settle. */
@@ -419,6 +555,16 @@ export const fakeProvider: PaymentProvider = {
   },
   async retrievePaymentMethod() {
     return { brand: "visa", last4: "4242", expMonth: 12, expYear: 2034 };
+  },
+  async detachPaymentMethod(p) {
+    if (fakeStripeState.gone.has(p.paymentMethodRef)) return { outcome: "gone" };
+    fakeStripeState.gone.add(p.paymentMethodRef);
+    return { outcome: "detached" };
+  },
+  async deleteCustomer(p) {
+    if (fakeStripeState.gone.has(p.customerRef)) return { outcome: "gone" };
+    fakeStripeState.gone.add(p.customerRef);
+    return { outcome: "deleted" };
   },
   async processingFee(p) {
     // A stand-in for Stripe's card rate (2.9 % + 1.00, integer half-up) so wallet tests reconcile.
@@ -453,6 +599,12 @@ export const fakeProvider: PaymentProvider = {
   },
   async listPayouts(accountRef) {
     return fakeStripeState.payouts.get(accountRef) ?? [];
+  },
+  async listPayoutTransactions(accountRef, payoutRef, limit) {
+    // Only a payout of this account has movements (Stripe answers on the `Stripe-Account`).
+    const own = (fakeStripeState.payouts.get(accountRef) ?? []).some((p) => p.id === payoutRef);
+    const all = own ? (fakeStripeState.payoutTransactions.get(payoutRef) ?? []) : [];
+    return { transactions: all.slice(0, limit), hasMore: all.length > limit };
   },
   async retrieveBalance(accountRef) {
     return fakeStripeState.balances.get(accountRef) ?? [];
@@ -630,6 +782,32 @@ export function stripeProvider(key: string): PaymentProvider {
     checkLivemode(json);
     return json;
   }
+  /**
+   * A call whose "no such object" is an answer (account erasure): null on a 404 or
+   * `resource_missing`, the object otherwise; any other failure throws (never a card failure).
+   */
+  async function orGone<T>(
+    method: "GET" | "POST" | "DELETE",
+    path: string,
+    stripeAccount: string | null,
+    idempotencyKey?: string,
+  ): Promise<T | null> {
+    const r = await fetch(`https://api.stripe.com/v1/${path}`, {
+      method,
+      headers: {
+        authorization: `Bearer ${key}`,
+        ...(method === "POST" ? { "content-type": "application/x-www-form-urlencoded" } : {}),
+        ...(idempotencyKey ? { "idempotency-key": idempotencyKey } : {}),
+        ...(stripeAccount ? { "stripe-account": stripeAccount } : {}),
+      },
+      ...(method === "POST" ? { body: "" } : {}),
+    });
+    const json = (await r.json()) as T & { error?: { code?: string } };
+    if (r.status === 404 || json.error?.code === "resource_missing") return null;
+    if (!r.ok) throw APIError.unavailable(`payment provider unavailable: ${r.status}`);
+    checkLivemode(json);
+    return json;
+  }
   return {
     name: "stripe",
     async createPaymentIntent(p) {
@@ -766,6 +944,7 @@ export function stripeProvider(key: string): PaymentProvider {
         payouts_enabled?: boolean;
         details_submitted?: boolean;
         requirements?: { currently_due?: string[] };
+        default_currency?: string | null;
         external_accounts?: Parameters<typeof payoutDetailsOf>[0]["external_accounts"];
         settings?: Parameters<typeof payoutDetailsOf>[0]["settings"];
       }>(`accounts/${encodeURIComponent(ref)}`);
@@ -821,6 +1000,7 @@ export function stripeProvider(key: string): PaymentProvider {
           arrival_date: number;
           created: number;
           failure_code?: string | null;
+          trace_id?: { status?: string | null; value?: string | null } | null;
         }[];
       }>(`payouts?limit=${Math.min(100, Math.max(1, limit))}`, accountRef);
       return r.data.map((x) => ({
@@ -831,7 +1011,50 @@ export function stripeProvider(key: string): PaymentProvider {
         arrivalDate: new Date(x.arrival_date * 1000).toISOString().slice(0, 10),
         createdAt: new Date(x.created * 1000).toISOString(),
         failureCode: payoutFailureCode(x.failure_code),
+        bankReference: payoutBankReference(x.trace_id),
       }));
+    },
+    async listPayoutTransactions(accountRef, payoutRef, limit) {
+      if (!PAYOUT_REF.test(payoutRef)) return { transactions: [], hasMore: false };
+      const r = await get<{
+        has_more?: boolean;
+        data: {
+          id: string;
+          type: string;
+          amount: number;
+          fee: number;
+          net: number;
+          currency: string;
+          created: number;
+          source?: string | { object?: string; payment_intent?: string | null } | null;
+        }[];
+      }>(
+        `balance_transactions?payout=${encodeURIComponent(payoutRef)}&limit=${Math.min(100, Math.max(1, limit))}&expand[]=data.source`,
+        accountRef,
+      );
+      const transactions: PayoutTransaction[] = [];
+      for (const x of r.data) {
+        let kind = payoutTransactionKind(x.type);
+        if (!kind) continue;
+        // An adjustment is a dispute only when its source is one (a withdrawal or reinstatement).
+        const obj = x.source && typeof x.source === "object" ? x.source.object : undefined;
+        if (kind === "dispute" && obj !== "dispute") kind = "other";
+        const pi =
+          x.source && typeof x.source === "object" && typeof x.source.payment_intent === "string"
+            ? x.source.payment_intent
+            : null;
+        transactions.push({
+          id: x.id,
+          kind,
+          grossMinor: x.amount,
+          feeMinor: x.fee,
+          netMinor: x.net,
+          currency: x.currency.toUpperCase(),
+          createdAt: new Date(x.created * 1000).toISOString(),
+          paymentIntentRef: pi,
+        });
+      }
+      return { transactions, hasMore: !!r.has_more };
     },
     async retrieveBalance(accountRef) {
       const b = await get<{
@@ -892,6 +1115,32 @@ export function stripeProvider(key: string): PaymentProvider {
         expMonth: pm.card?.exp_month ?? null,
         expYear: pm.card?.exp_year ?? null,
       };
+    },
+    async detachPaymentMethod(p) {
+      const path = `payment_methods/${encodeURIComponent(p.paymentMethodRef)}`;
+      // Stripe refuses to detach a card that is attached to nobody: read first, so a card already
+      // detached (or gone with its deleted Customer) counts as done.
+      const pm = await orGone<{ customer?: string | { id: string } | null }>(
+        "GET",
+        path,
+        p.accountRef,
+      );
+      if (!pm?.customer) return { outcome: "gone" };
+      const out = await orGone<{ id: string }>(
+        "POST",
+        `${path}/detach`,
+        p.accountRef,
+        p.idempotencyKey,
+      );
+      return { outcome: out ? "detached" : "gone" };
+    },
+    async deleteCustomer(p) {
+      const out = await orGone<{ id: string; deleted?: boolean }>(
+        "DELETE",
+        `customers/${encodeURIComponent(p.customerRef)}`,
+        p.accountRef,
+      );
+      return { outcome: out ? "deleted" : "gone" };
     },
   };
 }
@@ -1008,11 +1257,21 @@ export async function isSandboxTenant(tenantId: string): Promise<boolean> {
  */
 export const sandboxRoutingOn = (): boolean => envConfig().stripeSandboxRouting;
 
-/** The provider for an academy's payments: Stripe test mode for a sandbox, else `paymentProvider()`. */
+/**
+ * The provider for an academy's payments. The processor switch (`payments.processor`,
+ * payment-processor.ts) picks Stripe or Figentra Pay; it answers Stripe in every environment until
+ * the owner records Figentra Pay's four 17 Nov conditions as met. On Stripe: test mode for a
+ * sandbox, else `paymentProvider()`.
+ */
 export async function paymentProviderFor(tenantId: string): Promise<PaymentProvider> {
   if (providerOverride) return providerOverride;
-  if (!sandboxRoutingOn()) return paymentProvider();
-  return (await isSandboxTenant(tenantId)) ? testPaymentProvider() : paymentProvider();
+  return adapterFor(await paymentProcessor(), {
+    figentraPay: async () => figentraPayProvider(),
+    stripe: async () => {
+      if (!sandboxRoutingOn()) return paymentProvider();
+      return (await isSandboxTenant(tenantId)) ? testPaymentProvider() : paymentProvider();
+    },
+  });
 }
 
 /** The sandbox (test-mode) webhook signing secrets, or undefined when unset or routing is off. */

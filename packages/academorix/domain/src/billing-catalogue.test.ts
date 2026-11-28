@@ -7,7 +7,6 @@ import {
   CODE_BILLING_CATALOGUE,
   type StoredCatalogueVersion,
 } from "./billing-catalogue";
-import { FOUNDING_OFFERS, foundingOffer, offerGrantRefusal } from "./founding-offers";
 import {
   PRICE_BOOK_VERSIONS,
   priceQuote,
@@ -81,10 +80,9 @@ describe("parity: the stored catalogue equals the code catalogue", () => {
         expect(record.plans[plan].monthly[currency]).toBe(v.books.high[currency]![plan]);
   });
 
-  it("offers and trial equal the code's", () => {
+  it("the trial equals the code's", () => {
     const from = billingCatalogueFrom([IMPORT], NOW);
     expect(from.source).toBe("record");
-    expect(from.foundingOffers).toEqual(FOUNDING_OFFERS);
     expect(from.trial).toEqual({ days: TRIAL_DAYS, plan: CODE_CATALOGUE_BOOK.trial.plan });
   });
 
@@ -173,27 +171,14 @@ describe("a stored version that changes a plan price", () => {
   });
 });
 
-describe("founding offers and the trial from the stored version", () => {
-  it("a stored offer replaces the code's of the same key; a key it lacks stays", () => {
+describe("the trial from the stored version", () => {
+  it("carries no founding offer: its terms are Ops settings (ACA-2135), not a version's", () => {
     const longer = edited((b) => {
       (b.foundingOffers as Record<string, { lockMonths: number }>).founding_2026!.lockMonths = 18;
     });
     const c = billingCatalogueFrom([stored(2, "2026-11-20T00:00:00.000Z", longer)], NOW);
-    expect(foundingOffer("founding_2026", c.foundingOffers)?.lockMonths).toBe(18);
-    const none = edited((b) => {
-      (b as { foundingOffers: object }).foundingOffers = {};
-    });
-    const d = billingCatalogueFrom([stored(2, "2026-11-20T00:00:00.000Z", none)], NOW);
-    expect(foundingOffer("founding_2026", d.foundingOffers)).toEqual(FOUNDING_OFFERS.founding_2026);
-  });
-
-  it("the grant rules read the offers they are given", () => {
-    const closed = { founding_2026: { ...FOUNDING_OFFERS.founding_2026, maxGrants: 1 } };
-    expect(offerGrantRefusal("founding_2026", 1, new Date("2026-11-20"), closed)).toBe(
-      "offer_full",
-    );
-    expect(offerGrantRefusal("founding_2026", 1, new Date("2026-11-20"))).toBeNull();
-    expect(offerGrantRefusal("__proto__", 0, NOW, closed)).toBe("unknown_offer");
+    expect(Object.keys(c)).not.toContain("foundingOffers");
+    expect(Object.keys(CODE_BILLING_CATALOGUE)).not.toContain("foundingOffers");
   });
 
   it("the trial length comes from the version in force", () => {

@@ -36,6 +36,21 @@ export const useWhatWeShare = (linkId?: string) =>
 export const useStopSharing = () => useOversightWrite("stopSharing", ["academySide"]);
 
 export const useAcademyVisits = () => useOversightRead("academySide", "getAcademyVisits");
+/**
+ * The assigned inspector of a visit with their approved photo, signed for this read (ACA-1479). The link
+ * is short-lived and the page keeps nothing: never cached after the screen closes (`gcTime` 0).
+ */
+export const useVisitInspectorPhoto = (visitId: string | null) =>
+  useOversightRead(
+    "academySide",
+    "getVisitInspectorPhoto",
+    { visitId: visitId ?? "" },
+    {
+      enabled: visitId !== null,
+      gcTime: 0,
+      staleTime: 0,
+    },
+  );
 export const useConfirmVisit = () => useOversightWrite("confirmVisit", ["academySide"]);
 export const useAskToMoveVisit = () => useOversightWrite("askToMoveVisit", ["academySide"]);
 export const useAddVisitTask = () => useOversightWrite("addVisitTask", ["academySide"]);
@@ -49,7 +64,6 @@ export const useAcademyFinding = (id: string | null) =>
     { findingId: id ?? "" },
     { enabled: id !== null },
   );
-export const useCheckFindingPhoto = () => useOversightWrite("checkFindingPhoto", []);
 /** A reply moves the officials' corrective action to replied. */
 export const useReplyToFinding = () =>
   useOversightWrite("replyToFinding", ["academySide", "inspections", "overview"]);

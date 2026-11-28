@@ -41,6 +41,40 @@
     "idempotent": true,
     "sensitive": true
   },
+  "assistant.matchReports": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/assistant/match-reports",
+    "resource": "matchReports"
+  },
+  "assistant.generateMatchReports": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/match-reports/generate",
+    "resource": "matchReports",
+    "invalidates": ["matchReports"],
+    "idempotent": true
+  },
+  "assistant.approveMatchReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/match-reports/:id/approve",
+    "resource": "matchReports",
+    "invalidates": ["matchReports"],
+    "idempotent": true
+  },
+  "assistant.discardMatchReport": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/assistant/match-reports/:id/discard",
+    "resource": "matchReports",
+    "invalidates": ["matchReports"],
+    "idempotent": true
+  },
   "attendance.listCredentials": {
     "expose": true,
     "auth": true,
@@ -221,6 +255,151 @@
     "path": "/competition/competitions/:id/entries/:entryId/withdraw",
     "resource": "competition",
     "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.ladders": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/ladders",
+    "resource": "competition"
+  },
+  "competition.ladder": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/ladders/:id",
+    "resource": "competition"
+  },
+  "competition.createLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladders",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.updateLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.archiveLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id/archive",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.addLadderPlayer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladders/:id/players",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.removeLadderPlayer": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id/players/:playerId/remove",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.reorderLadder": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladders/:id/order",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.challengeLadderPlayer": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladders/:id/challenges",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.enterLadderResult": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/ladder-challenges/:challengeId/result",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.forfeitLadderChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladder-challenges/:challengeId/forfeit",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.withdrawLadderChallenge": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/competition/ladder-challenges/:challengeId/withdraw",
+    "resource": "competition",
+    "invalidates": ["competition"],
+    "idempotent": true
+  },
+  "competition.matchEventLog": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/fixtures/:fixtureId/events",
+    "resource": "matchLog"
+  },
+  "competition.matchLive": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/competition/fixtures/:fixtureId/live",
+    "resource": "matchLive"
+  },
+  "competition.syncMatchEvents": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/events/sync",
+    "resource": "matchLog",
+    "invalidates": ["matchLog", "matchLive", "competition"],
+    "idempotent": true
+  },
+  "competition.voidMatchEvent": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/events/:eventId/void",
+    "resource": "matchLog",
+    "invalidates": ["matchLog", "matchLive", "competition"],
+    "idempotent": true
+  },
+  "competition.confirmFullTime": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/competition/fixtures/:fixtureId/full-time/confirm",
+    "resource": "matchLog",
+    "invalidates": ["matchLog", "matchLive", "competition"],
     "idempotent": true
   },
   "development.addCoachNote": {
@@ -437,6 +616,111 @@
     "path": "/development/goals-overview",
     "resource": "goals"
   },
+  "facilities.createHireExtra": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/extras",
+    "resource": "hireExtras",
+    "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
+  "facilities.createHireQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.hireExtras": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/extras",
+    "resource": "hireExtras"
+  },
+  "facilities.hireQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/quotes/:quoteId",
+    "resource": "hireQuotes",
+    "sensitive": true
+  },
+  "facilities.hireQuotes": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/quotes",
+    "resource": "hireQuotes",
+    "sensitive": true
+  },
+  "facilities.hireTerms": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/facilities/hire/terms",
+    "resource": "hireTerms"
+  },
+  "facilities.replaceHireQuote": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/facilities/hire/quotes/:quoteId/replace",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.setHireExtraActive": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/extras/:extraId/active",
+    "resource": "hireExtras",
+    "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
+  "facilities.setHireQuoteStatus": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/quotes/:quoteId/status",
+    "resource": "hireQuotes",
+    "invalidates": ["hireQuotes"],
+    "idempotent": true,
+    "sensitive": true
+  },
+  "facilities.setHireTerms": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/terms/:spaceId",
+    "resource": "hireTerms",
+    "invalidates": ["hireTerms"],
+    "idempotent": true
+  },
+  "facilities.setHireTermsOff": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/terms/:spaceId/off",
+    "resource": "hireTerms",
+    "invalidates": ["hireTerms"],
+    "idempotent": true
+  },
+  "facilities.updateHireExtra": {
+    "expose": true,
+    "auth": true,
+    "method": "PUT",
+    "path": "/facilities/hire/extras/:extraId",
+    "resource": "hireExtras",
+    "invalidates": ["hireExtras"],
+    "idempotent": true
+  },
   "forms.assignForm": {
     "expose": true,
     "auth": true,
@@ -589,7 +873,8 @@
     "auth": true,
     "method": "GET",
     "path": "/medical/roster",
-    "resource": "medical"
+    "resource": "medical",
+    "sensitive": true
   },
   "medical.recordClearance": {
     "expose": true,
@@ -614,7 +899,8 @@
     "auth": true,
     "method": "GET",
     "path": "/medical/teams/:teamId/status",
-    "resource": "medical"
+    "resource": "medical",
+    "sensitive": true
   },
   "medical.updateMedicalProfile": {
     "expose": true,
@@ -810,7 +1096,6 @@
     "resource": "athletes",
     "permission": "athletes.view"
   },
-
   "people.importAthletes": {
     "expose": true,
     "auth": true,
@@ -1172,6 +1457,13 @@
     "path": "/support/operator/jobs",
     "resource": "opsJobs"
   },
+  "support.operatorLiveReleases": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/releases/live",
+    "resource": "opsReleasesLive"
+  },
   "support.operatorReleases": {
     "expose": true,
     "auth": true,
@@ -1220,6 +1512,13 @@
     "path": "/support/operator/tickets/:id",
     "resource": "opsTickets",
     "sensitive": true
+  },
+  "support.operatorTenantRequests": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/support/operator/tenants/:id/requests",
+    "resource": "opsRequests"
   },
   "support.operatorTickets": {
     "expose": true,
@@ -1305,6 +1604,13 @@
     "invalidates": ["academyClosure"],
     "idempotent": true
   },
+  "tenancy.closureCertificate": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/close/certificate",
+    "resource": "academyClosure"
+  },
   "tenancy.closureStatus": {
     "expose": true,
     "auth": true,
@@ -1335,6 +1641,31 @@
     "path": "/tenancy/regions/move",
     "resource": "regions",
     "invalidates": ["regions"],
+    "idempotent": true
+  },
+  "tenancy.removeMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "DELETE",
+    "path": "/tenancy/staff/me/photo",
+    "resource": "staffPhoto",
+    "invalidates": ["staffPhoto"],
+    "idempotent": true
+  },
+  "tenancy.photosElsewhere": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff/me/photo/elsewhere",
+    "resource": "staffPhoto"
+  },
+  "tenancy.reuseMyStaffPhoto": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/tenancy/staff/me/photo/reuse",
+    "resource": "staffPhoto",
+    "invalidates": ["staffPhoto"],
     "idempotent": true
   },
   "tenancy.requestStaffTransfer": {
@@ -1380,6 +1711,13 @@
     "path": "/tenancy/staff/:staffId/assignments",
     "resource": "staffAssignments"
   },
+  "tenancy.staffTransferInbox": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/tenancy/staff-transfers/inbox",
+    "resource": "staffAssignments"
+  },
   "tenancy.updateRegion": {
     "expose": true,
     "auth": true,
@@ -1407,6 +1745,15 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.askRequirement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/academies/:id/requirement-asks",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
+  },
   "verification.badges": {
     "expose": true,
     "auth": true,
@@ -1423,11 +1770,34 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.decideRequirementReview": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/requirements/:id/decision",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
+  },
+  "verification.decidedRequirements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirement-decisions",
+    "resource": "verification"
+  },
   "verification.getBusinessCase": {
     "expose": true,
     "auth": true,
     "method": "GET",
     "path": "/verification/business",
+    "resource": "verification"
+  },
+  "verification.listRequirements": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/requirements",
     "resource": "verification"
   },
   "verification.myCases": {
@@ -1446,6 +1816,16 @@
     "invalidates": ["verification"],
     "idempotent": true
   },
+  "verification.openRequirementDocument": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/requirements/:id/open",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true,
+    "sensitive": true
+  },
   "verification.recordConsent": {
     "expose": true,
     "auth": true,
@@ -1463,6 +1843,38 @@
     "resource": "verification",
     "invalidates": ["verification"],
     "idempotent": true
+  },
+  "verification.requirementOpenings": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirement-openings",
+    "resource": "verification"
+  },
+  "verification.requirementQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirements",
+    "resource": "verification"
+  },
+  "verification.requirementReview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/verification/review/requirements/:id",
+    "resource": "verification",
+    "sensitive": true
+  },
+  "verification.revealRequirementReference": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/review/requirements/:id/reveal",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true,
+    "sensitive": true
   },
   "verification.reviewCase": {
     "expose": true,
@@ -1485,6 +1897,15 @@
     "method": "GET",
     "path": "/verification/review/usage",
     "resource": "verification"
+  },
+  "verification.submitRequirement": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/verification/requirements",
+    "resource": "verification",
+    "invalidates": ["verification"],
+    "idempotent": true
   },
   "wallet.issuePass": {
     "expose": true,
@@ -1872,6 +2293,13 @@
     "path": "/website/public/providers",
     "resource": "websitePublic"
   },
+  "website.publicWebsitePrivacyLead": {
+    "expose": true,
+    "auth": false,
+    "method": "GET",
+    "path": "/website/public/privacy-lead",
+    "resource": "websitePublic"
+  },
   "website.websitePages": {
     "expose": true,
     "auth": true,
@@ -2127,6 +2555,55 @@
     "path": "/website/public/redirects",
     "resource": "websitePublic"
   },
+  "video-analysis.highlightQueue": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/highlights/queue",
+    "resource": "highlights"
+  },
+  "video-analysis.highlightReview": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/highlights/:id",
+    "resource": "highlights",
+    "sensitive": true
+  },
+  "video-analysis.fixtureHighlightReels": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/video/fixtures/:fixtureId/highlights",
+    "resource": "highlights"
+  },
+  "video-analysis.cutMatchHighlights": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/matches/:id/highlights",
+    "resource": "highlights",
+    "invalidates": ["highlights"],
+    "idempotent": true
+  },
+  "video-analysis.approveHighlight": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/highlights/:id/approve",
+    "resource": "highlights",
+    "invalidates": ["highlights"],
+    "idempotent": true
+  },
+  "video-analysis.rejectHighlight": {
+    "expose": true,
+    "auth": true,
+    "method": "POST",
+    "path": "/video/highlights/:id/reject",
+    "resource": "highlights",
+    "invalidates": ["highlights"],
+    "idempotent": true
+  },
   "people.leadBoard": {
     "expose": true,
     "auth": true,
@@ -2324,5 +2801,21 @@
     "resource": "enrollment",
     "invalidates": ["enrollment"],
     "idempotent": true
+  },
+  "workforce.insightToday": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight/today",
+    "resource": "workforceBoard",
+    "permission": "workforce.view"
+  },
+  "workforce.insightPeriod": {
+    "expose": true,
+    "auth": true,
+    "method": "GET",
+    "path": "/workforce/insight/period",
+    "resource": "workforceBoard",
+    "permission": "workforce.view"
   }
 }

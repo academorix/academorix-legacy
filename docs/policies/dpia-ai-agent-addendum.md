@@ -27,6 +27,12 @@ UAE-based, and AI processing outside the UAE is a recorded exception to the owne
 - In the code: `inference_geo` is "us" (`services/platform/ai/inference-geo.ts`). Only the value
   "global" changes it. Bedrock is behind the operator flag `ai.provider.bedrock` (off). An academy
   stored as "bedrock" runs on the Claude API (`provider-policy.ts`).
+  **DRAFT amendment, 19 Nov 2026 (AI-D13), NOT SIGNED: awaiting the owner.** In code the flag
+  `ai.provider.bedrock` and the check of the AI notice version are removed. Bedrock is now usable only
+  while `bedrock` is on the Ops list `ai.provider.allowed` (default `anthropic` only), so the lines of
+  this section and of section 5 that name the flag read as that list from this amendment on. The
+  code no longer checks the notice wording: naming Bedrock in this addendum, the consent texts and the
+  notice, and adding it to the list, are the owner's step and stay in this paperwork.
 - The AI notice an owner accepts before turning AI on is version `2026-11-11.3` ("the Claude API in
   the United States"). The public AI page (`apps/web/lib/marketing/content/docs/ai.ts`) says the
   same.
@@ -42,6 +48,28 @@ included. This replaces the earlier "AI only for US-region academies" wording.
 **Owner confirmation, 2026-11-12, given directly to the launch session:** AI is on for every academy,
 UAE included; processing outside the UAE is the recorded exception; storage stays in the UAE; the
 defaults stay off until the owner signs.
+
+> **DRAFT amendment 18 Nov 2026 for the owner's reading, not signed.** The one AI feature that still
+> refused non-US academies in code is "Ask about this match" (row 12). The amendment applies the
+> exception of this section to it **behind its own switch**: a new operator flag
+> `ai.video.ask.outsideUs`, off in every environment, that an operator turns on per academy (or
+> globally) only after the owner's word and the consent wording in
+> `docs/policies/draft-video-ask-consent-wording-2026-11-17.md`. The video summaries
+> (`video.match-summary`, flag `ai.video.summaries`) have no region rule in code and were already
+> available to every academy under this section; the amendment leaves them as they are and asks the
+> owner whether they too should wait for the same switch (row 12, "Questions for the owner").
+
+> **Decided 26 Nov 2026 (CTO, on the owner's "apply all recommendations"; ACA-1422).** Video
+> questions are allowed for academies outside the US (the owner's 17 Nov exception).
+> `ai.video.ask.outsideUs` is an **academy setting** (Settings Service, tenant scope), not an
+> operator flag: off by default, turned on by an owner or admin in Settings → AI only after
+> accepting the words `setting.ai.video.ask.outsideUs.description` (en, ar, ru, fr, es, pt-BR;
+> version `VIDEO_OUTSIDE_US_WORDING_VERSION`, written only by `PUT /ai/settings`, audited). Per-child
+> guardian consent stays required (the AI yes and the Video analysis yes). The video summaries
+> (`ai.video.summaries`) wait behind the same setting. Video AI stays off in production until a
+> real video runner exists (`ai.video.ask` and `ai.video.summaries` are off there). Code:
+> `services/platform/ai/settings-read.ts` (`videoOutsideUsOn`), the region rule in
+> `services/insights/assistant/agent/tools/video-outside-us.function.ts`, used by both video paths.
 
 The owner's rule is that all customer data stays in the UAE. **AI processing is a recorded exception
 to that rule**, made by the owner on 2026-11-12, on this basis: no UAE region offers a model the
@@ -126,7 +154,7 @@ row. Scale: Low, Medium, High.
 | 4 | **Saved conversations.** Built (item 6). A person's chats are kept as threads they can reopen, rename and delete. | `ai.threads`: on / on / off; academy override. Off: nothing is stored and the client keeps the history. | Whose data: the asker's own conversation. Fields: the thread's last 12 answered messages, as text, sent as history with each new question. | Nothing in product records. The person can rename and delete their threads. | `assistant_threads` and `assistant_messages` (RLS ENABLE + FORCE). The owner only; anyone else gets `not_found`. Kept: title (the first 60 characters of the first question, or a name the owner gives; refused when it holds special-category words), questions, checked answers, answer blocks, asks and answers, tool names. Not kept: tool arguments, tool results, tokens, or text of held, failed or stopped answers. A health or safeguarding question is an empty "refused" placeholder. Deleted 90 days after the last message (daily job), with the member's account, and with the academy. | Anthropic (history). Existing AWS hosting. | **(a)** Free text can name a child, and it is kept for 90 days. Mitigations: the owner only, the 90-day purge, delete at any time. **(b)** A guardian withdraws AI consent, but an open conversation still holds earlier answers with that child's first name, and they are sent again as history. Not handled yet (section 4). **(c)** A coach leaves the academy. The academy-erase and account-erase paths cover the rows; a member removed from one academy keeps their threads until the 90-day purge. | Medium until (b) is handled, then Low |
 | 5 | **Help-docs answers.** Planned (item 7). How-to questions are answered from the product's own help text. | `ai.helpDocs`: on / off / off; academy override. | Whose data: none new. A help corpus built from the `help.*` texts (en / ar / ru) and the public text of the marketing product, AI, pricing and safety pages, at most 120,000 characters per language, sent as a cached system block. A drift test checks it holds no tenant data. The question and history as in row 1. | Nothing. | Nothing new. Anthropic's prompt cache holds the public corpus for the cache lifetime (5 minutes, `docs/AI.md` §2.7). | Anthropic. | **(a)** Out-of-date help gives wrong steps. Mitigations: the corpus is regenerated and checked by the drift test; answers link to the help page. **(b)** Tenant data in the shared cached prefix. Mitigation: the corpus is public text only, and the system text holds no record data. | Low |
 | 6 | **Scheduled briefs.** Planned (item 9). A coach's daily brief, a guardian's weekly summary, and term report drafts for coaches. | `ai.workflows.coachBrief`, `ai.workflows.familyWeekly`, `ai.workflows.termReports`: off / off / off, development included; academy override. Each recipient must also opt in (a notification setting, default off). | Whose data: the recipient's own view. Fields: the same allow-listed builders as the cards (coach day; family week with consented children only), read **as the recipient** through a new internal `identity.memberAuthData`. Only the assistant may call it, and each use is audited as a system action. Gates: academy switch, kill switch and credit cap on each call; minors and consent in the builders; nothing runs for a recipient who has not opted in. Term reports use the same opt-in (an `assistant_workflow_optins` row of kind `term_report`, set by the coach in Sidekick settings, default off); a coach without one gets nothing (no read, no model call, no credit). | Drafts only. The coach brief and family weekly go to the recipient through notifications. Term reports are `ai_drafts` for the coach and are never sent to families. | `assistant_workflow_runs` (kind, recipient, period, status, skip reason): 90 days. Draft text: `ai_drafts`, 90 days. Inbox entry: under the notifications retention. Push and email text never names a child ("Your weekly summary is ready"); the inbox body holds the text. | Anthropic. The existing push and email providers (they receive no child name). | **(a)** `memberAuthData` acts as a member with no one present. Mitigations: the caller allow-list, the audit, a security review before any `ai.workflows.*` flag turns on (plan C10). **(b)** A guardian gets AI-written text with no coach review. `docs/AI.md` M4 planned a coach approval queue; item 9 sends it straight to the guardian. Mitigations: the guardian's own consented children only, the output checks, the "AI-generated" label (decision in section 5). **(c)** Grants change between runs. Mitigation: AuthData is rebuilt from the current grants on every run. | Medium |
-| 7 | **Web search.** Planned (item 11). In "Search the web" mode the model searches and reads web pages. | `ai.webSearch`: off / off / off; academy override. `ai.webSearch.allowedDomains`: "" everywhere, which keeps web mode off; global, set by an operator. | Whose data: only what the person typed. Fields: the question alone. A web question has no record tools, no write tools, no record options, no page facts and no history. Anthropic's web search (at most 3 uses) and web fetch (at most 2 uses) run only on the operator's domains, on the main model. Refused on Bedrock. | Nothing. | The answer, like any chat answer: `ai_drafts` for 90 days, and the thread when row 4 is on. Usage counts include the number of searches. | Anthropic. The search runs on Anthropic's side; confirm in Anthropic's sub-processor list whether a search partner receives the query. | **(a)** A person types a child's name or details into a web question, and it leaves as a search query. Mitigations: the special-category local answer and redaction. Names are not caught yet (section 4). **(b)** A web page carries instructions (prompt injection). Mitigation: a web question never shares a turn with record data or write tools (full scope rule 4); sources are shown. | Medium until names are caught, then Low |
+| 7 | **Web search.** Planned (item 11). In "Search the web" mode the model searches and reads web pages. | `ai.webSearch`: off / off / off; academy override. `ai.webSearch.allowedDomains`: seeded everywhere with theifab.com, fifa.com, the-afc.com, uaefa.ae, fiba.basketball, worldathletics.org, worldaquatics.com, itftennis.com, padelfip.com and who.int (ACA-1423, AI-D25); global, edited by an operator. | Whose data: only what the person typed. Fields: the question alone. A web question has no record tools, no write tools, no record options, no page facts and no history. Anthropic's web search (at most 3 uses) and web fetch (at most 2 uses) run only on the operator's domains, on the main model. Refused on Bedrock. | Nothing. | The answer, like any chat answer: `ai_drafts` for 90 days, and the thread when row 4 is on. Usage counts include the number of searches. | Anthropic. The search runs on Anthropic's side, through Anthropic's own sub-processors: **Brave** (Brave Software, the search index; receives the search query Claude writes) and **TurboPuffer** (search storage on Anthropic's side). Both are listed in section 5 (ACA-1423). | **(a)** A person types a child's name or details into a web question, and it leaves as a search query. Mitigations: the special-category local answer and redaction. Names are not caught yet (section 4). **(b)** A web page carries instructions (prompt injection). Mitigation: a web question never shares a turn with record data or write tools (full scope rule 4); sources are shown. | Medium until names are caught, then Low |
 | 8 | **Brand import.** Planned (item 12); context.dev is **not live**. During onboarding, it proposes the academy's name, logo, colours and fonts from the academy's website. | `branding.import.contextDev`: off / off / off; global. | **No model call.** context.dev gets the academy's public website hostname only. The call is made from the server, so no user IP and no records are sent. | A proposal only: nothing is saved until a person applies it in the brand editor. Needs `settings.tenant.edit` and an idempotency key. Rate limited. | Nothing kept. The audit holds the hostname only. | **context.dev (new).** Its own DRAFT assessment and sub-processor row go in `docs/policies/dpia-brand-import-context-dev.md`, marked "not live until the owner signs", and stay off the public legal list until then. The key is `secret("ContextDevApiKey")`, set by a human. | **(a)** A sole trader's website names a person, and that name comes back as the proposed academy name. Mitigation: a person reviews the proposal; nothing is stored. **(b)** The server is tricked into fetching an internal address. Mitigation: public hostnames only; IPs, localhost and private ranges are refused. **(c)** The logo is shown from context.dev's URL (section 4). | Low |
 | 9 | **Studio proposals.** Planned (item 13) from the assistant; the Studio AI endpoint `POST /studio/ai/proposals` is built. The assistant gives a coach a button that opens the board in Studio with the instruction filled in. | `ai.studio.agent`: off / off / off; academy override. Studio AI itself follows the platform and academy AI switches. | Whose data: the coach's board. From the assistant: the caller's boards by handle (`my_boards`, planned) and an instruction of at most 500 characters, which must pass the health and safeguarding word check. From the editor: the board on screen (surface, formation, tokens with id, kind, **label**, role and position; equipment; zone labels; arrows; step count), the instruction and the language. A token linked to an athlete carries that child's label (roster name) and shirt number **only with the child's own AI yes** (`boardFacts` in `services/coaching/studio/ai-facts.ts`, consent read per call); otherwise only the formation slot's role. Coach-typed labels with health or safeguarding words are dropped. | A proposal only. The coach applies it (an undoable edit, then the normal versioned save, which checks edit rights) or rejects it. The assistant never calls the proposal endpoint, and nothing is applied automatically. | Nothing new: the proposal is not saved. Usage counts as in section 2. | Anthropic. | **(a)** The name of a child without AI consent reaches the model through a board token. Handled: `boardFacts` withholds the label and shirt number (tested in `ai-facts.test.ts` and, for the session draft, `session-draft.test.ts`). **(b)** A zone label or instruction carries instructions. Mitigations: the model can answer only through the proposal tool, and `applyAiOps` checks every operation against the board. | Low |
 | 10 | **Client UI tools (AI moves around the app).** Planned (phase 4; full scope §6). The page lists the UI actions it supports; the agent may call only those, and the browser or app runs them with the person's own session. | No flag yet. The draft ADR 0037 (`docs/adr/0037-ai-client-ui-tools.md`, proposed) names it `ai.uiTools`: boolean, academy override, off in production until the safety review. | Whose data: none new. The model gets the page's action list (route ids, drawer kinds, filter names) as tools. A client tool sends back only a status (`done`, `undone`, `declined` or `unavailable`), never screen content (draft ADR 0037, rule 5). Record reads still go through row 1's tools. | Four tiers. **Automatic:** go to a named route, open or close a drawer or sheet, open a record, set a filter or search, point to a control, open a create form filled in but not submitted. **Automatic with Undo:** light / dark mode, density, sidebar. **Ask first (yes / no):** interface language, switching academy or scope, signing in on another device. **Never:** submit a form, pay, delete, change permissions, change settings that affect other people; the AI points to the control and the person presses it. The server never treats a client tool result as permission. | Nothing new. Actions are listed in the reply. Analytics events carry no personal data (shown, used, dismissed). | Anthropic. | **(a)** A filled-in form holds AI-written text about a child. Mitigation: the person reads it and submits it themselves. **(b)** The AI opens a page with sensitive records while the screen is shared. **Proposed:** medical, safeguarding and emergency routes are not in the AI route list. **(c)** A screen reader user loses track. Mitigation: every AI-driven change is announced and focus moves predictably. | Low |
@@ -139,22 +167,54 @@ row. Scale: Low, Medium, High.
 
 ### Row 12 (DRAFT, AI scope wave 2, 2026-11-13): "Ask about this match"
 
-Status: **draft for the owner.** Built behind `ai.video.ask`, off in development, staging and
-production. No academy can use it today: it is offered only to **US-region academies** (section 1a),
-and every academy is in the UAE region (`tenants.data_region` = `uae`).
+Status: **draft for the owner.** Built behind `ai.video.ask` (on in staging only, off in development
+and production). As first built it was offered only to **US-region academies**, so no academy could use
+it (every academy is in the UAE region, `tenants.data_region` = `uae`).
+
+> **DRAFT amendment 18 Nov 2026 for the owner's reading, not signed.** The tool is also offered to an
+> academy in any other registry region (`uae`, `ksa`, `bhr`) **only while the operator's exception
+> switch `ai.video.ask.outsideUs` is on for that academy**. The switch is off in every environment
+> and changes nothing else: the owner's exception of section 1a is what it applies (the model step
+> runs outside the UAE, in the United States where the engine pins `inference_geo`; the data stays
+> stored in the UAE; the tool reads event lists and numbers only, never a frame). Rows and text below
+> marked "amended" show the change; the rest of the row is as it was.
+
+> **Since decided, 26 Nov 2026 (CTO, on the owner's "apply all recommendations"; ACA-1422).** Video
+> questions are allowed for academies outside the US (the owner's 17 Nov exception).
+> `ai.video.ask.outsideUs` is an **academy setting** (Settings Service, tenant scope), not an
+> operator flag: off by default, turned on by an owner or admin in Settings → AI only after
+> accepting the words `setting.ai.video.ask.outsideUs.description` (en, ar, ru, fr, es, pt-BR;
+> version `VIDEO_OUTSIDE_US_WORDING_VERSION`, written only by `PUT /ai/settings`, audited). Per-child
+> guardian consent stays required (the AI yes and the Video analysis yes). The video summaries
+> (`ai.video.summaries`) wait behind the same setting. Video AI stays off in production until a
+> real video runner exists (`ai.video.ask` and `ai.video.summaries` are off there). Code:
+> `services/platform/ai/settings-read.ts` (`videoOutsideUsOn`), the region rule in
+> `services/insights/assistant/agent/tools/video-outside-us.function.ts`, used by both video paths.
 
 | | |
 | --- | --- |
 | Capability and state | Built. A Sidekick read tool, `video_match_events`, for the chat agent (row 1): a coach asks about a match on screen ("when did we shoot?", "how many sprints did Omar make?") and the answer quotes the matching clips' time ranges (5 s either side of each event). |
-| Flag and default | `ai.video.ask`: off / off / off; academy override. Off: the tool is not offered, its read (`video-analysis` `POST /internal/video/match-events`) answers `not_found`, and `features.videoAsk` is false. |
-| Gates (all re-checked inside the tool before anything is read) | The flag; the academy's data region is `us` (`tenancy.academyDataRegion`, from the session; `uae`, any other registry region and an unknown region are refused); the platform/ai gate (`ai.availability`: the kill switch `ai.engine` and the academy's AI switch); the caller is not an athlete under 18 (C10); the read answers only the coach of the fixture's team (competition's answer, as the caller; anyone else, in this academy or another, gets `not_found`). |
+| Flag and default | `ai.video.ask`: off / on in staging / off; academy override. Off: the tool is not offered, its read (`video-analysis` `POST /internal/video/match-events`) answers `not_found`, and `features.videoAsk` is false. **Amended:** `ai.video.ask.outsideUs` (the exception switch): off / off / off; academy override, set by an operator only; read only for an academy outside the US, and only after `ai.video.ask` is on. **Decided 26 Nov 2026 (ACA-1422):** an academy setting, off by default, turned on by an owner or admin after accepting the words (not an operator flag); `ai.video.summaries` waits behind it too. |
+| Gates (all re-checked inside the tool before anything is read) | The flag; **amended:** the data-region rule (`tenancy.academyDataRegion`, from the session; one pure function, `agent/tools/video-region.function.ts`): `us` passes with the flag alone, any other registry region (`uae`, `ksa`, `bhr`) passes only with `ai.video.ask.outsideUs` on, and an unknown or unreadable region is refused whatever the switch says; the platform/ai gate (`ai.availability`: the kill switch `ai.engine` and the academy's AI switch); the caller is not an athlete under 18 (C10); the read answers only the coach of the fixture's team (competition's answer, as the caller; anyone else, in this academy or another, gets `not_found`). |
 | Whose data, and what is sent to the model | One analysed match of the coach's own team. From video-analysis' **event list and stats only**: event kind, time and clip range, side, a player label and the confidence; per-player numbers (distance, high-speed distance, top speed, sprints, passes, shots, and minutes / involvements when player stats are on) with their confidence. **Never a frame, an image, the video, a position history or a record id** (the match is a handle). Naming (C9): a player of ours is a first name only when the coach confirmed the track, the athlete still has a video analysis consent and their AI consent is a yes (for a child, the guardian's); otherwise "a player of ours", no number, no stats, and only counted. Only a named player has a shirt number or per-player numbers: an unconfirmed track is "a player of ours" and an opponent is "an opponent", with no shirt number and no stats (video-analysis returns neither for them; DPIA video §6). Their events keep only kind, time, side and confidence. No special-category data exists in the read. |
 | What it can write | Nothing. The tool only reads. |
 | What is stored, and for how long | Nothing new. The answer is a chat answer like row 1 (`ai_drafts`, 90 days; the thread with row 4 on). The tool result lives in the paused-question cache (15 minutes) like any tool result. |
-| Sub-processors | Anthropic (Claude API, `inference_geo` "us"). No video, frame or image reaches Anthropic or any other provider: video processing stays in me-central-1 on our own open models (`docs/policies/dpia-video-analysis.md`). |
-| Risks and mitigations | **(a)** A shirt number of an unconfirmed track points to a child without AI consent (the coach knows the roster). Mitigation: no shirt number and no stats leave video-analysis for any track that is not named (confirmed, video-consented, AI-allowed); opponents likewise. **(b)** The model invents a time or a number. Mitigation: the description says to quote the given ranges only; clip ranges are built on the server. **(c)** A UAE academy's data reaches the US. Mitigation: the region gate refuses before the read; tested with the real tenancy region. |
+| Sub-processors | Anthropic (Claude API, `inference_geo` "us"; **amended:** for an academy outside the US this is the section 1a exception, with the UAE copy of the data unchanged). No video, frame or image reaches Anthropic or any other provider: video processing stays in me-central-1 on our own open models (`docs/policies/dpia-video-analysis.md`). |
+| Risks and mitigations | **(a)** A shirt number of an unconfirmed track points to a child without AI consent (the coach knows the roster). Mitigation: no shirt number and no stats leave video-analysis for any track that is not named (confirmed, video-consented, AI-allowed); opponents likewise. **(b)** The model invents a time or a number. Mitigation: the description says to quote the given ranges only; clip ranges are built on the server. **(c)** A UAE academy's data reaches the US. **Amended:** this is now the recorded exception of section 1a, behind its own off switch. Mitigation: the region gate refuses before the read unless the switch is on for that academy and the rule above holds; an unknown region is refused; what is sent is the event list and numbers only, and a child is named only with the AI consent (and the video analysis consent) whose wording says so (`docs/policies/draft-video-ask-consent-wording-2026-11-17.md`); tested with the real tenancy region and a table of regions. |
 | Residual risk | Low |
-| Tests | `services/insights/assistant/video-ask.test.ts` (flag off, UAE region, gate off before the read, consent missing → no names, another academy or team → `not_found`); `agent/video-ask-facts.test.ts` (naming; no number or stats for an unconfirmed or opponent track even when measured; clip ranges, filters, caps, handle-only input); `video-ask.test.ts` also checks the read returns numbers and metrics for named tracks only. |
+| Tests | `services/insights/assistant/video-ask.test.ts` (flag off, UAE region with the exception switch off and on, unknown region refused, a US academy with the flag alone, gate off before the read, consent missing → no names, another academy or team → `not_found`); `agent/tools/video-region.function.test.ts` (the region table); `agent/video-ask-facts.test.ts` (naming; no number or stats for an unconfirmed or opponent track even when measured; clip ranges, filters, caps, handle-only input); `video-ask.test.ts` also checks the read returns numbers and metrics for named tracks only. |
+
+**Questions for the owner (DRAFT amendment 18 Nov 2026, not signed).**
+
+1. May an operator turn on `ai.video.ask.outsideUs` for academies outside the US (the section 1a
+   exception applied to this tool)? Recommended: yes, per academy, after the consent wording below.
+2. Consent wording: add one sentence to the existing "Academorix AI" text, with a new wording
+   version, or keep the texts as they are? Proposed text, the choice and what a new version does to
+   existing "yes" answers: `docs/policies/draft-video-ask-consent-wording-2026-11-17.md`.
+3. The video summaries (`video.match-summary`) have no region rule in code. Leave them under
+   section 1a alone (recommended: it is the rule for every other AI feature), or put them behind
+   the same switch too (a one-line change; it would turn them off for every UAE academy until the
+   switch is on).
 
 ## 4. Before each flag turns on in production
 
@@ -166,7 +226,7 @@ and every academy is in the UAE region (`tenants.data_region` = `uae`).
 | `ai.threads` | When a guardian withdraws AI consent, earlier answers that used that child's records are left out of the history sent to the model. Proposed: leave out any message whose blocks or draft subject name that athlete. |
 | `ai.helpDocs` | The corpus drift test is green; no tenant data in the corpus. |
 | `ai.workflows.*` | Security review of `identity.memberAuthData` (plan C10). The owner's decision on coach review for family summaries. Opt-in wording confirmed. |
-| `ai.webSearch` | A web question that names an athlete the person can see is refused before anything is sent (proposed guard, the same pattern as `specialTerms`). The operator domain list is reviewed. Anthropic's search partner is confirmed in its sub-processor list. |
+| `ai.webSearch` | A web question that names an athlete the person can see is refused before anything is sent (proposed guard, the same pattern as `specialTerms`). The operator domain list is reviewed (seeded, ACA-1423). Brave and TurboPuffer are signed off in the ACA-1419 pack. |
 | `branding.import.contextDev` | context.dev's DRAFT assessment is signed; its sub-processor row and DPA are on file; its endpoint is checked against the provider's docs; on apply, the chosen logo is copied into Academorix storage instead of being linked. |
 | `ai.studio.agent` (and Studio AI) | `boardFacts` sends a role or shirt number instead of the label for a token linked to an athlete without AI consent. This also closes the gap in the Studio AI endpoint that is already built; the launch session confirms whether the signed assessment covered that endpoint. |
 | `ai.uiTools` (client UI tools) | ADR 0037 is accepted, with the action registry leaving out medical, safeguarding and emergency routes, and with the status-only result (its rule 5). |
@@ -175,7 +235,7 @@ and every academy is in the UAE region (`tenants.data_region` = `uae`).
 | `stories.auto`, `ai.stories.captions` | The community service exists and runs its own photo-consent check on receipt (the contract fake simulates it). The consent text names story captions (see `ai-consent-texts.md` A10, DRAFT). |
 | `ai.studio.sessionDraft` | Nothing beyond the row 15 controls (built). |
 | `ai.operator.assist` | The owner accepts that a plain ticket can name a person (row 16 (a)); the roster of operators who may triage is reviewed. |
-| `ai.video.ask` (row 12) | The region rule exists for a real US region (a `us` value in `DATA_REGIONS` with its environment, decision 6.1) and the video DPIA is signed for the academy's matches. Until then no academy can use it. |
+| `ai.video.ask` (row 12) | The video DPIA is signed for the academy's matches. Then a US-region academy needs this flag alone. **Amended (DRAFT 18 Nov 2026):** an academy outside the US also needs the operator to turn on `ai.video.ask.outsideUs` for it, and that only after the owner's word on the amendment and the owner's decision on the consent wording (`docs/policies/draft-video-ask-consent-wording-2026-11-17.md`). **Decided 26 Nov 2026 (ACA-1422):** `ai.video.ask.outsideUs` is the academy's own setting, turned on by an owner or admin after accepting the words; it gates `ai.video.summaries` as well. Video AI stays off in production until a real video runner exists. |
 
 ## 5. Notice, public text, sub-processors and decisions
 
@@ -190,8 +250,15 @@ New Arabic and Russian text is a DRAFT for the owner's native read. The local re
 **Sub-processors.** Anthropic is listed today (United States). Amazon Web Services is listed for
 hosting; add Amazon Bedrock (Z.ai GLM-5 only, hosted by AWS, eu-north-1, Sweden) before
 `ai.provider.bedrock` turns on. Z.ai is not listed: it has no
-access to requests (section 1a). To add: context.dev (row 8, when signed). To confirm:
-whether Anthropic's web search passes the query to a search partner (row 7). Phase 5 adds a video
+access to requests (section 1a). To add: context.dev (row 8, when signed). Web search (row 7, decided 26 Nov, ACA-1423 / AI-D25:
+yes, through Anthropic's web search tool, no-record mode only, the operator's domain list):
+
+| Sub-processor | Purpose | Data | Country | Reaches it through |
+| --- | --- | --- | --- | --- |
+| Brave Software (Brave Search API) | Search index behind Anthropic's web search tool | The search query Claude writes from the person's web question; no record, account or academy data | United States | Anthropic (its sub-processor) |
+| TurboPuffer | Search storage behind Anthropic's web search tool | Search queries and results on Anthropic's side; no record, account or academy data | United States | Anthropic (its sub-processor) |
+
+The owner's signature for these two rows goes in the ACA-1419 signature pack. Phase 5 adds a video
 provider and a GPU provider under its own assessment.
 
 **Decisions for the owner.** Work starts on the recommended default.
@@ -228,6 +295,10 @@ owner signs. Confirmed by the owner directly to the launch session on 2026-11-12
   analysis" consent per child.
 
 ## 7. Sign-off
+
+Counsel reviews this addendum, with its 18 Nov amendments and the 25 Nov US-inference addendum, in
+the AI sign pack (`docs/reviews/ai-sign-pack-2026-11-26/README.md`, parts A and B, ACA-1419) before
+the owner signs here.
 
 By signing, the owner extends the signed AI privacy assessment to the rows in section 3, on the
 conditions in section 4 and the decisions in section 5, and records the processing-location

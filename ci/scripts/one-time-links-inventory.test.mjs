@@ -21,7 +21,10 @@ const repo = join(dirname(fileURLToPath(import.meta.url)), "..", "..");
  * READ       reads (or redirects, or counts a multi-use scan); never spends a single-use link or starts a session.
  * OAUTH      a protocol callback bound to a state the signed-in browser started (or the start of one).
  * WEBHOOK    a provider's subscription handshake.
- * DEV        not found outside local development and tests (devSignInAllowed).
+ * DEV        not found outside local development and tests (devSignInAllowed, or openDevSeedAllowed for the
+ *            open /dev/seed* endpoints: the same rule, Encore's local cloud running development or test only).
+ * TEST_ENV   not found in production; local, dev, previews and staging only, behind a verified Cloudflare
+ *            Access token outside local (testEnvOnly, services/lib/test-env-only.ts). Never starts a session.
  */
 const PUBLIC_GET = {
   "* /auth/*path": [
@@ -50,8 +53,12 @@ const PUBLIC_GET = {
     "READ",
     "shows the amount due; the payment is a POST intent + signed webhook",
   ],
-  "GET /dev/demo-accounts": ["DEV", "demo sign-in list"],
+  "GET /dev/demo-accounts": ["TEST_ENV", "the seed account list of the Dev tools drawer"],
   "GET /dev/signup-outbox": ["DEV", "the last emailed link, for local tests"],
+  "GET /dev/seed-world/runs/:runId": [
+    "DEV",
+    "the status of a local demo-world seed run, read from memory; spends nothing, no session",
+  ],
   "GET /signup/availability": ["READ", "whether self-serve sign-up is open"],
   "GET /signup/slug-availability": ["READ", "whether a workspace address is free"],
   "GET /config/bootstrap": ["READ", "app bootstrap; an invite token is only a branding hint"],
@@ -60,6 +67,10 @@ const PUBLIC_GET = {
   "GET /go/l/:code": ["READ", "marketing short link redirect, counts a scan (multi-use)"],
   "GET /health": ["READ", "health check"],
   "GET /health/deep": ["READ", "health check"],
+  "GET /iam/invites/pending": [
+    "READ",
+    "whether this browser holds an opened staff invite (httpOnly cookie); spends nothing, no session: accept is a signed-in POST",
+  ],
   "GET /integrations/calendar/google/callback": ["OAUTH", "calendar connect callback, state-bound"],
   "GET /integrations/calendar/microsoft/callback": [
     "OAUTH",
@@ -87,10 +98,34 @@ const PUBLIC_GET = {
   "GET /public/sso/saml/metadata/:id": ["READ", "SAML SP metadata"],
   "GET /public/sso/start": ["OAUTH", "starts SSO with a fresh state"],
   "GET /public/tenancy/slug-moves/:slug": ["READ", "old workspace address to new"],
+  "GET /sites/bar": ["READ", "academy website bar: a campaign's public words, no person"],
   "GET /sites/data": ["READ", "academy website data"],
+  "GET /sites/download/:key": [
+    "READ",
+    "a PDF on the live site: a fresh short-lived signed URL per request (multi-use), no cookie",
+  ],
+  "GET /sites/forms/config": [
+    "READ",
+    "the sites Worker's form setup behind its token; hands out a fresh form stamp, spends nothing",
+  ],
+  "GET /sites/image": [
+    "READ",
+    "a picture on the live site: a fresh short-lived signed URL per request (multi-use), no cookie",
+  ],
+  "GET /sites/news": ["READ", "academy website news list"],
+  "GET /sites/news/post": ["READ", "one academy website news post"],
   "GET /sites/preview": ["READ", "academy website preview"],
   "GET /sites/resolve": ["READ", "academy website host lookup"],
+  "GET /sites/widget-access": [
+    "READ",
+    "the allowed embedding sites of a working widget key (public facts, multi-use)",
+  ],
+  "GET /sites/words": ["READ", "academy website words"],
   "GET /website/public/catalogue": ["READ", "public website catalogue"],
+  "GET /website/public/privacy-lead": [
+    "READ",
+    "the platform Privacy Lead role and role address (settings read, rate-limited per visitor)",
+  ],
   "GET /website/public/promotions": ["READ", "public website promotions"],
   "GET /website/public/providers": ["READ", "public website providers"],
   "GET /website/public/redirects": ["READ", "public website redirects"],
@@ -466,7 +501,20 @@ test("the DEV endpoints are refused outside local development and tests", () => 
     const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
     assert.match(
       src.slice(at, at + 400),
-      /if \(!devSignInAllowed\(appMeta\(\)\.environment\)\)\s*throw/,
+      /if \(!(?:devSignInAllowed|openDevSeedAllowed)\(appMeta\(\)\.environment\)\)\s*throw/,
+      key,
+    );
+  }
+});
+
+test("the TEST_ENV endpoints check the environment and Cloudflare Access first", () => {
+  for (const [key, [kind]] of Object.entries(PUBLIC_GET)) {
+    if (kind !== "TEST_ENV") continue;
+    const src = readFileSync(join(repo, found.get(key)), "utf8");
+    const at = src.indexOf(`path: "${key.split(" ")[1]}"`);
+    assert.match(
+      src.slice(at, at + 600),
+      /const (\w+) = await testEnvOnly\(appMeta\(\)\.environment, requestAccessJwt\(\)\);\s*if \(!\1\) throw coded\.notFound\(/,
       key,
     );
   }

@@ -51,6 +51,12 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "POST /ai/settings/check",
     impl: (c) => (i) => wire(c.enc.ai.checkAiProvider(i)),
   },
+  // Operator-only, tagged operator-system in ai, so it is reachable outside a support session.
+  aiProviderHealth: {
+    service: "ai",
+    endpoint: "GET /ai/operator/providers",
+    impl: (c) => () => wire(c.enc.ai.providerHealthLines()),
+  },
   myAiCredits: {
     service: "ai",
     endpoint: "GET /ai/credits/me",
@@ -360,6 +366,50 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
             title: i.guide.title,
             steps: i.guide.steps.map((s) => ({ ...s })),
           },
+        }),
+      ),
+  },
+  platformGuides: {
+    service: "assistant",
+    endpoint: "GET /assistant/guides/platform",
+    impl: (c) => (i) => wire(c.enc.assistant.platformGuides({ app: i.app })),
+  },
+  operatorPlatformGuides: {
+    service: "assistant",
+    endpoint: "GET /assistant/operator/guides",
+    impl: (c) => () => wire(c.enc.assistant.operatorPlatformGuides()),
+  },
+  savePlatformGuide: {
+    service: "assistant",
+    endpoint: "PUT /assistant/operator/guides/:id",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.savePlatformGuide(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          tour: i.tour,
+          reason: i.reason,
+        }),
+      ),
+  },
+  resetPlatformGuide: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/guides/:id/reset",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.resetPlatformGuide(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  seedPlatformGuides: {
+    service: "assistant",
+    endpoint: "POST /assistant/operator/guide-seed",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.seedPlatformGuides({
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
         }),
       ),
   },

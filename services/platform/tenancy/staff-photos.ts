@@ -12,6 +12,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header, type Query } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
+import { getAuthData } from "~encore/auth";
 import { files, iam, identity, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -36,6 +37,7 @@ import {
 } from "./console";
 import { ScopeRow } from "./entities";
 import { getOrm } from "./orm";
+import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
 
 /*
  * Staff official photos (owner decision 2026-11-14; docs/standards/ui.md "Avatars" › "Staff
@@ -47,7 +49,10 @@ import { getOrm } from "./orm";
  * photo on a staff member's behalf (`PUT /tenancy/staff/:staffId/photo`): it is approved at once.
  * Nobody approves their own photo unless they are the academy's only reviewer (audited
  * `selfApproved`); "reviewer" counts every active holder of the permission as iam resolves it,
- * custom roles and direct grants included (`iam.effectiveHolders`).
+ * custom roles and direct grants included (`iam.effectiveHolders`). A staff member may remove
+ * their own approved photo at any time, with no reviewer step (`DELETE /tenancy/staff/me/photo`,
+ * CTO decision on SP-8, 2026-11-26): the file is deleted at once and the character shows again; a
+ * new photo is reviewed as before.
  *
  * Being staff is iam's answer (`iam.activeStaff`): a built-in staff role or a custom role, started
  * and not expired. AuthData can't answer it (a custom role reaches it as plain permissions; its
@@ -335,22 +340,52 @@ async function modeOf(tenantId: string): Promise<StaffPhotoMode> {
 }
 
 /**
+ * A link signed a moment ago is handed out again until `REUSE_MARGIN_MS` before it expires (PL-6):
+ * the picture is the same for everyone who may see it, so each screen refresh no longer makes a new
+ * link (and a new browser download). The links stay 5-minute links to the derived copy and are only
+ * given out after the caller's own checks; a link is never kept past its own expiry, and the cache
+ * is per academy, file and size, in this instance only.
+ */
+const REUSE_MARGIN_MS = 30_000;
+const LINK_CACHE_MAX = 2_000;
+const linkCache = new Map<string, { url: string; expiresAt: string }>();
+const linkKey = (tenantId: string, fileId: string, size: Size) => `${tenantId}|${fileId}|${size}`;
+
+/** Tests: forget every reusable link. */
+export const _resetStaffPhotoLinks = () => linkCache.clear();
+
+/**
  * Signed derived copies for (file, staff record) pairs: file id → link. Never the original.
- * In batches of the files service's own limit, so no picture is silently left out.
+ * In batches of the files service's own limit, so no picture is silently left out. A link still
+ * good for more than `REUSE_MARGIN_MS` is reused (see above).
  */
 async function sign(items: { fileId: string; ownerId: string }[], size: Size, as?: AuthData) {
+  const tenantId = (as ?? (getAuthData() as AuthData | null))?.tenantID ?? null;
+  const out = new Map<string, { url: string; expiresAt: string }>();
+  const fresh: typeof items = [];
+  const now = Date.now();
+  for (const it of items) {
+    const hit = tenantId ? linkCache.get(linkKey(tenantId, it.fileId, size)) : undefined;
+    if (hit && new Date(hit.expiresAt).getTime() - now > REUSE_MARGIN_MS) out.set(it.fileId, hit);
+    else fresh.push(it);
+  }
   const batches: (typeof items)[] = [];
-  for (let i = 0; i < items.length; i += SIGN_BATCH) batches.push(items.slice(i, i + SIGN_BATCH));
+  for (let i = 0; i < fresh.length; i += SIGN_BATCH) batches.push(fresh.slice(i, i + SIGN_BATCH));
   const answers = await Promise.all(
     batches.map((batch) =>
       files.ownedFileUrls({ items: batch, purpose: STAFF_PHOTO_PURPOSE, variant: size }, opts(as)),
     ),
   );
-  return new Map(
-    answers.flatMap(({ urls }) =>
-      urls.map((u) => [u.fileId, { url: u.url, expiresAt: u.expiresAt }]),
-    ),
-  );
+  for (const { urls } of answers)
+    for (const u of urls) {
+      const link = { url: u.url, expiresAt: u.expiresAt };
+      out.set(u.fileId, link);
+      if (tenantId) {
+        if (linkCache.size >= LINK_CACHE_MAX) linkCache.delete(linkCache.keys().next().value!);
+        linkCache.set(linkKey(tenantId, u.fileId, size), link);
+      }
+    }
+  return out;
 }
 
 /** Which of these users hold a staff role here now, as iam resolves it. */
@@ -365,6 +400,9 @@ async function staffNow(userIds: readonly string[], as?: AuthData): Promise<Set<
 }
 
 const isStaffNow = async (a: Caller) => (await staffNow([a.userID])).has(a.userID);
+
+/** Whether the caller holds a staff role here now (iam's answer; staff-photo-reuse.ts). */
+export const isStaffNowFor = isStaffNow;
 
 /**
  * Whether the caller is the academy's only `staff.photos.review` holder (self-approval rule):
@@ -436,6 +474,9 @@ async function notUsedElsewhere(id: string, staffId: string) {
 }
 
 // --- views -----------------------------------------------------------------------------------------
+
+/** The caller's own photo here as it is now (the answer of every own-photo write). */
+export const myStaffPhotoView = (a: Caller): Promise<MyStaffPhotoWire> => myView(a);
 
 async function myView(a: Caller): Promise<MyStaffPhotoWire> {
   const { staffId, row } = await withTenant(await getOrm(), a, async (em) => {
@@ -610,8 +651,9 @@ export const myStaffPhoto = api(
  * uploaded with purpose `staff_official_photo`), replacing any photo still waiting; or withdraw
  * the waiting photo (`null`). Needs a staff role here (iam's answer: custom roles count, grant
  * dates apply); the staff record is made on the first photo if there is none (a founding owner).
- * The approved photo keeps showing until a new one is approved, and its owner can't remove it (a
- * reviewer can). The answer is always the caller's photo as it is now, a retry included.
+ * The approved photo keeps showing until a new one is approved; its owner removes it with
+ * `DELETE /tenancy/staff/me/photo`. The answer is always the caller's photo as it is now, a retry
+ * included.
  */
 export const submitMyStaffPhoto = api(
   { expose: true, auth: true, method: "PUT", path: "/tenancy/staff/me/photo" },
@@ -645,7 +687,15 @@ export const submitMyStaffPhoto = api(
     }),
 );
 
-async function submit(a: Caller, id: string, idempotencyKey: string) {
+/**
+ * Send `id` (the caller's own `staff_official_photo` upload) as their waiting photo here; the
+ * staff record is made on a first photo. Returns the staff record id. Used by the own-photo PUT and
+ * by a reuse from another academy (staff-photo-reuse.ts, ACA-1473).
+ */
+export const submitOwnStaffPhoto = (a: Caller, id: string, idempotencyKey: string) =>
+  submit(a, id, idempotencyKey);
+
+async function submit(a: Caller, id: string, idempotencyKey: string): Promise<string> {
   await checkOwnUpload(a, id);
   const orm = await getOrm();
   const { staffId } = await withTenant(orm, a, async (em) => {
@@ -692,7 +742,7 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
       path: await rootPath(em),
     };
   });
-  if (!out) return;
+  if (!out) return staffId;
   await flushDoomed(a.tenantID, staffId);
   await changed(a.tenantID, out.path, staffId);
   await recordAudit(a, a.tenantID, {
@@ -705,6 +755,14 @@ async function submit(a: Caller, id: string, idempotencyKey: string) {
     ],
     idempotencyKey,
   });
+  // ACA-1470: the reviewers (never the person who added it) hear a photo waits.
+  await noticePhotoWaiting(a.tenantID, {
+    staffId,
+    fileId: id,
+    addedBy: a.userID,
+    rootPath: out.path,
+  });
+  return staffId;
 }
 
 async function withdraw(a: Caller, idempotencyKey: string) {
@@ -735,6 +793,77 @@ async function withdraw(a: Caller, idempotencyKey: string) {
     scopePath: out.path,
     target: { type: "staff", id: out.staffId, label: a.displayName },
     changes: [{ field: "status", before: "pending", after: out.after, class: "public" }],
+    idempotencyKey,
+  });
+}
+
+/**
+ * `DELETE /tenancy/staff/me/photo` — the caller removes their own approved official photo here, at
+ * any time and with no reviewer step (CTO decision on SP-8, 2026-11-26, the more protective
+ * choice). The approved file is deleted at once and everyone sees the person's character again. A
+ * photo still waiting for approval stays waiting (withdraw it with `PUT … { fileId: null }`); a new
+ * photo is reviewed as before. No staff role is needed: someone who has left can delete theirs
+ * before the 30-day purge. Nothing to remove answers the photo as it is. Audited
+ * `staff_photo.removed` with `byOwner`, ids and status words only (no name, never a file id).
+ * The answer is always the caller's photo as it is now, a retry included.
+ */
+export const removeMyStaffPhoto = api(
+  { expose: true, auth: true, method: "DELETE", path: "/tenancy/staff/me/photo" },
+  async (req: Idem): Promise<MyStaffPhotoWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: `removeMyStaffPhoto:${a.userID}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          await removeOwnApproved(a, req.idempotencyKey);
+          return { done: true };
+        },
+      );
+      return myView(a);
+    }),
+);
+
+async function removeOwnApproved(a: Caller, idempotencyKey: string) {
+  const out = await withTenant(await getOrm(), a, async (em) => {
+    const staffId = await ownStaffId(em, a);
+    const r = staffId ? await rowOf(em, staffId, true) : null;
+    if (!staffId || !r?.approved_file_id) return null;
+    // Exactly the approved file this row holds now, captured under its lock.
+    await em.execute(
+      `UPDATE staff_official_photos
+          SET approved_file_id = NULL, approved_at = NULL, approved_by = NULL,
+              doomed_file_ids = doomed_file_ids || ?::uuid[],
+              version = version + 1, updated_at = now()
+        WHERE staff_id = ?::uuid`,
+      [uuids([r.approved_file_id]), fromPublicId("staff", staffId)],
+    );
+    await reschedule(em, a.tenantID);
+    return {
+      staffId,
+      before: statusOf(r).status,
+      after: statusOf({ ...r, approved_file_id: null }).status,
+      path: await rootPath(em),
+    };
+  });
+  if (!out) return;
+  await raceAt("remove:after-commit", a.tenantID);
+  await flushDoomed(a.tenantID, out.staffId);
+  await changed(a.tenantID, out.path, out.staffId);
+  await recordAudit(a, a.tenantID, {
+    action: "staff_photo.removed",
+    scopePath: out.path,
+    // Ids only (SP-8): the staff record, never the person's name or the file.
+    target: { type: "staff", id: out.staffId },
+    changes: [
+      { field: "status", before: out.before, after: out.after, class: "public" },
+      { field: "byOwner", after: true, class: "public" },
+    ],
     idempotencyKey,
   });
 }
@@ -896,6 +1025,14 @@ async function decide(
     reason: rejectReason,
     idempotencyKey: req.idempotencyKey,
   });
+  // ACA-1470: the staff member hears the outcome (the reason stays on their own profile).
+  await noticePhotoDecided(a.tenantID, {
+    staffId: s.staffId,
+    fileId: req.pendingFileId,
+    ownerUserId: s.userId ?? null,
+    decidedBy: a.userID,
+    outcome: req.decision === "approve" ? "approved" : "rejected",
+  });
   return { staffId: s.staffId };
 }
 
@@ -1047,6 +1184,15 @@ async function addForStaff(
       { field: "selfApproved", after: selfApproved, class: "public" },
     ],
     idempotencyKey: key,
+  });
+  // ACA-1470: a photo set by a reviewer is approved at once (nothing waits for the other
+  // reviewers); the staff member hears that their photo was added and approved.
+  await noticePhotoDecided(a.tenantID, {
+    staffId: s.staffId,
+    fileId: id,
+    ownerUserId: s.userId,
+    decidedBy: a.userID,
+    outcome: "approved",
   });
 }
 
@@ -1399,6 +1545,10 @@ export async function onStaffPhotoAccountErased(
   for (const { id } of tenants) {
     const tenantId = toPublicId("tenant", id);
     const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      // ACA-1473: the person's reuse consent records go with them.
+      await em.execute(`DELETE FROM staff_photo_reuse_consents WHERE user_id = ?::uuid`, [
+        userUuid,
+      ]);
       const claimed = await claim(em, "user_id = ?::uuid", [userUuid], true);
       if (claimed.length) await reschedule(em, tenantId);
       return { rows: claimed, path: claimed.length ? await rootPath(em) : "" };
@@ -1526,4 +1676,41 @@ export const staffPhotoPurgeSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/staff-photos/purge" },
   async (): Promise<{ tenants: number; removed: number; failed: number; reconciled: number }> =>
     guard(() => sweepStaffPhotoPurge()),
+);
+
+/**
+ * The media library's check for staff official photos (ACA-893): platform/files lists a
+ * `staff_official_photo` only while it is the staff record's APPROVED photo and the person still
+ * holds a staff role here (`left_at` unset), exactly what every other read of the photo requires.
+ * A waiting, rejected or replaced photo is never in the library. Internal; the tenant is named by
+ * files; ids only go back.
+ */
+export const staffPhotosShown = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/staff-photos-shown" },
+  async (req: {
+    tenantId: string;
+    items: { fileId: string; ownerId: string }[];
+  }): Promise<{ fileIds: string[] }> =>
+    guard(async () => {
+      const items = req.items.slice(0, 500).flatMap((i) => {
+        const staff = tryFromPublicId("staff", i.ownerId);
+        const file = tryFromPublicId("file", i.fileId);
+        return staff && file ? [{ fileId: i.fileId, staff, file }] : [];
+      });
+      if (items.length === 0) return { fileIds: [] };
+      const rows = await withTenant(await getOrm(), { tenantID: req.tenantId }, (em) =>
+        em.execute<PhotoRow[]>(
+          `SELECT ${COLS} FROM staff_official_photos WHERE staff_id = ANY(?::uuid[])`,
+          [uuids(items.map((i) => i.staff))],
+        ),
+      );
+      const approved = new Map(
+        rows
+          .filter((r) => !r.left_at && r.approved_file_id)
+          .map((r) => [r.staff_id, r.approved_file_id]),
+      );
+      return {
+        fileIds: items.filter((i) => approved.get(i.staff) === i.file).map((i) => i.fileId),
+      };
+    }),
 );

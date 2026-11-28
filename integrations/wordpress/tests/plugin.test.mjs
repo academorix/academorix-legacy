@@ -652,7 +652,8 @@ test("the approval page is a console host: the script and PHP share one pattern 
   assert.equal(fromJs.replaceAll("\\/", "/"), fromPhp, "the same pattern in both");
   const re = new RegExp(fromJs);
   for (const ok of [
-    "https://app.academorix.com",
+    "https://console.academorix.com",
+    "https://app.academorix.com", // retired host: a stored connection may still name it
     "https://console.academorix.online",
     "https://staging.console.academorix.com",
     "https://elite.academorix.com",
@@ -663,9 +664,10 @@ test("the approval page is a console host: the script and PHP share one pattern 
     "https://elite.sites.academorix.com",
     "https://elite.sites.academorix.online",
     "https://elite.sites-staging.academorix.com",
+    "https://elite-sites-staging.academorix.com",
     "https://academorix.com.evil.example",
-    "http://app.academorix.com",
-    "https://app.academorix.com/x",
+    "http://console.academorix.com",
+    "https://console.academorix.com/x",
   ])
     assert.ok(!re.test(bad), bad);
 });

@@ -116,6 +116,12 @@ export interface RegisterRow {
   selfDeclaredItems?: number;
   /** The date its figures are from, when its last report is late. */
   figuresFrom?: IsoDate;
+  /**
+   * An approval waits on a case of this academy, and the caller may see cases and that approval
+   * (the same rule as the approvals inbox). A flag only: the register never says what for, and a
+   * named record request is never part of it.
+   */
+  approvalPending: boolean;
   canOpen: boolean;
   canPlanInspection: boolean;
 }
@@ -599,7 +605,12 @@ export interface AcademiesApi {
    * that identifies someone, an email address). Answers the activity entry. Audited.
    */
   addAcademyNote(input: AddAcademyNoteInput): Promise<AcademyActivity>;
-  /** What the "Add an academy" sheet needs. Needs `can.planLicences`. */
+  /**
+   * What the "Add an academy" sheet needs. Needs `can.planLicences`.
+   *
+   * @deprecated Read `getRegistrationOptions` (APPLICATIONS): the same areas, sports, routes and name
+   * length. Kept for `addAcademy`'s own tests, which also read the next application number.
+   */
   getAddAcademyOptions(): Promise<AddAcademyOptions>;
   /**
    * Adds an academy to the register as an applicant (licence pending, no score). Needs

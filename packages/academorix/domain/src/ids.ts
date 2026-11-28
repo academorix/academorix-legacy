@@ -73,6 +73,10 @@ export const ID_PREFIX = {
   facilityBlock: "fbl",
   /** Facilities: a recurring hire (weekly rule; its occurrences are bookings). Row 2.34. */
   hireSeries: "fhs",
+  /** Facilities: an extra an academy offers with a hire (floodlights, goods, a referee, a room). Wave 6. */
+  hireExtra: "fhx",
+  /** Facilities: a quote for a hire, a sponsorship, a group deal or another one-off (QT-year-NNNN). Wave 6. */
+  hireQuote: "fhq",
   /** Competition: a ladder, a player's place on it, and a challenge between two players. */
   ladder: "ldr",
   ladderPlayer: "ldp",
@@ -191,6 +195,8 @@ export const ID_PREFIX = {
   debitNote: "dbn",
   /** Commerce: a catalogue product. */
   product: "prd",
+  /** Commerce: a Shop collection (a named, ordered group of catalogue products). */
+  shopCollection: "shc",
   /** Commerce: a saved card (brand / last4 / expiry + provider ref only). */
   paymentMethod: "pmt",
   /** Commerce: a provider payment attempt (Stripe PaymentIntent) for an invoice. */
@@ -343,6 +349,8 @@ export const ID_PREFIX = {
   supportTicket: "stk",
   /** Support: one message in a ticket's thread (member or operator). */
   supportTicketMessage: "stm",
+  /** Support: a file an operator asked for inside a ticket (ACA-949). */
+  supportFileRequest: "sfq",
   // --- website control (Ops > Website) ---
   /** Website: one revision of a promotion (announcement bar, callout, banner). */
   websitePromotion: "wpr",
@@ -363,6 +371,17 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
   verificationParty: "vpt",
+  /** Verification: a document an academy sends for a provider, the law or Academorix (ACA-2444). */
+  requirement: "vrq",
+  /** Verification: one submission or reviewer decision on a requirement (append-only). */
+  requirementDecision: "vrd",
+  // --- self-service requirements (ACA-2165; services/platform/tenancy) ---
+  /** Requirements: one in-app acceptance of the Terms, DPA, privacy notice or founding agreement (append-only). */
+  agreementAcceptance: "agc",
+  /** Requirements: one item a person at Academorix reviews (licence, identity, authority letter, sender name). */
+  requirementItem: "rqi",
+  /** Requirements: one submission or decision on an item (append-only). */
+  requirementReview: "rqw",
   // --- wallet passes (row 2.21) ---
   /** Wallet: an Apple / Google Wallet pass whose QR is a revocable opaque token. */
   walletPass: "wps",
@@ -457,7 +476,7 @@ export const ID_PREFIX = {
   /** Video: one trial session's footage (a trial slot's video, its status and raw retention). */
   videoTrialSession: "vts",
   /** Video: one tracked person in trial footage (bib number, the trialist staff linked). */
-  videoTrialTrack: "vtk",
+  videoTrialTrack: "vtt",
   /** Video: one per-track metric from a trial session's analysis, with its confidence. */
   videoTrialMetric: "vtm",
   /** Video: one trialist's assessment from a trial session (their clips; purged per retention). */
@@ -469,6 +488,31 @@ export const ID_PREFIX = {
   skillChallenge: "skc",
   /** Skills: one recorded attempt at a challenge (a short clip, its scoring and result). */
   skillAttempt: "ska",
+  // --- Planner by Academorix (services/academy/planner) ---
+  /** Planner: a plan for a new venue or a change to one (plot, assumptions, options A / B / C). */
+  venuePlan: "vpl",
+  /** Planner: one layout option (A, B or C) of a plan: its spaces and their sizes. */
+  venuePlanOption: "vpo",
+  // --- workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce) ---
+  /** Workforce: one duty shift (venue, role, start, end). */
+  workforceShift: "wsh",
+  /** Workforce: one staff member's assignment to a shift. */
+  workforceAssignment: "wsa",
+  /** Workforce: one shift swap or open cover offer. */
+  workforceSwap: "wsw",
+  /** Workforce: one availability window (weekly or for a date). */
+  workforceAvailability: "wav",
+  /** Workforce: one leave request. */
+  workforceLeave: "wlr",
+  /** Workforce: one leave entitlement (staff, year, kind). */
+  workforceLeaveBalance: "wlb",
+  /** Workforce: one clock-in or clock-out event (append-only). */
+  workforceClockEvent: "wck",
+  // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
+  /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
+  mediadayPortrait: "mdp",
+  /** Media day: one status change of a portrait job (append-only trail). */
+  mediadayPortraitEvent: "mde",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

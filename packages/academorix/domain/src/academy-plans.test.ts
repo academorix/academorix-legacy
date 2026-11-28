@@ -12,23 +12,23 @@ import {
 } from "./academy-plans";
 
 describe("plan entitlements (row 20.40)", () => {
-  it("custom domains start at Pro (D1–D29: Starter buys the own-domain add-on); branding is on every plan", () => {
-    expect(plansWithFeature("customDomains")).toEqual(["pro", "business", "enterprise"]);
+  it("custom domains are included from Business (owner 15 Nov item 7: Starter and Pro buy the own-domain add-on); branding is on every plan", () => {
+    expect(plansWithFeature("customDomains")).toEqual(["business", "enterprise"]);
     expect(plansWithFeature("academyBranding")).toEqual([...ACADEMY_PLAN_IDS]);
   });
 
   it("no plan record includes everything; an unknown id gets the trial's (Pro)", () => {
     expect(planHasFeature(null, "customDomains")).toBe(true);
-    expect(planHasFeature("gold", "customDomains")).toBe(true);
+    expect(planHasFeature("gold", "customDomains")).toBe(false);
     expect(planHasFeature("starter", "customDomains")).toBe(false);
-    expect(planHasFeature("pro", "customDomains")).toBe(true);
+    expect(planHasFeature("pro", "customDomains")).toBe(false);
     expect(planHasFeature("business", "customDomains")).toBe(true);
   });
 
   it("a refusal names the plan and the cheapest plan that includes the feature", () => {
     expect(planFeatureFailure("business", "customDomains")).toBeNull();
     expect(planFeatureFailure("starter", "customDomains")).toBe(
-      "Custom domains aren't included in the Starter plan. Upgrade to Pro to use this.",
+      "Custom domains aren't included in the Starter plan. Upgrade to Business to use this.",
     );
   });
 

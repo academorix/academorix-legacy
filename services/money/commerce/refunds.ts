@@ -277,6 +277,13 @@ export async function createRefund(
       }),
       "commerce_refund_destination_exceeds_paid",
     );
+  // A guest invoice (an outside hirer, V21) has no account and so no wallet: its refund goes back to the card it was
+  // paid with, or it waits for the desk; never to a wallet nobody can open.
+  if (route.destination === "wallet" && o?.externalRef?.startsWith("hire-quote:"))
+    throw coded.failedPrecondition(
+      "commerce_guest_invoice_refunds_go_to_the_card",
+      "a guest invoice is refunded to the card it was paid with, not to a wallet",
+    );
   const cardAmountProblem =
     route.destination === "card"
       ? providerAmountProblem(input.amountMinor, o?.currency ?? inv!.currency)

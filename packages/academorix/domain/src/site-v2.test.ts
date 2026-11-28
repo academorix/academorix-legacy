@@ -1,6 +1,12 @@
 import { describe, expect, it } from "vitest";
 
-import { addPolicyPage, emptySite, validateSite, type SiteDocument } from "./site";
+import {
+  addPolicyPage,
+  emptySite,
+  searchConsoleToken,
+  validateSite,
+  type SiteDocument,
+} from "./site";
 import {
   isSiteV2,
   noSiteChanges,
@@ -340,6 +346,32 @@ describe("publicSiteView", () => {
     d.announcement!.hidden = true;
     expect(publicSiteView(d).announcement).toBeNull();
   });
+
+  it("carries a chosen type pairing and refuses one that isn't offered", () => {
+    const d = v2();
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      visitorThemeSwitch: true,
+    });
+    d.design.type = "modern";
+    expect(siteSafetyProblems(d)).toEqual([]);
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      type: "modern",
+      visitorThemeSwitch: true,
+    });
+    (d.design as { type?: unknown }).type = "comic";
+    expect(siteSafetyProblems(d)).toContain(
+      "design.type: choose one of sport, clean, plain, modern",
+    );
+    expect(publicSiteView(d).design).toEqual({
+      preset: "bold",
+      mode: "system",
+      visitorThemeSwitch: true,
+    });
+  });
 });
 
 describe("safePublicSiteView (re-checked on read, F4)", () => {
@@ -456,5 +488,57 @@ describe("siteChanges (the Publish summary)", () => {
     const c = siteChanges(before, after);
     expect(c.settings).toEqual(["locales", "design", "announcement", "seo"]);
     expect(c.pages.changed).toEqual([]);
+  });
+});
+
+describe("Search Console code (SEO-T11)", () => {
+  const CODE = "aB3_-xYz0123456789AbCdEfGhIjKlMnOpQrStUvWx";
+
+  it("reads the code, or the code inside the tag Search Console shows", () => {
+    expect(searchConsoleToken(CODE)).toBe(CODE);
+    expect(searchConsoleToken(`  ${CODE}  `)).toBe(CODE);
+    expect(searchConsoleToken(`<meta name="google-site-verification" content="${CODE}" />`)).toBe(
+      CODE,
+    );
+    expect(searchConsoleToken(`<meta content='${CODE}' name='google-site-verification'>`)).toBe(
+      CODE,
+    );
+  });
+
+  it("refuses anything that is not a code", () => {
+    for (const raw of [
+      "",
+      null,
+      undefined,
+      "short",
+      `${CODE}"><script>`,
+      `<meta name="msvalidate.01" content="${CODE}">`,
+      "has space inside the code",
+      "x".repeat(129),
+    ])
+      expect(searchConsoleToken(raw), String(raw)).toBeNull();
+  });
+
+  it("a site with a code passes; a bad code is named on save and on publish", () => {
+    const d = v2();
+    d.seo = { ...d.seo, googleVerification: CODE };
+    expect(siteSafetyProblems(d)).toEqual([]);
+    expect(sitePublishProblems(d)).toEqual([]);
+    d.seo.googleVerification = `${CODE}"><script>`;
+    expect(siteSafetyProblems(d).some((p) => p.startsWith("seo.googleVerification: "))).toBe(true);
+    const v1 = emptySite("Falcons");
+    v1.seo = { googleVerification: "not a code" };
+    expect(validateSite(v1)).toContain(
+      "seo.googleVerification: paste the code Google Search Console gives",
+    );
+  });
+
+  it("the public view carries the site's code, never a page's", () => {
+    const d = v2();
+    d.seo = { ...d.seo, googleVerification: CODE };
+    d.pages[0]!.seo = { ...d.pages[0]!.seo, googleVerification: CODE };
+    const pub = publicSiteView(d);
+    expect(pub.seo.googleVerification).toBe(CODE);
+    expect(pub.pages[0]!.seo?.googleVerification).toBeUndefined();
   });
 });

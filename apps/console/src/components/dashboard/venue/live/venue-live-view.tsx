@@ -21,7 +21,7 @@ import { Button, Dropdown, Label, Slider, Tooltip } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { formatTime } from "@/components/dashboard/datetime";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
@@ -135,8 +135,10 @@ export function VenueLiveView() {
   const spaces = useMemo(() => (model ? choosableSpaces(model) : []), [model]);
   const levels = model?.buildings.find((b) => b.levels.length > 1)?.levels ?? [];
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a different venue model resets the floor and explode choices
     setLevel(null);
     setExplode(false);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `model` is the trigger: a different venue resets the floor choices
   }, [model]);
 
   // --- Plan or 3D: the person's last choice; a new person starts in 3D on a wide screen, in Plan otherwise
@@ -175,7 +177,7 @@ export function VenueLiveView() {
   const [isLive, setIsLive] = useState(true);
   const [mountedAt] = useState(() => Date.now());
   const [zoneKnown, setZoneKnown] = useState<string | null>(null);
-  const zone = zoneKnown ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = zoneKnown ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [sliderHour, setSliderHour] = useState<number>(() => sliderNow(zone));
   const [settled, setSettled] = useState(sliderHour);
   useEffect(() => {
@@ -186,11 +188,13 @@ export function VenueLiveView() {
   const live = useVenueLive(model ? venueId : null, at);
   const data = live.data && live.data.venueId === venueId ? live.data : undefined;
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the academy's time zone arrives with the first live answer
     if (data?.timeZone) setZoneKnown(data.timeZone);
   }, [data?.timeZone]);
   // While Live, the slider shows the academy's own clock (its zone arrives with the first answer).
   useEffect(() => {
     if (!isLive) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- going Live puts the slider on the academy's clock at once, then every minute
     setSliderHour(sliderNow(zone));
     const id = setInterval(() => setSliderHour(sliderNow(zone)), 60_000);
     return () => clearInterval(id);
@@ -385,6 +389,7 @@ export function VenueLiveView() {
         />
         {/* controls: bottom end corner, one stack (W8) */}
         <div className="absolute bottom-3 end-3 flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1 shadow-[var(--overlay-shadow)]">
+          {/* oxlint-disable react/refs -- the zoom buttons read the view ref when pressed, never while rendering */}
           {(
             [
               ["zoomIn", Plus, () => view.current?.zoomBy(0.7)],
@@ -408,6 +413,7 @@ export function VenueLiveView() {
               </Tooltip.Content>
             </Tooltip>
           ))}
+          {/* oxlint-enable react/refs */}
         </div>
       </div>
     );

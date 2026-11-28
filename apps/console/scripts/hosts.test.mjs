@@ -9,7 +9,9 @@ import {
   appHostRedirect,
   assetCachePolicy,
   hostRedirect,
+  nothingHerePage,
   referrerPolicyFor,
+  RESERVED_LABEL_PATTERNS,
   RESERVED_LABELS,
   reservedHost,
   slugMoveRedirect,
@@ -146,6 +148,8 @@ test("only page requests on a workspace host ask whether the slug moved", () => 
     "https://sites.academorix.com/",
     "https://sites-staging.academorix.com/",
     "https://falcons.sites.academorix.com/",
+    // The sites' own domain (ACA-2095) is no workspace host of ours either.
+    "https://falcons.academorix.site/",
     "https://portal.elitefc.ae/",
     "http://localhost:3200/",
   ])
@@ -202,7 +206,19 @@ test("hashed assets are immutable; a missing one is a 404, never the SPA shell; 
 test("reserved hosts the console does not serve are not academies and answer 404 (ACA-2032)", () => {
   const label = (u) => workspaceLabel(new URL(u));
   const reserved = (u) => reservedHost(new URL(u));
-  for (const h of ["help", "status", "tenants", "staging", "docs", "oversight-demo", "sites"]) {
+  for (const h of [
+    "help",
+    "status",
+    "tenants",
+    "staging",
+    "docs",
+    "oversight-demo",
+    "sites",
+    // ACA-1603: the developer portal and hub hosts.
+    "developers",
+    "developer",
+    "hub",
+  ]) {
     assert.equal(label(`https://${h}.academorix.com/`), null, h);
     assert.equal(reserved(`https://${h}.academorix.com/`), true, h);
   }
@@ -215,6 +231,39 @@ test("reserved hosts the console does not serve are not academies and answer 404
   // Deeper hosts and other apexes are not this check's business.
   assert.equal(reserved("https://staging.console.academorix.com/"), false);
   assert.equal(reserved("https://help.example.com/"), false);
+});
+
+test("a staging academy site <slug>-sites-staging.academorix.com is never an academy console (ACA-2171)", () => {
+  const label = (u) => workspaceLabel(new URL(u));
+  const reserved = (u) => reservedHost(new URL(u));
+  for (const u of [
+    "https://falcons-sites-staging.academorix.com/",
+    "https://al-noor-fc-sites-staging.academorix.com/sign-in",
+    "https://support-staging.academorix.com/",
+    "https://turbo-cache.academorix.com/",
+  ]) {
+    assert.equal(label(u), null, u);
+    assert.equal(reserved(u), true, u);
+  }
+  // A multi-label form is not this check's business (no zone route brings it here as a label).
+  assert.equal(reserved("https://a.falcons-sites-staging.academorix.com/"), false);
+  // A workspace whose slug merely contains the words is still a workspace.
+  assert.equal(label("https://sites-staging-fc.academorix.com/teams"), "sites-staging-fc");
+  assert.equal(reserved("https://sites-staging-fc.academorix.com/"), false);
+});
+
+test("the Worker's reserved label patterns match sign-up's RESERVED_WORKSPACE_SLUG_PATTERNS", () => {
+  const src = readFileSync(
+    new URL("../../../packages/academorix/domain/src/signup.ts", import.meta.url),
+    "utf8",
+  );
+  const line = /RESERVED_WORKSPACE_SLUG_PATTERNS[^=]*=\s*\[([^\]]*)\]/.exec(src)?.[1] ?? "";
+  const signup = [...line.matchAll(/\/((?:\\.|[^/])+)\//g)].map((m) => m[1]);
+  assert.ok(signup.length >= 2, `parsed ${signup.length} patterns`);
+  assert.deepEqual(
+    RESERVED_LABEL_PATTERNS.map((p) => p.source),
+    signup,
+  );
 });
 
 test("the Worker's reserved labels match sign-up's RESERVED_WORKSPACE_SLUGS (ACA-2032)", () => {
@@ -260,4 +309,14 @@ test("ACA-2144: invite, sign-in, sign-up and onboarding pages send no Referer", 
     assert.equal(referrerPolicyFor(p), "no-referrer", p);
   for (const p of ["/", "/teams", "/i", "/settings/users/invite", "/invite/accept/x"])
     assert.equal(referrerPolicyFor(p), "strict-origin-when-cross-origin", p);
+});
+
+test("a reserved host's 404 is a plain 'Nothing here' page with a link to the website (ACA-1603)", () => {
+  const page = nothingHerePage();
+  assert.equal(page.status, 404);
+  assert.match(page.html, /<h1>Nothing here<\/h1>/);
+  assert.match(page.html, /href="https:\/\/academorix\.com"/);
+  assert.match(page.html, /noindex/);
+  assert.doesNotMatch(page.html, /<script|sign-in|workspace/i);
+  assert.match(nothingHerePage("academorix.dev").html, /href="https:\/\/academorix\.dev"/);
 });

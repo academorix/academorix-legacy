@@ -100,7 +100,13 @@ export interface MeWire {
 }
 
 export const me = api(
-  { expose: true, auth: true, method: "GET", path: "/identity/me", tags: ["personal"] },
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/identity/me",
+    tags: ["personal", "lock-open"],
+  },
   async (): Promise<MeWire> =>
     guard(async () => {
       const a = caller();

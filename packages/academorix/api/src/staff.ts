@@ -217,6 +217,41 @@ export interface StaffAssignmentsView {
   can: { assign: boolean; requestTransfer: boolean };
 }
 
+/** One staff transfer in the approvals inbox, with the staff member's name and what the caller may do. */
+export interface StaffTransferInboxItem extends StaffTransferView {
+  staffName: string;
+  /** Approve or reject (`structure.edit` on the target branch, still waiting). */
+  canDecide: boolean;
+  /** Cancel (the requester, or `structure.edit` on either branch). */
+  canCancel: boolean;
+}
+
+/** The academy's staff transfer approvals inbox, narrowed by the server to what the caller may act on. */
+export interface StaffTransferInbox {
+  /** Waiting for a decision, oldest request first. */
+  requested: readonly StaffTransferInboxItem[];
+  /** Approved and waiting for their date, soonest first. */
+  approved: readonly StaffTransferInboxItem[];
+}
+
+/** One of the caller's own approved photos in another academy (ACA-1473). */
+export interface StaffPhotoElsewhere {
+  academyId: Id<"tenant">;
+  academyName: string;
+  approvedAt: string;
+  /** 256 px, signed for 5 minutes, for the caller alone; null while it can't be signed. */
+  url: string | null;
+  expiresAt: string | null;
+}
+
+/** `GET /tenancy/staff/me/photo/elsewhere` (ACA-1473). */
+export interface StaffPhotosElsewhere {
+  /** This academy's name, for the consent sentence. */
+  academyName: string;
+  consentVersion: string;
+  photos: readonly StaffPhotoElsewhere[];
+}
+
 export interface StaffApi {
   /** `GET /tenancy/staff/:staffId/assignments` — branch history, transfers and the current branch. */
   staffAssignments(input: { staffId: Id<"staff"> }): Promise<StaffAssignmentsView>;
@@ -247,6 +282,8 @@ export interface StaffApi {
       note?: string | null;
     },
   ): Promise<StaffAssignmentsView>;
+  /** `GET /tenancy/staff-transfers/inbox` — open and approved staff transfers the caller may act on. */
+  staffTransferInbox(): Promise<StaffTransferInbox>;
   /** `GET /tenancy/branches/:branchId/staff` — branch staff + notes (`structure.view`). */
   branchStaff(input: { branchScopeId: Id<"scope"> }): Promise<BranchStaffView>;
   /** `PUT /tenancy/branches/:branchId/notes` — replace the notes (`structure.edit`, audited). */
@@ -291,6 +328,26 @@ export interface StaffApi {
    * photo. Any staff role; the approved photo keeps showing until a new one is approved.
    */
   submitMyStaffPhoto(input: Idempotent & { fileId: Id<"file"> | null }): Promise<MyStaffPhoto>;
+  /**
+   * `DELETE /tenancy/staff/me/photo` — remove one's own approved photo, at any time and with no
+   * reviewer step (SP-8): the file is deleted at once and the character shows again. A waiting
+   * photo stays waiting; a new photo is reviewed as before. Nothing to remove answers as it is.
+   */
+  removeMyStaffPhoto(input: Idempotent): Promise<MyStaffPhoto>;
+  /**
+   * `GET /tenancy/staff/me/photo/elsewhere` — the caller's own approved photos in their other
+   * academies, by academy name (ACA-1473). Empty for someone with no staff role here.
+   */
+  photosElsewhere(): Promise<StaffPhotosElsewhere>;
+  /**
+   * `POST /tenancy/staff/me/photo/reuse` — "Use this photo": a fresh copy of the caller's own
+   * approved photo from `fromAcademyId` arrives here as their WAITING photo, after they agreed to
+   * the consent sentence (`consent: true`). Only the person starts it; the other academy is never
+   * told and nothing links the copies.
+   */
+  reuseMyStaffPhoto(
+    input: Idempotent & { fromAcademyId: Id<"tenant">; consent: boolean },
+  ): Promise<MyStaffPhoto>;
   /** `GET /tenancy/staff/photos` — the review queue (`staff.photos.review`); default `needed`. */
   staffPhotoQueue(input?: { status?: StaffPhotoQueueFilter }): Promise<StaffPhotoQueue>;
   /**

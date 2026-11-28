@@ -37,6 +37,7 @@ import {
 } from "../../academy/people/events";
 import { recordSystemAudit } from "./audit-publish";
 import { AI_ACCESS_MAX, aiAccessLine, aiAccessTargets, isAiAccessSource } from "./ai-access";
+import { VIDEO_ACCESS_MAX, VIDEO_ACCESS_RESOURCE, videoAccessLine } from "./video-access";
 import {
   ageOf,
   athletesById,
@@ -76,7 +77,9 @@ import {
   consentSet,
   credentialsOf,
   latestMediaConsents,
+  photoInForce,
 } from "./views";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { notifications, tenancy } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 
@@ -86,7 +89,8 @@ import { authAs } from "../../lib/synthetic-auth";
  *   read-model feeds   syncAthlete / syncStaff / syncPerson / syncDslRota — the owners (people,
  *                      staff admin) and the dev seed call them; people's events do the same
  *   reads for others   careContext (medical, messaging, documents), relations, ratioCheck +
- *                      staffClearance (scheduling), all under the caller's AuthData
+ *                      staffClearance (scheduling), staffCover (workforce insight board), all
+ *                      under the caller's AuthData
  *   cron               credential expiry: reminders at 30 / 14 / 7 / 0 days, and assignment
  *                      blocking the day a required credential lapses
  */
@@ -673,6 +677,64 @@ export const recordAiAccess = api(
 );
 
 /**
+ * The family access-log line for an owner's or admin's view of a team's match video (video-analysis,
+ * `video.teamAccess.ownerAdminView`; video-access.ts): one line per child the caller is not a
+ * guardian of (and not themself), deduplicated per member and child for ten minutes; shown to the
+ * child's guardians and console staff in the access log. Ids in, a count out. The member is the
+ * caller (their session), never a request field.
+ */
+export const recordVideoAccess = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/video-access" },
+  async (req: { athleteIds: string[] }): Promise<{ written: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.athleteIds ?? [])].filter((id) => tryFromPublicId("athlete", id));
+      if (ids.length > VIDEO_ACCESS_MAX)
+        throw coded.invalidArgument(
+          "safety_athletes_per_call_at_most",
+          `${VIDEO_ACCESS_MAX} athletes per call at most`,
+        );
+      if (!ids.length) return { written: 0 };
+      const reason = videoAccessLine(a.displayName);
+      return withTenant(await getOrm(), a, async (em) => {
+        const own = {
+          childIds: await childIdsOf(em, a.userID),
+          selfAthleteId: await selfAthleteOf(em, a.userID),
+        };
+        const known = await athletesById(em, aiAccessTargets(ids, own));
+        const since = new Date(Date.now() - 10 * MIN);
+        let written = 0;
+        for (const x of known.values()) {
+          const recent = await em.findOne(AccessRow, {
+            actorUserId: a.userID as never,
+            athleteId: x.id as never,
+            resource: VIDEO_ACCESS_RESOURCE,
+            reason,
+            at: { $gt: since },
+          });
+          if (recent) continue;
+          em.create(AccessRow, {
+            id: newPublicId("accessLogEntry") as never,
+            tenantId: a.tenantID as never,
+            athleteId: x.id as never,
+            actorUserId: a.userID as never,
+            actorName: a.displayName,
+            actorRole: primaryRole(a),
+            resource: VIDEO_ACCESS_RESOURCE,
+            action: "view",
+            at: new Date(),
+            reason,
+            eventId: null as never,
+          });
+          written++;
+        }
+        await em.flush();
+        return { written };
+      });
+    }),
+);
+
+/**
  * Auto stories (plan ai-full-scope §17, spec 055 "Media Consent"): of these athletes in the caller's
  * academy, the ones whose current photo consent is a yes. The assistant asks before a child is
  * tagged, named or shown in a story draft; ids in, ids out, nothing else.
@@ -691,7 +753,8 @@ export const photoConsents = api(
       if (!ids.length) return { allowed: [] };
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
-        return { allowed: ids.filter((id) => consentSet(entries, id).photo.granted) };
+        const policy = await unversionedPhotoPolicy(a.tenantID);
+        return { allowed: ids.filter((id) => photoInForce(entries, id, policy)) };
       });
     }),
 );
@@ -799,8 +862,9 @@ export const mediaConsents = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      const policy = await unversionedPhotoPolicy(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => ({
-        decisions: await latestMediaConsents(em),
+        decisions: await latestMediaConsents(em, policy),
       }));
     }),
 );
@@ -919,6 +983,75 @@ export const staffClearance = api(
           };
         }),
       };
+    }),
+);
+
+/** Most people one `staffCover` call answers about (the workforce board asks in batches of this size). */
+export const STAFF_COVER_MAX = 500;
+
+export interface StaffCoverWire {
+  userId: string;
+  /** A first-aid credential that is verified and in date (valid or expiring). */
+  firstAid: boolean;
+  /** On the academy's safeguarding lead rota. */
+  safeguardingLead: boolean;
+  /** Credentials that are expiring or expired: kind, status word and date only. */
+  lapsing: { kind: CredentialKind; status: "expiring" | "expired"; expiresOn: string }[];
+}
+
+/**
+ * Cover facts about people by USER id, for the Workforce insight board (W13, ACA-1358): a valid first-aid credential, a place on
+ * the safeguarding lead rota, and which credentials are about to lapse. Words, booleans and dates only: never a reference, an
+ * issuer, a document or a name. A user who is not on the staff directory answers false and nothing lapsing, never an error; a
+ * user of another academy is not on this one's directory (RLS), so answers the same.
+ */
+export const staffCover = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/staff-cover" },
+  async (req: { userIds: string[] }): Promise<{ staff: StaffCoverWire[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const ids = [...new Set(req.userIds ?? [])];
+      if (ids.length > STAFF_COVER_MAX)
+        throw coded.invalidArgument(
+          "safety_staff_cover_at_most",
+          `ask about at most ${STAFF_COVER_MAX} people at a time`,
+        );
+      for (const id of ids) fromPublicId("user", id);
+      return withTenant(await getOrm(), a, async (em) => {
+        const people = ids.length
+          ? await em.find(StaffRow, { userId: { $in: ids as never[] } })
+          : [];
+        const staffOf = new Map(people.map((s) => [s.userId as string, s.id as string]));
+        const creds = await credentialsOf(em, [...staffOf.values()]);
+        const dsl = new Set(
+          (ids.length ? await em.find(DslRow, { userId: { $in: ids as never[] } }) : []).map(
+            (r) => r.userId as string,
+          ),
+        );
+        const day = today();
+        return {
+          staff: ids.map((userId) => {
+            const staffId = staffOf.get(userId);
+            const latest = staffId
+              ? latestCredentials(creds, staffId)
+              : new Map<CredentialKind, never>();
+            const status = (kind: CredentialKind) => credentialStatus(latest.get(kind), day);
+            const aid = status("first_aid");
+            return {
+              userId,
+              firstAid: aid === "valid" || aid === "expiring",
+              safeguardingLead: dsl.has(userId),
+              lapsing: CREDENTIAL_KINDS.flatMap((kind) => {
+                const st = status(kind);
+                const c = latest.get(kind);
+                return c && (st === "expiring" || st === "expired")
+                  ? [{ kind, status: st, expiresOn: c.expiresOn }]
+                  : [];
+              }),
+            };
+          }),
+        };
+      });
     }),
 );
 

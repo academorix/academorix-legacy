@@ -19,8 +19,9 @@ import { VIDEO_ASK_OFF, videoAskOn, videoAskTools } from "./agent/tools/video-as
  * "Ask about this match" (AI scope wave 2, `ai.video.ask`), Encore test. The tool answers from a
  * match's event list and stats as the coach, with clip time ranges.
  * - Flag off (the default): not offered, its read is not_found, availability says no.
- * - A UAE academy (data region `uae`, every academy today): never offered, refused before
- *   anything is read, whatever the flag says.
+ * - A UAE academy (data region `uae`, every academy today): not offered and refused before
+ *   anything is read while its own setting `ai.video.ask.outsideUs` is off (the default); offered
+ *   once an owner turns it on with the current words accepted (ACA-1422).
  * - Gate off (the academy's AI switch): refused before anything is read (no read, no model call).
  * - Per-child AI consent: a confirmed player without it is never named; with it, their first name.
  * - Unnamed tracks (unconfirmed, opponents): no shirt number and no stats, in the read and in the
@@ -52,6 +53,20 @@ const ask = (who: Caller, fixtureId: string, input: Record<string, unknown> = {}
       handles: new Handles([["r1", { kind: "fixture", id: fixtureId, label: "this match" }]]),
       locale: "en",
     },
+  );
+/** The academy's own `ai.video.ask.outsideUs` (ACA-1422), with the words accepted or not. */
+const outsideUs = (w: VideoWorld, on: boolean, acceptedVideoWording: string | null) =>
+  ai.updateAiSettings(
+    {
+      idempotencyKey: idem(),
+      acceptedNotice: AI_NOTICE_VERSION,
+      enabled: true,
+      provider: "anthropic",
+      monthlyCap: null,
+      videoOutsideUs: on,
+      acceptedVideoWording,
+    },
+    { authData: w.owner },
   );
 const aiSwitch = (w: VideoWorld, enabled: boolean) =>
   ai.updateAiSettings(
@@ -121,6 +136,33 @@ describe("ask about this match (ai.video.ask)", () => {
     expect((await assistant.assistantAvailability({ authData: A.coach })).features?.videoAsk).toBe(
       false,
     );
+  });
+
+  it("a UAE academy with its own setting on (words accepted): offered; off again: refused", async () => {
+    // `ai.video.ask` is on for A from the case above; the region `uae` needs the academy setting.
+    await expect(outsideUs(A, true, null)).rejects.toMatchObject({ code: "failed_precondition" });
+    expect(await videoAskOn(caller(A))).toBe(false);
+    const words = (await ai.aiSettings({ authData: A.owner })).videoOutsideUs.wordingVersion;
+    await outsideUs(A, true, words);
+    try {
+      expect(await videoAskOn(caller(A))).toBe(true);
+      expect(
+        (await assistant.assistantAvailability({ authData: A.coach })).features?.videoAsk,
+      ).toBe(true);
+      // An unknown region is refused whatever the setting says.
+      expect(await videoAskOn(caller(A), { region: () => Promise.resolve("unknown") })).toBe(false);
+      // Academy B's setting is its own: the flag alone does not open it.
+      await setTenantFlag(B.tenantId, "ai.video.ask", true);
+      expect(await videoAskOn(caller(B))).toBe(false);
+    } finally {
+      await outsideUs(A, false, null);
+      await setTenantFlag(B.tenantId, "ai.video.ask", null);
+    }
+    expect(await videoAskOn(caller(A))).toBe(false);
+    await expect(ask(caller(A), A.fixtureId, {}, {} as typeof us)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: VIDEO_ASK_OFF,
+    });
   });
 
   it("gate off (the academy's AI switch): refused before the read", async () => {

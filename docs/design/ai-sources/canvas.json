@@ -1,0 +1,154 @@
+{
+  "v": 3,
+  "createdOnFiles": {
+    "v": 1,
+    "at": "2026-11-27T00:00:00Z"
+  },
+  "title": "Academorix AI sources and providers",
+  "launch": {
+    "view": "canvas"
+  },
+  "pages": [],
+  "boards": {
+    "OpsSwitchPaperEn.dc.html": {
+      "x": 0,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops > AI providers: editing, model picker open (Paper, English)"
+    },
+    "AcademyKeyPaperEn.dc.html": {
+      "x": 0,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Console > Academy settings > Academorix AI: setting a write-only key (Paper, English)"
+    },
+    "SourcesConsolePaperEn.dc.html": {
+      "x": 0,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console Assistant: source numbers, Sources list, clip source, clip preview open (Paper, English)"
+    },
+    "OpsSwitchNightEn.dc.html": {
+      "x": 1520,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops > AI providers: the confirm with reason and step-up (Night, English)"
+    },
+    "AcademyKeyNightEn.dc.html": {
+      "x": 1520,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Console > Academy settings > Academorix AI: remove key confirm (Night, English)"
+    },
+    "SourcesConsoleNightEn.dc.html": {
+      "x": 1520,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console Assistant: source numbers, Sources list, clip source, uncited marker open, keyboard focus on [3] (Night, English)"
+    },
+    "OpsSwitchPaperAr.dc.html": {
+      "x": 3040,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops > AI providers: editing, model picker open (Paper, Arabic, right to left)"
+    },
+    "AcademyKeyPaperAr.dc.html": {
+      "x": 3040,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Console > Academy settings > Academorix AI: setting a write-only key (Paper, Arabic, right to left)"
+    },
+    "SourcesConsolePaperAr.dc.html": {
+      "x": 3040,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console Assistant: source numbers, Sources list, clip source, clip preview open (Paper, Arabic, right to left)"
+    },
+    "OpsSwitchNightAr.dc.html": {
+      "x": 4560,
+      "y": 0,
+      "w": 1440,
+      "h": 900,
+      "title": "Ops > AI providers: the confirm with reason and step-up (Night, Arabic, right to left)"
+    },
+    "AcademyKeyNightAr.dc.html": {
+      "x": 4560,
+      "y": 1020,
+      "w": 1440,
+      "h": 900,
+      "title": "Console > Academy settings > Academorix AI: remove key confirm (Night, Arabic, right to left)"
+    },
+    "SourcesConsoleNightAr.dc.html": {
+      "x": 4560,
+      "y": 2040,
+      "w": 1440,
+      "h": 900,
+      "title": "Console Assistant: source numbers, Sources list, clip source, uncited marker open, keyboard focus on [3] (Night, Arabic, right to left)"
+    },
+    "PhoneAcademyAiPaperEn.dc.html": {
+      "x": 0,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone > Academy settings > Academorix AI: keys as a result (Paper, English)"
+    },
+    "SourcesPhonePaperEn.dc.html": {
+      "x": 1880,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone Assistant sheet: source numbers, Sources list, uncited marker (Paper, English)"
+    },
+    "PhoneAcademyAiNightEn.dc.html": {
+      "x": 470,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone > Academy settings > Academorix AI: keys as a result (Night, English)"
+    },
+    "SourcesPhoneNightEn.dc.html": {
+      "x": 2350,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone Assistant sheet: clip source opened as a sheet (Night, English)"
+    },
+    "PhoneAcademyAiPaperAr.dc.html": {
+      "x": 940,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone > Academy settings > Academorix AI: keys as a result (Paper, Arabic, right to left)"
+    },
+    "SourcesPhonePaperAr.dc.html": {
+      "x": 2820,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone Assistant sheet: source numbers, Sources list, uncited marker (Paper, Arabic, right to left)"
+    },
+    "PhoneAcademyAiNightAr.dc.html": {
+      "x": 1410,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone > Academy settings > Academorix AI: keys as a result (Night, Arabic, right to left)"
+    },
+    "SourcesPhoneNightAr.dc.html": {
+      "x": 3290,
+      "y": 3060,
+      "w": 390,
+      "h": 844,
+      "title": "Phone Assistant sheet: clip source opened as a sheet (Night, Arabic, right to left)"
+    }
+  }
+}

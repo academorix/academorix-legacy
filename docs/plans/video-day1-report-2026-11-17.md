@@ -42,10 +42,11 @@ protocol, effort and decision rule are in the file, 5 to 6 working days of staff
 
 ## Open points and owner items
 
-- **Deletion needs the switch open.** The real storage refuses every call while the privacy flag is off, so if the flag were turned off later
-  while video exists, purge and erasure would refuse too (and retry). The runbook says so. Decide whether deletion should stay possible when closed.
+- **Deletion no longer needs the switch (decided 17 Nov, lane recommendation).** `remove` and tenant erasure need the bucket and keys only, so
+  closing the privacy flag never traps children's video; everything else still refuses while it is off. Tests added (`video-storage.test.ts`).
 - Every upload now depends on the config service answering (fail closed when it does not).
-- The upload limit is still 8 GB in the domain (`VIDEO_MAX_UPLOAD_BYTES`); the lane's target was 3 GB. Say if the cap should be 3 GB.
+- The upload cap stays 8 GB (`VIDEO_MAX_UPLOAD_BYTES`; recommendation: a full match at high quality can pass 3 GB, so a 3 GB cap would refuse real
+  matches; 3 GB is the size the browser path is built and tested for, 128 parts at the cap). Change one constant if the owner wants it lower.
 - Trial-day and skills clip uploads in the browser still use the old one-at-a-time upload; the new engine can serve them later.
 - Owner steps (not this lane): create the bucket in me-central-1 with lifecycle and CORS, an IAM user, the two Infisical values, fill the bucket map, set
   the provider to `s3`, and set the privacy flag only after the privacy assessment is signed. The GPU stack and quotas are not touched.

@@ -1,29 +1,32 @@
 import type { Persona, Role } from "@academorix/domain";
 
 import type { AcademorixClient, DemoAccount } from "../client";
-import { ApiError, MaintenanceError, NotAvailableError } from "../errors";
+import { ApiError, MaintenanceError, NotAvailableError, type ApiErrorCode } from "../errors";
 import { SESSION_METHODS } from "../generated/academorix-client";
-import Client from "../generated/encore-client";
+import type Client from "../generated/encore-client";
+import type { ClientOptions } from "../generated/encore/base";
 import type { TenancySnapshot } from "../tenancy";
 import { toApiError } from "./errors";
 import { retryingFetch, type RetryOptions, type UrlFetch } from "./retry";
 import { stepUpFetch, type StepUpOptions } from "./step-up";
 import { DEFAULT_HTTP_SERVICES, HTTP_ROUTES, type HttpRoutes, type RouteContext } from "./routes";
+import { lazyEncoreClient } from "./service-client";
 
 /*
  * `createHttpClient` — `AcademorixClient` over the Encore API, and nothing else:
  *
  *   - a method in `HTTP_ROUTES` whose service is switched on calls its endpoint through the
- *     generated client (`src/generated/encore-client.ts`,
- *     `pnpm --filter @academorix/backend gen:client`);
+ *     generated client (`src/generated/encore/`, `pnpm --filter @academorix/backend gen:client`),
+ *     each service's code loaded on its first call (`service-client.ts`);
  *   - every other method — unmapped, or mapped to a service that is switched off (the person
  *     registry until the data-residency decision) — rejects with `NotAvailableError`, without
  *     making a request. There is no fixture fallback: screens show "not available".
  *
  * Session plumbing is real or absent: signing in is Better Auth through `@academorix/identity`
  * (the console's HttpOnly cookie, the mobile app's bearer token); `me` is `GET /identity/me`;
- * `setToken` pins a bearer; `demoAccounts` lists the local dev seed's accounts
- * (`GET /dev/demo-accounts`, local backends only) and is `[]` everywhere else.
+ * `setToken` pins a bearer; `demoAccounts` lists the seed's accounts for Dev tools
+ * (`GET /dev/demo-accounts`, a local or test-environment build only) and is `[]` everywhere else;
+ * `devSeedSignIn` is Dev tools' "Sign in now" (`POST /auth/dev/seed-sign-in`, the same builds).
  *
  * Auth: `cookie` (console — `credentials: "include"`) or `bearer` (mobile — a session token or
  * JWT from secure storage, refreshed once on a 401). Every request carries `X-Scope-Path` from
@@ -74,6 +77,22 @@ export interface HttpClientOptions {
    * seed's accounts (the endpoint itself answers only on Encore's local cloud). Off = `[]`.
    */
   localDevelopment?: boolean;
+  /**
+   * A test-environment build (local, dev, previews, staging; never production, where the console
+   * compiles Dev tools out): `demoAccounts` asks the backend for the seed accounts and
+   * `devSeedSignIn` may sign one in. The backend answers only on a test environment, behind
+   * Cloudflare Access outside a local run. Off (with `localDevelopment` off) = no seed list and no
+   * seed sign-in, without a request.
+   */
+  devTools?: boolean;
+  /**
+   * Where Dev tools' two calls go when that is not `baseURL` (the staging console: its own origin,
+   * whose Worker forwards only `/api/dev/*` and `/api/auth/dev/*` to the API with the Cloudflare
+   * Access token, apps/console/worker/dev-tools-proxy.ts). There "Sign in now" asks for a one-time
+   * console hand-off and redeems it at `baseURL` (`POST /auth/console-handoff/redeem`), so the
+   * session cookie is set by the API's own host. Absent = `baseURL`, signed in directly.
+   */
+  devToolsBaseURL?: string;
   /**
    * Maintenance gate (spec 042, Requirement 1.3): while this returns a message (or "" for the
    * default one), every method except the `config` service's rejects with `MaintenanceError`
@@ -126,6 +145,26 @@ const ROLES = [
 const asPersona = (x: string): Persona | undefined => PERSONAS.find((p) => p === x);
 const asRole = (x: string | null): Role | undefined => ROLES.find((r) => r === x);
 
+/**
+ * The contract code of a refused hand-off redeem: expired or used (403) means "try again"; a
+ * browser signed in as someone else (409) must sign out first.
+ */
+function handoffRefusal(status: number): ApiErrorCode {
+  if (status === 403) return "aborted";
+  if (status === 409) return "failed_precondition";
+  return seedSignInRefusal(status);
+}
+
+/** The contract code of a refused seed sign-in, from the Better Auth route's status. */
+function seedSignInRefusal(status: number): ApiErrorCode {
+  if (status === 403) return "permission_denied";
+  if (status === 404) return "not_found";
+  if (status === 401) return "unauthenticated";
+  if (status === 429) return "resource_exhausted";
+  if (status === 400 || status === 422) return "invalid_argument";
+  return "unavailable";
+}
+
 export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient {
   const routes = opts.routes ?? HTTP_ROUTES;
   const services = opts.services ?? DEFAULT_HTTP_SERVICES;
@@ -171,7 +210,7 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     );
   };
 
-  const enc = new Client(opts.baseURL.replace(/\/$/, ""), {
+  const encOptions: ClientOptions = {
     fetcher,
     requestInit: { credentials: auth.kind === "cookie" ? "include" : "omit" },
     auth: async () => {
@@ -182,7 +221,9 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
         ...(scopePath ? { scopePath } : {}),
       };
     },
-  });
+  };
+  const apiBase = opts.baseURL.replace(/\/$/, "");
+  const enc = lazyEncoreClient(apiBase, encOptions);
 
   let snapshot: TenancySnapshot | null = null;
   /** Route state held per person or academy (e.g. the settings sets), dropped on a reset. */
@@ -257,10 +298,16 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
     if (auth.kind === "bearer") auth.invalidate?.();
     resetSession();
   };
+  const devTools = !!(opts.localDevelopment || opts.devTools);
+  // Dev tools through another origin (the staging console's Worker): its own generated client.
+  const devBase = (opts.devToolsBaseURL ?? opts.baseURL).replace(/\/$/, "");
+  const viaEdge = devBase !== apiBase;
+  let devEnc: Client | null = null;
+  const devClient = () => (viaEdge ? (devEnc ??= lazyEncoreClient(devBase, encOptions)) : enc);
   out["demoAccounts"] = async (): Promise<readonly DemoAccount[]> => {
-    if (!opts.localDevelopment) return [];
+    if (!devTools) return [];
     try {
-      const { accounts } = await enc.identity.demoAccounts();
+      const { accounts } = await devClient().identity.demoAccounts();
       return accounts.map((a): DemoAccount => {
         const consoleRole = asRole(a.consoleRole);
         return {
@@ -273,10 +320,68 @@ export function createHttpClient(opts: HttpClientOptions): HttpAcademorixClient 
       });
     } catch (e) {
       const err = toApiError(e);
-      // Not a local backend (the endpoint answers 404 outside Encore's local cloud): no demo list.
+      // Not a test environment, or no valid Access token (the endpoint answers 404): no list.
       if (err instanceof ApiError && err.code === "not_found") return [];
       throw err;
     }
+  };
+  out["devSeedSignIn"] = async (input: { email: string }): Promise<void> => {
+    if (!devTools) throw new NotAvailableError("devSeedSignIn");
+    let res: Response;
+    try {
+      // A Better Auth route (identity dev-seed-sign-in.ts): not in the generated Encore client.
+      res = await baseFetch(`${devBase}/auth/dev/seed-sign-in`, {
+        method: "POST",
+        credentials: auth.kind === "cookie" ? "include" : "omit",
+        headers: { "content-type": "application/json" },
+        // Through another origin, a one-time hand-off instead of a cookie on that origin.
+        body: JSON.stringify(
+          viaEdge ? { email: input.email, handoff: true } : { email: input.email },
+        ),
+      });
+    } catch (e) {
+      throw toApiError(e);
+    }
+    if (!res.ok) {
+      const body = (await res.json().catch(() => ({}))) as { message?: unknown };
+      throw new ApiError(
+        seedSignInRefusal(res.status),
+        typeof body.message === "string" && body.message
+          ? body.message
+          : `Seed sign-in refused (${res.status}).`,
+      );
+    }
+    if (viaEdge) {
+      const { handoff } = (await res.json().catch(() => ({}))) as { handoff?: unknown };
+      if (typeof handoff !== "string" || !handoff)
+        throw new ApiError("unavailable", "Seed sign-in did not hand over a session.");
+      res = await redeemHandoff(handoff);
+    }
+    // A bearer client (the mobile app) keeps the session token the server minted.
+    const minted = res.headers.get("set-auth-token");
+    if (minted && auth.kind === "bearer") await auth.onToken?.(minted);
+  };
+  /** The hand-off redeemed at the API's own host: its answer sets the session cookie there. */
+  const redeemHandoff = async (token: string): Promise<Response> => {
+    let res: Response;
+    try {
+      res = await baseFetch(`${apiBase}/auth/console-handoff/redeem`, {
+        method: "POST",
+        credentials: auth.kind === "cookie" ? "include" : "omit",
+        headers: { "content-type": "application/json" },
+        body: JSON.stringify({ token }),
+      });
+    } catch (e) {
+      throw toApiError(e);
+    }
+    if (res.ok) return res;
+    const body = (await res.json().catch(() => ({}))) as { message?: unknown };
+    throw new ApiError(
+      handoffRefusal(res.status),
+      typeof body.message === "string" && body.message
+        ? body.message
+        : `Seed sign-in hand-off refused (${res.status}).`,
+    );
   };
   for (const n of SESSION_METHODS) backing[n] = "session";
 

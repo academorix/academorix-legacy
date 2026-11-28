@@ -2,6 +2,8 @@
 #
 # - The scanner runs as its own service account, academorix-scan@<project>, created by the owner's
 #   bootstrap (infra/gcp-bootstrap.sh) so the deploy identity never needs to create service accounts.
+# - The service is first created by that bootstrap too (a placeholder; the root's import block adopts it), so
+#   the deploy identity's Cloud Run grant is on this one service, never the project (CTO ruling 27 Nov).
 # - It may read objects in the care-files bucket only (roles/storage.objectViewer, a bucket-level
 #   binding, nothing wider). It writes to no bucket. The backend sends { objectKey, generation }
 #   only; file bytes never pass through the backend.

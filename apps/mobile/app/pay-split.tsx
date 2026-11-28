@@ -1,4 +1,9 @@
-import { useFlag, usePaymentQuote, usePayWithSplit } from "@academorix/api/react";
+import {
+  useFlag,
+  useLoadedMemberConfig,
+  usePaymentQuote,
+  usePayWithSplit,
+} from "@academorix/api/react";
 import { useQueryClient } from "@tanstack/react-query";
 import {
   addMoney,
@@ -87,6 +92,9 @@ interface Receipt {
 export default function PaySplit() {
   const { t } = useI18n();
   const { state: cardPayments, key: publishableKey, wallet, academyTakesCards } = useCardPayments();
+  // Until the academy's Payment Config has loaded, "not set up" only means "not known yet": the
+  // sheet says it is checking, never "pay the academy directly" (ACA-676).
+  const cardsUnknown = useLoadedMemberConfig() === undefined && cardPayments !== "ready";
   const params = useLocalSearchParams<{ orderId?: string; invoiceId?: string }>();
   const target = params.orderId
     ? { orderId: params.orderId as OrderId }
@@ -221,7 +229,7 @@ export default function PaySplit() {
   // Stripe ready: a card can always be entered in the sheet (no saved card needed). Not set up
   // (a live backend without a Stripe test key): the card part can't be paid at all.
   const sheet = cardPayments === "ready" && (!method || methodId === NEW_CARD);
-  const cardOff = cardPayments === "not_set_up" && needsCard;
+  const cardOff = !cardsUnknown && cardPayments === "not_set_up" && needsCard;
   const blocked =
     !!inputProblem || (needsCard && !method && cardPayments !== "ready") || cardOff || due <= 0;
 
@@ -514,6 +522,19 @@ export default function PaySplit() {
         <Callout tone="info" title={t("mobile.pay.split.cardsOffTitle")}>
           {t("mobile.pay.split.cardsOffBody")}
         </Callout>
+      ) : needsCard && cardsUnknown && methods.length === 0 ? (
+        <View
+          testID="pay.checkingCards"
+          className="flex-row items-center gap-2 px-1"
+          accessible
+          accessibilityRole="progressbar"
+          accessibilityLabel={t("mobile.pay.split.checkingCards")}
+        >
+          <ActivityIndicator />
+          <Text className="font-body text-sm text-muted">
+            {t("mobile.pay.split.checkingCards")}
+          </Text>
+        </View>
       ) : needsCard ? (
         methods.length === 0 && cardPayments !== "ready" ? (
           <Card className="gap-2">

@@ -32,7 +32,19 @@ test("every official has their own devices; the rest follow the server's capabil
     }) as unknown as Parameters<typeof settingsSectionsFor>[0];
   assert.deepEqual(settingsSectionsFor(can({ sections: [] })), ["devices"]);
   assert.deepEqual(settingsSectionsFor(can({})), ["devices"]);
-  assert.deepEqual(settingsSectionsFor(can({ viewAudit: true })), ["audit", "devices"]);
+  assert.deepEqual(settingsSectionsFor(can({ viewAudit: true })), ["audit", "security", "devices"]);
+  // Keys are the settings manager's; the security log is read by the audit or the settings role (the page then
+  // asks the identity service whether the caller administers the authority).
+  assert.deepEqual(settingsSectionsFor(can({ manageSettings: true })), [
+    "sign-in",
+    "brand",
+    "connections",
+    "api-keys",
+    "boundaries",
+    "visit-rules",
+    "security",
+    "devices",
+  ]);
   assert.deepEqual(
     settingsSectionsFor(
       can({ viewAccess: true, manageSettings: true, viewAudit: true, managePlan: true }),
@@ -43,10 +55,34 @@ test("every official has their own devices; the rest follow the server's capabil
       "sign-in",
       "brand",
       "connections",
+      "api-keys",
       "boundaries",
+      "visit-rules",
       "audit",
+      "security",
       "plan",
       "devices",
     ],
+  );
+});
+
+test("the presence lock's rules are an administrator's and nobody else's", () => {
+  const can = (over: object) =>
+    ({
+      sections: ["settings"],
+      viewAccess: false,
+      viewAudit: false,
+      managePlan: false,
+      manageSettings: false,
+      ...over,
+    }) as unknown as Parameters<typeof settingsSectionsFor>[0];
+  assert.equal(settingsSectionsFor(can({ manageSettings: true })).includes("visit-rules"), true);
+  assert.equal(
+    settingsSectionsFor(can({ viewAudit: true, viewAccess: true })).includes("visit-rules"),
+    false,
+  );
+  assert.equal(
+    settingsSectionsFor(can({ manageSettings: true, sections: [] })).includes("visit-rules"),
+    false,
   );
 });

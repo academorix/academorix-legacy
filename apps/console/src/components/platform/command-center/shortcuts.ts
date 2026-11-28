@@ -30,6 +30,13 @@ export const SHORTCUTS = {
   rowNext: { key: "J" },
   rowPrev: { key: "K" },
   rowSelect: { key: "X" },
+  /**
+   * Lock the screen (ui.md "Lock screen"): ⌘⇧L / Ctrl+Shift+L, the chord the sheet shows, because a
+   * browser keeps ⌘L / Ctrl+L for its address bar (#61). Bound by the console gate itself
+   * (`@academorix/web-ui/lock` useLockShortcut), which also takes ⌘L / Ctrl+L wherever the page
+   * gets it (the desktop app, a browser that lets it through).
+   */
+  lock: { mod: true, shift: true, key: "L", whileTyping: true },
 } as const satisfies Record<string, CommandShortcut>;
 
 export type ShortcutId = keyof typeof SHORTCUTS;
@@ -97,6 +104,7 @@ export const DESKTOP_HANDLING: Readonly<
   rowNext: "page",
   rowPrev: "page",
   rowSelect: "page",
+  lock: "page",
 };
 
 /** Whether the desktop app offers `id` (the shortcuts sheet lists nothing that does not work). */

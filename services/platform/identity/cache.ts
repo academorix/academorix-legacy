@@ -48,6 +48,22 @@ export const previewPhoneCodes = new StructKeyspace<
 });
 
 /**
+ * The code emailed for a step-up (step-up.ts): a keyed HMAC of user + session + code (never the code),
+ * the wrong guesses so far, when it was sent and the session that asked for it (only that session can
+ * confirm it). One live code per member; another session of the member cannot replace it while it
+ * lives (`identity_step_up_code_waiting_elsewhere`), only the session that asked can ask again.
+ */
+export const stepUpCodes = new StructKeyspace<
+  { user: string },
+  { codeHash: string; attempts: number; sentAt: number; session: string; ttlMinutes?: number }
+>(cluster, {
+  keyPattern: "identity/step-up-code/:user",
+  // The longest a platform setting allows (identity.stepUp.codeMinutes, 5 to 15): the code's own
+  // `ttlMinutes` and `sentAt` decide when it dies, this only bounds how long the entry may live.
+  defaultExpiry: expireInMinutes(15),
+});
+
+/**
  * The operator session policy's per-session activity mark (operator-session.ts): when the session
  * last made a request while unlocked. Kept a little longer than the longest operator session
  * (24 h); a lost entry leaves only the factor and creation times, so the session locks.
@@ -72,3 +88,28 @@ export const operatorSessionLocks = new StructKeyspace<{ session: string }, { lo
     defaultExpiry: expireInHours(26),
   },
 );
+
+/**
+ * When a member session was locked (session-lock.ts; the console's Lock, its idle timer, or Ops's
+ * lock). A later second factor on the same session supersedes it (session-lock-rule.ts); nothing
+ * clears it. Kept as long as the longest member session lives (30 days, plus a day).
+ */
+export const memberSessionLocks = new StructKeyspace<{ session: string }, { lockedAt: number }>(
+  cluster,
+  {
+    keyPattern: "identity/session-lock/:session",
+    defaultExpiry: expireInHours(31 * 24),
+  },
+);
+
+/**
+ * The challenge of a passkey step-up on the existing session (step-up-passkey.ts): one per
+ * session, single use, answered within 5 minutes (the entry lives a little longer).
+ */
+export const passkeyStepUpChallenges = new StructKeyspace<
+  { session: string },
+  { challenge: string; issuedAt: number }
+>(cluster, {
+  keyPattern: "identity/step-up-passkey/:session",
+  defaultExpiry: expireInMinutes(10),
+});

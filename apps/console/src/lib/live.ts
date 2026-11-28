@@ -6,6 +6,7 @@ import { API_PREFIX } from "../../worker/custom-host";
 import { desktopToken, desktopTokenStore, isDesktop, storeDesktopToken } from "./desktop-auth";
 import { desktopWebSocket, shellConnect } from "./desktop-socket";
 import { API_MODE } from "./config";
+import { holdUntilUnlocked } from "./session-lock";
 import { hostTenantHint, maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
 import { activeScope } from "./tenancy";
@@ -48,24 +49,42 @@ export function createLive() {
     !!currentCustomDomainHint() ||
     (!desktop && (import.meta.env.VITE_API_SAME_ORIGIN as string | undefined) === "1");
   const baseURL = sameOrigin ? `${window.location.origin}${API_PREFIX}` : API_MODE.baseURL;
+  const devTools = __DEV_TOOLS__ && !desktop && !readSupportToken();
+  // Staging (CTO ruling 27 Nov): the console is behind Cloudflare Access and the API is not, so
+  // Dev tools' two calls go to this origin, whose Worker forwards only `/api/dev/*` and
+  // `/api/auth/dev/*` with the Access token (worker/dev-tools-proxy.ts). Everything else still
+  // calls the API directly. Dev and previews already serve the whole API on this origin.
+  const devToolsBaseURL =
+    devTools && !sameOrigin && (import.meta.env.VITE_APP_ENV as string | undefined) === "staging"
+      ? `${window.location.origin}${API_PREFIX}`
+      : undefined;
+  const api = createHttpClient({
+    baseURL,
+    auth: readSupportToken()
+      ? { kind: "bearer", token: () => Promise.resolve(readSupportToken()) }
+      : desktop
+        ? // Desktop shell: the keychain token, not a cookie (lib/desktop-auth.ts, 3D.4).
+          { kind: "bearer", token: desktopToken, onToken: storeDesktopToken }
+        : { kind: "cookie" },
+    scopePath: () => activeScope.path(),
+    // Per-tab academy (ADR 0014 §5): two hosts, two academies, one session.
+    tenantHint: hostTenantHint,
+    localDevelopment,
+    // Dev tools (R1-07): a development, staging or preview browser build may list the seed
+    // accounts and sign one in; the API answers only on a test environment behind Cloudflare
+    // Access. Off in production (compiled out), in the desktop app and in a support session.
+    devTools,
+    ...(devToolsBaseURL ? { devToolsBaseURL } : {}),
+    // Maintenance (spec 042): only the config calls go out until the platform is back.
+    blocked: maintenanceBlock,
+    ...(services ? { services } : {}),
+    // The session lock (ui.md "Lock screen"): a request refused with `session_locked` shows the
+    // lock screen in every tab, waits, and is sent again once unlocked. Nothing else is asked.
+    stepUp: { confirm: holdUntilUnlocked },
+  });
   return {
     baseURL,
-    api: createHttpClient({
-      baseURL,
-      auth: readSupportToken()
-        ? { kind: "bearer", token: () => Promise.resolve(readSupportToken()) }
-        : desktop
-          ? // Desktop shell: the keychain token, not a cookie (lib/desktop-auth.ts, 3D.4).
-            { kind: "bearer", token: desktopToken, onToken: storeDesktopToken }
-          : { kind: "cookie" },
-      scopePath: () => activeScope.path(),
-      // Per-tab academy (ADR 0014 §5): two hosts, two academies, one session.
-      tenantHint: hostTenantHint,
-      localDevelopment,
-      // Maintenance (spec 042): only the config calls go out until the platform is back.
-      blocked: maintenanceBlock,
-      ...(services ? { services } : {}),
-    }),
+    api,
     identity: desktop
       ? createBetterAuthIdentityClient({
           baseURL: `${baseURL}/auth`,

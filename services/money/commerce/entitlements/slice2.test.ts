@@ -6,6 +6,7 @@ import {
   firstCycle,
   prorate,
   prorateFirstCycle,
+  upgradeAllowanceUnits,
   weeklyAllowanceUnits,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
@@ -385,6 +386,60 @@ describe("review L1: an upgrade in a prorated first cycle", () => {
     );
     const up = lines.map((r) => r.lines[0]!).find((l) => l.description.startsWith("Upgrade to"));
     expect(up?.unitMinor).toBe(want);
+  });
+});
+
+describe("spec 058 E.38: an upgrade adds sessions now, a downgrade waits for the next cycle", () => {
+  it("an upgrade grants the extra sessions for the days left, ending with the cycle; a downgrade stays pending", async () => {
+    const w = await makeWorld("s2e38");
+    const fixed = (n: number) => ({ allowanceMode: "fixed_cycle", sessionsPerCycle: n });
+    const p = await plan(w, fixed(8), 45_000);
+    const plus = await plan(w, fixed(12), 60_000);
+    const less = await plan(w, fixed(4), 30_000);
+    const m = await start(w, p.id, p.name, today());
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "memberships.upgrade.effective",
+        value: "immediate",
+      },
+      { authData: w.owner },
+    );
+    dropCachedSettings(w.tenantId);
+    const upgradeLots = () =>
+      sql<{ units: number; source: string; expires_on: string }>(
+        w,
+        `SELECT units, source, expires_on::text AS expires_on FROM entitlement_grants
+          WHERE tenant_id = ${T} AND athlete_id = ? AND grant_key LIKE 'upgrade:%'`,
+        [fromPublicId("athlete", m.athleteId)],
+      );
+
+    const up = await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: plus.id },
+      { authData: w.owner },
+    );
+    expect(up.plan.id).toBe(plus.id); // now, not from the next period
+    expect(up.pendingPlan).toBeNull();
+    const extra = upgradeAllowanceUnits({
+      fromUnits: 8,
+      toUnits: 12,
+      periodStart: m.currentPeriodStart,
+      periodEnd: m.currentPeriodEnd,
+      today: today(),
+    });
+    expect(extra).toBeGreaterThan(0);
+    expect(await upgradeLots()).toEqual([
+      { units: extra, source: "allowance", expires_on: m.currentPeriodEnd },
+    ]);
+
+    const down = await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: less.id },
+      { authData: w.owner },
+    );
+    expect(down.plan.id).toBe(plus.id); // the cheaper plan starts with the next cycle
+    expect(down.pendingPlan?.id).toBe(less.id);
+    expect(await upgradeLots()).toHaveLength(1); // nothing granted or taken back mid-cycle
   });
 });
 
@@ -1143,6 +1198,17 @@ describe("final review 5: who pays as themself", () => {
           { authData: authAs({ tenantID: P.tenantId, userID: userId, name: "Caller" }) },
         ),
       );
+    // G-1: the draft athlete is 9, and an own login under 13 pays for nothing.
+    expect((await quote(own)).code).toBe("permission_denied");
+    const born = new Date();
+    born.setUTCFullYear(born.getUTCFullYear() - 14);
+    await withTenant(await peopleOrm(), { tenantID: P.tenantId }, (em) =>
+      em.nativeUpdate(
+        AthleteRow,
+        { id: athleteId } as never,
+        { dateOfBirth: born.toISOString().slice(0, 10) } as never,
+      ),
+    );
     expect((await quote(own)).code).toBe("ok");
     expect((await quote(newPublicId("user"))).code).toBe("permission_denied");
     // A guardian whose link is still pending (invite not claimed) pays as themself.

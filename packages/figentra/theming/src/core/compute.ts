@@ -21,6 +21,7 @@ import {
   followFocusAndForeground,
   linkFor,
   separateFieldFill,
+  keepNeutral,
   tint,
   type AccentFamily,
 } from "./derive";
@@ -80,6 +81,12 @@ export interface ThemeDefinitions {
 
 const MODES: readonly ColorMode[] = ["light", "dark"];
 const LOCKED: ReadonlySet<TokenName> = new Set(SEMANTIC_TOKENS);
+/** Tokens in the neutral groups that carry the accent, so the neutral band leaves them alone. */
+const NOT_NEUTRAL: ReadonlySet<TokenName> = new Set<TokenName>([
+  "field-border-focus",
+  "segment",
+  "segment-foreground",
+]);
 
 /** The baseline token set for a mode: declared values + the derived ones the brand omits. */
 export function baselineTokens(mode: ColorMode): TokenMap {
@@ -214,6 +221,15 @@ export function computeTheme(
         }
     fitPresetToGrounds(out);
   }
+
+  // The neutral band: whatever an academy's tint or a preset put on the grounds, surfaces, edges and
+  // fields, none is red to pink and none is more than a whisper of chroma (derive.ts `keepNeutral`).
+  // Three tokens in those groups are not neutrals and keep their colour: the focus edge (the accent's
+  // ring) and the selected segment pair (ui.md "Selected / current", C2/C3: the accent-soft fill).
+  for (const mode of MODES)
+    for (const g of ["surfaces", "default", "fields"] as const)
+      for (const n of TOKEN_GROUPS[g])
+        if (!NOT_NEUTRAL.has(n)) out[mode][n] = keepNeutral(out[mode][n], BASELINE[mode][n]);
 
   // Locked semantics, always the baseline's (2.3), a distinct field fill and a real edge, then the gate
   // (3.1–3.3, 8.9).

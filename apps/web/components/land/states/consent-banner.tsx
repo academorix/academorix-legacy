@@ -4,7 +4,7 @@ import { useConsent } from "@academorix/analytics/web";
 import { Check, Lock, Xmark } from "@gravity-ui/icons";
 import { Button, Description, Label, Modal, Switch } from "@heroui/react";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import { useCallback, useEffect, useId, useRef, useState, useSyncExternalStore } from "react";
 
 import { localePath } from "@/lib/i18n/locale";

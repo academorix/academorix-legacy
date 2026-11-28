@@ -13,6 +13,29 @@
 - Tenant-owned tables: RLS + `withTenant`. The global tables (`oauth_states`, `footbar_users`,
   `webhook_deliveries`, `request_budget`) carry no PII and are read with plain SQL.
 
+## Generated files
+
+- The service is declared in `service.declaration.ts` (literals only; the generator reads it, never runs it).
+  `node tools/scripts/gen-service.mjs coaching/wearables` writes `encore.service.ts` (middlewares and the
+  edge-proof block, which names `EdgeWorkerSharedSecret` and never a value), `db.ts`, `orm.ts`, `cache.ts`
+  (the idempotency keyspace), `audit-publish.ts`, `support-recorder.ts`, `erasure.ts`, `subscriptions.ts` and `api.ts`;
+  `--check` exits 1 when one is stale, missing or edited by hand. **Never edit those nine files**: change the
+  declaration and run the command.
+- Generated endpoints: the reads `footbarStatus`, `wearableSessions`, `wearableSession`, `teamLoad`, `eventLoad`,
+  `eptsTimeline`, `footbarIntegration` and the writes `fetchEpts`, `disconnectFootbar`. Their handlers are plain
+  functions in `connect.ts`, `sessions.ts`, `epts.ts` and `integration.ts`; the wire types stay where they were.
+  The athlete rule (`requireForAthlete` / `allowedForTeam`) is read from the placement rows INSIDE the transaction,
+  so it stays in the handler. A read's `finish` runs after the transaction and resolves the names (people,
+  identity, tenancy, scheduling); a write's `afterCommit` publishes (and, for a disconnect, deletes the global
+  `footbar_users` row) between the commit and the audit line, exactly as before. Pinned by `order.test.ts`.
+- The generated subscriptions (`subscriptions.ts`) keep their names, topics and retry policies; the handlers are
+  `applyEnrollment`, `rewriteScopePaths` (`readmodel.ts`), `handleEptsJob` (`epts.ts`) and `handleWebhookDelivery`
+  (`webhook.ts`). `events.ts` (the five topics) and `limits.ts` (`publicLimits`, the callback's rate counters) are by hand.
+- Written by hand and listed under `handWritten`: `connectFootbar` (PKCE verifier and keyring seal between two
+  transactions), `confirmFootbarConnect` and `quoteEpts` (POSTs with no key and no audit), the public raw endpoints
+  `footbarCallback` and `footbarWebhook`, and the five internal demo / purge endpoints. Tokens, verifiers and
+  webhook bodies stay in `footbar.ts`, `connect.ts`, `webhook.ts` and `config.ts`; none of that is generated.
+
 ## PII
 
 | Data                          | Table                                           | Class                 | Notes                                                                                                       |
@@ -22,4 +45,5 @@
 | Footbar user id               | `connections.external_user_id`, `footbar_users` | internal              | not PII on its own; the profile (name, DOB, height, weight) is never stored                                 |
 | Session metrics + title       | `wearable_sessions`                             | pii (health-adjacent) | an athlete's performance data; the retention choice applies on disconnect                                   |
 | EPTS aggregates               | `epts_requests.summary`                         | pii (health-adjacent) | the raw tracking stream is never stored                                                                     |
-| Consent                       | `data_consents`                                 | internal              | who granted it and when                                                                                     |
+| Consent                       | `data_consents`                                 | internal              | who granted it, when, and the wording version shown (`text_version`)                                        |
+| Assistant facts (ACA-1514)    | read of `wearable_sessions` (`assistant-facts.ts`) | pii (health-adjacent) | internal `POST /internal/wearables/assistant-facts`, as the caller (`wearables.view` readers); refused unless the module is on, the Footbar consent stands and the athlete has AI consent; stored aggregates only (date, activity, duration, distance, sprints, top speed, shots, 5-min splits); never a name, profile field or EPTS |

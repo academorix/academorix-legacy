@@ -16,7 +16,7 @@ import { Link } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
@@ -30,7 +30,7 @@ import {
   MetricKpi,
   useMetricFormat,
 } from "./analytics";
-import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
+import { useOnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { DashboardStudio, type DashboardWidget } from "./studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
@@ -56,6 +56,8 @@ export function CoachDashboard() {
   const { me } = useConsoleSession();
   const { t } = useI18n();
   const [register, setRegister] = useState<EventSummary | null>(null);
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useOnboardingResumeCard(), useGetAppsCard()];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -112,11 +114,9 @@ export function CoachDashboard() {
             }
           />
         )}
+        firstRun={firstRun}
         widgets={widgets}
-      >
-        <OnboardingResumeCard />
-        <GetAppsCard />
-      </DashboardStudio>
+      />
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
     </>
   );

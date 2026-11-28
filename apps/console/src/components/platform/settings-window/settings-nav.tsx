@@ -1,6 +1,7 @@
 import {
   Bell,
   Code,
+  Cubes3,
   Gear,
   Hierarchy,
   Lock,
@@ -47,6 +48,7 @@ const ACADEMY_ICON: Record<AcademyPageId, Icon> = {
   money: Wallet,
   messages: Envelope,
   assistant: AiMarkIcon as Icon,
+  modules: Cubes3,
   apps: Code,
   data: Lock,
   plan: Star,

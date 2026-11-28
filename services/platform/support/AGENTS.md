@@ -11,7 +11,9 @@
   per-academy and per-user flag writes, the platform banner, platform-scope settings), `billing`
   (plan, trial, credit, founding offer, unpaid hold, billing-country review), `releases`
   (minimum / force-update versions), `roster`, `verification_review` (the verification review
-  console reads it through `operatorCapabilities`).
+  console reads it through `operatorCapabilities`), `website_content` (the websites' words catalogue, starter
+  templates, policy templates and the native readers' records, served by marketing under `/marketing/ops/*`
+  after `operatorCapabilities`, ADR 0050 section 5; making words live needs a fresh second factor).
 - Migration 7 gave every operator who held `support` both `platform_config` and `billing`, one
   `operator_roster_changes` row each (`changed_by` NULL), so nobody lost access silently. They
   keep both until a roster holder prunes them on the Operators screen: until then `support` alone
@@ -79,8 +81,8 @@
   same name to the client catalogue again: the mobile app asks `GET /support/chat/identity` and
   follows the server's answer, so the two can never disagree.
 - Chatwoot's origin is pinned (`pinnedChatwootOrigin` in @academorix/api, and the
-  `support.chatwoot.baseUrl` validator): support.academorix.com or a staging `support` host under
-  academorix.online, never an operator-chosen host. The identity hash never expires: the only
+  `support.chatwoot.baseUrl` validator): desk.figentra.com (Figentra Desk; staging uses its own test
+  inbox there), never an operator-chosen host. The identity hash never expires: the only
   revocation is rotating the inbox token (docs/runbooks/ops-integrations-uae.md, "Rotation").
 - `support.*` settings are declared in `settings.ts` (spec 049) and read through
   `settings-read.ts` (Effective Values for the caller's academy, cached, dropped on

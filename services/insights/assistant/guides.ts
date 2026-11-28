@@ -40,6 +40,10 @@ import { aiRoleExcluded } from "./role-rule";
  * names, never the page's markup. Saving checks every anchor against the build-time manifest
  * (tools/scripts/guide-anchors-gen.mjs) and the lines against the special-category words.
  * Tenant from the session only; another academy's guide never appears (RLS).
+ *
+ * The PLATFORM scope of the same store (tours Ops manages for every academy: stories, What's new,
+ * the welcome tour) lives in guides-platform.ts: `GET /assistant/guides/platform` and the operator
+ * routes under `/assistant/operator/guides`. It is not an AI feature, so it has no `ai.guides` gate.
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };

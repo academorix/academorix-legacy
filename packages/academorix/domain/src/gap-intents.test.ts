@@ -23,6 +23,7 @@ import {
   organizationMemberIntent,
   planCancelledIntent,
   privateSessionIntents,
+  requirementRequestedIntents,
   returnToPlayIntents,
   roleChangedIntent,
   subscriptionPaymentFailedIntent,
@@ -58,7 +59,16 @@ const NOW = new Date("2026-11-11T10:00:00.000Z"); // 14:00 in Dubai: outside qui
 const all = (): NotificationIntent[] => [
   trialEndedIntent({ recipientUserId: U1, tenantKey: "ten_1", endedAt: AT }),
   subscriptionPaymentFailedIntent({ recipientUserId: U1, unpaidSince: AT }),
-  ...(["trial_extended", "plan_changed", "credit_applied", "went_live"] as const).map((action) =>
+  ...(
+    [
+      "trial_extended",
+      "plan_changed",
+      "credit_applied",
+      "went_live",
+      "requirement_approved",
+      "requirement_changes",
+    ] as const
+  ).map((action) =>
     operatorActionIntent({
       recipientUserId: U1,
       dedupeKey: `${action}:1`,
@@ -283,6 +293,30 @@ describe("gap intents: copy and privacy", () => {
     ).toHaveLength(1);
   });
 
+  it("a requirement decision names the item from its key and carries no reviewer text", () => {
+    const approved = operatorActionIntent({
+      recipientUserId: U1,
+      dedupeKey: "requirement:1",
+      action: "requirement_approved",
+      requirement: "trade_licence",
+      at: AT,
+    });
+    expect(approved.body).toBe("Academorix approved your trade licence.");
+    expect(approved.data).toMatchObject({
+      action: "requirement_approved",
+      requirement: "trade_licence",
+    });
+    const changes = operatorActionIntent({
+      recipientUserId: U1,
+      dedupeKey: "requirement:2",
+      action: "requirement_changes",
+      requirement: "owner_identity",
+      at: AT,
+    });
+    expect(changes.body).toContain("owner identity");
+    expect(Object.keys(changes.data as object).sort()).toEqual(["action", "requirement"]);
+  });
+
   it("the operator credit names the amount; the role notice names the role key only", () => {
     const credit = operatorActionIntent({
       recipientUserId: U1,
@@ -305,6 +339,45 @@ describe("gap intents: copy and privacy", () => {
   });
 });
 
+describe("requirement requested (ACA-2444)", () => {
+  it("one notice per owner / admin, the kind only, deduped per requirement", () => {
+    const list = requirementRequestedIntents({
+      requirementId: "vrq_1",
+      kind: "trade_licence",
+      recipientUserIds: ["usr_o", "usr_a", "usr_o"],
+      at: AT,
+    });
+    expect(list.map((i) => i.recipientUserId)).toEqual(["usr_o", "usr_a"]);
+    const [first] = list;
+    expect(first).toMatchObject({
+      category: "account",
+      kind: "requirement_requested",
+      dedupeKey: "requirement-requested:vrq_1:usr_o",
+      title: "Document needed: trade licence",
+      data: { requirementId: "vrq_1", kind: "trade_licence" },
+    });
+    expect(Object.keys(first!.data).sort()).toEqual(["kind", "requirementId"]);
+  });
+
+  it("an unknown kind reads as a document; nobody to tell is no notice", () => {
+    const [i] = requirementRequestedIntents({
+      requirementId: "vrq_2",
+      kind: "something_new",
+      recipientUserIds: ["usr_o"],
+      at: AT,
+    });
+    expect(i!.title).toBe("Document needed: document");
+    expect(
+      requirementRequestedIntents({
+        requirementId: "vrq_3",
+        kind: "trade_licence",
+        recipientUserIds: [],
+        at: AT,
+      }),
+    ).toEqual([]);
+  });
+});
+
 /** The kinds the gaps audit added: the only ones the cap may list. */
 const ADDED_KINDS = [
   "account.no_safeguarding_lead",
@@ -323,6 +396,14 @@ const ADDED_KINDS = [
   "staff.expense_paid",
   "staff.card_suggestion_proposed",
   "staff.message_reported",
+  "staff.website_profile_asked",
+  "staff.website_quote_answered",
+  "documents.quote_permission_asked",
+  "staff.video_analysis_ready",
+  "staff.video_analysis_failed",
+  "staff.staff_photo_waiting",
+  "staff.staff_photo_approved",
+  "staff.staff_photo_rejected",
   "account.trial_ended",
   "account.subscription_payment_failed",
   "account.operator_action",
@@ -331,6 +412,7 @@ const ADDED_KINDS = [
   "account.invite_accepted",
   "account.invite_expiring",
   "account.organization_member_changed",
+  "account.requirement_requested",
 ];
 
 /** Every safeguarding kind: all were mandatory on in-app + push + email before the audit. */

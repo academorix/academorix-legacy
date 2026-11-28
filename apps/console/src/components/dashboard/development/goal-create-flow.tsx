@@ -16,7 +16,7 @@ import { useMemo } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
 
-import type { FieldValue } from "../crud/types";
+import type { FieldValue } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
 import { fieldHelp } from "../help/registry";
 import { academyToday } from "../datetime";

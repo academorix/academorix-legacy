@@ -116,6 +116,13 @@ export interface ClearanceViewWire {
    * eligibility word), so no screen decides it from the browser's clock (FU-W9-7).
    */
   expired: boolean;
+  /**
+   * The newer clearance that took this one's place (the next pre-participation one, or the next
+   * return-to-play one for the same injury), or null while it is the latest (N6-3).
+   */
+  replacedBy: string | null;
+  /** The latest of its line, cleared (with or without restrictions) and not expired (N6-3). */
+  inForce: boolean;
 }
 
 export interface InjuryWire {

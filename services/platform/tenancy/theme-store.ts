@@ -46,6 +46,16 @@ async function moveLegacyColumn(tenantId: string, legacy: unknown): Promise<void
 }
 
 /**
+ * The academy's theme setting from the Settings Service only, or null when none is saved. Throws
+ * when the Settings Service can't answer (a caller that must not guess retries instead), and
+ * never moves the former column (so it is safe while the tenant row is locked; ACA-1081).
+ */
+export async function readThemeSetting(tenantId: string): Promise<unknown> {
+  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "branding." });
+  return entries.find((e) => e.key === THEME_KEY)?.value ?? null;
+}
+
+/**
  * The stored theme of one academy (raw: pass it to `themeWire` / `storedTheme`). `legacy` is the
  * academy row's `theme` column, moved on the way. An unreachable Settings Service answers the
  * column value (null when already moved), so signed-out screens and emails keep rendering.

@@ -26,7 +26,9 @@ const PERSONAL_CALLS: ReadonlySet<string> = new Set([
 ]);
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
-import { adminOf, freshAdminState, type AdminState } from "./admin-state";
+import type { DeviceProofKind } from "../contracts/visit-mode";
+import type { DeviceAuditEvent } from "../contracts/field";
+import { adminOf, freshAdminState, recordAudit, type AdminState } from "./admin-state";
 import {
   authStateOf,
   currentSession,
@@ -37,8 +39,8 @@ import {
   touchSession,
   type AuthState,
 } from "./auth-data";
-import { DEFAULT_OFFICIAL, type LeafSlot, type OfficialKey } from "./base";
-import type { StoredAlert } from "./alerts-data";
+import { DEFAULT_OFFICIAL, LOCAL_NOW, type LeafSlot, type OfficialKey } from "./base";
+import type { RaisedAlert, StoredAlert } from "./alerts-data";
 import type { StoredAppeals } from "./appeals-data";
 import { freshCallsState, type CallsState } from "./calls-data";
 import { approvedLeaves, type StoredAddedAcademy } from "./academies-added";
@@ -46,7 +48,9 @@ import type { StoredAcademyNote } from "./academy-notes";
 import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
+import type { StoredPushDevice } from "./mobile";
 import type { StoredQuickNote } from "./quicknote-data";
+import { freshSpineState, type SpineState } from "./spine-data";
 import type { StoredInspection } from "./inspections-data";
 import { freshAcademySideState, type AcademySideState } from "./academy-side-data";
 import { freshOnboardingState, type OnboardingState } from "./onboarding-data";
@@ -54,7 +58,7 @@ import type { StoredPortalReport } from "./portal";
 import { freshFilesState, type FilesState } from "./files-data";
 import { withApprovedFigures } from "./figures";
 import { freshOpsState, recordWrite, type OpsState } from "./ops-state";
-import type { StoredReportExport, StoredReportSchedule } from "./reports";
+import type { StoredReportExport, StoredReportSchedule, StoredScheduleEdit } from "./reports";
 import type { StoredOpening, StoredRequest, StoredRequestDecision } from "./requests-data";
 import type { StoredPackPublication, StoredStandardChange } from "./standards-data";
 import { WORLDS, worldOf, type World, type WorldOfficial } from "./world";
@@ -103,6 +107,11 @@ export interface FixtureOptions {
    * switches it with `setDemoApprovals`. A production authority has it on.
    */
   approvalsEnforced?: boolean;
+  /**
+   * The proof of the device this server can check (`VisitRules.deviceProof`). Default `simulated`, the demo's stand-in:
+   * the presence lock cannot be switched on with it. A test of the lock passes `device`.
+   */
+  deviceProof?: DeviceProofKind;
 }
 
 /** Everything the demo remembers. Later domains add their writes here. */
@@ -149,6 +158,11 @@ export interface FixtureState {
   reportSchedules: StoredReportSchedule[];
   /** Ids of the sample schedules the demo removed. */
   reportSchedulesRemoved: string[];
+  /**
+   * What the demo changed on a schedule (a sample one or its own), by schedule id: its times,
+   * recipients, format and editions as last saved. Absent: the schedule as it was made.
+   */
+  reportScheduleEdits: Record<string, StoredScheduleEdit>;
   /** Named record requests made in the demo. They join the sample world's requests. */
   requests: StoredRequest[];
   /** The second official's decision on a request, by request serial. */
@@ -177,12 +191,12 @@ export interface FixtureState {
   admin: AdminState;
   /** Visits carried out in the demo, by visit id: answers, findings and the report (field). */
   fieldVisits: Record<string, StoredFieldVisit>;
-  /** Inspectors whose device the demo switched offline, by official id. */
-  fieldOffline: Record<string, boolean>;
   /** Quick notes the inspectors left on their visits in the demo, by visit id, oldest first. */
   quickNotes: Record<string, StoredQuickNote[]>;
   /** A day's route sent to an inspector's phone, by `<official id>:<date>`: when. */
   routesSent: Record<string, string>;
+  /** Audit events devices reported (ACA-862), by the device's `clientEventId`: the event and its line. */
+  deviceEvents?: Record<string, DeviceAuditEvent & { auditId: string }>;
   /** Decisions on corrective actions made in the demo, by action id, oldest first. */
   correctiveEvents: Record<string, StoredCorrectiveEvent[]>;
   /** Changes of a standard saved into the draft of the next pack version, by standard key. */
@@ -197,6 +211,8 @@ export interface FixtureState {
   evidenceOpenings: StoredEvidenceOpening[];
   /** Alerts acknowledged, assigned or dismissed in the demo, by alert id. */
   alerts: Record<string, StoredAlert>;
+  /** Alerts raised while the demo ran (a worry about a child's safety reported on a visit). */
+  raisedAlerts?: RaisedAlert[];
   /** Documents opened in the demo (academy record), oldest first. */
   documentOpenings: { academy: string; document: string; by: string; at: string }[];
   /** The licence registry asked again in the demo, by academy key. */
@@ -217,6 +233,13 @@ export interface FixtureState {
    * feed: `fixture/ops-state.ts` (read it through `opsOf`).
    */
   ops: OpsState;
+  /**
+   * The inspection spine: pinned packs, typed answers, the proof of presence, visit mode, the exceptions
+   * inbox, handshakes, incidents, mystery visits, reviews and the rules for visits (`fixture/spine-data.ts`).
+   */
+  spine: SpineState;
+  /** Push devices registered from the phone app, by device id (the token only as its hash). */
+  pushDevices: Record<string, StoredPushDevice>;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -240,6 +263,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   reportExports: [],
   reportSchedules: [],
   reportSchedulesRemoved: [],
+  reportScheduleEdits: {},
   requests: [],
   requestDecisions: {},
   requestClosures: {},
@@ -258,7 +282,6 @@ const freshState = (authorityId?: string): FixtureState => ({
   assistantDraftsSent: {},
   admin: freshAdminState(),
   fieldVisits: {},
-  fieldOffline: {},
   quickNotes: {},
   routesSent: {},
   correctiveEvents: {},
@@ -276,6 +299,8 @@ const freshState = (authorityId?: string): FixtureState => ({
   academySide: freshAcademySideState(),
   files: freshFilesState(),
   ops: freshOpsState(),
+  spine: freshSpineState(),
+  pushDevices: {},
 });
 
 /** The signed-in official and the world as their authority sees it. */
@@ -344,6 +369,11 @@ export class FixtureRuntime {
     } catch {
       /* nothing to clear */
     }
+  }
+
+  /** The proof of the device this fixture stands for (`FixtureOptions.deviceProof`). */
+  get deviceProof(): DeviceProofKind {
+    return this.options.deviceProof ?? "simulated";
   }
 
   /** Whether the approvals engine is on by default (`FixtureOptions.approvalsEnforced`). */
@@ -470,7 +500,23 @@ export class FixtureRuntime {
     const purpose = (OVERSIGHT_STEP_UP as Record<string, StepUpPurpose | undefined>)[
       this.method ?? ""
     ];
-    if (!purpose) return;
+    if (purpose) this.demandStepUp(session, purpose);
+  }
+
+  /**
+   * A call whose need for a step-up depends on its input (an export of a `sensitive` surface)
+   * asks here, with the purpose, once it has read the input: the same refusal and the same rules.
+   */
+  requireStepUpFor(purpose: StepUpPurpose): void {
+    const session = currentSession(this);
+    if (!session) throw new ApiError("unauthenticated", "Sign in to continue.");
+    this.demandStepUp(session, purpose);
+  }
+
+  private demandStepUp(
+    session: NonNullable<ReturnType<typeof currentSession>>,
+    purpose: StepUpPurpose,
+  ): void {
     if (STEP_UP_FOLLOWS_POLICY[purpose] && adminOf(this).signInPolicy?.stepUp.forRecords === false)
       return;
     if (stepUpFresh(this, session)) return;
@@ -583,7 +629,13 @@ export class FixtureRuntime {
     if (!idempotencyKey) throw new ApiError("invalid_argument", "An idempotency key is required.");
     const replayKey = `${method}:${idempotencyKey}`;
     if (this.replays.has(replayKey)) return clone(this.replays.get(replayKey) as T);
-    const result = this.inCall(method, apply);
+    let result: T;
+    try {
+      result = this.inCall(method, apply);
+    } catch (error) {
+      this.noteRefusedPerson(method, error);
+      throw error;
+    }
     this.replays.set(replayKey, result);
     // The change feed's own record of the write (the method only).
     if (!method.startsWith("demo.")) recordWrite(this, method);
@@ -592,6 +644,27 @@ export class FixtureRuntime {
     if (!method.startsWith("demo.")) touchSession(this);
     this.save();
     return clone(result);
+  }
+
+  /**
+   * A write refused because free text held a person (`person_in_text`) is a line in the authority's audit
+   * log, for a signed-in official: that a refusal happened, never the text, the field or whose it was.
+   * Best effort: a refusal never fails twice.
+   */
+  private noteRefusedPerson(method: string, error: unknown): void {
+    if (method.startsWith("demo.")) return;
+    if (!(error instanceof ApiError) || error.reason !== "person_in_text") return;
+    if (!this.state.officialId) return;
+    try {
+      recordAudit(this, this.caller(), LOCAL_NOW, {
+        kind: "refused",
+        what: { key: "refused_person_in_text" },
+        academy: "all",
+      });
+      this.save();
+    } catch {
+      /* a session that ended, or a step-up owed: the refusal itself is what the person sees */
+    }
   }
 
   /** The method of the call being applied, so `caller()` can tell which checks it owes. */

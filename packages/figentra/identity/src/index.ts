@@ -29,6 +29,11 @@ export type {
 export { IdentityError, isIdentityError, type IdentityErrorCode } from "./core/errors";
 export { memoryTokenStore, type IdentityClient, type TokenStore } from "./core/client";
 export {
+  DEFAULT_PHONE_CODE_LENGTH,
+  phoneCodeLengthOf,
+  type PhoneChallenge,
+} from "./core/phone-code";
+export {
   isConsoleOnly,
   normalizeEmail,
   refuseOnConsole,
@@ -59,7 +64,7 @@ export {
   uaePassUiLocale,
   type UaePassUiLocale,
 } from "./core/uae-pass";
-export { passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
+export { isPasskeyCancel, passkeyErrorName, type PasskeyErrorName } from "./core/passkey-errors";
 export { twoFactorEnrolStart } from "./core/two-factor-start";
 export { COMMON_PASSWORDS, isCommonPassword } from "./core/common-passwords";
 export {

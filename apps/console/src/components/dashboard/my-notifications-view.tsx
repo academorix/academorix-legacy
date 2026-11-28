@@ -17,7 +17,6 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { AudienceNote } from "@/components/platform/audience-note";
 import { OPEN_ACCOUNT_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
-import { useUndoCopy } from "@/components/platform/settings-window/undoable-save";
 import { useCanOpen } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
@@ -44,7 +43,6 @@ export function MyNotificationsPanel({
   const save = useUpdateNotificationPreferences();
   const title = t("console.me.notifications.title");
 
-  const undoCopy = useUndoCopy();
   const write = async (c: NotificationCategory, ch: NotificationChannel, on: boolean) => {
     try {
       await save.mutateAsync({
@@ -68,8 +66,11 @@ export function MyNotificationsPanel({
     previous: boolean,
   ) => {
     if (on === previous || !(await write(c, ch, on))) return;
-    notify.success(undoCopy.saved, {
-      action: { label: undoCopy.undo, onPress: () => void write(c, ch, previous) },
+    notify.success(t("console.prefs.savedToast"), {
+      undo: {
+        label: t("console.me.notifications.undoA11y"),
+        onUndo: () => void write(c, ch, previous),
+      },
     });
   };
 

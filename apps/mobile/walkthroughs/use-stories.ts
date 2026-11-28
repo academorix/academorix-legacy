@@ -1,15 +1,28 @@
 import { MODULE_KEYS } from "@academorix/api";
-import { useFlag, useMarkStorySeen, useResetTours, useDeviceTours } from "@academorix/api/react";
-import { isStoryAvailable, type Persona, type Viewer } from "@academorix/domain";
+import {
+  useFlag,
+  useMarkStorySeen,
+  usePlatformGuides,
+  useResetTours,
+  useDeviceTours,
+} from "@academorix/api/react";
+import {
+  RELEASE_NOTES,
+  isStoryAvailable,
+  mergePlatformReleases,
+  type Persona,
+  type Viewer,
+} from "@academorix/domain";
 import { useMemo } from "react";
 
 import { moduleOn } from "@/lib/config";
+import { useI18n } from "@/lib/i18n";
 import { routeOn } from "@/lib/modules";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { useSession } from "@/lib/session";
 import { toursStoreFor } from "@/lib/tours-store";
 
-import { MOBILE_STORIES, type MobileStory } from "./stories";
+import { mobileStoriesWith, type MobileStory } from "./stories";
 
 /**
  * Everything the story screens need about the viewer: the flag, who they are, which modules and
@@ -24,6 +37,19 @@ export function useStories() {
   const markSeen = useMarkStorySeen(store);
   const reset = useResetTours(store);
   const modulesVersion = useLiveModulesVersion();
+  const { locale } = useI18n();
+  // The platform tours Ops manages (`/assistant/guides/platform`) laid over the code's; an error or
+  // no answer leaves the code's stories and release notes.
+  const platform = usePlatformGuides("mobile", enabled && Boolean(me));
+  const platformTours = platform.data?.tours;
+  const catalogue = useMemo(
+    () => mobileStoriesWith(platformTours, locale),
+    [platformTours, locale],
+  );
+  const releaseNotes = useMemo(
+    () => mergePlatformReleases(RELEASE_NOTES, platformTours, { app: "mobile", locale }),
+    [platformTours, locale],
+  );
   const viewer: Viewer<Persona, string> = useMemo(
     () => ({
       roles: persona ? [persona] : [],
@@ -37,15 +63,16 @@ export function useStories() {
   );
   /** The persona's stories a person may replay: the module is on (Requirement 2.1). */
   const replayable: readonly MobileStory[] = enabled
-    ? MOBILE_STORIES.stories.filter(
-        (s) =>
-          persona && s.audience.includes(persona) && isStoryAvailable(MOBILE_STORIES, s, viewer),
+    ? catalogue.stories.filter(
+        (s) => persona && s.audience.includes(persona) && isStoryAvailable(catalogue, s, viewer),
       )
     : [];
   return {
     enabled,
     persona,
     viewer,
+    catalogue,
+    releaseNotes,
     seen: tours.seen,
     ready: tours.ready,
     /** When the account was made (server); "What's new" skips older releases (ACA-2229). */

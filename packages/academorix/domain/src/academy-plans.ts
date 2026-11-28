@@ -3,10 +3,13 @@
  * an academy (`MembershipPlan`, billing.ts).
  *
  * Owner decision 2026-10-03 (replacing the 2026-09-29 pricing): there is no Free plan. Every
- * new academy starts a 15-day trial with Pro features and no card. Reminders go out on day 10
- * and day 14; after the trial ends the academy is READ-ONLY — every read works, every write is
- * refused with `failed_precondition` and an upgrade reason — until a plan is chosen. Nothing is
- * ever deleted. Prices are per month in AED; yearly billing charges ten months for twelve.
+ * new academy starts a 15-day trial with Pro features and no card. After the trial ends the
+ * academy is READ-ONLY — every read works, every write is refused with `failed_precondition` and an
+ * upgrade reason — until a plan is chosen; expiry never converts to a paid plan. The notices (7 and
+ * 1 days before the end, the end, then +30, +60, +83, +89) and what happens after the end (export
+ * days 1–30, archive 31–90, deletion by day 90 once `legal.endOfService.from` is set) are Legal
+ * v2.2 T11 / T09, in end-of-service.ts. Prices are per month in AED; yearly billing charges ten
+ * months for twelve.
  *
  * The limits here are the rules; the backend enforces them where athletes, branches and staff
  * logins are created (tenancy / people / iam).
@@ -36,9 +39,6 @@ export const TRIAL_DAYS = 15;
 
 /** The plan whose features and limits a trial runs on. */
 export const TRIAL_PLAN: AcademyPlanId = "pro";
-
-/** Trial days on which the owner is reminded (day 1 = the sign-up day). */
-export const TRIAL_REMINDER_DAYS: readonly number[] = [10, 14];
 
 /**
  * Where an academy stands with its plan.
@@ -133,8 +133,10 @@ export const ANNUAL_MONTHS_CHARGED = 10;
  * (services/lib/plan-limits.ts); the flag catalogue's `academyBranding.plans` reads the same list,
  * and the pricing page's feature lines say the same (apps/web pricing document).
  *   academyBranding — the academy's crest and colours in the apps and emails (every plan).
- *   customDomains   — the academy's own domain for its console / sign-up (Pro and up; Starter
- *                     buys it as the AED 29 "own domain" add-on, `pricing-catalogue.ts`).
+ *   customDomains   — the academy's own domain for its console / sign-up (included in Business
+ *                     and Enterprise; on Starter and Pro it is the AED 29 `own_domain` add-on,
+ *                     `pricing-catalogue.ts`, which opens it while it runs in `tenant_add_ons`;
+ *                     owner 15 Nov item 7, ACA-750).
  */
 export type PlanFeatureKey = "academyBranding" | "customDomains";
 
@@ -218,7 +220,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     priceFrom: false,
     payFeeBps: 100,
     aiCreditsPerMonth: 500,
-    features: ["academyBranding", "customDomains"],
+    features: ["academyBranding"],
     storageBytes: 100 * GB,
     managedMessagesPerMonth: 1_000,
     organization: { academies: 1, addOnMonthlyMinor: { academy: 34_900, branch: 9_900 } },
@@ -570,7 +572,8 @@ export function planLimitFailure(
   if (used + adding <= max) return null;
   const [one, many] = NOUN[kind];
   const noun = max === 1 ? one : many;
+  // ACA-2135: a founding academy's free months are a trial too, so the wording names no length.
   return trial
-    ? `The ${TRIAL_DAYS}-day trial includes ${max} ${noun}. Choose a plan to add more.`
+    ? `The free trial includes ${max} ${noun}. Choose a plan to add more.`
     : `The ${def.name} plan includes ${max} ${noun}. Upgrade to add more.`;
 }

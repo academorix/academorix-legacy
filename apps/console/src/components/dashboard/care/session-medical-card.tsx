@@ -172,7 +172,7 @@ function CardBody({
               return (
                 <li
                   key={`${a.name}-${i}`}
-                  className="space-y-1 rounded-lg border border-separator p-3"
+                  className="space-y-1 rounded-surface border border-separator p-3"
                 >
                   <div className="flex items-center justify-between gap-2">
                     <span className="font-semibold">{a.name}</span>
@@ -235,7 +235,7 @@ function CardBody({
 
       <DrawerSection title={t("console.care.sessionCard.emergencyContacts")}>
         {card.emergencyContacts.length ? (
-          <ul className="divide-y divide-separator rounded-lg border border-separator">
+          <ul className="divide-y divide-separator rounded-surface border border-separator">
             {card.emergencyContacts.map((c, i) => (
               <li key={`${c.phone}-${i}`} className="flex items-center justify-between gap-3 p-3">
                 <span className="min-w-0">

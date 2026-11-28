@@ -2,8 +2,9 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { settings } from "~encore/clients";
 
+import { quoteValidMaxDaysOf } from "./hire-quote-input";
 import { getOrm } from "./orm";
-import { DEFAULT_CURRENCY } from "./settings-definitions";
+import { DEFAULT_CURRENCY, FACILITIES_SETTINGS_PREFIX } from "./settings-definitions";
 
 /*
  * Facility settings live in the Settings Service (spec 049, row 2.8): the `facilities.*` keys in
@@ -71,7 +72,10 @@ export async function readFacilitySettings(
   tenantId: string,
 ): Promise<FacilitySettings> {
   await moveLegacyRow(em, tenantId);
-  const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "facilities." });
+  const { entries } = await settings.tenantValuesInternal({
+    tenantId,
+    prefix: FACILITIES_SETTINGS_PREFIX,
+  });
   return settingsFrom(entries);
 }
 
@@ -96,4 +100,18 @@ export async function writeFacilitySettings(
     .map((r) => ({ layer: "tenant" as const, tenantId, ...r }));
   if (rows.length) await settings.importLegacyOverrides({ rows, actor: by });
   return { ...current, ...patch };
+}
+
+/**
+ * The academy's quote-validity ceiling in days (`facilities.hire.quoteValidMaxDays`, ACA-1501; 90 when unset). A failed read is
+ * an error, never the default: an academy that set a shorter ceiling must not get a longer one while settings is down.
+ */
+export async function readQuoteValidMaxDays(tenantId: string): Promise<number> {
+  const { entries } = await settings.tenantValuesInternal({
+    tenantId,
+    prefix: FACILITIES_SETTINGS_PREFIX,
+  });
+  return quoteValidMaxDaysOf(
+    entries.find((e) => e.key === "facilities.hire.quoteValidMaxDays")?.value,
+  );
 }

@@ -30,6 +30,7 @@ import { LazyVenueMap, type VenuePin } from "../map";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
+import { HireQuotesPanel } from "./hire-quotes-view";
 import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
@@ -45,16 +46,19 @@ import { useNow } from "@/lib/use-now";
  *   Day          who is on which space, hour by hour (sessions, holds, hires, blocks)
  *   Utilisation  used ÷ open time per space for a range, hire revenue
  *   Map          branches on console-ux's shared VenueMap; a pin filters the other views
+ *   Quotes       hire, sponsorship and group-deal quotes: make, edit (replace) and send
+ *                (V20; `facilities.manage` only, see hire-quotes-view.tsx)
  * The same resources are the schedule's lanes — a sub-division shows there too.
  */
 
-type View = "spaces" | "day" | "utilisation" | "map" | "3d";
+type View = "spaces" | "day" | "utilisation" | "map" | "3d" | "quotes";
 const DAY = 86_400_000;
 
 export function FacilitiesView() {
   const t = useT();
   const allOf = useAllOfLevel();
   const view = useIamCan("facilities.view");
+  const manage = useIamCan("facilities.manage");
   const [mode, setMode] = useState<View>("spaces");
   const [branch, setBranch] = useState<Id<"scope"> | "all">("all");
   const list = useFacilities(branch === "all" ? undefined : branch);
@@ -142,6 +146,9 @@ export function FacilitiesView() {
             { id: "utilisation", label: t("console.rest.facilities.view.utilisation") },
             { id: "map", label: t("console.rest.facilities.view.map") },
             { id: "3d", label: t("console.rest.facilities.view.3d") },
+            ...(manage.can
+              ? [{ id: "quotes" as const, label: t("console.rest.facilities.view.quotes") }]
+              : []),
           ]}
           value={mode}
           onChange={setMode}
@@ -165,6 +172,8 @@ export function FacilitiesView() {
           title={t("console.rest.facilities.view3d.title")}
           why={t("console.rest.facilities.view3d.why")}
         />
+      ) : mode === "quotes" && manage.can ? (
+        <HireQuotesPanel />
       ) : mode === "day" ? (
         <DayBoard branch={branch === "all" ? undefined : branch} timeZone={tz} />
       ) : (
@@ -316,6 +325,7 @@ function SpacesTable({
       getRowId={(f) => f.resource.id}
       pageSize={100}
       resource={resource}
+      // Single-row only (ACA-1221): a facility only opens; there is nothing to do in bulk.
       rowActions={[{ id: "open", label: t("console.rest.facilities.open"), onAction: onOpen }]}
       searchPlaceholder={t("console.rest.facilities.search")}
       onView={onOpen}

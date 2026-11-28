@@ -19,17 +19,25 @@
  * pauses it, coming back into view starts a new round, and the first press, key or touch from the
  * visitor stops it for good. Under reduced motion it never steps, so the picked sport simply stays.
  * `data-motion="live"` stays for the CSS of the pane that appears (`styles/land/coach-studio.css`).
+ *
+ * Phone (ui.md "Phone width: no floating menus", L21, ACA-1714): below 768 px seven sport labels
+ * do not fit one row, so the same sports are one picker (`../phone-switch`): a 44 px trigger
+ * showing the sport on stage, opening the library bottom sheet. Both are on the server's page and
+ * CSS shows one, so nothing swaps after hydration. Opening the sheet is the visitor's first press,
+ * so the loop stops before the sheet shows and never changes the list under their finger.
  */
 import { Tabs } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 
 import { useDemoInView, useLoop } from "../../kit/in-view";
 import { useScrollScrub } from "../../kit/scroll-scrub";
+import { PHONE_HIDE, PhoneSwitch } from "../phone-switch";
 import { SliderLocale } from "../../util/slider-locale";
 
 export function SportSwitch({
   sports,
   label,
+  closeLabel,
   initial,
   panes,
   rest,
@@ -37,6 +45,8 @@ export function SportSwitch({
   sports: readonly { key: string; label: string }[];
   /** Accessible name of the group. */
   label: string;
+  /** Accessible name of the phone sheet's close button ("Close"). */
+  closeLabel: string;
   initial: string;
   panes: readonly { key: string; node: ReactNode }[];
   /** Per sport, shown under the pinned part for the picked sport. */
@@ -82,7 +92,18 @@ export function SportSwitch({
         <div className="csl-scrub-pin" data-scrub-pin="">
           <SliderLocale>
             <Tabs className="contents" selectedKey={on} onSelectionChange={(k) => pick(String(k))}>
-              <Tabs.ListContainer className="max-w-full self-center">
+              {/* At phone width seven labels do not fit: the same sports are one picker (L21) */}
+              <PhoneSwitch
+                closeLabel={closeLabel}
+                label={label}
+                options={sports}
+                value={on}
+                onChange={pick}
+                onOpen={() => {
+                  picked.current = true;
+                }}
+              />
+              <Tabs.ListContainer className={`max-w-full self-center ${PHONE_HIDE}`}>
                 <Tabs.List aria-label={label}>
                   {sports.map((s) => (
                     <Tabs.Tab key={s.key} id={s.key} onPress={() => pick(s.key)}>

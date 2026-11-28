@@ -19,6 +19,8 @@ import { VIDEO_SUMMARIES_OFF } from "./agent/tools/video";
  * video.match-summary (phase 5a), Encore test. `ai.video.summaries` off (the default): refused,
  * nothing read, no model call. On: the facts are the approved, confident numbers the reader may
  * see (a guardian: their own child), and a child without AI consent is never named or measured.
+ * The test academy's data region is `uae`: the summaries also wait for the academy's own setting
+ * `ai.video.ask.outsideUs`, turned on with the current words accepted (ACA-1422).
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -91,6 +93,26 @@ describe("video match summary", () => {
 
   it("on: the guardian's own child's numbers, only with the child's AI consent", async () => {
     await setTenantFlag(w.tenantId, "ai.video.summaries", true);
+    // Outside the US the flag alone is not enough: refused before anything is read or sent.
+    const sentBefore = llm.sent().length;
+    await expect(run(w.g3)).rejects.toMatchObject({
+      code: "failed_precondition",
+      message: VIDEO_SUMMARIES_OFF,
+    });
+    expect(llm.sent().length).toBe(sentBefore);
+    const words = (await ai.aiSettings({ authData: w.owner })).videoOutsideUs.wordingVersion;
+    await ai.updateAiSettings(
+      {
+        idempotencyKey: idem(),
+        acceptedNotice: AI_NOTICE_VERSION,
+        enabled: true,
+        provider: "anthropic",
+        monthlyCap: null,
+        videoOutsideUs: true,
+        acceptedVideoWording: words,
+      },
+      { authData: w.owner },
+    );
     // Without AI consent the child is only counted.
     await run(w.g3);
     const first = llm.sent().at(-1)!;

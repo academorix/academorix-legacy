@@ -17,6 +17,11 @@ export const aiSettingsFixture: Res<ai.ServiceClient, "aiSettings"> = {
   enabled: false,
   noticeOutdated: false,
   canManage: false,
+  videoOutsideUs: {
+    on: false,
+    wordingVersion: "wordingVersion",
+    wordingOutdated: false,
+  },
   provider: null,
   providerChoice: null,
   capabilityProviders: [
@@ -59,6 +64,11 @@ export const checkAiProviderFixture: Res<ai.ServiceClient, "checkAiProvider"> = 
     enabled: false,
     noticeOutdated: false,
     canManage: false,
+    videoOutsideUs: {
+      on: false,
+      wordingVersion: "wordingVersion",
+      wordingOutdated: false,
+    },
     provider: null,
     providerChoice: null,
     capabilityProviders: [
@@ -96,6 +106,11 @@ export const updateAiSettingsFixture: Res<ai.ServiceClient, "updateAiSettings"> 
   enabled: false,
   noticeOutdated: false,
   canManage: false,
+  videoOutsideUs: {
+    on: false,
+    wordingVersion: "wordingVersion",
+    wordingOutdated: false,
+  },
   provider: null,
   providerChoice: null,
   capabilityProviders: [
@@ -154,6 +169,7 @@ export const assistantRunFixture: Res<assistant.ServiceClient, "assistantRun"> =
       },
     },
   ],
+  sample: false,
   credits: null,
   remaining: null,
   allowance: null,

@@ -1,5 +1,6 @@
 import { PageState } from "@/components/platform/page-states";
 import {
+  anySampleResult,
   isApiError,
   type TrialCandidateId,
   type TrialCandidateView,
@@ -40,9 +41,10 @@ import { useT } from "@/lib/i18n";
 
 import { DrawerSection, ResourceDrawer, RouteDrawer } from "../drawer";
 import { formatDate, formatNumber } from "../format";
-import { SelectField } from "../pickers/select-field";
+import { SelectField } from "../pickers";
 import { ToneChip } from "../tone-chip";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { SampleResultNotice } from "../video/sample-result-notice";
 
 /*
  * Trial-day assessment from video (video.trialDay, on top of video.analysis). Three pieces:
@@ -186,12 +188,32 @@ export function TrialistVideoSection(
         rows={2}
       >
         {q.data ? (
-          <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
+          <div className="space-y-3">
+            {/* A section notice: this trialist's stats or clips carry the server's marker. */}
+            <SampleResultNotice sample={q.data.trialist.sample} />
+            <TrialistBody trialist={q.data.trialist} hasSession={q.data.sessionId !== null} />
+          </div>
         ) : null}
       </PageState>
     </DrawerSection>
   );
 }
+
+/**
+ * Why a trialist without a valid consent is blurred, in the words of where the consent actually
+ * stands (ACA-2158): never asked, asked again after a consent text change, or refused.
+ */
+const NO_CONSENT_BODY = {
+  missing: "console.trialVideo.trialist.noConsent",
+  ask_again: "console.trialVideo.trialist.askAgain",
+  refused: "console.trialVideo.trialist.refused",
+} as const satisfies Record<Exclude<TrialistVideo["consent"], "valid">, string>;
+
+const NO_CONSENT_OPTION = {
+  missing: "console.trialVideo.noConsentOption",
+  ask_again: "console.trialVideo.askAgainOption",
+  refused: "console.trialVideo.refusedOption",
+} as const satisfies Record<Exclude<TrialistVideo["consent"], "valid">, string>;
 
 function TrialistBody({
   trialist: x,
@@ -201,11 +223,11 @@ function TrialistBody({
   hasSession: boolean;
 }) {
   const t = useT();
-  if (x.consent === "missing")
+  if (x.consent !== "valid")
     return (
       <p className="type-small flex items-start gap-1.5 text-muted">
         <EyeSlash aria-hidden className="mt-0.5 size-3.5 shrink-0" />
-        {t("console.trialVideo.trialist.noConsent")}
+        {t(NO_CONSENT_BODY[x.consent])}
       </p>
     );
   if (!hasSession || !x.trackId)
@@ -456,6 +478,15 @@ function SessionDrawer({ slot: s }: { slot: TrialVideoSlot }) {
       title={t("console.trialVideo.title")}
     >
       <div className="space-y-6">
+        {/* The drawer's notice, first in its body: the session's tracks, stats and every
+            trialist's clips below come from a run the server marked. */}
+        <SampleResultNotice
+          sample={anySampleResult([
+            s.session,
+            ...s.trialists,
+            ...s.trialists.map((x) => x.assessment),
+          ])}
+        />
         <p className="type-small flex items-start gap-1.5 text-muted">
           <ShieldCheck aria-hidden className="mt-0.5 size-3.5 shrink-0" />
           {t("console.trialVideo.privacyNote", { days: s.retentionDays })}
@@ -577,7 +608,7 @@ function TrackRow({
   const options = s.trialists.map((c) => ({
     id: c.candidateId,
     label: `${c.firstName} ${c.lastName}`,
-    description: c.consent === "valid" ? undefined : t("console.trialVideo.noConsentOption"),
+    description: c.consent === "valid" ? undefined : t(NO_CONSENT_OPTION[c.consent]),
     isDisabled: c.consent !== "valid",
   }));
   const save = async (candidateId: string | null) => {

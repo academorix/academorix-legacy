@@ -24,10 +24,16 @@ case "$infisical_env" in
 esac
 
 root="$(git rev-parse --show-toplevel)"
+# shellcheck source=tools/scripts/secrets/lib.sh
+. "$root/tools/scripts/secrets/lib.sh"
 command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+infisical_project_id
 
-if ! value="$(infisical secrets get EdgeWorkerSharedSecret --env="$infisical_env" --path=/services/backend --plain --silent 2>/dev/null)" \
-  || [[ -z "$value" ]]; then
+if ! infisical_read value EdgeWorkerSharedSecret "$infisical_env" /services/backend; then
+  echo "EdgeWorkerSharedSecret: Infisical /services/backend ($infisical_env): $infisical_error" >&2
+  exit 1
+fi
+if [[ -z "$value" ]]; then
   echo "EdgeWorkerSharedSecret is not set in Infisical /services/backend ($infisical_env)" >&2
   exit 1
 fi

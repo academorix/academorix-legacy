@@ -122,7 +122,10 @@ before(async () => {
   ({ renderToStaticMarkup } = await import("react-dom/server"));
   ({ QueryClient, QueryClientProvider } = await import("@tanstack/react-query"));
   ({ ApiProvider } = await load("@academorix/api/react"));
-  ({ ConsoleI18n } = await load("/src/lib/i18n.tsx"));
+  const i18n = await load("/src/lib/i18n.tsx");
+  ConsoleI18n = i18n.ConsoleI18n;
+  // English loads on demand (bundle budget): fetched here, so the provider paints at once.
+  await i18n.loadCatalog("en");
   ({ ConsoleTenancy } = await load("/src/lib/tenancy.tsx"));
   journey = await load("/src/components/onboarding/personal-journey.tsx");
 });

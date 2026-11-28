@@ -1,10 +1,10 @@
-import { STORY_RETENTION_DAYS } from "@academorix/domain";
 import { toPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { error as logError } from "encore.dev/log";
 
 import { StoryDraftRow } from "../entities";
 import { getOrm } from "../orm";
+import { retentionWindowDays } from "../retention-window";
 
 /*
  * Story drafts (tagged ids, captions that may name a consented child, the card's first names) are
@@ -17,7 +17,9 @@ export const purgeOldStoryDrafts = api(
   { expose: false, method: "POST", path: "/internal/assistant/stories/purge" },
   async (req: { at?: string }): Promise<{ tenants: number; drafts: number }> => {
     const now = req.at ? new Date(req.at) : new Date();
-    const cutoff = new Date(now.getTime() - STORY_RETENTION_DAYS * 86_400_000);
+    const cutoff = new Date(
+      now.getTime() - (await retentionWindowDays("retention.stories.days")) * 86_400_000,
+    );
     const orm = await getOrm();
     const rows = await orm.em
       .fork()

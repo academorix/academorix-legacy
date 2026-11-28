@@ -223,6 +223,24 @@ export const useSubmitMyStaffPhoto = () => {
   });
 };
 
+/**
+ * Remove one's own approved official photo (SP-8: any time, no reviewer step; the file is deleted
+ * at once). A waiting photo stays waiting. Generated (`generated/hooks/tenancy.ts`): refreshes the
+ * photo reads (`staffPhoto`, links included, so every avatar falls back to the character) and the
+ * admin reads; call it with `{}` (the idempotency key is added there).
+ */
+export { useRemoveMyStaffPhotoMutation as useRemoveMyStaffPhoto } from "../generated/hooks/tenancy";
+
+/**
+ * ACA-1473 (generated, `generated/hooks/tenancy.ts`): the caller's own approved photos in their
+ * other academies, and "Use this photo" (call it with `{ fromAcademyId, consent: true }`; it
+ * refreshes the photo reads and the admin reads).
+ */
+export {
+  useReuseMyStaffPhotoMutation as useReuseMyStaffPhoto,
+  useStaffPhotosElsewhere,
+} from "../generated/hooks/tenancy";
+
 /** The review queue (`staff.photos.review`), with counts; `status` defaults to `needed`. */
 export const useStaffPhotoQueue = (status: StaffPhotoQueueFilter = "needed", enabled = true) => {
   const api = useApi();

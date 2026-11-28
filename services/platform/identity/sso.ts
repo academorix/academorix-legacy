@@ -19,7 +19,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authorityCaller, caller } from "../../lib/authz";
+import { authorityCaller, caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -30,7 +30,9 @@ import { assertPublicHost, systemResolverTxt } from "./sso-dns";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { db } from "./db";
 import { isOperatorCached } from "./impersonation";
+import { activeMembershipsOf } from "./membership-store";
 import { recordSecurityEvent } from "./security-events-store";
+import { academySignInPolicy } from "./sign-in-policy";
 export { mintHandoff, takeHandoff } from "./sso-handoff";
 import { authPage } from "./mailer";
 
@@ -40,6 +42,12 @@ import { authPage } from "./mailer";
  * An organization or an authority connects its own identity provider (SAML 2.0 or OpenID
  * Connect), proves its email domains (TXT), maps directory groups to roles, may make accounts at
  * the first sign-in (just in time) and may turn on SCIM (scim.ts).
+ *
+ * An academy connects one too (ACA-1463, ID-D13): its members (an active membership of THAT
+ * academy) sign in through it. It maps no groups, makes no accounts and has no SCIM: roles stay
+ * the academy's own (iam), so single sign-on never widens what a member can do. Managed by the
+ * academy's `settings.tenant.edit` holders under /identity/academy/sso; the academy is always the
+ * session's, never a parameter.
  *
  *   management (owners / admins of the organization; an authority's administrators):
  *     GET  /organizations/:id/sso, PUT …, POST …/test, POST …/domains, …/domains/verify,
@@ -107,7 +115,7 @@ const PUBLIC_MAIL = new Set([
   "yandex.ru",
 ]);
 
-export type SsoRealmKind = "organization" | "authority";
+export type SsoRealmKind = "organization" | "authority" | "academy";
 
 /* ---------------------------------------------------------------------------- the realm */
 
@@ -141,6 +149,13 @@ function authorityAdmin(): { a: AuthData; realm: SsoRealm } {
       "only the authority's administrators can do that",
     );
   return { a, realm: { kind: "authority", id: a.authority.authorityID } };
+}
+
+/** The academy's `settings.tenant.edit` holders manage its single sign-on (the session's academy). */
+function academyAdmin(): { a: AuthData; realm: SsoRealm } {
+  const a = tenantCaller();
+  requirePermission(a, "settings.tenant.edit", a.grantedPaths[0]?.split(".")[0] ?? null);
+  return { a, realm: { kind: "academy", id: a.tenantID } };
 }
 
 /* ------------------------------------------------------------------------ connections */
@@ -381,6 +396,12 @@ export function parseCertificate(input: string): {
 function parseGroupRoles(kind: SsoRealmKind, input: unknown): GroupRoleWire[] {
   if (!Array.isArray(input) || input.length > 100)
     throw coded.invalidArgument("identity_sso_invalid", "groupToRole: up to 100 mappings");
+  // An academy's roles stay its own (iam): its connection maps no group.
+  if (kind === "academy" && input.length)
+    throw coded.invalidArgument(
+      "identity_sso_academy_no_groups",
+      "an academy connection signs in its members; their roles stay as the academy set them",
+    );
   const seen = new Set<string>();
   return input.map((g: Partial<GroupRoleWire>) => {
     const group = typeof g.group === "string" ? g.group.trim() : "";
@@ -446,6 +467,8 @@ async function saveConnection(
   if (!Object.values(attributeMap).every((v) => typeof v === "string" && ATTR.test(v)))
     throw coded.invalidArgument("identity_sso_invalid", "attributeMap: attribute names only");
   const groups = parseGroupRoles(realm.kind, input.groupToRole ?? []);
+  // An academy's connection makes no accounts: only its members sign in through it.
+  const jit = realm.kind !== "academy" && input.jit === true;
 
   let saml: {
     entityId: string;
@@ -502,7 +525,7 @@ async function saveConnection(
       ${saml?.entityId ?? null}, ${saml?.ssoUrl ?? null}, ${saml?.cert?.pem ?? null},
       ${saml?.cert?.fingerprint ?? null}, ${saml?.cert?.notAfter ?? null},
       ${oidc?.issuer ?? null}, ${oidc?.clientId ?? null}, ${oidc?.sealed?.blob ?? null},
-      ${oidc?.sealed?.keyId ?? null}, ${JSON.stringify(attributeMap)}::jsonb, ${input.jit === true},
+      ${oidc?.sealed?.keyId ?? null}, ${JSON.stringify(attributeMap)}::jsonb, ${jit},
       1, ${by}, ${by})
     ON CONFLICT (realm_kind, realm_id) DO UPDATE SET
       protocol = EXCLUDED.protocol, label = EXCLUDED.label,
@@ -530,7 +553,7 @@ async function saveConnection(
     details: {
       protocol: input.protocol,
       groups: groups.length,
-      jit: input.jit === true,
+      jit,
       certificateChanged: !!saml?.cert,
       secretChanged: !!oidc?.sealed,
     },
@@ -751,6 +774,45 @@ export const testAuthoritySso = api(
     guard(() => manage(authorityAdmin, "", undefined, startTest)),
 );
 
+export const getAcademySso = api(
+  { expose: true, auth: true, method: "GET", path: "/identity/academy/sso" },
+  async (): Promise<{ connection: SsoConnectionWire | null }> =>
+    guard(() => manage(academyAdmin, "", undefined, view)),
+);
+
+export const saveAcademySso = api(
+  { expose: true, auth: true, method: "PUT", path: "/identity/academy/sso" },
+  async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
+    guard(() =>
+      manage(academyAdmin, "saveSso", req.idempotencyKey, (realm, a) =>
+        saveConnection(realm, req, a.userID),
+      ),
+    ),
+);
+
+export const academySsoDomain = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/domains" },
+  async (req: {
+    action: "add" | "verify" | "remove";
+    domain: string;
+  }): Promise<SsoConnectionWire> =>
+    guard(() =>
+      manage(academyAdmin, "", undefined, (realm) =>
+        req.action === "add"
+          ? addDomain(realm, req.domain)
+          : req.action === "verify"
+            ? verifyDomain(realm, req.domain)
+            : removeDomain(realm, req.domain),
+      ),
+    ),
+);
+
+export const testAcademySso = api(
+  { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/test" },
+  async (): Promise<{ startUrl: string }> =>
+    guard(() => manage(academyAdmin, "", undefined, startTest)),
+);
+
 /* ------------------------------------------------------------------- discovery and start */
 
 export interface DiscoverWire {
@@ -794,7 +856,10 @@ export const discoverSignIn = api(
       await hitIp(signupAttempts, DISCOVER_IP);
       const conn = await connectionForEmail(req.host, req.email);
       if (!conn) return { next: "methods", sso: null, startUrl: null };
-      const { policy } = await tenancy.realmPolicy({ kind: conn.realm_kind, id: conn.realm_id });
+      const { policy } =
+        conn.realm_kind === "academy"
+          ? await academySignInPolicy(conn.realm_id)
+          : await tenancy.realmPolicy({ kind: conn.realm_kind, id: conn.realm_id });
       const start = new URL(`${apiBase()}/public/sso/start`);
       start.searchParams.set("connection", toPublicId("ssoConnection", conn.id));
       start.searchParams.set("return", req.host ?? "");
@@ -1296,9 +1361,11 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
           SELECT 1 AS x FROM authority_members
           WHERE authority_id = ${tryFromPublicId("authority", conn.realm_id)} AND user_id = ${userId}
             AND status = 'active'`
-      : userId
-        ? (await tenancy.organizationRoleOf({ accountId: conn.realm_id, userId })).role
-        : null;
+      : userId && conn.realm_kind === "academy"
+        ? (await activeMembershipsOf(userId)).some((m) => (m.tenantId as string) === conn.realm_id)
+        : userId
+          ? (await tenancy.organizationRoleOf({ accountId: conn.realm_id, userId })).role
+          : null;
   if (!role && !existingRole) return { ok: false, reason: "no_role" };
   if (!userId) {
     if (!conn.jit) return { ok: false, reason: "no_account" };
@@ -1331,6 +1398,8 @@ export async function applyRole(
   role: GroupRoleWire | null,
   source: "sso" | "scim",
 ): Promise<void> {
+  // An academy's roles are its own (iam); its connection never changes them.
+  if (conn.realm_kind === "academy") return;
   if (conn.realm_kind === "organization") {
     await tenancy.syncSsoOrganizationMember({
       accountId: conn.realm_id,

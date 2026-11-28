@@ -86,10 +86,11 @@ export const workflowTick = new Topic<WorkflowTickV1>("notifications-workflow-ti
 
 /**
  * `background-job-resume` v1 (V2) — run a queued background job again as a new attempt: its
- * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again". Each service
- * that queues jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads
- * the job's stashed input and starter from its cache and runs it as that member, carrying on from
- * the checkpoint the last attempt saved. Ids and counters only.
+ * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again" (or, with
+ * `discard`, "Discard": the stored input is deleted instead; ACA-2467). Each service that queues
+ * jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads the job's
+ * stored input and starter from its database (`job_inputs`) and runs it as that member, carrying
+ * on from the checkpoint the last attempt saved. Ids and counters only.
  */
 export interface BackgroundJobResumeV1 {
   version: 1;
@@ -99,6 +100,12 @@ export interface BackgroundJobResumeV1 {
   service: string;
   /** The attempt to run; an older attempt still alive is fenced off by notifications. */
   attempt: number;
+  /**
+   * ACA-2467: the member discarded the failed job — the service deletes its stored input and
+   * checkpoint and runs nothing. A producer from before this field ignores it, and the attempt it
+   * carries is the failed one, so that producer's lease answers "already run" and nothing runs.
+   */
+  discard?: boolean;
 }
 
 export const backgroundJobResume = new Topic<BackgroundJobResumeV1>("background-job-resume", {
@@ -128,3 +135,51 @@ export interface AnnouncementFanoutV1 {
 export const announcementFanout = new Topic<AnnouncementFanoutV1>("announcement-fanout", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `notification-dispatch` v1 (ACA-2242) — wake a dispatcher for one academy's due deliveries.
+ * The delivery rows are the queue (durable, written before this is published); the message only
+ * says "there is work". Two topics, two lanes: `notification-dispatch-urgent` takes only urgent
+ * rows (safeguarding: priority 0 push, 1 other channels), so an emergency is never queued behind
+ * an announcement or a campaign the other lane is still sending. Ids only: no recipient or content.
+ */
+export interface NotificationDispatchV1 {
+  version: 1;
+  tenantId: string;
+  requestedAt: string;
+}
+
+/** @internal-job — only notifications subscribes (dispatcher.ts). */
+export const notificationDispatchUrgent = new Topic<NotificationDispatchV1>(
+  "notification-dispatch-urgent",
+  { deliveryGuarantee: "at-least-once" },
+);
+
+/** @internal-job — only notifications subscribes (dispatcher.ts). */
+export const notificationDispatch = new Topic<NotificationDispatchV1>("notification-dispatch", {
+  deliveryGuarantee: "at-least-once",
+});
+
+/**
+ * `emergency-delivery-failed` v1 (ACA-2242, CTO ruling 25 Nov) — an emergency alert's push
+ * (priority 0) failed for good: the provider refused the one re-send, or the delivery was found
+ * unfinished a second time. Safety marks the recipient "not delivered" in the alert's roll-call and
+ * its emergency heartbeat reports unhealthy until that recipient acknowledges (or 24 h pass).
+ * Published from the delivery row (`undelivered_reported_at` is the outbox mark), at least once.
+ * Ids and a time only: never a name, a child, a title or the provider's text.
+ */
+export interface EmergencyDeliveryFailedV1 {
+  version: 1;
+  tenantId: string;
+  /** The emergency broadcast (`emergencyBroadcast` public id), from the alert's data. */
+  broadcastId: string;
+  recipientUserId: string;
+  deliveryId: string;
+  channel: string;
+  failedAt: string;
+}
+
+export const emergencyDeliveryFailed = new Topic<EmergencyDeliveryFailedV1>(
+  "emergency-delivery-failed",
+  { deliveryGuarantee: "at-least-once" },
+);

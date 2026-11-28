@@ -7,6 +7,8 @@
  * the end of the chosen row are the library's). On a phone the list opens as a BOTTOM SHEET, as the
  * standard requires ("On phones the picker opens as a bottom sheet"): the library's `Drawer` holding
  * the same `ListBox` (the check at the end of the row), the same pattern as the pricing currency picker.
+ * A long list (country) has a search field at the top of its popover or sheet; when nothing matches
+ * the typed text the list says so ("No matches for “{query}”"), never an empty box or a dash.
  *
  * Every state is the library's: rest, hover, focus visible, open, selected, disabled while the
  * application is on its way, and invalid (danger edge, the message under the field, icon and words
@@ -25,6 +27,7 @@ import {
 import { useId, useMemo, useState, useSyncExternalStore, type ReactNode } from "react";
 
 import type { LabeledOption } from "@/lib/marketing/content";
+import { fill } from "@/lib/marketing/copy";
 
 import { matches } from "../demo/picker-match";
 
@@ -90,6 +93,8 @@ export function Picker({
   isDisabled,
   field,
   closeLabel,
+  noMatchesLabel,
+  clearSearchLabel,
 }: {
   label: string;
   /** "(optional)" after the label, for a field that may stay empty. */
@@ -107,6 +112,13 @@ export function Picker({
   field: string;
   /** Accessible name of the sheet's close button on a phone ("Close"). */
   closeLabel: string;
+  /** What a searched list says when nothing matches the typed text ("No matches for “{query}”"). */
+  noMatchesLabel: string;
+  /**
+   * Accessible name of the search field's icon-only clear button ("Clear search"), from the
+   * dictionary: the library's own name is English on every page.
+   */
+  clearSearchLabel: string;
 }) {
   const phone = usePhone();
   const [open, setOpen] = useState(false);
@@ -119,6 +131,12 @@ export function Picker({
     [options, query],
   );
   const withSearch = options.length >= SEARCH_FROM;
+  /** The searched list's empty state: the typed text with "no matches", read out as it changes. */
+  const noMatches = () => (
+    <div className="px-3 py-2 text-sm text-muted" role="status">
+      {fill(noMatchesLabel, { query: query.trim() })}
+    </div>
+  );
   if (phone) {
     const chosen = options.find((o) => o.id === value)?.label;
     return (
@@ -133,7 +151,10 @@ export function Picker({
           className={`min-h-11 w-full justify-between font-normal ${error ? "border border-danger" : ""}`}
           isDisabled={isDisabled}
           variant="secondary"
-          onPress={() => setOpen(true)}
+          onPress={() => {
+            setQuery("");
+            setOpen(true);
+          }}
         >
           <span className={chosen ? "" : "text-muted"} id={valueId}>
             {chosen ?? placeholder}
@@ -156,9 +177,27 @@ export function Picker({
               <Drawer.Header>
                 <Drawer.Heading className="ld-h4 font-semibold">{label}</Drawer.Heading>
               </Drawer.Header>
+              {withSearch ? (
+                <div className="px-4 pb-2">
+                  <SearchField
+                    fullWidth
+                    aria-label={label}
+                    value={query}
+                    variant="secondary"
+                    onChange={setQuery}
+                  >
+                    <SearchField.Group>
+                      <SearchField.SearchIcon />
+                      <SearchField.Input className="text-base" placeholder={placeholder} />
+                      <SearchField.ClearButton aria-label={clearSearchLabel} />
+                    </SearchField.Group>
+                  </SearchField>
+                </div>
+              ) : null}
               <Drawer.Body className="min-h-0 flex-1 overflow-y-auto p-0">
                 <ListBox
                   aria-label={label}
+                  renderEmptyState={noMatches}
                   selectedKeys={value ? [value] : []}
                   selectionMode="single"
                   onSelectionChange={(keys) => {
@@ -170,7 +209,7 @@ export function Picker({
                     }
                   }}
                 >
-                  {options.map((o) => (
+                  {shownOptions.map((o) => (
                     <ListBox.Item
                       key={o.id}
                       className="min-h-11 data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
@@ -229,17 +268,13 @@ export function Picker({
                 <SearchField.Group>
                   <SearchField.SearchIcon />
                   <SearchField.Input className="text-base sm:text-sm" placeholder={placeholder} />
-                  <SearchField.ClearButton />
+                  <SearchField.ClearButton aria-label={clearSearchLabel} />
                 </SearchField.Group>
               </SearchField>
               <ListBox
                 aria-label={label}
                 className="max-h-80 overflow-y-auto"
-                renderEmptyState={() => (
-                  <div className="px-3 py-2 text-sm text-muted" role="status">
-                    {"—"}
-                  </div>
-                )}
+                renderEmptyState={noMatches}
               >
                 {shownOptions.map((o) => (
                   <ListBox.Item key={o.id} id={o.id} textValue={o.label}>

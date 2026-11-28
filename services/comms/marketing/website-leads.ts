@@ -10,6 +10,7 @@ import { notifications } from "~encore/clients";
 import { edgeClient, hit, skipIp } from "../../lib/rate-limit";
 import { sendLimits } from "./cache";
 import { queueCrmLead } from "./crm-twenty";
+import { retentionWindowDays } from "./retention-window";
 import { getOrm } from "./orm";
 
 /*
@@ -38,7 +39,6 @@ import { getOrm } from "./orm";
 /** The team inbox (same default as the landing's `LEADS_TO`). */
 const TEAM_INBOX = "hello@academorix.com";
 const MAX_ATTEMPTS = 12;
-const RETENTION_DAYS = 30;
 
 type LeadKind = "demo" | "waitlist" | "dpa" | "beta";
 /** The landing's languages (`apps/web/lib/i18n/locale.ts`). */
@@ -298,7 +298,7 @@ export const retryWebsiteLeads = api(
     for (const row of due) if (await attempt(row)) sent++;
     const purged = await db.execute<{ id: string }[]>(
       `DELETE FROM website_leads WHERE created_at < now() - (? * interval '1 day') RETURNING id`,
-      [RETENTION_DAYS],
+      [await retentionWindowDays("retention.leads.days")],
     );
     if (purged.length) warn("website leads purged unsent", { count: purged.length });
     const [count] = await db.execute<{ n: number }[]>(

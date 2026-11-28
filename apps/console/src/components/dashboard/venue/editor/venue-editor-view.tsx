@@ -21,8 +21,8 @@ import { Button, Dropdown } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useParams } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { useLeaveGuard } from "@/components/dashboard/drawer/leave-guard";
+import { useMediaQuery } from "@/components/dashboard/crud";
+import { useLeaveGuard } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { Notice as NoticeStrip } from "@/components/platform/notice";
 import { useT } from "@/lib/i18n";

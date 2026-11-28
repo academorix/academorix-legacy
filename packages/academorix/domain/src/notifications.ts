@@ -497,6 +497,12 @@ export interface NotificationPayloads {
       athleteFirstName?: string;
       documentLabel?: string;
     };
+    /**
+     * Sites revamp (board QuotePermission): the academy asks a guardian whether it may quote their
+     * own words on its website. The ask's id only: no quote, no name, never a child's name; the
+     * guardian reads the words in the app and chooses how to be named, or says no.
+     */
+    quote_permission_asked: { askId: string };
     /** A waiver / consent form is waiting for the guardian's signature. */
     signature_requested: {
       requestId: string;
@@ -563,6 +569,32 @@ export interface NotificationPayloads {
      * `reportId` is the reported message's id; `reports` how many reports it has.
      */
     message_reported: { reportId: string; threadId?: string; reports?: number };
+    /**
+     * Sites revamp (board CoachConsent, "Ask more staff"): the academy asks a staff member to say
+     * whether their profile may be shown on its website. Ids only; the member answers in the app
+     * (My profile, Website profile), and only they can say yes.
+     */
+    website_profile_asked: { askId: string };
+    /**
+     * Sites revamp (board QuotePermission): a guardian answered the academy's request to quote
+     * them, or took their yes back. To the member who asked; ids and the answer word only.
+     */
+    website_quote_answered: { askId: string; answer: "yes" | "no" | "withdrawn" };
+    /**
+     * Video analysis settled for the coach who started it: ready for review, or could not finish.
+     * Ids only; the copy names no child, team, opponent or error.
+     */
+    video_analysis_ready: { matchId: string; fixtureId: string };
+    video_analysis_failed: { matchId: string; fixtureId: string };
+    /**
+     * Staff official photos (ACA-1470): a photo waits for review (to every `staff.photos.review`
+     * holder but the person who added it), or the person's own photo was approved or not. Ids
+     * only: never the image, a file id, a link or another person's name; the reason for a "not
+     * approved" is read on the person's own profile, never in the notice.
+     */
+    staff_photo_waiting: { staffId: string };
+    staff_photo_approved: { staffId: string };
+    staff_photo_rejected: { staffId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -594,10 +626,20 @@ export interface NotificationPayloads {
     password_changed: { at: Iso };
     access_changed: { summary: string };
     /**
-     * The academy's trial (`trialDays` long, 15 by default) reached day 10 or 14 (to
-     * `settings.billing.manage` holders).
+     * The academy's trial (`trialDays` long, 15 by default) reached a notice offset (Legal v2.2
+     * T11: 7 and 1 days before its end, the end, and 30, 60, 83, 89 days after; to
+     * `settings.billing.manage` holders). `stage` says which (`trialNoticeStage`); `exportUntil`
+     * and `deletesOn` are null while the end-of-service lifecycle is not in force.
      */
-    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso; trialDays: number };
+    trial_reminder: {
+      day: number;
+      daysLeft: number;
+      trialEndsAt: Iso;
+      trialDays: number;
+      stage?: "ending" | "ended" | "archived" | "deleting";
+      exportUntil?: Iso | null;
+      deletesOn?: Iso | null;
+    };
     /**
      * The Academorix subscription stayed unpaid: the academy turned read-only for staff, or was
      * suspended (row 2.71, D-10; to `settings.billing.manage` holders). Paying restores it.
@@ -623,7 +665,18 @@ export interface NotificationPayloads {
     subscription_payment_failed: { failedAt: Iso };
     /** An Academorix operator changed the academy's account (trial, plan, credit, go-live). */
     operator_action: {
-      action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+      action:
+        | "trial_extended"
+        | "plan_changed"
+        | "credit_applied"
+        | "went_live"
+        // ACA-2165: a person at Academorix decided a requirement (approved / asked for changes).
+        | "requirement_approved"
+        | "requirement_changes"
+        // ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge.
+        | "founding_first_charge";
+      /** The requirement key (`trade_licence` …) for the two requirement actions; never the reviewer's reason. */
+      requirement?: string;
       plan?: string;
       trialEndsAt?: Iso;
       amountMinor?: number;
@@ -639,6 +692,12 @@ export interface NotificationPayloads {
     invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
+     * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
+     * reason.
+     */
+    requirement_requested: { requirementId: string; kind: string };
     /**
      * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
      * credits. To owners / admins who can edit academy settings or billing; in-app and email,
@@ -822,6 +881,34 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
     body: "A player card has a suggestion to review.",
   },
   message_reported: { title: "Message reported", body: "A message was reported for review." },
+  website_profile_asked: {
+    title: "Website profile",
+    body: "The academy asks whether your profile can be shown on its website.",
+  },
+  website_quote_answered: {
+    title: "Website quote",
+    body: "A guardian answered your request to quote them on the website.",
+  },
+  video_analysis_ready: {
+    title: "Video analysis ready",
+    body: "A match analysis is ready for your review.",
+  },
+  video_analysis_failed: {
+    title: "Video analysis not finished",
+    body: "The analysis could not finish. Open the match to try again.",
+  },
+  staff_photo_waiting: {
+    title: "Staff photo to review",
+    body: "A staff photo is waiting for your review.",
+  },
+  staff_photo_approved: {
+    title: "Staff photo approved",
+    body: "Your official staff photo was approved.",
+  },
+  staff_photo_rejected: {
+    title: "Staff photo not approved",
+    body: "Your official staff photo was not approved. Open your profile to see why and add another.",
+  },
 };
 
 /** One staff push per recipient (recipients resolved server-side from grants in the record's scope). */
@@ -1504,6 +1591,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/development/performance",
   }),
+  "staff.video_analysis_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
+  "staff.video_analysis_failed": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({
     mobile: `/messages/${s(d.threadId)}`,
@@ -1559,6 +1654,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.job_failed": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.file_quarantined": () => ({ mobile: "/notifications", console: "/settings/audit" }),
+  "account.requirement_requested": () => ({
+    mobile: "/notifications",
+    console: "/settings/requirements",
+  }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
     mobile: "/notifications/preferences",
@@ -1587,12 +1686,45 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/staff/incident/${s(d.incidentId)}`,
     console: "/health/incidents",
   }),
+  // Sites revamp: the staff member's own Website profile answers the ask. The app's root route
+  // (not under /staff), so a coach who holds no staff persona opens it too; the console's own
+  // profile page holds the same switch.
+  "staff.website_profile_asked": () => ({
+    mobile: "/website-profile",
+    console: "/settings/profile",
+  }),
+  // The editor's quotes section shows each quote's permission; the inbox is enough on a phone.
+  "staff.website_quote_answered": () => ({ mobile: "/notifications", console: "/website" }),
+  // Staff official photos (ACA-1470): reviewers open the Photos queue in the console; the person
+  // whose photo was decided opens their own official-photo screen (a root route, any persona).
+  "staff.staff_photo_waiting": () => ({
+    mobile: "/notifications",
+    console: "/settings/users?tab=photos",
+  }),
+  "staff.staff_photo_approved": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  "staff.staff_photo_rejected": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  // The guardian answers the ask in the app (yes with a name choice, or no).
+  "documents.quote_permission_asked": (d) => ({
+    mobile: `/website-quote/${s(d.askId)}`,
+    console: "/notifications",
+  }),
 };
 
 /** The persona whose screens a notification's mobile link opens; null = any persona. */
-export function notificationPersona(category: NotificationCategory): "staff" | null {
+export function notificationPersona(category: NotificationCategory, kind?: string): "staff" | null {
+  // A video analysis notice goes to the coach who started it, who may hold no staff persona: the
+  // route is a top-level screen, so the tap stays in the persona the person is in.
+  if (kind !== undefined && PERSONA_FREE_STAFF_KINDS.includes(kind)) return null;
   return category === "staff" ? "staff" : null;
 }
+
+const PERSONA_FREE_STAFF_KINDS: readonly string[] = [
+  "video_analysis_ready",
+  "video_analysis_failed",
+  // The person's own photo screen is a root route: any persona opens it.
+  "staff_photo_approved",
+  "staff_photo_rejected",
+];
 
 export function deepLinkFor(n: {
   category: NotificationCategory;
@@ -1722,6 +1854,7 @@ export const NEEDS_YOU: {
     document_rejected: true,
     signature_requested: { deadline: "dueOn" },
     document_update: false,
+    quote_permission_asked: true, // the academy asks: say yes, choose the name, or say no
   },
   messages: { message: false, mention: false },
   community: {
@@ -1751,6 +1884,13 @@ export const NEEDS_YOU: {
     expense_paid: false,
     card_suggestion_proposed: true,
     message_reported: true,
+    website_profile_asked: true, // the academy asks the member to show their profile
+    website_quote_answered: false,
+    video_analysis_ready: false,
+    video_analysis_failed: true, // Retry or delete the upload
+    staff_photo_waiting: true, // Approve or reject
+    staff_photo_approved: false,
+    staff_photo_rejected: true, // Add another photo
   },
   safeguarding: {
     pickup_notice: true, // Acknowledge
@@ -1779,6 +1919,7 @@ export const NEEDS_YOU: {
     invite_accepted: false,
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
+    requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
     ai_credits_used_up: false,
     ai_video_low: false,

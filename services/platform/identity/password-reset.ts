@@ -7,6 +7,7 @@ import { coded, guard, withCode } from "../../lib/errors";
 import { clientIp, hit, type RateLimitRule } from "../../lib/rate-limit";
 import { getAuth, resetPageURLFor } from "./better-auth";
 import { signupAttempts } from "./cache";
+import { failureCode, raceToFloor } from "./equal-timing";
 import { rememberLocale } from "./mailer";
 import { passwordMessage } from "./password-policy";
 
@@ -70,20 +71,22 @@ export const forgotPassword = api(
       if (ip) await hit(signupAttempts, RESET_LIMITS.ip, ip);
       await hit(signupAttempts, RESET_LIMITS.email, email);
       if (req.locale) rememberLocale(email, req.locale);
-      try {
-        // Better Auth answers `{ status: true }` for an unknown address too and only emails a
-        // user that exists; delivery failures are swallowed by the mailer.
-        await getAuth().api.requestPasswordReset({
+      // Better Auth answers `{ status: true }` for an unknown address too and only emails a user that exists; delivery
+      // failures are swallowed by the mailer. The email is raced against the shared floor (equal-timing.ts, ACA-1042),
+      // so an address with an account and one without answer at the same time whatever the mail provider's speed.
+      const started = Date.now();
+      const work = getAuth()
+        .api.requestPasswordReset({
           body: { email, redirectTo: resetPageURLFor(req.origin) },
+        })
+        .catch((e: unknown) => {
+          // Never surface a difference between addresses; log a value-free code only.
+          warn("password reset request failed", {
+            code: failureCode(e),
+            emailDomain: email.split("@")[1] ?? "",
+          });
         });
-      } catch (e) {
-        // Never surface a difference between addresses; log the code only.
-        const x = e as { body?: { code?: string }; message?: string };
-        warn("password reset request failed", {
-          code: String(x?.body?.code ?? x?.message ?? "unknown").slice(0, 80),
-          emailDomain: email.split("@")[1] ?? "",
-        });
-      }
+      await raceToFloor(work, started);
       return { status: "reset_sent" };
     }),
 );

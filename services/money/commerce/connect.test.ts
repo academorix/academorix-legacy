@@ -1,8 +1,9 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
+import { auditRecorded } from "../../platform/audit/events";
 import { authAs, grant, idem } from "../../lib/testing";
 import {
   connectOAuthRedirectUri,
@@ -142,6 +143,31 @@ describe("Stripe Connect onboarding", () => {
     const p = await commerce.connectPayouts({ authData: A.finance });
     expect(p.payouts).toEqual([]);
     expect(p.status.state).toBe("active");
+  });
+
+  it("E.41 the payouts CSV: a header and the row count only in the audit, and reports.export is needed", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const out = await commerce.connectPayoutsCsv({ authData: A.finance });
+      expect(out.filename).toMatch(/^payouts-\d{4}-\d{2}-\d{2}\.csv$/);
+      // the local fake provider has no payouts: the file is the header line alone
+      expect(out).toMatchObject({ rows: 0 });
+      expect(out.csv.split("\r\n").filter(Boolean)).toEqual([
+        "Payout,Status,Arrival date,Created at,Currency,Amount (minor units),Failure code,Bank reference",
+      ]);
+      const exported = audit.mock.calls
+        .map((c) => c[0])
+        .filter((m) => m.action === "report.exported");
+      expect(exported).toHaveLength(1);
+      expect(exported[0]!.target.id).toBe("connect-payouts");
+      expect(exported[0]!.changes).toEqual([{ field: "rows", after: 0, class: "internal" }]);
+    } finally {
+      audit.mockRestore();
+    }
+    // a family member is refused (nothing is read from the provider, nothing is audited)
+    await expect(commerce.connectPayoutsCsv({ authData: A.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
   });
 
   it("is tenant-isolated: B sees no account, and A's account can't be moved through B", async () => {
@@ -677,6 +703,56 @@ describe("a succeeded payment that cannot be matched (audit 1, B2)", () => {
     expect(list.alerts.some((x) => x.providerRef === paid.paymentIntent!.providerRef)).toBe(true);
     const summary = await commerce.adminLedgerSummary({ authData: A.finance });
     for (const x of summary.summaries) expect(x.net.amountMinor).toBe(0);
+  });
+
+  it("a payment in another currency than its invoice's is not applied: an alert, no money moved (F-09)", async () => {
+    const ref = await accountRef(A);
+    const kit = await commerce.upsertProduct(
+      {
+        idempotencyKey: idem(),
+        kind: "kit",
+        name: "Currency kit",
+        description: "x",
+        priceMinor: 10_000,
+        currency: "AED",
+        returnWindowDays: 30,
+        variants: [],
+        sessions: null,
+        active: true,
+      },
+      { authData: A.owner },
+    );
+    const o = await commerce.createOrderEndpoint(
+      {
+        idempotencyKey: idem(),
+        payerUserId: A.family.userID,
+        scopeId: A.dubai.id,
+        lines: [{ productId: kit.id, quantity: 1 }],
+        submit: true,
+      },
+      { authData: A.owner },
+    );
+    const paid = await commerce.payWithSplit(
+      { idempotencyKey: idem(), orderId: o.id, walletMinor: 0, paymentMethodId: null },
+      { authData: A.family },
+    );
+    const before = (await commerce.wallet({}, { authData: A.family })).balance.amountMinor;
+    const evt = {
+      id: paid.paymentIntent!.providerRef,
+      amount: 10_500,
+      currency: "usd",
+      metadata: { tenant_id: A.tenantId, invoice_id: paid.invoice.id },
+    };
+    expect(await send(ref, evt)).toMatchObject({ status: 200, outcome: "ignored" });
+    // A redelivery (a new event id) raises nothing twice.
+    expect(await send(ref, evt)).toMatchObject({ status: 200, outcome: "ignored" });
+    expect((await commerce.order({ id: o.id }, { authData: A.family })).status).not.toBe("paid");
+    expect((await commerce.wallet({}, { authData: A.family })).balance.amountMinor).toBe(before);
+    expect(await alerts(A, paid.paymentIntent!.providerRef)).toEqual([
+      { kind: "currency_mismatch", amount_minor: "10500" },
+    ]);
+    for (const x of (await commerce.adminLedgerSummary({ authData: A.finance })).summaries)
+      expect(x.net.amountMinor).toBe(0);
   });
 });
 

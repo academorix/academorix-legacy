@@ -5,6 +5,10 @@
   EN + AR labels, and a deploy. Never add a "describe the form" endpoint or user-defined keys.
 - Declarations stay in the owning service's `settings.ts` (data + pure validators). Import them
   only from `definitions.ts`; never import anything else from another service.
+- Products register their settings there (PL-8j / ACA-1024): one `PRODUCT_DEFINITIONS` entry per
+  file under the unit's product in `tools/scripts/data/product-units.json`; a key prefix belongs to
+  one product (README "Products register their settings and flags"). Module flags stay one entry in
+  `MODULE_FLAGS`, declared here as `modules.<key>` by config. `product-registration.test.ts` holds it.
 - Tenant, scope and user come from AuthData. A node selector (`node:<scp_…>`) is resolved
   through tenancy's scope tree under `app.tenant_id`; another academy's node is `not_found`.
 - `tenancyDb` (`SQLDatabase.named("tenancy")`) is read-only and used only in `chain.ts`.

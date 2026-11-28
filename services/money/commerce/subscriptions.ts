@@ -1,7 +1,7 @@
 import { withTenant } from "@academorix/db";
 import { Subscription } from "encore.dev/pubsub";
 import { warn } from "encore.dev/log";
-import { facilities, tenancy } from "~encore/clients";
+import { facilities } from "~encore/clients";
 
 import {
   bookingCancelled,
@@ -107,9 +107,8 @@ export async function onBookingCreated(msg: BookingCreatedV1): Promise<void> {
   const when = msg.startsAt.slice(0, 16).replace("T", " ");
   const actor = systemActor(msg.tenantId, "Facility booking");
   const orm = await getOrm();
-  let root = await withTenant(orm, { tenantID: msg.tenantId }, (em) => tenantRoot({ em, actor }));
-  // A tenant whose first commerce touch is a booking: ask tenancy for the root (the owner).
-  if (root === "unknown") root = (await tenancy.rootScope({ authData: system(msg.tenantId) })).path;
+  // A tenant whose first commerce touch is a booking: tenantRoot asks tenancy for the root.
+  const root = await withTenant(orm, { tenantID: msg.tenantId }, (em) => tenantRoot({ em, actor }));
   const s = await withTenant(orm, { tenantID: msg.tenantId }, (em) => loadSettings(em));
   const issuer = await resolveIssuer(actor, { path: root }, msg.quote.currency);
   const order = await writeOp(

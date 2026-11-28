@@ -115,6 +115,16 @@ export const cancelClosingFixture: Res<tenancy.ServiceClient, "cancelClosing"> =
   status: "status",
   closingAt: null,
   eraseAfter: null,
+  receipts: [
+    {
+      service: "service",
+      handledAt: "handledAt",
+      retained: ["retained"],
+    },
+  ],
+  expectedServices: 1,
+  certificateFileId: null,
+  certificateIssuedAt: null,
 };
 
 /** `POST /tenancy/close` (tenancy.closeAcademy) */
@@ -122,6 +132,22 @@ export const closeAcademyFixture: Res<tenancy.ServiceClient, "closeAcademy"> = {
   status: "status",
   closingAt: null,
   eraseAfter: null,
+  receipts: [
+    {
+      service: "service",
+      handledAt: "handledAt",
+      retained: ["retained"],
+    },
+  ],
+  expectedServices: 1,
+  certificateFileId: null,
+  certificateIssuedAt: null,
+};
+
+/** `GET /tenancy/close/certificate` (tenancy.closureCertificate) */
+export const closureCertificateFixture: Res<tenancy.ServiceClient, "closureCertificate"> = {
+  url: "url",
+  expiresAt: "expiresAt",
 };
 
 /** `GET /tenancy/close` (tenancy.closureStatus) */
@@ -129,6 +155,16 @@ export const closureStatusFixture: Res<tenancy.ServiceClient, "closureStatus"> =
   status: "status",
   closingAt: null,
   eraseAfter: null,
+  receipts: [
+    {
+      service: "service",
+      handledAt: "handledAt",
+      retained: ["retained"],
+    },
+  ],
+  expectedServices: 1,
+  certificateFileId: null,
+  certificateIssuedAt: null,
 };
 
 /** `GET /tenancy/context` (tenancy.context) */
@@ -229,6 +265,32 @@ export const decideStaffTransferFixture: Res<tenancy.ServiceClient, "decideStaff
   },
 };
 
+/** `GET /tenancy/staff/me/photo/elsewhere` (tenancy.photosElsewhere) */
+export const photosElsewhereFixture: Res<tenancy.ServiceClient, "photosElsewhere"> = {
+  academyName: "academyName",
+  consentVersion: "consentVersion",
+  photos: [
+    {
+      academyId: "academyId",
+      academyName: "academyName",
+      approvedAt: "approvedAt",
+      url: null,
+      expiresAt: null,
+    },
+  ],
+};
+
+/** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
+export const removeMyStaffPhotoFixture: Res<tenancy.ServiceClient, "removeMyStaffPhoto"> = {
+  eligible: false,
+  staffId: null,
+  status: "missing",
+  approved: null,
+  pending: null,
+  rejection: null,
+  mode: "warn",
+};
+
 /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */
 export const requestStaffTransferFixture: Res<tenancy.ServiceClient, "requestStaffTransfer"> = {
   staffId: "staffId",
@@ -270,6 +332,17 @@ export const requestStaffTransferFixture: Res<tenancy.ServiceClient, "requestSta
     assign: false,
     requestTransfer: false,
   },
+};
+
+/** `POST /tenancy/staff/me/photo/reuse` (tenancy.reuseMyStaffPhoto) */
+export const reuseMyStaffPhotoFixture: Res<tenancy.ServiceClient, "reuseMyStaffPhoto"> = {
+  eligible: false,
+  staffId: null,
+  status: "missing",
+  approved: null,
+  pending: null,
+  rejection: null,
+  mode: "warn",
 };
 
 /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
@@ -434,17 +507,74 @@ export const staffAssignmentsFixture: Res<tenancy.ServiceClient, "staffAssignmen
   },
 };
 
+/** `GET /tenancy/staff-transfers/inbox` (tenancy.staffTransferInbox) */
+export const staffTransferInboxFixture: Res<tenancy.ServiceClient, "staffTransferInbox"> = {
+  requested: [
+    {
+      staffName: "staffName",
+      canDecide: false,
+      canCancel: false,
+      id: "id",
+      staffId: "staffId",
+      fromAssignmentId: "fromAssignmentId",
+      fromBranchScopeId: "fromBranchScopeId",
+      fromBranchName: "fromBranchName",
+      toBranchScopeId: "toBranchScopeId",
+      toBranchName: "toBranchName",
+      role: "head_coach",
+      effectiveOn: "effectiveOn",
+      reason: "reason",
+      status: "requested",
+      requestedBy: "requestedBy",
+      requestedAt: "requestedAt",
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      completedAt: null,
+    },
+  ],
+  approved: [
+    {
+      staffName: "staffName",
+      canDecide: false,
+      canCancel: false,
+      id: "id",
+      staffId: "staffId",
+      fromAssignmentId: "fromAssignmentId",
+      fromBranchScopeId: "fromBranchScopeId",
+      fromBranchName: "fromBranchName",
+      toBranchScopeId: "toBranchScopeId",
+      toBranchName: "toBranchName",
+      role: "head_coach",
+      effectiveOn: "effectiveOn",
+      reason: "reason",
+      status: "requested",
+      requestedBy: "requestedBy",
+      requestedAt: "requestedAt",
+      decidedBy: null,
+      decidedAt: null,
+      decisionNote: null,
+      completedAt: null,
+    },
+  ],
+};
+
 /** Every fixture of the domain by registry name, with the route that returns it. */
 export const tenancyFixtures = {
   "identity.switchTenant": { method: "POST", path: "/identity/switch-tenant", response: switchTenantFixture },
   "tenancy.assignStaff": { method: "POST", path: "/tenancy/staff/:staffId/assignments", response: assignStaffFixture },
   "tenancy.cancelClosing": { method: "POST", path: "/tenancy/close/cancel", response: cancelClosingFixture },
   "tenancy.closeAcademy": { method: "POST", path: "/tenancy/close", response: closeAcademyFixture },
+  "tenancy.closureCertificate": { method: "GET", path: "/tenancy/close/certificate", response: closureCertificateFixture },
   "tenancy.closureStatus": { method: "GET", path: "/tenancy/close", response: closureStatusFixture },
   "tenancy.context": { method: "GET", path: "/tenancy/context", response: contextFixture },
   "tenancy.decideStaffTransfer": { method: "PUT", path: "/tenancy/staff-transfers/:transferId/decision", response: decideStaffTransferFixture },
+  "tenancy.photosElsewhere": { method: "GET", path: "/tenancy/staff/me/photo/elsewhere", response: photosElsewhereFixture },
+  "tenancy.removeMyStaffPhoto": { method: "DELETE", path: "/tenancy/staff/me/photo", response: removeMyStaffPhotoFixture },
   "tenancy.requestStaffTransfer": { method: "POST", path: "/tenancy/staff/:staffId/transfers", response: requestStaffTransferFixture },
+  "tenancy.reuseMyStaffPhoto": { method: "POST", path: "/tenancy/staff/me/photo/reuse", response: reuseMyStaffPhotoFixture },
   "tenancy.saveScopeNode": { method: "POST", path: "/tenancy/scopes", response: saveScopeNodeFixture },
   "tenancy.setScopeLevels": { method: "POST", path: "/tenancy/scope-levels", response: setScopeLevelsFixture },
   "tenancy.staffAssignments": { method: "GET", path: "/tenancy/staff/:staffId/assignments", response: staffAssignmentsFixture },
+  "tenancy.staffTransferInbox": { method: "GET", path: "/tenancy/staff-transfers/inbox", response: staffTransferInboxFixture },
 } as const;

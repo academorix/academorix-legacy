@@ -169,7 +169,7 @@ function SwitchRow({
   const on = !locked && view.layers.includes(id);
   return (
     <Switch
-      className="relative flex min-h-9 w-full flex-row items-center gap-2 rounded-control px-1.5 py-1 transition-colors has-[[data-slot=switch-content][data-hovered=true]]:bg-surface-secondary has-[[data-slot=switch-content][data-pressed=true]]:bg-(--surface-tertiary)"
+      className="relative flex w-full flex-row items-center gap-2"
       isDisabled={!!locked}
       isSelected={on}
       onChange={(next: boolean) =>
@@ -223,7 +223,7 @@ function Group({
   return (
     <Disclosure isExpanded={open} onExpandedChange={onToggle}>
       <Disclosure.Heading>
-        <Disclosure.Trigger className="flex min-h-8 w-full items-center gap-2 rounded-control px-1.5 text-start type-label text-muted transition-colors data-[hovered=true]:bg-surface-secondary data-[hovered=true]:text-foreground data-[pressed=true]:bg-(--surface-tertiary)">
+        <Disclosure.Trigger className="flex w-full items-center gap-2 text-start">
           <span className={clsx("min-w-0 flex-1", on > 0 && "text-foreground")}>
             {on > 0 ? t("oversight.map.pick.group.on", { name: title, count: on }) : title}
           </span>

@@ -3,8 +3,7 @@
 //
 //   infra-platform  .github/workflows/infra-platform.yml: infra/platform/scripts/ci-context.sh, then
 //                   infra/platform/scripts/deploy-stacks.sh <stacks> -- "${CTX[@]}" (which runs cdk diff and cdk deploy per stack)
-//   video-analysis  .github/workflows/video-worker.yml: the image build (staging) or promotion (production), then
-//                   infra/video-analysis/scripts/ci-context.sh and `cdk diff` / `cdk deploy` of the one stack
+// (The video-analysis unit's AWS GPU stack, infra/video-analysis, was retired on 27 Nov 2026; Vision runs on GCP.)
 // The stack names come from the unit's environment `target`; each command is asserted to be written in the workflow (and the
 // stack names in it), and the AWS account in the workflow's default is compared with the root file's account.
 //
@@ -14,7 +13,6 @@
 import { loadRoot } from "../../../../ci/scripts/runway-lib.mjs";
 import {
   envOf,
-  fromTemplate,
   literal,
   proof,
   readText,
@@ -25,7 +23,6 @@ import {
 } from "./common.mjs";
 
 const INFRA = ".github/workflows/infra-platform.yml";
-const VIDEO = ".github/workflows/video-worker.yml";
 const STACKS_SCRIPT = "infra/platform/scripts/deploy-stacks.sh";
 
 const CTX_LINES = ["infra/platform/scripts/ci-context.sh > ctx.txt", "mapfile -t CTX < ctx.txt"];
@@ -155,126 +152,9 @@ function planInfra({ doc, env, root, rootDoc }) {
   };
 }
 
-function planVideo({ doc, env, root }) {
-  const e = envOf(doc, env);
-  const problems = [...workflowNamed(doc, "video-worker.yml")];
-  const notes = [];
-  const checks = [];
-  const steps = [];
-  const stage = env;
-  if (!["staging", "production"].includes(env)) {
-    problems.push(`video-worker.yml deploys staging and production only, not ${env}`);
-    return { driver: "cdk", steps, notes, checks, problems, equivalentTo: [] };
-  }
-  const stack = stackNames(e.target)[0];
-  const ecr = /ECR\s+(\S+)/.exec(e.target ?? "")?.[1];
-  if (!stack) problems.push(`the ${env} environment's target names no stack: ${e.target}`);
-  if (!ecr) problems.push(`the ${env} environment's target names no ECR repository: ${e.target}`);
-  const cdk = "pnpm --filter @academorix/infra-video-analysis exec cdk";
-  const vars = { CDK: cdk };
-  const ciContext = `infra/video-analysis/scripts/ci-context.sh worker ${stage} > ctx.txt`;
-  const common = proof(VIDEO, `CDK: ${cdk}`, "the CDK command");
-  if (env === "staging") {
-    steps.push(
-      literal(
-        `docker buildx build --target runtime --provenance=false --push -t <registry>/${ecr}:<sha> workers/video-analysis`,
-        [
-          proof(
-            VIDEO,
-            `IMAGE: \${{ steps.ecr.outputs.registry }}/${ecr}:\${{ github.sha }}`,
-            "the image name (tag = commit sha)",
-          ),
-          proof(
-            VIDEO,
-            'docker buildx build --target runtime --provenance=false --push -t "$IMAGE" workers/video-analysis',
-            "the image build",
-          ),
-        ],
-      ),
-    );
-    notes.push(
-      "the image job runs on a push to main or workflow_dispatch env=staging, in the Environment staging, and skips while VIDEO_CI_ROLE_ARN is unset; tags are immutable (an existing sha tag is not rebuilt)",
-    );
-  } else {
-    steps.push(
-      literal(
-        `docker pull <registry>/academorix-video-worker-staging:<sha> && docker tag <registry>/academorix-video-worker-staging:<sha> <registry>/${ecr}:<sha> && docker push <registry>/${ecr}:<sha>`,
-        [
-          proof(
-            VIDEO,
-            'src="$REGISTRY/academorix-video-worker-staging:$GITHUB_SHA"',
-            "the staging image",
-          ),
-          proof(VIDEO, `dst="$REGISTRY/${ecr}:$GITHUB_SHA"`, "the production image name"),
-          proof(
-            VIDEO,
-            'docker pull "$src" && docker tag "$src" "$dst" && docker push "$dst"',
-            "the promotion",
-          ),
-        ],
-      ),
-    );
-    notes.push(
-      "production promotes the staging image of the same commit (never rebuilt) after approve-production, from workflow_dispatch env=prod on main, in the Environment production",
-    );
-    checks.push(
-      proof(
-        VIDEO,
-        "uses: ./.github/workflows/approve-production.yml",
-        "approve-production precedes the production job",
-      ),
-    );
-  }
-  steps.push(
-    literal(ciContext, [proof(VIDEO, ciContext, "the CDK context step")]),
-    literal("mapfile -t CTX < ctx.txt", [
-      proof(VIDEO, "mapfile -t CTX < ctx.txt", "the context array"),
-    ]),
-    fromTemplate({
-      template: `$CDK diff ${stack} "\${CTX[@]}"`,
-      vars,
-      file: VIDEO,
-      what: "the cdk diff",
-      also: [common],
-    }),
-    fromTemplate({
-      template: `$CDK deploy ${stack} "\${CTX[@]}" --require-approval never`,
-      vars,
-      file: VIDEO,
-      what: "the cdk deploy",
-      also: [common],
-    }),
-  );
-  const script = readText(root, "infra/video-analysis/scripts/ci-context.sh");
-  if (script === null) problems.push("infra/video-analysis/scripts/ci-context.sh: not found");
-  else if (!/worker\s+<stage>/.test(script))
-    problems.push(
-      "infra/video-analysis/scripts/ci-context.sh: no `worker <stage>` mode documented",
-    );
-  notes.push(
-    "AWS access is GitHub OIDC with the role in the Environment secret VIDEO_CI_ROLE_ARN (name only)",
-  );
-  return {
-    driver: "cdk",
-    steps,
-    notes,
-    checks,
-    problems,
-    equivalentTo: [
-      {
-        file: VIDEO,
-        what: `jobs ${env === "staging" ? "image and deploy-staging" : "deploy-production"}`,
-      },
-      { file: "infra/video-analysis/scripts/ci-context.sh", what: "the worker context" },
-    ],
-  };
-}
-
 export function plan({ unit, doc, env, root, rootDoc }) {
   const e = envOf(doc, env);
   if (!e) throw new Error(`unit ${unit} has no environment ${env}`);
-  const script = (doc.legacy?.deploy ?? doc.deploy ?? {}).script ?? "";
-  if (script.startsWith("infra/video-analysis/")) return planVideo({ doc, env, root, rootDoc });
   return planInfra({ doc, env, root, rootDoc });
 }
 

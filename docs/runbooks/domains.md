@@ -20,18 +20,22 @@ record, then it is changed in the Cloudflare dashboard (or API) and ticked off b
 - Staging gets no workspace hosts until it has its own domain (`academorix.dev`, ADR 0014 §3); it
   uses `?workspace=<slug>`.
 
-## 1b. Host map `app.` / `auth.` / `console.` (row 20.37)
+## 1b. Host map `console.` / `auth.` / `app.` (row 20.37, one host since ACA-2094)
 
-- `app.academorix.com` and `auth.academorix.com` are Worker Custom Domains in
-  `apps/console/wrangler.jsonc`: the first production deploy creates their DNS records and
-  certificates. `console.academorix.com` stays attached only so the Worker can 301 it to `app.`
-  (`apps/console/worker/hosts.ts`).
-- The backend then sends invitations to `app.` and reset links to `auth.`
-  (`services/lib/env-config.ts`), and production's session cookie becomes
-  `Domain=academorix.com` (`sessionCookieDomain`) — so deploy the console **before** the backend.
+- `console.academorix.com`, `auth.academorix.com` and `app.academorix.com` are Worker Custom Domains in
+  `apps/console/wrangler.jsonc`. `console.` serves the console; `app.` stays attached only so the Worker can
+  301 it to the same path and query on `console.` (`apps/console/worker/hosts.ts`). Do not detach `app.`:
+  old emails, bookmarks, installed desktop builds and providers' return URLs still arrive there.
+- The backend sends invitations to `console.` and reset links to `auth.` (`services/lib/env-config.ts`);
+  production's session cookie is `Domain=academorix.com` (`sessionCookieDomain`), shared by every host.
+  Deploy the console Worker **before** the backend, so `console.` already serves when the first email names it.
+- Passkeys use the registrable domain as the relying-party id (`academorix.com`), so no one re-enrols.
 - Encore CORS (`services/encore.app`, edited by the owner): `allow_origins_with_credentials` must
-  include `https://app.academorix.com`, `https://auth.academorix.com` and
-  `https://*.academorix.com`; add `X-Tenant-Hint` to `allow_headers` (row 20.38).
+  include `https://console.academorix.com`, `https://auth.academorix.com` and
+  `https://*.academorix.com`; `https://app.academorix.com` stays in the list until tabs opened before the
+  move are gone; `X-Tenant-Hint` is in `allow_headers` (row 20.38).
+- Providers (owner, before the deploy; list in the ACA-2094 ticket): add the `console.` origins and return
+  URLs next to the `app.` ones, never instead of them until `app.` has had no traffic for a while.
 
 ## 2. Academy custom domains — Cloudflare for SaaS (row 20.27)
 

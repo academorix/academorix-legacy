@@ -148,6 +148,34 @@ export const bulkEditTeams = api(
         );
       for (const id of req.teamIds) fromPublicId("team", id);
       const value = readValue(req);
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const orm = await getOrm();
+      const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));
+      if (
+        req.field === "headCoach" &&
+        !x.staff.some((s) => s.staffId === value && s.status === "active")
+      )
+        throw coded.invalidArgument(
+          "tenancy_that_coach_is_not_on_staff",
+          "that coach isn't on the staff list",
+        );
+
+      const results = new Map<string, TeamBulkEditResult>();
+      const plan: { team: Team; next: Input }[] = [];
+      for (const id of new Set(req.teamIds)) {
+        const team = x.teams.find((t) => t.id === id);
+        if (!team || !can(a, "structure.edit", team.scopePath)) {
+          results.set(id, { teamId: id, outcome: "not_found", reason: null });
+          continue;
+        }
+        if (team.status === "archived") {
+          results.set(id, { teamId: id, outcome: "refused", reason: "the team is archived" });
+          continue;
+        }
+        const next = applyTeamField(team.input, req.field, value);
+        if (!next) results.set(id, { teamId: id, outcome: "unchanged", reason: null });
+        else plan.push({ team, next });
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -157,34 +185,6 @@ export const bulkEditTeams = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const orm = await getOrm();
-          const x = await withTenant(orm, a, (em) => loadAcademy(em, a.tenantID));
-          if (
-            req.field === "headCoach" &&
-            !x.staff.some((s) => s.staffId === value && s.status === "active")
-          )
-            throw coded.invalidArgument(
-              "tenancy_that_coach_is_not_on_staff",
-              "that coach isn't on the staff list",
-            );
-
-          const results = new Map<string, TeamBulkEditResult>();
-          const plan: { team: Team; next: Input }[] = [];
-          for (const id of new Set(req.teamIds)) {
-            const team = x.teams.find((t) => t.id === id);
-            if (!team || !can(a, "structure.edit", team.scopePath)) {
-              results.set(id, { teamId: id, outcome: "not_found", reason: null });
-              continue;
-            }
-            if (team.status === "archived") {
-              results.set(id, { teamId: id, outcome: "refused", reason: "the team is archived" });
-              continue;
-            }
-            const next = applyTeamField(team.input, req.field, value);
-            if (!next) results.set(id, { teamId: id, outcome: "unchanged", reason: null });
-            else plan.push({ team, next });
-          }
-
           // The vetting gate (§14.6) for a coach newly put on a team, asked once.
           let todo = plan;
           if (req.field === "headCoach") {

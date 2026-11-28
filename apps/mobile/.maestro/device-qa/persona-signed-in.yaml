@@ -1,0 +1,19 @@
+# Device QA (ACA-75): sign a persona in and leave the app signed in on its first tab, for the
+# accessibility audit that runs next (XCUITest on iOS, ATF on Android). Run by
+# scripts/device-qa-ios.sh and scripts/device-qa-android.sh; not a journey (config.yaml does not
+# pick it up).
+#
+# env (from the script; never write a value here): NAME (development: the dev account list),
+# EMAIL (staging: typed), DEMO_PASSWORD
+appId: app.academorix.mobile
+name: device QA - persona signed in
+tags: [device-qa]
+---
+- runFlow: ../subflows/sign-in-persona.yaml
+- extendedWaitUntil:
+    notVisible:
+      id: "signIn.submit"
+    timeout: 30000
+    label: "still on the sign-in form"
+- waitForAnimationToEnd:
+    timeout: 5000

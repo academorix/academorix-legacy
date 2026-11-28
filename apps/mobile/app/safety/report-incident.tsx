@@ -16,7 +16,7 @@ import {
   type IncidentIssue,
 } from "@/components/safety/incident-report-model";
 import { KnownAthlete } from "@/components/safety/known-athlete";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { PhotoField } from "@/components/shared/photo-field";
 import { IncidentReview } from "@/components/safety/incident-review";
 import { IncidentSent } from "@/components/safety/incident-sent";

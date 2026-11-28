@@ -4,6 +4,7 @@ import {
   useAddVisitTask,
   useAskToMoveVisit,
   useConfirmVisit,
+  useIntentKey,
   useSetVisitTask,
 } from "@academorix/oversight-api/react";
 import { Check, CircleCheck, Plus } from "@gravity-ui/icons";
@@ -24,6 +25,8 @@ import { PageHeader } from "@/components/kit-console/page-header";
 import { Notice } from "@/components/notice";
 import { OverlayCancel, OverlaySheet } from "@/components/overlay";
 import { Picker } from "@/components/picker";
+import { InspectorAtTheDoor } from "@/components/settings/official-photo";
+import { RateLimitNotice, useRetryAfter } from "@/components/retry-after";
 import { useFmt } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useNames } from "@/lib/names";
@@ -44,6 +47,10 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
   const { t } = useI18n();
   const { date } = useFmt();
   const move = useAskToMoveVisit();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(move.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const days = visit.closure?.freeDays ?? [];
   const [chosen, setChosen] = useState<string>(days[0] ?? "none");
   const authority = useAcademySideContext().authority.shortName;
@@ -53,6 +60,7 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
+            isDisabled={wait.waiting}
             isPending={move.isPending}
             size="sm"
             variant="primary"
@@ -60,6 +68,7 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
               move.mutate(
                 { visitId: visit.id, date: chosen === "none" ? null : chosen },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.visits.move.done", { authority }));
                     onClose();
@@ -77,6 +86,7 @@ function MoveSheet({ visit, onClose }: { visit: AcademyVisit; onClose: () => voi
       title={t("oversight.academySide.visits.move.title")}
       onClose={onClose}
     >
+      <RateLimitNotice error={move.error} />
       <p className="text-sm text-muted">
         {t("oversight.academySide.visits.move.body", { authority })}
       </p>
@@ -106,6 +116,10 @@ function TaskSheet({
 }) {
   const { t, text } = useI18n();
   const add = useAddVisitTask();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const wait = useRetryAfter(add.error);
+  // One intent per open sheet: a retry after a lost answer replays the first attempt.
+  const intent = useIntentKey();
   const [what, setWhat] = useState("");
   const [who, setWho] = useState<string | null>(null);
   const [invalid, setInvalid] = useState(false);
@@ -117,6 +131,7 @@ function TaskSheet({
         <>
           <OverlayCancel>{t("oversight.overlay.cancel")}</OverlayCancel>
           <Button
+            isDisabled={wait.waiting}
             isPending={add.isPending}
             size="sm"
             variant="primary"
@@ -126,6 +141,7 @@ function TaskSheet({
               add.mutate(
                 { visitId: visit.id, text: what, assigneeIndex: Number(who ?? 0) },
                 {
+                  intentKey: intent,
                   onSuccess: () => {
                     notify.success(t("oversight.academySide.visits.task.done"));
                     onClose();
@@ -143,6 +159,7 @@ function TaskSheet({
       title={t("oversight.academySide.visits.task.title")}
       onClose={onClose}
     >
+      <RateLimitNotice error={add.error} />
       <TextField
         isRequired
         className="w-full"
@@ -180,7 +197,11 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
   const names = useNames();
   const side = useAcademySideContext();
   const confirm = useConfirmVisit();
+  const confirmKey = useIntentKey();
   const setTask = useSetVisitTask();
+  // A refusal that named a wait is counted down and the action waits for it.
+  const confirmWait = useRetryAfter(confirm.error);
+  const taskWait = useRetryAfter(setTask.error);
   const [moving, setMoving] = useState(false);
   const [adding, setAdding] = useState(false);
   const authority = side.authority.shortName;
@@ -190,6 +211,8 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
 
   return (
     <div className="space-y-4">
+      <RateLimitNotice error={confirm.error} />
+      <RateLimitNotice error={setTask.error} />
       <Panel
         aside={
           <SideState
@@ -258,6 +281,7 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
           <div className="mt-4 flex flex-wrap gap-2 border-t border-separator pt-3">
             {visit.can.confirm ? (
               <Button
+                isDisabled={confirmWait.waiting}
                 isPending={confirm.isPending}
                 size="sm"
                 variant="primary"
@@ -265,6 +289,7 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
                   confirm.mutate(
                     { visitId: visit.id },
                     {
+                      intentKey: confirmKey,
                       onSuccess: () =>
                         notify.success(t("oversight.academySide.visits.confirm.done")),
                       onError: () => notify.error(t("oversight.state.error.title")),
@@ -406,6 +431,7 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
             {visit.tasks.map((task) => (
               <li key={task.id} className="flex items-start justify-between gap-3 py-2.5">
                 <Checkbox
+                  isDisabled={taskWait.waiting}
                   isSelected={task.state === "done"}
                   onChange={(on: boolean) =>
                     setTask.mutate(
@@ -431,7 +457,8 @@ function VisitCard({ visit, team }: { visit: AcademyVisit; team: AcademyVisits["
       </Panel>
 
       <Panel title={t("oversight.academySide.visits.real.title")}>
-        <p className="text-sm">
+        <InspectorAtTheDoor visitId={visit.id} />
+        <p className="mt-3 text-sm">
           {t("oversight.academySide.visits.real.body", {
             name: text(visit.inspector.name),
             authority,

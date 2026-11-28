@@ -1,3 +1,4 @@
+import type { StoredFileView } from "../files";
 import type { HttpRoutes } from "./routes";
 
 /*
@@ -22,6 +23,7 @@ export const FILES_ROUTES: HttpRoutes = {
           mime: i.mime,
           sizeBytes: i.sizeBytes,
           sha256: i.sha256 ?? null,
+          durationSeconds: i.durationSeconds ?? null,
         }),
       ),
   },
@@ -40,5 +42,42 @@ export const FILES_ROUTES: HttpRoutes = {
     service: "files",
     endpoint: "GET /files/:fileId/status",
     impl: (c) => (fileId) => wire(c.enc.files.fileStatus(fileId)),
+  },
+  // The media library (ACA-893): media.manage only; the server re-checks every call.
+  mediaLibrary: {
+    service: "files",
+    endpoint: "GET /files/media",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.files.mediaLibrary({
+          purpose: i.purpose,
+          cursor: i.cursor ?? undefined,
+          limit: i.limit,
+        }),
+      ),
+  },
+  takeDownMedia: {
+    service: "files",
+    endpoint: "POST /files/media/:fileId/takedown",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.files.takeDownMedia(i.fileId, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+        }),
+      ),
+  },
+  copyLibraryMedia: {
+    service: "files",
+    endpoint: "POST /files/media/:fileId/copy",
+    impl: (c) => async (i) =>
+      (
+        await wire<{ file: StoredFileView }>(
+          c.enc.files.copyLibraryMedia(i.fileId, {
+            idempotencyKey: i.idempotencyKey,
+            purpose: i.purpose,
+          }),
+        )
+      ).file,
   },
 };

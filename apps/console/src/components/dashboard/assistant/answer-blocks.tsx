@@ -44,6 +44,7 @@ import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { startGuide } from "@/walkthroughs/guide-host";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
+import { SampleResultNotice } from "@/components/dashboard/video/sample-result-notice";
 import {
   handOffAnnouncementDraft,
   prefillFromDraft,
@@ -64,6 +65,9 @@ import {
  *   message_draft  a message the AI wrote (ACA-2434): title and body with the suggested audience
  *                and channels, the AI draft label, Edit (in place) and Use (the announcement
  *                composer opens prefilled); nothing is sent from here
+ *   sample       the server's mark that the answer used the demo engine's video output: the
+ *                "Sample result" notice first, over the whole answer (docs/standards/ui.md
+ *                "Sample results"); never worked out here
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -94,17 +98,20 @@ export function AnswerBlocks({
   canSaveGuides?: boolean;
 }) {
   const t = useT();
-  // Consecutive figures share one strip; everything else keeps its order. Sources go last.
+  // Consecutive figures share one strip; everything else keeps its order. Sources go last; the
+  // sample notice goes first.
+  const sample = blocks.some((x) => x.kind === "sample");
   const groups: AssistantBlock[][] = [];
-  for (const b of blocks.filter((x) => x.kind !== "source")) {
+  for (const b of blocks.filter((x) => x.kind !== "source" && x.kind !== "sample")) {
     const last = groups.at(-1);
     if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
     else groups.push([b]);
   }
   const sources = blocks.filter((x) => x.kind === "source").flatMap((x) => x.items ?? []);
-  if (!groups.length && !sources.length) return null;
+  if (!groups.length && !sources.length && !sample) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="assistant-blocks">
+      <SampleResultNotice sample={sample} />
       {groups.map((g, i) => {
         const b = g[0]!;
         switch (b.kind) {

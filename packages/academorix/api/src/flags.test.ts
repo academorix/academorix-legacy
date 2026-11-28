@@ -4,6 +4,7 @@ import {
   businessTypeModules,
   defaultFlags,
   FLAG_CATALOGUE,
+  flagValueProblem,
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
@@ -13,32 +14,74 @@ import {
   overrideRefusal,
   PILOT_OFF_MODULES,
   resolveAppEnv,
+  WEB_SEARCH_SEED_DOMAINS,
 } from "./flags";
 
 /**
- * On in staging, off in production until something outside the code exists (owner review
- * 2026-11-15): the owner's signature on the AI agent addendum (`docs/policies/dpia-ai-agent-addendum.md`,
- * the section 3 rows) for these, and a real video runner for the video family.
+ * The AI flags on in production from day 1 (owner decision 2026-11-25, "enable all ai day 1",
+ * relayed by the CTO): the AI addendum's section 3 rows. On in staging, off in development (a
+ * local backend and `encore test` start from the flag off), except `ai.engine`, which development
+ * keeps on. The CTO ruling of 27 Nov keeps web search staging-only, `studio.layout.v2` staging-only
+ * (and with it the Live Board participant, which renders only in v2: ACA-1439) and public help
+ * off everywhere. Token-priced credits are on from launch (owner approval 27 Nov, FIG-88).
  */
-const STAGING_ONLY = new Set([
-  // AI addendum section 3.
+const AI_DAY1_ON = [
+  "ai.engine",
   "ai.agent",
-  "ai.agent.writeTools",
   "ai.threads",
   "ai.helpDocs",
-  "ai.workflows.coachBrief",
-  "ai.workflows.familyWeekly",
-  "ai.workflows.termReports",
-  "ai.webSearch",
   "ai.studio.agent",
   "ai.uiTools",
-  "ai.studio.liveParticipant",
   "ai.studio.sessionDraft",
   "ai.match.halfTime",
   "ai.match.reports",
-  "stories.auto",
   "ai.stories.captions",
+  "billing.packs.sidekick",
+  "ai.credits.tokenPriced",
+] as const;
+/**
+ * Held off in production by the CTO on 2026-11-25 pending the owner: the scheduled workflows act
+ * as a member (security review C10 unsigned), the write tools send through messaging, operator
+ * assist reads support tickets that can name people.
+ */
+const AI_DAY1_HELD = [
+  "ai.workflows.coachBrief",
+  "ai.workflows.familyWeekly",
+  "ai.workflows.termReports",
+  "ai.agent.writeTools",
   "ai.operator.assist",
+] as const;
+/**
+ * Off in production: the held flags, the video family, the video packs, and (CTO ruling 27 Nov)
+ * web search, the Studio v2 shell with its Live Board participant and public help.
+ */
+const AI_DAY1_OFF = [
+  ...AI_DAY1_HELD,
+  "ai.webSearch",
+  "studio.layout.v2",
+  "ai.studio.liveParticipant",
+  "ai.publicHelp",
+  "video.analysis",
+  "ai.video.summaries",
+  "ai.video.ask",
+  "video.highlights",
+  "video.trialDay",
+  "video.skillsChallenges",
+  "video.analysis.calibration",
+  "video.analysis.playerStats",
+  "video.studioMoment",
+  "billing.packs.video",
+] as const;
+
+/**
+ * On in staging, off in production until something outside the code exists: a real video runner
+ * for the video family (the runner is the local fake), and `stories.auto`; web search stays
+ * staging-only too (CTO ruling 27 Nov).
+ */
+const STAGING_ONLY = new Set([
+  ...AI_DAY1_HELD,
+  "stories.auto",
+  "ai.webSearch",
   // The video family: the runner is the local fake.
   "video.analysis",
   "ai.video.summaries",
@@ -49,13 +92,13 @@ const STAGING_ONLY = new Set([
   "video.highlights",
   "video.trialDay",
   "video.skillsChallenges",
-]);
-/** What the owner kept off in every environment. */
-const KEPT_OFF_EVERYWHERE = new Set([
-  "ai.credits.tokenPriced",
-  "ai.publicHelp",
+  // The Coach Studio redesign: production after the v1/v2 board-parity check (ACA-1439), and the
+  // Live Board participant that renders only in it.
   "studio.layout.v2",
+  "ai.studio.liveParticipant",
 ]);
+/** What the owner kept off in every environment (CTO ruling 27 Nov). */
+const KEPT_OFF_EVERYWHERE = new Set(["ai.publicHelp"]);
 /** The modules off by default in production for the Oryx pilot (D2, ACA-2011, 21 Nov 2026). */
 const PILOT_OFF_SET = [
   "awards",
@@ -69,6 +112,7 @@ const PILOT_OFF_SET = [
   "goals",
   "identityDocuments",
   "marketing",
+  "mediaday",
   "messages",
   "pathways",
   "payments",
@@ -78,6 +122,7 @@ const PILOT_OFF_SET = [
   "studio",
   "trials",
   "wearables",
+  "workforce",
 ];
 
 /** Staging and production: development keeps what it had. */
@@ -112,14 +157,16 @@ describe("module flags", () => {
   it("every module is on in production but the pilot-off set (owner decision D2, ACA-2011, 21 Nov 2026)", () => {
     // Switched on 2026-11-14 (identityDocuments, marketing among them) and cut back for the Oryx
     // pilot by D2: an operator turns each on per academy. What protects each is code, not this default.
+    // mediaday (AI portraits of children) stays off until its privacy assessment is signed.
     expect([...PILOT_OFF_MODULES].sort()).toEqual(PILOT_OFF_SET);
     expect(MODULE_KEYS.filter((k) => !MODULE_FLAGS[k].pilot).sort()).toEqual(PILOT_OFF_SET);
     // Each carries a note saying why (the next reader of flags.ts).
     for (const k of PILOT_OFF_MODULES) expect(MODULE_FLAGS[k], k).toHaveProperty("note");
-    // Staging: on, except the two that cannot work there (no person registry, no Footbar client).
+    // Staging: on, except the two that cannot work there (no person registry, no Footbar client)
+    // and mediaday (built and kept switched off until its privacy assessment is signed).
     expect(
       MODULE_KEYS.filter((k) => (MODULE_FLAGS[k] as { staging?: boolean }).staging === false),
-    ).toEqual(["globalIds", "wearables"]);
+    ).toEqual(["globalIds", "wearables", "mediaday"]);
     for (const k of MODULE_KEYS) {
       expect([k, "development", defaultFlags("development")[k]]).toEqual([k, "development", true]);
       expect([k, "production", defaultFlags("production")[k]]).toEqual([
@@ -130,7 +177,7 @@ describe("module flags", () => {
       expect([k, "staging", defaultFlags("staging")[k]]).toEqual([
         k,
         "staging",
-        k !== "globalIds" && k !== "wearables",
+        k !== "globalIds" && k !== "wearables" && k !== "mediaday",
       ]);
     }
     // safeguarding and raiseConcern switch together (a concern needs a queue to land in).
@@ -155,10 +202,13 @@ describe("module flags", () => {
     ] as const)
       expect(prod[k], k).toBe(true);
     for (const k of PILOT_OFF_SET) expect(prod[k as ModuleKey], k).toBe(false);
-    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables).
+    // Staging stays on for the cut-back modules, so testers still see them (not globalIds, wearables,
+    // and not mediaday until its privacy assessment is signed).
     const staging = defaultFlags("staging");
     for (const k of PILOT_OFF_SET)
-      expect(staging[k as ModuleKey], k).toBe(k !== "globalIds" && k !== "wearables");
+      expect(staging[k as ModuleKey], k).toBe(
+        k !== "globalIds" && k !== "wearables" && k !== "mediaday",
+      );
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
     for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
@@ -177,12 +227,12 @@ describe("module flags", () => {
 });
 
 describe("AI platform kill switch", () => {
-  it("is on in development and staging, off in production until the AI addendum is signed (section 7); an operator flips it globally", () => {
+  it("is on everywhere from day 1 (owner decision 2026-11-25); an operator can still flip it globally", () => {
     // The engine trusts it only when read from the flag store (flagOnFromStore), so the default
     // never switches AI on when the store is unreadable: the kill switch still fails closed.
     expect(defaultFlags("development")["ai.engine"]).toBe(true);
     expect(defaultFlags("staging")["ai.engine"]).toBe(true);
-    expect(defaultFlags("production")["ai.engine"]).toBe(false);
+    expect(defaultFlags("production")["ai.engine"]).toBe(true);
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "global", false)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.engine", "tenant", true)).toBe("not_overridable");
@@ -236,7 +286,7 @@ describe("Bedrock provider flag (the Claude API at launch)", () => {
 describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 7–9)", () => {
   const OFF = ["ai.routing.smallModel", "ai.promptCaching"] as const;
 
-  it("routing and caching are on in staging and production; help and the workflows wait for the owner's signature in production", () => {
+  it("routing, caching and help are on in staging and production; the workflows are held off in production", () => {
     for (const env of ["development", "staging", "production"] as const)
       for (const key of [
         ...OFF,
@@ -268,11 +318,15 @@ describe("assistant phase 2 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
 });
 
 describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md items 11–13)", () => {
-  it("web search is on, but with no domains it stays off until the owner names them", () => {
+  it("web search is on in staging, seeded with the rule and federation sites (ACA-1423)", () => {
     for (const env of ["development", "staging", "production"] as const) {
       expect(defaultFlags(env)["ai.webSearch"], env).toBe(env === "staging");
-      expect(defaultFlags(env)["ai.webSearch.allowedDomains"], env).toBe("");
+      expect(defaultFlags(env)["ai.webSearch.allowedDomains"], env).toBe(WEB_SEARCH_SEED_DOMAINS);
     }
+    expect(WEB_SEARCH_SEED_DOMAINS.split(", ")).toHaveLength(10);
+    expect(
+      flagValueProblem(FLAG_CATALOGUE["ai.webSearch.allowedDomains"], WEB_SEARCH_SEED_DOMAINS),
+    ).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch", "tenant", true)).toBeNull();
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.webSearch.allowedDomains", "tenant", "x.com")).toBe(
       "not_overridable",
@@ -281,7 +335,7 @@ describe("assistant phase 3 flags (docs/plans/ai-assistant-phases-2026-11-11.md 
 
   it("Coach Studio proposals are on from launch; an academy can still be switched off", () => {
     for (const env of ["development", "staging", "production"] as const)
-      expect(defaultFlags(env)["ai.studio.agent"], env).toBe(env === "staging");
+      expect(defaultFlags(env)["ai.studio.agent"], env).toBe(env !== "development");
     expect(overrideRefusal(FLAG_CATALOGUE, "ai.studio.agent", "tenant", true)).toBeNull();
   });
 
@@ -320,10 +374,10 @@ describe("KYB before Academorix Pay (row 17.6)", () => {
 });
 
 describe("AI capability flags (plan 2026-11-11)", () => {
-  it("every AI phase 1-3 capability is on in staging; production waits for the owner's signature except routing and caching; brand import stays off", () => {
-    // Owner decision 2026-11-14 ("everything in launch scope"), held in production for the AI
-    // addendum's signature (2026-11-15). What still gates each one is code: the academy's own AI
-    // switch, the accepted notice, the child's AI consent, the minors rule.
+  it("every AI phase 1-3 capability is on in staging; production too except the held ones; brand import stays off", () => {
+    // Owner decision 2026-11-14 ("everything in launch scope"), on in production from day 1 (owner
+    // decision 2026-11-25). What still gates each one is code: the academy's own AI switch, the
+    // accepted notice, the child's AI consent, the minors rule.
     const on = [
       "ai.agent",
       "ai.agent.writeTools",
@@ -454,15 +508,39 @@ describe("AI phase 4, Match Day, stories and video flags (plan ai-full-scope §�
     );
     expect(overrideRefusal(FLAG_CATALOGUE, "video.analysis.runner", "global", "rfdetr")).toBeNull();
   });
+
+  it("video storage is the local fake and the video privacy switch is off in every environment, both global only", () => {
+    for (const env of ENVS) {
+      expect(defaultFlags(env)["video.storage.provider"]).toBe("fake");
+      expect(defaultFlags(env)["video.privacy.assessmentSigned"]).toBe(false);
+    }
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "tenant", "s3")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "user", "s3")).toBe(
+      "not_overridable",
+    );
+    expect(overrideRefusal(FLAG_CATALOGUE, "video.storage.provider", "global", "s3")).toBeNull();
+    for (const layer of ["tenant", "user"] as const)
+      expect(overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", layer, true)).toBe(
+        "not_overridable",
+      );
+    expect(
+      overrideRefusal(FLAG_CATALOGUE, "video.privacy.assessmentSigned", "global", true),
+    ).toBeNull();
+    expect(FLAG_CATALOGUE["video.privacy.assessmentSigned"].label).toContain(
+      "dpia-video-analysis.md",
+    );
+  });
 });
 
 describe("AI allowances flags (owner decision 2026-11-12, lane allowances)", () => {
   const ENVS = ["development", "staging", "production"] as const;
   const values = (env: (typeof ENVS)[number]) => defaultFlags(env) as Record<string, unknown>;
 
-  it("the video allowance is on from launch, the two pack switches stay off; an operator may set them per academy", () => {
+  it("the video allowance and the Sidekick packs are on from launch, the video packs stay off; an operator may set them per academy", () => {
     for (const key of ["ai.video.allowance", "billing.packs.sidekick", "billing.packs.video"]) {
-      const want = key === "ai.video.allowance";
+      const want = key !== "billing.packs.video";
       const wantAt = (env: (typeof ENVS)[number]) => want && env !== "development";
       for (const env of ENVS) expect([env, key, values(env)[key]]).toEqual([env, key, wantAt(env)]);
       expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", true)).toBeNull();
@@ -503,14 +581,15 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
     (defaultFlags(env) as Record<string, unknown>)[key];
 
   it("the other capabilities in the launch scope are on in staging and production", () => {
-    // Development keeps what it had: on for the first five, off for sites.coedit.
+    // Development keeps what it had: on for all six (sites.coedit joined them on 15 Nov, owner:
+    // "everything is enabled on day 1", so a local backend shows the co-editing editor too).
     const devOn: Record<string, boolean> = {
       "collaboration.liveBoards": true,
       "frontDesk.mobilePayments": true,
       "facilities.hireDeposits": true,
       "sites.builder": true,
       "sites.renderer": true,
-      "sites.coedit": false,
+      "sites.coedit": true,
     };
     for (const [key, dev] of Object.entries(devOn))
       expect([key, ENVS.map((e) => at(e, key))]).toEqual([key, [dev, true, true]]);
@@ -548,23 +627,72 @@ describe("launch scope defaults (owner decision 2026-11-14: everything in launch
   it("what the owner kept off stays off, and the video runner stays the fake", () => {
     for (const key of [
       "tenancy.signup.regionPicker",
-      "ai.publicHelp",
       "ai.anthropic.globalAssessed",
       "ai.provider.bedrock",
-      "ai.credits.tokenPriced",
-      "billing.packs.sidekick",
       "billing.packs.video",
       "branding.import.contextDev",
       "marketing.crm.twenty",
-      "studio.layout.v2",
     ])
       for (const env of ENVS) expect([key, env, at(env, key)]).toEqual([key, env, false]);
+    // ACA-1439: the Coach Studio redesign is on in staging only (the AI Live Board participant
+    // renders only in v2), and the Live Board participant follows the same environments.
+    expect(ENVS.map((e) => at(e, "studio.layout.v2"))).toEqual([false, true, false]);
+    expect(ENVS.map((e) => at(e, "ai.studio.liveParticipant"))).toEqual([false, true, false]);
     expect(ENVS.map((e) => at(e, "verification.provider.didit"))).toEqual([true, true, false]);
     expect(ENVS.map((e) => at(e, "pay.requireBusinessVerification"))).toEqual([false, true, false]);
     for (const env of ENVS) {
       expect(at(env, "video.analysis.runner")).toBe("fake");
       expect(at(env, "ai.provider.default")).toBe("anthropic");
     }
+  });
+});
+
+describe('AI on from day 1 in production (owner decision 2026-11-25, "enable all ai day 1")', () => {
+  it("turns on every listed AI flag in production with no override", () => {
+    const prod = defaultFlags("production") as Record<string, unknown>;
+    for (const key of AI_DAY1_ON) expect([key, prod[key]]).toEqual([key, true]);
+    for (const key of AI_DAY1_ON) expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);
+  });
+
+  it("keeps the held flags, the video AI family, web search, Studio v2, public help and the video packs off in production", () => {
+    const prod = defaultFlags("production") as Record<string, unknown>;
+    for (const key of AI_DAY1_OFF) {
+      expect(Object.hasOwn(FLAG_CATALOGUE, key), key).toBe(true);
+      expect([key, prod[key]]).toEqual([key, false]);
+    }
+    expect(prod["video.analysis.runner"]).toBe("fake");
+  });
+
+  it("keeps routing, caching, the US inference location and the Claude models in production", () => {
+    const prod = defaultFlags("production") as Record<string, unknown>;
+    expect(prod["ai.routing.smallModel"]).toBe(true);
+    expect(prod["ai.promptCaching"]).toBe(true);
+    expect(prod["ai.anthropic.inferenceGeo"]).toBe("us");
+    expect(prod["ai.provider.default"]).toBe("anthropic");
+    expect(prod["ai.anthropic.model"]).toBe("claude-sonnet-5-5");
+    expect(prod["ai.anthropic.smallModel"]).toBe("claude-haiku-5-5");
+    // Web search domains are the seeded list (ACA-1423); web search itself is off in production.
+    expect(prod["ai.webSearch.allowedDomains"]).toBe(WEB_SEARCH_SEED_DOMAINS);
+  });
+
+  it("the platform spend ceiling is US$200 a month in production and the public help cap 200 credits a day, both global only", () => {
+    expect(defaultFlags("production")["ai.budget.monthlyCapMicros"]).toBe(200_000_000);
+    expect(defaultFlags("staging")["ai.budget.monthlyCapMicros"]).toBe(0);
+    expect(defaultFlags("development")["ai.budget.monthlyCapMicros"]).toBe(0);
+    for (const env of ["development", "staging", "production"] as const)
+      expect(defaultFlags(env)["ai.publicHelp.dailyCapCredits"], env).toBe(200);
+    for (const key of ["ai.budget.monthlyCapMicros", "ai.publicHelp.dailyCapCredits"]) {
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "global", 1)).toBeNull();
+      expect(overrideRefusal(FLAG_CATALOGUE, key, "tenant", 1)).toBe("not_overridable");
+    }
+  });
+
+  it("staging matches production for every day-1 AI flag; the held ones stay on in staging", () => {
+    for (const key of AI_DAY1_HELD)
+      expect([key, defaultFlags("staging")[key]]).toEqual([key, true]);
+    const staging = defaultFlags("staging") as Record<string, unknown>;
+    const prod = defaultFlags("production") as Record<string, unknown>;
+    for (const key of AI_DAY1_ON) expect([key, staging[key]]).toEqual([key, prod[key]]);
   });
 });
 

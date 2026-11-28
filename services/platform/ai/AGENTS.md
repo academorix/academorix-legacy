@@ -4,10 +4,9 @@
   services call `ai.generate` / `ai.stream`; context building and allow-lists live with them.
 - Never store, log or audit a prompt or an output. `ai_usage` and the audit carry counts only.
 - AI runs only when: `ai.engine` is on AND read from the flag store (`flagOnFromStore`; a
-  catalogue default never switches it back on). `ai.engine` defaults OFF in staging and
-  production (also `staging-aws`, `prod-aws`, previews: by Encore env type) and on only in
-  development / `encore test`; an operator turns it on with a global override (operator app →
-  Flags). Tests pose as production with `flagEnvForTest` (config/store.ts), the academy's `ai.enabled` is on AND
+  catalogue default never switches it back on). `ai.engine` defaults ON in every
+  environment (owner decision 2026-11-25, "enable all ai day 1"); an operator turns it off with a
+  global override (operator app → Flags). Tests pose as production with `flagEnvForTest` (config/store.ts), the academy's `ai.enabled` is on AND
   `ai.noticeAccepted` equals `AI_NOTICE_VERSION` (`aiRuns`). Both are read through `aiConfig`;
   never read the former `ai_settings` table alone. The operator model check obeys the same switch.
 - A provider failure reaches the caller as a stable code or one fixed sentence, and the log as
@@ -60,6 +59,18 @@
 - Alerts: `maybeAlert` publishes `ai-credit-alert` once per (tenant, month, threshold) at 80% /
   100% (`ai_credit_alerts` unique key); notifications sends in-app + email, never push, numbers
   only. Never put a member, a question or a child in the alert.
+- Platform spend limits (`budget.ts`, CTO 2026-11-25): `ai.budget.monthlyCapMicros` (global
+  number flag; production 200,000,000 = US$200, 0 = none) is checked in `admit` / `admitPriced` for
+  a new question or one-shot call and in `generatePlatform`, against `ai_platform_spend` (one row a
+  month, every academy and platform bucket; `addPlatformSpend` after each metered row). Reached:
+  `ai_monthly_budget_reached`; a later step of a question under way still runs. 80% / 100%, once
+  each per month (`ai_platform_budget_alerts`): one `warn("ai platform budget alert")` and an email
+  (`budget-alerts.ts`) to the roster's `billing` / `platform_config` operators only, via
+  `support.listOperators` → `identity.supportContacts` → `notifications.sendTransactionalEmail`
+  (numbers only; no in-app notice: notifications has no inbox without an academy). The public help
+  chat also has `ai.publicHelp.dailyCapCredits` (200 a UTC day, 0 = none through; unused while
+  `ai.publicHelp` is off everywhere, CTO ruling 27 Nov):
+  `ai_public_help_daily_cap_reached`. Never lift either from a request.
 - Two allowances (owner decision 2026-11-12): Sidekick credits (the token-priced credits above;
   the plan's figure from `aiTokenCreditAllowance(plan, status)` — trial 300, Starter 500, Pro
   1,000, Business 3,000, Enterprise 10,000 — raised only by `ai.credits.contractAllowance`) and
@@ -76,10 +87,18 @@
 - Per-capability switch: `ai.capabilities.off` (comma list, parents cover children) is read in
   `gate()` for every generate / stream / step; a listed capability answers `AI_PLATFORM_OFF` before
   anything is spent.
+- The Ops provider switch (ACA-1386): `provider-switch.ts` (pure rules) + `ai.aiProviderSwitchPlan`
+  (internal, operators only) plan the global flag writes for support's
+  `GET` / `PUT /support/operator/ai/provider-switch`. Bedrock stays off by default; switching it on is
+  refused while the AI notice does not name it (`noticeNamesBedrock`); the model and Region must be on
+  the ACA-1383 allow-list (`BEDROCK_OFFERS`). Bedrock off is written first and on last. Never add a
+  second spend cap or a model catalogue here: spend is ACA-2132's budget.
 - Operator views (`ai.aiOperatorSpend`, internal; the operator app reads it through support as
   `GET /support/operator/ai/spend`, because this service answers an operator `not_found` outside a
   session) need the roster flag and a second factor and are never
-  served inside a support session. Counts and money only.
+  served inside a support session. Counts and money only. The spend view's `breakdown` (by month,
+  bucket, provider, model, capability) and `totals` (cost per credit, platform cost) add every
+  academy up and never name one (ACA-2268).
 - Web mode (`mode: "web"` on a step, plan item 11): the engine, never the product, adds the
   provider's web search + fetch (`webTools`, server tools the provider runs) limited to the
   operator's `ai.webSearch.allowedDomains`, and only while `ai.webSearch` is on for the academy
@@ -98,6 +117,7 @@
 | A question's turn id + step, cache / server-tool counts (migration 3) | `ai_usage` | internal | counts only; never a prompt, output or tool argument |
 | Who changed the AI settings | Settings Service (`ai.*` keys; `ai_settings` is the read-only former store, drop after `moveAiToRegistry`) | internal | history records the member; the change is audited |
 | A row's provider cost, credits, price version, conversation id, pool (migration 4) | `ai_usage` | internal | numbers + ids only; the monthly fold keeps credits + cost without the user id |
+| The academy's own AI key (AI-D11, `ai.academyKey.<provider>`) | Settings Service `secret_values` (sealed under the academy data key) | secret | write-only: read in plaintext by this module only (`academy-keys.ts`), held in memory for one call, never returned, logged, traced, audited or put in an event; the view says "set on <date> by <name>"; a call on it is `ai_usage.source = 'academy_key'` (migration 10, no credit, no cost) |
 | The Bedrock Region a call ran in (migration 8) | `ai_usage.region` | internal | a Region name (`eu-north-1`) or null; never a prompt or output |
 | A member's own monthly credit cap and who set it | `ai_member_caps` | internal | owners / admins; audited (`ai_member_cap.changed`, ids + numbers) |
 | A turn's 1-credit hold (user id, turn id) | `ai_credit_holds` | internal | deleted when the step is metered; expires after 10 minutes |
@@ -107,3 +127,4 @@
 | Monthly usage totals | `ai_usage_monthly` | internal | per capability / provider / outcome, no user ids (C7 fold after 13 months); RLS ENABLE+FORCE |
 | Tenant ids the retention job visits | `known_tenants` | internal | global by design (ids only); in the tenant-erasure list |
 | Accepted AI notice version | Settings Service `ai.noticeAccepted` | internal | written only by `PUT /ai/settings` (`writtenBy`); AI runs only while it is the current `AI_NOTICE_VERSION`; an older one reads as `noticeOutdated` in `GET /ai/settings` (D3) |
+| Match video AI outside the US (ACA-1422) | Settings Service `ai.video.ask.outsideUs` + `ai.video.ask.outsideUs.wordingAccepted` | internal | an academy switch, off by default; written only by `PUT /ai/settings` (`writtenBy`), turning it on needs `acceptedVideoWording` = `VIDEO_OUTSIDE_US_WORDING_VERSION`; audited (`videoOutsideUs`, `videoWordingAccepted`); the assistant reads `POST /internal/ai/video-outside-us` |

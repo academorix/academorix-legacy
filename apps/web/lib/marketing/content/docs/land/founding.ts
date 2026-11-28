@@ -6,24 +6,27 @@
  * academies get, the plain terms, the application, questions and the demo band. Its hero section
  * also holds the words of the home page's announcement bar and the pricing page's callout.
  *
- * No number is typed here: `{price}`, `{list}`, `{months}`, `{places}`, `{date}` and the rest are
- * filled from the offer and the price book in `@academorix/domain`
+ * The offer (owner, 23 Nov 2026, ACA-2135; scope of 23 Nov afternoon): {months} months free on
+ * {plan} for the first {places} academies to sign up, automatic and with no card; then the {plan}
+ * list price, with a card asked for {noticeDays} days before the first charge (without one, nothing
+ * is charged and the academy turns read-only). No closing date. The application form stays for an
+ * academy that would rather be set up with us (an invitation carrying the offer). Every "Start"
+ * link here is the console sign-up: while sign-up is by invitation only (the Ops setting), the
+ * site turns it into "Book a demo" (`lib/website/signup-gate.ts`).
+ *
+ * No number is typed here: `{list}`, `{months}`, `{places}`, `{noticeDays}` and the rest are filled
+ * from the offer's Ops settings (the website catalogue) over the code's defaults and the price book
  * (`components/land/sections/founding/offer.ts`). Places left are never shown until the server
  * can return them.
  */
-import { FOUNDING_OFFERS, TRIAL_DAYS } from "../../../plan-facts";
+import { ACADEMY_PLANS, FOUNDING_OFFER_DEFAULTS, TRIAL_DAYS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc } from "../../schema";
 
-/** The offer's facts for the few words no component fills (meta description, button labels). */
-const OFFER = FOUNDING_OFFERS.founding_2026;
-const CLOSES = new Intl.DateTimeFormat("en-GB", {
-  day: "numeric",
-  month: "long",
-  year: "numeric",
-  timeZone: "Asia/Dubai",
-}).format(new Date(OFFER.grantableUntil));
+/** The offer's default terms for the few words no component fills (meta description, alt text). */
+const OFFER = FOUNDING_OFFER_DEFAULTS;
+const PLAN = ACADEMY_PLANS[OFFER.plan].name;
 const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
 
 const FOUNDING: PageDoc = {
@@ -34,45 +37,45 @@ const FOUNDING: PageDoc = {
   title: "Founding academies",
   seo: {
     title: "Founding academies",
-    description: `Be one of our first ${OFFER.maxGrants} academies: Pro at a founding price for ${OFFER.lockMonths} months, by invitation, until ${CLOSES}.`,
+    description: `Be one of our first ${OFFER.maxGrants} academies: ${OFFER.lockMonths} months free on ${PLAN}, no card needed. Then the ${PLAN} list price; we ask for a card ${OFFER.noticeDays} days before the first charge.`,
   },
   sections: [
     {
       _type: "foundingHero",
       _key: "offer",
       anchor: "offer",
-      eyebrow: "Founding academies 2026",
+      eyebrow: "Founding academies",
       title: "Be one of our first {places} academies",
       titleMark: "academies",
-      body: "Run your academy on Academorix from the start, on the {plan} plan at a founding price that stays the same for {months} months.",
+      body: "Run your academy on Academorix from the start, with {months} months of the {plan} plan free.",
       placesChip: "{places} places",
       points: [
-        "{plan} for {price} a month instead of {list}, no VAT charged",
-        "Price locked for {months} months, then list price with 30 days' notice",
-        "At most {places} academies, invited until {date}",
+        "{months} months of {plan} free, with nothing charged until then",
+        "Then the {plan} list price, with {noticeDays} days' notice before the first charge",
+        "At most {places} academies: the first to sign up",
       ],
       links: [
         { label: "Read the plain terms", href: "#terms" },
         { label: "Compare the plans", href: "/pricing" },
       ],
       card: {
-        badge: "Founding price",
-        perMonth: "a month, no VAT charged",
-        listPrice: "List price {list}",
+        badge: "Founding offer",
+        free: "months free on {plan}",
+        after: "Then {list} a month, no VAT charged",
         terms: [
           {
-            icon: "lock",
-            label: "Locked",
+            icon: "clock",
+            label: "Free for",
             value: "{months} months from the day you create your academy",
           },
-          { icon: "calendar", label: "Billing", value: "Monthly" },
-          { icon: "mail", label: "Joining", value: "By invitation only" },
-          { icon: "clock", label: "Closes", value: "{date}, UAE time" },
+          { icon: "tag", label: "Then", value: "{list} a month, monthly or yearly" },
+          { icon: "calendar", label: "Notice", value: "{noticeDays} days before the first charge" },
+          { icon: "mail", label: "Joining", value: "Sign up, no card needed" },
         ],
         placesLeft: "{left} of {places} places left",
         placesSource: "Counted by our system",
-        apply: { label: "Apply to be a founding academy", href: "#apply" },
-        note: "Starts with the {trialDays}-day free trial. No card needed.",
+        apply: { label: "Start as a founding academy", href: START_TRIAL_HREF },
+        note: "No card needed. We ask for one {noticeDays} days before the first charge.",
       },
       photos: [
         { photo: "img-131", caption: "Evening session" },
@@ -85,16 +88,11 @@ const FOUNDING: PageDoc = {
         full: {
           title: "All {places} founding places are taken",
           titleMark: "taken",
-          body: "Thank you to the academies that joined. Applications are closed, and {plan} is at its list price of {list} a month.",
+          body: "Thank you to the academies that joined. New academies start with the free trial, and {plan} is at its list price of {list} a month.",
           invitedTitle: "Already invited?",
           invitedBody:
-            "An invitation you received before the places ran out still works until {date}, UAE time.",
-          invitedNote: "Founding academies keep their price for their full {months} months.",
-        },
-        ended: {
-          title: "The founding offer has closed",
-          titleMark: "closed",
-          body: "It closed on {date}. {plan} is at its list price of {list} a month, and every plan still starts with a {trialDays}-day free trial.",
+            "An invitation you received before the places ran out still works. Create your academy from it as usual.",
+          invitedNote: "Founding academies keep their {months} free months in full.",
         },
         actions: [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
@@ -103,7 +101,7 @@ const FOUNDING: PageDoc = {
       },
       bar: {
         chip: "Founding",
-        text: "Founding academies: {plan} at {price} a month for {months} months, by invitation.",
+        text: "Founding academies: {months} months free on {plan}, no card needed.",
         placesLeft: "{left} places left.",
         link: { label: "See the offer", href: "/founding" },
         label: "Announcement",
@@ -111,10 +109,10 @@ const FOUNDING: PageDoc = {
       },
       callout: {
         chip: "Founding",
-        title: "{price} a month for {months} months",
-        body: "By invitation, {plan} only.",
+        title: "{months} months free on {plan}",
+        body: "No card needed, then the list price with {noticeDays} days' notice.",
         placesLeft: "{left} places left.",
-        link: { label: "Apply to be a founding academy", href: "/founding#apply" },
+        link: { label: "See the offer", href: "/founding" },
       },
     },
     {
@@ -128,8 +126,8 @@ const FOUNDING: PageDoc = {
       items: [
         {
           icon: "tag",
-          title: "{plan} at {price} a month",
-          body: "{saving} a month less than the list price of {list}, for {months} months. No VAT charged.",
+          title: "{months} months of {plan} free",
+          body: "Nothing is charged during the free months. Then {plan} is at its list price of {list} a month. No VAT charged.",
         },
         {
           icon: "layers",
@@ -138,18 +136,18 @@ const FOUNDING: PageDoc = {
         },
         {
           icon: "mail",
-          title: "A personal invitation",
-          body: "Our team sends your academy its own invitation with the offer already on it. No code to type.",
+          title: "No card to start",
+          body: "Create your academy and, while places remain, it is a founding academy at once. No invitation, no code to type.",
         },
         {
           icon: "clock",
-          title: "{trialDays} days to try it first",
-          body: "Start with the free trial and no card. The founding price applies when you subscribe.",
+          title: "A card only before the first charge",
+          body: "We ask for a card {noticeDays} days before your free months end. Without one, nothing is charged: the academy turns read-only until you choose a plan.",
         },
         {
           icon: "wallet",
-          title: "The same deal in your currency",
-          body: "The same discount in every currency we bill, for example {sar} or {usd} a month.",
+          title: "Then monthly or yearly",
+          body: "After the free months, {plan} is billed at its list price in your currency, monthly or yearly. Yearly billing keeps its {freeMonths} months free.",
         },
         {
           icon: "shield",
@@ -164,12 +162,12 @@ const FOUNDING: PageDoc = {
         width: 1600,
         height: 1234,
         theme: "light",
-        url: "app.academorix.com",
+        url: "console.academorix.com",
         tray: true,
         bar: "none",
-        alt: `The plan step in set-up: Pro with your founding offer and its monthly price, locked for ${OFFER.lockMonths} months`,
+        alt: `The plan step in set-up: ${PLAN} with your founding offer, ${OFFER.lockMonths} months free before the first charge`,
         caption:
-          "Your invitation carries the offer, so the plan step shows your founding price before you pay anything.",
+          "The plan step shows your free months as soon as you create your academy, before you pay anything.",
       },
     },
     {
@@ -183,50 +181,50 @@ const FOUNDING: PageDoc = {
         {
           icon: "tag",
           label: "Price",
-          value: "{price} a month",
-          body: "for the {plan} plan, with no VAT charged. The list price is {list}.",
+          value: "Free.",
+          body: "Nothing is charged for the {plan} plan during the free months.",
         },
         {
-          icon: "lock",
+          icon: "clock",
           label: "How long",
           value: "{months} months",
-          body: "from the day you create your academy with your invitation.",
+          body: "from the day you create your academy.",
         },
         {
           icon: "calendar",
           label: "After {months} months",
-          value: "{plan} moves to the list price.",
-          body: "We email you 30 days before the price changes, so you can change plan first.",
+          value: "{plan} moves to its list price of {list} a month.",
+          body: "No VAT charged. We ask for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only.",
         },
         {
-          icon: "calendar",
+          icon: "wallet",
           label: "Billing",
-          value: "Monthly only.",
-          body: "The offer does not combine with yearly billing and its {freeMonths} months free.",
+          value: "Monthly or yearly.",
+          body: "You choose after the free months. Yearly billing keeps its {freeMonths} months free.",
         },
         {
           icon: "layers",
           label: "Plan",
-          value: "The offer prices {plan} only.",
+          value: "The offer covers {plan} only.",
           body: "Starter, Business and Enterprise stay at their list prices.",
         },
         {
           icon: "persons",
           label: "Places",
           value: "At most {places} academies.",
-          body: "Open invitations count as places until they are used.",
+          body: "The first academies to sign up take them. Open invitations from our team count as places too.",
         },
         {
           icon: "clock",
           label: "Closing date",
-          value: "{date}, UAE time.",
-          body: "No invitation is sent or used after this date.",
+          value: "None.",
+          body: "New academies are founding academies while places remain.",
         },
         {
           icon: "mail",
           label: "How to join",
-          value: "By invitation only.",
-          body: "Apply below. If there is a place, we send your invitation by email.",
+          value: "Sign up.",
+          body: "Create your academy with no card. While places remain, it is a founding academy at once.",
         },
       ],
     },
@@ -241,9 +239,9 @@ const FOUNDING: PageDoc = {
       nextTitle: "What happens next",
       next: [
         "Someone from the team reads your application.",
-        "If there is a place, we email you an invitation with the founding price on it.",
-        "You create your academy from the invitation and start the {trialDays}-day free trial.",
-        "Your {months} months at {price} start the day you create your academy.",
+        "If there is a place, we email you an invitation with the founding offer on it.",
+        "You create your academy from the invitation, with no card.",
+        "Your {months} free months start the day you create your academy.",
       ],
       notice: "If the places run out before we reply, we tell you by email.",
       noticePlaces: "{left} of {places} places left.",
@@ -282,6 +280,7 @@ const FOUNDING: PageDoc = {
         privacy: { label: "privacy notice", href: "/legal/privacy" },
         close: "Close",
         noMatches: "No matches for “{query}”",
+        clearSearch: "Clear search",
       },
       success: {
         chip: "Application received",
@@ -291,7 +290,7 @@ const FOUNDING: PageDoc = {
         body: "We sent a copy to {email}. If there is a place, your invitation comes from the same address.",
         next: [
           "Someone from the team reads your application.",
-          "If there is a place, we email you an invitation with the founding price on it.",
+          "If there is a place, we email you an invitation with the founding offer on it.",
         ],
         link: { label: "Explore the product", href: "/product" },
       },
@@ -309,27 +308,27 @@ const FOUNDING: PageDoc = {
       items: [
         {
           q: "What happens after the {months} months?",
-          a: "Your academy moves to {plan} at the list price. We email you 30 days before the price changes, so you can change plan before then.",
+          a: "Your academy moves to {plan} at its list price of {list} a month. We ask you for a card {noticeDays} days before the first charge. Without one, nothing is charged and the academy turns read-only until you choose a plan.",
         },
         {
           q: "Can I pay yearly?",
-          a: "Not on the founding price. The offer is billed monthly and does not combine with yearly billing and its {freeMonths} months free. You can move to yearly billing at the list price whenever you like.",
+          a: "Yes, after the free months. You choose monthly or yearly billing at the list price, and yearly billing keeps its {freeMonths} months free.",
         },
         {
-          q: "Can I use the founding price on another plan?",
-          a: "No. The founding price is for {plan} only. Starter, Business and Enterprise stay at their list prices, and the offer applies again only while you are on {plan} within your {months} months.",
+          q: "Does the offer cover another plan?",
+          a: "No. The free months are for {plan} only. Starter, Business and Enterprise stay at their list prices, and the offer applies only while you are on {plan} within your {months} months.",
         },
         {
           q: "We bill in another currency. Does the offer apply?",
-          a: "Yes. Every currency we bill has the same discount on {plan}, for example {sar} or {usd} a month. Your invitation carries the price for your currency.",
+          a: "Yes. The free months are the same in every currency we bill. After them, {plan} is charged at its list price in your currency.",
         },
         {
           q: "What if all {places} places are taken?",
-          a: "Then applications close and this page says so. If your application is still open when that happens, we tell you by email. {plan} stays at its list price, and every plan still starts with the {trialDays}-day free trial.",
+          a: "Then this page says so, and new academies start with the {trialDays}-day free trial at the list price. Founding academies keep their free months in full.",
         },
         {
           q: "Do I need a card to start?",
-          a: "No. You start with the {trialDays}-day free trial and no card. You add a card only when you subscribe, and the founding price applies from then.",
+          a: "No. Your academy is a founding academy from the day you create it, with no card. We ask for one {noticeDays} days before the first charge.",
         },
       ],
     },
@@ -338,7 +337,7 @@ const FOUNDING: PageDoc = {
       _key: "demo",
       eyebrow: "Founding academies",
       title: "Rather see it first?",
-      body: "Book a 30-minute demo with our team. If you would like a founding place, say so on the call.",
+      body: "Book a 30-minute demo with our team, or create your academy now: while places remain, it is a founding academy.",
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: { label: TRIAL_LABEL, href: START_TRIAL_HREF },
       fine: "The trial needs no card. No VAT on Academorix prices.",

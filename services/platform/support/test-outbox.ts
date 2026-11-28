@@ -9,6 +9,7 @@ import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { fakesAllowed } from "../../lib/provider-mode";
+import { openDevSeedAllowed } from "../../lib/seed/policy";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow } from "./entities";
 import { getOrm } from "./orm";
@@ -35,11 +36,27 @@ import { getOrm } from "./orm";
  * only — so the Playwright run has an operator to sign in as (tenancy/preview-seed.ts).
  */
 
-/** What the preview operator could do before the capabilities were split, and no more. */
-const PREVIEW_OPERATOR_CAPABILITIES = ["support", "platform_config", "billing"];
+/**
+ * What the preview operator could do before the capabilities were split, plus the website content
+ * the Ops Words and Templates screens need (sites revamp wave 3h: they are shown to that capability only,
+ * so the recorded preview shows them to its operator). Fake data only: previews, never staging or production.
+ */
+export const PREVIEW_OPERATOR_CAPABILITIES = [
+  "support",
+  "platform_config",
+  "billing",
+  "website_content",
+];
 
 function admitEnvironment() {
   if (!fakesAllowed(appMeta().environment)) throw coded.notFound("support_not_found", "not found");
+}
+
+/** The operator seed also runs in a local `encore run` (the dev seed), never anywhere else. */
+function admitOperatorSeed() {
+  const env = appMeta().environment;
+  if (!fakesAllowed(env) && !openDevSeedAllowed(env))
+    throw coded.notFound("support_not_found", "not found");
 }
 
 /** The Operator Flag outside an Impersonation Session; anyone else gets `not_found`. */
@@ -126,18 +143,37 @@ export const clearTestOutbox = api(
 );
 
 /**
- * Previews only: put `userId` (the preview operator, services/lib/seed/preview-operator.ts) on the
- * roster with `support`, `platform_config` and `billing`. Idempotent; refused (`not_found`) anywhere fakes are refused.
+ * Previews and a local run only: put `userId` (the preview operator, services/lib/seed/preview-operator.ts) on the
+ * roster with `support`, `platform_config`, `billing` and `website_content`. Idempotent; refused (`not_found`) anywhere fakes are refused.
  */
 export const ensurePreviewOperator = api(
   { expose: false, method: "POST", path: "/internal/support/preview-operator" },
   async (req: { userId: string }): Promise<{ added: boolean }> =>
     guard(async () => {
-      admitEnvironment();
+      admitOperatorSeed();
       fromPublicId("user", req.userId);
       const added = await withGlobal(await getOrm(), async (em) => {
-        if (await em.findOne(OperatorRosterRow, { userId: req.userId as never })) return false;
         const now = new Date();
+        const have = await em.findOne(OperatorRosterRow, { userId: req.userId as never });
+        if (have) {
+          // A preview made before `website_content` existed gains it (the recorded Ops screens need it).
+          const missing = PREVIEW_OPERATOR_CAPABILITIES.filter(
+            (c) => !have.capabilities.includes(c),
+          );
+          if (!missing.length) return false;
+          have.capabilities = [...have.capabilities, ...missing];
+          em.create(OperatorRosterChangeRow, {
+            id: newPublicId("event") as never,
+            userId: req.userId as never,
+            change: "changed",
+            capabilities: have.capabilities,
+            changedBy: null,
+            reason: "preview operator gains the website content capability",
+            changedAt: now,
+          });
+          await em.flush();
+          return false;
+        }
         em.create(OperatorRosterRow, {
           userId: req.userId as never,
           name: "Preview Operator",

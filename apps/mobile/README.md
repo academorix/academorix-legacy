@@ -60,7 +60,7 @@ Build-time values live in **EAS environment variables** (`development`, `preview
 not in `eas.json`; each build profile names its environment. `preview` (internal) and `staging`
 (TestFlight) both use the `preview` environment (staging API); `production` uses `production`.
 Profiles, workflows, OTA channels and the release runbook:
-[`docs/MOBILE-RELEASE.md`](../../docs/MOBILE-RELEASE.md).
+[`docs/runbooks/mobile-release.md`](../../docs/runbooks/mobile-release.md).
 
 The API's CORS list and Better Auth's trusted origins are for browsers; the app talks to the API
 with a bearer token, so they don't apply here.

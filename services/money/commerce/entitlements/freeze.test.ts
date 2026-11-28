@@ -1,9 +1,9 @@
 import { randomBytes } from "node:crypto";
 
 import { addDaysIso } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { commerce } from "~encore/clients";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { commerce, scheduling } from "~encore/clients";
 
 import { idem } from "../../../lib/testing";
 import { systemActor, writeOp } from "../op";
@@ -13,12 +13,21 @@ import { grantUnits } from "./units";
 
 /*
  * Spec 058 E.37: a staff freeze / injury pause moves the membership's period and the athlete's
- * live session lots out by the pause days (recorded once per lot and pause), never edits a grant
- * any other way, and the injury suggestion reads only the medical status word.
+ * live session lots out by the pause days (recorded once per lot and pause), releases and cancels
+ * the bookings on sessions inside the pause, never edits a grant any other way, and the injury
+ * suggestion reads only the medical status word.
  */
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 const today = () => new Date().toISOString().slice(0, 10);
+const thisYear = () => Number(today().slice(0, 4));
+/** The days of `from`…`until` (both included) inside this calendar year. */
+const daysInThisYear = (from: string, until: string) => {
+  const y = thisYear();
+  const a = from < `${y}-01-01` ? `${y}-01-01` : from;
+  const b = until > `${y}-12-31` ? `${y}-12-31` : until;
+  return a > b ? 0 : Math.round((Date.parse(b) - Date.parse(a)) / 86_400_000) + 1;
+};
 
 let W: World;
 let planId = "";
@@ -128,6 +137,77 @@ describe("E.37 freeze / injury pause on units", () => {
     expect(ext).toEqual([{ reason: "injury", days: 10 }]);
   });
 
+  it("releases and cancels a booking inside the pause; a booking after it stays", async () => {
+    const athlete = newPublicId("athlete");
+    const m = await membership(athlete);
+    await lot(athlete, `frz-bk-${randomBytes(4).toString("hex")}`, addDaysIso(today(), 60));
+    const at = (days: number) => new Date(Date.now() + days * 86_400_000).toISOString();
+    const starts = [
+      { bookingId: newPublicId("sessionBooking"), startsAt: at(3) }, // inside days 1 to 10
+      { bookingId: newPublicId("sessionBooking"), startsAt: at(20) }, // after the pause
+    ];
+    for (const s of starts)
+      await commerce.reserveFunding(
+        {
+          bookingId: s.bookingId,
+          athleteId: athlete,
+          payerUserId: null,
+          session: {
+            sessionId: newPublicId("event"),
+            kind: "training",
+            scopePath: W.dubai.path,
+            startsAt: s.startsAt,
+            date: s.startsAt.slice(0, 10),
+          },
+        },
+        { authData: W.owner },
+      );
+    const [inside, after] = starts.map((s) => s.bookingId) as [string, string];
+    // Scheduling says which of the live bookings are still ahead, and cancels what commerce released.
+    const future = vi.spyOn(scheduling, "futureBookingsInternal").mockImplementation((async (req: {
+      bookingIds: string[];
+    }) => {
+      const ahead = starts.filter((s) => req.bookingIds.includes(s.bookingId));
+      return { bookingIds: ahead.map((s) => s.bookingId), starts: ahead };
+    }) as never);
+    const cancel = vi.spyOn(scheduling, "cancelBookingsInternal").mockImplementation((async (req: {
+      bookingIds: string[];
+    }) => ({
+      cancelled: req.bookingIds,
+    })) as never);
+    try {
+      const res = await commerce.adminPauseMembership(
+        {
+          idempotencyKey: idem(),
+          id: m.id,
+          from: addDaysIso(today(), 1),
+          until: addDaysIso(today(), 10),
+          kind: "freeze",
+          reason: "Family holiday",
+        },
+        { authData: W.admin },
+      );
+      expect(res.bookingsReleased).toBe(1);
+      expect(cancel).toHaveBeenCalledTimes(1);
+      expect(cancel.mock.calls[0]![0]).toMatchObject({
+        tenantId: W.tenantId,
+        bookingIds: [inside],
+      });
+      const status = async (booking: string) =>
+        (
+          await sql<{ status: string }>(
+            `SELECT status FROM booking_fundings WHERE tenant_id = ${T} AND booking_id = ?`,
+            [fromPublicId("sessionBooking", booking)],
+          )
+        )[0]!.status;
+      expect(await status(inside)).toBe("released");
+      expect(await status(after)).toBe("held");
+    } finally {
+      future.mockRestore();
+      cancel.mockRestore();
+    }
+  });
+
   it("a grant's expiry can't be edited without a recorded extension", async () => {
     const key = `frz-raw-${randomBytes(4).toString("hex")}`;
     await lot(W.athlete2Id, key, addDaysIso(today(), 20));
@@ -169,6 +249,60 @@ describe("E.37 freeze / injury pause on units", () => {
     const m = await membership(W.athleteId);
     expect(await commerce.membershipPauseSuggestion({ id: m.id }, { authData: W.admin })).toEqual({
       suggestInjuryPause: false,
+      year: thisYear(),
+      daysUsedThisYear: 0,
     });
+  });
+
+  it("counts the freeze days already used this year, once per pause; injury pauses don't (ACA-671)", async () => {
+    const m = await membership(W.athlete2Id);
+    const freeze = {
+      idempotencyKey: idem(),
+      id: m.id,
+      from: addDaysIso(today(), 3),
+      until: addDaysIso(today(), 9),
+      kind: "freeze" as const,
+      reason: "Family travel",
+    };
+    await commerce.adminPauseMembership(freeze, { authData: W.admin });
+    // The same request again (same key) records nothing twice.
+    await commerce.adminPauseMembership(freeze, { authData: W.admin });
+    await commerce.adminPauseMembership(
+      {
+        idempotencyKey: idem(),
+        id: m.id,
+        from: addDaysIso(today(), 20),
+        until: addDaysIso(today(), 24),
+        kind: "injury",
+        reason: "Injured at training",
+      },
+      { authData: W.admin },
+    );
+    const rows = await sql<{ kind: string; days: number }>(
+      `SELECT kind, days FROM membership_freezes
+        WHERE tenant_id = ${T} AND membership_id = ? ORDER BY from_on`,
+      [fromPublicId("membership", m.id)],
+    );
+    expect(rows).toEqual([
+      { kind: "freeze", days: 7 },
+      { kind: "injury", days: 5 },
+    ]);
+    expect(await commerce.membershipPauseSuggestion({ id: m.id }, { authData: W.admin })).toEqual({
+      suggestInjuryPause: false,
+      year: thisYear(),
+      daysUsedThisYear: daysInThisYear(freeze.from, freeze.until),
+    });
+    // Another membership's count is its own.
+    const other = await membership(W.athlete2Id);
+    expect(
+      (await commerce.membershipPauseSuggestion({ id: other.id }, { authData: W.admin }))
+        .daysUsedThisYear,
+    ).toBe(0);
+    // The record is append-only.
+    await expect(
+      sql(`DELETE FROM membership_freezes WHERE tenant_id = ${T} AND membership_id = ?`, [
+        fromPublicId("membership", m.id),
+      ]),
+    ).rejects.toThrow(/append-only/);
   });
 });

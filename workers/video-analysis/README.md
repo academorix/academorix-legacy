@@ -149,6 +149,23 @@ detections per class, tracking stability). The backend's opt-in `rfdetr-e2e.test
 worker through the job API (`video.analysis.runner` = "rfdetr").
 
 
+## Detector evaluation (`worker/evaluation/`, ACA-850)
+
+Compares two weights files (v1 and v2 of the owner's fine-tune) on the same labelled frames: the
+supplier's COCO test export and consented academy clips labelled on the analysis machine. Per-class
+precision and recall at IoU 0.5 (operating thresholds and a sweep), ID switches, tracks per person,
+phantom tracks and shirt-number accuracy, plus an advisory verdict that keeps v1 unless v2 is
+clearly better on consented clips. `sets.py`, `scoring.py` and `compare.py` are plain Python (tested
+in `tests/test_evaluation.py`); `predict.py` needs the local ML venv and the weights. Label and
+prediction files hold boxes, classes, track and shirt numbers only and refuse a name, athlete id,
+face or image field. How to run it, the dropped-class note and the footage request:
+`docs/reviews/video-model-evaluation-2026-11-26/`.
+
+```bash
+python -m worker.evaluation.compare --coco supplier=<export>/_annotations.coco.json \
+  --pred v1:supplier=v1.json --pred v2:supplier=v2.json --markdown report.md
+```
+
 ## AWS Batch (ADR 0045)
 
 `worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`
@@ -160,11 +177,21 @@ directory, also on Batch's SIGTERM (timeout, cancel, spot reclaim). It never hol
 credentials. `tests/test_batch.py` covers it with the network faked.
 
 The `Dockerfile` is multi-stage: `runtime` (CUDA 13.2, the pinned `requirements-gpu.txt`, ffmpeg,
-`tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is built and pushed by `.github/workflows/video-worker.yml`, never on a
-laptop; `test` is a small CPU image for the unit tests. No weights in any image. Infrastructure:
-`infra/video-analysis`; owner steps: `docs/runbooks/video-worker.md`.
+`tini` as PID 1 so SIGTERM reaches the worker, non-root, health check) is never built on a laptop; `test` is a
+small CPU image for the unit tests. No weights in any image. The AWS GPU stack that built and ran `runtime`
+(`infra/video-analysis`, `docs/runbooks/video-worker.md`) was retired on 27 Nov 2026: Vision runs on GCP
+(`infra/gcp-vision`), and `.github/workflows/video-worker.yml` now runs the pytest job only.
 
 GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BSD-3-Clause), rfdetr
 (Apache-2.0), supervision (MIT), transformers (Apache-2.0), opencv-python-headless (Apache-2.0),
 paddleocr / paddlepaddle (Apache-2.0), numpy (BSD-3-Clause), pydantic (MIT), boto3 (Apache-2.0,
 weights download only).
+
+## GPU seconds per video hour (ACA-874, analysis machine only)
+
+`worker/evaluation/gpu_cost.py` measures what one real job costs on the GPU: `run` times the whole
+job the way `worker/batch.py` does (wall clock, rounded up, model load included) and appends a
+numbers-only record (a short label, device, GPU model, durations, stage seconds; never a path, a
+frame or a person); `summary` pools the records into GPU seconds per video hour by device, against
+the planning figure of 5,400. The dry-run pack that uses it is
+`docs/reviews/video-dry-run-oryx-2026-11-26/`. Tests: `tests/test_gpu_cost.py` (no model, no video).

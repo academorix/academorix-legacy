@@ -67,7 +67,12 @@ export function LanguageMenu({
     const next = key === null ? null : String(key);
     if (next && ACADEMORIX_LOCALES.isLocale(next)) {
       if (withUndo && next !== locale)
-        saveWithUndo((v) => setLocale(v), locale, next as AcademorixLocale, undoCopy);
+        saveWithUndo(
+          (v) => setLocale(v),
+          locale,
+          next as AcademorixLocale,
+          undoCopy(t("setting.appearance.locale")),
+        );
       else setLocale(next as AcademorixLocale);
     }
   };

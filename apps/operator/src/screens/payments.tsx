@@ -21,44 +21,20 @@ const STATE_STYLE = {
   not_started: { tone: "default", icon: CircleDashed },
 } as const satisfies Record<string, { tone: ChipTone; icon: ChipIcon }>;
 
-/*
- * Payments ops (ADR-0015 module 4): each customer academy's Stripe Connect state, Academorix's
- * application fees over 30 days and open disputes. Read-only; Academorix holds no academy money
- * (direct charges). An academy's live Stripe balance and recent payouts are one click away: its
- * name opens the academy page, where they are read from Stripe on demand and each read is
- * recorded in the operator trail (row 20.19).
- */
-export function PaymentsScreen() {
-  const { t, format } = useI18n();
-  const q = useOperatorPayments();
-  const [search, setSearch] = useState("");
+type I18n = ReturnType<typeof useI18n>;
 
-  if (q.isPending) return <Loading />;
-  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
-  const { summary, payments } = q.data;
-  const shown = payments.filter((p) => matchesAcademy(search, p));
-  const fees = (list: readonly OperatorFeeTotal[]) =>
-    list.length === 0
-      ? "—"
-      : list
-          .map((f) => format.money({ amountMinor: f.feeMinor, currency: f.currency }))
-          .join(" · ");
+const feesText = (format: I18n["format"], list: readonly OperatorFeeTotal[]): string =>
+  list.length === 0
+    ? "—"
+    : list.map((f) => format.money({ amountMinor: f.feeMinor, currency: f.currency })).join(" · ");
 
-  const tiles: { id: string; label: string; value: string; hint?: string }[] = [
-    { id: "active", label: t("ops.pay.active"), value: format.number(summary.active) },
-    { id: "pending", label: t("ops.pay.pending"), value: format.number(summary.pending) },
-    { id: "notStarted", label: t("ops.pay.notStarted"), value: format.number(summary.notStarted) },
-    {
-      id: "disputes",
-      label: t("ops.pay.openDisputes"),
-      value: format.number(summary.openDisputes),
-      hint: t("ops.pay.evidenceDueSoon", { count: summary.evidenceDueSoon }),
-    },
-    { id: "fees", label: t("ops.pay.fees30d"), value: fees(summary.fees30d) },
-  ];
-
+/** The payments grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function paymentColumns({
+  t,
+  format,
+}: Pick<I18n, "t" | "format">): DataGridColumn<OperatorPayments>[] {
   const yesNo = (v: boolean) => (v ? t("ops.pay.yes") : t("ops.pay.no"));
-  const columns: DataGridColumn<OperatorPayments>[] = [
+  return [
     {
       id: "name",
       header: t("ops.pay.col.academy"),
@@ -99,7 +75,7 @@ export function PaymentsScreen() {
       header: t("ops.pay.col.requirements"),
       cell: (p) => format.number(p.currentlyDueCount),
     },
-    { id: "fees", header: t("ops.pay.col.fees30d"), cell: (p) => fees(p.fees30d) },
+    { id: "fees", header: t("ops.pay.col.fees30d"), cell: (p) => feesText(format, p.fees30d) },
     {
       id: "disputes",
       header: t("ops.pay.col.disputes"),
@@ -111,6 +87,40 @@ export function PaymentsScreen() {
       cell: (p) => (p.nextEvidenceDueBy ? format.date(p.nextEvidenceDueBy) : "—"),
     },
   ];
+}
+
+/*
+ * Payments ops (ADR-0015 module 4): each customer academy's Stripe Connect state, Academorix's
+ * application fees over 30 days and open disputes. Read-only; Academorix holds no academy money
+ * (direct charges). An academy's live Stripe balance and recent payouts are one click away: its
+ * name opens the academy page, where they are read from Stripe on demand and each read is
+ * recorded in the operator trail (row 20.19).
+ */
+export function PaymentsScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorPayments();
+  const [search, setSearch] = useState("");
+
+  if (q.isPending) return <Loading />;
+  if (q.isError) return <LoadError onRetry={() => void q.refetch()} />;
+  const { summary, payments } = q.data;
+  const shown = payments.filter((p) => matchesAcademy(search, p));
+  const fees = (list: readonly OperatorFeeTotal[]) => feesText(format, list);
+
+  const tiles: { id: string; label: string; value: string; hint?: string }[] = [
+    { id: "active", label: t("ops.pay.active"), value: format.number(summary.active) },
+    { id: "pending", label: t("ops.pay.pending"), value: format.number(summary.pending) },
+    { id: "notStarted", label: t("ops.pay.notStarted"), value: format.number(summary.notStarted) },
+    {
+      id: "disputes",
+      label: t("ops.pay.openDisputes"),
+      value: format.number(summary.openDisputes),
+      hint: t("ops.pay.evidenceDueSoon", { count: summary.evidenceDueSoon }),
+    },
+    { id: "fees", label: t("ops.pay.fees30d"), value: fees(summary.fees30d) },
+  ];
+
+  const columns = paymentColumns({ t, format });
 
   return (
     <ListScreen

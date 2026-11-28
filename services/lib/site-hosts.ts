@@ -1,25 +1,60 @@
+/** A host as compared here: lowercase, no port, no trailing dot. */
+const normal = (host: string): string =>
+  host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
+
+/*
+ * An academy-website apex is spelt one of two ways (ADR-0021 §4, ACA-2171):
+ *
+ *   `sites.academorix.com`            slug hosts sit one level under it: `<slug>.sites.academorix.com`
+ *   `-sites-staging.academorix.com`   a leading "-" joins the slug into the same DNS label:
+ *                                     `<slug>-sites-staging.academorix.com`, one label under
+ *                                     academorix.com, so the Universal SSL `*.academorix.com`
+ *                                     certificate covers it (the staging primary host, CTO 27 Nov)
+ */
+
+/** True for a join apex (`-sites-staging.academorix.com`): slug hosts are `<slug><apex>`. */
+export const isJoinApex = (apex: string): boolean => apex.startsWith("-");
+
+/**
+ * The slug host of `slug` under `apex`: `<slug>.<apex>`, or `<slug><apex>` for a join apex. Null
+ * while no apex is configured. The caller passes a valid workspace slug. Pure.
+ */
+export function siteSlugHost(slug: string, apex: string): string | null {
+  if (!apex) return null;
+  return isJoinApex(apex) ? `${slug}${apex}` : `${slug}.${apex}`;
+}
+
+/**
+ * What stands in front of `apex` in `host` (normalised): the would-be slug, or null when the host
+ * is not under that apex. It may hold dots (`a.b` of `a.b.sites.academorix.com`, or of
+ * `a.b-sites-staging.academorix.com`): a slug lookup accepts one label only, a refusal takes any.
+ */
+export function siteHostPrefix(host: string, apex: string): string | null {
+  if (!apex) return null;
+  const h = normal(host);
+  const tail = isJoinApex(apex) ? apex : `.${apex}`;
+  return h.length > tail.length && h.endsWith(tail) ? h.slice(0, -tail.length) : null;
+}
+
 /**
  * True when `host` is a slug host under an apex the academy sites used to live under
  * (`envConfig().sites.formerApexes`, ADR-0021 §4). Such a host still finds its academy, and the
  * site answers a permanent redirect to its primary host. Pure.
  */
 export function isFormerSiteHost(host: string, formerApexes: readonly string[]): boolean {
-  const h = host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
-  return formerApexes.some((apex) => !!apex && h.endsWith(`.${apex}`));
+  return formerApexes.some((apex) => siteHostPrefix(host, apex) !== null);
 }
-
-/** A host as compared here: lowercase, no port, no trailing dot. */
-const normal = (host: string): string =>
-  host.trim().toLowerCase().replace(/:\d+$/, "").replace(/\.$/, "");
 
 /**
  * True when `host` is an academy-website apex or any host under one (`sites.academorix.com`,
- * `falcons.sites.academorix.com`, deeper labels too). Such a host serves public, academy-written
- * content: it is never a trusted origin of sign-in or of the API (ADR-0021 §4). Pure.
+ * `falcons.sites.academorix.com`, deeper labels too; for a join apex every host ending in it,
+ * `falcons-sites-staging.academorix.com` and `a.b-sites-staging.academorix.com`). Such a host
+ * serves public, academy-written content: it is never a trusted origin of sign-in or of the API
+ * (ADR-0021 §4). Pure.
  */
 export function isSiteHost(host: string, apexes: readonly string[]): boolean {
   const h = normal(host);
-  return apexes.some((apex) => !!apex && (h === apex || h.endsWith(`.${apex}`)));
+  return apexes.some((apex) => !!apex && (h === apex || siteHostPrefix(h, apex) !== null));
 }
 
 /** `isSiteHost` for a URL or an `Origin` header value; false for anything that isn't a URL. */

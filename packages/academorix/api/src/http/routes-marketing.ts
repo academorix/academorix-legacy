@@ -48,6 +48,32 @@ export const MARKETING_ROUTES: HttpRoutes = {
     endpoint: "PUT /marketing/campaigns/:campaignId/schedule",
     impl: (c) => (i) => wire(c.enc.marketing.scheduleCampaign(i.campaignId, w(i))),
   },
+  inAppCampaigns: {
+    service: "marketing",
+    endpoint: "GET /marketing/in-app",
+    impl: (c) => () => wire(c.enc.marketing.inAppCampaigns()),
+  },
+  inAppResults: {
+    service: "marketing",
+    endpoint: "GET /marketing/campaigns/:campaignId/in-app-results",
+    impl: (c) => (id) => wire(c.enc.marketing.inAppResults(id)),
+  },
+  myInAppMessage: {
+    service: "marketing",
+    endpoint: "GET /me/marketing/in-app",
+    impl: (c) => (format) => wire(c.enc.marketing.myInAppMessage({ format })),
+  },
+  recordInAppEvent: {
+    service: "marketing",
+    endpoint: "POST /me/marketing/in-app/:sendId/events",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.recordInAppEvent(i.sendId, {
+          kind: i.kind,
+          idempotencyKey: i.idempotencyKey,
+        }),
+      ),
+  },
   approveCampaign: {
     service: "marketing",
     endpoint: "PUT /marketing/campaigns/:campaignId/approve",
@@ -217,6 +243,17 @@ export const MARKETING_ROUTES: HttpRoutes = {
     impl: (c) => (i) =>
       wire(c.enc.marketing.publishSite({ idempotencyKey: i.idempotencyKey, version: i.version })),
   },
+  attachSiteShareImage: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/share-image",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.attachSiteShareImage({
+          idempotencyKey: i.idempotencyKey,
+          fileId: i.fileId,
+        }),
+      ),
+  },
   siteEditorV2: {
     service: "marketing",
     endpoint: "GET /marketing/site/v2",
@@ -237,6 +274,27 @@ export const MARKETING_ROUTES: HttpRoutes = {
     service: "marketing",
     endpoint: "PUT /marketing/site/v2/revert",
     impl: (c) => (i) => wire(c.enc.marketing.revertSite({ idempotencyKey: i.idempotencyKey })),
+  },
+  siteVersions: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/versions",
+    impl: (c) => () => wire(c.enc.marketing.siteVersions()),
+  },
+  siteVersion: {
+    service: "marketing",
+    endpoint: "GET /marketing/site/v2/versions/:id",
+    impl: (c) => (id) => wire(c.enc.marketing.siteVersion(id)),
+  },
+  restoreSiteVersion: {
+    service: "marketing",
+    endpoint: "POST /marketing/site/v2/versions/:id/restore",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.marketing.restoreSiteVersion(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          version: i.version,
+        }),
+      ),
   },
   unpublishSite: {
     service: "marketing",

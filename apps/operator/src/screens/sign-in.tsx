@@ -172,6 +172,7 @@ export function SignIn({
   }
 
   const onOutcome = useRef(handle);
+  // oxlint-disable-next-line react/refs -- latest-handler ref: passkey autofill calls the newest handler when a passkey is picked, never while rendering (auth: logic left as it is)
   onOutcome.current = handle;
 
   // The browser's passkey autofill on the email field (conditional UI): picking one signs in.
@@ -418,10 +419,12 @@ export function SignIn({
                   {t("ops.signIn.changeEmail")}
                 </Button>
               </p>
+              {/* oxlint-disable-next-line react/refs -- the code field's handlers read refs when a code is entered, never while rendering (auth: logic left as it is) */}
               {otp("ops-email-code", t("ops.signIn.codeLabel"), (v) => void verifyEmailCode(v))}
             </>
           ) : null}
 
+          {/* oxlint-disable-next-line react/refs -- the code field's handlers read refs when a code is entered, never while rendering (auth: logic left as it is) */}
           {step === "code" ? otp("ops-otp", t("auth.twoFactor.code"), (v) => void verify(v)) : null}
 
           {step === "backup" ? (

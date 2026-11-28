@@ -1,0 +1,190 @@
+# Academorix widgets. Beta: a draft, not yet read by a native reader.
+msgid ""
+msgstr ""
+"Project-Id-Version: Academorix widgets 1.0.0\n"
+"Report-Msgid-Bugs-To: https://academorix.com/\n"
+"PO-Revision-Date: 2026-11-16 12:00+0000\n"
+"Last-Translator: Academorix <noreply@academorix.example>\n"
+"Language-Team: Academorix\n"
+"MIME-Version: 1.0\n"
+"Content-Type: text/plain; charset=UTF-8\n"
+"Content-Transfer-Encoding: 8bit\n"
+"Language: fil\n"
+"Plural-Forms: nplurals=2; plural=(n > 1);\n"
+"X-Domain: academorix-widgets\n"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Shows your academy's %s on this page, in its own sealed frame."
+msgstr "Ipinapakita ang %s ng akademya mo sa pahinang ito, sa sarili nitong selyadong frame."
+
+msgid "Academorix"
+msgstr "Academorix"
+
+msgid "Theme"
+msgstr "Tema"
+
+msgid "Visitor"
+msgstr "Bisita"
+
+msgid "Light"
+msgstr "Maliwanag"
+
+msgid "Dark"
+msgstr "Madilim"
+
+msgid "Language"
+msgstr "Wika"
+
+msgid "Follow the page"
+msgstr "Sundin ang pahina"
+
+msgid "Branch key, optional"
+msgstr "Susi ng sangay, opsyonal"
+
+msgid "Connect your academy under Settings, Academorix to show this widget."
+msgstr "Ikonekta ang akademya mo sa Mga setting, Academorix para maipakita ang widget na ito."
+
+msgid "This site isn't on the key's allowed sites. Visitors see a link to your website instead."
+msgstr "Wala ang site na ito sa mga pinapayagang site ng susi. Link sa website mo ang makikita ng mga bisita."
+
+#. translators: %s: a date, for example 12 Nov 2026.
+#, php-format
+msgid "The key was revoked on %s. Connect again to show widgets."
+msgstr "Binawi ang susi noong %s. Kumonekta ulit para maipakita ang mga widget."
+
+msgid "Fix in Academorix"
+msgstr "Ayusin sa Academorix"
+
+msgid "Connect"
+msgstr "Kumonekta"
+
+msgid "Add Academorix widget"
+msgstr "Magdagdag ng widget ng Academorix"
+
+msgid "Insert"
+msgstr "Ipasok"
+
+msgid "Academorix widgets"
+msgstr "Mga widget ng Academorix"
+
+msgid "Enter your Academorix site address, starting with https://."
+msgstr "Ilagay ang address ng Academorix site mo, simula sa https://."
+
+msgid "That is not a publishable key. It starts with pk_live_ or pk_test_."
+msgstr "Hindi ito publishable key. Nagsisimula ito sa pk_live_ o pk_test_."
+
+msgid "You do not have permission to change these settings."
+msgstr "Wala kang pahintulot na baguhin ang mga setting na ito."
+
+msgid "Connected. This site can now show your widgets."
+msgstr "Nakakonekta na. Maipapakita na ng site na ito ang mga widget mo."
+
+msgid "Disconnected here. Remove this site from the key in Academorix to close it completely."
+msgstr "Nadiskonekta rito. Alisin ang site na ito sa susi sa Academorix para tuluyang isara."
+
+msgid "This connection request expired or was already used. Start again."
+msgstr "Nag-expire na o nagamit na ang hiling na ito sa koneksyon. Magsimula ulit."
+
+msgid "Put your academy's booking form, timetable and other widgets on any page as blocks. Each widget runs in its own sealed frame."
+msgstr "Ilagay ang booking form, iskedyul at iba pang widget ng akademya mo sa kahit anong pahina bilang mga block. Tumatakbo ang bawat widget sa sarili nitong selyadong frame."
+
+msgid "Connected"
+msgstr "Nakakonekta"
+
+msgid "Key saved"
+msgstr "Na-save ang susi"
+
+msgid "Key"
+msgstr "Susi"
+
+msgid "This site"
+msgstr "Ang site na ito"
+
+msgid "On the key's allowed sites"
+msgstr "Nasa mga pinapayagang site ng susi"
+
+msgid "Connected by"
+msgstr "Ikinonekta ni"
+
+msgid "Check connection"
+msgstr "Suriin ang koneksyon"
+
+msgid "Manage widgets in Academorix"
+msgstr "Pamahalaan ang mga widget sa Academorix"
+
+msgid "Disconnect"
+msgstr "Idiskonekta"
+
+msgid "Connect your academy"
+msgstr "Ikonekta ang akademya mo"
+
+msgid "Connect in Academorix"
+msgstr "Kumonekta sa Academorix"
+
+msgid "Academy site address"
+msgstr "Address ng site ng akademya"
+
+msgid "The address of your Academorix site, starting with https://"
+msgstr "Ang address ng Academorix site mo, simula sa https://"
+
+msgid "Publishable key"
+msgstr "Publishable key"
+
+msgid "A publishable key is public by design. It only lets your widgets open on this site. Nothing secret goes here."
+msgstr "Pampubliko talaga ang publishable key. Pinapayagan lang nitong magbukas ang mga widget mo sa site na ito. Walang sikretong ilalagay dito."
+
+msgid "Loader version"
+msgstr "Bersyon ng loader"
+
+msgid "Latest, gets fixes"
+msgstr "Pinakabago, nakakatanggap ng mga ayos"
+
+#. translators: %s: a loader version, for example 1.2.0.
+#, php-format
+msgid "Pinned to %s, never changes"
+msgstr "Naka-pin sa %s, hindi nagbabago"
+
+msgid "Save settings"
+msgstr "I-save ang mga setting"
+
+msgid "Trial booking"
+msgstr "Booking ng trial"
+
+msgid "Timetable"
+msgstr "Iskedyul"
+
+msgid "Next open day"
+msgstr "Susunod na open day"
+
+msgid "Branches map"
+msgstr "Mapa ng mga sangay"
+
+msgid "Programmes"
+msgstr "Mga programa"
+
+msgid "Registration start"
+msgstr "Simula ng pagpaparehistro"
+
+msgid "Enquiry form"
+msgstr "Form ng tanong"
+
+msgid "Fixtures and results"
+msgstr "Mga laro at resulta"
+
+#. translators: %s: the name of a widget, for example "Timetable".
+#, php-format
+msgid "Open %s on our website"
+msgstr "Buksan ang %s sa website namin"
+
+msgid "Waiting for an admin in Academorix"
+msgstr "Naghihintay sa sagot ng admin sa Academorix"
+
+msgid "Cancel"
+msgstr "Kanselahin"
+
+msgid "That took too long. Connect again."
+msgstr "Natagalan ito. Kumonekta ulit."
+
+msgid "Academorix could not be reached. Try again."
+msgstr "Hindi maabot ang Academorix. Subukan ulit."

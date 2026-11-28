@@ -449,10 +449,10 @@ API notes, which matter because the current models changed:
   single source of help.academorix.com; special-category lines left out) as the engine's `cachedContext`
   system block, labelled as reference text.
 
-**Built (2026-11-12, plan item 11; on in staging, production waits for the signature; with no domains named web search stays off):**
+**Built (2026-11-12, plan item 11; on in staging, production waits for the signature; web search domains seeded 26 Nov, ACA-1423):**
 
 - **Web search** (`ai.webSearch`, tenant-overridable, off; `ai.webSearch.allowedDomains`, global,
-  empty): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
+  seeded with the rule and federation sites, ACA-1423): a question asked "on the web" runs in the no-record mode. The engine adds the Claude
   API's web search / fetch server tools for the operator's domains only, and refuses the step
   unless it carries the instructions and one question (no record tool, write tool, earlier
   message, tool result or help block). The assistant sends only the question (no page facts, no
@@ -588,7 +588,7 @@ RLS. The access log lets a guardian see "the AI assistant read your child's atte
 | Question | `ai.agent.turnTokenCap` (default 60 000 tokens), ≤ 6 steps        | one agent question stops with "This question used its AI budget"; one credit per question; prompt-cache reads count at a tenth; on a provider with no prompt cache (`NO_PROMPT_CACHE_PROVIDERS`, today Bedrock) a loop step that re-sent the previous step's input counts that part at a tenth too, while a provider with a cache that read none counts in full; hard ceiling: real input + output tokens under 3 × the cap (`TURN_REAL_TOKEN_FACTOR`) |
 | Platform | `ai.routing.smallModel`, `ai.promptCaching` (global, on from launch)          | small model for short tasks; cache markers on agent steps                          |
 | Academy  | `ai.helpDocs`, `ai.workflows.coachBrief`, `ai.workflows.familyWeekly` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) | help block for how-to questions; scheduled briefs / summaries for opted-in members |
-| Academy  | `ai.webSearch` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) + `ai.webSearch.allowedDomains` (global, empty) | web questions in the no-record mode, operator's domains only                       |
+| Academy  | `ai.webSearch` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum) + `ai.webSearch.allowedDomains` (global, seeded with the rule and federation sites, ACA-1423) | web questions in the no-record mode, operator's domains only                       |
 | Academy  | `ai.studio.agent` (tenant-overridable, on in staging; production waits for the owner's signature on the AI addendum)                        | Coach Studio proposals from the assistant (the coach applies them in Studio)       |
 | Guardian | per-child opt-out of family summaries and of AI processing (§7.3) | athlete dropped from all contexts                                                  |
 
@@ -1094,7 +1094,7 @@ until a later ADR replaces it; the drafts in `docs/adr/0037`–`0042` carry the 
 | LangChain / LangGraph | **No.** | The language side has its own audited agent loop (AI SDK, `ai.step`) with our safety rules; a framework would add a second, unaudited path. The video side is a deterministic pipeline. |
 | Time series | Postgres; TimescaleDB only if volume needs it. | Per-player series from video and wearables. |
 
-Flags for the work that builds on these (on from launch since the 2026-11-14 owner decision in staging and production, except `ai.engine` and the flags the AI addendum section 3 covers (staging only until the owner signs), `ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the billing packs, and the video family in production; registered
+Flags for the work that builds on these (on from launch since the 2026-11-14 owner decision in staging and production, except `ai.engine` and the flags the AI addendum section 3 covers (staging only until the owner signs), `studio.layout.v2` (staging only until the v1/v2 board-parity check, ACA-1439), `ai.credits.tokenPriced`, `ai.publicHelp`, the billing packs, and the video family in production; registered
 in `packages/academorix/api/src/flags.ts`): `video.analysis`, `video.analysis.runner` ("fake" until the
 video DPIA and ADR 0042 are signed off) and `ai.video.summaries`.
 
@@ -1156,10 +1156,86 @@ that never saved one follows the platform. A value already saved there is kept a
 choice: an academy that saved "anthropic" stays on the Claude API whatever the platform default
 says (never moved to Bedrock without choosing it).
 
-Bedrock is **locked** (`services/platform/ai/bedrock-policy.ts`): `ai.bedrock.model` and
-`ai.bedrock.smallModel` accept only `zai.glm-5` (empty = GLM-5) and `ai.bedrock.region` only
-`eu-north-1` (empty = eu-north-1). Any other value is **refused** (failed_precondition, before
-Bedrock is called), never replaced silently; Settings → AI then shows Bedrock as not callable.
+Bedrock runs **an allow-list** (AI-D7, ACA-1383; `BEDROCK_OFFERS` in
+`packages/academorix/api/src/bedrock-offers.ts`, used by `services/platform/ai/bedrock-policy.ts`):
+one entry per model per Region, each Region in the EU, the US or the UAE (`BEDROCK_REGION_AREA`).
+It is the one source: the flags' formats in `flags.ts` (`BEDROCK_MODEL_ID`, the
+`ai.bedrock.region` enum) are derived from it. `ai.bedrock.model` and `ai.bedrock.smallModel`
+accept an allow-listed model (empty = GLM-5), `ai.bedrock.region` a Region holding at least one
+offer (empty = eu-north-1), and the pair must be an offer. Every offer has its own price per model
+and Region (`prices.ts` `regional`, checked by `prices.test.ts`). Any other value is **refused**
+(failed_precondition, before Bedrock is called), never replaced silently; Settings → AI then
+shows Bedrock as not callable. Today the list holds `zai.glm-5` in `eu-north-1` (the default in
+every environment), `us-east-1`, `us-east-2` and `us-west-2` (AWS model card and AWS Price List,
+read 2026-11-27; price table 2026-11-27.1). eu-central-1 and eu-west-1 are priced but not
+In-Region on the model card, and me-central-1 has no GLM-5 at all, so they stay out. Adding one
+means confirming In-Region availability in the AWS model card and a price in the AWS Price List,
+a new price table with its regional price, and the entry. Pointing `ai.bedrock.region` away from
+eu-north-1 changes the processing location: the public sub-processor text and the DPIA name it
+first (owner step).
+
+### 11.1a Provider fallback in the engine (AI-D9, ACA-1388)
+
+A one-shot call (`ai.generate`) or a stream (`ai.stream`, only before its first delta) whose
+provider fails with a **timeout, an overload (HTTP 529 / `overloaded_error`) or a server error
+(5xx)** runs **once** more on the other provider (`services/platform/ai/fallback.ts`, pure and
+tested; `fallbackFor` in `api.ts`). Nothing else moves a call: not a refusal, a rate limit (429),
+a rejected key, no credit, a model the account can't use, a malformed request, a network error
+that is not a timeout or a call the caller stopped; and a fallback's own failure is final. The AI
+SDK's own retries run first; the fallback reads its `RetryError` through to the last attempt.
+
+The fallback goes only where the provider decision could have sent the call: both providers must
+be allowed (`ai.provider.bedrock` on and the notice naming Bedrock), and an academy that chose a
+provider itself is never moved to the one it turned down (only "Platform default" academies, or a
+call an operator override ran away from the academy's own choice, can move). It passes **the same
+checks** as the first pick (kill switch and capability switch, the features the call needs, the
+Bedrock model and Region allow-list, the price with token pricing on, the secret, and a provider
+not remembered as failing), on the same redacted request, inside the credit hold and rate limits
+the call was admitted with. **Both attempts are metered and audited**: the failed one as an
+`error` row (no credit; its hold kept for the fallback), the fallback as its own row on its own
+provider, model and Region, with `fallbackFrom` and `fallbackTrigger` on its `ai.generated` audit
+record. Every row counts toward the academy's cap and credits whichever provider ran it, since
+both run on the platform's own keys. Turning `ai.provider.bedrock` off stops every fallback.
+
+`ai.step` (one step of the agent loop) falls back the same way, once per step, only while no part
+of that step's answer has reached the product: the stream's opening parts (`stream-start`,
+`response-metadata`) are held until the first part of the answer, so the product never sees two
+answers to one step. A provider error part inside the stream counts by its type
+(`overloaded_error`, `api_error`). The failed attempt is an `error` row on the step that keeps the
+question's credit hold; the next step is admitted on the question's own provider again. Web mode
+needs web search, so a web step never moves to a provider without it.
+
+### 11.1b The academy's own AI key (AI-D11, ACA-1390)
+
+Owner decision (19 Nov 2026): an academy may bring its own key, self-serve, stored like the SMS
+credentials, with every guard unchanged. Settings → AI → "Your own Claude API key"
+(`services/platform/ai/academy-key.ts`; the rules in `academy-keys.ts`):
+
+- **Sealed like the SMS credentials.** One settings `secret` key per provider
+  (`ai.academyKey.anthropic`), sealed by the settings service under the academy data key, readable
+  in plaintext by `ai` only (`settings.readSecret`, `caller: "ai"`). Write-only: no read, response,
+  log, trace (`sensitive: true`), event or audit record carries the value; the view says only
+  "set on <date> by <name>". `GET /ai/academy-key` (settings.tenant.view), `PUT /ai/academy-key`,
+  `POST /ai/academy-key/:provider/test` (one fixed word, no academy data, once a minute an academy,
+  never metered) and `DELETE /ai/academy-key/:provider` (settings.tenant.edit; idempotent; audited
+  `ai.academy_key_set` / `_tested` / `_removed`, the field name and status only).
+- **Billed by its provider.** A call whose provider has the academy's key runs on it and spends no
+  Academorix credit: no hold, plan allowance, top-up, academy cap or member cap (they all count
+  Academorix credits). Its `ai_usage` row says `source = 'academy_key'` (ai migration 10) with
+  `credits = 0` and `cost_micros = 0`, so it counts toward no credit total and never toward the
+  platform's spend or the platform cap (US$200 a month on the platform's own keys).
+- **Guards unchanged.** The platform kill switch, the academy's switch and accepted notice, the
+  capability switches, consent, the under-18 and special-category rules, PII redaction, the
+  provider policy (which provider, model, Region and `inference_geo`), the per-member and
+  per-academy rate limits, the metering row and the `ai.generated` audit record (now with
+  `keySource`) are exactly those of a call on the platform's keys. The key only changes whose
+  provider account pays.
+- **No fallback, no shared status.** A call on the academy's key never falls back to the platform's
+  keys (that would bill Academorix), and a rejected key, no credit or a model its account can't use
+  answers `ai_academy_key_failed` ("check it in Settings → AI") without marking the platform's
+  model as failing. A call admitted on the academy's key never silently runs on the platform's.
+- **The Claude API only.** Amazon Bedrock runs on the platform's AWS account in one Region
+  (11.1); an academy's own AWS account is not offered.
 
 ### 11.2 Capability matrix (enforced on the server, shown in Settings → AI)
 

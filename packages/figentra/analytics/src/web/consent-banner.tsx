@@ -203,6 +203,9 @@ export function ConsentBanner({
         className ?? "",
       ].join(" ")}
       data-consent-banner=""
+      // which view shows, for a host's CSS: the landing restyles the main view without `:has()`,
+      // which made every DOM change re-style its whole page (ACA-2449 scroll lag)
+      data-view={choosing ? "preferences" : "main"}
       role="dialog"
       onKeyDown={onKeyDown}
     >

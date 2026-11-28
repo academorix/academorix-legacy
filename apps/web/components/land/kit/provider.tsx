@@ -17,7 +17,11 @@ import { PROVIDER_MARKS, type ProviderMark } from "./provider-marks";
 export { PROVIDER_MARKS, type ProviderMark } from "./provider-marks";
 
 /** Names the product uses that differ from a mark's key (the key is the set's, the name is ours). */
-const MARK_ALIASES: Readonly<Record<string, string>> = { "google-analytics": "google-analytics-4" };
+const MARK_ALIASES: Readonly<Record<string, string>> = {
+  "google-analytics": "google-analytics-4",
+  // Encore Cloud is Encore's hosted platform: the same official wordmark.
+  "encore-cloud": "encore",
+};
 
 /** "Google Calendar" -> "google-calendar": the mark set's key for a provider's name. */
 export function providerKey(name: string): string {

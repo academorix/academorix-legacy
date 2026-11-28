@@ -12,16 +12,25 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api } from "encore.dev/api";
+import { APIError, api } from "encore.dev/api";
 import { error, warn } from "encore.dev/log";
+import { scheduling } from "~encore/clients";
 
 import { can, tenantCaller } from "../../lib/authz";
-import { coded, guard } from "../../lib/errors";
+import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
-import { recordAudit } from "./audit-publish";
+import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { loadAcademy, needView, read, type Academy, type Caller, type Idem } from "./console";
+import { ScopeRow } from "./entities";
+import { staffTransferCompleted } from "./events";
 import { getOrm } from "./orm";
+import {
+  dropCoachUnderBranch,
+  publishRepointedTeams,
+  staffUserId,
+  type RepointedTeam,
+} from "./structure";
 
 /*
  * Staff assignments and transfers (row 2.13, M8, gap audit G4, blueprint §9.1). A staff member's
@@ -30,6 +39,12 @@ import { getOrm } from "./orm";
  * `structure.edit` on the TARGET branch; cancelling needs it on either branch (or being the
  * requester). An approved transfer whose date has come completes at once on approval, otherwise
  * the `tenancy-staff-transfer-sweep` cron completes it. Tenant from AuthData; RLS on both tables.
+ *
+ * ACA-448: approving first runs the D3 schedule clash check against the new branch's sessions
+ * (scheduling) and refuses with the clash list. Completing takes the staff member off the coach
+ * lists of the old branch's teams in the same transaction, then publishes the team snapshots and
+ * `staff-transfer-completed` (iam re-points their coach grants to the new branch). The sweep's
+ * completion is audited as the system, with ids only.
  */
 
 // shortcut: "today" is the UTC calendar date; switch to the academy's timezone once a staff
@@ -160,6 +175,31 @@ function branchOr404(x: Academy, scopeId: string) {
   return b;
 }
 
+/**
+ * Authorise before the idempotency helper (C-37): a replay never runs the callback. The caller
+ * needs `structure.edit` on the branch; the branch's path is returned so the write can refuse a
+ * branch that moved in between (`samePlace`).
+ */
+async function editableBranch(a: Caller, scopeId: string) {
+  const x = await withTenant(await getOrm(), a, (em) => loadAcademy(em, a.tenantID));
+  const b = branchOr404(x, scopeId);
+  if (!can(a, "structure.edit", b.path))
+    throw coded.permissionDenied(
+      "tenancy_missing_permission_structure_edit",
+      "missing permission structure.edit",
+    );
+  return b.path;
+}
+
+/** Inside the write: the branch is still where it was when the caller was authorised. */
+function samePlace(now: string | undefined, held: string | undefined) {
+  if (now !== held)
+    throw coded.aborted(
+      "tenancy_structure_changed_reload",
+      "The structure changed. Reload and try again.",
+    );
+}
+
 function staffOr404(x: Academy, staffId: string) {
   fromPublicId("staff", staffId);
   const s = x.staff.find((z) => z.staffId === staffId && z.status === "active");
@@ -209,18 +249,38 @@ async function reschedule(em: EntityManager, tenantId: string) {
   else await em.execute(`DELETE FROM staff_transfer_schedule WHERE tenant_id = ?::uuid`, [uuid]);
 }
 
+/** What a completion changed, for the work that runs once its transaction commits. */
+interface Completed {
+  transfer: StaffTransfer;
+  userId: string | null;
+  fromBranch: { scopeId: string; path: string } | null;
+  toBranch: { scopeId: string; path: string } | null;
+  teams: RepointedTeam[];
+  completedAt: string;
+}
+
+async function branchRef(em: EntityManager, scopeId: string) {
+  const node = await em.findOne(ScopeRow, { id: scopeId as never });
+  return node ? { scopeId, path: node.path } : null;
+}
+
 /**
  * Completes one approved, due transfer inside the caller's tenant transaction: the source
- * assignment closes the day before, the new one opens. Returns false when not due.
+ * assignment closes the day before, the new one opens, and the staff member leaves the coach
+ * lists of the old branch's teams (ACA-448). Returns null when not due.
  */
-async function completeIn(em: EntityManager, tenantId: string, transferUuid: string) {
+async function completeIn(
+  em: EntityManager,
+  tenantId: string,
+  transferUuid: string,
+): Promise<Completed | null> {
   const [row] = await em.execute<TransferRow[]>(
     `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid FOR UPDATE`,
     [transferUuid],
   );
   if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
   const t = transferOf(row);
-  if (!staffTransferDue(t, today())) return false;
+  if (!staffTransferDue(t, today())) return null;
   const [fromRow] = await em.execute<AssignmentRow[]>(
     `SELECT ${A_COLS} FROM staff_assignments WHERE id = ?::uuid FOR UPDATE`,
     [row.from_assignment_id],
@@ -253,11 +313,75 @@ async function completeIn(em: EntityManager, tenantId: string, transferUuid: str
       row.id,
     ],
   );
-  await em.execute(
-    `UPDATE staff_transfers SET status = 'completed', completed_at = now() WHERE id = ?::uuid`,
+  const [done] = await em.execute<{ completed_at: Date | string }[]>(
+    `UPDATE staff_transfers SET status = 'completed', completed_at = now() WHERE id = ?::uuid
+     RETURNING completed_at`,
     [row.id],
   );
-  return true;
+  const fromBranch = await branchRef(em, t.fromBranchScopeId);
+  const toBranch = await branchRef(em, t.toBranchScopeId);
+  const teams = fromBranch
+    ? await dropCoachUnderBranch(em, tenantId, t.staffId, fromBranch.path)
+    : [];
+  return {
+    transfer: t,
+    userId: await staffUserId(em, tenantId, t.staffId),
+    fromBranch,
+    toBranch,
+    teams,
+    completedAt: iso(done?.completed_at ?? new Date())!,
+  };
+}
+
+/**
+ * After a completion commits: the old branch's team snapshots (iam revokes the team grants) and
+ * `staff-transfer-completed` (iam re-points the branch coach grants). Each is idempotent for its
+ * subscriber (team revision; grants given before `completedAt`), so a retry is safe.
+ */
+async function afterCompletion(tenantId: string, c: Completed): Promise<void> {
+  await publishRepointedTeams(tenantId, c.transfer.staffId, c.teams);
+  await staffTransferCompleted.publish({
+    version: 1,
+    dedupeKey: `staff-transfer:${c.transfer.id}`,
+    tenantId,
+    transferId: c.transfer.id,
+    staffId: c.transfer.staffId,
+    userId: c.userId,
+    fromBranch: c.fromBranch,
+    toBranch: c.toBranch,
+    role: c.transfer.role,
+    effectiveOn: c.transfer.effectiveOn,
+    completedAt: c.completedAt,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
+/** How many clashes the refusal message names (the details carry the rest, up to 50). */
+const CLASHES_NAMED = 5;
+const when = (isoTime: string) => `${isoTime.slice(0, 10)} ${isoTime.slice(11, 16)} UTC`;
+
+/**
+ * The D3 clash check (2.68 / G.39) before an approval: the moving coach's sessions in the new
+ * branch from the effective date on that overlap sessions they still coach in another branch.
+ * Any clash refuses the approval with the list (message for the toast, `clashes` in the details).
+ */
+async function refuseOnClash(t: StaffTransfer): Promise<void> {
+  const { clashes, total } = await scheduling.staffTransferClashesFor({
+    staffId: t.staffId,
+    toBranchScopeId: t.toBranchScopeId,
+    effectiveOn: t.effectiveOn,
+  });
+  if (total === 0) return;
+  const named = clashes
+    .slice(0, CLASHES_NAMED)
+    .map((c) => `${c.title} ${when(c.startsAt)} overlaps ${c.otherTitle} ${when(c.otherStartsAt)}`)
+    .join("; ");
+  const more = total > CLASHES_NAMED ? `; and ${total - CLASHES_NAMED} more` : "";
+  const message = `The move clashes with ${total} session${total === 1 ? "" : "s"} they still coach in another branch: ${named}${more}. Move or reassign those sessions first.`;
+  throw withCode(
+    APIError.failedPrecondition(message).withDetails({ clashes, total }),
+    "tenancy_staff_transfer_schedule_clash",
+  );
 }
 
 // --- endpoints ---------------------------------------------------------------------------------
@@ -293,6 +417,7 @@ export const assignStaff = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("scope", req.branchScopeId);
+      const held = await editableBranch(a, req.branchScopeId);
       return idempotent(
         idempotencyStore,
         {
@@ -306,11 +431,7 @@ export const assignStaff = api(
             const x = await loadAcademy(em, a.tenantID);
             const s = staffOr404(x, req.staffId);
             const branch = branchOr404(x, req.branchScopeId);
-            if (!can(a, "structure.edit", branch.path))
-              throw coded.permissionDenied(
-                "tenancy_missing_permission_structure_edit",
-                "missing permission structure.edit",
-              );
+            samePlace(branch.path, held);
             const h = await history(em, req.staffId);
             const why = checkFirstAssignment({
               assignments: h.assignments,
@@ -366,6 +487,7 @@ export const requestStaffTransfer = api(
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("scope", req.toBranchScopeId);
+      const held = await editableBranch(a, req.toBranchScopeId);
       return idempotent(
         idempotencyStore,
         {
@@ -379,11 +501,7 @@ export const requestStaffTransfer = api(
             const x = await loadAcademy(em, a.tenantID);
             const s = staffOr404(x, req.staffId);
             const to = branchOr404(x, req.toBranchScopeId);
-            if (!can(a, "structure.edit", to.path))
-              throw coded.permissionDenied(
-                "tenancy_missing_permission_structure_edit",
-                "missing permission structure.edit",
-              );
+            samePlace(to.path, held);
             const h = await history(em, req.staffId);
             const current = assignmentOn(h.assignments, today());
             const why = checkStaffTransferRequest({
@@ -472,6 +590,36 @@ export const decideStaffTransfer = api(
           "tenancy_keep_note_under_500_characters",
           "keep the note under 500 characters",
         );
+      // Authorise before the helper (C-37): a replay never runs the callback. Cancel: the
+      // requester or `structure.edit` on either branch; approve / reject: on the destination.
+      const branchesOf = (x: Academy, t: StaffTransfer) => ({
+        to: x.branches.find((b) => b.scopeId === t.toBranchScopeId),
+        from: x.branches.find((b) => b.scopeId === t.fromBranchScopeId),
+      });
+      const held = await withTenant(await getOrm(), a, async (em) => {
+        const x = await loadAcademy(em, a.tenantID);
+        const [row] = await em.execute<TransferRow[]>(
+          `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid`,
+          [transferUuid],
+        );
+        if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
+        const t = transferOf(row);
+        const { to, from } = branchesOf(x, t);
+        const allowed =
+          req.decision === "cancel"
+            ? t.requestedBy === a.userID ||
+              [to, from].some((b) => b && can(a, "structure.edit", b.path))
+            : !!to && can(a, "structure.edit", to.path);
+        if (!allowed)
+          throw coded.permissionDenied(
+            "tenancy_missing_permission_structure_edit",
+            "missing permission structure.edit",
+          );
+        return { to: to?.path, from: from?.path, t };
+      });
+      // ACA-448: an approval is refused while the move would double-book the coach (D3). A
+      // replay of an approval already made finds the transfer past `requested` and skips it.
+      if (req.decision === "approve" && held.t.status === "requested") await refuseOnClash(held.t);
       return idempotent(
         idempotencyStore,
         {
@@ -487,28 +635,20 @@ export const decideStaffTransfer = api(
               `SELECT ${T_COLS} FROM staff_transfers WHERE id = ?::uuid FOR UPDATE`,
               [transferUuid],
             );
+            // idem-sweep: checked. Authorised above; the not-found is the transfer's existence.
             if (!row) throw coded.notFound("tenancy_transfer_not_found", "transfer not found");
             const t = transferOf(row);
             const s = x.staff.find((z) => z.staffId === t.staffId);
-            const to = x.branches.find((b) => b.scopeId === t.toBranchScopeId);
-            const from = x.branches.find((b) => b.scopeId === t.fromBranchScopeId);
+            const { to, from } = branchesOf(x, t);
+            samePlace(to?.path, held.to);
+            samePlace(from?.path, held.from);
             const target = DECISION_STATUS[req.decision];
-            const allowed =
-              req.decision === "cancel"
-                ? t.requestedBy === a.userID ||
-                  [to, from].some((b) => b && can(a, "structure.edit", b.path))
-                : !!to && can(a, "structure.edit", to.path);
-            if (!allowed)
-              throw coded.permissionDenied(
-                "tenancy_missing_permission_structure_edit",
-                "missing permission structure.edit",
-              );
             const base = { t, s, scopePath: to?.path ?? x.root.path };
             if (t.status === target)
               return {
                 ...base,
                 changed: false,
-                completed: false,
+                completed: null,
                 v: await view(a, em, x, t.staffId),
               };
             const why = checkStaffTransferTransition(t, target);
@@ -530,10 +670,11 @@ export const decideStaffTransfer = api(
               [target, fromPublicId("user", a.userID), note, transferUuid],
             );
             const completed =
-              req.decision === "approve" && (await completeIn(em, a.tenantID, transferUuid));
+              req.decision === "approve" ? await completeIn(em, a.tenantID, transferUuid) : null;
             await reschedule(em, a.tenantID);
             return { ...base, changed: true, completed, v: await view(a, em, x, t.staffId) };
           });
+          if (out.completed) await afterCompletion(a.tenantID, out.completed);
           const status = out.completed ? "completed" : DECISION_STATUS[req.decision];
           if (out.changed)
             await recordAudit(a, a.tenantID, {
@@ -547,6 +688,65 @@ export const decideStaffTransfer = api(
           return out.v;
         },
       );
+    }),
+);
+
+export interface StaffTransferInboxItemWire extends StaffTransferWire {
+  staffName: string;
+  /** The caller may approve or reject it (structure.edit on the target branch). */
+  canDecide: boolean;
+  /** The caller may cancel it (the requester, or structure.edit on either branch). */
+  canCancel: boolean;
+}
+export interface StaffTransferInboxWire {
+  /** Waiting for a decision, oldest request first. */
+  requested: StaffTransferInboxItemWire[];
+  /** Approved and waiting for their date, soonest first. */
+  approved: StaffTransferInboxItemWire[];
+}
+
+/**
+ * `GET /tenancy/staff-transfers/inbox` — the academy's staff transfer approvals inbox (row 2.13):
+ * open requests and approved moves waiting for their date, narrowed to transfers that touch a
+ * branch the caller holds `structure.edit` on (or that they requested). Staff who left and
+ * archived target branches still show, so a stale request can be cancelled.
+ */
+export const staffTransferInbox = api(
+  { expose: true, auth: true, method: "GET", path: "/tenancy/staff-transfers/inbox" },
+  async (): Promise<StaffTransferInboxWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      needView(a);
+      return read(a, async (em, x) => {
+        const rows = await em.execute<TransferRow[]>(
+          `SELECT ${T_COLS} FROM staff_transfers
+            WHERE status IN ('requested', 'approved')
+            ORDER BY effective_on ASC, requested_at ASC
+            LIMIT 500`,
+        );
+        const edits = (scopeId: string) => {
+          const b = x.branches.find((z) => z.scopeId === scopeId);
+          return !!b && can(a, "structure.edit", b.path);
+        };
+        const out: StaffTransferInboxWire = { requested: [], approved: [] };
+        for (const r of rows) {
+          const t = transferOf(r);
+          const canDecide = edits(t.toBranchScopeId);
+          const canCancel = t.requestedBy === a.userID || canDecide || edits(t.fromBranchScopeId);
+          if (!canCancel) continue;
+          const item: StaffTransferInboxItemWire = {
+            ...t,
+            fromBranchName: branchName(x, t.fromBranchScopeId),
+            toBranchName: branchName(x, t.toBranchScopeId),
+            staffName: x.staff.find((z) => z.staffId === t.staffId)?.name ?? "Unknown",
+            canDecide: canDecide && t.status === "requested",
+            canCancel,
+          };
+          (t.status === "requested" ? out.requested : out.approved).push(item);
+        }
+        out.requested.sort((p, q) => p.requestedAt.localeCompare(q.requestedAt));
+        return out;
+      });
     }),
 );
 
@@ -574,10 +774,26 @@ export const staffTransferSweep = api(
           );
           for (const { id } of ids) {
             try {
-              if (
-                await withTenant(orm, { tenantID: tenantId }, (em) => completeIn(em, tenantId, id))
-              )
-                out.completed++;
+              const done = await withTenant(orm, { tenantID: tenantId }, (em) =>
+                completeIn(em, tenantId, id),
+              );
+              if (!done) continue;
+              out.completed++;
+              await afterCompletion(tenantId, done);
+              // ACA-448: the sweep's completion is audited as the system, ids only (no names).
+              const scopePath = done.toBranch?.path ?? done.fromBranch?.path;
+              if (scopePath)
+                await recordSystemAudit(tenantId, "Staff transfers", {
+                  action: "staff_transfer.completed",
+                  scopePath,
+                  target: { type: "staff", id: done.transfer.staffId },
+                  changes: [
+                    { field: "status", before: "approved", after: "completed", class: "public" },
+                    { field: "transferId", after: done.transfer.id, class: "internal" },
+                    { field: "effectiveOn", after: done.transfer.effectiveOn, class: "public" },
+                  ],
+                  dedupeKey: `staff_transfer.completed:${done.transfer.id}`,
+                });
             } catch (e) {
               warn("staff transfer auto-complete skipped", {
                 transferId: toPublicId("staffTransfer", id),

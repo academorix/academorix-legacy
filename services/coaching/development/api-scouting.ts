@@ -45,6 +45,7 @@ import type {
   ScoutingSubjectWire,
   WatchListViewWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Scouting — restricted. Every endpoint needs scouting access (`scouting.read`, or the panel);
@@ -242,55 +243,47 @@ async function watchListView(ctx: Ctx, w: WatchListRec): Promise<WatchListViewWi
 
 // --- endpoints ----------------------------------------------------------------------------------
 
-export const scoutingOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/development/scouting" },
-  async (): Promise<ScoutingOverviewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const ctx = await context(em, a);
-        const prospects = await em.find(ProspectRow, {}, { orderBy: { lastName: "asc" } });
-        const lists = await em.find(WatchListRow, {}, { orderBy: { updatedAt: "desc" } });
-        const recent = ctx.notes.slice(0, 20);
-        await subjectViews(
-          ctx,
-          recent.map((n) => subjectOf(n.subjectKind, n.subjectId)),
-        );
-        const watchLists: WatchListViewWire[] = [];
-        for (const w of readableLists(ctx, lists)) watchLists.push(await watchListView(ctx, w));
-        return {
-          prospects: prospects.map((p) => prospectView(ctx, p, lists)),
-          watchLists,
-          recentNotes: recent.map((n) => noteView(ctx, n)),
-          can: { write: canWrite(a), panel: ctx.viewer.isPanel, invite: canWrite(a) },
-          crm: true,
-        };
-      });
-    }),
-);
+/** The body of `scoutingOverview`: the generated wrapper does the session, the permission, the transaction. */
+export async function scoutingOverviewHandler({
+  a,
+  em,
+}: ActionContext): Promise<ScoutingOverviewWire> {
+  const ctx = await context(em, a);
+  const prospects = await em.find(ProspectRow, {}, { orderBy: { lastName: "asc" } });
+  const lists = await em.find(WatchListRow, {}, { orderBy: { updatedAt: "desc" } });
+  const recent = ctx.notes.slice(0, 20);
+  await subjectViews(
+    ctx,
+    recent.map((n) => subjectOf(n.subjectKind, n.subjectId)),
+  );
+  const watchLists: WatchListViewWire[] = [];
+  for (const w of readableLists(ctx, lists)) watchLists.push(await watchListView(ctx, w));
+  return {
+    prospects: prospects.map((p) => prospectView(ctx, p, lists)),
+    watchLists,
+    recentNotes: recent.map((n) => noteView(ctx, n)),
+    can: { write: canWrite(a), panel: ctx.viewer.isPanel, invite: canWrite(a) },
+    crm: true,
+  };
+}
 
-export const scoutingNotes = api(
-  { expose: true, auth: true, method: "GET", path: "/development/scouting/notes" },
-  async (req: {
+/** The body of `scoutingNotes`: the generated wrapper does the session, the permission, the transaction. */
+export async function scoutingNotesHandler(
+  { a, em }: ActionContext,
+  req: {
     kind: Query<"kind">;
     id: Query<"id">;
-  }): Promise<{ notes: ScoutingNoteViewWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const ctx = await context(em, a);
-        const s = parseSubject(subjectOf(req.kind, req.id));
-        await checkSubject(ctx, s);
-        return {
-          notes: ctx.notes
-            .filter((n) => n.subjectKind === s.kind && n.subjectId === subjectId(s))
-            .map((n) => noteView(ctx, n)),
-        };
-      });
-    }),
-);
+  },
+): Promise<{ notes: ScoutingNoteViewWire[] }> {
+  const ctx = await context(em, a);
+  const s = parseSubject(subjectOf(req.kind, req.id));
+  await checkSubject(ctx, s);
+  return {
+    notes: ctx.notes
+      .filter((n) => n.subjectKind === s.kind && n.subjectId === subjectId(s))
+      .map((n) => noteView(ctx, n)),
+  };
+}
 
 interface AddNoteRequest {
   idempotencyKey: Header<"Idempotency-Key">;

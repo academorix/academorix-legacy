@@ -17,7 +17,13 @@
  *   motion and no script show the settled board. Heights are fixed, so nothing shifts.
  * - on a phone the board is one column at a time: the column tabs on top, a swipe of columns.
  *
- * Server component; the small client island (`kanban-client.tsx`) does the glide and the tabs.
+ * The board answers a press (ui.md "Frames"; kit/example-picture): a card opens its detail (a drawer
+ * at the end of the board: the column, the line, the owner's name, the date, the chip); a column's
+ * head and its "more" line show the example note. The drawer closes after 20 s untouched. Local state
+ * only.
+ *
+ * Server component; the small client island (`kanban-client.tsx`) does the glide, the tabs and the
+ * card's press.
  * Every word comes from the content (`KanbanBoard`); people are the fictional cast. Icons are the
  * Gravity set, no drawing of its own.
  */
@@ -33,7 +39,8 @@ import type {
   KanbanTone,
 } from "@/lib/marketing/content";
 
-import { KanbanFlow } from "./kanban-client";
+import { ExamplePicture, PicturePress } from "./example-picture";
+import { KanbanCardPress, KanbanFlow } from "./kanban-client";
 
 const CHIP_ICON: Record<KanbanTone, ComponentType<SVGProps<SVGSVGElement>>> = {
   neutral: CircleInfo,
@@ -68,9 +75,39 @@ function Chip({ chip }: { chip: KanbanChip }) {
   );
 }
 
-function Card({ card }: { card: KanbanCard }) {
+/** What a card's drawer shows: the column (its bar and word), the line, the owner, the date, the chip. */
+function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
   return (
-    <article className="kb-card">
+    <>
+      <span
+        className="kb-d-col"
+        style={{ "--kb-c": `var(--kb-tone-${column.tone})` } as CSSProperties}
+      >
+        <i aria-hidden="true" />
+        {column.title}
+      </span>
+      {card.meta ? <span className="kb-d-meta">{card.meta}</span> : null}
+      {card.owner ? (
+        <span className="kb-d-row">
+          <span aria-hidden="true" className="kb-av">
+            {initials(card.owner)}
+          </span>
+          <b>{card.owner}</b>
+        </span>
+      ) : null}
+      {card.date || card.chip ? (
+        <span className="kb-d-row">
+          {card.date ? <span className="kb-date">{card.date}</span> : null}
+          {card.chip ? <Chip chip={card.chip} /> : null}
+        </span>
+      ) : null}
+    </>
+  );
+}
+
+function Card({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
+  return (
+    <KanbanCardPress detail={<CardDetail card={card} column={column} />} title={card.title}>
       <b className="kb-title">{card.title}</b>
       {card.meta ? <span className="kb-meta">{card.meta}</span> : null}
       <span className="kb-facts">
@@ -85,7 +122,7 @@ function Card({ card }: { card: KanbanCard }) {
         <span className="kb-grow" />
         {card.chip ? <Chip chip={card.chip} /> : null}
       </span>
-    </article>
+    </KanbanCardPress>
   );
 }
 
@@ -123,14 +160,14 @@ function Column({
       id={id}
       style={style}
     >
-      <div className="kb-head">
+      <PicturePress className="kb-head">
         <span className="kb-word" id={`${id}-h`}>
           {column.title}
         </span>
         <span className="kb-n" data-kb-n={column.count} data-kb-n0={before}>
           {column.count}
         </span>
-      </div>
+      </PicturePress>
       <span aria-hidden="true" className="kb-bar" />
       {column.note ? <span className="kb-note">{column.note}</span> : null}
       <ul className="kb-list">
@@ -156,15 +193,15 @@ function Column({
             data-kb-mv={card.moveFrom !== undefined ? `${index}-${k}` : undefined}
             key={`${card.title}-${k}`}
           >
-            <Card card={card} />
+            <Card card={card} column={column} />
           </li>
         ))}
       </ul>
       {column.more ? (
-        <p className="kb-more">
+        <PicturePress className="kb-more">
           <Plus aria-hidden="true" />
           {column.more}
-        </p>
+        </PicturePress>
       ) : null}
     </section>
   );
@@ -188,10 +225,9 @@ export function Kanban({
 }) {
   const s = board.session;
   return (
-    <div
-      aria-label={board.label}
+    <ExamplePicture
       className={cn("kb", `is-${variant}`, className)}
-      role="group"
+      label={board.label}
       style={{ "--kb-cols": board.columns.length } as CSSProperties}
     >
       {board.heading ? (
@@ -245,6 +281,6 @@ export function Kanban({
           <Column all={board.columns} column={c} id={`${uid}-c${i}`} index={i} key={c.title + i} />
         ))}
       </KanbanFlow>
-    </div>
+    </ExamplePicture>
   );
 }

@@ -157,7 +157,8 @@ test("the hub route decides from the content and the shelf is registered", () =>
   assert.match(read("app/[locale]/resources/[slug]/page.tsx"), /libraryHubRoute\(\)/);
   assert.match(read("app/[locale]/resources/[slug]/opengraph-image.tsx"), /servedHubParams/);
   const route = read("components/land/sections/library/hub-route.ts");
-  assert.match(route, /hubMode\(/);
+  assert.match(read("components/land/sections/library/hub-state.ts"), /hubMode\(/);
+  assert.match(route, /hubState\(/);
   assert.match(route, /permanentRedirect\(/);
   assert.match(read("components/land/sections/library/index.tsx"), /libraryShelf: LibraryShelf/);
 });

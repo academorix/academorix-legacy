@@ -12,6 +12,7 @@ import {
   type HeartbeatResult,
 } from "../../lib/heartbeat";
 import { readAppSecret } from "../../lib/secrets";
+import { undeliveredUnacknowledged } from "./emergency-delivery";
 import { STALE_ATTEMPT_MS } from "./emergency-handoff";
 import { getOrm } from "./orm";
 
@@ -32,14 +33,20 @@ import { getOrm } from "./orm";
  *
  * The queue itself (the `emergency-handoff` Pub/Sub topic) has no queryable depth; its backlog
  * shows as exactly this state, because the job only finishes a broadcast by setting
- * `handoff_completed_at`. Unhealthy: no ping, one warning with a count (never an alert id, title,
+ * `handoff_completed_at`. Also unhealthy while any recipient of the last 24 hours is "not
+ * delivered" (notifications' one re-send of their emergency push failed too) and has not
+ * acknowledged (ACA-2242, `emergency-delivery.ts`). Unhealthy: no ping, one warning with a count (never an alert id, title,
  * message or recipient). The value is the Encore secret `BetterStackHeartbeatEmergency`, set by a human
  * in production only; unset = nothing visible. Cross-academy count via the policies' bypass clause.
  */
 const betterStackHeartbeatEmergency = secret("BetterStackHeartbeatEmergency");
 
-/** How many alerts are stuck, across every academy. Throws when the database does not answer. */
-export async function stuckEmergencyHandoffs(): Promise<number> {
+/**
+ * How many alerts are stuck, across every academy. Throws when the database does not answer.
+ * `onlyTenant` narrows the count to one academy (tests, which share the database with other files
+ * writing alerts in parallel: ACA-2279); the heartbeat itself always counts every academy.
+ */
+export async function stuckEmergencyHandoffs(onlyTenant?: string): Promise<number> {
   return withGlobal(await getOrm(), async (em) => {
     await em.execute("select set_config('app.bypass_rls', 'on', true)");
     const rows = await em.execute<{ n: number }[]>(
@@ -48,8 +55,15 @@ export async function stuckEmergencyHandoffs(): Promise<number> {
           AND sent_at < now() - (? * interval '1 second')
           AND sent_at > now() - (? * interval '1 second')
           AND NOT (handoff_running > 0 AND handoff_gave_up_at IS NULL
-                   AND handoff_started_at > now() - (? * interval '1 second'))`,
-      [EMERGENCY_STUCK_MS / 1000, EMERGENCY_LOOKBACK_MS / 1000, STALE_ATTEMPT_MS / 1000],
+                   AND handoff_started_at > now() - (? * interval '1 second'))
+          AND (?::uuid IS NULL OR tenant_id = ?::uuid)`,
+      [
+        EMERGENCY_STUCK_MS / 1000,
+        EMERGENCY_LOOKBACK_MS / 1000,
+        STALE_ATTEMPT_MS / 1000,
+        onlyTenant ?? null,
+        onlyTenant ?? null,
+      ],
     );
     return rows[0]?.n ?? 0;
   });
@@ -62,14 +76,16 @@ export const emergencyHeartbeat = api(
     const url = readAppSecret(betterStackHeartbeatEmergency);
     if (!url) return { result: "skipped" };
     let handoffStuck: number;
+    let notDelivered: number;
     try {
       handoffStuck = await stuckEmergencyHandoffs();
+      notDelivered = await undeliveredUnacknowledged();
     } catch {
       warn("heartbeat_check_failed", { beat: "emergency", reason: "database" });
       return { result: "unhealthy" };
     }
-    if (!emergencyPathReady({ handoffStuck })) {
-      warn("heartbeat_skipped_unhealthy", { beat: "emergency", handoffStuck });
+    if (!emergencyPathReady({ handoffStuck, notDelivered })) {
+      warn("heartbeat_skipped_unhealthy", { beat: "emergency", handoffStuck, notDelivered });
       return { result: "unhealthy" };
     }
     return { result: await pingHeartbeat("emergency", url, warn) };

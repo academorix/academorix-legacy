@@ -205,14 +205,30 @@ export interface OperatorTenantDetail {
   liveMarkedBy: { operatorName: string; at: Iso } | null;
   /** The founding offer the academy holds (backlog L13), or null without one. */
   offer: OperatorFoundingOffer | null;
+  /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
+  dpa: OperatorDpaAcceptance | null;
 }
 
 /**
- * An academy's founding offer as the operator sees it (L13). Amounts are integer minor units for the
- * academy's own market (show with `formatMoney`). `notApplicable`: `no_price_for_market` reads "no
- * founding price set for this currency yet" (the academy is charged list price); `lock_ended` means
- * the promised months are over. While `firstCheckoutDone` (a subscription, or a checkout opened in the
- * last 24 hours), the offer can't be set or cleared.
+ * The data processing agreement an academy accepted, as Ops shows it (read-only). `version` is
+ * "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded (`preRecord`;
+ * then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member who accepted it
+ * at sign-up; null when that account no longer exists.
+ */
+export interface OperatorDpaAcceptance {
+  version: string;
+  preRecord: boolean;
+  acceptedAt: Iso | null;
+  acceptedByName: string | null;
+}
+
+/**
+ * An academy's founding offer as the operator sees it (L13, ACA-2135). `monthly` is the price during
+ * the offer in integer minor units (0 while it is free; show with `formatMoney`). `lockedUntil` is
+ * when the free months end and `firstChargeAt` when the first charge at list price falls.
+ * `notApplicable`: `lock_ended` means the free months are over (`no_price_for_market` is kept for
+ * older answers). While `firstCheckoutDone` (a subscription, or a checkout opened in the last 24
+ * hours), the offer can't be set or cleared.
  */
 export interface OperatorFoundingOffer {
   key: string;
@@ -220,7 +236,24 @@ export interface OperatorFoundingOffer {
   notApplicable: "no_price_for_market" | "lock_ended" | null;
   lockedUntil: Iso | null;
   monthly: { amountMinor: number; currency: string } | null;
+  firstChargeAt: Iso | null;
   firstCheckoutDone: boolean;
+}
+
+/**
+ * The Founding Academies offer for the operator (ACA-2135): places used / places total, whether a
+ * grant would be refused (`full`), and the terms in force (Ops-global settings).
+ */
+export interface OperatorFoundingPlaces {
+  key: string;
+  used: number;
+  total: number;
+  full: boolean;
+  plan: string;
+  freeMonths: number;
+  /** Monthly price during the offer, integer minor units of the academy's currency (0 = free). */
+  monthlyPriceMinor: number;
+  noticeDays: number;
 }
 
 export type OperatorLeadStage = "setup" | "exploring" | "activated" | "lapsed";
@@ -280,6 +313,21 @@ export interface OperatorHealth {
   openTickets: number | null;
   /** The latest App Store review academy run; null when none ran (or it could not be read). */
   reviewSeed: OperatorReviewSeedRun | null;
+  /** ACA-721: the SMS Verify code length check; null when it could not be read. */
+  smsCode: OperatorSmsCodeCheck | null;
+}
+
+/** The SMS Verify code length identity last read (ACA-721). Lengths and a time only. */
+export interface OperatorSmsCodeCheck {
+  /** The length read from SMS Verify; null before a read succeeded. */
+  codeLength: number | null;
+  /** What the phone sign-in expects (six). */
+  expected: number;
+  /** Whether the length read is the expected one; null while nothing was read. */
+  matches: boolean | null;
+  /** The length the phone challenge tells the apps' code fields. */
+  announced: number;
+  checkedAt: Iso | null;
 }
 
 /** One review-academy seed run: progress, each step's summary, and the error (no personal data). */
@@ -379,6 +427,10 @@ export interface OperatorPayments {
   chargesEnabled: boolean;
   payoutsEnabled: boolean;
   currentlyDueCount: number;
+  /** Stripe's requirement keys still due (names such as `external_account`, never a value). */
+  currentlyDue: readonly string[];
+  /** When the connected account last changed (the due list is as of then). */
+  connectUpdatedAt: Iso | null;
   /** Last 30 days; fees gross of refunds. */
   fees30d: readonly OperatorFeeTotal[];
   openDisputes: number;
@@ -539,6 +591,102 @@ export interface SupportTicketDetail {
   ticket: SupportTicketSummary;
   /** Oldest first; the opening message is the first entry. */
   messages: readonly SupportTicketMessage[];
+  /** Files support asked for in this thread (ACA-949), oldest first. */
+  fileRequests: readonly SupportFileRequest[];
+}
+
+/**
+ * A file support asked for inside a request (ACA-949). The ask is the operator's message
+ * `messageId` in the thread; this carries ids only. The member answers with their own private
+ * `support_file` upload (`useSendRequestedFile`); support reads it through the request only.
+ */
+export interface SupportFileRequest {
+  /** sfq_… */
+  id: string;
+  /** The operator's message (stm_…) that asks for it. */
+  messageId: string;
+  status: "open" | "sent";
+  /** The sent file (fil_…); null while open. */
+  fileId: string | null;
+  createdAt: Iso;
+  sentAt: Iso | null;
+}
+
+/** One request an academy API key made (ACA-949): the route template, never ids or a query. */
+export interface ApiKeyRequestEntry {
+  /** evt_… */
+  id: string;
+  at: Iso;
+  method: string;
+  /** `/people/athletes/:id`: every path value back to its name. */
+  route: string;
+  status: number;
+  latencyMs: number;
+}
+
+/** A key's requests meter: counts over the kept log (90 days). */
+export interface ApiKeyRequestMeter {
+  last24h: number;
+  last30d: number;
+  /** Answered 4xx or 5xx in the last 30 days. */
+  failed30d: number;
+}
+
+export interface ApiKeyRequests {
+  entries: readonly ApiKeyRequestEntry[];
+  nextCursor: string | null;
+  meter: ApiKeyRequestMeter;
+}
+
+/** Premium support routing (ACA-949): whether the academy holds the `premium_support` add-on. */
+export interface SupportRouting {
+  premium: boolean;
+  /** How it holds it (`plan`, `purchased`, `trial`, `operator_grant`); null without. */
+  via: string | null;
+}
+
+/** One version of an academy starter policy text (a template with placeholders), draft or approved. */
+export interface OperatorStarterVersion {
+  version: number;
+  /** Names the exact text: send it back with an approval (an edit since is refused). */
+  etag: string;
+  status: "draft" | "approved";
+  body: string;
+  changeNote: string;
+  /** usr_… who last edited the draft. */
+  draftedBy: string;
+  draftedByName: string;
+  draftedAt: Iso;
+  /** Who recorded counsel's approval ("" for a draft). */
+  approvedBy: string | null;
+  approvedByName: string;
+  approvedAt: Iso | null;
+  counselName: string | null;
+  counselReference: string | null;
+}
+
+export type StarterPolicyKind = "terms" | "refund" | "privacy";
+
+/** One kind's starter text: the code's seed, the waiting draft and the approved versions. */
+export interface OperatorStarterKind {
+  kind: StarterPolicyKind;
+  /** The code's wording (a template): served while no version is approved. */
+  seed: string;
+  draft: OperatorStarterVersion | null;
+  /** The approved version academies get now; null = the seed. */
+  active: OperatorStarterVersion | null;
+  /** Approved versions, newest first. */
+  history: readonly OperatorStarterVersion[];
+}
+
+export interface OperatorStarterPolicies {
+  /** Put in front of every text by the code; a record cannot remove it. */
+  notice: string;
+  /** The words a template may use in braces. */
+  placeholders: readonly string[];
+  kinds: readonly OperatorStarterKind[];
+  /** The caller may write (roster `platform_config`); the server re-checks. */
+  canEdit: boolean;
 }
 
 /** A ticket in the operator inbox (ACA-505): the summary plus academy, member id and client. */
@@ -549,12 +697,90 @@ export interface OperatorTicket extends SupportTicketSummary {
   locale: string;
 }
 
+/** One request support served in an academy (the Ops workbench's request log, ACA-2445). */
+export interface OperatorRequestLogEntry {
+  id: string;
+  at: Iso;
+  /** Null while the request is still running (or it never finished). */
+  endedAt: Iso | null;
+  method: string;
+  service: string;
+  /** The route without its query; a special-category route shows only its service. */
+  route: string;
+  /** `ok`, `error:<code>`, `refused:financial`; null when unfinished. */
+  outcome: string | null;
+  redacted: boolean;
+  sessionId: string;
+  grantId: string;
+}
+
+/**
+ * One academy's erasure as Ops sees it (ACA-2110): the state, dates and which services have
+ * reported their erasure run. Names of services and dates only, nothing from the academy.
+ */
+export interface OperatorErasureStatus {
+  /** `active` / `setup` (no closure), `closing` (read-only, may still be taken back), `erasing`, `erased`. */
+  status: string;
+  /** Who started the closure: `owner` or `operator`; null without one. */
+  source: string | null;
+  closingAt: Iso | null;
+  /** When the grace period ends and erasure starts; after it nothing can be taken back. */
+  eraseAfter: Iso | null;
+  erasedAt: Iso | null;
+  /** Services that reported their erasure run. */
+  reported: readonly string[];
+  /** Services still to report (while erasing). */
+  waiting: readonly string[];
+}
+
+/** Start an academy's erasure from Ops (roster `support`, a fresh second factor, ACA-2110). */
+export interface OperatorErasureStartInput extends OperatorTenantActionInput {
+  /** The academy's name, typed exactly as the confirmation. */
+  academyName: string;
+  /** The day the academy's agreement ended (ISO date, today or earlier); brings erasure forward. */
+  endedAt?: string | null;
+}
+
 /** One platform's minimum / force-update versions (config's release policy). */
 export interface OperatorRelease {
   platform: "ios" | "android" | "web";
   minimumVersion: string;
   forceUpdateBelow: string;
   updateUrl: string | null;
+}
+
+/** Where a "Live now" block on Ops → Releases reads from (ACA-2433). */
+export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas";
+
+/**
+ * One live line (ACA-2433), in the provider's words: the App Store's version on sale or in review,
+ * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+ */
+export interface OperatorLiveReleaseEntry {
+  kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel";
+  /** The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store. */
+  name: string | null;
+  /** Marketing version / version name / Worker tag / EAS runtime version. */
+  version: string | null;
+  /** Build number / version codes / Worker version id / EAS update group (short). */
+  build: string | null;
+  /** The provider's own state word (WAITING_FOR_REVIEW, completed, the EAS branch …). */
+  status: string | null;
+  /** Provider free text cut to one line, or a Play staged-rollout share. */
+  detail: string | null;
+  platforms: readonly string[];
+  at: string | null;
+}
+
+/** One source of the "Live now" blocks; `not_connected` = its credential isn't set (ACA-2433). */
+export interface OperatorLiveReleaseSourceStatus {
+  source: OperatorLiveReleaseSource;
+  platform: "ios" | "android" | "web" | null;
+  state: "ok" | "not_connected" | "unavailable";
+  /** The dotted version on sale (iOS, Android production), for "Set minimum to the live version". */
+  liveVersion: string | null;
+  entries: readonly OperatorLiveReleaseEntry[];
+  checkedAt: string;
 }
 
 /** One Encore cron (ACA-505 Technical ops); `schedule` is `every 5m` or a UTC cron expression. */
@@ -612,6 +838,8 @@ export const OPERATOR_CAPABILITIES = [
   "platform_config",
   // An academy's plan, trial, credit, founding offer, unpaid hold, billing-country review.
   "billing",
+  // The website's words, starter templates and policy templates (sites revamp wave 3g).
+  "website_content",
   // The public website's controlled content: promotions, status chips, providers, price catalogue.
   "website",
 ] as const;
@@ -730,17 +958,19 @@ export const CHATWOOT_ATTRIBUTE_KEYS = [
 ] as const;
 export type ChatwootAttributeKey = (typeof CHATWOOT_ATTRIBUTE_KEYS)[number];
 
-/** The self-hosted Chatwoot in production (UAE). */
-export const CHATWOOT_PRODUCTION_ORIGIN = "https://support.academorix.com";
+/**
+ * Figentra Desk: the self-hosted Chatwoot, a Figentra company-wide service in the UAE (owner decision
+ * 27 Nov; docs/runbooks/gcp-chatwoot.md). Academorix's inbox is "Academorix Support"; staging uses a
+ * separate test inbox on the same instance, so there is one origin for every environment.
+ */
+export const CHATWOOT_PRODUCTION_ORIGIN = "https://desk.figentra.com";
 
 /**
- * The only Chatwoot origins the apps and the server accept: production, or a `support` host under
- * Academorix's own staging domain `academorix.online`. Never an operator-chosen host: the console
- * loads a script from it and the app hands it the member's identity. Keep in step with the
- * `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
+ * The only Chatwoot origin the apps and the server accept: Figentra Desk. Never an operator-chosen
+ * host: the console loads a script from it and the app hands it the member's identity. Keep in step
+ * with the `support.chatwoot.baseUrl` validator (services/platform/support/settings.ts).
  */
-export const CHATWOOT_ORIGIN_PATTERN =
-  /^https:\/\/(?:support\.academorix\.com|support(?:\.[a-z0-9-]+)?\.academorix\.online)$/;
+export const CHATWOOT_ORIGIN_PATTERN = /^https:\/\/desk\.figentra\.com$/;
 
 /** The pinned Chatwoot origin (lower case, no trailing slash), or null for anything else. */
 export function pinnedChatwootOrigin(url: string | null | undefined): string | null {
@@ -838,6 +1068,15 @@ export interface SupportApi {
   applyAcademyCredit(
     input: OperatorTenantActionInput & { amountMinor: number },
   ): Promise<{ amountMinor: number; currency: string }>;
+  /**
+   * `POST /support/operator/tenants/:id/coupon` (ACA-2135) — `percentOff` (1–100) off the academy's
+   * Academorix subscription for `months` (1–24) months, a Stripe coupon. Roster `billing` and the
+   * second factor, a reason, audited. `appliesTo`: on the running subscription now, or on the
+   * academy's first checkout when it has none yet.
+   */
+  applyAcademyCoupon(
+    input: OperatorTenantActionInput & { percentOff: number; months: number },
+  ): Promise<{ percentOff: number; months: number; appliesTo: "subscription" | "checkout" }>;
   resendOwnerEmail(
     input: OperatorTenantActionInput & { userId: string },
   ): Promise<{ sent: boolean }>;
@@ -888,22 +1127,86 @@ export interface SupportApi {
   operatorHealth(): Promise<OperatorHealth>;
   /** The hourly health samples of the last `days` (1–14, default 7), oldest first (I3). */
   operatorHealthHistory(days?: number): Promise<{ samples: OperatorHealthSample[] }>;
-  /** `GET /support/operator/tickets` — every academy's tickets (roster `support`). */
+  /**
+   * `GET /support/operator/tenants/:id/requests` — the requests support served in one academy
+   * during Impersonation Sessions, newest first (roster `support`; codes only, ACA-2445).
+   */
+  operatorTenantRequests(q: {
+    id: string;
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ entries: readonly OperatorRequestLogEntry[]; nextCursor: string | null }>;
+  /** `GET /support/operator/tickets` — every academy's tickets (roster `support`), or one academy's. */
   operatorTickets(q?: {
     status?: SupportTicketStatus;
+    /** One academy's tickets (`ten_…`), for the Ops workbench. */
+    academy?: string;
     cursor?: string;
     limit?: number;
   }): Promise<{ items: readonly OperatorTicket[]; nextCursor: string | null }>;
-  operatorTicket(
-    id: string,
-  ): Promise<{ ticket: OperatorTicket; messages: readonly SupportTicketMessage[] }>;
+  operatorTicket(id: string): Promise<{
+    ticket: OperatorTicket;
+    messages: readonly SupportTicketMessage[];
+    /** Files asked for in this thread (ACA-949), oldest first. */
+    fileRequests: readonly SupportFileRequest[];
+  }>;
+  /**
+   * `POST /support/operator/tickets/:id/file-requests` (ACA-949): ask the member for a file. The
+   * text goes in the thread as the operator's message; the member gets the reply notice (no text).
+   * Roster `support`; at most 5 open asks per ticket; a closed ticket is `failed_precondition`.
+   */
+  operatorRequestFile(input: {
+    idempotencyKey: string;
+    id: string;
+    body: string;
+  }): Promise<{ message: SupportTicketMessage; request: SupportFileRequest }>;
+  /**
+   * `GET /support/operator/tickets/:id/file-requests/:requestId/file`: a five-minute signed link to
+   * the file sent for a request (roster `support`; on the operator trail). Nothing sent: not_found.
+   */
+  operatorRequestedFile(input: { id: string; requestId: string }): Promise<{
+    url: string;
+    expiresAt: Iso;
+  }>;
   operatorReplyTicket(input: {
     idempotencyKey: string;
     id: string;
     body: string;
   }): Promise<SupportTicketMessage>;
   operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
+  /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
+  operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
+  /**
+   * Save the kind's draft (a new version or the waiting one). `changeNote` (10–500) says why and
+   * lands in the operator trail; a fresh second factor is required.
+   */
+  saveOperatorStarterDraft(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    body: string;
+    changeNote: string;
+  }): Promise<OperatorStarterVersion>;
+  /** Drop the kind's waiting draft; a reason (10–500) is required. */
+  discardOperatorStarterDraft(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    reason: string;
+  }): Promise<{ discarded: boolean }>;
+  /**
+   * Record counsel's approval of the waiting draft (counsel approves outside Ops): their name and
+   * a reference. Refused for the operator who last edited the text.
+   */
+  approveOperatorStarterVersion(input: {
+    idempotencyKey: string;
+    kind: StarterPolicyKind;
+    version: number;
+    etag: string;
+    counselName: string;
+    counselReference: string;
+  }): Promise<OperatorStarterVersion>;
   operatorReleases(): Promise<{ releases: readonly OperatorRelease[]; canEdit: boolean }>;
+  /** What is live in the stores, on the Workers and on EAS Update (ACA-2433); read-only. */
+  operatorLiveReleases(): Promise<{ sources: readonly OperatorLiveReleaseSourceStatus[] }>;
   /** Roster `releases`; a reason (10–500) is required and lands in the operator trail. */
   setOperatorRelease(
     input: OperatorRelease & { idempotencyKey: string; reason: string },
@@ -958,8 +1261,34 @@ export interface SupportApi {
    * a sandbox is refused (`failed_precondition`).
    */
   markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
+  /** `GET /support/operator/tenants/:id/erasure`: one academy's erasure progress (any operator). */
+  operatorErasure(id: string): Promise<OperatorErasureStatus>;
+  /**
+   * `POST /support/operator/tenants/:id/erasure` (ACA-2110): close and erase an academy whose
+   * agreement ended. Roster `support`, a fresh second factor (the Ops app asks for it), a reason and
+   * the academy's name typed exactly. `deadline` is clause 9.3's: 90 days after `endedAt`.
+   */
+  startOperatorErasure(
+    input: OperatorErasureStartInput,
+  ): Promise<OperatorErasureStatus & { deadline: Iso | null; changed: boolean }>;
+  /**
+   * `POST /support/operator/tenants/:id/erasure/cancel` (ACA-2110): take back an operator-started
+   * closure, only before `eraseAfter`. Roster `support`, a fresh second factor and a reason;
+   * audited. An owner's own closure, or one past `eraseAfter`, is `failed_precondition`.
+   */
+  cancelOperatorErasure(
+    input: OperatorTenantActionInput,
+  ): Promise<OperatorErasureStatus & { changed: boolean }>;
+  /**
+   * `GET /support/operator/tenants/:id/erasure/confirmation` (ACA-2110): a five-minute link to the
+   * written deletion confirmation of an erased academy (academy name, dates, services; no person
+   * data). Roster `support`; on the operator trail. Not erased yet: `not_found`.
+   */
+  operatorErasureConfirmation(id: string): Promise<{ url: string; expiresAt: Iso }>;
   /** Roster `support`: academy invites, newest first (at most 200). */
   operatorAcademyInvites(): Promise<readonly OperatorAcademyInvite[]>;
+  /** ACA-2135: the founding offer's places used / total and its terms. */
+  operatorFoundingPlaces(): Promise<OperatorFoundingPlaces>;
   /**
    * Roster `support`. The code is in this answer only: show it once, never store or log it. The
    * server takes no idempotency key here, so a repeat issues a second code. The founder is also
@@ -1008,6 +1337,24 @@ export interface SupportApi {
   }): Promise<SupportTicketMessage>;
   /** `PUT /support/tickets/:id/close` — idempotent. */
   closeSupportTicket(input: { idempotencyKey: string; id: string }): Promise<SupportTicketSummary>;
+  /**
+   * `POST /support/tickets/:id/file-requests/:requestId/send` (ACA-949): send the file support
+   * asked for: the caller's own clean `support_file` upload. A sent request or a closed ticket is
+   * `failed_precondition`; another purpose `invalid_argument`; someone else's file `not_found`.
+   */
+  sendRequestedFile(input: {
+    idempotencyKey: string;
+    id: string;
+    requestId: string;
+    fileId: string;
+  }): Promise<SupportFileRequest>;
+  /**
+   * `GET /support/api-keys/:keyId/requests` (ACA-949): one API key's request log, newest first,
+   * page by page, and its requests meter. Owners / admins (`settings.tenant.edit`).
+   */
+  apiKeyRequests(q: { keyId: string; cursor?: string; limit?: number }): Promise<ApiKeyRequests>;
+  /** `GET /support/routing` (ACA-949): premium support routing for the caller's academy. */
+  supportRouting(): Promise<SupportRouting>;
   intercomIdentity(q?: { locale?: string }): Promise<IntercomIdentity>;
   /** `GET /support/chat/identity` — the chat provider; Chatwoot's identity when it may load. */
   supportChatIdentity(q?: { locale?: string }): Promise<SupportChatIdentity>;

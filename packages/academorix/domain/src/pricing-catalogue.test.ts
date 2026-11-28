@@ -219,7 +219,7 @@ describe("plans (§3.1, D1, D2, D3, D23, D24)", () => {
 describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
   it.each([
     ["starter", ["basic_look", "e_signatures"]],
-    ["pro", ["basic_look", "e_signatures", "own_domain"]],
+    ["pro", ["basic_look", "e_signatures"]],
     [
       "business",
       [
@@ -282,7 +282,7 @@ describe("add-on prices by plan (table 2.4)", () => {
     AcademyPlanId | null,
     number | null,
   ][] = [
-    ["own_domain", 2_900, "incl", "incl", "incl", 900, "starter", null],
+    ["own_domain", 2_900, 2_900, "incl", "incl", 900, "starter", null],
     ["white_label", "—", 29_900, "incl", "incl", 8_400, "pro", null],
     ["email_sender", 14_900, 14_900, "incl", "incl", 4_200, "starter", null],
     ["whatsapp_number", 14_900, 9_900, "incl", "incl", 2_800, "starter", 39_900],
@@ -341,11 +341,11 @@ describe("add-on prices by plan (table 2.4)", () => {
     expect(ADD_ONS.live_streaming.needsDpia).toBe(true);
   });
 
-  it("the branded app is billed yearly; sender IDs are not listed (D4, D14)", () => {
+  it("the branded app is billed yearly; sender IDs are Live at price on request (D4, D14)", () => {
     expect(ADD_ONS.branded_app.billing).toBe("year");
-    expect(ADD_ONS.sms_sender_ae.launchState).toBe("unlisted");
-    expect(ADD_ONS.sms_sender_sa.launchState).toBe("unlisted");
-    expect(ADD_ONS.ads_connector.launchState).toBe("after_launch");
+    expect(ADD_ONS.sms_sender_ae.launchState).toBe("live");
+    expect(ADD_ONS.sms_sender_sa.launchState).toBe("live");
+    expect(ADD_ONS.ads_connector.launchState).toBe("live");
   });
 
   it("every amount is a non-negative integer in every currency", () => {
@@ -529,12 +529,12 @@ describe("worked bills (§3.3)", () => {
 
   it.each([
     ["A", A, "starter", 27_800, 27_800],
-    ["A", A, "pro", 44_900, 44_900],
+    ["A", A, "pro", 47_800, 47_800],
     ["A", A, "business", 109_900, 109_900],
     ["A2", A2, "starter", 67_500, 67_500],
-    ["A2", A2, "pro", 69_700, 69_700],
-    ["B", B, "starter", 122_720, 68_470],
-    ["B", B, "pro", 68_470, 68_470],
+    ["A2", A2, "pro", 72_600, 72_600],
+    ["B", B, "starter", 122_720, 71_370],
+    ["B", B, "pro", 71_370, 71_370],
     ["B", B, "business", 109_900, 109_900],
     ["C", C, "pro", 249_090, 150_190],
     ["C", C, "business", 150_190, 150_190],
@@ -567,7 +567,7 @@ describe("worked bills (§3.3)", () => {
       "meter:sms.segments.ae": 2_870,
       "meter:whatsapp.utility.ae": 7_200,
       "meter:email.bulk": 1_950,
-      best_price_adjustment: 68_470 - 122_720,
+      best_price_adjustment: 71_370 - 122_720,
     });
   });
 
@@ -667,15 +667,17 @@ describe("Enterprise terms and Stripe (D8, D19, D20, D21)", () => {
   });
 });
 
-describe("the founding offer is unchanged (Pro at 249 for 12 months), now also in USD", () => {
-  it("prices Pro at the offer in every Gulf currency, USD 70 on the Gulf book", () => {
+describe("the founding offer is 12 months free on Pro (ACA-2135), the list price after", () => {
+  it("sets no paid price: Pro is charged at list in every market, after the free months", () => {
     const offer = foundingOffer("founding_2026");
-    expect(offeredPeriodMinor(offer, "pro", "month", { book: "high", currency: "AED" })).toBe(
-      24_900,
-    );
-    expect(offeredPeriodMinor(offer, "pro", "month", { book: "high", currency: "USD" })).toBe(
-      7_000,
-    );
+    expect(offer).toMatchObject({
+      plan: "pro",
+      monthlyPriceMinor: 0,
+      lockMonths: 12,
+      maxGrants: 10,
+    });
+    expect(offeredPeriodMinor(offer, "pro", "month", { book: "high", currency: "AED" })).toBeNull();
+    expect(offeredPeriodMinor(offer, "pro", "year", { book: "high", currency: "USD" })).toBeNull();
     expect(
       offeredPeriodMinor(offer, "business", "month", { book: "high", currency: "AED" }),
     ).toBeNull();
@@ -697,17 +699,27 @@ describe("fix round (review 2026-11-14)", () => {
   });
 });
 
-describe("launch state tells the truth (review 2026-11-14)", () => {
-  it("no add-on with a price is live: priced add-ons are coming until they can be bought", () => {
+describe("launch state: every add-on is Live (owner, 2026-11-16; ACA-1542)", () => {
+  /** An add-on that is not Live, with the plan's reason. Empty today: add one here, or it fails. */
+  const COMING_ADD_ONS: Readonly<Record<string, string>> = {};
+
+  it("no add-on is left Coming unless the plan says so", () => {
+    const notLive = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "live");
+    expect(notLive.filter((id) => !(id in COMING_ADD_ONS))).toEqual([]);
+    expect(notLive.length).toBe(Object.keys(COMING_ADD_ONS).length);
+  });
+
+  it("no add-on is unlisted, and the SMS sender IDs carry no invented price (D4: price on request)", () => {
+    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "unlisted")).toEqual([]);
+    for (const id of ["sms_sender_ae", "sms_sender_sa"] as const)
+      expect(Object.values(ADD_ONS[id].perPlan).every((on) => on.kind === "contract")).toBe(true);
+  });
+
+  it("the priced add-ons are Live", () => {
     const priced = ADD_ON_IDS.filter((id) =>
       Object.values(ADD_ONS[id].perPlan).some((on) => on.kind === "price"),
     );
     expect(priced.length).toBeGreaterThan(0);
-    expect(priced.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([]);
-    expect(ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState === "live")).toEqual([
-      "basic_look",
-      "e_signatures",
-      "developer_api",
-    ]);
+    expect(priced.filter((id) => ADD_ONS[id].launchState !== "live")).toEqual([]);
   });
 });

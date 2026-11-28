@@ -110,6 +110,7 @@ const GROUPS: readonly { id: string; title: string; rows: readonly Row[] }[] = [
       row("sidebar", "console.shortcuts.sidebar", key("sidebar", "sidebarAlt")),
       row("preferences", "console.shortcuts.preferences", key("preferences")),
       row("shortcuts", "console.shortcuts.help", key("shortcuts")),
+      row("lock", "lock.shortcut", key("lock")),
     ],
   },
   {

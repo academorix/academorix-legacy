@@ -346,6 +346,9 @@ export const pauseWebsitePromotionFixture: Res<website.ServiceClient, "pauseWebs
 
 /** `GET /website/public/catalogue` (website.publicWebsiteCatalogue) */
 export const publicWebsiteCatalogueFixture: Res<website.ServiceClient, "publicWebsiteCatalogue"> = {
+  signup: {
+    inviteOnly: false,
+  },
   cacheControl: "cacheControl",
   version: 1,
   decidedOn: null,
@@ -424,10 +427,17 @@ export const publicWebsiteCatalogueFixture: Res<website.ServiceClient, "publicWe
       list: null,
       lockMonths: 1,
       maxGrants: 1,
-      grantableUntil: "grantableUntil",
+      noticeDays: 1,
+      free: false,
       placesLeft: null,
     },
   ],
+};
+
+/** `GET /website/public/privacy-lead` (website.publicWebsitePrivacyLead) */
+export const publicWebsitePrivacyLeadFixture: Res<website.ServiceClient, "publicWebsitePrivacyLead"> = {
+  contact: null,
+  cacheControl: "cacheControl",
 };
 
 /** `GET /website/public/promotions` (website.publicWebsitePromotions) */
@@ -700,6 +710,7 @@ export const setWebsiteProviderFixture: Res<website.ServiceClient, "setWebsitePr
   subprocessorLock: null,
   subprocessorEvidence: null,
   processingLocation: null,
+  locationSource: null,
   purpose: {
     en: "en",
     ar: "ar",
@@ -1247,6 +1258,7 @@ export const websiteProvidersFixture: Res<website.ServiceClient, "websiteProvide
       subprocessorLock: null,
       subprocessorEvidence: null,
       processingLocation: null,
+      locationSource: null,
       purpose: {
         en: "en",
         ar: "ar",
@@ -1317,6 +1329,7 @@ export const websiteFixtures = {
   "website.importWebsiteCatalogue": { method: "POST", path: "/website/operator/catalogue/import", response: importWebsiteCatalogueFixture },
   "website.pauseWebsitePromotion": { method: "POST", path: "/website/operator/promotions/:id/pause", response: pauseWebsitePromotionFixture },
   "website.publicWebsiteCatalogue": { method: "GET", path: "/website/public/catalogue", response: publicWebsiteCatalogueFixture },
+  "website.publicWebsitePrivacyLead": { method: "GET", path: "/website/public/privacy-lead", response: publicWebsitePrivacyLeadFixture },
   "website.publicWebsitePromotions": { method: "GET", path: "/website/public/promotions", response: publicWebsitePromotionsFixture },
   "website.publicWebsiteProviders": { method: "GET", path: "/website/public/providers", response: publicWebsiteProvidersFixture },
   "website.publicWebsiteRedirects": { method: "GET", path: "/website/public/redirects", response: publicWebsiteRedirectsFixture },

@@ -1,6 +1,7 @@
 /**
- * The landing's CRM hand-off (lib/forms/persist.ts): off unless `CRM_HANDOFF` is on, sales forms
- * only, and it carries the edge proof the API needs before it accepts a hand-off at all.
+ * The landing's CRM hand-off (lib/forms/persist.ts): on by default only when `ACADEMORIX_APP_ENV`
+ * is production (the environment decides, never a region), otherwise off unless `CRM_HANDOFF` is on;
+ * sales forms only, and it carries the edge proof the API needs before it accepts a hand-off at all.
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
@@ -31,12 +32,22 @@ const demo = {
   consent: true,
 };
 
-test("off unless CRM_HANDOFF is on", () => {
+test("off unless CRM_HANDOFF is on, except production where it is on by default", () => {
   assert.equal(crmHandoffOn({}), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "" }), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "off" }), false);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: "on" }), true);
   assert.equal(crmHandoffOn({ CRM_HANDOFF: " TRUE " }), true);
+  // The owner's rule (20 Nov): on from day 1: unset or empty means ON in production, off elsewhere,
+  // and an explicit value wins in either direction. Only the app environment decides.
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "production" }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: " Prod " }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "production", CRM_HANDOFF: "" }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "production", CRM_HANDOFF: "off" }), false);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "staging" }), false);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "staging", CRM_HANDOFF: "on" }), true);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "development" }), false);
+  assert.equal(crmHandoffOn({ ACADEMORIX_APP_ENV: "" }), false);
   assert.deepEqual([...CRM_FORMS].sort(), ["demo", "dpa", "enterprise"]);
 });
 
@@ -151,4 +162,31 @@ test("the contact message and the newsletter sign-up never reach the backend or 
   // The fallback when the team email fails keeps nothing either.
   assert.equal(await persistLead("contact", contact, crypto.randomUUID(), "unknown", "en"), false);
   assert.equal(calls.length, 0);
+});
+
+test("the Oversight briefing request is email only: never the backend, never the CRM", async () => {
+  const request = {
+    name: "Huda Al Mansoori",
+    email: "huda@authority.example",
+    organization: "Sports Authority",
+    role: "licensing",
+    scope: "one-office",
+    message: "We would like a briefing.",
+    consent: true,
+  };
+  assert.equal(CRM_FORMS.includes("oversight"), false);
+  assert.equal(backendLead("oversight", request), null);
+  const calls = [];
+  globalThis.fetch = async (...a) => (calls.push(a), new Response("{}"));
+  process.env.ACADEMORIX_API_URL = "https://api.example.test";
+  process.env.ACADEMORIX_APP_ENV = "staging";
+  process.env.CRM_HANDOFF = "on";
+  process.env.EDGE_WORKER_SHARED_SECRET = "x".repeat(40);
+  await handOffLead("oversight", request, crypto.randomUUID(), "unknown", "en");
+  const { persistLead } = await import("../lib/forms/persist.ts");
+  assert.equal(
+    await persistLead("oversight", request, crypto.randomUUID(), "unknown", "en"),
+    false,
+  );
+  assert.equal(calls.length, 0, "nothing of an official's request leaves for the backend");
 });

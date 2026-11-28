@@ -286,6 +286,8 @@ export function engineFor(
   modelId: string = MODEL_ID[p],
   geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
   region: string = BEDROCK_REGION,
+  /** The academy's own key (academy-keys.ts, AI-D11); absent = the platform's secret. */
+  academyKey?: string,
 ): TextEngine {
   if (p === "bedrock" && mantleOverride && isTestEnv())
     return sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo);
@@ -294,7 +296,7 @@ export function engineFor(
     return p === "bedrock"
       ? sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo)
       : fakeEngine();
-  const apiKey = providerKey(p);
+  const apiKey = academyKey ?? providerKey(p);
   if (!apiKey)
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
@@ -462,13 +464,15 @@ export function stepModelFor(
   p: AiProvider,
   modelId: string = MODEL_ID[p],
   region: string = BEDROCK_REGION,
+  /** The academy's own key (academy-keys.ts, AI-D11); absent = the platform's secret. */
+  academyKey?: string,
 ): StepModel {
   if (p === "bedrock" && mantleOverride && isTestEnv())
     return fakeBedrockModel(modelId, region) as StepModel;
   if (stepOverride) return stepOverride;
   if (usesFakeEngine())
     return p === "bedrock" ? (fakeBedrockModel(modelId, region) as StepModel) : fakeStepModel();
-  const apiKey = providerKey(p);
+  const apiKey = academyKey ?? providerKey(p);
   if (!apiKey)
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",

@@ -3,7 +3,7 @@ import { emergencyAlertIntents } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
-import { notifications } from "~encore/clients";
+import { notifications, settings } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, withCode } from "../../lib/errors";
@@ -14,6 +14,7 @@ import { BroadcastRow, RecipientRow } from "./entities";
 import { runJobCancel } from "./emergency-cancel";
 import { emergencyHandoff, type EmergencyHandoffV1 } from "./events";
 import { getOrm } from "./orm";
+import { FIRST_CHUNK_DEFAULT, FIRST_CHUNK_KEY, firstChunkFrom } from "./settings-definitions";
 
 /*
  * The emergency alert hand-off (reviews of 731d34208 and de33507fa, ACA-2190). A stored
@@ -46,6 +47,41 @@ const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
 
 /** Recipients per chunk: about five seconds of delivery, and one heartbeat and one visibility step each. */
 export const HANDOFF_CHUNK = 25;
+
+/*
+ * The first chunk of a FRESH alert (nobody reached yet) is the platform setting
+ * `safety.emergency.firstChunkSize` (lead ruling EM-4, ACA-911; ./settings-definitions.ts), default
+ * 50: its confirmation makes the alert live and runs the cancel step, so it reaches that many at
+ * once. A resumed hand-off (someone already reached) and every later chunk use HANDOFF_CHUNK.
+ */
+
+/**
+ * The first chunk's size for the academy's fresh alert, read once per attempt: the platform's
+ * value (no academy or member override), FIRST_CHUNK_DEFAULT whenever settings can't answer or
+ * answers nonsense, so a configuration outage never changes how an alert is sent.
+ */
+export async function firstChunkSize(tenantId: string): Promise<number> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "safety." });
+    return firstChunkFrom(entries.find((e) => e.key === FIRST_CHUNK_KEY)?.value);
+  } catch (e) {
+    warn("safety: the emergency first chunk setting could not be read, the default applies", {
+      error: e instanceof Error ? e.message : String(e),
+    });
+    return FIRST_CHUNK_DEFAULT;
+  }
+}
+
+/** Chunks a fresh alert to `recipients` people takes (one emit each). */
+export function chunksFor(recipients: number, first: number = FIRST_CHUNK_DEFAULT): number {
+  if (recipients <= 0) return 0;
+  return recipients <= first ? 1 : 1 + Math.ceil((recipients - first) / HANDOFF_CHUNK);
+}
+
+/** Recipients a fresh alert has handed off after `chunks` confirmed chunks (before the last one). */
+export function handedOffAfter(chunks: number, first: number = FIRST_CHUNK_DEFAULT): number {
+  return chunks <= 0 ? 0 : first + (chunks - 1) * HANDOFF_CHUNK;
+}
 
 export interface HandOffResult {
   /** This call made the alert live with a confirmed delivery (recorded `emergency.sent`). */
@@ -158,6 +194,10 @@ export async function runHandOff(
       recipientUserIds: pending,
       at: iso(loaded.row.sentAt)!,
     });
+    // A fresh alert opens with the platform's first chunk (EM-4); a resumed one goes on in
+    // HANDOFF_CHUNK steps.
+    const fresh = pending.length > 0 && pending.length === loaded.rs.length;
+    const opening = fresh ? await firstChunkSize(a.tenantID) : HANDOFF_CHUNK;
     let from = 0;
     for (let n = 0; n < maxChunks && from < intents.length; n++) {
       // Closing the alert stops the rest of the hand-off; so does losing the lease (an attempt
@@ -168,7 +208,7 @@ export async function runHandOff(
         if (!state.mine) return { first, complete: false, busy: true };
       }
       const start = from;
-      const chunk = intents.slice(start, start + HANDOFF_CHUNK);
+      const chunk = intents.slice(start, start + (n === 0 ? opening : HANDOFF_CHUNK));
       attempted = chunk;
       await emitIntentsOrThrow(chunk, a);
       await handoffHooks.afterEmit();

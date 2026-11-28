@@ -295,6 +295,7 @@ export const skillChallenge = api(
           coach: team.coach,
           showNames: board.showNames,
           leaderboard: board.rows,
+          sample: board.sample,
           attempts: rows.map((x) => attemptView(team, x, a)),
           recorders: team.own.map((athleteId) => ({
             athleteId,
@@ -373,7 +374,13 @@ export const startSkillAttempt = api(
 
 /** A signed multipart upload into the private `skill_clip` slot (60 s at most). */
 export const requestSkillUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/video/skills/attempts/:id/upload" },
+  {
+    expose: true,
+    auth: true,
+    sensitive: true,
+    method: "POST",
+    path: "/video/skills/attempts/:id/upload",
+  },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;

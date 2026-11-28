@@ -51,7 +51,7 @@ describe("short links", () => {
 
   it("allows only our own hosts behind a short link (no open redirect)", () => {
     const apex = "academorix.com";
-    expect(isAllowedShortTarget("https://app.academorix.com/pay/1", apex)).toBe(true);
+    expect(isAllowedShortTarget("https://console.academorix.com/pay/1", apex)).toBe(true);
     expect(isAllowedShortTarget("https://academorix.com/", apex)).toBe(true);
     expect(isAllowedShortTarget("http://localhost:3200/x", apex)).toBe(true);
     expect(isAllowedShortTarget("https://evilacademorix.com/", apex)).toBe(false);

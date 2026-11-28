@@ -34,6 +34,7 @@ import type {
   RatioRule,
   RollCall,
   RtpPlan,
+  RtpStage,
   RtpStatus,
   SafeguardingStatus,
   SafeguardingNote,
@@ -141,6 +142,8 @@ export interface ConsentCenterView {
   athleteId: Id<"athlete">;
   athleteName: string;
   current: Record<ConsentCenterKind, ConsentState>;
+  /** The kinds the academy asks about (D3), decided by the server; hidden kinds keep their answers. */
+  visibleKinds: readonly ConsentCenterKind[];
   history: readonly ConsentEntry[];
 }
 
@@ -356,6 +359,8 @@ export interface ConsentReportRow {
 }
 
 export interface ConsentReport {
+  /** The kinds the academy asks about (D3), decided by the server. */
+  visibleKinds: readonly ConsentCenterKind[];
   rows: readonly ConsentReportRow[];
   totals: Record<ConsentCenterKind, { granted: number; total: number }>;
 }
@@ -537,7 +542,14 @@ export interface SafetyApi {
     incidentId: string;
     fileId: string;
   }): Promise<{ url: string; expiresAt: string }>;
-  advanceRtp(input: Idempotent & { incidentId: string }): Promise<IncidentView>;
+  /**
+   * Moves the return-to-play plan one stage on. `fromStage` is the stage the caller confirmed from
+   * (`rtp.status.current`); when the plan has moved since, the server refuses with `aborted`
+   * (`safety_rtp_already_moved`, the stage it is at now in the `rtpStage` detail): reload.
+   */
+  advanceRtp(
+    input: Idempotent & { incidentId: string; fromStage?: RtpStage },
+  ): Promise<IncidentView>;
   raiseConcern(
     input: Idempotent & {
       athleteId: Id<"athlete">;

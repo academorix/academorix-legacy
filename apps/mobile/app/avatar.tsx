@@ -23,6 +23,14 @@ import { Check } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
+import {
+  AskAgainCard,
+  CharacterPickerBody,
+  CharacterPoster,
+  type CharacterPerson,
+} from "@/components/onboarding/character-picker";
+import { characterRenderer, useCharacterOptions } from "@/components/onboarding/character-options";
+import { useCharacterPick } from "@/components/onboarding/use-character-pick";
 import { Icon } from "@/components/ui/icon";
 import { Rise } from "@/components/ui/rise";
 import { RoleAvatar } from "@/components/ui/role-avatar";
@@ -33,6 +41,10 @@ import { ViewSegment } from "@/components/ui/view-segment";
 import { SwitchRow } from "@/components/ui/switch-row";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { useAvatarPage } from "@/lib/avatar-page";
+import { characterPickerStatus } from "@/lib/character";
+import { CHARACTER_PICKER_AVAILABLE } from "@/lib/character-art";
+import { characterWrite, pickedCharacter } from "@/lib/character-pack";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
@@ -42,13 +54,15 @@ import { useSignedIn } from "@/lib/session";
 import { useToast } from "@/lib/toast";
 
 /**
- * The avatar builder (docs/standards/ui.md, "Avatars"), a sheet over any tab:
- *  - Me › "Your avatar": the member's own character (no params). Look, face, hair and extras;
- *    the outfit follows their role. Saved to their own profile (no user id in the write).
- *  - A child's profile › "Change avatar" (`athleteId`): a guardian builds their child's, and an
- *    athlete with their own login builds their own; the profile shows the button only where the
- *    server says so (`can.editAvatar`) and the server re-checks the write.
- * A large live preview, steps, "Surprise me"; nothing is saved until Save. Presets only.
+ * The avatar sheet (docs/standards/ui.md, "Avatars"), over any tab:
+ *  - Me › "Your avatar": the member's own character builder (no params). Look, face, hair and
+ *    extras; the outfit follows their role. A large live preview, steps, "Surprise me"; nothing is
+ *    saved until Save. Saved to their own profile (no user id in the write). Presets only.
+ *  - A child's profile › "Change avatar" and the first run (`athleteId`): an athlete never builds a
+ *    character (AC-8), they pick a ready-made one (AC-6, ACA-1302). A guardian picks their child's
+ *    and an athlete with their own login picks their own, only where the server says so
+ *    (`can.editAvatar`); the server re-checks the write. Until the image pack is in the app the
+ *    picker says so and the initials stay.
  */
 export default function AvatarSheet() {
   const { athleteId } = useLocalSearchParams<{ athleteId?: string }>();
@@ -74,24 +88,102 @@ function MyAvatar() {
 function AthleteAvatar({ athleteId }: { athleteId: Id<"athlete"> }) {
   const t = useT();
   const q = useAthlete(athleteId);
-  const save = useSaveAthleteAvatar();
   return (
     <QueryState query={q} title={t("mobile.queryState.title.player")}>
       {(d) => (
-        <Builder
+        <AthleteCharacterSheet
           key={d.athlete.id}
-          name={d.athlete.firstName}
-          role="athlete"
-          seed={d.athlete.id}
-          sportKey={d.enrollments[0]?.sportKey ?? null}
-          stored={storedAvatar(d.athlete.avatar)}
-          pending={save.isPending}
-          onSave={async (avatar) =>
-            readAvatarConfig((await save.mutateAsync({ athleteId, avatar })).avatar)
-          }
+          athleteId={athleteId}
+          person={{
+            id: d.athlete.id,
+            firstName: d.athlete.firstName,
+            lastName: d.athlete.lastName,
+            programme: d.enrollments[0]?.sportKey ?? null,
+            character: pickedCharacter(d.athlete.avatar),
+          }}
+          canEdit={d.can.editAvatar === true}
         />
       )}
     </QueryState>
+  );
+}
+
+/** One child's character: the poster, then the library grid (or the state it is in). */
+function AthleteCharacterSheet({
+  athleteId,
+  person,
+  canEdit,
+}: {
+  athleteId: Id<"athlete">;
+  person: CharacterPerson;
+  canEdit: boolean;
+}) {
+  const t = useT();
+  const online = useIsOnline();
+  const save = useSaveAthleteAvatar();
+  const options = useCharacterOptions();
+  const name = `${person.firstName} ${person.lastName}`.trim();
+  const render = characterRenderer(name, person.programme);
+  const picking = useCharacterPick(async (_id, key) => {
+    await save.mutateAsync({
+      athleteId,
+      avatar: characterWrite(pickedCharacter({ character: key })),
+    });
+  });
+  const stored = person.character;
+  const status = characterPickerStatus({
+    available: CHARACTER_PICKER_AVAILABLE,
+    online,
+    loading: false,
+    saving: picking.saving,
+    failed: picking.failed !== null,
+    optionCount: options.length,
+  });
+  return (
+    <View className="flex-1">
+      <ToneGlow programme={person.programme} height={260} testID="avatar.glow" />
+      <ScrollView
+        {...verticalScrollProps()}
+        contentInsetAdjustmentBehavior="automatic"
+        contentContainerClassName="gap-5 px-5 pb-10 pt-6"
+        testID="avatar.sheet"
+      >
+        <Rise index={0}>
+          <CharacterPoster person={person} value={stored} renderCharacter={render} />
+        </Rise>
+        <Text className="font-body text-base text-muted">
+          {t("avatar.characters.body", { name: memberText(person.firstName) })}
+        </Text>
+        {canEdit ? (
+          <CharacterPickerBody
+            status={status}
+            people={[person]}
+            personId={person.id}
+            onSelectPerson={() => undefined}
+            options={options}
+            value={stored}
+            onPick={(key) => picking.pick(person.id, stored, key)}
+            renderCharacter={render}
+            onRetry={() => picking.failed && void picking.save(person.id, picking.failed.key)}
+          />
+        ) : null}
+        {picking.asking ? (
+          <AskAgainCard
+            name={person.firstName}
+            onChange={() => picking.asking && void picking.save(person.id, picking.asking.key)}
+            onKeep={picking.clear}
+          />
+        ) : null}
+        <Button
+          variant="ghost"
+          testID="avatar.done"
+          className="min-h-11"
+          onPress={() => router.back()}
+        >
+          <Button.Label>{t("avatar.picker.done")}</Button.Label>
+        </Button>
+      </ScrollView>
+    </View>
   );
 }
 
@@ -120,7 +212,11 @@ function Builder({
   const [saved, setSaved] = useState<AvatarConfig | null>(stored);
   const [step, setStep] = useState<AvatarBuilderStep>("look");
   const character = avatarCharacter({ role, seed, sportKey, avatar: draft });
-  const controls = avatarBuilderControls(audience, character).filter((c) => c.step === step);
+  // The club colours are offered only while the academy has them on and a theme to draw them in.
+  const { club } = useAvatarPage();
+  const controls = avatarBuilderControls(audience, character, {
+    club: !!club && club.enabled !== false,
+  }).filter((c) => c.step === step);
   const dirty = JSON.stringify(draft) !== JSON.stringify(saved);
   const art = { role, seed, sportKey, name };
 

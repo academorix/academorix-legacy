@@ -60,7 +60,7 @@ Staging (`academorix-edge-staging`):
 | `staging.console.academorix.com` | console | `academorix-console-staging` (CONSOLE) |
 | `staging.help.academorix.com` | docs | `academorix-docs-staging` (DOCS) |
 | `staging.ops.academorix.com` | ops | `academorix-operator-staging` (OPS) |
-| `<slug>.sites-staging.academorix.com` (one label) | sites | `academorix-sites-staging` (SITES) |
+| `<slug>-sites-staging.academorix.com` (one label under the zone, ACA-2171) | sites | `academorix-sites-staging` (SITES) |
 | anything else | none: **404** | none |
 
 Staging has no oversight or pitch host on this zone: Oversight staging lives on
@@ -93,9 +93,11 @@ Every answer the edge hands on carries `X-Academorix-Edge: <app>`. Its own 404s 
    route is created; an exclusion or app route is pointed at the edge). Each route of the table that
    is not owned but still points at the edge goes back to its fallback;
 4. `node tools/scripts/edge-host-check.mjs <env>`: for each owned host, waits for the edge header,
-   then sends 10 requests. It fails on an answer that is not 2xx or 3xx (404 for reserved hosts;
-   below 500 for website slug families), on an answer without the edge header, on a median over
-   800 ms, or on a slowest request over 3000 ms;
+   sends one warm-up request that is not judged (a cold isolate or origin connection), then sends
+   10 requests. It fails on an answer that is not 2xx or 3xx (404 for reserved hosts; below 500 for
+   website slug families), on an answer without the edge header, on a 90th percentile over 1500 ms
+   (`--budget-ms`), or on a slowest request over 6000 ms (`--max-ms`). One slow request in ten is
+   tolerated by the p90; a hang is still caught by the slowest (ACA-2183);
 5. `node tools/scripts/cf-host-routes.mjs academorix.com --check-only`: the ACA-2032 host check. No
    app host answers with the console.
 
@@ -162,6 +164,33 @@ The old way of serving a host stays in place until the host has been verified th
   until it is done.
 - **Zone-route hosts:** the route object itself stays. Only its Worker changes, and the fallback in
   `ROUTES` is the way back. After 24 hours, nothing more to remove.
+
+### Staging academy sites: one label under the zone (ACA-2171)
+
+Universal SSL covers `academorix.com` and `*.academorix.com` only. The old staging site hosts
+`<slug>.sites-staging.academorix.com` are two levels deep, so no certificate covered them and the
+host check failed with a TLS handshake error. Staging site hosts on this zone are now
+`<slug>-sites-staging.academorix.com`: the edge owns `*-sites-staging.academorix.com/*` and the host
+check probes `edge-check-sites-staging.academorix.com` (below 500, the sites Worker's 404 page). The
+leading-wildcard route is more specific than production's `*.academorix.com/*`; if the check ever
+reports the host as served by the console, that precedence did not hold.
+
+The two-level route `*.sites-staging.academorix.com/*` is marked `retired` in `ROUTES` (src/table.ts):
+the edge never owns it again, and `cf-edge-routes.mjs` hands it back to `academorix-sites-staging`
+if it still points at the edge. No new DNS record is needed (the proxied `*.academorix.com`
+wildcard already covers the new hosts). Owner step, optional, Cloudflare dashboard: **Websites** →
+`academorix.com` → **Workers Routes**, delete `*.sites-staging.academorix.com/*`, and delete the
+proxied `*.sites-staging` DNS record if one exists.
+
+**Primary host (CTO ruling 27 Nov).** `<slug>-sites-staging.academorix.com` is staging's primary
+academy site host: the staging API resolves it (`envConfig().sites.apex` is the join apex
+`-sites-staging.academorix.com`), and every staging site link, canonical and sitemap names it.
+There is no redirect to `<slug>.academorix.online`: the `.online` previews and the two-level hosts
+are former hosts that answer a permanent redirect to the primary host until they retire. Staging
+site answers are never indexed (`X-Robots-Tag: noindex`, `robots.txt` `Disallow: /`). To check
+after a staging deploy: `https://<slug>-sites-staging.academorix.com/` shows the academy's site, its
+`robots.txt` disallows everything, and `https://<slug>.academorix.online/` answers 308/301 with
+`Location: https://<slug>-sites-staging.academorix.com/`.
 
 ### One host, one owner (ACA-2177)
 

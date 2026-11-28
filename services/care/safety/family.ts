@@ -24,6 +24,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
+import { visibleKindsFor } from "./consent-features";
 import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
 import {
@@ -53,6 +54,7 @@ import {
 } from "./core";
 import {
   AccessRow,
+  AthleteRow,
   AuthorisationRow,
   BroadcastRow,
   CodeRow,
@@ -62,6 +64,7 @@ import {
   RecipientRow,
   type Incident,
 } from "./entities";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
 import {
   alertView,
@@ -70,6 +73,7 @@ import {
   consentEntriesFor,
   consentSet,
   consentView,
+  photoInForce,
   latestConsent,
   incidentView,
   personView,
@@ -127,6 +131,7 @@ export const familySafety = api(
           ...(await athletesById(em, [...(await childIdsOf(em, a.userID))])).values(),
         ].sort((x, y) => x.firstName.localeCompare(y.firstName));
         const settings = await loadSettings(em, a.tenantID);
+        const photoPolicy = await unversionedPhotoPolicy(a.tenantID);
         const entries = await consentEntries(
           em,
           kids.map((k) => k.id),
@@ -148,7 +153,7 @@ export const familySafety = api(
               athleteId: k.id as never,
               status: "awaiting_sign_off",
             }),
-            inTeamPhotos: consentSet(entries, k.id).photo.granted,
+            inTeamPhotos: photoInForce(entries, k.id, photoPolicy),
           });
         }
         // Only alerts this person was handed (their own `notified_at`): a recipient still waiting in
@@ -568,10 +573,11 @@ export const consentCenter = api(
   async ({ athleteId }: { athleteId: string }): Promise<ConsentCenterWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const visible = await visibleKindsFor(a);
       return read(a, async (em) => {
         // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
         const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
-        return consentView(em, x);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
       });
     }),
 );
@@ -610,6 +616,7 @@ export const setConsent = api(
           (req.granted && !READ_ONLY_GRANTABLE.has(req.kind)))
       )
         throw readOnlyError();
+      const visible = await visibleKindsFor(a);
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
@@ -668,7 +675,7 @@ export const setConsent = api(
             idempotencyKey: req.idempotencyKey,
           });
         }
-        return consentView(em, x);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
       });
       // After the commit, the current answer is announced (community follows the Consent Centre;
       // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis
@@ -1032,9 +1039,29 @@ export const acknowledgeEmergency = api(
           throw coded.failedPrecondition("safety_failed_precondition", (e as Error).message);
         }
         const ack = next.recipients[0]!.ack!;
+        const before = r.ackAt ? (r.ackStatus ?? null) : null;
         r.ackAt = new Date(ack.at);
         r.ackStatus = ack.status;
         r.ackNote = ack.note;
+        // The person's own answer is a fact on the alert and on each child's timeline (ACA-2369):
+        // one `emergency.acknowledged` per child they answered for (the status words only, never
+        // the note), and only when the answer changed (the same answer again keeps the first).
+        if (before !== ack.status) {
+          const kids = r.athleteIds.length
+            ? await em.find(AthleteRow, { id: { $in: r.athleteIds as never[] } })
+            : [];
+          const targets = kids.length
+            ? kids.map((k) => ({ athleteId: k.id as string | null, scopePath: k.scopePath }))
+            : [{ athleteId: null, scopePath: a.grantedPaths[0] ?? "" }];
+          for (const t of targets)
+            await recordAudit(a, a.tenantID, {
+              action: "emergency.acknowledged",
+              scopePath: t.scopePath,
+              target: { type: "emergency", id: b.id, label: b.title, athleteId: t.athleteId },
+              changes: [{ field: "ackStatus", before, after: ack.status, class: "internal" }],
+              idempotencyKey: req.idempotencyKey,
+            });
+        }
         return alertView(em, b, a.userID);
       });
     }),

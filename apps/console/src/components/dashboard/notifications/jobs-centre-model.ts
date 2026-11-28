@@ -31,17 +31,18 @@ export function consoleLink(link: string | null | undefined): string | null {
   return link;
 }
 
-export type JobAction = "download" | "open" | "retry";
+export type JobAction = "download" | "open" | "retry" | "discard";
 
 /**
  * What a job offers, in button order: an export's file once done, the page its records are on
- * (an import's list) once it stopped, and "Try again" when the server says it can carry on.
+ * (an import's list) once it stopped, and "Try again" when the server says it can carry on —
+ * with "Discard" beside it, last (ACA-2467: what the job kept for the retry is deleted now).
  */
 export function jobActions(job: BackgroundJob): JobAction[] {
   const out: JobAction[] = [];
   if (job.status === "done" && job.fileId) out.push("download");
   if (job.status !== "running" && consoleLink(job.link)) out.push("open");
-  if (job.status === "failed" && job.retryable) out.push("retry");
+  if (job.status === "failed" && job.retryable) out.push("retry", "discard");
   return out;
 }
 

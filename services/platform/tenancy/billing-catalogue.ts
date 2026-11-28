@@ -61,6 +61,14 @@ async function stored(): Promise<readonly StoredCatalogueVersion[]> {
   return last.list;
 }
 
+/**
+ * The approved, scheduled versions as last read (the same cached list billing charges from): the
+ * plan-to-app table in force (plan-app-table.ts, PL-5c) is made from it too.
+ */
+export async function storedCatalogueVersions(): Promise<readonly StoredCatalogueVersion[]> {
+  return stored();
+}
+
 /** The catalogue billing charges from at `now`. */
 export async function billingCatalogue(now: Date = new Date()): Promise<BillingCatalogue> {
   const list = await stored();

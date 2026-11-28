@@ -70,6 +70,40 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   event links only for our side's tracks (`isOurs`); opponents, referees and unsided tracks keep
   none (DPIA section 6). On `approveMatch`, every track of ours not linked to a consented athlete
   becomes "excluded" (`excludeUnlinked`): no number, no suggestion, no metrics.
+- **Goals and saves are a coach’s word** (G-10, `goals-saves.ts` in the domain). A detected `goal` / `save` event and the
+  worker’s `goals` / `saves` count are stored capped below the family floor (`videoDetectedConfidence`, at ingest, whatever the
+  worker sent). The coach confirms one on the timeline (a correction that keeps its kind) or adds one; at `approveMatch` a
+  player’s goals and saves are counted from the confirmed and added events only (`confirmedGoalSaveMetrics`), never the worker’s.
+- **The review timeline** (`events-api.ts`, migration 9). Only while the match is `review`, only the fixture's coach: list, add,
+  correct and remove events. Kind from `VIDEO_EVENT_KINDS`, time inside the video, position on the pitch, track one of OUR side's
+  tracks of the match or none (never an opponent, a referee or an athlete id). An edited event has confidence 1 and
+  `source` `coach_corrected` / `coach_added` (`detected` otherwise) with `edited_by` / `edited_at`; each change is audited with the
+  event's kind and time only (`video_event.added|corrected|removed|restored`). A spot on the pitch is optional (both numbers or neither:
+  an event without one counts but has none on the heat map). A removed event is hidden from every read and count for 30 days
+  (`removed_at`, migration 10) and can be restored; `video-raw-retention` deletes it for good after that. The timeline's tracks carry a
+  name only for a track linked to a player who still has a video consent. At most 3000 events per match. A retry replaces every
+  event, edits included. Tests: `events.test.ts`, `events-rules.test.ts`.
+- **The operator's runs view** (`operator-runs-api.ts`, served by support as `GET /support/operator/video/runs`, like the AI spend
+  view): platform operators only (roster flag, second factor, never inside a support session). Per academy (known tenants, each read
+  inside `withTenant`): runs, succeeded, failed, open, GPU seconds, credits; failures by stable error code; the newest 50 runs. Counts,
+  runner words, codes and seconds only: no athlete, no video, no name, no error text. Tests: `operator-runs.test.ts`.
+- **The sample-results purge** (`sample-purge.ts`, rules in `sample-purge-rules.ts`; CTO ruling 27 Nov 2026), served by support as
+  `POST /support/operator/video/sample-purge` (roster `support` + a fresh second factor there; the operator flag and factor again
+  here, first). Removes what demo-engine results left before `mayLeaveVideoAnalysis`: development `video.*` readings and PlayerCard
+  suggestions of approved sample matches, `skills.*` readings of sample attempts (development `purgeSampleDerived`), and Coach Studio
+  boards opened from a sample moment, archived (studio `archiveSampleBoards`; found through the open's own audit entry, audit
+  `videoMomentBoards`). Only by the keys each copy was written with, never by value; a key a real result shares is left alone.
+  Development and staging delete; production reports counts unless `ownerConfirmedProduction` (decided from the server's environment).
+  Idempotent; audited `video_match.sample_purged` with ids and counts. Tests: `sample-purge-rules.test.ts`, `sample-purge.test.ts`.
+- **A failed analysis and its retry.** Match states: `awaiting_upload` → `processing` → `review` → `approved`, or `failed`
+  (a failed job moves a `processing` match to `failed`: runner error, invalid result, timeout, lost callback, GPU stack refusal).
+  The coach is told once per job (`video_analysis_failed`: "Video analysis not finished" / "The analysis could not finish. Open the
+  match to try again.", in-app + push, no name, no error text; the error code stays on the job and in the operator's view). From
+  `failed` the coach presses "Try again" (`POST /video/matches/:id/retry`, `retryMatchAnalysis`): only the fixture's coach, only a
+  `failed` match, only while the raw video is kept (else "delete this analysis and start a new one"), at most `MAX_ANALYSIS_ATTEMPTS` (3) jobs per match; one
+  request moves the match `failed` → `processing` atomically (two requests never start two jobs), and a start refused before a job
+  existed (budget, allowance, runner) puts the match back to `failed`. The same gates as the first start apply again (runner,
+  `ai.admitExternal`, Video Analytics allowance); the old job's reservation was already released. Tests: `retry.test.ts`.
 - **Retention.** Raw video: 30 days after upload (`video-raw-retention` cron → `files.purgeMatchVideo`);
   an upload started but never completed goes once its parts are 30 days old (`pendingBefore`), and
   a replaced pending upload loses its parts at once. Derived numbers: the academy's retention.
@@ -84,8 +118,18 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   reserved after `ai.admitExternal` (switches only for `video.analysis`), settled when the result
   loads, released on failure, timeout or deletion. The fake runner is never metered. Its GPU seconds
   stay on the job for cost tracking; they are never metered into Sidekick credits.
+- **The coach hears when an analysis settles** (`analysis-notice.function.ts`): staff kinds
+  `video_analysis_ready` / `video_analysis_failed` (ready: in-app only; failed: in-app + push; ids only), sent only to the coach
+  who started the job (`VideoJobRow.startedBy`), once per job and outcome (dedupe key
+  `video-analysis:<job>:<outcome>:<user>`), from `ingestResult` (ready), `failJob` and `settleJob`
+  (failed, only when it moved the job out of queued / running). Best effort, never fails the job.
+  The copy is kind-only: no child, team, opponent, count or error detail.
 - Tenant and scope come from the session; the coach check is competition's answer
-  (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here.
+  (`competition.fixture` as the caller → `canEnterResult`). Never recompute it here. **Who that is:** the fixture's team
+  coaches, and also the academy's owner and admins, because competition lets them enter the team's result (probed by the
+  check lane, 17 Nov; `retry.test.ts` pins it). Guardians, athletes and another team's coach get `not_found`. The PII rows and
+  the DPIA say "the team's coaches"; owner and admins of the same academy reading or running the analysis is open for the
+  owner's decision (restrict `coachedFixture` to the team's coaches, or add owners and admins to the DPIA wording).
 - **Player highlight reels** (`highlights*.ts`, `highlight-*.ts`, migration `4_highlights`; flag
   `video.highlights`, on in staging, off in production until a real runner exists, on top of `video.analysis`; DPIA §14). Rules: cut only after
   `approveMatch`, only while the raw video is kept, only for a coach-confirmed, video-consented
@@ -146,11 +190,12 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
-| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files), never downloadable, purged after 30 days |
+| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real S3 bucket in me-central-1, SSE-S3, presigned links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
-| Events (kind, time, track, pitch position, confidence) | `video_events` | internal | the team's coaches | track ids only, no athlete id |
+| Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |
-| Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only |
+| Job record (stage, runner, attempts, GPU seconds, credits, error code, AWS job id, deadline, worker spec; one row per try, at most three per match) | `video_jobs` | internal | the team's coaches | no frames, no logs with content; the worker spec holds sizes, rates and shirt numbers only; the error code is never in a notice |
+| Analysis notices to the coach (match id and fixture id in the inbox row's data; kind-only title and body) | `services/platform/notifications` (written through `notifications.emitIntents`; nothing stored here) | internal | the coach who started the job only | no child, team, opponent, count or error text; in-app (ready) or in-app + push (failed) |
 | Squad snapshot of a batch job (athlete ids + shirt numbers) | `video_jobs.roster_snapshot` | pii | the service only (identity suggestions at ingest) | cleared when the job settles; consent re-checked at ingest |
 | Known tenants | `known_tenants` | internal | the retention cron | global by design: tenant uuid only; deleted on tenant erasure |
 | Heat maps (track id, grid of per-mille shares of time; migration 2) | `video_track_heatmaps` | pii (while the track is linked) | the team's coaches (`video.analysis.playerStats` on) | positions only, never an image; deleted with the match and on the linked (or suggested) athlete's consent withdrawal; dropped at ingest while the flag is off |

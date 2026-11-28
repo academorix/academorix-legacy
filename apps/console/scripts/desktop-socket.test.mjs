@@ -38,8 +38,11 @@ test("the page passes the address only: no token, no header", async () => {
     headers: { Authorization: "Bearer tok" },
   });
   const events = [];
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the test drives the shim's onopen / onmessage / onclose properties, which are the API under test
   ws.onopen = () => events.push("open");
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the onmessage property is the API under test
   ws.onmessage = (e) => events.push(e.data);
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the onclose property is the API under test
   ws.onclose = () => events.push("close");
   await settle();
   assert.equal(seen.url, "wss://api.example.test/presence");
@@ -60,9 +63,11 @@ test("the shell's commands carry the address, the frames and the id, never a cre
   let channel;
   globalThis.__TAURI__ = {
     core: {
+      // oxlint-disable-next-line typescript/no-extraneous-class -- stands in for Tauri's Channel class, which the shim constructs with `new`
       Channel: class {
         constructor() {
           channel = this;
+          // oxlint-disable-next-line unicorn/prefer-add-event-listener -- Tauri's Channel exposes an onmessage property; the fake mirrors it
           this.onmessage = null;
         }
       },
@@ -98,6 +103,7 @@ test("a refused connection and a transport error both end as a close", async () 
   });
   const ws = new WS("wss://api.example.test/presence");
   let closed = 0;
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the onclose property is the API under test
   ws.onclose = () => closed++;
   await settle();
   assert.equal(closed, 1);
@@ -106,6 +112,7 @@ test("a refused connection and a transport error both end as a close", async () 
   const { connect, seen } = plugin();
   const ws2 = new (desktopWebSocket(connect))("wss://api.example.test/presence");
   let closed2 = 0;
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the onclose property is the API under test
   ws2.onclose = () => closed2++;
   await settle();
   seen.listener("Connection reset without closing handshake");
@@ -116,6 +123,7 @@ test("closing before the connection is up disconnects it once it arrives", async
   const { connect, seen } = plugin();
   const ws = new (desktopWebSocket(connect))("wss://api.example.test/presence");
   let opened = 0;
+  // oxlint-disable-next-line unicorn/prefer-add-event-listener -- the onopen property is the API under test
   ws.onopen = () => opened++;
   ws.close();
   await settle();

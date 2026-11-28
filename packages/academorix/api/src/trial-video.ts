@@ -46,8 +46,13 @@ export interface TrialistVideo {
   firstName: string;
   lastName: string;
   outcome: TrialVideoOutcome;
-  /** valid: the footage may be used; missing: blurred, no clips or stats. */
-  consent: "valid" | "missing";
+  /**
+   * Where the trialist's video consent stands (ACA-2158): valid, the footage may be used;
+   * ask_again, a yes to an older consent text (blurred, nothing deleted); refused, a no or a
+   * withdrawal (blurred, clips and stats deleted); missing, never asked (blurred). Only valid
+   * gets a track, clips or stats.
+   */
+  consent: "valid" | "ask_again" | "refused" | "missing";
   trackId: string | null;
   bibNumber: number | null;
   assessment: {
@@ -57,9 +62,13 @@ export interface TrialistVideo {
     blurredTracks: number;
     /** When these clips and stats are deleted (the trial's retention). */
     purgeAt: Iso;
+    /** Server-set: cut by the demo engine or from a sample session. */
+    sample: boolean;
   } | null;
   stats: readonly TrialVideoStat[];
   clips: readonly TrialClipView[];
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface TrialVideoTrack {
@@ -84,6 +93,8 @@ export interface TrialVideoSession {
   credits: number;
   errorCode: string | null;
   createdAt: Iso;
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface TrialVideoSlot {

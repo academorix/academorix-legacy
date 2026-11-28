@@ -17,7 +17,7 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `PUT /ai/credits/member-caps/:userId` | `settings.tenant.edit`; token pricing on | one member's cap (0 = none, null = the academy's); Idempotency-Key; audited ids + numbers |
 | `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
 | `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
-| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month |
+| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant) |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
 per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,
@@ -31,6 +31,15 @@ under `ai.agent.turnTokenCap`, default 60 000: `resource_exhausted` "This questi
 budget"). A question costs one credit and one per-user rate-limit hit (its first step); every step
 counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
 tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
+
+Provider fallback (AI-D9, `fallback.ts`, docs/AI.md §11.1a): `ai.generate`, and `ai.stream` before
+its first delta, run once more on the other provider when the first fails with a timeout, an
+overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
+academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
+metered `error` (its hold kept), the fallback metered and audited on its own provider with
+`fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` falls back the
+same way while no part of the step's answer has reached the product (its opening parts are held
+until the first part of the answer).
 
 Model routing and caching (plan item 8, every flag off by default): `tier: "small"` on
 `ai.generate` or a step runs on `ai.anthropic.smallModel` / `ai.bedrock.smallModel` only while
@@ -121,6 +130,11 @@ message, `unavailable` when the provider fails.
   model and Region are locked (`bedrock-policy.ts`: `zai.glm-5`, `eu-north-1`; anything else is
   refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
   caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
+- Bedrock route gate (ACA-2523, `bedrock-route-gate.ts`): live routing never disagrees with the
+  legal text in force (`LEGAL_VERSION`, today v1.0: the Claude API only). The Ops switch refuses
+  to turn Bedrock on unless the Region is eu-west-1 (Ireland) AND the legal version is 2.2 or
+  later; the operator console's generic flag write can't set the switch's flags (only switch
+  Bedrock off); production re-checks the gate on every provider decision. Default: Bedrock off.
 - Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
   path the real Bedrock Mantle SDK over `lib/ai/bedrock-mantle-fake.ts` (`fakeAi().scriptBedrock`).
   `request-shape.test.ts` pins the exact request each provider receives.

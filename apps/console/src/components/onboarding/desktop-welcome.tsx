@@ -1032,7 +1032,7 @@ export default function DesktopWelcome() {
           {PRIVACY.map((c, i) => (
             <Enter key={c.id} order={2 + i}>
               <Radio className="mt-0! w-full min-w-0" value={c.id}>
-                <Radio.Content className="grid w-full cursor-pointer grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-5 rounded-2xl border border-separator bg-surface p-4 transition-colors duration-200 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40 motion-reduce:transition-none">
+                <Radio.Content className="grid w-full cursor-pointer grid-cols-[7.5rem_minmax(0,1fr)] items-center gap-5 rounded-2xl border border-separator bg-surface p-4 transition-colors duration-200 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft motion-reduce:transition-none">
                   <span aria-hidden className="grid place-items-center">
                     <SpotIllustration name={c.art} />
                   </span>

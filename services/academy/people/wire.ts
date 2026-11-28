@@ -19,6 +19,8 @@ export interface AvatarWire {
   expression: string | null;
   background: string | null;
   extras: string[];
+  /** A ready-made character id (`AVATAR_CHARACTERS`); present only when one was picked. */
+  character?: string;
 }
 
 export interface AthleteWire {
@@ -239,6 +241,14 @@ export interface AdminAthleteRowWire {
   openTransfer: { id: string; status: string; toTeamName: string } | null;
   balance: MoneyWire | null;
   lastAttendedOn: string | null;
+}
+
+/** One athlete in a picker (a form that needs to choose an athlete): a name and the teams, nothing else (CN-23, N6-8). */
+export interface AthletePickerRowWire {
+  id: string;
+  firstName: string;
+  lastName: string;
+  teams: { id: string; name: string }[];
 }
 
 export interface AdminAthletePageWire {

@@ -241,7 +241,7 @@
   }
   .aj-hero-card:not([data-inert]) {
     animation:
-      aj-rise 520ms var(--ease-burst) both,
+      aj-rise var(--aj-dur-rise) var(--aj-ease-out) both,
       ai-sweep var(--ai-sweep-duration) var(--ai-sweep-ease) 1 both;
   }
   [dir="rtl"] .aj-hero-card:not([data-inert]) {

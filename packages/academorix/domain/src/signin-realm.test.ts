@@ -14,7 +14,7 @@ import {
 
 const MAP: HostMap = {
   apex: "academorix.com",
-  platformHosts: ["app.academorix.com", "auth.academorix.com", "console.academorix.com"],
+  platformHosts: ["console.academorix.com", "auth.academorix.com", "app.academorix.com"],
   opsHost: "ops.academorix.com",
 };
 

@@ -44,8 +44,8 @@
       /* Apply the saved language's lang/dir before first paint (the i18n provider keeps them in sync). */
       try {
         var l = localStorage.getItem("academorix.console.locale");
-        if (l === "ar" || l === "ar-XB") document.documentElement.dir = "rtl";
-        if (l === "ar") document.documentElement.lang = "ar";
+        if (l === "ar" || l === "ar-XB" || l === "ur" || l === "fa") document.documentElement.dir = "rtl";
+        if (l && /^(?:[a-z]{2,3}|zh-Hans|pt-BR)$/.test(l)) document.documentElement.lang = l;
         /* Spec 051 D14: density before first paint, so rows don't jump. */
         var p = JSON.parse(localStorage.getItem("academorix.console.prefs") || "{}");
         if (p.density === "compact" || p.density === "dense")

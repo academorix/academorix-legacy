@@ -1,8 +1,11 @@
 import { ChevronLeft, ChevronRight } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
+import { slideWords } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { lazy, Suspense, useRef, useState } from "react";
 
 import { NAV } from "@/components/dashboard/nav";
+import { SpotIllustration, type SpotName } from "@/components/dashboard/spot-illustration";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/lib/i18n";
 import { GuideProgress } from "@/walkthroughs/guide-player";
@@ -52,6 +55,8 @@ export function StoryDialog({
   const slide = story.slides[index]!;
   const last = index === total - 1;
   const cta = slide.cta && ctaAvailable(slide.cta) ? slide.cta : undefined;
+  // A platform tour's slide carries its own words and picture; a code story's come from the catalogues.
+  const words = slideWords(slide, (k) => t(k as AcademorixMessageKey));
 
   const end = (e: StoryEnd) => {
     if (ended.current) return;
@@ -107,25 +112,35 @@ export function StoryDialog({
                   aria-hidden
                   inert
                   className="grid aspect-video place-items-center rounded-surface bg-surface-secondary text-mark"
+                  data-scene={slide.scene}
+                  data-spotlight={slide.spotlight}
                 >
-                  <Suspense
-                    fallback={
-                      pictogramFor(slide.illustration) ? (
-                        <Pictogram name={pictogramFor(slide.illustration)!} size={96} />
-                      ) : null
-                    }
-                  >
-                    <StoryIllustration surface={slide.illustration} />
-                  </Suspense>
+                  {slide.picture ? (
+                    // One picture per slide, from the platform tour (a brand illustration, no words).
+                    <SpotIllustration
+                      className="h-full max-h-56 w-auto"
+                      name={slide.picture as SpotName}
+                    />
+                  ) : (
+                    <Suspense
+                      fallback={
+                        pictogramFor(slide.illustration) ? (
+                          <Pictogram name={pictogramFor(slide.illustration)!} size={96} />
+                        ) : null
+                      }
+                    >
+                      <StoryIllustration surface={slide.illustration} />
+                    </Suspense>
+                  )}
                 </div>
                 <div className="space-y-2">
-                  <h2 className="type-title type-h3">{t(slide.title)}</h2>
-                  <p className="text-muted">{t(slide.body)}</p>
+                  <h2 className="type-title type-h3">{words.title}</h2>
+                  <p className="text-muted">{words.body}</p>
                 </div>
               </div>
               {/* The title only, and only after the person moved it. */}
               <p aria-atomic aria-live={moved ? "polite" : "off"} className="sr-only">
-                {moved ? t(slide.title) : ""}
+                {moved ? words.title : ""}
               </p>
             </Modal.Body>
             <Modal.Footer className="flex-wrap justify-between gap-2">
@@ -155,7 +170,7 @@ export function StoryDialog({
                         variant="primary"
                         onPress={() => end({ method: "cta", slideIndex: index, ctaId: cta.id })}
                       >
-                        {t(cta.label)}
+                        {cta.text ?? t(cta.label)}
                       </Button>
                     ) : null}
                     <Button

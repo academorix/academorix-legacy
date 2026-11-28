@@ -21,6 +21,7 @@ export {
   useImportWebsiteCatalogueMutation as useImportWebsiteCatalogue,
   usePauseWebsitePromotionMutation as usePauseWebsitePromotion,
   usePublicWebsiteCatalogue,
+  usePublicWebsitePrivacyLead,
   usePublicWebsitePromotions,
   usePublicWebsiteProviders,
   usePublicWebsiteStatuses,

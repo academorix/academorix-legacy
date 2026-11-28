@@ -23,12 +23,19 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../commerce/kit";
-import { ResourceTable } from "../crud/resource-table";
-import { runBulk } from "../crud/run-bulk";
-import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
-import { useResource } from "../crud/use-resource";
+import {
+  type BulkAction,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  type ResourceColumn,
+  ResourceTable,
+  runBulk,
+  useResource,
+} from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
+import { ApiKeyRequestsDrawer } from "./api-key-requests";
 
 /*
  * Settings → Users & access → API keys (S.13, BL 3.1, rows 20.30 + 20.33): the academy's keys as
@@ -40,6 +47,7 @@ import { ErrorNote } from "../ui";
  * options offered come from your own grants at the chosen scope (presentation only — the
  * server caps it again and narrows the creator's live grants on every request). The secret is
  * shown once, here; only a hash is kept. Owners and admins (`settings.tenant.edit`) manage keys.
+ * Requests (ACA-949) opens a key's request log and meter (api-key-requests.tsx).
  */
 
 type Translate = ReturnType<typeof useI18n>["t"];
@@ -74,6 +82,7 @@ export function ApiKeysPanel() {
   const scopes = useTenancyContext().model?.scopes ?? [];
   const [creating, setCreating] = useState(false);
   const [created, setCreated] = useState<CreatedApiKey | null>(null);
+  const [requestsOf, setRequestsOf] = useState<ApiKeyView | null>(null);
   const [now] = useState(() => Date.now());
   const date = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" });
   const when = (iso: string | null) => (iso ? date.format(new Date(iso)) : "—");
@@ -234,6 +243,11 @@ export function ApiKeysPanel() {
         resource={resource}
         rowActions={[
           {
+            id: "requests",
+            label: t("console.settings.apiKeys.requests"),
+            onAction: (k) => setRequestsOf(k),
+          },
+          {
             id: "rotate",
             label: t("console.settings.apiKeys.rotate"),
             isAvailable: (k) => keyStatus(k, now) === "active",
@@ -275,6 +289,15 @@ export function ApiKeysPanel() {
         ]}
         search={(k) => `${k.name} ${k.prefix}`}
       />
+
+      <OverlaySheet
+        ariaLabel={t("console.settings.apiKeys.requests")}
+        isOpen={requestsOf !== null}
+        size="lg"
+        onOpenChange={(open) => (open ? undefined : setRequestsOf(null))}
+      >
+        {requestsOf ? <ApiKeyRequestsDrawer apiKey={requestsOf} /> : null}
+      </OverlaySheet>
 
       <OverlaySheet
         ariaLabel={t("console.settings.apiKeys.createTitle")}

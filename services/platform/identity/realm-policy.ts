@@ -3,6 +3,8 @@ import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { db } from "./db";
+import { academySignInPolicy, signInFloor } from "./sign-in-policy";
+import { academyHostPolicy, tightenToFloor } from "./sign-in-policy-rules";
 
 /*
  * A realm's sign-in policy on its own hosts (sign-in by realm, step e). The authHandler applies it
@@ -16,11 +18,18 @@ import { db } from "./db";
  *              ends on its hosts (an unrecorded method too: the person signs in again);
  *   factor     `everyone` (authorities by default; `staff` counts the same on these hosts): a
  *              session with no second factor, and no provider-proved one, keeps only its personal
- *              endpoints until the person steps up (lib/principal-guard.ts);
+ *              endpoints until the person steps up (lib/principal-guard.ts). A code emailed for a
+ *              step-up is not a second factor here (`realmFactorProved`), and it is refused while
+ *              this factor is due (step-up.ts);
  *   step-up    the realm's window replaces the default ten minutes (lib/step-up.ts).
  *
  * The policy is read from tenancy, cached here 30 seconds per realm; when tenancy can't answer,
- * the last value read (up to an hour old) or the realm kind's defaults apply.
+ * the last value read (up to an hour old) or the realm kind's defaults apply. An organization's
+ * policy is then held to the platform floor (Ops' `security.signIn.*`, sign-in-policy.ts): its
+ * own values can only make it stricter (ACA-1463).
+ *
+ * An academy's policy is its own `security.signIn.*` settings, applied on its hosts only once it
+ * opted in (`academyRealmPolicy`); until then its older settings apply as before.
  */
 
 const TTL_MS = 30_000;
@@ -32,7 +41,8 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
   const hit = cache.get(key);
   if (hit && Date.now() - hit.at < TTL_MS) return hit.policy;
   try {
-    const { policy } = await tenancy.realmPolicy({ kind, id });
+    const { policy: saved } = await tenancy.realmPolicy({ kind, id });
+    const policy = kind === "organization" ? tightenToFloor(saved, await signInFloor()) : saved;
     if (cache.size > 5000) cache.clear();
     cache.set(key, { at: Date.now(), policy });
     return policy;
@@ -44,6 +54,15 @@ export async function realmPolicyOf(kind: string, id: string): Promise<SignInPol
     if (kind === "authority") return defaultSignInPolicy("authority");
     throw new Error("realm_policy_unavailable", { cause: e });
   }
+}
+
+/**
+ * The policy a session on an academy's own host is judged by, or null while the academy keeps its
+ * older settings (not opted in): nothing more is checked there than before.
+ */
+export async function academyRealmPolicy(tenantId: string): Promise<SignInPolicy | null> {
+  const { optedIn, policy } = await academySignInPolicy(tenantId);
+  return optedIn ? academyHostPolicy(policy) : null;
 }
 
 export interface RealmSessionFacts {
@@ -59,6 +78,21 @@ export interface RealmSessionFacts {
 export type RealmVerdict =
   | { ok: false; reason: "absolute" | "idle" | "method" }
   | { ok: true; factorDue: boolean; stepUpMinutes: number };
+
+/**
+ * Pure: whether the session carries a second factor a realm accepts: a sign-in or step-up with an
+ * authenticator app, a backup code or a passkey, or the provider's own MFA. A code emailed for a
+ * step-up (`secondFactor = email_code`, step-up.ts) is a mailbox-only proof and is NOT a second
+ * factor here (as `requireEnrolledSecondFactor`, lib/step-up.ts, already says). A stamp with no
+ * label (`secondFactorAt` alone, an older session) still counts.
+ */
+export function realmFactorProved(
+  s: Pick<RealmSessionFacts, "secondFactor" | "secondFactorAt" | "providerMfa">,
+): boolean {
+  if (s.providerMfa) return true;
+  if (s.secondFactor) return s.secondFactor !== "email_code";
+  return !!s.secondFactorAt;
+}
 
 /** Pure: the realm policy's verdict on a session at `now`. */
 export function judgeRealmSession(
@@ -78,8 +112,7 @@ export function judgeRealmSession(
   if (!method || !policy.methods.allowed.includes(method)) return { ok: false, reason: "method" };
   if (policy.methods.required && !policy.methods.required.includes(method))
     return { ok: false, reason: "method" };
-  const factorDue =
-    policy.secondFactor !== "off" && !s.secondFactor && !s.secondFactorAt && !s.providerMfa;
+  const factorDue = policy.secondFactor !== "off" && !realmFactorProved(s);
   return { ok: true, factorDue, stepUpMinutes: policy.stepUp.minutes };
 }
 

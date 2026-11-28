@@ -1,54 +1,112 @@
 #!/usr/bin/env bash
-# Copy a Worker's runtime secrets from Infisical into its Cloudflare Worker: the landing (default) or the Ops console.
+# Copy Worker secrets from Infisical into a Cloudflare Worker.
 #
-# A HUMAN runs this. Values flow Infisical -> stdin of `wrangler secret put`; never printed.
+# A HUMAN runs this (or sync.sh --apply for them). Values flow Infisical -> stdin of
+# `wrangler secret put`; never printed, written to a file or put on a command line.
 #
-#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> [wrangler-env]            # the landing (/apps/web)
+#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> [wrangler-env]
+#     the landing's three runtime secrets from /apps/web into apps/web's Worker (as before)
 #   bash tools/scripts/secrets/sync-to-worker.sh prod
-#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> [wrangler-env] operator   # Ops (/apps/operator), ACA-2141
+#
+#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> [wrangler-env] operator
+#     the Ops console's four from /apps/operator into apps/operator's Worker (ACA-2141): the Cloudflare
+#     Access AUD tag and team domain (not passwords, kept out of the repo), CF_ACCESS_AUD_OPS_ONLINE
+#     (optional: only when academorix.online is in another Cloudflare account) and OPS_CLAIM_SECRET (a
+#     secret: the key the Worker signs the Ops claim with; the API holds the same value as OpsClaimSecret)
 #   bash tools/scripts/secrets/sync-to-worker.sh prod "" operator
-#   bash tools/scripts/secrets/sync-to-worker.sh staging staging operator
 #   bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator
+#
+#   bash tools/scripts/secrets/sync-to-worker.sh <infisical-env> --worker <worker-name> --path <vault-path> NAME[:WORKER_NAME]…
+#     any Worker by its deployed name; NAME is the Infisical key, WORKER_NAME the binding (default NAME)
+#   bash tools/scripts/secrets/sync-to-worker.sh staging --worker academorix-sites-staging \
+#     --path /services/backend SitesRevalidateToken:SITES_REVALIDATE_TOKEN
+#
+# OPTIONAL_NAMES="NAME …" (sync.sh sets it from the manifest): an empty value for one of these is left as it is;
+# any other empty value fails the run.
+# MIN_LENGTH=<n> refuses a value shorter than n characters (never printed): the API reads a shorter
+# EdgeWorkerSharedSecret as unset, so such a value would only look configured.
 set -euo pipefail
 
-infisical_env="${1:?infisical env (staging|prod)}"
-wrangler_env="${2:-}"
-app="${3:-web}"
+infisical_env="${1:?infisical env (dev|staging|prod)}"
+shift
+wrangler_env=""
+worker=""
+vault_path=""
+names=()
+app="web"
+if [[ $# -gt 0 && "$1" != --* ]]; then wrangler_env="$1"; shift; fi
+if [[ $# -gt 0 && ( "$1" == web || "$1" == operator ) ]]; then app="$1"; shift; fi
+while [[ $# -gt 0 ]]; do
+  case "$1" in
+    --worker) worker="${2:?--worker needs a Worker name}"; shift 2 ;;
+    --path) vault_path="${2:?--path needs a vault path}"; shift 2 ;;
+    --*) echo "unknown option: $1" >&2; exit 2 ;;
+    *) names+=("$1"); shift ;;
+  esac
+done
 case "$app" in
   web)
-    vault_path="/apps/web"
-    names=(SANITY_API_READ_TOKEN SANITY_REVALIDATE_SECRET ResendApiKey)
-    worker="academorix-web"
+    [[ -n "$vault_path" ]] || vault_path="/apps/web"
+    [[ ${#names[@]} -eq 0 ]] && names=(SANITY_API_READ_TOKEN SANITY_REVALIDATE_SECRET ResendApiKey)
     ;;
   operator)
-    # The Cloudflare Access application's AUD tag and team domain (docs/runbooks/ops-access.md, step 4). Not
-    # passwords, but kept as Worker secrets so no value is in the repository. CF_ACCESS_AUD_OPS_ONLINE exists
-    # only when academorix.online is in another Cloudflare account (skipped with "missing" when not set).
-    # OPS_CLAIM_SECRET (ACA-2141) IS a secret: the key the Worker signs the Ops claim with; the API holds the same value
-    # as the Encore secret OpsClaimSecret. A human generates it (openssl rand -base64 32) and puts it in Infisical.
-    vault_path="/apps/operator"
-    names=(CF_ACCESS_AUD_OPS CF_ACCESS_TEAM_DOMAIN CF_ACCESS_AUD_OPS_ONLINE OPS_CLAIM_SECRET)
-    worker="academorix-operator"
-    ;;
-  *)
-    echo "unknown app '$app' (web|operator)" >&2
-    exit 2
+    [[ -n "$vault_path" ]] || vault_path="/apps/operator"
+    [[ ${#names[@]} -eq 0 ]] && names=(CF_ACCESS_AUD_OPS CF_ACCESS_TEAM_DOMAIN CF_ACCESS_AUD_OPS_ONLINE OPS_CLAIM_SECRET)
+    OPTIONAL_NAMES="${OPTIONAL_NAMES:-} CF_ACCESS_AUD_OPS_ONLINE"
     ;;
 esac
+min_length="${MIN_LENGTH:-0}"
+# A whole number only: it goes into bash arithmetic, which would run anything else.
+# No leading zero: bash would read 08 as octal.
+[[ "$min_length" =~ ^(0|[1-9][0-9]*)$ ]] || { echo "MIN_LENGTH must be a whole number" >&2; exit 2; }
 
 root="$(git rev-parse --show-toplevel)"
+# shellcheck source=tools/scripts/secrets/lib.sh
+. "$root/tools/scripts/secrets/lib.sh"
+command -v infisical >/dev/null || { echo "infisical CLI not found" >&2; exit 1; }
+infisical_project_id
+# The app's wrangler.jsonc gives the account id (every Worker is in the one account) and its envs;
+# --name picks the Worker when one is named.
 cd "$root/apps/$app"
 
-env_flag=(--env "")  # "" = the top-level (production) Worker; silences wrangler's multi-env warning
-[[ -n "$wrangler_env" ]] && env_flag=(--env "$wrangler_env")
+target=(--env "")  # "" = the top-level (production) Worker; silences wrangler's multi-env warning
+[[ -n "$wrangler_env" ]] && target=(--env "$wrangler_env")
+[[ -n "$worker" ]] && target=(--env "" --name "$worker")
+label="${worker:-academorix-$app ${wrangler_env:-(default)}}"
 
-for name in "${names[@]}"; do
-  if ! value="$(infisical secrets get "$name" --env="$infisical_env" --path="$vault_path" --plain --silent 2>/dev/null)" \
-    || [[ -z "$value" ]]; then
-    echo "  missing  $name"
+failed=0
+for pair in "${names[@]}"; do
+  name="${pair%%:*}"
+  binding="${pair#*:}"
+  if ! infisical_read value "$name" "$infisical_env" "$vault_path"; then
+    echo "  error    $name  (Infisical $infisical_env:$vault_path: $infisical_error)"
+    failed=1
     continue
   fi
-  printf '%s' "$value" | pnpm exec wrangler secret put "$name" ${env_flag[@]+"${env_flag[@]}"} >/dev/null
+  if [[ -z "$value" ]]; then
+    if is_optional "$name"; then
+      echo "  optional $name  (empty in Infisical $infisical_env:$vault_path; left as it is)"
+    else
+      echo "  missing  $name  (empty in Infisical $infisical_env:$vault_path)"
+      failed=1
+    fi
+    continue
+  fi
+  if (( ${#value} < min_length )); then
+    unset value
+    echo "  refused  $name  (shorter than $min_length characters in Infisical $infisical_env; use 32+ random characters)"
+    failed=1
+    continue
+  fi
+  # wrangler gets the value on stdin, so its error text cannot hold it.
+  if ! write_stdin value pnpm exec wrangler secret put "$binding" "${target[@]}"; then
+    unset value
+    echo "  fail     $binding  (worker $label: $run_error)"
+    failed=1
+    continue
+  fi
   unset value
-  echo "set  $name  ->  worker $worker ${wrangler_env:-(default)}"
+  echo "set  $binding  ->  worker $label  (from Infisical $infisical_env:$vault_path $name)"
 done
+# Non-zero when any name could not be read or written, so sync.sh --apply never ends green on a skipped secret.
+exit "$failed"

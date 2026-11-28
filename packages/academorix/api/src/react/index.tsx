@@ -93,6 +93,15 @@ export const useDemoAccounts = () => {
     staleTime: Infinity,
   });
 };
+/**
+ * Dev tools "Sign in now" (test environments only): signs a seed account in. The response sets
+ * the session cookie, so the caller loads the app afresh on success (nothing to invalidate). No
+ * idempotency key: each call is its own sign-in, audited server-side as `auth.dev_sign_in`.
+ */
+export const useDevSeedSignIn = () => {
+  const api = useApi();
+  return useMutation({ mutationFn: (email: string) => api.devSeedSignIn({ email }) });
+};
 export const useTenantContext = () => {
   const api = useApi();
   return useQuery({
@@ -198,10 +207,16 @@ const invalidate = (qc: QueryClient, ...roots: string[]) =>
   // Every write also records an audit event, so open History tabs refresh too.
   Promise.all([...roots, "audit"].map((r) => qc.invalidateQueries({ queryKey: [r] })));
 
-function useWrite<K extends keyof AcademorixClient>(method: K, roots: (input: Arg<K>) => string[]) {
+function useWrite<K extends keyof AcademorixClient>(
+  method: K,
+  roots: (input: Arg<K>) => string[],
+  /** `gcTime: 0` for a write whose answer is a bearer secret (a card sheet's client secret). */
+  opts: { gcTime?: number } = {},
+) {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    ...(opts.gcTime !== undefined ? { gcTime: opts.gcTime } : {}),
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -259,7 +274,9 @@ export const useMarkAttendance = () =>
   ]);
 export const useUpdateAttributes = () =>
   useWrite("updateAttributes", () => ["athlete", "team", "admin"]);
-export const usePayInvoice = () => useWrite("payInvoice", () => ["invoices", "invoice", "family"]);
+/** Same endpoint as `usePayWithSplit`: the answer may carry a card sheet's client secret (ACA-676). */
+export const usePayInvoice = () =>
+  useWrite("payInvoice", () => ["invoices", "invoice", "family"], { gcTime: 0 });
 export const useUpdateMembership = () => useWrite("updateMembership", () => ["family"]);
 
 // --- console (academy staff) --------------------------------------------------------
@@ -470,6 +487,8 @@ export * from "./wearables";
 export * from "./video";
 // --- player highlight reels (video.highlights: coach approval queue, the family's reels) ------
 export * from "./highlights";
+// --- saved clips (FA-12a: the member's own list of reels and team clips) --------------------
+export * from "./saved-clips";
 // --- trial-day assessment from video (video.trialDay: registration reviewers only) ----------
 export * from "./trial-video";
 
@@ -482,6 +501,7 @@ export * from "./verification";
 export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
+export * from "./workforce-board";
 export * from "./webhooks";
 export * from "./forms";
 
@@ -500,6 +520,8 @@ export * from "./audit";
 
 // --- support access + help (spec 046) ------------------------------------------------
 export * from "./support";
+// --- the session lock (console and Ops, CTO 27 Nov 2026) ----------------------------------
+export * from "./session-lock";
 export * from "./ops-console";
 export * from "./website-control";
 export * from "./website-content-hooks";
@@ -518,6 +540,8 @@ export * from "./reports";
 
 // --- M11 facilities & bookings (holds, hires, utilisation, public booking) -------------
 export * from "./facilities";
+// Venue income (V24): hire terms, extras and quotes.
+export * from "./hire";
 
 // --- Academorix ID links (cross-academy lookup, requests, family consent) ------------
 export * from "./person-links";
@@ -564,6 +588,13 @@ export * from "./academy-admin";
 export * from "./tours-device";
 export * from "./theming";
 export * from "./website";
+export * from "./website-revamp";
+export * from "./website-pictures-search";
+export * from "./ops-website";
+export * from "./site-offers";
+export * from "./site-teams";
+export * from "./website-asks";
+export * from "./website-words";
 export * from "./security";
 export * from "./policies";
 export * from "./onboarding";

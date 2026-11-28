@@ -12,10 +12,11 @@ import type { ApiErrorCode } from "./errors";
  *
  * - a reason that means what an existing platform code means is that code (`reauth_required` is
  *   `step_up_required`);
- * - every other reason is the proposed code `oversight_<reason>` (snake_case, the platform's
- *   shape: `ERROR_CODE_SHAPE`). The build lane registers the proposals in the catalogue
- *   (`docs/specs/oversight-error-codes.md`); until then a client keeps a code it does not know
- *   and shows the server's message.
+ * - every other reason is the code `oversight_<reason>` (snake_case, the platform's shape:
+ *   `ERROR_CODE_SHAPE`), registered in the catalogue as `OVERSIGHT_ERROR_CODES`
+ *   (`error-codes-oversight.ts` in `@academorix/domain`, `docs/specs/oversight-error-codes.md`).
+ *   A client still keeps a code it does not know (newer than its build) and shows the server's
+ *   message.
  *
  * The mapping is one to one in both directions, so the client turns a code back into the reason
  * its screens switch on. Pure: no catalogue is imported at run time (it holds two thousand codes).
@@ -110,10 +111,12 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   no_money_permission: ["permission_denied"],
   no_object: ["not_found"],
   no_pathway: ["failed_precondition"],
+  no_recipients: ["failed_precondition"],
   no_route: ["not_found"],
   no_threshold: ["failed_precondition"],
   no_upload: ["not_found"],
   not_an_approver: ["failed_precondition"],
+  not_an_invitation: ["failed_precondition"],
   not_answered: ["failed_precondition"],
   not_asked: ["failed_precondition", "invalid_argument"],
   not_awaiting_approval: ["failed_precondition"],
@@ -122,6 +125,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   not_confirmable: ["failed_precondition"],
   not_connected: ["failed_precondition"],
   not_directory: ["invalid_argument"],
+  not_expired: ["failed_precondition"],
   not_failed: ["failed_precondition"],
   not_in_progress: ["failed_precondition"],
   not_late: ["failed_precondition"],
@@ -146,6 +150,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   notice_too_short: ["invalid_argument"],
   out_of_period: ["invalid_argument"],
   own_account: ["failed_precondition"],
+  own_photo: ["permission_denied"],
   own_request: ["failed_precondition"],
   owner_not_allowed: ["failed_precondition"],
   owner_only: ["permission_denied"],
@@ -161,8 +166,10 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   principal_not_allowed: ["not_found"],
   authority_principal_required: ["not_found"],
   reauth_required: ["failed_precondition"],
+  rebind_required: ["failed_precondition"],
   record_not_found: ["failed_precondition"],
   request_in_progress: ["failed_precondition"],
+  resend_too_soon: ["resource_exhausted"],
   same_approver: ["failed_precondition"],
   scan_pending: ["failed_precondition"],
   scan_timeout: ["unavailable"],
@@ -202,6 +209,43 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   weights_sum: ["invalid_argument"],
   wrong_purpose: ["invalid_argument"],
   wrong_status: ["failed_precondition"],
+  // The inspection spine (OVERSIGHT-INSPECTION-IMPACT.md wave 1).
+  already_paused: ["failed_precondition"],
+  assertion_invalid: ["permission_denied"],
+  challenge_expired: ["failed_precondition"],
+  challenge_used: ["failed_precondition"],
+  code_attempts: ["failed_precondition"],
+  code_not_confirmed: ["failed_precondition"],
+  conflict_of_interest: ["failed_precondition"],
+  detail_not_accepted: ["invalid_argument"],
+  device_not_bound: ["failed_precondition"],
+  evidence_missing: ["failed_precondition"],
+  evidence_required: ["failed_precondition"],
+  finding_missing: ["failed_precondition"],
+  inspector_known: ["failed_precondition"],
+  integrity_missing: ["failed_precondition"],
+  module_already_in: ["invalid_argument"],
+  module_not_addable: ["invalid_argument"],
+  module_not_in_pack: ["invalid_argument"],
+  module_not_removable: ["invalid_argument"],
+  module_unknown: ["invalid_argument"],
+  not_closed: ["failed_precondition"],
+  not_paused: ["failed_precondition"],
+  not_submitted: ["failed_precondition"],
+  pack_version_mismatch: ["failed_precondition"],
+  place_not_confirmed: ["failed_precondition"],
+  proof_picture_used: ["failed_precondition"],
+  reason_missing: ["failed_precondition"],
+  safety_unconfirmed: ["failed_precondition"],
+  severity_below_pack: ["invalid_argument"],
+  simulated_proof_only: ["failed_precondition"],
+  text_not_accepted: ["invalid_argument"],
+  too_many_attempts: ["resource_exhausted"],
+  too_many_in_a_row: ["failed_precondition"],
+  visit_paused: ["failed_precondition"],
+  visit_reassigned: ["failed_precondition"],
+  window_closed: ["failed_precondition"],
+  wrong_kind: ["invalid_argument"],
 };
 
 /** Every reason, sorted. */
@@ -218,9 +262,8 @@ export const PLATFORM_REASON_CODES = {
 } as const satisfies Readonly<Record<string, ErrorCode>>;
 
 /**
- * The sign-in session's own codes (branch `claude/signin-realms-48f164`, `error-codes-platform.ts`,
- * `services/lib/principal-guard.ts` and `authz.ts`): confirmed by that session, not yet in this
- * branch's catalogue, so they are typed as plain strings here and `satisfies ErrorCode` once it lands.
+ * The sign-in session's own codes (`error-codes-platform.ts`, `services/lib/principal-guard.ts` and
+ * `authz.ts`), in the catalogue, so a code that is not there does not compile.
  *
  * - `second_factor_required` is `realm_second_factor_required` (`failed_precondition`): the authority
  *   requires a second factor and the session has none yet; only personal endpoints answer until a step-up.
@@ -229,11 +272,11 @@ export const PLATFORM_REASON_CODES = {
  *
  * The last two are non-leaking `not_found`s: a screen shows the plain "not found", never the reason.
  */
-export const SIGN_IN_SESSION_REASON_CODES: Readonly<Record<string, string>> = {
+export const SIGN_IN_SESSION_REASON_CODES = {
   second_factor_required: "realm_second_factor_required",
   principal_not_allowed: "principal_not_allowed",
   authority_principal_required: "authority_principal_required",
-};
+} as const satisfies Readonly<Record<string, ErrorCode>>;
 
 /** The prefix of a proposed code: the service's name, as every service's codes carry theirs. */
 export const OVERSIGHT_CODE_PREFIX = "oversight_";
@@ -242,7 +285,7 @@ export const OVERSIGHT_CODE_PREFIX = "oversight_";
 export function reasonCode(reason: string): string {
   return (
     (PLATFORM_REASON_CODES as Readonly<Record<string, string>>)[reason] ??
-    SIGN_IN_SESSION_REASON_CODES[reason] ??
+    (SIGN_IN_SESSION_REASON_CODES as Readonly<Record<string, string>>)[reason] ??
     `${OVERSIGHT_CODE_PREFIX}${reason}`
   );
 }
@@ -255,7 +298,7 @@ export const OVERSIGHT_REASON_CODES: Readonly<Record<string, string>> = Object.f
   OVERSIGHT_REASONS.map((reason) => [reason, reasonCode(reason)]),
 );
 
-/** The codes the platform's catalogue does not have yet: what the build lane registers. */
+/** The `oversight_<reason>` codes: registered in the catalogue as part of `OVERSIGHT_ERROR_CODES`. */
 export const OVERSIGHT_PROPOSED_CODES: readonly string[] = OVERSIGHT_REASONS.map(reasonCode)
   .filter((code) => code.startsWith(OVERSIGHT_CODE_PREFIX))
   .sort();
@@ -302,7 +345,7 @@ export function reasonOfCode(code: string): string | undefined {
 /**
  * The code an answer carries when it has no reason, one per family, so every 4xx names a code of
  * the catalogue (`services/lib/error-codes-coverage.test.ts`). Where the platform has a code for
- * the situation it is used; the three that it has not are proposals.
+ * the situation it is used; the other three are Oversight's own (`oversight_*`).
  */
 export const FAMILY_DEFAULT_CODES: Readonly<Record<ApiErrorCode, string | null>> = {
   unauthenticated: "sign_in_required",
@@ -323,7 +366,7 @@ const PROPOSED_DEFAULT_CODES: ReadonlySet<string> = new Set(
   ),
 );
 
-/** The family defaults the platform's catalogue does not have yet. */
+/** The family defaults that are Oversight's own (`oversight_*`), registered in `OVERSIGHT_ERROR_CODES`. */
 export const OVERSIGHT_FAMILY_PROPOSED_CODES: readonly string[] = Object.values(
   FAMILY_DEFAULT_CODES,
 )

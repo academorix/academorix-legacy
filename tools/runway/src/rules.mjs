@@ -44,11 +44,7 @@ try {
 const ROOT_FILE = "runway.yaml";
 const IMAGES_TS = "infra/platform/src/constructs/images.ts";
 // Files that carry a copy of the KS account id (A3).
-const ID_COPIES = [
-  "infra/platform/src/config.ts",
-  "infra/video-analysis/src/config.ts",
-  ".github/workflows/infra-platform.yml",
-];
+const ID_COPIES = ["infra/platform/src/config.ts", ".github/workflows/infra-platform.yml"];
 const STRICT = ["staging", "production"]; // logical environments that only the KS account may serve
 const IMAGE_DIGEST = /sha256:[0-9a-f]{64}/g;
 const TWELVE_DIGITS = /(?<!\d)\d{12}(?!\d)/g;

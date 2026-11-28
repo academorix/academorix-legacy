@@ -16,6 +16,8 @@ export type WhatsNewSurface = "console" | "mobile";
 export interface WhatsNewItem {
   title: string;
   body: string;
+  /** Set on an item that comes from a platform record: its words for the viewer's language. */
+  text?: { title: string; body: string };
 }
 
 export interface ReleaseNote {

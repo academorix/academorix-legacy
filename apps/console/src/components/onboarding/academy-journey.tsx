@@ -43,7 +43,6 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import {
-  brandPalette,
   EMPTY_TENANT_THEME,
   PALETTE_STEPS,
   readTenantTheme,
@@ -106,6 +105,7 @@ import {
 } from "./finish-extras";
 import { academySize, sizeLayout } from "./scale-sizes-model";
 import { BRAND_SWATCHES } from "./brand-swatches";
+import { ariaColour, useBrandColour } from "./brand-colour";
 import { Celebration } from "./celebration";
 import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { GuidePanel } from "./guide-panel";
@@ -206,7 +206,7 @@ function ChipRadios<T extends string>({
       {options.map((o) => (
         <Radio
           key={o.id}
-          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
           value={o.id}
         >
           <Radio.Content>
@@ -296,7 +296,19 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     () =>
       (str(ctx.answers, "plan") as AcademyPlanId | null) ?? readPlanIntent() ?? MOST_POPULAR_PLAN,
   );
-  const context = (
+  // ACA-2135: a founding academy (the server's `trialKind`) is told about its free months, never
+  // the 15-day trial.
+  const founding = planQuery.data?.trialKind === "founding";
+  const context = founding ? (
+    <>
+      <ContextNote title={t("console.onb.plan.foundingTitle")}>
+        {t("console.onb.plan.founding")}
+      </ContextNote>
+      <ContextNote title={t("console.onb.plan.laterTitle")}>
+        {t("console.onb.plan.foundingLater")}
+      </ContextNote>
+    </>
+  ) : (
     <>
       <ContextNote title={t("console.onb.plan.trialTitle", { days: TRIAL_DAYS })}>
         {t("console.onb.plan.trial")}
@@ -356,7 +368,11 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       context={context}
       illustration="plan"
-      subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+      subtitle={
+        founding
+          ? t("console.onb.plan.founding")
+          : t("console.onb.plan.subtitle", { days: TRIAL_DAYS })
+      }
       title={t("console.onb.plan.title")}
       // The choice is kept on the run; it pre-selects the plan in Checkout when the trial ends.
       onContinue={() => ctx.complete(planAnswers(view, plan))}
@@ -404,8 +420,9 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
 }
 
 /**
- * The founding offer as one confirmation card: the server's monthly and yearly price, the date the
- * price is held until, the trial, the limits. Every figure and date is the server's (`OfferView`).
+ * The founding offer as one confirmation card: the server's monthly and yearly price (or "free"
+ * for the free months, ACA-2135), the date it is held until, the first charge with its notice, the
+ * trial, the limits. Every figure and date is the server's (`OfferView`).
  */
 function OfferCard({ offer }: { offer: OfferView }) {
   const { t, locale } = useI18n();
@@ -427,11 +444,16 @@ function OfferCard({ offer }: { offer: OfferView }) {
         </Chip>
       </div>
       <p className="type-h2 tabular-nums">
-        {t("console.onb.plan.offerPrice", {
-          price: formatMoney({ amountMinor: offer.amountMinor, currency: offer.currency }, locale),
-        })}
+        {offer.free
+          ? t("console.onb.plan.offerFree", { months: offer.lockMonths })
+          : t("console.onb.plan.offerPrice", {
+              price: formatMoney(
+                { amountMinor: offer.amountMinor, currency: offer.currency },
+                locale,
+              ),
+            })}
       </p>
-      {offer.yearlyAmountMinor !== null ? (
+      {offer.yearlyAmountMinor !== null && !offer.free ? (
         <p className="type-small text-muted tabular-nums">
           {t("console.onb.plan.offerYearly", {
             price: formatMoney(
@@ -448,10 +470,19 @@ function OfferCard({ offer }: { offer: OfferView }) {
             ? t("console.onb.plan.offerLockedUntil", { months: offer.lockMonths, date: untilLabel })
             : t("console.onb.plan.offerLock", { months: offer.lockMonths })}
         </li>
-        <li className="flex items-center gap-2">
-          <Check aria-hidden className="size-4 shrink-0 text-success" />
-          {t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
-        </li>
+        {offer.free && offer.noticeDays !== null ? (
+          <li className="flex items-center gap-2">
+            <Check aria-hidden className="size-4 shrink-0 text-success" />
+            {t("console.onb.plan.offerThen", { days: offer.noticeDays })}
+          </li>
+        ) : null}
+        {offer.free ? null : (
+          // ACA-2135: the offer's months are the academy's trial, never "a 15-day free trial".
+          <li className="flex items-center gap-2">
+            <Check aria-hidden className="size-4 shrink-0 text-success" />
+            {t("console.onb.plan.offerNoCard")}
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <Check aria-hidden className="size-4 shrink-0 text-success" />
           {t("console.onb.plan.offerLimits", {
@@ -739,15 +770,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 type ColourFormat = "hex" | "rgb" | "hsl";
 
-/** React Aria's colour value for a stored hex / oklch string, or null. */
-function ariaColour(v: string) {
-  try {
-    return parseColor(v);
-  } catch {
-    return null;
-  }
-}
-
 function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
@@ -761,11 +783,14 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       readTenantTheme(saved) ?? { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo } },
     [draft, saved],
   );
-  const color = base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
+  // The colour, its palette and the live preview keep their identity between renders: the
+  // preview goes to the theme provider, which re-renders this step (ACA-2468, React #185).
+  const { color, picked, palette, previewInput } = useBrandColour(
+    base,
+    str(ctx.answers, "brandColor"),
+  );
   const [format, setFormat] = useState<ColourFormat>("hex");
   const [typed, setTyped] = useState<string | null>(null);
-  const picked = ariaColour(color);
-  const palette = useMemo(() => brandPalette(picked?.toString("hex") ?? color), [picked, color]);
   // Real errors only (an unparseable colour). A colour near a status colour is information
   // (<BrandStatusNote>): the status colour moves, the brand never does, and Continue stays on.
   const refused = palette
@@ -803,10 +828,6 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   // The draft (colour, corners, typeface) paints the whole journey frame live. It is a preview
   // only: never stored as the academy's pre-paint theme, and dropped when the step unmounts (the
   // saved theme, written into Member Config on Continue, takes over).
-  const previewInput = useMemo<TenantThemeInput | null>(
-    () => (palette ? { ...base, primary: color } : null),
-    [palette, base, color],
-  );
   useEffect(() => {
     setPreview(previewInput);
     return () => setPreview(null);

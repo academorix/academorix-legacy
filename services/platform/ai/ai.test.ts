@@ -267,7 +267,7 @@ describe("platform kill switch (ai.engine)", () => {
     });
   });
 
-  it("staging reads the engine on with no stored override; a fresh production environment reads it off, even with the academy on and the notice accepted (AI addendum section 7 unsigned)", async () => {
+  it("staging and a fresh production environment read the engine on with no stored override (owner decision 2026-11-25); an operator's global off still wins", async () => {
     const P = await academy("aiprod");
     await flag(null); // no stored override: the catalogue default decides
     const llm = fakeAi();
@@ -287,9 +287,15 @@ describe("platform kill switch (ai.engine)", () => {
     flagEnvForTest("production");
     try {
       expect(await config.capabilityFlag({ key: "ai.engine" }, { authData: P.coach })).toEqual({
-        on: false,
+        on: true,
         source: "store",
       });
+      expect((await gen(P.coach)).aiGenerated).toBe(true);
+      llm.assertSentCount(1);
+      expect(await usageRows()).toBe(1);
+
+      // The kill switch stays: an operator's global off refuses before the provider.
+      await flag(false);
       await expect(gen(P.coach)).rejects.toMatchObject({
         code: "failed_precondition",
         message: AI_PLATFORM_OFF,
@@ -299,14 +305,8 @@ describe("platform kill switch (ai.engine)", () => {
         reason: "platform_off",
         message: AI_PLATFORM_OFF,
       });
-      llm.assertNothingSent(); // no provider call
-      expect(await usageRows()).toBe(0); // nothing metered
-
-      // Only an explicit operator override turns it on.
-      await flag(true);
-      expect((await gen(P.coach)).aiGenerated).toBe(true);
-      llm.assertSentCount(1);
-      expect(await usageRows()).toBe(1);
+      llm.assertSentCount(1); // no second provider call
+      expect(await usageRows()).toBe(1); // nothing more metered
     } finally {
       flagEnvForTest(null);
       llm.restore();

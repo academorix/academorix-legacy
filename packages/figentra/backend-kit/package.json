@@ -38,7 +38,6 @@
     "vitest": "catalog:"
   },
   "dependencies": {
-    "@academorix/brand": "workspace:^",
     "@academorix/db": "workspace:^",
     "@academorix/theming": "workspace:^",
     "@mikro-orm/core": "catalog:",

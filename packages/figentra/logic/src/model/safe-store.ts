@@ -27,7 +27,7 @@ export interface AsyncBackend {
 }
 
 export interface SafeStoreOptions {
-  /** Put in front of every key, e.g. `academorix.console.` (default none). */
+  /** Put in front of every key, e.g. `app.console.` (default none). */
   prefix?: string;
 }
 

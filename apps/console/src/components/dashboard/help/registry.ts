@@ -48,6 +48,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   families: ["/people/guardians", ["athletes", "invoices", "consents"]],
   staff: ["/people/staff", ["coaches", "background-checks", "payroll"]],
   coaches: ["/people/coaches", ["staff", "teams", "background-checks"]],
+  "staff-transfers": ["/people/staff-transfers", ["staff", "coaches", "teams"]],
   "global-ids": ["/people/global-id", ["athletes", "families", "consents"]],
   documents: ["/people/documents", ["athletes", "consents", "registrations"]],
   teams: ["/teams", ["rosters", "trials", "seasons"]],
@@ -111,6 +112,7 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   announcements: ["/communication/announcements", ["messages", "templates", "delivery-log"]],
   messages: ["/communication/messages", ["announcements", "incidents", "templates"]],
   community: ["/communication/community", ["messages", "announcements", "incidents"]],
+  "media-library": ["/communication/media", ["community", "goals", "staff"]],
   templates: [
     "/settings/notifications",
     ["notification-templates", "delivery-log", "announcements"],
@@ -157,6 +159,10 @@ const PAGES: Readonly<Record<string, readonly [string, readonly string[]]>> = {
   "marketing-short-links": [
     "/marketing/short-links",
     ["marketing-campaigns", "marketing-reports", "marketing-settings"],
+  ],
+  "marketing-in-app": [
+    "/marketing/in-app",
+    ["marketing-campaigns", "marketing-audiences", "marketing-settings"],
   ],
   reports: ["/reports", ["finance-overview", "attendance-analytics", "marketing-reports"]],
   "onboarding-funnel": ["/reports/onboarding", ["reports", "staff", "settings"]],

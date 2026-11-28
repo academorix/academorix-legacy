@@ -87,7 +87,7 @@ type ShotMeta = Pick<
   ProductShot,
   "frame" | "width" | "height" | "theme" | "url" | "tray" | "flush" | "status"
 >;
-const APP = "app.academorix.com";
+const APP = "console.academorix.com";
 
 /** Frame, size and theme of each capture, as the capture tool printed them (canvas v43). */
 const SHOTS = {

@@ -16,6 +16,8 @@
 import {
   ASSISTANT_SENSITIVE_KEY_PATTERN,
   ASSISTANT_SENSITIVE_TEXT_PATTERN,
+  isSensitiveAssistantKey,
+  isSensitiveAssistantText,
 } from "@academorix/domain";
 
 import type { AcademorixMessageKey, T } from "./message";
@@ -28,6 +30,10 @@ export const PRIVATE_SEGMENTS: readonly string[] = ["safety", "medical", "cases"
 /**
  * Keys that are medical or safeguarding, and the same vocabulary for free text: one list, shared
  * with the backend (`@academorix/domain`, FS-5), re-exported here under the phone's own names.
+ * The refusal itself goes through `isSensitiveAssistantKey` (broad, a substring: a false positive
+ * costs a missing field, a false negative leaks a child's health or welfare data) and
+ * `isSensitiveAssistantText` (on word boundaries so a name such as "Casey" survives while
+ * "Omar – injury update" does not), which read Arabic and Persian script as well as these patterns.
  */
 export const SENSITIVE_PATTERN = ASSISTANT_SENSITIVE_KEY_PATTERN;
 export const SENSITIVE_TEXT_PATTERN = ASSISTANT_SENSITIVE_TEXT_PATTERN;
@@ -99,7 +105,7 @@ const isPlainObject = (v: unknown): v is Record<string, unknown> =>
   typeof v === "object" && v !== null && !Array.isArray(v);
 
 /**
- * Removes every key matching {@link SENSITIVE_PATTERN}, at any depth (objects and arrays).
+ * Removes every key that `isSensitiveAssistantKey` refuses, at any depth (objects and arrays).
  * Returns a new value; the input is not mutated.
  */
 export function stripSensitive(value: unknown): unknown {
@@ -107,7 +113,7 @@ export function stripSensitive(value: unknown): unknown {
   if (!isPlainObject(value)) return value;
   const out: Record<string, unknown> = {};
   for (const [key, v] of Object.entries(value)) {
-    if (SENSITIVE_PATTERN.test(key)) continue;
+    if (isSensitiveAssistantKey(key)) continue;
     out[key] = stripSensitive(v);
   }
   return out;
@@ -119,7 +125,7 @@ const isKind = (v: unknown): v is AssistantRecordKind =>
 const cleanText = (v: unknown, max: number): string | undefined => {
   if (typeof v !== "string") return undefined;
   const t = v.trim();
-  if (!t || SENSITIVE_TEXT_PATTERN.test(t)) return undefined;
+  if (!t || isSensitiveAssistantText(t)) return undefined;
   return t.slice(0, max);
 };
 

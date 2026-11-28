@@ -18,7 +18,7 @@
  */
 import { ArrowUpRightFromSquare } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ComponentProps, ReactNode } from "react";
 
 import { useSiteCopyOptional } from "../util/site-copy";

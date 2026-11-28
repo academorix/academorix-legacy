@@ -1,4 +1,4 @@
-import { isIdentityError } from "@academorix/identity";
+import { DEFAULT_PHONE_CODE_LENGTH, isIdentityError } from "@academorix/identity";
 import { Button } from "heroui-native";
 import { useState } from "react";
 import { Text, View } from "react-native";
@@ -15,6 +15,7 @@ import { FormField } from "@/components/ui/form-field";
  * The same Twilio Verify code as phone sign-in (WhatsApp first, SMS fallback); the server attaches
  * the number to the signed-in account only after the code checks out (`updatePhoneNumber`), and
  * refuses a number another account already has. The number is never logged or tracked.
+ * ACA-721: the code field takes as many digits as the server says the code has (`codeLength`).
  */
 
 /** E.164, as the server's validator (`isE164` in services/platform/identity/phone-verify.ts). */
@@ -34,6 +35,7 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
   const { t } = useI18n();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [codeLength, setCodeLength] = useState(DEFAULT_PHONE_CODE_LENGTH);
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
   const [error, setError] = useState<AcademorixMessageKey | null>(null);
@@ -55,7 +57,8 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
     const to = phone.replace(/[\s-]/g, "");
     if (!E164.test(to)) return setError("mobile.auth.phone.invalid");
     void run(async () => {
-      await identity.requestPhoneCode({ phoneNumber: to });
+      const challenge = await identity.requestPhoneCode({ phoneNumber: to });
+      setCodeLength(challenge.codeLength);
       setPhone(to);
       setSent(true);
     });
@@ -97,7 +100,7 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
                 keyboardType: "number-pad",
                 autoComplete: "sms-otp",
                 textContentType: "oneTimeCode",
-                maxLength: 10,
+                maxLength: codeLength,
               }
             : undefined
         }
@@ -105,7 +108,7 @@ export function AttachPhone({ onAttached }: { onAttached: (phone: string) => voi
       <Button
         size="md"
         variant="secondary"
-        isDisabled={pending || (sent && code.trim().length < 4)}
+        isDisabled={pending || (sent && code.trim().length !== codeLength)}
         testID={sent ? "arrival.profile.phone.attach" : "arrival.profile.phone.send"}
         accessibilityLabel={t(
           sent ? "mobile.arrival.profile.phone.verify" : "mobile.auth.phone.send",

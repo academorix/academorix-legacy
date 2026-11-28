@@ -218,6 +218,29 @@ export interface CommerceNoticeV1 {
   occurredAt: string;
 }
 
+/**
+ * `guest-invoice-paid`: the balance of a GUEST invoice (an outside hirer who pays through a pay link, no account)
+ * reached zero by the signed provider path. Not `invoice-changed`: its "paid" needs a payer user, a guest has none.
+ * One message per invoice (`dedupeKey` is the invoice id); a part payment fires nothing. Ids, the externalRef the
+ * caller gave ("hire-quote:<quoteId>") and integer minor units only.
+ */
+export interface GuestInvoicePaidV1 {
+  version: 1;
+  /** `guest-invoice-paid:<invoiceId>`. */
+  dedupeKey: string;
+  tenantId: string;
+  externalRef: string;
+  invoiceId: string;
+  /** What came in on the invoice, integer minor units. */
+  amountMinor: number;
+  currency: string;
+  paidAt: string;
+}
+
+export const guestInvoicePaid = new Topic<GuestInvoicePaidV1>("guest-invoice-paid", {
+  deliveryGuarantee: "at-least-once",
+});
+
 export const commerceNotice = new Topic<CommerceNoticeV1>("commerce-notice", {
   deliveryGuarantee: "at-least-once",
 });

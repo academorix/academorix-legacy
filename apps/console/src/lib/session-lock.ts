@@ -1,0 +1,21 @@
+import { createSessionLock, openLockChannel } from "@academorix/web-ui/lock";
+
+/*
+ * The console's session lock (ui.md "Lock screen (console and Ops)", CTO 27 Nov 2026): one store
+ * for every console tab of this browser on this host (the channel is per origin, so two academy
+ * hosts are two sets of tabs; the server's lock covers the session either way). A lock made in a
+ * tab tells the server (`POST /identity/me/session-lock`: the console gate binds that call) and
+ * every other tab, which unmount their pages and show the lock screen at once.
+ */
+export const sessionLock = createSessionLock({ channel: openLockChannel() });
+
+/**
+ * The API client's answer to a refused request (lib/live.ts `stepUp.confirm`): `session_locked`
+ * locks every tab (each gate then shows the lock screen) and holds the request until the session is
+ * unlocked here or in another tab; it is then sent again. Anything else is not ours to confirm.
+ */
+export function holdUntilUnlocked(reason: "step_up" | "locked"): Promise<boolean> {
+  if (reason !== "locked") return Promise.resolve(false);
+  sessionLock.markLocked();
+  return sessionLock.waitForUnlock();
+}

@@ -148,6 +148,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
         </header>
 
         <SportSwitch
+          closeLabel={site.settings.land.pbar.close}
           initial={section.sport}
           label={section.sportsLabel}
           panes={built.map((b) => ({ key: b.key, node: b.stage }))}

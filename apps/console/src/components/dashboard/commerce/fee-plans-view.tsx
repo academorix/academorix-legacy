@@ -12,6 +12,7 @@ import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { CreateFlow, defineCreateFlow } from "../flows";
+import { bulkToggleConfirm } from "./fee-plans-model";
 import { NoAccess, Pill, useCommerceCan, useCommerceToasts } from "./kit";
 
 type Translate = ReturnType<typeof useT>;
@@ -78,17 +79,21 @@ export function FeePlansView() {
   const upsert = useUpsertPlan();
   const { toastError } = useCommerceToasts();
 
+  // The bare write: the bulk bar runs it per plan and shows one summary toast.
+  const flip = (p: FeePlan) =>
+    upsert.mutateAsync({
+      id: p.id,
+      name: p.name,
+      cadence: p.cadence,
+      price: p.price,
+      teamId: p.teamId,
+      description: p.description,
+      active: !p.active,
+    });
+
   const toggle = async (p: FeePlan) => {
     try {
-      await upsert.mutateAsync({
-        id: p.id,
-        name: p.name,
-        cadence: p.cadence,
-        price: p.price,
-        teamId: p.teamId,
-        description: p.description,
-        active: !p.active,
-      });
+      await flip(p);
       notify.success(t("console.commerce.feePlans.toast.saved", { name: p.name }));
     } catch (e) {
       toastError(e, t("console.commerce.feePlans.toast.couldntSave"));
@@ -162,6 +167,16 @@ export function FeePlansView() {
                   id: "toggle",
                   label: t("console.commerce.feePlans.toggle"),
                   onAction: (r) => void toggle(r),
+                  // The only commerce action safe in bulk (ACA-1221): switching plans off asks with the count.
+                  bulk: {
+                    write: flip,
+                    confirm: (rows) =>
+                      bulkToggleConfirm(rows, (off) => ({
+                        title: t("console.commerce.feePlans.bulk.offTitle", { count: off }),
+                        body: t("console.commerce.feePlans.bulk.offBody"),
+                        confirmLabel: t("console.commerce.feePlans.toggle"),
+                      })),
+                  },
                 },
               ]
             : []
@@ -288,6 +303,7 @@ function FeePlanFlowRoute({ existing }: { existing: FeePlan | null | undefined }
   const upsert = useUpsertPlan();
   const server = useRef({ sig: "", errors: {} as Record<string, string> });
   const edit = existing !== null;
+  // oxlint-disable-next-line react/refs -- the flow reads the server-error ref when it validates a step, never while rendering
   const flow = useMemo(() => buildFlow(t, server, edit), [t, edit]);
   const data =
     settings.data && existing !== undefined

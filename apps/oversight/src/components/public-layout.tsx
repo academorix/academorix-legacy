@@ -2,20 +2,24 @@ import type { RegisterContext } from "@academorix/oversight-api";
 import { usePortalHome, useRegisterContext } from "@academorix/oversight-api/react";
 import { clsx } from "clsx";
 import { Bars } from "@gravity-ui/icons";
-import { Dropdown, Label } from "@heroui/react";
+import { Dropdown, Label, Tabs } from "@heroui/react";
 import { Suspense, useEffect, type ReactNode } from "react";
 import { Outlet, useLocation, useNavigate } from "react-router";
 
 import { AuthorityMark } from "@/components/authority-mark";
-import { BetaChip, BetaStrip } from "@/components/beta-strip";
+import { EnvironmentChip, EnvironmentStrip } from "@/components/environment-strip";
 import { PersonAvatar, Loading, LoadError } from "@/components/kit";
 import { IconButton } from "@/components/kit-console/icon-button";
 import { MenuButton } from "@/components/menu-button";
 import { Notice } from "@/components/notice";
+import { OfflineStrip, useOfflineBanner } from "@/components/offline-strip";
+import { PortalSessionNotice, PortalSignOut, usePortalAccess } from "@/components/portal-sign-in";
 import { PoweredBy } from "@/components/powered-by";
+import { OfflineState } from "@/components/stale-line";
 import { Pressable } from "@/components/pressable";
 import { LanguageMenu, ThemeToggle } from "@/components/preferences";
 import { useMode } from "@/lib/brand";
+import { NO_TAB } from "@/lib/no-tab";
 import { isCode } from "@/lib/record-code";
 import { useI18n, usePublishProfile } from "@/lib/i18n";
 import { usePublicWords } from "@/lib/public";
@@ -117,7 +121,7 @@ function Header({
   const { t, text } = useI18n();
   const { authority } = context;
   // The register's one strip is the safety line: the beta notice is a chip here.
-  const betaChip = kind === "register" && context.environment === "beta";
+  const previewChip = kind === "register" && context.environment === "beta";
   const page = t(
     kind === "register" ? "oversight.public.registerName" : "oversight.public.portalName",
   );
@@ -139,9 +143,9 @@ function Header({
           </span>
         </Pressable>
         {aside}
-        {betaChip ? (
+        {previewChip ? (
           <div className="order-last basis-full sm:order-none sm:basis-auto">
-            <BetaChip />
+            <EnvironmentChip environment={context.environment} />
           </div>
         ) : null}
         <div className="flex items-center gap-1">
@@ -266,20 +270,25 @@ function PortalBar() {
   const items = [
     { to: "/portal", label: t("oversight.portal.nav.home") },
     { to: "/portal/report", label: t("oversight.portal.nav.report") },
+    { to: "/portal/cases", label: t("oversight.portal.nav.cases") },
   ];
   return (
     <div className="border-b border-separator bg-surface">
       <div className="mx-auto flex w-full max-w-6xl flex-wrap items-center justify-between gap-x-4 px-4 sm:px-6">
-        <nav aria-label={t("oversight.portal.nav.label")} className="flex gap-1">
-          {items.map((item) => {
-            const current = pathname.replace(/\/$/, "") === item.to;
-            return (
-              <Pressable key={item.to} href={item.to} isSelected={current} look="nav">
-                {item.label}
-              </Pressable>
-            );
-          })}
-        </nav>
+        <Tabs
+          selectedKey={items.find((item) => pathname.replace(/\/$/, "") === item.to)?.to ?? NO_TAB}
+        >
+          <Tabs.ListContainer className="max-w-full overflow-x-auto">
+            <Tabs.List aria-label={t("oversight.portal.nav.label")}>
+              {items.map((item) => (
+                <Tabs.Tab key={item.to} href={item.to} id={item.to}>
+                  {item.label}
+                  <Tabs.Indicator />
+                </Tabs.Tab>
+              ))}
+            </Tabs.List>
+          </Tabs.ListContainer>
+        </Tabs>
         {home.data ? (
           <div className="flex min-h-11 min-w-0 items-center gap-2">
             <PersonAvatar person={home.data.owner} size="sm" />
@@ -289,6 +298,7 @@ function PortalBar() {
                 · {t("oversight.portal.owner", { academy: text(home.data.academy.name) })}
               </span>
             </p>
+            <PortalSignOut />
           </div>
         ) : null}
       </div>
@@ -296,10 +306,32 @@ function PortalBar() {
   );
 }
 
+/**
+ * The portal's body: its bar and the page for a signed-in academy; the sign-in, a wait or a failure
+ * (`components/portal-sign-in.tsx`) for anyone else. A build on sample data opens as the sample owner.
+ */
+function PortalSection({ children }: { children: ReactNode }) {
+  const access = usePortalAccess();
+  return access.open ? (
+    <>
+      <PortalBar />
+      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+        <PortalSessionNotice />
+        <Suspense fallback={<Loading rows={8} />}>{children}</Suspense>
+      </main>
+    </>
+  ) : (
+    <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+      {access.screen}
+    </main>
+  );
+}
+
 export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
   const { t } = useI18n();
   const { preferMode } = useMode();
   const context = useRegisterContext();
+  const offline = useOfflineBanner() !== null;
   const { pathname } = useLocation();
 
   // Public pages open light unless the person chose a mode on this browser.
@@ -325,10 +357,12 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
   if (!data)
     return (
       <div className="flex min-h-screen flex-col">
-        <BetaStrip />
+        {offline ? <OfflineStrip /> : <EnvironmentStrip />}
         <div className="mx-auto w-full max-w-xl flex-1 px-4 py-16">
           {context.isError ? (
-            <LoadError onRetry={() => void context.refetch()} />
+            <LoadError error={context.error} onRetry={() => void context.refetch()} />
+          ) : context.fetchStatus === "paused" ? (
+            <OfflineState onRetry={() => void context.refetch()} />
           ) : (
             <Loading rows={4} />
           )}
@@ -338,17 +372,27 @@ export function PublicLayout({ kind }: { kind: "register" | "portal" }) {
 
   return (
     <div className="flex min-h-screen flex-col bg-background">
-      {kind === "portal" && data.environment === "beta" ? <BetaStrip /> : null}
+      {/* The register already carries its safety strip (one strip per screen); the portal says no connection. */}
+      {kind === "portal" && offline ? (
+        <OfflineStrip />
+      ) : kind === "portal" && data.environment === "beta" ? (
+        <EnvironmentStrip environment={data.environment} />
+      ) : null}
       {kind === "register" ? (
         <Notice strip kind="danger" role="note" title={<DangerLine context={data} />} />
       ) : null}
       <Header context={data} kind={kind} />
-      {kind === "portal" ? <PortalBar /> : null}
-      <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
-        <Suspense fallback={<Loading rows={8} />}>
+      {kind === "portal" ? (
+        <PortalSection>
           <Outlet context={data} />
-        </Suspense>
-      </main>
+        </PortalSection>
+      ) : (
+        <main className="mx-auto w-full max-w-6xl flex-1 px-4 py-6 sm:px-6 sm:py-8">
+          <Suspense fallback={<Loading rows={8} />}>
+            <Outlet context={data} />
+          </Suspense>
+        </main>
+      )}
       <Footer context={data} />
     </div>
   );

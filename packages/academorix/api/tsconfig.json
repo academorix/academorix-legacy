@@ -7,7 +7,9 @@
       "@academorix/audit": ["../../figentra/audit/src/index.ts"],
       "@academorix/collaboration": ["../../figentra/collaboration/src/index.ts"],
       "@academorix/domain": ["../domain/src/index.ts"],
-      "@academorix/iam": ["../../figentra/iam/src/index.ts"]
+      "@academorix/iam": ["../iam/src/index.ts"],
+      "@academorix/iam-core": ["../../figentra/iam/src/index.ts"],
+      "@academorix/iam-core/refine": ["../../figentra/iam/src/refine/index.ts"]
     }
   },
   "include": ["src"]

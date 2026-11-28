@@ -1,17 +1,24 @@
 import type { VideoIdentityView, VideoIdentities } from "@academorix/api";
-import { useMatchIdentities, useSetTrackIdentity, useVideoMatch } from "@academorix/api/react";
+import {
+  useFlag,
+  useMatchIdentities,
+  useSetTrackIdentity,
+  useVideoMatch,
+} from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
-import { router, Stack, useLocalSearchParams } from "expo-router";
-import { Button } from "heroui-native";
-import { Check, Lock } from "lucide-react-native";
+import { router, useLocalSearchParams } from "expo-router";
+import { Button, Radio, RadioGroup } from "heroui-native";
+import { Lock } from "lucide-react-native";
 import { useState } from "react";
-import { Pressable, ScrollView, Text, View } from "react-native";
+import { ScrollView, Text, View } from "react-native";
 
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { DataNum } from "@/components/ui/typography";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import {
   canConfirmPick,
   DEFAULT_CONFIDENCE_THRESHOLD,
@@ -39,34 +46,35 @@ export default function VideoWhoRoute() {
     matchId: string;
     trackId: string;
   }>();
-  const q = useMatchIdentities(matchId as Id<"videoMatch">);
-  const match = useVideoMatch(matchId as Id<"videoMatch">);
-  return (
-    <>
-      <Stack.Screen
-        options={{
-          title: t("mobile.video.review.sheetTitleNoNumber"),
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.7, 0.95],
-          sheetGrabberVisible: true,
-          headerShown: false,
-        }}
+  const on = useFlag("video.analysis") === true;
+  // The reads wait for the flag (like the sibling screens): with video off nothing is asked.
+  const q = useMatchIdentities(matchId as Id<"videoMatch">, on);
+  const match = useVideoMatch(on ? (matchId as Id<"videoMatch">) : undefined);
+  // The sheet's presentation is registered with its siblings in app/_layout.tsx.
+  if (!on)
+    return (
+      <Empty
+        pictogram="athlete"
+        title={t("mobile.video.off.title")}
+        description={t("mobile.video.off.body")}
       />
-      <QueryState query={q} title={t("mobile.queryState.title.videoWho")}>
-        {(d) => {
-          const track = d.identities.find((x) => x.trackId === trackId);
-          if (!track) return <Missing />;
-          return (
-            <WhoSheet
-              matchId={matchId as Id<"videoMatch">}
-              track={track}
-              roster={d.roster}
-              threshold={match.data?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD}
-            />
-          );
-        }}
-      </QueryState>
-    </>
+    );
+  return (
+    <QueryState query={q} title={t("mobile.queryState.title.videoWho")}>
+      {(d) => {
+        const track = d.identities.find((x) => x.trackId === trackId);
+        if (!track) return <Missing />;
+        return (
+          <WhoSheet
+            matchId={matchId as Id<"videoMatch">}
+            track={track}
+            roster={d.roster}
+            sample={d.sample}
+            threshold={match.data?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD}
+          />
+        );
+      }}
+    </QueryState>
   );
 }
 
@@ -95,11 +103,14 @@ function WhoSheet({
   matchId,
   track,
   roster,
+  sample,
   threshold,
 }: {
   matchId: Id<"videoMatch">;
   track: VideoIdentityView;
   roster: VideoIdentities["roster"];
+  /** The server's marker on the identities read: the number reading is the demo engine's. */
+  sample: boolean;
   threshold: number;
 }) {
   const { t } = useI18n();
@@ -162,17 +173,21 @@ function WhoSheet({
           </Button.Label>
         </Button>
       </View>
+      {/* The sheet's notice, under its header: the shirt number reading below is analysis output. */}
+      <SampleResultNotice sample={sample} />
       <Text className="font-body text-sm text-muted">{readLine}</Text>
-      <View accessibilityRole="radiogroup" className="gap-2">
+      <RadioGroup
+        value={pick ?? ""}
+        onValueChange={(v) => {
+          void Haptics.selectionAsync();
+          setPick(v);
+        }}
+        className="gap-2"
+      >
         {options.map((o) => (
-          <OptionRow
-            key={o.athleteId}
-            option={o}
-            selected={o.athleteId === pick}
-            onPick={setPick}
-          />
+          <OptionRow key={o.athleteId} option={o} selected={o.athleteId === pick} />
         ))}
-      </View>
+      </RadioGroup>
       <Text className="font-body text-xs text-muted">{t("mobile.video.review.noFace")}</Text>
       <Button
         variant="primary"
@@ -196,36 +211,25 @@ function WhoSheet({
   );
 }
 
-function OptionRow({
-  option: o,
-  selected,
-  onPick,
-}: {
-  option: SheetOption;
-  selected: boolean;
-  onPick: (id: string) => void;
-}) {
+function OptionRow({ option: o, selected }: { option: SheetOption; selected: boolean }) {
   const { t } = useI18n();
   const number = o.shirtNumber !== null ? String(o.shirtNumber) : "–";
   return (
-    <Pressable
+    <RadioGroup.Item
+      value={o.athleteId}
+      isDisabled={!o.pickable}
+      hitSlop={0}
       testID={`videoWho.option.${o.athleteId}`}
-      accessibilityRole="radio"
       accessibilityLabel={
         o.pickable
           ? `${o.name}, ${t("mobile.video.stats.shirt", { number })}`
           : `${o.name}. ${t("mobile.video.review.noConsent")}`
       }
-      accessibilityState={{ selected, disabled: !o.pickable }}
-      disabled={!o.pickable}
-      onPress={() => {
-        void Haptics.selectionAsync();
-        onPick(o.athleteId);
-      }}
-      className={`min-h-14 flex-row items-center gap-3 rounded-md border px-3 py-2 active:opacity-70 ${
+      className={`min-h-14 justify-start gap-3 rounded-md border px-3 py-2 ${
         selected ? "border-foreground bg-accent-soft" : "border-border bg-surface-secondary"
       } ${o.pickable ? "" : "opacity-60"}`}
     >
+      {o.pickable ? <Radio /> : <Icon as={Lock} size={16} color="muted" />}
       <View className="h-8 min-w-8 items-center justify-center rounded-md bg-surface-tertiary px-1.5">
         <DataNum className="text-sm">{number}</DataNum>
       </View>
@@ -235,13 +239,6 @@ function OptionRow({
           <Text className="font-body text-xs text-muted">{t("mobile.video.review.noConsent")}</Text>
         )}
       </View>
-      {o.pickable ? (
-        selected ? (
-          <Icon as={Check} size={20} color="foreground" strokeWidth={2.5} />
-        ) : null
-      ) : (
-        <Icon as={Lock} size={16} color="muted" />
-      )}
-    </Pressable>
+    </RadioGroup.Item>
   );
 }

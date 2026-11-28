@@ -19,6 +19,8 @@ export type ApiKeyAccess = "read" | "write";
 export const hashOf = (key: string) => createHash("sha256").update(key).digest("hex");
 
 export interface ResolvedApiKey {
+  /** The key's row id (its public id is `apk_…`). */
+  keyUuid: string;
   tenantUuid: string;
   userUuid: string;
   userName: string;
@@ -43,6 +45,7 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
     await em.execute("select set_config('app.api_key_hash', ?, true)", [hash]);
     const [r] = await em.execute<
       {
+        id: string;
         tenant_id: string;
         created_by: string;
         access: ApiKeyAccess;
@@ -51,7 +54,7 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
         permissions: ApiKeyPermissions | null;
       }[]
     >(
-      `SELECT k.tenant_id, k.created_by, k.access, u.name, k.scope_path, k.permissions
+      `SELECT k.id, k.tenant_id, k.created_by, k.access, u.name, k.scope_path, k.permissions
          FROM api_keys k LEFT JOIN "user" u ON u.id = k.created_by
         WHERE k.key_hash = ? AND k.revoked_at IS NULL
           AND (k.expires_at IS NULL OR k.expires_at > now())`,
@@ -64,6 +67,7 @@ export async function resolveApiKey(secret: string): Promise<ResolvedApiKey | nu
       [hash],
     );
     return {
+      keyUuid: r.id,
       tenantUuid: r.tenant_id,
       userUuid: r.created_by,
       userName: r.name ?? "",

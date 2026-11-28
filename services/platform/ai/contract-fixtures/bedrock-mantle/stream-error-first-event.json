@@ -1,0 +1,14 @@
+{
+  "description": "A 200 stream whose first data event is an error object (throttled), before any output.",
+  "source": "hand-written from the Amazon Bedrock Mantle (OpenAI-compatible Chat Completions) documentation; NOT a recording; the in-stream error object is the OpenAI-compatible one, a guess for Mantle",
+  "status": 200,
+  "events": [
+    {
+      "error": {
+        "message": "Too many requests, please wait before trying again.",
+        "type": "rate_limit_error",
+        "code": "429"
+      }
+    }
+  ]
+}

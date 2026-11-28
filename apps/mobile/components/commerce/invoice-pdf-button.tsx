@@ -1,5 +1,5 @@
 import { useInvoicePdf } from "@academorix/api/react";
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions/locales";
 import type { Id } from "@academorix/domain";
 import { File, Paths } from "expo-file-system";
 import * as Haptics from "@/lib/haptics";

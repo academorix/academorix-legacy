@@ -28,7 +28,24 @@ test("normalizeHost lowercases and drops the port and trailing dot; rejects junk
 test("localeFor: `_` is the site default, known languages pass, anything else is a 404", () => {
   assert.equal(localeFor("_", "ar"), "ar");
   assert.equal(localeFor("ru", "en"), "ru");
-  assert.equal(localeFor("de", "en"), null);
+  // the fifteen, by their exact codes
+  for (const code of [
+    "hi",
+    "ur",
+    "bn",
+    "ml",
+    "fil",
+    "fa",
+    "zh-Hans",
+    "fr",
+    "es",
+    "pt-BR",
+    "de",
+    "tr",
+  ])
+    assert.equal(localeFor(code, "en"), code, code);
+  for (const bad of ["zh-hans", "pt-br", "xx", "zh", "pt", "EN"])
+    assert.equal(localeFor(bad, "en"), null, bad);
   assert.equal(localeFor("programs", "en"), null);
 });
 
@@ -65,11 +82,15 @@ test("an academy image never points at one of our own hosts (review S4)", () => 
   // The browser would fetch it with the visitor's session cookie while sites are under academorix.com.
   for (const url of [
     "https://api.academorix.com/auth/sign-out",
+    "https://console.academorix.com/logo.png",
     "https://app.academorix.com/logo.png",
     "https://auth.academorix.com/x.png",
     "https://academorix.com/logo.png",
     "https://falcons.academorix.com/a.png",
     "https://other.sites.academorix.com/a.png",
+    // The sites' own domain (ACA-2095) is ours too.
+    "https://academorix.site/a.png",
+    "https://falcons.academorix.site/a.png",
     "https://API.Academorix.com/a.png",
     "https://api.academorix.com./a.png",
     "https://x.academorix.app/a.png",

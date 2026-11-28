@@ -38,14 +38,22 @@ const SPEC: ImportSpec<ImportResult<typeof useImportOpeningBalances>> = {
       line: row.line,
       label: row.athleteName ?? row.raw.athlete ?? "",
       detail: row.amount
-        ? row.kind === "credit"
-          ? t("console.finance.openingBalances.credit", {
-              amount: formatMoney({ ...row.amount, amountMinor: -row.amount.amountMinor }),
-            })
-          : t("console.finance.openingBalances.invoice", {
-              amount: formatMoney(row.amount),
-              date: row.dueOn ?? "",
-            })
+        ? [
+            row.kind === "credit"
+              ? t("console.finance.openingBalances.credit", {
+                  amount: formatMoney({ ...row.amount, amountMinor: -row.amount.amountMinor }),
+                })
+              : t("console.finance.openingBalances.invoice", {
+                  amount: formatMoney(row.amount),
+                  date: row.dueOn ?? "",
+                }),
+            // Who is charged (or credited), so finance reads it before pressing Import.
+            row.payerName
+              ? t("console.finance.openingBalances.chargedTo", { name: row.payerName })
+              : null,
+          ]
+            .filter(Boolean)
+            .join(" · ")
         : undefined,
       errors: row.errors,
       warnings: [],

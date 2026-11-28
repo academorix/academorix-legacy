@@ -53,7 +53,18 @@
   }
 
   /* ── the stage ────────────────────────────────────────────────────────────────────────────── */
+  /* One height from the first frame, filled to the bottom (ACA-2386). Every view (the intro and
+     the four demos, all rendered from the first frame) sits in one grid cell, and the cell is as
+     tall as its tallest view's natural height, never below `--aisk-h`. `--aisk-h` is that tallest
+     finished demo, measured: the family's phone at its own proportions, 576 px on desktop and
+     tablet (owner 540, coach 531, Vision 190 without its conversation) and 720 px on a phone (a
+     330 px phone at iPhone proportions; Vision 558). What grows as a demo plays (each
+     conversation) is size-contained and scrolls inside, so no phase, role or language changes the
+     height. Each demo fills the cell: its main area (the board, the plan, the video, the phone)
+     takes what is left and the conversation stretches beside it, so every demo ends on the
+     stage's padding. */
   .aisk-stage {
+    --aisk-h: 576px;
     --aisk-raise: var(--surface-secondary);
     --aisk-line: var(--separator);
     position: relative;
@@ -78,8 +89,26 @@
     pointer-events: none;
   }
 
+  /* the stage's grid: the bar's row, then the views' row (`--aisk-h`); every view in that one cell,
+     the intro over both rows (the bar is hidden and inert while it shows) */
+  .aisk-tabs-root.aisk-tabs-root {
+    position: relative;
+    display: grid;
+    grid-template-areas:
+      "bar"
+      "view";
+    grid-template-columns: minmax(0, 1fr);
+    grid-template-rows: auto minmax(var(--aisk-h), auto);
+    gap: 8px 0;
+  }
+  .aisk-views {
+    display: contents;
+  }
+
   /* the bar: tabs, then Replay and Skip; hidden while the intro shows (it is inert then) */
   .aisk-bar {
+    grid-area: bar;
+    align-self: start;
     position: relative;
     z-index: 4;
     display: flex;
@@ -114,16 +143,13 @@
   }
 
   /* the views: one cell, the one on screen fades in over the others */
-  .aisk-views {
-    position: relative;
-    display: grid;
-    block-size: 600px;
+  .aisk-tabs-root > .aisk-views > .aisk-view {
+    grid-area: view;
+    margin: 0;
   }
   .aisk-view {
-    grid-area: 1 / 1;
     min-inline-size: 0;
     min-block-size: 0;
-    margin: 0;
     padding: 0;
     opacity: 0;
     visibility: hidden;
@@ -143,8 +169,18 @@
       transform var(--motion-sweep) var(--ease-burst),
       visibility 0s;
   }
+  /* a demo fills the cell; only its fixed parts size it (its conversation is size-contained) */
+  .aisk-panel.aisk-panel {
+    padding: 0;
+  }
   .aisk-panel > * {
     block-size: 100%;
+  }
+  /* the intro covers the bar's row too, so its cards sit centred in the whole stage */
+  .aisk-tabs-root > .aisk-views > .aisk-intro {
+    grid-area: auto;
+    grid-row: bar / view;
+    grid-column: 1;
   }
   .aisk-panel:focus-visible {
     outline: 2px solid var(--focus, var(--accent));
@@ -494,11 +530,10 @@
       margin-block-end: 28px;
     }
     .aisk-stage {
+      /* a phone: the family's 330 px phone; Vision stacks its video, clips, numbers and conversation */
+      --aisk-h: 720px;
       padding: 10px;
       border-radius: 20px;
-    }
-    .aisk-views {
-      block-size: 720px;
     }
     .aisk-intro {
       gap: 28px;

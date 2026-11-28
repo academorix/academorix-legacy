@@ -6,11 +6,11 @@
     "locales/ru.json",
     "locales/fr.json",
     "locales/es.json",
-    "locales/pt-BR.json"
+    "locales/pt-BR.json",
+    "locales/ur.json",
+    "locales/hi.json"
   ],
   "partialTargets": [
-    "locales/hi.json",
-    "locales/ur.json",
     "locales/bn.json",
     "locales/ml.json",
     "locales/fil.json",

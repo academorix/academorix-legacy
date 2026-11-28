@@ -12,6 +12,7 @@ import {
   ThemeProvider,
   usePathname,
   useRouter,
+  type ErrorBoundaryProps,
   type Theme,
 } from "expo-router";
 import * as SplashScreen from "expo-splash-screen";
@@ -24,6 +25,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { Text, useColorScheme } from "react-native";
 
 import { AssistantProvider, AssistantSheetHost } from "@/components/ai/assistant";
+import { AppErrorScreen } from "@/components/app-error-screen";
 import { KeyboardBarHost, KeyboardRoot } from "@/components/keyboard-format-bar";
 import {
   LimitedModeNotice,
@@ -729,6 +731,21 @@ function SessionThemeRuntime({ children }: { children: ReactNode }) {
 }
 
 export default withErrorReporting(RootLayout);
+
+/**
+ * The app's last boundary: a screen that throws with no route boundary below it shows the brand's
+ * error state with "Try again" (components/app-error-screen.tsx), never a blank or developer screen.
+ * The root layout's providers are gone when it renders, so it brings the two the message needs.
+ */
+export function ErrorBoundary({ error, retry }: ErrorBoundaryProps) {
+  return (
+    <AppI18n>
+      <HeroUINativeProviderRaw config={heroConfig}>
+        <AppErrorScreen error={error} retry={retry} />
+      </HeroUINativeProviderRaw>
+    </AppI18n>
+  );
+}
 
 function RootLayout() {
   // FA-14: React Query's onlineManager follows the phone's real connection, so the app's offline

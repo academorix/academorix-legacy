@@ -9,6 +9,7 @@
  * `light`/`dark` are the same tokens resolved to sRGB hex for native, where the Uniwind theme
  * doesn't expose the amber scale.
  */
+import { sportPatternDataUri, type SportPatternKey } from "./sport-patterns";
 
 export type TierFrameKey = "bronze" | "silver" | "gold" | "diamond";
 
@@ -108,6 +109,76 @@ export const NEUTRAL_FRAME: TierFrame = {
 
 export function tierFrame(tier: TierFrameKey | null | undefined): TierFrame {
   return tier ? TIER_FRAMES[tier] : NEUTRAL_FRAME;
+}
+
+/** The custom properties a holo card reads (HeroUI Pro `HoloCard`'s own variables). */
+export interface HoloCardVars {
+  "--holo-card-width": string;
+  "--holo-card-height": string;
+  "--holo-card-radius": string;
+  "--holo-card-bleed": string;
+  "--holo-card-inset-color": string;
+  "--holo-card-texture-opacity": string;
+  "--holo-card-pattern-opacity": string;
+}
+
+/** Everything a HeroUI Pro `HoloCard` needs to be an Academorix player card. */
+export interface HoloCardDress {
+  frame: TierFrame;
+  /** `HoloCard gradient`: the tier's ground. */
+  gradient: string;
+  /** `HoloCard patternSrc`: the sport's surface pattern in the tier's pattern colour. */
+  patternSrc: string;
+  /** `HoloCard patternSize`. */
+  patternSize: string;
+  /** The root's style: the card's box and the overlays' strength. */
+  vars: HoloCardVars;
+  /** `HoloCard.Surface`'s style: the tier's edge drawn inside the card. */
+  edge: { outline: string; outlineOffset: number };
+}
+
+/** The player card's box in px (the console's card face; the website scales it). */
+export interface HoloCardBox {
+  width: number;
+  height: number;
+  radius: number;
+  bleed: number;
+}
+
+/**
+ * The one dressing of the holo player card (owner, 28 Nov, round 2: "the real holo card"): HeroUI
+ * Pro `HoloCard` in the tier's frame (ground, edge, notches) with the sport's surface pattern as its
+ * texture, no rainbow foil, the palette never changed by the sport. The console's card preview and
+ * the website's cards both take it, so the two draw the same card. `theme` picks the literal colour
+ * of the texture (a data URI cannot read a CSS variable). Which tier carries the sheen is the
+ * domain's call (`tierHasSheen`).
+ */
+export function holoCardDress(
+  tier: TierFrameKey | null | undefined,
+  pattern: SportPatternKey,
+  theme: "light" | "dark",
+  box: HoloCardBox,
+): HoloCardDress {
+  const frame = tierFrame(tier);
+  return {
+    frame,
+    gradient: frame.gradient,
+    patternSrc: sportPatternDataUri(pattern, frame[theme].pattern),
+    patternSize: "240px 120px",
+    vars: {
+      "--holo-card-width": `${box.width}px`,
+      "--holo-card-height": `${box.height}px`,
+      "--holo-card-radius": `${box.radius}px`,
+      "--holo-card-bleed": `${box.bleed}px`,
+      "--holo-card-inset-color": frame.token.edge,
+      "--holo-card-texture-opacity": "0.35",
+      "--holo-card-pattern-opacity": "0.5",
+    },
+    edge: {
+      outline: `${frame.edgeWidth}px solid ${frame.token.edge}`,
+      outlineOffset: -frame.edgeWidth,
+    },
+  };
 }
 
 /**

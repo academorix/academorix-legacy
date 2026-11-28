@@ -44,18 +44,3 @@ export function SportSurface({
     </svg>
   );
 }
-
-/**
- * The same pattern as a `data:` SVG, for CSS textures (the HoloCard pattern/shine layers).
- * `color` must be a literal colour (CSS variables don't resolve inside a data URI).
- */
-export function sportPatternDataUri(pattern: SportPatternKey, color: string): string {
-  const paths = SPORT_PATTERNS[pattern]
-    .map(
-      (l) =>
-        `<path d="${l.d}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ""}${l.opacity !== undefined ? ` stroke-opacity="${l.opacity}"` : ""}/>`,
-    )
-    .join("");
-  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${W} ${H}" width="${W}" height="${H}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${paths}</svg>`;
-  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
-}

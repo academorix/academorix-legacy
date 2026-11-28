@@ -1,6 +1,6 @@
 import { useT } from "@/lib/i18n";
 import { useTheme } from "@/lib/theme";
-import { tierFrame } from "@academorix/brand/card-frames";
+import { holoCardDress } from "@academorix/brand/card-frames";
 import type { PictogramName } from "@academorix/brand/pictograms";
 import { PICTOGRAMS } from "@academorix/brand/pictograms";
 import { tierHasSheen, type CardPortrait, type PlayerCardView } from "@academorix/domain";
@@ -12,12 +12,12 @@ import { CardBody, Notches } from "./card-bodies";
 import { portraitUri } from "./card-dress";
 import { CARD_BLEED, CARD_H, CARD_RADIUS, CARD_W } from "./card-size";
 import { SPECIAL_PICTOGRAM, specialLine, tierName } from "./card-words";
-import { sportPatternDataUri } from "./sport-surface";
 
 /**
  * The player card preview (front face): HeroUI Pro `HoloCard` (tilt + light on pointer) dressed
- * in the brand's tier frame and the sport's surface pattern as its texture — no rainbow foil, the
- * palette never changes with the sport. Layout comes from `buildPlayerCard()`
+ * by the brand's one holo dressing (`holoCardDress`, `@academorix/brand/card-frames`: the tier's
+ * frame and the sport's surface pattern as its texture, the dressing the website's cards take
+ * too) — no rainbow foil, the palette never changes with the sport. Layout comes from `buildPlayerCard()`
  * (`SportConfig.card`); this only switches on `card.layout`. Only the Elite tier carries the
  * light sheen. Reduced motion: HoloCard stays flat on its own (it reads `prefers-reduced-motion`).
  *
@@ -48,12 +48,19 @@ export function PlayerCardPreview({
 }) {
   const t = useT();
   const { resolvedTheme } = useTheme();
-  const frame = tierFrame(card.tier);
   // Literal colours for the texture (a data URI can't resolve CSS variables): the theme's own.
-  const texture = sportPatternDataUri(
+  const dress = holoCardDress(
+    card.tier,
     card.pattern,
-    (resolvedTheme === "dark" ? frame.dark : frame.light).pattern,
+    resolvedTheme === "dark" ? "dark" : "light",
+    {
+      width: CARD_W,
+      height: CARD_H,
+      radius: CARD_RADIUS,
+      bleed: CARD_BLEED,
+    },
   );
+  const { frame } = dress;
   const pictogram = (
     card.pictogram in PICTOGRAMS ? card.pictogram : "sport-other"
   ) as PictogramName;
@@ -63,29 +70,15 @@ export function PlayerCardPreview({
   return (
     <figure aria-label={label ?? card.summary} className="m-0">
       <HoloCard
-        gradient={frame.gradient}
-        patternSize="240px 120px"
-        patternSrc={texture}
-        style={
-          {
-            "--holo-card-width": `${CARD_W}px`,
-            "--holo-card-height": `${CARD_H}px`,
-            "--holo-card-radius": `${CARD_RADIUS}px`,
-            "--holo-card-bleed": `${CARD_BLEED}px`,
-            "--holo-card-inset-color": frame.token.edge,
-            "--holo-card-texture-opacity": "0.35",
-            "--holo-card-pattern-opacity": "0.5",
-          } as React.CSSProperties
-        }
+        gradient={dress.gradient}
+        patternSize={dress.patternSize}
+        patternSrc={dress.patternSrc}
+        // the card keeps its size in any row it stands in; the brand's variables size it
+        style={{ flexShrink: 0, ...dress.vars }}
       >
         <HoloCard.Rotator>
           <HoloCard.Frame>
-            <HoloCard.Surface
-              style={{
-                outline: `${frame.edgeWidth}px solid ${frame.token.edge}`,
-                outlineOffset: -frame.edgeWidth,
-              }}
-            >
+            <HoloCard.Surface style={dress.edge}>
               <HoloCard.Pattern />
               <HoloCard.Inset />
               <HoloCard.Content>

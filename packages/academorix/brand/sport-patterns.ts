@@ -126,3 +126,21 @@ export const SPORT_PATTERNS: Readonly<Record<SportPatternKey, readonly PatternLa
 export function patternStroke(renderedHeight: number): number {
   return Math.max(1, Math.round((240 / Math.max(renderedHeight, 1)) * 10) / 10);
 }
+
+/**
+ * A sport's pattern as a `data:` SVG, for CSS textures (the holo player card's pattern and shine
+ * layers, HeroUI Pro `HoloCard` `patternSrc`). `color` must be a literal colour: CSS variables do
+ * not resolve inside a data URI. Moved from the console's card preview so the console and the
+ * website dress the same card (owner, 28 Nov, round 2).
+ */
+export function sportPatternDataUri(pattern: SportPatternKey, color: string): string {
+  const { width: w, height: h } = SPORT_PATTERN_VIEWBOX;
+  const paths = SPORT_PATTERNS[pattern]
+    .map(
+      (l) =>
+        `<path d="${l.d}"${l.dash ? ` stroke-dasharray="${l.dash}"` : ""}${l.opacity !== undefined ? ` stroke-opacity="${l.opacity}"` : ""}/>`,
+    )
+    .join("");
+  const svg = `<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" fill="none" stroke="${color}" stroke-width="2" stroke-linecap="square" stroke-linejoin="miter">${paths}</svg>`;
+  return `data:image/svg+xml,${encodeURIComponent(svg)}`;
+}

@@ -144,27 +144,39 @@ export function pickPackChallenge(
   items: readonly OutboxItem[],
   nowMs: number,
 ): PreIssuedChallenge | null {
-  if (kind !== "start" || !challenges) return null;
+  if (!challenges) return null;
   const used = new Set<string>();
   for (const i of items) if (i.payload.kind === "stamp") used.add(i.payload.challengeId);
   return (
     challenges.find(
-      (c) => !used.has(c.challengeId) && Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS,
+      (c) =>
+        purposeOf(c) === kind &&
+        !used.has(c.challengeId) &&
+        Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS,
     ) ?? null
   );
 }
 
-/** How many usable pre-issued challenges are left on the phone. */
+/** A challenge's purpose; a pack saved on the phone before the batch per purpose carried start challenges only. */
+function purposeOf(c: PreIssuedChallenge): StampKind {
+  return (c as Partial<PreIssuedChallenge>).purpose ?? "start";
+}
+
+/** How many usable pre-issued challenges of one purpose (a start unless said) are left on the phone. */
 export function packChallengesLeft(
   challenges: readonly PreIssuedChallenge[] | null | undefined,
   items: readonly OutboxItem[],
   nowMs: number,
+  kind: StampKind = "start",
 ): number {
   if (!challenges) return 0;
   const used = new Set<string>();
   for (const i of items) if (i.payload.kind === "stamp") used.add(i.payload.challengeId);
   return challenges.filter(
-    (c) => !used.has(c.challengeId) && Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS,
+    (c) =>
+      purposeOf(c) === kind &&
+      !used.has(c.challengeId) &&
+      Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS,
   ).length;
 }
 

@@ -11,7 +11,7 @@ import type {
   TextRef,
 } from "./common";
 import type { ChecklistAnswer, ChecklistSectionKey, SeverityRule } from "./field";
-import type { StampRef } from "./presence";
+import type { StampKind, StampRef } from "./presence";
 import type {
   AcademyFacts,
   ChecklistKind,
@@ -391,10 +391,16 @@ export interface VisitPlace {
   label: LocalizedText;
 }
 
-/** A single-use challenge issued with the pack, for a start with no signal (owner question 2, assumed). */
+/**
+ * A single-use challenge issued with the pack, for a stamp with no signal (owner question 2, assumed): one batch per
+ * purpose, so a start, a piece of evidence and the close can each be stamped offline (CTO 26 Nov: at most five per
+ * purpose). A challenge of one purpose never signs another purpose's stamp.
+ */
 export interface PreIssuedChallenge {
   challengeId: string;
   challenge: string;
+  /** The kind of stamp it may sign. */
+  purpose: StampKind;
   expiresAt: IsoDateTime;
 }
 

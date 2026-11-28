@@ -41,8 +41,8 @@ import { useTick } from "@/lib/use-tick";
  *
  *   online    `issuePresenceChallenge` then `stampVisit`, one after the other, the answer in hand at once (so the
  *             start can say "you are at the place" and go on, or say why not)
- *   no signal a stamp kept on the phone with the pack's pre-issued challenge, sent first when the connection is
- *             back (`lib/outbox-send.ts`); only the start has such a challenge (open item in the wave's notes)
+ *   no signal a stamp kept on the phone with one of the pack's pre-issued challenges of its own purpose (a start,
+ *             a piece of evidence, the close), sent first when the connection is back (`lib/outbox-send.ts`)
  *
  * The assertion is made when a stamp is made or sent and is never kept (`lib/passkey.ts`).
  */
@@ -241,9 +241,10 @@ export interface ProofStep {
  * The stamp before a piece of evidence and at the close (the same step as the start, PRESENCE-AND-PROOF.md section 4):
  * with the presence lock on, the place is read now and a stamp of kind `evidence` or `close` is made. Location never
  * blocks saving evidence or closing a visit: a stamp that cannot be made (no bound device, no signal, a refusal) is
- * returned as `skipped` with the reason and the visit goes on without it. With no signal there is no challenge for
- * these kinds on the phone (the pack's pre-issued ones are for a start), which is why this is online only. The
- * `silent` flag of a restricted visit is the server's to derive and is never sent.
+ * returned as `skipped` with the reason and the visit goes on without it. With no signal (or when the connection goes
+ * while the stamp is on its way) the stamp is kept on the phone under one of the pack's pre-issued challenges of its
+ * own purpose, in the lane before the call; with none left it is skipped as `offline`. The `silent` flag of a
+ * restricted visit is the server's to derive and is never sent.
  */
 export function useProofStep(
   checklist: VisitChecklist,
@@ -252,17 +253,38 @@ export function useProofStep(
   const lock = lockOf(checklist);
   const { deviceId, stampNow } = useStamper(checklist.inspection.id);
   const outbox = useOutbox();
+  const pack = useVisitPackView(checklist.inspection.id);
   const offline = outbox.ready && !outbox.online;
-  return useCallback(async () => {
+  const challenges = pack.data?.challenges;
+  const items = outbox.items;
+  return useCallback(async (): Promise<ProofStep> => {
     if (lock !== "on") return { skipped: "lock_off" };
     if (!deviceId) return { skipped: "no_device" };
-    if (offline) return { skipped: "offline" };
+    // With no signal the stamp waits on the phone under a pre-issued challenge of its own purpose.
+    const keep = async (reading?: PlaceReading): Promise<ProofStep> => {
+      const challenge = pickPackChallenge(challenges, kind, items, Date.now());
+      if (!challenge) return { skipped: "offline" };
+      const place = reading ?? (await readPlaceOnce());
+      const queued: StampInput = {
+        stampKind: kind,
+        challengeId: challenge.challengeId,
+        challenge: challenge.challenge,
+        deviceId,
+        ...(place.kind === "place"
+          ? { place: place.place }
+          : { placeDeclined: { reason: place.reason } }),
+        signals: stampSignalsOf({ offline: true }),
+      };
+      return { link: { queued } };
+    };
+    if (offline) return keep();
+    const reading = await readPlaceOnce();
     try {
-      const reading = await readPlaceOnce();
       const result = await stampNow({ kind, method: "position", reading });
       return { link: { stampId: result.stampId } };
     } catch (error) {
-      return { skipped: isNetworkLike(error) ? "offline" : "failed" };
+      // The connection went while the stamp was on its way: keep it on the phone as with no signal.
+      return isNetworkLike(error) ? keep(reading) : { skipped: "failed" };
     }
-  }, [deviceId, kind, lock, offline, stampNow]);
+  }, [challenges, deviceId, items, kind, lock, offline, stampNow]);
 }

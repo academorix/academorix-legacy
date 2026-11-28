@@ -136,12 +136,16 @@
   }
 
   /* ── the day thread: the stops as a vertical list on the line (board P2), the note card under it ── */
-  .h3t-scroll {
+  .h3t-scroll,
+  [dir="rtl"] .h3t-scroll {
     overflow: visible;
-    padding-block: 0;
+    padding: 12px 8px 4px;
+    scroll-snap-type: none;
+    -webkit-mask-image: none;
+    mask-image: none;
   }
   .h3t-inner {
-    min-width: 0;
+    inline-size: auto;
   }
   .h3t-stops {
     grid-template-columns: minmax(0, 1fr);

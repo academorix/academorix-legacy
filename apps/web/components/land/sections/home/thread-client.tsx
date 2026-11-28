@@ -8,6 +8,7 @@ import { useEffect, useRef, useState, type CSSProperties } from "react";
 import type { HomeThreadSection } from "@/lib/marketing/content";
 
 import { useDemoInView, useLoop } from "../../kit/in-view";
+import { useRowEdges } from "../../kit/row-edges";
 
 /** The runner moves to the next stop every 4 s (PAGE-TYPES 13); the first move comes 1.2 s after it starts. */
 const STEP_MS = 4000;
@@ -27,6 +28,14 @@ const fill = (s: string, v: Record<string, string | number>) =>
  * settled by the first-view pass (`data-ld-settle`), never hidden and drawn again. It stops for good when the visitor presses a stop, Previous or
  * Next. Under reduced motion it never moves and shows the first stop with the line drawn. The
  * sentence sits in an `aria-live` region.
+ *
+ * The row never widens the page (ui.md 5g.2 "Timeline row", owner 28 Nov: 19:40 and the card were cut
+ * off on the right). From 768 to 1099 px it is its own sideways scroller with scroll snap, starting at
+ * the first stop (the inline start in every direction), with the kit rail's edge fade on a side that
+ * has more (`data-more-start` / `data-more-end`, from the kit's `useRowEdges`: never a layout read in a
+ * scroll handler). It scrolls by itself only to bring a stop the visitor
+ * chose into view (nearest edge, never centred, never during the automatic loop) and never moves the
+ * page. The whole player is one surface (one edge, no shadow) with the note under a hairline.
  */
 export function ThreadPlayer({
   stops,
@@ -43,6 +52,8 @@ export function ThreadPlayer({
   const [auto, setAuto] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
+  /** Which ends of the row have more to see (the edge fades); both false while the row fits. */
+  const more = useRowEdges(scroller, ".h3t-stop");
   const demo = useDemoInView(box, { whole: true });
   const { reduced, round } = demo;
   // The line draws the first time the whole player is in view (not when its top edge peeks in).
@@ -62,16 +73,19 @@ export function ThreadPlayer({
     onStep: () => setOpen((o) => (o >= last ? 0 : o + 1)),
   });
 
-  // On a phone the stops scroll sideways: keep the open one in view without moving the page.
+  // Only after the visitor chose a stop (never during the automatic loop): bring it into the row's
+  // view at the nearest edge, without moving the page. The row starts at the first stop.
   useEffect(() => {
+    if (auto) return;
     const sc = scroller.current;
     const btn = sc?.querySelectorAll<HTMLElement>(".h3t-stop")[open];
     if (!sc || !btn || sc.scrollWidth <= sc.clientWidth + 1) return;
-    sc.scrollTo({
-      left: btn.offsetLeft - (sc.clientWidth - btn.offsetWidth) / 2,
-      behavior: reduced ? "auto" : "smooth",
-    });
-  }, [open, reduced]);
+    const row = sc.getBoundingClientRect();
+    const it = btn.getBoundingClientRect();
+    const by =
+      it.left < row.left ? it.left - row.left : it.right > row.right ? it.right - row.right : 0;
+    if (by) sc.scrollBy({ left: by, behavior: reduced ? "auto" : "smooth" });
+  }, [auto, open, reduced]);
 
   const go = (i: number) => {
     setAuto(false);
@@ -94,7 +108,12 @@ export function ThreadPlayer({
       role="group"
       style={{ "--p": p, "--n": stops.length } as CSSProperties}
     >
-      <div ref={scroller} className="h3t-scroll">
+      <div
+        ref={scroller}
+        className="h3t-scroll"
+        data-more-end={more.end ? "" : undefined}
+        data-more-start={more.start ? "" : undefined}
+      >
         <div className="h3t-inner">
           <div aria-hidden="true" className="h3t-line">
             <span className="h3t-track" />

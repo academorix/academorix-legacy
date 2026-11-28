@@ -11,9 +11,10 @@ architecture), Expo Router with native tabs, HeroUI Native and Uniwind, MapLibre
 | Tablet panes: Today, Academies and the Map split from 600 wide | `components/split-view.tsx`, `lib/layout.ts` | M4 |
 | The map: academies by band and today's visits in order, with a list beside it | `components/oversight-map.tsx`, `app/(tabs)/map` | M4 |
 | Arabic right to left: the language sheet, the reload that mirrors, Arabic and Cyrillic type | `app/language.tsx`, `lib/i18n.tsx`, `lib/typography.ts` | M4 |
+| The official's home: the day brief on Today, the approvals inbox and the decision with step-up, open alerts (acknowledge, dismiss) | `components/brief.tsx`, `app/approvals.tsx`, `app/approval/`, `app/alerts.tsx`, `app/alert/`, `app/step-up.tsx` | M3 (ACA-1331) |
 
-M1 (the encrypted store, the outbox, push), M2 (the inspector's visit flows) and M3 (approvals with
-step-up, alerts, the brief) are their own issues (ACA-1327, ACA-1329, ACA-1331).
+M1 (the encrypted store, the outbox, push) and M2 (the inspector's visit flows) are their own issues
+(ACA-1327, ACA-1329).
 
 ## Run it
 

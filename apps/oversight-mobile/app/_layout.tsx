@@ -11,6 +11,7 @@ import { useEffect, useMemo, type ReactNode } from "react";
 import { I18nManager, useColorScheme } from "react-native";
 import { GestureHandlerRootView } from "react-native-gesture-handler";
 
+import { StepUpHost } from "@/components/step-up-host";
 import { api } from "@/lib/api";
 import { DataLayerProvider } from "@/lib/data/provider";
 import { AppI18n, applyStoredDirection, useI18n } from "@/lib/i18n";
@@ -96,6 +97,28 @@ function RootStack() {
           />
         ))}
         <Stack.Screen name="outbox" options={{ title: t("oversight.mobile.outbox.title") }} />
+        <Stack.Screen name="approvals" options={{ title: t("oversight.approvals.title") }} />
+        <Stack.Screen
+          name="approval/[id]"
+          options={{ title: t("oversight.mobile.approvals.recordTitle") }}
+        />
+        <Stack.Screen name="alerts" options={{ title: t("oversight.mobile.alerts.title") }} />
+        <Stack.Screen
+          name="alert/[id]"
+          options={{ title: t("oversight.mobile.alerts.recordTitle") }}
+        />
+        {(["approval/decide", "alert/dismiss", "step-up"] as const).map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+        ))}
         <Stack.Screen
           name="language"
           options={{
@@ -106,6 +129,7 @@ function RootStack() {
           }}
         />
       </Stack>
+      <StepUpHost />
     </ThemeProvider>
   );
 }

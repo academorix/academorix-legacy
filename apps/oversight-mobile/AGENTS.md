@@ -63,6 +63,19 @@ named below.
    the phone yet: pictures (evidence, a quick note's photo), proof-of-place stamps, samples, the
    stopwatch, video and voice; such an item says so and the close waits for its picture.
 
+8. **The official's home** (`components/brief.tsx`, `app/approvals.tsx`, `app/approval/`,
+   `app/alerts.tsx`, `app/alert/`, `app/step-up.tsx`; M3, ACA-1331): Today opens with the day brief
+   (`useDayBrief`), urgent lines first, each a word, an icon and a count; approvals and alerts open
+   their own boards, cases, requests and evidence say they are the web's. The approvals inbox is
+   `useMyApprovalPages` (soonest to run out first); a decision (`useDecideApproval`, one intent key
+   per decision, the approval's `revision`) is a step-up call and needs a signal: it is never put in
+   the outbox. Any read or write refused for a fresh code (`reauth_required`) or for the authority's
+   second factor opens the step-up sheet once (`StepUpHost` in the root layout, `lib/step-up.ts`);
+   after a right code the person presses again, nothing is replayed for them. Open alerts are
+   `useOpenAlerts` (`listAlerts`, tab `open`): acknowledge and dismiss follow the row's `can`;
+   assigning, the other tabs and the filters stay on the web. The rules are pure and tested in node
+   (`lib/approvals.ts`, `lib/alerts.ts`, `lib/step-up.ts`, `lib/official-home.test.ts`).
+
 ## Verify
 
 ```bash
@@ -81,4 +94,6 @@ pnpm --filter @academorix/oversight-mobile lint
 | Database key | SecureStore, this device only, while unlocked | never in a file, log or the database; removed at sign-out |
 | Push token | sent once to `registerPushDevice` | never kept on the phone or answered by the server; a push carries a change kind and read roots only |
 | Position | read at a visit's start or close, handed to that call | never watched, kept or sent elsewhere; foreground only |
+| Day brief, the approvals inbox, open alerts (M3) | react-query's memory only, never a file (the approvals the sync keeps are the encrypted store's, row above) | the signed-in official; counts, actions and academies, never a child; a restricted alert says only that it exists; reasons and dismissal notes are screened for a person on the phone and by the server |
+| Step-up code (M3) | typed into the step-up sheet, sent once to `completeStepUp` | never kept, logged or cached; the sheet forgets it on every answer |
 | Visit journal (M2): answers, notes, findings, the close's receipt and integrity line of the official's visits | the encrypted store (`visit_journal`) | the signed-in official only; never a child's name (checked on the phone and by the server); pruned when the visit leaves the phone and nothing waits; deleted with the key at sign-out |

@@ -4144,6 +4144,7 @@
   "mobile.progressCard.tier.silver": "Gümüş",
   "mobile.progressCard.unrated": "Derecelendirilmemiş",
   "mobile.progressCard.yes": "Evet",
+  "mobile.queryState.error.server": "Bizim tarafımızda bir sorun oluştu. Biraz sonra tekrar deneyin.",
   "mobile.queryState.error.title": "Yüklenemedi",
   "mobile.queryState.notAvailable.description": "Academorix'in bu bölümü henüz açılmadı.",
   "mobile.queryState.notAvailable.title": "Henüz kullanılamıyor",

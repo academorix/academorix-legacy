@@ -4143,6 +4143,7 @@
   "mobile.progressCard.tier.silver": "Silber",
   "mobile.progressCard.unrated": "Nicht bewertet",
   "mobile.progressCard.yes": "Ja",
+  "mobile.queryState.error.server": "Auf unserer Seite ist etwas schiefgelaufen. Versuchen Sie es gleich noch einmal.",
   "mobile.queryState.error.title": "Laden fehlgeschlagen",
   "mobile.queryState.notAvailable.description": "Dieser Teil von Academorix ist noch nicht freigeschaltet.",
   "mobile.queryState.notAvailable.title": "Noch nicht verfügbar",

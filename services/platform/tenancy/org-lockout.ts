@@ -1,15 +1,15 @@
 import {
   guestLockout,
   guestLockoutProblem,
-  guestMayHoldRole,
+  privilegedHolders,
   type OrgLockoutMember,
 } from "@academorix/domain";
 import { tryFromPublicId } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { identity } from "~encore/clients";
+import { iam, identity } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
-import { organizationMembers } from "./org-access";
+import { organizationAcademyIds, organizationMembers } from "./org-access";
 
 /*
  * Owner lockout (CTO ruling, 28 Nov 2026; auth realm r2). A guest holding an owner or admin role is
@@ -19,17 +19,29 @@ import { organizationMembers } from "./org-access";
  * paths (sso.ts verify / remove) make the same check through `organizationPrivilegedMembers`. The
  * rule and the words are @academorix/domain `guestLockout` / `guestLockoutProblem`.
  *
- *   POST /internal/tenancy/organization-privileged-members   the organization's owners and admins
- *                                                            (ids and role words only)
+ * Who counts (auth realm r3): the organization's owners and admins AND, in each of its academies,
+ * whoever holds a grant a guest may not hold there (iam `academyPrivilegedHolders`: the academy's
+ * owner or admin role, a custom role ranking at admin or holding a management permission, a
+ * management permission). A guest holding either is refused every way in, so both would be locked
+ * out (`privilegedHolders` folds them to owner / admin).
+ *
+ *   POST /internal/tenancy/organization-privileged-members   those people (ids and role words
+ *                                                            only), for identity's domain checks
  */
 
-/** The organization's owners and admins (`acc_…`), ids and role words. */
+/** The organization's (`acc_…`) owners and admins and its academies' privileged holders. */
 export async function privilegedMembersOf(
   accountId: string,
 ): Promise<{ userId: string; role: string }[]> {
-  return (await organizationMembers(accountId))
-    .filter((m) => !guestMayHoldRole(m.role))
-    .map((m) => ({ userId: m.userId, role: m.role }));
+  const members = await organizationMembers(accountId);
+  const academyIds = await organizationAcademyIds(accountId);
+  const { holders } = academyIds.length
+    ? await iam.academyPrivilegedHolders({ tenantIds: academyIds })
+    : { holders: [] };
+  return privilegedHolders(
+    members.map((m) => ({ userId: m.userId, role: m.role })),
+    holders,
+  );
 }
 
 /** The owners and admins with the names and addresses identity holds (read per check, never kept). */
@@ -62,7 +74,7 @@ export async function assertSsoKeepsOwners(accountId: string, mayName: boolean):
   if (problem) throw coded.failedPrecondition("tenancy_sso_would_lock_out_owners", problem);
 }
 
-/** The organization's owners and admins, for identity's domain lockout check (internal). */
+/** The organization's privileged people, for identity's domain lockout checks (internal). */
 export const organizationPrivilegedMembers = api(
   { expose: false, method: "POST", path: "/internal/tenancy/organization-privileged-members" },
   async (req: { accountId: string }): Promise<{ members: { userId: string; role: string }[] }> =>

@@ -1,3 +1,4 @@
+import { ACADEMORIX_PERMISSIONS, ACADEMORIX_ROLES, roleMayHave } from "@academorix/iam";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +7,7 @@ import {
   customRoleForbiddenToGuests,
   GUEST_FORBIDDEN_PERMISSIONS,
   guestAcademyRoleRefusal,
+  guestCustomRoleEditRefusal,
   guestForbiddenAcademyGrant,
 } from "./org-guest-grant-rule";
 
@@ -86,5 +88,50 @@ describe("the grant's word and the refusal", () => {
     expect(words).toContain("operator identity");
     expect(words).toContain("docs/runbooks/ops-access.md");
     expect(guestAcademyRoleRefusal(null)).toContain("This academy's organization");
+  });
+});
+
+describe("built-in roles and the forbidden permissions (auth realm r3)", () => {
+  const forbidden = ACADEMORIX_PERMISSIONS.keys.filter((k) =>
+    GUEST_FORBIDDEN_PERMISSIONS.includes(k),
+  );
+
+  it("every forbidden permission is a real permission", () => {
+    expect(forbidden).toHaveLength(GUEST_FORBIDDEN_PERMISSIONS.length);
+    expect(GUEST_FORBIDDEN_PERMISSIONS).toContain("goals.settings");
+  });
+
+  it("among built-in roles only owner and admin hold one: the others are judged by name safely", () => {
+    const others = Object.keys(ACADEMORIX_ROLES).filter((r) => r !== "owner" && r !== "admin");
+    expect(others.length).toBeGreaterThan(5);
+    for (const p of forbidden)
+      for (const role of others) expect(roleMayHave(role, p), `${role} holds ${p}`).toBe(false);
+    expect(roleMayHave("admin", "goals.settings")).toBe(true);
+  });
+
+  it("notification defaults stay a branch manager's, so a guest may hold them", () => {
+    expect(roleMayHave("branch_manager", "notifications.settings.edit")).toBe(true);
+    expect(GUEST_FORBIDDEN_PERMISSIONS).not.toContain("notifications.settings.edit");
+    expect(
+      guestForbiddenAcademyGrant({ role: null, permission: "notifications.settings.edit" }),
+    ).toBe(false);
+  });
+});
+
+describe("editing a custom role held by guests (auth realm r3)", () => {
+  it("counts the guests and names no one", () => {
+    const one = guestCustomRoleEditRefusal("Elite Sports Group", 1);
+    expect(one).toContain("Elite Sports Group requires single sign-on");
+    expect(one).toContain("1 person holding this role is outside its verified domains");
+    expect(guestCustomRoleEditRefusal(null, 3)).toContain(
+      "This academy's organization requires single sign-on, and 3 people holding this role",
+    );
+  });
+
+  it("an edit adding a management permission makes a narrow role forbidden to guests", () => {
+    const narrow = ["attendance.view", "attendance.take"];
+    expect(customRoleForbiddenToGuests(narrow)).toBe(false);
+    expect(customRoleForbiddenToGuests([...narrow, "goals.settings"])).toBe(true);
+    expect(customRoleForbiddenToGuests([...narrow, "settings.tenant.edit"])).toBe(true);
   });
 });

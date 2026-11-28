@@ -47,7 +47,7 @@ import { readRollup } from "./rollups";
 import { foundAcademy, RULES, type CreatedAcademyWire } from "./signup";
 import { academyWire } from "./tree";
 import { profileOf } from "./realms";
-import { assertGuestMayHold } from "./org-guests";
+import { assertGuestMayHold, assertMoveMakesNoGuests } from "./org-guests";
 import type {
   AcademyRollupWire,
   OrganizationHomeWire,
@@ -391,7 +391,10 @@ export const createStandaloneAcademy = api(
  *     an entity of another academy is assigned to this academy's nodes (unassign it first);
  *   - the old organization's grants there are revoked, the new organization's members who reach
  *     every academy get theirs; old-organization members with a chosen reach lose it;
- *   - audited in the academy (`academy.moved`).
+ *   - audited in the academy (`academy.moved`);
+ *   - refused while the destination requires single sign-on and anyone holding an owner, admin or
+ *     settings-managing grant in the academy would be its guest (`tenancy_move_would_make_guests`,
+ *     counted; org-guests.ts `assertMoveMakesNoGuests`).
  */
 export const moveAcademyToOrganization = api(
   { expose: true, auth: true, method: "POST", path: "/organizations/:id/academies/move" },
@@ -427,6 +430,9 @@ export const moveAcademyToOrganization = api(
         async () => {
           if (source) {
             await assertEntitiesMovable(tenantId, source.org.name);
+            // CTO default 5 (auth realm r3, pending confirmation): its grants come along, so no
+            // holder of a grant a guest may not hold may arrive as a guest (org-guests.ts).
+            await assertMoveMakesNoGuests(tenantId, req.id, from, target.org.name);
             const previous = await organizationMembers(from);
             await withGlobal(orm, async (em) => {
               const t = await em.findOneOrFail(TenantRow, { id: tenantId as never });

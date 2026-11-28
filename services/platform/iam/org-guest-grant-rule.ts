@@ -21,12 +21,21 @@ import { allowedInCustomRole, isCustomRole } from "./custom-roles-core";
 /** Academy roles a guest of a strict organization never holds. */
 export const GUEST_FORBIDDEN_ACADEMY_ROLES: readonly string[] = ["owner", "admin"];
 
-/** Permission-, role- and settings-management permissions a guest never holds. */
+/**
+ * Permission-, role- and settings-management permissions a guest never holds. Among the built-in
+ * roles only owner and admin hold any of them (built-in roles are judged by name, so a guest-held
+ * built-in role never carries one; org-guest-grant-rule.test.ts pins it). `goals.settings` (the
+ * academy's active-goal limit) is academy-wide settings management (auth realm r3).
+ * `notifications.settings.edit` is not: the academy's notification defaults belong to running a
+ * branch (the built-in branch manager holds them through `notifications.*`), so a guest who may be
+ * a branch manager may hold it.
+ */
 export const GUEST_FORBIDDEN_PERMISSIONS: readonly string[] = [
   "iam.grants.manage",
   "settings.tenant.edit",
   "settings.billing.manage",
   "settings.ownership.transfer",
+  "goals.settings",
 ];
 
 /** What admin holds that a custom role may hold: a custom role with all of them ranks at admin. */
@@ -64,6 +73,20 @@ export function guestForbiddenAcademyGrant(g: AcademyGrantShape): boolean {
 /** The word a record keeps for such a grant: the role key, or `permission:<key>`. */
 export function academyGrantWord(g: AcademyGrantShape): string {
   return g.permission ? `permission:${g.permission}` : (g.role ?? "");
+}
+
+/**
+ * The refusal for a custom role edit that would give `count` of its holders, guests of the
+ * academy's strict organization, a role they may not hold (auth realm r3). Counted, never named:
+ * the editor sees the role's holder count already, and no more is said about who they are.
+ */
+export function guestCustomRoleEditRefusal(organization: string | null, count: number): string {
+  const who = organization?.trim() ? organization.trim() : "This academy's organization";
+  const held =
+    count === 1
+      ? "1 person holding this role is outside its verified domains"
+      : `${count} people holding this role are outside its verified domains`;
+  return `${who} requires single sign-on, and ${held}: a guest can't hold an owner, admin or settings-managing role. Take the role from them first, or leave out the settings and access-management permissions.`;
 }
 
 /** The refusal's words at grant time (the console shows the server's message). */

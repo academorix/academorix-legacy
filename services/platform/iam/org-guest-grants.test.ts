@@ -14,7 +14,9 @@ import { devInviteCode } from "./invites";
  * domains) is refused, at grant time, the academy's owner or admin role, a custom role holding a
  * settings-management permission, and a single management permission, on every grant path: a
  * direct grant, a staff invite and its acceptance. An on-domain person may hold them, and an
- * ordinary role is never checked. The sign-in read lists what such a person holds.
+ * ordinary role is never checked. The sign-in read lists what such a person holds. Editing a custom
+ * role a guest holds into a forbidden one is refused too (auth realm r3), and the lockout read lists
+ * the academy-level holders.
  */
 
 async function person(label: string, domain: string) {
@@ -158,6 +160,76 @@ describe("guests in academies of an organization that requires single sign-on", 
       tenantIds: [tenantId],
     });
     expect(none.grants).toEqual([]);
+  });
+
+  it("custom role edit: refuses making a guest-held role forbidden, counting, naming no one (r3)", async () => {
+    const guest = await member("agedit", guestDomain);
+    const role = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "Attendance taker", groups: { users_access: "read" } },
+      { authData: owner },
+    );
+    expect(await code(give(guest.userId, { role: `custom:${role.id}` }))).toBe("ok");
+    let refused: unknown = null;
+    try {
+      await iam.updateCustomRole(
+        { idempotencyKey: idem(), id: role.id, groups: { users_access: "read", settings: "full" } },
+        { authData: owner },
+      );
+    } catch (e) {
+      refused = e;
+    }
+    expect(refused).toBeInstanceOf(Error);
+    const message = refused instanceof Error ? refused.message : "";
+    expect(message).toContain("1 person holding this role is outside its verified domains");
+    expect(message).not.toContain(guest.email);
+    expect(message).not.toContain("agedit");
+    // Nothing changed: the role keeps its narrow permissions, so the guest holds nothing forbidden.
+    const [kept] = (await iam.listCustomRoles({ authData: owner })).items.filter(
+      (r) => r.id === role.id,
+    );
+    expect(kept?.permissions.some((p) => p.startsWith("settings."))).toBe(false);
+    expect(
+      (await iam.guestForbiddenAcademyGrants({ userId: guest.userId, tenantIds: [tenantId] }))
+        .grants,
+    ).toEqual([]);
+    // A rename (nothing added) is never refused.
+    expect(
+      await code(
+        iam.updateCustomRole(
+          { idempotencyKey: idem(), id: role.id, name: "Attendance reader" },
+          { authData: owner },
+        ),
+      ),
+    ).toBe("ok");
+  });
+
+  it("custom role edit: an on-domain holder's role may become settings-managing (r3)", async () => {
+    const insider = await member("agedin", orgDomain);
+    const role = await iam.createCustomRole(
+      { idempotencyKey: idem(), name: "Insider keeper", groups: { users_access: "read" } },
+      { authData: owner },
+    );
+    expect(await code(give(insider.userId, { role: `custom:${role.id}` }))).toBe("ok");
+    expect(
+      await code(
+        iam.updateCustomRole(
+          {
+            idempotencyKey: idem(),
+            id: role.id,
+            groups: { users_access: "read", settings: "full" },
+          },
+          { authData: owner },
+        ),
+      ),
+    ).toBe("ok");
+    // The lockout read now lists the insider as an academy-level holder, given in the academy.
+    const { holders } = await iam.academyPrivilegedHolders({ tenantIds: [tenantId] });
+    expect(holders).toEqual(
+      expect.arrayContaining([
+        { tenantId, userId: insider.userId, role: `custom:${role.id}`, originAccountId: null },
+      ]),
+    );
+    expect(holders.some((h) => h.role === "coach")).toBe(false);
   });
 
   it("staff invite: refuses inviting a guest's address as admin, allows coach", async () => {

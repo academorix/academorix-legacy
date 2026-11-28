@@ -1,7 +1,7 @@
-import { guestMayHoldRole, isOrganizationGuest } from "@academorix/domain";
+import { guestMayHoldRole, guestMoveProblem, isOrganizationGuest } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
-import { identity } from "~encore/clients";
+import { iam, identity } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import { guestGrantProblem } from "./org-guests-rule";
@@ -27,6 +27,14 @@ import { profileOf } from "./realms";
  *                                                  requires single sign-on
  *   POST /internal/tenancy/academy-organizations   the organizations of these academies (identity's
  *                                                  sign-in check, org-sso-sign-in.ts)
+ *   POST /internal/tenancy/academy-guests          which of these people are guests of the academy's
+ *                                                  strict organization (iam's custom role edit
+ *                                                  check, auth realm r3)
+ *
+ * An academy moved into an organization that requires single sign-on brings its grants along, so
+ * `assertMoveMakesNoGuests` (organizations.ts moveAcademyToOrganization, auth realm r3; CTO
+ * default 5, pending confirmation) refuses the move while any holder of a grant a guest may not
+ * hold there would be its guest (`tenancy_move_would_make_guests`, counted).
  */
 
 export interface OrgGuestDeps {
@@ -143,6 +151,70 @@ export const academyGuestStatus = api(
     email?: string | null;
   }): Promise<AcademyGuestStatusWire> => guard(() => academyGuestStatusOf(req)),
 );
+
+/** At most this many people per guest read (a custom role's holders, an academy's privileged). */
+const MAX_PEOPLE = 5000;
+
+/**
+ * Which of these people (`usr_…`) are guests of the organization (`acc_…`) while it requires single
+ * sign-on: none when it doesn't, or when it has no verified domain. Addresses are read from
+ * identity per call, never kept.
+ */
+export async function guestsOfOrganization(
+  accountId: string,
+  userIds: readonly string[],
+): Promise<string[]> {
+  const ids = [...new Set(userIds.filter((id) => tryFromPublicId("user", id) !== null))].slice(
+    0,
+    MAX_PEOPLE,
+  );
+  if (ids.length === 0 || !(await deps.ssoRequired(accountId))) return [];
+  const domains = await deps.verifiedDomains(accountId);
+  if (domains.length === 0) return [];
+  const { users } = await identity.userDirectory({ userIds: ids });
+  const emailOf = new Map(users.map((u) => [u.userId, u.email]));
+  return ids.filter((id) => isOrganizationGuest(emailOf.get(id) ?? null, domains));
+}
+
+/** Which of these people are guests of the academy's strict organization (internal, ids only). */
+export const academyGuests = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/academy-guests" },
+  async (req: {
+    tenantId: string;
+    userIds: string[];
+  }): Promise<{ organization: string | null; guests: string[] }> =>
+    guard(async () => {
+      const [org] = await organizationsOfAcademies([req.tenantId]);
+      if (!org) return { organization: null, guests: [] };
+      return {
+        organization: org.name,
+        guests: await guestsOfOrganization(org.accountId, req.userIds),
+      };
+    }),
+);
+
+/**
+ * Refuse moving the academy (`ten_…`) into the organization `accountId` while it requires single
+ * sign-on and any holder of a grant a guest may not hold there would be its guest
+ * (`failed_precondition`, `tenancy_move_would_make_guests`, counted). The grants the academy's
+ * current organization (`fromAccountId`) materialised are revoked by the move, so they don't count.
+ */
+export async function assertMoveMakesNoGuests(
+  tenantId: string,
+  accountId: string,
+  fromAccountId: string,
+  organization: string,
+): Promise<void> {
+  if (!(await deps.ssoRequired(accountId))) return;
+  const { holders } = await iam.academyPrivilegedHolders({ tenantIds: [tenantId] });
+  const staying = holders.filter((h) => h.originAccountId !== fromAccountId);
+  const guests = await guestsOfOrganization(
+    accountId,
+    staying.map((h) => h.userId),
+  );
+  const problem = guestMoveProblem(guests.length, organization);
+  if (problem) throw coded.failedPrecondition("tenancy_move_would_make_guests", problem);
+}
 
 /** The organizations of these academies (`ten_…`); an academy in none is left out. */
 export const academyOrganizations = api(

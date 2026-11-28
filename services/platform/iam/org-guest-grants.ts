@@ -6,7 +6,9 @@ import { coded, guard } from "../../lib/errors";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import {
   academyGrantWord,
+  customRoleForbiddenToGuests,
   guestAcademyRoleRefusal,
+  guestCustomRoleEditRefusal,
   guestForbiddenAcademyGrant,
   type AcademyGrantShape,
 } from "./org-guest-grant-rule";
@@ -25,6 +27,14 @@ import { getOrm } from "./orm";
  *   sign-in      POST /internal/iam/guest-forbidden-academy-grants: identity's session create hook
  *                (org-sso-sign-in.ts) reads a person's grants that a guest may not hold in the
  *                academies of strict organizations, and refuses the sign-in of a guest holding one.
+ *   role edit    `assertCustomRoleEditKeepsGuestsOut` (custom-roles.ts updateCustomRole, auth realm
+ *                r3): an edit that makes a custom role forbidden to guests is refused while any of
+ *                its holders is a guest of the academy's strict organization (tenancy
+ *                `academyGuests`), counted, never named.
+ *   lockout      POST /internal/iam/academy-privileged-holders (auth realm r3): who holds such a
+ *                grant in these academies, for tenancy's owner-lockout checks (requiring single
+ *                sign-on, a domain change, the daily DNS re-check) and an academy's move into a
+ *                strict organization. Ids, role words and the grant's organization only.
  */
 
 /** The custom role's permissions in this academy, or none (a deleted role grants nothing). */
@@ -77,6 +87,99 @@ export async function assertGuestMayHoldAcademyGrant(
       guestAcademyRoleRefusal(status.organization),
     );
 }
+
+/**
+ * Refuse a custom role edit that makes the role forbidden to guests (`permissions`, the role's new
+ * permissions) while any of `holderUserIds` is a guest of the academy's strict organization
+ * (`failed_precondition`, `iam_guest_cannot_hold_role`, counted). A role that stays allowed, or an
+ * academy outside such an organization, passes without asking tenancy who is a guest.
+ */
+export async function assertCustomRoleEditKeepsGuestsOut(
+  tenantId: string,
+  holderUserIds: readonly string[],
+  permissions: readonly string[],
+): Promise<void> {
+  if (holderUserIds.length === 0 || !customRoleForbiddenToGuests(permissions)) return;
+  const { organization, guests } = await tenancy.academyGuests({
+    tenantId,
+    userIds: [...new Set(holderUserIds)],
+  });
+  if (guests.length > 0)
+    throw coded.failedPrecondition(
+      "iam_guest_cannot_hold_role",
+      guestCustomRoleEditRefusal(organization, guests.length),
+    );
+}
+
+/** A grant a guest may not hold, in one academy: who, the role word, and the organization behind it. */
+export interface PrivilegedHolderWire {
+  /** ten_… */
+  tenantId: string;
+  /** usr_… */
+  userId: string;
+  /** The role key or `permission:<key>` (academyGrantWord). */
+  role: string;
+  /** acc_… of the organization role the grant was materialised from; null = given in the academy. */
+  originAccountId: string | null;
+}
+
+/** At most this many academies per lockout read (an organization's academies). */
+const MAX_LOCKOUT_ACADEMIES = 500;
+
+/**
+ * Who holds a grant a guest may not hold in these academies (`ten_…`): every grant not revoked and
+ * not expired (one starting later counts: it would bind them once it starts). Internal, for
+ * tenancy's lockout and move checks; ids and role words only.
+ */
+export const academyPrivilegedHolders = api(
+  { expose: false, method: "POST", path: "/internal/iam/academy-privileged-holders" },
+  async (req: { tenantIds: string[] }): Promise<{ holders: PrivilegedHolderWire[] }> =>
+    guard(async () => {
+      const out: PrivilegedHolderWire[] = [];
+      const orm = await getOrm();
+      for (const tenantId of [...new Set(req.tenantIds)].slice(0, MAX_LOCKOUT_ACADEMIES)) {
+        const tenantUuid = tryFromPublicId("tenant", tenantId);
+        if (!tenantUuid) continue;
+        const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
+          em.execute<
+            {
+              subject_user_id: string;
+              role: string | null;
+              permission: string | null;
+              origin_account_id: string | null;
+            }[]
+          >(
+            `SELECT subject_user_id::text AS subject_user_id, role, permission,
+                    origin_account_id::text AS origin_account_id
+               FROM grants
+              WHERE tenant_id = ?::uuid AND subject_user_id IS NOT NULL AND revoked_at IS NULL
+                AND (expires_at IS NULL OR expires_at > now())`,
+            [tenantUuid],
+          ),
+        );
+        const customs = new Map<string, Promise<AcademyGrantShape>>();
+        for (const r of rows) {
+          const key = `${r.role ?? ""}|${r.permission ?? ""}`;
+          let shape = customs.get(key);
+          if (!shape) {
+            shape = academyGrantShape(tenantId, r);
+            customs.set(key, shape);
+          }
+          const resolved = await shape;
+          if (!guestForbiddenAcademyGrant(resolved)) continue;
+          out.push({
+            tenantId: toPublicId("tenant", tenantUuid),
+            userId: toPublicId("user", r.subject_user_id),
+            role: academyGrantWord(resolved),
+            originAccountId: r.origin_account_id
+              ? toPublicId("account", r.origin_account_id)
+              : null,
+          });
+        }
+      }
+      return { holders: out };
+    }),
+);
 
 /** At most this many academies per call (a person's academies in strict organizations). */
 const MAX_ACADEMIES = 200;

@@ -4691,7 +4691,10 @@ export namespace tenancy {
          * an entity of another academy is assigned to this academy's nodes (unassign it first);
          * - the old organization's grants there are revoked, the new organization's members who reach
          * every academy get theirs; old-organization members with a chosen reach lose it;
-         * - audited in the academy (`academy.moved`).
+         * - audited in the academy (`academy.moved`);
+         * - refused while the destination requires single sign-on and anyone holding an owner, admin or
+         * settings-managing grant in the academy would be its guest (`tenancy_move_would_make_guests`,
+         * counted; org-guests.ts `assertMoveMakesNoGuests`).
          */
         public async moveAcademyToOrganization(id: string, params: {
     idempotencyKey: string

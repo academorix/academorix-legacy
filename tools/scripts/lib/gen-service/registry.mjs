@@ -244,7 +244,7 @@ export const FILE_STEM = /^[a-z0-9]+(?:-[a-z0-9]+)*$/;
 
 /**
  * The keys of an endpoint's `meta` (services/lib/kit/action-meta.ts, `ActionMeta`): the reader accepts
- * exactly these, as literals. Only `app`, `input` and (on a write) `live` with its `resource` (or its
+ * exactly these, as literals. Only `app`, `module`, `input` and (on a write) `live` with its `resource` (or its
  * `liveResource`, when the notice's word differs from the hooks' one) change the generated wrapper (and so
  * the declaration hash); the others feed the catalogue and are not read here.
  */
@@ -252,6 +252,7 @@ export const META_KEYS = [
   "risk",
   "actors",
   "app",
+  "module",
   "input",
   "resource",
   "invalidates",
@@ -265,12 +266,18 @@ export const META_INPUT_KEYS = ["file", "export"];
 /** An app key is an add-on id (`AddOnId`, packages/academorix/domain): lower snake case. */
 export const APP_KEY = /^[a-z][a-z0-9_]*$/;
 /**
- * Names the meta blocks write into api.ts (`assertApp`, `tenancy`, `validateInput`, `announce`,
+ * A module key of MODULE_FLAGS (packages/academorix/api/src/flags.ts): lower camel case. The wrapper
+ * refuses with `module_off` while the module is off for the caller's academy (ACA-2583).
+ */
+export const MODULE_KEY = /^[a-z][A-Za-z0-9]*$/;
+/**
+ * Names the meta blocks write into api.ts (`assertApp`, `tenancy`, `gate`, `validateInput`, `announce`,
  * `recordChange`, `recordChanged`): `meta.input.export` may not be one of them, or the import would clash.
  */
 export const META_IMPORT_NAMES = new Set([
   "assertApp",
   "tenancy",
+  "gate",
   "validateInput",
   "announce",
   "recordChange",

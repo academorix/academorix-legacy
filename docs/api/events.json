@@ -3,7 +3,7 @@
  "version": 1,
  "totals": {
   "topics": 127,
-  "subscriptions": 282,
+  "subscriptions": 283,
   "cronJobs": 118,
   "services": 47
  },
@@ -801,6 +801,11 @@
      "name": "community-consent-centre",
      "service": "community",
      "source": "services/comms/community/lifecycle.ts"
+    },
+    {
+     "name": "development-consent-centre-photo",
+     "service": "development",
+     "source": "services/coaching/development/subscriptions.ts"
     },
     {
      "name": "marketing-site-image-consent",

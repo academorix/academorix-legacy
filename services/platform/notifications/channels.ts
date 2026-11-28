@@ -251,10 +251,13 @@ export function brandPush(
 }
 type PushOutcome = SendOutcome & { deadTokens: string[] };
 
+/** A push with no working device for the recipient (a skipped row's `last_error`, ACA-2251). */
+export const NO_PUSH_DEVICE = "no registered device";
+
 /** Push to every device of a recipient: Expo tokens via Expo, browser subscriptions via Web Push. */
 export async function sendPush(input: PushInput): Promise<PushOutcome> {
   if (input.tokens.length === 0)
-    return { status: "skipped", error: "no registered device", deadTokens: [] };
+    return { status: "skipped", error: NO_PUSH_DEVICE, deadTokens: [] };
   if (fakeProviders()) {
     // A preview records the push (title + body) instead of reaching Expo or a browser.
     try {

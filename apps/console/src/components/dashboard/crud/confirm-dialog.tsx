@@ -38,6 +38,7 @@ export function ConfirmDialog({
       variant={look.confirmVariant}
       waiting={spec?.waiting ?? false}
       waitingLabel={spec?.waitingLabel}
+      disabled={spec?.confirmDisabled ?? false}
       onBusy={setBusy}
       onConfirm={onConfirm}
       onOpenChange={onOpenChange}
@@ -101,6 +102,7 @@ function ConfirmButton({
   variant,
   waiting,
   waitingLabel,
+  disabled,
   onBusy,
   onConfirm,
   onOpenChange,
@@ -110,19 +112,20 @@ function ConfirmButton({
   variant: "danger" | "secondary";
   waiting: boolean;
   waitingLabel?: string;
+  disabled: boolean;
   onBusy: (busy: boolean) => void;
   onConfirm: () => void | Promise<unknown>;
   onOpenChange: (open: boolean) => void;
 }) {
   const confirm = () => {
-    if (waiting || busy) return;
+    if (waiting || disabled || busy) return;
     void runConfirm(onConfirm, { onBusy, onDone: () => onOpenChange(false) });
   };
-  useShortcut(SHORTCUTS.primary, confirm, !busy && !waiting);
+  useShortcut(SHORTCUTS.primary, confirm, !busy && !waiting && !disabled);
   return (
     <Button
       aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
-      isDisabled={waiting}
+      isDisabled={waiting || disabled}
       isPending={busy}
       variant={variant}
       onPress={confirm}

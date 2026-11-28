@@ -480,12 +480,21 @@ export interface EmergencyRecipientWire {
   name: string;
   role: string;
   athleteIds: string[];
-  ack: { at: string; status: string; note: string | null } | null;
+  /**
+   * `status`: "safe" | "need_help" (their own answer) | "reached" (staff confirmed, when closing the
+   * alert, that they reached this person another way; `byName` is that staff member, ACA-2251).
+   */
+  ack: { at: string; status: string; note: string | null; byName?: string | null } | null;
   /**
    * "not_delivered": the alert could not be delivered to this recipient (ACA-2242: their emergency
    * push failed, the one automatic re-send too) and they have not acknowledged. Null otherwise.
    */
   delivery?: "not_delivered" | null;
+  /**
+   * Why it was not delivered (ACA-2251): "failed" (the push and its one re-send failed) or
+   * "no_device" (no working device, or the provider answered "bounced"). Null when delivered.
+   */
+  deliveryReason?: "failed" | "no_device" | null;
 }
 
 export interface RollCallWire {

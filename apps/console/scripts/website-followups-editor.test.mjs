@@ -55,7 +55,8 @@ test("Publish: Confirm is disabled with 'Saving brand…' while the staged brand
   assert.match(dialog, /waiting: savingBrand/);
   assert.match(dialog, /if \(savingBrand\) return;/);
   const confirm = read("../src/components/dashboard/crud/confirm-dialog.tsx");
-  assert.match(confirm, /isDisabled=\{waiting\}/);
+  // Waiting disables Confirm (ACA-2251 added a second reason, `confirmDisabled`).
+  assert.match(confirm, /isDisabled=\{waiting(?: \|\| disabled)?\}/);
   assert.match(confirm, /!busy && !waiting/);
   hasKeys(["console.website.publish.savingBrand"]);
 });

@@ -1043,6 +1043,9 @@ export const acknowledgeEmergency = api(
         r.ackAt = new Date(ack.at);
         r.ackStatus = ack.status;
         r.ackNote = ack.note;
+        // Their own answer replaces a staff "reached another way" confirmation (ACA-2251).
+        r.ackBy = null;
+        r.ackByName = null;
         // The person's own answer is a fact on the alert and on each child's timeline (ACA-2369):
         // one `emergency.acknowledged` per child they answered for (the status words only, never
         // the note), and only when the answer changed (the same answer again keeps the first).

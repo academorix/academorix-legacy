@@ -1505,6 +1505,108 @@ export const discardEmergencyBroadcast = api(
     }),
 );
 
+/** Recipients of an alert shown "not delivered": not delivered, not acknowledged (ACA-2251). */
+async function unconfirmedUndelivered(em: Em, broadcastId: string): Promise<number> {
+  const [row] = await em.execute<{ n: number }[]>(
+    `SELECT count(*)::int AS n FROM emergency_recipients
+      WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND broadcast_id = ?::uuid AND undelivered_at IS NOT NULL AND ack_at IS NULL`,
+    [fromPublicId("emergencyBroadcast", broadcastId)],
+  );
+  return row?.n ?? 0;
+}
+
+/**
+ * ACA-2251 (completes ACA-2242): staff confirm, per recipient, that they reached someone the alert
+ * could not be delivered to another way (a phone call, in person). The confirmation IS that
+ * person's acknowledgement: `ack_at` now, status "reached", `ack_by` / `ack_by_name` the caller
+ * (who and when, on the roll-call row), audited as `emergency.reached_otherwise` with user ids and a
+ * count only. That clears them from the roll-call's "not delivered" and from the emergency
+ * heartbeat. Only people shown "not delivered" can be confirmed (anyone else is refused); one
+ * already acknowledged is left as they are, so a repeat is harmless. Close refuses while any
+ * remain (`safety_emergency_close_unconfirmed_undelivered`).
+ */
+export const confirmEmergencyReached = api(
+  {
+    expose: true,
+    auth: true,
+    method: "PUT",
+    path: "/safety/emergency-broadcasts/:id/reached",
+    tags: ["safety-always"],
+  },
+  async (req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+    /** The recipients (user public ids) staff reached another way. */
+    userIds: string[];
+  }): Promise<EmergencyBroadcastWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      requirePermission(a, "safety.manage", null);
+      fromPublicId("emergencyBroadcast", req.id);
+      const wanted = [...new Set(Array.isArray(req.userIds) ? req.userIds : [])];
+      if (wanted.length === 0 || wanted.length > 5000)
+        throw coded.invalidArgument(
+          "safety_choose_people_reached",
+          "Choose the people you reached another way.",
+        );
+      for (const u of wanted) fromPublicId("user", u);
+      const target = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(BroadcastRow, { id: req.id as never }),
+      );
+      if (!target) throw coded.notFound("safety_alert_not_found", "alert not found");
+      await requireAlertInScope(a, target, { goneSessionsOk: true });
+      return write(a, "confirmEmergencyReached", req.idempotencyKey, async (em) => {
+        const b = await em.findOne(BroadcastRow, { id: req.id as never });
+        if (!b) throw coded.notFound("safety_alert_not_found", "alert not found");
+        if (!b.notifiedAt)
+          throw coded.failedPrecondition(
+            "safety_alert_not_sent_yet",
+            "This alert was not sent. Send it again or discard it.",
+          );
+        if (b.closedAt)
+          throw coded.failedPrecondition("safety_alert_is_closed", "This alert is closed.");
+        const rows = new Map(
+          (await em.find(RecipientRow, { broadcastId: b.id as never })).map((r) => [
+            r.userId as string,
+            r,
+          ]),
+        );
+        if (wanted.some((u) => !rows.get(u)?.undeliveredAt))
+          throw coded.invalidArgument(
+            "safety_reached_only_not_delivered",
+            "Only people the alert could not be delivered to can be confirmed as reached another way.",
+          );
+        const now = new Date();
+        const confirmed: string[] = [];
+        for (const u of wanted) {
+          const r = rows.get(u)!;
+          if (r.ackAt) continue;
+          r.ackAt = now;
+          r.ackStatus = "reached";
+          r.ackNote = null;
+          r.ackBy = a.userID as never;
+          r.ackByName = a.displayName;
+          confirmed.push(u);
+        }
+        if (confirmed.length) {
+          await recordAudit(a, a.tenantID, {
+            action: "emergency.reached_otherwise",
+            scopePath: a.grantedPaths[0] ?? "",
+            target: { type: "emergency", id: b.id, label: b.title },
+            changes: [
+              { field: "recipients", after: confirmed, class: "internal" },
+              { field: "count", after: confirmed.length, class: "internal" },
+            ],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await em.flush();
+        }
+        return broadcastView(em, b);
+      });
+    }),
+);
+
 export const closeEmergencyBroadcast = api(
   {
     expose: true,
@@ -1535,6 +1637,14 @@ export const closeEmergencyBroadcast = api(
             "This alert was not sent. Send it again or discard it.",
           );
         if (!b.closedAt) {
+          // ACA-2251: nobody the alert could not reach is left unconfirmed. Staff confirm each one
+          // was reached another way first (`confirmEmergencyReached`, which is their ack).
+          const unconfirmed = await unconfirmedUndelivered(em, b.id);
+          if (unconfirmed > 0)
+            throw coded.failedPrecondition(
+              "safety_emergency_close_unconfirmed_undelivered",
+              `${unconfirmed} ${unconfirmed === 1 ? "person" : "people"} the alert could not reach ${unconfirmed === 1 ? "is" : "are"} not confirmed yet. Confirm you reached each of them another way, then close the alert.`,
+            );
           b.closedAt = new Date();
           await recordAudit(a, a.tenantID, {
             action: "emergency.closed",

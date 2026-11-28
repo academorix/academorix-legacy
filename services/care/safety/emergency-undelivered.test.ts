@@ -1,5 +1,6 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { safety } from "~encore/clients";
 
 import { emergencyDeliveryFailed } from "../../platform/notifications/events";
 import {
@@ -9,7 +10,9 @@ import {
 } from "./emergency-delivery";
 import { BroadcastRow } from "./entities";
 import { getOrm } from "./orm";
-import { careWorld, type CareWorld } from "./test-world";
+import { emergencyPathState } from "./emergency-heartbeat";
+import { careWorld, code, type CareWorld } from "./test-world";
+import { idem } from "../../lib/testing";
 import { broadcastView } from "./views";
 
 /*
@@ -145,5 +148,135 @@ describe("the emergency heartbeat's delivery predicate (CTO ruling b2)", () => {
     expect(await emergencyDeliveriesHealthy()).toBe(true);
     // The same row seen from a day earlier is inside the window: the boundary is the 24 h.
     expect(await emergencyDeliveriesHealthy(new Date(Date.now() - 2 * 3_600_000))).toBe(false);
+  }, 60_000);
+});
+
+/*
+ * ACA-2251 (completes ACA-2242): a recipient with no working device (no push token, or the
+ * provider answered "bounced") is reported with reason "no_device": "not delivered" in the
+ * roll-call with that reason, never counted by the heartbeat. Closing an alert with anyone still
+ * "not delivered" needs staff to confirm, per person, that they reached them another way; that
+ * confirmation is their acknowledgement (status "reached", who and when) and clears the heartbeat.
+ */
+const recipientOf = async (b: string, user: string) =>
+  (await view(b)).recipients.find((r) => r.userId === user)!;
+
+const fields = (e: unknown) =>
+  (e as { details?: { fields?: { field: string; message: string }[] } }).details?.fields ?? [];
+
+const close = (id: string) =>
+  safety.closeEmergencyBroadcast({ idempotencyKey: idem(), id }, { authData: w.owner });
+
+const reached = (id: string, userIds: string[]) =>
+  safety.confirmEmergencyReached({ idempotencyKey: idem(), id, userIds }, { authData: w.owner });
+
+describe("not delivered: the reason (ACA-2251)", () => {
+  it("no working device reads 'not delivered, no_device' and never holds the heartbeat", async () => {
+    const [ana, ben] = [newPublicId("user"), newPublicId("user")];
+    const b = await alertTo([ana, ben]);
+    const before = await undeliveredUnacknowledged();
+    expect(await markUndelivered({ ...report(b, ana), reason: "no_device" })).toBe(1);
+    // A report without a reason (published before ACA-2251) is "failed".
+    expect(await markUndelivered(report(b, ben))).toBe(1);
+    const v = await view(b);
+    expect(v.rollCall.notDelivered).toBe(2);
+    expect(await recipientOf(b, ana)).toMatchObject({
+      delivery: "not_delivered",
+      deliveryReason: "no_device",
+    });
+    expect(await recipientOf(b, ben)).toMatchObject({
+      delivery: "not_delivered",
+      deliveryReason: "failed",
+    });
+    // Only the failed push counts for the heartbeat.
+    expect((await undeliveredUnacknowledged()) - before).toBe(1);
+    await acknowledge(b, ben);
+    expect(await undeliveredUnacknowledged()).toBe(before);
+    await acknowledge(b, ana);
+  }, 60_000);
+
+  it("a no_device report arrives through the topic too", async () => {
+    const ana = newPublicId("user");
+    const b = await alertTo([ana]);
+    await emergencyDeliveryFailed.publish({ ...report(b, ana), reason: "no_device" });
+    await vi.waitFor(
+      async () => expect((await recipientOf(b, ana)).deliveryReason).toBe("no_device"),
+      { timeout: 20_000, interval: 100 },
+    );
+    await acknowledge(b, ana);
+  }, 60_000);
+});
+
+describe("closing an alert with people it could not reach (ACA-2251)", () => {
+  it("is refused until staff confirm each was reached another way; that is their ack", async () => {
+    const [ana, ben, cai] = [newPublicId("user"), newPublicId("user"), newPublicId("user")];
+    const b = await alertTo([ana, ben, cai]);
+    const before = await undeliveredUnacknowledged();
+    await markUndelivered(report(b, ana));
+    await markUndelivered({ ...report(b, ben), reason: "no_device" });
+    expect((await undeliveredUnacknowledged()) - before).toBe(1);
+
+    // Close refused, with a clear code, while anyone is unconfirmed.
+    const refused = await close(b).then(
+      () => null,
+      (e: unknown) => e,
+    );
+    expect(refused).toMatchObject({ code: "failed_precondition" });
+    expect(fields(refused)).toContainEqual({
+      field: "code",
+      message: "safety_emergency_close_unconfirmed_undelivered",
+    });
+    expect((await view(b)).closedAt).toBeNull();
+
+    // Only "not delivered" people can be confirmed (cai was delivered).
+    expect(await code(reached(b, [cai]))).toBe("invalid_argument");
+    expect(await code(reached(b, []))).toBe("invalid_argument");
+
+    // Confirming one is not enough.
+    const one = await reached(b, [ana]);
+    expect(one.recipients.find((r) => r.userId === ana)).toMatchObject({
+      ack: { status: "reached", byName: expect.any(String) },
+      delivery: null,
+      deliveryReason: null,
+    });
+    expect(one.rollCall.notDelivered).toBe(1);
+    // The heartbeat clears once the failed one is confirmed (the no_device one never held it).
+    expect(await undeliveredUnacknowledged()).toBe(before);
+    expect(await code(close(b))).toBe("failed_precondition");
+
+    // Both confirmed (a repeat is harmless): close goes through.
+    const both = await reached(b, [ana, ben]);
+    expect(both.rollCall.notDelivered).toBe(0);
+    expect(both.rollCall.acknowledged).toBe(2);
+    const ack = both.recipients.find((r) => r.userId === ben)!.ack!;
+    expect(ack.status).toBe("reached");
+    expect(Date.parse(ack.at)).toBeGreaterThan(Date.now() - 60_000);
+    // Who, on the row: the caller.
+    const [row] = await bypass<{ ack_by: string }[]>(
+      `SELECT ack_by::text AS ack_by FROM emergency_recipients WHERE broadcast_id = ?::uuid AND user_id = ?::uuid`,
+      [fromPublicId("emergencyBroadcast", b), fromPublicId("user", ben)],
+    );
+    expect(row!.ack_by).toBe(fromPublicId("user", w.owner.userID));
+    const closed = await close(b);
+    expect(closed.closedAt).not.toBeNull();
+    // Closed: nothing more to confirm.
+    expect(await code(reached(b, [ana]))).toBe("failed_precondition");
+  }, 60_000);
+
+  it("the heartbeat state (the beat's own predicate) clears after the confirmation", async () => {
+    const ana = newPublicId("user");
+    const b = await alertTo([ana]);
+    await markUndelivered(report(b, ana));
+    expect((await emergencyPathState()).healthy).toBe(false);
+    await reached(b, [ana]);
+    const state = await emergencyPathState();
+    expect(state.undelivered).toBe(0);
+    await close(b);
+  }, 60_000);
+
+  it("an alert with everyone delivered closes as before", async () => {
+    const ana = newPublicId("user");
+    const b = await alertTo([ana]);
+    expect((await close(b)).closedAt).not.toBeNull();
   }, 60_000);
 });

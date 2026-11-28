@@ -208,6 +208,7 @@ describe("an emergency push cut off after its provider call (CTO ruling b)", () 
         recipientUserId: user,
         deliveryId: id,
         channel: "push",
+        reason: "failed",
       }),
     ]);
     // Ids and a time only: no title, body or name travels.
@@ -217,6 +218,7 @@ describe("an emergency push cut off after its provider call (CTO ruling b)", () 
         "channel",
         "deliveryId",
         "failedAt",
+        "reason",
         "recipientUserId",
         "tenantId",
         "version",
@@ -326,5 +328,79 @@ describe("everything that is not an emergency push keeps fail-not-resend", () =>
     overrideUndeliveredPublisher(async (m) => void reported.push(m));
     await reportUndeliveredEmergencies(W.tenantId);
     expect(reported.filter((m) => m.broadcastId === broadcastId)).toEqual([]);
+  }, 60_000);
+});
+
+describe("an emergency push that could not go at all (ACA-2251)", () => {
+  it("no working device: a skipped push row (priority 0), reported once as no_device", async () => {
+    watch();
+    const user = newPublicId("user"); // no push device
+    const broadcastId = newPublicId("emergencyBroadcast");
+    const [r] = await deliverIntents(W.tenantId, [emergency(broadcastId, user)]);
+    // The plan is unchanged (push skipped for no device; the SMS fallback rule still sees that).
+    expect(r!.decisions.find((d) => d.channel === "push")).toMatchObject({
+      action: "skip",
+      reason: "no_push_permission",
+    });
+    const push = await rowOf("broadcastId", broadcastId, "push");
+    expect(push).toMatchObject({
+      status: "skipped",
+      priority: 0,
+      marked: false,
+      next_retry_at: null,
+      last_error: "no registered device",
+    });
+    // Nothing was sent for it.
+    expect(callsOf(publicDelivery(push.id))).toHaveLength(0);
+    await drainLane(W.tenantId, "urgent");
+    expect(await rowOf("broadcastId", broadcastId, "push")).toMatchObject({ status: "skipped" });
+
+    const reported: EmergencyDeliveryFailedV1[] = [];
+    overrideUndeliveredPublisher(async (m) => void reported.push(m));
+    await reportUndeliveredEmergencies(W.tenantId);
+    await reportUndeliveredEmergencies(W.tenantId);
+    const ours = reported.filter((m) => m.broadcastId === broadcastId);
+    expect(ours).toEqual([
+      expect.objectContaining({ recipientUserId: user, channel: "push", reason: "no_device" }),
+    ]);
+  }, 60_000);
+
+  it("a push the provider answered 'bounced' (dead token) is reported as no_device", async () => {
+    watch();
+    dispatchHooks.outcome = (_id, out) =>
+      ({ ...out, status: "bounced", error: "DeviceNotRegistered" }) as never;
+    const { user, broadcastId } = await sendEmergency();
+    expect(await rowOf("broadcastId", broadcastId, "push")).toMatchObject({
+      status: "bounced",
+      next_retry_at: null,
+    });
+    const reported: EmergencyDeliveryFailedV1[] = [];
+    overrideUndeliveredPublisher(async (m) => void reported.push(m));
+    await reportUndeliveredEmergencies(W.tenantId);
+    expect(reported.filter((m) => m.broadcastId === broadcastId)).toEqual([
+      expect.objectContaining({ recipientUserId: user, reason: "no_device" }),
+    ]);
+  }, 60_000);
+
+  it("a member with a device gets no skipped row; another kind with no device gets none", async () => {
+    watch();
+    const { broadcastId } = await sendEmergency();
+    expect((await rowOf("broadcastId", broadcastId, "push")).status).not.toBe("skipped");
+    const user = newPublicId("user");
+    const announcementId = newPublicId("announcement");
+    await deliverIntents(W.tenantId, [
+      {
+        category: "announcements",
+        kind: "announcement",
+        dedupeKey: `announcement:${announcementId}:${user}`,
+        recipientUserId: user,
+        title: "Kit day",
+        body: "New kit is ready at the front desk.",
+        createdAt: new Date().toISOString(),
+        channels: ["push"],
+        data: { announcementId },
+      } as unknown as NotificationIntent,
+    ]);
+    expect(await rowOf("announcementId", announcementId, "push")).toBeUndefined();
   }, 60_000);
 });

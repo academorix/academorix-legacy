@@ -896,6 +896,13 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_staff_photo_reuse_consent_needed",
   "tenancy_staff_photo_reuse_not_found",
   "tenancy_staff_photo_reuse_same_academy",
+  // resident academies, "rent not hire" (ACA-1497, ADR 0077, tenancy/resident-academies.ts)
+  "tenancy_resident_already_open",
+  "tenancy_resident_consent_needed",
+  "tenancy_resident_not_allowed",
+  "tenancy_resident_not_found",
+  "tenancy_resident_other_region",
+  "tenancy_resident_same_academy",
   // self-service requirements (ACA-2165, tenancy/requirements.ts, requirements-ops.ts)
   "tenancy_requirements_agreement_unavailable",
   "tenancy_requirements_already_approved",

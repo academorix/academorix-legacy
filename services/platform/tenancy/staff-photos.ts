@@ -1545,6 +1545,12 @@ export async function onStaffPhotoAccountErased(
   for (const { id } of tenants) {
     const tenantId = toPublicId("tenant", id);
     const { rows, path } = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      // ACA-1497: their resident-academy record consents (given or withdrawn by them) go too;
+      // sharing stops with them (resident-academies.ts).
+      await em.execute(
+        `DELETE FROM resident_record_consents WHERE guardian_user_id = ?::uuid OR withdrawn_by = ?::uuid`,
+        [userUuid, userUuid],
+      );
       // ACA-1473: the person's reuse consent records go with them.
       await em.execute(`DELETE FROM staff_photo_reuse_consents WHERE user_id = ?::uuid`, [
         userUuid,

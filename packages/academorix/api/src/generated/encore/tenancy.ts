@@ -1245,6 +1245,19 @@ export namespace tenancy {
         amountMinor: number
     }
 
+    export interface MyResidentRecordConsentsWire {
+        consentVersion: string
+        /**
+         * The sentence per host academy, as the guardian agrees to it.
+         */
+        texts: {
+            agreementId: string
+            text: string
+        }[]
+
+        items: ResidentRecordConsentItemWire[]
+    }
+
     export interface MyStaffPhotoWire {
         /**
          * The caller holds a staff role in this academy (only then may they add a photo).
@@ -1783,6 +1796,62 @@ export namespace tenancy {
         agreements: AgreementWire[]
         coaches: CoachVerificationWire[]
     }
+
+    export interface ResidentAgreementWire {
+        /**
+         * rag_… the agreement (the same id in both academies).
+         */
+        id: string
+
+        /**
+         * This academy's side.
+         */
+        role: ResidentRole
+
+        /**
+         * The other academy's public name.
+         */
+        academyName: string
+
+        status: ResidentStatus
+        createdAt: string
+        acceptedAt: string | null
+        endedAt: string | null
+        canAccept: boolean
+        canDecline: boolean
+        canEnd: boolean
+    }
+
+    export interface ResidentAgreementsWire {
+        agreements: ResidentAgreementWire[]
+    }
+
+    export interface ResidentRecordConsentItemWire {
+        agreementId: string
+        /**
+         * The host academy the record would be shared with.
+         */
+        academyName: string
+
+        /**
+         * One of the caller's own children here.
+         */
+        athleteId: string
+
+        consented: boolean
+        givenAt: string | null
+        textVersion: string | null
+    }
+
+    /**
+     * Which side of an agreement an academy's own row describes.
+     */
+    export type ResidentRole = "host" | "resident"
+
+    /**
+     * invited → active (the resident accepts) | declined (the resident says no); either side ends.
+     */
+    export type ResidentStatus = "invited" | "active" | "declined" | "ended"
 
     /**
      * `RolloverItem` with plain-string ids (Encore's parser can't see through the brands).
@@ -2691,6 +2760,7 @@ export namespace tenancy {
             this.academyBilling = this.academyBilling.bind(this)
             this.academyPlan = this.academyPlan.bind(this)
             this.acceptAgreement = this.acceptAgreement.bind(this)
+            this.acceptResidentAgreement = this.acceptResidentAgreement.bind(this)
             this.account = this.account.bind(this)
             this.accountAcademies = this.accountAcademies.bind(this)
             this.addCustomDomain = this.addCustomDomain.bind(this)
@@ -2736,6 +2806,7 @@ export namespace tenancy {
             this.createStandaloneAcademy = this.createStandaloneAcademy.bind(this)
             this.customDomains = this.customDomains.bind(this)
             this.decideStaffTransfer = this.decideStaffTransfer.bind(this)
+            this.declineResidentAgreement = this.declineResidentAgreement.bind(this)
             this.devExpireTrial = this.devExpireTrial.bind(this)
             this.devFoundingChoice = this.devFoundingChoice.bind(this)
             this.devReplyToCode = this.devReplyToCode.bind(this)
@@ -2744,15 +2815,20 @@ export namespace tenancy {
             this.domainConnectOffer = this.domainConnectOffer.bind(this)
             this.emailDomainSteps = this.emailDomainSteps.bind(this)
             this.emailOrgHubDomainSteps = this.emailOrgHubDomainSteps.bind(this)
+            this.endResidentAgreement = this.endResidentAgreement.bind(this)
             this.entityDocumentUrl = this.entityDocumentUrl.bind(this)
             this.getOrganizationSignIn = this.getOrganizationSignIn.bind(this)
             this.getReadiness = this.getReadiness.bind(this)
             this.getRequirements = this.getRequirements.bind(this)
+            this.giveResidentRecordConsent = this.giveResidentRecordConsent.bind(this)
             this.goLive = this.goLive.bind(this)
             this.importTeams = this.importTeams.bind(this)
+            this.inviteResidentAcademy = this.inviteResidentAcademy.bind(this)
+            this.listResidentAgreements = this.listResidentAgreements.bind(this)
             this.moveAcademyToOrganization = this.moveAcademyToOrganization.bind(this)
             this.moveBranchToRegion = this.moveBranchToRegion.bind(this)
             this.myOrganizations = this.myOrganizations.bind(this)
+            this.myResidentRecordConsents = this.myResidentRecordConsents.bind(this)
             this.myStaffPhoto = this.myStaffPhoto.bind(this)
             this.myTeams = this.myTeams.bind(this)
             this.orgHubDomains = this.orgHubDomains.bind(this)
@@ -2834,6 +2910,7 @@ export namespace tenancy {
             this.verifyCustomDomain = this.verifyCustomDomain.bind(this)
             this.verifyOrgHubDomain = this.verifyOrgHubDomain.bind(this)
             this.verifyOrganizationHost = this.verifyOrganizationHost.bind(this)
+            this.withdrawResidentRecordConsent = this.withdrawResidentRecordConsent.bind(this)
             this.workflowRun = this.workflowRun.bind(this)
             this.workflowRuns = this.workflowRuns.bind(this)
             this.workspaceSlugAvailability = this.workspaceSlugAvailability.bind(this)
@@ -2912,6 +2989,22 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/agreements/accept`, JSON.stringify(body), {headers})
             return await resp.json() as RequirementsWire
+        }
+
+        /**
+         * `POST /tenancy/residents/:id/accept` — the resident academy accepts an invitation.
+         */
+        public async acceptResidentAgreement(id: string, params: {
+    idempotencyKey: string
+}): Promise<ResidentAgreementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/residents/${encodeURIComponent(id)}/accept`, undefined, {headers})
+            return await resp.json() as ResidentAgreementsWire
         }
 
         /**
@@ -4063,6 +4156,22 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/residents/:id/decline` — the resident academy declines an invitation.
+         */
+        public async declineResidentAgreement(id: string, params: {
+    idempotencyKey: string
+}): Promise<ResidentAgreementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/residents/${encodeURIComponent(id)}/decline`, undefined, {headers})
+            return await resp.json() as ResidentAgreementsWire
+        }
+
+        /**
          * `POST /dev/expire-trial` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts; `not_found`
          * anywhere but Encore's local cloud). Ends the caller's trial now — tenant from the session,
          * never from input — so the read-only path can be exercised end to end (e2e journey 05). The
@@ -4206,6 +4315,22 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/residents/:id/end` — either academy withdraws an invitation or ends the agreement.
+         */
+        public async endResidentAgreement(id: string, params: {
+    idempotencyKey: string
+}): Promise<ResidentAgreementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/residents/${encodeURIComponent(id)}/end`, undefined, {headers})
+            return await resp.json() as ResidentAgreementsWire
+        }
+
+        /**
          * `GET /account/entities/:entityId/documents/:fileId` — a signed GET URL for one of a business
          * entity's legal documents (row 12.33). The entity belongs to the account, so every academy of
          * the account lists its documents, but platform/files keeps each file under the academy that
@@ -4253,6 +4378,36 @@ export namespace tenancy {
         }
 
         /**
+         * `POST /tenancy/resident-record-consents` — a guardian agrees (`consent: true`) that this child's
+         * athlete record is shared with the ONE host academy of `agreementId`. Recorded with who, when,
+         * the wording version and the exact words. Someone who isn't the child's guardian here, another
+         * academy's agreement or one that isn't active is `not_found`. Giving it again while it stands
+         * changes nothing.
+         */
+        public async giveResidentRecordConsent(params: {
+    idempotencyKey: string
+    agreementId: string
+    athleteId: string
+    consent: boolean
+}): Promise<MyResidentRecordConsentsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                agreementId: params.agreementId,
+                athleteId:   params.athleteId,
+                consent:     params.consent,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/resident-record-consents`, JSON.stringify(body), {headers})
+            return await resp.json() as MyResidentRecordConsentsWire
+        }
+
+        /**
          * `POST /tenancy/go-live` — leave setup mode: families and athletes start receiving things.
          */
         public async goLive(params: {
@@ -4283,6 +4438,40 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/teams/import`, JSON.stringify(body), {headers})
             return await resp.json() as TeamImportResultWire
+        }
+
+        /**
+         * `POST /tenancy/residents` — the host invites an academy by its workspace address (`slug`, the
+         * public subdomain) to train here as a resident. An unknown, inactive or sandbox academy is
+         * `not_found`; the same academy, another data region and an open agreement already between the
+         * two are named. Both academies get the agreement as `invited`; only the resident accepts.
+         */
+        public async inviteResidentAcademy(params: {
+    idempotencyKey: string
+    slug: string
+}): Promise<ResidentAgreementsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                slug: params.slug,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/residents`, JSON.stringify(body), {headers})
+            return await resp.json() as ResidentAgreementsWire
+        }
+
+        /**
+         * `GET /tenancy/residents` — this academy's agreements, as host and as resident.
+         */
+        public async listResidentAgreements(): Promise<ResidentAgreementsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/residents`)
+            return await resp.json() as ResidentAgreementsWire
         }
 
         /**
@@ -4351,6 +4540,18 @@ export namespace tenancy {
             return await resp.json() as {
     organizations: contracts.OrganizationWire[]
 }
+        }
+
+        /**
+         * `GET /tenancy/resident-record-consents/mine` — for a guardian: each of their children here ×
+         * each academy this academy trains at as a resident, whether they have consented to the child's
+         * record being shared with that academy, and the exact sentence they would agree to. Empty for
+         * anyone with no child here or an academy that is resident nowhere.
+         */
+        public async myResidentRecordConsents(): Promise<MyResidentRecordConsentsWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/tenancy/resident-record-consents/mine`)
+            return await resp.json() as MyResidentRecordConsentsWire
         }
 
         /**
@@ -5970,6 +6171,32 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/hosts/verify`, JSON.stringify(params))
             return await resp.json() as RealmHostWire
+        }
+
+        /**
+         * `POST /tenancy/resident-record-consents/withdraw` — a guardian of the child withdraws the
+         * consent for the host academy of `agreementId`: sharing stops at once. Recorded on the consent
+         * row (when, by whom); the row is kept as the record of what was agreed and when.
+         */
+        public async withdrawResidentRecordConsent(params: {
+    idempotencyKey: string
+    agreementId: string
+    athleteId: string
+}): Promise<MyResidentRecordConsentsWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                agreementId: params.agreementId,
+                athleteId:   params.athleteId,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/tenancy/resident-record-consents/withdraw`, JSON.stringify(body), {headers})
+            return await resp.json() as MyResidentRecordConsentsWire
         }
 
         public async workflowRun(id: string, params: WorkflowRunRequest): Promise<lib.WorkflowRunDetailWire> {

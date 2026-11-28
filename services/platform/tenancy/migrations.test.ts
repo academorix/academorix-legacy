@@ -31,6 +31,9 @@ describe("tenancy migrations", () => {
       "staff_official_photos",
       // reuse consents (ACA-1473, migration 67)
       "staff_photo_reuse_consents",
+      // resident academies (ACA-1497, migration 68)
+      "resident_agreements",
+      "resident_record_consents",
       // self-service requirements (ACA-2165, migration 49)
       "agreement_acceptances",
       "requirement_items",

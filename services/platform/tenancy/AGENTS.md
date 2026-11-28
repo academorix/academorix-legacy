@@ -64,6 +64,15 @@
     happens only within the 30 days; erasure marks rows due at once.
   - Idempotency for these routes is bound to the caller (`op:<userId>`), authorised before any
     replay, stores only the stable outcome, and builds every answer fresh.
+- Resident academies, "rent not hire" (ACA-1497, ADR 0077, `resident-academies.ts`, migration 68; rule
+  `resident-academies-rule.ts`, pure): one agreement is a row in EACH academy under the same `rag_` id; the server
+  writes the other academy's row under that academy's tenant context. Never add a cross-tenant policy, view or
+  query for it, and never write a person of one academy into the other's row (`changed_by` is null on the side
+  that didn't act). The host sees only the booking (`hostBookingView`: slot, pitch, resident's public name); no
+  member data crosses (`memberDataIn`, run on both answers by `resident-academies.test.ts`). An athlete's record
+  crosses only through `residentRecordShareAllowed`: active agreement + the newest standing guardian consent for
+  that child and THAT academy (`resident_record_consents`, in the resident academy; a trigger allows one
+  withdrawal and nothing else). The booking itself and the console screens build on this, never around it.
 - The vetting gate and photos: safety's `staffClearance` calls the internal
   `staffPhotoClearance`; with `staff.officialPhoto.missing` = `block` a staff member without an
   approved photo is refused for team, session and private-session assignment (code

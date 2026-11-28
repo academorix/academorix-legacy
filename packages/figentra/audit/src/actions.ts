@@ -147,6 +147,9 @@ export type AuditTargetType =
   // Venue income (wave 6): the academy's hire extras and quotes (a quote holds a hirer's contact: never in a record)
   | "hire_extra"
   | "hire_quote"
+  // Resident academies (ACA-1497, ADR 0077): an agreement between two academies; a guardian's consent
+  | "resident_agreement"
+  | "resident_consent"
   // integrations + Academorix ID registry (agent-be-integrations)
   | "wearable_connection"
   | "epts_request"
@@ -330,6 +333,8 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   venue_plan: "Venue plan",
   hire_extra: "Hire extra",
   hire_quote: "Hire quote",
+  resident_agreement: "Resident academy agreement",
+  resident_consent: "Resident academy record consent",
   lineup: "Lineup",
   studio_formation: "Formation",
   studio_prop: "Studio prop",
@@ -1464,6 +1469,39 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "hire_quote",
     "transition",
     "financial",
+  ),
+  // Resident academies, "rent not hire" (ACA-1497, ADR 0077): ids, statuses and the wording version only;
+  // each academy records its own fact, never a person of the other academy
+  "resident.invited": a("Resident academy invited", "facilities", "resident_agreement", "create"),
+  "resident.accepted": a(
+    "Resident academy agreement accepted",
+    "facilities",
+    "resident_agreement",
+    "transition",
+  ),
+  "resident.declined": a(
+    "Resident academy invitation declined",
+    "facilities",
+    "resident_agreement",
+    "transition",
+  ),
+  "resident.ended": a(
+    "Resident academy agreement ended",
+    "facilities",
+    "resident_agreement",
+    "transition",
+  ),
+  "resident.record_consent_given": a(
+    "Guardian consented to sharing a record with the host academy",
+    "athletes",
+    "resident_consent",
+    "create",
+  ),
+  "resident.record_consent_withdrawn": a(
+    "Guardian withdrew consent to sharing a record with the host academy",
+    "athletes",
+    "resident_consent",
+    "transition",
   ),
   // Assistant draft from a description (E5): counts only, never the text; nothing is saved by it
   "venue.draft_suggested": a(

@@ -508,6 +508,11 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  // --- resident academies, "rent not hire" (ACA-1497, ADR 0077; services/platform/tenancy) ---
+  /** Tenancy: one agreement between a host academy and a resident academy (a row in each, same id). */
+  residentAgreement: "rag",
+  /** Tenancy: a guardian's consent that a child's record is shared with one host academy. */
+  residentConsent: "rgc",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

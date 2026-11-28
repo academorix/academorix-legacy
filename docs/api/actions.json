@@ -85000,7 +85000,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
@@ -85025,7 +85025,7 @@
     "type": "ApiKeyRequestsWire",
     "hash": "066fa6411b7b"
    },
-   "source": "services/platform/support/api-key-requests.ts"
+   "source": "services/platform/support/api.ts"
   },
   {
    "key": "support.applyTenantCoupon",

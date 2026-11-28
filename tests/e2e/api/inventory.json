@@ -349870,7 +349870,7 @@
      "deleted"
     ]
    },
-   "source": "services/platform/support/api-key-requests.ts:183"
+   "source": "services/platform/support/api-key-requests.ts:186"
   },
   {
    "service": "support",
@@ -349937,7 +349937,7 @@
      "recorded"
     ]
    },
-   "source": "services/platform/support/api-key-requests.ts:73"
+   "source": "services/platform/support/api-key-requests.ts:74"
   },
   {
    "service": "support",
@@ -351045,7 +351045,7 @@
     ],
     "name": "ApiKeyRequestsWire"
    },
-   "source": "services/platform/support/api-key-requests.ts:107"
+   "source": "services/platform/support/api.ts:20"
   },
   {
    "service": "support",
@@ -364023,7 +364023,7 @@
     ],
     "name": "SupportTicketDetailWire"
    },
-   "source": "services/platform/support/api.ts:14"
+   "source": "services/platform/support/api.ts:37"
   },
   {
    "service": "support",

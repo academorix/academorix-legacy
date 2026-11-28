@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the support service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 1 of 118 endpoints are generated, 117 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 2 of 118 endpoints are generated, 116 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -37,7 +37,7 @@ API key (even a write key) can never grant, revoke or open tickets.`,
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   erasure: { mode: "hand" },
-  order: ["getTicket"],
+  order: ["apiKeyRequests", "getTicket"],
   handWritten: {
     endpoints: [
       // the first statement is not the session read `const a = tenantCaller()` (a gate or another statement comes first)
@@ -64,8 +64,6 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "setOperatorAiProviderSwitch", file: "./ai-provider-switch" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "recordApiKeyRequest", file: "./api-key-requests" },
-      // standard shape, but added on the train (batch-22, ACA-949) after this service was converted; kept by hand in the recut so its behaviour is unchanged
-      { export: "apiKeyRequests", file: "./api-key-requests" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "apiKeyRequestRetention", file: "./api-key-requests" },
       // the session is read with caller(), which does not need an active academy

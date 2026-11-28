@@ -58,8 +58,8 @@ own answers a plain "Nothing here" page from the console Worker (`apps/console/w
    step 3, on `academorix-docs`). Nobody adds a DNS record by hand.
    - Check: `https://help.academorix.com/robots.txt` allows crawling and names the sitemap;
      `https://help.academorix.com/sitemap.xml` lists the English articles;
-     `curl -sI https://docs.academorix.com/getting-started` answers `301` with
-     `location: https://help.academorix.com/getting-started`.
+     `curl -sI https://docs.academorix.com/start` answers `301` with
+     `location: https://help.academorix.com/start`.
    - Turn on the in-app **Help** links: the platform setting `support.helpCentre.url` is empty by
      default (ACA-2124: until the Help Centre serves this host, the console and the phone app show
      no Help Centre link and no article list). Once the checks above pass, set it to

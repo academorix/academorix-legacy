@@ -1,57 +1,87 @@
-import type { Folder, Root } from "fumadocs-core/page-tree";
+import type { Folder, Node, Root } from "fumadocs-core/page-tree";
 
-import {
-  guidePath,
-  guideVisual,
-  isSection,
-  SECTION_SLUGS,
-  type GuideVisual,
-  type SectionSlug,
-} from "./guides";
+import { guidePath, guideVisual, isProduct, type GuideVisual, type ProductSlug } from "./guides";
 import { langPath, type Lang } from "./i18n";
 import { isTranslated, source } from "./source";
 
 /** A guide as a card or a search result shows it, in one language. */
 export interface GuideEntry {
-  /** The path without the language (`/getting-started/owners`). */
+  /** The path without the language (`/start/choose-your-role/owner`). */
   path: string;
   url: string;
   title: string;
   description: string;
   /** False when the English article stands in for this language. */
   translated: boolean;
-  section: SectionSlug;
+  product: ProductSlug;
+  /** The title of the guide's section folder in `lang` (its card's eyebrow). */
   sectionTitle: string;
   visual: GuideVisual;
 }
 
-export interface SectionEntry {
-  slug: SectionSlug;
-  url: string;
-  title: string;
-  visual: GuideVisual;
-  guides: GuideEntry[];
-}
-
-/** The section's folder in `lang`'s menu (its title comes from that language's meta file). */
-function sectionFolder(slug: SectionSlug, lang: Lang): Folder | undefined {
-  const prefix = langPath(`/${slug}/`, lang);
-  return source
-    .getPageTree(lang)
-    .children.find(
-      (node): node is Folder =>
-        node.type === "folder" &&
-        node.children.some((c) => c.type === "page" && c.url.startsWith(prefix)),
-    );
-}
-
 const text = (node: unknown): string => (typeof node === "string" ? node : "");
+
+/** The folders of the help menu (products, then their sections), each with its path. */
+export interface HelpFolder {
+  /** `start` or `start/privacy`: the folder's path without the language. */
+  path: string;
+  title: string;
+  folder: Folder;
+}
+
+/** The URL path a folder stands for: the common prefix of its pages (`/start/privacy`). */
+function folderPath(folder: Folder, lang: Lang, depth: number): string | undefined {
+  const prefix = `/${lang}/`;
+  const first = folder.children.find((c) => c.type === "page" || c.type === "folder");
+  const url =
+    first?.type === "page"
+      ? first.url
+      : first?.type === "folder"
+        ? first.children.find((c) => c.type === "page")?.url
+        : undefined;
+  if (!url?.startsWith(prefix)) return undefined;
+  const slugs = url.slice(prefix.length).split("/").slice(0, depth);
+  return slugs.length === depth ? slugs.join("/") : undefined;
+}
+
+/** Every product folder and section folder of `lang`'s menu, in the menu's order. */
+export function helpFolders(lang: Lang): HelpFolder[] {
+  const out: HelpFolder[] = [];
+  for (const product of source.getPageTree(lang).children) {
+    if (product.type !== "folder") continue;
+    const path = folderPath(product, lang, 1);
+    if (!path) continue;
+    out.push({ path, title: text(product.name), folder: product });
+    for (const section of product.children) {
+      if (section.type !== "folder") continue;
+      const sub = folderPath(section, lang, 2);
+      if (sub) out.push({ path: sub, title: text(section.name), folder: section });
+    }
+  }
+  return out;
+}
+
+/** The folder at `path` (`start` or `start/privacy`) in `lang`'s menu, if there is one. */
+export function helpFolder(path: string, lang: Lang): HelpFolder | undefined {
+  return helpFolders(lang).find((f) => f.path === path);
+}
+
+/** Every product and section folder path (`start`, `start/privacy` …): static pages, the sitemap. */
+export function helpFolderPaths(): string[] {
+  return helpFolders("en").map((f) => f.path);
+}
+
+/** Whether `slug` names a product or section folder (which has its own page, not an article). */
+export function isHelpFolder(slug: string[] | undefined): slug is string[] {
+  if (!slug || slug.length < 1 || slug.length > 2) return false;
+  return helpFolderPaths().includes(slug.join("/"));
+}
 
 /** One guide in `lang` (English standing in where it has no translation), or undefined. */
 export function guideEntry(path: string, lang: Lang): GuideEntry | undefined {
   const slugs = guidePath(path).split("/").filter(Boolean);
-  const section = slugs[0];
-  if (!isSection(section) || slugs.length < 2) return undefined;
+  const product = slugs[0];
+  if (!isProduct(product) || slugs.length !== 3) return undefined;
   const page = source.getPage(slugs, lang);
   if (!page) return undefined;
   return {
@@ -60,45 +90,29 @@ export function guideEntry(path: string, lang: Lang): GuideEntry | undefined {
     title: page.data.title,
     description: page.data.description ?? "",
     translated: isTranslated(page, lang),
-    section,
-    sectionTitle: text(sectionFolder(section, lang)?.name),
+    product,
+    sectionTitle: helpFolder(slugs.slice(0, 2).join("/"), lang)?.title ?? "",
     visual: guideVisual(path),
   };
 }
 
-/** A section with its guides in the menu's order, in `lang`. */
-export function sectionEntry(slug: SectionSlug, lang: Lang): SectionEntry | undefined {
-  const folder = sectionFolder(slug, lang);
-  if (!folder) return undefined;
-  const guides = folder.children
-    .filter((c) => c.type === "page")
-    .map((c) => guideEntry(c.url, lang))
-    .filter((g): g is GuideEntry => g !== undefined);
-  return {
-    slug,
-    url: langPath(`/${slug}`, lang),
-    title: text(folder.name),
-    visual: guideVisual(`/${slug}`),
-    guides,
-  };
-}
-
 /**
- * The menu for `lang` with each section's name opening the section's own page (ACA-2351): the
- * folder gets an index item, so the sidebar and the breadcrumb link to it. A copy; the source's
- * tree is left as it is.
+ * The menu for `lang` with each product's and section's name opening that folder's own page
+ * (ACA-2351): the folder gets an index item, so the sidebar and the breadcrumb link to it. A copy;
+ * the source's tree is left as it is.
  */
 export function helpTree(lang: Lang): Root {
   const root = source.getPageTree(lang);
-  return {
-    ...root,
-    children: root.children.map((node) => {
-      if (node.type !== "folder") return node;
-      const slug = SECTION_SLUGS.find((s) =>
-        node.children.some((c) => c.type === "page" && c.url.startsWith(langPath(`/${s}/`, lang))),
-      );
-      if (!slug || node.index) return node;
-      return { ...node, index: { type: "page", name: node.name, url: langPath(`/${slug}`, lang) } };
-    }),
+  const withIndex = (node: Node, depth: number): Node => {
+    if (node.type !== "folder") return node;
+    const path = folderPath(node, lang, depth);
+    const children = depth < 2 ? node.children.map((c) => withIndex(c, depth + 1)) : node.children;
+    if (!path || node.index) return { ...node, children };
+    return {
+      ...node,
+      children,
+      index: { type: "page", name: node.name, url: langPath(`/${path}`, lang) },
+    };
   };
+  return { ...root, children: root.children.map((node) => withIndex(node, 1)) };
 }

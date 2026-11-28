@@ -111,7 +111,7 @@ export function HelpBand({ copy, lang }: { copy: HelpCopy; lang: Lang }) {
         <a className="help-button" href={STATUS_URL}>
           {copy.status}
         </a>
-        <Link className="help-cta" href={langPath("/troubleshooting/contact-support", lang)}>
+        <Link className="help-cta" href={langPath("/start/contact-support/contact-support", lang)}>
           {copy.contact}
         </Link>
       </div>

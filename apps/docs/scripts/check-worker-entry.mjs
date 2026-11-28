@@ -47,7 +47,7 @@ const SESSION = "__Secure-better-auth.session_token=secret; amx_ad=1";
 export function edgeBehaviourProblems(edge) {
   const out = [];
   try {
-    for (const path of ["/", "/ar/getting-started/owners", "/api/search", "/sitemap.xml"]) {
+    for (const path of ["/", "/ar/start/choose-your-role/owner", "/api/search", "/sitemap.xml"]) {
       const h = edge.withoutCredentials(
         new Request(`https://help.academorix.com${path}`, {
           headers: { cookie: SESSION, authorization: "Bearer visitor", "accept-language": "ar" },

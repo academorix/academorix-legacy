@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 
-import { SECTION_SLUGS } from "@/lib/guides";
+import { helpFolderPaths } from "@/lib/catalog";
 import { LANGS, langPath, type Lang } from "@/lib/i18n";
 import { languageAlternates } from "@/lib/seo";
 import { absoluteUrl } from "@/lib/site";
@@ -11,11 +11,11 @@ export const revalidate = false;
 /**
  * Every help article once per language it is written in, with the others as hreflang
  * alternates. An English article standing in on /ar or /ru is left out (as on the landing,
- * audit L2): it is a duplicate of the English page. Each section's own page (ACA-2351) is written
- * in every language (its words are the interface's), so it is listed in all three.
+ * audit L2): it is a duplicate of the English page. Each product's and section's own page (ACA-2351)
+ * is written in every language (its words are the interface's), so it is listed in all three.
  */
 export default function sitemap(): MetadataRoute.Sitemap {
-  const sections = SECTION_SLUGS.flatMap((s) => {
+  const sections = helpFolderPaths().flatMap((s) => {
     const languages = languageAlternates(`/${s}`, LANGS);
     return LANGS.map((l) => ({
       url: absoluteUrl(langPath(`/${s}`, l)),

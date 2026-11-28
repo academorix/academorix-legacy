@@ -29,17 +29,27 @@ await smokeMain("help centre", {
   checks: [
     { path: "/", expect: withEdge(redirectsTo("/en")) },
     {
-      path: "/getting-started/owners",
-      expect: withEdge(redirectsTo("/en/getting-started/owners")),
+      path: "/start/choose-your-role/owner",
+      expect: withEdge(redirectsTo("/en/start/choose-your-role/owner")),
     },
+    // An article address from before the URL move (lib/url-map.mjs), with and without a language.
+    {
+      path: "/getting-started/owners",
+      expect: withEdge(redirectsTo("/en/start/choose-your-role/owner")),
+    },
+    {
+      path: "/ar/safety/raising-a-concern",
+      expect: withEdge(redirectsTo("/ar/care/safeguarding/raising-a-concern")),
+    },
+    { path: "/ru/start", expect: withEdge(answers(200, 'lang="ru"')) },
     { path: "/en", expect: withEdge(answers(200, '<html dir="ltr" lang="en"', "<h1")) },
     {
-      path: "/en/getting-started/owners",
+      path: "/en/start/choose-your-role/owner",
       headers: { cookie: "__Secure-better-auth.session_token=secret" },
       expect: withEdge(answers(200, '<html dir="ltr" lang="en"', "<h1")),
     },
     { path: "/ar", expect: withEdge(answers(200, '<html dir="rtl" lang="ar"', "<h1")) },
-    { path: "/ru/troubleshooting/signing-in", expect: withEdge(answers(200, 'lang="ru"')) },
+    { path: "/ru/start/troubleshooting/signing-in", expect: withEdge(answers(200, 'lang="ru"')) },
     { path: "/api/search", expect: withEdge(answers(200, '"i18n":true')) },
     { path: "/robots.txt", expect: withEdge(answers(200, "User-Agent")) },
     // A console service worker installed here before ACA-2032 is replaced by one that removes itself.
@@ -47,7 +57,7 @@ await smokeMain("help centre", {
     { path: "/sitemap.xml", expect: withEdge(answers(200, "<urlset")) },
     {
       path: "/en/articles/two-factor",
-      expect: withEdge(redirectsTo("/en/getting-started/sign-in-and-security")),
+      expect: withEdge(redirectsTo("/en/start/sign-in/sign-in-and-security")),
     },
     { path: "/en/this-page-does-not-exist", expect: withEdge(answers(404)) },
   ],

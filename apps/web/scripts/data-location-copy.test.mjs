@@ -560,7 +560,7 @@ test("the scan reads the modules a fixed list once missed", () => {
     "apps/web/lib/marketing/content/docs/land/trust.ts",
     "packages/academorix/domain/src/data-regions.ts",
     "packages/academorix/domain/src/company-facts.ts",
-    "apps/docs/content/docs/privacy-and-data/where-data-is-stored.mdx",
+    "apps/docs/content/docs/start/privacy/where-data-is-stored.mdx",
     "apps/pitch/public/index.html",
     "apps/pitch/public/ar/index.html",
     "apps/pitch/public/ru/index.html",
@@ -1046,8 +1046,8 @@ for (const [file, wrap] of [
   ["apps/console/src/main.tsx", (s) => `// ${s}`],
   ["apps/mobile/app/settings.tsx", (s) => `const NOTE = ${JSON.stringify(s)};`],
   ["apps/mobile/app/_layout.tsx", (s) => `<Text>${s}</Text>`],
-  ["apps/docs/content/docs/privacy-and-data/where-data-is-stored.mdx", (s) => s],
-  ["apps/docs/content/docs/privacy-and-data/where-data-is-stored.ar.mdx", (s) => s],
+  ["apps/docs/content/docs/start/privacy/where-data-is-stored.mdx", (s) => s],
+  ["apps/docs/content/docs/start/privacy/where-data-is-stored.ar.mdx", (s) => s],
   ["apps/web/lib/marketing/content/docs/land/trust.ts", (s) => `  note: ${JSON.stringify(s)},`],
 ])
   test(`a v1.0 legal sentence planted in ${file} fails the scan (legal text is skipped by file only)`, () => {

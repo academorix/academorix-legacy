@@ -105,7 +105,7 @@ export default async function LangLayout({ children, params }: Props) {
           <DocsLayout
             containerProps={{ style: { gridTemplate: LAYOUT_GRID } }}
             links={[
-              { text: copy.contact, url: langPath("/troubleshooting/contact-support", lang) },
+              { text: copy.contact, url: langPath("/start/contact-support/contact-support", lang) },
               { text: copy.status, url: STATUS_URL, external: true },
               { text: copy.landing, url: LANDING_URL, external: true },
             ]}

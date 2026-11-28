@@ -7,9 +7,10 @@ import { BrandIllustration } from "@/components/brand-illustration";
 import { HelpBand, HomeLists } from "@/components/help-home";
 import { getMDXComponents } from "@/components/mdx";
 import { COPY } from "@/lib/copy";
-import { SECTION_ICONS } from "@/lib/nav-icons";
+import { isProduct } from "@/lib/guides";
 import { isLang, LANGS, type Lang } from "@/lib/i18n";
-import { SectionCards, SectionIndex, isSection, sectionTitle } from "@/components/section-cards";
+import { SectionCards, SectionIndex, sectionTitle } from "@/components/section-cards";
+import { helpFolderPaths, isHelpFolder } from "@/lib/catalog";
 import { pageMetadata } from "@/lib/seo";
 import { isTranslated, source } from "@/lib/source";
 
@@ -17,14 +18,20 @@ type Props = { params: Promise<{ lang: string; slug?: string[] }> };
 
 /** Every article in every language, prerendered (English stands in for a missing translation). */
 export function generateStaticParams() {
-  // The articles, plus each section's own page (a card per article).
-  const sections = Object.keys(SECTION_ICONS).flatMap((slug) =>
-    LANGS.map((lang) => ({ lang, slug: [slug] })),
+  // The articles, plus each product's and section's own page (a card per article).
+  const sections = helpFolderPaths().flatMap((path) =>
+    LANGS.map((lang) => ({ lang, slug: path.split("/") })),
   );
   return [...source.generateParams("slug", "lang"), ...sections];
 }
 
 export const dynamicParams = false;
+
+/** A folder page's one line: the product's line on the home, or "Guides in this section". */
+function folderLine(lang: Lang, path: string): string {
+  const copy = COPY[lang];
+  return isProduct(path) ? copy.products[path] : copy.guides.inSection;
+}
 
 /** The languages a help path is written in (English always). */
 function writtenIn(slug: string[] | undefined): Lang[] {
@@ -38,12 +45,13 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLang(lang)) notFound();
   const page = source.getPage(slug, lang);
-  if (!page && slug?.length === 1 && isSection(slug[0])) {
+  if (!page && isHelpFolder(slug)) {
+    const path = slug.join("/");
     return pageMetadata({
       lang,
-      path: `/${slug[0]}`,
-      title: sectionTitle(lang, slug[0]),
-      description: COPY[lang].sections[slug[0]],
+      path: `/${path}`,
+      title: sectionTitle(lang, path),
+      description: folderLine(lang, path),
       translatedIn: [...LANGS],
     });
   }
@@ -63,13 +71,14 @@ export default async function HelpPage({ params }: Props) {
   if (!isLang(lang)) notFound();
   const page = source.getPage(slug, lang);
   const copy = COPY[lang];
-  if (!page && slug?.length === 1 && isSection(slug[0])) {
+  if (!page && isHelpFolder(slug)) {
+    const path = slug.join("/");
     return (
       <DocsPage tableOfContent={{ enabled: false }}>
-        <DocsTitle>{sectionTitle(lang, slug[0])}</DocsTitle>
-        <DocsDescription>{copy.sections[slug[0]]}</DocsDescription>
+        <DocsTitle>{sectionTitle(lang, path)}</DocsTitle>
+        <DocsDescription>{folderLine(lang, path)}</DocsDescription>
         <DocsBody>
-          <SectionIndex lang={lang} section={slug[0]} />
+          <SectionIndex lang={lang} path={path} />
         </DocsBody>
       </DocsPage>
     );

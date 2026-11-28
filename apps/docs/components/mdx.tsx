@@ -21,8 +21,8 @@ import { GuideFrame } from "./guide-frame";
 
 /**
  * The components an article may use: Fumadocs' defaults (Callout, Cards, Card, tables …), with
- * links between articles kept in the reader's language (articles write `/getting-started/roles`;
- * an Arabic reader goes to `/ar/getting-started/roles`).
+ * links between articles kept in the reader's language (articles write `/academorix/settings-and-roles/roles`;
+ * an Arabic reader goes to `/ar/academorix/settings-and-roles/roles`).
  */
 export function getMDXComponents(lang: Lang, components?: MDXComponents): MDXComponents {
   const DefaultLink = defaultMdxComponents.a;

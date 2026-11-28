@@ -1,13 +1,16 @@
 # apps/docs — agent guide
 
 The public Help Centre (`@academorix/docs`) at help.academorix.com: Fumadocs and MDX on Next.js, prerendered and
-served by a Cloudflare Worker through OpenNext. Articles are in `content/docs/`. See `README.md`.
+served by a Cloudflare Worker through OpenNext. Articles are in `content/docs/<product>/<section>/<page>.mdx`.
+See `README.md`.
 
 The root `AGENTS.md` rules apply here; for the look, `docs/standards/ui.md`.
 
 - Write for the current product only: check the code, the i18n catalogs and the specs before stating anything.
 - Every article is listed in its folder's `meta.json`; a translation is a sibling file and `TRANSLATIONS.md`
   says which exist (the tests check both).
+- Never move or rename an article without a row in `lib/url-map.mjs` (its old address then redirects;
+  `scripts/redirects.test.mjs` checks every one).
 - These articles feed the assistant's help corpus: after a change, regenerate it
   (`pnpm --filter @academorix/backend help-corpus:gen`) and commit it. `assistant: false` keeps a mostly
   special-category article out of the corpus.

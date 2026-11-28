@@ -406,7 +406,7 @@ export interface LibraryHelpSection extends SectionBase {
   search: string;
   /** "Most read this month". */
   listTitle: string;
-  /** Help Centre articles; `path` inside the Help Centre ("/schedule-and-attendance/registers"). */
+  /** Help Centre articles; `path` inside the Help Centre ("/academorix/attendance/registers"). */
   items: { _key: string; title: string; area: string; path: string }[];
   /** The Help Centre's languages, each a link to it in that language. */
   languages: { _key: string; label: string; locale: "en" | "ar" | "ru" }[];

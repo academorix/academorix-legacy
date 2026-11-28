@@ -1,0 +1,214 @@
+// `pnpm --filter @academorix/docs test`: the URL move (ACA-2682, docs plan section 5) keeps every
+// old address working. The redirect list Next.js serves (lib/redirects.mjs, returned whole by
+// next.config.mjs) is followed here the way Next.js tries it, rule by rule in order, for:
+//   - every article address from before the move, in en, ar, ru and without a language
+//   - every old section page, and every in-app help id (`/<lang>/articles/<id>`)
+// Each must land in one hop on a live page (an article, or a product or section page), and no live
+// page may itself be redirected. The move's folder table must agree with the URL map, nothing may
+// still wait at an old path, and the landing's product bar must link straight to articles.
+import assert from "node:assert/strict";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { ARTICLE_IDS } from "../lib/article-ids.mjs";
+import { helpRedirects, UNPREFIXED } from "../lib/redirects.mjs";
+import { MOVED_ARTICLES, MOVED_SECTIONS, movedPath } from "../lib/url-map.mjs";
+import { FOLDERS, folderPaths, folderProblems, metaJson } from "./move-to-product-urls.mjs";
+
+const app = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const root = resolve(app, "../..");
+const content = join(app, "content", "docs");
+const LANGS = ["en", "ar", "ru"];
+
+/** Every file under `dir`, relative to it. */
+function files(dir) {
+  return readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory() ? files(path).map((f) => join(name, f)) : [name];
+  });
+}
+
+const english = files(content).filter((f) => /^(?:[^.]+\/)*[^.]+\.mdx$/.test(f));
+/** Article paths (`/start/privacy/ai`), the home as `/`. */
+const articles = new Set(
+  english.map(
+    (f) => `/${f.replace(/\.mdx$/, "").replace(/(^|\/)index$/, "")}`.replace(/\/$/, "") || "/",
+  ),
+);
+/** Product and section folder paths (`/start`, `/start/privacy`): each has its own page. */
+const folders = new Set(
+  english
+    .filter((f) => f !== "index.mdx")
+    .flatMap((f) => {
+      const [product, section] = f.split("/");
+      return [`/${product}`, `/${product}/${section}`];
+    }),
+);
+/** Whether `/<lang>/<path>` is a page the site serves. */
+const live = (url) => {
+  const m = /^\/(en|ar|ru)(\/.*)?$/.exec(url);
+  if (!m) return false;
+  const path = m[2] ?? "/";
+  return articles.has(path) || folders.has(path);
+};
+
+const RULES = helpRedirects();
+
+/** A rule's source as a matcher: exact text, or the one `:path(<regex>)` rule. */
+function matcher(rule) {
+  const param = /^\/:path\((.*)\)$/.exec(rule.source);
+  if (!param) return (path) => (path === rule.source ? rule.destination : null);
+  const re = new RegExp(`^/(${param[1]})$`);
+  return (path) => {
+    const m = re.exec(path);
+    return m ? rule.destination.replace(":path", m[1]) : null;
+  };
+}
+const MATCHERS = RULES.map(matcher);
+
+/** The first rule that answers `path`, as Next.js picks it: its destination, or null. */
+function redirect(path) {
+  for (const m of MATCHERS) {
+    const to = m(path);
+    if (to !== null) return to;
+  }
+  return null;
+}
+
+/** Follow redirects from `path` (at most 5 hops): where it lands and how many hops it took. */
+function follow(path) {
+  let at = path;
+  for (let hops = 0; hops <= 5; hops += 1) {
+    const to = redirect(at);
+    if (to === null) return { at, hops };
+    at = to;
+  }
+  throw new Error(`${path}: more than 5 redirects`);
+}
+
+test("the redirect table moves the 55 articles and 9 section pages that existed before", () => {
+  assert.equal(Object.keys(MOVED_ARTICLES).length, 55);
+  assert.equal(Object.keys(MOVED_SECTIONS).length, 9);
+  const targets = Object.values(MOVED_ARTICLES);
+  assert.equal(new Set(targets).size, targets.length, "two old articles share one new address");
+  for (const [from, to] of Object.entries(MOVED_ARTICLES)) {
+    assert.ok(articles.has(to), `${from} → ${to}, which is not an article`);
+    assert.ok(!articles.has(from), `${from} is still an article: the table says it moved`);
+  }
+  for (const [from, to] of Object.entries(MOVED_SECTIONS)) {
+    assert.ok(folders.has(to), `${from} → ${to}, which has no page`);
+  }
+  // Every article now is the home or a moved one (a new article needs no row; until there is one,
+  // this proves the table covers the whole site).
+  for (const path of articles)
+    assert.ok(path === "/" || targets.includes(path), `${path} is in no row of the table`);
+});
+
+test("every old article address lands on its article in one hop, in every language", () => {
+  for (const [from, to] of Object.entries(MOVED_ARTICLES)) {
+    for (const lang of LANGS) {
+      const { at, hops } = follow(`/${lang}${from}`);
+      assert.equal(at, `/${lang}${to}`, `/${lang}${from}`);
+      assert.equal(hops, 1, `/${lang}${from} took ${hops} hops`);
+      assert.ok(live(at), `${at} is not a page`);
+    }
+    const bare = follow(from);
+    assert.deepEqual(bare, { at: `/en${to}`, hops: 1 }, `${from} (no language)`);
+  }
+});
+
+test("every old section page lands on a product or section page in one hop", () => {
+  for (const [from, to] of Object.entries(MOVED_SECTIONS)) {
+    for (const lang of LANGS) {
+      assert.deepEqual(follow(`/${lang}${from}`), { at: `/${lang}${to}`, hops: 1 }, from);
+      assert.ok(live(`/${lang}${to}`));
+    }
+  }
+});
+
+test("every in-app help id lands on a live article in one hop, in every language", () => {
+  for (const [id, target] of Object.entries(ARTICLE_IDS)) {
+    const path = target.split("#")[0];
+    assert.ok(articles.has(path), `help id "${id}" → ${path}, not an article`);
+    // The destination keeps the id's section anchor (`#suspend-reactivate-or-archive`).
+    for (const lang of LANGS)
+      assert.deepEqual(follow(`/${lang}/articles/${id}`), { at: `/${lang}${target}`, hops: 1 }, id);
+    assert.deepEqual(follow(`/articles/${id}`), { at: `/en${target}`, hops: 1 }, id);
+  }
+});
+
+test("no live page is redirected, and a new address without a language goes to English", () => {
+  for (const path of [...articles, ...folders]) {
+    for (const lang of LANGS) {
+      const url = path === "/" ? `/${lang}` : `/${lang}${path}`;
+      assert.equal(redirect(url), null, `${url} is a page but a rule redirects it`);
+    }
+    if (path !== "/") assert.deepEqual(follow(path), { at: `/en${path}`, hops: 1 }, path);
+  }
+  assert.deepEqual(follow("/"), { at: "/en", hops: 1 });
+  assert.equal(RULES.at(-1)?.source, UNPREFIXED, "the language default is tried last");
+});
+
+test("next.config.mjs serves exactly this list", () => {
+  const config = readFileSync(join(app, "next.config.mjs"), "utf8");
+  assert.match(config, /async redirects\(\) \{\n\s+return helpRedirects\(\);\n\s+\}/);
+});
+
+test("the move is done and its folder table agrees with the URL map", () => {
+  assert.deepEqual(folderProblems(), []);
+  for (const from of Object.keys(MOVED_ARTICLES))
+    for (const suffix of ["", ".ar", ".ru"])
+      assert.ok(!existsSync(join(content, `${from}${suffix}.mdx`)), `${from}${suffix} still waits`);
+  // The menu: the root lists the products, each product its sections, each section its pages.
+  for (const lang of LANGS) {
+    const name = lang === "en" ? "meta.json" : `meta.${lang}.json`;
+    const meta = (dir) => {
+      const text = readFileSync(join(content, dir, name), "utf8");
+      const parsed = JSON.parse(text);
+      // The file is exactly what the move script writes (formatted as oxfmt keeps it).
+      assert.equal(text, metaJson(parsed.title, parsed.pages), `${dir}/${name}`);
+      return parsed;
+    };
+    assert.deepEqual(
+      meta(".").pages,
+      FOLDERS.map((p) => p.slug),
+    );
+    for (const p of FOLDERS) {
+      assert.deepEqual(
+        meta(p.slug).pages,
+        p.sections.map((s) => s.slug),
+      );
+      for (const s of p.sections) assert.deepEqual(meta(join(p.slug, s.slug)).pages, s.pages);
+    }
+  }
+  assert.equal(folderPaths().length, 55);
+});
+
+test("links inside articles use the new addresses", () => {
+  for (const f of files(content).filter((n) => n.endsWith(".mdx"))) {
+    const src = readFileSync(join(content, f), "utf8");
+    for (const [, link] of [
+      ...src.matchAll(/\]\((\/[^)\s]*)\)/g),
+      ...src.matchAll(/href="(\/[^"]*)"/g),
+    ])
+      assert.equal(movedPath(link), link, `${f}: ${link} is an old address`);
+  }
+});
+
+test("the landing's product bar and library link straight to articles", () => {
+  const bar = readFileSync(join(root, "apps/web/lib/marketing/product-bar.ts"), "utf8");
+  const helps = [...bar.matchAll(/^\s+help: "([a-z-]+(?:\/[a-z-]+)+)",$/gm)].map((m) => `/${m[1]}`);
+  assert.ok(helps.length > 5, "the product bar names Help Centre articles");
+  for (const path of helps)
+    assert.ok(articles.has(path), `product-bar.ts: ${path} is not an article`);
+  // The library's Help Centre links (its snapshot, the seed of the Sanity dataset).
+  const library = readFileSync(
+    join(root, "apps/web/lib/marketing/content/docs/land/library.ts"),
+    "utf8",
+  );
+  const links = [...library.matchAll(/path: "(\/[a-z-]+\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
+  assert.ok(links.length >= 8, "the library names Help Centre articles");
+  for (const path of links) assert.ok(articles.has(path), `library.ts: ${path} is not an article`);
+});

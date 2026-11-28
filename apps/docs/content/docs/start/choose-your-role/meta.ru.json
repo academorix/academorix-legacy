@@ -1,0 +1,14 @@
+{
+  "title": "Выберите свою роль",
+  "pages": [
+    "owner",
+    "staff",
+    "admin",
+    "front-desk",
+    "finance",
+    "medical",
+    "coach",
+    "parent",
+    "athlete"
+  ]
+}

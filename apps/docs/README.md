@@ -15,14 +15,19 @@ pnpm --filter @academorix/docs test         # content, links, translations table
 
 ## Content
 
-- Articles are MDX in `content/docs/<section>/<article>.mdx`, with `title` and `description` in
-  the frontmatter. Each folder's `meta.json` sets the section title and the order; every article
-  must be listed there (`scripts/content.test.mjs`).
+- Articles are MDX in `content/docs/<product>/<section>/<page>.mdx` (docs plan section 5), served
+  at `/<lang>/<product>/<section>/<page>`, with `title` and `description` in the frontmatter. Each
+  folder's `meta.json` sets its title and order (the root lists the products, a product its
+  sections, a section its pages); every article must be listed there (`scripts/content.test.mjs`).
+  Slugs are English in every language, lowercase, hyphenated, four words at most.
+- A slug never changes without a row in `lib/url-map.mjs`: `lib/redirects.mjs` turns each row into
+  permanent redirects in every language, and `scripts/redirects.test.mjs` follows every old address.
+  The articles moved to this scheme on 28 Nov 2026 (ACA-2682) by `scripts/move-to-product-urls.mjs`.
 - Write for the current product only: check the code, the i18n catalogs and the specs before
   stating anything, and never describe a feature that doesn't ship. Plain, short, sentence case
   (docs/standards/ui.md §6).
 - Components: Fumadocs' defaults (`<Callout>`, `<Cards>`/`<Card>`, tables). No other markup.
-- Links between articles are absolute paths without a language (`/getting-started/roles`);
+- Links between articles are absolute paths without a language (`/academorix/settings-and-roles/roles`);
   `components/mdx.tsx` sends each reader to the article in their language.
 - `assistant: false` in an article's frontmatter keeps it out of the assistant's corpus (it stays on
   the site). Use it for an article that is mostly special-category (medical, safeguarding), which

@@ -30,7 +30,7 @@ function files(dir) {
 
 const all = files(content);
 const english = all.filter((f) => /^(?:[^.]+\/)*[^.]+\.mdx$/.test(f));
-/** `/getting-started/owners` for `getting-started/owners.mdx`; `/` for `index.mdx`. */
+/** `/start/privacy/ai` for `start/privacy/ai.mdx`; `/` for `index.mdx`. */
 const pathOf = (file) => {
   const p = `/${file.replace(/\.mdx$/, "").replace(/(^|\/)index$/, "")}`;
   return p === "/" ? "/" : p.replace(/\/$/, "");
@@ -56,6 +56,21 @@ const anchors = (src) =>
 
 test("there are articles in every section", () => {
   assert.ok(english.length >= 30, `only ${english.length} articles`);
+});
+
+// ACA-2682 (docs plan section 5): every article is at `/<product>/<section>/<page>`, three levels
+// after the language; slugs are English, lowercase, hyphenated and four words at most.
+test("every article lives at /<product>/<section>/<page> with short English slugs", () => {
+  const { pages: products } = JSON.parse(readFileSync(join(content, "meta.json"), "utf8"));
+  for (const path of paths) {
+    if (path === "/") continue;
+    const slugs = path.split("/").slice(1);
+    assert.equal(slugs.length, 3, `${path}: not /<product>/<section>/<page>`);
+    assert.ok(products.includes(slugs[0]), `${path}: ${slugs[0]} is not a product in meta.json`);
+    for (const slug of slugs) {
+      assert.match(slug, /^[a-z]+(?:-[a-z]+){0,3}$/, `${path}: "${slug}" breaks the slug rules`);
+    }
+  }
 });
 
 test("every article has a title and a description, in plain YAML", () => {
@@ -266,7 +281,7 @@ test("help home cards each carry a guide frame, with one video placeholder", () 
 // article parts and screenshots are the ones above; the guide frame does not replace them.)
 test("the guide visual list names real guides and drawings, and the lists and search show frames", () => {
   const guides = readFileSync(join(app, "lib", "guides.ts"), "utf8");
-  const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
+  const listed = [...guides.matchAll(/"(\/[a-z-]+\/[a-z-]+\/[a-z-]+)"/g)].map((m) => m[1]);
   assert.ok(listed.length > 20, "the list names guides");
   for (const path of listed)
     assert.ok(paths.has(path), `lib/guides.ts names ${path}, not an article`);

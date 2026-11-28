@@ -441,7 +441,10 @@ const KIT: LibraryKitSection = {
             1126,
             "Groups for Term 2: Orange belts is full with three on the waitlist",
           ),
-          help: { label: "Help: groups and waitlists", path: "/academy-setup/seasons-and-teams" },
+          help: {
+            label: "Help: groups and waitlists",
+            path: "/academorix/set-up/seasons-and-teams",
+          },
         },
         {
           _key: "coaches",
@@ -482,7 +485,10 @@ const KIT: LibraryKitSection = {
             360,
             "Welcome to Term 2, sent today to 16 Orange belts families and read by 14",
           ),
-          help: { label: "Help: announcements to a group", path: "/mobile-app/notifications" },
+          help: {
+            label: "Help: announcements to a group",
+            path: "/app/notifications/notifications",
+          },
         },
         {
           _key: "gate",
@@ -493,7 +499,7 @@ const KIT: LibraryKitSection = {
             1224,
             "The Orange belts register on Thursday 7 January: present, late and absent marks",
           ),
-          help: { label: "Help: take a register", path: "/schedule-and-attendance/registers" },
+          help: { label: "Help: take a register", path: "/academorix/attendance/registers" },
         },
       ],
       related: {
@@ -834,31 +840,31 @@ const RESOURCES_HUB: PageDoc = {
           _key: "term",
           title: "Set up your first term",
           area: "Schedule",
-          path: "/academy-setup/seasons-and-teams",
+          path: "/academorix/set-up/seasons-and-teams",
         },
         {
           _key: "families",
           title: "Invite families to the app",
           area: "People",
-          path: "/people-and-families/families",
+          path: "/academorix/people/families",
         },
         {
           _key: "register",
           title: "Take a register on your phone",
           area: "Attendance",
-          path: "/schedule-and-attendance/registers",
+          path: "/academorix/attendance/registers",
         },
         {
           _key: "invoice",
           title: "Send an invoice to a family",
           area: "Academorix Pay",
-          path: "/payments-and-invoices/invoices",
+          path: "/pay/invoices/invoices",
         },
         {
           _key: "pickup",
           title: "How pickup codes work",
           area: "Safety",
-          path: "/schedule-and-attendance/check-in-and-pickup",
+          path: "/desk/reception/check-in-and-pickup",
         },
       ],
       languages: [

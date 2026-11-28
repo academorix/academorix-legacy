@@ -9,6 +9,7 @@
  *   2. "Preview" (`?tab=preview`): the preview wall with its six places and the way back.
  *   3. "Readable everywhere": six rows, each state carried by a word (never colour alone).
  *   4. The crest: one drop zone per image with the limits in words; none for a read-only viewer.
+ *   5. The wall's samples speak their own language (Arabic) while the console around them stays English.
  */
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -37,6 +38,8 @@ let BrandingEditor;
 let ReadableCard;
 let CrestCard;
 let en;
+let SampleLocale;
+let useI18n;
 
 before(async () => {
   server = await createServer({
@@ -67,8 +70,11 @@ before(async () => {
   ({ ApiProvider } = await load("@academorix/api/react"));
   const i18n = await load("/src/lib/i18n.tsx");
   ConsoleI18n = i18n.ConsoleI18n;
+  SampleLocale = i18n.SampleLocale;
+  useI18n = i18n.useI18n;
   // Server rendering runs no effects: the English catalogue is fetched first, as the console does.
   en = await i18n.loadCatalog("en");
+  await i18n.loadCatalog("ar");
   ({ ThemeProvider } = await load("/src/lib/theme.tsx"));
   ({ TenantProvider } = await load("@academorix/tenancy"));
   ({ ACADEMORIX_SCOPE_TYPES } = await load("@academorix/domain"));
@@ -286,5 +292,29 @@ describe("Crest drop zones (4)", () => {
     });
     assert.match(html, new RegExp(words("console.brand.studio.crest.plate")));
     assert.doesNotMatch(html, /type="file"/);
+  });
+});
+
+describe("Samples in their own language (5)", () => {
+  function Probe({ id }) {
+    const { t, locale } = useI18n();
+    return h(
+      "span",
+      { "data-testid": id, lang: locale },
+      t("console.brand.studio.wall.signIn.title"),
+    );
+  }
+
+  it("draws the samples in Arabic inside, the console's words outside", () => {
+    const html = render(
+      h(
+        "div",
+        null,
+        h(Probe, { id: "outside" }),
+        h(SampleLocale, { locale: "ar" }, h(Probe, { id: "inside" })),
+      ),
+    );
+    assert.match(byTestId(html, "outside"), /lang="en"[^>]*>Sign in</);
+    assert.match(byTestId(html, "inside"), /lang="ar"[^>]*>تسجيل الدخول</);
   });
 });

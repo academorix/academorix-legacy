@@ -39,7 +39,6 @@ import {
   type StudioTab,
 } from "../branding-studio/studio-model";
 import { BrandingHealthCard, ColorControl, controlOf, FindingList, toWire } from "./controls";
-import { useSampleWords } from "./sample-words";
 
 /*
  * Settings → Branding as the Branding studio (spec 043, requirement 7; ACA-2644, boards BrandStudio
@@ -76,7 +75,6 @@ export function BrandingEditor({
   const [confirmReset, setConfirmReset] = useState(false);
   const [confirmSave, setConfirmSave] = useState(false);
   const [tab, setTab] = useUrlView<StudioTab>("tab", STUDIO_TABS, "look");
-  const words = useSampleWords();
   const twoPane = useMediaQuery(TWO_PANE);
   // In the settings window the body scrolls, so the rail sticks to its top; on a page, under the header.
   const inWindow = useContext(SettingsHeaderHostContext) !== null;
@@ -354,7 +352,6 @@ export function BrandingEditor({
             academyName={academyName}
             dirty={dirty}
             output={output}
-            words={words}
             onBack={() => setTab("look")}
           />
         </PageTabs.Panel>

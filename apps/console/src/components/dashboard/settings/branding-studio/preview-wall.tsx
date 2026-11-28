@@ -1,5 +1,5 @@
 import type { ThemeOutput } from "@academorix/theming";
-import { ACADEMORIX_LOCALES } from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { ArrowLeft, Eye } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useId, useState, type ReactNode } from "react";
@@ -13,18 +13,57 @@ import { ConsoleSample } from "../branding-editor/console-sample";
 import { EmailSample } from "../branding-editor/email-sample";
 import { ParentSample } from "../branding-editor/phone-samples";
 import type { PreviewMode } from "../branding-editor/preview-frame";
-import type { SampleWords } from "../branding-editor/sample-words";
+import { useSampleWords } from "../branding-editor/sample-words";
 import { KioskSample, SignInSample } from "./wall-samples";
 
 /*
  * The preview wall (ACA-2644, board BrandPreview): the UNSAVED brand on the six places families and
  * staff see it, full width in the Branding page's Preview tab. Two segments choose the view of the
- * same samples: the language (English or Arabic, each in its own script, laid out in its own
- * direction) and the mode (light or dark; emails and print stay light, as they really are). Saving
- * stays in the page's save bar; "Back to branding" returns to the form.
+ * same samples: the language (English or Arabic, each named in its own script; the samples, and
+ * only the samples, speak it and take its direction) and the mode (light or dark; emails and print
+ * stay light, as they really are). The panels' names stay in the console's language. Saving stays
+ * in the page's save bar; "Back to branding" returns to the form.
  */
 
 type WallLanguage = "en" | "ar";
+type WallPlace = "console" | "signIn" | "email" | "invoice" | "family" | "kiosk";
+
+const PLACES: readonly {
+  id: WallPlace;
+  title: AcademorixMessageKey;
+  caption: AcademorixMessageKey;
+}[] = [
+  {
+    id: "console",
+    title: "console.brand.r128.wall.console",
+    caption: "console.brand.studio.wall.console.caption",
+  },
+  {
+    id: "signIn",
+    title: "console.brand.studio.wall.signIn.name",
+    caption: "console.brand.studio.wall.signIn.caption",
+  },
+  {
+    id: "email",
+    title: "console.brand.studio.wall.email.name",
+    caption: "console.brand.studio.wall.email.caption",
+  },
+  {
+    id: "invoice",
+    title: "console.brand.studio.wall.invoice.name",
+    caption: "console.brand.studio.wall.invoice.caption",
+  },
+  {
+    id: "family",
+    title: "console.brand.studio.wall.family.name",
+    caption: "console.brand.studio.wall.family.caption",
+  },
+  {
+    id: "kiosk",
+    title: "console.brand.studio.wall.kiosk.name",
+    caption: "console.brand.studio.wall.kiosk.caption",
+  },
+];
 
 function Panel({
   title,
@@ -51,16 +90,44 @@ function Panel({
   );
 }
 
+/** One place's sample, in the samples' own language (read inside `SampleLocale`). */
+function PlaceSample({
+  place,
+  output,
+  academyName,
+  mode,
+}: {
+  place: WallPlace;
+  output: ThemeOutput;
+  academyName: string;
+  mode: PreviewMode;
+}) {
+  // The sport words come from the academy's own sport, in the samples' language.
+  const words = useSampleWords();
+  switch (place) {
+    case "console":
+      return <ConsoleSample academyName={academyName} mode={mode} output={output} words={words} />;
+    case "signIn":
+      return <SignInSample academyName={academyName} mode={mode} output={output} />;
+    case "email":
+      return <EmailSample academyName={academyName} output={output} words={words} />;
+    case "invoice":
+      return <InvoiceSample academyName={academyName} output={output} words={words} />;
+    case "family":
+      return <ParentSample academyName={academyName} mode={mode} output={output} words={words} />;
+    case "kiosk":
+      return <KioskSample academyName={academyName} mode={mode} output={output} words={words} />;
+  }
+}
+
 export function PreviewWall({
   output,
   academyName,
-  words,
   dirty,
   onBack,
 }: {
   output: ThemeOutput;
   academyName: string;
-  words: SampleWords;
   /** The draft differs from what is saved: the "Not saved yet" chip shows. */
   dirty: boolean;
   onBack: () => void;
@@ -111,46 +178,15 @@ export function PreviewWall({
           onChange={setMode}
         />
       </div>
-      <SampleLocale locale={language}>
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
-          <Panel
-            caption={t("console.brand.studio.wall.console.caption")}
-            title={t("console.brand.r128.wall.console")}
-          >
-            <ConsoleSample academyName={academyName} mode={mode} output={output} words={words} />
+      <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {PLACES.map((p) => (
+          <Panel key={p.id} caption={t(p.caption)} title={t(p.title)}>
+            <SampleLocale locale={language}>
+              <PlaceSample academyName={academyName} mode={mode} output={output} place={p.id} />
+            </SampleLocale>
           </Panel>
-          <Panel
-            caption={t("console.brand.studio.wall.signIn.caption")}
-            title={t("console.brand.studio.wall.signIn.name")}
-          >
-            <SignInSample academyName={academyName} mode={mode} output={output} />
-          </Panel>
-          <Panel
-            caption={t("console.brand.studio.wall.email.caption")}
-            title={t("console.brand.studio.wall.email.name")}
-          >
-            <EmailSample academyName={academyName} output={output} words={words} />
-          </Panel>
-          <Panel
-            caption={t("console.brand.studio.wall.invoice.caption")}
-            title={t("console.brand.studio.wall.invoice.name")}
-          >
-            <InvoiceSample academyName={academyName} output={output} words={words} />
-          </Panel>
-          <Panel
-            caption={t("console.brand.studio.wall.family.caption")}
-            title={t("console.brand.studio.wall.family.name")}
-          >
-            <ParentSample academyName={academyName} mode={mode} output={output} words={words} />
-          </Panel>
-          <Panel
-            caption={t("console.brand.studio.wall.kiosk.caption")}
-            title={t("console.brand.studio.wall.kiosk.name")}
-          >
-            <KioskSample academyName={academyName} mode={mode} output={output} words={words} />
-          </Panel>
-        </div>
-      </SampleLocale>
+        ))}
+      </div>
     </section>
   );
 }

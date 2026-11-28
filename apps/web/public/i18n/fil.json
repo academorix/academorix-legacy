@@ -11036,7 +11036,19 @@
     "Al Barsha": "Al Barsha",
     "Omar K.": "Omar K.",
     "Yusuf A.": "Yusuf A.",
-    "Mariam": "Mariam"
+    "Mariam": "Mariam",
+    "Replaced by one record": "Pinalitan ng iisang record",
+    "{tool}, replaced by one record": "{tool}, pinalitan ng iisang record",
+    "AI-generated": "Gawa ng AI",
+    "What it replaces": "Ang pinapalitan nito",
+    "Booking tool": "Tool sa booking",
+    "Payments tool": "Tool sa bayad",
+    "WhatsApp group": "WhatsApp group",
+    "Spreadsheet": "Spreadsheet",
+    "Organization and branches": "Organisasyon at mga sangay",
+    "API and webhooks": "API at mga webhook",
+    "Underneath everything": "Sa ilalim ng lahat",
+    "A scope tree, a branch switcher, branch-scoped roles and roll-ups. An organization above academies for groups.": "Isang scope tree, pamalit ng sangay, mga role na para sa isang sangay at mga roll-up. Para sa mga grupo, isang organisasyon sa itaas ng mga akademya."
   },
   "marks": {}
 }

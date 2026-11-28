@@ -11036,7 +11036,19 @@
     "Al Barsha": "Al Barsha",
     "Omar K.": "Omar K.",
     "Yusuf A.": "Yusuf A.",
-    "Mariam": "Mariam"
+    "Mariam": "Mariam",
+    "Replaced by one record": "Remplacés par un seul dossier",
+    "{tool}, replaced by one record": "{tool}, remplacé par un seul dossier",
+    "AI-generated": "Généré par IA",
+    "What it replaces": "Ce qu'il remplace",
+    "Booking tool": "Outil de réservation",
+    "Payments tool": "Outil de paiement",
+    "WhatsApp group": "Groupe WhatsApp",
+    "Spreadsheet": "Tableur",
+    "Organization and branches": "Organisation et sites",
+    "API and webhooks": "API et webhooks",
+    "Underneath everything": "Sous tout le reste",
+    "A scope tree, a branch switcher, branch-scoped roles and roll-ups. An organization above academies for groups.": "Une arborescence de périmètres, un sélecteur de site, des rôles limités à un site et des consolidations. Pour les groupes, une organisation au-dessus des académies."
   },
   "marks": {}
 }

@@ -282,6 +282,10 @@ export const STRINGS: Record<string, string> = {
   "Payments tool": "أداة الدفع",
   "WhatsApp group": "مجموعة واتساب",
   Spreadsheet: "جدول بيانات",
+  /* The before → after row and the scale story (owner, 28 Nov; ui.md 5g.2). */
+  "Replaced by one record": "البديل: سجل واحد",
+  "{tool}, replaced by one record": "{tool}، والبديل سجل واحد",
+  "AI-generated": "من إنتاج الذكاء الاصطناعي",
   "One record, sample data": "سجل واحد، بيانات تجريبية",
   U12: "U12",
   "U12 Girls · sample athlete": "فتيات U12 · رياضية تجريبية",

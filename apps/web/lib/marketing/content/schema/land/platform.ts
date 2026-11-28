@@ -266,7 +266,7 @@ export interface PlatformLine {
 
 /**
  * `platformIntroHero` — the overview's hero: the label, the display line with its marked word, the
- * lede, the tools it replaces (struck through, plain words), the actions, and on the far side a
+ * lede, the tools it replaces (a before → after row, never struck through), the actions, and on the far side a
  * sample record card with the page's areas around it as links (the constellation, also the page's
  * jump nav).
  */
@@ -276,9 +276,13 @@ export interface PlatformIntroHeroSection extends SectionBase {
   eyebrowNote?: string;
   body: string;
   ctas: Cta[];
-  /** The accessible name of the struck-through tools ("What it replaces"). */
+  /** The accessible name of the replaced tools' list ("What it replaces"). */
   replacedLabel: string;
   replaced: string[];
+  /** The visible "after" chip of the before → after row ("Replaced by one record"). */
+  replacedBy?: string;
+  /** What a screen reader hears for each tool, `{tool}` the tool ("{tool}, replaced by one record"). */
+  replacedItem?: string;
   /** The sample record in the middle of the constellation (no person's name). */
   record: {
     /** The card's accessible name ("One record, sample data"). */
@@ -488,30 +492,64 @@ export interface PlatformDuoSection extends SectionBase {
   cards: PlatformCard[];
 }
 
+/** One branch of the scale story's sample organisation, with its three figures (sample data). */
+export interface PlatformBranch {
+  _key?: string;
+  name: string;
+  /** The city ("Dubai"). */
+  place: string;
+  athletes: number;
+  /** Attendance this term, a whole percent. */
+  attendance: number;
+  /** Collected this term, in integer minor units. */
+  collected: PlatformAmount;
+}
+
 /**
- * One layer of the stack: its name on the start side and, by `kind`, a tree of branches, a prepared
- * line of the Assistant, a row of providers, or a row of linked cards.
+ * One part of the scale story (ui.md 5g.2 "Scale story"), its name above it and, by `kind`: the
+ * organisation above its branches with the roll-up, a prepared line of the Assistant, the rail of live
+ * integrations, or the trust trio of linked cards.
  */
 export type PlatformLayer = { _key?: string; label: string } & (
   | {
       kind: "tree";
+      /** The picture's accessible name and caption (the sample note). */
       treeLabel: string;
+      /** The organisation ("Elite Sports Academy") and its note ("UAE · 3 branches"). */
       root: string;
+      rootNote?: string;
+      /** The branch names alone: drawn as chips when `branches` is not given. */
       leaves: string[];
+      /** The branches with their figures: the organisation picture with the roll-up. */
+      branches?: PlatformBranch[];
+      /** The three figures' names ("Athletes", "Attendance", "Collected"). */
+      figureLabels?: { athletes: string; attendance: string; collected: string };
+      /** The roll-up's name ("All branches"). */
+      allLabel?: string;
       chip?: PlatformChip;
       body: string;
       links: (LinkRef & { _key?: string })[];
     }
-  | { kind: "ai"; text: string; pill: PlatformPill; body: string; link: LinkRef }
+  | {
+      kind: "ai";
+      text: string;
+      pill: PlatformPill;
+      body: string;
+      link: LinkRef;
+      /** The label every AI output carries ("AI-generated"). */
+      aiLabel?: string;
+    }
   | {
       kind: "providers";
       providers: { _key?: string; name: string; chip?: PlatformChip }[];
       link: LinkRef;
+      /** Under the rail ("Works with, not endorsed by"). */
+      note?: string;
     }
   | { kind: "links"; cards: PlatformCard[] }
 );
 
-/** `platformStack` — a group of capabilities as full-width layers, one under the other. */
+/** `platformStack` — a group of capabilities as the scale story, one part under the other. */
 export interface PlatformStackSection extends SectionBase {
   _type: "platformStack";
   title: string;

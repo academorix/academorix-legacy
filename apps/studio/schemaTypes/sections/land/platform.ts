@@ -413,8 +413,16 @@ export const platformIntroHero = defineSection(
     str("eyebrowNote", { description: "After the label's dot (Everything one academy needs)." }),
     text("body", { required: true, rows: 3 }),
     ctaList("ctas", { required: true, max: 2 }),
-    str("replacedLabel", { required: true, description: "The struck tools' accessible name." }),
-    strList("replaced", { required: true, description: "The tools it replaces, struck through." }),
+    str("replacedLabel", { required: true, description: "The replaced tools' accessible name." }),
+    strList("replaced", {
+      required: true,
+      description: "The tools it replaces (a before → after row, never struck through).",
+    }),
+    str("replacedBy", { description: "The after chip (Replaced by one record)." }),
+    str("replacedItem", {
+      description:
+        "What a screen reader hears per tool, {tool} the tool ({tool}, replaced by one record).",
+    }),
     obj(
       "record",
       [
@@ -656,7 +664,7 @@ export const platformDuo = defineSection(
 
 export const platformStack = defineSection(
   "platformStack",
-  "Layered stack",
+  "Scale story",
   [
     objList(
       "layers",
@@ -672,11 +680,33 @@ export const platformStack = defineSection(
             { title: "Linked cards", value: "links" },
           ],
         }),
-        str("treeLabel", { description: "tree: the tree's accessible name." }),
-        str("root", { description: "tree" }),
-        strList("leaves", { description: "tree" }),
+        str("treeLabel", { description: "tree: the picture's accessible name and caption." }),
+        str("root", { description: "tree: the organisation (Elite Sports Academy)." }),
+        str("rootNote", { description: "tree: under the organisation (UAE · 3 branches)." }),
+        strList("leaves", { description: "tree: branch names, drawn as chips without branches." }),
+        objList(
+          "branches",
+          "platformBranch",
+          [
+            str("name", req),
+            str("place", req),
+            num("athletes", { required: true, integer: true, min: 0 }),
+            num("attendance", { required: true, integer: true, min: 0, max: 100 }),
+            amountField("collected", { required: true }),
+          ],
+          {
+            description:
+              "tree: the branches with their figures (sample data); the roll-up sums them.",
+            preview: { select: { title: "name", subtitle: "place" } },
+          },
+        ),
+        obj("figureLabels", [str("athletes", req), str("attendance", req), str("collected", req)], {
+          description: "tree: the three figures' names.",
+        }),
+        str("allLabel", { description: "tree: the roll-up's name (All branches)." }),
         chipField("tree: a plan chip."),
         str("text", { description: "ai: the prepared line." }),
+        str("aiLabel", { description: "ai: the label every AI output carries (AI-generated)." }),
         pillField("pill", {}),
         text("body", { rows: 2, description: "tree, ai" }),
         linkList("links", "tree"),
@@ -685,12 +715,13 @@ export const platformStack = defineSection(
           description: "providers: live ones only.",
           preview: { select: { title: "name" } },
         }),
+        str("note", { description: "providers: under the rail (Works with, not endorsed by)." }),
         platformCards("cards", "links"),
       ],
       { required: true, preview: { select: { title: "label", subtitle: "kind" } } },
     ),
   ],
-  { requireTitle: true, description: "A group of capabilities as full-width layers." },
+  { requireTitle: true, description: "A group of capabilities as the scale story (ui.md 5g.2)." },
 );
 
 export const platformIndex = defineSection(

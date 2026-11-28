@@ -11036,7 +11036,19 @@
     "Al Barsha": "Al Barsha",
     "Omar K.": "Omar K.",
     "Yusuf A.": "Yusuf A.",
-    "Mariam": "Mariam"
+    "Mariam": "Mariam",
+    "Replaced by one record": "इनकी जगह एक रिकॉर्ड",
+    "{tool}, replaced by one record": "{tool}, जिसकी जगह अब एक रिकॉर्ड है",
+    "AI-generated": "AI से बना",
+    "What it replaces": "यह किनकी जगह लेता है",
+    "Booking tool": "बुकिंग टूल",
+    "Payments tool": "भुगतान टूल",
+    "WhatsApp group": "WhatsApp ग्रुप",
+    "Spreadsheet": "स्प्रेडशीट",
+    "Organization and branches": "संगठन और शाखाएँ",
+    "API and webhooks": "API और वेबहुक",
+    "Underneath everything": "हर चीज़ के नीचे",
+    "A scope tree, a branch switcher, branch-scoped roles and roll-ups. An organization above academies for groups.": "दायरे का ट्री, शाखा बदलने का विकल्प, शाखा तक सीमित भूमिकाएँ और रोल-अप। समूहों के लिए अकादमियों के ऊपर एक संगठन।"
   },
   "marks": {}
 }

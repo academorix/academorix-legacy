@@ -11036,7 +11036,19 @@
     "Al Barsha": "Al Barsha",
     "Omar K.": "Omar K.",
     "Yusuf A.": "Yusuf A.",
-    "Mariam": "Mariam"
+    "Mariam": "Mariam",
+    "Replaced by one record": "പകരം ഒരു രേഖ",
+    "{tool}, replaced by one record": "{tool}, പകരം ഇപ്പോൾ ഒരു രേഖ",
+    "AI-generated": "AI നിർമ്മിച്ചത്",
+    "What it replaces": "ഇത് എന്തിനെല്ലാം പകരമാകുന്നു",
+    "Booking tool": "ബുക്കിംഗ് ടൂൾ",
+    "Payments tool": "പേയ്മെന്റ് ടൂൾ",
+    "WhatsApp group": "WhatsApp ഗ്രൂപ്പ്",
+    "Spreadsheet": "സ്പ്രെഡ്ഷീറ്റ്",
+    "Organization and branches": "ഓർഗനൈസേഷനും ബ്രാഞ്ചുകളും",
+    "API and webhooks": "API, വെബ്ഹുക്കുകൾ",
+    "Underneath everything": "എല്ലാറ്റിനും അടിയിൽ",
+    "A scope tree, a branch switcher, branch-scoped roles and roll-ups. An organization above academies for groups.": "ഒരു സ്കോപ്പ് ട്രീ, ബ്രാഞ്ച് മാറ്റാനുള്ള സ്വിച്ച്, ബ്രാഞ്ചിന് മാത്രമുള്ള റോളുകൾ, റോൾ-അപ്പുകൾ. ഗ്രൂപ്പുകൾക്ക് അക്കാദമികൾക്ക് മുകളിൽ ഒരു ഓർഗനൈസേഷൻ."
   },
   "marks": {}
 }

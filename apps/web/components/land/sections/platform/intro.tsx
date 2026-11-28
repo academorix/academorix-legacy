@@ -1,7 +1,8 @@
 /**
  * `platformIntroHero` — the redesigned `/product` hero (ACA-2306, "Constellation hero" in
  * docs/standards/ui.md 5g.2): the label, the display line with its marked word, the lede, the tools
- * it replaces (struck through, plain words, not controls) and the actions on the reading-start side;
+ * it replaces (a before → after row, ui.md 5g.2 "Before → after": never struck through) and the
+ * actions on the reading-start side;
  * on the far side one sample record card with the page's six areas around it. Each area is an anchor
  * link to its band, so the constellation is also the page's "On this page" navigation. Server
  * component; the run-once island (`./run-client`) only adds `data-run`.
@@ -9,7 +10,18 @@
  * Motion (5g.11): the display line lands and the marker sweeps; the constellation runs ONCE on view:
  * the nodes pop 80 ms apart and a mark-colour pulse runs from the card to each node. Nothing loops.
  * Reduced motion: the settled frame. Phone: the nodes are a 2 × 3 grid under the card, no lines.
+ *
+ * The replaced tools (owner, 28 Nov: "why line-through"): quiet chips, each with the brand's leaning
+ * slash across its start edge, an arrow, then one volt "after" chip ("Replaced by one record"). Each
+ * tool's list item says the change in words for a screen reader ("Booking tool, replaced by one
+ * record", `replacedItem`); the slash and the arrow are decoration. Once on view the chips slide a few
+ * pixels toward the after chip and settle (`RunOnView`); still under reduced motion.
+ *
+ * The record card is a surface with one edge and no shadow (ui.md "Surfaces"); the nodes stay inside
+ * the picture's box (a side node holds its outer edge to the box), so nothing hangs past the column.
+ * The hub's new look is pending the owner (28 Nov stills): this is the rule until then.
  */
+import { ArrowRight } from "@gravity-ui/icons";
 import type { CSSProperties } from "react";
 
 import type { PlatformIntroHeroSection } from "@/lib/marketing/content";
@@ -28,20 +40,32 @@ const VARIANT: Record<string, CtaVariant> = {
   tertiary: "ghost",
 };
 
-/** Where the six nodes stand around the card, in percent of the box (reading-start side first). */
-const NODE_AT = [
-  [50, 7],
-  [88, 28],
-  [88, 72],
-  [50, 93],
-  [12, 72],
-  [12, 28],
-] as const;
+/**
+ * Where the six nodes stand around the card, in percent of the box, and which edge holds them: a node
+ * on the end side keeps its end edge on the box, one on the start side its start edge, a top or bottom
+ * node is centred (the lines meet the box at `x`, `y`; they mirror around the middle).
+ */
+const NODE_AT: readonly { x: number; y: number; side: "mid" | "end" | "start" }[] = [
+  { x: 50, y: 7, side: "mid" },
+  { x: 88, y: 28, side: "end" },
+  { x: 88, y: 72, side: "end" },
+  { x: 50, y: 93, side: "mid" },
+  { x: 12, y: 72, side: "start" },
+  { x: 12, y: 28, side: "start" },
+];
+
+const fill = (s: string, v: Record<string, string>) =>
+  s.replace(/\{(\w+)\}/g, (_, k: string) => v[k] ?? "");
 
 export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSection>) {
   const id = section.anchor ?? section._key;
-  const areas = section.areas.slice(0, NODE_AT.length);
+  const placed = section.areas.flatMap((area, i) => {
+    const at = NODE_AT[i];
+    return at ? [{ area, at, i }] : [];
+  });
   const rec = section.record;
+  const after = section.replacedBy;
+  const itemText = section.replacedItem;
   return (
     <section aria-labelledby={`${id}-heading`} className="ld-sec pf-sec pf-ix" id={id}>
       <MotionRuntime />
@@ -65,13 +89,33 @@ export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSec
           </h1>
           <p className="pf-lead">{section.body}</p>
           {section.replaced.length ? (
-            <ul aria-label={section.replacedLabel} className="pf-replaced">
-              {section.replaced.map((r) => (
-                <li key={r}>
-                  <s>{r}</s>
-                </li>
-              ))}
-            </ul>
+            <RunOnView className="pf-swap">
+              <ul aria-label={section.replacedLabel} className="pf-replaced">
+                {section.replaced.map((r, i) => (
+                  <li key={r} style={{ "--i": i } as CSSProperties}>
+                    <span aria-hidden={itemText ? true : undefined} className="pf-was">
+                      <i aria-hidden="true" className="pf-was-slash" />
+                      {r}
+                    </span>
+                    {itemText ? (
+                      <span className="sr-only">{fill(itemText, { tool: r })}</span>
+                    ) : null}
+                  </li>
+                ))}
+              </ul>
+              {after ? (
+                <>
+                  <ArrowRight aria-hidden="true" className="pf-swap-arrow rtl:-scale-x-100" />
+                  <p aria-hidden={itemText ? true : undefined} className="pf-now">
+                    <i aria-hidden="true" className="pf-now-bars">
+                      <b />
+                      <b />
+                    </i>
+                    {after}
+                  </p>
+                </>
+              ) : null}
+            </RunOnView>
           ) : null}
           {section.ctas.length ? (
             <div {...motion("stagger")}>
@@ -97,18 +141,14 @@ export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSec
             preserveAspectRatio="none"
             viewBox="0 0 100 100"
           >
-            {areas.map((a, i) => (
-              <path
-                key={`l-${a.href}`}
-                className="pf-ln"
-                d={`M50 50 L${NODE_AT[i]![0]} ${NODE_AT[i]![1]}`}
-              />
+            {placed.map(({ area, at }) => (
+              <path key={`l-${area.href}`} className="pf-ln" d={`M50 50 L${at.x} ${at.y}`} />
             ))}
-            {areas.map((a, i) => (
+            {placed.map(({ area, at, i }) => (
               <path
-                key={`p-${a.href}`}
+                key={`p-${area.href}`}
                 className="pf-pulse"
-                d={`M50 50 L${NODE_AT[i]![0]} ${NODE_AT[i]![1]}`}
+                d={`M50 50 L${at.x} ${at.y}`}
                 pathLength={1}
                 style={{ "--i": i } as CSSProperties}
               />
@@ -127,22 +167,17 @@ export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSec
             <Lines lines={rec.rows} />
           </div>
           <ul className="pf-nodes">
-            {areas.map((a, i) => (
+            {placed.map(({ area, at, i }) => (
               <li
-                key={a.href}
-                style={
-                  {
-                    "--x": `${NODE_AT[i]![0]}%`,
-                    "--y": `${NODE_AT[i]![1]}%`,
-                    "--i": i,
-                  } as CSSProperties
-                }
+                key={area.href}
+                data-side={at.side}
+                style={{ "--y": `${at.y}%`, "--i": i } as CSSProperties}
               >
-                <SmartLink className="pf-node" href={a.href} icon={false}>
-                  <Tile icon={a.icon} small />
+                <SmartLink className="pf-node" href={area.href} icon={false}>
+                  <Tile icon={area.icon} small />
                   <span className="flex min-w-0 flex-col">
-                    <small aria-hidden="true">{a.number}</small>
-                    <span>{a.label}</span>
+                    <small aria-hidden="true">{area.number}</small>
+                    <span>{area.label}</span>
                   </span>
                 </SmartLink>
               </li>

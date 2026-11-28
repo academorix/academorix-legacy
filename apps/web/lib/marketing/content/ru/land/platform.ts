@@ -285,6 +285,10 @@ export const STRINGS: Record<string, string> = {
   "Payments tool": "Сервис платежей",
   "WhatsApp group": "Группа в WhatsApp",
   Spreadsheet: "Таблица",
+  /* The before → after row and the scale story (owner, 28 Nov; ui.md 5g.2). */
+  "Replaced by one record": "Заменяются одной записью",
+  "{tool}, replaced by one record": "{tool}, заменяется одной записью",
+  "AI-generated": "Создано ИИ",
   "One record, sample data": "Одна запись, пример данных",
   U12: "U12",
   "U12 Girls · sample athlete": "Девочки U12 · пример спортсменки",

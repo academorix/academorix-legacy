@@ -846,6 +846,16 @@
     gap: 24px;
     min-width: 0;
   }
+  /* before → after (ui.md 5g.2 "Before → after"; owner, 28 Nov): the old tools as quiet chips, each
+     with the brand's leaning slash across its start edge (a shape, never a text strike), an arrow,
+     then one volt "after" chip. The words for a screen reader are in each item (sr-only). */
+  .pf-swap {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 10px 12px;
+    min-width: 0;
+  }
   .pf-replaced {
     display: flex;
     flex-wrap: wrap;
@@ -854,21 +864,68 @@
     padding: 0;
     list-style: none;
   }
-  .pf-replaced s {
-    display: inline-block;
-    padding: 7px 10px;
+  .pf-was {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    padding-block: 7px;
+    padding-inline: 8px 11px;
     border: 1px solid var(--border);
     border-radius: 9999px;
+    background: var(--surface);
     color: var(--muted);
     font: 500 13px/1 var(--font-sans);
-    text-decoration-color: var(--mark);
-    text-decoration-thickness: 2px;
   }
-  [lang="ar"] .pf-replaced s {
+  .pf-was-slash {
+    flex: none;
+    inline-size: 4px;
+    block-size: 14px;
+    border-radius: 1px;
+    background: var(--mark);
+    transform: skewX(calc(var(--lean, 12deg) * -1));
+  }
+  [dir="rtl"] .pf-was-slash {
+    transform: skewX(var(--lean, 12deg));
+  }
+  .pf-swap-arrow {
+    flex: none;
+    inline-size: 16px;
+    block-size: 16px;
+    color: var(--muted);
+  }
+  .pf-now {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    margin: 0;
+    padding-block: 7px;
+    padding-inline: 10px 12px;
+    border-radius: 9999px;
+    background: var(--volt);
+    color: var(--ink);
+    font: 700 13px/1 var(--font-sans);
+  }
+  .pf-now-bars {
+    display: inline-flex;
+    gap: 2px;
+  }
+  .pf-now-bars b {
+    inline-size: 3px;
+    block-size: 12px;
+    border-radius: 1px;
+    background: var(--ink);
+    transform: skewX(calc(var(--lean, 12deg) * -1));
+  }
+  [dir="rtl"] .pf-now-bars b {
+    transform: skewX(var(--lean, 12deg));
+  }
+  [lang="ar"] :is(.pf-was, .pf-now) {
     font-family: var(--font-arabic);
   }
   .pf-con {
     position: relative;
+    container-type: inline-size;
     inline-size: 100%;
     max-inline-size: 540px;
     aspect-ratio: 1;
@@ -905,9 +962,9 @@
     flex-direction: column;
     gap: 8px;
     padding: 14px;
+    border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: var(--overlay-shadow);
     translate: 0 -50%;
   }
   .pf-rec-h {
@@ -935,24 +992,32 @@
     padding: 0;
     list-style: none;
   }
+  /* The nodes stay inside the picture's box (ui.md 5g.2 "Constellation hero"; a node centred on
+     88 % hung up to 104 px past the box and the section's clip cut it): an end-side node holds its end
+     edge to the box, a start-side node its start edge, a top or bottom node is centred; logical, so
+     they mirror with the page. */
   .pf-nodes > li {
     position: absolute;
     inset-block-start: var(--y);
-    /* rtl-physical: a point on the picture, centred by translate; mirrored below */
-    left: var(--x);
     z-index: 3;
-    translate: -50% -50%;
+    translate: 0 -50%;
   }
-  /* rtl-physical: the nodes mirror around the middle (the lines are symmetric) */
-  [dir="rtl"] .pf-nodes > li {
-    /* rtl-physical: the mirrored point */
-    left: calc(100% - var(--x));
+  .pf-nodes > li[data-side="end"] {
+    inset-inline-end: 0;
+  }
+  .pf-nodes > li[data-side="start"] {
+    inset-inline-start: 0;
+  }
+  .pf-nodes > li[data-side="mid"] {
+    inset-inline: 0;
+    inline-size: fit-content;
+    margin-inline: auto;
   }
   .pf-node {
     display: flex;
     align-items: center;
     gap: 8px;
-    max-inline-size: 13rem;
+    max-inline-size: min(13rem, 46cqi);
     padding-block: 7px;
     padding-inline: 7px 12px;
     border-radius: 9999px;
@@ -1081,8 +1146,11 @@
     .pf-nodes {
       display: contents;
     }
-    .pf-nodes > li {
+    .pf-nodes > li,
+    .pf-nodes > li[data-side] {
       position: static;
+      inline-size: auto;
+      margin-inline: 0;
       translate: none;
     }
     .pf-node {
@@ -1136,6 +1204,15 @@
 
 /* One-time motion of the redesign: under `[data-run]` only, which reduced motion never gets. */
 @media (prefers-reduced-motion: no-preference) {
+  /* before → after: the old chips slide a few pixels toward the after chip and settle */
+  .pf-swap[data-run] .pf-replaced > li {
+    animation: pf-swap-in var(--motion-sprint) var(--ease-burst) both;
+    animation-delay: calc(240ms + var(--i, 0) * 60ms);
+  }
+  .pf-swap[data-run] .pf-now {
+    animation: pf-swap-now var(--motion-sprint) var(--ease-burst) both;
+    animation-delay: 520ms;
+  }
   .pf-con[data-run] .pf-pulse {
     animation: pf-travel 900ms var(--ease-burst) both;
     animation-delay: calc(200ms + var(--i) * 80ms);
@@ -1144,6 +1221,21 @@
     animation: pf-pop var(--motion-sprint) var(--ease-burst) both;
     animation-delay: calc(200ms + var(--i, 0) * 80ms);
   }
+}
+@keyframes pf-swap-in {
+  from {
+    opacity: 0.4;
+    transform: translateX(calc(-8px * var(--d, 1)));
+  }
+}
+@keyframes pf-swap-now {
+  from {
+    opacity: 0;
+    transform: scale(0.94);
+  }
+}
+[dir="rtl"] .pf-swap {
+  --d: -1;
 }
 @keyframes pf-travel {
   0% {
@@ -2216,27 +2308,31 @@
     opacity: 0;
   }
 
-  /* ── 06 · the layered stack ────────────────────────────────────────────────────────────────────── */
+  /* ── 06 · the scale story (ui.md 5g.2 "Scale story"; owner, 28 Nov: the layered stack read as a
+     table) ── every part a surface with one edge on the ground, its name above it; the organisation
+     picture first and full width, the Assistant's line and the integrations rail side by side, the
+     trust trio under them. */
   .pf-stk {
     display: grid;
-    gap: 10px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 16px;
     margin: 0;
     padding: 0;
     list-style: none;
   }
   .pf-stk-layer {
-    display: grid;
-    grid-template-columns: minmax(0, 200px) minmax(0, 1fr);
-    gap: 20px;
-    align-items: center;
+    display: flex;
+    flex-direction: column;
+    gap: 16px;
     min-width: 0;
-    padding: 20px;
-    border-radius: var(--radius-lg);
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
     background: var(--surface);
-    box-shadow: var(--surface-shadow);
+    box-shadow: var(--ld-lift-edge);
   }
-  .pf-stk-layer.is-top {
-    background: var(--ld-tint);
+  .pf-stk-layer:is(.is-tree, .is-links) {
+    grid-column: 1 / -1;
   }
   .pf-stk-name {
     margin: 0;
@@ -2253,10 +2349,184 @@
   }
   .pf-stk-body {
     display: flex;
+    flex: 1;
     flex-wrap: wrap;
     align-items: center;
     gap: 12px 20px;
     min-width: 0;
+  }
+  .pf-stk-body.is-tree {
+    align-items: stretch;
+  }
+
+  /* 1 · the organisation above its branches: a top card with the brand's speed bars, slanted
+     connectors down to the branch cards (the chosen one lit), the roll-up bar on the volt slab */
+  .pf-org {
+    display: flex;
+    flex: 1 1 36rem;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+  }
+  .pf-org-top {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    align-self: center;
+    min-width: 0;
+    padding: 12px 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .pf-org-top b {
+    font: 600 15px/1.25 var(--font-sans);
+  }
+  .pf-org-bars,
+  .pf-org-roll-bars {
+    display: inline-flex;
+    flex: none;
+    gap: 3px;
+  }
+  .pf-org-bars i,
+  .pf-org-roll-bars i {
+    display: block;
+    inline-size: 4px;
+    block-size: 18px;
+    border-radius: 1px;
+    background: var(--accent);
+    transform: skewX(calc(var(--lean, 12deg) * -1));
+  }
+  .pf-org-bars i:nth-child(2),
+  .pf-org-roll-bars i:nth-child(2) {
+    block-size: 14px;
+    align-self: end;
+  }
+  .pf-org-bars i:nth-child(3),
+  .pf-org-roll-bars i:nth-child(3) {
+    block-size: 10px;
+    align-self: end;
+  }
+  .pf-org-roll-bars i {
+    background: var(--ink);
+  }
+  [dir="rtl"] :is(.pf-org-bars, .pf-org-roll-bars) i {
+    transform: skewX(var(--lean, 12deg));
+  }
+  .pf-org-choice {
+    display: flex;
+    flex-direction: column;
+    gap: 0;
+    min-width: 0;
+  }
+  .pf-org-links {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    block-size: 32px;
+  }
+  .pf-org-links i {
+    justify-self: center;
+    inline-size: 4px;
+    block-size: 100%;
+    border-radius: 1px;
+    background: var(--border);
+    transform: skewX(calc(var(--lean, 12deg) * -1));
+    transition: background-color var(--motion-quick) ease;
+  }
+  [dir="rtl"] .pf-org-links i {
+    transform: skewX(var(--lean, 12deg));
+  }
+  .pf-org-links i.on {
+    background: var(--mark);
+  }
+  .pf-org-branches {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 10px;
+  }
+  .pf-org-branch {
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+    min-width: 0;
+    padding: 14px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
+  }
+  .pf-org-branch.on {
+    border-color: var(--lit-edge, var(--accent));
+    background: var(--ld-tint);
+    box-shadow: inset 0 0 0 1px var(--lit-edge, var(--accent));
+  }
+  .pf-org-bh {
+    display: flex;
+    align-items: start;
+    justify-content: space-between;
+    gap: 8px;
+  }
+  .pf-org-bh b {
+    font: 600 14px/1.25 var(--font-sans);
+  }
+  .pf-org-tick {
+    flex: none;
+    inline-size: 14px;
+    block-size: 14px;
+    color: var(--mark);
+  }
+  .pf-org-branch:not(.on) .pf-org-tick {
+    visibility: hidden;
+  }
+  .pf-org-figs {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, auto));
+    gap: 4px 14px;
+    margin-block-start: 8px;
+  }
+  .pf-org-fig {
+    display: flex;
+    flex-direction: column;
+    gap: 2px;
+    min-width: 0;
+  }
+  .pf-org-fig small {
+    color: var(--muted);
+    font: 500 11px/1.2 var(--font-sans);
+  }
+  .pf-org-fig b {
+    font: 600 14px/1.2 var(--font-sans);
+    font-variant-numeric: tabular-nums;
+    text-align: start;
+  }
+  .pf-org-roll {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    margin-block-start: 10px;
+    padding: 12px 16px;
+    border-radius: 14px;
+    background: var(--volt);
+    color: var(--ink);
+  }
+  .pf-org-roll .pf-org-figs {
+    margin: 0;
+    margin-inline-start: auto;
+  }
+  .pf-org-roll .pf-org-fig small {
+    color: color-mix(in oklch, var(--ink) 70%, transparent);
+  }
+  .pf-org-roll-name {
+    font: 700 14px/1.2 var(--font-sans);
+  }
+  .pf-org-roll:not(.on) {
+    box-shadow: inset 0 0 0 1.5px var(--ink);
+  }
+  .pf-org-note {
+    margin-block-start: 10px;
+  }
+  [lang="ar"] :is(.pf-org-top b, .pf-org-bh b, .pf-org-fig small, .pf-org-roll-name) {
+    font-family: var(--font-arabic);
   }
   .pf-stk-tree {
     display: flex;
@@ -2347,6 +2617,12 @@
     color: inherit;
     font-size: 13.5px;
   }
+  .pf-stk-ai-label {
+    padding: 3px 8px;
+    border: 1px solid currentColor;
+    border-radius: 9999px;
+    font: 600 11px/1.2 var(--font-sans);
+  }
   .pf-stk-ai-mark {
     display: grid;
     flex: none;
@@ -2369,15 +2645,27 @@
     padding: 0;
     list-style: none;
   }
+  /* the rail: monochrome marks at one height, a provider without an approved mark as its name alone */
   .pf-stk-prov {
     display: inline-flex;
     align-items: center;
     gap: 8px;
     min-block-size: 40px;
     padding: 6px 12px;
+    border: 1px solid var(--border);
     border-radius: var(--radius);
-    background: var(--ld-tint);
+    background: var(--surface);
     font: 600 13.5px/1 var(--font-sans);
+  }
+  .pf-stk-prov :is(svg, img) {
+    filter: grayscale(1);
+  }
+  .pf-stk-rail-foot {
+    display: flex;
+    flex-basis: 100%;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
   }
   .pf-stk-prov .ld-st {
     font-size: 11px;
@@ -2401,9 +2689,10 @@
     flex-direction: column;
     gap: 6px;
     min-width: 0;
-    padding: 14px;
-    border-radius: var(--radius);
-    background: var(--ld-tint);
+    padding: 16px;
+    border: 1px solid var(--border);
+    border-radius: 14px;
+    background: var(--surface);
     color: var(--foreground);
     text-decoration: none;
     transition: box-shadow var(--motion-quick) var(--ease-press);
@@ -2604,11 +2893,26 @@
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
   }
+  @media (max-width: 899px) {
+    .pf-stk {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
   @media (max-width: 767px) {
     .pf-stk-layer {
-      grid-template-columns: minmax(0, 1fr);
       gap: 12px;
       padding: 16px;
+    }
+    .pf-org-links {
+      display: none;
+    }
+    .pf-org-branches,
+    .pf-stk-cards {
+      grid-template-columns: minmax(0, 1fr);
+    }
+    .pf-org-top {
+      align-self: stretch;
+      margin-block-end: 10px;
     }
     .pf-stk-side,
     .pf-stk-more {

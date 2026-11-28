@@ -11036,7 +11036,19 @@
     "Al Barsha": "Al Barsha",
     "Omar K.": "Omar K.",
     "Yusuf A.": "Yusuf A.",
-    "Mariam": "Mariam"
+    "Mariam": "Mariam",
+    "Replaced by one record": "由一份记录取代",
+    "{tool}, replaced by one record": "{tool}，由一份记录取代",
+    "AI-generated": "AI 生成",
+    "What it replaces": "它取代了什么",
+    "Booking tool": "预订工具",
+    "Payments tool": "收款工具",
+    "WhatsApp group": "WhatsApp 群组",
+    "Spreadsheet": "电子表格",
+    "Organization and branches": "机构与分部",
+    "API and webhooks": "API 与 Webhook",
+    "Underneath everything": "一切的底层",
+    "A scope tree, a branch switcher, branch-scoped roles and roll-ups. An organization above academies for groups.": "范围树、分部切换、限定分部的角色和汇总。集团可在各学院之上设一个机构。"
   },
   "marks": {}
 }

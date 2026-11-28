@@ -41,14 +41,13 @@ export const athletesPaidSince = api(
       return withTenant(await getOrm(), a, async (em) => {
         const invoices = await em.find(
           InvoiceRow,
-          { athleteId: { $in: ids as never[] } },
+          { athleteId: { $in: ids } },
           { fields: ["id", "athleteId"] },
         );
         if (!invoices.length) return { athleteIds: [] };
         const athleteOf = new Map<string, string>();
         for (const inv of invoices)
-          if (inv.athleteId)
-            athleteOf.set(fromPublicId("invoice", inv.id as string), inv.athleteId);
+          if (inv.athleteId) athleteOf.set(fromPublicId("invoice", inv.id), inv.athleteId);
         const rows = await em.execute<{ invoice_id: string }[]>(
           `SELECT DISTINCT t.invoice_id::text AS invoice_id
              FROM ledger_transactions t

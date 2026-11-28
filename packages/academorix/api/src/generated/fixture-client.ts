@@ -485,6 +485,7 @@ export function createFixtureClient(
     draftSiteSection: (...args) => run("draftSiteSection", args),
     draftSiteTranslation: (...args) => run("draftSiteTranslation", args),
     draftStudioSession: (...args) => run("draftStudioSession", args),
+    draftVenueFromPicture: (...args) => run("draftVenueFromPicture", args),
     draftVenueFromText: (...args) => run("draftVenueFromText", args),
     dropGoal: (...args) => run("dropGoal", args),
     editActivityComment: (...args) => run("editActivityComment", args),

@@ -64,6 +64,8 @@ export const PLATFORM_ERROR_CODES = [
   "ai_at_most_tools",
   "ai_cap_reached",
   "ai_enabled_is_required",
+  "ai_image_invalid",
+  "ai_images_are_for_ai_generate_only",
   "ai_missing_permission_settings_tenant_edit",
   "ai_monthlycap_must_be_whole_number",
   "ai_off",

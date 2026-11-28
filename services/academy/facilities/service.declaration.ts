@@ -119,6 +119,8 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "settleFacilityDeposit", file: "./series" },
       // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
       { export: "draftVenueFromText", file: "./venue-draft-ai" },
+      // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
+      { export: "draftVenueFromPicture", file: "./venue-draft-picture-ai" },
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern): the transaction is not a plain return or a const
       { export: "venueLive", file: "./venue-live" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 2 transactions

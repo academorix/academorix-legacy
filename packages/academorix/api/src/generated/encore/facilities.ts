@@ -209,6 +209,34 @@ export namespace facilities {
         canSettle: boolean
     }
 
+    export interface DraftVenueFromPictureRequest {
+        idempotencyKey: string
+        /**
+         * The picture as sent to the model: PNG, JPEG or WebP, base64, at most 4 MB.
+         */
+        picture: {
+            mediaType: string
+            data: string
+        }
+
+        /**
+         * The picture's size in pixels (of the picture sent, after any scaling down).
+         */
+        size: {
+            width: number
+            height: number
+        }
+
+        /**
+         * One known length on the picture: two points (pixels) and the real length between them (metres).
+         */
+        mark: {
+            a: PicturePointWire
+            b: PicturePointWire
+            metres: number
+        }
+    }
+
     export interface DraftVenueFromTextRequest {
         idempotencyKey: string
         /**
@@ -533,6 +561,11 @@ export namespace facilities {
         weekdays: number[]
         from: string
         to: string
+    }
+
+    export interface PicturePointWire {
+        x: number
+        y: number
     }
 
     export interface PricingWire {
@@ -1034,6 +1067,7 @@ export namespace facilities {
             this.createFacilityHireSeries = this.createFacilityHireSeries.bind(this)
             this.createHireExtra = this.createHireExtra.bind(this)
             this.createHireQuote = this.createHireQuote.bind(this)
+            this.draftVenueFromPicture = this.draftVenueFromPicture.bind(this)
             this.draftVenueFromText = this.draftVenueFromText.bind(this)
             this.facilities = this.facilities.bind(this)
             this.facilityAvailability = this.facilityAvailability.bind(this)
@@ -1327,6 +1361,12 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/facilities/hire/quotes`, JSON.stringify(params))
             return await resp.json() as HireQuoteWire
+        }
+
+        public async draftVenueFromPicture(venueId: string, params: DraftVenueFromPictureRequest): Promise<VenueDraftWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/facilities/venues/${encodeURIComponent(venueId)}/draft-from-picture`, JSON.stringify(params))
+            return await resp.json() as VenueDraftWire
         }
 
         public async draftVenueFromText(venueId: string, params: DraftVenueFromTextRequest): Promise<VenueDraftWire> {

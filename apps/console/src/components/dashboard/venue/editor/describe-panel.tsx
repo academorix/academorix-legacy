@@ -13,7 +13,8 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { DESCRIPTION_MAX, draftReplacesDrawing, draftView, type DraftRow } from "./describe-model";
 import { useKindLabel } from "./kind-label";
-import type { Selection } from "./types";
+import { pictureReadiness } from "./picture-draft";
+import type { Selection, Underlay } from "./types";
 import type { VenueDescribe } from "./use-venue-describe";
 
 /*
@@ -22,7 +23,16 @@ import type { VenueDescribe } from "./use-venue-describe";
  * chip on each size or place the description did not state, and "Use this draft" / "Discard". The draft is
  * never on the plan until the person says so. After using it the marked sizes stay listed (each one selects
  * its space on the plan) until Done. Places only: no person is named or drawn.
+ *
+ * Below the text, "Draw it from the picture" (E6) asks for the same draft from the tracing picture and the scale set
+ * on it in the Underlay tab; until both are there it says which step is left.
  */
+
+const PICTURE_HINT_KEY = {
+  ready: "console.venueEditor.describe.picture.hint",
+  noPicture: "console.venueEditor.describe.picture.needsPicture",
+  noScale: "console.venueEditor.describe.picture.needsScale",
+} as const satisfies Record<string, AcademorixMessageKey>;
 
 const FIELD_KEY = {
   width: "console.venueEditor.describe.field.width",
@@ -37,10 +47,13 @@ const FIELD_KEY = {
 export function DescribePanel({
   describe,
   model,
+  underlay,
   onSelect,
 }: {
   describe: VenueDescribe;
   model: VenueModel;
+  /** The tracing picture, when there is one (E6 draws from it). */
+  underlay: Underlay | null;
   onSelect(s: Selection): void;
 }) {
   const t = useT();
@@ -64,6 +77,7 @@ export function DescribePanel({
   const fieldWord = (f: string) => t(FIELD_KEY[f as keyof typeof FIELD_KEY] ?? FIELD_KEY.size);
   const placed = new Set(model.spaces.map((s) => s.id));
   const ready = describe.text.trim().length > 0 && !describe.working;
+  const pictureState = pictureReadiness(underlay);
   // two steps when the draft would replace a drawing: "Use this draft", then "Replace my drawing"
   const [confirmFor, setConfirmFor] = useState<unknown>(null);
   const replaces = Boolean(describe.result && draftReplacesDrawing(model, describe.result.model));
@@ -123,8 +137,8 @@ export function DescribePanel({
           action={t("console.venueEditor.describe.action")}
           data-testid="describe-run"
           isDisabled={!ready}
-          used={describe.result !== null}
-          working={describe.working}
+          used={describe.result !== null && describe.source === "text"}
+          working={describe.working && !describe.pictureWorking}
           onPress={describe.run}
         />
         <Button
@@ -137,7 +151,36 @@ export function DescribePanel({
         </Button>
       </div>
 
-      {describe.working ? <AiThinking label={t("console.venueEditor.describe.thinking")} /> : null}
+      <div
+        className="flex flex-col gap-2 border-t border-separator pt-3"
+        data-testid="describe-picture"
+      >
+        <h4 className="type-label">{t("console.venueEditor.describe.picture.title")}</h4>
+        <p className="type-small text-muted" data-testid="describe-picture-hint">
+          {t(PICTURE_HINT_KEY[pictureState])}
+        </p>
+        <AiAction
+          action={t("console.venueEditor.describe.picture.action")}
+          className="self-start"
+          data-testid="describe-picture-run"
+          isDisabled={pictureState !== "ready" || describe.working}
+          used={describe.result !== null && describe.source === "picture"}
+          working={describe.pictureWorking}
+          onPress={() => {
+            if (underlay) describe.drawFromPicture(underlay);
+          }}
+        />
+      </div>
+
+      {describe.working ? (
+        <AiThinking
+          label={
+            describe.pictureWorking
+              ? t("console.venueEditor.describe.picture.thinking")
+              : t("console.venueEditor.describe.thinking")
+          }
+        />
+      ) : null}
 
       {view && describe.result ? (
         <section

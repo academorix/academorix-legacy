@@ -627,6 +627,7 @@ export const CONTRACT_METHODS = {
   draftSiteSection: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/v2/assistant/section-drafts", encore: ["marketing.draftSiteSection"], idempotent: true, resource: null, sensitive: false },
   draftSiteTranslation: { part: "SiteRevampApi", service: "marketing", endpoint: "POST /marketing/site/v2/assistant/translation-drafts", encore: ["marketing.draftSiteTranslation"], idempotent: true, resource: null, sensitive: false },
   draftStudioSession: { part: "StudioApi", service: "studio", endpoint: "POST /studio/ai/session-draft", encore: ["studio.draftStudioSession"], idempotent: true, resource: null, sensitive: false },
+  draftVenueFromPicture: { part: "FacilitiesApi", service: "facilities", endpoint: "POST /facilities/venues/:venueId/draft-from-picture", encore: ["facilities.draftVenueFromPicture"], idempotent: true, resource: null, sensitive: false },
   draftVenueFromText: { part: "FacilitiesApi", service: "facilities", endpoint: "POST /facilities/venues/:venueId/draft-from-text", encore: ["facilities.draftVenueFromText"], idempotent: true, resource: null, sensitive: false },
   dropGoal: { part: "GoalsApi", service: "development", endpoint: "PUT /development/goals/:goalId/drop", encore: ["development.dropGoal"], idempotent: true, resource: "goals", sensitive: false },
   editActivityComment: { part: "ActivityApi", service: "activity", endpoint: "PATCH /activity/comments/:id", encore: ["activity.editComment"], idempotent: true, resource: null, sensitive: false },

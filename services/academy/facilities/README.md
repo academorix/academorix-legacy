@@ -80,8 +80,10 @@ Draft from a picture (E6), the half that does not call the AI service (`venue-dr
 picture (never a provider's map or satellite picture) plus one marked known length give a scale; a plan in picture
 pixels (what a vision model would answer, read by `readPicturePlan`) becomes the compact plan in metres
 (`proposalFromPicture`) with the plot's size and every space's position and size marked "check this"; a shape outside
-the plot is sent back, never moved. The prompts and limits (PNG / JPEG / WebP, 10 MB) are there too. The endpoint that
-sends the picture to the model is not built: `services/platform/ai` `generate` takes text only today.
+the plot is sent back, never moved. The prompts and limits (PNG / JPEG / WebP, 10 MB as chosen, 4 MB as sent) are there
+too.
+
+`draftVenueFromPicture` (`venue-draft-picture-ai.ts`, E6, ACA-1275) is the other half: `POST /facilities/venues/:venueId/draft-from-picture` takes the picture (PNG, JPEG or WebP, base64, at most 4 MB, the editor scales a larger one down), its pixel size and the marked length; it sends the picture to `ai.generate` as one image with the vision need (refused on a provider without vision before anything is spent), converts the pixel plan to metres, repairs once and returns the same draft shape as the text draft. `facilities.manage` at the venue; idempotent; nothing is saved, and the picture is never stored, logged or audited (the audit records counts).
 
 Crossings out of Venue (PRODUCT-BOUNDARIES: Venue should need nothing from the Academy; today it reads it):
 `scheduling.occupancy` (sessions, teams, resources under the venue: `venues.ts`, `venue-live.ts`), `scheduling.teamsInfo`

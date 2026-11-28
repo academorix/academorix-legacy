@@ -18,6 +18,7 @@ import {
   usesFakeEngine,
   type AiProvider,
 } from "./config";
+import type { EngineImage } from "./images";
 import { DEFAULT_INFERENCE_GEO, type InferenceGeo } from "./inference-geo";
 import { redactPii } from "./redact";
 import { coded } from "../../lib/errors";
@@ -53,6 +54,8 @@ export interface EngineRequest {
   maxOutputTokens: number;
   /** Product-defined tools (input schema already parsed); when set the model must call one. */
   tools?: readonly EngineTool[];
+  /** Checked pictures (generate only): sent as image parts ahead of the prompt in the user turn. */
+  images?: readonly EngineImage[];
 }
 
 export interface EngineTool {
@@ -320,6 +323,29 @@ export function providerEngine(
   return sdkEngine(p, model(p, apiKey, modelId, region, fetchImpl), modelId, geo);
 }
 
+/**
+ * The user turn: the prompt alone, or with pictures the pictures first and the prompt after (the order the Claude API
+ * recommends), as one user message.
+ */
+function userTurn(r: EngineRequest) {
+  if (!r.images?.length) return { prompt: r.prompt };
+  return {
+    messages: [
+      {
+        role: "user" as const,
+        content: [
+          ...r.images.map((i) => ({
+            type: "image" as const,
+            image: i.data,
+            mediaType: i.mediaType,
+          })),
+          { type: "text" as const, text: r.prompt },
+        ],
+      },
+    ],
+  };
+}
+
 /** The engine over an AI SDK model (the real providers, and Bedrock's SDK under its fake). */
 function sdkEngine(
   p: AiProvider,
@@ -346,7 +372,7 @@ function sdkEngine(
       const res = await generateText({
         model: m,
         system: r.system,
-        prompt: r.prompt,
+        ...userTurn(r),
         maxOutputTokens: r.maxOutputTokens,
         ...(tools ? { tools, toolChoice: "auto" as const } : {}),
         ...providerOptionsFor(p, geo, modelId),

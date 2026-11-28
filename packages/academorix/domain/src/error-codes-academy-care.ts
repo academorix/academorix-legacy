@@ -117,6 +117,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // facilities
   "facilities_academy_bills",
   "facilities_ai_draft_unusable",
+  "facilities_ai_picture_draft_unusable",
   "facilities_already_exists_here",
   "facilities_block_not_found",
   "facilities_booking_clash_cancel_them",
@@ -182,6 +183,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "facilities_venue_not_found",
   "facilities_venue_note_has_contact",
   "facilities_venue_note_too_long",
+  "facilities_venue_picture_invalid",
+  "facilities_venue_picture_mark_invalid",
   "facilities_venue_space_link_invalid",
   "facilities_venue_version_not_found",
   "facilities_you_book_for_yourself",

@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2057,
-  "sourceLines": 424308,
-  "testFiles": 1171,
-  "testLines": 257442,
-  "endpoints": 2429
+  "sourceFiles": 2059,
+  "sourceLines": 424706,
+  "testFiles": 1173,
+  "testLines": 257733,
+  "endpoints": 2430
  },
  "casts": {
   "services": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4074,
+  "coded": 4079,
   "defineEndpoint": 0,
   "fromPublicId": 1674,
-  "guard": 2062,
-  "idempotent": 641,
-  "recordAudit": 556,
+  "guard": 2063,
+  "idempotent": 642,
+  "recordAudit": 557,
   "recordSystemAudit": 75,
-  "requirePermission": 341,
-  "tenantCaller": 1006,
+  "requirePermission": 342,
+  "tenantCaller": 1007,
   "withTenant": 1739
  },
  "handlers": {
-  "endpoints": 2429,
+  "endpoints": 2430,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -364,8 +364,8 @@
    }
   },
   "ai": {
-   "sourceLines": 9890,
-   "testLines": 8595,
+   "sourceLines": 10008,
+   "testLines": 8703,
    "casts": {
     "asAny": 0,
     "asNever": 1,
@@ -374,7 +374,7 @@
    "ceremony": {
     "apiError": 3,
     "can": 11,
-    "coded": 99,
+    "coded": 101,
     "defineEndpoint": 0,
     "fromPublicId": 12,
     "guard": 35,
@@ -683,8 +683,8 @@
    }
   },
   "facilities": {
-   "sourceLines": 9624,
-   "testLines": 6117,
+   "sourceLines": 9904,
+   "testLines": 6300,
    "casts": {
     "asAny": 0,
     "asNever": 40,
@@ -693,21 +693,21 @@
    "ceremony": {
     "apiError": 0,
     "can": 20,
-    "coded": 123,
+    "coded": 126,
     "defineEndpoint": 0,
     "fromPublicId": 2,
-    "guard": 47,
-    "idempotent": 31,
-    "recordAudit": 24,
+    "guard": 48,
+    "idempotent": 32,
+    "recordAudit": 25,
     "recordSystemAudit": 0,
-    "requirePermission": 43,
-    "tenantCaller": 47,
+    "requirePermission": 44,
+    "tenantCaller": 48,
     "withTenant": 49
    },
    "handlers": {
-    "endpoints": 55,
+    "endpoints": 56,
     "median": 41,
-    "p90": 110,
+    "p90": 119,
     "max": 159
    }
   },

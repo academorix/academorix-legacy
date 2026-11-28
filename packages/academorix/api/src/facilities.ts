@@ -409,6 +409,22 @@ export interface FacilitiesApi {
       plotHint?: { width: number; depth: number };
     },
   ): Promise<VenueDraft>;
+  /**
+   * The Assistant draws a venue from the academy's own picture of it (E6; `facilities.manage` at the venue; needs the
+   * academy's AI on and a provider that reads pictures). One known length is marked on the picture so the plan is in
+   * metres; every size and position comes back as a guess. Nothing is saved and the picture is never stored.
+   */
+  draftVenueFromPicture(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      /** PNG, JPEG or WebP, base64, at most 4 MB (scale a larger picture down first, with the marked points). */
+      picture: { mediaType: "image/png" | "image/jpeg" | "image/webp"; data: string };
+      /** The picture's size in pixels, as sent. */
+      size: { width: number; height: number };
+      /** Two points on the picture (pixels) and the real length between them (metres). */
+      mark: { a: { x: number; y: number }; b: { x: number; y: number }; metres: number };
+    },
+  ): Promise<VenueDraft>;
   /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
   venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
   /**

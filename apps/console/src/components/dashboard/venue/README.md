@@ -24,7 +24,9 @@ docked panels that push the surface, details in the aside, controls at the botto
 - `editor/` — `use-venue-editor.ts` (draft, autosave, undo, conflict, local mirror), `editor-plan.tsx` (the plan surface),
   `docked-panel.tsx`, `use-panels.ts`, `panel-width.ts` (resizable panels), `surface-controls.tsx`, `shape-card.tsx`,
   `phone-sheet.tsx`, `level-view.ts` (levels per building), `underlay-*.ts(x)` (the tracing picture, kept in this browser's
-  IndexedDB only, never uploaded), `describe-*` (the Assistant's draft: keeps schedule links, asks before replacing).
+  IndexedDB only, never uploaded), `describe-*` (the Assistant's draft: keeps schedule links, asks before replacing),
+  `picture-draft.ts` (E6 "Draw it from the picture": the tracing picture redrawn without metadata, at most 2048 px and
+  4 MB, sent with its scale for one draft; the server keeps nothing).
 - `wall/` — the wall page and its pure helpers (`wall-state.ts`: stale stamp, label size; `bench-place.ts`: the sun for a
   venue with no academy zone).
 - `venue-3d.tsx`, `venue-3d-pane.tsx` — the bench's lazy 3D pane; `venue-plan.tsx` — the Plan (SVG from the model).

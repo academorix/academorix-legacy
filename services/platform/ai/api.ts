@@ -72,6 +72,7 @@ import {
   type EngineUsage,
 } from "./engine";
 import { AiSettingsRow, AiUsageRow } from "./entities";
+import { parseImages, type AiImageInput, type EngineImage } from "./images";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
@@ -427,6 +428,12 @@ export interface GenerateRequest {
    * anything is spent or sent, never answered without it.
    */
   needs?: string[];
+  /**
+   * Pictures for the model to read (generate only; at most one PNG, JPEG or WebP of up to 4 MB, base64; images.ts).
+   * A call with a picture needs the provider's vision feature, as if `needs` said "vision". The picture is sent to the
+   * provider and nothing else: never stored, logged, audited or redacted (redaction reads text only).
+   */
+  images?: AiImageInput[];
 }
 
 export interface AiToolDefinition {
@@ -467,6 +474,8 @@ interface Prepared extends Admitted {
   maxOutputTokens: number;
   redactions: number;
   tools?: EngineTool[];
+  /** Checked pictures (GenerateRequest.images). */
+  images?: EngineImage[];
 }
 
 const TOOL_NAME = /^[a-z][a-z0-9_]{0,63}$/;
@@ -747,6 +756,7 @@ async function admitPriced(
 async function prepare(req: GenerateRequest): Promise<Prepared> {
   const a = await gate(req.capability);
   const tools = parseTools(req.tools);
+  const images = parseImages(req.images);
   if (typeof req.system !== "string" || req.system.length > MAX_SYSTEM)
     throw coded.invalidArgument(
       "ai_system_must_be_at_most_characters",
@@ -773,6 +783,8 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
       "ai_web_search_runs_in_step_web_mode_only",
       "web search runs in ai.step's web mode only",
     );
+  // A picture needs vision: refused on a provider without it, before anything is spent or sent.
+  if (images && !needs.includes("vision")) needs.push("vision");
   const turn = sideTaskTurn(req.turnId);
   const x = await admit(a, {
     chargesCredit: true,
@@ -792,6 +804,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     maxOutputTokens,
     redactions: s.count + p.count,
     ...(tools ? { tools } : {}),
+    ...(images ? { images } : {}),
     ...(turn ? { turn } : {}),
   };
 }
@@ -1077,7 +1090,8 @@ export const logFailure = (
 };
 
 export const generate = api(
-  { expose: false, auth: true, sensitive: true },
+  // bodyLimit: one picture at the cap as base64 plus the text (images.ts GENERATE_BODY_LIMIT, 8 MiB).
+  { expose: false, auth: true, sensitive: true, bodyLimit: 8388608 },
   async (req: GenerateRequest): Promise<GenerateResult> =>
     // One flag-store read for the whole call (flag-reads.ts).
     withFlagReads(() =>
@@ -1259,6 +1273,11 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
           throw coded.invalidArgument(
             "ai_tools_are_for_ai_generate_only",
             "tools are for ai.generate only",
+          );
+        if (req.images?.length)
+          throw coded.invalidArgument(
+            "ai_images_are_for_ai_generate_only",
+            "images are for ai.generate only",
           );
         if (req.turnId)
           throw coded.invalidArgument(

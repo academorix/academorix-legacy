@@ -16,14 +16,21 @@ import {
  * PICTURE PIXELS; this file turns that into the compact plan in metres that `expandProposal` already takes, and marks
  * every position and size "check this", because a size read off a picture is a measurement, not a fact.
  *
- * Pure: no AI call, no file read, no database. The endpoint that sends the picture to the model waits for an image
- * input in the AI service (`services/platform/ai` `generate` takes text only today); everything here is ready for it.
- * Places only: the plan has no field for a person.
+ * Pure: no AI call, no file read, no database. The endpoint that sends the picture to the model is
+ * `venue-draft-picture-ai.ts` (ACA-1275: `ai.generate` takes one picture). Places only: the plan has no field for a person.
  */
 
 /** A picture is accepted only as one of these types, up to this size (the same caps as the editor's tracing picture). */
 export const PICTURE_TYPES = ["image/png", "image/jpeg", "image/webp"] as const;
 export const PICTURE_MAX_BYTES = 10 * 1024 * 1024;
+/**
+ * What is sent to the model: at most 4 MB (the AI service's cap per picture, under the provider's 5 MB). The editor
+ * scales a larger picture down before sending it, and the marked points with it.
+ */
+export const PICTURE_SEND_MAX_BYTES = 4 * 1024 * 1024;
+/** A picture's side in pixels, as sent. */
+export const PICTURE_MIN_SIDE = 16;
+export const PICTURE_MAX_SIDE = 20_000;
 
 /** Two points on the picture (pixels) and the real length between them (metres): how the scale is known. */
 export interface ScaleMark {
@@ -176,6 +183,30 @@ export function proposalFromPicture(
   return { ok: true, proposal: checked.proposal, guessed };
 }
 
+/** A picture's size and its marked length, or why they cannot be used (the mark must lie on the picture). */
+export function checkPictureInput(
+  size: { width: number; height: number },
+  mark: ScaleMark,
+): { ok: true } | { ok: false; problem: string } {
+  const side = (n: number) => Number.isFinite(n) && n >= PICTURE_MIN_SIDE && n <= PICTURE_MAX_SIDE;
+  if (!side(size.width) || !side(size.height))
+    return {
+      ok: false,
+      problem: `the picture must be ${PICTURE_MIN_SIDE} to ${PICTURE_MAX_SIDE} pixels on each side`,
+    };
+  const on = (p: [number, number]) =>
+    Number.isFinite(p[0]) &&
+    Number.isFinite(p[1]) &&
+    p[0] >= 0 &&
+    p[1] >= 0 &&
+    p[0] <= size.width &&
+    p[1] <= size.height;
+  if (!on(mark.a) || !on(mark.b))
+    return { ok: false, problem: "the marked points must be on the picture" };
+  const s = metresPerPixel(mark);
+  return s.ok ? { ok: true } : { ok: false, problem: s.problem };
+}
+
 // --- what the model is told -----------------------------------------------------------------------
 
 /** The instructions for a picture: pixels, not metres; the answer is converted and checked here. */
@@ -191,6 +222,64 @@ export function venuePictureSystemPrompt(): string {
     "Kinds:",
     ...kindsCatalogue(),
   ].join("\n");
+}
+
+const pxRectSchema = {
+  type: "array",
+  items: { type: "number" },
+  minItems: 4,
+  maxItems: 4,
+  description: "[x, y, width, height] in picture pixels",
+};
+
+/** The tool's input for a picture: the plan in PICTURE PIXELS (`picturePlanSchema`), with the kinds catalogue. */
+export function venuePictureToolSchema(): Record<string, unknown> {
+  return {
+    type: "object",
+    properties: {
+      plot: {
+        ...pxRectSchema,
+        description: "the whole site's outline: [x, y, width, height] in pixels",
+      },
+      buildings: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            name: { type: "string" },
+            rect: pxRectSchema,
+            levels: {
+              type: "array",
+              minItems: 1,
+              items: {
+                type: "object",
+                properties: { name: { type: "string" } },
+                required: ["name"],
+              },
+            },
+          },
+          required: ["id", "name", "rect"],
+        },
+      },
+      spaces: {
+        type: "array",
+        items: {
+          type: "object",
+          properties: {
+            id: { type: "string" },
+            kind: { type: "string", enum: Object.keys(KINDS) },
+            name: { type: "string" },
+            rect: pxRectSchema,
+            buildingId: { type: ["string", "null"] },
+            level: { type: ["integer", "null"] },
+          },
+          required: ["id", "kind", "name", "rect"],
+        },
+      },
+    },
+    required: ["plot", "spaces"],
+  };
 }
 
 /** The user message: the picture's size and the marked length, so the model can say where things are in pixels. */

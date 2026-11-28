@@ -249,3 +249,15 @@ export const useDraftVenueFromText = () => {
       }),
   });
 };
+/** The Assistant draws a venue from a picture with one marked length (E6). Saves nothing: the editor applies the draft. */
+export const useDraftVenueFromPicture = () => {
+  const api = useApi();
+  return useMutation({
+    // As the text draft: nothing changes on the server, so no query is refetched.
+    mutationFn: (input: WithoutKey<Arg<"draftVenueFromPicture">>) =>
+      api.draftVenueFromPicture({
+        ...input,
+        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
+      }),
+  });
+};

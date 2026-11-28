@@ -130,7 +130,12 @@ export function EditorAside(p: {
         />
       </Tabs.Panel>
       <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="describe">
-        <DescribePanel describe={p.describe} model={p.model} onSelect={p.onSelect} />
+        <DescribePanel
+          describe={p.describe}
+          model={p.model}
+          underlay={p.underlay}
+          onSelect={p.onSelect}
+        />
       </Tabs.Panel>
     </Tabs>
   );

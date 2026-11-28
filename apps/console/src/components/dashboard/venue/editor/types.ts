@@ -12,7 +12,8 @@ export type Selection = { type: "space" | "building" | "gate" | "path"; id: stri
 
 /**
  * The tracing underlay: a picture or a CAD drawing under the plan. Kept in this browser only (memory, and a copy
- * in the browser's own database so a reload finds it again); never uploaded, never part of the venue.
+ * in the browser's own database so a reload finds it again); never uploaded, never part of the venue. Only "Draw it from
+ * the picture" (E6) sends a copy, redrawn without its metadata, for that one draft; the server keeps nothing.
  */
 export interface Underlay {
   kind: "image" | "dxf";

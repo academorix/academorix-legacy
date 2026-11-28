@@ -119,6 +119,33 @@ describe("the request a one-shot generate sends (pinned)", () => {
     expect(s.headers["anthropic-beta"]).toBeUndefined();
   });
 
+  it("Claude API: a picture goes as one base64 image block ahead of the prompt (ACA-1275)", async () => {
+    const r = recorder(anthropicOk);
+    const png =
+      "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==";
+    await providerEngine("anthropic", KEY, "claude-sonnet-5-5", "us", r.fetchImpl).generate({
+      ...req,
+      images: [{ mediaType: "image/png", data: png }],
+    });
+    expect(r.seen).toHaveLength(1);
+    expect(r.seen[0]?.body).toEqual({
+      model: "claude-sonnet-5-5",
+      max_tokens: 600,
+      inference_geo: "us",
+      fallbacks: "default",
+      system: [{ type: "text", text: SYSTEM }],
+      messages: [
+        {
+          role: "user",
+          content: [
+            { type: "image", source: { type: "base64", media_type: "image/png", data: png } },
+            { type: "text", text: PROMPT },
+          ],
+        },
+      ],
+    });
+  });
+
   it("Bedrock: exactly the Mantle Chat Completions fields for GLM-5 in eu-north-1, bearer auth", async () => {
     const r = recorder(bedrockOk);
     const e = providerEngine("bedrock", KEY, "zai.glm-5", "us", r.fetchImpl);

@@ -36,11 +36,11 @@ export function SamplePoweredBy({ output, mode }: { output: ThemeOutput; mode: P
   Object.assign(style, { "--mark": p.mark, "--foreground": p.foreground });
   return (
     <span
-      className="inline-flex items-center gap-1.5 rounded-surface px-2 py-1 text-[10px]"
+      className="inline-flex items-center gap-1.5 rounded-surface px-2 py-1 type-caption"
       style={style}
     >
       <span>{t("theming.poweredBy")}</span>
-      <Wordmark className="h-3 text-[11px]" />
+      <Wordmark className="h-3 type-caption" />
     </span>
   );
 }
@@ -62,39 +62,39 @@ export function SignInSample({
       <div className="grid min-h-[260px] grid-cols-[2fr_3fr]">
         <div className="flex flex-col gap-3 p-3" style={band}>
           <Crest academyName={academyName} mode={mode} output={output} size={28} />
-          <span className="text-[11px] font-semibold">{academyName}</span>
-          <span className="mt-auto font-display text-[13px] leading-tight font-black uppercase italic">
+          <span className="type-caption font-semibold">{academyName}</span>
+          <span className="mt-auto font-display type-small leading-tight font-black uppercase italic">
             {t("console.brand.studio.wall.signIn.line")}
           </span>
           <SamplePoweredBy mode={mode} output={output} />
         </div>
         <div className="flex flex-col justify-center gap-2 bg-surface p-3">
-          <span className="text-[13px] font-semibold">
+          <span className="type-small font-semibold">
             {t("console.brand.studio.wall.signIn.title")}
           </span>
-          <span className="text-[10px] text-muted">
+          <span className="type-caption text-muted">
             {t("console.brand.studio.wall.signIn.to", { academy: academyName })}
           </span>
-          <span className="text-[10px] font-semibold">
+          <span className="type-caption font-semibold">
             {t("console.brand.studio.wall.signIn.email")}
           </span>
           <span
-            className="border border-field-border bg-field-background px-2 py-1 text-[10px] text-field-placeholder"
+            className="border border-field-border bg-field-background px-2 py-1 type-caption text-field-placeholder"
             style={{ borderRadius: "var(--field-radius)" }}
           >
             {t("console.brand.studio.wall.signIn.placeholder")}
           </span>
           <span
-            className="bg-accent py-1.5 text-center text-[11px] font-semibold text-accent-foreground"
+            className="bg-accent py-1.5 text-center type-caption font-semibold text-accent-foreground"
             style={{ borderRadius: "var(--radius)" }}
           >
             {t("console.brand.studio.wall.signIn.continue")}
           </span>
-          <span className="text-center text-[10px] text-muted">
+          <span className="text-center type-caption text-muted">
             {t("console.brand.studio.wall.signIn.or")}
           </span>
           <span
-            className="border border-border py-1.5 text-center text-[11px] font-semibold"
+            className="border border-border py-1.5 text-center type-caption font-semibold"
             style={{ borderRadius: "var(--radius)" }}
           >
             {t("console.brand.studio.wall.signIn.passkey")}
@@ -132,22 +132,22 @@ export function KioskSample({
         <div className="flex items-center gap-2 px-3 py-2.5" style={band}>
           <Crest academyName={academyName} mode={mode} output={output} size={24} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[11px] font-semibold">{academyName}</span>
-            <span className="block text-[10px] opacity-80">
+            <span className="block truncate type-caption font-semibold">{academyName}</span>
+            <span className="block type-caption opacity-80">
               {t("console.brand.studio.wall.kiosk.checkIn")}
             </span>
           </span>
-          <span className="font-display text-[15px] font-black tabular-nums italic" dir="ltr">
+          <span className="font-display type-body font-black tabular-nums italic" dir="ltr">
             16:42
           </span>
         </div>
         <div className="flex flex-1 flex-col gap-2 p-3">
           <div className="flex flex-wrap items-center justify-between gap-2">
-            <span className="font-display text-[12px] font-black uppercase italic">
+            <span className="font-display type-small font-black uppercase italic">
               {t("console.brand.studio.wall.kiosk.find")}
             </span>
             <span
-              className="bg-accent-soft px-1.5 py-0.5 text-[10px] font-semibold text-accent-soft-foreground"
+              className="bg-accent-soft px-1.5 py-0.5 type-caption font-semibold text-accent-soft-foreground"
               style={{ borderRadius: "var(--radius)" }}
             >
               {words.team}
@@ -160,12 +160,12 @@ export function KioskSample({
                 className="flex items-center justify-between gap-1.5 border border-border bg-surface px-2 py-1.5"
                 style={{ borderRadius: "var(--radius)" }}
               >
-                <span className="truncate text-[11px] font-semibold">
+                <span className="truncate type-caption font-semibold">
                   {t(`console.brand.studio.wall.kiosk.person.${p.key}`)}
                 </span>
                 {p.in ? (
                   <span
-                    className="inline-flex items-center gap-0.5 bg-success-soft px-1.5 py-0.5 text-[10px] font-semibold text-success-soft-foreground"
+                    className="inline-flex items-center gap-0.5 bg-success-soft px-1.5 py-0.5 type-caption font-semibold text-success-soft-foreground"
                     style={{ borderRadius: "var(--radius-pill)" }}
                   >
                     <Check aria-hidden className="size-2.5" />
@@ -173,7 +173,7 @@ export function KioskSample({
                   </span>
                 ) : (
                   <span
-                    className="bg-default px-1.5 py-0.5 text-[10px] font-semibold text-default-foreground"
+                    className="bg-default px-1.5 py-0.5 type-caption font-semibold text-default-foreground"
                     style={{ borderRadius: "var(--radius)" }}
                   >
                     {t("console.brand.studio.wall.kiosk.checkInButton")}
@@ -183,13 +183,13 @@ export function KioskSample({
             ))}
           </ul>
           <span
-            className="border border-border py-1.5 text-center text-[11px] font-semibold"
+            className="border border-border py-1.5 text-center type-caption font-semibold"
             style={{ borderRadius: "var(--radius)" }}
           >
             {t("console.brand.studio.wall.kiosk.notListed")}
           </span>
           <div className="mt-auto flex flex-wrap items-center justify-between gap-2">
-            <span className="text-[10px] text-muted">
+            <span className="type-caption text-muted">
               {t("console.brand.studio.wall.kiosk.firstNames")}
             </span>
             <SamplePoweredBy mode={mode} output={output} />

@@ -46,7 +46,7 @@ function Pill({
   return (
     <span
       className={clsx(
-        "inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-semibold",
+        "inline-flex items-center gap-1 px-1.5 py-0.5 type-caption font-semibold",
         tone === "success" && "bg-success-soft text-success-soft-foreground",
         tone === "warning" && "bg-warning-soft text-warning-soft-foreground",
         tone === "danger" && "bg-danger-soft text-danger-soft-foreground",
@@ -76,8 +76,8 @@ export function SampleCard({
         <div className="flex items-center gap-2">
           <Crest academyName={academyName} mode={mode} output={output} size={28} />
           <span className="min-w-0 flex-1">
-            <span className="block truncate text-[12px] font-semibold">{academyName}</span>
-            <span className="block truncate text-[11px] text-muted">
+            <span className="block truncate type-small font-semibold">{academyName}</span>
+            <span className="block truncate type-caption text-muted">
               {t("console.brand.studio.sample.all", {
                 levelPlural: t("scope.branch.other").toLocaleLowerCase(locale),
               })}
@@ -87,14 +87,14 @@ export function SampleCard({
         </div>
         <div className="flex items-center gap-2">
           <span
-            className="inline-flex items-center gap-1.5 bg-accent-soft px-2 py-1 text-[11px] font-semibold text-accent-soft-foreground"
+            className="inline-flex items-center gap-1.5 bg-accent-soft px-2 py-1 type-caption font-semibold text-accent-soft-foreground"
             style={{ borderRadius: "var(--radius)" }}
           >
             <House aria-hidden className="size-3.5" />
             {t("console.brand.studio.sample.home")}
           </span>
           <span
-            className="bg-accent px-2.5 py-1 text-[11px] font-semibold text-accent-foreground"
+            className="bg-accent px-2.5 py-1 type-caption font-semibold text-accent-foreground"
             style={{ borderRadius: "var(--radius)" }}
           >
             {t("console.brand.studio.sample.save")}
@@ -103,9 +103,13 @@ export function SampleCard({
         <div className="flex flex-wrap items-center gap-2">
           <span
             aria-hidden
-            className="flex h-4 w-7 items-center justify-end rounded-full bg-accent px-0.5"
+            className="flex h-4 w-7 items-center justify-end bg-accent px-0.5"
+            style={{ borderRadius: "var(--radius-pill)" }}
           >
-            <span className="size-3 rounded-full bg-accent-foreground" />
+            <span
+              className="size-3 bg-accent-foreground"
+              style={{ borderRadius: "var(--radius-pill)" }}
+            />
           </span>
           <span
             aria-hidden
@@ -113,10 +117,13 @@ export function SampleCard({
           >
             <Check className="size-3" />
           </span>
-          <span className="grid size-4 place-items-center rounded-full bg-accent text-[9px] font-bold text-accent-foreground tabular-nums">
+          <span
+            className="grid size-5 place-items-center bg-accent type-caption font-bold text-accent-foreground tabular-nums"
+            style={{ borderRadius: "var(--radius-pill)" }}
+          >
             3
           </span>
-          <span className="ms-auto text-[11px]">
+          <span className="ms-auto type-caption">
             {t("console.brand.studio.sample.fees")}{" "}
             <span className="text-link underline">{t("console.brand.studio.sample.invoice")}</span>
           </span>

@@ -52,7 +52,10 @@ Migration 7 gave every operator who held `support` both `platform_config` and `b
 `operator_roster_changes` row each, `changed_by` NULL), so nobody lost access silently; they keep
 them until a roster holder removes them on the Operators screen. Sensitive writes also need a
 second factor proved in the last 10 minutes (`operator_step_up_required`: confirm, then send the
-same request with the same Idempotency-Key) and a typed reason. The operator trail and the
+same request with the same Idempotency-Key) and a typed reason. The operator step-up policy
+(Ops > Step-up policy, R1-108c) can make a lower-stakes write ask too: the platform setting
+`support.operator.stepUpActions` lists them (`step-up-actions.ts`, `operatorWithStepUpPolicy`);
+it only adds a step-up, the always-asking writes stay fixed in code. The operator trail and the
 platform change tables are append-only (migration 8 adds the refusal triggers); `GET
 /support/operator/change-history?source=flags|settings|platform|trail` reads them (`trail` needs
 `roster`; user-layer flag rows need `platform_config`).

@@ -80634,7 +80634,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireOperatorFlag"
+    "requireOperatorFlag",
+    "requireOperatorStepUp"
    ],
    "risk": null,
    "idempotency": "required",
@@ -83414,7 +83415,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireOperatorFlag"
+    "requireOperatorFlag",
+    "requireOperatorStepUp"
    ],
    "risk": null,
    "idempotency": "required",
@@ -84484,7 +84486,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireOperatorFlag"
+    "requireOperatorFlag",
+    "requireOperatorStepUp"
    ],
    "risk": null,
    "idempotency": "required",
@@ -84528,7 +84531,8 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireOperatorFlag"
+    "requireOperatorFlag",
+    "requireOperatorStepUp"
    ],
    "risk": null,
    "idempotency": "required",

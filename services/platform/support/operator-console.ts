@@ -17,7 +17,7 @@ import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
 import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operator";
 import { getOrm } from "./orm";
-import { capabilitiesOf, operatorWith } from "./authority";
+import { capabilitiesOf, operatorWith, operatorWithStepUpPolicy } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
 import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
@@ -330,7 +330,7 @@ export const addOperatorNote = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/notes" },
   async (req: Idem & { id: string; body: string }): Promise<OperatorLogEntryWire> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("academyNote");
       const body = (req.body ?? "").trim();
       if (!body || body.length > 2000)
         throw coded.invalidArgument(
@@ -639,7 +639,7 @@ export const resendOwnerEmail = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/owner-email" },
   async (req: TenantAction & { userId: string }): Promise<{ sent: boolean }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("ownerEmail");
       const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       const owners = await ownersOf(req.id);
@@ -698,7 +698,7 @@ export const requestSupportAccess = api(
   },
   async (req: TenantAction): Promise<{ notified: number }> =>
     guard(async () => {
-      const a = await operatorFor(true);
+      const a = await operatorWithStepUpPolicy("accessRequest");
       const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(

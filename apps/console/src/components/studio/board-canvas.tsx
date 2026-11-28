@@ -1677,13 +1677,15 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
           // Pins sit on board coordinates, which are physical (the canvas is never mirrored).
           <div className="pointer-events-none absolute inset-0" dir="ltr">
             {props.pins.map((p) => {
+              // An orphan thread's pin is gone (its element was removed): the thread says so.
+              if (p.orphan) return null;
               const at = surfaceToScreen(view, p.at);
               if (at.x < 0 || at.y < 0 || at.x > size.w || at.y > size.h) return null;
               return (
                 <button
                   key={p.id}
                   aria-label={translate("console.studio.comments.pinLabel", {
-                    n: p.n,
+                    n: p.letter,
                     author: p.author,
                   })}
                   className={
@@ -1696,7 +1698,7 @@ export const BoardCanvas = forwardRef<CanvasHandle, BoardCanvasProps>(
                   type="button"
                   onClick={() => props.onPin?.(p.id)}
                 >
-                  <span className="type-data">{p.n}</span>
+                  <span className="type-data">{p.letter}</span>
                   {p.attached ? null : (
                     <span className="sr-only">{translate("console.studio.comments.detached")}</span>
                   )}

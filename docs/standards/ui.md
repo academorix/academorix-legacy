@@ -1434,8 +1434,9 @@ Console `components/studio/v2`, mobile `components/studio`.
   waiting), Undo / Redo (icon buttons with names), Share, Export, More (Shortcuts, Presentation),
   Save. Presentation keeps the old full-screen frame.
 - **Tool rail** — `ToolRail` on the start edge, tools grouped by kind (select, people and ball,
-  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each an
-  icon button with its name and shortcut. Things that sit at a point drag onto the board (HTML drag
+  equipment from `sport(key).studio.equipment`, arrows and lines, areas, notes and measure), each group
+  a vertical HeroUI `ToggleButtonGroup` (single selection, the current tool selected) of icon
+  `ToggleButton`s with their name and shortcut in a Tooltip. Things that sit at a point drag onto the board (HTML drag
   and drop); the keyboard alternative is Enter / Space on the tool, which places it at the board's
   focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
   compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
@@ -1451,8 +1452,9 @@ Console `components/studio/v2`, mobile `components/studio`.
   legend (each swatch with words) sit on the board.
 - **Session strip** — under the board: the AI session draft's blocks as steps (focus or hover
   previews a drill's board draft), then the board's own Timeline (steps, play through).
-- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments (stacks under the board below
-  `lg`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
+- **Side panel** — HeroUI `Tabs`: Inspector · Roster · AI · Comments; from `lg` a Pro `Resizable`
+  split beside the board, below `lg` a bar of the tab names (each with its count) under the board that
+  opens the panel in a bottom sheet (`OverlaySheet`). Set (swimming, athletics) and sequence (karate, gymnastics) boards use the same frame
   without the rail and context bar.
 - **AI tab** — `StudioAiPanel`: the prompt input, Draft a session (`AiAction`, only with
   `ai.studio.sessionDraft`), `AiThinking` while it works then "Worked for Ns" with a step list (counts,

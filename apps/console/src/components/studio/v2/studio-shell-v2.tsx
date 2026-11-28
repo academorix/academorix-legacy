@@ -3,10 +3,12 @@ import { ArrowUturnCcwLeft, ArrowUturnCwRight } from "@gravity-ui/icons";
 import { Button, Chip, Tabs, Tooltip } from "@heroui/react";
 import { Resizable } from "@heroui-pro/react/resizable";
 import { clsx } from "clsx";
-import type { ReactNode } from "react";
+import { Sheet } from "@heroui-pro/react/sheet";
+import { useState, type ReactNode } from "react";
 import { useLocation } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { OverlaySheet } from "@/components/dashboard/drawer";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useT } from "@/lib/i18n";
 
@@ -22,7 +24,8 @@ import { V2_MODES, type V2Mode, type V2PanelTab } from "./studio-v2-model";
  * tool rail on the start edge, the context bar over the board, the board, the session strip under
  * it, and the side panel with the tabs Inspector · Roster · AI · Comments, each with its count
  * where it has one. From 1024 px the board and the panel are a resizable split (remembered);
- * below, the panel stacks under the board. Focus hides the panel. Every slot is optional, so the
+ * below, the board takes the room and the panel opens in a sheet from a bar of its tab names
+ * (each with its count). Focus hides the panel. Every slot is optional, so the
  * set and sequence builders (no rail, no context bar) and the session plan use the same frame.
  */
 export interface StudioShellV2Props {
@@ -117,6 +120,7 @@ export function StudioShellV2({
   const inSheet = useStudioEditorSheet() !== null;
   useShellChrome(inSheet ? "page" : "canvas", false);
   const wide = useMediaQuery("(min-width: 1024px)");
+  const [sheetOpen, setSheetOpen] = useState(false);
   const tabs = focus
     ? []
     : (Object.keys(TAB_LABEL) as V2PanelTab[]).filter((k) => panel[k] !== undefined);
@@ -146,10 +150,7 @@ export function StudioShellV2({
   const aside = tabs.length ? (
     <aside
       aria-label={t("console.studio.board.panels")}
-      className={clsx(
-        "w-full shrink-0 overflow-y-auto bg-surface",
-        wide ? "h-full" : "border-t border-separator",
-      )}
+      className={clsx("w-full shrink-0 overflow-y-auto bg-surface", wide && "h-full")}
       data-slot="studio-panel"
     >
       <Tabs selectedKey={current} onSelectionChange={(k) => onPanelTab(k as V2PanelTab)}>
@@ -234,6 +235,19 @@ export function StudioShellV2({
         {actions}
       </header>
 
+      {!wide && aside ? (
+        <OverlaySheet
+          ariaLabel={t("console.studio.board.panels")}
+          isOpen={sheetOpen}
+          placement="bottom"
+          size="lg"
+          onOpenChange={setSheetOpen}
+        >
+          <Sheet.Body className="min-h-0 flex-1 overflow-y-auto p-0" data-slot="studio-panel-sheet">
+            {aside}
+          </Sheet.Body>
+        </OverlaySheet>
+      ) : null}
       {wide && aside ? (
         <div className="min-h-0 flex-1" data-slot="studio-body">
           <Resizable autoSaveId="academorix.studio.panel" orientation="horizontal">
@@ -255,7 +269,37 @@ export function StudioShellV2({
       ) : (
         <div className="flex min-h-0 flex-1 flex-col overflow-auto" data-slot="studio-body">
           {viewport}
-          {aside}
+          {tabs.length ? (
+            <div
+              aria-label={t("console.studio.board.panels")}
+              className="flex shrink-0 gap-1 overflow-x-auto border-t border-separator bg-surface px-2 py-1.5"
+              data-slot="studio-panel-bar"
+              role="group"
+            >
+              {tabs.map((k) => {
+                const count = panelCounts?.[k] ?? 0;
+                return (
+                  <Button
+                    key={k}
+                    aria-haspopup="dialog"
+                    size="sm"
+                    variant={sheetOpen && current === k ? "secondary" : "ghost"}
+                    onPress={() => {
+                      onPanelTab(k);
+                      setSheetOpen(true);
+                    }}
+                  >
+                    {t(TAB_LABEL[k])}
+                    {count > 0 ? (
+                      <Chip size="sm" variant="soft">
+                        <Chip.Label className="tabular-nums">{count}</Chip.Label>
+                      </Chip>
+                    ) : null}
+                  </Button>
+                );
+              })}
+            </div>
+          ) : null}
         </div>
       )}
     </div>

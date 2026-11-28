@@ -95,8 +95,13 @@ type Entry =
 export interface ActivityPins {
   /** The pin a new top-level comment gets, with a short caption of what it's on. */
   anchor: { value: ActivityAnchor; caption: string } | null;
-  /** The number a comment's pin shows on the board, when it has one. */
-  pinNumber(commentId: string): number | null;
+  /** The number or letter a comment's pin shows on the board, when it has one. */
+  pinNumber(commentId: string): number | string | null;
+  /**
+   * The thread was on an element that has since been removed: its pin is gone and the thread
+   * says so instead of offering to show it.
+   */
+  isOrphan?(commentId: string): boolean;
   onShowPin(comment: ActivityComment): void;
   focusId: string | null;
 }
@@ -310,6 +315,7 @@ function CommentView({
   const pins = useContext(PinsContext);
   const focused = pins?.focusId === c.id;
   const pinNo = top && c.anchor ? (pins?.pinNumber(c.id) ?? null) : null;
+  const orphan = top && !!c.anchor && (pins?.isOrphan?.(c.id) ?? false);
   useEffect(() => {
     if (focused)
       document
@@ -349,7 +355,7 @@ function CommentView({
             {t("console.activity.pinnedBy", { name: c.pinnedBy ?? "" })}
           </Chip>
         ) : null}
-        {top && c.anchor && !c.deleted && pins ? (
+        {top && c.anchor && !c.deleted && pins && !orphan ? (
           <Button
             aria-label={
               pinNo !== null
@@ -417,6 +423,11 @@ function CommentView({
           </Dropdown>
         ) : null}
       </header>
+      {orphan ? (
+        <p className="type-small text-muted" data-slot="activity-orphan">
+          {t("console.activity.orphan")}
+        </p>
+      ) : null}
       <AlertDialog.Backdrop isOpen={confirmDelete} onOpenChange={setConfirmDelete}>
         <AlertDialog.Container>
           <AlertDialog.Dialog className="sm:max-w-[420px]">

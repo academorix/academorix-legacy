@@ -531,6 +531,44 @@ test("drill library: age groups, show more, edited by, plan usage, add to a sess
   assert.match(plan, /next\.delete\("addDrill"\);/, "added once, then the address forgets it");
 });
 
+test("the tool rail: one vertical HeroUI ToggleButtonGroup per group, the current tool selected", () => {
+  const rail = read("components/studio/v2/tool-rail.tsx");
+  assert.match(
+    rail,
+    /<ToggleButtonGroup\b[\s\S]*orientation="vertical"[\s\S]*selectionMode="single"/,
+  );
+  assert.match(rail, /<ToggleButton\b/);
+  assert.doesNotMatch(rail, /aria-pressed=/, "the group says what is selected");
+});
+
+test("below 1024 px the side panel opens in a sheet from a bar of its tabs (with counts)", () => {
+  const shell = read("components/studio/v2/studio-shell-v2.tsx");
+  assert.match(shell, /<OverlaySheet[\s\S]*placement="bottom"/);
+  assert.match(shell, /data-slot="studio-panel-bar"/);
+  assert.match(shell, /onPanelTab\(k\);\s*setSheetOpen\(true\);/);
+});
+
+test("comment threads are lettered and an orphan thread says its pin is gone", () => {
+  const comments = read("components/studio/board-comments.tsx");
+  assert.match(comments, /isOrphan: \(id\) => orphans\.has\(id\)/);
+  const canvas = read("components/studio/board-canvas.tsx");
+  assert.match(canvas, /if \(p\.orphan\) return null;/);
+  assert.match(canvas, /<span className="type-data">\{p\.letter\}<\/span>/);
+  const panel = read("components/platform/records/activity-panel.tsx");
+  assert.match(panel, /console\.activity\.orphan/);
+});
+
+test("the AI tab: Pro ChainOfThought steps, Pro PromptSuggestion, lasting paused / off / denied states", () => {
+  const panel = read("components/studio/v2/studio-ai-panel.tsx");
+  assert.match(panel, /<ChainOfThought\b/);
+  assert.match(panel, /<PromptSuggestion\b/);
+  // A suggestion fills the box; nothing is sent until the coach presses Send.
+  assert.match(panel, /onPress=\{\(\) => setText\(t\(k\)\)\}/);
+  assert.match(panel, /budget: "paused"/);
+  assert.match(panel, /console\.studio\.ai\.state\.\$\{blocked\}/);
+  assert.doesNotMatch(panel, /PLAN_PHASE_LABEL/);
+});
+
 let server;
 let React;
 let renderToStaticMarkup;

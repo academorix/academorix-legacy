@@ -79,10 +79,17 @@ export interface BoardPin {
   /** The comment id. */
   id: string;
   at: Point;
-  /** 1-based number shown on the pin (newest last), so a pin and its comment match. */
+  /** 1-based order (oldest first). */
   n: number;
+  /** The thread's letter on the pin and in the panel ("A", "B" … "Z", "AA"), from `n`. */
+  letter: string;
   /** The pinned element still exists (false: the pin stays where it was dropped). */
   attached: boolean;
+  /**
+   * The thread was on an element that has since been removed: its pin is gone (not drawn) and the
+   * thread says so (StudioComments "orphan thread"). A thread on a point is never an orphan.
+   */
+  orphan: boolean;
   resolved: boolean;
   author: string;
 }
@@ -114,11 +121,25 @@ export function boardPins(
       id: c.id,
       at: on ?? { x: c.anchor.x, y: c.anchor.y },
       n: i + 1,
+      letter: threadLetter(i + 1),
       attached: !!on,
+      orphan: !!c.anchor.elementId && !on,
       resolved: !!c.resolvedAt,
       author: c.author.name,
     };
   });
+}
+
+/** A thread's letter from its 1-based order: A … Z, then AA, AB … (spreadsheet columns). */
+export function threadLetter(n: number): string {
+  let k = Math.max(1, Math.floor(n));
+  let out = "";
+  while (k > 0) {
+    const r = (k - 1) % 26;
+    out = String.fromCharCode(65 + r) + out;
+    k = Math.floor((k - 1) / 26);
+  }
+  return out;
 }
 
 /** The anchor a new comment gets: the single selected element, else the board's last pointer. */

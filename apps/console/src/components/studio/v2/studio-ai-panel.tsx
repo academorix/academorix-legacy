@@ -3,17 +3,25 @@ import { useDraftStudioSession, useProposeStudioBoardChanges } from "@academorix
 import {
   changedByName,
   keepable,
-  PLAN_PHASE_LABEL,
+  PLAN_PHASES,
   type BoardContent,
   type PlanPhase,
   type StudioDraft,
 } from "@academorix/domain";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
+import { ChainOfThought } from "@heroui-pro/react/chain-of-thought";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
+import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
 import { Button, Card, Chip } from "@heroui/react";
 import { useRef, useState } from "react";
 
-import { AI_FAILURE_KEY, aiFailureOf } from "@/components/dashboard/assistant/ai-errors";
+import {
+  AI_FAILURE_KEY,
+  aiFailureOf,
+  type AiFailure,
+} from "@/components/dashboard/assistant/ai-errors";
+import { Notice } from "@/components/platform/notice";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -21,7 +29,29 @@ import { AiThinking } from "@/components/platform/ai-thinking";
 import { notify } from "@/components/platform/notify";
 import { useI18n, useT } from "@/lib/i18n";
 
+import { phaseWord } from "../studio-words";
 import { sessionDraftSteps, workedSeconds } from "./studio-v2-model";
+
+const isPlanPhase = (v: string): v is PlanPhase => (PLAN_PHASES as readonly string[]).includes(v);
+
+/** Starting points for "Ask" on a field board (AssistantStudio): one tap fills the box, never sends. */
+const SUGGESTIONS: readonly AcademorixMessageKey[] = [
+  "console.studio.ai.suggest.press",
+  "console.studio.ai.suggest.width",
+  "console.studio.ai.suggest.rondo",
+];
+
+/**
+ * The AI tab's lasting states (AssistantStudio): out of credits (paused until they renew), off for
+ * the academy, or not allowed for this person. Shown in the tab, not only as a toast, with who to ask.
+ */
+const STATE_OF: Partial<Record<AiFailure, "paused" | "off" | "denied">> = {
+  budget: "paused",
+  cap: "paused",
+  off: "off",
+  notConfigured: "off",
+  denied: "denied",
+};
 import type { AiDrafts, DraftBlock } from "./use-ai-drafts";
 
 /*
@@ -63,6 +93,7 @@ export function StudioAiPanel({
   const [text, setText] = useState(initialInstruction?.trim().slice(0, 500) ?? "");
   const started = useRef(0);
   const [worked, setWorked] = useState<number | null>(null);
+  const [blocked, setBlocked] = useState<"paused" | "off" | "denied" | null>(null);
   const [lastSession, setLastSession] = useState<{
     consented: number;
     withheld: number;
@@ -74,6 +105,7 @@ export function StudioAiPanel({
   const begin = () => {
     started.current = Date.now();
     setWorked(null);
+    setBlocked(null);
     ai.setWorking(true);
     onPreview(null);
   };
@@ -83,7 +115,10 @@ export function StudioAiPanel({
   };
   const fail = (e: unknown) => {
     end();
-    notify.danger(t(AI_FAILURE_KEY[aiFailureOf(e)]));
+    const kind = aiFailureOf(e);
+    const state = STATE_OF[kind] ?? null;
+    setBlocked(state);
+    if (!state) notify.danger(t(AI_FAILURE_KEY[kind]));
   };
 
   const draftSession = () => {
@@ -158,6 +193,35 @@ export function StudioAiPanel({
         {t("console.studio.ai.title")}
       </h2>
 
+      {blocked ? (
+        <Notice
+          kind={blocked === "paused" ? "warning" : "info"}
+          title={t(`console.studio.ai.state.${blocked}`)}
+        >
+          {t(`console.studio.ai.state.${blocked}Body`)}
+        </Notice>
+      ) : null}
+
+      {field && !text.trim() && !pending && !blocked ? (
+        <PromptSuggestion aria-label={t("console.studio.ai.suggest.label")}>
+          <PromptSuggestion.Items className="flex flex-wrap gap-1.5">
+            {SUGGESTIONS.map((k) => (
+              <PromptSuggestion.Item
+                key={k}
+                className="w-auto"
+                showEndIcon={false}
+                onPress={() => setText(t(k))}
+              >
+                <span className="inline-flex items-center gap-1.5">
+                  <AiMark size={12} />
+                  <span className="type-small">{t(k)}</span>
+                </span>
+              </PromptSuggestion.Item>
+            ))}
+          </PromptSuggestion.Items>
+        </PromptSuggestion>
+      ) : null}
+
       <PromptInput
         className="w-full"
         size="sm"
@@ -196,26 +260,37 @@ export function StudioAiPanel({
 
       {pending || worked !== null ? (
         <div aria-live="polite" className="flex flex-col gap-1.5" data-slot="studio-ai-steps">
-          {pending ? (
-            <AiThinking label={t("console.studio.ai.v2.thinking")} />
-          ) : (
+          {pending ? <AiThinking label={t("console.studio.ai.v2.thinking")} /> : null}
+          {session.isPending || lastSession ? (
+            <ChainOfThought aria-label={t("console.studio.ai.v2.stepsLabel")} isStreaming={pending}>
+              <ChainOfThought.Trigger className="type-small text-muted">
+                {pending
+                  ? t("console.studio.ai.v2.thinking")
+                  : t("console.studio.ai.v2.worked", { seconds: worked ?? 0 })}
+              </ChainOfThought.Trigger>
+              <ChainOfThought.Content>
+                <ChainOfThought.Steps>
+                  {steps.map((s) => (
+                    <ChainOfThought.Step key={s.key} label={t(s.label, s.values)}>
+                      <span className="type-caption flex items-center gap-1 text-muted">
+                        {s.state === "done" ? (
+                          <CircleCheck aria-hidden className="size-3.5 text-success" />
+                        ) : (
+                          <AiMark size={12} working />
+                        )}
+                        {s.state === "done"
+                          ? t("console.studio.ai.v2.stepDone")
+                          : t("console.studio.ai.v2.stepWorking")}
+                      </span>
+                    </ChainOfThought.Step>
+                  ))}
+                </ChainOfThought.Steps>
+              </ChainOfThought.Content>
+            </ChainOfThought>
+          ) : !pending ? (
             <p className="type-small text-muted">
               {t("console.studio.ai.v2.worked", { seconds: worked ?? 0 })}
             </p>
-          )}
-          {session.isPending || lastSession ? (
-            <ol className="flex flex-col gap-1">
-              {steps.map((s) => (
-                <li key={s.key} className="type-small flex items-center gap-1.5">
-                  {s.state === "done" ? (
-                    <CircleCheck aria-hidden className="size-3.5 text-success" />
-                  ) : (
-                    <AiMark size={12} working />
-                  )}
-                  <span>{t(s.label, s.values)}</span>
-                </li>
-              ))}
-            </ol>
           ) : null}
         </div>
       ) : null}
@@ -249,7 +324,7 @@ export function StudioAiPanel({
               <Card className="gap-1.5 p-2.5">
                 <p className="type-small font-semibold">{b.title}</p>
                 <p className="type-caption text-muted">
-                  {PLAN_PHASE_LABEL[b.phase as PlanPhase] ?? b.phase} ·{" "}
+                  {isPlanPhase(b.phase) ? phaseWord(t, b.phase) : b.phase} ·{" "}
                   {t("console.studio.ai.v2.minutes", { n: b.durationMin })}
                 </p>
                 {b.notes ? <p className="type-small whitespace-pre-line">{b.notes}</p> : null}

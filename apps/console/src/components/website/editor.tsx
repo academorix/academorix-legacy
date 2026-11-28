@@ -41,6 +41,7 @@ import {
   WorkSurfaceBreadcrumb,
 } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
+import { useWorkSurface as useShellWorkSurface } from "@/components/platform/shell/work-surface";
 import { useT } from "@/lib/i18n";
 
 import { setAssistantDock, useAssistantDock } from "./assistant-dock";
@@ -49,6 +50,7 @@ import { AssistantSync, EditorAssistant } from "./assistant-panel";
 import { CoeditPeersProvider } from "./coedit-context";
 import { DesignTab, useDesignTemplate } from "./design-tab";
 import { EditorDrawer, EditorTabs } from "./editor-bits";
+import { editorWorkSurface } from "./editor-work-surface";
 import type { SectionFilter } from "./editor-filter";
 import { EditorToolbar } from "./editor-toolbar";
 import { LinkPagesProvider, type LinkPage } from "./fields";
@@ -580,6 +582,18 @@ function EditorBody({
     ),
     views: phone ? undefined : <EditorViews surface={surface} onSurface={setSurface} />,
   });
+  // ConsoleShellV2, the default frame, reads the work surface from its own registry: the same
+  // place and views go there, so the editor opens as a work surface in either shell (W1 to W3).
+  useShellWorkSurface(
+    editorWorkSurface({
+      phone,
+      title: t("console.website.title"),
+      pageName,
+      surface,
+      label: (id) => t.dynamic(`console.website.surface.${id}`, id),
+      onSurface: setSurface,
+    }),
+  );
 
   const pageLabel = (p: (typeof doc.pages)[number]) =>
     p.title[lang] || p.title[doc.defaultLocale] || p.path;

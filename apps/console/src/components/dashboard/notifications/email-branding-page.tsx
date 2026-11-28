@@ -19,6 +19,7 @@ export function EmailBrandingSettingsPage() {
   if (!enabled) return null;
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("console.settings.branding.email.description")}
       title={t("console.settings.branding.email.title")}
     >

@@ -47,7 +47,11 @@ export function AiSettingsPage() {
   const read = q.data ? readAiSettings(q.data) : null;
   const settings = read?.kind === "ok" ? read.settings : null;
   return (
-    <SettingsPage title={t("settings.item.ai")} description={t("settings.item.ai.description")}>
+    <SettingsPage
+      editing="academy-wide"
+      title={t("settings.item.ai")}
+      description={t("settings.item.ai.description")}
+    >
       {q.isPending ? (
         <FormSkeleton label={t("console.settings.loading")} rows={4} />
       ) : q.isError ? (

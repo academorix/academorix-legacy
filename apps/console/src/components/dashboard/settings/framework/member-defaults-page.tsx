@@ -76,6 +76,7 @@ export function MemberDefaultsPage() {
   return (
     <Gate title={title}>
       <SettingsPage
+        editing="academy-wide"
         description={t("settings.memberDefaults.description")}
         itemId="member-defaults"
         title={title}

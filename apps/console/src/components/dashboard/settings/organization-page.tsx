@@ -522,7 +522,7 @@ export function OrganizationSettingsPage() {
 
   if (canTenant.data && !canTenant.data.can)
     return (
-      <SettingsPage title={t("console.settings.organization.title")}>
+      <SettingsPage editing="academy-wide" title={t("console.settings.organization.title")}>
         <ReadOnlyNote>{t("console.settings.organization.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
@@ -533,6 +533,7 @@ export function OrganizationSettingsPage() {
 
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("console.settings.organization.description")}
       title={t("console.settings.organization.title")}
     >

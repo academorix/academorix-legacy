@@ -107,7 +107,11 @@ export function ModulesSettingsPage() {
   const row = rows.find((r) => r.key === selected) ?? null;
 
   return (
-    <SettingsPage itemId="modules" title={label("settings.item", "modules", "Modules")}>
+    <SettingsPage
+      editing="academy-wide"
+      itemId="modules"
+      title={label("settings.item", "modules", "Modules")}
+    >
       <div className="grid gap-4 md:grid-cols-[minmax(0,240px)_minmax(0,1fr)]">
         <ModuleList active={selected} query={query} rows={shown} onQuery={setQuery} />
         <div className="flex min-w-0 flex-col gap-4">

@@ -34,6 +34,7 @@ export function FootbarSettingsPage() {
   const q = useFootbarIntegration();
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("console.development.footbar.settings.description")}
       title="Footbar"
     >

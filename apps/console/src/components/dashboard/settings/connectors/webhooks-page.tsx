@@ -58,6 +58,7 @@ export function WebhooksSettingsPage() {
   const { t } = useI18n();
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("console.settings.webhooks.description")}
       title={t("console.settings.webhooks.title")}
     >

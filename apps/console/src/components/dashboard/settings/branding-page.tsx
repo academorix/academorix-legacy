@@ -34,6 +34,7 @@ export function BrandingSettingsPage() {
   if (!enabled) return null;
   return (
     <SettingsPage
+      editing="academy-wide"
       wide
       description={t("theming.branding.description")}
       title={t("theming.branding.title")}

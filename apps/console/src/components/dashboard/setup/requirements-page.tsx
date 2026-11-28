@@ -25,7 +25,11 @@ export function RequirementsPage() {
   const title = t("console.setup.requirements.title");
 
   return (
-    <SettingsPage description={t("console.setup.requirements.description")} title={title}>
+    <SettingsPage
+      editing="academy-wide"
+      description={t("console.setup.requirements.description")}
+      title={title}
+    >
       {readiness.isPending ? (
         <FormSkeleton label={t("console.setup.loading")} rows={5} />
       ) : readiness.isError ? (

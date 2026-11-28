@@ -151,7 +151,7 @@ test("each declaration is the page's real write target", () => {
             assert.match(text, /editing=\{editing\}/, `${file} passes it`);
             break;
           case "academy-wide":
-            assert.match(text, /(editing=|: )"academy-wide"/, `${file} declares academy-wide`);
+            assert.match(text, /(editing=\{?|: )"academy-wide"/, `${file} declares academy-wide`);
             assert.doesNotMatch(text, /useScopeKey\(/, `${file} saves at no settings scope`);
             break;
           case "none":
@@ -159,6 +159,31 @@ test("each declaration is the page's real write target", () => {
             break;
         }
     }
+});
+
+test("every settings page in dashboard/ declares `editing` (the prop is required, never guessed)", () => {
+  const files = readdirSync(DASHBOARD, { recursive: true })
+    .map(String)
+    .map((f) => f.replaceAll("\\", "/"))
+    .filter((f) => f.endsWith(".tsx") && !f.endsWith(".test.tsx"));
+  let seen = 0;
+  for (const f of files)
+    for (const tag of openingTags(read(f))) {
+      seen++;
+      assert.match(tag, /\bediting=/, `${f}: a settings page without a declaration: ${tag}`);
+    }
+  assert.ok(seen > 30, "the settings pages were read");
+});
+
+test("the Family wallet's credit rules say they save academy-wide under a settings-scope page", () => {
+  // The wallet page's own fields save at the settings scope (its header names it); the credit rules
+  // card saves the academy's rules whatever the header shows, so it says so in words.
+  assert.match(read("settings/spec-page.tsx"), /page === "wallets" \? <WalletsRulesCard \/>/);
+  const card = read("settings/wallets-rules-card.tsx");
+  assert.match(
+    card,
+    /data-testid="wallet-rules-academy-wide"[^>]*>\s*\{t\("console\.settings\.header\.appliesAcademy"\)\}/,
+  );
 });
 
 test("no other page names a scope-level item without being listed", () => {

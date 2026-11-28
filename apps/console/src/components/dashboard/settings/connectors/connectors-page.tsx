@@ -227,6 +227,7 @@ function LegacyConnectorsPage() {
 
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("console.settings.connectors.description")}
       title={t("console.settings.connectors.title")}
     >
@@ -326,7 +327,7 @@ export function ConnectorDetailPage() {
   );
   if (!c || !visible().includes(c))
     return (
-      <SettingsPage title={t("console.settings.connectors.title")}>
+      <SettingsPage editing="academy-wide" title={t("console.settings.connectors.title")}>
         {back}
         <EmptyState
           title={t("console.settings.connectors.notFound")}
@@ -340,6 +341,7 @@ export function ConnectorDetailPage() {
   const entry = v2 ? entries.find((e) => e.id === c.id) : undefined;
   return (
     <SettingsPage
+      editing="academy-wide"
       actions={
         c.configHref ? (
           <Button

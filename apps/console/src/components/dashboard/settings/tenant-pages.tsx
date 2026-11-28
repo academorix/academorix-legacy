@@ -15,7 +15,7 @@ export function Gate({ title, children }: { title: string; children: React.React
   const can = useCan({ resource: "tenant-settings", action: "list" });
   if (can.data && !can.data.can)
     return (
-      <SettingsPage title={title}>
+      <SettingsPage editing="academy-wide" title={title}>
         <ReadOnlyNote>{t("console.settings.spec.ownersOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
@@ -38,19 +38,20 @@ export function StructureSettingsPage() {
   const { error, retry } = useScopeLevels();
   if (error && status === "loading")
     return (
-      <SettingsPage title={t("console.settings.tenant.structureTitle")}>
+      <SettingsPage editing="academy-wide" title={t("console.settings.tenant.structureTitle")}>
         <ErrorNote error={error} onRetry={retry} />
       </SettingsPage>
     );
   if (status === "loading")
     return (
-      <SettingsPage title={t("console.settings.tenant.structureTitle")}>
+      <SettingsPage editing="academy-wide" title={t("console.settings.tenant.structureTitle")}>
         <FormSkeleton label={t("console.settings.tenant.loadingStructure")} rows={5} />
       </SettingsPage>
     );
   return (
     <Gate title={t("console.settings.tenant.structureTitle")}>
       <SettingsPage
+        editing="academy-wide"
         description={t("console.settings.tenant.structureDescription")}
         title={t("console.settings.tenant.structureTitle")}
       >

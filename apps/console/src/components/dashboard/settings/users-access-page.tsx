@@ -236,6 +236,7 @@ export function UsersAccessContent() {
 
   return (
     <SettingsPage
+      editing="academy-wide"
       actions={
         tab === "members" && invites.data?.canInvite ? (
           <Button size="sm" onPress={() => void navigate("invite")}>

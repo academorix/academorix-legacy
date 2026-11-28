@@ -60,10 +60,11 @@ export function SettingsPage({
   scopeLine?: boolean;
   /**
    * What the page saves to (ACA-2645 r3): `"settings-scope"` (it saves through `useScopeKey(…,
-   * "scope")`), a framework selector, `"academy-wide"` or `"none"`. Required on a page at a
-   * scope-level registry item (the guard test `scope-declarations.test.ts` lists them); never guessed.
+   * "scope")`), a framework selector, `"academy-wide"` or `"none"`. Required on every settings page,
+   * never guessed; the guard test `scope-declarations.test.ts` checks a scope-level item's against
+   * its real write target.
    */
-  editing?: PageEditing;
+  editing: PageEditing;
   actions?: ReactNode;
   children: ReactNode;
   /** A registry id (default: the one the URL is on): its level sets the "applies to" line. */

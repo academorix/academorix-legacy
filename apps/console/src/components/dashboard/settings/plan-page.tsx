@@ -58,13 +58,14 @@ export function PlanSettingsPage() {
 
   if (!owner)
     return (
-      <SettingsPage title={t("console.plan.page.title")}>
+      <SettingsPage editing="academy-wide" title={t("console.plan.page.title")}>
         <ReadOnlyNote>{t("console.plan.ownerOnly")}</ReadOnlyNote>
       </SettingsPage>
     );
 
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("console.plan.page.description")}
       title={t("console.plan.page.title")}
     >

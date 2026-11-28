@@ -21,6 +21,7 @@ export function StreamingAppPage() {
   const q = useCommunityHome();
   return (
     <SettingsPage
+      editing="none"
       description={t("console.apps.streaming.description")}
       title={t("console.apps.streaming.title")}
     >

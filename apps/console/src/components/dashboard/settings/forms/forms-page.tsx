@@ -95,6 +95,7 @@ export function FormsSettingsPage() {
 
   return (
     <SettingsPage
+      editing="academy-wide"
       actions={
         <Button size="sm" onPress={() => setCreating(true)}>
           <Plus aria-hidden className="size-4" />
@@ -390,6 +391,7 @@ export function FormEditorPage() {
 
   return (
     <SettingsPage
+      editing="academy-wide"
       actions={
         <div className="flex flex-wrap gap-2">
           {draft.data ? (

@@ -46,6 +46,7 @@ export function SmsProviderSettingsPage() {
   const sms = useSmsProvider();
   return (
     <SettingsPage
+      editing="academy-wide"
       description={t("marketing.sms.helper")}
       itemId="integrations"
       title={t("marketing.sms.title")}

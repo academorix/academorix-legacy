@@ -193,7 +193,7 @@ export function AppsStore({ apps }: { apps: readonly AppEntry[] }) {
   const closeConsent = () => go({ client: null, name: null });
 
   return (
-    <SettingsPage description={t(k("description"))} title={t(k("title"))}>
+    <SettingsPage editing="academy-wide" description={t(k("description"))} title={t(k("title"))}>
       {consent ? (
         <ConsentReview client={consent.client} name={consent.name} onClose={closeConsent} />
       ) : null}

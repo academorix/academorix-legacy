@@ -56,6 +56,14 @@ export const COMPANY_FACTS: CompanyFacts = Object.freeze({
 });
 
 /**
+ * The address the legal texts give for legal and privacy requests (Legal Framework v2.2; the legal
+ * pages read it here, never as a literal). It stays the legal mailbox: the dedicated privacy@
+ * mailbox belongs to the owner and is not activated, and is substituted here only once the owner
+ * has activated and tested it.
+ */
+export const LEGAL_CONTACT_EMAIL = "legal@academorix.com";
+
+/**
  * The registration details after the company's name ("licence 123, issued by …, <address>"), or
  * `null` while none is known: the caller then prints the name alone. Only facts that hold text are
  * used; nothing is guessed.

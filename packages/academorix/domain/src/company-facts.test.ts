@@ -5,6 +5,7 @@ import {
   COMPANY_NAME_STEM,
   LEGAL_FORM,
   LEGAL_NAME,
+  LEGAL_CONTACT_EMAIL,
   companyLine,
   companyRegistration,
   type CompanyFacts,
@@ -17,6 +18,10 @@ describe("company facts (ACA-2113, ACA-2547)", () => {
     expect(COMPANY_FACTS.legalName).toBe("Figentra Technologies FZ-LLC");
     expect(LEGAL_NAME).toBe(COMPANY_FACTS.legalName);
     expect(COMPANY_FACTS.countryCode).toBe("AE");
+  });
+
+  it("gives the legal mailbox for legal and privacy requests (privacy@ is not activated)", () => {
+    expect(LEGAL_CONTACT_EMAIL).toBe("legal@academorix.com");
   });
 
   it("holds no licence, authority or address until the new licence is issued", () => {

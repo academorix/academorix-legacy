@@ -15,7 +15,7 @@
  * in AGENTS.md. Nothing here claims a certification, audit or regulator approval. What could not be
  * checked stays off the page (see the trust area's hand-over notes).
  */
-import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
+import { DEMO_HREF, LEGAL_ENTITY, START_TRIAL_HREF } from "../../../site";
 import { TRIAL_DAYS } from "../../../plan-facts";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc } from "../../schema";
@@ -41,7 +41,7 @@ const TRUST: PageDoc = {
       eyebrow: "Trust centre",
       title: "Know who sees your data",
       titleMark: "your data",
-      body: "Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of Figentra Technologies FZ-LLC.",
+      body: `Academies trust us with children's records. This page sets out how we protect them, where they live, who helps us run the service, and what we are working towards. Academorix is a brand of ${LEGAL_ENTITY.legalName}.`,
       ctas: [
         { label: "Request a DPA", href: "#dpa", variant: "secondary" },
         { label: "Guardian safety features", href: "/safety", variant: "tertiary" },

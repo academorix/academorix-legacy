@@ -295,6 +295,33 @@ const files = (dir) =>
     return statSync(p).isDirectory() ? files(p) : /\.(ts|tsx)$/.test(f) ? [p] : [];
   });
 
+/*
+ * The Legal Framework v2.2 record (T01): the legacy claim that the application's databases are on
+ * Neon is retired. No page, legal text or language dictionary (used or not) names it.
+ */
+test("no page, legal text or language dictionary says the data is on Neon", () => {
+  const NEON = /\bNeon\b/;
+  const bad = [];
+  const visit = (v, where) => {
+    if (typeof v === "string") {
+      if (NEON.test(v)) bad.push(`${where}: ${v.slice(0, 100)}`);
+    } else if (Array.isArray(v)) v.forEach((x) => visit(x, where));
+    else if (v && typeof v === "object") Object.values(v).forEach((x) => visit(x, where));
+  };
+  for (const d of Object.values(LOCAL_DOCS).flat()) visit(d, `${d._type} ${d.slug ?? d._id}`);
+  visit(LOCAL_NAVIGATION, "navigation");
+  visit(LOCAL_SITE_SETTINGS, "site settings");
+  const dir = join(WEB, "public", "i18n");
+  for (const f of readdirSync(dir).filter((x) => x.endsWith(".json")))
+    for (const [k, v] of Object.entries(JSON.parse(readFileSync(join(dir, f), "utf8")).strings))
+      if (NEON.test(k) || NEON.test(v)) bad.push(`public/i18n/${f}: ${k.slice(0, 100)}`);
+  const legal = resolve(WEB, "..", "..", "docs", "legal");
+  for (const v of ["v1.0", "v2.2"])
+    for (const f of readdirSync(join(legal, v)).filter((x) => x.endsWith(".md")))
+      if (NEON.test(readFileSync(join(legal, v, f), "utf8"))) bad.push(`docs/legal/${v}/${f}`);
+  assert.deepEqual(bad, []);
+});
+
 test("the landing's components, share pictures and product bar claim it nowhere", () => {
   const found = [];
   // the retaken screens' correction table holds the grabs' old words on purpose: what it draws is

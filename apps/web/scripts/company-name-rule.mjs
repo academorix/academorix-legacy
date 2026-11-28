@@ -183,6 +183,8 @@ export const ALLOWLIST = {
     "dated evidence in EXEMPT: the 10 Nov 2026 decision record quotes the former licence (authority, number); superseded by ACA-2113, never edited",
   "docs/legal/review-pack-aca-2326.md":
     "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
+  "docs/legal/v2.2/approval-record.html":
+    "dated evidence in EXEMPT: the signed Legal Framework v2.2 approval record of 27 Nov 2026 (CTO-approved entry, Idris) quotes the former licence (authority, number, address) as history; private, never served (legal-record-private test), never edited",
   "apps/web/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
   "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
 };
@@ -239,6 +241,10 @@ export const EMIRATE_ONLY = {
     "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
   "apps/web/lib/marketing/content/ar/legal-v1.generated.ts":
     "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+  "docs/legal/v2.2/terms.en.md":
+    "CTO-approved 27 Nov (Idris), decision 24 of the Legal Framework v2.2 record: Academy Terms 20, UAE law and the competent courts of Ras Al Khaimah for B2B disputes (the record's wording); the company is {{company}}, filled from COMPANY_FACTS (the registered name), with no licence details",
+  "apps/web/lib/marketing/content/docs/legal-v22.generated.ts":
+    "CTO-approved 27 Nov (Idris), decision 24: generated from docs/legal/v2.2 by tools/scripts/legal-v22.mjs, the same courts sentence of Academy Terms 20",
 };
 
 /**
@@ -255,6 +261,8 @@ export const EXEMPT = {
     "the dated review pack of 27 Nov 2026 (ACA-2326): it quotes what v1.0 said, for counsel, never edited",
   "docs/legal/v1.0/":
     "the frozen legal text v1.0 as production published it (commit 1867a1d118, SHA256SUMS), CHANGES.md included: what academies accepted, superseded by v1.0.1, never edited",
+  "docs/legal/v2.2/approval-record.html":
+    "the signed Legal Framework v2.2 approval record of 27 Nov 2026 (CTO-approved entry, Idris): dated evidence, private and never served, never edited",
 };
 
 /**
@@ -313,6 +321,30 @@ export const LEGAL_TEXT_PATHS = {
     "the Russian dictionary of the legal documents (source of public/i18n/ru.json)",
   "apps/web/lib/marketing/content/ru/pages.ts":
     "the Russian dictionary of the pages: the legal documents' own summaries (their hero)",
+};
+
+/**
+ * The served fields that name the company and are always built from code (`COMPANY_FACTS`), never
+ * read from the CMS: a Sanity document still holding a former form there changes nothing on the
+ * site. Each maps to the code that overrides the dataset (`company-name.test.mjs` pins it).
+ */
+export const CODE_ONLY_FIELDS = {
+  "siteSettings.footer.copyright":
+    "the footer's copyright line: the settings loader always serves the snapshot's (`withLegalFooter`, `lib/marketing/legal-footer.ts`)",
+  "siteSettings.footer.legalNotice":
+    "the legal notice (footer, /facts, llms.txt): the settings loader always serves the snapshot's (`withLegalFooter`)",
+  "siteSettings.legalEntity.legalName":
+    "the Organization JSON-LD's legal name and parent: `legalEntityOf` takes it from the company facts only (ACA-2173)",
+};
+
+/**
+ * The English content sources that may type the company's name: the module generated from the
+ * versioned legal text we serve (`docs/legal/v1.0.1`, its own source of truth, SHA256SUMS-pinned).
+ * Every other English content source reads it from `LEGAL_ENTITY` (`lib/marketing/site.ts`).
+ */
+export const TYPED_NAME_SOURCES = {
+  "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
+    "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the pinned legal text names the company itself",
 };
 
 const under = (paths, path) =>

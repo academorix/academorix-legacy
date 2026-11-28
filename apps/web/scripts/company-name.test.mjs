@@ -44,6 +44,7 @@ import { fileURLToPath } from "node:url";
 
 import {
   ALLOWLIST,
+  CODE_ONLY_FIELDS,
   COMPANY_FORMS,
   COMPANY_NAME,
   EMIRATE,
@@ -59,6 +60,7 @@ import {
   SCOPE,
   SWITCH_POINT,
   TEXT,
+  TYPED_NAME_SOURCES,
   UNREGISTERED_NAME,
   documentViolations,
   holdsLegalText,
@@ -71,6 +73,8 @@ import {
   legalTextStrings,
   violations,
 } from "./company-name-rule.mjs";
+
+import "../../../tools/scripts/ts-resolve.mjs";
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
 const CHANGE_SET = resolve(ROOT, "apps/studio/seed/change-legal-v1.ndjson");
@@ -743,6 +747,8 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
     "docs/legal/v1.0/",
+    // The signed v2.2 approval record (CTO-approved entry, 27 Nov), folded with legal v2.2.
+    "docs/legal/v2.2/approval-record.html",
   ]);
   assert.deepEqual(Object.keys(HISTORY_SCOPE), ["docs/reviews/", "docs/history/"]);
   assert.deepEqual(Object.keys(HISTORY), [...Object.keys(EXEMPT), ...Object.keys(HISTORY_SCOPE)]);
@@ -756,6 +762,7 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/legal/review-pack-aca-2326.md",
     "docs/legal/v1.0/CHANGES.md",
     "docs/legal/v1.0/SHA256SUMS",
+    "docs/legal/v2.2/approval-record.html",
   ])
     assert.equal(isHistory(path), true, path);
   for (const path of [
@@ -765,6 +772,9 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/legal/v1.0",
     "docs/legal/company-facts.md",
     "docs/runbooks/mobile-release.md",
+    "docs/legal/v2.2/terms.en.md",
+    "docs/legal/v2.2/CHANGES.md",
+    "docs/legal/v2.2/approval-record.html.bak",
   ])
     assert.equal(isHistory(path), false, path);
   // The scan skips a whole file only for dated evidence inside the exemption list (it quotes the
@@ -774,6 +784,7 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
     "docs/legal/v1.0/CHANGES.md",
+    "docs/legal/v2.2/approval-record.html",
   ]) {
     assert.equal(isAllowlisted(path), true, path);
     assert.equal(isHistory(path), true, path);
@@ -789,13 +800,14 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
     "docs/legal/v1.0/CHANGES.md",
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
+    "docs/legal/v2.2/approval-record.html",
     ...RULE_FILES,
   ]);
   const exempt = Object.keys(EXEMPT);
   for (const [path, reason] of Object.entries(ALLOWLIST)) {
     assert.ok(reason.length > 20, path);
     if (RULE_FILES.includes(path)) continue;
-    // A dated-evidence path: inside one of the three exact paths of the CTO ruling.
+    // A dated-evidence path: inside one of the exact paths of EXEMPT (CTO ruling, option a).
     assert.ok(
       exempt.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p)),
       `${path}: a whole-file skip outside EXEMPT`,
@@ -973,6 +985,154 @@ test("r2a: a name split over two lines is read as one", () => {
   assert.deepEqual(violations("Figentra Technologies\nLLC, RAKEZ", LEGAL, history), [2]);
 });
 
+/**
+ * The legal text v2.2 (Legal Framework v2.2): its nine sources and the module built from them, as
+ * its generator names them (`tools/scripts/legal-v22.mjs`).
+ */
+const V22 = await import("../../../tools/scripts/legal-v22.mjs");
+const V22_SERVED = [...V22.SLUGS.map((s) => join(V22.SRC, `${s}.en.md`)), V22.OUT].map((p) =>
+  relative(ROOT, p),
+);
+
+test("legal v2.2: the served texts refuse the unregistered name and the former licence, authority and address", () => {
+  const former = [
+    UNREGISTERED_NAME,
+    "a free zone company registered with RAKEZ",
+    "licence number 47034892",
+    "VUNE3340, Compass Building, Al Hulaila",
+  ];
+  assert.equal(V22_SERVED.length, 10);
+  for (const path of V22_SERVED) {
+    const text = readFileSync(resolve(ROOT, path), "utf8");
+    assert.deepEqual(violations(text, LEGAL, path), [], `${path} as committed`);
+    // The texts never type the company's name ({{company}} is filled from COMPANY_FACTS) and hold
+    // no licence detail.
+    for (const f of ["Figentra Technologies", "RAKEZ", "47034892", "Al Hulaila"])
+      assert.equal(text.includes(f), false, `${path}: ${f}`);
+    // A planted line naming any of them fails, even where the courts' emirate may stand.
+    const n = text.split("\n").length + 1;
+    for (const bad of former)
+      assert.deepEqual(violations(`${text}\n${bad}`, LEGAL, path), [n], `${path}: ${bad}`);
+    assert.deepEqual(
+      violations(`${text}\n${COMPANY_NAME}, licence 47034892, RAKEZ`, LEGAL, path),
+      [n],
+      `${path}: a licence line after the name`,
+    );
+  }
+});
+
+test("the approval record's history entry (CTO-approved 27 Nov) matches that one path only", () => {
+  const RECORD = "docs/legal/v2.2/approval-record.html";
+  const entries = Object.keys(ALLOWLIST).filter((k) => k.includes("approval-record"));
+  assert.deepEqual(entries, [RECORD]);
+  assert.match(
+    ALLOWLIST[RECORD],
+    /^dated evidence in EXEMPT: the signed Legal Framework v2\.2 approval record of 27 Nov 2026 \(CTO-approved entry, Idris\)/,
+  );
+  assert.equal(isAllowlisted(RECORD), true);
+  assert.equal(isHistory(RECORD), true);
+  // A second path is never covered: a copy, a sibling, another folder, the folder itself.
+  const former = `${COMPANY_NAME}, RAKEZ Services Licence No. 47034892, Al Hulaila`;
+  for (const other of [
+    "docs/legal/v2.2/approval-record-copy.html",
+    "docs/legal/v2.2/approval-record.html.bak",
+    "docs/legal/v2.2/approval-record.htm",
+    "docs/legal/v2.2/privacy.en.md",
+    "docs/legal/v2.2/",
+    "docs/legal/v2.3/approval-record.html",
+    "apps/web/public/approval-record.html",
+  ]) {
+    assert.equal(isAllowlisted(other), false, other);
+    assert.equal(isHistory(other), false, other);
+    assert.equal(isEmirateOnly(other), false, other);
+    assert.deepEqual(violations(former, LEGAL, other), [1], other);
+  }
+});
+
+test("legal v2.2: the courts' emirate (decision 24) only in Academy Terms 20 and its module", () => {
+  const [terms, module] = [V22_SERVED[0], V22_SERVED.at(-1)];
+  assert.match(terms, /\/terms\.en\.md$/);
+  assert.equal(isEmirateOnly(terms), true);
+  assert.equal(isEmirateOnly(module), true);
+  assert.equal(isAllowlisted(terms), false);
+  // Every other v2.2 text and its notes are held to the rule in full (no emirate entry).
+  for (const path of [
+    ...V22_SERVED.slice(1, -1),
+    ...["CHANGES.md", "README.md"].map((f) => join(dirname(terms), f)),
+  ])
+    assert.equal(isEmirateOnly(path), false, path);
+  const courts = "Competent courts of Ras Al Khaimah have jurisdiction for B2B disputes.";
+  assert.deepEqual(violations(courts, LEGAL, terms), []);
+  assert.deepEqual(violations(courts, LEGAL, module), []);
+  assert.deepEqual(violations(courts, LEGAL, V22_SERVED[1]), [1]);
+  // The emirate entry never lets a company form or a licence detail through.
+  for (const bad of [`${UNREGISTERED_NAME}, Ras Al Khaimah`, "RAKEZ licence 47034892, Al Hulaila"])
+    assert.deepEqual(violations(bad, LEGAL, terms), [1], bad);
+  // Served as one sentence, in terms 20 only.
+  const text = readFileSync(resolve(ROOT, terms), "utf8");
+  assert.equal(text.split("\n").filter((l) => EMIRATE.test(l)).length, 1);
+});
+
+test("served legal fields never come from the CMS: each is built from the company facts", () => {
+  assert.deepEqual(Object.keys(CODE_ONLY_FIELDS), [
+    "siteSettings.footer.copyright",
+    "siteSettings.footer.legalNotice",
+    "siteSettings.legalEntity.legalName",
+  ]);
+  const web = (p) => readFileSync(resolve(ROOT, "apps/web", p), "utf8");
+  // The footer's two legal lines: the loader's one way out goes through withLegalFooter, which
+  // overwrites both fields with the snapshot's (built from LEGAL_ENTITY, never typed).
+  const index = web("lib/marketing/content/index.ts");
+  const start = index.indexOf("async function readSiteSettings(");
+  const body = index.slice(start, index.indexOf("\n}\n", start));
+  assert.deepEqual(body.match(/\breturn\b[^;]*;/gs), [
+    "return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);",
+  ]);
+  assert.match(
+    web("lib/marketing/legal-footer.ts"),
+    /LEGAL_FOOTER_FIELDS = \["copyright", "legalNotice"\] as const/,
+  );
+  const site = web("lib/marketing/content/docs/site.ts");
+  assert.match(site, /copyright: `© \{year\} \$\{LEGAL_ENTITY\.legalName\}/);
+  assert.match(site, /legalNotice: `Academorix is a brand of \$\{LEGAL_ENTITY\.legalName\}/);
+  // The Organization's legal name: legalEntityOf reads the facts, and seo.ts passes no name.
+  assert.match(web("lib/marketing/site.ts"), /return \{\n\s+legalName: facts\.legalName,/);
+  const call = web("lib/marketing/seo.ts").match(/legalEntityOf\(\{[^}]*\}\)/s)?.[0] ?? "";
+  assert.ok(call.length > 0, "organizationLd calls legalEntityOf");
+  assert.equal(/legalName:/.test(call), false, call);
+  // A dataset document holding a former form in any of these fields is still a violation for the
+  // seed's --check (so the content team corrects it), even though the site never serves it.
+  const stale = {
+    _type: "siteSettings",
+    _id: "siteSettings-ar",
+    footer: { copyright: `© {year} ${UNREGISTERED_NAME}.`, legalNotice: "RAKEZ 47034892" },
+    legalEntity: { legalName: UNREGISTERED_NAME },
+  };
+  assert.equal(documentViolations(stale, LEGAL).length, 3);
+});
+
+test("English content reads the company name from LEGAL_ENTITY, never types it", () => {
+  const DOCS = "apps/web/lib/marketing/content/docs/";
+  assert.deepEqual(Object.keys(TYPED_NAME_SOURCES), [`${DOCS}legal-v1.generated.ts`]);
+  const comment = (line) => /^\s*(\*|\/\*|\/\/)/.test(line);
+  const typed = scopeFiles()
+    .filter((f) => f.startsWith(DOCS) && f.endsWith(".ts") && !(f in TYPED_NAME_SOURCES))
+    .flatMap((f) =>
+      readFileSync(resolve(ROOT, f), "utf8")
+        .split("\n")
+        .flatMap((line, i) =>
+          !comment(line) && line.includes(COMPANY_NAME) ? [`${f}:${i + 1}`] : [],
+        ),
+    );
+  assert.deepEqual(typed, []);
+  // Planted: a typed name in a page's copy fails.
+  const planted = `      body: "Academorix is a brand of ${COMPANY_NAME}.",`;
+  assert.equal(!comment(planted) && planted.includes(COMPANY_NAME), true);
+  // The pages that name it build the sentence from LEGAL_ENTITY.
+  for (const f of ["about.ts", "land/company.ts", "land/pricing.ts", "land/trust.ts"])
+    assert.match(readFileSync(resolve(ROOT, DOCS, f), "utf8"), /\$\{LEGAL_ENTITY\.legalName\}/, f);
+});
+
 test(`the repository names the company only as ${COMPANY_NAME}`, () => {
   const files = scopeFiles().filter((f) => TEXT.test(f.split("/").pop()) && !isAllowlisted(f));
   assert.ok(files.length > 5000, `read ${files.length} files`);
@@ -1007,4 +1167,122 @@ test(`the change set names the company only as ${COMPANY_NAME}`, (t) => {
     assert.equal(cards.length, 3, hub._id);
     for (const c of cards) assert.doesNotMatch(c.body, FORBIDDEN, `${hub._id}: ${c.body}`);
   }
+});
+
+/*
+ * The footer's legal lines are served from code on every page and in every language (ACA-2113). A
+ * `next build` reads the Sanity `siteSettings` documents, and those still held the former footer
+ * (the former licence's authority, licence number and registered address), which won over the
+ * snapshot's lines built from COMPANY_FACTS. The settings loader now always puts the snapshot's
+ * `footer.copyright` and `footer.legalNotice`, drafted into the page's language, over the dataset's
+ * (`withLegalFooter`, `lib/marketing/legal-footer.ts`).
+ */
+const C = "../lib/marketing/content";
+const { LEGAL_FOOTER_FIELDS, withLegalFooter } = await import("../lib/marketing/legal-footer.ts");
+const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { translate } = await import(`${C}/translate.ts`);
+const { COMPANY_FACTS } = await import("@academorix/domain/company-facts");
+
+/** Every language's dictionary as the loader reads it (`public/i18n/<locale>.json`); English has none. */
+const FOOTER_LOCALES = [
+  ["en", null],
+  ...readdirSync(I18N)
+    .filter((f) => f.endsWith(".json"))
+    .map((f) => {
+      const { strings = {}, marks = {} } = JSON.parse(readFileSync(resolve(I18N, f), "utf8"));
+      return [f.replace(/\.json$/, ""), { strings, marks }];
+    }),
+];
+
+/**
+ * The footer a stale dataset document holds: another form of the name (the unregistered one) and the
+ * former licence, its authority and address.
+ */
+const STALE = {
+  copyright: `© {year} ${UNREGISTERED_NAME}. All rights reserved.`,
+  legalNotice:
+    "Academorix is a brand of Figentra Technologies FZ-LLC, a free zone company licensed by the Ras Al Khaimah Economic Zone Authority (RAKEZ), Services Licence No. 47034892. Registered address: VUNE3340, Compass Building – Al Hulaila, Ras Al Khaimah, United Arab Emirates.",
+};
+const STALE_AR = {
+  copyright: "© {year} فيجينترا تكنولوجيز ش.م.ح-ذ.م.م. جميع الحقوق محفوظة.",
+  legalNotice:
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC (رخصة راكز رقم 47034892)، رأس الخيمة، الإمارات.",
+};
+
+/** The snapshot's settings in a language, as the loader drafts them. */
+const drafted = (dict) => (dict ? translate(LOCAL_SITE_SETTINGS, dict).value : LOCAL_SITE_SETTINGS);
+
+test("the stale footer is what the company-name rule refuses", () => {
+  for (const s of [...Object.values(STALE), ...Object.values(STALE_AR)])
+    assert.match(s, FORBIDDEN, s);
+  const doc = { _type: "siteSettings", _id: "siteSettings-en", footer: STALE };
+  assert.equal(documentViolations(doc, new Set()).length, 2);
+});
+
+test("15 languages: a dataset footer naming the former company is replaced by the code's lines", () => {
+  assert.equal(FOOTER_LOCALES.length, 15, FOOTER_LOCALES.map(([l]) => l).join(", "));
+  for (const [locale, dict] of FOOTER_LOCALES) {
+    const local = drafted(dict);
+    for (const stale of [STALE, STALE_AR]) {
+      const dataset = {
+        ...local,
+        footer: { ...local.footer, ...stale, tagline: "The dataset's own tagline" },
+      };
+      const served = withLegalFooter(dataset, local);
+      for (const field of LEGAL_FOOTER_FIELDS) {
+        assert.equal(served.footer[field], local.footer[field], `${locale}: ${field}`);
+        assert.doesNotMatch(served.footer[field], FORBIDDEN, `${locale}: ${field}`);
+        assert.ok(served.footer[field].includes(COMPANY_NAME), `${locale}: ${field}`);
+      }
+      // Only the two legal lines: the rest of the dataset's footer and settings stand.
+      assert.equal(served.footer.tagline, "The dataset's own tagline", locale);
+      assert.equal(served.footer.motto, local.footer.motto, locale);
+      assert.equal(served.chrome, dataset.chrome, locale);
+      // The dataset's object is not changed in place.
+      assert.equal(dataset.footer.copyright, stale.copyright, locale);
+    }
+  }
+});
+
+test("the copyright names the registered name in Latin letters in en, ar and ru", () => {
+  // English reads exactly the English line; Arabic and Russian read their dictionary's translation
+  // of it, which keeps the legal name in Latin letters (owner, 28 Nov 2026, ACA-2547).
+  const line = `© {year} ${COMPANY_NAME}. All rights reserved.`;
+  for (const [locale, dict] of FOOTER_LOCALES.filter(([l]) => ["en", "ar", "ru"].includes(l))) {
+    const served = withLegalFooter({ footer: STALE_AR }, drafted(dict)).footer.copyright;
+    assert.equal(served, dict ? dict.strings[line] : line, locale);
+    assert.ok(served.startsWith(`© {year} ${COMPANY_NAME}. `), `${locale}: ${served}`);
+    assert.doesNotMatch(served, FORBIDDEN, locale);
+  }
+});
+
+test("the code's lines come from COMPANY_FACTS, never a typed name", () => {
+  assert.equal(COMPANY_FACTS.legalName, COMPANY_NAME);
+  const { copyright, legalNotice } = LOCAL_SITE_SETTINGS.footer;
+  assert.equal(copyright, `© {year} ${COMPANY_FACTS.legalName}. All rights reserved.`);
+  assert.equal(
+    legalNotice,
+    `Academorix is a brand of ${COMPANY_FACTS.legalName}, United Arab Emirates.`,
+  );
+  const src = readFileSync(resolve(ROOT, "apps/web", "lib/marketing/content/docs/site.ts"), "utf8");
+  assert.match(
+    src,
+    /copyright: `© \{year\} \$\{LEGAL_ENTITY\.legalName\}\. All rights reserved\.`/,
+  );
+  assert.match(src, /legalNotice: `Academorix is a brand of \$\{LEGAL_ENTITY\.legalName\}, /);
+  assert.equal(src.includes("Figentra"), false, "docs/site.ts types no company name");
+});
+
+test("the settings loader always serves the code's legal lines over the dataset's", () => {
+  assert.deepEqual([...LEGAL_FOOTER_FIELDS], ["copyright", "legalNotice"]);
+  const index = readFileSync(resolve(ROOT, "apps/web", "lib/marketing/content/index.ts"), "utf8");
+  const start = index.indexOf("async function readSiteSettings(");
+  assert.ok(start > 0, "readSiteSettings was not found");
+  const body = index.slice(start, index.indexOf("\n}\n", start));
+  // One way out of the dataset path, and it goes through withLegalFooter (not only as a default).
+  const returns = body.match(/\breturn\b[^;]*;/gs) ?? [];
+  assert.deepEqual(returns, [
+    "return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);",
+  ]);
+  assert.equal(/if \([^)]*\)\s*settings\s*=\s*withLegalFooter/.test(body), false);
 });

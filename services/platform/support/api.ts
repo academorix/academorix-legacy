@@ -47,9 +47,12 @@ import type { SupportActivityWire, SupportGrantWire, SupportSessionWire } from "
 /*
  * Support Grants, the Grantor's side (spec 046, Requirements 1, 2, 4.3):
  *
- *   POST /support/grants                 create (account: any member; academy: an Academy Owner)
+ *   POST /support/grants                 create (account: any member; academy: the owner at the
+ *                                        academy's root, `settings.ownership.transfer`; with the
+ *                                        Special Allowance also `audit.reveal_special` there)
  *   GET  /support/grants                 my grants + my academy's grants for owners / admins
- *   PUT  /support/grants/:id/revoke      revoke (grantor; or an owner for an academy grant)
+ *   PUT  /support/grants/:id/revoke      revoke (grantor, always; or `settings.ownership.transfer`
+ *                                        at the root for another member's academy grant)
  *   GET  /support/grants/:id/activity    what support did under the grant
  *   GET  /support/session                the Operator Flag and the Acting-For Marker (banner)
  *
@@ -87,11 +90,23 @@ export const createGrant = api(
         throw coded.invalidArgument("support_grant_hours_rule", GRANT_HOURS_RULE);
       const reason = validReason(req.reason);
       const special = req.special === true;
-      if (req.scope === "academy" && !isAcademyOwner(a))
-        throw coded.permissionDenied(
-          "support_only_academy_owner_can_grant_access",
-          "only an academy owner can grant access to the academy",
-        );
+      // An academy grant opens the whole academy to support: the owner's consent act, at the
+      // academy's root (CTO ruling 28 Nov 2026), so an owner of one branch only is refused. With the
+      // Special Allowance (medical, safeguarding, clinical messages) the grantor must also be a
+      // special-category reader at the root.
+      if (req.scope === "academy") {
+        const root = rootPathOf(a.grantedPaths);
+        if (!can(a, "settings.ownership.transfer", root))
+          throw coded.permissionDenied(
+            "support_only_academy_owner_can_grant_access",
+            "only the academy's owner can grant access to the academy",
+          );
+        if (special && !can(a, "audit.reveal_special", root))
+          throw coded.permissionDenied(
+            "support_special_allowance_needs_special_reader",
+            "only someone who may read special-category records for the whole academy can open them to support",
+          );
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -262,10 +277,19 @@ export const revokeGrant = api(
       refuseInsideSession(a);
       const g = await visibleGrant(a, req.id, { academyWide: seesAcademyGrants(a) });
       const owner = isAcademyOwner(a);
-      if (g.grantorUserId !== a.userID && !(g.scope === "academy" && owner))
+      // The grantor always revokes their own grant. Another member's academy grant needs the gate
+      // that creates one: `settings.ownership.transfer` at the academy's root. The Special Allowance
+      // is not asked again here: revoking only takes access away, and the owner must always be able
+      // to end it.
+      if (
+        g.grantorUserId !== a.userID &&
+        !(
+          g.scope === "academy" && can(a, "settings.ownership.transfer", rootPathOf(a.grantedPaths))
+        )
+      )
         throw coded.permissionDenied(
           "support_only_grantor_or_academy_owner_can",
-          "only the grantor or an academy owner can revoke",
+          "only the grantor or the academy's owner can revoke",
         );
       // PUT: a second call is a no-op 200 (already revoked / expired).
       if (effectiveStatus(g.status, g.expiresAt) === "expired" && g.status === "active")

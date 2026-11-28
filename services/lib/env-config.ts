@@ -324,8 +324,9 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
  * `staging-gcp` (ACA-2506), the Encore environment that runs in academorix-staging: from the Terraform
  * config, not from an apply: `project` in `infra/gcp-vision/envs/staging.tfvars`, `local.gpu_job_name` in
  * `gpu.tf` (the job exists once stage 2 of docs/runbooks/gcp-vision.md section 5 is applied). The project
- * number is academorix-staging's, the numeric prefix of its OAuth client ids below (Google names a client
- * `<project number>-…`). Production stays EMPTY until its DPIA and the EU / US processing addendum are signed.
+ * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
+ * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production
+ * stays EMPTY until its DPIA and the EU / US processing addendum are signed.
  */
 export interface VideoGpuJobIds {
   /** The GCP project id. */

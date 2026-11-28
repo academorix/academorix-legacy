@@ -122,6 +122,23 @@ environment), limited to `raw/` and to creating under `derived/`. This root gran
   request opened by GITHUB_TOKEN starts no workflow; the commit that switches the jobs on (section 5) runs
   its checks and plan. The repository setting "Allow GitHub Actions to create and approve pull requests"
   must be on for `images-pr`.
+- **The pin pull request is only created by Actions, never approved or merged by it.** `images-pr` runs
+  `gh pr list`, `gh pr create` and `gh pr edit --body-file` and nothing else: no `gh pr review`, no
+  `--approve`, no `gh pr merge`, no `--auto`, no `gh api` or other call to a review or merge endpoint, no
+  label; its permissions are `contents: write` and `pull-requests: write` only
+  (`ci/scripts/infra-gcp-vision.test.mjs` pins all of this). GitHub's setting above cannot split create from
+  approve: once it is on, a token with `pull-requests: write` could approve. So the workflow is what keeps
+  approve and merge out, and the pin pull request goes through the normal gate like any infra pull request:
+  an independent review by a person or the attest review, green **verify** and **encore tests** on its
+  latest commit, and the `ready-to-merge` label when its risk class is high (`AGENTS.md` rule 9,
+  `CONTRIBUTING.md`).
+  An approval by `github-actions[bot]` never counts, and nobody merges the pin pull request on it.
+- **Who owns `infra/gcp-vision/**`:** nothing on GitHub enforces it today. The repository has no
+  `CODEOWNERS` (the root file was removed in `4b596e2` on the owner's word; spec 034 moves approver authority
+  to an Approval Policy file, not CODEOWNERS), and the `main` ruleset is not enforced on the GitHub Free plan
+  (`docs/runbooks/ci.md`). No CODEOWNERS line is added here, since there is no file or pattern to match and
+  bringing it back is the owner's call. Until GitHub enforces a ruleset or an Approval Policy covers the path,
+  the review above is discipline, as for every infra pull request.
 - **Auth:** Workload Identity Federation only (no JSON key). The provider `academorix-vision` maps
   `attribute.gate` to `vision-apply-<environment>` only for a job of this workflow on `main` in that
   Environment, otherwise `vision-plan`. These values never overlap the gcp-app / gcp-ops gates, so no root
@@ -223,7 +240,8 @@ Security → Service account). Production's is in `envs/production.tfvars`
      a job.
    - The app's side is already named: env-config `VIDEO_GPU_JOBS_BY_ENV_NAME` holds the GPU job's public ids
      for `staging-gcp` (academorix-staging, its project number, `academorix-vision-gpu`), read from this
-     root's config; production stays empty.
+     root's config; production stays empty. The project number (`689451457252`) is confirmed in GCP 28 Nov
+     (CTO, `gcloud projects describe academorix-staging`), not only derived from the OAuth client ids.
 
    Test with synthetic or licensed adult footage only (owner: the footage).
 4. Production, only after the owner has signed the video DPIA (Doha only): `assessment_signed = true`, then

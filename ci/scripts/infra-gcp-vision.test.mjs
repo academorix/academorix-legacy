@@ -23,7 +23,8 @@
      production needs the signed EU / US processing addendum (gpu_transfer_assessed) first;
    - the image job (ACA-2506): workflow_dispatch with `images` on main only, in Environment staging (the gate),
      the deploy identity by WIF, both images built from the guarded context and pinned by the digest read back
-     from the registry; its pull request (GITHUB_TOKEN, no cloud) edits the two staging image lines only. */
+     from the registry; its pull request (GITHUB_TOKEN, no cloud) edits the two staging image lines only, and
+     Actions only creates it: never a review, an approval, a label or a merge (the normal gate merges it). */
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import {
@@ -390,6 +391,75 @@ test("images-pr: GITHUB_TOKEN only (contents + pull-requests write), no Google, 
     JSON.stringify(job),
     /--force|push -f|\+refs|production\.tfvars|vars\.|secrets\./,
   );
+});
+
+test("images-pr: Actions only creates or updates the pin pull request; it never reviews, approves, labels or merges it", () => {
+  const job = wf.jobs["images-pr"];
+  // the token holds contents + pull-requests write and nothing beyond (no actions, checks, statuses, ...)
+  assert.deepEqual(Object.keys(job.permissions).sort(), ["contents", "pull-requests"]);
+  assert.equal(job.permissions.contents, "write");
+  assert.equal(job.permissions["pull-requests"], "write");
+  assert.deepEqual(wf.permissions, { contents: "read" });
+  // no marketplace action that could review or merge: checkout and setup-node only
+  assert.deepEqual(
+    steps(job)
+      .filter((s) => s.uses)
+      .map((s) => String(s.uses).split("@")[0]),
+    ["actions/checkout", "actions/setup-node"],
+  );
+  const run = steps(job)
+    .map((s) => s.run ?? "")
+    .join("\n");
+  // every gh call is one of these four
+  const calls = [...run.matchAll(/(?<![\w-])gh\s+([a-z-]+)(?:\s+([a-z-]+))?/g)].map((m) =>
+    `${m[1]} ${m[2] ?? ""}`.trim(),
+  );
+  assert.deepEqual([...new Set(calls)].sort(), [
+    "auth setup-git",
+    "pr create",
+    "pr edit",
+    "pr list",
+  ]);
+  // gh pr edit changes the body only; gh pr create adds no label
+  assert.deepEqual(run.match(/gh pr edit .*/g), [
+    'gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"',
+  ]);
+  // the push goes to the pin branch, never to main
+  assert.doesNotMatch(run, /git push[^\n]*\bmain\b/);
+  // no review, approval, label or merge, by gh, by the REST or GraphQL API, or by curl
+  const forbidden = [
+    /gh\s+pr\s+review/,
+    /--approve/,
+    /gh\s+pr\s+merge/,
+    /--auto/,
+    /gh\s+api/,
+    /api\.github\.com/,
+    /\bcurl\b|\bwget\b/,
+    /\/reviews\b|\/merge\b/,
+    /\bAPPROVE\b/,
+    /addPullRequestReview|submitPullRequestReview|mergePullRequest|enablePullRequestAutoMerge/,
+    /--add-label|--label\b|ready-to-merge/,
+  ];
+  const text = JSON.stringify(job);
+  for (const re of forbidden) assert.doesNotMatch(text, re);
+  // the patterns are not vacuous: each way to approve or merge is caught by one of them
+  for (const sample of [
+    "gh pr review 12 --approve",
+    "gh pr merge 12 --squash",
+    "gh pr merge --auto --squash 12",
+    "gh api repos/o/r/pulls/12/reviews -f event=APPROVE",
+    "gh api -X PUT repos/o/r/pulls/12/merge",
+    "curl -X POST https://api.github.com/repos/o/r/pulls/12/reviews",
+    "gh api graphql -f query='mutation { enablePullRequestAutoMerge(input: {}) { clientMutationId } }'",
+    "gh pr edit 12 --add-label ready-to-merge",
+  ])
+    assert.ok(
+      forbidden.some((re) => re.test(sample)),
+      sample,
+    );
+  // and no other job of the workflow reviews or merges a pull request either
+  for (const [id, other] of Object.entries(wf.jobs))
+    assert.doesNotMatch(JSON.stringify(other), /gh\s+pr\s+(review|merge)|--approve\b/, id);
 });
 
 // --- ci.sh ------------------------------------------------------------------------------------------------

@@ -522,7 +522,8 @@ describe("vision GPU jobs (ACA-2506): public ids from the Terraform config, stag
       new RegExp(`^project\\s+= "${ids.project}"$`, "m"),
     );
     expect(vision("gpu.tf")).toMatch(new RegExp(`^\\s+gpu_job_name\\s+= "${ids.job}"$`, "m"));
-    // the project number is academorix-staging's: the prefix of the staging OAuth clients (same project)
+    // the project number is academorix-staging's (confirmed in GCP 28 Nov, CTO); it is also the prefix of
+    // the staging OAuth clients (same project)
     const c = configFor("staging", "https://staging.api.academorix.com");
     expect(c.signIn.google.startsWith(`${ids.projectNumber}-`)).toBe(true);
     expect(c.calendar.google.startsWith(`${ids.projectNumber}-`)).toBe(true);

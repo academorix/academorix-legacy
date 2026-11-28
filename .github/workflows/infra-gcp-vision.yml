@@ -506,7 +506,9 @@ jobs:
   # Environment. It edits the two image lines and nothing else (ci/scripts/vision-image-pin.mjs; the diff is
   # checked), keeps an open pull request's branch and adds a commit to it (never a force push), and checks
   # `ci.sh ready staging` before it pushes. A pull request opened by GITHUB_TOKEN starts no workflow: the
-  # commit that switches the jobs on (runbook section 5, stage 2) runs its checks and its plan.
+  # commit that switches the jobs on (runbook section 5, stage 2) runs its checks and its plan. It only
+  # creates or updates the pull request: it never reviews, approves, labels or merges it (no gh pr review,
+  # gh pr merge, --auto or gh api); the merge stays on the normal gate (runbook section 2).
   images-pr:
     name: images staging (gcp-vision; the pull request that pins the digests)
     needs: [images-staging]

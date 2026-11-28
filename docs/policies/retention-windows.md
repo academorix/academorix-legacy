@@ -24,7 +24,7 @@ settings with floors (`tenancy/settings.ts`, `erasure.ts`).
 
 | Key | Default | Bounds | Read by |
 | --- | --- | --- | --- |
-| `retention.account.deletionGraceDays` | 30 | 30 to 90 (**lengthen only**) | identity `account-erase-job.ts` |
+| `retention.account.deletionGraceDays` | 30 | 30 only (**pinned**: Legal v2.2 "individual deletion within 30 days", ACA-2557; the hourly sweep erases each account in the last hours before day 30) | identity `account-erase-job.ts` |
 | `retention.academy.erasureGraceDays` | 30 | 7 to 90 | tenancy `erasure.ts` (stored per academy as `erase_after`) |
 | `retention.ai.workingCopyDays` | 90 | 7 to 365 | assistant drafts, saved prompts, saved conversations, workflow runs |
 | `retention.connectors.purgeDays` | 30 | 1 to 90 | assistant connector grants |

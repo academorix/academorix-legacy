@@ -26,11 +26,12 @@ export interface RetentionWindow {
 
 export const RETENTION_WINDOWS = {
   /**
-   * Days between an account deletion request and the erasure (identity). It can only be lengthened:
-   * the erasure date is worked out from the request date when the sweep runs, so a shorter number
-   * would erase people earlier than they were told.
+   * Days within which an account deletion request is erased (identity `account-erase-job.ts`: the
+   * hourly sweep erases each account in the last hours before this deadline). Pinned: Legal v2.2
+   * promises "individual deletion within 30 days" (ACA-2557), so it is never lengthened, and the
+   * delete-account page, the apps and the emails say 30, so it is never shortened either.
    */
-  "retention.account.deletionGraceDays": { default: 30, min: 30, max: 90 },
+  "retention.account.deletionGraceDays": { default: 30, min: 30, max: 30 },
   /** Days an academy that asked to close can still change its mind (tenancy). */
   "retention.academy.erasureGraceDays": { default: 30, min: 7, max: 90 },
   /** AI drafts, saved prompts, saved conversations and workflow runs, together (DPIA C7). */

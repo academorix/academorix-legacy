@@ -2,12 +2,18 @@ import { uuidv7 } from "@academorix/db";
 import { describe, expect, it } from "vitest";
 
 import { testSlug } from "../../lib/testing";
-import { ERASE_AFTER_DAYS, eraseDeletedAccounts } from "./account-erase-job";
+import {
+  ERASE_SWEEP_LEAD_MS,
+  ERASE_WITHIN_DAYS,
+  eraseDeletedAccounts,
+  eraseThreshold,
+} from "./account-erase-job";
 import { db } from "./db";
 
 /*
  * S.64: the erase cron anonymises an account once, in one transaction, and never again — a past
  * deletion is neither re-erased nor re-announced on later runs; a recent request waits.
+ * ACA-2557 (Legal v2.2 T10): every account is erased within 30 days of its request, never after.
  */
 
 const daysAgo = (d: number) => new Date(Date.now() - d * 86_400_000);
@@ -48,8 +54,8 @@ const accounts = async (id: string) =>
 
 describe("erase-deleted-accounts (S.64)", () => {
   it("erases a due account once and never re-erases or re-publishes it", async () => {
-    const due = await user(daysAgo(ERASE_AFTER_DAYS + 1));
-    const recent = await user(daysAgo(ERASE_AFTER_DAYS - 1));
+    const due = await user(daysAgo(ERASE_WITHIN_DAYS + 1));
+    const recent = await user(daysAgo(ERASE_WITHIN_DAYS - 1));
     const kept = await user(null);
 
     const first = await eraseDeletedAccounts();
@@ -76,5 +82,44 @@ describe("erase-deleted-accounts (S.64)", () => {
     const second = await eraseDeletedAccounts();
     expect(second.erased).toBe(0);
     expect((await row(due))!.erased_at).toEqual(erased!.erased_at);
+  });
+});
+
+const HOUR = 3_600_000;
+const hoursAgo = (h: number) => new Date(Date.now() - h * HOUR);
+
+describe("erased within 30 days of the request (ACA-2557, Legal v2.2 T10)", () => {
+  it("the deadline is 30 days and the hourly sweep erases two runs before it", () => {
+    expect(ERASE_WITHIN_DAYS).toBe(30);
+    expect(ERASE_SWEEP_LEAD_MS).toBe(2 * HOUR);
+    const now = Date.UTC(2026, 11, 31, 12, 3);
+    // Due once the request is 30 days old less the lead: the request time at or before this.
+    expect(eraseThreshold(now, 30).getTime()).toBe(now - 30 * 24 * HOUR + 2 * HOUR);
+  });
+
+  it("an hourly run never leaves a request past its 30th day", () => {
+    // The worst case: a request made just after a run's threshold. The next due run is at most one
+    // hour after the request turns 30 days less the lead, so it lands before the deadline.
+    const requested = Date.UTC(2026, 10, 1, 9, 17, 41);
+    const deadline = requested + 30 * 24 * HOUR;
+    const firstDueRun = Math.ceil((deadline - ERASE_SWEEP_LEAD_MS) / HOUR) * HOUR;
+    expect(eraseThreshold(firstDueRun, 30).getTime()).toBeGreaterThanOrEqual(requested);
+    expect(firstDueRun).toBeLessThan(deadline);
+    // One failed run: the next one is still not after the deadline.
+    expect(firstDueRun + HOUR).toBeLessThanOrEqual(deadline);
+  });
+
+  it("erases a request inside the last hour before its deadline and leaves one that has longer", async () => {
+    const inLastHour = await user(hoursAgo(30 * 24 - 1));
+    const notYet = await user(hoursAgo(30 * 24 - 3));
+
+    await eraseDeletedAccounts();
+
+    const gone = await row(inLastHour);
+    expect(gone?.name).toBe("Deleted user");
+    expect(gone?.erased_at ?? null).not.toBeNull();
+    const waiting = await row(notYet);
+    expect(waiting?.name).toBe("Erase Me");
+    expect(waiting?.erased_at ?? null).toBeNull();
   });
 });

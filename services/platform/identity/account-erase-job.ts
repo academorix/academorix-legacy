@@ -11,17 +11,29 @@ import { eraseSignInResidue } from "./sign-in-residue";
 import { UAE_PASS_PROVIDER_ID } from "./uae-pass";
 
 /**
- * Days between a deletion request and the erasure (the grace period to change one's mind): the
- * platform setting `retention.account.deletionGraceDays`, never below this default. The privacy
- * notice and the apps state the same number.
+ * Days within which a deletion request is erased (Legal v2.2: "individual deletion within 30
+ * days"; the privacy notice, the delete-account page and the apps say the same): the platform
+ * setting `retention.account.deletionGraceDays`, pinned to this default (its bounds are the default).
  */
-export const ERASE_AFTER_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
+export const ERASE_WITHIN_DAYS = RETENTION_WINDOWS["retention.account.deletionGraceDays"].default;
 
 /**
- * Cron: erase-deleted-accounts (daily).
+ * How long before that deadline the hourly sweep (jobs.ts) erases an account: two runs, so the
+ * erasure lands inside the window even when one run fails. An account is erased between
+ * `ERASE_WITHIN_DAYS` days minus this lead and `ERASE_WITHIN_DAYS` days after the request, never later.
+ */
+export const ERASE_SWEEP_LEAD_MS = 2 * 3_600_000;
+
+/** The request time at or before which an account is due now (pure; `now` and the days given). */
+export function eraseThreshold(now: number, withinDays: number): Date {
+  return new Date(now - withinDays * 86_400_000 + ERASE_SWEEP_LEAD_MS);
+}
+
+/**
+ * Cron: erase-deleted-accounts (hourly).
  *
- * For each user whose deletion was requested more than the grace period ago (30 days by default) and who is not erased yet,
- * in ONE transaction:
+ * For each user whose deletion was requested long enough ago that a later sweep could miss the
+ * 30-day deadline ({@link eraseThreshold}) and who is not erased yet, in ONE transaction:
  * - name → "Deleted user", email → deleted+<usr_…>@invalid.academorix.com, image cleared;
  * - accounts (passwords, OAuth), passkeys, 2FA and any session deleted;
  * - unused sign-in links and codes that carry the id, address or number (`verification`), and
@@ -40,14 +52,14 @@ export const ERASE_AFTER_DAYS = RETENTION_WINDOWS["retention.account.deletionGra
 export const eraseDeletedAccounts = api(
   { expose: false, method: "POST", path: "/internal/identity/erase-deleted-accounts" },
   async (): Promise<{ erased: number }> => {
-    const graceDays = await retentionWindowDays("retention.account.deletionGraceDays");
-    const threshold = new Date(Date.now() - graceDays * 86_400_000);
+    const withinDays = await retentionWindowDays("retention.account.deletionGraceDays");
+    const threshold = eraseThreshold(Date.now(), withinDays);
 
     const ids: string[] = [];
     for await (const row of db.query<{ id: string }>`
       SELECT id FROM "user"
       WHERE "deletion_requested_at" IS NOT NULL
-        AND "deletion_requested_at" < ${threshold}
+        AND "deletion_requested_at" <= ${threshold}
         AND "erased_at" IS NULL`)
       ids.push(row.id);
 

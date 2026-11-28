@@ -14,10 +14,13 @@ export const _breachRecheckHourly = new CronJob("identity-breach-recheck", {
   endpoint: breachRecheck,
 });
 
-/** Erase deleted accounts after 30 days (App Store guideline 5.1.1(v)). */
-export const _eraseDeletedAccountsDaily = new CronJob("identity-erase-deleted-accounts", {
-  title: "Erase accounts older than 30 days after deletion request",
-  schedule: "3 2 * * *", // Daily at 02:03 UTC
+/**
+ * Erase deleted accounts within 30 days of the request (App Store guideline 5.1.1(v), Legal v2.2).
+ * Hourly, so each account is erased in the last hours before its deadline (account-erase-job.ts).
+ */
+export const _eraseDeletedAccountsHourly = new CronJob("identity-erase-deleted-accounts", {
+  title: "Erase deleted accounts within 30 days of the deletion request",
+  schedule: "3 * * * *", // Every hour at :03 UTC
   endpoint: eraseDeletedAccounts,
 });
 

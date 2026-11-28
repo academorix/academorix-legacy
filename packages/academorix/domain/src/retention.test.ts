@@ -29,6 +29,15 @@ describe("retention windows", () => {
     expect(RETENTION_WINDOWS["retention.stories.days"].default).toBe(90);
   });
 
+  it("pins account erasure to the 30 days Legal v2.2 promises (ACA-2557)", () => {
+    const k = "retention.account.deletionGraceDays";
+    expect(RETENTION_WINDOWS[k]).toEqual({ default: 30, min: 30, max: 30 });
+    // A stored number outside the pin (an old setting of 60, a typo of 3) erases at 30 all the same.
+    for (const stored of [60, 90, 3, 29, 31]) expect(retentionDays(k, stored)).toBe(30);
+    expect(retentionWindowProblem(k, 60)).toBe("Choose a whole number of days from 30 to 30");
+    expect(retentionWindowProblem(k, 30)).toBeNull();
+  });
+
   it("uses a stored number inside the bounds and the default for anything else", () => {
     const k = "retention.ai.workingCopyDays";
     expect(retentionDays(k, 60)).toBe(60);

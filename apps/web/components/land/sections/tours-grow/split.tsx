@@ -12,7 +12,7 @@ import { Icon } from "../../brand/icon";
 import { More, Section } from "../../kit/base";
 import { shotForLocale } from "../../kit/live-shot-variants";
 import { motion } from "../../kit/motion";
-import { CheckList, Figure, Pic } from "../modules/parts";
+import { CheckList, Figure, frameThemeFor, Pic } from "../modules/parts";
 import type { SectionProps } from "../types";
 import { BAND, Chip, GrowH2, GrowLabel, LivePic, sectionId, Tile } from "./parts";
 
@@ -22,6 +22,8 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
   const settings = site.settings;
   const stack = section.layout === "stack";
   const bleed = (section.scene ?? "bleed") === "bleed";
+  // on the inverse stage the product frames stay light (PAGE-TYPES 18)
+  const theme = frameThemeFor(section.tone);
 
   const head = (
     <>
@@ -110,13 +112,20 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
     >
       <div className={cn(section.phoneShot && "max-md:hidden")}>
         <LivePic
+          cropped
           shot={shotForLocale(section.shot, site.locale)}
           sizes={stack ? "(max-width: 1279px) 94vw, 1200px" : "(max-width: 767px) 100vw, 820px"}
+          theme={theme}
         />
       </div>
       {section.phoneShot ? (
         <div className="md:hidden">
-          <LivePic shot={shotForLocale(section.phoneShot, site.locale)} sizes="100vw" />
+          <LivePic
+            cropped
+            shot={shotForLocale(section.phoneShot, site.locale)}
+            sizes="100vw"
+            theme={theme}
+          />
         </div>
       ) : null}
     </div>
@@ -145,6 +154,7 @@ export function GrowSplit({ section, site }: SectionProps<GrowSplitSection>) {
                 figure={f}
                 settings={settings}
                 sizes="(max-width: 767px) 94vw, 400px"
+                theme={theme}
               />
             ))}
           </div>

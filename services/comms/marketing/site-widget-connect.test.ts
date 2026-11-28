@@ -1,3 +1,5 @@
+import { createHash } from "node:crypto";
+
 import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { WIDGET_CONNECT_SECRET_PATTERN, WIDGET_KEY_PATTERN } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
@@ -9,7 +11,12 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { getOrm } from "./orm";
 import { hit } from "../../lib/rate-limit";
 import { sendLimits } from "./cache";
-import { START_ALL, sweepConnectRequests } from "./site-widget-connect";
+import {
+  leftProofFor,
+  leftProofMatches,
+  START_ALL,
+  sweepConnectRequests,
+} from "./site-widget-connect";
 import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "./site-worker-auth";
 
 /*
@@ -17,7 +24,7 @@ import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "./site-worker-aut
  * integrations/CONNECT-CONTRACT.md): a public ask with a code and a poll value (only hashes
  * stored), an admin's yes in the console that makes a new key with the shop's address in one
  * transaction, single use, ending after 10 minutes, Cancel, the key limit, Disconnect, the
- * shop's own "I left" mark, and tenant isolation.
+ * shop's own "I left" mark and its proof (ACA-2625), and tenant isolation.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -60,7 +67,6 @@ async function revokeAll(w: World) {
 
 /** Time passing: the request ended a while ago. */
 async function endRequest(r: { code: string }, ago = "1 minute") {
-  const { createHash } = await import("node:crypto");
   await withGlobal(await getOrm(), (em) =>
     em.execute(
       `UPDATE site_connect_requests SET expires_at = now() - ?::interval WHERE code_hash = ?`,
@@ -255,7 +261,6 @@ describe("the admin's yes (console)", () => {
 
   it("the approval page reads the coarse region stored when the shop asked, never an address", async () => {
     const r = await ask("https://region.elitesports.example");
-    const { createHash } = await import("node:crypto");
     await withGlobal(await getOrm(), (em) =>
       em.execute(`UPDATE site_connect_requests SET request_region = ? WHERE code_hash = ?`, [
         "United Arab Emirates",
@@ -491,6 +496,225 @@ describe("the shop says it left (public, advisory)", () => {
       test: false,
     });
     await revokeAll(A);
+  });
+});
+
+/** The left proof's binding as stored on the key (tenant-scoped read, as the service does). */
+async function proofBinding(w: World, keyId: string) {
+  const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+    em.execute<{ hash: string | null; request: string | null }[]>(
+      `SELECT connect_left_hash AS hash, connect_left_request AS request
+         FROM site_widget_keys WHERE tenant_id = ?::uuid AND id = ?`,
+      [fromPublicId("tenant", w.tenantId), keyId],
+    ),
+  );
+  return rows[0] ?? null;
+}
+
+const sha = (v: string) => createHash("sha256").update(v).digest("hex");
+
+/** Ask, Allow in A, and read the approved answer once: the plugin's side of a connection. */
+async function connected(shop: string, platform: "wordpress" | "shopify" = "wordpress") {
+  const r = await ask(shop, platform);
+  const c = await allow(A, r);
+  const answer = await poll(r);
+  const key = answer.key ?? "";
+  expect(key).toMatch(WIDGET_KEY_PATTERN);
+  return { r, c, key, proof: answer.leftProof ?? "" };
+}
+
+const leave = (key: string, shop: string, leftProof?: string) =>
+  marketing.widgetConnectionLeft({
+    host: A.host,
+    key,
+    shop,
+    ...(leftProof === undefined ? {} : { leftProof }),
+  });
+
+const card = async (keyId: string) =>
+  (await keys(A)).connections.find((x) => x.keyId === keyId) ?? null;
+
+describe("the left proof (ACA-2625)", () => {
+  it("the approved poll hands the connection's proof, the same on every poll; only its SHA-256 is kept", async () => {
+    await revokeAll(A);
+    const shop = "https://proof.elitesports.example";
+    const r = await ask(shop);
+    // Nothing before the yes.
+    expect(await poll(r)).toEqual({ state: "pending" });
+    const c = await allow(A, r);
+    const first = await poll(r);
+    expect(first.state).toBe("approved");
+    expect(first.leftProof).toMatch(WIDGET_CONNECT_SECRET_PATTERN);
+    // Worked out from the poll value only the plugin holds: a lost answer is read again, unchanged.
+    expect(first.leftProof).toBe(leftProofFor(r.poll));
+    expect((await poll(r)).leftProof).toBe(first.leftProof);
+    expect(first.leftProof).not.toBe(r.poll);
+    expect(first.leftProof).not.toBe(r.code);
+    // The key holds the SHA-256 of the proof and of the request that bound it, never the proof.
+    const binding = await proofBinding(A, c.keyId);
+    expect(binding).toEqual({ hash: sha(first.leftProof ?? ""), request: sha(r.code) });
+    const row = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute<Record<string, unknown>[]>(
+        `SELECT * FROM site_widget_keys WHERE tenant_id = ?::uuid AND id = ?`,
+        [fromPublicId("tenant", A.tenantId), c.keyId],
+      ),
+    );
+    expect(Object.values(row[0] ?? {}).map(String)).not.toContain(first.leftProof);
+    // The console's card and the key list never carry the proof.
+    expect(JSON.stringify(await keys(A))).not.toContain(first.leftProof ?? "-");
+    // A wrong poll value reads nothing, so it gets no proof either.
+    expect(await marketing.pollWidgetConnect({ code: r.code, poll: "P".repeat(43) })).toEqual({
+      state: "expired",
+    });
+    await revokeAll(A);
+  });
+
+  it("a left that carries the proof is proven: the card shows it; access is untouched", async () => {
+    await revokeAll(A);
+    const shop = "https://proven.elitesports.example";
+    const { c, key, proof } = await connected(shop, "shopify");
+    expect(proof).toMatch(WIDGET_CONNECT_SECRET_PATTERN);
+    const before = Date.now();
+    expect(await leave(key, shop, proof)).toEqual({ ok: true });
+    const mark = await leftMark(A, c.keyId);
+    expect(mark?.proven).toBe(true);
+    expect(Math.abs(new Date(mark?.left_at ?? 0).getTime() - before)).toBeLessThan(60_000);
+    const shown = await card(c.keyId);
+    expect(shown?.shopLeftAt).toBe(new Date(mark?.left_at ?? 0).toISOString());
+    // Only an admin removes the address.
+    expect(await access(A.host, key)).toEqual({ sites: [shop], test: false });
+    // A second proven call keeps the first date.
+    await leave(key, shop, proof);
+    expect((await card(c.keyId))?.shopLeftAt).toBe(shown?.shopLeftAt);
+    await revokeAll(A);
+  });
+
+  it("no proof, a wrong proof, a malformed one or another connection's proof stays unproven", async () => {
+    await revokeAll(A);
+    const shop = "https://unproven.elitesports.example";
+    const other = await connected("https://other-proof.elitesports.example");
+    const { c, key, proof } = await connected(shop);
+    for (const wrong of [
+      undefined,
+      "",
+      "Z".repeat(43),
+      `${proof}x`,
+      proof.slice(1),
+      other.proof,
+      // The poll value itself is not the proof.
+      leftProofFor("Q".repeat(43)),
+    ]) {
+      expect(await leave(key, shop, wrong)).toEqual({ ok: true });
+      expect((await leftMark(A, c.keyId))?.proven, String(wrong)).toBe(false);
+      expect((await card(c.keyId))?.shopLeftAt ?? null).toBeNull();
+    }
+    // The right proof sent for the wrong shop or through another academy's host changes nothing.
+    await marketing.widgetConnectionLeft({
+      host: A.host,
+      key,
+      shop: "https://elsewhere.elitesports.example",
+      leftProof: proof,
+    });
+    await marketing.widgetConnectionLeft({ host: B.host, key, shop, leftProof: proof });
+    expect((await leftMark(A, c.keyId))?.proven).toBe(false);
+    // An unproven mark (anyone may have sent it) is replaced by the proven call.
+    expect(await leave(key, shop, proof)).toEqual({ ok: true });
+    expect((await leftMark(A, c.keyId))?.proven).toBe(true);
+    // An unproven call after it never takes the proof back.
+    await leave(key, shop);
+    await leave(key, shop, "Y".repeat(43));
+    expect((await leftMark(A, c.keyId))?.proven).toBe(true);
+    expect((await card(c.keyId))?.shopLeftAt).toBeTruthy();
+    await revokeAll(A);
+  });
+
+  it("a renewed connection binds a new proof: the old one stops proving and the old mark goes", async () => {
+    await revokeAll(A);
+    const shop = "https://renewed.elitesports.example";
+    const old = await connected(shop);
+    await leave(old.key, shop, old.proof);
+    expect((await card(old.c.keyId))?.shopLeftAt).toBeTruthy();
+    // The shop connects again (a new install): the same key, a new request.
+    const next = await ask(shop);
+    expect((await allow(A, next)).keyId).toBe(old.c.keyId);
+    // The old mark belonged to the connection that ended.
+    expect(await leftMark(A, old.c.keyId)).toEqual({ left_at: null, proven: false });
+    expect((await card(old.c.keyId))?.shopLeftAt).toBeNull();
+    const answer = await poll(next);
+    expect(answer.leftProof).toBe(leftProofFor(next.poll));
+    expect(answer.leftProof).not.toBe(old.proof);
+    expect(await proofBinding(A, old.c.keyId)).toEqual({
+      hash: sha(answer.leftProof ?? ""),
+      request: sha(next.code),
+    });
+    // The older request still reads its answer, but without a proof: it can never bind one again.
+    const stale = await poll(old.r);
+    expect(stale.state).toBe("approved");
+    expect(stale).not.toHaveProperty("leftProof");
+    expect((await proofBinding(A, old.c.keyId))?.hash).toBe(sha(answer.leftProof ?? ""));
+    // The old proof proves nothing now; the new one does.
+    await leave(old.key, shop, old.proof);
+    expect((await leftMark(A, old.c.keyId))?.proven).toBe(false);
+    await leave(old.key, shop, answer.leftProof);
+    expect((await leftMark(A, old.c.keyId))?.proven).toBe(true);
+    await revokeAll(A);
+  });
+
+  it("Disconnect in the console forgets the proof with the connection", async () => {
+    await revokeAll(A);
+    const shop = "https://forget.elitesports.example";
+    const { c } = await connected(shop);
+    await marketing.changeWidgetKeySites(
+      { idempotencyKey: idem(), id: c.keyId, add: "blog2.elitesports.example" },
+      as(A.owner),
+    );
+    expect((await proofBinding(A, c.keyId))?.hash).toMatch(/^[0-9a-f]{64}$/);
+    await marketing.disconnectWidgetConnection(
+      { idempotencyKey: idem(), id: c.keyId },
+      as(A.owner),
+    );
+    expect(await proofBinding(A, c.keyId)).toEqual({ hash: null, request: null });
+    await revokeAll(A);
+  });
+
+  it("a key connected before the release has no proof: its left stays unproven", async () => {
+    await revokeAll(A);
+    const shop = "https://before.elitesports.example";
+    const r = await ask(shop);
+    const c = await allow(A, r);
+    // As a key made before migration 50: no request binds it.
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `UPDATE site_widget_keys SET connect_left_request = NULL, connect_left_hash = NULL
+          WHERE tenant_id = ?::uuid AND id = ?`,
+        [fromPublicId("tenant", A.tenantId), c.keyId],
+      ),
+    );
+    const answer = await poll(r);
+    expect(answer.state).toBe("approved");
+    expect(answer).not.toHaveProperty("leftProof");
+    expect(await proofBinding(A, c.keyId)).toEqual({ hash: null, request: null });
+    await leave(answer.key ?? "", shop, leftProofFor(r.poll));
+    expect((await leftMark(A, c.keyId))?.proven).toBe(false);
+    await revokeAll(A);
+  });
+
+  it("the proof's shape and the timing-safe check (unit)", () => {
+    const pollValue = "a".repeat(43);
+    const proof = leftProofFor(pollValue);
+    expect(proof).toMatch(WIDGET_CONNECT_SECRET_PATTERN);
+    expect(leftProofFor(pollValue)).toBe(proof);
+    expect(leftProofFor("b".repeat(43))).not.toBe(proof);
+    const stored = sha(proof);
+    expect(leftProofMatches(proof, stored)).toBe(true);
+    expect(leftProofMatches(leftProofFor("b".repeat(43)), stored)).toBe(false);
+    expect(leftProofMatches(proof, null)).toBe(false);
+    expect(leftProofMatches(proof, undefined)).toBe(false);
+    expect(leftProofMatches(proof, "")).toBe(false);
+    expect(leftProofMatches(proof, stored.toUpperCase())).toBe(false);
+    expect(leftProofMatches(proof, stored.slice(2))).toBe(false);
+    expect(leftProofMatches("", stored)).toBe(false);
+    expect(leftProofMatches(`${proof}=`, stored)).toBe(false);
   });
 });
 

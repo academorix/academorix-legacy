@@ -152971,7 +152971,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:675"
+   "source": "services/comms/marketing/site-widget-connect.ts:750"
   },
   {
    "service": "marketing",
@@ -152999,7 +152999,7 @@
      "tenants"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1231"
+   "source": "services/comms/marketing/site-widget-keys.ts:1233"
   },
   {
    "service": "marketing",
@@ -219379,7 +219379,7 @@
     ],
     "name": "WidgetCheckWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:990"
+   "source": "services/comms/marketing/site-widget-keys.ts:992"
   },
   {
    "service": "marketing",
@@ -219478,7 +219478,7 @@
     ],
     "name": "WidgetConnectionWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:412"
+   "source": "services/comms/marketing/site-widget-connect.ts:452"
   },
   {
    "service": "marketing",
@@ -219525,7 +219525,7 @@
      "declined"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:511"
+   "source": "services/comms/marketing/site-widget-connect.ts:564"
   },
   {
    "service": "marketing",
@@ -219616,7 +219616,7 @@
     ],
     "name": "WidgetConnectPreviewWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:358"
+   "source": "services/comms/marketing/site-widget-connect.ts:398"
   },
   {
    "service": "marketing",
@@ -219903,7 +219903,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:562"
+   "source": "services/comms/marketing/site-widget-connect.ts:615"
   },
   {
    "service": "marketing",
@@ -220051,7 +220051,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:690"
+   "source": "services/comms/marketing/site-widget-keys.ts:692"
   },
   {
    "service": "marketing",
@@ -220347,7 +220347,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:634"
+   "source": "services/comms/marketing/site-widget-keys.ts:636"
   },
   {
    "service": "marketing",
@@ -220495,7 +220495,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:558"
+   "source": "services/comms/marketing/site-widget-keys.ts:560"
   },
   {
    "service": "marketing",
@@ -220652,7 +220652,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:500"
+   "source": "services/comms/marketing/site-widget-keys.ts:502"
   },
   {
    "service": "marketing",
@@ -220918,7 +220918,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:404"
+   "source": "services/comms/marketing/site-widget-keys.ts:406"
   },
   {
    "service": "marketing",
@@ -221080,7 +221080,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:423"
+   "source": "services/comms/marketing/site-widget-keys.ts:425"
   },
   {
    "service": "marketing",
@@ -221270,7 +221270,7 @@
     ],
     "name": "WidgetUsageWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:819"
+   "source": "services/comms/marketing/site-widget-keys.ts:821"
   },
   {
    "service": "marketing",
@@ -231666,6 +231666,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "leftProof",
+     "wireName": "leftProof",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -231682,7 +231691,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:633"
+   "source": "services/comms/marketing/site-widget-connect.ts:690"
   },
   {
    "service": "marketing",
@@ -231755,6 +231764,9 @@
      },
      "approvedAt": {
       "type": "string"
+     },
+     "leftProof": {
+      "type": "string"
      }
     },
     "required": [
@@ -231762,7 +231774,7 @@
     ],
     "name": "WidgetConnectPollWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:273"
+   "source": "services/comms/marketing/site-widget-connect.ts:299"
   },
   {
    "service": "marketing",
@@ -231831,7 +231843,7 @@
     ],
     "name": "WidgetConnectStartWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:191"
+   "source": "services/comms/marketing/site-widget-connect.ts:217"
   },
   {
    "service": "marketing",
@@ -244692,7 +244704,7 @@
     ],
     "name": "WidgetAccessWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1066"
+   "source": "services/comms/marketing/site-widget-keys.ts:1068"
   },
   {
    "service": "marketing",
@@ -244783,7 +244795,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1180"
+   "source": "services/comms/marketing/site-widget-keys.ts:1182"
   },
   {
    "service": "marketing",

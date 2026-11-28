@@ -127,7 +127,7 @@ export interface KeyRow {
   connect_by?: string | null;
   connect_at?: Date | null;
   connect_left_at?: Date | null;
-  /** True only when the shop's `left` call proved the connection (never yet: see `shopLeftAt`). */
+  /** True only when the shop's `left` call carried the connection's left proof (ACA-2625). */
   connect_left_proven?: boolean;
 }
 
@@ -140,8 +140,10 @@ export const COLUMNS = `id, name, kind, key, sites, dismissed, grace_until, rota
  * When the shop said it left, for the console's card: ONLY a proven signal (CTO 28 Nov). The public
  * `POST /sites/connect/left` is unauthenticated, so an unproven call is recorded
  * (`connect_left_at`) and shows nothing: no warning nudges an admin to cut a shop off on a call
- * anyone could send. The proof (a per-connection secret from the approved poll) needs a plugin
- * release; until then this is always null.
+ * anyone could send. Proven means the call carried the connection's left proof, which the approved
+ * poll handed to the plugin and of which only the SHA-256 is kept (ACA-2625,
+ * `site-widget-connect.ts`); a connection made before plugin release 1.1.0 has no proof and stays
+ * null.
  */
 export const provenShopLeftAt = (
   r: Pick<KeyRow, "connect_left_at" | "connect_left_proven">,

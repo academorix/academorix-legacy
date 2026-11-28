@@ -9,15 +9,22 @@ One file the WordPress plugin, the Shopify app and the backend all follow. Board
 A plugin or app asks to connect ONE shop address to an academy. An academy admin says yes in the **console**
 (never on a public site host: a site host never sets or reads the console's session cookie, and the sites
 Worker drops `Cookie` and `Authorization`). Yes adds the shop's address to the allowed sites of a NEW
-publishable key, recorded in the audit log. The plugin or app then holds **only the publishable key** (public
-by design, safe in page source). It never holds a secret key, a session or a token that can do more than
-show the academy's public widgets.
+publishable key, recorded in the audit log. The plugin or app then holds **the publishable key** (public
+by design, safe in page source) and the connection's **left proof** (below), which does one thing only: it lets
+the shop tell Academorix it left, so the console can believe it. It never holds a secret key, a session or a
+token that can do more than show the academy's public widgets.
 
 The only other values a plugin handles are the two one-time values of a connect attempt (`code`, `poll`),
 which expire 10 minutes after they are made and are useless afterwards. Keep them in memory or a short-lived
 store (the admin page's memory, a WordPress transient with a 10 minute life, the Shopify app's session
 storage), never in an option, metafield or file that outlives the attempt, and never log them or send them to
 the shop's server.
+
+The **left proof** is different: it lives as long as the connection, so it is kept with the key (a WordPress
+option, the Shopify app installation's metafield) and sent only to address 4. Keep it where only the shop's
+admins and the plugin's own code can read it: never in page source a visitor sees, never in a theme setting, never
+in a log, never in a public metafield in the clear (the Shopify app seals it with its client secret). Forget it
+when the connection ends (Disconnect, uninstall, a new key).
 
 ## The approval page: in the console
 
@@ -121,7 +128,8 @@ Request `{ "code": "…", "poll": "…" }`, every 2 to 3 seconds, until `expires
   "academyName": "Elite Sports Academy",
   "siteHost": "elitesports.sites.academorix.com",
   "approvedByName": "Mariam Saleh",   // only when the admin chose to show their name
-  "approvedAt": "2026-11-14T07:20:00.000Z"
+  "approvedAt": "2026-11-14T07:20:00.000Z",
+  "leftProof": "Vq4…(43 characters)"
 }
 ```
 
@@ -129,8 +137,16 @@ Request `{ "code": "…", "poll": "…" }`, every 2 to 3 seconds, until `expires
 the shop's side (`showApproverName`, below; the default is that it is not shown), and absent from the answer
 otherwise. A plugin must work without it.
 
-The plugin saves `key`, `shop`, `academyName`, `siteHost`, `approvedByName` (when present) and `approvedAt`
-the first time it sees `approved`, then forgets `code` and `poll`. The answer stays readable until
+`leftProof` is the connection's left proof (43 base64url characters, the shape of `code`): send it back on
+address 4 so the console believes "the shop left". It is the same on every poll of one request (Academorix works
+it out from your `poll` value, so a lost answer is simply read again) and Academorix keeps only its SHA-256. It is
+present on the approved answer of the request that made or renewed the connection; it is **absent** when a newer
+Allow of the same shop replaced this request (that newer request's poll carries the proof), and from an API older
+than this field. A plugin must work without it: `left` without a proof is recorded and shown nowhere.
+
+The plugin saves `key`, `shop`, `academyName`, `siteHost`, `approvedByName` (when present), `approvedAt` and
+`leftProof` (when present; see the rule above for where it may live) the first time it sees `approved`, then
+forgets `code` and `poll`. The answer stays readable until
 `expiresAt`. The Connected card draws: status "Connected" and `academyName`; Key (the prefix, `…`, the last
 four); This site (`shop` host) with "On the key's allowed sites"; "Connected by `approvedByName` ·
 `approvedAt`" (the shop's own timezone and language) only when the name came; "Manage widgets in
@@ -149,13 +165,33 @@ settings page opens.
 
 ### 4. Tell Academorix the shop left: `POST <api>/sites/connect/left`
 
-Request `{ "host": "<siteHost>", "key": "<key>", "shop": "<shop>" }`, sent when the admin presses Disconnect
-in the plugin, and when the Shopify app is uninstalled (its `app/uninstalled` webhook). Answer is always
-`{ "ok": true }` and never says whether anything matched. It changes nothing about access: it only marks the
-connection "the shop disconnected" so the console shows it and offers the admin the one-click Disconnect that
-removes the address from the key. (A public call cannot safely remove an address: the key and the shop's
-address are both public, so anyone could cut an academy's site off.) The plugin forgets its own copy of the
-key at the same time. The console says exactly this: "<shop> left on <date>. Remove its address from the key."
+Request:
+
+```json
+{
+  "host": "<siteHost>",
+  "key": "<key>",
+  "shop": "<shop>",
+  "leftProof": "<leftProof from the approved poll>"
+}
+```
+
+Sent when the admin presses Disconnect in the plugin, and when the Shopify app is uninstalled (its
+`app/uninstalled` webhook). Answer is always `{ "ok": true }` and never says whether anything matched or whether
+the proof was right. It changes nothing about access: it only marks the connection "the shop disconnected". The
+plugin forgets its own copy of the key and of the proof at the same time.
+
+**Proven or not.** This address is public, so Academorix believes it only with the proof: when `leftProof` matches
+the connection's (compared timing-safe with the SHA-256 Academorix kept), the mark is **proven**, and the console
+shows "<shop> left on <date>. Remove its address from the key." and offers the admin the one-click Disconnect that
+removes the address from the key. Without `leftProof`, or with a wrong one, the call is recorded **unproven** and
+the console shows nothing: a warning on a call anyone could send would nudge an admin to cut a shop off. An
+unproven call never undoes a proven mark. A connection made before this field existed has no proof, so its `left`
+stays unproven until the shop connects again. (A public call cannot safely remove an address either way: the key
+and the shop's address are both public, so anyone could cut an academy's site off.)
+
+A new Allow of the same shop (the shop connected again) renews the connection on the same key: the new request's
+poll carries a new proof, the old proof stops proving anything, and an old mark is cleared.
 
 Disconnect in the console (an admin, in Academorix) removes the shop's address from the key's allowed sites
 and, when that leaves the key with no site, stops the key. The plugin finds out through address 3.
@@ -181,7 +217,8 @@ The new key is named `WordPress site` (platform `wordpress`) or `Shop` (platform
 sites `[shop]`, created by the approving admin. Audit actions: `site.widget_connection_approved`,
 `site.widget_connection_removed` (the key's first characters, the shop's address, who; never a whole key).
 A shop already connected on a working key of that academy is not given a second key: Allow answers with the
-same connection.
+same connection, renewed (a new left proof for the new request, the old mark cleared). Disconnect in the console
+forgets the connection's proof with the connection.
 
 ## What this file does not settle
 
@@ -195,7 +232,8 @@ The theme extension (`shopify/academorix-widgets`) has no server and no Connect 
 site address and the publishable key into the block's settings. That by-hand route is what the console's
 Shopify card shows and it stays as the fallback. A small embedded app beside it
 (`shopify/academorix-app`, its own README) is the one-click route: it follows this contract, uses only the
-public endpoints above (start, poll, left) and holds only the publishable key, and it sends
-`/sites/connect/left` when the app is uninstalled. It sends no new field because of the notes above. The
+public endpoints above (start, poll, left) and holds the publishable key and the connection's left proof (sealed
+with the app's client secret, never in the clear), and it sends `/sites/connect/left` with the proof on Leave and
+when the app is uninstalled. It sends no new field because of the console notes above. The
 EmbedShopify board's "Connect: an admin says yes" screen is the console's approval page, the same one the
 plugin uses.

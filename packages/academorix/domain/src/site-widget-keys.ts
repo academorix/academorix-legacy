@@ -279,6 +279,30 @@ export interface WidgetConnectPollWire {
    */
   approvedByName?: string;
   approvedAt?: string;
+  /**
+   * The connection's left proof (ACA-2625): 43 base64url characters the plugin keeps with the key
+   * and sends back on `POST /sites/connect/left`, so the console can believe "the shop left". Present
+   * on an approved answer for the request that made or renewed the connection; absent for a request
+   * a newer Allow of the same shop replaced. The same value on every poll of one request (it is
+   * worked out from the poll value only the plugin holds); the server keeps only its SHA-256.
+   * Never logged, never shown, never sent anywhere but `left`.
+   */
+  leftProof?: string;
+}
+
+/** What the plugin sends when the shop leaves (`POST /sites/connect/left`). */
+export interface WidgetConnectLeftRequest {
+  /** The academy's website host (the poll's `siteHost`). */
+  host: string;
+  /** The publishable key the connection made. */
+  key: string;
+  /** The shop's address (the poll's `shop`). */
+  shop: string;
+  /**
+   * The connection's left proof from the approved poll (`leftProof`). Without it, or with a wrong
+   * one, the mark is recorded unproven and the console's card shows nothing.
+   */
+  leftProof?: string;
 }
 
 /** What the approval page reads before Allow (`GET /marketing/site/widget-connect`). */

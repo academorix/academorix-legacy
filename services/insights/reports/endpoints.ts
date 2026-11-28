@@ -793,7 +793,10 @@ export const saveReportSchedule = api(
             let s: ScheduleRec;
             if (req.id) {
               const found = await em.findOne(ScheduleRow, { id: req.id as never });
-              if (!found) throw coded.notFound("reports_schedule_not_found", "schedule not found");
+              // Someone else's schedule is the academy root's to change (ACA-2649); to anyone
+              // else it answers as missing, so a branch grant can't overwrite or probe it.
+              if (!found || (found.createdBy !== a.userID && !editsOthersReports(a)))
+                throw coded.notFound("reports_schedule_not_found", "schedule not found");
               s = Object.assign(found, fields);
             } else
               s = em.create(ScheduleRow, {

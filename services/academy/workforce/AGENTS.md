@@ -24,11 +24,43 @@ endpoints). Server only, behind the `workforce` module flag.
   at the clock event only and reduced to `at_venue` (yes / no / null) and `distance_m`; the
   latitude and longitude of a phone are never stored, logged, audited or returned. No trail, no
   biometrics. `proof` stays `{}` until W5.
+- Timesheets are never stored: `rules-timesheet.ts` pairs them from the clock on every read
+  (`api-timesheet.ts`). The internal contract calls (`timesheets`, `onDuty`, shapes in
+  `services/lib/contracts/workforce.ts`) take the tenant from the calling service's AuthData; that
+  service authorises its own reader. Change a contract shape only with its version and its readers.
 - Audit (through `audit-publish.ts`): `workforce_shift.created | assigned | confirmed | cancelled`,
   `workforce_swap.asked | accepted | declined | cancelled | approved | rejected`,
   `workforce_availability.saved`, `workforce_leave.requested | approved | declined | cancelled`,
-  `workforce_leave_balance.set`, `workforce_clock.recorded`, `workforce_member.erased`. Ids, kinds,
-  states, flags and counts only; never a coordinate, a note's text or a leave reason.
+  `workforce_leave_balance.set`, `workforce_clock.recorded`,
+  `workforce_task.created | updated | completed | reopened | cancelled`,
+  `workforce_task_template.created | updated | archived | applied`,
+  `workforce_template.created | updated | archived | applied`, `workforce_rota.published` (with
+  `overridden`, `overriddenKinds` and the manager's reason when warnings were overridden),
+  `workforce_member.erased`.
+  Ids, kinds, states, flags and counts only; never a coordinate, a note's text, a leave reason, a
+  task's title or a task template's name or lines.
+- Duty tasks (`api-tasks.ts`, pure rules in `rules-tasks.ts`, shape `WorkforceTaskWire`): whose a task
+  is lives in `isTaskFor` (named person, else whoever has a live assignment on its shift); state changes
+  in `taskTransition`. A task of someone else is `workforce_task_not_found`. A shift task is narrowed by
+  venue reach; a task with no shift is staff-level and is not.
+- Task templates and opening / closing checklists (ACA-937, `api-task-templates.ts`,
+  `api-checklists.ts`, pure rules in `rules-task-templates.ts`, migration 5): a template is a named list of
+  1 to 30 task lines, kind `tasks`, `opening` or `closing`; an opening or closing checklist names its venue
+  and goes only on that venue's shifts (`fitsShift`). Applying a template writes one ordinary duty task per
+  line on the shift (`template_id`, `checklist`, `position` set), for whoever is on it; ticking a line is the
+  duty-task endpoint, so whose a line is stays in `isTaskFor`. A template is applied to a shift once while
+  its lines are live (the partial unique index `workforce_tasks_template_once_uq` backs the check). A
+  checklist is never stored as its own row: `groupChecklists` groups the lines by shift and template on
+  every read. Templates are archived, never deleted; editing one never rewrites tasks already applied.
+- Insight and hours to pay (ACA-937, `api-insight.ts`, pure numbers in `rules-insight.ts`): read-only,
+  for `workforce.view` / `workforce.manage`, narrowed by venue reach. Both read the timesheets paired from
+  the clock (`api-timesheet.ts` `loadSheetData` / `narrowSheetData`). HOURS ONLY: minutes per person and
+  counts; no rate, amount or currency is read or answered here. Pay stays in `services/money/finance`,
+  which reads hours through the internal `timesheets` contract call. Do not add a money field here.
+- Publish gate (CTO ruling 26 Nov, ACA-1340): severities live in `rules-plan.ts` (`RULED_MODES`,
+  `publishReadiness`) and the academy's `workforce.rota.*Rule` settings. A `block` is never
+  overridden by `force`; only warnings are. Do not add a client-side recomputation of the gate: the
+  console reads `planCheck.publish`.
 - Error codes are `workforce_*` in `packages/academorix/domain/src/error-codes-academy-care.ts`
   (registered up front; a new one is added there with its first use).
 - Secrets: none.
@@ -73,7 +105,8 @@ On `identity.account-erased`, in every academy with records about the person
 | leave requests | a waiting one is cancelled; staff link and note cleared; the dates, kind, days and state stay as history |
 | clock events | staff link, `at_venue`, `distance_m`, the phone's time, the manual-entry reason and `proof` cleared; instant, kind, method, flags and shift stay (the academy's hours record keeps its shape) |
 | the person as a manager (`assigned_by`, `decided_by`, `responded_by`, `set_by`, `entered_by`) | cleared |
-| `workforce_shifts.created_by` | kept (an id that points at the anonymised user) |
+| duty tasks | a task given to the person with no shift is deleted; an open shift task naming them is cancelled; their name and tick (`done_by`) are cleared on every task |
+| `workforce_shifts.created_by`, `workforce_tasks.created_by` | kept (ids that point at the anonymised user) |
 
 One `workforce_member.erased` audit event per academy, counts only. Tenant erasure deletes every
 row of every table.
@@ -88,4 +121,7 @@ row of every table.
 | Leave requests (kind, dates, days, note, decision) | `workforce_leave_requests` | personal | a sick day says something about health but holds no diagnosis; the note is free text, kept out of audit (the audit records ids, kind, state, days); the staff member and `workforce.view` holders; note cleared on account erasure |
 | Leave entitlements (days per year and kind) | `workforce_leave_balances` | internal | the staff member and `workforce.view` holders; deleted on account erasure |
 | Clock events: kind, method, server time, the phone's time, offline marker, flags, manual reason, who entered it | `workforce_clock_events` | personal | the staff member's hours; own rows and `workforce.view` holders; append-only; in audit as ids, kind, method and flags |
+| Duty tasks (title, due date, state, the person it names, who ticked it, the template line and checklist it came from) | `workforce_tasks` | internal | the academy's own words, never a child's name; the person sees their own, `workforce.view` holders all; never the title in audit; erased as above |
+| Task templates and checklists (name, kind, venue, the lines) | `workforce_task_templates` | internal | the academy's own words, never a person or a child; `workforce.view` / `workforce.manage` holders (venue reach); the lines and name never in audit; kept on account erasure (no person in them), deleted on tenant erasure |
+| Hours to pay and the insight (worked, planned and overtime minutes per staff id; counts) | computed on read from `workforce_clock_events`, `workforce_shifts`, `workforce_tasks` | personal | never stored; `workforce.view` / `workforce.manage` holders in venue reach; minutes only, no rate or amount; the staff member reads their own hours at `GET /workforce/timesheet` |
 | Clock place check: at the venue yes / no and the distance in metres | `workforce_clock_events.at_venue`, `.distance_m` | personal | computed from a position read at the clock event only; the position itself is never stored, logged or audited; no trail, no biometrics; cleared on account erasure |

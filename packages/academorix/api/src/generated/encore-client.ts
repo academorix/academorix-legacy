@@ -35,6 +35,7 @@ export * from "./encore/assistant";
 export * from "./encore/reports";
 export * from "./encore/commerce";
 export * from "./encore/finance";
+export * from "./encore/handshake";
 export * from "./encore/activity";
 export * from "./encore/ai";
 export * from "./encore/audit";

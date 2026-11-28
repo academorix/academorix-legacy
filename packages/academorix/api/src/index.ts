@@ -24,6 +24,7 @@ export * from "./workflows";
 export * from "./ocr";
 export * from "./wallet-passes";
 export * from "./workforce-board";
+export * from "./workforce";
 export * from "./webhooks";
 export * from "./forms";
 export * from "./archive";

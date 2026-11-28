@@ -16,7 +16,9 @@ import { writeValue } from "./write";
  * The settings API (spec 049). Every route is authenticated; tenant, scope and actor come from
  * AuthData. `scope` selects where in the chain to read or write: `tenant` (the academy),
  * `node:<scp_…>` (a branch, team … of the caller's academy — another academy's node answers
- * not_found), `user` (the caller's own), `platform` (operators).
+ * not_found), `user` (the caller's own), `platform` (operators). A read names a node only inside the
+ * caller's grants (any other node answers not_found); a write there needs the key's permission on that
+ * node, so a write outside the grants answers permission_denied.
  */
 
 interface EffectiveRequest {
@@ -52,7 +54,7 @@ export const effective = api(
           "settings_platform_settings_are_for_operators",
           "platform settings are for operators",
         );
-      const set = await effectiveSet(a, sel);
+      const set = await effectiveSet(a, sel, { withinGrants: true });
       if (req.ifNoneMatch && req.ifNoneMatch === set.etag)
         return {
           ...set,
@@ -78,7 +80,7 @@ export const effectiveValue = api(
           "settings_platform_settings_are_for_operators",
           "platform settings are for operators",
         );
-      const set = await effectiveSet(a, sel);
+      const set = await effectiveSet(a, sel, { withinGrants: true });
       return set.entries.find((e) => e.key === req.key)!;
     }),
 );

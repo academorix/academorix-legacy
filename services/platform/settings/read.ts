@@ -10,7 +10,8 @@ import {
 } from "@academorix/settings";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { can, scopeWithinGrants } from "../../lib/authz";
+import { coded } from "../../lib/errors";
 import { toIamGrants } from "../../lib/grants";
 import { recordAudit } from "./audit-publish";
 import { buildChain, type Chain, type Selector } from "./chain";
@@ -84,8 +85,28 @@ export function etagOf(
   return `"${REGISTRY_FINGERPRINT}-${version}-${who}"`;
 }
 
-export async function effectiveSet(a: AuthData, sel: Selector): Promise<EffectiveSetWire> {
+/**
+ * A member's read names a node only inside their grants (AGENTS.md rule 10: the active scope is a view
+ * filter honoured only for a node inside the caller's grants, and re-checked here). Any other node of
+ * the academy answers `not_found`, as another academy's node does, so nothing says it exists.
+ */
+export function assertNodeWithinGrants(
+  a: Pick<AuthData, "grantedPaths">,
+  sel: Selector,
+  chain: Pick<Chain, "scopePath">,
+): void {
+  if (sel.scope !== "node") return;
+  if (!scopeWithinGrants(a, chain.scopePath))
+    throw coded.notFound("settings_scope_not_found", "scope not found");
+}
+
+export async function effectiveSet(
+  a: AuthData,
+  sel: Selector,
+  opts: { withinGrants?: boolean } = {},
+): Promise<EffectiveSetWire> {
   const chain = await buildChain(a, sel);
+  if (opts.withinGrants) assertNodeWithinGrants(a, sel, chain);
   const set = resolve(REGISTRY, chain.layers, { planHas: chain.planHas });
   const parents = parentLayers(chain.layers, chain.target);
   const here = chain.layers.find(

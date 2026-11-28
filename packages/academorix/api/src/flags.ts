@@ -1272,21 +1272,25 @@ export const CAPABILITY_FLAGS = {
   /*
    * --- The video runners, one flag per kind of work (ADR 0073). Each kind is switched on its own,
    * so turning match analysis real never makes a highlight, a skills clip or a trial day throw. All
-   * are "fake" in every environment and global only. "cloudrun" (the CPU Cloud Run job in
+   * are "fake" in every environment. An operator may override one for ONE academy (the Vision pilot,
+   * ACA-2506, docs/runbooks/vision-pilot.md); never per member. "cloudrun" (the CPU Cloud Run job in
    * me-central1, Doha) is refused by the video service at selection unless
    * `video.privacy.assessmentSigned` is on (services/coaching/video-analysis/runner-choice.ts).
    * "cloudrun-gpu" (the GPU Cloud Run job in europe-west4, the EU; ADR 0073 addendum, owner decision
-   * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed) also needs
-   * `video.privacy.gpuTransferAssessed`; its US fallback job runs only while `video.gpu.usFallback`
-   * is on.
+   * 27 Nov 2026: storage stays in Doha, processing in the EU is always disclosed; it reads only the
+   * face-blurred copy made in Doha first, ADR 0073 phase B) also needs
+   * `video.privacy.gpuTransferAssessed`, which is global only: an academy override can never turn
+   * the GPU on. Its US fallback job runs only while `video.gpu.usFallback` is on. "batch" is refused
+   * by the service whatever the flag says (the Doha blur rule).
    */
   /**
    * Which video worker analyses a recorded match: "fake" (the local fake, the default everywhere),
    * "rfdetr" (the real RF-DETR + ByteTrack + PaddleOCR worker as a local subprocess: a developer
    * machine with the venv and weights only, refused anywhere else; ADR 0042), "batch" (the AWS
-   * Batch seam of ADR 0045, superseded by ADR 0073; refused without its stack), "cloudrun"
+   * Batch seam of ADR 0045, superseded by ADR 0073; always refused: the Doha blur rule), "cloudrun"
    * (ADR 0073; refused until the video privacy assessment is signed) or "cloudrun-gpu" (the EU GPU
-   * job; refused until the assessment is signed and the EU / US transfer assessed). Global.
+   * job; refused until the assessment is signed and the EU / US transfer assessed). Global default;
+   * an operator may override it for one academy (the pilot).
    */
   "video.analysis.runner": {
     label: "Video: match analysis runner (fake | rfdetr | batch | cloudrun | cloudrun-gpu)",
@@ -1294,13 +1298,14 @@ export const CAPABILITY_FLAGS = {
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
     format: { kind: "enum", values: ["fake", "rfdetr", "batch", "cloudrun", "cloudrun-gpu"] },
-    tenantOverridable: false,
+    tenantOverridable: true,
     userOverridable: false,
   },
   /**
    * Which runner cuts highlight reels and clips (`video.highlights`): "fake" (placeholder bytes,
    * the default everywhere), "cloudrun" (ADR 0073; refused until the video privacy assessment
-   * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). Global.
+   * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). Global
+   * default; an operator may override it for one academy (the pilot).
    */
   "video.highlights.runner": {
     label: "Video: highlights runner (fake | cloudrun | cloudrun-gpu)",
@@ -1308,14 +1313,14 @@ export const CAPABILITY_FLAGS = {
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
     format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
-    tenantOverridable: false,
+    tenantOverridable: true,
     userOverridable: false,
   },
   /**
    * Which runner scores a skills challenge clip (`video.skillsChallenges`): "fake" (the domain's
    * deterministic result, the default everywhere), "cloudrun" (ADR 0073; refused until the video
    * privacy assessment is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer
-   * assessment). Global.
+   * assessment). Global default; an operator may override it for one academy (the pilot).
    */
   "video.skills.runner": {
     label: "Video: skills runner (fake | cloudrun | cloudrun-gpu)",
@@ -1323,14 +1328,15 @@ export const CAPABILITY_FLAGS = {
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
     format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
-    tenantOverridable: false,
+    tenantOverridable: true,
     userOverridable: false,
   },
   /**
    * Which runner analyses a trial day video and cuts its trialist clips (`video.trialDay`): "fake"
    * (the default everywhere), "cloudrun" (ADR 0073; refused until the video privacy assessment
    * is signed) or "cloudrun-gpu" (the EU GPU job; also needs the transfer assessment). The local
-   * and batch runners never get a trial video. Global.
+   * and batch runners never get a trial video. Global default; an operator may override it for
+   * one academy (the pilot).
    */
   "video.trialDay.runner": {
     label: "Video: trial day runner (fake | cloudrun | cloudrun-gpu)",
@@ -1338,7 +1344,7 @@ export const CAPABILITY_FLAGS = {
     type: "string",
     default: { development: "fake", staging: "fake", production: "fake" },
     format: { kind: "enum", values: ["fake", "cloudrun", "cloudrun-gpu"] },
-    tenantOverridable: false,
+    tenantOverridable: true,
     userOverridable: false,
   },
   /**

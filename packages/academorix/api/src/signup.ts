@@ -305,14 +305,22 @@ export interface AcademyPlanOverage {
 }
 
 /** A metered allowance on the usage ledger (`AcademyUsageLedger.lines`). */
-export type AcademyUsageMeterKey = "sms" | "whatsapp";
+export type AcademyUsageMeterKey = "sms" | "whatsapp" | "ai_credits" | "video" | "storage";
+
+/** What happens past a meter's allowance: rated at the usage price, drawn from packs, or refused. */
+export type AcademyUsagePast = "rated" | "packs" | "refused";
+
+/** A meter's alert level this month (`near` from 80 % of the allowance or the academy's cap). */
+export type AcademyUsageState = "ok" | "near" | "used_up" | "over" | "at_cap";
 
 /**
- * R1-73 (ACA-840): the month's metered usage against the plan's allowances, one ledger view.
- * Managed SMS / WhatsApp sends today (an academy's own sender is never counted); never-metered
- * safety, check-in and security sends in `notCounted`, never rated. Integer minor units in the
- * academy's currency, rated by the server at the catalogue's UAE usage price (an estimate); show
- * them with `formatMoney`, never compute them. `used: null` = the server could not count them.
+ * R1-73 (ACA-840): the month's metered usage against the plan's allowances, one ledger. Managed
+ * SMS / WhatsApp sends (an academy's own sender is never counted; never-metered safety, check-in
+ * and security sends in `notCounted`, never rated), Sidekick credits and Video Analytics videos
+ * (drawn from packs past the allowance; listed only while that pool is metered) and stored bytes
+ * (uploads refused past the plan's storage). Integer minor units in the academy's currency, rated
+ * by the server at the catalogue's UAE usage price (an estimate); show them with `formatMoney`,
+ * never compute them. `unread` / `used: null` = the server could not count that meter this time.
  */
 export interface AcademyUsageLedger {
   currency: string;
@@ -320,11 +328,19 @@ export interface AcademyUsageLedger {
   month: string;
   lines: {
     key: AcademyUsageMeterKey;
+    unit: "messages" | "credits" | "videos" | "bytes";
+    past: AcademyUsagePast;
+    unread: boolean;
     used: number | null;
     notCounted: number | null;
-    included: number;
+    /** null = no plan limit. */
+    included: number | null;
     over: number;
-    perUnitMinor: number;
+    cap: number | null;
+    packsLeft: number | null;
+    state: AcademyUsageState | null;
+    /** null = not rated (packs or refused past the allowance). */
+    perUnitMinor: number | null;
     amountMinor: number;
   }[];
   totalMinor: number;
@@ -546,9 +562,10 @@ export interface SignupApi {
    */
   academyAddOnStacking(input?: { adding?: readonly string[] }): Promise<AddOnStackingView>;
   /**
-   * `GET /tenancy/billing/usage` — the month's metered usage (managed SMS / WhatsApp) against the
-   * plan's allowances and what use past them comes to (R1-73). `settings.billing.manage`;
-   * `ledger` is null outside an active self-serve plan.
+   * `GET /tenancy/billing/usage` — the month's metered usage (managed SMS / WhatsApp, Sidekick
+   * credits, Video Analytics videos, storage) against the plan's allowances, each meter's alert
+   * level and what use past them comes to (R1-73). `settings.billing.manage`; `ledger` is null
+   * outside an active self-serve plan.
    */
   academyUsageLedger(): Promise<{ ledger: AcademyUsageLedger | null }>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */

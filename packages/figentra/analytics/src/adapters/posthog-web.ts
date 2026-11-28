@@ -103,61 +103,73 @@ function clearTabStorage(apiKey: string): void {
 }
 
 /*
- * posthog-js keeps requests of its own after an opt-out: a batch waiting for its flush timer
- * (`_requestQueue`), failed sends waiting to be retried (`_retryQueue`, flushed by a poll timer and
- * by the browser's `online` event) and sends made before the page was ready (`__request_queue`).
- * Its opt-out only stops new captures, so each of those would still go out after a withdrawal,
- * with the anonymous id the withdrawal deleted. The adapter reaches them through the instance:
- * posthog-js keeps these names in its published builds (`array.full.no-external.js` included), and
- * the real-SDK test (posthog-real-sdk.test.ts) fails if a version renames them.
+ * posthog-js keeps requests of its own after an opt-out: failed sends waiting to be retried (its
+ * retry queue, flushed by a poll timer and by the browser's `online` event), a batch waiting for
+ * its flush timer (`_requestQueue`, empty here since batching is off) and sends made before the
+ * page was ready (`__request_queue`). Its opt-out only stops new captures, so each of those would
+ * still go out after a withdrawal, with the anonymous id the withdrawal deleted. The adapter
+ * reaches them through the instance, with no patched SDK. The retry queue is found by its
+ * `retriableRequest` method, because the npm module build (the landing) minifies the member's
+ * name while PostHog's script build (the console) keeps it as `_retryQueue`; `_send_request` and
+ * `retriableRequest` keep their names in both. The real-SDK tests (posthog-real-sdk.test.ts) run
+ * both builds and fail if a version moves any of this.
  */
-
-/** The SDK's own queues, emptied on withdrawal. */
-const QUEUES: readonly string[] = ["_retryQueue", "_requestQueue"];
-
-/** Every way a request leaves posthog-js: live sends, retries, unload beacons, re-queued failures. */
-const SENDS: readonly (readonly [holder: "_retryQueue" | null, method: string])[] = [
-  [null, "_send_request"],
-  [null, "_send_retriable_request"],
-  ["_retryQueue", "retriableRequest"],
-  ["_retryQueue", "_enqueue"],
-];
 
 function member(target: object, key: string): object | undefined {
   const value: unknown = Reflect.get(target, key);
   return typeof value === "object" && value !== null ? value : undefined;
 }
 
-/**
- * Wraps each of the SDK's send paths so that nothing leaves while `open()` is false: no retry of a
- * failed send, no re-queued failure of a send that was in flight at the withdrawal, no beacon.
- */
-function holdRequests(ph: PostHogWebClient, open: () => boolean): void {
-  for (const [holder, method] of SENDS) {
-    const target = holder ? member(ph, holder) : ph;
-    if (!target) continue;
-    const original: unknown = Reflect.get(target, method);
-    if (typeof original !== "function") continue;
-    Reflect.set(target, method, (...args: unknown[]): unknown =>
-      open() ? Reflect.apply(original, target, args) : undefined,
-    );
+/** posthog-js's retry queue: the instance member with a `retriableRequest` method. */
+function retryQueueOf(ph: PostHogWebClient): object | undefined {
+  for (const key of Object.keys(ph)) {
+    const value = member(ph, key);
+    if (value && typeof Reflect.get(value, "retriableRequest") === "function") return value;
   }
+  return undefined;
 }
 
-/** Drops what the SDK still holds to send: the pending batch, the retries, the pre-ready queue. */
+/** Wraps `target[method]`, when there is one, so it does nothing while `open()` is false. */
+function gate(target: object | undefined, method: string, open: () => boolean): void {
+  if (!target) return;
+  const original: unknown = Reflect.get(target, method);
+  if (typeof original !== "function") return;
+  Reflect.set(target, method, (...args: unknown[]): unknown =>
+    open() ? Reflect.apply(original, target, args) : undefined,
+  );
+}
+
+/**
+ * Closes every way a request leaves posthog-js while `open()` is false: a live send or a retry
+ * (`retriableRequest`, which both go through), a direct send or an unload beacon
+ * (`_send_request`), and, where the build keeps their names, the re-queueing of a failed send
+ * (`_enqueue`) and the instance's retriable send (`_send_retriable_request`). So a send in flight
+ * at the withdrawal that fails afterwards is never retried.
+ */
+function holdRequests(ph: PostHogWebClient, open: () => boolean): void {
+  const retry = retryQueueOf(ph);
+  gate(retry, "retriableRequest", open);
+  gate(retry, "_enqueue", open);
+  gate(ph, "_send_request", open);
+  gate(ph, "_send_retriable_request", open);
+}
+
+/** Drops what the SDK still holds to send: the retries, the pending batch, the pre-ready queue. */
 function dropQueuedRequests(ph: PostHogWebClient): void {
-  for (const name of QUEUES) {
-    const queue = member(ph, name);
-    if (queue && Array.isArray(Reflect.get(queue, "_queue"))) Reflect.set(queue, "_queue", []);
-  }
+  const retry = retryQueueOf(ph);
+  if (retry)
+    for (const key of Object.keys(retry))
+      if (Array.isArray(Reflect.get(retry, key))) Reflect.set(retry, key, []);
+  const batch = member(ph, "_requestQueue");
+  if (batch && Array.isArray(Reflect.get(batch, "_queue"))) Reflect.set(batch, "_queue", []);
   if (Array.isArray(Reflect.get(ph, "__request_queue"))) Reflect.set(ph, "__request_queue", []);
 }
 
 /**
  * PostHog for the web (console, landing). The SDK is not even downloaded until the person
  * allows analytics: no script, no cookie, no request before consent. Autocapture and automatic
- * pageviews are off: only catalogued, scrubbed events are sent, each on its own request (no
- * batching). No feature flags or remote config are requested; without remote config posthog-js
+ * pageviews are off: only catalogued, scrubbed events are sent, each on its own request, at the
+ * moment it is captured (no batching, no asynchronous compression). No feature flags or remote config are requested; without remote config posthog-js
  * does not start session recording, so replay stays off. Withdrawing consent drops whatever the
  * SDK still held to send (its pending batch and its retries) and closes every send path, so no
  * further request goes to PostHog, retries included; then it deletes PostHog's own cookie and
@@ -200,6 +212,10 @@ export function posthogWebAdapter({
     // Each event goes out when it is captured, so no batch is left waiting on a timer when the
     // member withdraws. What a failed send leaves for a retry is dropped by `dropQueuedRequests`.
     request_batching: false,
+    // No gzip step: with the browser's CompressionStream, posthog-js compresses asynchronously and
+    // calls fetch a moment later, so an event captured just before a withdrawal would leave after
+    // it. Uncompressed, the request leaves while the event is captured.
+    disable_compression: true,
     // Nothing the project's settings could switch on from PostHog's side: heatmaps (keyed by the
     // full page address), dead clicks, exception capture, web vitals, surveys.
     capture_heatmaps: false,

@@ -14,8 +14,11 @@ review.
   Neither the console nor the landing reads a flag. Features PostHog's project settings could
   otherwise switch on from PostHog's side are turned off in the code: heatmaps, dead clicks,
   exception capture, web vitals and surveys.
-- Each event is sent in its own request as soon as it is captured (`request_batching: false`), so
-  no batch waits on a timer.
+- Each event is sent in its own request at the moment it is captured: no batching
+  (`request_batching: false`), so no batch waits on a timer, and no compression step
+  (`disable_compression: true`), because the browser's asynchronous compression would make the
+  request leave a moment after the event, possibly after a withdrawal. The requests are
+  therefore uncompressed.
 - Session replay is off. posthog-js starts a recording only on PostHog's remote settings, which
   the SDK no longer requests, so no recording is made or sent.
 - The events and their properties are the same as before. The SDK no longer sends its own
@@ -60,7 +63,9 @@ review.
   that had failed and was waiting for its retry, not for one queued while the browser was
   offline, not for one in flight that fails afterwards, and not when the page closes. The same
   test shows that, while consent stands, a failed send is retried on that clock, so the quiet
-  after a withdrawal is not an artefact of the test.
+  after a withdrawal is not an artefact of the test. It runs these checks on PostHog's script
+  build (the console) and on the npm module build the landing bundles, where it also checks that
+  an event captured just before a withdrawal has already left when the withdrawal happens.
 
 ## Requests and what reaches PostHog
 

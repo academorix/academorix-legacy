@@ -3,7 +3,12 @@ import SDK from "posthog-js/dist/array.full.no-external.js?raw";
 import posthogPackage from "posthog-js/package.json";
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 
-import { posthogWebAdapter, scrubPostHogUrls } from "../adapters/posthog-web";
+import { loadPostHogModule } from "../adapters/posthog-module";
+import {
+  posthogWebAdapter,
+  scrubPostHogUrls,
+  type PostHogWebClient,
+} from "../adapters/posthog-web";
 import { createConsentStore } from "../core/consent";
 import { ACADEMORIX_EVENTS } from "../core/events";
 import { normalizeUrl, REDACTED } from "../core/redact";
@@ -72,10 +77,27 @@ interface Network {
   held: (() => void)[];
 }
 
-/** Replaces every way the page could reach the network with a recorder. */
+/** What a test changed on the realm's globals, put back after each test. */
+const undo: (() => void)[] = [];
+
+/** Sets `target[key]` for this test only. */
+function override(target: object, key: string, value: unknown): void {
+  const previous = Object.getOwnPropertyDescriptor(target, key);
+  Object.defineProperty(target, key, { configurable: true, writable: true, value });
+  undo.push(() => {
+    if (previous) Object.defineProperty(target, key, previous);
+    else Reflect.deleteProperty(target, key);
+  });
+}
+
+/**
+ * Replaces every way the page could reach the network with a recorder: on the page's window,
+ * where PostHog's script build runs, and on the test realm's globals, where the npm module build
+ * (the landing's) runs.
+ */
 function recordNetwork(win: Window): Network {
   const net: Network = { sent: [], mode: "ok", held: [] };
-  win.fetch = (input, init) => {
+  const fetch = (input: RequestInfo | URL, init?: RequestInit): Promise<Response> => {
     net.sent.push({ url: String(input), body: init?.body });
     if (net.mode === "fail") return Promise.reject(new TypeError("Failed to fetch"));
     if (net.mode === "hold")
@@ -86,13 +108,10 @@ function recordNetwork(win: Window): Network {
       new Response("{}", { status: 200, headers: { "Content-Type": "application/json" } }),
     );
   };
-  Object.defineProperty(win.navigator, "sendBeacon", {
-    configurable: true,
-    value: (url: string, body?: unknown) => {
-      net.sent.push({ url, body });
-      return true;
-    },
-  });
+  const sendBeacon = (url: string, body?: unknown) => {
+    net.sent.push({ url, body });
+    return true;
+  };
   class RecordingXhr {
     private url = "";
     open(_method: string, url: string) {
@@ -103,11 +122,12 @@ function recordNetwork(win: Window): Network {
       net.sent.push({ url: this.url, body });
     }
   }
-  Object.defineProperty(win, "XMLHttpRequest", {
-    configurable: true,
-    writable: true,
-    value: RecordingXhr,
-  });
+  for (const realm of new Set<object>([win, globalThis])) {
+    override(realm, "fetch", fetch);
+    override(realm, "XMLHttpRequest", RecordingXhr);
+  }
+  for (const navigator of new Set<object>([win.navigator, globalThis.navigator]))
+    override(navigator, "sendBeacon", sendBeacon);
   return net;
 }
 
@@ -187,9 +207,15 @@ function clearCookies(): void {
 
 /**
  * The console's wiring on a fresh page: the adapter loads the real SDK through the pinned-script
- * loader once consent allows it.
+ * loader once consent allows it. `load` swaps in another loader (the landing's npm module).
  */
-function setup(win: Window, integrity: string, page = PAGE, referrer = REFERRER) {
+function setup(
+  win: Window,
+  integrity: string,
+  page = PAGE,
+  referrer = REFERRER,
+  load?: () => Promise<PostHogWebClient>,
+) {
   win.history.replaceState(null, "", page);
   Object.defineProperty(document, "referrer", { configurable: true, value: referrer });
   document.title = "Reem Haddad · Medical · Academorix";
@@ -202,22 +228,24 @@ function setup(win: Window, integrity: string, page = PAGE, referrer = REFERRER)
       posthogWebAdapter({
         apiKey: TOKEN,
         apiHost: INGESTION,
-        load: posthogScriptLoader({
-          src: SDK_SRC,
-          integrity,
-          // Stands for the browser running the integrity-checked <script>: the same bytes run
-          // as an inline script in the page, then the tag goes so the page's script count
-          // shows whether the SDK added any script of its own.
-          appendScript: async () => {
-            loads += 1;
-            const script = document.createElement("script");
-            script.textContent = SDK;
-            document.head.append(script);
-            script.remove();
-          },
-          readGlobal: () => Reflect.get(win, "posthog"),
-        }),
-        externalScripts: false,
+        load:
+          load ??
+          posthogScriptLoader({
+            src: SDK_SRC,
+            integrity,
+            // Stands for the browser running the integrity-checked <script>: the same bytes run
+            // as an inline script in the page, then the tag goes so the page's script count
+            // shows whether the SDK added any script of its own.
+            appendScript: async () => {
+              loads += 1;
+              const script = document.createElement("script");
+              script.textContent = SDK;
+              document.head.append(script);
+              script.remove();
+            },
+            readGlobal: () => Reflect.get(win, "posthog"),
+          }),
+        externalScripts: !!load,
       }),
     ],
     consent,
@@ -238,6 +266,10 @@ beforeEach(() => {
   localStorage.clear();
   sessionStorage.clear();
   clearCookies();
+});
+
+afterEach(() => {
+  for (const revert of undo.splice(0)) revert();
 });
 
 describe("the real posthog-js build behind the adapter (ACA-2643)", () => {
@@ -329,7 +361,7 @@ describe("after a withdrawal not one request reaches PostHog, retries included (
 
   afterEach(() => {
     vi.useRealTimers();
-    for (const undo of restore.splice(0)) undo();
+    for (const revert of restore.splice(0)) revert();
     Reflect.deleteProperty(win.navigator, "onLine");
   });
 
@@ -562,5 +594,93 @@ describe("scrubPostHogUrls", () => {
     );
     expect(normalizeUrl(`/i/${INVITE_CODE}`)).toBe("/i/:id");
     expect(normalizeUrl("https://[not a url")).toBe(REDACTED);
+  });
+});
+
+/*
+ * The landing bundles posthog-js's npm module build instead (`loadPostHogModule`). It runs in the
+ * test realm, on Vitest's faked timers and clock, and it minifies the retry queue's member name,
+ * so this proves the adapter finds and closes it there too.
+ */
+describe("the npm module build the landing bundles (fake clock)", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
+  it("retries while consent stands, none after a withdrawal, nothing personal sent", async () => {
+    const invite = `/i/${INVITE_CODE}?from=Reem`;
+    const { net, consent, analytics } = setup(
+      win,
+      integrity,
+      invite,
+      `https://site.example.test${invite}#per_3Lm`,
+      loadPostHogModule,
+    );
+    // posthog-js reads `fetch` once, when its module runs: run it now, with the recorder in place.
+    await loadPostHogModule();
+    vi.useFakeTimers();
+    const settle = () => vi.advanceTimersByTimeAsync(100);
+
+    // Control: while consent stands, a failed send is retried on this clock.
+    net.mode = "fail";
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    expect(ingestion(net.sent)).toHaveLength(1);
+    net.mode = "ok";
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(ingestion(net.sent).map((s) => s.url)).toContainEqual(
+      expect.stringContaining("retry_count=1"),
+    );
+
+    // A send that failed before the withdrawal is not retried after it.
+    net.mode = "fail";
+    analytics.track("click", { target: "nav.athletes" });
+    await settle();
+    let before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    net.mode = "ok";
+    win.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+
+    // A send in flight at a second withdrawal that fails after it is not retried.
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    net.mode = "hold";
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    expect(net.held).toHaveLength(1);
+    before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    net.mode = "ok";
+    for (const fail of net.held.splice(0)) fail();
+    win.dispatchEvent(new Event("online"));
+    await vi.advanceTimersByTimeAsync(QUIET_MS);
+    win.dispatchEvent(new Event("pagehide"));
+    win.dispatchEvent(new Event("unload"));
+    await settle();
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+
+    // Captured, then withdrawn in the same moment. This realm has CompressionStream, so with
+    // compression posthog-js would call fetch only after the withdrawal; uncompressed, the event
+    // has left by the time `track` returns, and nothing follows, not even after real time passes.
+    win.dispatchEvent(new Event("pageshow"));
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    await settle();
+    before = net.sent.length;
+    analytics.track("click", { target: "nav.athletes" });
+    expect(ingestion(net.sent.slice(before))).toHaveLength(1);
+    before = net.sent.length;
+    consent.dispatch({ type: "withdraw" });
+    vi.useRealTimers();
+    await wait(300);
+    expect(net.sent.slice(before).map((s) => s.url)).toEqual([]);
+
+    const all = await readAll(net.sent);
+    for (const value of [INVITE_CODE, "Reem", "per_3Lm"]) expect(all).not.toContain(value);
+    expect(propertiesOf(await capturedEvents(net.sent), "click")).toMatchObject({
+      $current_url: "http://localhost:3000/i/:id",
+      $referrer: "https://site.example.test/i/:id",
+    });
   });
 });

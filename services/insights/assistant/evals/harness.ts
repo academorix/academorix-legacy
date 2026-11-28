@@ -493,6 +493,7 @@ export async function runCase(c: EvalCase, opts: RunOptions = {}): Promise<EvalR
     o.kind === "answered"
       ? resolveBlocks(o.blocks, o.state.raws, new Handles(o.state.handles), o.state.tools, {
           studio,
+          disclosure: o.state.disclosure,
         }).blocks
       : [];
   return {

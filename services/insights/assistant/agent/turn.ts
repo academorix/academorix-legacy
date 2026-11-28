@@ -17,6 +17,7 @@ import { z } from "zod";
 import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
 import { approvalEditRoute } from "./approval-edit";
+import { type Disclosure, foldDisclosure, NO_DISCLOSURE } from "./disclosure";
 import { Handles, type HandleRecord } from "./handles";
 import { GUIDE_TOOL, guideWords } from "./tools/guide";
 import { PRODUCT_TOOL_BUDGET, selectForRequest } from "./tool-cap";
@@ -156,6 +157,12 @@ export interface TurnState {
   handles: [string, HandleRecord][];
   /** The latest raw result per tool name (answer blocks read from these). */
   raws: Record<string, unknown>;
+  /**
+   * The sample mark and processing place over EVERY tool call of the question (disclosure.ts), so
+   * a second call to the same tool, which replaces the first one's raw, never loses a notice.
+   * Absent in turns saved before it (their kept raws still count).
+   */
+  disclosure?: Disclosure;
   asks: number;
   steps: number;
   /** Tool names called (progress and sources; never arguments). */
@@ -236,6 +243,7 @@ export function newTurn(t: NewTurn): TurnState {
     messages,
     handles: [...(t.handles ?? [])],
     raws: {},
+    disclosure: NO_DISCLOSURE,
     asks: 0,
     steps: 0,
     tools: [],
@@ -358,6 +366,17 @@ function flushResults(s: TurnState) {
   const parts = s.results.filter((r): r is ToolResultPart => r !== null);
   if (parts.length) s.messages.push({ role: "tool", content: parts });
   s.results = [];
+}
+
+/**
+ * Keep a tool's raw result for the answer blocks (the latest per tool name) and fold its sample mark
+ * and processing place into the question's disclosure first, so a later call to the same tool can
+ * replace the raw but never the notice. The raw it replaces is folded too, for turns saved before
+ * `disclosure` existed.
+ */
+function keepRaw(s: TurnState, name: string, raw: unknown) {
+  s.disclosure = foldDisclosure(foldDisclosure(s.disclosure, s.raws[name]), raw);
+  s.raws[name] = raw;
 }
 
 /**
@@ -529,7 +548,7 @@ async function callTool(
   if (tool.kind === "read") {
     try {
       const out = await tool.run(parsed.data, ctx);
-      s.raws[tool.name] = out.raw ?? out.model;
+      keepRaw(s, tool.name, out.raw ?? out.model);
       s.records += Math.max(0, Math.trunc(out.records ?? 0));
       return done(json(out.model));
     } catch (e) {
@@ -761,7 +780,7 @@ export async function approve(
       const handles = new Handles(s.handles);
       try {
         const out = await tool.run(yes, p.subject, { handles, locale: s.locale });
-        s.raws[tool.name] = out.raw ?? out.model;
+        keepRaw(s, tool.name, out.raw ?? out.model);
         output = json(out.model);
       } catch (e) {
         output = errorText(messageOf(e));

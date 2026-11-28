@@ -2,6 +2,7 @@ import { describe, expect, it } from "vitest";
 import { z } from "zod";
 
 import { resolveBlocks } from "../blocks";
+import { disclosureOf, foldDisclosure, NO_DISCLOSURE } from "./disclosure";
 import { Handles } from "./handles";
 import {
   answerProcessedIn,
@@ -10,7 +11,7 @@ import {
   processedAbroad,
   toolProcessedIn,
 } from "./processed-in-facts";
-import { advance, newTurn, type TurnDeps } from "./turn";
+import { advance, newTurn, type TurnDeps, type TurnState } from "./turn";
 import type { AgentModel, ModelCallOptions, ModelPart, ReadTool } from "./types";
 import { videoAskFacts, type VideoAskRead } from "./video-ask-facts";
 import { videoStatsFacts, type VideoStatsRead } from "./video-stats-facts";
@@ -152,6 +153,7 @@ async function ask(read: VideoStatsRead) {
     o.state.raws,
     new Handles(o.state.handles),
     o.state.tools,
+    { disclosure: o.state.disclosure },
   );
   return { m, o, blocks: resolved.blocks };
 }
@@ -188,6 +190,122 @@ describe("an assistant answer from video output processed abroad (video_match_st
   it("the summary draft's context carries the same place (videoStatsFacts)", () => {
     expect(videoStatsFacts(stats("us"), new Set()).processedIn).toBe("us");
     expect(videoStatsFacts(stats(null), new Set()).processedIn).toBeNull();
+  });
+});
+
+/** `video_match_stats` answering each call with the next read (the same tool, called again). */
+const statsToolSeq = (...reads: VideoStatsRead[]): ReadTool => {
+  let n = 0;
+  return {
+    ...statsTool({ matches: [] }),
+    run: async () => {
+      const read = reads[n] ?? { matches: [] };
+      n++;
+      return placedToolResult(videoStatsFacts(read, new Set(["ath_adam"])));
+    },
+  };
+};
+
+const figure = {
+  name: "show_blocks",
+  input: {
+    blocks: [
+      {
+        kind: "kpi",
+        label: "Top speed",
+        value: { call: "video_match_stats", path: "matches[0].players[0].metrics[0].value" },
+      },
+    ],
+  },
+};
+
+/** The model calls `video_match_stats` twice in one question (two steps, or both in one step). */
+async function askTwice(
+  first: VideoStatsRead,
+  second: VideoStatsRead,
+  opts: { sameStep?: boolean; state?: TurnState } = {},
+) {
+  const call = { name: "video_match_stats", input: {} };
+  const m = scripted(
+    opts.sameStep
+      ? [{ calls: [call, call] }, { text: "Adam reached 7.2 m/s.", calls: [figure] }]
+      : [{ calls: [call] }, { calls: [call] }, { text: "Adam reached 7.2 m/s.", calls: [figure] }],
+  );
+  const o = await advance(deps(m.model, [statsToolSeq(first, second)]), opts.state ?? start());
+  if (o.kind !== "answered") throw new Error(`expected an answer, got ${o.kind}`);
+  expect(o.state.tools.filter((t) => t === "video_match_stats")).toHaveLength(2);
+  const blocks = resolveBlocks(
+    o.blocks,
+    o.state.raws,
+    new Handles(o.state.handles),
+    o.state.tools,
+    {
+      disclosure: o.state.disclosure,
+    },
+  ).blocks;
+  return { o, blocks };
+}
+
+const one = (processedIn: string | null, sample = false): VideoStatsRead => ({
+  matches: [match(processedIn, sample)],
+});
+
+describe("the same video tool called twice in one question (every call is disclosed)", () => {
+  it("EU then Doha: the EU notice stays, though the Doha raw replaced the EU one", async () => {
+    const { o, blocks } = await askTwice(one("eu"), one("doha"));
+    expect(o.state.raws.video_match_stats).not.toHaveProperty("processedIn");
+    expect(o.state.disclosure).toEqual({ sample: false, processedIn: "eu" });
+    expect(blocks.map((b) => b.kind)).toEqual(["processed_in", "kpi", "source"]);
+    expect(blocks[0]).toEqual({ kind: "processed_in", processedIn: "eu" });
+  });
+
+  it("Doha then the US: the US notice", async () => {
+    const { blocks } = await askTwice(one(null), one("us"));
+    expect(blocks[0]).toEqual({ kind: "processed_in", processedIn: "us" });
+  });
+
+  it("the US then the EU: the farthest place (the US) stays", async () => {
+    const { o, blocks } = await askTwice(one("us"), one("eu"));
+    expect(o.state.raws.video_match_stats).toMatchObject({ processedIn: "eu" });
+    expect(blocks[0]).toEqual({ kind: "processed_in", processedIn: "us" });
+  });
+
+  it("both calls in one step: the EU notice stays after a Doha result", async () => {
+    const { blocks } = await askTwice(one("eu"), one("doha"), { sameStep: true });
+    expect(blocks[0]).toEqual({ kind: "processed_in", processedIn: "eu" });
+  });
+
+  it("a sample then a real result: the sample notice stays", async () => {
+    const { o, blocks } = await askTwice(one(null, true), one(null));
+    expect(o.state.raws.video_match_stats).not.toHaveProperty("sample");
+    expect(blocks.map((b) => b.kind)).toEqual(["sample", "kpi", "source"]);
+  });
+
+  it("a real result then a sample: the sample notice", async () => {
+    const { blocks } = await askTwice(one(null), one(null, true));
+    expect(blocks.map((b) => b.kind)).toEqual(["sample", "kpi", "source"]);
+  });
+
+  it("a sample processed in the EU, then Doha: both notices, the sample first", async () => {
+    const { blocks } = await askTwice(one("eu", true), one("doha"));
+    expect(blocks.slice(0, 2)).toEqual([
+      { kind: "sample" },
+      { kind: "processed_in", processedIn: "eu" },
+    ]);
+  });
+
+  it("a turn saved before the disclosure field still keeps the replaced call's notice", async () => {
+    const saved = start();
+    delete saved.disclosure;
+    const { o, blocks } = await askTwice(one("eu"), one("doha"), { state: saved });
+    expect(o.state.disclosure).toEqual({ sample: false, processedIn: "eu" });
+    expect(blocks[0]).toEqual({ kind: "processed_in", processedIn: "eu" });
+  });
+
+  it("two Doha results disclose nothing", async () => {
+    const { o, blocks } = await askTwice(one(null), one("doha"));
+    expect(o.state.disclosure).toEqual({ sample: false, processedIn: null });
+    expect(blocks.map((b) => b.kind)).toEqual(["kpi", "source"]);
   });
 });
 
@@ -255,5 +373,29 @@ describe("the processed_in block", () => {
     expect(farthestAbroad(["eu", "us", "eu"])).toBe("us");
     expect(farthestAbroad(["doha", null, undefined])).toBeNull();
     expect(answerProcessedIn({ a: { processedIn: "eu" }, b: { processedIn: "us" } })).toBe("us");
+  });
+});
+
+describe("the question's disclosure (disclosure.ts)", () => {
+  it("folds every result: a sample anywhere, the farthest place, top-level marks only", () => {
+    let d = foldDisclosure(undefined, { processedIn: "eu" });
+    d = foldDisclosure(d, { sample: true, processedIn: "doha" });
+    d = foldDisclosure(d, { matches: [{ processedIn: "us", sample: true }] });
+    expect(d).toEqual({ sample: true, processedIn: "eu" });
+    expect(foldDisclosure(d, { processedIn: "us" }).processedIn).toBe("us");
+    expect(foldDisclosure(null, null)).toEqual(NO_DISCLOSURE);
+  });
+
+  it("resolveBlocks adds the notices from the folded disclosure when the kept raws lack them", () => {
+    const raws = { video_match_stats: { matches: [] } };
+    expect(resolveBlocks(null, raws, new Handles(), []).blocks).toEqual([]);
+    expect(
+      resolveBlocks(null, raws, new Handles(), [], {
+        disclosure: { sample: true, processedIn: "eu" },
+      }).blocks,
+    ).toEqual([{ kind: "sample" }, { kind: "processed_in", processedIn: "eu" }]);
+    expect(
+      disclosureOf({ a: { processedIn: "us" } }, { sample: false, processedIn: "eu" }),
+    ).toEqual({ sample: false, processedIn: "us" });
   });
 });

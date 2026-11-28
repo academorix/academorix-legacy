@@ -13,8 +13,7 @@ import {
 } from "@academorix/domain";
 
 import type { Handles, HandleRecord } from "./agent/handles";
-import { answerProcessedIn } from "./agent/processed-in-facts";
-import { isSampleToolResult } from "./agent/sample-facts";
+import { type Disclosure, disclosureOf } from "./agent/disclosure";
 import { specialTerms } from "./checks";
 
 /*
@@ -127,6 +126,11 @@ export interface ResolveOptions {
    * allowed. Off: always dropped.
    */
   drafts?: boolean;
+  /**
+   * What this question's tool calls already disclosed (`TurnState.disclosure`): a call whose raw
+   * a later call to the same tool replaced still counts for the `sample` and `processed_in` blocks.
+   */
+  disclosure?: Disclosure | null;
 }
 
 /**
@@ -368,7 +372,8 @@ function resolveOne(
  * Resolve the model's blocks against this question's tool results and handles; add the source
  * block (the tools used, by name: the apps show each tool's localised name), and put a `sample`
  * block first when any tool result is marked a sample and a `processed_in` block next when any was
- * processed in the EU or the US (the US first), whatever blocks the model asked for.
+ * processed in the EU or the US (the US first), whatever blocks the model asked for. "Any" covers
+ * every call of the question: the kept raws plus `opts.disclosure`, folded as each call returned.
  */
 export function resolveBlocks(
   input: readonly BlockInput[] | null,
@@ -378,8 +383,8 @@ export function resolveBlocks(
   opts: ResolveOptions = {},
 ): ResolvedBlocks {
   const blocks: AssistantBlockWire[] = [];
-  if (Object.values(raws).some(isSampleToolResult)) blocks.push({ kind: "sample" });
-  const processedIn = answerProcessedIn(raws);
+  const { sample, processedIn } = disclosureOf(raws, opts.disclosure);
+  if (sample) blocks.push({ kind: "sample" });
   if (processedIn) blocks.push({ kind: "processed_in", processedIn });
   let dropped = 0;
   for (const b of input ?? []) {

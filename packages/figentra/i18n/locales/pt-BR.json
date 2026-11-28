@@ -34285,5 +34285,12 @@
   "ops.notificationCopy.category.rsvp": "Confirmações de presença",
   "ops.notificationCopy.category.safeguarding": "Proteção",
   "ops.notificationCopy.category.schedule": "Agenda",
-  "ops.notificationCopy.category.staff": "Equipe"
+  "ops.notificationCopy.category.staff": "Equipe",
+  "settingGroup.triage": "Prazos de triagem de proteção infantil",
+  "setting.safeguarding.triage.hours.medium": "Prazo de triagem: urgência média",
+  "setting.safeguarding.triage.hours.immediateRisk": "Prazo de triagem: risco imediato",
+  "setting.safeguarding.triage.hours.low": "Prazo de triagem: urgência baixa",
+  "setting.safeguarding.triage.hours.high": "Prazo de triagem: urgência alta",
+  "ops.settings.group.safety.triage": "Prazos de triagem de proteção infantil",
+  "setting.safeguarding.triage.hours.description": "Horas dentro das quais o Líder Designado de Proteção Infantil deve fazer a triagem de uma nova preocupação com esta urgência. A plataforma define o padrão; uma academia pode encurtar o prazo, nunca aumentá-lo."
 }

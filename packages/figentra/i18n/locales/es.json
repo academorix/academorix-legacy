@@ -34285,5 +34285,12 @@
   "ops.notificationCopy.category.rsvp": "Confirmaciones de asistencia",
   "ops.notificationCopy.category.safeguarding": "Protección",
   "ops.notificationCopy.category.schedule": "Horario",
-  "ops.notificationCopy.category.staff": "Personal"
+  "ops.notificationCopy.category.staff": "Personal",
+  "settingGroup.triage": "Plazos de clasificación de protección infantil",
+  "setting.safeguarding.triage.hours.medium": "Plazo de clasificación: urgencia media",
+  "setting.safeguarding.triage.hours.immediateRisk": "Plazo de clasificación: riesgo inmediato",
+  "setting.safeguarding.triage.hours.low": "Plazo de clasificación: urgencia baja",
+  "setting.safeguarding.triage.hours.high": "Plazo de clasificación: urgencia alta",
+  "ops.settings.group.safety.triage": "Plazos de clasificación de protección infantil",
+  "setting.safeguarding.triage.hours.description": "Horas en las que el responsable designado de protección infantil debe clasificar una nueva inquietud de esta urgencia. La plataforma fija el estándar; una academia puede acortar el plazo, nunca alargarlo."
 }

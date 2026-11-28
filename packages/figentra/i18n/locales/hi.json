@@ -34223,5 +34223,12 @@
   "console.website.widgets.connect.ask.asked": "{shop} ने {date} को अनुरोध किया।",
   "ops.requirements.doc.openConfirm": "दस्तावेज़ खोलें",
   "ops.requirements.doc.openBody": "बताएँ कि आपको यह दस्तावेज़ क्यों खोलना है। खोलना आपके नाम, समय और आपके कारण के साथ दर्ज होता है; लिंक 5 मिनट चलता है और कभी रखा नहीं जाता। संदर्भ को कारण में पेस्ट न करें।",
-  "ops.requirements.doc.openTitle": "दस्तावेज़ खोलें"
+  "ops.requirements.doc.openTitle": "दस्तावेज़ खोलें",
+  "settingGroup.triage": "बाल सुरक्षा की प्राथमिक जाँच की समय-सीमाएँ",
+  "setting.safeguarding.triage.hours.medium": "प्राथमिक जाँच की समय-सीमा: मध्यम",
+  "setting.safeguarding.triage.hours.immediateRisk": "प्राथमिक जाँच की समय-सीमा: तत्काल जोखिम",
+  "setting.safeguarding.triage.hours.low": "प्राथमिक जाँच की समय-सीमा: कम",
+  "setting.safeguarding.triage.hours.high": "प्राथमिक जाँच की समय-सीमा: उच्च",
+  "ops.settings.group.safety.triage": "बाल सुरक्षा की प्राथमिक जाँच की समय-सीमाएँ",
+  "setting.safeguarding.triage.hours.description": "कितने घंटों के भीतर नामित बाल सुरक्षा प्रमुख (DSL) को इस तात्कालिकता वाली नई चिंता की प्राथमिक जाँच करनी है। मानक प्लेटफ़ॉर्म तय करता है; अकादमी यह समय कम कर सकती है, बढ़ा कभी नहीं सकती।"
 }

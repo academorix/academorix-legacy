@@ -34267,5 +34267,12 @@
   "ops.notificationCopy.category.rsvp": "Réponses aux invitations",
   "ops.notificationCopy.category.safeguarding": "Protection",
   "ops.notificationCopy.category.schedule": "Planning",
-  "ops.notificationCopy.category.staff": "Personnel"
+  "ops.notificationCopy.category.staff": "Personnel",
+  "settingGroup.triage": "Délais de tri des signalements de protection de l'enfance",
+  "setting.safeguarding.triage.hours.medium": "Délai de tri : urgence moyenne",
+  "setting.safeguarding.triage.hours.immediateRisk": "Délai de tri : risque immédiat",
+  "setting.safeguarding.triage.hours.low": "Délai de tri : urgence faible",
+  "setting.safeguarding.triage.hours.high": "Délai de tri : urgence élevée",
+  "ops.settings.group.safety.triage": "Délais de tri des signalements de protection de l'enfance",
+  "setting.safeguarding.triage.hours.description": "Nombre d'heures dont dispose le responsable désigné de la protection de l'enfance pour trier un nouveau signalement de ce niveau d'urgence. La plateforme fixe la norme ; une académie peut raccourcir ce délai, jamais l'allonger."
 }

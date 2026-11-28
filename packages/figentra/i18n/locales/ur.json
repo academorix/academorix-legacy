@@ -34223,5 +34223,12 @@
   "console.website.widgets.connect.ask.asked": "{shop} نے {date} کو درخواست کی۔",
   "ops.requirements.doc.openConfirm": "دستاویز کھولیں",
   "ops.requirements.doc.openBody": "بتائیں کہ آپ کو یہ دستاویز کیوں کھولنی ہے۔ کھولنا آپ کے نام، وقت اور آپ کی وجہ کے ساتھ ریکارڈ ہوتا ہے؛ لنک 5 منٹ تک چلتا ہے اور کبھی محفوظ نہیں کیا جاتا۔ حوالہ وجہ میں پیسٹ نہ کریں۔",
-  "ops.requirements.doc.openTitle": "دستاویز کھولیں"
+  "ops.requirements.doc.openTitle": "دستاویز کھولیں",
+  "settingGroup.triage": "بچوں کے تحفظ کی ابتدائی جانچ کی مدتیں",
+  "setting.safeguarding.triage.hours.medium": "ابتدائی جانچ کی مدت: درمیانی",
+  "setting.safeguarding.triage.hours.immediateRisk": "ابتدائی جانچ کی مدت: فوری خطرہ",
+  "setting.safeguarding.triage.hours.low": "ابتدائی جانچ کی مدت: کم",
+  "setting.safeguarding.triage.hours.high": "ابتدائی جانچ کی مدت: زیادہ",
+  "ops.settings.group.safety.triage": "بچوں کے تحفظ کی ابتدائی جانچ کی مدتیں",
+  "setting.safeguarding.triage.hours.description": "وہ گھنٹے جن کے اندر بچوں کے تحفظ کے نامزد سربراہ کو اس درجے کی فوری نوعیت والی نئی تشویش کی ابتدائی جانچ کرنی ہوتی ہے۔ معیار پلیٹ فارم طے کرتا ہے؛ اکیڈمی یہ مدت کم کر سکتی ہے، کبھی زیادہ نہیں۔"
 }

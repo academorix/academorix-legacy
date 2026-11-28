@@ -659,8 +659,8 @@ for (const b of all) {
   }
 }
 
-for (const [file, ids] of Object.entries(CHANGE_SETS))
-  for (const id of ids) {
+for (const [file, setIds] of Object.entries(CHANGE_SETS))
+  for (const id of setIds) {
     if (!english.some((b) => b.doc._id === id)) errors.push(`${file}: no English document ${id}`);
     if (!arabic.some((b) => b.doc._id === arabicIdOf(id)))
       errors.push(`${file}: no Arabic twin ${arabicIdOf(id)}`);
@@ -696,31 +696,33 @@ const ndjson = (docs: Json[]) => `${docs.map((d) => JSON.stringify(d)).join("\n"
  * The documents of one change set: English, the twin in every language (in the order of the
  * full-locale files: Arabic, Russian, then the twelve), and the complete translation metadata.
  */
-function changeSet(ids: readonly string[]): Json[] {
+function changeSet(setIds: readonly string[]): Json[] {
   const twinsOf = (lang: string) =>
     (twins.get(lang) ?? [])
-      .filter((b) => ids.some((id) => b.doc._id === twinIdOf(id, lang)))
+      .filter((b) => setIds.some((id) => b.doc._id === twinIdOf(id, lang)))
       .map((b) => b.doc);
   return [
-    ...english.filter((b) => ids.includes(b.doc._id)).map((b) => b.doc),
+    ...english.filter((b) => setIds.includes(b.doc._id)).map((b) => b.doc),
     ...SPECS.flatMap((s) => twinsOf(s.id)),
-    ...combinedMetadata.filter((m) => ids.some((id) => idOf(m) === `translation-metadata-${id}`)),
+    ...combinedMetadata.filter((m) =>
+      setIds.some((id) => idOf(m) === `translation-metadata-${id}`),
+    ),
   ];
 }
 
 // Every change set carries each document's twin in every language and the complete metadata (the
 // same document as the combined metadata file), so importing it never leaves a language behind.
 const csErrors: string[] = [];
-for (const [file, ids] of Object.entries(CHANGE_SETS)) {
-  const docs = changeSet(ids) as { _id: string; _type: string }[];
+for (const [file, setIds] of Object.entries(CHANGE_SETS)) {
+  const docs = changeSet(setIds) as { _id: string; _type: string }[];
   const have = new Set(docs.map((d) => d._id));
-  for (const id of ids)
+  for (const id of setIds)
     for (const s of SPECS)
       if (!have.has(twinIdOf(id, s.id)))
         csErrors.push(`${file}: no ${s.id} twin ${twinIdOf(id, s.id)}`);
   for (const m of combinedMetadata) {
     const id = idOf(m).replace(/^translation-metadata-/, "");
-    if (!ids.includes(id)) continue;
+    if (!setIds.includes(id)) continue;
     const got = docs.find((d) => d._id === idOf(m));
     if (JSON.stringify(got) !== JSON.stringify(m))
       csErrors.push(`${file}: ${idOf(m)} differs from landing-translation-metadata.ndjson`);
@@ -731,7 +733,7 @@ for (const [file, ids] of Object.entries(CHANGE_SETS)) {
   // with the notice and noindex, never a mix of an older translation and the new English.
   for (const en of english) {
     const final = (en.source as { translationFinal?: readonly string[] }).translationFinal;
-    if (en.doc._type !== "legal" || !final || !ids.includes(en.doc._id)) continue;
+    if (en.doc._type !== "legal" || !final || !setIds.includes(en.doc._id)) continue;
     for (const s of SPECS) {
       if (final.includes(s.id)) continue;
       const twin = docs.find((d) => d._id === twinIdOf(en.doc._id, s.id)) as Doc | undefined;
@@ -757,7 +759,7 @@ for (const [file, ids] of Object.entries(CHANGE_SETS)) {
 const LEGAL_TEXT = legalTextStrings();
 for (const b of [
   ...all.map((x) => x.doc),
-  ...Object.values(CHANGE_SETS).flatMap((ids) => changeSet(ids)),
+  ...Object.values(CHANGE_SETS).flatMap((setIds) => changeSet(setIds)),
 ])
   for (const s of documentViolations(b, LEGAL_TEXT))
     csErrors.push(`${idOf(b)}: names the company other than "${COMPANY_NAME}": ${s.slice(0, 80)}`);
@@ -813,11 +815,11 @@ if (CHECK_ONLY) {
     ]),
   );
   writeFileSync(OUT_DRAFTS, ndjson(drafts.map((b) => b.doc)));
-  for (const [file, ids] of Object.entries(CHANGE_SETS)) {
-    const docs = changeSet(ids);
+  for (const [file, setIds] of Object.entries(CHANGE_SETS)) {
+    const docs = changeSet(setIds);
     writeFileSync(resolve(SEED_DIR, file), ndjson(docs));
     console.log(
-      `Wrote change set ${file}: ${docs.length} documents (${ids.join(", ")} + ${SPECS.length} languages + metadata)`,
+      `Wrote change set ${file}: ${docs.length} documents (${setIds.join(", ")} + ${SPECS.length} languages + metadata)`,
     );
   }
   rmSync(OLD_AR, { force: true });

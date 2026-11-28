@@ -179,9 +179,11 @@ export type SiteRadius = "none" | "sm" | "md" | "lg" | "full";
 const RADII: readonly SiteRadius[] = ["none", "sm", "md", "lg", "full"];
 
 /**
- * The shape of a redesigned site, from the academy's theme: its radius step, set on <html> as
- * `data-radius` (public/v2/site.css maps each step). null (no theme, or a value we don't know)
- * keeps the preset's own corners.
+ * The mark shape of a redesigned site, from the academy's theme: its radius step, set on <html> as
+ * `data-radius` (public/v2/site.css maps each step to `--v2-radius-mark`). It shapes the academy's
+ * mark (its logo or initial) only; controls, surfaces and chips keep the corners of their role
+ * (ui.md "Radius roles": an academy never chooses them). null (no theme, or a value we don't know)
+ * keeps the preset's own mark corners.
  */
 export const radiusStep = (radius: unknown): SiteRadius | null =>
   RADII.includes(radius as SiteRadius) ? (radius as SiteRadius) : null;

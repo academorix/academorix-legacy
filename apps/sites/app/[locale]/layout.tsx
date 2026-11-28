@@ -73,7 +73,7 @@ export default async function SiteRootLayout({ children, params }: Props) {
   // classic document does not change at all (plan sites-builder §11).
   if (found.v2) {
     // Its design values come from the brand theme (plan §7.3): the light brand fill its controls
-    // take on dark grounds (lib/color.ts, AA-checked) and the corners of `theme.radius`.
+    // take on dark grounds (lib/color.ts, AA-checked) and the mark's corners from `theme.radius`.
     const fill = darkFill(brand);
     return (
       <html

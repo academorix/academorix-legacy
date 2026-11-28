@@ -33687,5 +33687,8 @@
   "setting.legal.privacyLead.name": "Nombre del rol de Privacy Lead",
   "setting.legal.privacyLead.name.description": "El rol que se muestra con el contacto de privacidad, como Privacy Lead. Un rol, nunca el nombre de una persona. Vacío muestra Privacy Lead.",
   "setting.legal.privacyLead.email": "Dirección de Privacy Lead",
-  "setting.legal.privacyLead.email.description": "Una dirección de rol, como privacy@academorix.com, que se muestra en la política de privacidad y en los ajustes de la academia donde iría el contacto de un delegado de protección de datos. Vacío no muestra nada."
+  "setting.legal.privacyLead.email.description": "Una dirección de rol, como privacy@academorix.com, que se muestra en la política de privacidad y en los ajustes de la academia donde iría el contacto de un delegado de protección de datos. Vacío no muestra nada.",
+  "console.settings.privacy.privacyLead": "Contacto de privacidad",
+  "console.settings.privacy.privacyLeadBody": "El {role} de Academorix responde a las preguntas sobre cómo la plataforma trata los datos personales. Tu academia sigue siendo responsable de sus propios registros.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Escribir al {role} a {email}"
 }

@@ -33687,5 +33687,8 @@
   "setting.legal.privacyLead.name": "Nome da função de Privacy Lead",
   "setting.legal.privacyLead.name.description": "A função exibida com o contato de privacidade, como Privacy Lead. Uma função, nunca o nome de uma pessoa. Vazio exibe Privacy Lead.",
   "setting.legal.privacyLead.email": "Endereço do Privacy Lead",
-  "setting.legal.privacyLead.email.description": "Um endereço de função, como privacy@academorix.com, exibido na página da política de privacidade e nas configurações da academia onde ficaria o contato de um encarregado de proteção de dados. Vazio não exibe nada."
+  "setting.legal.privacyLead.email.description": "Um endereço de função, como privacy@academorix.com, exibido na página da política de privacidade e nas configurações da academia onde ficaria o contato de um encarregado de proteção de dados. Vazio não exibe nada.",
+  "console.settings.privacy.privacyLead": "Contato de privacidade",
+  "console.settings.privacy.privacyLeadBody": "O {role} da Academorix responde a perguntas sobre como a plataforma trata dados pessoais. Sua academia continua responsável pelos próprios registros.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Enviar e-mail ao {role} em {email}"
 }

@@ -7,6 +7,7 @@ import {
   useCancelAcademyClosure,
   useCloseAcademy,
   useConfirmSecondFactor,
+  usePublicWebsitePrivacyLead,
 } from "@academorix/api/react";
 import {
   DATA_REGION_HELP_URL,
@@ -19,7 +20,7 @@ import {
 } from "@academorix/domain";
 import { useTenant } from "@academorix/tenancy";
 import { ArrowDownToLine } from "@gravity-ui/icons";
-import { Button, Description, Input, Label, TextField } from "@heroui/react";
+import { Button, Description, Input, Label, Link, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { DataRegionHostingLabel } from "@/components/platform/data-region";
@@ -50,23 +51,45 @@ import { SettingsRow, SettingsRows } from "./kit";
 export function DataRegionRows() {
   const { t, locale } = useI18n();
   const { tenant } = useTenant();
+  const lead = usePublicWebsitePrivacyLead().data?.contact ?? null;
   const region = tenant?.dataRegion ? dataRegion(tenant.dataRegion) : undefined;
-  if (!region) return null;
+  if (!region && !lead) return null;
   // ACA-2125: where the data is hosted today (DPA §8), never the region's name.
-  const hosting = dataRegionHosting(region, locale);
+  const hosting = region ? dataRegionHosting(region, locale) : null;
   return (
     <SettingsRows>
-      <SettingsRow
-        description={
-          <>
-            {t("console.settings.privacy.regionRowBody")}
-            {hosting ? ` ${hosting.note}` : ""}{" "}
-            <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
-          </>
-        }
-        label={t("dataRegion.storedIn")}
-        value={<DataRegionHostingLabel region={region} />}
-      />
+      {region ? (
+        <SettingsRow
+          description={
+            <>
+              {t("console.settings.privacy.regionRowBody")}
+              {hosting ? ` ${hosting.note}` : ""}{" "}
+              <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
+            </>
+          }
+          label={t("dataRegion.storedIn")}
+          value={<DataRegionHostingLabel region={region} />}
+        />
+      ) : null}
+      {lead ? (
+        // Owner decision 17 (C), ACA-2014: the platform's Privacy Lead where a DPO's contact would
+        // be. The server's answer only (`GET /website/public/privacy-lead`); hidden while none is set.
+        <SettingsRow
+          description={t("console.settings.privacy.privacyLeadBody", { role: lead.name })}
+          label={t("console.settings.privacy.privacyLead")}
+          value={
+            <Link
+              aria-label={t("console.settings.privacy.privacyLeadEmailA11y", {
+                role: lead.name,
+                email: lead.email,
+              })}
+              href={`mailto:${lead.email}`}
+            >
+              {lead.email}
+            </Link>
+          }
+        />
+      ) : null}
     </SettingsRows>
   );
 }

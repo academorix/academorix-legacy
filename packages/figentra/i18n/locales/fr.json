@@ -33669,5 +33669,8 @@
   "setting.legal.privacyLead.name": "Nom du rôle Privacy Lead",
   "setting.legal.privacyLead.name.description": "Le rôle affiché avec le contact confidentialité, par exemple Privacy Lead. Un rôle, jamais le nom d’une personne. Vide affiche Privacy Lead.",
   "setting.legal.privacyLead.email": "Adresse du Privacy Lead",
-  "setting.legal.privacyLead.email.description": "Une adresse de rôle, par exemple privacy@academorix.com, affichée sur la page de politique de confidentialité et dans les réglages de l’académie, là où figurerait le contact d’un délégué à la protection des données. Vide n’affiche rien."
+  "setting.legal.privacyLead.email.description": "Une adresse de rôle, par exemple privacy@academorix.com, affichée sur la page de politique de confidentialité et dans les réglages de l’académie, là où figurerait le contact d’un délégué à la protection des données. Vide n’affiche rien.",
+  "console.settings.privacy.privacyLead": "Contact confidentialité",
+  "console.settings.privacy.privacyLeadBody": "Le {role} d’Academorix répond aux questions sur la façon dont la plateforme traite les données personnelles. Votre académie reste responsable de ses propres dossiers.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Écrire au {role} à l’adresse {email}"
 }

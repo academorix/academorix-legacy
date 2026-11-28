@@ -2,6 +2,7 @@ import type { Metadata } from "next";
 import { stegaClean } from "next-sanity";
 import { notFound } from "next/navigation";
 
+import { PrivacyLeadContact } from "./util/privacy-lead";
 import { TranslationNotice } from "./util/translation-notice";
 import { DEFAULT_LOCALE, LOCALE_META, isLocale, localePath, type Locale } from "@/lib/i18n/locale";
 import {
@@ -24,7 +25,8 @@ import { JsonLd } from "./util/json-ld";
 /**
  * A document in a locale. A pending translation shows a notice (`noticeKind`): an approved legal
  * document not final in the locale "Translation pending. The English version prevails.", any other
- * legal document "Pending legal review", otherwise "Translation pending".
+ * legal document "Pending legal review", otherwise "Translation pending". The privacy policy ends
+ * with the platform's Privacy Lead contact once an operator set one (ACA-2014).
  */
 export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale }) {
   const notice = locale !== DEFAULT_LOCALE && doc.translationPending;
@@ -32,6 +34,7 @@ export function LocalizedDocPage({ doc, locale }: { doc: AnyDoc; locale: Locale 
     <>
       {notice ? <TranslationNotice kind={noticeKind(doc)} locale={locale} /> : null}
       <DocPage doc={doc} locale={locale} />
+      {doc._type === "legal" && doc.slug === "privacy" ? <PrivacyLeadContact /> : null}
       <DocPageLd doc={doc} locale={locale} />
       {doc._type === "page" ? null : <DocBreadcrumbLd doc={doc} locale={locale} />}
     </>

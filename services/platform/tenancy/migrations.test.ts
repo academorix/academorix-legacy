@@ -65,6 +65,8 @@ describe("tenancy migrations", () => {
     // custom_domain_index: hostname → tenant routing data only (rows 20.15 / 20.27).
     // staff_transfer_schedule: tenant ids + due dates for the sweep (row 2.13).
     // staff_photo_purge_schedule: tenant ids + due dates for the staff photo purge (2026-11-14).
+    // staff_photo_erased_users: erased accounts' user ids only, so no staff photo is added for one
+    // after its erasure (SP-3, ACA-1142; staff-photos.ts).
     // academy_invites: operator-issued sign-up codes (SHA-256 only; academy-invites.ts).
     // tenant_erasure_receipts: one row per (academy, service) with counts — must outlive the
     // tenant-owned rows tenancy's own erasure deletes (tenancy/erasure.ts).
@@ -90,6 +92,7 @@ describe("tenancy migrations", () => {
         "custom_domain_index",
         "demo_seed_runs",
         "founding_offer_grants",
+        "staff_photo_erased_users",
         "staff_photo_purge_schedule",
         "staff_transfer_schedule",
         "starter_policy_versions",

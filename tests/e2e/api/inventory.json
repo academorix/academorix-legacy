@@ -376923,7 +376923,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1282"
+   "source": "services/platform/tenancy/staff-photos.ts:1316"
   },
   {
    "service": "tenancy",
@@ -376988,7 +376988,7 @@
      "fileIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1698"
+   "source": "services/platform/tenancy/staff-photos.ts:1787"
   },
   {
    "service": "tenancy",
@@ -377028,7 +377028,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1685"
+   "source": "services/platform/tenancy/staff-photos.ts:1774"
   },
   {
    "service": "tenancy",
@@ -397959,7 +397959,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:918"
+   "source": "services/platform/tenancy/staff-photos.ts:953"
   },
   {
    "service": "tenancy",
@@ -398023,7 +398023,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1060"
+   "source": "services/platform/tenancy/staff-photos.ts:1095"
   },
   {
    "service": "tenancy",
@@ -398779,7 +398779,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:820"
+   "source": "services/platform/tenancy/staff-photos.ts:855"
   },
   {
    "service": "tenancy",
@@ -398896,7 +398896,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:644"
+   "source": "services/platform/tenancy/staff-photos.ts:679"
   },
   {
    "service": "tenancy",
@@ -399033,7 +399033,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:658"
+   "source": "services/platform/tenancy/staff-photos.ts:693"
   },
   {
    "service": "tenancy",
@@ -399115,7 +399115,7 @@
      "cacheControl"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1224"
+   "source": "services/platform/tenancy/staff-photos.ts:1258"
   },
   {
    "service": "tenancy",
@@ -399312,7 +399312,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:889"
+   "source": "services/platform/tenancy/staff-photos.ts:924"
   },
   {
    "service": "tenancy",

@@ -395,7 +395,8 @@ describe("tenancy isolation — workflow runs", () => {
  * ENABLE + FORCE). Academy B's reviewer lists none of A's photos, can't review or remove A's staff
  * member's photo (not_found), gets no links for A's staff, and a B staff member can't submit a
  * file uploaded in A; B's own database context changes none of A's rows; an unwrapped query sees
- * nothing. `staff_photo_purge_schedule` is global by design (tenant ids + due dates).
+ * nothing. `staff_photo_purge_schedule` is global by design (tenant ids + due dates), as is
+ * `staff_photo_erased_users` (erased accounts' user ids only).
  */
 describe("tenancy isolation — staff official photos", () => {
   let A: Awaited<ReturnType<typeof provision>>;

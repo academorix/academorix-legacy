@@ -75,8 +75,13 @@ import { noticePhotoDecided, noticePhotoWaiting } from "./staff-photo-notices";
  * the sweep's reconciliation for grants that expire or start), the photo stops being signed
  * (`left_at`); a staff role again within 30 days restores it with no new approval; 30 days later
  * `tenancy-staff-photo-purge` claims the row under its lock, deletes the files and then the row.
- * Account erasure deletes the person's photos in every academy; tenant erasure deletes the table
- * (generic) and the schedule row (global).
+ * The purge holds no transaction while it calls the files service (SP-3): a short one takes the
+ * row's `purge_lease`, a second one deletes the row under that lease (or gives it back); while the
+ * lease stands a write that attached a file meanwhile is refused and a return leaves `left_at`.
+ * Account erasure records the user id in the global `staff_photo_erased_users` first, then deletes
+ * the person's photos in every academy; no reviewer adds a photo for an erased account afterwards
+ * (SP-3: iam may still list their roles), and the sweep marks due any row that appears for one.
+ * Tenant erasure deletes the table (generic) and the schedule row (global).
  *
  * Idempotency: entries are bound to the caller (`op:<userId>`), authorisation runs before any
  * stored outcome is replayed, and only the stable outcome is stored: every answer, replays
@@ -195,6 +200,13 @@ const iso = (d: Date | string | null) => (d === null ? null : new Date(d).toISOS
 const fileId = (uuid: string | null) => (uuid ? toPublicId("file", uuid) : null);
 const today = (now = new Date()) => now.toISOString().slice(0, 10);
 const opts = (as?: AuthData) => (as ? { authData: as } : undefined);
+
+/** Minutes a purge's lease on a row stands (it is given back sooner; a crashed purge's lapses). */
+const PURGE_LEASE_MINUTES = 15;
+/** SQL: a purge is deleting this row's files now (its lease has not lapsed). Never NULL. */
+const LEASED = `(purge_lease IS NOT NULL AND purge_lease > now() - make_interval(mins => ${PURGE_LEASE_MINUTES}))`;
+/** SQL: the row's person is an erased account (`staff_photo_erased_users`, global, ids only). */
+const ERASED = `EXISTS (SELECT 1 FROM staff_photo_erased_users e WHERE e.user_id = staff_official_photos.user_id)`;
 const system = (tenantId: string) => authAs({ tenantID: tenantId, name: SYSTEM });
 
 /** A Postgres uuid[] literal of these raw uuids (nulls dropped). */
@@ -242,17 +254,21 @@ async function ensureRow(em: EntityManager, tenantId: string, staffId: string, u
 
 /**
  * The row under its lock for a write that has attached its file, or `tenancy_staff_photo_changed`
- * when the row is gone (the purge took it, and the file with it, while this request attached) or
- * past its due date (it belongs to the purge, which holds this lock while it deletes the record's
- * files). Never re-created here: that is what closes the race with the purge's delete-all.
+ * when the row is gone (the purge took it, and the file with it, while this request attached),
+ * past its due date (it belongs to the purge) or leased by a purge deleting the record's files now
+ * (`purge_lease`; the purge holds no lock across that call). `tenancy_staff_photo_not_staff` when
+ * the person's account was erased meanwhile (the erasure's sweep reaches the attached file). Never
+ * re-created here: that is what closes the race with the purge's delete-all.
  */
 async function rowForWrite(em: EntityManager, staffId: string): Promise<PhotoRow> {
-  const [r] = await em.execute<(PhotoRow & { due: boolean })[]>(
+  const [r] = await em.execute<(PhotoRow & { due: boolean; erased: boolean })[]>(
     `SELECT ${COLS},
-            (left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)) AS due
+            ((left_at IS NOT NULL AND left_at <= now() - make_interval(days => ?)) OR ${LEASED}) AS due,
+            ${ERASED} AS erased
        FROM staff_official_photos WHERE staff_id = ?::uuid FOR UPDATE`,
     [STAFF_PHOTO_PURGE_DAYS, fromPublicId("staff", staffId)],
   );
+  if (r?.erased) throw notStaff();
   if (!r || r.due)
     throw coded.failedPrecondition(
       "tenancy_staff_photo_changed",
@@ -637,6 +653,25 @@ const notOwnReview = () =>
     "tenancy_staff_photo_not_own_review",
     "Another reviewer needs to approve your own photo",
   );
+
+/** A reviewer add for someone who is not staff here now, or whose account was erased. */
+const notStaff = () =>
+  coded.failedPrecondition(
+    "tenancy_staff_photo_not_staff",
+    "This person holds no staff role in this academy; give them one before adding their photo",
+  );
+
+/** Whether identity erased this account (`staff_photo_erased_users`, written by the erasure). */
+async function isErased(userId: string): Promise<boolean> {
+  const [r] = await withGlobal(await getOrm(), (em) =>
+    // guard-queries: global staff_photo_erased_users holds erased user ids only.
+    em.execute<{ n: number }[]>(
+      `SELECT count(*)::int AS n FROM staff_photo_erased_users WHERE user_id = ?::uuid`,
+      [fromPublicId("user", userId)],
+    ),
+  );
+  return (r?.n ?? 0) > 0;
+}
 
 // --- endpoints: the staff member's own photo -------------------------------------------------------
 
@@ -1133,11 +1168,10 @@ async function addForStaff(
       "This staff member has no login yet; add their photo once they have joined",
     );
   // Only for someone who holds a staff role here now: never a leaver or a guardian-only login.
-  if (!(await staffNow([s.userId])).has(s.userId))
-    throw coded.failedPrecondition(
-      "tenancy_staff_photo_not_staff",
-      "This person holds no staff role in this academy; give them one before adding their photo",
-    );
+  if (!(await staffNow([s.userId])).has(s.userId)) throw notStaff();
+  // Never for an erased account (SP-3): iam may still list its roles, and inside the erasure
+  // window (its files not deleted yet) the past-due row must stay the erasure's, not start over.
+  if (await isErased(s.userId)) throw notStaff();
   const selfApproved = s.userId === a.userID;
   if (selfApproved && !(await soleReviewer(a))) throw notOwnReview();
   await checkOwnUpload(a, id);
@@ -1318,7 +1352,8 @@ export const staffPhotoClearance = api(
  * Bring `left_at` in line with iam for these users (public ids) in one academy: set for anyone
  * who holds no staff role now, cleared for anyone who does again within the 30 days (after that
  * the row is the purge's; an erased account's rows are marked due at once, so they never come
- * back). Each changed staff record
+ * back; a row a purge has leased stays as it is, the sweep's reconciliation catches up). Each
+ * changed staff record
  * publishes `record-changed`, so open screens drop (or show again) the photo.
  */
 async function applyMembership(
@@ -1333,7 +1368,8 @@ async function applyMembership(
       ? await em.execute<{ staff_id: string }[]>(
           `UPDATE staff_official_photos SET left_at = NULL, version = version + 1, updated_at = now()
             WHERE user_id = ANY(?::uuid[]) AND left_at IS NOT NULL
-              AND left_at > now() - make_interval(days => ?) RETURNING staff_id::text`,
+              AND left_at > now() - make_interval(days => ?) AND NOT ${LEASED}
+          RETURNING staff_id::text`,
           [uuids(stay), STAFF_PHOTO_PURGE_DAYS],
         )
       : [];
@@ -1385,17 +1421,31 @@ export const _staffPhotoLeavers = new Subscription(grantChanged, "tenancy-staff-
   },
 });
 
-/** Reconcile one academy's photo rows with iam (grants that expired or started, lost events). */
+/**
+ * Reconcile one academy's photo rows: first any row of an erased account that is not due yet (one
+ * a write made after the erasure visited this academy) is marked due now, so this sweep deletes it
+ * and any file attached to it; then the rest with iam (grants that expired or started, lost events).
+ */
 async function reconcile(tenantId: string): Promise<number> {
-  const users = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ user_id: string }[]>(
+  const { users, erased } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    const marked = await em.execute<{ staff_id: string }[]>(
+      `UPDATE staff_official_photos
+            SET left_at = now() - make_interval(days => ?), version = version + 1, updated_at = now()
+          WHERE ${ERASED}
+            AND (left_at IS NULL OR left_at > now() - make_interval(days => ?))
+        RETURNING staff_id::text`,
+      [STAFF_PHOTO_PURGE_DAYS, STAFF_PHOTO_PURGE_DAYS],
+    );
+    if (marked.length) await reschedule(em, tenantId);
+    const all = await em.execute<{ user_id: string }[]>(
       `SELECT DISTINCT user_id::text AS user_id FROM staff_official_photos`,
-    ),
-  );
-  if (!users.length) return 0;
+    );
+    return { users: all, erased: marked.length };
+  });
+  if (!users.length) return erased;
   const ids = users.map((u) => toPublicId("user", u.user_id));
   const r = await applyMembership(tenantId, ids, await staffNow(ids, system(tenantId)));
-  return r.left + r.back;
+  return erased + r.left + r.back;
 }
 
 /**
@@ -1454,8 +1504,17 @@ async function auditClaimed(
 
 /**
  * Finish a claimed row: delete its recorded files, then any other file the staff record still
- * owns, then the row itself once nothing is left on it and it is still due (`cutoff`; null = the database's own 30 days ago). False when a file deletion
- * failed: the row stays for the next sweep.
+ * owns, then the row itself once nothing is left on it and it is still due (`cutoff`; null = the
+ * database's own 30 days ago). False when a file deletion failed, or another purge is deleting this
+ * row's files right now: the row stays for the next sweep.
+ *
+ * No connection is held while the files service works (SP-3): (1) a short transaction checks the
+ * row under its lock and takes its `purge_lease`; (2) the files service deletes every file of this
+ * purpose the record owns, with no transaction open; (3) a second short transaction deletes the
+ * row only under that same lease, still due and empty, or gives the lease back. While the lease
+ * stands a write that attached a file meanwhile is refused (`rowForWrite`), a return does not
+ * clear `left_at` (`applyMembership`) and no other purge takes the row, so the row is never
+ * deleted and made again while this delete-all runs, and no row points at a file it removed.
  */
 async function finish(
   tenantId: string,
@@ -1472,33 +1531,55 @@ async function finish(
           AND approved_file_id IS NULL AND pending_file_id IS NULL
           AND cardinality(doomed_file_ids) = 0`;
   const params = [staffUuid, cutoff, STAFF_PHOTO_PURGE_DAYS];
-  // Under the row's lock from the check to the delete: a write that attached a file meanwhile
-  // waits for it, then finds the row gone (or past due) and is refused (`rowForWrite`), so no
-  // row ever points at a file this delete-all removed.
+  // (1) Check and lease, in one short transaction.
+  const lease = await withTenant(orm, ctx, async (em) => {
+    const [still] = await em.execute<{ busy: boolean }[]>(
+      `SELECT ${LEASED} AS busy FROM staff_official_photos WHERE ${DUE_AND_EMPTY} FOR UPDATE`,
+      params,
+    );
+    if (!still) return { state: "none" as const };
+    if (still.busy) return { state: "busy" as const };
+    const [held] = await em.execute<{ lease: string }[]>(
+      `UPDATE staff_official_photos SET purge_lease = clock_timestamp()
+        WHERE staff_id = ?::uuid RETURNING purge_lease::text AS lease`,
+      [staffUuid],
+    );
+    return { state: "held" as const, lease: held!.lease };
+  });
+  if (lease.state === "none") return { ok: true, deleted: false };
+  if (lease.state === "busy") return { ok: false, deleted: false };
+  await raceAt("purge:before-remove-all", tenantId);
+  // (2) Then every file of this purpose the staff record still owns: one attached but never
+  // recorded (a refused "still checking" add, a write refused after its attach).
+  let removed = true;
+  try {
+    await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
+  } catch (e) {
+    warn("staff photo: file deletion failed; the purge sweep retries it", {
+      staffId,
+      reason: e instanceof Error ? e.message : String(e),
+    });
+    removed = false;
+  }
+  // (3) The row goes under our own lease, or the lease is given back.
   return withTenant(orm, ctx, async (em) => {
-    const [still] = await em.execute<{ staff_id: string }[]>(
-      `SELECT staff_id::text FROM staff_official_photos WHERE ${DUE_AND_EMPTY} FOR UPDATE`,
-      params,
-    );
-    if (!still) return { ok: true, deleted: false };
-    await raceAt("purge:before-remove-all", tenantId);
-    // Then every file of this purpose the staff record still owns: one attached but never
-    // recorded (a refused "still checking" add, a write refused after its attach).
-    try {
-      await files.removeOwnedFiles({ ownerId: staffId, purpose: STAFF_PHOTO_PURPOSE }, opts(as));
-    } catch (e) {
-      warn("staff photo: file deletion failed; the purge sweep retries it", {
-        staffId,
-        reason: e instanceof Error ? e.message : String(e),
-      });
-      return { ok: false, deleted: false };
+    const d = removed
+      ? await em.execute<{ staff_id: string }[]>(
+          `DELETE FROM staff_official_photos
+            WHERE ${DUE_AND_EMPTY} AND purge_lease = ?::timestamptz RETURNING staff_id::text`,
+          [...params, lease.lease],
+        )
+      : [];
+    if (d.length) {
+      await reschedule(em, tenantId);
+      return { ok: true, deleted: true };
     }
-    const d = await em.execute<{ staff_id: string }[]>(
-      `DELETE FROM staff_official_photos WHERE ${DUE_AND_EMPTY} RETURNING staff_id::text`,
-      params,
+    await em.execute(
+      `UPDATE staff_official_photos SET purge_lease = NULL
+        WHERE staff_id = ?::uuid AND purge_lease = ?::timestamptz`,
+      [staffUuid, lease.lease],
     );
-    if (d.length) await reschedule(em, tenantId);
-    return { ok: true, deleted: d.length > 0 };
+    return { ok: removed, deleted: false };
   });
 }
 
@@ -1546,6 +1627,14 @@ export async function onStaffPhotoAccountErased(
   const userUuid = tryFromPublicId("user", msg.userId);
   if (!userUuid) return { removed: 0 };
   const orm = await getOrm();
+  // First, for good: no reviewer adds a photo for this account from now on (SP-3), in any academy.
+  await withGlobal(orm, (em) =>
+    // guard-queries: global staff_photo_erased_users holds erased user ids only.
+    em.execute(
+      `INSERT INTO staff_photo_erased_users (user_id) VALUES (?::uuid) ON CONFLICT DO NOTHING`,
+      [userUuid],
+    ),
+  );
   const tenants = await withGlobal(orm, (em) =>
     // guard-queries: global the tenant registry (ids only) to visit each academy under its RLS.
     em.execute<{ id: string }[]>(`SELECT id::text FROM tenants`),

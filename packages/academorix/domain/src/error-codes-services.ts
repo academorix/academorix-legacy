@@ -808,6 +808,9 @@ export const SERVICE_ERROR_CODES = [
   "studio_you_cannot_pick_this_team",
   "studio_you_cannot_plan_for_this_team",
   "studio_you_cannot_tag_for_this_team",
+  "studio_unknown_board_origin",
+  "studio_video_board_stays_with_staff",
+  "studio_you_cannot_archive_this_formation",
   // wearables
   "wearables_athlete_not_found",
   "wearables_athleteid_or_teamid_is_required",

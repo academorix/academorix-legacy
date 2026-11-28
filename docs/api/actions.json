@@ -78714,7 +78714,7 @@
    },
    "output": {
     "type": "StudioFormationWire",
-    "hash": "2b485156261e"
+    "hash": "994249716fbe"
    },
    "source": "services/coaching/studio/formations.ts"
   },
@@ -78944,7 +78944,7 @@
    },
    "output": {
     "type": "StudioDrillViewWire",
-    "hash": "3d1e0407702c"
+    "hash": "e0c4129bd933"
    },
    "source": "services/coaching/studio/drills.ts"
   },
@@ -79347,12 +79347,12 @@
    },
    "input": {
     "type": "SaveBoardRequest",
-    "fields": 10,
-    "hash": "5d8a1afb39c8"
+    "fields": 11,
+    "hash": "3a6482a6dc4d"
    },
    "output": {
     "type": "StudioBoardViewWire",
-    "hash": "02a1f88d2af8"
+    "hash": "34d412dd383b"
    },
    "source": "services/coaching/studio/boards.ts"
   },
@@ -79496,7 +79496,7 @@
    },
    "output": {
     "type": "StudioDrillViewWire",
-    "hash": "3d1e0407702c"
+    "hash": "e0c4129bd933"
    },
    "source": "services/coaching/studio/drills.ts"
   },
@@ -79545,7 +79545,7 @@
    },
    "output": {
     "type": "StudioLineupViewWire",
-    "hash": "cf97bee50288"
+    "hash": "0a552b5505b0"
    },
    "source": "services/coaching/studio/lineups.ts"
   },
@@ -79685,7 +79685,7 @@
    },
    "output": {
     "type": "StudioBoardViewWire",
-    "hash": "02a1f88d2af8"
+    "hash": "34d412dd383b"
    },
    "source": "services/coaching/studio/boards.ts"
   },
@@ -79918,7 +79918,7 @@
    },
    "output": {
     "type": null,
-    "hash": "d55a84bd7c91"
+    "hash": "cf71bac9d9e8"
    },
    "source": "services/coaching/studio/drills.ts"
   },
@@ -79965,7 +79965,7 @@
    },
    "output": {
     "type": null,
-    "hash": "c241da03da36"
+    "hash": "bbe664be2bdc"
    },
    "source": "services/coaching/studio/formations.ts"
   },
@@ -80011,7 +80011,7 @@
    },
    "output": {
     "type": "StudioLineupViewWire",
-    "hash": "cf97bee50288"
+    "hash": "0a552b5505b0"
    },
    "source": "services/coaching/studio/lineups.ts"
   },
@@ -80521,7 +80521,7 @@
    },
    "output": {
     "type": "StudioFormationWire",
-    "hash": "2b485156261e"
+    "hash": "994249716fbe"
    },
    "source": "services/coaching/studio/formations.ts"
   },

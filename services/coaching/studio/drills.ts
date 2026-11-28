@@ -1,4 +1,12 @@
-import { filterDrills, forkDrill, validateDrillDraft, type DrillQuery } from "@academorix/domain";
+import {
+  drillPlanUsage,
+  filterDrills,
+  forkDrill,
+  planBlocksIn,
+  validateDrillDraft,
+  type DrillQuery,
+} from "@academorix/domain";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 
@@ -7,7 +15,7 @@ import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { BoardRow, DrillRow } from "./entities";
+import { BoardRow, DrillRow, PlanRow } from "./entities";
 import { getOrm } from "./orm";
 import {
   canEditDrill,
@@ -38,10 +46,17 @@ export const studioDrills = api(
         );
         const byId = new Map(rows.map((d) => [d.id as string, d]));
         const shown = filterDrills(rows.map(drillOf), q as DrillQuery);
-        return { drills: shown.map((d) => drillView(a, byId.get(d.id)!)) };
+        const usage = await planUsage(em);
+        return { drills: shown.map((d) => drillView(a, byId.get(d.id)!, usage.get(d.id) ?? 0)) };
       });
     }),
 );
+
+/** Live session plans per drill ("In 3 session plans"; the archive dialog's "plans that use it"). */
+async function planUsage(em: EntityManager): Promise<Map<string, number>> {
+  const plans = await em.find(PlanRow, { archivedAt: null }, { limit: 2000 });
+  return drillPlanUsage(plans.map((p) => ({ blocks: planBlocksIn(p.content) })));
+}
 
 interface SaveDrillRequest extends DrillDraftWire {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -111,6 +126,8 @@ export const saveStudioDrill = api(
                 draft: rest,
                 sportKey: req.sportKey,
                 boardId: req.boardId === undefined ? drill.boardId : req.boardId,
+                updatedBy: a.userID,
+                updatedByName: a.displayName,
                 version: drill.version + 1,
                 updatedAt: now,
               });
@@ -138,6 +155,8 @@ export const saveStudioDrill = api(
               title,
               category,
               draft: rest,
+              updatedBy: a.userID,
+              updatedByName: a.displayName,
               version: 1,
               updatedAt: now,
               archivedAt: null,
@@ -155,7 +174,7 @@ export const saveStudioDrill = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return drillView(a, d);
+          return drillView(a, d, (await withTenant(orm, a, planUsage)).get(d.id) ?? 0);
         },
       );
     }),
@@ -202,6 +221,8 @@ export const forkStudioDrill = api(
               title: copy.title,
               category: copy.category,
               draft: src.draft,
+              updatedBy: a.userID,
+              updatedByName: a.displayName,
               version: 1,
               updatedAt: now,
               archivedAt: null,

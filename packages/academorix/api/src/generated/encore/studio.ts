@@ -44,6 +44,24 @@ export namespace studio {
         sequence: JsonObject | null
     }
 
+    /**
+     * The plan a drill's board belongs to, and its blocks in order (`boardPlanContext`).
+     */
+    export interface BoardPlanContextWire {
+        planId: string
+        title: string
+        eventId: string | null
+        startsAt: string | null
+        minutes: number
+        blocks: {
+            id: string
+            phase: string
+            title: string
+            durationMin: number
+            onThisBoard: boolean
+        }[]
+    }
+
     export interface CreateFormationRequest {
         idempotencyKey: string
         sportKey: string
@@ -282,6 +300,12 @@ export namespace studio {
         sharedWithAthletes: boolean
         drillId?: string | null
         version?: number
+        /**
+         * Where a new board came from: "video" when opened from a match video moment (such a board is
+         * never shared with athletes). Ignored on an update: a board keeps its origin.
+         */
+        origin?: string
+
         /**
          * The operation batches committed since the last save (the editor's `summarizeBatches`):
          * one `studio_board.batch_committed` audit event each. Ids and counts only.
@@ -546,6 +570,15 @@ export namespace studio {
         archivedAt: string | null
         team: TeamRefWire | null
         canEdit: boolean
+        /**
+         * studio | video: a board opened from a match video moment is never shared with athletes.
+         */
+        origin: string
+
+        /**
+         * The session plan this drill's board belongs to (the session strip); null for a free board.
+         */
+        plan: BoardPlanContextWire | null
     }
 
     export interface StudioDrillViewWire {
@@ -558,6 +591,16 @@ export namespace studio {
         updatedAt: string
         archivedAt: string | null
         canEdit: boolean
+        /**
+         * Who changed it last ("edited by"); null when unknown (saved before it was kept).
+         */
+        updatedByName: string | null
+
+        /**
+         * Live session plans that use it ("In 3 session plans").
+         */
+        usedInPlans: number
+
         title: string
         category: string
         objective: string
@@ -586,6 +629,10 @@ export namespace studio {
         ownerUserId: string
         updatedAt: string
         canEdit: boolean
+        /**
+         * Live lineups that use it ("Used in 6 lineups"); they keep their version.
+         */
+        usedInLineups: number
     }
 
     export interface StudioLineupSummaryWire {
@@ -1110,6 +1157,7 @@ export namespace studio {
                 content:            params.content,
                 drillId:            params.drillId,
                 id:                 params.id,
+                origin:             params.origin,
                 sharedWithAthletes: params.sharedWithAthletes,
                 sportKey:           params.sportKey,
                 teamId:             params.teamId,
@@ -1334,7 +1382,7 @@ export namespace studio {
         }
 
         /**
-         * The academy's formations for a sport (all sports when omitted).
+         * The academy's live formations for a sport (all sports when omitted); archived ones are left out.
          */
         public async studioFormations(params: {
     sportKey?: string

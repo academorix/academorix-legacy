@@ -156,6 +156,11 @@ export const NoteSchema = z.object({
   y: coord,
   text: z.string().min(1).max(280),
   style: z.enum(NOTE_STYLES).optional(),
+  /**
+   * Staff only (StudioComments "staff-only note"): kept out of every athlete and guardian view
+   * of a shared board (`athleteBoardView`). Absent = shown with the board.
+   */
+  staffOnly: z.boolean().optional(),
 });
 
 export const PointSchema = z.object({ x: coord, y: coord });

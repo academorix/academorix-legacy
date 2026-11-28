@@ -27,6 +27,8 @@ export const BoardRow = defineEntity({
     athleteIds: p.json<string[]>(),
     sharedWithAthletes: p.boolean(),
     drillId: p.text().nullable(),
+    /** studio | video (opened from a match video moment: never shared with athletes). */
+    origin: p.text().default("studio"),
     version: p.integer(),
     updatedAt: ts(),
     archivedAt: ts().nullable(),
@@ -49,6 +51,9 @@ export const DrillRow = defineEntity({
     category: p.text(),
     /** The rest of the DrillDraft (objective, duration, intensity, players, lists). */
     draft: p.json<Record<string, unknown>>(),
+    /** Who changed it last ("edited by"); null for drills saved before it was kept. */
+    updatedBy: p.text().nullable(),
+    updatedByName: p.text().nullable(),
     version: p.integer(),
     updatedAt: ts(),
     archivedAt: ts().nullable(),
@@ -164,6 +169,8 @@ export const FormationRow = defineEntity({
     ownerUserId: publicIdRef("user"),
     version: p.integer(),
     updatedAt: ts(),
+    /** Archived formations leave the list; lineups that use one keep rendering it. */
+    archivedAt: ts().nullable(),
   },
 });
 

@@ -332972,7 +332972,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/coaching/studio-sync/stream.ts:34"
+   "source": "services/coaching/studio-sync/stream.ts:37"
   },
   {
    "service": "studio",
@@ -335001,7 +335001,7 @@
      "session"
     ]
    },
-   "source": "services/coaching/studio/sessions.ts:196"
+   "source": "services/coaching/studio/sessions.ts:203"
   },
   {
    "service": "studio",
@@ -335101,7 +335101,7 @@
      "recorded"
     ]
    },
-   "source": "services/coaching/studio/boards.ts:386"
+   "source": "services/coaching/studio/boards.ts:458"
   },
   {
    "service": "studio",
@@ -335318,6 +335318,71 @@
      },
      "canEdit": {
       "type": "boolean"
+     },
+     "origin": {
+      "type": "string"
+     },
+     "plan": {
+      "type": "object",
+      "properties": {
+       "planId": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "eventId": {
+        "type": "string",
+        "nullable": true
+       },
+       "startsAt": {
+        "type": "string",
+        "nullable": true
+       },
+       "minutes": {
+        "type": "number"
+       },
+       "blocks": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "phase": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "durationMin": {
+           "type": "number"
+          },
+          "onThisBoard": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "phase",
+          "title",
+          "durationMin",
+          "onThisBoard"
+         ]
+        }
+       }
+      },
+      "required": [
+       "planId",
+       "title",
+       "eventId",
+       "startsAt",
+       "minutes",
+       "blocks"
+      ],
+      "name": "BoardPlanContextWire",
+      "nullable": true
      }
     },
     "required": [
@@ -335333,11 +335398,13 @@
      "updatedAt",
      "archivedAt",
      "team",
-     "canEdit"
+     "canEdit",
+     "origin",
+     "plan"
     ],
     "name": "StudioBoardViewWire"
    },
-   "source": "services/coaching/studio/boards.ts:110"
+   "source": "services/coaching/studio/boards.ts:121"
   },
   {
    "service": "studio",
@@ -335455,7 +335522,7 @@
      "boards"
     ]
    },
-   "source": "services/coaching/studio/boards.ts:80"
+   "source": "services/coaching/studio/boards.ts:91"
   },
   {
    "service": "studio",
@@ -335674,6 +335741,15 @@
      }
     },
     {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string"
+     }
+    },
+    {
      "name": "batches",
      "wireName": "batches",
      "in": "body",
@@ -335913,6 +335989,71 @@
      },
      "canEdit": {
       "type": "boolean"
+     },
+     "origin": {
+      "type": "string"
+     },
+     "plan": {
+      "type": "object",
+      "properties": {
+       "planId": {
+        "type": "string"
+       },
+       "title": {
+        "type": "string"
+       },
+       "eventId": {
+        "type": "string",
+        "nullable": true
+       },
+       "startsAt": {
+        "type": "string",
+        "nullable": true
+       },
+       "minutes": {
+        "type": "number"
+       },
+       "blocks": {
+        "type": "array",
+        "items": {
+         "type": "object",
+         "properties": {
+          "id": {
+           "type": "string"
+          },
+          "phase": {
+           "type": "string"
+          },
+          "title": {
+           "type": "string"
+          },
+          "durationMin": {
+           "type": "number"
+          },
+          "onThisBoard": {
+           "type": "boolean"
+          }
+         },
+         "required": [
+          "id",
+          "phase",
+          "title",
+          "durationMin",
+          "onThisBoard"
+         ]
+        }
+       }
+      },
+      "required": [
+       "planId",
+       "title",
+       "eventId",
+       "startsAt",
+       "minutes",
+       "blocks"
+      ],
+      "name": "BoardPlanContextWire",
+      "nullable": true
      }
     },
     "required": [
@@ -335928,11 +336069,13 @@
      "updatedAt",
      "archivedAt",
      "team",
-     "canEdit"
+     "canEdit",
+     "origin",
+     "plan"
     ],
     "name": "StudioBoardViewWire"
    },
-   "source": "services/coaching/studio/boards.ts:241"
+   "source": "services/coaching/studio/boards.ts:299"
   },
   {
    "service": "studio",
@@ -337101,6 +337244,13 @@
      "canEdit": {
       "type": "boolean"
      },
+     "updatedByName": {
+      "type": "string",
+      "nullable": true
+     },
+     "usedInPlans": {
+      "type": "number"
+     },
      "title": {
       "type": "string"
      },
@@ -337158,6 +337308,8 @@
      "updatedAt",
      "archivedAt",
      "canEdit",
+     "updatedByName",
+     "usedInPlans",
      "title",
      "category",
      "objective",
@@ -337172,7 +337324,7 @@
     ],
     "name": "StudioDrillViewWire"
    },
-   "source": "services/coaching/studio/drills.ts:165"
+   "source": "services/coaching/studio/drills.ts:184"
   },
   {
    "service": "studio",
@@ -337264,6 +337416,13 @@
         "canEdit": {
          "type": "boolean"
         },
+        "updatedByName": {
+         "type": "string",
+         "nullable": true
+        },
+        "usedInPlans": {
+         "type": "number"
+        },
         "title": {
          "type": "string"
         },
@@ -337321,6 +337480,8 @@
         "updatedAt",
         "archivedAt",
         "canEdit",
+        "updatedByName",
+        "usedInPlans",
         "title",
         "category",
         "objective",
@@ -337341,7 +337502,7 @@
      "drills"
     ]
    },
-   "source": "services/coaching/studio/drills.ts:23"
+   "source": "services/coaching/studio/drills.ts:31"
   },
   {
    "service": "studio",
@@ -337559,6 +337720,13 @@
      "canEdit": {
       "type": "boolean"
      },
+     "updatedByName": {
+      "type": "string",
+      "nullable": true
+     },
+     "usedInPlans": {
+      "type": "number"
+     },
      "title": {
       "type": "string"
      },
@@ -337616,6 +337784,8 @@
      "updatedAt",
      "archivedAt",
      "canEdit",
+     "updatedByName",
+     "usedInPlans",
      "title",
      "category",
      "objective",
@@ -337630,7 +337800,7 @@
     ],
     "name": "StudioDrillViewWire"
    },
-   "source": "services/coaching/studio/drills.ts:57"
+   "source": "services/coaching/studio/drills.ts:72"
   },
   {
    "service": "studio",
@@ -337796,6 +337966,9 @@
      },
      "canEdit": {
       "type": "boolean"
+     },
+     "usedInLineups": {
+      "type": "number"
      }
     },
     "required": [
@@ -337809,11 +337982,12 @@
      "version",
      "ownerUserId",
      "updatedAt",
-     "canEdit"
+     "canEdit",
+     "usedInLineups"
     ],
     "name": "StudioFormationWire"
    },
-   "source": "services/coaching/studio/formations.ts:178"
+   "source": "services/coaching/studio/formations.ts:193"
   },
   {
    "service": "studio",
@@ -337904,6 +338078,9 @@
         },
         "canEdit": {
          "type": "boolean"
+        },
+        "usedInLineups": {
+         "type": "number"
         }
        },
        "required": [
@@ -337917,7 +338094,8 @@
         "version",
         "ownerUserId",
         "updatedAt",
-        "canEdit"
+        "canEdit",
+        "usedInLineups"
        ],
        "name": "StudioFormationWire"
       }
@@ -337927,7 +338105,7 @@
      "formations"
     ]
    },
-   "source": "services/coaching/studio/formations.ts:105"
+   "source": "services/coaching/studio/formations.ts:115"
   },
   {
    "service": "studio",
@@ -338091,6 +338269,9 @@
      },
      "canEdit": {
       "type": "boolean"
+     },
+     "usedInLineups": {
+      "type": "number"
      }
     },
     "required": [
@@ -338104,11 +338285,12 @@
      "version",
      "ownerUserId",
      "updatedAt",
-     "canEdit"
+     "canEdit",
+     "usedInLineups"
     ],
     "name": "StudioFormationWire"
    },
-   "source": "services/coaching/studio/formations.ts:129"
+   "source": "services/coaching/studio/formations.ts:143"
   },
   {
    "service": "studio",
@@ -338167,7 +338349,7 @@
      "archived"
     ]
    },
-   "source": "services/coaching/studio/sessions.ts:53"
+   "source": "services/coaching/studio/sessions.ts:55"
   },
   {
    "service": "studio",
@@ -338358,6 +338540,9 @@
        },
        "canEdit": {
         "type": "boolean"
+       },
+       "usedInLineups": {
+        "type": "number"
        }
       },
       "required": [
@@ -338371,7 +338556,8 @@
        "version",
        "ownerUserId",
        "updatedAt",
-       "canEdit"
+       "canEdit",
+       "usedInLineups"
       ],
       "name": "StudioFormationWire",
       "nullable": true
@@ -338958,6 +339144,9 @@
        },
        "canEdit": {
         "type": "boolean"
+       },
+       "usedInLineups": {
+        "type": "number"
        }
       },
       "required": [
@@ -338971,7 +339160,8 @@
        "version",
        "ownerUserId",
        "updatedAt",
-       "canEdit"
+       "canEdit",
+       "usedInLineups"
       ],
       "name": "StudioFormationWire",
       "nullable": true
@@ -339639,7 +339829,7 @@
     ],
     "name": "MyRoleViewWire"
    },
-   "source": "services/coaching/studio/sessions.ts:351"
+   "source": "services/coaching/studio/sessions.ts:358"
   },
   {
    "service": "studio",
@@ -339743,7 +339933,7 @@
      "roles"
     ]
    },
-   "source": "services/coaching/studio/sessions.ts:291"
+   "source": "services/coaching/studio/sessions.ts:298"
   },
   {
    "service": "studio",
@@ -340910,7 +341100,7 @@
     ],
     "name": "SessionStudioWire"
    },
-   "source": "services/coaching/studio/sessions.ts:189"
+   "source": "services/coaching/studio/sessions.ts:196"
   },
   {
    "service": "studio",
@@ -341253,7 +341443,7 @@
     ],
     "name": "StudioSquadWire"
    },
-   "source": "services/coaching/studio/boards.ts:64"
+   "source": "services/coaching/studio/boards.ts:75"
   },
   {
    "service": "studio",
@@ -341313,7 +341503,7 @@
      "teams"
     ]
    },
-   "source": "services/coaching/studio/boards.ts:48"
+   "source": "services/coaching/studio/boards.ts:59"
   },
   {
    "service": "support",

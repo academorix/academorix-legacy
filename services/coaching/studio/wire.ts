@@ -65,6 +65,26 @@ export interface StudioBoardViewWire {
   archivedAt: string | null;
   team: TeamRefWire | null;
   canEdit: boolean;
+  /** studio | video: a board opened from a match video moment is never shared with athletes. */
+  origin: string;
+  /** The session plan this drill's board belongs to (the session strip); null for a free board. */
+  plan: BoardPlanContextWire | null;
+}
+
+/** The plan a drill's board belongs to, and its blocks in order (`boardPlanContext`). */
+export interface BoardPlanContextWire {
+  planId: string;
+  title: string;
+  eventId: string | null;
+  startsAt: string | null;
+  minutes: number;
+  blocks: {
+    id: string;
+    phase: string;
+    title: string;
+    durationMin: number;
+    onThisBoard: boolean;
+  }[];
 }
 
 export interface StudioPlayerWire {
@@ -138,6 +158,10 @@ export interface StudioDrillViewWire extends DrillDraftWire {
   updatedAt: string;
   archivedAt: string | null;
   canEdit: boolean;
+  /** Who changed it last ("edited by"); null when unknown (saved before it was kept). */
+  updatedByName: string | null;
+  /** Live session plans that use it ("In 3 session plans"). */
+  usedInPlans: number;
 }
 
 export interface PlanBlockWire {
@@ -215,6 +239,8 @@ export interface StudioFormationWire {
   ownerUserId: string;
   updatedAt: string;
   canEdit: boolean;
+  /** Live lineups that use it ("Used in 6 lineups"); they keep their version. */
+  usedInLineups: number;
 }
 
 export interface LineupContentWire {

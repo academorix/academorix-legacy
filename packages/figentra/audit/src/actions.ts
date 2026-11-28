@@ -1773,6 +1773,8 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lineup.saved": a("Lineup saved", "development", "lineup", "update"),
   "lineup.archived": a("Lineup archived", "development", "lineup", "delete"),
   "studio_formation.saved": a("Formation saved", "development", "studio_formation", "update"),
+  /** Archived: it leaves the list and the pickers; lineups that use it keep their version. */
+  "studio_formation.archived": a("Formation archived", "development", "studio_formation", "delete"),
   /** A prop asset (kit, ball, cones, trophy) made from a reference image (row 12.25). */
   "studio_prop.created": a("Studio prop created", "development", "studio_prop", "create"),
   "studio_prop.archived": a("Studio prop archived", "development", "studio_prop", "delete"),

@@ -14,6 +14,7 @@ import {
   type DocClientMessage,
   type DocErrorCode,
   type PeerWire,
+  type ViewWire,
 } from "@academorix/collaboration";
 import { warn } from "encore.dev/log";
 
@@ -64,6 +65,8 @@ export interface DocOutFrame {
   from?: string;
   /** aware: the sender's AI, while it works (ADR 0039). */
   ai?: AiAwareWire | null;
+  /** aware: the sender's step and viewport (Follow). */
+  view?: ViewWire | null;
 }
 
 export type BoardEvent =
@@ -74,6 +77,7 @@ export type BoardEvent =
       cursor: CursorWire | null;
       selection: string[];
       ai?: AiAwareWire | null;
+      view?: ViewWire | null;
     }
   | { t: "peer_left"; key: string };
 
@@ -96,7 +100,13 @@ interface LiveDoc {
   conns: Map<string, { conn: BoardConn; canEdit: boolean }>;
   peers: Map<
     string,
-    { peer: PeerWire; cursor: CursorWire | null; selection: string[]; ai?: AiAwareWire | null }
+    {
+      peer: PeerWire;
+      cursor: CursorWire | null;
+      selection: string[];
+      ai?: AiAwareWire | null;
+      view?: ViewWire | null;
+    }
   >;
   dirty: boolean;
   lastPersist: number;
@@ -211,6 +221,8 @@ export class BoardHub {
           cursor: m.cursor,
           selection: m.selection,
           ...(ai ? { ai } : {}),
+          // Where they look: a step and metres only, already narrowed by `parseView`.
+          ...(m.view ? { view: m.view } : {}),
         };
         await this.publish(d, ev);
         return;
@@ -258,6 +270,7 @@ export class BoardHub {
         cursor: ev.cursor,
         selection: ev.selection,
         ...(ev.ai ? { ai: ev.ai } : {}),
+        ...(ev.view ? { view: ev.view } : {}),
       });
       for (const { conn } of d.conns.values()) if (conn.key !== ev.peer.key) conn.send(ev);
       return;

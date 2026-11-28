@@ -11,6 +11,8 @@
 import type {
   Availability,
   BatchSummary,
+  BoardOrigin,
+  BoardPlanContext,
   InjuryStatus,
   BoardContent,
   CurriculumStatus,
@@ -107,6 +109,10 @@ export interface StudioBoardSummary {
 export interface StudioBoardView extends StudioBoard {
   team: TeamRef | null;
   canEdit: boolean;
+  /** "video": opened from a match video moment, so it stays with the team's staff (never shared). */
+  origin: BoardOrigin;
+  /** The session plan this drill's board belongs to (the session strip); null for a free board. */
+  plan: BoardPlanContext | null;
 }
 
 /** A squad member as the board / lineup builder shows them. */
@@ -208,6 +214,8 @@ export interface StudioFormation extends Formation {
   ownerUserId: Id<"user">;
   updatedAt: Iso;
   canEdit: boolean;
+  /** Live lineups that use it ("Used in 6 lineups"); they keep the version they were picked at. */
+  usedInLineups: number;
 }
 
 export interface StudioLineupView extends Lineup {
@@ -220,6 +228,10 @@ export interface StudioLineupView extends Lineup {
 
 export interface StudioDrillView extends Drill {
   canEdit: boolean;
+  /** Who changed it last ("edited by"); null when not known (saved before it was kept). */
+  updatedByName: string | null;
+  /** Live session plans that use it ("In 3 session plans"). */
+  usedInPlans: number;
 }
 
 export interface StudioDrillQuery {
@@ -280,6 +292,8 @@ export type BoardDraft = {
   drillId?: Id<"drill"> | null;
   /** Required on update (optimistic lock). */
   version?: number;
+  /** Where a new board came from ("video": a match video moment). Kept as created. */
+  origin?: BoardOrigin;
   /**
    * The operation batches committed since the last save (`summarizeBatches`): one audit event
    * each, ids and counts only.
@@ -305,7 +319,7 @@ export type LineupDraft = LineupContent & {
   version?: number;
 };
 
-export type StudioItemKind = "board" | "drill" | "plan" | "lineup";
+export type StudioItemKind = "board" | "drill" | "plan" | "lineup" | "formation";
 
 // --- curricula (row 2.34) ------------------------------------------------------------------------
 
@@ -460,7 +474,10 @@ export interface StudioApi {
   /** Archives a prop (its creator or an academy editor). Boards that placed it keep it. */
   archiveStudioProp(input: Idempotent & { id: Id<"studioProp"> }): Promise<{ archived: true }>;
 
-  /** Archives (never hard-deletes) a board, drill, plan or lineup. */
+  /**
+   * Archives (never hard-deletes) a board, drill, plan, lineup or academy formation (a lineup that
+   * uses an archived formation keeps its pinned version).
+   */
   archiveStudioItem(
     input: Idempotent & { kind: StudioItemKind; id: string },
   ): Promise<{ archived: true }>;

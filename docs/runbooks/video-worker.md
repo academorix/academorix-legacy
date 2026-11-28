@@ -395,6 +395,42 @@ pushes `Dockerfile.cpu`, the PaddleOCR recogniser in the cloud job (the GPU imag
 cost per job at CPU prices (the operator view names `"cloudrun"` runs and counts them as not
 priced until the me-central1 rate is read, ACA-907).
 
+## The EU GPU job (Cloud Run, europe-west4; ADR 0073 addendum)
+
+Owner decision 27 Nov 2026 (FIG-88): GPU processing in the EU, a US fallback, always disclosed; stored
+data stays in Doha. Infrastructure: `infra/gcp-vision/gpu.tf` and `docs/runbooks/gcp-vision.md` section 10
+(branch `feat/vision-gcp-infra-2026-11-27`). Everything below is code and docs only: nothing is applied,
+no job exists, every runner flag stays `"fake"` and both new switches stay off.
+
+**What exists in code (ACA-847 / ACA-2269):**
+
+| Piece | Where | State |
+| --- | --- | --- |
+| Runner `"cloudrun-gpu"` for every kind (`video.analysis.runner`, `video.highlights.runner`, `video.skills.runner`, `video.trialDay.runner`) | `runner-choice.ts`, `cloudrun-config.ts` (`gpuRuntime`, `cloudRunSelection`), the same `CloudRunJobRunner` | Refused unless the server reads `video.privacy.assessmentSigned` **and** `video.privacy.gpuTransferAssessed` (mirrors `gpu_transfer_assessed`), the environment has its GPU job ids in `services/lib/env-config.ts` `VIDEO_GPU_JOBS_BY_ENV_NAME` (empty; project id, project number, job name, all public) and the allowance is registered. Job rows store `"cloudrun-gpu"` |
+| US fallback | `video.gpu.usFallback` (global, off) | Off: the EU job only. On: the US job when the EU job refuses a run for capacity (429, `RESOURCE_EXHAUSTED`, `UNAVAILABLE`; never a permission error), or while the EU job isn't wired |
+| Regions | `cloudrun-client.ts` | The CPU job may only be in me-central1; a GPU client only in europe-west4 or us-central1, asked for exactly; an execution is accepted only under its own job, region and the project id or the configured project number |
+| Signed URL | `batch-runner.ts` `start`, `services/platform/files/video-job-ttl.ts` | The GPU job's one GET URL lives 15 minutes (the CPU job keeps the hour), signed keylessly by the API's service account (IAM `signBlob`) |
+| Worker | `worker/batch.py` signed-url mode, `Dockerfile.gpu` | One https Cloud Storage URL only, read into `/scratch` (RAM), TMPDIR there too, only `result.json` and a clip job's MP4s uploaded (never to `raw/`), every entry under `/scratch` deleted in a `finally` |
+| Disclosure | `processing-place.ts` (`processedIn`), `ProcessedInNotice` (console, mobile) | "Analysed on secure servers in the EU" (or "in the US") on match review and the phone's results and family summary; nothing for Doha or the demo engine |
+| Build-context guard | `workers/video-analysis/.dockerignore`, `tests/test_build_context.py` | No footage, weights, data or `.env*` file can reach any worker image; Dockerfiles copy code only |
+
+**Weights in images: none.** No image ships model weights. The generic RF-DETR Small COCO checkpoint
+(Apache-2.0, ADR 0042 and 0073) is downloaded at job start from the Doha models bucket and checked against
+`WEIGHTS_SHA256`.
+
+**Owner steps (in order, after the infrastructure steps of `docs/runbooks/gcp-vision.md` section 10):**
+
+1. The signing permission for the API's runtime account (keyless V4 URLs need `iam.serviceAccounts.signBlob`
+   on itself): `docs/runbooks/gcp-vision.md` section 10, "Owner steps" item 3 (check first whether Encore's
+   account already has it).
+2. A pull request fills `VIDEO_GPU_JOBS_BY_ENV_NAME` for the environment with the public ids the infra
+   outputs give (project id, project number, `academorix-vision-gpu`).
+3. CI builds `Dockerfile.gpu` and pushes it to the EU repository; the job pins the digest (infra).
+4. Sign the DPIA addendum (`docs/policies/dpia-video-analysis.md` section 17a), approve the redrafted B12 and
+   the v1.1 processing addendum's video items, make the new consent text version live.
+5. An operator sets `video.privacy.gpuTransferAssessed` (and `video.privacy.assessmentSigned`), then one
+   runner flag to `"cloudrun-gpu"` in staging first; `video.gpu.usFallback` only if counsel keeps the US.
+
 ## For the DPIA
 
 Facts for `docs/policies/dpia-video-analysis.md` and the guardian text B12 (both edited by their own

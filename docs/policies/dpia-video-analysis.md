@@ -7,6 +7,14 @@
 > replaced below. The detector is the generic RF-DETR Small model (COCO weights,
 > Apache-2.0); the football fine-tunes are not shipped (section 12). Not signed; nothing goes live on
 > this draft.
+>
+> **EU GPU addendum (DRAFT — for owner and counsel, 28 Nov 2026; section 17a).** On the owner's decision
+> of 27 Nov 2026 (FIG-88), processing may also run on a GPU Cloud Run job in the EU (europe-west4, the
+> Netherlands), with a US job (us-central1) as a fallback that is off by default; it is always disclosed
+> and **every stored byte stays in Doha**. Wherever sections 1 to 17 say "processed in Doha only" or
+> "no fallback region", read section 17a: it describes the second runner, its safeguards and what the
+> owner and counsel must assess before it may be switched on (`video.privacy.gpuTransferAssessed`).
+> Storage in Doha only is unchanged.
 
 Status: **draft, ready for counsel and the privacy contact (DPO); not signed** (finished 26 Nov 2026,
 ACA-866, from the code and the PII tables). Sections 1 to 11 were written before the build; sections
@@ -173,7 +181,8 @@ must not be used to judge staff performance or for discipline (section 9).
 Children's raw video, frames, working copies, results, clips, reels, model weights, the worker image,
 the job logs and any evaluation set are stored **and** processed in Google Cloud me-central1 (Doha)
 only. There is no recorded exception for video and no fallback region: a step that can't run in Doha
-does not run. Any change needs this assessment updated and re-signed first.
+does not run. Any change needs this assessment updated and re-signed first. *(Proposed change for
+processing only, storage unchanged: section 17a, the EU GPU addendum, DRAFT.)*
 
 **Inside Doha, the worker still keeps nothing (required design):**
 
@@ -604,6 +613,7 @@ The rule (section 4) is not configurable. It holds at each layer:
 | Google Cloud (Cloud Storage, via `platform/files`) | Raw video, clips, reels | me-central1 (Doha) | Images of children, staff, opponents | Private bucket, encryption at rest, TLS only, resumable upload sessions per object, signed URLs only. The video bucket (`video.storage.provider` = `"gcs"`) is not built yet |
 | Google Cloud (Postgres for the backend) | Structured video data | me-central1 (Doha), with the backend | Track ids, numbers, links to athletes | Existing processor |
 | Google Cloud (Cloud Run job, Artifact Registry, Cloud Logging) | Analysis on CPU | me-central1 (Doha) only; no fallback region | Images of children for the life of a job | **Not built, not live** (ADR 0073). Add the row to `docs/policies/sub-processors.md` and DPA Annex C before any real runner goes on |
+| Google Cloud (GPU Cloud Run job, EU Artifact Registry, Cloud Logging), section 17a | Analysis on GPU (runner `"cloudrun-gpu"`) | Processing in europe-west4 (the Netherlands); us-central1 only as the declared fallback, off by default; **nothing stored there** | Images of children in RAM for the life of a job (one transient copy) | **DRAFT, not built in any environment, not live**; refused unless `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` are on. Same sub-processor (Google Cloud), new processing locations: the v1.1 processing addendum's [PUBLISH WHEN VIDEO GOES LIVE] items |
 | Text step under the AI addendum (not video) | Text summaries and "Ask about this match" | as the AI addendum states (Anthropic Claude API, United States; Amazon Bedrock, eu-north-1, only while `ai.provider.bedrock` is on) | Numbers, events, a consented child's first name; never a frame | Assessed in the AI addendum and its sign pack (parts A, B, D), not here |
 | Camera partner, live ingest service | 5b / 5c | — | — | **Not chosen.** Needs this assessment updated and re-signed |
 | Amazon Web Services (the AWS Batch design of ADR 0045) | — | — | none | **Superseded** by ADR 0073; never deployed; no video goes to AWS |
@@ -622,6 +632,64 @@ The risk table of section 10 stands. These follow from sections 12 to 16:
 | 22 | The worker is given power to read video beyond its job | Low | High | Short-lived signed URLs per job (one GET for the video, one PUT for `result.json`, and for a clip job one PUT per clip and reel its own spec names, nothing else); no bucket credentials; the job's service account has no project permissions; enrol token signs `start` once; no video-reading key in the job's environment |
 | 23 | A Studio board keeps a child's identity after withdrawal | Low | Low | Boards carry shirt numbers only, never an athlete id or a name |
 | 24 | Staging data mistaken for real footage | Low | Medium | Staging runs only the fake runner on invented data and is never sent children's footage (staging-gcp is not in Doha); a real runner is refused without the signed assessment and allowance |
+
+## 17a. EU GPU processing addendum (DRAFT — for owner and counsel, 28 Nov 2026)
+
+**Decision being assessed.** The owner decided on 27 Nov 2026 (FIG-88) that GPU processing of video in
+the EU, with a US fallback, is allowed and always disclosed, and that stored data stays in Doha. ADR 0073
+(addendum) records the design; `infra/gcp-vision/gpu.tf` (branch `feat/vision-gcp-infra-2026-11-27`)
+and the engine (branch `feat/vision-engine-phase2-2026-11-27`) build it, off everywhere. This section is
+a draft for the owner and counsel (ACA-866); it does not change the Doha-only rule for **storage**.
+
+**What changes, what doesn't.**
+
+| | Before (sections 7, 17) | With the addendum |
+| --- | --- | --- |
+| Storage of raw video, clips, results, weights, logs of record | Google Cloud me-central1 (Doha) | Unchanged: Doha only. No bucket, disk or database outside Doha |
+| Processing | CPU Cloud Run job, me-central1 | The CPU job **or** the GPU Cloud Run job in **europe-west4** (NVIDIA L4); **us-central1** only as the declared fallback (`video.gpu.usFallback`, off by default) |
+| What leaves Doha | Nothing | One transient copy of the one video of a job, read into RAM by the GPU job, deleted when the job ends; the job's numbers come back to Doha |
+| Disclosure | — | Every analysis read carries `processedIn` (`doha` / `eu` / `us`); the console and the app say "Analysed on secure servers in the EU" (or "in the US") wherever the result or its analysis appears; the privacy notice and DPA name the places |
+| Switches | `video.privacy.assessmentSigned` | Also `video.privacy.gpuTransferAssessed` (this section signed; mirrors the infrastructure variable `gpu_transfer_assessed`); both off in every environment |
+
+**How the transient copy is handled (as built in code, not live).**
+
+- The API mints, per task attempt, ONE V4 signed GET URL of the one `raw/` object, valid 15 minutes,
+  signed keylessly with IAM `signBlob` by the API's own service account. The GPU job's own service account
+  has **no grant on `raw/`** and can read no video by itself.
+- The worker refuses anything but one https URL on Cloud Storage, streams the video into `/scratch`, an
+  in-memory `emptyDir` (RAM, part of the task's 32 GiB; never a disk), writes every working file and the
+  analysis processes' frames there, and uploads only `result.json` (and a clip job's named MP4s) to Doha
+  through 15-minute signed PUT URLs; an upload to a `raw/` path is refused.
+- Every entry under `/scratch` is deleted in a `finally` on success, failure, crash and Cloud Run's
+  SIGTERM; the volume ends with the instance. The worker image (EU Artifact Registry) holds code only:
+  no footage, no weights, no personal data (build-context guard `workers/video-analysis/tests/test_build_context.py`).
+- The job's environment has ids, the callback URL and the enrol token only (as the CPU job); logs carry
+  step names and error codes only.
+- The US job is used only while the operator switch is on, and then only when the EU job refuses a run
+  for capacity or is not wired; the result then says "in the US".
+
+**Transfer assessment (for counsel).** The copy is personal data of children (images) processed for the
+life of one job in the EU, and possibly the US, by Google Cloud, the existing sub-processor, under the
+DPA. Counsel is asked to confirm, before `video.privacy.gpuTransferAssessed` is set: (a) the legal basis
+for the transfer from Qatar (and the academy's own country) to the EU and the US, and whether the US
+fallback should stay available at all; (b) that the guardian consent text names the processing places
+(B12 redrafted 28 Nov 2026, `docs/policies/ai-consent-texts.md`; a new text version asks every
+guardian again); (c) the privacy notice and DPA changes (the v1.1 processing addendum draft,
+[PUBLISH WHEN VIDEO GOES LIVE] items, branch `fix/legal-v1.1-draft-2026-11-27`); (d) whether a
+provider-side short-term log or crash dump could hold any frame (Google's documentation to be read
+into this section).
+
+**Risks added.**
+
+| # | Risk | Likelihood | Impact | Mitigation as built |
+| --- | --- | --- | --- | --- |
+| 25 | Images of children are processed outside Doha (updates risk 11 for the GPU runner) | Certain when the GPU runner is on | Medium | Owner decision and disclosure; storage in Doha only; one transient copy in RAM per job, deleted at the end; refused until this section is signed (`gpuTransferAssessed`) and the assessment is signed; the CPU job in Doha stays available as the runner that never leaves Doha |
+| 26 | The transient copy outlives the job (a crash, a kill) | Low | High | `finally` cleanup on every outcome and SIGTERM; RAM-only volume that ends with the instance; no disk, no EU bucket; the job's account can't read video, so a re-read needs a fresh signed URL from a new accepted attempt |
+| 27 | A family is not told where the analysis ran | Low | Medium | `processedIn` is server-set from the execution's own region (a US fallback says "US"); the notice shows on match review and the phone's results and family summary; source-pinned tests |
+| 28 | The US fallback is switched on without the US being assessed | Low | High | Off by default, global only, operator-set; counsel decides in (a) whether it stays; the infrastructure job exists only when its own switch is on |
+
+**Not covered.** Storage of any video outside Doha; any provider other than Google Cloud; keyframes to
+any model; training or evaluation on academy footage (needs its own consent purpose and DPIA row).
 
 ### 17.7 Gaps a reviewer should know about (to close before production)
 
@@ -669,6 +737,9 @@ the sign-off of this file, and a copy of the result is recorded below. Nothing h
       (`trial-video-v1`) for trialists.
 - [ ] Storage and processing of video in Google Cloud me-central1 (Doha) only, on CPU, with no
       fallback region (7, 17.2, 17.5), is acceptable as designed.
+- [ ] The EU GPU addendum (17a): processing in europe-west4, the US fallback off by default, storage in
+      Doha only, the transfer questions (a) to (d) answered; then `video.privacy.gpuTransferAssessed`
+      may be set.
 - [ ] The detector choice (generic RF-DETR Small COCO weights; the football fine-tunes not shipped,
       section 12) is acceptable.
 - [ ] Retention periods (17.3) are acceptable.
@@ -706,4 +777,5 @@ the sign-off of this file, and a copy of the result is recorded below. Nothing h
 
 **Not covered by any signature here** (each needs this assessment updated and re-signed): a camera
 partner or live ingest service, keyframes to any vision model, training on academy footage (a v3
-detector), and any storage or processing of video outside Google Cloud me-central1 (Doha).
+detector), any storage of video outside Google Cloud me-central1 (Doha), and any processing outside
+Doha other than the EU GPU job and its US fallback as section 17a describes it.

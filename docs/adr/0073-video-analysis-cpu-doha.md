@@ -2,6 +2,8 @@
 
 - Status: Proposed (CTO ruling 27 Nov 2026; the owner accepts it with the video DPIA)
 - Date: 2026-11-27
+- Amended: 2026-11-28, "Addendum: EU GPU processing" at the end (owner decision 27 Nov 2026, FIG-88):
+  storage stays in Doha; processing may also run on a GPU job in the EU, US fallback off by default
 - Deciders: Idris (CTO), the owner (pending); drafted by Claude
 - Supersedes: [ADR 0045](0045-video-worker-deployment.md) (AWS Batch on GPU in AWS me-central-1 with
   an eu-west-1 fallback) and the region recommendation in section 2 of
@@ -178,7 +180,8 @@ licence of the binary.
 - Any production switch: every runner flag stays `"fake"` and `video.storage.provider` stays
   `"fake"` in every environment.
 - v3 training, any GPU, any region other than me-central1, live analysis (ADR 0041 5b / 5c) and
-  keyframes to any vision model.
+  keyframes to any vision model. *(GPU processing in the EU is added by the addendum below; storage
+  outside me-central1 stays excluded.)*
 
 ## Consequences
 
@@ -198,8 +201,9 @@ licence of the binary.
 
 - **AWS Batch on GPU in AWS me-central-1, eu-west-1 fallback (ADR 0045).** Rejected: the footage
   would leave Doha.
-- **A GPU in another Google region (me-central2 Dammam, europe-west4, and so on).** Rejected: the
-  owner's rule keeps children's footage in Doha.
+- **A GPU in another Google region (me-central2 Dammam, europe-west4, and so on).** Rejected on
+  27 Nov: the owner's rule kept children's footage in Doha. Revisited the same day by the owner's EU
+  GPU decision for processing only (storage stays in Doha): see the addendum.
 - **Ship v1 (higher precision than v2 on the supplier's test split).** Rejected: the same training
   data as v2, so the same licence problem.
 - **A C4 VM or GKE Standard pool from the start.** Deferred: more to run and secure; chosen only if the
@@ -211,3 +215,53 @@ licence of the binary.
 - The measured CPU time stays unacceptable after the speed path: move to C4 with AMX (decision 11).
 - Counsel or the DFL clears the fine-tunes in writing, or v3 exists under its own consent and DPIA
   row: swap the weights record and run the evaluation.
+
+## Addendum: EU GPU processing (2026-11-28, Proposed)
+
+- Decision source: the owner, 27 Nov 2026, recorded on FIG-88: "GPU processing in the EU (US fallback)
+  is allowed and always disclosed; stored data stays in Doha." Drafted by Claude; the owner accepts it
+  with the video DPIA (section 17a). **Conditional on video going live**: nothing here is switched on,
+  applied or deployed.
+- Linear: ACA-847, ACA-2269 (engine and infrastructure), ACA-866 (DPIA), ACA-871 (B12 wording).
+
+**Decisions.**
+
+1. **Storage stays in Doha.** Raw video, results, clips, reels, model weights and logs of record stay in
+   GCP me-central1. There is **no EU bucket**, disk or database; nothing is at rest outside Doha.
+2. **A second runner, `"cloudrun-gpu"`.** A GPU Cloud Run job, `academorix-vision-gpu`, in
+   **europe-west4** (the Netherlands; NVIDIA L4, 8 vCPU / 32 GiB, one task, no zonal redundancy), built
+   from `workers/video-analysis/Dockerfile.gpu` and pinned by digest from an EU Artifact Registry
+   repository that holds **code only** (no footage, no weights, no personal data). The CPU job in Doha
+   stays as the runner that never leaves Doha, and as the rollback with the fake.
+3. **US fallback, off by default.** The same job in **us-central1**, used only while
+   `video.gpu.usFallback` is on, and then only when the EU job refuses a run for capacity or is not
+   wired. The infrastructure job exists only when its own switch (`enable_gpu_us_fallback`) is on.
+4. **Two gates.** `"cloudrun-gpu"` is refused at selection, before any row or upload changes, unless the
+   server reads both `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` (the
+   transfer section of the DPIA signed; mirrors the infrastructure variable `gpu_transfer_assessed`),
+   the environment has its GPU job (public ids in env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`, empty) and the
+   allowance is registered. Every runner flag stays `"fake"`.
+5. **Signed URL into RAM.** The GPU job's service account has no grant on `raw/`. At its signed `start`
+   the API mints ONE V4 signed GET URL (15 minutes, keyless IAM `signBlob`) of the one `raw/` object
+   for that attempt. The worker (`VIDEO_SOURCE=signed-url`) accepts only one https Cloud Storage URL,
+   reads it into `/scratch` (an in-memory `emptyDir`), keeps every working file and frame there, writes
+   only `result.json` (and a clip job's named MP4s) back to Doha through signed PUT URLs, never to a
+   `raw/` path, and deletes everything under `/scratch` in a `finally` (success, failure, crash,
+   SIGTERM).
+6. **Always disclosed.** Every analysis read carries `processedIn` (`doha` | `eu` | `us` | null),
+   computed by the server from the job's runner and its execution's region; the console and the app
+   show "Analysed on secure servers in the EU" (or "in the US"), never worked out by a client
+   (`docs/standards/ui.md` "Processing location"). The privacy notice and the DPA name the places (the
+   v1.1 processing addendum's [PUBLISH WHEN VIDEO GOES LIVE] items), and the guardian text B12 is
+   redrafted to say so (a new text version asks every guardian again).
+7. **Same protocol, same records.** The same `CloudRunJobRunner`, signed callback, kind jobs, poll and
+   cancel; each execution is routed to its own job's client by its name (project id or configured
+   project number, region, job). Job rows store `"cloudrun-gpu"`; the operator view counts GPU runs as
+   not priced until an operator sets a rate.
+8. **No training, no evaluation** on academy footage, in any region, until that use has its own consent
+   purpose and DPIA row (unchanged).
+
+**Consequences.** Analysis is expected to be much faster than on the CPU job (unmeasured until the first licensed-clip run); images of children are
+processed outside Doha for the life of a job, which is why both gates, the disclosure and the new consent
+text version come first. Idle cost stays near zero (an image in the EU repository).
+

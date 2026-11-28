@@ -22,6 +22,13 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   (`kind-jobs-rules.ts`), copied into their slots at load; a cut needs the match / trial session
   analysed on the job (the worker re-runs it for the boxes, `tracks_mismatch` otherwise). A trial day
   never takes `"rfdetr"` or `"batch"`.
+- **The EU GPU job** (`"cloudrun-gpu"`, ADR 0073 addendum; owner decision 27 Nov 2026): the same
+  `CloudRunJobRunner` on the GPU job in europe-west4 (ids in env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`,
+  empty), for every kind. Refused unless the server reads `video.privacy.assessmentSigned` AND
+  `video.privacy.gpuTransferAssessed`; the US job (us-central1) only while `video.gpu.usFallback` is on
+  (`runner-choice.ts` `chooseGpuJobs`, capacity refusals only). Storage stays in Doha: the job reads one
+  15-minute signed URL into RAM scratch. Every analysis read carries `processedIn` (`processing-place.ts`:
+  doha | eu | us | null), server-set; the apps show "Analysed on secure servers in the EU".
 - **Metering per footage minute** (ADR 0073 decision 14): every job records `footage_seconds` and
   `footage_minutes` (`ceil_minute_min10`; a match and a trial day's analysis only, never the fake;
   `kind-jobs-rules.ts`). The CPU job's seconds are kept on the row, never turned into credits. The

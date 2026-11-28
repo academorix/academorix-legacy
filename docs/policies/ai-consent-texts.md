@@ -374,7 +374,15 @@ If the wording changes, the consent ledger should record a text version with eac
 > **DRAFT — for owner and counsel (27 Nov 2026, ADR 0073).** Children's video is stored and analysed
 > only on Google Cloud in Doha, Qatar (me-central1). Each region sentence below (B1, B2, B3, B5, B6,
 > B10, B11, B12) now says so in English, Arabic and Russian; the Arabic and Russian stay drafts for the
-> native read. The code still shows the texts of version `2026-11-23.1` (`consent.ts` and the app
+> native read.
+>
+> **EU GPU addendum (DRAFT, 28 Nov 2026; owner decision 27 Nov, FIG-88; ADR 0073 addendum).** Storage
+> stays in Doha; analysis may also run on Google Cloud GPU servers in the EU (the Netherlands), with the
+> United States only as a fallback that is off by default, always disclosed. **B12's region sentence is
+> redrafted for this below**; B1, B2, B3, B5, B6, B10 and B11 still say Doha only and need the same
+> sentence if the owner and counsel approve the addendum. Consistent with the video items of the v1.1
+> processing addendum draft (`docs/legal/drafts/v1.1-processing-addendum.md`, branch
+> `fix/legal-v1.1-draft-2026-11-27`). The code still shows the texts of version `2026-11-23.1` (`consent.ts` and the app
 > catalogs) and `trial-video-v1`; adopting these words means new text versions, so every earlier yes
 > is asked again.
 
@@ -738,8 +746,17 @@ The live text is `CONSENT_CENTER_LABELS.skills_challenges` and `mobile.safety.co
 ### B12. Video and your child: one guardian text for counsel (DRAFT, ACA-871)
 
 > **DRAFT — for owner and counsel.** Redrafted 27 Nov 2026 on the CTO's ruling (ADR 0073): the text
-> names one place for video, Google Cloud in Doha, Qatar (me-central1), where it is stored and
-> analysed; no other region is named or allowed.
+> named one place for video, Google Cloud in Doha, Qatar (me-central1), where it is stored and
+> analysed.
+>
+> **Redrafted again 28 Nov 2026 (EU GPU addendum, owner decision 27 Nov, FIG-88; ADR 0073 addendum;
+> DRAFT for owner and counsel, ACA-871).** Storage stays in Doha only. Analysis runs in Doha or on
+> Google Cloud GPU servers in the EU (the Netherlands, europe-west4), and only if the EU is unavailable
+> and the fallback is switched on, in the United States (us-central1). Only a temporary copy of the
+> video leaves Doha, for one analysis, and it is deleted when the analysis ends; the app says where each
+> analysis ran ("Analysed on secure servers in the EU"). The region sentence in each language below says
+> so. Not in code: `packages/academorix/domain/src/safety/consent.ts` and the catalogs belong to the
+> consent work and need a new text version when this is approved.
 
 Status: **DRAFT for the owner's and counsel's approval, not in code.** Written on 26 Nov 2026 on the CTO's
 instruction ("apply all recommendations", backlog row V26). It brings together in one text, for a
@@ -777,8 +794,11 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
   names and you also allow "Name on skills leaderboards". Nothing is public.
 - **How long.** Raw video is deleted 30 days after it is uploaded. Skills challenge clips are deleted
   within 30 days of being measured (the academy may choose sooner). Highlight clips are kept until
-  the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records. Video is
-  stored and analysed only on Google Cloud in Doha, Qatar.
+  the end of the season, or a year after the match if the season has no end date. Numbers are kept as long as the academy keeps performance records.
+- **Where.** Video is stored only on Google Cloud in Doha, Qatar. It is analysed there, or on secure
+  Google Cloud servers in the EU (the Netherlands); if the EU is unavailable, it may be analysed in
+  the United States. Only a temporary copy leaves Doha for the analysis, and it is deleted when the
+  analysis ends. The app shows where each analysis ran.
 - **Your choice, and how to withdraw.** No answer means no. At any time, open the Consent Centre in
   the app, choose your child and turn off Video analysis or Skills challenges. Your child's clips,
   highlight clips and numbers are deleted at once and can't be brought back, and your child is not
@@ -803,8 +823,11 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
   وسمحت أنت أيضاً بـ«الاسم في لوحات صدارة المهارات». ولا يُنشر شيء للعموم.
 - **مدة الحفظ.** يُحذف الفيديو الخام بعد ٣٠ يوماً من رفعه. وتُحذف مقاطع تحديات المهارات خلال ٣٠ يوماً
   من قياسها (ويمكن للأكاديمية أن تختار مدة أقصر). وتُحفظ مقاطع أبرز اللقطات حتى نهاية الموسم، أو لمدة سنة بعد المباراة إذا لم يكن للموسم تاريخ انتهاء. وتُحفظ
-  الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء. يُخزَّن الفيديو ويُحلَّل على Google Cloud في
-  الدوحة، قطر، فقط.
+  الأرقام ما دامت الأكاديمية تحتفظ بسجلات الأداء.
+- **أين.** يُخزَّن الفيديو على Google Cloud في الدوحة، قطر، فقط. ويُحلَّل هناك، أو على خوادم Google
+  Cloud آمنة في الاتحاد الأوروبي (هولندا)، وقد يُحلَّل في الولايات المتحدة إذا تعذّر ذلك في الاتحاد
+  الأوروبي. لا تغادر الدوحة إلا نسخة مؤقتة لأجل التحليل، وتُحذف عند انتهائه. ويُظهر التطبيق مكان كل
+  تحليل.
 - **القرار لك، وكيف تسحب موافقتك.** عدم اتخاذ قرار يعني الرفض. افتح مركز الموافقات في التطبيق في أي
   وقت، واختر طفلك، وأوقف «تحليل الفيديو» أو «تحديات المهارات». تُحذف مقاطع طفلك ومقاطع أبرز لقطاته
   وأرقامه فوراً ولا يمكن استعادتها، ولا يُقاس طفلك في أي فيديو لاحق. قد يظل طفلك ظاهراً في الفيديو
@@ -832,8 +855,11 @@ Trial-day video (B10) is a separate consent on the trial registration and is not
 - **Сколько хранится.** Исходное видео удаляется через 30 дней после загрузки. Клипы челленджей
   удаляются в течение 30 дней после измерения (академия может выбрать срок короче). Клипы с лучшими
   моментами хранятся до конца сезона, а если дата окончания сезона не задана — год после матча. Числа хранятся столько же, сколько академия хранит данные о
-  результатах. Видео хранится и анализируется только в Google Cloud в Дохе
-  (Катар).
+  результатах.
+- **Где.** Видео хранится только в Google Cloud в Дохе (Катар). Анализируется оно там же или на
+  защищённых серверах Google Cloud в ЕС (Нидерланды), а если ЕС недоступен — возможно, в США. Для
+  анализа Доху покидает только временная копия, и она удаляется после завершения анализа. Приложение
+  показывает, где проходил каждый анализ.
 - **Ваш выбор и как отозвать согласие.** Нет решения — значит нет. В любой момент откройте Центр
   согласий в приложении, выберите ребёнка и выключите «Видеоанализ» или «Челленджи по навыкам».
   Клипы, клипы с лучшими моментами и числа ребёнка сразу удаляются, восстановить их нельзя, и в

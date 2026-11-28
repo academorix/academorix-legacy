@@ -58,7 +58,7 @@ export const STRINGS: Record<string, string> = {
   "Academies subscribe. Guardians and athletes use the app free of charge, in English or Arabic.":
     "Подписку оформляют академии. Родители и спортсмены пользуются приложением бесплатно, на английском или арабском.",
   "Who we are, and where": "Кто мы и где работаем",
-  "Figentra Technologies LLC": "Figentra Technologies LLC",
+  "Figentra Technologies FZ-LLC": "Figentra Technologies FZ-LLC",
   "Registered in": "Зарегистрирована в",
   "Where we operate": "Где мы работаем",
   "We're building with our first academies in the Gulf, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.":

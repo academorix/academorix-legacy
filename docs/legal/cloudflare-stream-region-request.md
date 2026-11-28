@@ -29,7 +29,7 @@ Status: **Draft for counsel review.** Not legal advice. The owner may send part 
 >
 > Hello,
 >
-> We are Figentra Technologies LLC, a company in the United Arab Emirates. Our product is Academorix, software for
+> We are Figentra Technologies FZ-LLC, a company in the United Arab Emirates. Our product is Academorix, software for
 > sports academies. We plan to use Cloudflare Stream for short video clips, live match streams and their replays,
 > inside private academy communities. Many of the people in these videos are children.
 >
@@ -80,7 +80,7 @@ Status: **Draft for counsel review.** Not legal advice. The owner may send part 
 > Thank you. Please reply to this case, or to `hello@academorix.com`.
 >
 > [Sender name and role — TO CONFIRM]
-> Figentra Technologies LLC (Academorix)
+> Figentra Technologies FZ-LLC (Academorix)
 
 ---
 

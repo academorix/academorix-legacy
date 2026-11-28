@@ -34,8 +34,8 @@ export const STRINGS: Record<string, string> = {
   "We use no advertising cookies. Change your choice at any time with “Privacy choices” in the footer.":
     "لا نستخدم أي ملفات تعريف ارتباط إعلانية. يمكنك تغيير اختيارك في أي وقت عبر رابط “خيارات الخصوصية” في تذييل الصفحة.",
   "1. What this policy covers": "1. نطاق هذه السياسة",
-  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "تسري هذه السياسة على academorix.com وعلى لوحة التحكم في Academorix، وهي تطبيق الويب الذي تسجّل الأكاديميات الدخول إليه. Academorix علامة تجارية لشركة Figentra Technologies LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
+  "This policy covers academorix.com and the Academorix console, the web app academies sign in to. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
+    "تسري هذه السياسة على academorix.com وعلى لوحة التحكم في Academorix، وهي تطبيق الويب الذي تسجّل الأكاديميات الدخول إليه. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
   "Cookies are small files a website stores in your browser. Local storage and session storage are similar browser features that keep data on your device; session storage is cleared when you close the tab. This policy calls all of them “cookies”.":
     "ملفات تعريف الارتباط ملفات صغيرة يخزّنها الموقع الإلكتروني في متصفحك. أما التخزين المحلي وتخزين الجلسة فهما ميزتان مماثلتان في المتصفح تحتفظان بالبيانات على جهازك، ويُمسح تخزين الجلسة عند إغلاق علامة التبويب. وتُطلق هذه السياسة على جميع ما سبق تسمية “ملفات تعريف الارتباط”.",
   "2. Categories and your choices": "2. الفئات واختياراتك",
@@ -103,8 +103,8 @@ export const STRINGS: Record<string, string> = {
   "9. Changes and contact": "9. التعديلات والتواصل",
   "We will update this policy when the cookies we use change, and show the date of the latest version at the top.":
     "سنحدّث هذه السياسة عند تغيّر ملفات تعريف الارتباط التي نستخدمها، وسنعرض تاريخ أحدث إصدار في أعلى الصفحة.",
-  "Questions: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
-    "للاستفسارات: legal@academorix.com. Figentra Technologies LLC، الإمارات العربية المتحدة.",
+  "Questions: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "للاستفسارات: legal@academorix.com. Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   // delete-account
   "Delete your account": "حذف حسابك",
   "How to delete your Academorix account, in the app or by email, what we delete and what is kept.":
@@ -165,8 +165,8 @@ export const STRINGS: Record<string, string> = {
   "If a child is in immediate danger, call the police first: 999 in the United Arab Emirates.":
     "إذا كان طفل في خطر داهم، فاتصل بالشرطة أولاً: 999 في الإمارات العربية المتحدة.",
   "1. What these standards cover": "1. نطاق هذه المعايير",
-  "These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates.":
-    "تسري هذه المعايير على تطبيقات Academorix للمدربين والعائلات والرياضيين على Google Play وApp Store، وعلى لوحة التحكم في Academorix، وعلى academorix.com. Academorix علامة تجارية لشركة Figentra Technologies LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
+  "These standards apply to the Academorix apps for coaches, families and athletes on Google Play and the App Store, to the Academorix console and to academorix.com. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.":
+    "تسري هذه المعايير على تطبيقات Academorix للمدربين والعائلات والرياضيين على Google Play وApp Store، وعلى لوحة التحكم في Academorix، وعلى academorix.com. Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، وهي شركة ذات مسؤولية محدودة في الإمارات العربية المتحدة.",
   "Sports academies use Academorix to run their programmes, so many of the people it serves are children and their guardians. Keeping those children safe comes before every other feature.":
     "تستخدم الأكاديميات الرياضية Academorix لإدارة برامجها، ولذلك فإن كثيراً ممن يخدمهم أطفال وأولياء أمورهم. وتأتي سلامة هؤلاء الأطفال قبل أي ميزة أخرى.",
   "2. What we prohibit": "2. ما نحظره",
@@ -240,8 +240,8 @@ export const STRINGS: Record<string, string> = {
   "We publish these standards as Google Play's Child Safety Standards policy requires.":
     "ننشر هذه المعايير وفق ما تتطلبه سياسة معايير سلامة الأطفال في Google Play.",
   "8. Child-safety contact": "8. جهة التواصل بشأن سلامة الأطفال",
-  "Our designated child-safety contact handles reports from families, academies, app stores and law enforcement, and can speak to how we prevent CSAM: legal@academorix.com. Figentra Technologies LLC, United Arab Emirates.":
-    "تتولى جهة التواصل المعيّنة لدينا بشأن سلامة الأطفال البلاغات الواردة من العائلات والأكاديميات ومتاجر التطبيقات وجهات إنفاذ القانون، ويمكنها الحديث عن كيفية منعنا لمواد الاعتداء الجنسي على الأطفال: legal@academorix.com. Figentra Technologies LLC، الإمارات العربية المتحدة.",
+  "Our designated child-safety contact handles reports from families, academies, app stores and law enforcement, and can speak to how we prevent CSAM: legal@academorix.com. Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "تتولى جهة التواصل المعيّنة لدينا بشأن سلامة الأطفال البلاغات الواردة من العائلات والأكاديميات ومتاجر التطبيقات وجهات إنفاذ القانون، ويمكنها الحديث عن كيفية منعنا لمواد الاعتداء الجنسي على الأطفال: legal@academorix.com. Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

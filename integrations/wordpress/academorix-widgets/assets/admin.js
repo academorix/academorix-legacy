@@ -5,7 +5,9 @@
  * browser, on this screen only: PHP makes none, and a visitor's page makes none from this file. All go
  * to Academorix's public API (cfg.api) with no cookie and no credentials. The two one-time values of a
  * connect attempt (code, poll) stay in this tab's memory for at most ten minutes and are never sent to
- * WordPress. Plain ES5: there is no build step.
+ * WordPress. The connection's left proof from the approved answer is saved with the key (WordPress keeps
+ * it) and sent back only on Disconnect, so Academorix can believe this site left. Plain ES5: there is no
+ * build step.
  */
 (function (win, doc) {
   "use strict";
@@ -87,6 +89,7 @@
       by: answer.approvedByName,
       at: answer.approvedAt,
       console: consoleOrigin,
+      left_proof: TOKEN.test(String(answer.leftProof || "")) ? answer.leftProof : "",
     };
     Object.keys(values).forEach(function (name) {
       const field = saveForm.elements[name];
@@ -240,7 +243,8 @@
     check(false);
   }
 
-  /* Disconnect tells Academorix the shop left (best effort), then forgets the key here. */
+  /* Disconnect tells Academorix the shop left (best effort, with the connection's left proof when the
+     plugin has one, so the academy's console believes it), then forgets the key here. */
   const disconnect = doc.getElementById("academorix-disconnect");
   if (disconnect) {
     let sending = false;
@@ -254,11 +258,11 @@
         disconnect.submit();
       };
       win.setTimeout(done, 1500);
-      postJson(
-        "/sites/connect/left",
-        { host: cfg.siteHost, key: cfg.key, shop: cfg.shop },
-        true,
-      ).then(done, done);
+      const body = { host: cfg.siteHost, key: cfg.key, shop: cfg.shop };
+      if (TOKEN.test(String(cfg.leftProof || ""))) {
+        body.leftProof = cfg.leftProof;
+      }
+      postJson("/sites/connect/left", body, true).then(done, done);
     });
   }
 })(window, document);

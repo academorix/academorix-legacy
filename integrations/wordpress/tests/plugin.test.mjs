@@ -642,6 +642,63 @@ test("the settings script makes only the contract's requests, with no credential
   assert.ok(!/(localStorage|sessionStorage|document\.cookie)/.test(src));
 });
 
+test("the left proof (1.1.0, ACA-2625): checked, kept with the key, sent only to left, forgotten with the connection", () => {
+  const settings = stripComments(read(join(plugin, "includes", "settings.php")));
+  const widgets = stripComments(read(join(plugin, "includes", "widgets.php")));
+  const bodyOf = (code, fn) => {
+    const body = code.slice(code.indexOf(`function ${fn}(`));
+    return body.slice(0, body.indexOf("\n}\n"));
+  };
+  // The shape is the platform's (a code, a poll value and a left proof share it).
+  const domain = read(join(repo, "packages", "academorix", "domain", "src", "site-widget-keys.ts"));
+  const platform = /WIDGET_CONNECT_SECRET_PATTERN = \/(.+)\/;/.exec(domain)?.[1];
+  assert.ok(platform, "the domain pattern is found");
+  assert.ok(
+    bodyOf(widgets, "academorix_widgets_is_left_proof").includes(`'/${platform}/'`),
+    "PHP checks the proof with the domain's pattern",
+  );
+  assert.match(widgets, /'left_proof' => '',/, "the option has an empty proof by default");
+  // Saved only after the shape check; anything else keeps no proof.
+  assert.match(
+    bodyOf(settings, "academorix_widgets_save_connection"),
+    /\$o\['left_proof'\]\s+= academorix_widgets_is_left_proof\( \$proof \) \? \$proof : '';/,
+  );
+  // Forgotten on Disconnect and when the form changes the address or the key.
+  assert.match(bodyOf(settings, "academorix_widgets_disconnect"), /\$o\['left_proof'\]\s+= '';/);
+  assert.match(
+    bodyOf(settings, "academorix_widgets_sanitize_options"),
+    /\$new\['left_proof'\] = '';/,
+  );
+  // Handed to the settings script (a manage_options screen) after the same check, never printed.
+  assert.match(
+    bodyOf(settings, "academorix_widgets_admin_assets"),
+    /'leftProof'\s+=> academorix_widgets_is_left_proof\( \$o\['left_proof'\] \) \? \$o\['left_proof'\] : '',/,
+  );
+  const page = bodyOf(settings, "academorix_widgets_page");
+  assert.ok(!/\$o\['left_proof'\]/.test(page), "the page never prints the stored proof");
+  assert.match(
+    page,
+    /'console', 'left_proof' \) as \$name/,
+    "the save form has an empty field for it",
+  );
+  // The script saves the approved answer's proof after the shape check, and sends it only to left.
+  const src = read(join(plugin, "assets", "admin.js")).replace(/\/\*[\s\S]*?\*\//g, "");
+  assert.match(
+    src,
+    /left_proof: TOKEN\.test\(String\(answer\.leftProof \|\| ""\)\) \? answer\.leftProof : "",/,
+  );
+  const uses = [...src.matchAll(/cfg\.leftProof/g)].length;
+  assert.equal(uses, 2, "cfg.leftProof is read only by Disconnect (the check and the body)");
+  const disconnect = src.slice(src.indexOf('getElementById("academorix-disconnect")'));
+  assert.match(disconnect, /body\.leftProof = cfg\.leftProof;/);
+  assert.match(disconnect, /postJson\("\/sites\/connect\/left", body, true\)/);
+  assert.ok(src.indexOf("cfg.leftProof") > src.indexOf('getElementById("academorix-disconnect")'));
+  assert.ok(!/console\.(log|info|debug|warn|error)/.test(src), "nothing is logged");
+  // The contract names the field the plugin sends.
+  const contract = read(join(repo, "integrations", "CONNECT-CONTRACT.md"));
+  assert.match(contract, /"leftProof"/);
+});
+
 test("the approval page is a console host: the script and PHP share one pattern that refuses a public site host", () => {
   const js = read(join(plugin, "assets", "admin.js"));
   const php = read(join(plugin, "includes", "settings.php"));
@@ -684,7 +741,9 @@ test("the build script zips the plugin and checks the versions", () => {
   if (spawnSync("zip", ["-v"]).status !== 0) return;
   const r = spawnSync("bash", [join(wp, "build.sh")], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr);
-  const zip = join(wp, "dist", "academorix-widgets-1.0.0.zip");
+  const version = /^ \* Version:\s*(\S+)$/m.exec(read(join(plugin, "academorix-widgets.php")))?.[1];
+  assert.ok(version, "the header has a version");
+  const zip = join(wp, "dist", `academorix-widgets-${version}.zip`);
   assert.ok(existsSync(zip));
   const list = spawnSync("unzip", ["-Z1", zip], { encoding: "utf8" })
     .stdout.split("\n")

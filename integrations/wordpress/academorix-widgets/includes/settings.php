@@ -6,9 +6,11 @@
  * Connecting follows integrations/CONNECT-CONTRACT.md. The calls to Academorix's public connect
  * endpoints are made by assets/admin.js in the admin's own browser, never from PHP: Connect asks for a
  * request, opens the console's approval page (where an admin signs in and says yes), waits, and hands
- * the answer (the publishable key and what the connection recorded) to this file's save handler. The
- * plugin holds only the publishable key. The two one-time values of an attempt (code, poll) live in the
- * browser tab for up to ten minutes and are never sent to WordPress.
+ * the answer (the publishable key, what the connection recorded and the connection's left proof) to this
+ * file's save handler. The plugin holds the publishable key and the left proof, which only lets this site
+ * tell Academorix it left (Disconnect sends it, so the academy's console can believe it); it is handed to
+ * the settings script on this screen only, for an admin. The two one-time values of an attempt (code,
+ * poll) live in the browser tab for up to ten minutes and are never sent to WordPress.
  *
  * @package Academorix_Widgets
  */
@@ -66,7 +68,8 @@ function academorix_widgets_action_links( $links ) {
 
 /**
  * Loads the page's stylesheet and script on this screen only, and hands the script what it needs: the
- * API origin, this site's address, and (for a check) the saved key and site host. Nothing secret.
+ * API origin, this site's address, (for a check) the saved key and site host, and (for Disconnect) the
+ * connection's left proof. The screen needs manage_options.
  *
  * @param string $hook The admin screen's hook suffix.
  * @return void
@@ -91,6 +94,7 @@ function academorix_widgets_admin_assets( $hook ) {
 			'returnPath'  => $same ? $admin['path'] . '?' . $admin['query'] : '',
 			'siteHost'    => $site_host,
 			'key'         => academorix_widgets_is_key( $o['key'] ) ? $o['key'] : '',
+			'leftProof'   => academorix_widgets_is_left_proof( $o['left_proof'] ) ? $o['left_proof'] : '',
 			'status'      => $o['status'],
 			'checkedAt'   => (int) $o['checked_at'],
 			'ajaxUrl'     => admin_url( 'admin-ajax.php' ),
@@ -158,6 +162,7 @@ function academorix_widgets_sanitize_options( $input ) {
 		$new['revoked_at'] = 0;
 		$new['checked_at'] = 0;
 		$new['console']    = '';
+		$new['left_proof'] = '';
 	}
 	$new['site']    = $site;
 	$new['key']     = $key;
@@ -236,7 +241,8 @@ function academorix_widgets_keys_url() {
 /**
  * Saves a connection the admin's browser has seen approved (assets/admin.js posts it here). The values
  * come from Academorix's answer through the admin's browser, so each is checked: the key must be a
- * publishable key, the shop must be this site, the hosts must be hosts. Anyone able to post here is
+ * publishable key, the shop must be this site, the hosts must be hosts, the left proof must have its
+ * shape (else none is kept, and Disconnect is then recorded unproven). Anyone able to post here is
  * already an admin who could paste the same key by hand.
  *
  * @return void
@@ -254,6 +260,7 @@ function academorix_widgets_save_connection() {
 	$shop     = $field( 'shop' );
 	$host     = strtolower( $field( 'site_host' ) );
 	$console  = $field( 'console' );
+	$proof    = $field( 'left_proof' );
 	$site     = academorix_widgets_clean_site( $host );
 	if ( ! academorix_widgets_is_key( $key ) || academorix_widgets_home_origin() !== $shop || ! $site || ! preg_match( '/^[a-z0-9.-]{3,253}$/', $host ) ) {
 		wp_safe_redirect( add_query_arg( 'academorix_notice', 'expired', $settings ) );
@@ -272,6 +279,7 @@ function academorix_widgets_save_connection() {
 	$o['status']       = 'connected';
 	$o['checked_at']   = time();
 	$o['revoked_at']   = 0;
+	$o['left_proof']   = academorix_widgets_is_left_proof( $proof ) ? $proof : '';
 	academorix_widgets_store_internal( $o );
 	wp_safe_redirect( add_query_arg( 'academorix_notice', 'connected', $settings ) );
 	academorix_widgets_finish();
@@ -311,8 +319,9 @@ function academorix_widgets_store_status() {
 }
 
 /**
- * Forgets the key and what the connection recorded, here. Removing the site from the key is done in
- * Academorix (Website, Widgets, Keys).
+ * Forgets the key, what the connection recorded and its left proof, here (the settings script has
+ * already sent the proof to Academorix). Removing the site from the key is done in Academorix (Website,
+ * Widgets, Keys).
  *
  * @return void
  */
@@ -331,6 +340,7 @@ function academorix_widgets_disconnect() {
 	$o['revoked_at']   = 0;
 	$o['checked_at']   = 0;
 	$o['console']      = '';
+	$o['left_proof']   = '';
 	academorix_widgets_store_internal( $o );
 	wp_safe_redirect( add_query_arg( 'academorix_notice', 'disconnected', admin_url( 'options-general.php?page=academorix-widgets' ) ) );
 	academorix_widgets_finish();
@@ -448,7 +458,7 @@ function academorix_widgets_page() {
 	echo '<form method="post" id="academorix-save-connection" action="' . esc_url( admin_url( 'admin-post.php' ) ) . '" hidden>';
 	echo '<input type="hidden" name="action" value="academorix_widgets_save_connection">';
 	wp_nonce_field( 'academorix_widgets_save_connection' );
-	foreach ( array( 'key', 'shop', 'site_host', 'academy', 'by', 'at', 'console' ) as $name ) {
+	foreach ( array( 'key', 'shop', 'site_host', 'academy', 'by', 'at', 'console', 'left_proof' ) as $name ) {
 		echo '<input type="hidden" name="' . esc_attr( $name ) . '" value="">';
 	}
 	echo '</form>';

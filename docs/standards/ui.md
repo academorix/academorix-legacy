@@ -3425,7 +3425,9 @@ for the anatomy, the athlete row and the calendar event) and the phone's `Mobile
   on every form, sheet, drawer and dialog (design lane, 16 Nov, replacing the 14 Nov "SHOULD"). Oversight does it in
   one place (`components/field-label.tsx`: `FieldLabel` / `OptionalMark`; the shared Picker, DayField, ClockField,
   CountedText and ChoiceCards take `isOptional` or `isRequired` and write it themselves; `styles.css` takes HeroUI's
-  asterisk off). A hint never repeats the word ("Optional.").
+  asterisk off). The console and Ops take it off in the shared C look (`packages/figentra/theming/css/controls.css`,
+  outside the layers), and the console's `scripts/check-required-marks.mjs` fails on any asterisk mark. A hint never
+  repeats the word ("Optional.").
 - **Validation timing.** **MUST** A field is checked when it loses focus and the whole step when the person presses
   Continue or Save, never on the first keystroke. Once a field shows an error it re-checks as the person types and
   clears as soon as it is right.

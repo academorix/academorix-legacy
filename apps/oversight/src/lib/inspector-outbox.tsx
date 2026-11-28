@@ -269,7 +269,8 @@ function Host({ ownerId, children }: { ownerId: string; children: ReactNode }) {
       // eslint-disable-next-line react-hooks/exhaustive-deps
       // The store stops taking the day and the packs first, so nothing in flight writes them back after the purge.
       closeRef.current?.();
-      void engineRef.current?.purgeDevice().catch(() => undefined);
+      // A refusal of the device's storage is told by the engine (`storage_error`); the purge never rejects.
+      void engineRef.current?.purgeDevice();
     },
     [],
   );
@@ -1001,7 +1002,9 @@ export function useSignOutGuard(): {
     async (signOut: () => Promise<unknown>) => {
       if (host) {
         if (host.engine.getSnapshot().items.some((i) => i.state !== "sent")) return false;
-        await host.engine.purgeDevice();
+        // Something was queued in the meantime: the hold opens. A storage that refused to forget is told by the
+        // engine (`storage_error`) and the sign-out still goes: what is left is sealed under the official's key.
+        if ((await host.engine.purgeDevice()) === "waiting") return false;
       }
       await signOut();
       return true;

@@ -267,6 +267,68 @@ export const onObject = api({ expose: true, auth: true, method: "POST", path: "/
   assert.deepEqual(facts.guards, []);
 });
 
+test("resolvePermissions(…).mayHave / .has gate in a refusal; a refused predicate helper's answer gates", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { resolvePermissions } from "@academorix/iam";
+import { tenantCaller } from "../lib/authz";
+
+const canManage = (a) => resolvePermissions(toIamGrants(a), null).mayHave("things.manage");
+const seesAll = (a) =>
+  resolvePermissions(toIamGrants(a), null).has("things.view") ||
+  resolvePermissions(toIamGrants(a), null).has("things.manage");
+function mayHave(a, permission) {
+  return resolvePermissions(toIamGrants(a), null).mayHave(permission);
+}
+function staffAnd(a) {
+  return mayHave(a, "things.staff") && resolvePermissions(toIamGrants(a), null).has("things.both");
+}
+function twoAnswers(a, own) {
+  if (own) return true;
+  return mayHave(a, "things.other");
+}
+
+export const manage = api({ expose: true, auth: true, method: "POST", path: "/m" }, async () => {
+  const a = tenantCaller();
+  if (!canManage(a)) throw new Error("no");
+  const p = resolvePermissions(toIamGrants(a), null);
+  if (!p.has("things.local")) throw new Error("no");
+  if (!staffAnd(a) || !mayHave(a, "things.view")) {
+    throw new Error("no");
+  }
+  return { all: seesAll(a), peek: p.mayHave("things.peek") };
+});
+export const paths = api({ expose: true, auth: true, method: "POST", path: "/p" }, async () => {
+  const a = tenantCaller();
+  if (!canManage(a)) return { family: true };
+  if (!seesAll(a)) throw new Error("no");
+  if (!twoAnswers(a, false)) throw new Error("no");
+  return { family: false };
+});
+`;
+  const file = "/repo/services/m/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+  // A helper answering one permission, asked in a refusal, gates it; so do a local permission set's
+  // key and every arm of an `&&` answer, through a helper that binds the key.
+  const manage = at("manage");
+  assert.deepEqual(manage.permission, [
+    "things.both",
+    "things.local",
+    "things.manage",
+    "things.staff",
+    "things.view",
+  ]);
+  assert.equal(manage.permissionSource, "literal");
+  assert.deepEqual(manage.permissionChecks, ["things.peek"]);
+  // `if (!helper(a)) return …` picks a path; an either-of answer and a helper with several answers
+  // stay checks: none of them alone is required.
+  const paths = at("paths");
+  assert.deepEqual(paths.permission, []);
+  assert.equal(paths.permissionSource, "check");
+  assert.deepEqual(paths.permissionChecks, ["things.manage", "things.other", "things.view"]);
+});
+
 test("a gate inside a .catch() that lets the refusal go is a check, not the permission", () => {
   const SRC = `import { api } from "encore.dev/api";
 import { can, requirePermission, tenantCaller } from "../lib/authz";

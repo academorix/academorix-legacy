@@ -346,24 +346,154 @@ export function createFactsReader(ts, { read } = {}) {
     return false;
   }
 
+  /** `!x`: the call is asked in the negative, as in `if (!can(a, "x")) throw …`. */
+  const negated = (n) =>
+    ts.isPrefixUnaryExpression(n.parent) && n.parent.operator === ts.SyntaxKind.ExclamationToken;
+
+  /**
+   * `if (!x(…)) throw …` (or `if (… || !x(…)) throw …`): the call asked in the negative refuses the
+   * request. Stricter than `negated`, which `can` keeps: `if (!onCoachPath(a)) return null` picks a
+   * path (the family one may still admit the caller), it refuses nothing.
+   */
+  function refuses(n) {
+    if (!negated(n)) return false;
+    let x = n.parent;
+    while (
+      x.parent &&
+      (ts.isParenthesizedExpression(x.parent) ||
+        (ts.isBinaryExpression(x.parent) &&
+          x.parent.operatorToken.kind === ts.SyntaxKind.BarBarToken))
+    )
+      x = x.parent;
+    const st = x.parent;
+    if (!st || !ts.isIfStatement(st) || st.expression !== x) return false;
+    const then = st.thenStatement;
+    if (ts.isThrowStatement(then)) return true;
+    return (
+      ts.isBlock(then) &&
+      then.statements.some((t) => ts.isThrowStatement(t)) &&
+      !then.statements.some((t) => ts.isReturnStatement(t))
+    );
+  }
+
+  /**
+   * Whether `n` is what the predicate helper `fn` answers: `fn` has an expression body or one
+   * `return`, and `n` is that value or one arm of an `&&` in it. A helper asked as `!fn(…)` then
+   * refuses whenever `n` is false, so a permission asked at `n` gates (competition's
+   * `canManage = (a) => resolvePermissions(…).mayHave("competitions.manage")`). An `||` in it is an
+   * either-of (neither key alone is required) and several returns are several answers: both stay
+   * checks.
+   */
+  function answerOf(fn, n) {
+    if (
+      !fn ||
+      !(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn))
+    )
+      return false;
+    let value;
+    if (ts.isArrowFunction(fn) && !ts.isBlock(fn.body)) value = fn.body;
+    else if (fn.body) {
+      const returns = [];
+      const find = (x) => {
+        if (ts.isReturnStatement(x)) returns.push(x);
+        else if (!ts.isFunctionLike(x)) ts.forEachChild(x, find);
+      };
+      ts.forEachChild(fn.body, find);
+      if (returns.length !== 1 || !returns[0].expression) return false;
+      value = returns[0].expression;
+    }
+    for (let x = n; x; x = x.parent) {
+      if (x === value) return true;
+      const p = x.parent;
+      if (
+        !p ||
+        !(
+          ts.isParenthesizedExpression(p) ||
+          (ts.isBinaryExpression(p) &&
+            p.operatorToken.kind === ts.SyntaxKind.AmpersandAmpersandToken)
+        )
+      )
+        return false;
+    }
+    return false;
+  }
+
+  /**
+   * Whether `expr` is a resolved permission set: `resolvePermissions(…)` (@academorix/iam), or a
+   * name declared in an enclosing block as one (`const p = resolvePermissions(…)`). Its `.has(k)`
+   * (unconditionally) and `.mayHave(k)` (unconditionally or on own teams) ask the key k.
+   */
+  function isPermissionSet(expr) {
+    const e = unwrap(expr);
+    if (!e) return false;
+    const resolves = (x) => {
+      const u = unwrap(x);
+      return Boolean(
+        u &&
+        ts.isCallExpression(u) &&
+        ts.isIdentifier(u.expression) &&
+        u.expression.text === "resolvePermissions",
+      );
+    };
+    if (resolves(e)) return true;
+    if (!ts.isIdentifier(e)) return false;
+    for (let p = e.parent; p; p = p.parent) {
+      if (!ts.isBlock(p) && !ts.isSourceFile(p)) continue;
+      for (const st of p.statements) {
+        if (!ts.isVariableStatement(st)) continue;
+        for (const d of st.declarationList.declarations)
+          if (ts.isIdentifier(d.name) && d.name.text === e.text) return resolves(d.initializer);
+      }
+    }
+    return false;
+  }
+
   /**
    * Walk `node` for the facts. `swallowed` is set below a `.catch(…)` that lets a refusal go
    * (`swallowsRefusal`): there a permission is only a check (a fallback runs when it is refused) and
-   * a require/assert helper is no guard.
+   * a require/assert helper is no guard. `refusing` is set when `node` is a predicate helper asked
+   * in a refusal (`if (!helper(…)) throw …`): what it answers (`answerOf`) then gates.
    */
-  function collect(file, node, out, depth, seen, bindings = new Map(), swallowed = false) {
+  function collect(
+    file,
+    node,
+    out,
+    depth,
+    seen,
+    bindings = new Map(),
+    swallowed = false,
+    refusing = false,
+  ) {
     const entry = load(file);
     if (!entry || !node) return;
     const gateOrCheck = (key) =>
       swallowed
         ? out.checks.add(key)
         : (depth === 0 ? out.required : out.requiredViaHelper).add(key);
+    // What a refused helper answers gates; so does a `can` asked in the negative (`negated`), and a
+    // permission set's key or a helper asked in a refusal (`refuses`).
+    const answers = (n) => refusing && answerOf(node, n);
+    const gates = (n) => negated(n) || answers(n);
+    const refused = (n) => refuses(n) || answers(n);
     const walk = (n) => {
       if (ts.isCallExpression(n) && swallowsRefusal(file, n)) {
         // `x(…).catch(() => null)`: the receiver is walked as swallowed, the handler as it is.
-        collect(file, n.expression.expression, out, depth, seen, bindings, true);
+        collect(file, n.expression.expression, out, depth, seen, bindings, true, refusing);
         for (const arg of n.arguments) walk(arg);
         return;
+      }
+      if (
+        ts.isCallExpression(n) &&
+        ts.isPropertyAccessExpression(n.expression) &&
+        (n.expression.name.text === "has" || n.expression.name.text === "mayHave") &&
+        isPermissionSet(n.expression.expression)
+      ) {
+        // `resolvePermissions(…).mayHave("x")`: a gate when it refuses, else a check.
+        const gate = refused(n);
+        for (const key of literalsOf(file, n.arguments[0], bindings)) {
+          if (gate) gateOrCheck(key);
+          else out.checks.add(key);
+        }
       }
       if (isRawRoleComparison(file, n, bindings)) out.roleGates.add(RAW_ROLE_COMPARISON);
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
@@ -378,9 +508,7 @@ export function createFactsReader(ts, { read } = {}) {
           // caller's own teams (a coach's `own-teams` grant); and for `allowedOn(a, "x", object)`
           // (lib/relations.ts), the key on one object (`requireOn` is its gate, like
           // `requirePermission`).
-          const gate =
-            ts.isPrefixUnaryExpression(n.parent) &&
-            n.parent.operator === ts.SyntaxKind.ExclamationToken;
+          const gate = gates(n);
           for (const key of literalsOf(file, n.arguments[1], bindings)) {
             if (gate) gateOrCheck(key);
             else out.checks.add(key);
@@ -408,10 +536,11 @@ export function createFactsReader(ts, { read } = {}) {
           if (depth < MAX_DEPTH) {
             if (target) {
               const next = bind(file, target, n, bindings);
-              const id = `${targetFile}:${target.pos}:${bindingKey(next)}:${swallowed}`;
+              const asked = refused(n);
+              const id = `${targetFile}:${target.pos}:${bindingKey(next)}:${swallowed}:${asked}`;
               if (!seen.has(id)) {
                 seen.add(id);
-                collect(targetFile, target, out, depth + 1, seen, next, swallowed);
+                collect(targetFile, target, out, depth + 1, seen, next, swallowed, asked);
               }
             }
           }

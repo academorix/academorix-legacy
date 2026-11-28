@@ -500,7 +500,8 @@ export namespace tenancy {
         documents: AgreementDocumentWire[]
 
         /**
-         * The acceptance of the current version; null = to do (an older version's acceptance does not count).
+         * The acceptance that satisfies the current version, as recorded (its own version and hash); null =
+         * to do. An older version's acceptance counts only across non-material corrections (v1.0 → v1.0.1).
          */
         acceptance: AgreementAcceptanceWire | null
 

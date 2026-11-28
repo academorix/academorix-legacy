@@ -581,9 +581,10 @@ export const consentCenter = api(
       const a = tenantCaller();
       const visible = await visibleKindsFor(a);
       return read(a, async (em) => {
-        // A guardian, or an adult athlete reading their own (C9: they decide AI for themselves).
-        const { athlete: x } = await requireConsentDecider(em, a, athleteId, null);
-        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
+        // A guardian, or an adult athlete reading their own (R6: from 18 they decide every kind;
+        // the view says whether the caller may decide, `canDecide`).
+        const { athlete: x, asSelf } = await requireConsentDecider(em, a, athleteId, null);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible, asSelf);
       });
     }),
 );
@@ -630,17 +631,18 @@ export const setConsent = api(
       const out = await write(a, "setConsent", req.idempotencyKey, async (em) => {
         if (!(CONSENT_CENTER_KINDS as readonly string[]).includes(req.kind))
           throw coded.invalidArgument("safety_unknown_consent", "Unknown consent");
-        // A guardian decides every kind; an adult athlete only their own "ai" (C9) and
-        // "video_analysis" (ADR 0041) decisions.
+        // A guardian decides every kind while the athlete is a child; from 18 only the athlete
+        // decides, every kind (R6: a guardian's new decision answers
+        // `safety_adult_decides_consent`).
         const { athlete: x, asSelf } = await requireConsentDecider(em, a, req.athleteId, req.kind);
         // From 18 only the athlete's own "ai" decision counts, so their first "yes" is recorded
         // even when a guardian's lapsed "yes" is the latest row.
         const kind = req.kind as ConsentCenterKind;
         const all = await consentEntries(em, [x.id]);
         const entries = consentEntriesFor(all, x);
-        // From 18 the athlete's own decision supersedes a guardian's decision from their childhood
-        // for a kind they decide themselves (CTO ruling, 28 Nov): their first own decision records
-        // which one (ids only), so the history shows it.
+        // From 18 the athlete's own decision supersedes a guardian's decision from their childhood,
+        // for every kind (CTO ruling, 28 Nov, R6): their first own decision records which one (ids
+        // only), so the history shows it.
         const supersedes = asSelf ? supersededGuardianDecision(all, x.id, kind, a.userID) : null;
         const cur = consentSet(entries, x.id)[kind];
         // The wording this decision is given against (A9): recorded on the row, so a yes can be
@@ -709,7 +711,7 @@ export const setConsent = api(
             idempotencyKey: req.idempotencyKey,
           });
         }
-        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible);
+        return consentView(em, x, await unversionedPhotoPolicy(a.tenantID), visible, asSelf);
       });
       // After the commit, the current answer is announced (community follows the Consent Centre;
       // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis

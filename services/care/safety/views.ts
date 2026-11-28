@@ -16,7 +16,8 @@ import {
   rollCall,
   rtpStatus,
   LEGACY_UNATTRIBUTED_ATTESTATION,
-  SELF_DECIDED_CONSENT_KINDS,
+  countedDecisions,
+  guardianDecides,
   standingDecision,
   timelineSteps,
   triageDueAt,
@@ -175,6 +176,11 @@ export async function consentEntries(
     em,
     rows.flatMap((r) => (r.paperFormId ? [r.paperFormId] : [])),
   );
+  // R6: each athlete's own account, so a decision the athlete made themself (from 18) is known as
+  // theirs and, once there is one for a kind, only theirs count (`countedDecisions`).
+  const selves = new Map<string, string>();
+  for (const x of (await athletesById(em, [...new Set(rows.map((r) => r.athleteId))])).values())
+    if (x.athleteUserId) selves.set(x.id, x.athleteUserId);
   return rows.map((r) => ({
     id: r.id,
     athleteId: r.athleteId as never,
@@ -189,6 +195,7 @@ export async function consentEntries(
     paperForm: r.paperFormId ? (forms.get(r.paperFormId) ?? null) : null,
     // From 18: the guardian's decision this athlete's own first decision superseded (ids only).
     supersedes: r.supersedes ?? null,
+    byAthlete: selves.get(r.athleteId) === r.byUser,
   }));
 }
 
@@ -231,8 +238,9 @@ function paperFormSourceOf(stored: string): PaperFormSource {
 /**
  * The decision that currently stands for one kind (the latest; on equal times the later row, and a
  * migrated staff yes set aside while the family's own answer or any no is on record, as
- * `currentConsents` reads it: `standingDecision`), or null when there is none. Pass entries already
- * filtered by `consentEntriesFor` where the "ai" rule from 18 matters.
+ * `currentConsents` reads it: `standingDecision`; R6: once the athlete answered a kind themself
+ * from 18, only their own decisions), or null when there is none. Pass entries already filtered by
+ * `consentEntriesFor` where the "ai" rule from 18 matters.
  */
 export function latestConsent(
   entries: readonly ConsentEntry[],
@@ -240,7 +248,7 @@ export function latestConsent(
   kind: ConsentEntry["kind"],
 ): ConsentEntry | null {
   return standingDecision(
-    entries.filter((e) => e.athleteId === athleteId && e.kind === kind),
+    countedDecisions(entries.filter((e) => e.athleteId === athleteId && e.kind === kind)),
     (e) => e.by,
   );
 }
@@ -251,38 +259,27 @@ export type ConsentSubject = Pick<Athlete, "id" | "dateOfBirth" | "athleteUserId
 /**
  * From 18 an athlete decides Academorix AI for themself (owner decision). A guardian's "ai"
  * decision lapses on the 18th birthday: only the athlete's own decision counts, and with none
- * the answer is no. Other kinds, and athletes under 18 or of unknown age, are unchanged.
+ * the answer is no. Athletes under 18 or of unknown age are unchanged. R6 (CTO ruling, 28 Nov):
+ * for every other kind the guardian's answer from the athlete's childhood stands until the athlete
+ * answers, then only theirs counts; the domain reads that from `byAthlete` (`countedDecisions`),
+ * so every reader agrees with or without this filter.
  */
 export function consentEntriesFor(
   entries: readonly ConsentEntry[],
   x: ConsentSubject,
 ): readonly ConsentEntry[] {
-  if (!(ageOf(x) >= 18)) return entries;
+  if (guardianDecides(ageOf(x))) return entries;
   const self = x.athleteUserId ?? null;
-  // ACA-2584 (R3 reads every person's own "no"): from 18 an athlete decides their own kinds, so
-  // once they answered one, a guardian's decision from their childhood no longer counts for it.
-  const selfDecided = new Set(
-    entries
-      .filter((e) => self !== null && e.athleteId === x.id && e.by === self)
-      .map((e) => e.kind),
-  );
   return entries.filter(
-    (e) =>
-      e.athleteId !== x.id ||
-      (e.kind === "ai"
-        ? self !== null && e.by === self
-        : !(
-            SELF_DECIDED_CONSENT_KINDS.includes(e.kind) &&
-            selfDecided.has(e.kind) &&
-            e.by !== self
-          )),
+    (e) => e.athleteId !== x.id || e.kind !== "ai" || (self !== null && e.by === self),
   );
 }
 
 /**
  * The current decision per kind. Pass the athlete wherever the "ai" decision matters, so a
- * guardian's "yes" from before the 18th birthday doesn't count (`consentEntriesFor`), and the
- * academy's `unversionedPhotoPolicy` wherever photo is read (ACA-1883).
+ * guardian's "yes" from before the 18th birthday doesn't count (`consentEntriesFor`), and so an
+ * adult's kinds they have not answered themself are marked `adultToAnswer` (R6); and the academy's
+ * `unversionedPhotoPolicy` wherever photo is read (ACA-1883).
  */
 export function consentSet(
   entries: readonly ConsentEntry[],
@@ -292,6 +289,7 @@ export function consentSet(
 ): ConsentSetWire {
   return currentConsents(subject ? consentEntriesFor(entries, subject) : entries, athleteId, {
     unversionedPhoto: photo,
+    adult: subject ? !guardianDecides(ageOf(subject)) : false,
   }) as ConsentSetWire;
 }
 
@@ -307,11 +305,17 @@ export function photoInForce(
   return consentInForce("photo", consentSet(entries, athleteId, undefined, photo).photo);
 }
 
+/**
+ * The Consent Centre for one athlete. `asSelf`: the caller is the adult athlete reading their own
+ * (R6: they decide every kind); otherwise a guardian, who may decide only while the athlete is a
+ * child (`canDecide`, the server's answer the apps follow).
+ */
 export async function consentView(
   em: Em,
   x: Athlete,
   photo: UnversionedPhotoPolicy,
   visible: readonly ConsentCenterKind[],
+  asSelf = false,
 ): Promise<ConsentCenterWire> {
   const athleteId = x.id as string;
   const entries = await consentEntries(em, [athleteId]);
@@ -323,6 +327,8 @@ export async function consentView(
     history: entries
       .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && visible.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
+    viewer: asSelf ? "self" : "guardian",
+    canDecide: asSelf || guardianDecides(ageOf(x)),
   };
 }
 

@@ -26,6 +26,7 @@ import {
   athleteOr404,
   consoleCovers,
   isGuardianOf,
+  refuseGuardianDecisionForAdult,
   rememberTenant,
   selfAthleteOf,
   type Caller,
@@ -57,7 +58,9 @@ import type { ConsentSetWire, PaperFormRecordedWire } from "./wire";
  * waiting for the guardian to confirm" (`pendingPaper`, R2) and turns nothing on until that guardian
  * confirms it in the app. Over a guardian's own yes there is nothing to add
  * (`safety_consent_decided_by_guardian`). Marketing, AI and every other kind are never on paper
- * (`safety_consent_kind_not_on_paper`).
+ * (`safety_consent_kind_not_on_paper`). R6 (CTO ruling, 28 Nov): from 18 the athlete decides every
+ * kind themself, so a guardian's paper form for an adult athlete is refused
+ * (`safety_adult_decides_consent`); the answer from their childhood stands until they answer.
  *
  * Who: `guardians.manage` at the athlete's node (the staff who managed guardian links); anyone else
  * gets not_found. The audit records ids, the kind and the form version only, never the form.
@@ -169,6 +172,8 @@ export const recordPaperConsentForm = api(
                 current: consentSet(await consentEntries(em, [x.id]), x.id, x, policy),
               };
             }
+            // R6: a guardian's form decides nothing for an athlete of 18 or over.
+            refuseGuardianDecisionForAdult(x);
             const entries = await consentEntries(em, [x.id]);
             const latest = latestConsent(entries, x.id, kind);
             const own = latest !== null && (latest.basis ?? "person") === "person";
@@ -567,7 +572,9 @@ const PEOPLE_KINDS: ReadonlySet<string> = new Set<ConsentCenterKind>([
  * the answer afterwards (`announceConsents`). safety checks for itself that the caller is the
  * athlete's guardian (its own guardian mirror), and refuses an athlete it doesn't know yet: either
  * answers not_found and nothing is recorded. Each state carries the answer in force and when it
- * stops counting on its own, which is what people's mirror keeps.
+ * stops counting on its own, which is what people's mirror keeps. R6 (CTO ruling, 28 Nov): from 18
+ * the athlete decides every kind, so a guardian's decision answers `safety_adult_decides_consent`
+ * and nothing is recorded.
  */
 export const recordOwnConsents = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/own" },
@@ -592,6 +599,8 @@ export const recordOwnConsents = api(
         // the athlete known. Either way not_found, before anything is recorded.
         if (!x || !(await isGuardianOf(em, a.userID, req.athleteId)))
           throw coded.notFound("safety_athlete_not_found", "athlete not found");
+        // R6: from 18 the athlete decides every kind; a guardian's new decision is refused.
+        if (decisions.length > 0) refuseGuardianDecisionForAdult(x);
         const entries = await consentEntries(em, [req.athleteId]);
         const now = new Date();
         for (const d of decisions) {

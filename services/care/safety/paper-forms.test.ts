@@ -2,6 +2,7 @@ import { newPublicId, withTenant } from "@academorix/db";
 import {
   PAPER_FORM_ATTESTATION_VERSION,
   PHOTO_CONSENT_TEXT_VERSION,
+  consentInForce,
   consentStanding,
 } from "@academorix/domain";
 import { beforeAll, describe, expect, it, vi } from "vitest";
@@ -12,6 +13,7 @@ import { authAs, idem } from "../../lib/testing";
 import { consentFormTemplate, paperScan, pendingPaperScan } from "../../academy/people/testing";
 import { answersFrom } from "../../comms/marketing/site-images";
 import { reannouncePhotoConsents } from "./consent-reannounce";
+import { ADULT_DECIDES_CONSENT } from "./core";
 import * as events from "./events";
 import { getOrm } from "./orm";
 import { careWorld, code, type CareWorld } from "./test-world";
@@ -949,5 +951,92 @@ describe("R4 ruling (CTO, FIG-88, 28 Nov): unattributed ticks count only through
     expect(consentStanding("transport", row?.current.transport ?? { granted: false })).toBe(
       "unconfirmed",
     );
+  });
+});
+
+describe("R6 (CTO ruling, FIG-88, 28 Nov): medical sharing is protective", () => {
+  const DAY = 86_400_000;
+  it("an unattributed medical sharing tick does not lapse: the coach keeps seeing it, still 'not confirmed'", async () => {
+    const kid = await freshKid("Protected", [sara()]);
+    const out = await safety.importLegacyConsents(
+      {
+        rows: [
+          {
+            sourceRef: `r6:${kid}:medical_sharing`,
+            athleteId: kid,
+            kind: "medical_sharing",
+            granted: true,
+            at: "2026-03-01T09:00:00.000Z",
+            byUserId: null,
+            byName: "",
+            basis: "paper_legacy",
+            source: "legacy_people_link",
+          },
+        ],
+      },
+      { authData: handOver() },
+    );
+    expect(out.imported).toBe(1);
+    // No end on its own, unlike photo and transport (R4 above).
+    const report = await safety.consentReport({ authData: A.owner });
+    const s = report.rows.find((x) => x.athleteId === kid)?.current.medical_sharing;
+    expect(s).toMatchObject({ granted: true, basis: "paper_legacy" });
+    expect(s?.graceUntil ?? null).toBeNull();
+    expect(s?.paperForm?.unattributed).toBe(true);
+    const later = new Date(Date.now() + 400 * DAY);
+    expect(consentInForce("medical_sharing", s ?? { granted: false }, later)).toBe(true);
+    expect(consentStanding("medical_sharing", s ?? { granted: false }, later)).toBe("unconfirmed");
+    // The medical service's read (careContext) keeps it for the on-duty coach.
+    const ctx = await safety.careContext({ athleteIds: [kid] }, { authData: A.owner });
+    expect(ctx.athletes.find((x) => x.id === kid)?.medicalSharing).toBe(true);
+    // The guardian still sees it to confirm, as the academy's record, never as their own.
+    const centre = await safety.consentCenter({ athleteId: kid }, { authData: A.guardian });
+    expect(centre.current.medical_sharing).toMatchObject({ granted: true, basis: "paper_legacy" });
+  });
+});
+
+describe("R6 (CTO ruling, FIG-88, 28 Nov): from 18 a guardian's paper or own decision is refused", () => {
+  const adultKid = async (first: string) => {
+    const id = newPublicId("athlete");
+    await safety.syncAthlete(
+      {
+        athleteId: id,
+        scopePath: A.u12.path,
+        firstName: first,
+        lastName: "Adult",
+        dateOfBirth: `${new Date().getUTCFullYear() - 19}-01-15`,
+        athleteUserId: null,
+        guardians: [{ ...sara(), isPrimary: true }],
+        teams: [{ teamId: A.u12.id, teamName: "U12 Girls", teamPath: A.u12.path }],
+      },
+      { authData: A.owner },
+    );
+    return id;
+  };
+
+  it("staff can't put a guardian's paper form on file for an athlete of 18 or over, on any paper kind", async () => {
+    const id = await adultKid("Paper");
+    for (const kind of ["photo", "medical_sharing", "emergency_treatment", "transport"])
+      await expect(paper(A, id, kind), kind).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: ADULT_DECIDES_CONSENT,
+      });
+    const centre = await safety.consentCenter({ athleteId: id }, { authData: A.guardian });
+    expect(centre.history).toEqual([]);
+  });
+
+  it("the guardian's own decision through people is refused too, and nothing is recorded", async () => {
+    const id = await adultKid("Own");
+    for (const kind of ["photo", "emergency_treatment", "transport"])
+      await expect(
+        safety.recordOwnConsents(
+          { athleteId: id, decisions: [{ kind, granted: true }] },
+          { authData: A.guardian },
+        ),
+        kind,
+      ).rejects.toMatchObject({ code: "failed_precondition", message: ADULT_DECIDES_CONSENT });
+    const centre = await safety.consentCenter({ athleteId: id }, { authData: A.guardian });
+    expect(centre.history).toEqual([]);
+    expect(centre.canDecide).toBe(false);
   });
 });

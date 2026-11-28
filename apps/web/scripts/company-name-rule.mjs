@@ -12,17 +12,20 @@
  * or its free zone) stays banned. "FZ-LLC" is allowed only as part of the legal name.
  *
  * The switch point's two declarations (`SWITCH_POINT`: the stem and `LEGAL_FORM`) are exempt as
- * exact lines. Dated records may quote the unregistered name as history (`HISTORY`): every file under `docs/`
- * outside `docs/legal/`. The legal texts and the company facts (`docs/legal/`) are held to the
- * rule in full, like everything we serve.
+ * exact lines. The unregistered name may stand as history only in the exact paths of `EXEMPT` (CTO
+ * ruling of 28 Nov 2026 on FIG-88, guard exact-path exemptions, option a) and in the two history
+ * folders of `HISTORY_SCOPE` (docs/reviews, docs/history): nothing else of the rule, and nowhere
+ * else. Every other file, living docs and the legal texts we serve included, is held to the rule in
+ * full. A name split over two lines is read as one (`violations` joins each line to the next).
  *
- * The legal text v1.0 (`docs/legal/v1.0`) follows the same rule since 25 Nov 2026 (owner, ACA-2113):
- * it names the company by its registered name and no licence detail. The one thing in it that
- * still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah (Terms
- * clause 20 and its short version): a legal choice for counsel (legal v1.0.1, ACA-2138), not a
- * company detail. So the exception is the EMIRATE only, never a form of the name, a licence
- * number, an authority, an address or a free zone, and only where the text lives, by path and by
- * exact string, never by substring:
+ * The legal text we serve is v1.0.1 (`docs/legal/v1.0.1`, ACA-2547): it names the company by its
+ * registered name and no licence detail. The frozen v1.0 (`docs/legal/v1.0`, as production published
+ * it) still names the unregistered company: it is in `EXEMPT`, never edited. The one thing in either
+ * that still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah
+ * (Terms clause 20 and its short version): a legal choice for counsel (a later legal version,
+ * ACA-2138), not a company detail. So the exception is the EMIRATE only, never a form of the name,
+ * a licence number, an authority, an address or a free zone, and only where the text lives, by path
+ * and by exact string, never by substring:
  *
  *   - its sources and the modules generated from them (`EMIRATE_ONLY`): a line fails only when it
  *     holds a company form (`COMPANY_FORMS`);
@@ -102,11 +105,14 @@ const EMIRATE_PATTERNS = [
 
 /**
  * A company form: another form of the name, a licence detail or a free zone, in any case and in
- * the scripts the 15 site languages use. The legal text v1.0 may never hold one.
+ * the scripts the 15 site languages use. The legal text we serve may never hold one.
  */
 export const COMPANY_FORMS = new RegExp(COMPANY_PATTERNS.join("|"), "iu");
 
-/** The former emirate, in the site's languages (a governing law in legal text v1.0). */
+/** `COMPANY_FORMS` for finding every match and where it is (`violations` across line ends). */
+const COMPANY_FORMS_ALL = new RegExp(COMPANY_PATTERNS.join("|"), "giu");
+
+/** The former emirate, in the site's languages (a governing law in the legal text). */
 export const EMIRATE = new RegExp(EMIRATE_PATTERNS.join("|"), "iu");
 
 /** Everything the rule forbids: a company form or the former emirate. */
@@ -132,9 +138,9 @@ export const TEXT =
 /** Paths (or folders, ending in "/") the rule does not read, each with its reason. */
 export const ALLOWLIST = {
   "docs/legal/v1.0/CHANGES.md":
-    "the drafting log of the legal text v1.0: it quotes the former names and licence as the history of the draft (section 11 records the 25 Nov 2026 change)",
+    "dated evidence in EXEMPT: the drafting log of the frozen legal text v1.0 quotes the former licence (authority, number, address) as the history of the draft; never edited",
   "docs/runbooks/owner-decisions-2026-11-10.md":
-    "a dated record of the 10 Nov 2026 decision; superseded by ACA-2113, kept as history",
+    "dated evidence in EXEMPT: the 10 Nov 2026 decision record quotes the former licence (authority, number); superseded by ACA-2113, never edited",
   "docs/EAS-REACT-NATIVE-PLAYBOOK.md":
     "names the third-party company that owns the borrowed Apple team (its own registered name), not Figentra",
   "packages/academorix/domain/src/cities.ts":
@@ -154,7 +160,7 @@ export const ALLOWLIST = {
   "docs/plans/kyc-phase-0-decisions.md":
     "KYB decisions: customers' free-zone licences go to manual review, not our company",
   "docs/legal/review-pack-aca-2326.md":
-    "a dated review pack (27 Nov 2026): it quotes the former name, licence and governing-law reasoning as what changed in v1.0 (history), for counsel to check",
+    "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
   "docs/adr/0006-research-pay-go-live-checks.md":
     "Stripe's list of the UAE licence types a connected account (a customer's company) may hold, free zone ones included: not our company",
   "docs/legal/staff-clock-location-counsel-note.md":
@@ -175,32 +181,48 @@ export const ALLOWLIST = {
  */
 export const EMIRATE_ONLY = {
   "docs/legal/v1.0/":
-    "the legal text v1.0 (SHA256SUMS-pinned): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (legal v1.0.1, ACA-2138); the company is named by its registered name (COMPANY_NAME)",
+    "the frozen legal text v1.0 (SHA256SUMS-pinned, as production published it): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (ACA-2138)",
+  "docs/legal/v1.0.1/":
+    "the legal text v1.0.1 we serve (SHA256SUMS-pinned): the same governing law and courts as v1.0 (ACA-2138); the company is named by its registered name (COMPANY_NAME)",
   "docs/legal/pilot-agreement.md":
-    "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by legal v1.0.1 (ACA-2138), not edited here",
+    "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by a later legal version (ACA-2138), not edited here",
   "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+    "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
   "apps/web/lib/marketing/content/ar/legal-v1.generated.ts":
-    "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
+    "generated from docs/legal/v1.0.1 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
 };
 
 /**
- * Where a dated record may quote the unregistered name (`UNREGISTERED_NAME`) as history, and
- * nothing else of the rule: plans, reviews, runbooks, ADRs, policies' counsel questions. Every
- * file under `docs/` except the legal texts and the company facts (`docs/legal/`), which are held
- * to the rule in full.
+ * The exact paths (a folder ends in "/") where the unregistered name (`UNREGISTERED_NAME`) may stand
+ * as history, and nothing else of the rule: the CTO ruling of 28 Nov 2026 on FIG-88 (guard exact-path
+ * exemptions, option a). One line of reason each; `company-name.test.mjs` pins the list to exactly
+ * these entries. A dated record here that also quotes the former licence is evidence and is not read
+ * at all (`ALLOWLIST`); the frozen v1.0 texts are read, and hold no licence detail.
  */
-export const HISTORY = {
-  "docs/":
-    "dated records, plans, reviews and counsel questions may quote the unregistered name as history (owner, 28 Nov 2026, ACA-2547); docs/legal/ is not history",
+export const EXEMPT = {
+  "docs/runbooks/owner-decisions-2026-11-10.md":
+    "the dated record of the 10 Nov 2026 owner decisions: evidence of what was decided then, never edited",
+  "docs/legal/review-pack-aca-2326.md":
+    "the dated review pack of 27 Nov 2026 (ACA-2326): it quotes what v1.0 said, for counsel, never edited",
+  "docs/legal/v1.0/":
+    "the frozen legal text v1.0 as production published it (commit 1867a1d118, SHA256SUMS), CHANGES.md included: what academies accepted, superseded by v1.0.1, never edited",
 };
 
-/** The folders under `HISTORY` that are not history: held to the rule in full. */
-const NOT_HISTORY = ["docs/legal/"];
+/**
+ * The history folders (the CTO's r2 scope: the guard covers everything outside docs/reviews and
+ * docs/history): dated reviews and history may quote the unregistered name, and nothing else.
+ */
+export const HISTORY_SCOPE = {
+  "docs/reviews/":
+    "dated reviews (language sheets, partner drafts, testimonial reviews) quote the copy as it stood when reviewed",
+  "docs/history/": "the history folder: records of earlier launches, kept as they were written",
+};
 
-/** Whether a file is a dated record that may quote the unregistered name (and nothing else). */
-export const isHistory = (path) =>
-  typeof path === "string" && under(HISTORY, path) && !NOT_HISTORY.some((p) => path.startsWith(p));
+/** Every path where the unregistered name may stand as history: `EXEMPT` and `HISTORY_SCOPE`. */
+export const HISTORY = { ...EXEMPT, ...HISTORY_SCOPE };
+
+/** Whether a file may quote the unregistered name as history (and nothing else of the rule). */
+export const isHistory = (path) => typeof path === "string" && under(HISTORY, path);
 
 /**
  * The one switch point (`@academorix/domain` `company-facts.ts`): its two declarations spell the
@@ -215,17 +237,27 @@ const SWITCH_LINES = [
 /** Whether a line is one of the switch point's two declarations, in the switch point itself. */
 export const isSwitchLine = (path, line) => path === SWITCH_POINT && SWITCH_LINES.includes(line);
 
-/** The unregistered name standing alone (not the start of "… LLC-FZ" or "… LLC (FZ)"). */
-const UNREGISTERED_ALONE = new RegExp(`${UNREGISTERED_NAME}(?![\\w-]| ?\\()`, "g");
+/**
+ * The unregistered name standing alone, however its spaces are written (a line break included, for
+ * a name split over two lines): not the start of "… LLC-FZ" or "… LLC (FZ)". "… LLC (processor)"
+ * is the name standing alone.
+ */
+const UNREGISTERED_ALONE = new RegExp(
+  UNREGISTERED_NAME.split(" ").join(String.raw`\s+`) + String.raw`(?![\w-]|\s*\(\s*FZ\s*\))`,
+  "g",
+);
+
+/** History quotes the unregistered name: blanked to spaces, so offsets and line ends stay put. */
+const stripHistory = (text) => text.replace(UNREGISTERED_ALONE, (m) => m.replace(/\S/g, " "));
 
 /**
- * The files that may hold a dictionary entry of legal text v1.0 (its English key exactly a string
- * of that text, and its translation): the language dictionaries and the Arabic and Russian
+ * The files that may hold a dictionary entry of the legal text we serve (its English key exactly a
+ * string of that text, and its translation): the language dictionaries and the Arabic and Russian
  * TypeScript dictionaries they are generated from. Nowhere else is such an entry exempt.
  */
 export const LEGAL_TEXT_PATHS = {
   "apps/web/public/i18n/":
-    "the language dictionaries: the translation of each legal v1.0 sentence (the documents' pages)",
+    "the language dictionaries: the translation of each sentence of the legal text (the documents' pages)",
   "apps/web/lib/marketing/content/ar/legal.ts":
     "the Arabic dictionary of the legal documents (source of public/i18n/ar.json)",
   "apps/web/lib/marketing/content/ru/legal.ts":
@@ -242,7 +274,7 @@ export const isAllowlisted = (path) => under(ALLOWLIST, path);
 /** Whether a file may name the former emirate (a governing law) but no company form. */
 export const isEmirateOnly = (path) => typeof path === "string" && under(EMIRATE_ONLY, path);
 
-/** Whether a dictionary entry of legal text v1.0 in this file is exempt (by path). */
+/** Whether a dictionary entry of the legal text in this file is exempt (by path). */
 export const holdsLegalText = (path) => typeof path === "string" && under(LEGAL_TEXT_PATHS, path);
 
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
@@ -255,7 +287,7 @@ const LITERAL = /"((?:[^"\\]|\\.)*)"/g;
 const I18N = "apps/web/public/i18n";
 
 /**
- * Whether `value`, the translation of the dictionary key `key`, may stand as legal text v1.0: the
+ * Whether `value`, the translation of the dictionary key `key`, may stand as legal text: the
  * key is exactly a string of that text and the translation holds no company form, and names the
  * former emirate only where the key does (ACA-2174). A translation can add nothing the English
  * sentence does not say.
@@ -267,10 +299,10 @@ export function isLegalTranslation(key, value, legal) {
 }
 
 /**
- * Every string of legal text v1.0 as the generated modules hold it (English and Arabic), plus the
- * translation of each such string in the language dictionaries (`public/i18n/*.json`; Arabic and
- * Russian are generated from their TypeScript sources), e.g. a document's summary in its hero,
- * when it passes `isLegalTranslation`.
+ * Every string of the legal text we serve (v1.0.1) as the generated modules hold it (English and
+ * Arabic), plus the translation of each such string in the language dictionaries
+ * (`public/i18n/*.json`; Arabic and Russian are generated from their TypeScript sources), e.g. a
+ * document's summary in its hero, when it passes `isLegalTranslation`.
  */
 export function legalTextStrings() {
   const out = new Set();
@@ -289,37 +321,87 @@ export function legalTextStrings() {
   return out;
 }
 
-/** A string that is exactly a string of legal text v1.0 (never a part of one). */
+/** A string that is exactly a string of the legal text (never a part of one). */
 export function isLegalText(s, legal) {
   return legal.has(s);
 }
 
 const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"${m[1]}"`));
 
+/** Lines of context read on each side of a line or a joint (a name of three words spans at most two). */
+const CONTEXT = 2;
+
+/**
+ * Lines `from`..`to` (0-based, inclusive) joined as `violations` reads them: each line end and the
+ * spaces around it become one space (trimEnd + " " + trimStart), plus up to `CONTEXT` lines on each
+ * side, so a lookbehind or lookahead sees across the line end. Returns the text, where line `from`
+ * starts and where each of `from`..`to` ends in it, history quotes blanked when `history`.
+ */
+function window(lines, from, to, history) {
+  const first = Math.max(0, from - CONTEXT);
+  const last = Math.min(lines.length - 1, to + CONTEXT);
+  let text = "";
+  const starts = [];
+  const ends = [];
+  for (let k = first; k <= last; k++) {
+    let part = lines[k];
+    if (k > first) part = part.trimStart();
+    if (k < last) part = part.trimEnd();
+    if (k > first) text += " ";
+    starts.push(text.length);
+    text += part;
+    ends.push(text.length);
+  }
+  return {
+    text: history ? stripHistory(text) : text,
+    start: (k) => starts[k - first],
+    end: (k) => ends[k - first],
+  };
+}
+
+/** Every company form in `text`, as [start, end) offsets. */
+const formSpans = (text) =>
+  [...text.matchAll(COMPANY_FORMS_ALL)].map((m) => [m.index, m.index + m[0].length]);
+
 /**
  * The lines of a text file (`path` from the repository root) that break the rule, 1-based. A file
  * in `HISTORY` may quote the unregistered name (and nothing else of the rule). A file
  * in `EMIRATE_ONLY` may name the former emirate (a governing law), so a line there breaks the rule
  * only when it holds a company form. Only in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of
- * an entry whose English key is exactly a string of legal text v1.0 exempt, again only for the
+ * an entry whose English key is exactly a string of the legal text exempt, again only for the
  * emirate and only when that key names it (a translation never adds the emirate, ACA-2174): the
  * key on the same line (`"key": "value"`) or on the line before (`"key":` then the value).
+ *
+ * A name is read across a line end (the r2a verifier's finding: "… brand of Figentra" then
+ * "Technologies LLC" on the next line): each line is also joined to the next (trimEnd + " " +
+ * trimStart, the history strip applied to the joined text), and a company form that spans the joint
+ * is a hit on the first line when neither line holds one alone. The other way round, a line that
+ * holds a form only as a part of the registered name split over lines ("Technologies FZ-LLC" after a
+ * line ending "Figentra") is read with its neighbours and passes.
  */
 export function violations(text, legal, path) {
   const exempt = holdsLegalText(path);
   const emirateOnly = isEmirateOnly(path);
   const history = isHistory(path);
   const lines = text.split("\n");
-  const found = [];
-  lines.forEach((raw, i) => {
-    // A dated record may quote the unregistered name; any other form on the line still fails.
-    const line = history ? raw.replace(UNREGISTERED_ALONE, "") : raw;
-    if (isSwitchLine(path, line)) return;
-    if (!FORBIDDEN.test(line)) return;
-    if (COMPANY_FORMS.test(line)) {
-      found.push(i + 1);
-      return;
+  const read = lines.map((raw) => (history ? stripHistory(raw) : raw));
+  const switchLine = read.map((line) => isSwitchLine(path, line));
+  /** A line holds a company form on its own (the history quotes taken out). */
+  const alone = read.map((line, i) => !switchLine[i] && COMPANY_FORMS.test(line));
+  const found = new Set();
+  lines.forEach((_, i) => {
+    const line = read[i];
+    if (switchLine[i]) return;
+    if (alone[i]) {
+      // Still a form once the neighbours are read: not a part of the registered name split over lines.
+      const w = window(lines, i, i, history);
+      const [s, e] = [w.start(i), w.end(i)];
+      if (formSpans(w.text).some(([a, b]) => a < e && b > s)) {
+        found.add(i + 1);
+        return;
+      }
     }
+    if (!EMIRATE.test(line)) return;
     // Only the emirate is left on this line.
     if (emirateOnly) return;
     if (exempt) {
@@ -329,9 +411,18 @@ export function violations(text, legal, path) {
       const key = literals(before.endsWith(":") ? before : line)[0];
       if (key !== undefined && legal.has(key) && EMIRATE.test(key)) return;
     }
-    found.push(i + 1);
+    found.add(i + 1);
   });
-  return found;
+  // A form split over two lines: it spans the joint, and neither line holds a form alone.
+  for (let i = 0; i + 1 < lines.length; i++) {
+    if (alone[i] || alone[i + 1] || switchLine[i] || switchLine[i + 1]) continue;
+    const joined = `${lines[i].trimEnd()} ${lines[i + 1].trimStart()}`;
+    if (!COMPANY_FORMS.test(history ? stripHistory(joined) : joined)) continue;
+    const w = window(lines, i, i + 1, history);
+    const joint = w.end(i);
+    if (formSpans(w.text).some(([a, b]) => a < joint && b > joint)) found.add(i + 1);
+  }
+  return [...found].sort((x, y) => x - y);
 }
 
 /** Every string inside a JSON value. */
@@ -342,10 +433,10 @@ export function* stringsOf(value) {
     for (const v of Object.values(value)) yield* stringsOf(v);
 }
 
-/** The legal v1.0 documents (terms, privacy, DPA), in every language, draft or published. */
+/** The versioned legal documents (terms, privacy, DPA), in every language, draft or published. */
 const LEGAL_V1_ID = /^(?:drafts\.)?legal-(?:terms|privacy|dpa)(?:-[a-z]{2,3}(?:-[a-z]+)?)?$/;
 
-/** Whether a Sanity document is one of the legal v1.0 documents (terms, privacy, DPA). */
+/** Whether a Sanity document is one of the versioned legal documents (terms, privacy, DPA). */
 export function isLegalTextDocument(doc) {
   return (
     !!doc &&
@@ -357,7 +448,7 @@ export function isLegalTextDocument(doc) {
 }
 
 /**
- * The strings of a document that break the rule. Only inside a legal v1.0 document is a string
+ * The strings of a document that break the rule. Only inside a versioned legal document is a string
  * that is exactly a string of that text exempt, and only for the emirate (never a company form);
  * every other document (site settings, pages, the /legal hub) is held to the rule in full.
  */

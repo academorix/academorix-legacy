@@ -14,7 +14,7 @@ code changes because of this note.
 
 ## What our code does today (the facts the questions are asked against)
 
-- **Platform.** One Stripe platform account, owned by Figentra Technologies LLC, a UAE company
+- **Platform.** One Stripe platform account, owned by Figentra Technologies FZ-LLC, a UAE company
   (`docs/legal/company-facts.md`; ADR 0046 "Stripe is one platform account").
 - **Funds flow.** Direct charges on the academy's connected account, `application_fee_amount` = the plan's fee
   (ADR 0006 decision 1; `chargeAccount` in `services/money/commerce/api-connect.ts`).
@@ -143,7 +143,7 @@ is exactly what ADR 0006 chose. The Connect requirements data for an AE platform
 The same article says connected accounts must be businesses with a valid UAE trade licence: sole establishments,
 free zone establishments, LLCs, free zone LLCs, or branches of these. Individuals without a licence are not supported.
 
-- **Confirm with Stripe (most important):** can a UAE platform (Figentra Technologies LLC) create UAE connected accounts
+- **Confirm with Stripe (most important):** can a UAE platform (Figentra Technologies FZ-LLC) create UAE connected accounts
   with `controller.stripe_dashboard.type = full`, `fees.payer = account`, `losses.payments = stripe` and
   `requirement_collection = stripe`, and take **direct charges** on them with an `application_fee_amount`? If not, which
   setup does Stripe offer a UAE platform for an academy that must be the merchant of record?

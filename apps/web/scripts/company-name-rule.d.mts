@@ -2,6 +2,8 @@
 export declare const LEGAL_FORM: string;
 export declare const COMPANY_NAME: string;
 export declare const UNREGISTERED_NAME: string;
+export declare const EXEMPT: Readonly<Record<string, string>>;
+export declare const HISTORY_SCOPE: Readonly<Record<string, string>>;
 export declare const HISTORY: Readonly<Record<string, string>>;
 export declare function isHistory(path: string | undefined): boolean;
 export declare const SWITCH_POINT: string;

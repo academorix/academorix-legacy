@@ -4,13 +4,13 @@ import { Button, Chip, Tabs, Tooltip } from "@heroui/react";
 import { Resizable } from "@heroui-pro/react/resizable";
 import { clsx } from "clsx";
 import type { ReactNode } from "react";
-import { useNavigate } from "react-router";
+import { useLocation } from "react-router";
 
 import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
-import { PageTabs } from "@/components/dashboard/layout/page-tabs";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useT } from "@/lib/i18n";
 
+import { StudioLinkTabs } from "../studio-link-tabs";
 import { useStudioEditorSheet } from "../studio-page";
 import { V2_MODES, type V2Mode, type V2PanelTab } from "./studio-v2-model";
 
@@ -72,19 +72,19 @@ export function StudioModeTabs({
   modeLinks: Partial<Record<V2Mode, string>>;
 }) {
   const t = useT();
-  const navigate = useNavigate();
+  const { pathname, search } = useLocation();
   const modes = V2_MODES.filter((m) => m === activeMode || modeLinks[m]);
   return (
     <div data-slot="studio-modes">
-      <PageTabs<V2Mode>
+      <StudioLinkTabs<V2Mode>
         ariaLabel={t("console.studio.v2.modes.label")}
-        param={false}
-        tabs={modes.map((m) => ({ id: m, label: t(`console.studio.v2.modes.${m}`) }))}
-        value={activeMode}
-        onChange={(m) => {
-          const to = modeLinks[m];
-          if (m !== activeMode && to) void navigate(to);
-        }}
+        current={activeMode}
+        tabs={modes.map((m) => ({
+          id: m,
+          label: t(`console.studio.v2.modes.${m}`),
+          // The current mode links to where it is (it is marked, never a jump).
+          href: m === activeMode ? `${pathname}${search}` : (modeLinks[m] ?? pathname),
+        }))}
       />
     </div>
   );

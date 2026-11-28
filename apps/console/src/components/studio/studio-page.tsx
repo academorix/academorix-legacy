@@ -2,11 +2,18 @@ import { useFlag, useStudioTeams } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Tooltip } from "@heroui/react";
-import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
+import {
+  createContext,
+  Suspense,
+  useCallback,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
-import { PageTabs } from "@/components/dashboard/layout/page-tabs";
 import { EmptyState } from "@/components/platform/empty-state";
 import { classifyError } from "@/components/platform/errors";
 import { useT } from "@/lib/i18n";
@@ -17,35 +24,36 @@ import {
   STUDIO_SECTION_LABEL,
   STUDIO_SECTIONS,
   studioAccessOf,
+  studioEditorReturn,
   studioSectionHref,
   studioSectionOf,
   type StudioAccess,
   type StudioEditorKind,
   type StudioSection,
 } from "./studio-sections";
+import { StudioLinkTabs } from "./studio-link-tabs";
 
 /*
  * Coach Studio's hub frame (StudioMap2, ui.md "Coach Studio on the approved canvas"): every Studio
- * page shares one PageHeader and the Studio section tabs under it (HeroUI Tabs as links, through
- * PageTabs), and a person the server refuses Studio to sees the Studio no-access state instead of
+ * page shares one PageHeader and the Studio section tabs under it (HeroUI Tabs as links,
+ * `StudioLinkTabs`), and a person the server refuses Studio to sees the Studio no-access state instead of
  * an empty list. The editors open over it as a focus modal (`StudioEditorSheet`).
  */
 
-/** The Studio section tabs: each one changes the address; the current one is marked. */
+/** The Studio section tabs: each one is a link to its address; the current one is marked. */
 export function StudioSectionTabs({ seasonTeamId }: { seasonTeamId?: string | null }) {
   const t = useT();
-  const navigate = useNavigate();
   const { pathname } = useLocation();
   const current = studioSectionOf(pathname) ?? "home";
   return (
-    <PageTabs<StudioSection>
+    <StudioLinkTabs<StudioSection>
       ariaLabel={t("console.studio.kit.coachStudio")}
-      param={false}
-      tabs={STUDIO_SECTIONS.map((id) => ({ id, label: t(STUDIO_SECTION_LABEL[id]) }))}
-      value={current}
-      onChange={(id) => {
-        if (id !== current) void navigate(studioSectionHref(id, seasonTeamId));
-      }}
+      current={current}
+      tabs={STUDIO_SECTIONS.map((id) => ({
+        id,
+        label: t(STUDIO_SECTION_LABEL[id]),
+        href: studioSectionHref(id, seasonTeamId),
+      }))}
     />
   );
 }
@@ -102,6 +110,9 @@ export function StudioPage({
   const teams = useStudioTeams();
   const access = useStudioAccess();
   const { tenant } = useTenant();
+  const { pathname, search } = useLocation();
+  // An editor opened from this page closes back to it (drill library, season plan, …).
+  useEffect(() => rememberStudioOrigin(`${pathname}${search}`), [pathname, search]);
   return (
     <div className="space-y-5" data-studio-page="hub">
       <title>{documentTitle}</title>
@@ -147,9 +158,22 @@ export function useStudioPortal(): HTMLElement | null {
 }
 
 /**
- * The editor as a focus modal over Coach Studio (screen less 12 px), with its own address: Close
- * and Back go to Coach Studio. Escape belongs to the editor (selection, follow), so the modal is
- * not dismissed by it or by a press outside; leaving with unsaved changes asks in the editor.
+ * The Studio hub page an editor was last opened from, kept for this tab only (module state, never
+ * storage): Close returns there. A shared link to an editor has none and returns to `/studio`.
+ */
+let studioOrigin: string | null = null;
+function rememberStudioOrigin(path: string) {
+  // The hub behind an open editor sees the editor's address: that is never an origin.
+  if (studioEditorReturn(path) === path) studioOrigin = path;
+}
+
+/**
+ * The editor as a focus modal over Coach Studio (screen less 12 px), with its own address. Close,
+ * Escape and a press on the scrim leave it the way a route focus sheet does: back to the Studio page
+ * it was opened from, replacing the editor's entry so Back never reopens what was just closed. A
+ * dirty editor asks first (its leave guard blocks the navigation). Escape belongs to the editor
+ * while it has something to clear (a selection, a tool, following someone): the editor marks the
+ * key handled (`preventDefault`), and an open menu or picker keeps its own Escape.
  */
 export function StudioEditorSheet({
   kind,
@@ -161,10 +185,36 @@ export function StudioEditorSheet({
   children: ReactNode;
 }) {
   const navigate = useNavigate();
-  const close = () => void navigate("/studio");
+  const close = useCallback(
+    () => void navigate(studioEditorReturn(studioOrigin), { replace: true }),
+    [navigate],
+  );
   const [portal, setPortal] = useState<HTMLElement | null>(null);
+  useEffect(() => {
+    // Decided after every listener has run (the editor's own window listener may register after
+    // this one), so an Escape the editor marked handled never closes the modal.
+    const onKey = (e: KeyboardEvent) => {
+      if (e.key !== "Escape" || e.defaultPrevented || e.isComposing) return;
+      const el = e.target instanceof Element ? e.target : null;
+      if (el?.closest('[aria-expanded="true"], [role="menu"], [role="listbox"]')) return;
+      // Escape in a text field belongs to the field.
+      if (el?.closest('input, textarea, select, [contenteditable="true"]')) return;
+      setTimeout(() => {
+        if (!e.defaultPrevented) close();
+      }, 0);
+    };
+    window.addEventListener("keydown", onKey);
+    return () => window.removeEventListener("keydown", onKey);
+  }, [close]);
   return (
-    <Modal.Backdrop isKeyboardDismissDisabled isOpen isDismissable={false}>
+    <Modal.Backdrop
+      isDismissable
+      isKeyboardDismissDisabled
+      isOpen
+      onOpenChange={(open) => {
+        if (!open) close();
+      }}
+    >
       <Modal.Container className="p-1.5 sm:p-1.5" size="cover">
         <Modal.Dialog
           aria-label={label}

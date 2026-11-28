@@ -1,3 +1,4 @@
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import type { StudioDrillView, StudioPlanView } from "@academorix/api";
 import {
   useArchiveStudioItem,
@@ -10,10 +11,7 @@ import {
 import {
   blockStarts,
   checkPlan,
-  DRILL_CATEGORY_LABEL,
   fitToSession,
-  INTENSITY_LABEL,
-  PLAN_PHASE_LABEL,
   PLAN_PHASES,
   planTotals,
   sport,
@@ -52,13 +50,14 @@ import {
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Dropdown } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Separator } from "@heroui/react";
+import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Link, useNavigate, useParams } from "react-router";
 
-import { useLeaveGuard } from "@/components/dashboard/drawer";
+import { OverlaySheet, useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
 import { ConfirmDialog } from "@/components/dashboard/crud";
 import { Notice } from "@/components/platform/notice";
@@ -71,7 +70,6 @@ import { useT } from "@/lib/i18n";
 
 import {
   fieldClass,
-  minutesLabel,
   SaveStateChip,
   SelectInput,
   SessionAttach,
@@ -82,6 +80,8 @@ import {
 import { CoachStudioShell, useStudioMode } from "./studio-shell";
 import { StudioEditorClose, useStudioEditorSheet } from "./studio-page";
 import {
+  amendHistory,
+  continuesTyping,
   fitRows,
   historyOf,
   planTimeline,
@@ -92,6 +92,7 @@ import {
 } from "./v2/plan-model";
 import { PlanBlockCard, PlanDrillTile, PlanFitTable, PlanTimelineBar } from "./v2/plan-parts";
 import { StudioShellV2 } from "./v2/studio-shell-v2";
+import { categoryWord, intensityWord, minutesWord, phaseWord } from "./studio-words";
 
 export function PlanBuilderRoute() {
   const t = useT();
@@ -139,8 +140,8 @@ function DrillTile({ drill, disabled }: { drill: StudioDrillView; disabled: bool
     >
       <p className="type-small font-semibold">{drill.title}</p>
       <p className="type-small text-muted">
-        {DRILL_CATEGORY_LABEL[drill.category]} · {drill.durationMin} min ·{" "}
-        {INTENSITY_LABEL[drill.intensity as IntensityLevel]}
+        {categoryWord(t, drill.category)} · {minutesWord(t, drill.durationMin)} ·{" "}
+        {intensityWord(t, drill.intensity)}
         {drill.source !== "own"
           ? ` · ${drill.source === "academy" ? t("console.studio.plan.sourceAcademy") : t("console.studio.plan.sourceTemplate")}`
           : ""}
@@ -206,7 +207,7 @@ function BlockRow({
             className="w-32"
             disabled={readOnly}
             label={t("console.studio.plan.phase")}
-            options={PLAN_PHASES.map((p) => ({ id: p, label: PLAN_PHASE_LABEL[p] }))}
+            options={PLAN_PHASES.map((p) => ({ id: p, label: phaseWord(t, p) }))}
             value={block.phase}
             onChange={(phase) => onChange({ ...block, phase })}
           />
@@ -240,7 +241,7 @@ function BlockRow({
             label={t("console.studio.plan.intensity")}
             options={([1, 2, 3, 4, 5] as const).map((i) => ({
               id: String(i) as `${IntensityLevel}`,
-              label: `${i} · ${INTENSITY_LABEL[i]}`,
+              label: `${i} · ${intensityWord(t, i)}`,
             }))}
             value={String(block.intensity) as `${IntensityLevel}`}
             onChange={(v) => onChange({ ...block, intensity: Number(v) })}
@@ -304,6 +305,14 @@ function PlanList({ children }: { children: React.ReactNode }) {
   );
 }
 
+/** The session plan's keys (More › Shortcuts). */
+const PLAN_SHORTCUTS: readonly [string, AcademorixMessageKey][] = [
+  ["⌘S / Ctrl S", "console.studio.planV2.keySave"],
+  ["⌘Z / Ctrl Z", "console.studio.board.undo"],
+  ["⇧⌘Z / Ctrl Y", "console.studio.board.redo"],
+  ["Space, ↑ ↓", "console.studio.planV2.keyMove"],
+];
+
 interface PlanDraft {
   title: string;
   teamId: Id<"team"> | null;
@@ -328,16 +337,28 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
     }),
   );
   const { title, teamId, objectives, blocks } = hist.present;
-  const change = (patch: Partial<PlanDraft>) =>
+  const typing = useRef<{ field: string; at: number } | null>(null);
+  const change = (patch: Partial<PlanDraft>) => {
+    typing.current = null;
     setHist((h) => pushHistory(h, { ...h.present, ...patch }, sameDraft));
-  const setTitle = (v: string) => change({ title: v });
+  };
+  /** A text field: a pause (or another change) between keys starts a new Undo step. */
+  const type = (field: "title" | "objectives", patch: Partial<PlanDraft>) => {
+    const at = Date.now();
+    const amend = continuesTyping(typing.current, field, at);
+    typing.current = { field, at };
+    setHist((h) => (amend ? amendHistory : pushHistory)(h, { ...h.present, ...patch }, sameDraft));
+  };
+  const setTitle = (v: string) => type("title", { title: v });
   const setTeamId = (v: Id<"team"> | null) => change({ teamId: v });
-  const setObjectives = (v: string) => change({ objectives: v });
+  const setObjectives = (v: string) => type("objectives", { objectives: v });
   const setBlocks = (v: PlanBlock[]) => change({ blocks: v });
   const v2 = useFlag("studio.layout.v2");
   const inSheet = useStudioEditorSheet() !== null;
   const { tenant } = useTenant();
   const [archiving, setArchiving] = useState(false);
+  const [showKeys, setShowKeys] = useState(false);
+  const [drillsSheet, setDrillsSheet] = useState(false);
   const [version, setVersion] = useState(plan.version);
   // Attaching to a session bumps the server version; follow it.
   const [seenVersion, setSeenVersion] = useState(plan.version);
@@ -539,7 +560,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         {
           id: newId(),
           phase: p,
-          title: PLAN_PHASE_LABEL[p],
+          title: phaseWord(t, p),
           drillId: null,
           durationMin: p === "cool_down" ? 8 : p === "warm_up" ? 12 : 15,
           intensity: p === "cool_down" ? 1 : p === "warm_up" ? 2 : p === "game" ? 4 : 3,
@@ -572,7 +593,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
         <h1 className="sr-only">{title}</h1>
       </div>
     );
-    const more = !readOnly ? (
+    const more = (
       <Dropdown>
         <Button size="sm" variant="ghost">
           {t("console.studio.v2.more")}
@@ -582,30 +603,49 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             aria-label={t("console.studio.v2.more")}
             onAction={(key) => {
               if (key === "archive") setArchiving(true);
+              else if (key === "shortcuts") setShowKeys((v) => !v);
             }}
           >
-            <Dropdown.Item
-              className="text-danger"
-              id="archive"
-              textValue={t("console.studio.planV2.archivePlan")}
-            >
-              {t("console.studio.planV2.archivePlan")}
-            </Dropdown.Item>
+            <Dropdown.Section>
+              <Dropdown.Item id="shortcuts" textValue={t("console.studio.board.shortcuts")}>
+                {t("console.studio.board.shortcuts")}
+              </Dropdown.Item>
+            </Dropdown.Section>
+            {!readOnly ? <Separator /> : null}
+            {!readOnly ? (
+              <Dropdown.Section>
+                <Dropdown.Item
+                  id="archive"
+                  textValue={t("console.studio.planV2.archivePlan")}
+                  variant="danger"
+                >
+                  {t("console.studio.planV2.archivePlan")}
+                </Dropdown.Item>
+              </Dropdown.Section>
+            ) : null}
           </Dropdown.Menu>
         </Dropdown.Popover>
       </Dropdown>
+    );
+    const shortcutsCard = showKeys ? (
+      <Card className="m-3 p-3" data-slot="plan-shortcuts">
+        <dl className="grid gap-x-6 gap-y-1 type-small sm:grid-cols-2">
+          {PLAN_SHORTCUTS.map(([k, v]) => (
+            <div key={k} className="flex gap-2">
+              <dt className="type-data w-28 shrink-0 font-semibold">{k}</dt>
+              <dd className="text-muted">{t(v)}</dd>
+            </div>
+          ))}
+        </dl>
+      </Card>
     ) : null;
     const saveV2 = !readOnly ? (
       <Button aria-keyshortcuts="Control+S Meta+S" isDisabled={!canSave} size="sm" onPress={doSave}>
         <FloppyDisk aria-hidden className="size-4" /> {t("console.studio.planV2.savePlan")}
       </Button>
     ) : null;
-    const drillsColumn = (
-      <nav
-        aria-label={t("console.studio.plan.drills")}
-        className="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto border-e border-separator bg-surface p-3 md:flex"
-        data-slot="plan-drills"
-      >
+    const drillsList = (
+      <>
         <div className="flex items-center justify-between gap-2">
           <h2 className="type-h3">{t("console.studio.plan.drills")}</h2>
           <Link className="type-small font-semibold text-link" to="/studio/drills">
@@ -636,7 +676,18 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           </ul>
         )}
         <p className="type-caption text-muted">{t("console.studio.planV2.drillsHint")}</p>
-      </nav>
+      </>
+    );
+    // The drills column: beside the plan from 768 px; on a narrower window "Add a drill" opens
+    // the same list in a sheet, so a drill can always be added.
+    const drillsColumn = (
+      <section
+        aria-label={t("console.studio.plan.drills")}
+        className="hidden w-64 shrink-0 flex-col gap-2 overflow-y-auto border-e border-separator bg-surface p-3 md:flex"
+        data-slot="plan-drills"
+      >
+        {drillsList}
+      </section>
     );
     const side = (
       <div className="space-y-4">
@@ -679,7 +730,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           </h3>
           <KpiStrip label={t("console.studio.plan.totals")}>
             <MetricKpi
-              display={minutesLabel(totals.minutes)}
+              display={minutesWord(t, totals.minutes)}
               label={t("console.studio.plan.minutes")}
               value={totals.minutes}
             />
@@ -688,7 +739,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           <ul aria-label={t("console.studio.plan.minutesByPhase")} className="space-y-1">
             {PLAN_PHASES.map((p) => (
               <li key={p} className="type-small flex items-center justify-between gap-2">
-                <span>{PLAN_PHASE_LABEL[p]}</span>
+                <span>{phaseWord(t, p)}</span>
                 <span className="font-semibold tabular-nums">
                   {t("console.studio.plan.minutesShort", { minutes: totals.byPhase[p] })}
                 </span>
@@ -748,15 +799,18 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             replay: "/studio/event-map",
           }}
           notices={
-            readOnly ? (
-              <div className="p-3">
-                <Notice kind="info" title={t("console.studio.planV2.readOnlyTitle")}>
-                  {tenant?.name
-                    ? t("console.studio.planV2.readOnlyBodyNamed", { academy: tenant.name })
-                    : t("console.studio.planV2.readOnlyBody")}
-                </Notice>
-              </div>
-            ) : null
+            <>
+              {shortcutsCard}
+              {readOnly ? (
+                <div className="p-3">
+                  <Notice kind="info" title={t("console.studio.planV2.readOnlyTitle")}>
+                    {tenant?.name
+                      ? t("console.studio.planV2.readOnlyBodyNamed", { academy: tenant.name })
+                      : t("console.studio.planV2.readOnlyBody")}
+                  </Notice>
+                </div>
+              ) : null}
+            </>
           }
           panel={{ inspector: side }}
           panelTab="inspector"
@@ -828,10 +882,18 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
             </SortableContext>
             {!readOnly ? (
               <div className="flex flex-wrap items-center gap-2">
+                <Button
+                  className="md:hidden"
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setDrillsSheet(true)}
+                >
+                  <Plus aria-hidden className="size-4" /> {t("console.studio.planV2.addDrillSheet")}
+                </Button>
                 <span className="type-label text-muted">{t("console.studio.planV2.addBlock")}</span>
                 {PLAN_PHASES.map((p) => (
                   <Button key={p} size="sm" variant="secondary" onPress={() => addBlock(p)}>
-                    <Plus aria-hidden className="size-4" /> {PLAN_PHASE_LABEL[p]}
+                    <Plus aria-hidden className="size-4" /> {phaseWord(t, p)}
                   </Button>
                 ))}
                 <span className="type-caption ms-auto text-muted tabular-nums">
@@ -867,6 +929,25 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           }}
           onOpenChange={setArchiving}
         />
+        <OverlaySheet
+          ariaLabel={t("console.studio.plan.drills")}
+          isOpen={drillsSheet}
+          placement="bottom"
+          size="md"
+          onOpenChange={setDrillsSheet}
+        >
+          <Sheet.Header className="pb-2">
+            <Sheet.Heading className="type-h3">
+              {t("console.studio.planV2.addDrillSheet")}
+            </Sheet.Heading>
+          </Sheet.Header>
+          <Sheet.Body
+            className="flex flex-col gap-2 overflow-y-auto pb-4"
+            data-slot="plan-drills-sheet"
+          >
+            {drillsList}
+          </Sheet.Body>
+        </OverlaySheet>
         {leave.prompt}
       </DndContext>
     );
@@ -901,7 +982,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                       ? t("console.studio.plan.ofSession", { minutes: plan.session.minutes })
                       : undefined
                   }
-                  display={minutesLabel(totals.minutes)}
+                  display={minutesWord(t, totals.minutes)}
                   label={t("console.studio.plan.minutes")}
                   value={totals.minutes}
                 />
@@ -938,7 +1019,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                       style={{
                         width: `${(totals.byPhase[p] / Math.max(1, totals.minutes)) * 100}%`,
                       }}
-                      title={`${PLAN_PHASE_LABEL[p]} ${t("console.studio.plan.minutesShort", { minutes: totals.byPhase[p] })}`}
+                      title={`${phaseWord(t, p)} ${t("console.studio.plan.minutesShort", { minutes: totals.byPhase[p] })}`}
                     />
                   ) : null,
                 )}
@@ -947,7 +1028,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                 {PLAN_PHASES.map((p) => (
                   <li key={p} className="type-small flex items-center gap-1.5">
                     <span aria-hidden className={clsx("size-2.5 rounded-sm", PHASE_TONE[p])} />
-                    {PLAN_PHASE_LABEL[p]}{" "}
+                    {phaseWord(t, p)}{" "}
                     <span className="font-semibold tabular-nums">
                       {t("console.studio.plan.minutesShort", { minutes: totals.byPhase[p] })}
                     </span>
@@ -1010,7 +1091,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                         {
                           id: newId(),
                           phase: p,
-                          title: PLAN_PHASE_LABEL[p],
+                          title: phaseWord(t, p),
                           drillId: null,
                           durationMin: p === "cool_down" ? 8 : p === "warm_up" ? 12 : 15,
                           intensity:
@@ -1020,7 +1101,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                       ])
                     }
                   >
-                    <Plus aria-hidden className="size-4" /> {PLAN_PHASE_LABEL[p]}
+                    <Plus aria-hidden className="size-4" /> {phaseWord(t, p)}
                   </Button>
                 ))}
               </div>

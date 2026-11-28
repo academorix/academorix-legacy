@@ -37,7 +37,11 @@ export function SeasonPlanRoute() {
   const navigate = useNavigate();
   const teams = useStudioTeams();
   const known = (teams.data ?? []).find((x) => x.id === team);
-  const teamId = (known?.id ?? teams.data?.[0]?.id ?? undefined) as Id<"team"> | undefined;
+  // A team in the address that is not one of the person's Studio teams (unknown, or out of reach)
+  // shows the not-open state, never another team's plan.
+  const unknownTeam = !!team && !!teams.data && !known;
+  const first = teams.data?.[0];
+  const teamId = unknownTeam ? undefined : (known?.id ?? first?.id);
   return (
     <StudioPage
       actions={
@@ -56,7 +60,25 @@ export function SeasonPlanRoute() {
       seasonTeamId={teamId ?? null}
       title={t("console.studio.season.title")}
     >
-      <SeasonPlanBody teamId={teamId} />
+      {unknownTeam ? (
+        <EmptyState
+          action={
+            first ? (
+              <Link
+                className="type-small font-semibold text-link"
+                to={studioSectionHref("season", first.id)}
+              >
+                {t("console.studio.season.openTeam", { team: first.name })}
+              </Link>
+            ) : undefined
+          }
+          pictogram="session"
+          title={t("console.studio.season.unknownTeam")}
+          why={t("console.studio.season.unknownTeamWhy")}
+        />
+      ) : (
+        <SeasonPlanBody teamId={teamId} />
+      )}
     </StudioPage>
   );
 }

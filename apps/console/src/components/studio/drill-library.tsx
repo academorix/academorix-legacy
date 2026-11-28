@@ -11,16 +11,13 @@ import {
 } from "@academorix/api/react";
 import {
   DRILL_CATEGORIES,
-  DRILL_CATEGORY_LABEL,
   DRILL_SOURCES,
   emptyBoardContent,
-  INTENSITY_LABEL,
   sport,
   validateDrillDraft,
   type DrillCategory,
   type DrillSource,
   type Id,
-  type IntensityLevel,
   type SportKey,
 } from "@academorix/domain";
 import { Copy, Pencil, Plus } from "@gravity-ui/icons";
@@ -42,6 +39,7 @@ import { NumberInput, SelectInput, TextArea, TextInput, toastError } from "./stu
 import { StudioPage } from "./studio-page";
 import { BoardPlayer } from "./board-player";
 import { SurfaceSvg } from "./surface-svg";
+import { categoryWord, intensityWord, minutesWord } from "./studio-words";
 
 /** Catalog key per drill source. */
 const SOURCE_LABEL = {
@@ -222,7 +220,7 @@ function DrillEditor({
       <div className="grid grid-cols-2 gap-2">
         <SelectInput
           label={t("console.studio.drills.category")}
-          options={DRILL_CATEGORIES.map((c) => ({ id: c, label: DRILL_CATEGORY_LABEL[c] }))}
+          options={DRILL_CATEGORIES.map((c) => ({ id: c, label: categoryWord(t, c) }))}
           value={f.category}
           onChange={(v) => set("category", v)}
         />
@@ -230,7 +228,7 @@ function DrillEditor({
           label={t("console.studio.drills.intensity")}
           options={([1, 2, 3, 4, 5] as const).map((i) => ({
             id: String(i),
-            label: `${i} · ${INTENSITY_LABEL[i]}`,
+            label: `${i} · ${intensityWord(t, i)}`,
           }))}
           value={String(f.intensity)}
           onChange={(v) => set("intensity", Number(v))}
@@ -406,7 +404,7 @@ export function DrillLibraryRoute() {
         <FilterSelect
           allLabel={t("console.studio.drills.allCategories")}
           label={t("console.studio.drills.category")}
-          options={DRILL_CATEGORIES.map((c) => ({ id: c, label: DRILL_CATEGORY_LABEL[c] }))}
+          options={DRILL_CATEGORIES.map((c) => ({ id: c, label: categoryWord(t, c) }))}
           value={category}
           onChange={setCategory}
         />
@@ -484,7 +482,7 @@ export function DrillLibraryRoute() {
                     <DrillCardPreview drill={d} />
                     <span className="flex flex-wrap items-center gap-1">
                       <Chip size="sm" variant="soft">
-                        <Chip.Label>{DRILL_CATEGORY_LABEL[d.category]}</Chip.Label>
+                        <Chip.Label>{categoryWord(t, d.category)}</Chip.Label>
                       </Chip>
                       <Chip
                         color={d.source === "own" ? "accent" : "default"}
@@ -505,8 +503,8 @@ export function DrillLibraryRoute() {
                     </span>
                     <span className="type-small line-clamp-2 text-muted">{d.objective || "—"}</span>
                     <span className="type-small mt-auto text-muted tabular-nums">
-                      {sport(d.sportKey).name} · {d.durationMin} min ·{" "}
-                      {INTENSITY_LABEL[d.intensity as IntensityLevel]} ·{" "}
+                      {sport(d.sportKey).name} · {minutesWord(t, d.durationMin)} ·{" "}
+                      {intensityWord(t, d.intensity)} ·{" "}
                       {d.maxPlayers
                         ? t("console.studio.drills.playersRange", {
                             min: d.minPlayers,
@@ -564,9 +562,9 @@ export function DrillLibraryRoute() {
                 <dt className="text-muted">{t("console.studio.drillsV2.focus")}</dt>
                 <dd>
                   {t("console.studio.drillsV2.focusValue", {
-                    category: DRILL_CATEGORY_LABEL[open.category],
+                    category: categoryWord(t, open.category),
                     level: open.intensity,
-                    word: INTENSITY_LABEL[open.intensity as IntensityLevel],
+                    word: intensityWord(t, open.intensity),
                   })}
                 </dd>
                 <dt className="text-muted">{t("console.studio.drillsV2.time")}</dt>

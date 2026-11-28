@@ -414,9 +414,3 @@ export function SaveStateChip({ state, label }: { state: SaveState; label: strin
     </span>
   );
 }
-
-/** Minutes → "1 h 05 min" / "45 min". */
-export function minutesLabel(m: number) {
-  if (m < 60) return `${m} min`;
-  return `${Math.floor(m / 60)} h ${String(m % 60).padStart(2, "0")} min`;
-}

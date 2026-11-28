@@ -18,11 +18,14 @@ import {
   STUDIO_EDITOR_KINDS,
   STUDIO_SECTIONS,
   studioAccessOf,
+  studioEditorReturn,
   studioSectionHref,
   studioSectionOf,
 } from "../src/components/studio/studio-sections.ts";
 import { openThreadCount } from "../src/components/studio/board-operations.ts";
 import {
+  amendHistory,
+  continuesTyping,
   fitRows,
   historyOf,
   planTimeline,
@@ -118,11 +121,27 @@ test("the editors are child routes of /studio, opened in the focus modal behind 
   }
   const page = read("components/studio/studio-page.tsx");
   assert.match(page, /const v2 = useFlag\("studio\.layout\.v2"\);\n\s+if \(!v2\) return children;/);
-  // Escape belongs to the editor; Close and Back leave through the router (the editor asks first).
-  assert.match(page, /<Modal\.Backdrop isKeyboardDismissDisabled isOpen isDismissable=\{false\}>/);
-  assert.match(page, /navigate\("\/studio"\)/);
+  // A route focus sheet: Close, Escape and the scrim leave with replace, back to where it opened.
+  assert.match(page, /<Modal\.Backdrop\s+isDismissable\s+isKeyboardDismissDisabled\s+isOpen/);
+  assert.match(page, /navigate\(studioEditorReturn\(studioOrigin\), \{ replace: true \}\)/);
+  assert.doesNotMatch(page, /navigate\("\/studio"\)/, "never a push back to Studio home");
+  // Escape the editor marked handled (it cleared a selection or a tool) never closes the modal.
+  assert.match(page, /if \(!e\.defaultPrevented\) close\(\);/);
+  assert.match(
+    read("components/studio/board-editor.tsx"),
+    /if \(selection\.length \|\| tool !== "select"\) e\.preventDefault\(\);/,
+  );
   // Flag off: Studio home steps aside so the old full-page editor renders alone.
   assert.match(read("components/studio/studio-home.tsx"), /if \(editorOpen && !v2\) return null;/);
+});
+
+test("an editor closes back to the Studio page it was opened from, never to another editor", () => {
+  assert.equal(studioEditorReturn(null), "/studio");
+  assert.equal(studioEditorReturn("/studio/drills"), "/studio/drills");
+  assert.equal(studioEditorReturn("/studio/drills?q=press"), "/studio/drills?q=press");
+  assert.equal(studioEditorReturn("/studio/season/tea_1"), "/studio/season/tea_1");
+  assert.equal(studioEditorReturn("/studio/boards/brd_1"), "/studio");
+  assert.equal(studioEditorReturn("/settings"), "/studio");
 });
 
 test("the Comments tab counts open threads once: top-level, not deleted, not resolved", () => {
@@ -153,12 +172,20 @@ test("the board header on the canvas: Present, the More menu, Focus, offline and
     editor.indexOf("const presentButton"),
   );
   assert.ok(more.indexOf('id="archive"') > more.indexOf('id="shortcuts"'), "Archive comes last");
-  assert.match(more, /\{!readOnly \? \(\s*<Dropdown\.Item\s+className="text-danger"/);
+  // Danger, last, after a separator (ui.md "Header actions"), never hand-styled.
+  assert.match(
+    more,
+    /\{!readOnly \? <Separator \/> : null\}[\s\S]*<Dropdown\.Item\s+id="archive"[\s\S]*variant="danger"/,
+  );
+  assert.doesNotMatch(more, /text-danger/);
   assert.match(editor, /archiveItem\.mutateAsync\(\{ kind: "board", id: board\.id \}\)/);
   // Focus hides the side panel; F and Shift+P are single-key shortcuts like the others.
   assert.match(editor, /focus=\{mode === "focus"\}/);
   assert.match(editor, /if \(v2 && e\.shiftKey && k === "p"\)/);
-  // Offline: the chip counts changes made since the drop; the notice names the time.
+  // Offline: only a dropped connection (never the first "connecting"); the chip has an icon and
+  // counts changes made since the drop; the notice names the time.
+  assert.match(editor, /const offlineNow = liveOn && live\.state\?\.status === "reconnecting";/);
+  assert.match(editor, /<CloudSlash aria-hidden[^>]*\/>\s*<Chip\.Label aria-live="polite">/);
   assert.match(editor, /console\.studio\.v2\.offlineChanges/);
   assert.match(
     editor,
@@ -173,10 +200,11 @@ test("the board header on the canvas: Present, the More menu, Focus, offline and
   assert.match(editor, /panelCounts=\{\{ comments: openThreadCount\(/);
 });
 
-test("zoom is one HeroUI ButtonGroup: out, the percentage that fits, in, Fit", () => {
+test("zoom is one HeroUI ButtonGroup: out, the percentage (back to 100 %), in, Fit (key 0)", () => {
   const overlay = read("components/studio/v2/board-overlay.tsx");
   assert.match(overlay, /<ButtonGroup\b/);
-  const order = ["zoomOut", "zoomFitPercent", "zoomIn", "console.studio.board.fit"].map((k) =>
+  assert.equal(overlay.match(/aria-keyshortcuts="0"/g)?.length, 1, "one key, one control");
+  const order = ["zoomOut", "zoomResetPercent", "zoomIn", "console.studio.board.fit"].map((k) =>
     overlay.indexOf(k),
   );
   assert.ok(
@@ -187,7 +215,11 @@ test("zoom is one HeroUI ButtonGroup: out, the percentage that fits, in, Fit", (
 
 test("the frame: mode tabs are HeroUI Tabs links, the panel is a resizable split, focus hides it", () => {
   const shell = read("components/studio/v2/studio-shell-v2.tsx");
-  assert.match(shell, /<PageTabs<V2Mode>/);
+  assert.match(shell, /<StudioLinkTabs<V2Mode>/);
+  const tabsSrc = read("components/studio/studio-link-tabs.tsx");
+  // Links with aria-current; arrowing only moves focus (manual activation), never navigates.
+  assert.match(tabsSrc, /keyboardActivation="manual"/);
+  assert.match(tabsSrc, /aria-current=\{tab\.id === current \? "page" : undefined\}/);
   assert.doesNotMatch(shell, /<ul\b/, "no hand-made pill list");
   assert.match(shell, /<Resizable autoSaveId="academorix\.studio\.panel"/);
   assert.match(shell, /const tabs = focus\s*\?\s*\[\]/);
@@ -253,6 +285,24 @@ test("the plan's undo history: a change is a step, an identical one is not, redo
   assert.equal(h.future.length, 0);
 });
 
+test("typing in a plan field is one Undo step per pause, never one per key", () => {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  assert.equal(continuesTyping(null, "title", 0), false);
+  assert.equal(continuesTyping({ field: "title", at: 0 }, "title", 400), true);
+  assert.equal(continuesTyping({ field: "title", at: 0 }, "title", 1400), false);
+  assert.equal(continuesTyping({ field: "title", at: 0 }, "objectives", 100), false);
+  let h = historyOf({ title: "" });
+  h = pushHistory(h, { title: "P" }, same);
+  h = amendHistory(h, { title: "Pr" }, same);
+  h = amendHistory(h, { title: "Press" }, same);
+  assert.equal(h.past.length, 1);
+  assert.deepEqual(undoHistory(h).present, { title: "" });
+  // Amending with nothing recorded yet records the first step.
+  assert.equal(amendHistory(historyOf({ title: "" }), { title: "A" }, same).past.length, 1);
+  const plan = read("components/studio/plan-builder.tsx");
+  assert.match(plan, /const setTitle = \(v: string\) => type\("title", \{ title: v \}\);/);
+});
+
 test("the session plan opens in the v2 frame with the flag on; the old shell stays for flag off", () => {
   const plan = read("components/studio/plan-builder.tsx");
   assert.match(plan, /const v2 = useFlag\("studio\.layout\.v2"\);/);
@@ -262,13 +312,30 @@ test("the session plan opens in the v2 frame with the flag on; the old shell sta
   assert.match(plan, /onUndo: \(\) => setHist\(undoHistory\)/);
   assert.match(plan, /aria-keyshortcuts="Control\+S Meta\+S"/);
   assert.match(plan, /console\.studio\.planV2\.archivePlan/);
+  // More holds Shortcuts, then Archive plan (danger, after a separator).
+  const more = plan.slice(plan.indexOf("const more = ("), plan.indexOf("const shortcutsCard"));
+  assert.ok(more.indexOf('id="shortcuts"') < more.indexOf('id="archive"'));
+  assert.match(more, /<Separator \/>[\s\S]*variant="danger"/);
+  // The drills column is a section (not a nav landmark) and a narrow window reaches it in a sheet.
+  assert.doesNotMatch(plan, /<nav\b/);
+  assert.match(plan, /onPress=\{\(\) => setDrillsSheet\(true\)\}/);
+  assert.match(plan, /<OverlaySheet[\s\S]*isOpen=\{drillsSheet\}[\s\S]*\{drillsList\}/);
   // The canvas parts: timeline bar, block cards, the over-time table, a drill column.
   for (const part of ["<PlanTimelineBar", "<PlanBlockCard", "<PlanFitTable", "<PlanDrillTile"])
     assert.ok(plan.includes(part), part);
   const parts = read("components/studio/v2/plan-parts.tsx");
   assert.match(parts, /<NumberStepper\b/);
   assert.match(parts, /<Slider\b[\s\S]*maxValue=\{5\}[\s\S]*minValue=\{1\}/);
-  assert.match(parts, /INTENSITY_LABEL\[intensity\]/, "intensity is said in words");
+  assert.match(parts, /intensityWord\(t, intensity\)/, "intensity is said in words");
+  // Phase and intensity words in the reader's language; phases marked by chart tokens, never a
+  // status tone with text on it.
+  for (const f of ["v2/plan-parts.tsx", "plan-builder.tsx", "drill-library.tsx", "curricula.tsx"]) {
+    const src = read(`components/studio/${f}`);
+    assert.doesNotMatch(src, /PLAN_PHASE_LABEL|INTENSITY_LABEL|DRILL_CATEGORY_LABEL/, f);
+    assert.doesNotMatch(src, /\} min\b/, `${f} says minutes through the catalogue`);
+  }
+  assert.doesNotMatch(parts, /bg-warning|bg-accent\b|text-accent-foreground/);
+  assert.match(parts, /border-t-\[var\(--chart-4\)\]/);
 });
 
 test("the lineup opens in the v2 frame with the Lineup tab current; flag off keeps the old shell", () => {
@@ -328,14 +395,28 @@ test("share is a popover: the switch with its meaning, what athletes never see, 
   );
 });
 
-test("the context bar: shapes as a Pro Segment and the step being edited", () => {
+test("the context bar: surface as an InlineSelect, two to four shapes as a segment, the step", () => {
   const bar = read("components/studio/v2/context-bar.tsx");
-  assert.match(bar, /<ViewSegment<string>/);
+  assert.match(bar, /<InlineSelect\b/);
+  assert.match(bar, /const CHIPS = 4;/);
+  assert.match(bar, /\{shown\.length >= 2 \? \(\s*<ViewSegment<string>/);
   assert.match(bar, /console\.studio\.v2\.context\.step/);
   assert.match(
     read("components/studio/board-editor.tsx"),
     /step=\{\{ n: active \+ 1, total: content\.frames\.length \+ 1 \}\}/,
   );
+});
+
+test("the season plan never shows another team's plan for an unknown team in the address", () => {
+  const season = read("components/studio/season-plan.tsx");
+  assert.match(season, /const unknownTeam = !!team && !!teams\.data && !known;/);
+  assert.match(season, /console\.studio\.season\.unknownTeam"/);
+});
+
+test("formation views carry no counts; the count is a line of its own", () => {
+  const page = read("components/studio/formations-page.tsx");
+  assert.doesNotMatch(page, /allCount|academyCount|builtInCount/);
+  assert.match(page, /console\.studio\.formations\.countLine/);
 });
 
 test("the Assistant's draft on the canvas: an ActionBar with Keep, Review and Discard, never automatic", () => {
@@ -449,6 +530,16 @@ describe("the hub frame, server-rendered", () => {
     const selected = list.filter((t) => /aria-selected="true"/.test(t.tag));
     assert.equal(selected.length, 1);
     assert.equal(selected[0].text, "Drill library");
+    // Each tab is a link to its address; the current one is the page (aria-current).
+    assert.ok(
+      list.every((t) => /^<a\b[^>]*href="\/studio/.test(t.tag)),
+      "every tab is a link",
+    );
+    const current = list.filter((t) => /aria-current="page"/.test(t.tag));
+    assert.deepEqual(
+      current.map((t) => t.text),
+      ["Drill library"],
+    );
     const tablist = html.match(/<[a-z]+\b[^>]*role="tablist"[^>]*>/)?.[0] ?? "";
     assert.match(tablist, /aria-label="Coach Studio"/);
   });
@@ -482,5 +573,7 @@ describe("the hub frame, server-rendered", () => {
       ["Board", "Plan", "Replay"],
     );
     assert.equal(list.find((t) => /aria-selected="true"/.test(t.tag))?.text, "Board");
+    assert.equal(list.find((t) => /aria-current="page"/.test(t.tag))?.text, "Board");
+    assert.match(list.find((t) => t.text === "Plan")?.tag ?? "", /href="\/studio#plans"/);
   });
 });

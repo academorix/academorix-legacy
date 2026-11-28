@@ -91,6 +91,26 @@ export function pushHistory<T>(h: History<T>, next: T, same: (a: T, b: T) => boo
   return { past: [...h.past, h.present].slice(-HISTORY_CAP), present: next, future: [] };
 }
 
+/**
+ * Changes the snapshot shown without a new step: typing on in the same field after a step was
+ * recorded for it (one word or one title is one Undo, never one per key).
+ */
+export function amendHistory<T>(h: History<T>, next: T, same: (a: T, b: T) => boolean): History<T> {
+  if (same(h.present, next)) return h;
+  if (!h.past.length) return pushHistory(h, next, same);
+  return { ...h, present: next, future: [] };
+}
+
+/** Whether a change to `field` at `at` (ms) continues the typing run that `last` started. */
+export function continuesTyping(
+  last: { field: string; at: number } | null,
+  field: string,
+  at: number,
+  pauseMs = 1000,
+): boolean {
+  return !!last && last.field === field && at - last.at < pauseMs;
+}
+
 export function undoHistory<T>(h: History<T>): History<T> {
   if (!h.past.length) return h;
   return {

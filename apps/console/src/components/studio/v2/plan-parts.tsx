@@ -1,11 +1,5 @@
 import type { StudioDrillView } from "@academorix/api";
-import {
-  INTENSITY_LABEL,
-  PLAN_PHASE_LABEL,
-  type IntensityLevel,
-  type PlanBlock,
-  type PlanPhase,
-} from "@academorix/domain";
+import { type IntensityLevel, type PlanBlock, type PlanPhase } from "@academorix/domain";
 import { useDraggable } from "@dnd-kit/core";
 import { useSortable } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
@@ -22,6 +16,7 @@ import { useT } from "@/lib/i18n";
 
 import { TextInput } from "../studio-kit";
 import { clockAt, type PlanFit, type TimelineSegment } from "./plan-model";
+import { intensityWord, phaseWord } from "../studio-words";
 
 /*
  * The session plan's parts on the approved canvas (StudioSessionPlan): the proportional timeline
@@ -31,12 +26,20 @@ import { clockAt, type PlanFit, type TimelineSegment } from "./plan-model";
  * phase and intensity carries its word.
  */
 
-// Phase tones: theme tokens; the phase word carries the meaning.
-export const PHASE_TONE: Record<PlanPhase, string> = {
-  warm_up: "bg-warning",
-  drill: "bg-accent-soft",
-  game: "bg-accent",
-  cool_down: "bg-default",
+// Phase marks: the chart series tokens (a data series, never a status tone such as warning). They
+// only ever draw an edge or a stripe beside foreground text on the surface, so the academy's accent,
+// light or dark, never decides whether the phase word can be read; the word carries the meaning.
+export const PHASE_STRIPE: Record<PlanPhase, string> = {
+  warm_up: "bg-[var(--chart-4)]",
+  drill: "bg-[var(--chart-2)]",
+  game: "bg-[var(--chart-1)]",
+  cool_down: "bg-[var(--chart-5)]",
+};
+const PHASE_EDGE: Record<PlanPhase, string> = {
+  warm_up: "border-t-[var(--chart-4)]",
+  drill: "border-t-[var(--chart-2)]",
+  game: "border-t-[var(--chart-1)]",
+  cool_down: "border-t-[var(--chart-5)]",
 };
 
 /** "16:30" from the session start, else the minute offset ("15 min"). */
@@ -61,7 +64,7 @@ export function PlanTimelineBar({
   const clock = useClock(startsAt);
   const described = segments
     .map((s) =>
-      t("console.studio.planV2.segment", { phase: PLAN_PHASE_LABEL[s.phase], minutes: s.minutes }),
+      t("console.studio.planV2.segment", { phase: phaseWord(t, s.phase), minutes: s.minutes }),
     )
     .join(", ");
   const fitLine =
@@ -100,18 +103,17 @@ export function PlanTimelineBar({
           <span
             key={s.id}
             className={clsx(
-              "flex min-w-0 items-center overflow-hidden border-e border-surface px-1.5 type-caption font-semibold last:border-e-0",
-              PHASE_TONE[s.phase],
-              s.phase === "game" ? "text-accent-foreground" : "text-foreground",
+              "flex min-w-0 items-center overflow-hidden border-e border-t-4 border-e-separator bg-surface px-1.5 type-caption font-semibold text-foreground last:border-e-0",
+              PHASE_EDGE[s.phase],
             )}
             style={{ width: `${s.share * 100}%` }}
             title={t("console.studio.planV2.segmentTitle", {
-              phase: PLAN_PHASE_LABEL[s.phase],
+              phase: phaseWord(t, s.phase),
               title: s.title,
               minutes: s.minutes,
             })}
           >
-            <span className="truncate">{PLAN_PHASE_LABEL[s.phase]}</span>
+            <span className="truncate">{phaseWord(t, s.phase)}</span>
           </span>
         ))}
       </div>
@@ -148,7 +150,7 @@ export function PlanFitTable({
             const b = byId.get(r.id);
             return b ? (
               <span>
-                <span className="text-muted">{PLAN_PHASE_LABEL[b.phase]}</span> {b.title}
+                <span className="text-muted">{phaseWord(t, b.phase)}</span> {b.title}
               </span>
             ) : null;
           },
@@ -208,7 +210,7 @@ export function PlanBlockCard({
     >
       <span
         aria-hidden
-        className={clsx("absolute inset-y-3 start-1 w-1 rounded-full", PHASE_TONE[block.phase])}
+        className={clsx("absolute inset-y-3 start-1 w-1 rounded-full", PHASE_STRIPE[block.phase])}
       />
       {!readOnly ? (
         <button
@@ -230,7 +232,7 @@ export function PlanBlockCard({
             })}
           </span>
           <Chip size="sm" variant="soft">
-            <Chip.Label>{PLAN_PHASE_LABEL[block.phase]}</Chip.Label>
+            <Chip.Label>{phaseWord(t, block.phase)}</Chip.Label>
           </Chip>
         </div>
         <TextInput
@@ -297,7 +299,7 @@ export function PlanBlockCard({
             <Slider.Output>
               {t("console.studio.planV2.intensityValue", {
                 level: intensity,
-                word: INTENSITY_LABEL[intensity],
+                word: intensityWord(t, intensity),
               })}
             </Slider.Output>
             <Slider.Track>

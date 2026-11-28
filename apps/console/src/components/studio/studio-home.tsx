@@ -31,10 +31,11 @@ import { formatShortDate } from "@/components/dashboard/format";
 import { ErrorNote, Panel, RowsSkeleton } from "@/components/dashboard/ui";
 import { useT } from "@/lib/i18n";
 
-import { minutesLabel, SelectInput, TextInput, toastError, useTeamSessions } from "./studio-kit";
+import { SelectInput, TextInput, toastError, useTeamSessions } from "./studio-kit";
 import { StudioPage } from "./studio-page";
 import { SurfaceSvg } from "./surface-svg";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { minutesWord } from "./studio-words";
 
 function BoardCard({ b }: { b: StudioBoardSummary }) {
   const t = useT();
@@ -359,7 +360,7 @@ function StudioHomeHub() {
                         <span className="type-small text-muted">
                           {p.team?.name ?? t("console.studio.plan.noTeam")} ·{" "}
                           {t("console.studio.home.blocks", { count: p.blocks })} ·{" "}
-                          {minutesLabel(p.minutes)}
+                          {minutesWord(t, p.minutes)}
                         </span>
                       </span>
                       {p.eventId ? (

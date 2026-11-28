@@ -11,7 +11,7 @@ import { FIXTURE_PAINT } from "../pitch/realistic-paint";
 
 /*
  * Coach Studio v2 board overlay (plan §13, CoachStudioBoard "Zoom"): one HeroUI ButtonGroup at the
- * board's bottom end — zoom out, the percentage (it fits the board, key 0), zoom in, Fit — and a
+ * board's bottom end — zoom out, the percentage (it goes back to 100 %), zoom in, Fit (key 0) — and a
  * legend at its bottom start — what each token colour and arrow style means, in words beside
  * each swatch (colour is never the only signal). The swatches use the board's own content paint.
  */
@@ -94,12 +94,11 @@ export function BoardOverlay({
             <Tooltip.Content>{t("console.studio.board.zoomOut")}</Tooltip.Content>
           </Tooltip>
           <Button
-            aria-keyshortcuts="0"
-            aria-label={t("console.studio.v2.zoomFitPercent", {
+            aria-label={t("console.studio.v2.zoomResetPercent", {
               percent: Math.round(zoomPercent),
             })}
             className="min-w-14 tabular-nums"
-            onPress={onFit}
+            onPress={() => zoomPercent > 0 && onZoom(100 / zoomPercent)}
           >
             <ButtonGroup.Separator />
             <span aria-live="polite">{Math.round(zoomPercent)}%</span>

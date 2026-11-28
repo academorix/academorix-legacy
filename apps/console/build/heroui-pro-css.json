@@ -162,6 +162,7 @@
     "empty-state": "imported",
     "holo-card": "imported",
     "hover-card": "via chat-source",
+    "inline-select": "imported",
     "item-card": "imported",
     "kanban": "imported",
     "kpi": "imported",

@@ -132,21 +132,9 @@ function FormationsBody() {
           <ViewSegment<Source>
             ariaLabel={t("console.studio.formations.views")}
             options={[
-              {
-                id: "all",
-                label: t("console.studio.formations.allCount", {
-                  sport: sportName,
-                  count: counts.all,
-                }),
-              },
-              {
-                id: "academy",
-                label: t("console.studio.formations.academyCount", { count: counts.academy }),
-              },
-              {
-                id: "builtIn",
-                label: t("console.studio.formations.builtInCount", { count: counts.builtIn }),
-              },
+              { id: "all", label: t("console.studio.formations.allNamed", { sport: sportName }) },
+              { id: "academy", label: t("console.studio.formations.academy") },
+              { id: "builtIn", label: t("console.studio.formations.academorix") },
             ]}
             value={source}
             onChange={setSource}
@@ -154,6 +142,11 @@ function FormationsBody() {
         ) : null}
       </div>
 
+      {formats.length && !custom.isLoading && !custom.error ? (
+        <p aria-live="polite" className="type-small text-muted tabular-nums" data-slot="count-line">
+          {t("console.studio.formations.countLine", { count: shown.length, total: counts.all })}
+        </p>
+      ) : null}
       {!formats.length ? (
         <EmptyState
           pictogram="session"

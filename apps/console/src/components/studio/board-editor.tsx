@@ -96,11 +96,12 @@ import {
   ArrowUturnCwRight,
   ChevronLeft,
   ChevronRight,
+  CloudSlash,
   FloppyDisk,
   PauseFill,
   PlayFill,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Dropdown } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Separator } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
@@ -429,7 +430,8 @@ function BoardEditor({
   const dirty = (!liveOn && history.revision !== savedRev) || metaDirty;
   // Offline on a live board (CoachStudioLive): when the connection dropped and how many changes
   // were made since; they stay in this window and go out when it is back.
-  const offlineNow = liveOn && !!live.state && live.state.status !== "live";
+  // Only a dropped connection counts: "connecting" (the first join) is not offline.
+  const offlineNow = liveOn && live.state?.status === "reconnecting";
   const [offline, setOffline] = useState<{ at: Date; revision: number } | null>(null);
   const revisionNow = history.revision;
   useEffect(() => {
@@ -1453,6 +1455,8 @@ function BoardEditor({
         return;
       }
       if (e.key === "Escape") {
+        // Something to clear keeps the key here; otherwise the focus modal closes on it.
+        if (selection.length || tool !== "select") e.preventDefault();
         setSelection([]);
         setTool("select");
         return;
@@ -1619,22 +1623,26 @@ function BoardEditor({
       : tr("console.studio.common.readOnly")
     : save.isPending
       ? tr("console.studio.common.saving")
-      : liveOn && liveStatus !== "live"
-        ? tr("console.studio.board.reconnecting")
-        : dirty
-          ? tr("console.studio.common.unsaved")
-          : liveOn
-            ? tr("console.studio.board.liveSaved")
-            : tr("console.studio.common.allSaved");
+      : liveOn && liveStatus === "connecting"
+        ? tr("console.studio.board.connecting")
+        : liveOn && liveStatus !== "live"
+          ? tr("console.studio.board.reconnecting")
+          : dirty
+            ? tr("console.studio.common.unsaved")
+            : liveOn
+              ? tr("console.studio.board.liveSaved")
+              : tr("console.studio.common.allSaved");
   const saveState: SaveState = readOnly
     ? "readOnly"
     : save.isPending
       ? "saving"
-      : liveOn && liveStatus !== "live"
-        ? "reconnecting"
-        : dirty
-          ? "unsaved"
-          : "saved";
+      : liveOn && liveStatus === "connecting"
+        ? "saving"
+        : liveOn && liveStatus !== "live"
+          ? "reconnecting"
+          : dirty
+            ? "unsaved"
+            : "saved";
 
   const headerTitle = (
     <div className="flex min-w-0 flex-wrap items-center gap-2">
@@ -2379,33 +2387,38 @@ function BoardEditor({
             else if (key === "archive") setArchiving(true);
           }}
         >
-          {!readOnly ? (
-            <Dropdown.Item id="duplicate" textValue={tr("console.studio.v2.duplicate")}>
-              {tr("console.studio.v2.duplicate")}
-            </Dropdown.Item>
-          ) : null}
-          <Dropdown.Item
-            id="focus"
-            textValue={tr(
-              mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus",
-            )}
-          >
-            <span className="flex w-full items-center justify-between gap-4">
-              {tr(mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus")}
-              <kbd className="type-caption text-muted">F</kbd>
-            </span>
-          </Dropdown.Item>
-          <Dropdown.Item id="shortcuts" textValue={tr("console.studio.board.shortcuts")}>
-            {tr("console.studio.board.shortcuts")}
-          </Dropdown.Item>
-          {!readOnly ? (
+          <Dropdown.Section>
+            {!readOnly ? (
+              <Dropdown.Item id="duplicate" textValue={tr("console.studio.v2.duplicate")}>
+                {tr("console.studio.v2.duplicate")}
+              </Dropdown.Item>
+            ) : null}
             <Dropdown.Item
-              className="text-danger"
-              id="archive"
-              textValue={tr("console.studio.v2.archiveBoard")}
+              id="focus"
+              textValue={tr(
+                mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus",
+              )}
             >
-              {tr("console.studio.v2.archiveBoard")}
+              <span className="flex w-full items-center justify-between gap-4">
+                {tr(mode === "focus" ? "console.studio.v2.leaveFocus" : "console.studio.v2.focus")}
+                <kbd className="type-caption text-muted">F</kbd>
+              </span>
             </Dropdown.Item>
+            <Dropdown.Item id="shortcuts" textValue={tr("console.studio.board.shortcuts")}>
+              {tr("console.studio.board.shortcuts")}
+            </Dropdown.Item>
+          </Dropdown.Section>
+          {!readOnly ? <Separator /> : null}
+          {!readOnly ? (
+            <Dropdown.Section>
+              <Dropdown.Item
+                id="archive"
+                textValue={tr("console.studio.v2.archiveBoard")}
+                variant="danger"
+              >
+                {tr("console.studio.v2.archiveBoard")}
+              </Dropdown.Item>
+            </Dropdown.Section>
           ) : null}
         </Dropdown.Menu>
       </Dropdown.Popover>
@@ -2444,14 +2457,13 @@ function BoardEditor({
   const saveStatusV2 =
     offline && !readOnly ? (
       <Chip color="warning" size="sm" variant="soft">
+        <CloudSlash aria-hidden className="size-3.5" />
         <Chip.Label aria-live="polite">
           {tr("console.studio.v2.offlineChanges", { count: offlineChanges })}
         </Chip.Label>
       </Chip>
     ) : (
-      <Chip color={dirty && !readOnly ? "warning" : "default"} size="sm" variant="soft">
-        <Chip.Label aria-live="polite">{savedLabel}</Chip.Label>
-      </Chip>
+      <SaveStateChip label={savedLabel} state={saveState} />
     );
   const offlineNotice =
     offline && !readOnly ? (

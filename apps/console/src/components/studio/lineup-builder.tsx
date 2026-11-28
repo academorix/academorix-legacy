@@ -659,9 +659,9 @@ function LineupBuilder({ lineup }: { lineup: StudioLineupView }) {
                       }}
                     >
                       <Dropdown.Item
-                        className="text-danger"
                         id="archive"
                         textValue={t("console.studio.lineupV2.archiveLineup")}
+                        variant="danger"
                       >
                         {t("console.studio.lineupV2.archiveLineup")}
                       </Dropdown.Item>

@@ -52,6 +52,18 @@ export function studioSectionOf(pathname: string): StudioSection | null {
   return null;
 }
 
+/**
+ * Where an editor's Close goes: the Studio hub page it was opened from (a path under `/studio`
+ * that is not itself an editor), else Studio home.
+ */
+export function studioEditorReturn(origin: string | null | undefined): string {
+  if (!origin) return BASE.home;
+  const path = origin.split(/[?#]/)[0] ?? "";
+  const section = studioSectionOf(path);
+  if (!section || /^\/studio\/(boards|plans|lineups)\//.test(path)) return BASE.home;
+  return origin;
+}
+
 /** The editors that open as a focus modal over Coach Studio (child routes of `/studio`). */
 export const STUDIO_EDITOR_KINDS = ["boards", "plans", "lineups"] as const;
 export type StudioEditorKind = (typeof STUDIO_EDITOR_KINDS)[number];

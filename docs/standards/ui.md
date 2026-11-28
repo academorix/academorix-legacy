@@ -1440,8 +1440,10 @@ Console `components/studio/v2`, mobile `components/studio`.
   focus (the selection, else the last pointer, else mid-field) and announces it. The AI tool is a
   compact `AiAction` at the bottom (mark only, its words in the name). `tool-rail-model.ts` holds the
   inventory test: every tool of the old layout must stay reachable.
-- **Context bar** — the pitch type from the sport's Studio surfaces with its size in metres, up to
-  five formation chips and More shapes (the full picker in the Inspector), the AI status chip.
+- **Context bar** — the pitch type from the sport's Studio surfaces as a Pro `InlineSelect` (each option
+  with its size in metres, the size shown beside it), up to four shapes as a segment (two to four
+  options; one shape alone is not a segment) and More shapes (the full picker in the Inspector), the
+  step being edited, the AI status chip.
 - **Board** — the realistic pitch (`pitch/realistic-surface.tsx`, from the domain's `pitchGeometry`):
   to-scale regulation lines, goals with nets, mowing stripes, grain, floodlight shading. Its colours
   are content (`pitch/realistic-paint.ts`, fixed hexes, the same in light and dark) so PNG / PDF /
@@ -1480,8 +1482,12 @@ The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`
   frame: "Coach Studio is for coaches and academy staff" and "Ask an owner or admin of <academy> for
   Studio access", never an empty list. It reads the server's refusal, never a role name.
 - **MUST** The editors (board, session plan, lineup) open as a focus modal over Coach Studio
-  (`StudioEditorSheet`: a full-size HeroUI Modal, screen less 12 px; Escape and a press outside belong to the editor and never close it), a child route of `/studio` with its own address, so Back
-  and Close return to Coach Studio and a shared link rebuilds the hub, then the editor. The header starts
+  (`StudioEditorSheet`: a full-size HeroUI Modal, screen less 12 px), a child route of `/studio` with its
+  own address that behaves as a route focus sheet: Close, Escape and a press on the scrim leave it with
+  `replace`, back to the Studio page it was opened from (Studio home for a shared link), so Back never
+  reopens what was just closed and a shared link rebuilds the hub, then the editor. Escape goes to the
+  editor first while it has something to clear (a selection, a tool, following someone) and closes the
+  modal only when it has nothing left; an open menu, picker or text field keeps its own Escape. The header starts
   with an icon button named "Close the editor. The board is saved" (or "… The plan is saved"); with
   unsaved changes outside a live board it asks first, as every editor does.
 - **MUST** The header's mode tabs are HeroUI `Tabs` used as links (`StudioModeTabs`), never a hand-made
@@ -1494,15 +1500,20 @@ The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`
   saved automatically"; offline it reads "Offline · N changes" (warning tone, icon and words) and a
   page-level notice names the time the connection dropped; a reader sees "Read-only · live" and a rail
   cut down to Select and Pan.
-- **MUST** Zoom on the board is one HeroUI `ButtonGroup`: Zoom out, the percentage (a button that fits
-  the board, key 0), Zoom in, Fit. The legend stays beside it.
+- **MUST** Zoom on the board is one HeroUI `ButtonGroup`: Zoom out, the percentage (a button that goes
+  back to 100 %), Zoom in, Fit (key 0). One key belongs to one control. The legend stays beside it.
 - **MUST** The side panel's tab names carry their count where there is one ("Comments 2") as words plus
   a count chip, never a dot alone.
 - **MUST** The session plan uses the same frame: Plan tab current, Undo / Redo, Export, Save plan (⌘S),
   More (Archive plan, Shortcuts); the plan timeline bar is proportional segments with each block's
   phase in words and the total "75 of 75 min · Fits the session" (or "runs 10 min over", warning tone);
   minutes are a Pro `NumberStepper`; intensity is a HeroUI `Slider` of five steps, its value said in
-  words. The lineup uses the same frame with the Lineup tab current.
+  words. Phase and intensity words, drill categories and durations are always said in the reader's
+  language (`studio-words.ts`), never the domain's English constants. A phase is marked with a chart
+  series token (`--chart-*`) as an edge or stripe beside foreground text, never a status tone. Below
+  768 px the drills column is reached through "Add a drill", which opens it in a sheet. Typing in a
+  field is one Undo step per pause, never one per key. The lineup uses the same frame with the Lineup
+  tab current.
 - **MUST** The drill library is a hub page: a Pro `Segment` (All · Mine · Academy · Starter set; "Template"
   is called Starter set), filters beside it, a count line, drill cards with a drawn preview (field
   boards draw the board; set and sequence boards say what they hold in words) and a detail pane.

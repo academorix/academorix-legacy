@@ -177,10 +177,10 @@ export const importSessionHistory = api(
           if (out.length) {
             batch = newPublicId("importBatch");
             em.create(ImportBatchRow, {
-              id: batch as never,
-              tenantId: a.tenantID as never,
+              id: batch,
+              tenantId: a.tenantID,
               kind: "session_history",
-              createdBy: a.userID as never,
+              createdBy: a.userID,
               createdAt: now,
               status: "done",
               createdIds: out.map((o) => o.id),

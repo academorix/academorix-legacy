@@ -122,6 +122,12 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
    each provider's own page (ACA-1088), written only where `changed_by IS NULL` and no location is set. The text,
    source pages and read date are `LOCATION_FROM_SOURCE` (`provider-locations.ts`); its test keeps the two equal.
    (Migration 9, `9_founding_offer_free_months.up.sql`, is the founding offer's, ACA-2135.)
+11. `11_video_ai_chip_not_live.up.sql` (ACA-1087, WEB-4; CTO decision 26 Nov on the owner's ruling of 25 Nov:
+   all AI is on day one, video AI is off): the seeded provider and status wording is confirmed as it stands, the ten
+   sport AI chips stay Live, and `/pricing/add-ons/video-analysis` goes back to Coming. One `website_changes` row
+   (action `owner_decision`, live to coming, the nil user as actor, the owner's decision as reason and approval)
+   and the same reason on the chip; only that key, only while it is as migration 5 left it (Live,
+   `changed_by IS NULL`); idempotent.
 
 ## Provider processing locations (`provider-locations.ts`, ACA-1088)
 
@@ -228,7 +234,7 @@ counting POSTs described under the content bridge. The PII table (including the 
    migration 6 deletes the seeded row. Fill the locations from Ops.
 6. Add-ons that say Live (migration 5): every add-on is day one (owner, 2026-11-16), so chips
    `/pricing/add-ons/<slug>` for all sixteen pages (Workforce is the old Operations: `/pricing/add-ons/workforce`)
-   are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,
+   are seeded Live (Video analysis went back to Coming in migration 11: video AI is off on day one), as are the topic chips that stand for an add-on (`/white-label#white-label`,
    `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`,
    `/product/staff#{rota,tasks-and-checklists,inventory}`), `/product/shop` and `/status` (a real page, no chip
    next to it in the footer); migration 7 adds the ten sport AI topics. The price book now says `launchState: "live"` for every add-on (ACA-1542; the two SMS sender IDs are

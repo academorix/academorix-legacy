@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { CARD_TIER_THRESHOLDS, RATING_TIER_BANDS, TIER_LABEL, tierHasSheen } from "./card-config";
+import { CARD_TIER_THRESHOLDS, RATING_TIER_BANDS, TIER_LABEL } from "./card-config";
 import {
   cardNumbersHidden,
   DEFAULT_CARD_SETTINGS,
@@ -49,12 +49,6 @@ describe("tiers by overall", () => {
   it("the bands come from the one threshold table", () => {
     expect(CARD_TIER_THRESHOLDS).toEqual({ silver: 65, gold: 75, elite: 85 });
     expect(RATING_TIER_BANDS.map((b) => b.min)).toEqual([85, 75, 65, 0]);
-  });
-
-  it("only Elite has the sheen", () => {
-    expect(tierHasSheen("diamond")).toBe(true);
-    for (const t of ["bronze", "silver", "gold", null] as const)
-      expect(tierHasSheen(t)).toBe(false);
   });
 });
 

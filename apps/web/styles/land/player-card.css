@@ -12,9 +12,7 @@
     --mx: 62;
     --my: 36;
     --ang: 120;
-    --light: 0.85;
     --k: 1;
-    --bx: calc(var(--mx) * 1.5% - 25%);
     --ew: 0.13em;
     --belt: transparent;
     --plate: rgb(9 11 8 / 0.8);
@@ -88,12 +86,12 @@
     --s1: #8fa58a;
     --s2: #141a13;
   }
-  /* tiers are metals; the finish comes with the metal. Bronze pressed, Silver chrome edge, Gold speed
-     foil, Elite amber on night with speed foil, no tier a chalk hairline */
+  /* tiers are metals; the finish comes with the metal. Bronze pressed, Silver chrome edge, Gold a
+     gold edge, Elite amber on night, no tier a chalk hairline. No tier carries a sheen, glare or foil
+     band (owner, round 5): the frame, the notches and the written tier carry it */
   :is(.pc, .pc-metal)[data-tier="bronze"] {
     --e: #c98d4f;
     --ed: #5e3714;
-    --f1: #8a5424;
     --f2: #d39a5c;
     --f3: #f6d2a6;
     --fl: #f3c590;
@@ -103,7 +101,6 @@
   :is(.pc, .pc-metal)[data-tier="silver"] {
     --e: #d9dbd5;
     --ed: #5d605a;
-    --f1: #8e9189;
     --f2: #d9dbd5;
     --f3: #fff;
     --fl: #eceee9;
@@ -113,7 +110,6 @@
   :is(.pc, .pc-metal)[data-tier="gold"] {
     --e: #f2bd4a;
     --ed: #8f600c;
-    --f1: #d8961b;
     --f2: #ffd97d;
     --f3: #fff7df;
     --fl: #ffd97d;
@@ -123,7 +119,6 @@
   :is(.pc, .pc-metal)[data-tier="elite"] {
     --e: #ffd97d;
     --ed: #a67512;
-    --f1: #d8961b;
     --f2: #ffd97d;
     --f3: #fff7df;
     --fl: #ffd97d;
@@ -144,35 +139,27 @@
   /* surfaces: the sport's lines and the three speed bars, white at 17% (bars 55% of that) */
   .pc[data-pat="pitch"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28228%20150%29%20rotate%28-12%29%20scale%281.9%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2060h72v120h-72z%20M12%2092h24v56h-24z%20M396%2060h72v120h-72z%20M444%2092h24v56h-24z%20M84%2096a36%2036%200%200%201%200%2048M396%2096a36%2036%200%200%200%200%2048%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28228%20150%29%20rotate%28-12%29%20scale%281.9%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2060h72v120h-72z%20M12%2092h24v56h-24z%20M396%2060h72v120h-72z%20M444%2092h24v56h-24z%20M84%2096a36%2036%200%200%201%200%2048M396%2096a36%2036%200%200%200%200%2048%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="lanes"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28170%20140%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M12%2024h456%20M12%2072h456%20M12%20120h456%20M12%20168h456%20M12%20216h456%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%228%208%22%2F%3E%3Cpath%20d%3D%22M60%2048h360M60%2040v16M420%2040v16M60%2096h360M60%2088v16M420%2088v16M60%20144h360M60%20136v16M420%20136v16M60%20192h360M60%20184v16M420%20184v16%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28170%20140%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M12%2024h456%20M12%2072h456%20M12%20120h456%20M12%20168h456%20M12%20216h456%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%228%208%22%2F%3E%3Cpath%20d%3D%22M60%2048h360M60%2040v16M420%2040v16M60%2096h360M60%2088v16M420%2088v16M60%20144h360M60%20136v16M420%20136v16M60%20192h360M60%20184v16M420%20184v16%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="tennisCourt"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.75%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M12%2039h456%20M12%20201h456%20M126%2039v162%20M354%2039v162%20M126%20120h228%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M240%204v232%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%205%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.75%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M12%2039h456%20M12%20201h456%20M126%2039v162%20M354%2039v162%20M126%20120h228%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M240%204v232%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%205%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="basketballCourt"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28210%20150%29%20rotate%28-12%29%20scale%281.8%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2084h96v72h-96z%20M372%2084h96v72h-96z%20M108%20120a36%2036%200%200%201%200%200%20M108%2084a36%2036%200%200%201%200%2072%20M372%2084a36%2036%200%200%200%200%2072%20M12%2030h40a110%20110%200%200%201%200%20180h-40%20M468%2030h-40a110%20110%200%200%200%200%20180h40%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28210%20150%29%20rotate%28-12%29%20scale%281.8%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%20M240%2012v216%20M204%20120a36%2036%200%201%200%2072%200a36%2036%200%201%200%20-72%200z%20M12%2084h96v72h-96z%20M372%2084h96v72h-96z%20M108%20120a36%2036%200%200%201%200%200%20M108%2084a36%2036%200%200%201%200%2072%20M372%2084a36%2036%200%200%200%200%2072%20M12%2030h40a110%20110%200%200%201%200%20180h-40%20M468%2030h-40a110%20110%200%200%200%200%20180h40%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="mat"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28180%20150%29%20rotate%28-12%29%20scale%281.45%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.085%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2048h192v144h-192z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28180%20150%29%20rotate%28-12%29%20scale%281.45%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2048h192v144h-192z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="track"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M120%2012h240a108%20108%200%200%201%200%20216h-240a108%20108%200%200%201%200-216z%20M120%2042h240a78%2078%200%200%201%200%20156h-240a78%2078%200%200%201%200-156z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M120%2027h240a93%2093%200%200%201%200%20186h-240a93%2093%200%200%201%200-186z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.102%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M300%2012v30%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.136%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.55%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M120%2012h240a108%20108%200%200%201%200%20216h-240a108%20108%200%200%201%200-216z%20M120%2042h240a78%2078%200%200%201%200%20156h-240a78%2078%200%200%201%200-156z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M120%2027h240a93%2093%200%200%201%200%20186h-240a93%2093%200%200%201%200-186z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M300%2012v30%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="floor"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.5%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M132%2012h216v216h-216z%20M12%2060h96M12%20180h96M372%20120h96%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2024h192v192h-192z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%206%22%2F%3E%3Cpath%20d%3D%22M144%2024l192%20192M336%2024L144%20216%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.085%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28200%20150%29%20rotate%28-12%29%20scale%281.5%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M132%2012h216v216h-216z%20M12%2060h96M12%20180h96M372%20120h96%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M144%2024h192v192h-192z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%226%206%22%2F%3E%3Cpath%20d%3D%22M144%2024l192%20192M336%2024L144%20216%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   .pc[data-pat="grid"] {
     --pat: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28190%20150%29%20rotate%28-12%29%20scale%281.6%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23fff%22%20stroke-opacity%3D%220.17%22%20stroke-width%3D%221.15%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%221.5%209%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23fff%22%20fill-opacity%3D%22.0935%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
-    --foilmask: url("data:image/svg+xml,%3Csvg%20xmlns%3D%22http%3A%2F%2Fwww.w3.org%2F2000%2Fsvg%22%20viewBox%3D%220%200%20320%20448%22%20preserveAspectRatio%3D%22none%22%3E%3CclipPath%20id%3D%22z%22%3E%3Crect%20width%3D%22320%22%20height%3D%22278%22%2F%3E%3C%2FclipPath%3E%3Cg%20clip-path%3D%22url%28%23z%29%22%3E%3Cg%20transform%3D%22translate%28190%20150%29%20rotate%28-12%29%20scale%281.6%29%20translate%28-240%20-120%29%22%3E%3Cpath%20d%3D%22M12%2012h456v216h-456z%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%2F%3E%3Cpath%20d%3D%22M60%2012v216M108%2012v216M156%2012v216M204%2012v216M252%2012v216M300%2012v216M348%2012v216M396%2012v216M444%2012v216M12%2060h456M12%20108h456M12%20156h456M12%20204h456%22%20stroke%3D%22%23000%22%20stroke-width%3D%221.6%22%20fill%3D%22none%22%20stroke-linecap%3D%22square%22%20stroke-dasharray%3D%221.5%209%22%2F%3E%3C%2Fg%3E%3Cg%20fill%3D%22%23000%22%3E%3Cpolygon%20points%3D%22257.64%2C-12%20283.64%2C-12%20222%2C278%20196%2C278%22%2F%3E%3Cpolygon%20points%3D%22297.64%2C-12%20323.64%2C-12%20262%2C278%20236%2C278%22%2F%3E%3Cpolygon%20points%3D%22337.64%2C-12%20363.64%2C-12%20302%2C278%20276%2C278%22%2F%3E%3C%2Fg%3E%3C%2Fg%3E%3C%2Fsvg%3E");
   }
   /* the frame's outline with its notches (one to four), cut in the top edge on the lean */
   .pc[data-notch="0"] {
@@ -315,37 +302,8 @@
     inset: 0;
     background: var(--pat) center / 100% 100% no-repeat;
   }
-  .pc-foil {
-    display: none;
-    inset: 0;
-    opacity: var(--light);
-    -webkit-mask: var(--foilmask) center / 100% 100% no-repeat;
-    mask: var(--foilmask) center / 100% 100% no-repeat;
-    background:
-      linear-gradient(
-        102deg,
-        transparent calc(var(--bx) - 30%),
-        var(--f2) calc(var(--bx) - 9%),
-        var(--f3) var(--bx),
-        var(--f2) calc(var(--bx) + 8%),
-        transparent calc(var(--bx) + 30%)
-      ),
-      linear-gradient(
-        102deg,
-        color-mix(in oklab, var(--f1) 55%, transparent),
-        color-mix(in oklab, var(--f2) 55%, transparent) 35%,
-        color-mix(in oklab, var(--f1) 55%, transparent) 70%,
-        color-mix(in oklab, var(--f2) 55%, transparent)
-      );
-    background-size:
-      100% 100%,
-      220% 100%;
-    background-position:
-      0 0,
-      calc(var(--mx) * 1%) 0;
-  }
-  /* right to left: the printed surface and its foil mirror (the light stays where the pointer is) */
-  [dir="rtl"] :is(.pc-pat, .pc-foil) {
+  /* right to left: the printed surface mirrors (the light stays where the pointer is) */
+  [dir="rtl"] .pc-pat {
     transform: scaleX(-1);
   }
   /* the echo: the same face again, larger, faint, faded into the ground on the athlete's side */
@@ -636,11 +594,6 @@
   .pc-foot span {
     font-size: 0.56em;
   }
-  .pc-sheen {
-    display: none;
-    inset: 0;
-    pointer-events: none;
-  }
   .pc-key {
     inset: 0.5em;
     border: 1px solid color-mix(in oklab, var(--e) 50%, transparent);
@@ -709,43 +662,6 @@
       var(--e) 92%,
       var(--f3)
     );
-  }
-  .pc[data-tier="silver"] .pc-sheen {
-    display: block;
-    mix-blend-mode: soft-light;
-    opacity: calc(var(--light) * 0.3);
-    background: linear-gradient(
-      102deg,
-      transparent calc(var(--bx) - 20%),
-      rgb(255 255 255 / 0.7) var(--bx),
-      transparent calc(var(--bx) + 12%)
-    );
-  }
-  /* speed foil (gold, elite): the light lights the printed lines, the speed bars and the big figure */
-  .pc:is([data-tier="gold"], [data-tier="elite"]) .pc-foil {
-    display: block;
-  }
-  .pc:is([data-tier="gold"], [data-tier="elite"]) .pc-sheen {
-    display: block;
-    mix-blend-mode: soft-light;
-    opacity: calc(var(--light) * 0.9);
-    background: linear-gradient(
-      102deg,
-      transparent calc(var(--bx) - 26%),
-      color-mix(in oklab, var(--f3) 55%, transparent) calc(var(--bx) - 3%),
-      color-mix(in oklab, var(--f3) 85%, transparent) var(--bx),
-      transparent calc(var(--bx) + 14%)
-    );
-  }
-  .pc:is([data-tier="gold"], [data-tier="elite"]) .pc-front .pc-fig b {
-    background: linear-gradient(100deg, #fff 0 43%, var(--f2) 49%, #fff 55% 100%);
-    background-size: 340% 100%;
-    background-position: calc(100% - var(--mx) * 1%) 0;
-    -webkit-background-clip: text;
-    background-clip: text;
-    color: transparent;
-    -webkit-text-fill-color: transparent;
-    text-shadow: none;
   }
   /* elite: an amber edge, a night band inside it, an amber line inside that */
   .pc[data-tier="elite"] .pc-frame2 {

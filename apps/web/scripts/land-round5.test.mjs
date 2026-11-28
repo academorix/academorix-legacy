@@ -15,7 +15,7 @@
  *    sends only Academorix's own sign-up conversions to Meta (`MetaConversionsApiToken`).
  * 4. Holo card (ruling 2): one component, composition and face, in `@academorix/web-ui`, drawn by the
  *    console's preview and the website's cards; no sheen, glare or white glow on any tier, anywhere a
- *    player card is drawn (website, console, phone).
+ *    player card is drawn (website, console, phone), the flat landing card included.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -213,5 +213,29 @@ describe("4 · One holo card, shared in full, with no sheen on any tier", () => 
       assert.doesNotMatch(read(f), /HoloCard\.Shine|tierHasSheen\(|EliteSheen|shineOpacity/, f);
     const pc = read("styles/land/player-card.css");
     assert.doesNotMatch(pc, /holo-card__shine/);
+  });
+
+  it("gives the flat landing card no sheen, glare or foil band on any tier either", () => {
+    // the flat card is drawn by the home "Every sport, one card" section and the About page
+    const card = read("components/land/kit/player-card.tsx");
+    assert.doesNotMatch(card, /pc-sheen|pc-foil/, "no glare or foil layer on the card's face");
+    const css = read("styles/land/player-card.css");
+    const painted = [];
+    parse(css).walkRules((r) => {
+      if (/pc-sheen|pc-foil/.test(r.selector)) painted.push(r.selector);
+      r.walkDecls((d) => {
+        // the light may tilt and shift the drawing, never paint a moving band on the face
+        if (/^(background|mask|-webkit-mask)/.test(d.prop) && /var\(--(mx|my|bx)\)/.test(d.value))
+          painted.push(`${r.selector} { ${d.prop} }`);
+        if (d.prop === "mix-blend-mode" && /soft-light|overlay|screen|color-dodge/.test(d.value))
+          painted.push(`${r.selector} { ${d.prop}: ${d.value} }`);
+      });
+    });
+    assert.deepEqual(painted, [], "no moving glare in player-card.css");
+    for (const f of [
+      "../../packages/academorix/domain/src/card-config.ts",
+      "../../packages/academorix/brand/card-frames.ts",
+    ])
+      assert.doesNotMatch(read(f), /tierHasSheen/, f);
   });
 });

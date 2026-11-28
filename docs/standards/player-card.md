@@ -147,8 +147,6 @@ the picture. Hidden numbers stay hidden in a shared picture.
 
 Known gaps between the renderers and this standard, to close one surface at a time:
 
-- **Console foil.** `PlayerCardPreview` gives every tier the HoloCard light and tilt but no Elite
-  foil; the phone and the landing carry it. Add the Elite sheen on the console.
 - **Console portrait.** `PlayerCardPreview` takes a `photoUrl`; it should take the consent-checked
   `CardPortrait` the phone uses, so the console draws the avatar, cut-out or silhouette in the same
   order.

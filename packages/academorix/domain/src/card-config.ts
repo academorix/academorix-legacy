@@ -133,11 +133,6 @@ export const RATING_TIER_BANDS: readonly TierBand[] = [
   { tier: "bronze", min: 0 },
 ];
 
-/** Only the Elite tier carries the animated sheen (renderers honour reduced motion). */
-export function tierHasSheen(tier: Tier | null): boolean {
-  return tier === "diamond";
-}
-
 /** Grade bands over 0–1 progression: the top belt is Elite, the upper third gold. */
 export const GRADE_TIER_BANDS: readonly TierBand[] = [
   { tier: "diamond", min: 1 },

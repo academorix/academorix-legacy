@@ -150,8 +150,8 @@ export interface HoloCardBox {
  * Pro `HoloCard` in the tier's frame (ground, edge, notches) with the sport's surface pattern as its
  * texture, no rainbow foil, the palette never changed by the sport. The console's card preview and
  * the website's cards both take it, so the two draw the same card. `theme` picks the literal colour
- * of the texture (a data URI cannot read a CSS variable). Which tier carries the sheen is the
- * domain's call (`tierHasSheen`).
+ * of the texture (a data URI cannot read a CSS variable). No tier carries a sheen, glare or foil
+ * band (owner, 28 Nov, round 5).
  */
 export function holoCardDress(
   tier: TierFrameKey | null | undefined,

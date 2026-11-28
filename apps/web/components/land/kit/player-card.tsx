@@ -271,7 +271,6 @@ function Front({ v, eager }: { v: PlayerCardView; eager?: boolean }) {
         <div className="pc-ground" />
         <div className="pc-low" />
         <div className="pc-pat" />
-        <div className="pc-foil" />
         <div className="pc-echo">
           <Cut eager={eager} src={v.portrait} />
         </div>
@@ -324,7 +323,6 @@ function Front({ v, eager }: { v: PlayerCardView; eager?: boolean }) {
           <span>{v.group}</span>
           <span>{v.academy}</span>
         </div>
-        <div className="pc-sheen" />
         <div className="pc-key" />
         <div className="pc-frame" />
         <div className="pc-frame2" />

@@ -8,6 +8,9 @@
 //        the outage page (lib/outage.ts), never an empty 500
 //   404  a page that isn't there is answered with the not-found view rendered on the server
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
+//   nosite a host with no published academy site (unknown or unpublished: the view misses too) is
+//        answered with the neutral Academorix not-found page (lib/no-site.ts): 404, lang and dir
+//        set, light and dark, the same bytes for every such host
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
 //        (lib/preview.ts); a miss is a plain 404.
@@ -52,6 +55,7 @@ import {
   reportEmbedView,
   withEmbedHeaders,
 } from "./lib/embed.ts";
+import { noSiteResponse } from "./lib/no-site.ts";
 import { isPageRequest, outageResponse } from "./lib/outage.ts";
 import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
@@ -135,7 +139,19 @@ export default {
     }
     if (res.status === 404) {
       const view = notFoundViewRequest(request);
-      if (view) res = asNotFound(res, await openNext.fetch(view, env, ctx).catch(() => null));
+      if (view) {
+        const drawn = await openNext.fetch(view, env, ctx).catch(() => null);
+        // The view misses too: the host has no published site (unknown or unpublished alike, one
+        // uniform answer), so the neutral Academorix page (lib/no-site.ts), never Next's bare 404.
+        // An outage (no answer or a 5xx) keeps the plain answer, as before.
+        res = drawn?.status === 404 ? noSiteResponse(request) : asNotFound(res, drawn);
+      } else if (
+        isNotFoundViewPath(path) &&
+        (request.method === "GET" || request.method === "HEAD")
+      ) {
+        // A direct visit to the view's own address on a host with no published site.
+        res = noSiteResponse(request);
+      }
     } else if (res.status === 200 && isNotFoundViewPath(path)) {
       // The view's own address is not a page: a direct visit is a 404 as well.
       res = new Response(res.body, { status: 404, headers: res.headers });

@@ -1134,6 +1134,57 @@ export namespace tenancy {
         failed: number
     }
 
+    /**
+     * A run's record as the poll answers it: the ops record plus its timings.
+     */
+    export interface DevSeedRunRecord {
+        /**
+         * Seconds since the run started (until it finished).
+         */
+        durationSec: number
+
+        /**
+         * Seconds each finished step took, in order.
+         */
+        stepSeconds: {
+            name: string
+            seconds: number
+        }[]
+
+        runId: string
+        mode: DemoRunMode
+        status: DemoRunStatus
+        requestedAt: string
+        startedAt: string | null
+        finishedAt: string | null
+        result: DemoRunResult | null
+        /**
+         * A failed run's message (never a credential); a failed step is named in it.
+         */
+        error: string | null
+
+        /**
+         * The step last begun (`tenancy.elite`, `area.money`, `coverage` …); null while queued.
+         */
+        currentStep: string | null
+
+        /**
+         * Steps finished so far, of `stepsTotal` (null while queued).
+         */
+        stepsDone: number
+
+        stepsTotal: number | null
+        /**
+         * Every step start and end; a run with no heartbeat for 10 minutes is "interrupted".
+         */
+        heartbeatAt: string | null
+
+        /**
+         * Every step finished so far, with its short summary (no credential, no personal data).
+         */
+        steps: DemoRunStep[]
+    }
+
     export interface DomainConnectOffer {
         /**
          * True when the member can set the records up at their provider with one click.
@@ -1946,6 +1997,28 @@ export namespace tenancy {
          * The demo organisation and its website hub (dev-seed-organization.ts), after the websites.
          */
         organization?: OrganizationSeedResult
+    }
+
+    export interface SeedWorldRequest {
+        /**
+         * Your local choice (12+ characters) for the sign-in accounts; omit for passwordless.
+         */
+        demoPassword?: string
+
+        /**
+         * Wipe EVERY app table of every service first.
+         */
+        reset?: boolean
+
+        /**
+         * With `reset`: this environment's name (`local` for `encore run`).
+         */
+        confirm?: string
+
+        /**
+         * Fill only the services added after the world was loaded (a top-up); never with `reset`.
+         */
+        topUp?: boolean
     }
 
     export interface SeedWorldRequest {
@@ -2794,6 +2867,7 @@ export namespace tenancy {
             this.seedDemo = this.seedDemo.bind(this)
             this.seedDemoRun = this.seedDemoRun.bind(this)
             this.seedWorld = this.seedWorld.bind(this)
+            this.seedWorldRun = this.seedWorldRun.bind(this)
             this.sendReplyToCode = this.sendReplyToCode.bind(this)
             this.setBusinessEntityStatus = this.setBusinessEntityStatus.bind(this)
             this.setEntityVatStatus = this.setEntityVatStatus.bind(this)
@@ -2814,6 +2888,7 @@ export namespace tenancy {
             this.stageThemeDraft = this.stageThemeDraft.bind(this)
             this.startAddOnTrial = this.startAddOnTrial.bind(this)
             this.startPolicyFromStarter = this.startPolicyFromStarter.bind(this)
+            this.startSeedWorld = this.startSeedWorld.bind(this)
             this.stripeBillingWebhook = this.stripeBillingWebhook.bind(this)
             this.submitMyStaffPhoto = this.submitMyStaffPhoto.bind(this)
             this.submitRequirement = this.submitRequirement.bind(this)
@@ -5090,6 +5165,15 @@ export namespace tenancy {
         }
 
         /**
+         * `GET /dev/seed-world/runs/:runId` — the run's status, its steps and timings, its result once done.
+         */
+        public async seedWorldRun(runId: string): Promise<DevSeedRunRecord> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/dev/seed-world/runs/${encodeURIComponent(runId)}`)
+            return await resp.json() as DevSeedRunRecord
+        }
+
+        /**
          * `POST /tenancy/branding/reply-to/code` — mail a new code to the saved address.
          */
         public async sendReplyToCode(params: {
@@ -5481,6 +5565,15 @@ export namespace tenancy {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/policies/${encodeURIComponent(kind)}/starter`, undefined, {headers})
             return await resp.json() as PolicyDraftWire
+        }
+
+        /**
+         * `POST /dev/seed-world/start` — the body of `POST /dev/seed-world`; answers the run at once.
+         */
+        public async startSeedWorld(params: SeedWorldRequest): Promise<DevSeedRunRecord> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/dev/seed-world/start`, JSON.stringify(params))
+            return await resp.json() as DevSeedRunRecord
         }
 
         /**

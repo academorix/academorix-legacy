@@ -189,6 +189,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // front_desk
   "front_desk_add_short_note",
   "front_desk_amount_is_positive_whole",
+  "front_desk_athlete_not_found",
   "front_desk_choose_athlete_and_older",
   "front_desk_choose_session_holding_coach",
   "front_desk_choose_staff_member_to_escort",

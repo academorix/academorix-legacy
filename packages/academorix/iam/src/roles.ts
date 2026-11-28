@@ -26,6 +26,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Branch manager",
     description: "Runs their branches: people, schedule and attendance.",
     permissions: [
+      "approvals.request",
       "facilities.view",
       "facilities.manage",
       "facilities.book",
@@ -92,6 +93,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Front desk",
     description: "Check-in, registrations, visitors and day passes; read-only elsewhere.",
     permissions: [
+      "approvals.request",
       "facilities.view",
       "facilities.book",
       "person_links.view",
@@ -136,6 +138,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Finance",
     description: "Invoices, payments, refunds and reports.",
     permissions: [
+      "approvals.request",
       "community.view",
       "facilities.view",
       "console.access",
@@ -176,6 +179,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Head coach",
     description: "A coach who also cancels and reschedules their teams' sessions.",
     permissions: [
+      { permission: "approvals.request", when: "own-teams" },
       "console.access",
       { permission: "athletes.view", when: "own-teams" },
       { permission: "teams.view", when: "own-teams" },
@@ -218,6 +222,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Coach",
     description: "Their teams: rosters, attendance, RSVPs, assessments and Studio.",
     permissions: [
+      { permission: "approvals.request", when: "own-teams" },
       // The console's coach workspace: dashboard, schedule, attendance, teams, athletes,
       // development, Studio and messages — never finance, settings, CRM or cases.
       "console.access",
@@ -258,6 +263,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Designated safeguarding lead",
     description: "The DSL rota: the only readers of safeguarding cases.",
     permissions: [
+      "approvals.request",
       "safeguarding.concern.raise",
       "safeguarding.cases.read",
       "safeguarding.cases.manage",
@@ -316,6 +322,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Medical staff",
     description: "Medical profiles, clearances and injuries in their scope; every read is audited.",
     permissions: [
+      "approvals.request",
       // agent-care: medical staff open the console's Medical page (M11).
       "console.access",
       "console.workspace",
@@ -336,6 +343,7 @@ export const ACADEMORIX_ROLES = defineRoles(ACADEMORIX_PERMISSIONS, ACADEMORIX_C
     label: "Viewer",
     description: "Read-only: structure, teams, athletes and attendance.",
     permissions: [
+      "approvals.request",
       "structure.view",
       "teams.view",
       "athletes.view",

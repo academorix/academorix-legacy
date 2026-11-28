@@ -57,9 +57,31 @@ describe("hasMedicalCard", () => {
 });
 
 describe("isMedicalCardMissing", () => {
-  const saved = { version: 3 } as unknown as MedicalCard;
-  const allowed = { allowed: true } as MedicalCardView["access"];
-  const denied = { allowed: false } as MedicalCardView["access"];
+  const saved: MedicalCard = {
+    athleteId: "ath_1",
+    allergies: [],
+    conditions: [],
+    medications: [],
+    emergencyContacts: [],
+    bloodType: null,
+    updatedAt: "2026-11-17T10:00:00.000Z",
+    updatedBy: "usr_1",
+    version: 3,
+  };
+  const allowed: MedicalCardView["access"] = {
+    allowed: true,
+    basis: "guardian",
+    reason: "Guardian",
+    eventId: null,
+    window: null,
+  };
+  const denied: MedicalCardView["access"] = {
+    allowed: false,
+    basis: "none",
+    reason: "Not on duty",
+    eventId: null,
+    window: null,
+  };
 
   it("follows the server's empty answer", () => {
     expect(isMedicalCardMissing({ access: allowed, card: saved, empty: true })).toBe(true);

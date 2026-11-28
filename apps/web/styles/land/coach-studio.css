@@ -834,11 +834,14 @@
     background: var(--surface);
     box-shadow: var(--surface-shadow);
   }
+  /* the Assistant's draft stands flat in the column of blocks, beside its cards: a surface with one
+     edge and the draft's mark at its start, no floating shadow (owner round 5: --overlay-shadow only on
+     a piece that floats above the frame) */
   .csl-draft {
     max-width: 440px;
     border-radius: calc(var(--radius-lg) * 2);
-    background: var(--overlay);
-    box-shadow: var(--overlay-shadow);
+    background: var(--surface);
+    box-shadow: var(--surface-shadow);
     border-inline-start: 3px solid var(--mark);
   }
   .csl-ch {

@@ -2046,6 +2046,8 @@
     place-items: center;
     width: 100%;
   }
+  /* a sample screen lifted above its stage, alone in the middle of it: the floating tier, one soft
+     shadow (owner round 5) */
   .co-ab-screen {
     width: min(100%, 380px);
     overflow: hidden;

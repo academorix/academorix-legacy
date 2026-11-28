@@ -204,7 +204,9 @@ describe("the archive", () => {
     expect(agreementArchive(rows, null, legacy).foundingDpa).toEqual({
       ...legacy,
       method: "sign_up",
-      documentVersion: LEGAL_VERSION,
+      // The version the founder accepted (v1.0), not the current one: a recorded acceptance keeps
+      // the version it was given (ACA-2547; v1.0.1 is a non-material correction).
+      documentVersion: "1.0",
       documentPath: "/legal/dpa",
       recorded: true,
     });

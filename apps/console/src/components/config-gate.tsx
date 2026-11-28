@@ -34,7 +34,7 @@ import {
 import { formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
 import {
-  CONSOLE_APEX,
+  consoleSignInUrl,
   currentCustomDomainHint,
   currentWorkspaceHint,
   movedWorkspaceUrl,
@@ -267,7 +267,9 @@ export function UpdateScreen({ url }: { url: string | null }) {
 /** An academy host no academy answers to (unknown, closed, or a custom domain not live yet). */
 export function AcademyNotFound() {
   const { t } = useI18n();
-  const app = CONSOLE_APEX ? `https://console.${CONSOLE_APEX}/sign-in` : "/sign-in";
+  // Through the host helper: an inline "console." + apex template string reads as a catalogue key
+  // prefix, and kept every console.* key alive for the dead-key check (console bundle diet).
+  const app = consoleSignInUrl();
   return (
     <FullScreen>
       <h1 className="type-h2">{t("console.configGate.notFoundTitle")}</h1>

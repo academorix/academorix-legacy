@@ -1663,9 +1663,12 @@ header sits on the surface with a hairline.
   and nothing else, and a hero scene draws no glow behind them; (4) a live moment never hides what the picture shows:
   a part that "arrives", "pops" or "turns" moves (translate, scale) but keeps its opacity and is never clipped, so a
   screenshot at any instant shows every row and figure; (5) a row of figures has one media height: the pictures of a
-  row share the tallest picture's box, each centred in it on the surface, and the captions start on one line. The
-  styles are `apps/web/styles/land/mockup-system.css` (loaded after the generated sheets and `frame-edge.css`),
-  pinned by `scripts/land-round3.test.mjs`.
+  row share the tallest picture's box, each centred in it on the surface, and the captions start on one line; (6) a
+  figure's card or drawer stands whole in its panel, never cut at its foot or its end, drawn smaller where the board
+  made it larger than the panel, with room round it for its one shadow (a tray's card carries the floating tier too),
+  and a captured window that is the whole screen of a site window draws no edge of its own, so it fills that window
+  (owner, round 4). The styles are `apps/web/styles/land/mockup-system.css` (loaded after the generated sheets and
+  `frame-edge.css`), pinned by `scripts/land-round3.test.mjs` and `scripts/land-round4.test.mjs`.
 - **Bands.** No grey band. The one full-bleed colour band is the brand's lime closing slab, drawn by the kit's
   `BrandBand` (`data-ld-lime-slab`).
 - **Band inset rhythm** (owner, 28 Nov, round 2: "detach it, the same gap as the lime band above the footer"). Every
@@ -2997,8 +3000,14 @@ ground and edge, the sport's surface pattern as the texture through `sportPatter
 `@academorix/brand/sport-patterns`, the card's box). The console and the website both take that dressing; neither
 keeps a twin of it. On the website the kit draws it (`components/land/kit/holo-player-card.tsx`, the shell in
 `holo-card-client.tsx`), with the face from the sport registry and every word from the website dictionary. It tilts
-and its light follows the pointer, and a row of cards leans a little as the page scrolls past; only a tier with the
-sheen (`tierHasSheen`) carries the glare; under reduced motion it is flat, unlit and still.
+and its light follows the pointer; only a tier with the sheen (`tierHasSheen`) carries the glare; under reduced motion
+it is flat, unlit and still. Its texture takes the literal colour of the theme it stands on: a band's fixed theme
+(Night is dark) or the visitor's own (next-themes' resolved theme), never a fixed light. In a captured scene
+(owner, round 4: "restore what I did not ask to remove") only the flat cards become holo cards: the scene stays, the
+screen hides its flat cards and each holo card stands in a flat card's place (`kit/holo-spots.ts`), drawn in the
+screen's board coordinates and scaled with it, so the cards follow the column at every width (never a fixed
+`zoom`); they paint under the screen where the board stands a chip or a certificate on them, over it where they
+stand on a panel.
 
 ### 5g.12 Theming and platforms
 

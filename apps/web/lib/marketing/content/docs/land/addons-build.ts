@@ -88,6 +88,14 @@ const notifyWords = (name: string, slug: AddOnSlug): AoNotify => ({
   list: `addon-${slug}`,
 });
 
+/** Shown where a Live page invites a visitor in: a Coming page says it is being built instead. */
+const COMING_NOTE = "We are building it and have no date to share yet.";
+const COMING_ANSWER =
+  "We are building it and have no date yet. Press Tell me when it is ready and we tell you when it opens.";
+
+/** An answer that tells a visitor the add-on is Live (the generated "How do I get it?"). */
+const saysLive = (a: string) => /\bis Live\b/.test(a);
+
 const lastWord = (s: string) =>
   s
     .replace(/[.!?]+$/, "")
@@ -144,7 +152,7 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       ...(coming
         ? {
             notify: notifyWords(titleFor(slug), slug),
-            comingNote: "We are building it and have no date to share yet.",
+            comingNote: COMING_NOTE,
           }
         : { action: { label: "Book a demo", href: DEMO_HREF, variant: "primary" as const } }),
       all: { label: "See all add-ons", href: "/pricing/add-ons" },
@@ -197,7 +205,13 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       anchor: "need",
       label: "What you need",
       title: w.needs.heading || "What you need",
-      plan: w.needs.plan,
+      // Off sale (CTO 28 Nov): the plan box quotes no price and offers nothing to buy.
+      plan: coming
+        ? {
+            ...w.needs.plan,
+            text: `${[capsule.lead, ...capsule.lines].join(". ")}. Nothing is charged before it opens.`,
+          }
+        : w.needs.plan,
       plans: plansOf(slug),
       ...(w.needs.steps ? { steps: w.needs.steps } : {}),
       ...(w.needs.third ? { third: w.needs.third } : {}),
@@ -219,7 +233,9 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       label: "Questions",
       title: "Plain answers",
       titleMark: "answers",
-      items: w.questions,
+      items: coming
+        ? w.questions.map((q) => (saysLive(q.a) ? { ...q, a: COMING_ANSWER } : q))
+        : w.questions,
     });
     const related = relatedOf(all, w);
     if (related.length)
@@ -239,7 +255,8 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
         eyebrow: "Add-ons",
         title: closing.headline,
         titleMark: closing.emphasis ?? lastWord(closing.headline),
-        body: closing.text,
+        // A Coming page does not promise a set-up on the practice academy.
+        body: coming ? COMING_NOTE : closing.text,
         primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: "Talk to sales", href: "/contact" },
         fine: "No VAT charged on Academorix prices.",

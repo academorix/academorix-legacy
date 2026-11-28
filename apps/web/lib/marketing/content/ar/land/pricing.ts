@@ -158,6 +158,8 @@ export const STRINGS: Record<string, string> = {
     "من الخطة الاحترافية: بلا Powered by Academorix. ومشمولة في خطتي الأعمال والمؤسسات.",
   "Business, Enterprise": "الأعمال، المؤسسات",
   "Pro or higher": "الاحترافية أو أعلى",
+  // An add-on off sale (the Ads connector, CTO 28 Nov): no price and nothing to buy.
+  "Not on sale yet": "غير معروضة للبيع بعد",
   "{{price:addon.branded_app.business}} a month": "{{price:addon.branded_app.business}} في الشهر",
   "From Business, billed yearly, plus {{price:addon.branded_app.business.setup}} to set up.":
     "من خطة الأعمال، بفوترة سنوية، مع {{price:addon.branded_app.business.setup}} للإعداد.",

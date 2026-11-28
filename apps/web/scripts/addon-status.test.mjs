@@ -1,8 +1,9 @@
 /**
- * Add-on status on the site (owner, 2026-11-16: every add-on is day one, so all sixteen say Live; the
- * price book is the build lane's and still says "soon" for some and does not hold Shop, Showcase,
- * video analysis and Workforce). Order of authority: the Ops status record (chip `/pricing/add-ons/<slug>`), the
- * owner's Live list, the price book, the content file. Run: `pnpm --filter @academorix/web test`.
+ * Add-on status on the site (owner, 2026-11-16: every add-on is day one, so all sixteen said Live; CTO,
+ * 28 Nov: the Ads connector is off sale until it connects something, so the price book says "soon" for it
+ * and its page says Coming). Order of authority: the price book's Coming first, then the Ops status record
+ * (chip `/pricing/add-ons/<slug>`), the owner's Live list, the price book, the content file. Run:
+ * `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { test } from "node:test";
@@ -25,12 +26,15 @@ const { DOCS } = await import(`${P}/addons.ts`);
 const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
 const { applyAddOnStatuses } = await import("../lib/marketing/content/addon-status-overlay.ts");
 
-const ALL_LIVE = [...ADDON_SLUGS];
+/** Off sale (CTO 28 Nov): the price book marks it Coming. */
+const COMING = ["ads-connector"];
+const ALL_LIVE = ADDON_SLUGS.filter((s) => !COMING.includes(s));
 const heroOf = (slug) =>
   DOCS.find((d) => d.slug === `add-on-${slug}`).sections.find((s) => s.slug === slug && s.capsule);
 
-test("every add-on reads Live without any record, and the list is all sixteen", () => {
+test("every add-on on sale reads Live without any record; the sixteen are those and the Coming ones", () => {
   assert.equal(ADDON_SLUGS.length, 16);
+  assert.equal(ALL_LIVE.length + COMING.length, 16);
   assert.deepEqual([...OWNER_LIVE_SLUGS].sort(), [...ALL_LIVE].sort());
   for (const slug of ALL_LIVE) {
     assert.equal(statusOf(slug, "coming"), "shipped", slug);
@@ -44,8 +48,8 @@ test("every add-on reads Live without any record, and the list is all sixteen", 
   }
 });
 
-test("no add-on page asks a visitor to wait: no Coming, no 'Tell me when it is ready'", () => {
-  const text = JSON.stringify(DOCS);
+test("no add-on page on sale asks a visitor to wait: no Coming, no 'Tell me when it is ready'", () => {
+  const text = JSON.stringify(DOCS.filter((d) => !COMING.some((s) => d.slug === `add-on-${s}`)));
   for (const word of [
     "Tell me when it is ready",
     "have no date",
@@ -120,8 +124,9 @@ test("the related cards and the pricing cards are Live, and follow the record to
   const cards = page.sections.find((s) => s._type === "pricingAddOns");
   const card = (id) => cards.land.items.find((c) => c.id === id);
   const cardsIn = (d) => d.sections.find((s) => s._type === "pricingAddOns").land.items;
-  // Every card is Live (no chip on a card means Live).
-  for (const c of cards.land.items) assert.equal(c.status, undefined, c.id);
+  // Every card on sale is Live (no chip on a card means Live); the Ads connector's says Coming.
+  for (const c of cards.land.items)
+    assert.equal(c.status, c.id === "ads_connector" ? "coming" : undefined, c.id);
   // Shop and Workforce: no invented price. The card id is the price book's (`operations`).
   for (const id of ["shop", "operations"])
     assert.equal(card(id).facts.find((f) => f.label === "Price").value, "Price shown at checkout");
@@ -129,4 +134,61 @@ test("the related cards and the pricing cards are Live, and follow the record to
   assert.equal(cardsIn(back).find((c) => c.id === "operations").status, "coming");
   const showcase = applyAddOnStatuses(page, new Map([[addOnChipKey("showcase-studio"), "coming"]]));
   assert.equal(cardsIn(showcase).find((c) => c.id === "showcase").status, "coming");
+});
+
+test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no price and nothing to buy", () => {
+  assert.equal(ADD_ONS.ads_connector.launchState, "soon");
+  assert.ok(!OWNER_LIVE_SLUGS.includes("ads-connector"));
+  // The price book's Coming wins over the Ops record, whatever it says.
+  for (const record of [null, "live", "beta_invite", "coming"])
+    assert.equal(statusOf("ads-connector", "live", record), "coming", String(record));
+  assert.equal(statusSource("ads-connector"), "price-book");
+
+  const doc = DOCS.find((d) => d.slug === "add-on-ads-connector");
+  const hero = heroOf("ads-connector");
+  assert.equal(hero.status, "coming");
+  assert.equal(hero.action, undefined, "no Book a demo in the hero: the notify dialog instead");
+  assert.equal(hero.notify.button, "Tell me when it is ready");
+  assert.equal(hero.notify.list, "addon-ads-connector");
+  assert.ok(hero.comingNote);
+  assert.deepEqual(hero.capsule, { lead: "Not on sale yet", lines: ["Needs Pro or higher"] });
+  // No amount of it anywhere on its page, and nothing that says it is Live or can be set up today.
+  const text = JSON.stringify(doc);
+  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(text), "no price token");
+  assert.ok(!/is Live/.test(text), "no 'is Live' answer");
+  assert.ok(!text.includes("show you the set-up on a practice academy"), "no set-up promise");
+  const table = doc.sections.find((s) => s._type === "addOnPricing").table;
+  for (const c of table.rows[0].cells) assert.deepEqual(c, { text: "Not on sale yet", kind: "no" });
+  const need = doc.sections.find((s) => s._type === "addOnNeeds");
+  assert.equal(
+    need.plan.text,
+    "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.",
+  );
+  // A Live chip from the record never flips it back.
+  const kept = applyAddOnStatuses(doc, new Map([[addOnChipKey("ads-connector"), "live"]]));
+  assert.equal(kept, doc);
+
+  // The pricing page: a Coming card with no price, and a Coming row with no price in the comparison.
+  const page = PRICING_PAGES.find((p) => p.slug === "pricing-add-ons");
+  const card = page.sections
+    .find((s) => s._type === "pricingAddOns")
+    .land.items.find((c) => c.id === "ads_connector");
+  assert.equal(card.status, "coming");
+  assert.equal(card.price, undefined);
+  assert.deepEqual(card.facts, [
+    { label: "Price", value: "Not on sale yet" },
+    { label: "Needs", value: card.facts[1].value },
+  ]);
+  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(JSON.stringify(card)));
+  const compare = PRICING_PAGES.flatMap((p) => p.sections).find(
+    (s) => s._type === "pricingComparison",
+  );
+  assert.deepEqual(compare.priceGroup.statuses, [{ feature: "Ads connector", status: "coming" }]);
+  const row = compare.groups.flatMap((g) => g.rows).find((r) => r.feature === "Ads connector");
+  assert.equal(row.values.length, 4);
+  assert.deepEqual(
+    row.values,
+    row.values.map(() => ({ text: "Not on sale yet" })),
+    "no price and no included on any plan",
+  );
 });

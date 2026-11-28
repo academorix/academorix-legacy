@@ -89,4 +89,19 @@ export const FIELD_CLASSES = defineFieldClasses({
     method: "internal",
     at: "internal",
   },
+  // An import run's record (MS-1e): ids only ("<event>:<athlete>" pairs and register ids), no name.
+  ImportBatchRow: {
+    id: "internal",
+    tenantId: "internal",
+    kind: "internal",
+    createdBy: "internal",
+    createdAt: "internal",
+    status: "internal",
+    createdIds: "internal",
+    createdRegisters: "internal",
+    undoneAt: "internal",
+    undoneBy: "internal",
+    removedIds: "internal",
+    publishedAt: "internal",
+  },
 });

@@ -197,3 +197,19 @@ export const sessionHistoryImported = new Topic<SessionHistoryImportedV1>(
   "session-history-imported",
   { deliveryGuarantee: "at-least-once" },
 );
+
+/*
+ * `scheduling.session-history-undone` v1 (row MS-1e) — an undo took imported sessions out again. Only reports follows it, so the
+ * sessions it counted from `session-history-imported` stop counting. Ids only. Like the import it is silent: not `session-changed`.
+ */
+export interface SessionHistoryUndoneV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  eventIds: string[];
+  occurredAt: string;
+}
+
+export const sessionHistoryUndone = new Topic<SessionHistoryUndoneV1>("session-history-undone", {
+  deliveryGuarantee: "at-least-once",
+});

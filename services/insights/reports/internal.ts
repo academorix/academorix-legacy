@@ -11,7 +11,12 @@ import type {
   RefundChangedV1,
 } from "../../money/commerce/events";
 import type { AthleteRegisteredV1, EnrollmentChangedV1 } from "../../academy/people/events";
-import type { SessionChangedV1, SessionHistoryImportedV1 } from "../../academy/scheduling/events";
+import type { AttendanceHistoryUndoneV1 } from "../../academy/attendance/events";
+import type {
+  SessionChangedV1,
+  SessionHistoryImportedV1,
+  SessionHistoryUndoneV1,
+} from "../../academy/scheduling/events";
 import { guard } from "../../lib/errors";
 import {
   RptAthleteRow,
@@ -181,6 +186,21 @@ export async function applySessionHistoryImported(em: Em, m: SessionHistoryImpor
       },
     );
   await em.flush();
+}
+
+/** Undo of a history import (MS-1e): the removed sessions stop counting. Idempotent: a redelivery deletes nothing more. */
+export async function applySessionHistoryUndone(em: Em, m: SessionHistoryUndoneV1) {
+  if (!m.eventIds.length) return;
+  await em.nativeDelete(RptSessionRow, { eventId: { $in: m.eventIds as never[] } });
+}
+
+/** Undo of an attendance history import (MS-1e): the removed marks stop counting. Idempotent. */
+export async function applyAttendanceHistoryUndone(em: Em, m: AttendanceHistoryUndoneV1) {
+  for (const x of m.marks)
+    await em.nativeDelete(RptMarkRow, {
+      eventId: x.eventId as never,
+      athleteId: x.athleteId as never,
+    });
 }
 
 /** History import (J2): the imported marks, on confirmed registers. */

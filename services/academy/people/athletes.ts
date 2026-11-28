@@ -58,6 +58,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { jobInputs } from "./job-inputs";
+import { recordImportedAthletes } from "./import-record";
 import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
@@ -1476,6 +1477,12 @@ async function commitAthleteImport(
       continue;
     }
     created.push(placed.placed.athlete.id);
+    // Recorded at once, athlete by athlete: a run cut short keeps what it made, and a resume adds to the same batch (row MS-1e).
+    await withTenant(orm, a, (em) =>
+      recordImportedAthletes(em, a.tenantID, a.userID, opts.idempotencyKey, [
+        placed.placed.athlete.id,
+      ]),
+    ).catch((e) => logInternal(e, "importAthletes record batch"));
     let unfinished: string | null = null;
     try {
       await afterCreate(
@@ -1670,6 +1677,34 @@ const reportWire = (r: Awaited<ReturnType<typeof importReport>>): ImportResultWi
 
 // --- archive ------------------------------------------------------------------------------------
 
+/**
+ * Archive one athlete as the caller (the console's only "delete"): the status move, its notices and the ended placements are the
+ * same whoever asks (the archive endpoint, or the undo of an import). An already-archived athlete is a no-op; a caller who may not
+ * change this athlete's status gets `permission_denied`.
+ */
+export async function archiveOneAthlete(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  a: Caller,
+  id: string,
+  reason: string | null | undefined,
+): Promise<void> {
+  const r = await withTenant(orm, a, async (em) => {
+    const v = await loadViewer(em, a);
+    const { athlete } = await visibleAthlete(em, v, id);
+    if (!can(a, "athletes.status", athlete.scopePath))
+      throw coded.permissionDenied(
+        "people_your_role_cannot_archive_athletes",
+        "your role can't archive athletes",
+      );
+    if (athlete.status === "archived") return null;
+    return {
+      athlete,
+      ...(await changeStatus(em, athlete, "archive", reason, actorOf(a))),
+    };
+  });
+  if (r) await afterStatus(a, r.athlete, r.from, r.ended, reason, null);
+}
+
 interface ArchiveRequest {
   idempotencyKey: Header<"Idempotency-Key">;
   ids: string[];
@@ -1712,21 +1747,7 @@ export const archiveAthletes = api(
           const failed: { id: string; reason: string }[] = [];
           for (const id of ids) {
             try {
-              const r = await withTenant(orm, a, async (em) => {
-                const v = await loadViewer(em, a);
-                const { athlete } = await visibleAthlete(em, v, id);
-                if (!can(a, "athletes.status", athlete.scopePath))
-                  throw coded.permissionDenied(
-                    "people_your_role_cannot_archive_athletes",
-                    "your role can't archive athletes",
-                  );
-                if (athlete.status === "archived") return null;
-                return {
-                  athlete,
-                  ...(await changeStatus(em, athlete, "archive", req.reason, actorOf(a))),
-                };
-              });
-              if (r) await afterStatus(a, r.athlete, r.from, r.ended, req.reason, null);
+              await archiveOneAthlete(orm, a, id, req.reason);
               archived.push(id);
             } catch (e) {
               failed.push({ id, reason: e instanceof Error ? e.message : "failed" });

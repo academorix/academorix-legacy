@@ -23582,6 +23582,8 @@
   "setting.attendance.closeAfterHours.description": "Сколько часов после начала тренеры могут менять журнал. Менеджеры могут исправить его позже.",
   "setting.attendance.offline": "Сохранять посещаемость офлайн",
   "setting.attendance.offline.description": "Хранить отметки на телефоне без связи и отправлять их, когда связь появится.",
+  "setting.attendance.importUndoDays": "Срок отмены импорта",
+  "setting.attendance.importUndoDays.description": "Сколько дней после импорта его ещё можно отменить (от 1 до 60). После этого его записи становятся вашими, и удалять их нужно по одной.",
   "setting.coach.session.defaultMinutes": "Длительность занятия по умолчанию",
   "setting.coach.session.defaultMinutes.description": "Длительность нового занятия.",
   "setting.coach.session.reminderMinutes": "Напоминание о занятии",

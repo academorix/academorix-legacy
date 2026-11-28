@@ -12,6 +12,10 @@ import { defineSettings } from "@academorix/settings";
  *   attendance.offline            the coach's app keeps marks offline and syncs later
  */
 
+/** How long after an import it can still be undone, until an academy chooses otherwise (row MS-1e); never more than the ceiling. */
+export const DEFAULT_IMPORT_UNDO_DAYS = 14;
+export const MAX_IMPORT_UNDO_DAYS = 60;
+
 const EDIT = { tenant: "settings.tenant.edit", node: "settings.tenant.edit" } as const;
 
 export default defineSettings("attendance", {
@@ -114,5 +118,26 @@ export default defineSettings("attendance", {
     group: "attendance",
     order: 5,
     surfaces: ["mobile"],
+  },
+  "attendance.importUndoDays": {
+    type: "integer",
+    default: DEFAULT_IMPORT_UNDO_DAYS,
+    scopes: ["tenant"],
+    permission: { tenant: "settings.tenant.edit" },
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= 1 && Number(v) <= MAX_IMPORT_UNDO_DAYS
+        ? null
+        : `Choose 1 to ${MAX_IMPORT_UNDO_DAYS}`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.attendance.importUndoDays",
+      description: "setting.attendance.importUndoDays.description",
+    },
+    keywords: ["import", "undo", "history", "days"],
+    page: "general",
+    group: "attendance",
+    order: 6,
+    ui: { min: 1, max: MAX_IMPORT_UNDO_DAYS, unit: "setting.unit.days" },
+    surfaces: ["console"],
   },
 });

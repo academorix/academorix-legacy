@@ -23582,6 +23582,8 @@
   "setting.attendance.closeAfterHours.description": "Hours after the start that coaches can still change the register. Managers can correct it later.",
   "setting.attendance.offline": "Save attendance offline",
   "setting.attendance.offline.description": "Keep marks on this phone when there is no signal and send them when you are back online.",
+  "setting.attendance.importUndoDays": "Undo an import for",
+  "setting.attendance.importUndoDays.description": "How many days after an import it can still be undone (1 to 60). After that its rows are yours and are removed one by one.",
   "setting.coach.session.defaultMinutes": "Default session length",
   "setting.coach.session.defaultMinutes.description": "The length a new session starts with.",
   "setting.coach.session.reminderMinutes": "Session reminder",

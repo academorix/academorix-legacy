@@ -50,6 +50,7 @@ export const SERVICE_ERROR_CODES = [
   "commerce_attach_files_you_uploaded_for_this_case",
   "commerce_attach_up_to_5_files",
   "commerce_autopay_heads_up_1_14_days_before",
+  "commerce_bad_since",
   "commerce_bank_takes_one_file_of_this",
   "commerce_bank_takes_pdf_jpeg_or_png",
   "commerce_bank_takes_up_to_4_5",

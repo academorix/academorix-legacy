@@ -3,6 +3,7 @@ import {
   publicIdRef,
   scopedColumns,
   scopedFilters,
+  tenantColumns,
   tenantFilters,
 } from "@academorix/db";
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
@@ -131,6 +132,30 @@ export const CheckinLogRow = defineEntity({
   },
 });
 
+/**
+ * One attendance-history run that wrote marks (row MS-1e): the marks it created as "<event id>:<athlete id>" pairs and the
+ * registers it created, ids only, so an undo can take exactly those out again.
+ */
+export const ImportBatchRow = defineEntity({
+  name: "ImportBatchRow",
+  tableName: "import_batches",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("importBatch"),
+    ...tenantColumns(),
+    kind: p.text(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+    status: p.text(),
+    createdIds: p.json<string[]>(),
+    createdRegisters: p.json<string[]>(),
+    undoneAt: ts().nullable(),
+    undoneBy: publicIdRef("user").nullable(),
+    removedIds: p.json<string[]>().nullable(),
+    publishedAt: ts().nullable(),
+  },
+});
+
 export const ENTITIES = [
   RegisterRow,
   MarkRow,
@@ -138,6 +163,7 @@ export const ENTITIES = [
   AccessCredentialRow,
   GateRow,
   CheckinLogRow,
+  ImportBatchRow,
 ];
 export type Register = InferEntity<typeof RegisterRow>;
 export type Mark = InferEntity<typeof MarkRow>;

@@ -513,6 +513,8 @@ export const ID_PREFIX = {
   mediadayPortrait: "mdp",
   /** Media day: one status change of a portrait job (append-only trail). */
   mediadayPortraitEvent: "mde",
+  /** Import: one run of an import that wrote rows, so it can be undone (the ids it created, by table). */
+  importBatch: "imb",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

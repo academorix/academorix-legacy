@@ -23582,6 +23582,8 @@
   "setting.attendance.closeAfterHours.description": "عدد الساعات بعد البداية التي يمكن للمدربين خلالها تعديل سجل الحضور. يمكن للمديرين تصحيحه لاحقًا.",
   "setting.attendance.offline": "حفظ الحضور دون اتصال",
   "setting.attendance.offline.description": "احتفظ بالتسجيلات على هذا الهاتف عند انقطاع الشبكة وأرسلها عند عودة الاتصال.",
+  "setting.attendance.importUndoDays": "مدة التراجع عن الاستيراد",
+  "setting.attendance.importUndoDays.description": "عدد الأيام التي يمكن خلالها التراجع عن الاستيراد بعد إجرائه (من 1 إلى 60). بعد ذلك تصبح بياناته بياناتك وتُحذف واحدة واحدة.",
   "setting.coach.session.defaultMinutes": "مدة الحصة الافتراضية",
   "setting.coach.session.defaultMinutes.description": "المدة التي تبدأ بها الحصة الجديدة.",
   "setting.coach.session.reminderMinutes": "تذكير الحصة",

@@ -19,6 +19,7 @@ const TENANT_TABLES = [
   "private_coach_profiles",
   "private_bookings",
   "session_bookings",
+  "import_batches",
 ];
 
 describe("scheduling migrations", () => {

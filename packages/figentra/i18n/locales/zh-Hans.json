@@ -4157,6 +4157,7 @@
   "mobile.progressCard.tier.silver": "白银",
   "mobile.progressCard.unrated": "未评分",
   "mobile.progressCard.yes": "是",
+  "mobile.queryState.error.server": "我们这边出了点问题。请稍后重试。",
   "mobile.queryState.error.title": "无法加载",
   "mobile.queryState.notAvailable.description": "Academorix 的这一部分尚未开启。",
   "mobile.queryState.notAvailable.title": "暂不可用",

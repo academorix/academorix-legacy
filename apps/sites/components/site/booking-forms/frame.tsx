@@ -7,6 +7,7 @@ import { localizeHref } from "@/lib/site-url";
 import { t, type SiteCtx } from "../ctx";
 import { hasPage, telHref, contactWays } from "../booking/model";
 import { Ic } from "../icons";
+import { Illustration } from "../media";
 import { SiteNavLink } from "../nav-link";
 
 /*
@@ -86,10 +87,10 @@ export function DoneHead({
   words?: string;
 }) {
   return (
+    // The booking is with the academy: the flow's end replaces its page, so it carries the brand
+    // drawing (ui.md, "Full-page states always carry a brand illustration"), decorative.
     <div className="st-done">
-      <span className="st-done-ic">
-        <Ic name="check" size={24} />
-      </span>
+      <Illustration className="st-state-art" name="pennant-win" />
       <h1 className="st-h1">{title}</h1>
       {words ? <p className={big ? "st-lead" : "st-body"}>{words}</p> : null}
       <p className={big ? "st-lead st-muted" : "st-body st-muted"}>{lead}</p>

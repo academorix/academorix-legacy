@@ -50,7 +50,7 @@ export default function MatchLiveScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.match.live.title")}
-        pictogram="athlete"
+        illustration="onboarding"
         testID="match.live.off"
         title={t("mobile.match.unavailable.title")}
         description={t("mobile.match.unavailable")}

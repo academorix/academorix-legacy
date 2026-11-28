@@ -4146,6 +4146,7 @@
   "mobile.progressCard.tier.silver": "Silver",
   "mobile.progressCard.unrated": "Wala pang rating",
   "mobile.progressCard.yes": "Oo",
+  "mobile.queryState.error.server": "May nangyaring mali sa aming panig. Subukan ulit sa ilang sandali.",
   "mobile.queryState.error.title": "Hindi ma-load",
   "mobile.queryState.notAvailable.description": "Hindi pa naka-on ang bahaging ito ng Academorix.",
   "mobile.queryState.notAvailable.title": "Hindi pa available",

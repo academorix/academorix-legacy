@@ -137,19 +137,23 @@ export function Loading({ rows = 6 }: { rows?: number }) {
 
 /**
  * A read that failed, with a retry: HeroUI Pro EmptyState (ui.md §3 empty / error). `size="sm"`
- * for a block inside a page (the dashboard), the default for a whole page or panel.
+ * for a block inside a page (the dashboard), with an icon; the default, for a whole page or panel,
+ * carries the brand illustration (ui.md, "Full-page states always carry a brand illustration").
  */
 export function LoadError({ onRetry, size = "lg" }: { onRetry: () => void; size?: "sm" | "lg" }) {
   const t = useT();
   return (
     <EmptyState role="alert" size={size}>
       <EmptyState.Header>
-        <EmptyState.Media>
-          <CircleExclamation
-            aria-hidden
-            className={`${size === "sm" ? "size-5" : "size-6"} text-danger`}
-          />
-        </EmptyState.Media>
+        {size === "sm" ? (
+          <EmptyState.Media>
+            <CircleExclamation aria-hidden className="size-5 text-danger" />
+          </EmptyState.Media>
+        ) : (
+          <EmptyState.Media className="pointer-events-none select-none">
+            <Spot name="error" />
+          </EmptyState.Media>
+        )}
         <EmptyState.Description className="text-foreground">
           {t("ops.state.error")}
         </EmptyState.Description>

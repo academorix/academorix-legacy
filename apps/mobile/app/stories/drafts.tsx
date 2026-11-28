@@ -49,7 +49,7 @@ export default function StoryDraftsScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.stories.title")}
-        pictogram="coach"
+        illustration="onboarding"
         title={t("mobile.stories.title")}
         description={t("mobile.stories.unavailable")}
         testID="stories.drafts.off"
@@ -78,7 +78,7 @@ export default function StoryDraftsScreen() {
           </Rise>
           {r.drafts.length === 0 ? (
             <Empty
-              pictogram="coach"
+              illustration="onboarding"
               title={t("mobile.stories.emptyTitle")}
               description={t("mobile.stories.emptyBody")}
             />

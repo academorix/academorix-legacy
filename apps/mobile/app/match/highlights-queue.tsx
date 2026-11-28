@@ -49,7 +49,7 @@ export default function HighlightQueueScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.video.highlights.queueTitle")}
-        pictogram="athlete"
+        illustration="onboarding"
         title={t("mobile.video.highlights.off.title")}
         description={t("mobile.video.highlights.off.body")}
       />
@@ -67,7 +67,7 @@ export default function HighlightQueueScreen() {
           />
           {reels.length === 0 ? (
             <Empty
-              pictogram="athlete"
+              illustration="onboarding"
               title={t("mobile.video.highlights.queueEmpty.title")}
               description={t("mobile.video.highlights.queueEmpty.body")}
             />

@@ -4146,6 +4146,7 @@
   "mobile.progressCard.tier.silver": "نقره",
   "mobile.progressCard.unrated": "ارزیابی‌نشده",
   "mobile.progressCard.yes": "بله",
+  "mobile.queryState.error.server": "مشکلی از سمت ما پیش آمد. کمی بعد دوباره تلاش کنید.",
   "mobile.queryState.error.title": "بارگذاری نشد",
   "mobile.queryState.notAvailable.description": "این بخش از Academorix هنوز روشن نشده است.",
   "mobile.queryState.notAvailable.title": "هنوز در دسترس نیست",

@@ -6,6 +6,7 @@ import { CodeForm } from "../booking-forms/code-form";
 import { EnquiryForm } from "../booking-forms/enquiry-form";
 import { academyLinks, postFields } from "../booking-forms/frame";
 import { Ic } from "../icons";
+import { Illustration } from "../media";
 import type { WidgetCtx } from "./common";
 import { SiteNavLink } from "../nav-link";
 
@@ -79,6 +80,7 @@ export async function EnquiryWidgetBody({
             "{name}",
             isolateLatin(ctx.academy.name, ctx.locale),
           )}
+          expiredArt={<Illustration className="st-state-art" name="error" />}
           handle={handle}
           hidden={postFields(ctx, base)}
           locale={ctx.locale}

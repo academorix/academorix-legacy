@@ -10,7 +10,7 @@
  * Privacy: the name shows only for `via: "token"` (the QR link) and only as the service printed it;
  * a typed number shows the certificate's award, academy and dates, never a person.
  */
-import { Check, Clock, Magnifier, PlugConnection, Xmark } from "@gravity-ui/icons";
+import { Check, Clock, Magnifier, Xmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
@@ -220,7 +220,13 @@ export function CertificateCheck({
       />
     );
   } else if (view.kind === "unavailable") {
-    mark = <StateMark icon={PlugConnection} tone="warn" />;
+    // The check can't answer, so the state takes the page's place: it carries the brand drawing
+    // (ui.md, "Full-page states always carry a brand illustration"), decorative; the title says it.
+    mark = (
+      <div aria-hidden="true" className="pointer-events-none w-full max-w-[200px] select-none">
+        <BrandIllustration name="signed-document" />
+      </div>
+    );
     title = section.unavailable.title;
     lede = section.unavailable.line;
     body = (

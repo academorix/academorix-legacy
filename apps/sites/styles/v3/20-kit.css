@@ -1617,21 +1617,6 @@
   align-items: flex-start;
   gap: 16px;
 }
-.ax .st-done-ic {
-  display: inline-grid;
-  place-items: center;
-  width: 56px;
-  height: 56px;
-  border-radius: var(--radius-full);
-  background: var(--accent-soft);
-  color: var(--link);
-  flex: none;
-}
-.ax .st-done-ic .ic {
-  width: 28px;
-  height: 28px;
-  stroke-width: 2.4;
-}
 
 /* ── 14 · static map ───────────────────────────────────────────────────────────────────────────── */
 /* An image drawn at Publish from the branch locations (4 decimals) on our own tiles. No script, no
@@ -1789,22 +1774,13 @@
   align-items: center;
   text-align: center;
 }
-.ax .st-state-mark {
-  display: inline-flex;
-  gap: 8px;
-  height: 40px;
-}
-.ax .st-state-mark i {
-  width: 14px;
-  height: 40px;
-  background: var(--link);
-  transform: skewX(var(--lean));
-}
-.ax .st-state-mark i:nth-child(2) {
-  opacity: 0.6;
-}
-.ax .st-state-mark i:nth-child(3) {
-  opacity: 0.3;
+/* the brand drawing over a full-page state, a finished booking or a code that is gone (ui.md "Full-page
+   states always carry a brand illustration"): decorative, never a target; mirrored by .st-illo in RTL */
+.ax .st-state-art {
+  width: 200px;
+  max-width: 60%;
+  pointer-events: none;
+  user-select: none;
 }
 /* live data unavailable: the page still answers; the section says so in the feedback family's
    neutral notice (ACA-1865, owner 19 Nov): the card (55-surfaces.css) with ONE fine edge all round,

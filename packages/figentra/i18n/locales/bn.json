@@ -4146,6 +4146,7 @@
   "mobile.progressCard.tier.silver": "সিলভার",
   "mobile.progressCard.unrated": "মূল্যায়ন হয়নি",
   "mobile.progressCard.yes": "হ্যাঁ",
+  "mobile.queryState.error.server": "আমাদের দিকে কিছু ভুল হয়েছে। একটু পরে আবার চেষ্টা করুন।",
   "mobile.queryState.error.title": "লোড করা যায়নি",
   "mobile.queryState.notAvailable.description": "Academorix-এর এই অংশটি এখনও চালু করা হয়নি।",
   "mobile.queryState.notAvailable.title": "এখনও পাওয়া যাচ্ছে না",

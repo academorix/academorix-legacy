@@ -78,6 +78,11 @@ export interface TrialVideoConsent {
   givenBy: "guardian" | "trialist" | "paper_form";
   recordedAt: Iso;
   valid: boolean;
+  /**
+   * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+   * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+   */
+  pending?: boolean;
   /** The paper form behind a `paper_form` consent (never its contents); null otherwise. */
   paperForm?: TrialVideoPaperFormView | null;
 }

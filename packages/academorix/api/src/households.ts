@@ -51,12 +51,19 @@ export interface AdminHouseholdChild {
   /**
    * Who stands behind each consent in force (ACA-2584, as the safety coverage report counts it):
    * `given` by the guardian, `paper` (a signed paper form on file), `paper_legacy` (recorded by
-   * staff before paper forms were kept, no form attached), or `not_given`.
+   * staff before paper forms were kept, no form attached), `unconfirmed` (R4: a migrated tick
+   * nobody's name was recorded with, "Recorded by the academy, not confirmed", never counted), or
+   * `not_given`.
    */
   consentStanding: Readonly<Record<ConsentKind, HouseholdConsentStanding>>;
 }
 
-export type HouseholdConsentStanding = "given" | "paper" | "paper_legacy" | "not_given";
+export type HouseholdConsentStanding =
+  | "given"
+  | "paper"
+  | "paper_legacy"
+  | "unconfirmed"
+  | "not_given";
 
 export type HouseholdConsentStatus = "complete" | "partial" | "none";
 

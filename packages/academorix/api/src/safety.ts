@@ -650,7 +650,9 @@ export interface SafetyApi {
    * ACA-2584: put a guardian's signed paper form on file (`guardians.manage` at the child's node;
    * anyone else gets not_found). Photo, medical sharing, emergency treatment and transport only;
    * every other kind answers `safety_consent_kind_not_on_paper`, and a kind the guardian already
-   * answered in the app answers `safety_consent_decided_by_guardian`.
+   * said yes to in the app answers `safety_consent_decided_by_guardian`. After a guardian's own no
+   * (CTO rules R1/R2) the form is stored as received, waiting for the guardian to confirm
+   * (`current[kind].pendingPaper`): the no stands until that guardian confirms it in the app.
    */
   recordPaperConsentForm(input: RecordPaperFormInput): Promise<PaperFormRecorded>;
 

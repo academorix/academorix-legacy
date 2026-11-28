@@ -1137,6 +1137,10 @@ export type ConsentSummary = Record<
      * ruling, no form attached). Absent: no decision.
      */
     basis?: ConsentBasis;
+    /** R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not confirmed". */
+    unattributed?: boolean;
+    /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+    pendingPaper?: boolean;
   }
 >;
 

@@ -275,6 +275,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Landing motion comes from the one kit (`components/land/kit/motion-kit.tsx`); no private `IntersectionObserver`, `setInterval` loop or motion-library import (the oxlint guard) | [5g.11](#5g11-motion) |
 | MUST | AI motion: only the streak and one edge sweep | [§4](#4-visual-rules) |
 | MUST | Carousels reserve a fixed box, change every 5 to 7 s with progress tied to tabs, pause on hover, focus and off screen, at most 6 slides; reduced motion shows slide one with manual tabs | [5g.11](#5g11-motion) |
+| MUST | A step scene (several frames driven by a step rail) is a tablist whose frames are the steps' panels: the selected frame comes forward, the others dim and are inert; the rail changes what is shown, not only its highlight | [5g.11](#5g11-motion) |
+| MUST | A timeline demo holds at its first step until it is wholly on screen (`whole`); a demo already on screen at load is settled, never hidden and drawn again | [5g.11](#5g11-motion) |
 | MUST | The logo handover plays once per academy per device and never blocks | [5b](#5b-logo-handover) |
 
 **Theming**
@@ -299,6 +301,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | One set of frames by what is shown (browser, desktop window, iPhone, generic Android, tablet, email, stage, none) | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frames are shared components with real screens inside; the hardware never mirrors | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | iPhone frames show the iOS 26 chrome: floating liquid glass tab bar, collapsing large title, system glass sheets; plain under reduced transparency; Android uses Material 3 bars, no glass | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
+| MUST | Product pictures on the landing home speak the visitor's language: every coded mockup and live screen reads its words from the website dictionary in all 15 languages, mirrors in ar / fa / ur, and a guard refuses a hard-coded English word in a mockup component | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Every product picture on the landing, captured or hand-built, answers a press (segments and tabs switch, switches flip, rows open their detail, other pressables show the example note); local state only; resets after 20 s idle; a picture that cannot answer is drawn without controls | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Frame polish: true proportions and screen radius, thin titanium bezel, slim side buttons, true Dynamic Island, home indicator or gesture bar, 9:41 status bar, one two-layer shadow, no glare, content clipped to the corners | [Frames](#frames-how-a-screen-is-presented-owner-14-nov) |
 | MUST | Images and video reserve their box (no layout shift) | [5g.13](#5g13-performance-that-the-person-feels) |
@@ -1806,6 +1809,14 @@ is shown. A design board of a screen has no frame: the board is the screen.
 - Real content only: the screen inside a frame is the real product screen with the fictional cast, never
   grey bars standing in for names. Captions sit under the frame with the speed-bar mark.
 - Right to left: the content mirrors; the device hardware does not.
+- **Product pictures speak the visitor's language** (owner, 28 Nov). On the landing home every coded mockup and every
+  live screen (`LiveShot` with the page's `locale`) reads its words from the website dictionary (the same exact-text
+  lookup as the content, `lib/marketing/content/translate.ts`) in all 15 languages, and mirrors in Arabic, Persian and
+  Urdu. Demo names follow the dictionary (written in the language's script where it has one; Latin names stay in
+  Latin-script languages). A picture whose words cannot follow (a raster with no per-language file) is listed as
+  missing in the work's report, never shown as if it were translated. The guard
+  (`apps/web/scripts/mockup-words.test.mjs`) fails when a mockup component holds a hard-coded English word; brand
+  names, numbers and times formatted by `Intl` are not words. No words in pixels for new work.
 - **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
   site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
   detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;
@@ -2826,6 +2837,12 @@ budget.
 - **MUST** One-time reveals (a fade or rise on scroll, a count-up, a marker sweep) stay one-time: once per page view, when
   they enter.
 - **MUST** Under reduced motion it shows its settled frame and never moves.
+- **MUST** A timeline demo (a story read from its first step, such as the home's day thread) starts its round by the
+  in-view rule but holds at its first step until the element is wholly on screen, or fills three quarters of the
+  window when it is taller (`useDemoInView(ref, { whole: true })`, `meetsWholeView`), so a visitor never meets it part
+  way through or clipped at the window's edge (owner, 28 Nov).
+- **MUST** A demo whose own drawing (a line, a track) is already on screen when the page loads is settled by the
+  first-view pass (`data-ld-settle`, `MotionRuntime`'s `settleFirstView`): it is never hidden and drawn again.
 
 **Kit** (web landing). One entry, `apps/web/components/land/kit/motion-kit.tsx`, on one runtime (`kit/motion.tsx`,
 `motion-client.tsx`, `enter-client.ts`, `styles/land/motion.css`, `enter.css`):
@@ -2859,6 +2876,18 @@ budget.
 - **MUST** The person can choose a slide by its tab (arrow keys move between tabs). Captions and alt text change
   with the slide. Never more than 6 slides.
 - **MUST** Under reduced motion it shows the first slide with manual tabs only. On phones see 5g.2 "Hero on phones".
+
+**Step scenes** (owner, 28 Nov; the home's "busiest hour").
+
+- **MUST** A scene of several frames driven by a step rail is a tablist (HeroUI `Tabs`: arrow keys, Home and End,
+  roving tabindex, `aria-selected`, mirrored in RTL) and each frame is its step's panel (react-aria `TabPanel` with
+  `shouldForceMount`), so the scene keeps its composition: the selected step's frame is the tabpanel and comes forward
+  (raised over the others and lifted 10 px with `motion-sprint` / `ease-drive`; no scale that could spill past a
+  phone's edge); the other frames dim (opacity 0.45, desaturated) and are `inert`. Pressing a step or the rail moving
+  on changes what is shown, never only the highlight. The rail comes first in reading order (tablist, then panels).
+- **MUST** It follows the carousel rules above: 5 to 7 s per step with progress in the tabs, pauses on hover and on
+  focus inside the scene, off screen and in a hidden tab; stops for good when the visitor picks a step; under reduced
+  motion the first step is forward and the tabs are manual (the change is instant).
 
 ### 5g.12 Theming and platforms
 
@@ -3155,6 +3184,9 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Step scenes: a step rail is a tablist whose frames are its panels; the selected frame comes forward, the others dim and are inert (5g.11 "Step scenes") |
+| 28 Nov 2026 | A timeline demo holds at its first step until wholly on screen; a demo on screen at load is settled, never redrawn (5g.11 "Loop") |
+| 28 Nov 2026 | Product pictures on the landing home speak the visitor's language: words from the website dictionary in all 15 languages, mirrored in ar / fa / ur, guarded (5e Frames) |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |

@@ -4,6 +4,7 @@ import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { ai, assistant, competition, config, safety } from "~encore/clients";
 
 import { draftFor, world, type World } from "../../academy/competition/test-world";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem } from "../../lib/testing";
 import { MatchReportRow } from "./entities";
@@ -97,6 +98,7 @@ beforeAll(async () => {
     },
     { authData: w.owner },
   );
+  await giveFamilyConsent(w.guardian); // P0's family uses the app (first-use consent)
   await safety.setConsent(
     { idempotencyKey: idem(), athleteId: p0!, kind: "ai", granted: true },
     { authData: w.guardian },

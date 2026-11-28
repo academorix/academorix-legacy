@@ -1,5 +1,5 @@
 import type { Id } from "@academorix/domain";
-import { useInfiniteQuery, useQuery } from "@tanstack/react-query";
+import { useInfiniteQuery, useQuery, useQueryClient } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
 import type { AccessLogQuery } from "../safety";
@@ -19,6 +19,7 @@ export const safetyKeys = {
   tracker: (athleteId: string) => ["safety", "tracker", athleteId] as const,
   consents: (athleteId: string) => ["safety", "consents", athleteId] as const,
   accessLog: (athleteId: string) => ["safety", "accessLog", athleteId] as const,
+  familyConsent: ["safety", "familyConsent"] as const,
   medical: (athleteId: string, eventId?: string) =>
     ["safety", "medical", athleteId, eventId ?? null] as const,
   medicalPrompts: ["safety", "medicalPrompts"] as const,
@@ -41,6 +42,7 @@ export const safetyKeys = {
   pickupEvents: (q?: { from?: string; to?: string; scopePath?: string; athleteId?: string }) =>
     ["safety", "admin", "pickupEvents", q ?? {}] as const,
   consentReport: ["safety", "admin", "consentReport"] as const,
+  familyConsentReport: ["safety", "admin", "familyConsentReport"] as const,
   adminAccessLog: (q?: AccessLogQuery) => ["safety", "admin", "accessLog", q ?? {}] as const,
   adminIncidents: ["safety", "admin", "incidents"] as const,
   adminIncidentReporting: ["safety", "admin", "incidents", "reporting"] as const,
@@ -48,22 +50,52 @@ export const safetyKeys = {
   broadcasts: ["safety", "admin", "broadcasts"] as const,
 };
 
-/** A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots). */
+/**
+ * A safety write: adds an idempotency key, refreshes every "safety" read (and `extra` roots), or
+ * every read at all with `"all"` (a write that changes what the caller may see everywhere).
+ */
 function useSafetyWrite<K extends keyof AcademorixClient>(
   method: K,
-  extra: readonly string[] = [],
+  extra: readonly string[] | "all" = [],
 ) {
+  const qc = useQueryClient();
   return useIdempotentWrite(method, {
-    roots: ["safety", "notifications", ...extra],
+    roots: extra === "all" ? [] : ["safety", "notifications", ...extra],
     // Safety writes protect a child (release at pickup, a concern, an incident, an emergency answer):
     // they are always tried, never paused by a connection guess (F40, check condition: once the phone
     // wires its connection state, a paused mutation would wait instead of failing out loud).
     networkMode: "always",
     // Never retried by the library: the idempotency key is made inside `mutationFn`, so a retry would
     // carry a fresh key and the server would apply the write twice.
-    options: { retry: false },
+    options: {
+      retry: false,
+      ...(extra === "all" ? { onSettled: () => qc.invalidateQueries() } : {}),
+    },
   });
 }
+
+// --- first-use family consent (owner decision of 27 Nov 2026) --------------------------------
+
+/**
+ * The caller's first-use family consent. The apps follow `blocking` (the consent step first) and
+ * `children[].unlocked` (video analysis, AI and wearables for that child) as the server answers
+ * them; nothing is recomputed on the device. Pass `false` until a member is signed in.
+ */
+export const useFamilyConsentStatus = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.familyConsent,
+    queryFn: () => api.familyConsentStatus(),
+    enabled,
+  });
+};
+
+/**
+ * Give or withdraw the family consent. The answer changes what every gated read may show (video,
+ * AI, wearables) for the caller's children, so every read is refreshed, not only safety's.
+ */
+export const useGiveFamilyConsent = () => useSafetyWrite("giveFamilyConsent", "all");
+export const useWithdrawFamilyConsent = () => useSafetyWrite("withdrawFamilyConsent", "all");
 
 // --- family reads ---------------------------------------------------------------------------
 export const useFamilySafety = () => {
@@ -282,6 +314,14 @@ export const useAdminPickupEvents = (q?: {
 export const useConsentReport = () => {
   const api = useApi();
   return useQuery({ queryKey: safetyKeys.consentReport, queryFn: () => api.consentReport() });
+};
+/** Every family's first-use consent (console, read-only). */
+export const useFamilyConsentReport = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.familyConsentReport,
+    queryFn: () => api.familyConsentReport(),
+  });
 };
 export const useAdminAccessLog = (q?: AccessLogQuery) => {
   const api = useApi();

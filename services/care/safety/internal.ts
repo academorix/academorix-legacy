@@ -70,6 +70,7 @@ import {
   StaffRow,
   type Athlete,
 } from "./entities";
+import { familyConsentAllowed } from "./family-consent";
 import { getOrm } from "./orm";
 import {
   CREDENTIAL_KINDS,
@@ -588,11 +589,15 @@ export const careContext = api(
  * C9: of these athletes in the caller's academy, the ones whose current Consent Centre decision
  * allows Academorix AI (opt-in: no decision = not allowed; from 18, only the athlete's own; a yes
  * to an older AI consent text is "ask again", not allowed, ACA-2125). The assistant asks before sending
- * any child's data; ids in, ids out, nothing else.
+ * any child's data; ids in, ids out, nothing else. A child also needs the first-use family consent
+ * (owner decision of 27 Nov 2026; family-consent.ts): `familyConsentRequired` lists the asked
+ * children held back for that reason alone, so a capability about one child can say why.
  */
 export const aiConsents = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/ai-consents" },
-  async (req: { athleteIds: string[] }): Promise<{ allowed: string[] }> =>
+  async (req: {
+    athleteIds: string[];
+  }): Promise<{ allowed: string[]; familyConsentRequired: string[] }> =>
     guard(async () => {
       const a = tenantCaller();
       const ids = [...new Set(req.athleteIds)].filter((id) => tryFromPublicId("athlete", id));
@@ -601,17 +606,23 @@ export const aiConsents = api(
           "safety_500_athletes_per_call_at_most",
           "500 athletes per call at most",
         );
-      if (!ids.length) return { allowed: [] };
+      if (!ids.length) return { allowed: [], familyConsentRequired: [] };
       return withTenant(await getOrm(), a, async (em) => {
-        const [entries, kids] = await Promise.all([consentEntries(em, ids), athletesById(em, ids)]);
+        const [entries, kids, family] = await Promise.all([
+          consentEntries(em, ids),
+          athletesById(em, ids),
+          familyConsentAllowed(em, ids),
+        ]);
         // From 18 only the athlete's own decision counts (review R2): a guardian's "yes" lapses.
         // A yes to an older AI consent text is "ask again" (ACA-2125): not allowed until answered
         // again; nothing is deleted.
+        const own = ids.filter((id) => {
+          const x = kids.get(id);
+          return !!x && consentGrantCurrent("ai", consentSet(entries, id, x).ai);
+        });
         return {
-          allowed: ids.filter((id) => {
-            const x = kids.get(id);
-            return !!x && consentGrantCurrent("ai", consentSet(entries, id, x).ai);
-          }),
+          allowed: own.filter((id) => family.has(id)),
+          familyConsentRequired: ids.filter((id) => kids.has(id) && !family.has(id)),
         };
       });
     }),
@@ -784,10 +795,12 @@ export const videoConsents = api(
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
         const athletes = await athletesById(em, ids);
+        // A child also needs the first-use family consent (owner decision of 27 Nov 2026).
+        const family = await familyConsentAllowed(em, ids);
         return {
           allowed: ids.filter((id) => {
             const x = athletes.get(id);
-            return !!x && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
+            return !!x && family.has(id) && videoAnalysisGranted(entries, id, ageOf(x) >= 18);
           }),
         };
       });
@@ -841,10 +854,12 @@ export const skillsConsents = api(
       return withTenant(await getOrm(), a, async (em) => {
         const entries = await consentEntries(em, ids);
         const athletes = await athletesById(em, ids);
+        // A child also needs the first-use family consent (owner decision of 27 Nov 2026).
+        const family = await familyConsentAllowed(em, ids);
         return {
           allowed: ids.filter((id) => {
             const x = athletes.get(id);
-            return !!x && skillsChallengesGranted(entries, id, ageOf(x) >= 18);
+            return !!x && family.has(id) && skillsChallengesGranted(entries, id, ageOf(x) >= 18);
           }),
         };
       });

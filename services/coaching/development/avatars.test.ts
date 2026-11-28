@@ -1,6 +1,6 @@
-import { fakeAvatarProvider, type AvatarProvider } from "@academorix/domain";
+import { errorCodeOf, fakeAvatarProvider, type AvatarProvider } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
-import { afterEach, beforeAll, describe, expect, it } from "vitest";
+import { afterAll, afterEach, beforeAll, describe, expect, it } from "vitest";
 import { development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -9,14 +9,22 @@ import { careFiles } from "../../platform/files/bucket";
 import { onFileUploaded } from "../../platform/files/scan";
 import { _setAvatarProvider } from "./api-avatars";
 import { CardAvatarRow, DevAthleteRow } from "./entities";
+import { setFamilyConsentForTests } from "./family-consent";
 import { getOrm } from "./orm";
 import { onAthleteUpdated } from "./subscriptions";
 import { code, devWorld, type DevWorld } from "./test-world";
 
 let W: DevWorld;
+/** Which children's families have given the first-use family consent (27 Nov 2026). */
+const familyConsent = new Set<string>();
 beforeAll(async () => {
   W = await devWorld("avatar");
+  // Safety does not know this world's athletes: the world says which families gave the consent.
+  // Every family here has, as a family that uses the app; the gate test takes one back.
+  for (const team of [W.u10, W.u12, W.swim]) for (const id of team.athletes) familyConsent.add(id);
+  setFamilyConsentForTests((_tenantId, ids) => ids.filter((id) => familyConsent.has(id)));
 });
+afterAll(() => setFamilyConsentForTests(null));
 afterEach(() => _setAvatarProvider(null));
 
 /** A clean `card_photo` (or other) upload by `who` (local scan run inline). */
@@ -150,6 +158,38 @@ describe("stylised avatars (row 12.25)", () => {
     expect(fake.removed).toHaveLength(1);
     // And without consent no new avatar can be made.
     expect(await code(create(kid, await photo(W.coach), W.coach))).toBe("failed_precondition");
+  });
+});
+
+describe("a child's photo needs the first-use family consent (27 Nov 2026)", () => {
+  it("is refused with a typed answer and never reaches the provider without it", async () => {
+    const fake = fakeAvatarProvider();
+    const sent: string[] = [];
+    _setAvatarProvider({
+      ...fake,
+      async create(req) {
+        sent.push(req.athleteId);
+        return fake.create(req);
+      },
+    });
+    // Photo consent given, the coach reaches the child: only the family consent is missing. (No
+    // avatar is made here, so the later tests on this child start from none.)
+    const kid = W.u10.athletes.at(1);
+    if (!kid) throw new Error("the world has a second U10 athlete");
+    familyConsent.delete(kid);
+    try {
+      const refused = await create(kid, await photo(W.coach), W.coach).then(
+        () => null,
+        (e: { code?: string; details?: unknown }) => [e.code, errorCodeOf(e.details)],
+      );
+      expect(refused).toEqual(["failed_precondition", "development_family_consent_required"]);
+      expect(sent).toEqual([]);
+      expect(await avatarRow(kid)).toBeNull();
+      // Someone who can't reach the athlete still gets not_found, never the consent answer.
+      expect(await code(create(kid, await photo(W.otherCoach), W.otherCoach))).toBe("not_found");
+    } finally {
+      familyConsent.add(kid);
+    }
   });
 });
 

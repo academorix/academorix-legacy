@@ -2242,6 +2242,12 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "transition",
     "financial",
   ),
+  "epts_request.skipped": a(
+    "EPTS timeline skipped (family data consent withdrawn)",
+    "development",
+    "epts_request",
+    "transition",
+  ),
   "calendar_connection.connected": a(
     "Calendar connected",
     "scheduling",

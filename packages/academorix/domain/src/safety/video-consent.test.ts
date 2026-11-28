@@ -97,9 +97,11 @@ describe("skills challenges consent (DPIA section 16, texts B11)", () => {
       "anonymous rank",
       "Name on skills leaderboards",
       "hosted on Google Cloud in Doha, Qatar",
+      "They are analysed on secure servers in the EU, or in the US if the EU is unavailable",
       "deleted within 30 days",
     ])
       expect(d).toContain(item);
+    expect(d).not.toContain("Ireland");
   });
 });
 
@@ -107,7 +109,11 @@ describe("the video analysis consent text (B1, 2026-11-12) and its version", () 
   it("says where video is hosted and where it may be processed, never the UAE (ACA-2125)", () => {
     const d = CONSENT_CENTER_LABELS.video_analysis.description;
     expect(d).toContain("Video is hosted on Google Cloud in Doha, Qatar");
-    expect(d).toContain("if it is processed in Ireland (EU), nothing is kept there");
+    // CTO ruling of 27 Nov 2026: the EU with the US as the fallback, never a named country.
+    expect(d).toContain(
+      "Video analysis runs on secure servers in the EU, or in the US if the EU is unavailable, and nothing is kept there",
+    );
+    expect(d).not.toContain("Ireland");
     expect(d).toContain("Raw video is deleted after 30 days");
     expect(d).not.toContain("in the UAE");
   });

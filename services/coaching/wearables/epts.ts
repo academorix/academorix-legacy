@@ -31,6 +31,10 @@ import { footbarConfig } from "./src/modules/wearables/services/footbar-config.s
 import { ConnectionRow, EptsRow, SessionRow, type EptsSummary } from "./entities";
 import { eptsView, eptsWire, type EptsTimelineWire } from "./epts-view";
 import {
+  familyConsented,
+  requireFamilyConsent,
+} from "./src/modules/wearables/services/family-consent.service";
+import {
   eptsJobRequested,
   wearableCostIncurred,
   type EptsJob,
@@ -52,6 +56,9 @@ import { getOrm } from "./orm";
 
 const QUOTE_TTL_MS = 10 * 60_000;
 const MAX_ATTEMPTS = 20;
+
+/** Why a confirmed request did not run: the family consent was withdrawn before its job. */
+export const FAMILY_CONSENT_SKIPPED = "Skipped: the family data consent was withdrawn";
 
 export interface EptsQuoteWire {
   wearableSessionId: string;
@@ -136,6 +143,8 @@ export async function fetchEptsHandler(
   if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
   const acc = await athleteAccess(em, s.athleteId);
   await requireForAthlete(a, "wearables.epts.fetch", acc);
+  // A paid fetch processes the child's data: it needs the first-use family consent (27 Nov 2026).
+  await requireFamilyConsent(a, s.athleteId);
   const quotes = await em.find(EptsRow, {
     wearableSessionId: s.id as never,
     status: "quoted",
@@ -187,6 +196,8 @@ export async function eptsTimelineHandler(
   const acc = await athleteAccess(em, s.athleteId);
   if (!(await allowedForAthlete(a, "wearables.view", acc)))
     throw coded.notFound("wearables_session_not_found", "session not found");
+  // The child's data is served only while the family consent stands (as video and AI reads).
+  await requireFamilyConsent(a, s.athleteId);
   return { timeline: await eptsView(em, s.id) };
 }
 
@@ -236,6 +247,17 @@ export async function runEptsJob(
     const row = await save({
       status: "failed",
       error: "Footbar is not connected for this athlete",
+    });
+    return eptsWire(row);
+  }
+  // Confirmed before a withdrawal of the family consent: skipped when it runs, before any paid
+  // call (the audit line carries ids only).
+  if (!(await familyConsented(job.tenantId, [s.athleteId])).has(s.athleteId)) {
+    const row = await save({ status: "failed", error: FAMILY_CONSENT_SKIPPED });
+    await recordSystemAudit(job.tenantId, "EPTS job", {
+      action: "epts_request.skipped",
+      scopePath: "root",
+      target: { type: "epts_request", id: r.id, athleteId: s.athleteId, label: "EPTS timeline" },
     });
     return eptsWire(row);
   }

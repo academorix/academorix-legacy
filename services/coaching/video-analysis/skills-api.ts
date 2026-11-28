@@ -19,8 +19,8 @@ import { getOrm } from "./orm";
 import { countShortVideo } from "./skills-allowance";
 import {
   boardAllowed,
-  NEEDS_SKILLS_CONSENT,
   recordable,
+  recordRefusal,
   requireSkillsOn,
   skillsTeam,
   type SkillsTeam,
@@ -327,7 +327,7 @@ export const startSkillAttempt = api(
       if (!team.own.includes(req.athleteId)) throw APIError.notFound(NOT_FOUND);
       if (!challengeOpen(c)) throw APIError.failedPrecondition("This challenge is closed");
       if (!(await recordable(a, [req.athleteId])).has(req.athleteId))
-        throw APIError.failedPrecondition(NEEDS_SKILLS_CONSENT);
+        throw APIError.failedPrecondition(await recordRefusal(a, req.athleteId));
       return once(a, "startSkillAttempt", req.idempotencyKey, async () =>
         withTenant(await getOrm(), a, async (em) => {
           // Each scored attempt is a GPU job: a player gets a bounded number a day.
@@ -444,7 +444,7 @@ export const skillUploaded = api(
         if (!x.fileId) throw APIError.failedPrecondition("Upload the clip first");
         // Consent may have ended since the attempt started.
         if (!(await recordable(a, [x.athleteId])).has(x.athleteId))
-          throw APIError.failedPrecondition(NEEDS_SKILLS_CONSENT);
+          throw APIError.failedPrecondition(await recordRefusal(a, x.athleteId));
         const done = await files.completeSkillClipUpload(
           { ownerId: x.id, fileId: x.fileId },
           { authData: a },

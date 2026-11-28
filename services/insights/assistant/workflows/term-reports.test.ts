@@ -5,7 +5,7 @@ import { ai, assistant, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { careWorld, type CareWorld } from "../../../care/safety/test-world";
+import { careWorld, giveFamilyConsent, type CareWorld } from "../../../care/safety/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
 import { AiDraftRow } from "../entities";
 import { getOrm } from "../orm";
@@ -64,6 +64,7 @@ beforeAll(async () => {
     },
     { authData: w.owner },
   );
+  await giveFamilyConsent(w.guardian); // Adam's family uses the app (first-use consent)
   await safety.setConsent(
     { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
     { authData: w.guardian },

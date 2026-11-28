@@ -369,7 +369,12 @@ export const setConsents = api(
                   inForceUntil: s.inForceUntil,
                   basis: basisOf(s.basis),
                   decidedAt: s.at,
-                  byUser: s.basis === "person" ? a.userID : null,
+                  decisionsThrough: s.decisionsThrough ?? s.at,
+                  resolvedAt: s.resolvedAt,
+                  // Whose own decision stands (another guardian's no stays theirs, R3).
+                  byUser: s.byUser,
+                  unattributed: s.unattributed,
+                  pendingPaper: s.pendingPaper,
                 });
           });
           // The mirror holds the answer now, so the Consent Centre may tell its consumers

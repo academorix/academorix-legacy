@@ -56,12 +56,15 @@ const CONSENTS: readonly ConsentKind[] = ["photo", "medical", "transport"];
  * closed: never as the guardian's); anything else is `not_given`.
  */
 export function householdStanding(
-  s: { granted: boolean; basis?: "person" | "paper" | "paper_legacy" } | undefined,
+  s:
+    | { granted: boolean; basis?: "person" | "paper" | "paper_legacy"; unattributed?: boolean }
+    | undefined,
 ): HouseholdConsentStanding {
   if (!s?.granted) return "not_given";
   if (s.basis === "person") return "given";
   if (s.basis === "paper") return "paper";
-  return "paper_legacy";
+  // R4: a tick nobody's name was recorded with is shown as "not confirmed" and never counted.
+  return s.basis === "paper_legacy" && s.unattributed === true ? "unconfirmed" : "paper_legacy";
 }
 
 const standingMap = (

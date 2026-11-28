@@ -98,6 +98,13 @@ export interface EffectiveConsentWire {
    * staff before the ruling, no form attached; waiting for the guardian). Absent: no decision.
    */
   basis?: "person" | "paper" | "paper_legacy";
+  /**
+   * R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+   * confirmed", never counted in coverage.
+   */
+  unattributed?: boolean;
+  /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+  pendingPaper?: boolean;
 }
 
 export type ConsentSummaryWire = Record<string, EffectiveConsentWire>;
@@ -851,6 +858,11 @@ export interface TrialVideoConsentWire {
   givenBy: string;
   recordedAt: string;
   valid: boolean;
+  /**
+   * R2 (ACA-2584): a paper form received after the guardian's own no: "received, waiting for the
+   * guardian to confirm". Video stays off until the guardian confirms it in the family app.
+   */
+  pending?: boolean;
   /** The paper form behind a `paper_form` consent: a scan is attached, its form version; legacy. */
   paperForm?: {
     hasFile: boolean;

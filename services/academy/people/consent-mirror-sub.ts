@@ -9,8 +9,9 @@ import { getOrm } from "./orm";
 /*
  * ACA-2584: the Consent Centre's answers reach people's mirror (`consent-mirror.ts`) through
  * safety's `consent-changed`: a guardian's decision, a paper form staff put on file, a
- * withdrawal, a migrated legacy decision. Redelivery-safe (the newer decision wins; an identical
- * one writes nothing). What is kept is the answer IN FORCE (`inForce`, with `inForceUntil`), never
+ * withdrawal, a migrated legacy decision. Redelivery-safe (the announcement with the greater
+ * decisions-through and read time wins, never the newer decision time; an identical one writes
+ * nothing). What is kept is the answer IN FORCE (`inForce`, with `inForceUntil`), never
  * the raw yes: a lapsed unversioned or legacy photo yes is a no for development (ACA-1883). An
  * event from before these fields carries only `granted`, read as in force with no end.
  */
@@ -25,7 +26,12 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<void> {
       inForceUntil: msg.inForceUntil ?? null,
       basis: basisOf(msg.basis ?? "person"),
       decidedAt: msg.occurredAt,
+      // D1: ordered by the decisions safety had and when it read them (older events: their time).
+      decisionsThrough: msg.decisionsThrough ?? msg.occurredAt,
+      resolvedAt: msg.resolvedAt ?? msg.occurredAt,
       byUser: null,
+      unattributed: msg.unattributed === true,
+      pendingPaper: msg.pendingPaper === true,
     }),
   );
   // A photo answer is part of the snapshot (development's player card, avatars, shares). Only

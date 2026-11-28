@@ -605,6 +605,17 @@ export const AthleteConsentRow = defineEntity({
     basis: p.text(),
     decidedAt: p.datetime().columnType("timestamptz"),
     byUser: publicIdRef("user").nullable(),
+    /**
+     * D1 (ACA-2584): the latest decision on record when announced, and when safety read the
+     * answer. The mirror keeps the greater (decisions_through, resolved_at), never the newer
+     * `decidedAt` (a standing guardian no can be older than the desk yes it outranks).
+     */
+    decisionsThrough: p.datetime().columnType("timestamptz").nullable(),
+    resolvedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not confirmed". */
+    unattributed: p.boolean().default(false),
+    /** R2: a paper form received after a guardian's own no, waiting for the guardian to confirm. */
+    pendingPaper: p.boolean().default(false),
     updatedAt: p.datetime().columnType("timestamptz").defaultRaw("now()"),
   },
 });

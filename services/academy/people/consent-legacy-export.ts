@@ -1,4 +1,3 @@
-import type { ConsentBasis } from "@academorix/domain";
 import { toPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
@@ -7,8 +6,8 @@ import { safety } from "~encore/clients";
 
 import { guard } from "../../lib/errors";
 import { authAs } from "../../lib/synthetic-auth";
-import { guestLegacyRows, latestLegacy, linkLegacyRows } from "./consent-legacy-rows";
-import { mirrorDecision } from "./consent-mirror";
+import { guestLegacyRows, linkLegacyRows } from "./consent-legacy-rows";
+import { basisOf, isMirroredKind, mirrorDecision } from "./consent-mirror";
 import { publishAthleteUpdated } from "./core";
 import { ConsentLegacyExportRow, GuardianLinkRow, GuardianRow } from "./entities";
 import { getOrm } from "./orm";
@@ -30,8 +29,9 @@ import { getOrm } from "./orm";
  *
  * people `photo` maps to Consent Centre `photo` only (never `video`), `medical` to
  * `emergency_treatment`, `transport` to `transport`: nothing is widened. The link columns stay as
- * read-only history. Idempotent: safety keys each decision (`sourceRef`), the mirror keeps the
- * newer decision, and an academy is marked done only when safety took every row.
+ * read-only history. Idempotent: safety keys each decision (`sourceRef`), the mirror keeps only
+ * safety's resolved answer (never a raw row, D1/D2), and an academy is marked done only when safety
+ * took every row.
  *
  * The answer per child and kind is merged protectively across guardians, exactly as the Consent
  * Centre reads it (`standingDecision`): a legacy staff yes never stands while any guardian's own
@@ -102,30 +102,39 @@ export async function exportTenantConsents(
       ),
     ];
   });
-  // The mirror first, so people's readers show the honest basis at once.
-  const current = latestLegacy(rows);
-  await withTenant(orm, { tenantID: tenantId }, async (em) => {
-    for (const r of current)
-      // In force as far as people can tell; safety's announcements after the import below carry
-      // the academy's re-ask policy (a lapsed photo yes turns off then, ACA-1883).
-      await mirrorDecision(em, tenantId, r.athleteId, r.kind, {
-        granted: r.granted,
-        inForceUntil: null,
-        basis: r.basis satisfies ConsentBasis,
-        decidedAt: r.at,
-        byUser: r.basis === "person" ? r.byUserId : null,
-      });
-  });
-  for (const athleteId of new Set(current.map((r) => r.athleteId)))
-    await publishAthleteUpdated(tenantId, athleteId);
+  // D1/D2: people never mirrors its own raw rows. safety takes them (idempotent per row), merges
+  // them with the decisions it already has (a guardian's own no in the Consent Centre wins, R1)
+  // and answers with the RESOLVED answer per athlete and kind (re-ask and grace included, R5);
+  // only that is mirrored. A re-run gets the same answer back (a lapsed yes stays a no, a yes in
+  // its grace keeps its end), so it writes nothing. Until then readers fall back to the frozen
+  // links read the same way, never in force for development (`snapshotPhotoConsent`).
   const authData = authAs({ tenantID: tenantId, name: "Consent hand-over" });
   let imported = 0;
   let missing = 0;
+  const changed = new Set<string>();
   for (let i = 0; i < rows.length; i += CHUNK) {
     const out = await safety.importLegacyConsents({ rows: rows.slice(i, i + CHUNK) }, { authData });
     imported += out.imported;
     missing += out.missingAthletes;
+    await withTenant(orm, { tenantID: tenantId }, async (em) => {
+      for (const st of out.states) {
+        if (!isMirroredKind(st.kind) || st.at === null) continue;
+        const wrote = await mirrorDecision(em, tenantId, st.athleteId, st.kind, {
+          granted: st.inForce,
+          inForceUntil: st.inForceUntil,
+          basis: basisOf(st.basis),
+          decidedAt: st.at,
+          decisionsThrough: st.decisionsThrough ?? st.at,
+          resolvedAt: st.resolvedAt,
+          byUser: st.byUser,
+          unattributed: st.unattributed,
+          pendingPaper: st.pendingPaper,
+        });
+        if (wrote) changed.add(st.athleteId);
+      }
+    });
   }
+  for (const athleteId of changed) await publishAthleteUpdated(tenantId, athleteId);
   // An athlete safety doesn't know yet (its sync is behind) is tried again on the next run.
   const done = missing === 0;
   if (done)

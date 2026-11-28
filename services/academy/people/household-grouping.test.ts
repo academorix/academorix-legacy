@@ -43,6 +43,22 @@ describe("householdStanding", () => {
     expect(householdStanding({ granted: false, basis: "person" })).toBe("not_given");
     expect(householdStanding(undefined)).toBe("not_given");
   });
+
+  it("R4: a legacy tick nobody's name was recorded with is 'not confirmed', never counted", () => {
+    expect(householdStanding({ granted: true, basis: "paper_legacy", unattributed: true })).toBe(
+      "unconfirmed",
+    );
+    const [h] = buildHouseholds([
+      member("ath_u", { photo: "unconfirmed", medical: "given", transport: "not_given" }),
+    ]);
+    expect(h?.consents).toEqual({
+      status: "partial",
+      granted: 1,
+      paper: 0,
+      paperLegacy: 0,
+      total: 3,
+    });
+  });
 });
 
 describe("buildHouseholds consent coverage", () => {

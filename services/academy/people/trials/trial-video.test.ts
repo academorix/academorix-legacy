@@ -361,15 +361,48 @@ describe("trial-day video consent (video.trialDay)", () => {
       { idempotencyKey: idem(), candidateId: kid, granted: false },
       { authData: asHuda },
     );
-    expect(no).toMatchObject({ granted: false, givenBy: "guardian", valid: false });
-    // Their withdrawal stands too: no paper form over it.
-    expect(await code(record(A.frontDesk, kid, true, "guardian", { paper: true }))).toBe(
-      "failed_precondition",
-    );
+    expect(no).toMatchObject({ granted: false, givenBy: "guardian", valid: false, pending: false });
+    // D3: a desk refusal over the guardian's own no changes nothing: still their decision.
+    const desk = await record(A.frontDesk, kid, false, "guardian");
+    expect(desk.videoConsent).toMatchObject({
+      granted: false,
+      givenBy: "guardian",
+      valid: false,
+      recordedAt: no.recordedAt,
+    });
+    // R1/R2: a paper form after it is stored as received, waiting for the guardian: never a yes.
+    const late = await record(A.frontDesk, kid, true, "guardian", { paper: true });
+    expect(late.videoConsent).toMatchObject({
+      granted: true,
+      givenBy: "paper_form",
+      valid: false,
+      pending: true,
+    });
     const board = await people.trialBoard({ authData: A.frontDesk });
     expect(board.candidates.find((c) => c.id === kid)?.videoConsent).toMatchObject({
       valid: false,
+      pending: true,
+    });
+    // The guardian sees it waiting, and confirms it in the app: their own yes.
+    const waiting = await people.myTrialVideoConsents({ authData: asHuda });
+    expect(waiting.items.find((i) => i.candidateId === kid)?.consent).toMatchObject({
+      pending: true,
+      valid: false,
+    });
+    const confirmed = await people.setMyTrialVideoConsent(
+      {
+        idempotencyKey: idem(),
+        candidateId: kid,
+        granted: true,
+        textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+      },
+      { authData: asHuda },
+    );
+    expect(confirmed).toMatchObject({
+      granted: true,
       givenBy: "guardian",
+      valid: true,
+      pending: false,
     });
   });
 

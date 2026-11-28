@@ -16,7 +16,13 @@ CREATE TABLE IF NOT EXISTS athlete_consents (
   in_force_until timestamptz NULL,             -- an in-force yes stops counting then (photo grace)
   basis       text NOT NULL,
   decided_at  timestamptz NOT NULL,
-  by_user     uuid NULL,                       -- the guardian, when people saw the write itself
+  by_user     uuid NULL,                       -- the guardian whose own decision stands
+  -- The mirror keeps the greater (decisions_through, resolved_at), never the newer decided_at: a
+  -- standing guardian "no" can be older than the desk yes it outranks (ACA-2584 D1).
+  decisions_through timestamptz NULL,          -- the latest decision on record when announced
+  resolved_at timestamptz NULL,                -- when safety read the answer (re-ask changes)
+  unattributed boolean NOT NULL DEFAULT false, -- a legacy tick with no recorder (not confirmed)
+  pending_paper boolean NOT NULL DEFAULT false, -- paper after a guardian's own no, unconfirmed
   updated_at  timestamptz NOT NULL DEFAULT now(),
   PRIMARY KEY (athlete_id, kind),
   CHECK (kind IN ('photo', 'emergency_treatment', 'transport')),

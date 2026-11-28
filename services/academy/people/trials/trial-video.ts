@@ -148,13 +148,25 @@ export const recordTrialVideoConsent = api(
               prior.paperForm.attestedByUserId === a.userID
             )
               return { c, resumed: true, view: candidateView(a, c, s, t, now) };
-            // The guardian answered in the family app: only they can change it (a refusal from
-            // the desk is still taken, protectively).
-            if (paper && (await decidedByGuardian(em, c.registrationId ?? null, prior)))
+            // CTO rules R1/R2 (ACA-2584): the guardian's own no in the family app stands over
+            // paper and the desk, whatever their dates. It is kept on every later staff write;
+            // a paper form after it is stored as received, waiting for the guardian to confirm
+            // (`trialVideoPaperPending`), and video stays off.
+            const refusal = await guardianRefusalOf(em, c.registrationId ?? null, prior);
+            const ownYes =
+              refusal === null &&
+              prior?.granted === true &&
+              (await decidedByGuardian(em, c.registrationId ?? null, prior));
+            // Over the guardian's own yes there is nothing to add.
+            if (paper && ownYes)
               throw coded.failedPrecondition(
                 "people_trial_video_decided_by_guardian",
                 "The guardian has answered this consent in the app. Only they can change it.",
               );
+            // D3: a desk refusal over the guardian's own no changes nothing: the guardian's
+            // decision (and who made it) stays the record.
+            if (!paper && refusal !== null && prior?.granted === false)
+              return { c, resumed: true, view: candidateView(a, c, s, t, now) };
             if (!paper) {
               const giver = trialVideoConsentGiverError(
                 req.givenBy,
@@ -168,6 +180,7 @@ export const recordTrialVideoConsent = api(
                   "people_consent_giver_invalid_input",
                 );
             }
+            const kept = refusal ? { guardianRefusal: refusal } : {};
             c.videoConsent = paper
               ? {
                   granted: true,
@@ -183,6 +196,7 @@ export const recordTrialVideoConsent = api(
                     attestedAt: now.toISOString(),
                     attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
                   },
+                  ...kept,
                 }
               : {
                   granted: false,
@@ -190,6 +204,7 @@ export const recordTrialVideoConsent = api(
                   recordedByUserId: a.userID,
                   recordedAt: now.toISOString(),
                   textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+                  ...kept,
                 };
             c.updatedAt = now;
             await em.flush();
@@ -210,12 +225,17 @@ export const recordTrialVideoConsent = api(
                         formTemplateId: paper.formTemplateId,
                         formVersion: paper.formVersion,
                         attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+                        pendingGuardianConfirmation: refusal !== null,
                       }
                     : { granted: false, givenBy: c.videoConsent?.givenBy ?? null },
                   class: "pii",
                 },
               ],
-              reason: paper ? "Trial video paper form put on file" : "Trial video consent refused",
+              reason: paper
+                ? refusal
+                  ? "Trial video paper form received after the guardian's no; waiting for the guardian to confirm"
+                  : "Trial video paper form put on file"
+                : "Trial video consent refused",
               idempotencyKey: req.idempotencyKey,
             });
             return { c, resumed: false, view: candidateView(a, c, s, t, now) };
@@ -230,8 +250,9 @@ export const recordTrialVideoConsent = api(
               readers: [],
               purposes: [PAPER_FORM_PURPOSE],
             });
-          // A refusal / withdrawal: video-analysis deletes the trialist's clips and stats.
-          if (!paper) await publishRefusal(a.tenantID, c);
+          // A refusal / withdrawal: video-analysis deletes the trialist's clips and stats (a
+          // desk refusal over the guardian's own no changed nothing and says nothing again).
+          if (!paper && !out.resumed) await publishRefusal(a.tenantID, c);
           return view;
         },
       );
@@ -257,6 +278,22 @@ async function decidedByGuardian(
     { filters: { scope: false } },
   );
   return !!reg && reg.guardian.userId === prior.recordedByUserId;
+}
+
+/**
+ * The guardian's own standing no on this trial record (R1), or null: the one kept on it, or the
+ * current decision when it is the guardian's own no in the family app. Carried over every staff
+ * write; cleared only by the guardian's own yes (`setMyTrialVideoConsent`).
+ */
+async function guardianRefusalOf(
+  em: EntityManager,
+  registrationId: string | null,
+  prior: TrialCandidateEntity["videoConsent"],
+): Promise<{ userId: string; at: string } | null> {
+  if (!prior) return null;
+  if (prior.guardianRefusal) return prior.guardianRefusal;
+  if (prior.granted || !(await decidedByGuardian(em, registrationId, prior))) return null;
+  return { userId: prior.recordedByUserId, at: prior.recordedAt };
 }
 
 function paperFormRequired() {
@@ -365,12 +402,17 @@ export const setMyTrialVideoConsent = api(
             )
               throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
             const before = c.videoConsent ?? null;
+            // R1: the guardian's own no is kept on the record over any later staff write; their
+            // own yes (confirming a paper form, a pending one included, R2) clears it.
             c.videoConsent = {
               granted: req.granted,
               givenBy: "guardian",
               recordedByUserId: a.userID,
               recordedAt: now.toISOString(),
               textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+              ...(req.granted
+                ? {}
+                : { guardianRefusal: { userId: a.userID, at: now.toISOString() } }),
             };
             c.updatedAt = now;
             await em.flush();

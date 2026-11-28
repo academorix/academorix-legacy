@@ -120,7 +120,11 @@ describe("guest athletes", () => {
         inForceUntil: "2020-01-01T00:00:00.000Z",
         basis: "paper_legacy",
         decidedAt: "2019-12-01T00:00:00.000Z",
+        decisionsThrough: "2019-12-01T00:00:00.000Z",
+        resolvedAt: "2019-12-01T00:00:00.000Z",
         byUser: null,
+        unattributed: false,
+        pendingPaper: false,
       }),
     );
     expect((await read())?.photoConsent).toBe(false);
@@ -131,7 +135,11 @@ describe("guest athletes", () => {
         inForceUntil: null,
         basis: "paper",
         decidedAt: new Date().toISOString(),
+        decisionsThrough: new Date().toISOString(),
+        resolvedAt: new Date().toISOString(),
         byUser: null,
+        unattributed: false,
+        pendingPaper: false,
       }),
     );
     expect((await read())?.photoConsent).toBe(true);

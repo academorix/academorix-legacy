@@ -69,6 +69,19 @@ beforeAll(async () => {
   W = await buildTestWorld("cruling");
 });
 
+/** A frozen guardian link as people kept it before the ruling (pure tests). */
+const link = (
+  consents: Record<string, boolean>,
+  consentLog: Record<string, { by: string | null; at: string | null }>,
+  userId = "usr_mum",
+) => ({
+  athleteId: "ath_1",
+  userId,
+  consents,
+  consentLog,
+  createdAt: new Date("2026-01-01T00:00:00.000Z"),
+});
+
 async function child() {
   const r = await people.createAthlete(request(), { authData: W.frontDesk });
   for (const g of r.guardians) await W.claim(g.userId);
@@ -281,7 +294,28 @@ describe("the guardian's own answer: Consent Centre first, people mirrors it", (
     expect(mirrorGranted(inGrace, now)).toBe(true);
     expect(mirrorGranted(lapsed, now)).toBe(false);
     expect(snapshotPhotoConsent(inGrace, [], now)).toBe(true);
-    expect(snapshotPhotoConsent(lapsed, [{ consents: { photo: true } }], now)).toBe(false);
+    expect(snapshotPhotoConsent(lapsed, [link({ photo: true }, {})], now)).toBe(false);
+  });
+
+  it("D5 pure: before the hand-over only a guardian's own standing yes counts for development", () => {
+    const own = link({ photo: true }, { photo: { by: "usr_mum", at: "2026-10-01T00:00:00.000Z" } });
+    const desk = link(
+      { photo: true },
+      { photo: { by: "usr_desk", at: "2026-10-01T00:00:00.000Z" } },
+      "usr_dad",
+    );
+    const tick = link({ photo: true }, {}, "usr_gran");
+    const mumNo = link(
+      { photo: false },
+      { photo: { by: "usr_mum", at: "2026-09-01T00:00:00.000Z" } },
+    );
+    expect(snapshotPhotoConsent(null, [own])).toBe(true);
+    // A desk yes or an unattributed tick is never in force for development before safety says so.
+    expect(snapshotPhotoConsent(null, [desk])).toBe(false);
+    expect(snapshotPhotoConsent(null, [tick])).toBe(false);
+    // One guardian's own no wins over everything (R1, R3), whatever the order.
+    expect(snapshotPhotoConsent(null, [mumNo, desk])).toBe(false);
+    expect(snapshotPhotoConsent(null, [desk, mumNo])).toBe(false);
   });
 });
 
@@ -475,5 +509,145 @@ describe("legacy hand-over: honest, never inventing a guardian signer", () => {
       basis: "person",
       byName: "Mona Nasser",
     });
+  });
+});
+
+describe("the mirror follows the standing decision and safety's resolved answer (ACA-2584 r3)", () => {
+  const photoRow = async (athleteId: string) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(AthleteConsentRow, { athleteId, kind: "photo" }),
+    );
+  const setLink = async (athleteId: string, userId: string, log: Record<string, unknown>) =>
+    withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE guardian_links SET consents = ?::jsonb, consent_log = ?::jsonb
+          WHERE athlete_id = ? AND user_id = ?`,
+        [
+          JSON.stringify({ photo: true }),
+          JSON.stringify(log),
+          fromPublicId("athlete", athleteId),
+          fromPublicId("user", userId),
+        ],
+      ),
+    );
+  const handOver = () =>
+    vi.waitFor(
+      async () => {
+        const out = await exportTenantConsents(W.tenantId);
+        expect(out.done).toBe(true);
+      },
+      { timeout: 30_000, interval: 500 },
+    );
+
+  it("D1: the guardian's own no before the hand-over beats a later desk yes: mirror no, snapshot false", async () => {
+    const r = await child();
+    const mona = first(r.guardians).userId;
+    const asMona = W.guardianAuth(mona, "Mona Nasser");
+    await untilSafetyKnowsGuardian(r.athlete.id, asMona);
+    // t1: Mona says no herself, in the Consent Centre.
+    await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: r.athlete.id, kind: "photo", granted: false },
+      { authData: asMona },
+    );
+    // t2, later: a desk tick on her link, as people kept it before the ruling.
+    const t2 = new Date(Date.now() + 60_000).toISOString();
+    await setLink(r.athlete.id, mona, {
+      photo: { by: W.frontDesk.userID, at: t2, byName: "Hessa Desk" },
+    });
+    await handOver();
+    const row = await photoRow(r.athlete.id);
+    expect(row).toMatchObject({ granted: false, basis: "person" });
+    expect(snapshotPhotoConsent(row, [])).toBe(false);
+    // A late delivery of an announcement made before Mona's no (a yes on fewer decisions) can't
+    // put a yes back, although it reaches people last.
+    const t0 = "2026-01-01T00:00:00.000Z";
+    await onConsentChanged({
+      version: 1,
+      dedupeKey: `late:${r.athlete.id}`,
+      tenantId: W.tenantId,
+      athleteId: r.athlete.id,
+      kind: "photo",
+      granted: true,
+      basis: "paper_legacy",
+      inForce: true,
+      inForceUntil: null,
+      decisionsThrough: t0,
+      resolvedAt: new Date().toISOString(),
+      occurredAt: t0,
+    });
+    expect((await photoRow(r.athlete.id))?.granted).toBe(false);
+    const p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.photo).toMatchObject({ granted: false, basis: "person" });
+  });
+
+  it("D4: a re-announcement with the same decisions and a later read wins; an older read never does", async () => {
+    const r = await child();
+    const at = "2026-10-01T00:00:00.000Z";
+    const event = (resolvedAt: string, inForce: boolean, inForceUntil: string | null) =>
+      onConsentChanged({
+        version: 1,
+        dedupeKey: `d4:${r.athlete.id}:${resolvedAt}`,
+        tenantId: W.tenantId,
+        athleteId: r.athlete.id,
+        kind: "photo",
+        granted: true,
+        basis: "person",
+        inForce,
+        inForceUntil,
+        decisionsThrough: at,
+        resolvedAt,
+        occurredAt: at,
+      });
+    // The re-ask setting off: the old yes counts with no end.
+    await event("2026-11-01T00:00:00.000Z", true, null);
+    expect(await photoRow(r.athlete.id)).toMatchObject({ granted: true, inForceUntil: null });
+    // Turned on: re-announced with its grace end, read later: the mirror follows the gate.
+    const until = new Date(Date.now() + 10 * 86_400_000).toISOString();
+    await event("2026-11-20T00:00:00.000Z", true, until);
+    expect((await photoRow(r.athlete.id))?.inForceUntil?.toISOString()).toBe(until);
+    // The first announcement delivered again (an older read) changes nothing.
+    await event("2026-11-01T00:00:00.000Z", true, null);
+    expect((await photoRow(r.athlete.id))?.inForceUntil?.toISOString()).toBe(until);
+  });
+
+  it("D2: a hand-over re-run inside the grace writes nothing; after the lapse it never turns it back on", async () => {
+    const r = await child();
+    const mona = first(r.guardians).userId;
+    await untilSafetyKnowsGuardian(r.athlete.id, W.guardianAuth(mona, "Mona Nasser"));
+    // Mona's own photo yes, recorded in people before the photo wording had a version: safety
+    // asks it again and it counts for 30 days (ACA-1883); the mirror keeps that end (R5).
+    await setLink(r.athlete.id, mona, {
+      photo: { by: mona, at: "2026-10-01T00:00:00.000Z", byName: "Mona Nasser" },
+    });
+    await handOver();
+    const before = await photoRow(r.athlete.id);
+    expect(before).toMatchObject({ granted: true, basis: "person", byUser: mona });
+    expect(before?.inForceUntil).not.toBeNull();
+    // Re-run inside the grace: the same resolved answer, nothing written.
+    await exportTenantConsents(W.tenantId);
+    const same = await photoRow(r.athlete.id);
+    expect(same?.inForceUntil?.toISOString()).toBe(before?.inForceUntil?.toISOString());
+    expect(same?.updatedAt.toISOString()).toBe(before?.updatedAt.toISOString());
+    // The grace ends: the facts sweep turns the mirror off.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `UPDATE athlete_consents SET in_force_until = now() - interval '1 minute'
+          WHERE athlete_id = ?::uuid AND kind = 'photo'`,
+        [fromPublicId("athlete", r.athlete.id)],
+      ),
+    );
+    await people.sweepOwedFacts();
+    expect(await photoRow(r.athlete.id)).toMatchObject({ granted: false, inForceUntil: null });
+    // A re-run once safety's grace is over too (its clock past the end): still no.
+    vi.useFakeTimers({ toFake: ["Date"] });
+    try {
+      vi.setSystemTime(new Date(Date.now() + 40 * 86_400_000));
+      await exportTenantConsents(W.tenantId);
+    } finally {
+      vi.useRealTimers();
+    }
+    expect(await photoRow(r.athlete.id)).toMatchObject({ granted: false, inForceUntil: null });
+    const p = await people.athleteProfile({ id: r.athlete.id }, { authData: W.owner });
+    expect(p.consents.photo?.granted).toBe(false);
   });
 });

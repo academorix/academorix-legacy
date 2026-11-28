@@ -41,6 +41,7 @@ import {
   guardianLinked,
   type AthleteRegisteredV1,
 } from "./events";
+import { latestLegacy, linkLegacyRows } from "./consent-legacy-rows";
 import { mirrorGranted } from "./consent-mirror";
 import { getOrm } from "./orm";
 import { selfLoginOf } from "./self-access";
@@ -552,21 +553,39 @@ export function liveAthlete(
 /**
  * The snapshot's `photoConsent` (ACA-2584): the Consent Centre's photo answer, from the mirror. A
  * paper form on file counts (the ruling makes paper count as on file); a migrated staff-recorded
- * yes counts as the Consent Centre reads it when it is mirrored. Until an academy's old decisions
- * are handed over (`consent-legacy-export.ts`, minutes after the deploy) an athlete with no
- * mirrored answer keeps the old reading of the frozen links (every linked guardian said yes), so
- * nothing changes for a child while the hand-over runs; afterwards every old decision is mirrored
- * and the links are never read for it. The mirror holds the answer IN FORCE (ACA-1883): a migrated
- * staff yes or an unversioned photo yes past its grace reads false here (`mirrorGranted`), so
- * development's cards and avatars follow; the facts sweep republishes when the grace ends.
+ * yes counts as the Consent Centre reads it when it is mirrored. The mirror holds the answer IN
+ * FORCE as safety resolved it (re-ask and grace, ACA-1883, R5): a migrated staff yes or an
+ * unversioned photo yes past its grace reads false here (`mirrorGranted`), so development's cards
+ * and avatars follow; the facts sweep republishes when the grace ends.
+ *
+ * Until an academy's old decisions are handed over (`consent-legacy-export.ts`, minutes after the
+ * deploy) an athlete with no mirrored answer is read from the frozen links exactly as the hand-over
+ * will keep them (D5: `linkLegacyRows` + `latestLegacy`, as `consentSummary` reads them), and only
+ * a guardian's OWN standing yes counts: a staff-recorded yes or a tick nobody's name was recorded
+ * with is never in force for development before safety resolved it.
  */
 export function snapshotPhotoConsent(
   photo: Pick<AthleteConsentEntity, "granted" | "inForceUntil"> | null,
-  links: readonly Pick<GuardianLinkEntity, "consents">[],
+  links: readonly Pick<
+    GuardianLinkEntity,
+    "athleteId" | "userId" | "consents" | "consentLog" | "createdAt"
+  >[],
   now: Date = new Date(),
 ): boolean {
   if (photo) return mirrorGranted(photo, now);
-  return links.length > 0 && links.every((l) => l.consents.photo === true);
+  const standing = latestLegacy(
+    links.flatMap((l) =>
+      linkLegacyRows({
+        athleteId: l.athleteId,
+        userId: l.userId,
+        guardianName: "",
+        consents: l.consents,
+        consentLog: l.consentLog,
+        linkedAt: l.createdAt.toISOString(),
+      }),
+    ),
+  ).find((r) => r.kind === "photo");
+  return standing?.granted === true && standing.basis === "person";
 }
 
 export async function publishAthleteUpdated(tenantId: string, athleteId: string): Promise<void> {

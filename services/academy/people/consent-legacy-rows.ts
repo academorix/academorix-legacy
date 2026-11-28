@@ -96,9 +96,10 @@ export function guestLegacyRows(g: {
 
 /**
  * The current answer per athlete and kind among legacy rows (pure), merged across the child's
- * guardian links (and guest visits) protectively, as the Consent Centre reads them
- * (`standingDecision`): the latest stands, except that a legacy staff yes is set aside while any
- * guardian's own decision or any no is on record.
+ * guardian links (and guest visits) protectively, exactly as the Consent Centre reads them
+ * (`standingDecision`): any guardian's own standing no wins (R1, R3), else the latest stands,
+ * except that a legacy staff yes is set aside while any guardian's own decision or any no is on
+ * record.
  */
 export function latestLegacy(rows: readonly LegacyRow[]): LegacyRow[] {
   const byKey = new Map<string, LegacyRow[]>();
@@ -109,7 +110,7 @@ export function latestLegacy(rows: readonly LegacyRow[]): LegacyRow[] {
     byKey.set(key, list);
   }
   return [...byKey.values()].flatMap((list) => {
-    const s = standingDecision(list);
+    const s = standingDecision(list, (r) => r.byUserId);
     return s ? [s] : [];
   });
 }

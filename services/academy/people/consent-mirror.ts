@@ -19,6 +19,13 @@ import { AthleteConsentRow, type AthleteConsentEntity } from "./entities";
  * version, or a migrated staff yes, at the end of its grace). Readers use `mirrorGranted`; once the
  * time passes, the facts sweep turns the row off (`athlete_consents_lapse`), which republishes the
  * athlete snapshot, so development's cards and avatars follow without anyone answering.
+ *
+ * Which announcement wins (D1): the one with the greater (`decisionsThrough`, `resolvedAt`), the
+ * latest decision safety had on record and when it read the answer, never the newer `decidedAt`. A
+ * guardian's own "no" (t1) stands over a later desk yes (t2) (CTO rule R1), so the standing
+ * decision's time can be older than what the mirror already saw; ordering by it would drop the no.
+ * Only safety's resolved answers are written here (the guardian's write through people, the legacy
+ * hand-over, the events): people never mirrors a raw yes of its own (D2).
  */
 
 /** people's kinds (the wire's `photo`, `medical`, `transport`) → the Consent Centre's. */
@@ -51,10 +58,18 @@ export interface MirroredDecision {
   /** When an in-force yes stops counting on its own; null: until someone answers again. */
   inForceUntil: string | null;
   basis: ConsentBasis;
-  /** The decision's own time (the Consent Centre row's `at`): the newer one wins. */
+  /** The standing decision's own time (the Consent Centre row's `at`), shown to readers. */
   decidedAt: string;
-  /** The guardian, when people saw the write itself; null from an event. */
+  /** The latest decision on record when safety announced it; orders announcements (D1). */
+  decisionsThrough: string;
+  /** When safety read the answer; orders announcements with the same decisions (D4). */
+  resolvedAt: string;
+  /** The person whose own decision stands; null for paper, legacy, or unknown (an event). */
   byUser: string | null;
+  /** R4: a migrated tick nobody's name was recorded with. */
+  unattributed: boolean;
+  /** R2: a paper form received after a guardian's own no, waiting for them to confirm. */
+  pendingPaper: boolean;
 }
 
 /**
@@ -82,8 +97,9 @@ export function mirrorGranted(
 }
 
 /**
- * Upsert one kind's current answer; an older decision never overwrites a newer one, and an
- * identical one writes nothing (no snapshot republish for a redelivery). True when it wrote.
+ * Upsert one kind's current answer as safety resolved it; an announcement with smaller
+ * (`decisionsThrough`, `resolvedAt`) never overwrites a greater one, and an identical answer writes
+ * nothing (no snapshot republish for a redelivery or a hand-over re-run). True when it wrote.
  */
 export async function mirrorDecision(
   em: EntityManager,
@@ -96,20 +112,30 @@ export async function mirrorDecision(
   const r = await em.execute<{ affectedRows?: number }>(
     `INSERT INTO athlete_consents
        (tenant_id, athlete_id, kind, granted, in_force_until, basis, decided_at, by_user,
-        updated_at)
-     VALUES (?::uuid, ?::uuid, ?, ?, ?::timestamptz, ?, ?::timestamptz, ?::uuid, now())
+        decisions_through, resolved_at, unattributed, pending_paper, updated_at)
+     VALUES (?::uuid, ?::uuid, ?, ?, ?::timestamptz, ?, ?::timestamptz, ?::uuid,
+             ?::timestamptz, ?::timestamptz, ?, ?, now())
      ON CONFLICT (athlete_id, kind) DO UPDATE
        SET granted = EXCLUDED.granted, in_force_until = EXCLUDED.in_force_until,
            basis = EXCLUDED.basis, decided_at = EXCLUDED.decided_at,
            by_user = COALESCE(EXCLUDED.by_user,
                               CASE WHEN athlete_consents.decided_at = EXCLUDED.decided_at
+                                    AND athlete_consents.basis = EXCLUDED.basis
                                    THEN athlete_consents.by_user END),
+           decisions_through = EXCLUDED.decisions_through,
+           resolved_at = EXCLUDED.resolved_at,
+           unattributed = EXCLUDED.unattributed,
+           pending_paper = EXCLUDED.pending_paper,
            updated_at = now()
-     WHERE athlete_consents.decided_at <= EXCLUDED.decided_at
+     WHERE (COALESCE(athlete_consents.decisions_through, athlete_consents.decided_at),
+            COALESCE(athlete_consents.resolved_at, athlete_consents.decided_at))
+           <= (EXCLUDED.decisions_through, EXCLUDED.resolved_at)
        AND (athlete_consents.granted, athlete_consents.in_force_until, athlete_consents.basis,
-            athlete_consents.decided_at)
+            athlete_consents.decided_at, athlete_consents.unattributed,
+            athlete_consents.pending_paper)
            IS DISTINCT FROM (EXCLUDED.granted, EXCLUDED.in_force_until, EXCLUDED.basis,
-                             EXCLUDED.decided_at)`,
+                             EXCLUDED.decided_at, EXCLUDED.unattributed,
+                             EXCLUDED.pending_paper)`,
     [
       fromPublicId("tenant", tenantId),
       fromPublicId("athlete", athleteId),
@@ -119,6 +145,10 @@ export async function mirrorDecision(
       d.basis,
       d.decidedAt,
       d.byUser ? fromPublicId("user", d.byUser) : null,
+      d.decisionsThrough,
+      d.resolvedAt,
+      d.unattributed,
+      d.pendingPaper,
     ],
     "run",
   );

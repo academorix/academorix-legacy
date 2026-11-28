@@ -2,6 +2,7 @@ import {
   ageOn,
   trialVideoConsentState,
   trialVideoConsentValid,
+  trialVideoPaperPending,
   type TrialVideoConsentState,
 } from "@academorix/domain";
 
@@ -51,6 +52,8 @@ export function trialVideoConsentWire(
     givenBy: v.givenBy,
     recordedAt: v.recordedAt,
     valid: trialistConsentValid(c, now),
+    // R2: a paper form received after the guardian's own no, waiting for the guardian.
+    pending: trialVideoPaperPending(v),
     paperForm: paper
       ? {
           hasFile: !!paper.fileId,

@@ -60,6 +60,8 @@ static_checks() {
   run "api:registry:check" pnpm api:registry:check
   run "api:inventory --check" pnpm api:inventory --check
   run "api:catalogue:check" pnpm api:catalogue:check
+  # No exposed write gated by a role name alone (holdsRole, seesAll, raw role ===): the catalogue's roleGates.
+  run "api:role-gates:check" pnpm api:role-gates:check
   run "events:catalogue:check" pnpm events:catalogue:check
   run "events:check" pnpm events:check
   run "queries:check" pnpm queries:check

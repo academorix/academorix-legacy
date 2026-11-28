@@ -89,7 +89,8 @@ export interface VideoOperatorRuns {
 /** One event on the review timeline. */
 export interface VideoEventView {
   id: string;
-  kind: "sprint" | "pass" | "shot" | "possession" | "press";
+  /** `goal` and `save` count only once a coach confirmed them (goals-saves.ts). */
+  kind: "sprint" | "pass" | "shot" | "possession" | "press" | "goal" | "save";
   tMs: number;
   /** A track of our side, or null (team level): never an athlete. */
   trackId: string | null;

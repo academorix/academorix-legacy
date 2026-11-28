@@ -1,7 +1,10 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import {
   checkVideoCalibration,
+  confirmedGoalSaveMetrics,
   sportVideo,
+  VIDEO_COACH_CONFIRMED_KINDS,
+  VIDEO_METRIC_OF_CONFIRMED_KIND,
   VIDEO_PLAYER_STATS_METRICS,
   videoConfident,
   videoLandmarks,
@@ -30,6 +33,7 @@ import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import {
+  VideoEventRow,
   VideoJobRow,
   VideoMatchRow,
   VideoPlayerMetricRow,
@@ -511,6 +515,18 @@ export const approveMatch = api(
             athleteId: string;
             metrics: { metric: string; value: number; confidence: number }[];
           }[] = [];
+          // Goals and saves count only as the coach confirmed or added them (G-10): the events of
+          // the review, not the worker's guess, become each player's goals / saves.
+          const reviewed = await em.find(VideoEventRow, {
+            matchId: m.id,
+            removedAt: null,
+            kind: { $in: [...VIDEO_COACH_CONFIRMED_KINDS] },
+          });
+          const job = await em.findOne(
+            VideoJobRow,
+            { matchId: m.id, status: "succeeded" },
+            { orderBy: { createdAt: "desc" } },
+          );
           for (const t of linked) {
             const ath = t.athleteId as string;
             if (!consented.has(ath)) {
@@ -519,6 +535,34 @@ export const approveMatch = api(
               const row = await em.findOneOrFail(VideoTrackIdentityRow, { id: t.id as never });
               await linkTrack(em, row, null, null);
               continue;
+            }
+            if (job) {
+              await em.nativeDelete(VideoPlayerMetricRow, {
+                matchId: m.id,
+                trackId: t.trackId,
+                metric: { $in: Object.values(VIDEO_METRIC_OF_CONFIRMED_KIND) },
+              });
+              for (const c of confirmedGoalSaveMetrics(
+                reviewed.map((e) => ({
+                  kind: e.kind,
+                  trackId: e.trackId ?? null,
+                  source: e.source,
+                })),
+                t.trackId,
+              ))
+                em.create(VideoPlayerMetricRow, {
+                  id: newPublicId("videoMetric"),
+                  tenantId: a.tenantID,
+                  matchId: m.id,
+                  jobId: job.id,
+                  trackId: t.trackId,
+                  // Linked and consented (checked above), like the track's other numbers.
+                  athleteId: ath,
+                  metric: c.metric,
+                  value: c.value,
+                  confidence: c.confidence,
+                });
+              await em.flush();
             }
             const ms = await em.find(VideoPlayerMetricRow, {
               matchId: m.id as never,

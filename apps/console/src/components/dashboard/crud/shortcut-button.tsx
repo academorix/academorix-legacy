@@ -1,27 +1,28 @@
 import { Button } from "@heroui/react";
 import type { ComponentProps, ReactNode } from "react";
 
-import {
-  ShortcutKbd,
-  useAriaKeyShortcuts,
-} from "@/components/platform/command-center/shortcut-kbd";
+import { useAriaKeyShortcuts } from "@/components/platform/command-center/shortcut-kbd";
+import { ShortcutTip } from "@/components/platform/command-center/shortcut-tip";
 import { SHORTCUTS, type ShortcutId } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
 /**
  * A button that a shortcut from the one table also presses (launch feedback #61): it binds the
- * key while mounted and enabled, draws the `<Kbd>` hint, and announces it (`aria-keyshortcuts`).
- * A disabled or hidden button binds nothing that fires.
+ * key while mounted and enabled and announces it (`aria-keyshortcuts`). The key cap is shown in
+ * its tooltip beside the label, never on the button face (ui.md "Keyboard keys"). A disabled or
+ * hidden button binds nothing that fires.
  */
 export function ShortcutButton({
   shortcut,
-  hideKbd,
-  children,
+  label,
+  icon,
   ...props
 }: Omit<ComponentProps<typeof Button>, "children"> & {
   shortcut: ShortcutId;
-  hideKbd?: boolean;
-  children: ReactNode;
+  /** The button's words; the tooltip repeats them beside the key cap. */
+  label: string;
+  /** A leading icon (`aria-hidden`). */
+  icon?: ReactNode;
 }) {
   const s = SHORTCUTS[shortcut];
   const enabled = !props.isDisabled && !props.isPending;
@@ -36,9 +37,11 @@ export function ShortcutButton({
     enabled && Boolean(props.onPress),
   );
   return (
-    <Button aria-keyshortcuts={ariaKeys} {...props}>
-      {children}
-      {hideKbd ? null : <ShortcutKbd className="ms-1 max-sm:hidden" shortcut={s} />}
-    </Button>
+    <ShortcutTip label={label} shortcut={s}>
+      <Button aria-keyshortcuts={ariaKeys} {...props}>
+        {icon}
+        {label}
+      </Button>
+    </ShortcutTip>
   );
 }

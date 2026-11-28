@@ -570,14 +570,13 @@ export function FinanceView() {
         secondary={
           can.manage ? (
             <ShortcutButton
-              shortcut="pageImport"
               className="max-sm:flex-1"
+              icon={<ArrowUpFromLine aria-hidden className="size-4" />}
+              label={t("console.finance.openingBalances.import")}
+              shortcut="pageImport"
               variant="secondary"
               onPress={() => void navigate("import")}
-            >
-              <ArrowUpFromLine aria-hidden className="size-4" />
-              {t("console.finance.openingBalances.import")}
-            </ShortcutButton>
+            />
           ) : undefined
         }
         status="live"

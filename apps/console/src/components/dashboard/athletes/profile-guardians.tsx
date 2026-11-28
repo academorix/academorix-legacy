@@ -5,7 +5,13 @@ import {
   useRecordPaperConsentForm,
   useUpsertGuardianLink,
 } from "@academorix/api/react";
-import { channelLabel, CONSENT_KINDS, fullName, PAPER_FORM_KINDS } from "@academorix/domain";
+import {
+  channelLabel,
+  CONSENT_CENTER_KINDS,
+  CONSENT_KINDS,
+  fullName,
+  PAPER_FORM_KINDS,
+} from "@academorix/domain";
 import {
   ChevronRight,
   CircleCheck,
@@ -229,6 +235,14 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
         );
       })
     : [];
+  // CTO ruling (1) (ACA-2584 r8): legacy records made after the athlete's 18th birthday by a
+  // guardian or staff stay in the history and are not counted (the server's count per kind).
+  const notCounted = row
+    ? CONSENT_CENTER_KINDS.flatMap((k) => {
+        const count = row.current[k].notCountedAfterAdult ?? 0;
+        return count > 0 ? [{ kind: k, count }] : [];
+      })
+    : [];
 
   const history = useMemo(
     () =>
@@ -378,6 +392,18 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
       ) : (
         <p className="type-small text-muted">{t("console.athletes.consents.noDecisions")}</p>
       )}
+      {notCounted.length ? (
+        <ul className="space-y-1">
+          {notCounted.map((n) => (
+            <li key={n.kind} className="type-small text-muted">
+              {t("console.athletes.consents.notCountedAfterAdult", {
+                consent: labels.consentKind(n.kind),
+                count: n.count,
+              })}
+            </li>
+          ))}
+        </ul>
+      ) : null}
       {can ? (
         <PaperFormDrawer
           id={PAPER_STACK_ID}

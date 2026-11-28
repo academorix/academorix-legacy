@@ -1,0 +1,295 @@
+/**
+ * Guardrail (ACA-2623): served copy names Ireland only for the two things that run there. Stored
+ * data is hosted in Doha, Qatar (Google Cloud me-central1); Academorix AI runs on Anthropic's Claude
+ * API in the United States or on Amazon Bedrock in the EU (Sweden, eu-north-1). Ireland is true only
+ * for Amazon Textract, which reads scanned documents in eu-west-1
+ * (`services/platform/ocr/providers.ts`), and for the video-analysis consent texts' processing
+ * clause. So "Ireland", in every language the site and the apps ship, fails anywhere else: hosting
+ * in Ireland, AI in Ireland, a region chip reading "EU (Ireland)" beside an AI provider.
+ *
+ * A mention passes only with a Textract / OCR / scanned-document or video / clip / GPU / camera word
+ * next to it: in the same string within `NEAR` characters, or in a sibling field of the same object
+ * (a sub-processor row's `vendor` beside its `region`). A dictionary entry is judged by its English
+ * key, so a translation that names Ireland where its English does not fails too. Scanned, as
+ * served:
+ *
+ *   1. the site's snapshot (every document, the navigation, the site settings), in English and as
+ *      Arabic and Russian draft it;
+ *   2. every Arabic and Russian dictionary entry, used or not, and the fourteen `public/i18n` JSON
+ *      dictionaries (the twelve on-demand languages, Arabic and Russian);
+ *   3. the console and mobile catalogues (`packages/figentra/i18n/locales`, every language);
+ *   4. the pitch: the deck content (every locale) and every public HTML page;
+ *   5. the landing's components, the share pictures' words and the product bar.
+ *
+ * One entry is allowed by its words with a reason (`ALLOW`): the bare region label "EU (Ireland)"
+ * in the Arabic and Russian dictionaries, last used by Amazon Textract's row of the safety
+ * sub-processor table. In the snapshot the same label is still held by its row's siblings.
+ *
+ * Run: `pnpm --filter @academorix/web test`.
+ */
+import assert from "node:assert/strict";
+import { readFileSync, readdirSync, statSync } from "node:fs";
+import { dirname, join, resolve } from "node:path";
+import { test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const ROOT = resolve(WEB, "../..");
+const C = "../lib/marketing/content";
+const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { translate } = await import(`${C}/translate.ts`);
+const { AR } = await import(`${C}/ar/index.ts`);
+const { RU } = await import(`${C}/ru/index.ts`);
+
+/** Ireland in English and in every language the site and the apps ship. */
+export const IRELAND =
+  /Ireland|Irland|Irlanda|Irlande|İrlanda|Ierland|[أاإ]يرلندا|ایرلند|آئرلینڈ|Ирланд|आयरलैंड|আয়ারল্যান্ড|അയർലൻഡ്|爱尔兰|愛爾蘭/u;
+
+/** The words that make an Ireland mention true: Textract / OCR, or video analysis on a GPU. */
+export const TRUE_CONTEXT =
+  /Textract|\bOCR\b|scann|document reading|\bvideos?\b|\bclips?\b|\bGPU\b|camera|المسح الضوئي|ممسوح|قراءة المستندات|فيديو|مقاطع|معالجة الرسومات|сканир|распознав|видео|клип|камер/iu;
+
+/** How far from the mention (in characters, either side) a context word may sit. */
+const NEAR = 160;
+
+/** Dictionary entries allowed by their English words: [exact English, reason]. */
+const ALLOW = new Map([
+  [
+    "EU (Ireland)",
+    "the region label of Amazon Textract's row (document reading) in the safety sub-processor table",
+  ],
+]);
+
+/**
+ * The Ireland mention of `text` that has no Textract / OCR / video-GPU word next to it (in the
+ * string within `NEAR` characters, or in one of `siblings`), or null.
+ */
+export function irelandClaim(text, siblings = []) {
+  const all = new RegExp(IRELAND.source, "gu");
+  for (const m of text.matchAll(all)) {
+    const near = text.slice(Math.max(0, m.index - NEAR), m.index + m[0].length + NEAR);
+    if (TRUE_CONTEXT.test(near)) continue;
+    if (siblings.some((s) => TRUE_CONTEXT.test(s))) continue;
+    return near.trim();
+  }
+  return null;
+}
+
+/** A dictionary entry, judged by its English: why it fails, or null. */
+export function entryClaim(en, tr) {
+  if (IRELAND.test(en)) return ALLOW.has(en) ? null : irelandClaim(en);
+  if (typeof tr === "string" && IRELAND.test(tr)) return `names Ireland where its English does not`;
+  return null;
+}
+
+/** Every Ireland claim in a value: `path: "claim"`, with sibling fields as context. */
+export function claimsIn(value, id) {
+  const found = [];
+  const visit = (v, path, siblings) => {
+    if (typeof v === "string") {
+      const c = irelandClaim(v, siblings);
+      if (c) found.push(`${path}: "${c.slice(0, 120)}"`);
+      return;
+    }
+    if (Array.isArray(v)) return v.forEach((x, i) => visit(x, `${path}[${i}]`, []));
+    if (!v || typeof v !== "object") return;
+    const strings = Object.values(v).filter((x) => typeof x === "string");
+    for (const [k, x] of Object.entries(v))
+      visit(
+        x,
+        path ? `${path}.${k}` : k,
+        typeof x === "string" ? strings.filter((s) => s !== x) : [],
+      );
+  };
+  visit(value, id, []);
+  return found;
+}
+
+const snapshot = () => [
+  ...Object.values(LOCAL_DOCS)
+    .flat()
+    .map((d) => [`${d._type}-${d.slug}`, d]),
+  ["navigation", LOCAL_NAVIGATION],
+  ["siteSettings", LOCAL_SITE_SETTINGS],
+];
+
+for (const [locale, dict] of Object.entries({ en: null, ar: AR, ru: RU })) {
+  test(`${locale}: no page, menu or setting names Ireland outside Textract or video analysis`, () => {
+    const found = [];
+    for (const [id, doc] of snapshot())
+      found.push(...claimsIn(dict ? translate(doc, dict).value : doc, id));
+    assert.deepEqual(found, []);
+  });
+}
+
+test("no Arabic or Russian dictionary entry names Ireland outside Textract, used or not", () => {
+  const found = [];
+  for (const [locale, dict] of [
+    ["ar", AR],
+    ["ru", RU],
+  ])
+    for (const [en, tr] of Object.entries(dict.strings)) {
+      const c = entryClaim(en, tr);
+      if (c) found.push(`${locale}: "${en.slice(0, 80)}" (${c.slice(0, 80)})`);
+    }
+  assert.deepEqual(found, []);
+});
+
+const I18N = join(WEB, "public/i18n");
+
+test("no public/i18n dictionary names Ireland outside Textract or video analysis", () => {
+  const found = [];
+  const files = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.equal(files.length, 14, "the twelve on-demand languages, Arabic and Russian");
+  let textract = 0;
+  for (const f of files) {
+    const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
+    for (const [en, tr] of Object.entries(strings)) {
+      if (/Textract/.test(en) && IRELAND.test(en)) textract += 1;
+      const c = entryClaim(en, tr);
+      if (c) found.push(`${f}: "${en.slice(0, 80)}" (${c.slice(0, 80)})`);
+    }
+  }
+  assert.deepEqual(found, []);
+  // the scan reaches the Textract line it must let through (true: Textract runs in eu-west-1)
+  assert.ok(textract >= 12, `Textract lines scanned: ${textract}`);
+});
+
+const flat = (value, prefix = "", out = {}) => {
+  if (typeof value === "string") out[prefix] = value;
+  else if (value && typeof value === "object")
+    for (const [k, v] of Object.entries(value)) flat(v, prefix ? `${prefix}.${k}` : k, out);
+  return out;
+};
+const LOCALES = join(ROOT, "packages/figentra/i18n/locales");
+/** `[file, { key: text }]` for every catalogue, and its English (same folder layout). */
+const catalogues = () => {
+  const out = [];
+  for (const name of readdirSync(LOCALES)) {
+    const p = join(LOCALES, name);
+    if (statSync(p).isDirectory())
+      for (const f of readdirSync(p).filter((n) => n.endsWith(".json")))
+        out.push([`${name}/${f}`, join(LOCALES, "en", f), join(p, f)]);
+    else if (name.endsWith(".json") && name !== "oversight-coverage.json")
+      out.push([name, join(LOCALES, "en.json"), p]);
+  }
+  return out.map(([file, en, p]) => [
+    file,
+    flat(JSON.parse(readFileSync(en, "utf8"))),
+    flat(JSON.parse(readFileSync(p, "utf8"))),
+  ]);
+};
+
+test("no console or mobile catalogue names Ireland outside Textract or video analysis", () => {
+  const found = [];
+  const all = catalogues();
+  assert.ok(all.length >= 16, `catalogues scanned: ${all.length}`);
+  let video = 0;
+  for (const [file, en, cat] of all)
+    for (const [key, tr] of Object.entries(cat)) {
+      const english = en[key] ?? "";
+      if (IRELAND.test(english) && /video/i.test(english)) video += 1;
+      const c = english ? entryClaim(english, tr) : irelandClaim(tr);
+      if (c) found.push(`${file} ${key} (${c.slice(0, 80)})`);
+    }
+  assert.deepEqual(found, []);
+  // the scan reaches the video-analysis consent text it must let through
+  assert.ok(video > 0, "video-analysis consent texts scanned");
+});
+
+const PITCH = join(ROOT, "apps/pitch");
+const htmlFiles = (dir) =>
+  readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? htmlFiles(p) : f.endsWith(".html") ? [p] : [];
+  });
+const pageText = (html) =>
+  html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, " ")
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z#0-9]+;/g, " ")
+    .replace(/\s+/g, " ");
+
+test("the pitch names Ireland nowhere outside Textract or video analysis, in any locale", () => {
+  const found = [];
+  const content = join(PITCH, "deck/content");
+  const decks = readdirSync(content).filter((n) => n.endsWith(".json"));
+  assert.ok(decks.length >= 3, "the deck content, every locale");
+  for (const f of decks)
+    found.push(...claimsIn(JSON.parse(readFileSync(join(content, f), "utf8")), f));
+  const pages = htmlFiles(join(PITCH, "public"));
+  assert.ok(pages.length >= 3, "the pitch pages, every locale");
+  for (const p of pages) {
+    const c = irelandClaim(pageText(readFileSync(p, "utf8")));
+    if (c) found.push(`${p.slice(ROOT.length + 1)}: "${c.slice(0, 120)}"`);
+  }
+  assert.deepEqual(found, []);
+});
+
+const sources = (dir) =>
+  readdirSync(dir).flatMap((f) => {
+    const p = join(dir, f);
+    return statSync(p).isDirectory() ? sources(p) : /\.(ts|tsx)$/.test(f) ? [p] : [];
+  });
+
+test("the landing's components, share pictures and product bar name Ireland nowhere else", () => {
+  const found = [];
+  for (const file of [
+    ...sources(join(WEB, "components/land")),
+    join(WEB, "lib/marketing/og/words.ts"),
+    join(WEB, "lib/marketing/product-bar.ts"),
+  ])
+    readFileSync(file, "utf8")
+      .split("\n")
+      .forEach((line, i) => {
+        const c = irelandClaim(line);
+        if (c) found.push(`${file.slice(WEB.length + 1)}:${i + 1}: "${c.slice(0, 80)}"`);
+      });
+  assert.deepEqual(found, []);
+});
+
+test("the guard fails on AI or hosting in Ireland, in every form it scans", () => {
+  for (const text of [
+    "Academorix AI requests are processed in the EU (Ireland).",
+    "Assistant questions are answered by Amazon Bedrock in Ireland.",
+    "Academy data is hosted in Ireland.",
+    "Pilot data is hosted in Ireland (eu-west-1).",
+    "Hosting-Region: EU (Irland)",
+    "تُعالَج طلبات الذكاء الاصطناعي في أيرلندا.",
+    "تُستضاف بيانات الأكاديمية في أيرلندا.",
+    "Запросы к ИИ обрабатываются в Ирландии.",
+    "Данные академии размещены в Ирландии.",
+    "托管区域：欧盟（爱尔兰）",
+  ])
+    assert.ok(irelandClaim(text), text);
+  // a region chip beside an AI provider, as a sub-processor row draws it
+  assert.equal(
+    claimsIn({ vendor: "Amazon Web Services (Amazon Bedrock)", region: "EU (Ireland)" }, "row")
+      .length,
+    1,
+  );
+  // a hosting line in a dictionary, and a translation that adds Ireland to its English
+  assert.ok(entryClaim("Academy data is hosted in Ireland.", "Daten werden in Irland gehostet."));
+  assert.ok(entryClaim("Hosted in Doha, Qatar", "Gehostet in Irland"));
+  // the allowance is the dictionary's bare Textract label only, never a page row beside AI
+  assert.equal(entryClaim("EU (Ireland)", "ЕС (Ирландия)"), null);
+  assert.ok(claimsIn({ provider: "Anthropic", location: "EU (Ireland)" }, "row").length);
+});
+
+test("the guard lets Textract, OCR and video analysis in Ireland through", () => {
+  for (const text of [
+    "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
+    "Document OCR runs in Ireland (eu-west-1).",
+    "Video is hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there.",
+    "قراءة المستندات الممسوحة ضوئياً باستخدام Amazon Textract في أيرلندا (الاتحاد الأوروبي).",
+    "Распознавание сканированных документов (Amazon Textract) выполняется в Ирландии.",
+  ])
+    assert.equal(irelandClaim(text), null, text);
+  assert.deepEqual(
+    claimsIn({ vendor: "Amazon Web Services (Amazon Textract)", region: "EU (Ireland)" }, "row"),
+    [],
+  );
+  assert.equal(entryClaim("Hosted in Doha, Qatar", "Gehostet in Doha, Katar"), null);
+});

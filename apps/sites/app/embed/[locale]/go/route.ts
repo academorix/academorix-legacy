@@ -35,7 +35,10 @@ export async function GET(req: NextRequest): Promise<Response> {
         mode.baseURL,
         { host, ...go.count, event: "book" },
         undefined,
-        edgeOf(req, { EDGE_WORKER_SHARED_SECRET: process.env.EDGE_WORKER_SHARED_SECRET }),
+        edgeOf(req, {
+          EDGE_WORKER_SHARED_SECRET: process.env.EDGE_WORKER_SHARED_SECRET,
+          SITES_FORMS_TOKEN: process.env.SITES_FORMS_TOKEN,
+        }),
       );
   }
   // Relative to this host: the browser stays on the academy's own site.

@@ -77,6 +77,12 @@ import { liveData, publicKey } from "./site-v2";
 import { publishedAtOf, siteExtrasFor } from "./site-words";
 import { liveCatalogue } from "./site-words-store";
 import { countWidgetEvent } from "./site-widget-keys";
+import {
+  requireBodyWithin,
+  SITE_START_BODY_LIMIT,
+  SITE_STEP_BODY_LIMIT,
+  sitesWorkerAuthorised,
+} from "./site-worker-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -110,7 +116,6 @@ import { tid } from "./tenant-sql";
  * Nothing here logs a form value; audit carries ids and enums.
  */
 
-const formsToken = secret("SitesFormsToken");
 const signingKey = secret("SitesFormSigningKey");
 const turnstileSecret = secret("TurnstileSecretKey");
 const turnstileSiteKey = secret("TurnstileSiteKey");
@@ -195,18 +200,9 @@ const MAX_FILL_MS = 2 * 3_600_000;
 
 // --- the Worker's bearer and the visitor's address --------------------------------------------
 
-/** True when the call carries the Worker's bearer (pure on its inputs; exported for tests). */
-export function workerAuthorised(
-  header: string | undefined,
-  token: string | undefined,
-  local: boolean,
-): boolean {
-  if (!token) return local;
-  return !!header && same(header, token);
-}
-
-const authorised = (header: string | undefined) =>
-  workerAuthorised(header, readAppSecret(formsToken), localEnv());
+// The bearer (`SitesFormsToken`) and the body caps live in ./site-worker-auth.ts, shared with
+// the widget counter.
+const authorised = sitesWorkerAuthorised;
 
 function refuse(): never {
   // The same answer as an unknown host: nothing tells a stranger the route exists.
@@ -697,10 +693,18 @@ export function requiredConsents(
 }
 
 export const startSiteForm = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/forms", sensitive: true },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/forms",
+    sensitive: true,
+    bodyLimit: 131072, // 2 × SITE_START_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: StartRequest): Promise<SiteFormStepResult> =>
     guard(async () => {
       if (!authorised(req.workerToken)) refuse();
+      requireBodyWithin(req, SITE_START_BODY_LIMIT);
       const k = key();
       const kind = (["trial", "register", "enquiry"] as const).find((x) => x === req.kind);
       const locale = SITE_LOCALES.find((x) => x === req.locale) ?? "en";
@@ -997,6 +1001,7 @@ async function opened(
   | SiteFormError
 > {
   if (!authorised(req.workerToken)) refuse();
+  requireBodyWithin(req, SITE_STEP_BODY_LIMIT);
   if (!HANDLE_RE.test(req.handle ?? "")) return "not_found";
   if (!(await limit(STEP_IP, visitorIp(req.forwardedFor)))) return "rate_limited";
   const site = await siteOf(req.host ?? "");
@@ -1011,7 +1016,14 @@ async function opened(
 }
 
 export const confirmSiteForm = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/forms/confirm", sensitive: true },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/forms/confirm",
+    sensitive: true,
+    bodyLimit: 8192, // 2 × SITE_STEP_BODY_LIMIT
+  },
   async (req: HandleRequest & { code: string }): Promise<SiteFormStepResult> =>
     guard(async () => {
       const o = await opened(req);
@@ -1215,7 +1227,14 @@ export const confirmSiteForm = api(
 // --- resend and view ---------------------------------------------------------------------------------
 
 export const resendSiteForm = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/forms/resend", sensitive: true },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/forms/resend",
+    sensitive: true,
+    bodyLimit: 8192, // 2 × SITE_STEP_BODY_LIMIT
+  },
   async (req: HandleRequest & { channel?: string | null }): Promise<SiteFormStepResult> =>
     guard(async () => {
       const o = await opened(req);
@@ -1269,7 +1288,14 @@ export const resendSiteForm = api(
 );
 
 export const viewSiteForm = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/forms/view", sensitive: true },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/forms/view",
+    sensitive: true,
+    bodyLimit: 8192, // 2 × SITE_STEP_BODY_LIMIT
+  },
   async (req: HandleRequest): Promise<SiteFormStepResult> =>
     guard(async () => {
       const o = await opened(req);

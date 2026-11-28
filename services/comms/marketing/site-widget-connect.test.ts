@@ -10,6 +10,7 @@ import { getOrm } from "./orm";
 import { hit } from "../../lib/rate-limit";
 import { sendLimits } from "./cache";
 import { START_ALL, sweepConnectRequests } from "./site-widget-connect";
+import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "./site-worker-auth";
 
 /*
  * Connecting a WordPress plugin or a Shopify app (boards EmbedWordPress, EmbedShopify;
@@ -500,5 +501,51 @@ describe("a ceiling on all connect asks (follow-up 16)", () => {
     // The real rule counts all asks together under one key: a shop's own allowance is START_SHOP's job.
     expect(START_ALL.max).toBeGreaterThan(100);
     expect(START_ALL.bucket).not.toContain("shop");
+  });
+});
+
+describe("the poll's body cap (ACA-2451)", () => {
+  it("an oversized poll is refused; the plugin's own poll still reads its answer", async () => {
+    const r = await ask("https://cap.elitesports.example");
+    expect(
+      await code(
+        marketing.pollWidgetConnect({
+          code: r.code,
+          poll: `${r.poll}${"x".repeat(SITE_POLL_BODY_LIMIT)}`,
+        }),
+      ),
+    ).toBe("invalid_argument");
+    expect((await poll(r)).state).toBe("pending");
+  });
+});
+
+describe("the start's and the leave's body cap (ACA-2451)", () => {
+  it("an oversized start makes no request; an oversized leave marks nothing", async () => {
+    const pad = "x".repeat(SITE_CONNECT_BODY_LIMIT);
+    const shop = "https://capped.elitesports.example";
+    const pending = async () => {
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM site_connect_requests WHERE shop = ?`,
+          [shop],
+        ),
+      );
+      return rows[0]!.n;
+    };
+    expect(
+      await code(
+        marketing.startWidgetConnect({ platform: "wordpress", shop, returnPath: `/${pad}` }),
+      ),
+    ).toBe("invalid_argument");
+    expect(await pending()).toBe(0);
+
+    const r = await ask(shop, "shopify");
+    const c = await allow(A, r);
+    const { key } = (await keys(A)).keys.find((k) => k.id === c.keyId)!;
+    expect(
+      await code(marketing.widgetConnectionLeft({ host: A.host, key, shop: `${shop}/${pad}` })),
+    ).toBe("invalid_argument");
+    expect((await keys(A)).connections.find((x) => x.keyId === c.keyId)!.shopLeftAt).toBeNull();
+    await revokeAll(A);
   });
 });

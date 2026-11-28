@@ -9,8 +9,8 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { publishAuditMessage } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { organizationAcademyIds, organizationMembers, rootPathOf } from "./org-access";
+import { requireOrgPermission } from "./org-guard";
 import { sessionsEndedAuditMessages } from "./org-security-audit";
-import { orgManager } from "./realms";
 
 /*
  * "Sign everyone out now" (AuthRealmStates E issue, CTO 28 Nov 2026; board OrgSignInPolicy, beside
@@ -44,8 +44,9 @@ export const endOrganizationSessions = api(
   { expose: true, auth: true, method: "POST", path: "/organizations/:id/sessions/end" },
   async (req: EndSessionsRequest): Promise<EndOrganizationSessionsWire> =>
     guard(async () => {
-      // Authorise before the helper (C-37): a replay never runs the callback.
-      const { a, role } = await orgManager(req.id);
+      // The organization guard first (owner / admin, `rename` in orgCan), before any read; a
+      // replay never runs the callback (C-37).
+      const { a, role } = await requireOrgPermission(req.id, "rename");
       return idempotent(
         idempotencyStore,
         {

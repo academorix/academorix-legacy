@@ -2462,7 +2462,9 @@ export interface DispatchOptions {
   batch?: number;
   /**
    * Sends at once within a claim (default 1; the lanes and the emergency fan-out's groups use the
-   * operator's setting, ACA-2249). One notification or one delivery is always sent in turn.
+   * operator's setting, ACA-2249). A run scoped to one notification or one delivery sends in turn;
+   * in a group, one notification's channels can be sent at the same time (each delivery row is
+   * claimed and locked on its own, so none is sent twice).
    */
   concurrency?: number;
   /** Stop after this many sends (default 100). */

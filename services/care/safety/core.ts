@@ -461,6 +461,8 @@ type IntentsRequest = {
     createdAt: string;
     data: Record<string, string | number | boolean | null>;
   }[];
+  /** Only the emergency pushes are sent in notifications' call; the rest goes to its lanes. */
+  pushesOnlyInline?: boolean;
 };
 
 async function emitThroughNotifications(
@@ -488,22 +490,29 @@ export const INTENTS_PER_HANDOFF = 500;
  * caller. Only the emergency broadcast uses it directly: an alert that didn't go out must not read
  * as sent. A failure in a later chunk is safe to retry from the start: every intent carries a
  * per-recipient dedupe key, so the chunks that went out are not sent twice.
+ *
+ * `pushesOnlyInline` (the emergency hand-off, ACA-2249): notifications sends only the emergency
+ * pushes inside the call and leaves the emails and texts to its dispatch lanes, so the next chunk
+ * is handed off as soon as this one's pushes are out.
  */
 export async function emitIntentsOrThrow(
   intents: readonly NotificationIntent[],
   /** The academy's AuthData where no request carries one (the hand-off job). */
   authData?: AuthData,
+  opts: { pushesOnlyInline?: boolean } = {},
 ): Promise<void> {
   for (let i = 0; i < intents.length; i += INTENTS_PER_HANDOFF)
-    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF), authData);
+    await emitChunk(intents.slice(i, i + INTENTS_PER_HANDOFF), authData, opts);
 }
 
 async function emitChunk(
   intents: readonly NotificationIntent[],
-  authData?: AuthData,
+  authData: AuthData | undefined,
+  opts: { pushesOnlyInline?: boolean },
 ): Promise<void> {
   await intentsPort.emit(
     {
+      ...(opts.pushesOnlyInline ? { pushesOnlyInline: true } : {}),
       intents: intents.map((i) => ({
         category: i.category,
         kind: i.kind,

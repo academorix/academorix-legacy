@@ -257942,7 +257942,7 @@
      "announcements"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1654"
+   "source": "services/platform/notifications/api.ts:1662"
   },
   {
    "service": "notifications",
@@ -258264,7 +258264,7 @@
      "digests"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1678"
+   "source": "services/platform/notifications/api.ts:1686"
   },
   {
    "service": "notifications",
@@ -258523,7 +258523,7 @@
      "delivered"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1638"
+   "source": "services/platform/notifications/api.ts:1646"
   },
   {
    "service": "notifications",
@@ -258622,6 +258622,15 @@
        "name": "IntentWire"
       }
      }
+    },
+    {
+     "name": "pushesOnlyInline",
+     "wireName": "pushesOnlyInline",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "boolean"
+     }
     }
    ],
    "response": {
@@ -258639,7 +258648,7 @@
      "duplicates"
     ]
    },
-   "source": "services/platform/notifications/api.ts:1594"
+   "source": "services/platform/notifications/api.ts:1598"
   },
   {
    "service": "notifications",

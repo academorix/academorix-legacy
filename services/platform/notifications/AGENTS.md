@@ -2,7 +2,7 @@
 
 - `emitIntents` delivers per chunk, not per recipient (`fanout.ts`, `batch-reads.ts`): shared reads once
   (batch scope, this request only), recipient sets read in one query / one call, inbox rows by one
-  multi-row INSERT ... ON CONFLICT DO NOTHING, dispatch in groups of 10 (one claim per group, each
+  multi-row INSERT ... ON CONFLICT DO NOTHING, dispatch in groups of 50 (one claim per group, each
   row's outcome in its own transaction, as every dispatch). A `messages` intent keeps the
   per-recipient `deliverIntent` (its hourly email limit locks per thread). Every recipient gets
   exactly the rows `deliverIntent` writes: `fanout-rows.test.ts` pins them
@@ -70,7 +70,10 @@
     emergency pushes (priority 0) as soon as the chunk is written, then every chunk's other rows;
     50 notifications a claim, up to `notifications.dispatch.concurrency` sends at once (each in its
     send slot). An email to a recipient the batch knows has no address takes no provider token.
-    Announcements and marketing pass `lanes`: the rows are recorded the same way, nothing is sent
+    Safety's emergency hand-off passes `pushesOnlyInline`: only the emergency pushes are sent in
+    the call, every other row goes to the lanes (urgent first), so its next chunk never waits on
+    the email provider's 10 / s (`batched-delivery.test.ts`: 1,200 recipients with addresses, in
+    the hand-off's chunks, every push within 30 s). Announcements and marketing pass `lanes`: the rows are recorded the same way, nothing is sent
     inside the call, and the dispatch lanes are woken (urgent first). While a provider is paused
     (429 / throttle), `emitIntents` hands its chunk to the lanes too instead of waiting on it.
   - Every delivery row carries its `priority` (`core.ts` `deliveryPriority`), written by both

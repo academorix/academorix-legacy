@@ -414,12 +414,18 @@ async function recordChunk(
  * emergency pushes as soon as the chunk is written, then every chunk's other rows once all the
  * pushes are out (ACA-2249), unless a provider is paused at that moment: then those rows go to
  * the lanes too. Rows a failed call never dispatched stay `queued` for the deliveries cron.
+ *
+ * `pushesOnlyInline` (safety's emergency hand-off, ACA-2249): each chunk's emergency pushes are
+ * sent here as above, and every other row goes to the lanes (urgent first) instead of being sent
+ * in the call. The hand-off sends 1,200 recipients as about 47 calls one after another; with the
+ * emails sent inside each call (10 / s at the email provider) the last chunk's pushes went out
+ * after about two minutes, with them left to the lanes the calls end once their pushes are out.
  */
 export async function deliverIntents(
   tenantId: string,
   intents: readonly NotificationIntent[],
   now = new Date(),
-  opts: { lanes?: boolean } = {},
+  opts: { lanes?: boolean; pushesOnlyInline?: boolean } = {},
 ): Promise<DeliverResult[]> {
   // Every id that would throw inside a chunk's transaction is read here, so one malformed intent
   // refuses the call before any write instead of rolling back the other intents of its chunk.
@@ -506,6 +512,14 @@ export async function deliverIntents(
       const urgent = created.filter((c) => c.due && c.urgent).map((c) => c.notificationId);
       if (urgent.length)
         await dispatchGroups(tenantId, urgent, now, await sendsAtOnce(), EMERGENCY_PUSH);
+      // The emergency hand-off leaves the rest of the chunk to the lanes, as a bulk sender does: an
+      // urgent notification's email or text to the urgent lane, anything else and a retry's earlier
+      // rows to the bulk lane. They are woken once the call has committed (below).
+      if (opts.pushesOnlyInline) {
+        for (const c of created) if (c.due) lanes.add(c.urgent ? "urgent" : "bulk");
+        if (retried.length) lanes.add("bulk");
+        continue;
+      }
       // This chunk's new notifications, then a retry's earlier ones that still have a delivery due.
       rest.push(...created.filter((c) => c.due).map((c) => c.notificationId), ...retried);
       restUrgent ||= urgent.length > 0;

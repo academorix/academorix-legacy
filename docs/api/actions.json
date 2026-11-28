@@ -59239,9 +59239,9 @@
     "default": false
    },
    "input": {
-    "type": "{ intents: IntentWire[] }",
-    "fields": 1,
-    "hash": "bf785040996a"
+    "type": "{ intents: IntentWire[]; pushesOnlyInline?: boolean; }",
+    "fields": 2,
+    "hash": "b8c73d31785a"
    },
    "output": {
     "type": null,

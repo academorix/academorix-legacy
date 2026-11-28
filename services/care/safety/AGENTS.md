@@ -58,7 +58,10 @@
     of 25 (`HANDOFF_CHUNK`), each keyed per broadcast and recipient. The FIRST chunk of a fresh alert
     (nobody reached yet) is the platform setting `safety.emergency.firstChunkSize` (lead ruling EM-4,
     ACA-911; default 50, 10 to 200, no academy or member override; the default whenever settings
-    can't answer), read once per attempt; a resumed hand-off goes on in chunks of 25. The request (send, Send
+    can't answer), read once per attempt; a resumed hand-off goes on in chunks of 25. Each chunk is
+    emitted with `pushesOnlyInline` (ACA-2249): notifications sends its emergency pushes in the call
+    and leaves the emails and texts to its dispatch lanes, so 1,200 recipients' pushes are out within
+    30 s instead of waiting on the email provider chunk by chunk. The request (send, Send
     again) NEVER hands off: it stores `handoff_requested_at` (with the alert, in the same
     transaction), stages the `emergency-handoff` job and answers at once ("Sending to N",
     `handedOff` 0, `restQueued`). It only runs the "cancel sessions" step with the caller's

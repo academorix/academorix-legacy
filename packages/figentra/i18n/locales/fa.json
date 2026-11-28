@@ -24768,5 +24768,12 @@
   "mobile.safety.consentKind.emergency_treatment.label": "درمان اورژانسی",
   "mobile.safety.consentKind.emergency_treatment.description": "اگر فرزندتان آسیب ببیند یا بیمار شود و به شما دسترسی نباشد، کارکنان می‌توانند درمان پزشکی اورژانسی ترتیب دهند.",
   "mobile.safety.consentKind.transport.label": "رفت‌وآمد به مسابقات",
-  "mobile.safety.consentKind.transport.description": "فرزندتان می‌تواند با کارکنان آکادمی یا رانندگان تأییدشده به مسابقات، تورنمنت‌ها و رویدادها برود."
+  "mobile.safety.consentKind.transport.description": "فرزندتان می‌تواند با کارکنان آکادمی یا رانندگان تأییدشده به مسابقات، تورنمنت‌ها و رویدادها برود.",
+  "console.paperForm.unconfirmed": "ثبت‌شده توسط آکادمی، تأییدنشده",
+  "mobile.safety.consents.paper.unconfirmed": "ثبت‌شده توسط آکادمی، تأییدنشده",
+  "console.paperForm.pending": "فرم کاغذی دریافت شد، در انتظار تأیید سرپرست",
+  "console.paperForm.savedPending": "فرم کاغذی دریافت شد. سرپرست در اپ پاسخ منفی داده است، پس تا وقتی آنجا تأییدش نکند خاموش می‌ماند.",
+  "mobile.safety.consents.paper.pendingBody": "{name} در {date}، پس از پاسخ منفی شما، یک فرم کاغذی امضاشده را ثبت کرد. تا تأییدش نکنید خاموش می‌ماند.",
+  "console.trialVideo.consent.pending": "پس از پاسخ منفی سرپرست یک فرم کاغذی دریافت شد. ویدیو تا وقتی او در اپ خانواده تأییدش نکند خاموش می‌ماند.",
+  "mobile.trialVideo.pendingBody": "کارکنان در {date}، پس از پاسخ منفی شما، یک فرم کاغذی برای {first} ثبت کردند. ویدیو تا وقتی اینجا موافقت نکنید خاموش می‌ماند."
 }

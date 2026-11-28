@@ -33870,5 +33870,12 @@
   "mobile.trialVideo.agreeA11y": "Aceptar el vídeo de prueba para {first}",
   "mobile.trialVideo.withdrawA11y": "Retirar el consentimiento de vídeo de prueba para {first}",
   "mobile.trialVideo.saved": "Guardado. Es tu propia decisión.",
-  "mobile.trialVideo.withdrawn": "Retirado. Los clips se están eliminando."
+  "mobile.trialVideo.withdrawn": "Retirado. Los clips se están eliminando.",
+  "console.paperForm.unconfirmed": "Registrado por la academia, sin confirmar",
+  "mobile.safety.consents.paper.unconfirmed": "Registrado por la academia, sin confirmar",
+  "console.paperForm.pending": "Formulario en papel recibido, pendiente de que el tutor lo confirme",
+  "console.paperForm.savedPending": "Formulario en papel recibido. El tutor dijo que no en la app, así que seguirá desactivado hasta que lo confirme allí.",
+  "mobile.safety.consents.paper.pendingBody": "{name} archivó un formulario en papel firmado el {date}, después de que dijeras que no. Seguirá desactivado a menos que lo confirmes.",
+  "console.trialVideo.consent.pending": "Se recibió un formulario en papel después de que el tutor dijera que no. El video seguirá desactivado hasta que lo confirme en la app familiar.",
+  "mobile.trialVideo.pendingBody": "El personal archivó un formulario en papel para {first} el {date}, después de que dijeras que no. El video seguirá desactivado a menos que aceptes aquí."
 }

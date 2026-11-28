@@ -24778,5 +24778,12 @@
   "mobile.safety.consentKind.emergency_treatment.label": "Notfallbehandlung",
   "mobile.safety.consentKind.emergency_treatment.description": "Wenn Ihr Kind verletzt oder krank ist und Sie nicht erreichbar sind, darf das Personal eine medizinische Notfallbehandlung veranlassen.",
   "mobile.safety.consentKind.transport.label": "Fahrten zu Spielen",
-  "mobile.safety.consentKind.transport.description": "Ihr Kind darf mit Mitarbeitenden der Akademie oder zugelassenen Fahrern zu Spielen, Turnieren und Veranstaltungen fahren."
+  "mobile.safety.consentKind.transport.description": "Ihr Kind darf mit Mitarbeitenden der Akademie oder zugelassenen Fahrern zu Spielen, Turnieren und Veranstaltungen fahren.",
+  "console.paperForm.unconfirmed": "Von der Akademie erfasst, nicht bestätigt",
+  "mobile.safety.consents.paper.unconfirmed": "Von der Akademie erfasst, nicht bestätigt",
+  "console.paperForm.pending": "Papierformular eingegangen, wartet auf Bestätigung durch den Erziehungsberechtigten",
+  "console.paperForm.savedPending": "Papierformular eingegangen. Der Erziehungsberechtigte hat in der App abgelehnt, daher bleibt es aus, bis er es dort bestätigt.",
+  "mobile.safety.consents.paper.pendingBody": "{name} hat am {date} ein unterschriebenes Papierformular abgelegt, nachdem Sie abgelehnt hatten. Es bleibt aus, solange Sie es nicht bestätigen.",
+  "console.trialVideo.consent.pending": "Nach der Ablehnung des Erziehungsberechtigten ist ein Papierformular eingegangen. Video bleibt aus, bis er es in der Familien-App bestätigt.",
+  "mobile.trialVideo.pendingBody": "Mitarbeitende haben am {date} ein Papierformular für {first} abgelegt, nachdem Sie abgelehnt hatten. Video bleibt aus, solange Sie hier nicht zustimmen."
 }

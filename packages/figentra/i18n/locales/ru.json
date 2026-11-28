@@ -34025,5 +34025,12 @@
   "mobile.trialVideo.agreeA11y": "Согласиться на видео пробного занятия для {first}",
   "mobile.trialVideo.withdrawA11y": "Отозвать согласие на видео для {first}",
   "mobile.trialVideo.saved": "Сохранено. Это ваше решение.",
-  "mobile.trialVideo.withdrawn": "Отозвано. Клипы удаляются."
+  "mobile.trialVideo.withdrawn": "Отозвано. Клипы удаляются.",
+  "console.paperForm.unconfirmed": "Записано академией, не подтверждено",
+  "mobile.safety.consents.paper.unconfirmed": "Записано академией, не подтверждено",
+  "console.paperForm.pending": "Бумажная форма получена, ожидает подтверждения опекуна",
+  "console.paperForm.savedPending": "Бумажная форма получена. Опекун отказал в приложении, поэтому она не действует, пока он не подтвердит её там.",
+  "mobile.safety.consents.paper.pendingBody": "{name} сохранил(а) подписанную бумажную форму {date}, после вашего отказа. Она не действует, пока вы её не подтвердите.",
+  "console.trialVideo.consent.pending": "Бумажная форма получена после отказа опекуна. Видео остаётся выключенным, пока он не подтвердит её в семейном приложении.",
+  "mobile.trialVideo.pendingBody": "Сотрудники сохранили бумажную форму для {first} {date}, после вашего отказа. Видео остаётся выключенным, пока вы не согласитесь здесь."
 }

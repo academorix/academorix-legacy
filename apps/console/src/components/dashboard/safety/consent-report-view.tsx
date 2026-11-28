@@ -33,6 +33,14 @@ type Labels = ReturnType<typeof useSafetyLabels>;
  * guardian's own yes and never add them together.
  */
 
+/** The paper words (ACA-2584): on file, no form attached, not confirmed (R4), waiting (R2). */
+function paperWord(t: Translate, word: "paper" | "paperLegacy" | "unconfirmed" | "pending") {
+  if (word === "paper") return t("console.paperForm.onFile");
+  if (word === "paperLegacy") return t("console.paperForm.legacy");
+  if (word === "unconfirmed") return t("console.paperForm.unconfirmed");
+  return t("console.paperForm.pending");
+}
+
 function ConsentMark({
   row,
   kind,
@@ -57,10 +65,13 @@ function ConsentMark({
           {t("console.care.safety.consentReport.granted")}
           <span className="sr-only"> — {label}</span>
         </span>
-      ) : word === "paper" || word === "paperLegacy" ? (
+      ) : word === "paper" ||
+        word === "paperLegacy" ||
+        word === "unconfirmed" ||
+        word === "pending" ? (
         <span className="inline-flex items-center gap-1 type-small font-medium">
           <FileText aria-hidden className="size-3.5" />
-          {word === "paper" ? t("console.paperForm.onFile") : t("console.paperForm.legacy")}
+          {paperWord(t, word)}
           <span className="sr-only"> — {label}</span>
         </span>
       ) : word === "askAgain" ? (
@@ -128,13 +139,11 @@ const columns = (
       const word = consentStandingWord(r.current[k]);
       return word === "granted"
         ? t("console.care.safety.consentReport.granted")
-        : word === "paper"
-          ? t("console.paperForm.onFile")
-          : word === "paperLegacy"
-            ? t("console.paperForm.legacy")
-            : word === "askAgain"
-              ? t("console.care.safety.consentReport.askAgain")
-              : t("console.care.safety.consentReport.notGranted");
+        : word === "paper" || word === "paperLegacy" || word === "unconfirmed" || word === "pending"
+          ? paperWord(t, word)
+          : word === "askAgain"
+            ? t("console.care.safety.consentReport.askAgain")
+            : t("console.care.safety.consentReport.notGranted");
     },
     cell: (r) => <ConsentMark kind={k} row={r} when={when} />,
   })),

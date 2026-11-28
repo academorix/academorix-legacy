@@ -108,7 +108,9 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
       <div className="space-y-3">
         <div className="flex flex-wrap items-center gap-2">
           <ToneChip
-            icon={state === "paper" || state === "legacy" ? FileText : undefined}
+            icon={
+              state === "paper" || state === "legacy" || state === "pending" ? FileText : undefined
+            }
             label={t(TRIAL_CONSENT_STATE[state])}
             tone={TRIAL_CONSENT_TONE[state]}
           />
@@ -134,7 +136,9 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
         <p className="type-small text-muted">
           {state === "valid" || state === "paper"
             ? t("console.trialVideo.consent.validHelp")
-            : t("console.trialVideo.consent.blurredHelp")}
+            : state === "pending"
+              ? t("console.trialVideo.consent.pending")
+              : t("console.trialVideo.consent.blurredHelp")}
         </p>
         {c.canRecordVideoConsent ? (
           <p className="type-small text-muted">{t("console.trialVideo.consent.paperHelp")}</p>
@@ -168,7 +172,7 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
           kinds={null}
           subtitle={`${c.child.firstName} ${c.child.lastName}`}
           onSave={async (f) => {
-            await record.mutateAsync({
+            const out = await record.mutateAsync({
               candidateId: c.id,
               granted: true,
               givenBy: giver,
@@ -180,6 +184,7 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
               attest: true,
               attestationVersion: f.attestationVersion,
             });
+            return out.videoConsent?.pending === true ? "pending" : "on_file";
           }}
         />
       ) : null}
@@ -187,11 +192,15 @@ export function TrialVideoConsentSection({ c }: { c: TrialCandidateView }) {
   );
 }
 
-/** Where a trial video consent stands, in the words the drawer shows (ACA-2584 adds paper). */
-type TrialConsentWord = "valid" | "paper" | "legacy" | "stale" | "refused" | "none";
+/**
+ * Where a trial video consent stands, in the words the drawer shows (ACA-2584 adds paper, and R2
+ * a paper form received after the guardian's own no: waiting for the guardian, video off).
+ */
+type TrialConsentWord = "valid" | "paper" | "pending" | "legacy" | "stale" | "refused" | "none";
 
 function trialConsentWord(v: TrialCandidateView["videoConsent"]): TrialConsentWord {
   if (!v) return "none";
+  if (v.pending === true) return "pending";
   if (!v.granted) return "refused";
   if (v.givenBy === "paper_form")
     return v.valid ? "paper" : v.paperForm?.legacy ? "legacy" : "stale";
@@ -201,6 +210,7 @@ function trialConsentWord(v: TrialCandidateView["videoConsent"]): TrialConsentWo
 const TRIAL_CONSENT_STATE = {
   valid: "console.trialVideo.consent.state.valid",
   paper: "console.paperForm.onFile",
+  pending: "console.paperForm.pending",
   legacy: "console.paperForm.legacy",
   stale: "console.trialVideo.consent.state.stale",
   refused: "console.trialVideo.consent.state.refused",
@@ -210,6 +220,7 @@ const TRIAL_CONSENT_STATE = {
 const TRIAL_CONSENT_TONE = {
   valid: "success",
   paper: "success",
+  pending: "warning",
   legacy: "warning",
   stale: "warning",
   refused: "warning",

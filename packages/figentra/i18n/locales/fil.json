@@ -24768,5 +24768,12 @@
   "mobile.safety.consentKind.emergency_treatment.label": "Emergency na gamutan",
   "mobile.safety.consentKind.emergency_treatment.description": "Kung masaktan o magkasakit ang anak mo at hindi ka makontak, puwedeng mag-ayos ang staff ng emergency na gamutan.",
   "mobile.safety.consentKind.transport.label": "Transportasyon sa mga laro",
-  "mobile.safety.consentKind.transport.description": "Puwedeng sumakay ang anak mo kasama ang staff ng akademya o mga aprubadong driver papunta sa mga laro, torneo at event."
+  "mobile.safety.consentKind.transport.description": "Puwedeng sumakay ang anak mo kasama ang staff ng akademya o mga aprubadong driver papunta sa mga laro, torneo at event.",
+  "console.paperForm.unconfirmed": "Itinala ng academy, hindi pa kumpirmado",
+  "mobile.safety.consents.paper.unconfirmed": "Itinala ng academy, hindi pa kumpirmado",
+  "console.paperForm.pending": "Natanggap ang papel na form, hinihintay ang kumpirmasyon ng guardian",
+  "console.paperForm.savedPending": "Natanggap ang papel na form. Tumanggi ang guardian sa app, kaya mananatili itong naka-off hanggang kumpirmahin nila ito roon.",
+  "mobile.safety.consents.paper.pendingBody": "Itinala ni {name} ang isang pinirmahang papel na form noong {date}, matapos kang tumanggi. Mananatili itong naka-off maliban kung kumpirmahin mo ito.",
+  "console.trialVideo.consent.pending": "May natanggap na papel na form matapos tumanggi ang guardian. Mananatiling naka-off ang video hanggang kumpirmahin nila ito sa family app.",
+  "mobile.trialVideo.pendingBody": "Itinala ng staff ang isang papel na form para kay {first} noong {date}, matapos kang tumanggi. Mananatiling naka-off ang video maliban kung pumayag ka rito."
 }

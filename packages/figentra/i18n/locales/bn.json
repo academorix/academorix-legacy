@@ -24768,5 +24768,12 @@
   "mobile.safety.consentKind.emergency_treatment.label": "জরুরি চিকিৎসা",
   "mobile.safety.consentKind.emergency_treatment.description": "আপনার সন্তান আহত বা অসুস্থ হলে এবং আপনাকে পাওয়া না গেলে, কর্মীরা জরুরি চিকিৎসার ব্যবস্থা করতে পারেন।",
   "mobile.safety.consentKind.transport.label": "ম্যাচে যাতায়াত",
-  "mobile.safety.consentKind.transport.description": "আপনার সন্তান একাডেমির কর্মী বা অনুমোদিত চালকদের সঙ্গে ম্যাচ, টুর্নামেন্ট ও ইভেন্টে যেতে পারে।"
+  "mobile.safety.consentKind.transport.description": "আপনার সন্তান একাডেমির কর্মী বা অনুমোদিত চালকদের সঙ্গে ম্যাচ, টুর্নামেন্ট ও ইভেন্টে যেতে পারে।",
+  "console.paperForm.unconfirmed": "একাডেমি রেকর্ড করেছে, নিশ্চিত করা হয়নি",
+  "mobile.safety.consents.paper.unconfirmed": "একাডেমি রেকর্ড করেছে, নিশ্চিত করা হয়নি",
+  "console.paperForm.pending": "কাগজের ফর্ম পাওয়া গেছে, অভিভাবকের নিশ্চিতকরণের অপেক্ষায়",
+  "console.paperForm.savedPending": "কাগজের ফর্ম পাওয়া গেছে। অভিভাবক অ্যাপে না বলেছেন, তাই তিনি সেখানে নিশ্চিত না করা পর্যন্ত এটি বন্ধ থাকবে।",
+  "mobile.safety.consents.paper.pendingBody": "আপনি না বলার পরে {name} {date} তারিখে একটি স্বাক্ষরিত কাগজের ফর্ম ফাইলে রেখেছেন। আপনি নিশ্চিত না করলে এটি বন্ধ থাকবে।",
+  "console.trialVideo.consent.pending": "অভিভাবক না বলার পরে একটি কাগজের ফর্ম পাওয়া গেছে। তিনি পরিবার অ্যাপে নিশ্চিত না করা পর্যন্ত ভিডিও বন্ধ থাকবে।",
+  "mobile.trialVideo.pendingBody": "আপনি না বলার পরে কর্মীরা {date} তারিখে {first}-এর জন্য একটি কাগজের ফর্ম ফাইলে রেখেছেন। আপনি এখানে সম্মতি না দিলে ভিডিও বন্ধ থাকবে।"
 }

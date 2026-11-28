@@ -95,12 +95,41 @@ describe("consentStandingWord (ACA-2584)", () => {
 });
 
 describe("decidedByPerson (ACA-2584)", () => {
-  it("is true only when the person answered the kind themselves", () => {
-    assert.equal(decidedByPerson({ at: "2026-11-28T09:00:00Z", basis: "person" }), true);
-    assert.equal(decidedByPerson({ at: "2026-11-28T09:00:00Z" }), true);
-    assert.equal(decidedByPerson({ at: "2026-11-28T09:00:00Z", basis: "paper" }), false);
-    assert.equal(decidedByPerson({ at: "2026-11-28T09:00:00Z", basis: "paper_legacy" }), false);
-    assert.equal(decidedByPerson({ at: null }), false);
+  const at = "2026-11-28T09:00:00Z";
+  it("is true only when the person said yes themselves", () => {
+    assert.equal(decidedByPerson({ granted: true, at, basis: "person" }), true);
+    assert.equal(decidedByPerson({ granted: true, at }), true);
+    assert.equal(decidedByPerson({ granted: true, at, basis: "paper" }), false);
+    assert.equal(decidedByPerson({ granted: true, at, basis: "paper_legacy" }), false);
+    assert.equal(decidedByPerson({ granted: false, at: null }), false);
+  });
+  it("R2: after the person's own no a paper form can still be put on file (it waits for them)", () => {
+    assert.equal(decidedByPerson({ granted: false, at, basis: "person" }), false);
+  });
+});
+
+describe("consentStandingWord: waiting and not confirmed (ACA-2584 R2, R4)", () => {
+  const at = "2026-11-28T09:00:00Z";
+  it("a paper form received after the guardian's no reads as waiting, never as given", () => {
+    const pending: Parameters<typeof consentStandingWord>[0] = {
+      granted: false,
+      at,
+      basis: "person",
+      pendingPaper: { id: "cpf_1" },
+    };
+    assert.equal(consentStandingWord(pending), "pending");
+    assert.equal(consentInForce(pending), false);
+  });
+  it("an unattributed legacy tick reads as not confirmed", () => {
+    assert.equal(
+      consentStandingWord({
+        granted: true,
+        at,
+        basis: "paper_legacy",
+        paperForm: { unattributed: true },
+      }),
+      "unconfirmed",
+    );
   });
 });
 

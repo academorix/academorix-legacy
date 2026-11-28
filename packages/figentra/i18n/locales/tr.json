@@ -24778,5 +24778,12 @@
   "mobile.safety.consentKind.emergency_treatment.label": "Acil tedavi",
   "mobile.safety.consentKind.emergency_treatment.description": "Çocuğunuz yaralanır ya da hastalanırsa ve size ulaşılamazsa personel acil tıbbi tedavi ayarlayabilir.",
   "mobile.safety.consentKind.transport.label": "Maçlara ulaşım",
-  "mobile.safety.consentKind.transport.description": "Çocuğunuz akademi personeli ya da onaylı sürücülerle maçlara, turnuvalara ve etkinliklere gidebilir."
+  "mobile.safety.consentKind.transport.description": "Çocuğunuz akademi personeli ya da onaylı sürücülerle maçlara, turnuvalara ve etkinliklere gidebilir.",
+  "console.paperForm.unconfirmed": "Akademi tarafından kaydedildi, onaylanmadı",
+  "mobile.safety.consents.paper.unconfirmed": "Akademi tarafından kaydedildi, onaylanmadı",
+  "console.paperForm.pending": "Kâğıt form alındı, velinin onayı bekleniyor",
+  "console.paperForm.savedPending": "Kâğıt form alındı. Veli uygulamada hayır dedi, bu yüzden orada onaylayana kadar kapalı kalır.",
+  "mobile.safety.consents.paper.pendingBody": "{name}, siz hayır dedikten sonra {date} tarihinde imzalı bir kâğıt formu dosyaya ekledi. Siz onaylamadıkça kapalı kalır.",
+  "console.trialVideo.consent.pending": "Veli hayır dedikten sonra bir kâğıt form alındı. Veli aile uygulamasında onaylayana kadar video kapalı kalır.",
+  "mobile.trialVideo.pendingBody": "Personel, siz hayır dedikten sonra {date} tarihinde {first} için bir kâğıt formu dosyaya ekledi. Burada kabul etmedikçe video kapalı kalır."
 }

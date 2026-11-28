@@ -222,7 +222,11 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
   const onPaper = row
     ? PAPER_FORM_KINDS.filter((k) => {
         const word = consentStandingWord(row.current[k]);
-        return (word === "paper" || word === "paperLegacy") && row.current[k].paperForm;
+        return (
+          ((word === "paper" || word === "paperLegacy" || word === "unconfirmed") &&
+            row.current[k].paperForm) ||
+          (word === "pending" && row.current[k].pendingPaper)
+        );
       })
     : [];
 
@@ -287,14 +291,14 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
         <ul className="divide-y divide-separator rounded-surface border border-separator">
           {onPaper.map((k) => {
             const s = row.current[k];
+            // R2: a form received after the guardian's own no is shown as waiting for them.
+            const form = s.paperForm ?? s.pendingPaper ?? null;
             return (
               <li key={k} className="flex flex-wrap items-start justify-between gap-2 px-4 py-3">
                 <div className="min-w-0 space-y-1">
                   <p className="font-medium">{labels.consentKind(k)}</p>
-                  {s.paperForm ? <PaperFormMeta paperForm={s.paperForm} /> : null}
-                  {s.paperForm ? (
-                    <PaperScanLink athleteId={athleteId} paperForm={s.paperForm} />
-                  ) : null}
+                  {form ? <PaperFormMeta paperForm={form} /> : null}
+                  {form ? <PaperScanLink athleteId={athleteId} paperForm={form} /> : null}
                 </div>
                 <ConsentStandingChip state={s} />
               </li>
@@ -386,8 +390,8 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
           }))}
           subtitle={fullName(detail.athlete)}
           onSave={async (v) => {
-            if (!v.kind) return;
-            await record.mutateAsync({
+            if (!v.kind) return "on_file";
+            const out = await record.mutateAsync({
               athleteId,
               kind: v.kind,
               fileId: v.fileId,
@@ -396,6 +400,8 @@ export function ConsentsTab({ detail }: { detail: AdminAthleteDetail }) {
               attest: true,
               attestationVersion: v.attestationVersion,
             });
+            const s = out.current[v.kind];
+            return !s.granted && s.pendingPaper ? "pending" : "on_file";
           }}
         />
       ) : null}

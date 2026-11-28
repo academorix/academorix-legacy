@@ -100,28 +100,40 @@ export type ConsentBasisWord = "person" | "paper" | "paper_legacy";
  * "Given by guardian"). Paper counts for the feature, but every screen shows it apart from the
  * guardian's own yes and never adds them together.
  */
-export type ConsentStandingWord = ConsentWord | "paper" | "paperLegacy";
+export type ConsentStandingWord = ConsentWord | "paper" | "paperLegacy" | "unconfirmed" | "pending";
 
 export function consentStandingWord(s: {
   granted: boolean;
   at: string | null;
   askAgain?: boolean;
   basis?: ConsentBasisWord;
+  paperForm?: { unattributed?: boolean } | null;
+  /** The form waiting for the guardian (safety), or whether there is one (people's summary). */
+  pendingPaper?: { id: string } | boolean | null;
 }): ConsentStandingWord {
   const word = consentWord(s);
+  // R2: a paper form received after the guardian's own no: not a yes, waiting for the guardian.
+  if (!s.granted && s.pendingPaper) return "pending";
   if (word !== "granted") return word;
   if (s.basis === "person") return "granted";
   if (s.basis === "paper") return "paper";
+  // R4: a migrated tick nobody's name was recorded with: "Recorded by the academy, not confirmed".
+  if (s.paperForm?.unattributed) return "unconfirmed";
   return "paperLegacy";
 }
 
 /**
- * The guardian (or the adult athlete) answered this kind themselves, so staff can't put a paper
- * form over it: the server answers `safety_consent_decided_by_guardian`. No decision, or a paper
- * one, stays open.
+ * The guardian (or the adult athlete) said YES themselves, so a paper form adds nothing: the
+ * server answers `safety_consent_decided_by_guardian`. After their own no a form can still be put
+ * on file, but it waits for the guardian to confirm it (CTO rule R2); no decision, or a paper one,
+ * stays open.
  */
-export function decidedByPerson(s: { at: string | null; basis?: ConsentBasisWord }): boolean {
-  return s.at !== null && (s.basis ?? "person") === "person";
+export function decidedByPerson(s: {
+  granted: boolean;
+  at: string | null;
+  basis?: ConsentBasisWord;
+}): boolean {
+  return s.at !== null && s.granted && (s.basis ?? "person") === "person";
 }
 
 /** The paper form drawer's fields while they are filled in. */

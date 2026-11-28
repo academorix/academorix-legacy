@@ -29711,5 +29711,12 @@
   "mobile.trialVideo.agreeA11y": "{first} کے لیے ٹرائل ویڈیو پر رضامندی دیں",
   "mobile.trialVideo.withdrawA11y": "{first} کے لیے ٹرائل ویڈیو رضامندی واپس لیں",
   "mobile.trialVideo.saved": "محفوظ ہو گیا۔ یہ آپ کا اپنا فیصلہ ہے۔",
-  "mobile.trialVideo.withdrawn": "واپس لے لیا گیا۔ کلپس حذف ہو رہے ہیں۔"
+  "mobile.trialVideo.withdrawn": "واپس لے لیا گیا۔ کلپس حذف ہو رہے ہیں۔",
+  "console.paperForm.unconfirmed": "اکیڈمی نے درج کیا، تصدیق نہیں ہوئی",
+  "mobile.safety.consents.paper.unconfirmed": "اکیڈمی نے درج کیا، تصدیق نہیں ہوئی",
+  "console.paperForm.pending": "کاغذی فارم موصول ہوا، سرپرست کی تصدیق کا انتظار ہے",
+  "console.paperForm.savedPending": "کاغذی فارم موصول ہوا۔ سرپرست نے ایپ میں انکار کیا ہے، اس لیے جب تک وہ وہاں اس کی تصدیق نہ کریں یہ بند رہے گا۔",
+  "mobile.safety.consents.paper.pendingBody": "آپ کے انکار کے بعد {name} نے {date} کو ایک دستخط شدہ کاغذی فارم فائل میں رکھا۔ جب تک آپ اس کی تصدیق نہ کریں یہ بند رہے گا۔",
+  "console.trialVideo.consent.pending": "سرپرست کے انکار کے بعد ایک کاغذی فارم موصول ہوا۔ جب تک وہ فیملی ایپ میں اس کی تصدیق نہ کریں ویڈیو بند رہے گی۔",
+  "mobile.trialVideo.pendingBody": "آپ کے انکار کے بعد اسٹاف نے {date} کو {first} کے لیے ایک کاغذی فارم فائل میں رکھا۔ جب تک آپ یہاں رضامندی نہ دیں ویڈیو بند رہے گی۔"
 }

@@ -29711,5 +29711,12 @@
   "mobile.trialVideo.agreeA11y": "{first} के लिए ट्रायल वीडियो पर सहमति दें",
   "mobile.trialVideo.withdrawA11y": "{first} के लिए ट्रायल वीडियो सहमति वापस लें",
   "mobile.trialVideo.saved": "सहेजा गया। यह आपका अपना निर्णय है।",
-  "mobile.trialVideo.withdrawn": "वापस लिया गया। क्लिप हटाई जा रही हैं।"
+  "mobile.trialVideo.withdrawn": "वापस लिया गया। क्लिप हटाई जा रही हैं।",
+  "console.paperForm.unconfirmed": "अकादमी द्वारा दर्ज, पुष्टि नहीं हुई",
+  "mobile.safety.consents.paper.unconfirmed": "अकादमी द्वारा दर्ज, पुष्टि नहीं हुई",
+  "console.paperForm.pending": "काग़ज़ी फ़ॉर्म मिला, अभिभावक की पुष्टि का इंतज़ार",
+  "console.paperForm.savedPending": "काग़ज़ी फ़ॉर्म मिला। अभिभावक ने ऐप में मना किया है, इसलिए जब तक वे वहाँ इसकी पुष्टि नहीं करते, यह बंद रहेगा।",
+  "mobile.safety.consents.paper.pendingBody": "आपके मना करने के बाद {name} ने {date} को एक हस्ताक्षरित काग़ज़ी फ़ॉर्म फ़ाइल में रखा। जब तक आप इसकी पुष्टि नहीं करते, यह बंद रहेगा।",
+  "console.trialVideo.consent.pending": "अभिभावक के मना करने के बाद एक काग़ज़ी फ़ॉर्म मिला। जब तक वे परिवार ऐप में इसकी पुष्टि नहीं करते, वीडियो बंद रहेगा।",
+  "mobile.trialVideo.pendingBody": "आपके मना करने के बाद स्टाफ़ ने {date} को {first} के लिए एक काग़ज़ी फ़ॉर्म फ़ाइल में रखा। जब तक आप यहाँ सहमति नहीं देते, वीडियो बंद रहेगा।"
 }

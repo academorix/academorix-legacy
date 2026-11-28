@@ -623,6 +623,10 @@ export function HouseholdRoute() {
                   const onPaper = Object.values(c.consentStanding).filter(
                     (s) => s === "paper" || s === "paper_legacy",
                   ).length;
+                  // R4: a legacy tick nobody's name was recorded with: shown, never counted.
+                  const unconfirmed = Object.values(c.consentStanding).some(
+                    (s) => s === "unconfirmed",
+                  );
                   return (
                     <li key={c.athleteId} className="flex items-center gap-3 p-3">
                       <span className="min-w-0 flex-1">
@@ -651,6 +655,13 @@ export function HouseholdRoute() {
                         <span className="type-small text-muted">
                           {t("console.athletes.families.onPaperCount", { count: onPaper })}
                         </span>
+                      ) : null}
+                      {unconfirmed ? (
+                        <StatusChip
+                          icon={CircleExclamation}
+                          label={t("console.paperForm.unconfirmed")}
+                          tone="warning"
+                        />
                       ) : null}
                     </li>
                   );

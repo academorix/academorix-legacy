@@ -94,8 +94,11 @@ export function PaperFormDrawer({
   subtitle: string;
   /** The kinds to choose from; null when the record has one consent (trial video). */
   kinds: readonly PaperFormKindOption[] | null;
-  /** Puts the form on file; rejects with the server's error. */
-  onSave: (values: PaperFormValues) => Promise<void>;
+  /**
+   * Puts the form on file; rejects with the server's error. Resolves `pending` when the form was
+   * received after the guardian's own no and waits for them to confirm it (R2).
+   */
+  onSave: (values: PaperFormValues) => Promise<PaperFormOutcome>;
 }) {
   const t = useT();
   const title = t("console.paperForm.title");
@@ -115,7 +118,7 @@ function PaperFormBody({
   title: string;
   subtitle: string;
   kinds: readonly PaperFormKindOption[] | null;
-  onSave: (values: PaperFormValues) => Promise<void>;
+  onSave: (values: PaperFormValues) => Promise<PaperFormOutcome>;
 }) {
   const t = useT();
   const labels = useSafetyLabels();
@@ -161,14 +164,16 @@ function PaperFormBody({
     setSaving(true);
     setFailure(null);
     try {
-      await onSave({
+      const outcome = await onSave({
         kind: kinds?.find((k) => k.kind === draft.kind)?.kind ?? null,
         fileId: file.id,
         formTemplateId,
         formVersion,
         attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
       });
-      notify.success(t("console.paperForm.saved"));
+      notify.success(
+        t(outcome === "pending" ? "console.paperForm.savedPending" : "console.paperForm.saved"),
+      );
       layer.forceClose();
     } catch (e) {
       setFailure(errorSentence(e));
@@ -280,11 +285,21 @@ function PaperFormBody({
   );
 }
 
+/** Received after the guardian's no (R2), or put on file. */
+export type PaperFormOutcome = "pending" | "on_file";
+
 /** Given by the guardian / paper form on file / no form attached / not given, in words. */
 export function ConsentStandingChip({
   state,
 }: {
-  state: { granted: boolean; at: string | null; askAgain?: boolean; basis?: PaperFormBasis };
+  state: {
+    granted: boolean;
+    at: string | null;
+    askAgain?: boolean;
+    basis?: PaperFormBasis;
+    paperForm?: { unattributed?: boolean } | null;
+    pendingPaper?: { id: string } | boolean | null;
+  };
 }) {
   const t = useT();
   const word = consentStandingWord(state);
@@ -294,6 +309,16 @@ export function ConsentStandingChip({
     return <ToneChip icon={FileText} label={t("console.paperForm.onFile")} tone="accent" />;
   if (word === "paperLegacy")
     return <ToneChip icon={FileText} label={t("console.paperForm.legacy")} tone="warning" />;
+  if (word === "unconfirmed")
+    return (
+      <ToneChip
+        icon={CircleExclamation}
+        label={t("console.paperForm.unconfirmed")}
+        tone="warning"
+      />
+    );
+  if (word === "pending")
+    return <ToneChip icon={FileText} label={t("console.paperForm.pending")} tone="warning" />;
   if (word === "askAgain")
     return (
       <ToneChip
@@ -324,13 +349,15 @@ export function PaperFormMeta({ paperForm: p }: { paperForm: PaperFormRef }) {
   const date = format.date(p.attestedAt, "long");
   return (
     <span className="type-small block text-muted">
-      {p.source === "upload" && p.formVersion !== null
-        ? t("console.paperForm.meta", {
-            name: p.attestedByName,
-            date,
-            version: p.formVersion,
-          })
-        : t("console.paperForm.metaLegacy", { date })}
+      {p.unattributed
+        ? t("console.paperForm.unconfirmed")
+        : p.source === "upload" && p.formVersion !== null
+          ? t("console.paperForm.meta", {
+              name: p.attestedByName,
+              date,
+              version: p.formVersion,
+            })
+          : t("console.paperForm.metaLegacy", { date })}
     </span>
   );
 }

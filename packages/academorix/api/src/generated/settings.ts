@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1xebky1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "15jch9l";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -46,6 +46,7 @@ export type SettingKey =
   | "attendance.absenceAlertAfter"
   | "attendance.closeAfterHours"
   | "attendance.defaultStatus"
+  | "attendance.importUndoDays"
   | "attendance.lateAfterMinutes"
   | "attendance.offline"
   | "avatars.kitsInOurColours"
@@ -461,6 +462,7 @@ export interface SettingValues {
   "attendance.absenceAlertAfter": number;
   "attendance.closeAfterHours": number;
   "attendance.defaultStatus": "rsvp" | "present" | "absent";
+  "attendance.importUndoDays": number;
   "attendance.lateAfterMinutes": number;
   "attendance.offline": boolean;
   "avatars.kitsInOurColours": boolean;
@@ -2406,6 +2408,41 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     ],
     "planGate": null,
     "lockable": true,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "attendance.importUndoDays": {
+    "key": "attendance.importUndoDays",
+    "module": "attendance",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.attendance.importUndoDays",
+    "description": "setting.attendance.importUndoDays.description",
+    "keywords": [
+      "import",
+      "undo",
+      "history",
+      "days"
+    ],
+    "page": "general",
+    "group": "attendance",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 60,
+    "unit": "setting.unit.days",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": false
@@ -17070,7 +17107,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "attendance.defaultStatus",
           "attendance.lateAfterMinutes",
           "attendance.closeAfterHours",
-          "attendance.offline"
+          "attendance.offline",
+          "attendance.importUndoDays"
         ]
       },
       {
@@ -18055,6 +18093,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.attendance.closeAfterHours.description",
   "setting.attendance.defaultStatus",
   "setting.attendance.defaultStatus.description",
+  "setting.attendance.importUndoDays",
+  "setting.attendance.importUndoDays.description",
   "setting.attendance.lateAfterMinutes",
   "setting.attendance.lateAfterMinutes.description",
   "setting.attendance.offline",

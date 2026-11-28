@@ -1092,6 +1092,11 @@ export namespace scheduling {
          * Public session ids a commit created (empty on a dry run).
          */
         created: string[]
+
+        /**
+         * The run's record, for undoing it (`imb_…`); null on a dry run or when nothing was created.
+         */
+        batchId: string | null
     }
 
     export interface SessionHistoryRowWire {

@@ -7,9 +7,10 @@ import { type EndpointMutationOptions, useEndpointInfiniteQuery, useEndpointMuta
 import { endpointSpecs } from "../query-keys";
 
 /*
- * athletes: hooks for 11 registry endpoint(s). Tenant and scope are never parameters
+ * athletes: hooks for 14 registry endpoint(s). Tenant and scope are never parameters
  * (the session decides them); writes add their idempotency key and refresh what they declare.
  * No hook for people.archiveAthletes: one branch of the client's archiveRecords call, which the console's Refine data provider sends for several resources (row 14.5).
+ * No hook for people.undoAthleteImportPreview: asked on press and never cached (what an undo would do changes as people work): useAthleteImportUndoPreview in react/history-import.tsx.
  */
 
 type In<K extends keyof AcademorixClient> = AcademorixClient[K] extends (input: infer A) => unknown ? A : never;
@@ -40,6 +41,10 @@ export const useAdminAthlete = (id: In<"adminAthlete"> | null | undefined) =>
 export const useImportAthletesMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.importAthletes, (api, input: In<"importAthletes">) => api.importAthletes(input), options);
 
+/** `GET /people/imports` (people.listAthleteImports). */
+export const useAthleteImports = () =>
+  useEndpointQuery(E.athleteImports, {}, (api) => api.listAthleteImports());
+
 /** `GET /people/athletes` (people.listAthletes). */
 export const useAdminAthletePage = (params?: In<"adminAthletePage">) =>
   useEndpointQuery<NonNullable<In<"adminAthletePage">>, Out<"adminAthletePage">>(E.adminAthletePage, params ?? {}, (api, p) => api.adminAthletePage(p), { keepPrevious: true });
@@ -59,6 +64,10 @@ export const useQuickAddAthleteMutation = (options?: EndpointMutationOptions) =>
 /** `PUT /people/athletes/:id/status` (people.setAthleteStatus); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
 export const useSetAthleteStatusMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.setAthleteStatus, (api, input: In<"setAthleteStatus">) => api.setAthleteStatus(input), options);
+
+/** `POST /people/imports/:batchId/undo` (people.undoAthleteImport); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
+export const useUndoAthleteImportMutation = (options?: EndpointMutationOptions) =>
+  useEndpointMutation(E.undoAthleteImport, (api, input: In<"undoAthleteImport">) => api.undoAthleteImport(input), options);
 
 /** `PATCH /people/athletes/:id` (people.updateAthlete); the idempotency key is added here. Refreshes: athletes, athlete, admin, family, team, myTeams, coachToday, events, audit. */
 export const useUpdateAthleteMutation = (options?: EndpointMutationOptions) =>

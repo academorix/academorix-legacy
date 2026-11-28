@@ -95,11 +95,8 @@
     height: 256px;
   }
 
-  /* ── the busiest hour: the time rail first (board: the list of the hour above the scene), every
-     step in view; the wide console is cropped on purpose with a fade, never a hard cut ── */
-  .hd-live > .tabs {
-    order: -1;
-  }
+  /* ── the busiest hour: the time rail first (board: the list of the hour above the scene; it is
+     first in the markup too), every step in view; the wide console is cropped on purpose with a fade, never a hard cut ── */
   .hd-live .tabs__list-container {
     width: 100%;
   }

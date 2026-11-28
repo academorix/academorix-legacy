@@ -1080,23 +1080,57 @@
    tab visible) and the live moments inside a generated screen are rules on `.axl .<board class>`,
    never on the `.axl` root. ═════════════════════════════════════════════════════════════════════ */
 
-/* ── a day at the academy: the time rail under the scene ── */
+/* ── a day at the academy: a step scene, the time rail under it (ui.md 5g.11 "Step scenes") ── */
 .hd-live {
   display: flex;
   flex-direction: column;
   gap: 16px;
 }
-@media (prefers-reduced-motion: no-preference) {
-  /* the step's card lifts out of the scene */
-  .hd-con,
-  .hd-kiosk,
-  .hd-phone,
-  .hd-lift {
-    transition: translate var(--motion-snap) var(--ease-burst);
+/* the library Tabs wrap the rail and the scene (the frames are the steps' panels); its box adds nothing.
+   The rail comes first in reading order (tablist, then panels) and sits under the scene on wide
+   screens; on phones it stays above it (styles/land/phone/home.css). */
+.hd-live > .tabs {
+  display: contents;
+}
+@media (min-width: 768px) {
+  .hd-live .tabs__list-container {
+    order: 1;
   }
-  .hd-live[data-step="kiosk"] .hd-kiosk,
-  .hd-live[data-step="console"] .hd-con,
-  .hd-live[data-step="phone"] :is(.hd-phone, .hd-lift) {
+}
+/* The selected step's frame comes forward: raised over the others; the other two dim and are inert
+   (react-aria marks them data-inert). The lifted code belongs to the phone step. */
+.hd-step {
+  outline: none;
+}
+.hd-step:not([data-inert]),
+.hd-live[data-step="phone"] .hd-lift {
+  z-index: 3;
+}
+.hd-live[data-step="phone"] .hd-lift {
+  z-index: 4;
+}
+.hd-step[data-inert],
+.hd-live:not([data-step="phone"]) .hd-lift {
+  opacity: 0.45;
+  filter: saturate(0.6);
+}
+.hd-step[data-focus-visible] {
+  outline: 2px solid var(--focus);
+  outline-offset: 4px;
+  border-radius: 14px;
+}
+@media (prefers-reduced-motion: no-preference) {
+  /* the step's frame lifts out of the scene as it comes forward (no scale: a wider frame would spill
+     past a phone's edge) */
+  .hd-step,
+  .hd-lift {
+    transition:
+      translate var(--motion-sprint) var(--ease-drive),
+      opacity var(--motion-sprint) var(--ease-drive),
+      filter var(--motion-sprint) var(--ease-drive);
+  }
+  .hd-step:not([data-inert]),
+  .hd-live[data-step="phone"] .hd-lift {
     translate: 0 -10px;
   }
 }

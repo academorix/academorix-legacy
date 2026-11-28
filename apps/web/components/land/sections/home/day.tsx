@@ -7,7 +7,7 @@ import { Cap, Eyebrow, Section, Title } from "../../kit/base";
 import { BrowserFrame, Lift, PhoneCrop } from "../../kit/frames";
 import { MotionRuntime, WipeBars, motion } from "../../kit/motion";
 import type { SectionProps } from "../types";
-import { DayScene, type DaySceneStep } from "./day-scene";
+import { DayScene, type DaySceneStep, DayStep } from "./day-scene";
 import { ShotScreen } from "./shot-parts";
 
 /** The time a frame of the scene stands for: "17:02 Register", on the brand's slanted bar. */
@@ -23,9 +23,10 @@ function TimeChip({ chip, className }: { chip: HomeTimeChip; className: string }
 
 /**
  * `homeDay` — a day at the academy (direction A of the home hero, LandHomeHeroA, made a section,
- * with the day thread of LandHome): the head, the busiest hour as one scene (the console's
+ * with the day thread of LandHome): the head, the busiest hour as one step scene (the console's
  * register at 17:02, the kiosk at 16:58, the family's pickup at 18:05 with the code lifted out in
- * front of the zoomed phone). The day thread is its own section (`homeThread`) after it.
+ * front of the zoomed phone; the rail's step brings its frame forward, ui.md 5g.11 "Step scenes").
+ * The day thread is its own section (`homeThread`) after it.
  */
 export function HomeDay({ section }: SectionProps<HomeDaySection>) {
   const id = section.anchor ?? section._key;
@@ -60,7 +61,7 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
           <div
             aria-label={scene.alt}
             className="hd-scene"
-            role="img"
+            role="group"
             style={
               {
                 "--wipe-bg":
@@ -69,28 +70,36 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
             }
             {...motion("wipe")}
           >
-            <div className="hd-con">
+            {/* Each frame is the panel of its step: the selected one comes forward, the others dim. */}
+            <DayStep className="hd-con" id="console">
               <TimeChip chip={scene.console.chip} className="hd-time-con" />
               <BrowserFrame flush="r" theme={scene.console.shot.theme} url={scene.console.shot.url}>
                 <ShotScreen preferLive shot={scene.console.shot} sizes="720px" />
               </BrowserFrame>
-            </div>
-            <div className="hd-kiosk">
+            </DayStep>
+            <DayStep className="hd-kiosk" id="kiosk">
               <TimeChip chip={scene.kiosk.chip} className="hd-time-kiosk" />
               {/* One border: the kiosk is a card of its own, so no tray ring around its window (owner, 16 Nov: double border). */}
               <BrowserFrame theme={scene.kiosk.shot.theme} url={scene.kiosk.shot.url}>
                 <ShotScreen preferLive shot={scene.kiosk.shot} sizes="280px" />
               </BrowserFrame>
-            </div>
-            <div className="hd-phone">
+            </DayStep>
+            <DayStep className="hd-phone" id="phone">
               <TimeChip chip={scene.phone.chip} className="hd-time-phone" />
               <PhoneCrop show={0.72} theme={scene.phone.shot.theme} width={320}>
                 <ShotScreen preferLive shot={scene.phone.shot} sizes="320px" />
               </PhoneCrop>
-            </div>
+            </DayStep>
             {scene.phone.lift ? (
+              // The code lifted out of the phone repeats what the phone panel shows: decoration (no
+              // alt), and it comes forward and dims with the phone (styles/land/home.css).
               <Lift className="hd-lift">
-                <ShotScreen preferLive shot={scene.phone.lift} sizes="332px" />
+                <ShotScreen
+                  preferLive
+
+                  shot={{ ...scene.phone.lift, alt: "" }}
+                  sizes="332px"
+                />
               </Lift>
             ) : null}
             <WipeBars />

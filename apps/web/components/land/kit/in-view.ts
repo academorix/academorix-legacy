@@ -46,6 +46,22 @@ export function meetsInView(visible: number, height: number): boolean {
   return visible >= Math.min(IN_VIEW_PX, height * IN_VIEW_RATIO);
 }
 
+/**
+ * Whether a demo may move now, pure: on screen, the tab visible, not held by the pointer or keyboard
+ * focus (when it holds, the default), and never under reduced motion.
+ */
+export function demoRunning(s: {
+  inView: boolean;
+  hidden: boolean;
+  hovered: boolean;
+  focused: boolean;
+  reduced: boolean;
+  hold: boolean;
+}): boolean {
+  const held = s.hold && (s.hovered || s.focused);
+  return s.inView && !s.hidden && !held && !s.reduced;
+}
+
 /* ------------------------------------------------------------------ shared observer */
 
 type Listener = (entry: IntersectionObserverEntry) => void;
@@ -210,8 +226,7 @@ export function useDemoInView(
     };
   }, [ref, hold]);
 
-  const held = hold && (hovered || focused);
-  const running = inView && !hidden && !held && !reduced;
+  const running = demoRunning({ inView, hidden, hovered, focused, reduced, hold });
 
   useEffect(() => {
     const el = ref.current;

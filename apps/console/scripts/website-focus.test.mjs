@@ -204,7 +204,12 @@ test("W1, W2 and W3: a work-surface route; the breadcrumb and the views are in t
   assert.match(top, /export function EditorViews/);
   const views = top.slice(top.indexOf("<EditorSegment<PreviewSurface>"));
   assert.match(views, /console\.website\.surface\.label/);
-  assert.match(top, /SURFACES = \[\s*"website",\s*"app",\s*"email",\s*"invoice",/);
+  // The four views, in order, are said once in editor-work-surface.ts; the top bar imports them.
+  assert.match(
+    read("editor-work-surface.ts"),
+    /EDITOR_SURFACES = \[\s*"website",\s*"app",\s*"email",\s*"invoice",/,
+  );
+  assert.match(top, /import \{ EDITOR_SURFACES \} from "\.\/editor-work-surface";/);
   assert.doesNotMatch(top, /type-caption[^"]*text-muted">\{academyName\}/, "no subtitle line");
   // Undo, Redo, the draft's standing and Settings moved into the toolbar's slots.
   const bar = read("editor-toolbar.tsx");

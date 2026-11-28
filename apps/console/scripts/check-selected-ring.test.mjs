@@ -184,3 +184,75 @@ test("a one-off chosen state drawn with the tint alone fails, however its class 
     [2, 5, 6, 7, 8, 11, 12, 13],
   );
 });
+
+test("a chosen item written inside another tag's prop is read on its own", () => {
+  // The verifier's case (attendance-correction.tsx): the status buttons sit in `extra={…}` of a dialog,
+  // so one pass over the outer tag never read them.
+  const nested = `
+<ReasonDialog
+  title="Correct"
+  extra={
+    <div className="flex gap-2" role="group">
+      {LIST.map((s) => (
+        <button
+          key={s.id}
+          aria-pressed={next === s.id}
+          className={clsx(
+            "min-h-11 rounded-control border px-3 type-small font-semibold",
+            next === s.id ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground" : "border-separator text-muted",
+          )}
+          type="button"
+        >
+          {s.label}
+        </button>
+      ))}
+    </div>
+  }
+/>`;
+  assert.deepEqual(tintOnly(nested), [7]);
+  // The same in a self-closing prop, and the --mark ring there too.
+  assert.deepEqual(
+    tintOnly(
+      `<Field icon={<button aria-pressed={on} className={clsx("border", on && "bg-accent-soft")} />} />`,
+    ),
+    [1],
+  );
+  assert.deepEqual(
+    findSelectedRingProblems(
+      `<Field icon={<button aria-pressed={on} className={clsx("border", on && "border-mark")} />} />`,
+    ).map((p) => p.line),
+    [1],
+  );
+  // With its mark it passes, nested or not.
+  assert.deepEqual(
+    tintOnly(`<ReasonDialog
+  extra={
+    <button aria-pressed={on} className={clsx("inline-flex border", on && "bg-accent-soft")} type="button">
+      {label}
+      <SelectedMark shown={on} />
+    </button>
+  }
+/>`),
+    [],
+  );
+});
+
+test("a tile drawn chosen around an overlay pressable says so with data-active and is read", () => {
+  // The verifier's case (kpi.tsx): aria-pressed sits on the overlay button, the tint on the tile, and
+  // a comment in the className holds an apostrophe and backticks that are not strings.
+  const tile = (mark) => `
+<KPI
+  className={clsx(
+    // The board's \`.kg-t\`: label, figure, change, stacked from the top.
+    "relative bg-surface p-4",
+    /* the applied filter */ isActive && "bg-accent-soft hover:bg-accent-soft",
+    className,
+  )}
+  data-active={isActive || undefined}
+>
+  <button aria-pressed={!!isActive} className="absolute inset-0" type="button" />
+  <KPI.Header><span>{label}</span>${mark}</KPI.Header>
+</KPI>`;
+  assert.deepEqual(tintOnly(tile("")), [2]);
+  assert.deepEqual(tintOnly(tile(`<SelectedMark className="ms-auto" shown={!!isActive} />`)), []);
+});

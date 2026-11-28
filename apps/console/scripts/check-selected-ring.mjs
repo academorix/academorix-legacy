@@ -66,6 +66,32 @@ const TAG = new RegExp(
   "g",
 );
 
+/**
+ * Every opening tag of a source, `{ whole, tag, attrs, index }` with `index` its offset in `src`,
+ * including the tags written inside another tag's attribute expressions (`extra={<button aria-pressed
+ * …>}`, `icon={<Mark />}`): one pass of TAG takes the outer tag whole and would never read those.
+ * A tag's `attrs` are its own: the nested tags in them are blanked (same length, so offsets hold),
+ * so the outer tag never takes a nested tag's `className` or `aria-pressed` as its own.
+ */
+export function allTags(src, text = src, offset = 0) {
+  const out = [];
+  for (const m of text.matchAll(new RegExp(TAG.source, "g"))) {
+    const [whole, tag, inner] = m;
+    const index = offset + m.index;
+    const nested = inner.includes("<") ? allTags(src, inner, index + 1 + tag.length) : [];
+    let own = inner;
+    for (const n of nested) {
+      const from = n.index - (index + 1 + tag.length);
+      // Only the direct children: a deeper one sits inside a span already blanked.
+      if (own.slice(from, from + 1) === "<") {
+        own = own.slice(0, from) + " ".repeat(n.whole.length) + own.slice(from + n.whole.length);
+      }
+    }
+    out.push({ whole, tag, attrs: own, index }, ...nested);
+  }
+  return offset === 0 ? out.sort((a, b) => a.index - b.index) : out;
+}
+
 /** Split `a:[&_.x]:b-[c:d]` into `["a", "[&_.x]", "b-[c:d]"]`: colons inside brackets or parens stay. */
 function splitVariants(token) {
   const parts = [];
@@ -128,11 +154,10 @@ export function findSelectedRingProblems(src) {
     }
   }
 
-  for (const m of src.matchAll(TAG)) {
-    const [, tag, attrs] = m;
+  for (const { tag, attrs, index: at } of allTags(src)) {
     if (tag === "Tabs.Indicator" && /\sclassName=/.test(attrs)) {
       report(
-        m.index,
+        at,
         "<Tabs.Indicator> with its own className — the shared indicator is the lit block (accent-soft + 1 px --lit-edge), never a bar",
       );
     }
@@ -142,7 +167,7 @@ export function findSelectedRingProblems(src) {
       if (!c || c.variants.some((v) => FOCUS_VARIANT.test(v) || HOVER_VARIANT.test(v))) continue;
       if (LOUD_EDGE.test(c.utility) && !isHalo(c.utility)) {
         report(
-          m.index + 1 + tag.length + index,
+          at + 1 + tag.length + index,
           `\`${text}\` on a chosen <${tag}> rings it in --mark / the raw accent — use the accent tint (--lit-edge), 1 px`,
         );
       }
@@ -166,6 +191,8 @@ export function findSelectedRingProblems(src) {
 //   - an edge or fill pinned at 3:1 or more beside every neighbour (the foreground), a size change
 //     (`scale-*`) or an underline, present only when chosen.
 //
+// Every tag is read, also one written inside another tag's attribute (`extra={<button aria-pressed
+// …>}`), and a tile whose pressable is an overlay inside it says so with `data-active`.
 // A chosen look is read from the element's own className: chosen-state variants
 // (`data-[selected=true]:`, `aria-pressed:` …) and the branch of a condition (`on ? "…" : "…"`,
 // `on && "…"`, `{ "…": on }`) that holds the tint, with string constants of the file (or a unique one
@@ -203,9 +230,13 @@ const SHARED_WEIGHT_TAGS = new Set(["Tabs.Tab", "Segment.Item", "ToggleButton"])
  */
 const GROUP_WEIGHT =
   /(?:^|[\s"'`])group-(?:aria-(?:current|pressed|selected|checked)|aria-\[(?:current|pressed|selected|checked)(?:=[^\]]+)?\]|data-\[(?:selected|current)(?:=[^\]]+)?\]|data-(?:selected|current))(?:\/[\w-]+)?:font-(?:semibold|bold|extrabold|black)!?(?=[\s"'`]|$)/;
-/** An element that says it is chosen (or current), by ARIA or a state attribute. */
+/**
+ * An element that says it is chosen (or current), by ARIA or a state attribute. `data-active` is the
+ * state a tile carries when the pressable that says `aria-pressed` is an overlay inside it (a filter
+ * KPI tile): the tile draws the chosen look, so the tile is read.
+ */
 const SAYS_CHOSEN =
-  /\s(?:aria-current|aria-pressed|aria-selected|aria-checked|isSelected|data-selected|data-current)=/;
+  /\s(?:aria-current|aria-pressed|aria-selected|aria-checked|isSelected|data-selected|data-current|data-active)=/;
 /** A mark only the chosen item shows, found inside it. */
 const MARKER =
   /data-selected-mark|<SelectedMark\b|<RowMark\b|<Radio\.(?:Control|Indicator)\b|<Checkbox(?:\.Control|\.Indicator|ButtonGroup\.Indicator)?\b|(?:\?|&&)\s*\(?\s*<(?:Check|CircleCheck|CircleCheckFill)\b/;
@@ -229,6 +260,24 @@ function readClass(token) {
   const important = last.startsWith("!") || last.endsWith("!");
   const utility = last.replace(/^!/, "").replace(/!$/, "");
   return utility ? { variants: parts, utility, important } : null;
+}
+
+/**
+ * The offset just past a `//` or `/* … *\/` comment that starts at `i` in code, or -1. A comment in a
+ * className (`// The board's .kg-t …`) holds quotes and backticks that are not strings: read as
+ * strings, they swallow the rest of the expression and the chosen branch is never seen.
+ */
+function commentEnd(text, i) {
+  if (text[i] !== "/") return -1;
+  if (text[i + 1] === "/") {
+    const nl = text.indexOf("\n", i + 2);
+    return nl < 0 ? text.length : nl + 1;
+  }
+  if (text[i + 1] === "*") {
+    const close = text.indexOf("*/", i + 2);
+    return close < 0 ? text.length : close + 2;
+  }
+  return -1;
 }
 
 /** The string literals (and template text) of a JS expression, with their offsets. */
@@ -262,6 +311,11 @@ function stringPieces(expr) {
     let depth = 0;
     while (i < expr.length) {
       const ch = expr[i];
+      const skip = commentEnd(expr, i);
+      if (skip > 0) {
+        i = skip;
+        continue;
+      }
       if (ch === '"' || ch === "'") {
         const from = i;
         i += 1;
@@ -305,6 +359,11 @@ function classNameValue(attrs) {
   const from = i;
   for (; i < attrs.length; i += 1) {
     const ch = attrs[i];
+    const skip = commentEnd(attrs, i);
+    if (skip > 0) {
+      i = skip - 1;
+      continue;
+    }
     if (ch === '"' || ch === "'" || ch === "`") {
       const q = ch;
       i += 1;
@@ -498,15 +557,14 @@ export function findTintOnlyProblems(src, sharedConstants = new Map()) {
   const problems = [];
   const ownMarkers = localMarkers(src);
   const lineAt = (i) => src.slice(0, i).split("\n").length;
-  for (const m of src.matchAll(TAG)) {
-    const [whole, tag, attrs] = m;
+  for (const { whole, tag, attrs, index: at } of allTags(src)) {
     const value = classNameValue(attrs);
     const shared = SHARED_WEIGHT_TAGS.has(tag);
     if (value === null && !shared) continue;
     const expr = value === null ? "" : inlineConstants(value, constants);
     const { fixed, conditions } = classBranches(expr);
     const base = split(fixed);
-    const end = m.index + whole.length;
+    const end = at + whole.length;
     const body = () => bodyOf(src, tag, end, whole.endsWith("/>"));
     const marker = () => {
       const text = body();
@@ -527,7 +585,7 @@ export function findTintOnlyProblems(src, sharedConstants = new Map()) {
         !marker()
       ) {
         problems.push({
-          line: lineAt(m.index),
+          line: lineAt(at),
           why: `<${tag}> sets its own weight, which beats the shared chosen weight — give the chosen state a weight that wins (\`data-[selected=true]:font-semibold!\` beside a \`font-*!\`), or leave the weight to the shared control`,
         });
       }
@@ -558,7 +616,7 @@ export function findTintOnlyProblems(src, sharedConstants = new Map()) {
       const strong = [...chosen.strong].some((u) => !rest.strong.has(u));
       if (weight || strong || marker() || groupWeight()) continue;
       problems.push({
-        line: lineAt(m.index),
+        line: lineAt(at),
         why: `a chosen <${tag}> is the tint alone — give it the strong weight (600 when chosen, under 600 at rest, winning over any \`font-*!\` or \`type-*\`; on its words, \`group\` with \`group-aria-[current=true]:font-semibold\`) or its mark (<SelectedMark>)`,
       });
       break;

@@ -17,6 +17,7 @@ import {
   kpiSummary,
   type KpiState,
 } from "./kpi-model";
+import { SelectedMark } from "./selected-mark";
 
 /*
  * Kpi (R1-40, ui.md 5f): the one KPI tile. Pro KPI for the surface, `Figure` for the number,
@@ -224,6 +225,8 @@ export function Kpi({
         <span className="kpi__title block truncate" data-slot="kpi-title" role="term">
           {label}
         </span>
+        {/* The applied filter is never the tint alone (WCAG 1.4.1, 1.4.11): its tick shows too. */}
+        <SelectedMark className="ms-auto" shown={!!isActive} />
       </KPI.Header>
       <KPI.Content
         aria-hidden={interactive || undefined}

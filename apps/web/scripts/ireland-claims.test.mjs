@@ -24,15 +24,15 @@
  * in the Arabic and Russian dictionaries, last used by Amazon Textract's row of the safety
  * sub-processor table. In the snapshot the same label is still held by its row's siblings.
  *
- * Pending, by exact catalogue key and nothing else (`PENDING`): the three video consent texts (video
- * analysis, skills challenges) still say "processed in Ireland (EU)", which is false, and wait for
- * one GPU-region fact (the GCP infra says europe-west4, the runtime's batch runner says
- * me-central-1). The list is exact both ways: a new Ireland line fails, and a reworded key must
- * leave the list. It also expires from the code, not a date (CTO ruling, FIG-88): the guard parses
- * `VIDEO_GPU_REGION` out of `services/coaching/video-analysis/batch-config.ts`, fails loudly when
- * the file or the constant moves (so the check never goes blind), and fails once the region reads
- * "europe-west4" while any pending entry remains: the consent wording commit lands with that Vision
- * change and empties `PENDING`.
+ * Pending, by exact catalogue key and nothing else (`PENDING`): empty since the data-location copy
+ * merged (ACA-2543, 22c): the three video consent texts (video analysis, skills challenges) that
+ * said "processed in Ireland (EU)" now say "on secure servers in the EU, or in the US if the EU is
+ * unavailable", so they left the list. The list is exact both ways: a new Ireland line fails, and a
+ * reworded key must leave the list. It also expires from the code, not a date (CTO ruling,
+ * FIG-88): the guard parses `VIDEO_GPU_REGION` out of
+ * `services/coaching/video-analysis/batch-config.ts`, fails loudly when the file or the constant
+ * moves (so the check never goes blind), and fails once the region reads "europe-west4" while any
+ * pending entry remains.
  *
  * The pitch also states no planned move of data to the UAE (`uaePlanClaim`, en / ar / ru), softer
  * future lines included ("Coming soon: data hosted in the UAE", "Roadmap: UAE data residency",
@@ -67,18 +67,11 @@ export const TRUE_CONTEXT =
   /Textract|\bOCR\b|scann|document reading|المسح الضوئي|ممسوح|قراءة المستندات|сканир|распознав/iu;
 
 /**
- * Catalogue keys still naming Ireland, each pending a fact with its reason; exact both ways.
- * Each key is listed for the three catalogues that carry it (en, ar, ru).
+ * Catalogue keys still naming Ireland, each pending a fact with its reason (`file key` -> reason);
+ * exact both ways. Empty: the three video consent keys (en, ar, ru) it held were reworded without
+ * Ireland in the data-location copy (ACA-2543, 22c), and a reworded key leaves the list.
  */
-const PENDING_REASON =
-  "video consent text says 'processed in Ireland (EU)'; reworded once the GPU region is one fact (infra/gcp-vision gpu_region europe-west4 vs services/coaching/video-analysis/batch-config.ts VIDEO_GPU_REGION me-central-1), ACA-2623";
-export const PENDING = new Map(
-  [
-    "mobile.safety.consentKind.video_analysis.description",
-    "console.care.safety.kit.consentKindDescription.skills_challenges",
-    "mobile.safety.consentKind.skills_challenges.description",
-  ].flatMap((key) => ["en", "ar", "ru"].map((l) => [`${l}.json ${key}`, PENDING_REASON])),
-);
+export const PENDING = new Map();
 
 /** Where the video GPU region is declared, and the region at which `PENDING` expires. */
 const BATCH_CONFIG = join(ROOT, "services/coaching/video-analysis/batch-config.ts");

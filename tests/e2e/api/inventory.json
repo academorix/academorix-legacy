@@ -116991,7 +116991,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:558"
+   "source": "services/platform/files/api.ts:559"
   },
   {
    "service": "files",
@@ -117103,7 +117103,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:745"
+   "source": "services/platform/files/api.ts:746"
   },
   {
    "service": "files",
@@ -117192,7 +117192,7 @@
     ],
     "name": "StoredFileWire"
    },
-   "source": "services/platform/files/api.ts:797"
+   "source": "services/platform/files/api.ts:801"
   },
   {
    "service": "files",
@@ -117636,7 +117636,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:399"
+   "source": "services/platform/files/api.ts:400"
   },
   {
    "service": "files",
@@ -117770,7 +117770,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:898"
+   "source": "services/platform/files/api.ts:902"
   },
   {
    "service": "files",
@@ -117821,7 +117821,7 @@
      "base64"
     ]
    },
-   "source": "services/platform/files/api.ts:1114"
+   "source": "services/platform/files/api.ts:1118"
   },
   {
    "service": "files",
@@ -118610,7 +118610,7 @@
      "file"
     ]
    },
-   "source": "services/platform/files/api.ts:1172"
+   "source": "services/platform/files/api.ts:1176"
   },
   {
    "service": "files",
@@ -118709,7 +118709,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:1070"
+   "source": "services/platform/files/api.ts:1074"
   },
   {
    "service": "files",
@@ -118876,7 +118876,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/platform/files/api.ts:1273"
+   "source": "services/platform/files/api.ts:1277"
   },
   {
    "service": "files",
@@ -118967,7 +118967,7 @@
      "urls"
     ]
    },
-   "source": "services/platform/files/api.ts:1337"
+   "source": "services/platform/files/api.ts:1341"
   },
   {
    "service": "files",
@@ -119024,7 +119024,7 @@
      "owners"
     ]
    },
-   "source": "services/platform/files/api.ts:1088"
+   "source": "services/platform/files/api.ts:1092"
   },
   {
    "service": "files",
@@ -119122,7 +119122,7 @@
      "files"
     ]
    },
-   "source": "services/platform/files/api.ts:979"
+   "source": "services/platform/files/api.ts:983"
   },
   {
    "service": "files",
@@ -119183,7 +119183,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/files/api.ts:1008"
+   "source": "services/platform/files/api.ts:1012"
   },
   {
    "service": "files",

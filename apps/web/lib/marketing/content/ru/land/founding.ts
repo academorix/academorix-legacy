@@ -5,8 +5,8 @@
  */
 export const STRINGS: Record<string, string> = {
   // Meta
-  "Be one of our first 10 academies: 12 months free on Pro, no card needed. Then the Pro list price; we ask for a card 30 days before the first charge.":
-    "Станьте одной из первых 10 академий: 12 месяцев Pro бесплатно, без карты. Затем Pro по прайсу; карту мы попросим за 30 дней до первого списания.",
+  "Be one of our first {{plan:founding.founding_2026.max_grants}} academies: {{plan:founding.founding_2026.lock_months}} months free on Pro, no card needed. Then the Pro list price; we ask for a card {{plan:founding.founding_2026.notice_days}} days before the first charge.":
+    "Станьте одной из первых {{plan:founding.founding_2026.max_grants}} академий: {{plan:founding.founding_2026.lock_months}} месяцев Pro бесплатно, без карты. Затем Pro по прайсу; карту мы попросим за {{plan:founding.founding_2026.notice_days}} дней до первого списания.",
 
   // Hero
   "Be one of our first {places} academies": "Станьте одной из первых {places} академий",
@@ -84,8 +84,8 @@ export const STRINGS: Record<string, string> = {
   "Your data in Doha, Qatar": "Ваши данные в Дохе (Катар)",
   "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
     "Записи, файлы и резервные копии вашей академии размещены в Google Cloud в Дохе (Катар), как у любой академии, а о любом переносе мы письменно предупреждаем не менее чем за 14 дней.",
-  "The plan step in set-up: Pro with your founding offer, 12 months free before the first charge":
-    "Шаг выбора тарифа при настройке: Pro с вашим предложением для основателей, 12 месяцев бесплатно до первого списания",
+  "The plan step in set-up: Pro with your founding offer, {{plan:founding.founding_2026.lock_months}} months free before the first charge":
+    "Шаг выбора тарифа при настройке: Pro с вашим предложением для основателей, {{plan:founding.founding_2026.lock_months}} месяцев бесплатно до первого списания",
   "The plan step shows your free months as soon as you create your academy, before you pay anything.":
     "Шаг выбора тарифа показывает ваши бесплатные месяцы сразу после создания академии, до любой оплаты.",
 

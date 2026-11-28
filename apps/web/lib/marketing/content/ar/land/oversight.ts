@@ -211,8 +211,8 @@ export const STRINGS: Record<string, string> = {
   "Reporting is free, on Academorix or through the portal":
     "رفع التقارير مجاني، على Academorix أو عبر البوابة",
   Billing: "الفوترة",
-  "One invoice from us, in AED. No VAT charged":
-    "فاتورة واحدة منا، بالدرهم الإماراتي. لا تُحتسب ضريبة القيمة المضافة",
+  "One invoice from us, in {{plan:plans.currency}}. No VAT charged":
+    "فاتورة واحدة منا، بعملة {{plan:plans.currency}}. لا تُحتسب ضريبة القيمة المضافة",
   "Is Oversight available now?": "هل Oversight متاح الآن؟",
   "Oversight is in beta and offered by invitation. We start with a briefing and a demo on sample data; pilots follow.":
     "Oversight في مرحلة تجريبية ويُقدَّم بدعوة. نبدأ بعرض تعريفي وعرض على بيانات تجريبية، ثم تأتي التجارب الفعلية.",

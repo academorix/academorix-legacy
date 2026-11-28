@@ -78,6 +78,7 @@ import { DEMO_HREF } from "@/lib/marketing/site";
 import {
   getCatalogue,
   withCatalogue as withPrices,
+  withPlanValues,
   withPriceTokens,
 } from "@/lib/website/catalogue";
 import { gateSignupCtas } from "@/lib/website/signup-gate";
@@ -392,10 +393,9 @@ export async function getNavigation(locale: Locale = DEFAULT_LOCALE): Promise<Na
   ]);
   // The product bars' Live / Beta / Coming chips follow the website endpoint when it answers.
   const chipped = applyStatuses(nav, chips, settings.land?.status.invitation);
-  return withSignupGate(
-    withoutPaths(localizeHrefs(chipped, locale), hiddenPaths(settings)),
-    locale,
-  );
+  // The menus' plan values ("Start {{plan:trial.days}}-day free trial") from the catalogue.
+  const valued = await withPlanValues(chipped, locale);
+  return withSignupGate(withoutPaths(localizeHrefs(valued, locale), hiddenPaths(settings)), locale);
 }
 
 /**

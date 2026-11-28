@@ -216,7 +216,8 @@ export const STRINGS: Record<string, string> = {
   "Reporting is free, on Academorix or through the portal":
     "Отчётность бесплатна, в Academorix или через портал",
   Billing: "Оплата",
-  "One invoice from us, in AED. No VAT charged": "Один счёт от нас, в AED. НДС не взимается",
+  "One invoice from us, in {{plan:plans.currency}}. No VAT charged":
+    "Один счёт от нас, в {{plan:plans.currency}}. НДС не взимается",
   "Is Oversight available now?": "Oversight доступен сейчас?",
   "Oversight is in beta and offered by invitation. We start with a briefing and a demo on sample data; pilots follow.":
     "Oversight в бете и доступен по приглашению. Мы начинаем с презентации и демо на примерах данных, затем идут пилоты.",

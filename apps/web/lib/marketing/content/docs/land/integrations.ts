@@ -18,7 +18,6 @@ import {
   ACADEMY_PLANS,
   ACADEMY_PLAN_CURRENCY,
   ADD_ONS,
-  TRIAL_DAYS,
   type AcademyPlanId,
 } from "../../../plan-facts";
 import { DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR } from "@academorix/domain";
@@ -36,7 +35,6 @@ import {
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
 import { formatPrice } from "../../../prices/money";
-import { formatFeeBps } from "../../../prices/percent";
 import type {
   AnyDoc,
   IntegrationBodySection,
@@ -48,17 +46,17 @@ import type {
   ProductShot,
   Section,
 } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /* ─── Price book reads ──────────────────────────────────────────────────────────────────── */
 
 const PLAN = (plan: AcademyPlanId) => ACADEMY_PLANS[plan].name;
 const andList = (names: string[], word = "and"): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} ${word} ${names.at(-1)}`;
-const count = (n: number) => new Intl.NumberFormat("en").format(n);
 
 const FREE = "Free · every plan";
 const INCLUDED = "Included";
-const TRIAL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const FINE = "The trial needs no card. No VAT is charged on Academorix prices.";
 
 /**
@@ -89,7 +87,7 @@ function apiTerms(): string {
   const on = def.perPlan[plan];
   const qty = on.kind === "included" && on.quantity ? on.quantity : null;
   return qty
-    ? `Included from ${PLAN(plan)}, with ${count(qty)} requests a month.`
+    ? `Included from ${PLAN(plan)}, with ${planValue(`addon.developer_api.${plan}.included`)} requests a month.`
     : `Included from ${PLAN(plan)}.`;
 }
 
@@ -662,8 +660,7 @@ function accounting(e: IntegrationEntry): DetailWords {
 /** An amount of the sample screens, from integer minor units. */
 const aed = (minor: number) => formatPrice({ amountMinor: minor, currency: ACADEMY_PLAN_CURRENCY });
 const PAID_PLANS = ["starter", "pro", "business", "enterprise"] as const;
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+const payFee = (id: AcademyPlanId) => `${planValue(`${id}.fee_pct`, "1dp")}%`;
 
 /**
  * Stripe's page (ACA-2280): the console's Stripe and Connectors copy (`console.settings.connect.*`,

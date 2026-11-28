@@ -40,6 +40,10 @@ const { resolvePrices, resolveText, currencyFor } = await import(`${P}/resolve.t
 const { PRICE_KEY, PRICE_TOKEN, tokensIn, collectTokens } = await import(`${P}/tokens.ts`);
 // a region's opening date is a token of its own (ACA-2318, `scripts/region-rollout.test.mjs`)
 const { resolveRollout, rolloutTokensIn } = await import("../lib/marketing/regions/rollout.ts");
+// a plan value (trial days, limits, fees, founding terms) is a token too (`scripts/plan-tokens.test.mjs`)
+const { planTokensIn, resolvePlanValues } = await import(`${P}/plan-tokens.ts`);
+const { codePlanValues } = await import(`${P}/plan-values.ts`);
+const PLAN_VALUES = codePlanValues();
 const { formatAmount, formatPrice } = await import(`${P}/money.ts`);
 const { PRICE_CURRENCIES } = await import(`${P}/currency.ts`);
 
@@ -257,7 +261,8 @@ test("the English documents carry price tokens, all of a valid grammar", () => {
   for (const key of KEYS) assert.ok(PRICE_KEY.test(key), `invalid price key "${key}"`);
   // A malformed token ("{{price:Own Domain}}", "{{price}}") is never left in a string.
   for (const [path, text] of SITE) {
-    const open = (text.match(/\{\{/g) ?? []).length - rolloutTokensIn(text).length;
+    const open =
+      (text.match(/\{\{/g) ?? []).length - rolloutTokensIn(text).length - planTokensIn(text).length;
     assert.equal(
       tokensIn(text).length,
       open,
@@ -282,8 +287,9 @@ test("resolving every document in every currency leaves no token, no gap and no 
   for (const currency of PRICE_CURRENCIES) {
     const missing = [];
     const ctx = { currency, table: TABLE, onMissing: (k) => missing.push(k) };
+    const plan = { locale: "en", table: PLAN_VALUES, onMissing: (k) => missing.push(`plan:${k}`) };
     for (const doc of docs) {
-      const resolved = resolveRollout(resolvePrices(doc, ctx), "en");
+      const resolved = resolveRollout(resolvePlanValues(resolvePrices(doc, ctx), plan), "en");
       for (const [path, text] of strings(resolved, `${doc._type}:${doc.slug}`, [])) {
         assert.ok(
           !text.includes("{{"),

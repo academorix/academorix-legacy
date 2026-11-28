@@ -2,7 +2,7 @@
  * Core `page` documents: home, the sports index, hubs (resources, legal) and company pages.
  * Area pages (safety, trust, AI, pricing) live in their own files.
  */
-import { ACADEMY_PLANS, TRIAL_DAYS, TRIAL_PLAN } from "../../plan-facts";
+import { ACADEMY_PLANS, TRIAL_PLAN } from "../../plan-facts";
 import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF, STATUS_URL } from "../../site";
@@ -14,6 +14,7 @@ import { LEGAL, legalCardSummary, legalHubIntro } from "./legal";
 import { RESOURCES, RESOURCE_ICONS } from "./resources";
 import { SAFETY_HOME_SECTION } from "./safety";
 import { SPORT_DOCS } from "./sports";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../prices/plan-tokens";
 
 const HOME: PageDoc = {
   _type: "page",
@@ -37,7 +38,7 @@ const HOME: PageDoc = {
       ctas: [
         { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         {
-          label: `Start ${TRIAL_DAYS}-day free trial`,
+          label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`,
           href: START_TRIAL_HREF,
           variant: "secondary",
         },
@@ -269,7 +270,7 @@ const HOME: PageDoc = {
       eyebrow: "Pricing",
       title: "Try it free, then grow into it",
       titleMark: "grow into it",
-      lede: `Four plans, sized by athletes, branches and staff, and a ${TRIAL_DAYS}-day free trial with every ${ACADEMY_PLANS[TRIAL_PLAN].name} feature. Guardian safety and the coach, family and athlete apps are in every plan.`,
+      lede: `${planValue("plans.count", "Word")} plans, sized by athletes, branches and staff, and a ${TRIAL_DAYS_TOKEN}-day free trial with every ${ACADEMY_PLANS[TRIAL_PLAN].name} feature. Guardian safety and the coach, family and athlete apps are in every plan.`,
       link: { label: "See pricing and compare plans", href: "/pricing" },
     },
     {
@@ -306,9 +307,9 @@ const HOME: PageDoc = {
       _type: "cta",
       _key: "cta",
       title: "Bring your whole academy with you",
-      body: `Start a ${TRIAL_DAYS}-day free trial with every ${ACADEMY_PLANS[TRIAL_PLAN].name} feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
+      body: `Start a ${TRIAL_DAYS_TOKEN}-day free trial with every ${ACADEMY_PLANS[TRIAL_PLAN].name} feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.`,
       primary: { label: "Book a demo", href: DEMO_HREF },
-      secondary: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
+      secondary: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
     },
   ],
 };

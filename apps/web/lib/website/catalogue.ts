@@ -12,10 +12,10 @@
  *   - `applyCatalogue(doc, catalogue)`, for the page documents: the content loader
  *     (`lib/marketing/content/index.ts`) runs every loaded document through it, so every plan card,
  *     the plan comparison, the estimator, the home pricing teaser and the currency list draw the
- *     catalogue's amounts without a component changing. It replaces only the PRICE TABLES in the
- *     document (plan monthly / yearly / from / overage, the estimator's add-on prices); a figure
- *     written inside a sentence of the document stays as the document has it (listed in the
- *     report of the change that added this file).
+ *     catalogue's amounts without a component changing. It replaces the PRICE TABLES in the
+ *     document (plan monthly / yearly / from / overage, the estimator's add-on prices) and the plan
+ *     cards' figures (athletes, branches, staff logins, card fee, the yearly rule). A figure inside a
+ *     sentence is a token (`{{price:…}}`, `{{plan:…}}`) that `withPriceTokens` fills.
  *
  * Amounts are integer minor units. The wire's `formatted` strings are per language ("AED 449.00",
  * Arabic digits in Arabic); the site prints prices in one way on every language (code + Latin digits,
@@ -33,7 +33,13 @@ import type {
   WebsiteLocale,
 } from "@academorix/api";
 
-import { defaultCurrencyFor, priceTable, resolvePrices } from "@/lib/marketing/prices";
+import {
+  defaultCurrencyFor,
+  planValueTable,
+  priceTable,
+  resolvePlanValues,
+  resolvePrices,
+} from "@/lib/marketing/prices";
 
 import { readCatalogue } from "./client";
 
@@ -128,6 +134,14 @@ function planCard(node: Record<string, unknown>, c: PublicCatalogue): Record<str
   if (isRecord(node.yearly)) next.yearly = merge(node.yearly as Table, plan.yearly, 12);
   if (isRecord(node.fromPrice)) next.fromPrice = merge(node.fromPrice as Table, plan.monthly);
   if (isRecord(node.overage)) next.overage = merge(node.overage as Table, plan.athleteOverage);
+  // The card's figures (limits, card fee) follow the catalogue too, so a document never types them.
+  // 0 is how the catalogue writes "no fixed number": the card's own value then stays.
+  if (typeof node.includedAthletes === "number" && plan.capacity.athletes > 0)
+    next.includedAthletes = plan.capacity.athletes;
+  if ("maxBranches" in node) next.maxBranches = plan.capacity.branches;
+  if ("staffLogins" in node) next.staffLogins = plan.capacity.staffLogins;
+  if (typeof node.paymentFeeBps === "number" && Number.isFinite(plan.payFeeBps))
+    next.paymentFeeBps = plan.payFeeBps;
   return next;
 }
 
@@ -167,6 +181,12 @@ function walk(value: unknown, c: PublicCatalogue): unknown {
     if ("monthly" in node && "overage" in node && "limits" in node) node = planCard(node, c);
     else if (Array.isArray(node.prices) && "label" in node) node = estimatorAddOn(node, c);
   }
+  // The plans section's yearly rule ("10 months for 12"): the catalogue's, when it carries one.
+  if (typeof node.annualMonthsCharged === "number" && Array.isArray(node.plans)) {
+    const months = c.plans[0]?.annualMonthsCharged;
+    if (Number.isInteger(months) && months !== node.annualMonthsCharged)
+      node = { ...node, annualMonthsCharged: months };
+  }
   let out: Record<string, unknown> | null = null;
   for (const [k, v] of Object.entries(node)) {
     let n = walk(v, c);
@@ -191,7 +211,8 @@ export function applyCatalogue<T>(doc: T, catalogue: PublicCatalogue | null): T 
 const reportedTokens = new Set<string>();
 
 /**
- * `doc` with its price TOKENS filled (`lib/marketing/prices/tokens.ts`): from the catalogue when the
+ * `doc` with its price TOKENS filled (`lib/marketing/prices/tokens.ts`), then its plan-value tokens
+ * (`lib/marketing/prices/plan-tokens.ts`): from the catalogue when the
  * endpoint answers, from the price book in code when it does not, in the currency a server render of
  * `locale` opens in (the visitor's own choice, cookie or country, replaces it on the client, as for
  * the plan cards). Run after translation: a dictionary entry carries the same token as its English
@@ -200,13 +221,40 @@ const reportedTokens = new Set<string>();
  */
 export async function withPriceTokens<T>(doc: T, locale: string): Promise<T> {
   const { catalogue } = await getCatalogue();
-  return resolvePrices(doc, {
+  const priced = resolvePrices(doc, {
     currency: defaultCurrencyFor(locale),
     table: priceTable(catalogue),
     onMissing: (key) => {
       if (reportedTokens.has(key)) return;
       reportedTokens.add(key);
       console.error(`[prices] no price for token "${key}"; its amount is left out`);
+    },
+  });
+  // The plan values (`{{plan:…}}`: trial days, limits, fees, founding terms), from the same read.
+  return resolvePlanValues(priced, {
+    locale,
+    table: planValueTable(catalogue),
+    onMissing: (key) => {
+      if (reportedTokens.has(`plan:${key}`)) return;
+      reportedTokens.add(`plan:${key}`);
+      console.error(`[prices] no plan value for token "${key}"; it is left out`);
+    },
+  });
+}
+
+/**
+ * `doc` with its plan-value tokens alone filled (`{{plan:…}}`): for the documents that carry no
+ * price, such as the navigation ("Start {{plan:trial.days}}-day free trial").
+ */
+export async function withPlanValues<T>(doc: T, locale: string): Promise<T> {
+  const { catalogue } = await getCatalogue();
+  return resolvePlanValues(doc, {
+    locale,
+    table: planValueTable(catalogue),
+    onMissing: (key) => {
+      if (reportedTokens.has(`plan:${key}`)) return;
+      reportedTokens.add(`plan:${key}`);
+      console.error(`[prices] no plan value for token "${key}"; it is left out`);
     },
   });
 }

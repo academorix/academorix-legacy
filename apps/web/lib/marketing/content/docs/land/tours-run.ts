@@ -20,13 +20,7 @@
  * refund and expense limits and the trial length come from the price book and the domain defaults
  * (`@academorix/domain`), formatted with the shared money formatter from integer minor units.
  */
-import {
-  ACADEMY_PLANS,
-  ACADEMY_PLAN_CURRENCY,
-  ADD_ONS,
-  TRIAL_DAYS,
-  type AcademyPlanId,
-} from "../../../plan-facts";
+import { ACADEMY_PLANS, ACADEMY_PLAN_CURRENCY, type AcademyPlanId } from "../../../plan-facts";
 import {
   DEFAULT_EXPENSE_POLICY,
   DEFAULT_REFUND_APPROVAL_THRESHOLD_MINOR,
@@ -34,13 +28,13 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { formatPrice } from "../../../prices/money";
-import { formatFeeBps } from "../../../prices/percent";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
+const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
 const FINE = "The trial needs no card. No VAT on Academorix prices.";
 const PLATFORM = { label: "Platform overview", href: "/product" };
@@ -59,14 +53,10 @@ const APPROVAL_OVER = aed(DEFAULT_EXPENSE_POLICY.approvalThresholdMinor);
 const PLAN = (id: AcademyPlanId) => ACADEMY_PLANS[id].name;
 
 /** Academorix Pay's fee on a family card payment, from the plan's basis points: "1.5%", "0.75%". */
-const payFee = (id: AcademyPlanId) =>
-  formatFeeBps(ACADEMY_PLANS[id].payFeeBps, { atLeastOneDecimal: true });
+const payFee = (id: AcademyPlanId) => `${planValue(`${id}.fee_pct`, "1dp")}%`;
 
 /** Employees included in payroll on a plan (the Payroll and WPS add-on, price book). */
-const payrollIncluded = (id: AcademyPlanId) => {
-  const on = ADD_ONS.payroll.perPlan[id];
-  return on.kind === "included" ? (on.quantity ?? 0) : 0;
-};
+const payrollIncluded = (id: AcademyPlanId) => planValue(`addon.payroll.${id}.included`);
 
 /** A shot captured from the board (`land-shot.mjs grab … --frame stage tours-run/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {

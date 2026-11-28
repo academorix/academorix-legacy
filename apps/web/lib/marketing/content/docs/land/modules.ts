@@ -44,16 +44,17 @@
  *   Staff) is the `bold` look: wrap the page in `boldLook()` below; boards with `lm-` classes
  *   (Schedule, Front desk) are the standard look and need nothing.
  */
-import { ACADEMY_PLANS, ADD_ONS, TRIAL_DAYS } from "../../../plan-facts";
+import { ACADEMY_PLANS, ADD_ONS } from "../../../plan-facts";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
+const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
 const FINE = "The trial needs no card. No VAT on Academorix prices.";
 const PLATFORM = { label: "Platform overview", href: "/product" };
@@ -1807,7 +1808,10 @@ const STAFF: PageDoc = {
 /* ----------------------------------------------------------------------------------- branches */
 
 const { starter, pro, business, enterprise } = ACADEMY_PLANS;
-const branchWord = (n: number) => `${n} ${n === 1 ? "branch" : "branches"}`;
+/** "{{plan:pro.branches}} branches": the token, and the noun the plan tables' figure takes. */
+const branchWord = (plan: "starter" | "pro" | "business", n: number) =>
+  `${planValue(`${plan}.branches`)} ${n === 1 ? "branch" : "branches"}`;
+const BRANCHES_OF = (plan: "pro" | "business") => planValue(`${plan}.branches`);
 const perMonth = (plan: "starter" | "pro" | "business" | "enterprise") =>
   `${price(`plan.${plan}.month`)} a month · no VAT`;
 /** The extra-branch add-on's price on Pro and on Business: price tokens. */
@@ -1837,7 +1841,7 @@ const BRANCHES: PageDoc = {
       markStyle: "ink",
       body: "Three sites should not mean three spreadsheets. One academy keeps each branch's own timetable, settings and prices, shows them side by side, and gives each person only the branches they are given.",
       ctas: [DEMO, TRIAL],
-      note: `${pro.name} includes ${pro.limits.branches} branches and ${business.name} includes ${business.limits.branches}. The trial needs no card.`,
+      note: `${pro.name} includes ${BRANCHES_OF("pro")} branches and ${business.name} includes ${BRANCHES_OF("business")}. The trial needs no card.`,
       shot: shot(
         "branches-hero",
         1600,
@@ -2053,25 +2057,25 @@ const BRANCHES: PageDoc = {
       tone: "muted",
       eyebrow: "Plans and growth",
       title: "Branches by plan",
-      lede: `Multi-branch is self-serve: pick ${pro.name} for two sites or ${business.name} for five, and add branches as you open them. Talk to us when it is a group of academies.`,
+      lede: `Multi-branch is self-serve: pick ${pro.name} for ${planValue("pro.branches", "word")} sites or ${business.name} for ${planValue("business.branches", "word")}, and add branches as you open them. Talk to us when it is a group of academies.`,
       plans: [
         {
           name: starter.name,
-          count: branchWord(starter.limits.branches ?? 1),
-          body: "One site, one academy",
+          count: branchWord("starter", starter.limits.branches ?? 1),
+          body: `${planValue("starter.branches", "Word")} site, ${planValue("starter.academies", "word")} academy`,
           price: perMonth("starter"),
         },
         {
           name: pro.name,
-          count: branchWord(pro.limits.branches ?? 2),
-          body: "Two sites, self-serve",
+          count: branchWord("pro", pro.limits.branches ?? 2),
+          body: `${planValue("pro.branches", "Word")} sites, self-serve`,
           price: perMonth("pro"),
           highlight: true,
         },
         {
           name: business.name,
-          count: branchWord(business.limits.branches ?? 5),
-          body: `Five sites, with areas, and ${business.organization.academies} academies`,
+          count: branchWord("business", business.limits.branches ?? 5),
+          body: `${planValue("business.branches", "Word")} sites, with areas, and ${planValue("business.academies")} academies`,
           price: perMonth("business"),
           highlight: true,
         },
@@ -2090,7 +2094,7 @@ const BRANCHES: PageDoc = {
           "branches-extra",
           1600,
           929,
-          `Adding a branch beyond the plan: ${pro.name} includes ${pro.limits.branches} branches and a third is ${PRO_BRANCH_ADD_ON} a month, with the price for the days left in the month`,
+          `Adding a branch beyond the plan: ${pro.name} includes ${BRANCHES_OF("pro")} branches and each one more is ${PRO_BRANCH_ADD_ON} a month, with the price for the days left in the month`,
         ),
       },
     },
@@ -2166,7 +2170,7 @@ const BRANCHES: PageDoc = {
       card: {
         icon: "layers",
         title: "Organization level",
-        body: `One switcher for the organization and its academies, roll-ups per currency and roles with reach. ${enterprise.name} includes ${enterprise.organization.academies} academies.`,
+        body: `One switcher for the organization and its academies, roll-ups per currency and roles with reach. ${enterprise.name} includes ${planValue("enterprise.academies")} academies.`,
         link: { label: "Enterprise and organizations", href: "/enterprise" },
       },
     },
@@ -2195,7 +2199,7 @@ const BRANCHES: PageDoc = {
         },
         {
           q: "What happens at my plan's branch limit?",
-          a: `${pro.name} includes ${pro.limits.branches} branches and ${business.name} includes ${business.limits.branches}. Until the extra-branch add-on ships, a branch past your plan is declined, so choose the plan that fits.`,
+          a: `${pro.name} includes ${BRANCHES_OF("pro")} branches and ${business.name} includes ${BRANCHES_OF("business")}. Until the extra-branch add-on ships, a branch past your plan is declined, so choose the plan that fits.`,
         },
         {
           q: "What do families see?",
@@ -2230,7 +2234,7 @@ const BRANCHES: PageDoc = {
         { title: "Enterprise", body: "Groups of academies", href: "/enterprise" },
         {
           title: "Pricing",
-          body: `Plans, add-ons and the ${TRIAL_DAYS}-day trial`,
+          body: `Plans, add-ons and the ${TRIAL_DAYS_TOKEN}-day trial`,
           href: "/pricing",
         },
       ],

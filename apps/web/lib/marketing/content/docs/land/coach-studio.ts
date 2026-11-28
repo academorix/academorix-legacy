@@ -14,16 +14,17 @@
  * Numbers are never typed where code has them: surface sizes come from Coach Studio's surface
  * geometry, the first plan's name and the trial length from the price book.
  */
-import { ACADEMY_PLANS, SELF_SERVE_PLANS, TRIAL_DAYS } from "../../../plan-facts";
+import { ACADEMY_PLANS, SELF_SERVE_PLANS } from "../../../plan-facts";
 import { pitchSize } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, Cta, PageDoc, StudioLayer, StudioSport } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL: Cta = { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF };
+const TRIAL: Cta = { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF };
 /** The plan Coach Studio starts on (every plan has it). */
 const FIRST_PLAN = ACADEMY_PLANS[SELF_SERVE_PLANS[0]!].name;
 

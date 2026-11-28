@@ -22,8 +22,6 @@ import {
   ACADEMY_PLANS,
   ADD_ONS,
   METERS,
-  PLAN_CATALOGUE,
-  TRIAL_DAYS,
   TRIAL_PLAN,
   type AcademyPlanId,
   type AddOnId,
@@ -40,11 +38,12 @@ import type {
   PageDoc,
   ProductShot,
 } from "../../schema";
+import { TRIAL_DAYS_TOKEN, planValue } from "../../../prices/plan-tokens";
 
 /* ------------------------------------------------------------------------------------- shared */
 
 const DEMO: Cta = { label: "Book a demo", href: DEMO_HREF, variant: "primary" };
-const TRIAL_LABEL = `Start ${TRIAL_DAYS}-day free trial`;
+const TRIAL_LABEL = `Start ${TRIAL_DAYS_TOKEN}-day free trial`;
 const TRIAL: Cta = { label: TRIAL_LABEL, href: START_TRIAL_HREF };
 const TRIAL_OUTLINE: Cta = { ...TRIAL, variant: "secondary" };
 const FINE = "The trial needs no card. No VAT on Academorix prices.";
@@ -53,7 +52,6 @@ const { starter, pro, business, enterprise } = ACADEMY_PLANS;
 
 const andList = (names: string[]): string =>
   names.length < 2 ? (names[0] ?? "") : `${names.slice(0, -1).join(", ")} and ${names.at(-1)}`;
-const count = (n: number) => n.toLocaleString("en");
 
 /** A shot captured from a canvas-v21-4 board (`scripts/land-shot.mjs grab … tours-grow/<name>`). */
 function shot(name: string, width: number, height: number, alt: string): ProductShot {
@@ -100,8 +98,7 @@ const DOMAIN_LINE = [
 const PLUS = (plan: AcademyPlanId) => `${ACADEMY_PLANS[plan].name}+`;
 
 /** Developer API requests on a plan, from the plan catalogue. */
-const API_REQUESTS = (plan: AcademyPlanId) =>
-  count(PLAN_CATALOGUE[plan].allowances["api.requests"]);
+const API_REQUESTS = (plan: AcademyPlanId) => planValue(`${plan}.api_requests`);
 const API_FROM = ACADEMY_PLANS[ADD_ONS.developer_api.minimumPlan ?? "business"].name;
 
 /* ===================================================================================== WEBSITES */
@@ -1118,15 +1115,11 @@ const setupOnce = (id: AddOnId): string | undefined => {
   return plan ? `Set-up ${price(`addon.${id}.${plan}.setup`)} once` : undefined;
 };
 
-const streamUnits = (plan: AcademyPlanId) => {
-  const a = PLAN_CATALOGUE[plan].allowances;
-  return `${count(a["stream.minutes_stored"])} stored, ${count(a["stream.minutes_delivered"])} delivered`;
-};
-const STREAM_ADDON = ADD_ONS.live_streaming.includedUnits ?? {};
+const streamUnits = (plan: AcademyPlanId) =>
+  `${planValue(`${plan}.stream_stored`)} stored, ${planValue(`${plan}.stream_delivered`)} delivered`;
 
 const VIDEO = METERS["video.footage_minutes"];
-const videoHours = (plan: AcademyPlanId) =>
-  PLAN_CATALOGUE[plan].allowances["video.footage_minutes"] / VIDEO.per;
+const videoHours = (plan: AcademyPlanId) => planValue(`${plan}.video_hours`);
 const VIDEO_HOUR = VIDEO.overage ? price("meter.video.footage_minutes") : "";
 
 const PRICE_TABLE: GrowPricesSection = {
@@ -1170,7 +1163,7 @@ const PRICE_TABLE: GrowPricesSection = {
         row(
           "live_streaming",
           "Live streaming",
-          `${count(STREAM_ADDON["stream.minutes_stored"] ?? 0)} minutes stored, ${count(STREAM_ADDON["stream.minutes_delivered"] ?? 0)} delivered`,
+          `${planValue("addon.live_streaming.includes.stream_stored")} minutes stored, ${planValue("addon.live_streaming.includes.stream_delivered")} delivered`,
           (on, p) => (on.kind === "included" ? streamUnits(p) : undefined),
         ),
         row("e_signatures", "E-signatures", ADD_ONS.e_signatures.fairUse),
@@ -1185,9 +1178,9 @@ const PRICE_TABLE: GrowPricesSection = {
           "Pay runs, payslips and the WPS file",
           (on, p) =>
             on.kind === "price" && on.includedUnits && on.perUnit
-              ? `${on.includedUnits} employees, then ${price(`addon.payroll.${p}.unit`)} each`
+              ? `${planValue(`addon.payroll.${p}.included`)} employees, then ${price(`addon.payroll.${p}.unit`)} each`
               : on.kind === "included" && on.quantity && on.perUnit
-                ? `${on.quantity}, then ${price(`addon.payroll.${p}.unit`)} each`
+                ? `${planValue(`addon.payroll.${p}.included`)}, then ${price(`addon.payroll.${p}.unit`)} each`
                 : undefined,
           { status: LIVE },
         ),
@@ -1197,7 +1190,7 @@ const PRICE_TABLE: GrowPricesSection = {
             : undefined,
         ),
         row("extra_academy", "Extra academy", undefined, (on, p) =>
-          on.kind === "contract" ? `${PLAN_CATALOGUE[p].capacity.academies} included` : undefined,
+          on.kind === "contract" ? `${planValue(`${p}.academies`)} included` : undefined,
         ),
         row("extra_staff_login", "Extra staff login", undefined),
       ],
@@ -1214,7 +1207,7 @@ const PRICE_TABLE: GrowPricesSection = {
             if (on.kind === "included")
               return {
                 kind: "included" as const,
-                text: `${count(on.quantity ?? 0)} included`,
+                text: `${planValue(`addon.wearables.${p}.included`)} included`,
                 sub: on.perUnit ? `then ${price(`addon.wearables.${p}.unit`)}` : undefined,
               };
             return cell("wearables", p, () => "a connected athlete");
@@ -1254,7 +1247,7 @@ const PRICE_TABLE: GrowPricesSection = {
             on.kind === "price"
               ? ADD_ONS.guided_onboarding.variants?.[p]
               : on.kind === "included"
-                ? `${PLAN_CATALOGUE[p].minimumTermMonths} month minimum term`
+                ? `${planValue(`${p}.term_months`)} month minimum term`
                 : undefined,
           { statusNote: `Included on ${enterprise.name}` },
         ),
@@ -1844,7 +1837,7 @@ const SETUP: PageDoc = {
       ],
       links: [
         { label: "Branding and white label", href: "/white-label" },
-        { label: `Pricing and the ${TRIAL_DAYS}-day trial`, href: "/pricing" },
+        { label: `Pricing and the ${TRIAL_DAYS_TOKEN}-day trial`, href: "/pricing" },
       ],
       scene: "tray",
       flip: true,
@@ -2088,7 +2081,7 @@ const SETUP: PageDoc = {
         { title: "Branches", body: "Copy the set-up to a second site", href: "/product/branches" },
         {
           title: "Pricing",
-          body: `Plans, add-ons and the ${TRIAL_DAYS}-day trial`,
+          body: `Plans, add-ons and the ${TRIAL_DAYS_TOKEN}-day trial`,
           href: "/pricing",
         },
         {

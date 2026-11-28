@@ -6,7 +6,7 @@
 export const STRINGS: Record<string, string> = {
   // Primary actions
   "Start free trial": "ابدأ التجربة المجانية",
-  "Start 15-day free trial": "ابدأ تجربة مجانية لمدة 15 يومًا",
+  "Start {{plan:trial.days}}-day free trial": "ابدأ تجربة مجانية لمدة {{plan:trial.days}} يومًا",
   "Open dashboard": "افتح لوحة التحكم",
   "Learn more": "اعرف المزيد",
   "Start a 15-day free trial with every Pro feature and no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":

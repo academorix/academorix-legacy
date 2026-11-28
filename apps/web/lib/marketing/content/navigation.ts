@@ -26,6 +26,7 @@ import {
   PRODUCT_BAR_PAGES,
   type ProductBarPage,
 } from "../product-bar";
+import { TRIAL_DAYS_TOKEN } from "../prices/plan-tokens";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections";
 import { LOCAL_LIBRARY } from "./library";
 import type {
@@ -390,7 +391,7 @@ const BASE: NavigationDoc = {
   ctas: {
     demo: { label: "Book a demo", href: DEMO_HREF },
     signIn: { label: "Sign in", href: SIGN_IN_CONTENT_HREF },
-    startTrial: { label: "Start 15-day free trial", href: START_TRIAL_HREF },
+    startTrial: { label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`, href: START_TRIAL_HREF },
     dashboard: { label: "Open dashboard", href: CONSOLE_HOME_HREF },
   },
   footerLinks: [

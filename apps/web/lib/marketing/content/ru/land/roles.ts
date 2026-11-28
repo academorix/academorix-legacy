@@ -86,8 +86,8 @@ export const STRINGS: Record<string, string> = {
     "Медицинские данные и данные по защите детей остаются закрытыми",
   "From sign-up to your first register": "От регистрации до первого журнала посещаемости",
   Start: "Старт",
-  "Book a demo, or start the 15-day free trial with no card.":
-    "Запишитесь на демо или начните 15-дневный бесплатный период без карты.",
+  "Book a demo, or start the {{plan:trial.days}}-day free trial with no card.":
+    "Запишитесь на демо или начните {{plan:trial.days}}-дневный бесплатный период без карты.",
   "Bring your data": "Принесите ваши данные",
   "We import families, athletes and groups from your spreadsheets, and open balances come across as invoices.":
     "Мы импортируем семьи, спортсменов и группы из ваших таблиц, а открытые остатки переходят как счета.",
@@ -950,11 +950,11 @@ export const STRINGS: Record<string, string> = {
   "A lapsed check blocks the coach from being assigned to a class.":
     "Просроченная проверка не даёт назначить тренера на класс.",
   "Monthly or yearly": "Помесячно или ежегодно",
-  "Pay monthly, or once a year and pay for 10 months. Enterprise is a 12-month contract that can start with your school year.":
-    "Платите помесячно или раз в год и платите за 10 месяцев. Enterprise это 12-месячный договор, который может начаться с вашего учебного года.",
+  "Pay monthly, or once a year and pay for {{plan:plans.annual_months}} months. Enterprise is a {{plan:enterprise.term_months}}-month contract that can start with your school year.":
+    "Платите помесячно или раз в год и платите за {{plan:plans.annual_months}} месяцев. Enterprise это {{plan:enterprise.term_months}}-месячный договор, который может начаться с вашего учебного года.",
   "One invoice from us": "Один счёт от нас",
-  "The organisation that subscribes gets one invoice from us for all its sites, in AED. No VAT is charged on Academorix prices.":
-    "Организация, которая оформляет подписку, получает от нас один счёт на все площадки, в дирхамах. НДС на цены Academorix не начисляется.",
+  "The organisation that subscribes gets one invoice from us for all its sites, in {{plan:plans.currency}}. No VAT is charged on Academorix prices.":
+    "Организация, которая оформляет подписку, получает от нас один счёт на все площадки, в валюте {{plan:plans.currency}}. НДС на цены Academorix не начисляется.",
   "Unlimited staff logins on Business and Enterprise. Each coach sees only the schools and classes they deliver.":
     "Неограниченное число аккаунтов сотрудников в Business и Enterprise. Каждый тренер видит только школы и классы, которые он ведёт.",
   "Pupil data stays minimal: first name, class and medical notes where needed. Access is logged, and personal data is hosted on Google Cloud in Doha, Qatar.":
@@ -965,11 +965,14 @@ export const STRINGS: Record<string, string> = {
   "The bursar's billing contact and purchase order process":
     "Контакт бухгалтера школы для счетов и процесс заказа на покупку",
   "Plans school programmes choose": "Тарифы, которые выбирают школьные программы",
-  "750 athletes · unlimited staff": "750 спортсменов · без ограничения сотрудников",
+  "{{plan:business.athletes}} athletes · unlimited staff":
+    "{{plan:business.athletes}} спортсменов · без ограничения сотрудников",
 
-  "2,000 athletes · 5 academies": "2,000 спортсменов · 5 академий",
+  "{{plan:enterprise.athletes}} athletes · {{plan:enterprise.academies}} academies":
+    "{{plan:enterprise.athletes}} спортсменов · {{plan:enterprise.academies}} академий",
   "From {{price:plan.enterprise.month}}": "От {{price:plan.enterprise.month}}",
-  "a month, 12 months": "в месяц, 12 месяцев",
+  "a month, {{plan:enterprise.term_months}} months":
+    "в месяц, {{plan:enterprise.term_months}} месяцев",
   "No VAT charged. Starter and Pro suit a single school club.":
     "НДС не взимается. Starter и Pro подходят для одного школьного кружка.",
   "From first call to first club": "От первого звонка до первого кружка",

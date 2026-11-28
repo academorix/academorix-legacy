@@ -2,8 +2,8 @@
  * Russian: the pricing page. See `./index.ts` for the voice and the rules.
  */
 export const STRINGS: Record<string, string> = {
-  "Four plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a 15-day free trial. Coach, family and athlete apps in every plan.":
-    "Четыре тарифа для спортивных академий — от Starter до Enterprise, в валютах стран Залива или в USD, и 15-дневный бесплатный пробный период. Приложения для тренеров, семей и спортсменов — в каждом тарифе.",
+  "{{plan:plans.count|Word}} plans for sports academies, Starter to Enterprise, in Gulf currencies or USD, and a {{plan:trial.days}}-day free trial. Coach, family and athlete apps in every plan.":
+    "{{plan:plans.count|Word}} тарифа для спортивных академий — от Starter до Enterprise, в валютах стран Залива или в USD, и {{plan:trial.days}}-дневный бесплатный пробный период. Приложения для тренеров, семей и спортсменов — в каждом тарифе.",
   "Pay for the academy you run": "Платите за ту академию, которой управляете",
   "Start with a 15-day free trial of every Pro feature, then pick the plan that fits your athletes, branches and staff. Every plan includes the coach, family and athlete apps, and guardian safety.":
     "Начните с 15-дневного бесплатного пробного периода со всеми функциями Pro, а затем выберите тариф под ваших спортсменов, филиалы и сотрудников. В каждый тариф входят приложения для тренеров, семей и спортсменов, а также безопасность детей.",
@@ -28,7 +28,8 @@ export const STRINGS: Record<string, string> = {
   "Player cards and notifications": "Карточки игроков и уведомления",
   Starter: "Starter",
   "Small academies getting off spreadsheets.": "Небольшим академиям, которые уходят от таблиц.",
-  "50 athletes · 1 branch · 5 staff logins": "50 спортсменов · 1 филиал · 5 входов для сотрудников",
+  "{{plan:starter.athletes}} athletes · {{plan:starter.branches}} branch · {{plan:starter.staff_logins}} staff logins":
+    "{{plan:starter.athletes}} спортсменов · {{plan:starter.branches}} филиал · {{plan:starter.staff_logins}} входов для сотрудников",
   "Memberships & payment plans": "Абонементы и планы оплаты",
   "Coach Studio (tactics)": "Coach Studio (тактика)",
   "Your crest & colours in the apps": "Ваш герб и цвета в приложениях",
@@ -36,8 +37,8 @@ export const STRINGS: Record<string, string> = {
   Pro: "Pro",
   "Growing academies with more squads and programmes.":
     "Растущим академиям с большим числом составов и программ.",
-  "200 athletes · 2 branches · 15 staff logins":
-    "200 спортсменов · 2 филиала · 15 входов для сотрудников",
+  "{{plan:pro.athletes}} athletes · {{plan:pro.branches}} branches · {{plan:pro.staff_logins}} staff logins":
+    "{{plan:pro.athletes}} спортсменов · {{plan:pro.branches}} филиала · {{plan:pro.staff_logins}} входов для сотрудников",
   "Everything in Starter": "Всё из Starter",
   "Trials, leads & waitlist": "Пробные занятия, заявки и лист ожидания",
   "Private sessions": "Индивидуальные занятия",
@@ -48,8 +49,8 @@ export const STRINGS: Record<string, string> = {
   "Most popular": "Самый популярный",
   Business: "Business",
   "Multi-branch academies.": "Академиям с несколькими филиалами.",
-  "750 athletes · 5 branches · unlimited staff logins":
-    "750 спортсменов · 5 филиалов · без ограничения входов для сотрудников",
+  "{{plan:business.athletes}} athletes · {{plan:business.branches}} branches · unlimited staff logins":
+    "{{plan:business.athletes}} спортсменов · {{plan:business.branches}} филиалов · без ограничения входов для сотрудников",
   "Everything in Pro": "Всё из Pro",
   "Multi-branch & regions": "Несколько филиалов и регионы",
   "Finance, expenses & payroll": "Финансы, расходы и зарплата",
@@ -61,8 +62,8 @@ export const STRINGS: Record<string, string> = {
   "Priority support": "Приоритетная поддержка",
   Enterprise: "Enterprise",
   "Groups, federations and schools.": "Группам, федерациям и школам.",
-  "2,000 athletes · unlimited branches · unlimited staff logins":
-    "2 000 спортсменов · без ограничения филиалов · без ограничения входов для сотрудников",
+  "{{plan:enterprise.athletes}} athletes · unlimited branches · unlimited staff logins":
+    "{{plan:enterprise.athletes}} спортсменов · без ограничения филиалов · без ограничения входов для сотрудников",
   "Everything in Business": "Всё из Business",
   "SSO & choice of data location": "SSO и выбор места хранения данных",
   "SLA & dedicated manager": "SLA и персональный менеджер",
@@ -137,8 +138,8 @@ export const STRINGS: Record<string, string> = {
   "On a paid plan nothing stops when you pass your plan's athletes. Billing for extra athletes is coming: we'll publish its price and give you notice before it starts. The free trial stops at 200 athletes, so you choose a plan to add more.":
     "На платном тарифе ничего не блокируется, когда вы превышаете лимит спортсменов. Оплата дополнительных спортсменов скоро появится: мы опубликуем цену и заранее предупредим до её начала. Пробный период ограничен 200 спортсменами — чтобы добавить больше, выберите тариф.",
   "What is the payment fee?": "Что такое комиссия за платежи?",
-  "A percentage of each online payment families make to your academy through Academorix: 1.5% on Starter, 1% on Pro, 0.75% on Business and 0.5% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.":
-    "Процент от каждого онлайн-платежа, который семьи вносят вашей академии через Academorix: 1.5% на Starter, 1% на Pro, 0.75% на Business и 0.5% на Enterprise. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix и показываются до того, как вы включите платежи. Если вы возвращаете деньги семье, соответствующая часть нашей комиссии тоже возвращается.",
+  "A percentage of each online payment families make to your academy through Academorix: {{plan:starter.fee_pct}}% on Starter, {{plan:pro.fee_pct}}% on Pro, {{plan:business.fee_pct}}% on Business and {{plan:enterprise.fee_pct}}% on Enterprise. Card processing fees charged by the payment provider apply on top of the Academorix payment fee, and are shown before you switch payments on. When you refund a family, the matching part of our fee is refunded too.":
+    "Процент от каждого онлайн-платежа, который семьи вносят вашей академии через Academorix: {{plan:starter.fee_pct}}% на Starter, {{plan:pro.fee_pct}}% на Pro, {{plan:business.fee_pct}}% на Business и {{plan:enterprise.fee_pct}}% на Enterprise. Комиссии за обработку карт, взимаемые платёжным провайдером, взимаются сверх комиссии Academorix и показываются до того, как вы включите платежи. Если вы возвращаете деньги семье, соответствующая часть нашей комиссии тоже возвращается.",
   "Can I switch plans?": "Можно ли сменить тариф?",
   "Yes. Upgrades apply straight away and are prorated; downgrades apply at the end of your billing period. Your data, history and settings come with you.":
     "Да. Повышение тарифа применяется сразу с пересчётом стоимости, понижение — в конце расчётного периода. Ваши данные, история и настройки сохраняются.",

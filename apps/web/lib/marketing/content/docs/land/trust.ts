@@ -16,9 +16,9 @@
  * checked stays off the page (see the trust area's hand-over notes).
  */
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
-import { TRIAL_DAYS } from "../../../plan-facts";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc } from "../../schema";
+import { TRIAL_DAYS_TOKEN } from "../../../prices/plan-tokens";
 
 /** A per-check price from the price book: a token the content loader fills in the visitor's currency. */
 const perCheck = (key: "checks.identity" | "checks.background") => price(`meter.${key}`);
@@ -1416,7 +1416,7 @@ const DATA_RESIDENCY: PageDoc = {
       // on the lime slab the primary is the slab's ink button, the trial an ink ring (PAGE-TYPES 11)
       primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
       secondary: {
-        label: `Start ${TRIAL_DAYS}-day free trial`,
+        label: `Start ${TRIAL_DAYS_TOKEN}-day free trial`,
         href: START_TRIAL_HREF,
         variant: "secondary",
       },

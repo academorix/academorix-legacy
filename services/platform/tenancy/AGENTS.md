@@ -19,7 +19,8 @@
 - Tenant and scope come from AuthData (`tenantCaller()`), never from input.
 - Seed endpoints (`seed`, `seedWorld`, `startSeedWorld`, `devFoundingChoice`) are public only
   because of the local-dev guard `openDevSeedHere` (`services/lib/seed/open-dev-seed.ts`: Encore's
-  `appMeta()`, local cloud only; `not_found` everywhere else); never deploy a variant without it
+  `appMeta()`, cloud local AND type development or test, both required; `not_found` everywhere
+  else, type test in any other cloud included); never deploy a variant without it
   (CTO ruling 28 Nov, ACA-2654; `dev-seed-guard.test.ts`).
 - A sandbox academy (`sandbox.ts`, row 20.28) is its own tenant with `tenants.sandbox_of` set to
   its live academy: no plan row, payments on Stripe TEST mode (commerce `paymentProviderFor` picks

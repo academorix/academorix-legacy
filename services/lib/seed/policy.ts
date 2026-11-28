@@ -124,12 +124,23 @@ export function resetAllowed(env: SeedEnvironment): boolean {
 }
 
 /**
- * Whether the open (unauthenticated) `/dev/seed*` endpoints may run: a local run only. A cloud
- * environment — Encore "development" included — is reachable from the internet, so it seeds
- * through the SeedKey-protected `/ops/*` triggers instead.
+ * The Encore environment types a local run declares: `encore run` ("development") and `encore test`
+ * ("test"). Only half of the open-seed rule: the cloud must also be "local" (openDevSeedAllowed).
+ */
+export const OPEN_DEV_SEED_TYPES: readonly string[] = ["development", "test"];
+
+/**
+ * Whether the open (unauthenticated) `/dev/seed*` endpoints may run: a local run only. Two checks,
+ * BOTH required (CTO ruling 28 Nov, ACA-2654): the cloud is exactly "local" AND the type is one of
+ * OPEN_DEV_SEED_TYPES ("development" or "test"); a staging-family or production name is refused on
+ * top. Type "test" alone never opens them: `encore test` in a cloud (gcp, aws, encore) is refused.
+ * A cloud environment — Encore "development" included — is reachable from the internet, so it
+ * seeds through the SeedKey-protected `/ops/*` triggers instead.
  */
 export function openDevSeedAllowed(env: SeedEnvironment): boolean {
-  return isDevelopment(env) && env.cloud === "local";
+  const localCloud = env.cloud === "local";
+  const localType = OPEN_DEV_SEED_TYPES.includes(env.type);
+  return localCloud && localType && !isStagingFamily(env) && !isProduction(env);
 }
 
 /** A reset's typed confirmation must name the environment it wipes (`{ "confirm": "staging-gcp" }`). */

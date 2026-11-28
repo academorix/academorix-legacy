@@ -13,7 +13,8 @@ import { openDevSeedAllowed } from "./policy";
  * variable, header, cookie or request field a deployed environment (or a caller) could set, and it
  * takes no argument, so no caller can hand it another environment. The answer is `openDevSeedAllowed`
  * (./policy.ts): Encore's `local` cloud running `encore run` (type "development") or `encore test`
- * (type "test") on this machine, never a staging or production name. A deployed environment's cloud
+ * (type "test") on this machine — cloud local AND one of those types, both required, so type "test"
+ * in any other cloud is refused — never a staging or production name. A deployed environment's cloud
  * is never "local", so every deployed environment (staging, Encore dev, previews, production) is
  * refused. tenancy/dev-seed-guard.test.ts runs all four under staging and production metas.
  */

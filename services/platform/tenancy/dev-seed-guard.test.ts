@@ -42,6 +42,10 @@ const DEPLOYED: Meta[] = [
   { name: "dev", type: "development", cloud: "encore" },
   { name: "pr-7", type: "ephemeral", cloud: "aws" },
   { name: "local", type: "development", cloud: "gcp" },
+  // type "test" is admitted only with the local cloud (CTO 28 Nov): encore test in a cloud is refused
+  { name: "local", type: "test", cloud: "gcp" },
+  { name: "local", type: "test", cloud: "aws" },
+  { name: "local", type: "test", cloud: "encore" },
 ];
 
 /** Production metas: each must refuse all four. */

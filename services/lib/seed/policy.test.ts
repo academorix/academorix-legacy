@@ -3,6 +3,7 @@ import { describe, expect, it } from "vitest";
 import {
   demoAddressesSuppressed,
   isProduction,
+  OPEN_DEV_SEED_TYPES,
   PRODUCTION_ENVIRONMENTS,
   STAGING_SEED_ENVIRONMENTS,
   openDevSeedAllowed,
@@ -224,6 +225,19 @@ describe("the one local-dev guard of the four open tenancy seeds (CTO 28 Nov, AC
       env("local", "ephemeral", "local"),
     ];
     expect(open(odd)).toEqual(all(odd, false));
+  });
+
+  it("type test opens nothing outside the local cloud: both checks are required (CTO 28 Nov)", () => {
+    expect(OPEN_DEV_SEED_TYPES).toEqual(["development", "test"]);
+    const testInACloud = [
+      env("local", "test", "gcp"),
+      env("local", "test", "aws"),
+      env("local", "test", "encore"),
+      env("ci", "test", "gcp"),
+      env("ci", "test", "aws"),
+      env("ci", "test", "encore"),
+    ];
+    expect(open(testInACloud)).toEqual(all(testInACloud, false));
   });
 });
 

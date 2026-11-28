@@ -777,15 +777,18 @@ export const testAuthoritySso = api(
 export const getAcademySso = api(
   { expose: true, auth: true, method: "GET", path: "/identity/academy/sso" },
   async (): Promise<{ connection: SsoConnectionWire | null }> =>
-    guard(() => manage(academyAdmin, "", undefined, view)),
+    guard(() => manage(() => academyAdmin(), "", undefined, view)),
 );
 
 export const saveAcademySso = api(
   { expose: true, auth: true, method: "PUT", path: "/identity/academy/sso" },
   async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
     guard(() =>
-      manage(academyAdmin, "saveSso", req.idempotencyKey, (realm, a) =>
-        saveConnection(realm, req, a.userID),
+      manage(
+        () => academyAdmin(),
+        "saveSso",
+        req.idempotencyKey,
+        (realm, a) => saveConnection(realm, req, a.userID),
       ),
     ),
 );
@@ -797,12 +800,16 @@ export const academySsoDomain = api(
     domain: string;
   }): Promise<SsoConnectionWire> =>
     guard(() =>
-      manage(academyAdmin, "", undefined, (realm) =>
-        req.action === "add"
-          ? addDomain(realm, req.domain)
-          : req.action === "verify"
-            ? verifyDomain(realm, req.domain)
-            : removeDomain(realm, req.domain),
+      manage(
+        () => academyAdmin(),
+        "",
+        undefined,
+        (realm) =>
+          req.action === "add"
+            ? addDomain(realm, req.domain)
+            : req.action === "verify"
+              ? verifyDomain(realm, req.domain)
+              : removeDomain(realm, req.domain),
       ),
     ),
 );
@@ -810,7 +817,7 @@ export const academySsoDomain = api(
 export const testAcademySso = api(
   { expose: true, auth: true, method: "POST", path: "/identity/academy/sso/test" },
   async (): Promise<{ startUrl: string }> =>
-    guard(() => manage(academyAdmin, "", undefined, startTest)),
+    guard(() => manage(() => academyAdmin(), "", undefined, startTest)),
 );
 
 /* ------------------------------------------------------------------- discovery and start */

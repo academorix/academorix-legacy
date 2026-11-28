@@ -3,7 +3,6 @@ import { useAdminAthletes, useAdminEligibilityPreview } from "@academorix/api/re
 import {
   channelLabel,
   COMMUNICATION_CHANNELS,
-  CONSENT_KINDS,
   DEFAULT_COMMUNICATION,
   defaultDocumentType,
   DOCUMENT_TYPES,
@@ -114,7 +113,8 @@ export interface GuardianEntry {
   isPrimary: boolean;
   canPickUp: boolean;
   custodyNote: string;
-  consents: Record<ConsentKind, boolean>;
+  // No consents (ACA-2584, CTO ruling FIG-88): staff never record a guardian's consent. The family
+  // answers in the app; a signed paper form is put on file from the athlete's Consents tab.
   channels: CommunicationChannel[];
   language: "en" | "ar" | "ru";
 }
@@ -170,7 +170,6 @@ function toGuardianDraft(g: GuardianEntry): GuardianDraft {
   const rest = {
     relationship: g.relationship,
     isPrimary: g.isPrimary,
-    consents: g.consents,
     custodyNote: g.custodyNote.trim() || null,
     canPickUp: g.canPickUp,
     communication: { channels: g.channels, language: g.language },
@@ -303,9 +302,6 @@ interface GuardianFormValues {
   isPrimary: boolean;
   canPickUp: boolean;
   custodyNote: string;
-  consentPhoto: boolean;
-  consentMedical: boolean;
-  consentTransport: boolean;
   channels: readonly string[];
   language: string;
 }
@@ -330,9 +326,6 @@ function toFormValues(g: GuardianEntry | null, isFirst: boolean): GuardianFormVa
     isPrimary: g?.isPrimary ?? isFirst,
     canPickUp: g?.canPickUp ?? true,
     custodyNote: g?.custodyNote ?? "",
-    consentPhoto: g?.consents.photo ?? false,
-    consentMedical: g?.consents.medical ?? false,
-    consentTransport: g?.consents.transport ?? false,
     channels: g?.channels ?? [...DEFAULT_COMMUNICATION.channels],
     language: g?.language ?? DEFAULT_COMMUNICATION.language,
   };
@@ -358,7 +351,6 @@ function fromFormValues(
     isPrimary: v.isPrimary,
     canPickUp: v.canPickUp,
     custodyNote: v.custodyNote,
-    consents: { photo: v.consentPhoto, medical: v.consentMedical, transport: v.consentTransport },
     channels: [...v.channels] as CommunicationChannel[],
     language: v.language === "ar" ? "ar" : "en",
   };
@@ -396,7 +388,6 @@ export const guardianFormFlow = (t: T) =>
           const contact = t("console.athletes.guardian.section.contact");
           const role = t("console.athletes.guardian.section.role");
           const comms = t("console.athletes.guardian.section.communication");
-          const consents = t("console.athletes.guardian.section.consents");
           return [
             ...(d.existing.length
               ? [
@@ -507,21 +498,6 @@ export const guardianFormFlow = (t: T) =>
               help: fieldHelp("guardianLink", "channels"),
               options: COMMUNICATION_CHANNELS.map((c) => ({ id: c, label: channelLabel(c) })),
             },
-            ...(
-              [
-                ["photo", "consentPhoto", fieldHelp("guardianLink", "consentPhoto")],
-                ["medical", "consentMedical", fieldHelp("guardianLink", "consentMedical")],
-                ["transport", "consentTransport", fieldHelp("guardianLink", "consentTransport")],
-              ] as const
-            ).map(([kind, name, help]) => ({
-              name,
-              label: t("console.athletes.guardian.consentsTo", {
-                consent: t(CONSENT_LABEL[kind]).toLowerCase(),
-              }),
-              kind: "switch" as const,
-              section: consents,
-              help,
-            })),
           ];
         },
         validate: (v, d) => {
@@ -624,7 +600,6 @@ function GuardiansStep({
       <ul className="space-y-3">
         {values.guardians.map((g, i) => {
           const errs = Object.entries(errors).filter(([k]) => k.startsWith(`guardians.${i}.`));
-          const consents = CONSENT_KINDS.filter((k) => g.consents[k]);
           return (
             <li key={g.key} className="rounded-surface border border-separator p-4">
               <div className="flex flex-wrap items-start gap-2">
@@ -650,12 +625,6 @@ function GuardiansStep({
                       : ` · ${t("console.athletes.register.mayNotCollect")}`}
                   </p>
                   <p className="type-small mt-1 text-muted">
-                    {t("console.athletes.register.consentsList", {
-                      list: consents.length
-                        ? consents.map((k) => t(CONSENT_LABEL[k]).toLowerCase()).join(", ")
-                        : t("console.athletes.register.noneGiven"),
-                    })}
-                    {" · "}
                     {g.channels.map(channelLabel).join(", ")} ({t(LANGUAGE_LABEL[g.language])})
                   </p>
                   {g.custodyNote ? (
@@ -727,6 +696,7 @@ function GuardiansStep({
           onSubmit={async () => undefined}
         />
       </div>
+      <p className="type-small text-muted">{t("console.athletes.register.consentsByFamily")}</p>
     </div>
   );
 }
@@ -1175,19 +1145,7 @@ export function buildRegisterFlow(
                   relationship: t(RELATIONSHIP_LABEL[g.relationship]),
                 })
               : t(RELATIONSHIP_LABEL[g.relationship]),
-            value: (
-              <span>
-                {guardianName(g, t)}
-                <span className="type-small block text-muted">
-                  {t("console.athletes.register.consentsList", {
-                    list:
-                      CONSENT_KINDS.filter((k) => g.consents[k])
-                        .map((k) => t(CONSENT_LABEL[k]).toLowerCase())
-                        .join(", ") || t("console.athletes.register.none"),
-                  })}
-                </span>
-              </span>
-            ),
+            value: <span>{guardianName(g, t)}</span>,
           })),
       },
       {

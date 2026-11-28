@@ -89,6 +89,66 @@ export function consentInForce(s: { granted: boolean; askAgain?: boolean }): boo
   return s.granted && !s.askAgain;
 }
 
+/** ACA-2584: who stands behind a Consent Centre decision (`ConsentState.basis`). */
+export type ConsentBasisWord = "person" | "paper" | "paper_legacy";
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): a yes in force reads "granted" only when the person gave it. A
+ * paper form staff put on file reads "paper" ("Paper form on file"); a staff-recorded yes from
+ * before the ruling, migrated with no form, reads "paperLegacy". Both count for the feature, but
+ * every screen shows them apart from the guardian's own yes and never adds them together.
+ */
+export type ConsentStandingWord = ConsentWord | "paper" | "paperLegacy";
+
+export function consentStandingWord(s: {
+  granted: boolean;
+  at: string | null;
+  askAgain?: boolean;
+  basis?: ConsentBasisWord;
+}): ConsentStandingWord {
+  const word = consentWord(s);
+  if (word !== "granted") return word;
+  if (s.basis === "paper") return "paper";
+  if (s.basis === "paper_legacy") return "paperLegacy";
+  return "granted";
+}
+
+/**
+ * The guardian (or the adult athlete) answered this kind themselves, so staff can't put a paper
+ * form over it: the server answers `safety_consent_decided_by_guardian`. No decision, or a paper
+ * one, stays open.
+ */
+export function decidedByPerson(s: { at: string | null; basis?: ConsentBasisWord }): boolean {
+  return s.at !== null && (s.basis ?? "person") === "person";
+}
+
+/** The paper form drawer's fields while they are filled in. */
+export interface PaperFormDraft {
+  kind: string | null;
+  formTemplateId: string | null;
+  formVersion: number | null;
+  file: { id: string } | null;
+  /** The staff attestation: unticked until the person ticks it. */
+  attest: boolean;
+}
+
+/**
+ * What is still missing before a paper form can be put on file: the consent (when the record has
+ * more than one), the academy's consent form, the version signed, the scan and the attestation.
+ */
+export function paperFormProblems(
+  d: PaperFormDraft,
+  opts: { needsKind: boolean },
+): Record<"kind" | "form" | "version" | "scan" | "attest", boolean> {
+  return {
+    kind: opts.needsKind && d.kind === null,
+    form: d.formTemplateId === null,
+    version: d.formVersion === null || !Number.isInteger(d.formVersion) || d.formVersion < 1,
+    scan: d.file === null,
+    attest: !d.attest,
+  };
+}
+
 /** The purposes an athlete's consents can be withdrawn for: only those currently granted. */
 export function withdrawableKinds<K extends string>(
   current: Readonly<Record<K, { granted: boolean }>>,

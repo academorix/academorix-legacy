@@ -1,7 +1,7 @@
 import type { ConsentReportRow } from "@academorix/api";
 import { useConsentReport } from "@academorix/api/react";
 import type { ConsentCenterKind } from "@academorix/domain";
-import { CircleCheck, CircleExclamation, CircleXmark } from "@gravity-ui/icons";
+import { CircleCheck, CircleExclamation, CircleXmark, FileText } from "@gravity-ui/icons";
 import { useMemo } from "react";
 
 import { useI18n, useT } from "@/lib/i18n";
@@ -9,7 +9,8 @@ import { useI18n, useT } from "@/lib/i18n";
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { useSafetyLabels } from "./kit";
-import { consentInForce, consentWord } from "./safeguarding-model";
+import { PaperFormMeta } from "./paper-consent";
+import { consentInForce, consentStandingWord } from "./safeguarding-model";
 import { useAllOfLevel } from "@academorix/tenancy";
 
 type Translate = ReturnType<typeof useT>;
@@ -24,6 +25,12 @@ type Labels = ReturnType<typeof useSafetyLabels>;
  * changes). A yes given to an older wording reads "Ask again" (ACA-2158): it is not in force until
  * the person answers again, so it never counts as granted here, in the totals or in the
  * missing-consent filter.
+ *
+ * ACA-2584 (CTO ruling, FIG-88): a guardian's signed paper form that staff put on file reads
+ * "Paper form on file" (with who, when and the form version), and a staff-recorded yes from before
+ * the ruling reads "Paper form on file, no form attached". Both are in force for the feature (the
+ * missing-consent filter treats them as on file), but the totals show them apart from the
+ * guardian's own yes and never add them together.
  */
 
 function ConsentMark({
@@ -39,7 +46,7 @@ function ConsentMark({
   const t = useT();
   const labels = useSafetyLabels();
   const s = row.current[kind];
-  const word = consentWord(s);
+  const word = consentStandingWord(s);
   const label = labels.consentKind(kind);
   const who = s.byName ?? t("console.care.safety.consentReport.aGuardian");
   return (
@@ -48,6 +55,12 @@ function ConsentMark({
         <span className="inline-flex items-center gap-1 type-small text-success">
           <CircleCheck aria-hidden className="size-3.5" />
           {t("console.care.safety.consentReport.granted")}
+          <span className="sr-only"> — {label}</span>
+        </span>
+      ) : word === "paper" || word === "paperLegacy" ? (
+        <span className="inline-flex items-center gap-1 type-small font-medium">
+          <FileText aria-hidden className="size-3.5" />
+          {word === "paper" ? t("console.paperForm.onFile") : t("console.paperForm.legacy")}
           <span className="sr-only"> — {label}</span>
         </span>
       ) : word === "askAgain" ? (
@@ -65,7 +78,9 @@ function ConsentMark({
           <span className="sr-only"> — {label}</span>
         </span>
       )}
-      {s.at ? (
+      {(word === "paper" || word === "paperLegacy") && s.paperForm ? (
+        <PaperFormMeta paperForm={s.paperForm} />
+      ) : s.at ? (
         <span className="type-small text-muted">
           {word === "granted"
             ? t("console.care.safety.consentReport.grantedOn", { name: who, date: when(s.at) })
@@ -109,12 +124,18 @@ const columns = (
     header: labels.consentKind(k),
     sortable: true,
     card: "field",
-    value: (r) =>
-      consentInForce(r.current[k])
+    value: (r) => {
+      const word = consentStandingWord(r.current[k]);
+      return word === "granted"
         ? t("console.care.safety.consentReport.granted")
-        : r.current[k].granted
-          ? t("console.care.safety.consentReport.askAgain")
-          : t("console.care.safety.consentReport.notGranted"),
+        : word === "paper"
+          ? t("console.paperForm.onFile")
+          : word === "paperLegacy"
+            ? t("console.paperForm.legacy")
+            : word === "askAgain"
+              ? t("console.care.safety.consentReport.askAgain")
+              : t("console.care.safety.consentReport.notGranted");
+    },
     cell: (r) => <ConsentMark kind={k} row={r} when={when} />,
   })),
 ];
@@ -166,15 +187,27 @@ export function ConsentReportView() {
                 value={list.data || list.isError ? null : undefined}
               />
             );
-          const missing = t.total - t.granted;
+          // ACA-2584: the guardians' own yes is the figure; paper forms are shown beside it,
+          // never added to it.
+          const onPaper = t.paper + t.paperLegacy;
+          const missing = t.total - t.granted - onPaper;
+          const detail = [
+            ...(onPaper
+              ? [
+                  tr("console.care.safety.consentReport.paperDetail", {
+                    paper: t.paper,
+                    legacy: t.paperLegacy,
+                  }),
+                ]
+              : []),
+            missing
+              ? tr("console.care.safety.consentReport.notGivenCount", { count: missing })
+              : tr("console.care.safety.consentReport.everyone"),
+          ].join(" · ");
           return (
             <MetricKpi
               key={k}
-              detail={
-                missing
-                  ? tr("console.care.safety.consentReport.notGivenCount", { count: missing })
-                  : tr("console.care.safety.consentReport.everyone")
-              }
+              detail={detail}
               display={
                 <>
                   {t.granted}

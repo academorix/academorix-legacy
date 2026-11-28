@@ -77,7 +77,6 @@ export function toGuardianEntry(g: GuardianView): GuardianEntry {
     isPrimary: g.isPrimary,
     canPickUp: g.canPickUp,
     custodyNote: g.custodyNote ?? "",
-    consents: { ...g.consents },
     channels: [...g.communication.channels],
     language: g.communication.language,
   };
@@ -539,9 +538,6 @@ export function guardianUpsertInput(
     custodyNote: string;
     channels: readonly string[];
     language: string;
-    consentPhoto: boolean;
-    consentMedical: boolean;
-    consentTransport: boolean;
   },
 ) {
   return {
@@ -563,10 +559,6 @@ export function guardianUpsertInput(
       channels: v.channels as GuardianView["communication"]["channels"],
       language: (v.language === "ar" ? "ar" : "en") as "ar" | "en",
     },
-    consents: {
-      photo: v.consentPhoto,
-      medical: v.consentMedical,
-      transport: v.consentTransport,
-    },
+    // No consents (ACA-2584): staff never record a guardian's consent; the server refuses any.
   };
 }

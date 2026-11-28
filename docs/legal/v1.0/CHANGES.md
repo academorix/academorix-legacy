@@ -427,3 +427,20 @@ Already listed and unchanged: PostHog, Stripe, Twilio, Resend, Expo, Footbar, Cl
   are incomplete and must name it: open question for the owner.
 - The new processors' processing locations (Google, Apple) are not stated, as for the others in section 10, item 16.
 - Adding processors to DPA Annex C starts the 30-day notice to academies (DPA section 7): owner or ops to send.
+
+## 13. Company name: the registered name, 28 November 2026 (ACA-2547)
+
+Owner decision of 28 November 2026 (through the CTO, logged on FIG-88), superseding the name change of section 11 until
+the new licence is issued (ACA-2113): the legal name everywhere is "Figentra Technologies FZ-LLC", the only registered
+entity (its trade licence and certificate of incorporation). "Figentra Technologies LLC" does not exist yet; printing it
+would name an unregistered company.
+
+- Every "Figentra Technologies LLC" in the six documents (Terms, Privacy and the DPA, English and Arabic) is now
+  "Figentra Technologies FZ-LLC": the summaries, the short versions, the about clauses, the VAT sentence and the Contact
+  clauses. The Arabic keeps the name in Latin letters. Nothing else in the text changes; "a limited liability company in
+  the United Arab Emirates" still holds.
+- Still not printed: the licence number, the issuing authority and the registered address (`COMPANY_FACTS` holds them as
+  `null`).
+- `SHA256SUMS` and the generated modules (`tools/scripts/legal-v1.mjs`) are regenerated for this change.
+- LLC conversion pending (ACA-2113); switch when the new licence is issued: `LEGAL_FORM` in
+  `packages/academorix/domain/src/company-facts.ts`, then the texts the company-name guard lists.

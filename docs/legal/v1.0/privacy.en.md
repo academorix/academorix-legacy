@@ -4,7 +4,7 @@
 
 If a translation differs from the English version, the English version prevails.
 
-How Figentra Technologies LLC, which operates Academorix, collects, uses and protects personal data, including children's data.
+How Figentra Technologies FZ-LLC, which operates Academorix, collects, uses and protects personal data, including children's data.
 
 ## Contents
 
@@ -32,7 +32,7 @@ How Figentra Technologies LLC, which operates Academorix, collects, uses and pro
 >
 > A plain summary to help you read the rest. It is not a substitute for the full text.
 >
-> - Figentra Technologies LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.
+> - Figentra Technologies FZ-LLC runs Academorix. For our website and for Academorix accounts, we decide how personal data is used: we are the controller.
 > - For athletes, families and staff inside an academy, the academy decides, and we process that data on its behalf. Ask your academy first.
 > - We collect what running an academy needs. Children's data never goes to analytics or advertising.
 > - Medical and safeguarding records are kept apart, restricted, and never used for analytics or AI.
@@ -42,7 +42,7 @@ How Figentra Technologies LLC, which operates Academorix, collects, uses and pro
 
 ## 1. Who we are and what this policy covers
 
-Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In this policy, “we”, “us” and “our” mean Figentra Technologies LLC.
+Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In this policy, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.
 
 This policy explains how we handle personal data about visitors to academorix.com, people who contact us or book a demo, the people who hold Academorix accounts, and the athletes, families and staff whose records academies keep in Academorix.
 
@@ -235,7 +235,7 @@ AI features are optional and stay off until the academy turns them on. A person 
 
 ## 17. Contact
 
-Figentra Technologies LLC, a limited liability company in the United Arab Emirates.
+Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.
 
 Send privacy questions and requests to privacy@academorix.com. We have not appointed a data protection officer; this address reaches the team responsible for data protection. Report a security issue to security@academorix.com.
 

@@ -1652,7 +1652,20 @@ header sits on the surface with a hairline.
   `--ld-hover`, pressed `--ld-pressed`, on rows, menus and cards alike (`styles/land/selection.css` reads them).
 - **Floating.** Menus, popovers and toasts: the surface plus `--overlay-shadow`, nothing else.
 - **Frames.** `BrowserFrame` and `WindowFrame` draw one ring and ONE soft shadow; `tray` draws nothing extra (no
-  ring of the ground, no second hairline); the bar is the surface; a bleed fades to `--ld-frame-ground`.
+  ring of the ground, no second hairline); the bar is the surface; a bleed ends on `--ld-frame-ground` with no
+  fade (round 3, below).
+- **Mockups on the capability pages** (owner, 28 Nov, round 3: "heavy mixed shadows and grey fades", "phone cut,
+  three tints", "empty mockups"). One system for every picture of a capability page (`/product/*`, the grow and run
+  tours): (1) one surface: a panel, mat, stage, case pane or figure canvas a screen stands on is the frame ground
+  (`--ld-frame-ground`), never `surface-secondary` and never a dot grid; (2) no fade: a tray, a hero scene or a
+  case pane never washes a screen out at its edge, so a screen the board cuts ends on its own edge; (3) ONE shadow,
+  on the floating tier only: the lifted cards, chips, pills, toasts and windows of a hero carry `--overlay-shadow`
+  and nothing else, and a hero scene draws no glow behind them; (4) a live moment never hides what the picture shows:
+  a part that "arrives", "pops" or "turns" moves (translate, scale) but keeps its opacity and is never clipped, so a
+  screenshot at any instant shows every row and figure; (5) a row of figures has one media height: the pictures of a
+  row share the tallest picture's box, each centred in it on the surface, and the captions start on one line. The
+  styles are `apps/web/styles/land/mockup-system.css` (loaded after the generated sheets and `frame-edge.css`),
+  pinned by `scripts/land-round3.test.mjs`.
 - **Bands.** No grey band. The one full-bleed colour band is the brand's lime closing slab, drawn by the kit's
   `BrandBand` (`data-ld-lime-slab`).
 - **Band inset rhythm** (owner, 28 Nov, round 2: "detach it, the same gap as the lime band above the footer"). Every
@@ -3282,6 +3295,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Landing round 3: one mockup system on the capability pages (one surface, no fade, one floating shadow, live moments that never hide, one media height per row) (5e "Surfaces") |
 | 28 Nov 2026 | Landing round 2: band inset rhythm and layer stacks on a Night band (5e "Surfaces"), the media row (5g.2), entrances and scroll-linked moves, holo player cards dressed by `@academorix/brand` (5g.11) |
 | 28 Nov 2026 | Landing surfaces: the kit's `Surface`, `ListGroup` and `BrandBand`, the surface tint tokens inside a surface, tray draws nothing, and the `check-surfaces` guard (5e "Surfaces") |
 | 28 Nov 2026 | Landing band patterns: "Before → after" replaces struck tools, "Scale story" replaces the layered stack, the timeline row, index columns as list groups, constellation nodes inside the box (5g.2); timeline stop states (5e) |

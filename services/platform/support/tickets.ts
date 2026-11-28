@@ -33,7 +33,6 @@ import type {
   SupportTicketMessageWire,
   SupportTicketSummaryWire,
 } from "./wire";
-import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Support Ticket lifecycle (row 2.50 / gap audit G.14).
@@ -200,20 +199,18 @@ export const listTickets = api(
     }),
 );
 
-/** Input checks of `getTicket`: the generated wrapper runs them after the permission check. */
-export function prepareGetTicket(a: ActionContext["a"], _req: { id: string }) {
-  refuseInsideSession(a);
-}
-
-/** The body of `getTicket`: the generated wrapper does the session, the permission, the transaction. */
-export async function getTicketHandler(
-  { a, em }: ActionContext,
-  req: { id: string },
-  _prepared: ReturnType<typeof prepareGetTicket>,
-): Promise<SupportTicketDetailWire> {
-  const t = await visibleTicket(em, a, req.id);
-  return { ticket: summary(t, a.userID), messages: await thread(em, t) };
-}
+export const getTicket = api(
+  { expose: true, auth: true, method: "GET", path: "/support/tickets/:id" },
+  async (req: { id: string }): Promise<SupportTicketDetailWire> =>
+    guard(async () => {
+      const a = tenantCaller();
+      refuseInsideSession(a);
+      return withTenant(await getOrm(), a, async (em) => {
+        const t = await visibleTicket(em, a, req.id);
+        return { ticket: summary(t, a.userID), messages: await thread(em, t) };
+      });
+    }),
+);
 
 interface PostMessageRequest {
   id: string;

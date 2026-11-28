@@ -6,7 +6,7 @@ import {
   type Mode,
   type UseFormReturn,
 } from "react-hook-form";
-import type { z } from "zod";
+import type { z } from "zod/mini";
 
 import type { FormDefinition } from "../core/define-form";
 import { formResolver } from "../core/resolver";
@@ -28,7 +28,7 @@ export interface UseZodFormOptions<V> {
   reValidateMode?: Exclude<Mode, "onTouched" | "all">;
 }
 
-export function useZodForm<S extends z.ZodType, C>(
+export function useZodForm<S extends z.ZodMiniType, C>(
   form: FormDefinition<S, C>,
   ctx: C,
   opts: UseZodFormOptions<z.input<S>>,

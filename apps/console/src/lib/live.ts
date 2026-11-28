@@ -39,7 +39,8 @@ import { currentCustomDomainHint } from "./workspace-host";
 export function createLive() {
   if (API_MODE.mode !== "http") return null;
   const { services, localDevelopment } = API_MODE;
-  const desktop = isDesktop();
+  // The web build (`__DESKTOP__` false) folds every desktop branch below away.
+  const desktop = __DESKTOP__ && isDesktop();
   const socket = desktop ? shellConnect() : null;
   // On an academy's custom domain the Worker proxies `/api` with that host's own session
   // (worker/custom-host.ts, ADR 0014 §4): the academorix.com cookie can't reach this page.

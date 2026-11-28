@@ -1,5 +1,5 @@
 import { SCOUTING_VISIBILITY_LABEL, type ScoutingVisibility } from "@academorix/domain";
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -18,13 +18,15 @@ export const scoutingNoteValues = z.object({
   visibility: z.enum(VISIBILITIES),
   /** Select option ids ("1"–"5"). */
   rating: z.enum(["1", "2", "3", "4", "5"], { message: "Rate potential from 1 to 5" }),
-  tags: z.string().max(200, "Keep tags short"),
-  context: z.string().max(120, "Keep it under 120 characters"),
+  tags: z.string().check(z.maxLength(200, "Keep tags short")),
+  context: z.string().check(z.maxLength(120, "Keep it under 120 characters")),
   body: z
     .string()
-    .trim()
-    .min(3, "Write at least a few words")
-    .max(4000, "Keep notes under 4,000 characters"),
+    .check(
+      z.trim(),
+      z.minLength(3, "Write at least a few words"),
+      z.maxLength(4000, "Keep notes under 4,000 characters"),
+    ),
 });
 export type ScoutingNoteValues = z.input<typeof scoutingNoteValues>;
 
@@ -88,11 +90,11 @@ export const scoutingNoteForm = defineForm<typeof scoutingNoteValues, ScoutingNo
 });
 
 export const awardIssueValues = z.object({
-  templateId: z.string().min(1, "Choose an award"),
-  athleteId: z.string().min(1, "Choose an athlete"),
+  templateId: z.string().check(z.minLength(1, "Choose an award")),
+  athleteId: z.string().check(z.minLength(1, "Choose an athlete")),
   level: z.string(),
   period: z.string(),
-  reason: z.string().max(300, "Keep it under 300 characters"),
+  reason: z.string().check(z.maxLength(300, "Keep it under 300 characters")),
 });
 export type AwardIssueValues = z.input<typeof awardIssueValues>;
 

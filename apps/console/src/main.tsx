@@ -49,8 +49,8 @@ import { dropRetiredKeys } from "./lib/storage-housekeeping";
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
   initErrorReporting();
-  // Desktop app only: no browser tells (a no-op in a browser).
-  installDesktopFeel();
+  // Desktop app only: no browser tells (a no-op in a browser; not in the web build at all).
+  if (__DESKTOP__) installDesktopFeel();
   // A new deploy removed the chunk a lazy route needs: load the new build once, not a dead page.
   reloadOnStaleChunk();
   // Keys this console no longer reads (the retired per-page Focus toggle): gone once per load.

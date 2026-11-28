@@ -196,10 +196,15 @@ ensure_worker() {
 
 deploy_console() {
   echo "== console: build"
+  # CONSOLE_BUDGET_DEPLOY=1: this is the deploy, built with the real keys from /ci. The bundle budget
+  # fails a CI measurement without every public key (ci/scripts/console-deploy-env.json; the gates
+  # build with inert stand-ins), but a dev or preview deploy whose key is really unset builds a
+  # smaller bundle, never an under-measured one, so it passes here. Every VITE_ name below is listed
+  # in console-deploy-env.json (ci/scripts/console-deploy-env.test.mjs).
   VITE_APP_ENV="$app_env" VITE_APP_VERSION="console-$sha" \
   VITE_API_URL="$api" VITE_COOKIE_DOMAIN="$cookie_domain" VITE_LANDING_URL="$site" \
   VITE_CONSOLE_APEX="$console_apex" VITE_CONSOLE_URL="$web_console" VITE_SITES_APEX="$sites_apex" \
-  VITE_API_SAME_ORIGIN="$same_origin" \
+  VITE_API_SAME_ORIGIN="$same_origin" CONSOLE_BUDGET_DEPLOY=1 \
     vault pnpm --filter @academorix/console build
   if [[ $mode == upload ]]; then
     ensure_worker apps/console academorix-console-preview \

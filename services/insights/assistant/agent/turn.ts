@@ -289,7 +289,7 @@ export function newTurn(t: NewTurn): TurnState {
 
 // --- tool definitions sent to the model ---------------------------------------------------------
 
-const schemaOf = (s: z.ZodType): Record<string, unknown> => {
+const schemaOf = (s: z.core.$ZodType): Record<string, unknown> => {
   const { $schema: _drop, ...rest } = z.toJSONSchema(s, { io: "input" }) as Record<string, unknown>;
   return rest;
 };
@@ -538,7 +538,7 @@ async function callTool(
     // Not offered to this caller (a write with writes off, a staff tool for a guardian …).
     return done(errorText(WRITES_OFF_OR_UNKNOWN));
   }
-  const parsed = tool.input.safeParse(input);
+  const parsed = z.safeParse(tool.input, input);
   if (!parsed.success) return done(errorText(`Invalid input for ${tool.name}.`));
 
   if (tool.kind === "ui") {

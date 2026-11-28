@@ -6,7 +6,10 @@
   "type": "module",
   "main": "./dist/index.mjs",
   "types": "./dist/index.d.mts",
-  "sideEffects": false,
+  "sideEffects": [
+    "./src/zod.ts",
+    "./dist/zod.mjs"
+  ],
   "exports": {
     ".": {
       "academorix-source": "./src/index.ts",

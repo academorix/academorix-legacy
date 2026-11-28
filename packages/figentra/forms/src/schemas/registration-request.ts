@@ -4,7 +4,7 @@ import {
   type IsoDate,
   type SportKey,
 } from "@academorix/domain";
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -74,20 +74,23 @@ const PATHS: Record<string, keyof RegistrationRequestValues> = {
 
 /** Build the schema for a given "today" (dates are checked against it). */
 export function registrationRequestSchema(today: IsoDate) {
-  return registrationRequestValues
-    .superRefine((v, ctx) => {
-      const d = toRegistrationDraft(v);
-      const errors = validateRegistrationRequest(
-        { ...d, child: { ...d.child, gender: (v.gender || "") as "male" } },
-        today,
-        "family_app",
-      );
-      for (const e of errors) {
-        const path = PATHS[e.field];
-        if (path) ctx.addIssue({ code: "custom", message: e.message, path: [path] });
-      }
-    })
-    .transform(toRegistrationDraft);
+  return z.pipe(
+    registrationRequestValues.check(
+      z.superRefine((v, ctx) => {
+        const d = toRegistrationDraft(v);
+        const errors = validateRegistrationRequest(
+          { ...d, child: { ...d.child, gender: (v.gender || "") as "male" } },
+          today,
+          "family_app",
+        );
+        for (const e of errors) {
+          const path = PATHS[e.field];
+          if (path) ctx.addIssue({ code: "custom", message: e.message, path: [path] });
+        }
+      }),
+    ),
+    z.transform(toRegistrationDraft),
+  );
 }
 
 export interface RegistrationRequestContext {

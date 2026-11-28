@@ -1,49 +1,77 @@
 import { getAuthData } from "~encore/auth";
 
+import type { ModuleKey } from "@academorix/api";
+
 import type { AuthData } from "./auth-data";
 import { can } from "./authz";
 import { coded } from "./errors";
+import { authAs } from "./synthetic-auth";
 
 /*
- * The money pilot gate (owner decision D2, ACA-2011; ACA-2235): for the Oryx pilot the `payments`
- * module (orders, refunds, returns) and the `expenses` module are off, and the server refuses
- * them. Every gated endpoint refuses with `failed_precondition` / `money_module_off` while the
- * module is off for the caller's academy, whatever a client shows. The answer is the server's own
- * flag state read with the request's AuthData (catalogue default for the environment, then the
- * operator's global and tenant overrides), kept 30 seconds per tenant and user. When config can't
- * be reached the module is treated as off (fail closed).
+ * The server's module gates (owner decision D2, ACA-2011; ACA-2235; ACA-2583). A module switched
+ * off for an academy (catalogue default for the environment, then the operator's global, tenant
+ * and user overrides: the same answer the clients get as Member Config) is refused by the server
+ * too, whatever a client shows. Every gated endpoint refuses with `failed_precondition` and one
+ * stable code while the module is off for the caller's academy. The answer is the server's own
+ * flag state, read with the request's AuthData and kept 30 seconds per tenant, user and flag.
+ * When config can't be reached, or answers from the catalogue only, the module is off (fail
+ * closed: `source: "defaults"` never opens a gated module).
  *
- * Same shape as `comms/messaging/gate.ts`, shared because commerce and finance both use it. The
- * caller passes the config client's two reads itself (`makeMoneyGate`): Encore attributes a
- * `~encore/clients` call to the service whose code makes it, so a lib module can't hold one.
- * Only exposed endpoints are gated. Internal ones stay ungated on purpose (privacy rights,
- * retention, jobs, the demo world and the front desk's own calls keep working).
+ * Two gates share the cache and the read:
  *
- * In use at the pilot and never gated here: invoices (issue, record a payment, void, remind),
- * pay-as-you-go rates and the price book, memberships, the front desk's day pass and till (they
- * call commerce's internal desk endpoints), and the desk's reading of its orders (below).
+ *   makeModuleGate   the generic gate (ACA-2583): `requireModule("<key>", tenantId)` refuses with
+ *                    `module_off`; `requireModuleForAcademy` answers for a public endpoint (no
+ *                    member signed in) with the academy's own answer. The key is a string literal
+ *                    at every call site: tools/scripts/module-gates.mjs reads them against
+ *                    MODULE_SERVER_GATES (packages/academorix/api/src/flags.gates.ts).
+ *   makeMoneyGate    the money pilot gate (ACA-2235): `payments` and `expenses` refuse with
+ *                    `money_module_off` (a stable code is never renamed).
+ *
+ * The caller passes the config client's read itself: Encore attributes a `~encore/clients` call
+ * to the service whose code makes it, so a lib module can't hold one. Each service keeps a
+ * one-line `gate.ts`. Only exposed endpoints are gated. Internal ones stay ungated on purpose
+ * (privacy rights, retention, jobs, the demo world's internal writers and other services' reads).
+ *
+ * In use at the pilot and never gated by the money gate: invoices (issue, record a payment, void,
+ * remind), pay-as-you-go rates and the price book, memberships, the front desk's day pass and till
+ * (they call commerce's internal desk endpoints), and the desk's reading of its orders (below).
  */
 
 const TTL_MS = 30_000;
+const MAX_ENTRIES = 5000;
 
-/** The modules this gate answers for. */
+/** The modules the money gate answers for. */
 export type MoneyModule = "payments" | "expenses";
 
 export const MODULE_OFF_CODE = "money_module_off";
+
+/** The generic gate's code (ACA-2583). */
+export const GENERIC_MODULE_OFF_CODE = "module_off";
 
 const OFF_MESSAGE: Record<MoneyModule, string> = {
   payments: "Orders and refunds aren't switched on for this academy",
   expenses: "Expenses aren't switched on for this academy",
 };
 
-/** The cache key: one answer per tenant, user and flag. Exported for the gate test. */
+/** The generic gate's message: the module key, for the next reader of a log line. */
+export const moduleOffMessage = (key: ModuleKey) =>
+  `The ${key} module isn't switched on for this academy`;
+
+/** The cache key: one answer per tenant, user and flag. Exported for the gate tests. */
 export const gateKey = (tenantId: string, userId: string, key: string) =>
   `${tenantId}\u0000${userId}\u0000${key}`;
 
-/** One flag read, as the service's own `config` client answers it. */
+/** The user part of the key for an academy's own answer (no member's override). */
+const ACADEMY = "academy";
+
+/**
+ * One flag read, as the service's own `config` client answers it. `authData`, when given, is the
+ * identity to read as (an academy's own answer for a public endpoint); else the request's own.
+ */
 export type FlagRead = (
   kind: "module" | "capability",
   key: string,
+  authData?: AuthData,
 ) => Promise<{ on: boolean; source: "store" | "defaults" }>;
 
 function signedIn(tenantId: string): AuthData | null {
@@ -51,32 +79,100 @@ function signedIn(tenantId: string): AuthData | null {
   return a && a.tenantID === tenantId ? a : null;
 }
 
-export function makeMoneyGate(read: FlagRead) {
+/** The cached, fail-closed read both gates use. */
+function flagCache(read: FlagRead) {
   const cache = new Map<string, { on: boolean; at: number }>();
 
-  async function ask(key: string, kind: "module" | "capability", flag: string): Promise<boolean> {
-    const hit = cache.get(key);
+  async function ask(
+    cacheKey: string,
+    kind: "module" | "capability",
+    flag: string,
+    authData?: AuthData,
+  ): Promise<boolean> {
+    const hit = cache.get(cacheKey);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
     let on = false;
     try {
       // The store only: the catalogue default served while it was unreadable (`source: "defaults"`)
       // never opens a gated module.
-      const r = await read(kind, flag);
+      const r = await read(kind, flag, authData);
       on = r.on && r.source === "store";
     } catch {
       on = false;
     }
-    cache.set(key, { on, at: Date.now() });
-    if (cache.size > 5000) cache.delete(cache.keys().next().value!);
+    cache.set(cacheKey, { on, at: Date.now() });
+    if (cache.size > MAX_ENTRIES) {
+      const oldest = cache.keys().next();
+      if (!oldest.done) cache.delete(oldest.value);
+    }
     return on;
   }
 
   /** Is the module on for the signed-in caller in `tenantId`? */
-  async function moduleOn(module: MoneyModule, tenantId: string): Promise<boolean> {
+  async function moduleOn(key: string, tenantId: string): Promise<boolean> {
     const a = signedIn(tenantId);
     if (!a) return false;
-    return ask(gateKey(tenantId, a.userID, module), "module", module);
+    return ask(gateKey(tenantId, a.userID, key), "module", key);
   }
+
+  return { ask, moduleOn, reset: () => cache.clear() };
+}
+
+/**
+ * The generic module gate (ACA-2583). A service instantiates it once in its `gate.ts`:
+ *
+ *   export const gate = makeModuleGate((kind, key, authData) =>
+ *     kind === "module"
+ *       ? config.moduleFlag({ key }, authData ? { authData } : undefined)
+ *       : config.capabilityFlag({ key }),
+ *   );
+ *
+ * and every exposed endpoint of a gated module starts with
+ * `await gate.requireModule("<key>", a.tenantID)` right after `tenantCaller()`, before validation,
+ * idempotency or any read.
+ */
+export function makeModuleGate(read: FlagRead) {
+  const flags = flagCache(read);
+
+  /** The academy's own answer (no member's override), for a public endpoint or a job. */
+  async function moduleOnForAcademy(key: ModuleKey, tenantId: string): Promise<boolean> {
+    return flags.ask(
+      gateKey(tenantId, ACADEMY, key),
+      "module",
+      key,
+      // A fresh synthetic user: it holds no override, so the answer is the academy's own.
+      authAs({ tenantID: tenantId, name: "Module gate" }),
+    );
+  }
+
+  return {
+    /** Is the module on for the signed-in caller in `tenantId`? */
+    moduleOn: (key: ModuleKey, tenantId: string) => flags.moduleOn(key, tenantId),
+
+    moduleOnForAcademy,
+
+    /** Refuses with `module_off` while the module is off for the caller. Call it first. */
+    async requireModule(key: ModuleKey, tenantId: string): Promise<void> {
+      if (!(await flags.moduleOn(key, tenantId)))
+        throw coded.failedPrecondition(GENERIC_MODULE_OFF_CODE, moduleOffMessage(key));
+    },
+
+    /** A public endpoint's gate (nobody signed in): refuses while the academy has it off. */
+    async requireModuleForAcademy(key: ModuleKey, tenantId: string): Promise<void> {
+      if (!(await moduleOnForAcademy(key, tenantId)))
+        throw coded.failedPrecondition(GENERIC_MODULE_OFF_CODE, moduleOffMessage(key));
+    },
+
+    /** Tests: drop the cached answers (an operator override changes them). */
+    reset: flags.reset,
+  };
+}
+
+export function makeMoneyGate(read: FlagRead) {
+  const flags = flagCache(read);
+
+  /** Is the module on for the signed-in caller in `tenantId`? */
+  const moduleOn = (module: MoneyModule, tenantId: string) => flags.moduleOn(module, tenantId);
 
   return {
     moduleOn,
@@ -99,7 +195,7 @@ export function makeMoneyGate(read: FlagRead) {
       if (
         a &&
         can(a, "payments.record_desk", null) &&
-        (await ask(
+        (await flags.ask(
           gateKey(tenantId, a.userID, "frontDesk.mobilePayments"),
           "capability",
           "frontDesk.mobilePayments",
@@ -110,6 +206,6 @@ export function makeMoneyGate(read: FlagRead) {
     },
 
     /** Tests: drop the cached answers (an operator override changes them). */
-    reset: () => cache.clear(),
+    reset: flags.reset,
   };
 }

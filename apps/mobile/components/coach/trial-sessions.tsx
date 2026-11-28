@@ -16,6 +16,7 @@ import { timeRange } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
 import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 import { useToast } from "@/lib/toast";
 
 const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now.toDateString();
@@ -24,9 +25,14 @@ const sameDay = (iso: string, now: Date) => new Date(iso).toDateString() === now
  * Coach Today: today's trial sessions for the coach's teams, with their trialists; mark each
  * attended or no-show. The server decides who may (`can.attend`; `GET /trials` is scoped to
  * the caller's teams and a coach never receives guardian contact details), so nothing renders
- * when the caller has no trials in reach.
+ * when the caller has no trials in reach. Nothing either while the `trials` module is off: the
+ * server refuses the board then (ACA-2583).
  */
 export function TrialSessions({ now }: { now: Date }) {
+  return useModuleOn("trials") ? <TodayTrials now={now} /> : null;
+}
+
+function TodayTrials({ now }: { now: Date }) {
   const { t } = useI18n();
   const online = useIsOnline();
   const q = useTrialBoard();

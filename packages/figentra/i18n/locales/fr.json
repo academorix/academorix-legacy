@@ -16671,6 +16671,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "Vous n'avez pas l'autorisation d'envoyer des messages collectifs.",
   "error.code.missing_permission": "Vous n'avez pas l'autorisation de faire cela.",
   "error.code.no_active_tenant": "Choisissez d'abord une académie.",
+  "error.code.module_off": "Cette fonctionnalité n'est pas activée pour cette académie.",
   "error.code.notifications_job_not_found": "Cette tâche est introuvable.",
   "error.code.notifications_job_not_retryable": "Cette tâche ne peut pas être relancée. Relancez-la depuis sa page.",
   "error.code.notifications_job_not_discardable": "Cette tâche n'a rien conservé à abandonner.",

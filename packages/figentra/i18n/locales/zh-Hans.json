@@ -555,6 +555,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "您没有群发消息的权限。",
   "error.code.missing_permission": "您没有权限执行此操作。",
   "error.code.no_active_tenant": "请先选择学院。",
+  "error.code.module_off": "此功能尚未为本学院开启。",
   "error.code.notifications_job_not_found": "未找到该任务。",
   "error.code.notifications_job_not_retryable": "这项任务无法再次运行。请从它的页面重新开始。",
   "error.code.notifications_job_not_discardable": "此任务没有可放弃的保留内容。",

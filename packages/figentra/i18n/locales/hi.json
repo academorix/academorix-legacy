@@ -23845,6 +23845,7 @@
   "ops.enrol.donePasskeyTitle": "पासकी जोड़ दी गई",
   "error.code.sign_in_required": "जारी रखने के लिए साइन इन करें।",
   "error.code.no_active_tenant": "पहले एक अकादमी चुनें।",
+  "error.code.module_off": "यह सुविधा इस अकादमी के लिए चालू नहीं है।",
   "error.code.missing_permission": "आपके पास यह करने की अनुमति नहीं है।",
   "error.code.invalid_cursor": "पेज का संदर्भ अब मान्य नहीं है। सूची दोबारा लोड करें।",
   "error.code.invalid_date": "कोई तारीख़ या समय मान्य नहीं है।",

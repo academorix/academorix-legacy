@@ -38,6 +38,7 @@ import type {
   TrialVideoSlotWire,
 } from "./trial-wire";
 import type { VideoUploadStartWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Trial-day assessment endpoints (video.trialDay; needs video.analysis too). Off: every one is
@@ -50,6 +51,7 @@ type Caller = ReturnType<typeof tenantCaller>;
 
 async function caller(): Promise<Caller> {
   const a = tenantCaller();
+  await gate.requireModule("trials", a.tenantID);
   await requireVideoOn(a);
   await requireTrialDayOn(a);
   return a;

@@ -544,6 +544,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "Sie haben keine Berechtigung, Rundnachrichten zu senden.",
   "error.code.missing_permission": "Sie haben dafür keine Berechtigung.",
   "error.code.no_active_tenant": "Wählen Sie zuerst eine Akademie.",
+  "error.code.module_off": "Diese Funktion ist für diese Akademie nicht eingeschaltet.",
   "error.code.notifications_job_not_found": "Dieser Auftrag wurde nicht gefunden.",
   "error.code.notifications_job_not_retryable": "Dieser Job kann nicht erneut ausgeführt werden. Starten Sie ihn auf seiner Seite neu.",
   "error.code.notifications_job_not_discardable": "Für diesen Auftrag ist nichts aufbewahrt, das verworfen werden kann.",

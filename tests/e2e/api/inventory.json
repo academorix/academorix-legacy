@@ -105330,7 +105330,7 @@
      "facilities"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:732"
+   "source": "services/academy/facilities/endpoints.ts:733"
   },
   {
    "service": "facilities",
@@ -105882,7 +105882,7 @@
     ],
     "name": "FacilityViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:596"
+   "source": "services/academy/facilities/endpoints.ts:597"
   },
   {
    "service": "facilities",
@@ -106050,7 +106050,7 @@
      "removed"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:941"
+   "source": "services/academy/facilities/endpoints.ts:942"
   },
   {
    "service": "facilities",
@@ -106432,7 +106432,7 @@
     ],
     "name": "BlockResultWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:810"
+   "source": "services/academy/facilities/endpoints.ts:811"
   },
   {
    "service": "facilities",
@@ -106838,7 +106838,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1419"
+   "source": "services/academy/facilities/endpoints.ts:1423"
   },
   {
    "service": "facilities",
@@ -107324,7 +107324,7 @@
      "depositMinor"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1115"
+   "source": "services/academy/facilities/endpoints.ts:1117"
   },
   {
    "service": "facilities",
@@ -107618,7 +107618,7 @@
      "items"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1047"
+   "source": "services/academy/facilities/endpoints.ts:1048"
   },
   {
    "service": "facilities",
@@ -107954,7 +107954,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1329"
+   "source": "services/academy/facilities/endpoints.ts:1332"
   },
   {
    "service": "facilities",
@@ -108237,7 +108237,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1747"
+   "source": "services/academy/facilities/endpoints.ts:1752"
   },
   {
    "service": "facilities",
@@ -110933,7 +110933,7 @@
     ],
     "name": "BookingViewWire"
    },
-   "source": "services/academy/facilities/endpoints.ts:1814"
+   "source": "services/academy/facilities/endpoints.ts:1819"
   },
   {
    "service": "facilities",
@@ -113169,7 +113169,7 @@
      "currency"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:986"
+   "source": "services/academy/facilities/endpoints.ts:987"
   },
   {
    "service": "facilities",
@@ -114828,7 +114828,7 @@
      "can"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:530"
+   "source": "services/academy/facilities/endpoints.ts:531"
   },
   {
    "service": "facilities",
@@ -114886,7 +114886,7 @@
      "ok"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1853"
+   "source": "services/academy/facilities/endpoints.ts:1858"
   },
   {
    "service": "facilities",
@@ -114926,7 +114926,7 @@
      "status"
     ]
    },
-   "source": "services/academy/facilities/endpoints.ts:1881"
+   "source": "services/academy/facilities/endpoints.ts:1886"
   },
   {
    "service": "facilities",
@@ -267546,7 +267546,7 @@
     ],
     "name": "TrialVideoContextWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:296"
+   "source": "services/academy/people/trials/trial-video.ts:298"
   },
   {
    "service": "people",
@@ -267637,7 +267637,7 @@
      "missing"
     ]
    },
-   "source": "services/academy/people/trials/trial-video.ts:339"
+   "source": "services/academy/people/trials/trial-video.ts:341"
   },
   {
    "service": "people",
@@ -277234,7 +277234,7 @@
     ],
     "name": "FamilyEnrollmentWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:879"
+   "source": "services/academy/people/crm/waitlist.ts:889"
   },
   {
    "service": "people",
@@ -279628,7 +279628,7 @@
     ],
     "name": "LeadDetailWire"
    },
-   "source": "services/academy/people/crm/leads.ts:504"
+   "source": "services/academy/people/crm/leads.ts:510"
   },
   {
    "service": "people",
@@ -279967,7 +279967,7 @@
     ],
     "name": "LeadViewWire"
    },
-   "source": "services/academy/people/crm/leads.ts:440"
+   "source": "services/academy/people/crm/leads.ts:445"
   },
   {
    "service": "people",
@@ -280288,7 +280288,7 @@
     ],
     "name": "LeadViewWire"
    },
-   "source": "services/academy/people/crm/leads.ts:758"
+   "source": "services/academy/people/crm/leads.ts:767"
   },
   {
    "service": "people",
@@ -280871,7 +280871,7 @@
     ],
     "name": "LeadDetailWire"
    },
-   "source": "services/academy/people/crm/leads.ts:157"
+   "source": "services/academy/people/crm/leads.ts:159"
   },
   {
    "service": "people",
@@ -281238,7 +281238,7 @@
     ],
     "name": "LeadViewWire"
    },
-   "source": "services/academy/people/crm/leads.ts:304"
+   "source": "services/academy/people/crm/leads.ts:308"
   },
   {
    "service": "people",
@@ -281342,7 +281342,7 @@
     ],
     "name": "MessageLeadsResultWire"
    },
-   "source": "services/academy/people/crm/leads.ts:579"
+   "source": "services/academy/people/crm/leads.ts:586"
   },
   {
    "service": "people",
@@ -281763,7 +281763,7 @@
     ],
     "name": "LeadBoardWire"
    },
-   "source": "services/academy/people/crm/leads.ts:118"
+   "source": "services/academy/people/crm/leads.ts:119"
   },
   {
    "service": "people",
@@ -282193,7 +282193,7 @@
     ],
     "name": "LeadViewWire"
    },
-   "source": "services/academy/people/crm/leads.ts:185"
+   "source": "services/academy/people/crm/leads.ts:188"
   },
   {
    "service": "people",
@@ -282491,7 +282491,7 @@
     ],
     "name": "OfferViewWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:654"
+   "source": "services/academy/people/crm/waitlist.ts:662"
   },
   {
    "service": "people",
@@ -282798,7 +282798,7 @@
     ],
     "name": "OfferViewWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:730"
+   "source": "services/academy/people/crm/waitlist.ts:739"
   },
   {
    "service": "people",
@@ -283096,7 +283096,7 @@
     ],
     "name": "OfferViewWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:602"
+   "source": "services/academy/people/crm/waitlist.ts:609"
   },
   {
    "service": "people",
@@ -283394,7 +283394,7 @@
      "offers"
     ]
    },
-   "source": "services/academy/people/crm/waitlist.ts:569"
+   "source": "services/academy/people/crm/waitlist.ts:575"
   },
   {
    "service": "people",
@@ -283528,7 +283528,7 @@
     ],
     "name": "RegistrationOptionsWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:216"
+   "source": "services/academy/people/crm/registrations.ts:218"
   },
   {
    "service": "people",
@@ -283746,7 +283746,7 @@
      "id"
     ]
    },
-   "source": "services/academy/people/crm/registrations.ts:548"
+   "source": "services/academy/people/crm/registrations.ts:552"
   },
   {
    "service": "people",
@@ -283868,7 +283868,7 @@
     ],
     "name": "RegistrationOptionsWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:196"
+   "source": "services/academy/people/crm/registrations.ts:197"
   },
   {
    "service": "people",
@@ -284184,7 +284184,7 @@
     ],
     "name": "RegistrationViewWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:699"
+   "source": "services/academy/people/crm/registrations.ts:706"
   },
   {
    "service": "people",
@@ -284602,7 +284602,7 @@
     ],
     "name": "RegistrationDetailWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:622"
+   "source": "services/academy/people/crm/registrations.ts:628"
   },
   {
    "service": "people",
@@ -284882,7 +284882,7 @@
      "registrations"
     ]
    },
-   "source": "services/academy/people/crm/registrations.ts:599"
+   "source": "services/academy/people/crm/registrations.ts:604"
   },
   {
    "service": "people",
@@ -285302,7 +285302,7 @@
     ],
     "name": "RegistrationViewWire"
    },
-   "source": "services/academy/people/crm/registrations.ts:511"
+   "source": "services/academy/people/crm/registrations.ts:514"
   },
   {
    "service": "people",
@@ -286174,7 +286174,7 @@
      "items"
     ]
    },
-   "source": "services/academy/people/crm/search.ts:30"
+   "source": "services/academy/people/crm/search.ts:31"
   },
   {
    "service": "people",
@@ -288152,7 +288152,7 @@
     ],
     "name": "LeadViewWire"
    },
-   "source": "services/academy/people/crm/leads.ts:862"
+   "source": "services/academy/people/crm/leads.ts:872"
   },
   {
    "service": "people",
@@ -288239,7 +288239,7 @@
      "sessions"
     ]
    },
-   "source": "services/academy/people/crm/leads.ts:721"
+   "source": "services/academy/people/crm/leads.ts:729"
   },
   {
    "service": "people",
@@ -288440,7 +288440,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trials.ts:484"
+   "source": "services/academy/people/trials/trials.ts:488"
   },
   {
    "service": "people",
@@ -288632,7 +288632,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trials.ts:644"
+   "source": "services/academy/people/trials/trials.ts:650"
   },
   {
    "service": "people",
@@ -288843,7 +288843,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trials.ts:566"
+   "source": "services/academy/people/trials/trials.ts:571"
   },
   {
    "service": "people",
@@ -289062,7 +289062,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trial-video.ts:82"
+   "source": "services/academy/people/trials/trial-video.ts:83"
   },
   {
    "service": "people",
@@ -289321,7 +289321,7 @@
     ],
     "name": "TrialCandidateViewWire"
    },
-   "source": "services/academy/people/trials/trials.ts:360"
+   "source": "services/academy/people/trials/trials.ts:363"
   },
   {
    "service": "people",
@@ -289450,7 +289450,7 @@
     ],
     "name": "TrialSlotViewWire"
    },
-   "source": "services/academy/people/trials/trials.ts:281"
+   "source": "services/academy/people/trials/trials.ts:283"
   },
   {
    "service": "people",
@@ -289822,7 +289822,7 @@
     ],
     "name": "TrialBoardWire"
    },
-   "source": "services/academy/people/trials/trials.ts:187"
+   "source": "services/academy/people/trials/trials.ts:188"
   },
   {
    "service": "people",
@@ -290138,7 +290138,7 @@
     ],
     "name": "OfferViewWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:434"
+   "source": "services/academy/people/crm/waitlist.ts:438"
   },
   {
    "service": "people",
@@ -290531,7 +290531,7 @@
     ],
     "name": "WaitlistEntryViewWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:360"
+   "source": "services/academy/people/crm/waitlist.ts:363"
   },
   {
    "service": "people",
@@ -291085,7 +291085,7 @@
     ],
     "name": "WaitlistRunResultWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:526"
+   "source": "services/academy/people/crm/waitlist.ts:531"
   },
   {
    "service": "people",
@@ -291447,7 +291447,7 @@
     ],
     "name": "WaitlistBoardWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:157"
+   "source": "services/academy/people/crm/waitlist.ts:158"
   },
   {
    "service": "people",
@@ -291890,7 +291890,7 @@
     ],
     "name": "WaitlistEntryViewWire"
    },
-   "source": "services/academy/people/crm/waitlist.ts:236"
+   "source": "services/academy/people/crm/waitlist.ts:238"
   },
   {
    "service": "person-registry",
@@ -321077,7 +321077,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1145"
+   "source": "services/academy/scheduling/private-sessions.ts:1151"
   },
   {
    "service": "scheduling",
@@ -321375,7 +321375,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:798"
+   "source": "services/academy/scheduling/private-sessions.ts:801"
   },
   {
    "service": "scheduling",
@@ -321664,7 +321664,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1246"
+   "source": "services/academy/scheduling/private-sessions.ts:1253"
   },
   {
    "service": "scheduling",
@@ -321962,7 +321962,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1062"
+   "source": "services/academy/scheduling/private-sessions.ts:1067"
   },
   {
    "service": "scheduling",
@@ -322308,7 +322308,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:664"
+   "source": "services/academy/scheduling/private-sessions.ts:666"
   },
   {
    "service": "scheduling",
@@ -322449,7 +322449,7 @@
     ],
     "name": "PrivateCoachViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1442"
+   "source": "services/academy/scheduling/private-sessions.ts:1451"
   },
   {
    "service": "scheduling",
@@ -322542,7 +322542,7 @@
     ],
     "name": "AvailabilityExceptionsWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1679"
+   "source": "services/academy/scheduling/private-sessions.ts:1691"
   },
   {
    "service": "scheduling",
@@ -322616,7 +322616,7 @@
     ],
     "name": "AvailabilityExceptionsWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1587"
+   "source": "services/academy/scheduling/private-sessions.ts:1597"
   },
   {
    "service": "scheduling",
@@ -322726,7 +322726,7 @@
     ],
     "name": "AvailabilityExceptionsWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1617"
+   "source": "services/academy/scheduling/private-sessions.ts:1628"
   },
   {
    "service": "scheduling",
@@ -322889,7 +322889,7 @@
     ],
     "name": "PrivateCoachViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:1334"
+   "source": "services/academy/scheduling/private-sessions.ts:1342"
   },
   {
    "service": "scheduling",
@@ -323219,7 +323219,7 @@
     ],
     "name": "PrivateBookingViewWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:916"
+   "source": "services/academy/scheduling/private-sessions.ts:920"
   },
   {
    "service": "scheduling",
@@ -323610,7 +323610,7 @@
     ],
     "name": "PrivateSessionsBoardWire"
    },
-   "source": "services/academy/scheduling/private-sessions.ts:573"
+   "source": "services/academy/scheduling/private-sessions.ts:574"
   },
   {
    "service": "scheduling",
@@ -391987,7 +391987,7 @@
      "sessions"
     ]
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:235"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:237"
   },
   {
    "service": "video-analysis",
@@ -397495,7 +397495,7 @@
     ],
     "name": "TrialClipPlayWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:180"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:182"
   },
   {
    "service": "video-analysis",
@@ -397557,7 +397557,7 @@
     ],
     "name": "TrialAssessCutWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:139"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:141"
   },
   {
    "service": "video-analysis",
@@ -397906,7 +397906,7 @@
     ],
     "name": "TrialVideoSlotWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:122"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:124"
   },
   {
    "service": "video-analysis",
@@ -398009,7 +398009,7 @@
     ],
     "name": "TrialVideoSessionWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:109"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:111"
   },
   {
    "service": "video-analysis",
@@ -398122,7 +398122,7 @@
     ],
     "name": "VideoUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:82"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:84"
   },
   {
    "service": "video-analysis",
@@ -398171,7 +398171,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:152"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:154"
   },
   {
    "service": "video-analysis",
@@ -398216,7 +398216,7 @@
     ],
     "name": "TrialVideoSettingsWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:193"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:195"
   },
   {
    "service": "video-analysis",
@@ -398280,7 +398280,7 @@
     ],
     "name": "TrialVideoSettingsWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:198"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:200"
   },
   {
    "service": "video-analysis",
@@ -398383,7 +398383,7 @@
     ],
     "name": "TrialVideoSessionWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:69"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:71"
   },
   {
    "service": "video-analysis",
@@ -398703,7 +398703,7 @@
     ],
     "name": "TrialVideoSlotWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:62"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:64"
   },
   {
    "service": "video-analysis",
@@ -398911,7 +398911,7 @@
     ],
     "name": "TrialistLookupWire"
    },
-   "source": "services/coaching/video-analysis/trial-day-api.ts:165"
+   "source": "services/coaching/video-analysis/trial-day-api.ts:167"
   },
   {
    "service": "video-analysis",

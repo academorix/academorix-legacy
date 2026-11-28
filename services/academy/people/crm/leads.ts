@@ -54,6 +54,7 @@ import {
   setStage,
   teamsByIds,
 } from "./shared";
+import { gate } from "../gate";
 
 /*
  * Leads — the acquisition pipeline before an athlete exists: the kanban board with source
@@ -120,6 +121,7 @@ export const leadBoard = api(
   async (req: LeadQueryRequest): Promise<LeadBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -159,6 +161,7 @@ export const getLead = api(
   async ({ id }: { id: string }): Promise<LeadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => detail(em, await leadOr404(em, id), a));
@@ -187,6 +190,7 @@ export const createLead = api(
   async (req: CreateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       const errors = validateLeadDraft(req as unknown as LeadDraft);
       if (errors.length)
         throw withCode(
@@ -306,6 +310,7 @@ export const updateLead = api(
   async (req: UpdateLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       const p = req.patch;
       if (p.followUpOn && !isIsoDate(p.followUpOn))
@@ -442,6 +447,7 @@ export const moveLead = api(
   async (req: MoveLeadRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       if (!LEAD_STAGES.includes(req.to as LeadStage))
         throw coded.invalidArgument("people_unknown_stage", "unknown stage");
@@ -506,6 +512,7 @@ export const logLeadActivity = api(
   async (req: LogActivityRequest): Promise<LeadDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       if (!["note", "call", "email", "whatsapp", "meeting"].includes(req.kind))
         throw coded.invalidArgument("people_unknown_activity_kind", "unknown activity kind");
@@ -581,6 +588,7 @@ export const messageLeads = api(
   async (req: MessageLeadsRequest): Promise<MessageLeadsResultWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.message", null);
       if (req.purpose !== "service" && req.purpose !== "marketing")
         throw coded.invalidArgument(
@@ -723,6 +731,7 @@ export const trialSessions = api(
   async (): Promise<{ sessions: TrialSessionViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
@@ -760,6 +769,7 @@ export const bookTrial = api(
   async (req: BookTrialRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       fromPublicId("event", req.sessionId);
       return idempotent(
@@ -864,6 +874,7 @@ export const recordTrial = api(
   async (req: RecordTrialRequest): Promise<LeadViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("enrollment", a.tenantID);
       requirePermission(a, "leads.manage", null);
       fromPublicId("trialBooking", req.bookingId);
       if (req.outcome && !["recommend", "not_ready", "other_team"].includes(req.outcome))

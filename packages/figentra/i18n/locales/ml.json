@@ -553,6 +553,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "ബ്രോഡ്‌കാസ്റ്റുകൾ അയയ്ക്കാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.",
   "error.code.missing_permission": "ഇത് ചെയ്യാൻ നിങ്ങൾക്ക് അനുമതിയില്ല.",
   "error.code.no_active_tenant": "ആദ്യം ഒരു അക്കാദമി തിരഞ്ഞെടുക്കുക.",
+  "error.code.module_off": "ഈ അക്കാദമിക്ക് ഈ സവിശേഷത ഓണാക്കിയിട്ടില്ല.",
   "error.code.notifications_job_not_found": "ആ ജോലി കണ്ടെത്തിയില്ല.",
   "error.code.notifications_job_not_retryable": "ഈ ജോബ് വീണ്ടും പ്രവർത്തിപ്പിക്കാൻ കഴിയില്ല. അതിന്റെ പേജിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.",
   "error.code.notifications_job_not_discardable": "ഈ ജോലിക്ക് ഉപേക്ഷിക്കാൻ ഒന്നും സൂക്ഷിച്ചിട്ടില്ല.",

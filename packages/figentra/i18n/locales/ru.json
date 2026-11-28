@@ -26843,6 +26843,7 @@
   "error.code.identity_step_up_code_not_for_operators": "Оператор подтверждает себя приложением-аутентификатором или ключом доступа, а не кодом по почте.",
   "error.code.sign_in_required": "Войдите, чтобы продолжить.",
   "error.code.no_active_tenant": "Сначала выберите академию.",
+  "error.code.module_off": "Эта функция не включена для этой академии.",
   "error.code.missing_permission": "У вас нет прав на это действие.",
   "error.code.invalid_cursor": "Ссылка на страницу недействительна. Обновите список.",
   "error.code.invalid_date": "Дата или время указаны неверно.",

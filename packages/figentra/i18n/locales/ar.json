@@ -26843,6 +26843,7 @@
   "error.code.identity_step_up_code_not_for_operators": "يؤكد المشغّل هويته بتطبيق المصادقة أو بمفتاح المرور، وليس برمز يصل بالبريد.",
   "error.code.sign_in_required": "سجّل الدخول للمتابعة.",
   "error.code.no_active_tenant": "اختر أكاديمية أولاً.",
+  "error.code.module_off": "هذه الميزة غير مفعّلة لهذه الأكاديمية.",
   "error.code.missing_permission": "ليست لديك صلاحية لتنفيذ هذا الإجراء.",
   "error.code.invalid_cursor": "مرجع الصفحة لم يعد صالحاً. أعد تحميل القائمة.",
   "error.code.invalid_date": "تاريخ أو وقت غير صالح.",

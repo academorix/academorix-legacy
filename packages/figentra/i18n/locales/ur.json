@@ -23845,6 +23845,7 @@
   "ops.enrol.donePasskeyTitle": "پاس کی شامل ہو گئی",
   "error.code.sign_in_required": "جاری رکھنے کے لیے سائن اِن کریں۔",
   "error.code.no_active_tenant": "پہلے کوئی اکیڈمی منتخب کریں۔",
+  "error.code.module_off": "یہ فیچر اس اکیڈمی کے لیے آن نہیں ہے۔",
   "error.code.missing_permission": "آپ کو یہ کام کرنے کی اجازت نہیں ہے۔",
   "error.code.invalid_cursor": "صفحے کا حوالہ اب درست نہیں رہا۔ فہرست دوبارہ لوڈ کریں۔",
   "error.code.invalid_date": "کوئی تاریخ یا وقت درست نہیں ہے۔",

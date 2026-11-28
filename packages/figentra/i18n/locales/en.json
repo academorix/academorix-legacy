@@ -26843,6 +26843,7 @@
   "error.code.identity_step_up_code_not_for_operators": "An operator confirms with the authenticator app or a passkey, not an emailed code.",
   "error.code.sign_in_required": "Sign in to continue.",
   "error.code.no_active_tenant": "Choose an academy first.",
+  "error.code.module_off": "This feature isn't switched on for this academy.",
   "error.code.missing_permission": "You don't have permission to do this.",
   "error.code.invalid_cursor": "The page reference is no longer valid. Reload the list.",
   "error.code.invalid_date": "A date or time is not valid.",

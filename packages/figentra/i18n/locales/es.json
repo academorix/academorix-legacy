@@ -28896,6 +28896,7 @@
   "error.code.identity_step_up_code_not_for_operators": "Un operador confirma con la app de autenticación o una llave de acceso, no con un código por correo.",
   "error.code.sign_in_required": "Inicia sesión para continuar.",
   "error.code.no_active_tenant": "Elige primero una academia.",
+  "error.code.module_off": "Esta función no está activada para esta academia.",
   "error.code.missing_permission": "No tienes permiso para hacer esto.",
   "error.code.invalid_cursor": "La referencia de la página ya no es válida. Vuelve a cargar la lista.",
   "error.code.invalid_date": "Una fecha o una hora no es válida.",

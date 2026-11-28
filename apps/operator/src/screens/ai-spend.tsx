@@ -1,10 +1,9 @@
 import type { AiPlatformBudget, AiSpendRow } from "@academorix/api";
 import { useAiOperatorSpend } from "@academorix/api/react";
-import { Label, ProgressBar } from "@heroui/react";
+import { Label, Link, ProgressBar } from "@heroui/react";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { KPI } from "@heroui-pro/react/kpi";
 import { useState } from "react";
-import { Link } from "react-router";
 
 import { OpsGrid } from "@/components/ops-grid";
 import { AiMark } from "@/components/ai-mark";
@@ -58,7 +57,7 @@ function spendColumns({
       header: t("ops.ai.spend.col.academy"),
       isRowHeader: true,
       cell: (r) => (
-        <Link className="font-medium text-link hover:underline" to={`/tenants/${r.tenantId}`}>
+        <Link className="font-medium" href={`/tenants/${r.tenantId}`}>
           {r.name || r.tenantId}
         </Link>
       ),
@@ -183,7 +182,7 @@ function PlatformBlock({
   return (
     <Section
       actions={
-        <Link className="font-medium text-link hover:underline" to="/flags">
+        <Link className="font-medium" href="/flags">
           {t("ops.ai.spend.platform.change")}
         </Link>
       }

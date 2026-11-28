@@ -24786,6 +24786,7 @@
   "mobile.safety.consents.paper.pendingBody": "{name} hat am {date} ein unterschriebenes Papierformular abgelegt, nachdem Sie abgelehnt hatten. Es bleibt aus, solange Sie es nicht bestätigen.",
   "console.trialVideo.consent.pending": "Nach der Ablehnung des Erziehungsberechtigten ist ein Papierformular eingegangen. Video bleibt aus, bis er es in der Familien-App bestätigt.",
   "mobile.trialVideo.pendingBody": "Mitarbeitende haben am {date} ein Papierformular für {first} abgelegt, nachdem Sie abgelehnt hatten. Video bleibt aus, solange Sie hier nicht zustimmen.",
+  "mobile.trialVideo.adultDecides": "Ab 18 entscheidet {first} selbst über die Einwilligung zum Probetraining-Video. Die Antwort sehen Sie weiterhin hier.",
   "mobile.safety.consents.supersededGuardian": "Ab 18 hat die eigene Entscheidung des Athleten eine frühere Entscheidung eines Erziehungsberechtigten ersetzt.",
   "mobile.safety.consents.introSelfAll": "Ab 18 entscheiden Sie selbst über Ihre Einwilligungen. Jede Änderung wird mit Person und Zeitpunkt festgehalten.",
   "mobile.safety.consents.adultTitle": "Über Ihre Einwilligungen entscheiden Sie",

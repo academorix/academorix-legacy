@@ -24776,6 +24776,7 @@
   "mobile.safety.consents.paper.pendingBody": "Itinala ni {name} ang isang pinirmahang papel na form noong {date}, matapos kang tumanggi. Mananatili itong naka-off maliban kung kumpirmahin mo ito.",
   "console.trialVideo.consent.pending": "May natanggap na papel na form matapos tumanggi ang guardian. Mananatiling naka-off ang video hanggang kumpirmahin nila ito sa family app.",
   "mobile.trialVideo.pendingBody": "Itinala ng staff ang isang papel na form para kay {first} noong {date}, matapos kang tumanggi. Mananatiling naka-off ang video maliban kung pumayag ka rito.",
+  "mobile.trialVideo.adultDecides": "Mula 18, si {first} na ang nagpapasya sa pahintulot sa trial video. Makikita mo pa rin dito ang sagot.",
   "mobile.safety.consents.supersededGuardian": "Mula 18, pinalitan ng sariling desisyon ng atleta ang naunang desisyon ng isang guardian.",
   "mobile.safety.consents.introSelfAll": "Mula 18, ikaw na ang nagpapasya sa sarili mong mga consent. Nire-record ang bawat pagbabago kasama kung sino at kailan.",
   "mobile.safety.consents.adultTitle": "Ikaw na ang magpapasya sa mga consent mo",

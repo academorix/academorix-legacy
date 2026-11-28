@@ -34033,6 +34033,7 @@
   "mobile.safety.consents.paper.pendingBody": "{name} put a signed paper form on file on {date}, after you said no. It stays off unless you confirm it.",
   "console.trialVideo.consent.pending": "A paper form was received after the guardian said no. Video stays off until they confirm it in the family app.",
   "mobile.trialVideo.pendingBody": "Staff put a paper form for {first} on file on {date}, after you said no. Video stays off unless you agree here.",
+  "mobile.trialVideo.adultDecides": "From 18, {first} decides trial video consent for themself. You can still see the answer here.",
   "mobile.safety.consents.supersededGuardian": "From 18, the athlete's own decision replaced a guardian's earlier decision.",
   "mobile.safety.consents.introSelfAll": "From 18 you decide your own consents. Every change is recorded with who and when.",
   "mobile.safety.consents.adultTitle": "Your consents are yours to decide",

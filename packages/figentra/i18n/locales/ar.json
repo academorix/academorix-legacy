@@ -34033,6 +34033,7 @@
   "mobile.safety.consents.paper.pendingBody": "حفظ {name} نموذجًا ورقيًا موقّعًا في الملف بتاريخ {date}، بعد أن رفضت. يبقى غير مفعَّل ما لم تؤكّده.",
   "console.trialVideo.consent.pending": "استُلم نموذج ورقي بعد رفض وليّ الأمر. يبقى الفيديو متوقفًا حتى يؤكّده في تطبيق العائلة.",
   "mobile.trialVideo.pendingBody": "حفظ الموظفون نموذجًا ورقيًا لـ{first} في الملف بتاريخ {date}، بعد أن رفضت. يبقى الفيديو متوقفًا ما لم توافق هنا.",
+  "mobile.trialVideo.adultDecides": "منذ بلوغ ١٨ عامًا يقرّر {first} الموافقة على فيديو التجربة بنفسه. يمكنك الاطلاع على الإجابة هنا.",
   "mobile.safety.consents.supersededGuardian": "منذ بلوغ الرياضي ١٨ عامًا، حلّ قراره هو محلّ قرارٍ سابقٍ لوليّ الأمر.",
   "mobile.safety.consents.introSelfAll": "منذ بلوغك ١٨ عامًا تقرّر موافقاتك بنفسك. يُسجَّل كل تغيير مع اسم من أجراه ووقته.",
   "mobile.safety.consents.adultTitle": "موافقاتك أصبحت قرارك",

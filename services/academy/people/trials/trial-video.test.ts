@@ -1,14 +1,16 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import {
+  ERROR_CODE_FIELD,
   PAPER_FORM_ATTESTATION_VERSION,
   TRIAL_VIDEO_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { config, people } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs } from "../../../lib/testing";
 import type { SubmitRequest } from "../crm/registrations";
+import { trialVideoConsentChanged } from "../events";
 import { getOrm } from "../orm";
 import {
   buildTestWorld,
@@ -20,6 +22,7 @@ import {
   pendingPaperScan,
   type TestWorld,
 } from "../testing";
+import { ADULT_TRIALIST_DECIDES } from "./trial-video";
 
 const first = <T>(xs: readonly T[]): T => {
   const x = xs[0];
@@ -444,5 +447,172 @@ describe("trial-day video consent (video.trialDay)", () => {
       { authData: A.frontDesk },
     );
     expect(url.url).toMatch(/^https?:\/\//);
+  });
+
+  /*
+   * R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): from 18 the trialist decides their own trial video
+   * consent. A guardian's yes AND no (in the family app, or credited to the guardian at the desk)
+   * are refused with safety's code before anything is written or published, so a refused call
+   * never purges the adult's clips. The trialist's own refusal still goes through (and purges).
+   */
+  describe("R6: an adult trialist decides their own trial video consent", () => {
+    afterEach(() => {
+      vi.restoreAllMocks();
+    });
+
+    const aged = async (age: number) =>
+      (
+        await people.inviteTrialCandidate(
+          {
+            idempotencyKey: idem(),
+            slotId,
+            child: {
+              firstName: "Sami",
+              lastName: `Trial${letters()}`,
+              dateOfBirth: dob(age),
+              gender: "male",
+            },
+            guardian: {
+              firstName: "Rania",
+              lastName: "Trial",
+              email: `rania.${letters()}@example.com`,
+              phone: null,
+            },
+          },
+          { authData: A.frontDesk },
+        )
+      ).id;
+
+    /** A guardian account's own trial request behind these trialists (as the paper-form test does). */
+    const requestedBy = async (candidateIds: readonly string[]) => {
+      const fam = await people.createAthlete(draft(A.teams.u10.id), { authData: A.frontDesk });
+      const userId = first(fam.guardians).userId;
+      await A.claim(userId);
+      const asGuardian = A.guardianAuth(userId, "Rania Trial");
+      const reg = await people.submitRegistration(
+        {
+          idempotencyKey: idem(),
+          child: {
+            firstName: "Sami",
+            lastName: `Trial${letters()}`,
+            dateOfBirth: dob(10),
+            gender: "male",
+          },
+          guardian: {
+            firstName: "Rania",
+            lastName: "Trial",
+            email: `rania.${letters()}@example.com`,
+            phone: null,
+          },
+          sportKey: "football",
+          preferredTeamId: A.teams.u10.id,
+          marketingConsent: false,
+          acceptTerms: true,
+        },
+        { authData: asGuardian },
+      );
+      for (const id of candidateIds)
+        await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+          em.execute("UPDATE trial_candidates SET registration_id = ? WHERE id = ?", [
+            fromPublicId("registration", reg.id),
+            fromPublicId("trialCandidate", id),
+          ]),
+        );
+      return asGuardian;
+    };
+
+    const adultRefusal = {
+      code: "failed_precondition",
+      message: ADULT_TRIALIST_DECIDES,
+      details: {
+        fields: expect.arrayContaining([
+          { field: ERROR_CODE_FIELD, message: "safety_adult_decides_consent" },
+        ]),
+      },
+    };
+
+    /** The refusals published for one trialist (video-analysis deletes their clips on each). */
+    const purgesOf = (publish: { mock: { calls: { candidateId: string }[][] } }, id: string) =>
+      publish.mock.calls.filter((call) => call.some((m) => m.candidateId === id)).length;
+
+    const standing = async (id: string) =>
+      (await people.trialBoard({ authData: A.frontDesk })).candidates.find((c) => c.id === id)
+        ?.videoConsent ?? null;
+
+    it("the guardian's yes and no in the family app are refused from 18; nothing is written or purged", async () => {
+      await setFlag(A.tenantId, true);
+      const grown = await aged(19);
+      const kid = await aged(10);
+      // The adult trialist's own signed form is on file.
+      await record(A.frontDesk, grown, true, "trialist", { paper: true });
+      const asGuardian = await requestedBy([grown, kid]);
+      const publish = vi.spyOn(trialVideoConsentChanged, "publish");
+      const mine = (candidateId: string, granted: boolean) =>
+        people.setMyTrialVideoConsent(
+          {
+            idempotencyKey: idem(),
+            candidateId,
+            granted,
+            ...(granted ? { textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION } : {}),
+          },
+          { authData: asGuardian },
+        );
+
+      // The guardian's NEW no (it used to go through and purge the adult's clips) and yes.
+      await expect(mine(grown, false)).rejects.toMatchObject(adultRefusal);
+      await expect(mine(grown, true)).rejects.toMatchObject(adultRefusal);
+      expect(purgesOf(publish, grown)).toBe(0);
+      expect(await standing(grown)).toMatchObject({
+        granted: true,
+        givenBy: "paper_form",
+        valid: true,
+      });
+
+      // The app follows the server: the guardian reads the adult's consent but can't answer it.
+      const list = await people.myTrialVideoConsents({ authData: asGuardian });
+      expect(list.items.find((i) => i.candidateId === grown)).toMatchObject({
+        canDecide: false,
+        consent: { givenBy: "paper_form", valid: true },
+      });
+      expect(list.items.find((i) => i.candidateId === kid)?.canDecide).toBe(true);
+
+      // A child's consent is still the guardian's to give and to withdraw.
+      expect(await mine(kid, true)).toMatchObject({ granted: true, givenBy: "guardian" });
+      expect(await mine(kid, false)).toMatchObject({ granted: false, givenBy: "guardian" });
+      expect(purgesOf(publish, kid)).toBe(1);
+    });
+
+    it("the desk can't credit a refusal (or a paper form) to the guardian from 18; the trialist's own refusal stands", async () => {
+      await setFlag(A.tenantId, true);
+      const grown = await aged(19);
+      await record(A.frontDesk, grown, true, "trialist", { paper: true });
+      const publish = vi.spyOn(trialVideoConsentChanged, "publish");
+
+      // A refusal credited to the guardian (it used to be stored and purge the adult's clips).
+      await expect(record(A.frontDesk, grown, false, "guardian")).rejects.toMatchObject(
+        adultRefusal,
+      );
+      // A paper form said to be the guardian's is the guardian's decision too.
+      await expect(
+        record(A.frontDesk, grown, true, "guardian", { paper: true }),
+      ).rejects.toMatchObject(adultRefusal);
+      expect(purgesOf(publish, grown)).toBe(0);
+      expect(await standing(grown)).toMatchObject({
+        granted: true,
+        givenBy: "paper_form",
+        valid: true,
+      });
+
+      // The trialist's own refusal, heard at the desk, is theirs: recorded, and the clips go.
+      const no = await record(A.frontDesk, grown, false, "trialist");
+      expect(no.videoConsent).toMatchObject({ granted: false, givenBy: "trialist", valid: false });
+      expect(purgesOf(publish, grown)).toBe(1);
+
+      // Under 18 the desk still records the guardian's refusal it heard.
+      const kid = await aged(10);
+      const kidNo = await record(A.frontDesk, kid, false, "guardian");
+      expect(kidNo.videoConsent).toMatchObject({ granted: false, givenBy: "guardian" });
+      expect(purgesOf(publish, kid)).toBe(1);
+    });
   });
 });

@@ -33860,6 +33860,7 @@
   "mobile.safety.consents.paper.pendingBody": "{name} a classé un formulaire papier signé le {date}, après votre refus. Il reste désactivé tant que vous ne le confirmez pas.",
   "console.trialVideo.consent.pending": "Un formulaire papier a été reçu après le refus du responsable. La vidéo reste désactivée jusqu'à ce qu'il le confirme dans l'application famille.",
   "mobile.trialVideo.pendingBody": "Le personnel a classé un formulaire papier pour {first} le {date}, après votre refus. La vidéo reste désactivée tant que vous n'acceptez pas ici.",
+  "mobile.trialVideo.adultDecides": "Dès 18 ans, c'est {first} qui décide du consentement vidéo d'essai. Vous pouvez toujours voir la réponse ici.",
   "mobile.safety.consents.supersededGuardian": "Depuis ses 18 ans, la décision de l'athlète lui-même a remplacé une décision antérieure d'un responsable légal.",
   "mobile.safety.consents.introSelfAll": "Dès 18 ans, vous décidez vous-même de vos consentements. Chaque modification est enregistrée avec son auteur et sa date.",
   "mobile.safety.consents.adultTitle": "Vos consentements, c'est vous qui décidez",

@@ -5,6 +5,8 @@
  * own decision, against the consent text on screen), agrees fresh, or withdraws (the clips and
  * numbers are deleted at once). The list is the server's (`myTrialVideoConsents`): only that
  * guardian's own trial requests; nothing shows while the feature is off (not_found) or empty.
+ * R6: from 18 the trialist decides (`canDecide` false, the server's answer): the guardian reads the
+ * consent, with no buttons the server would refuse, and a line that says why.
  */
 import type { MyTrialVideoConsent } from "@academorix/api";
 import {
@@ -179,8 +181,16 @@ function TrialVideoConsentCard({
           </Button.Label>
         </Button>
       ) : null}
+      {x.canDecide ? null : (
+        <Text
+          testID={`trialVideo.${x.candidateId}.adultDecides`}
+          className="font-body text-sm text-muted"
+        >
+          {t("mobile.trialVideo.adultDecides", { first })}
+        </Text>
+      )}
       <View className="flex-row gap-2">
-        {s !== "valid" ? (
+        {x.canDecide && s !== "valid" ? (
           <Button
             className="flex-1"
             accessibilityLabel={
@@ -199,7 +209,7 @@ function TrialVideoConsentCard({
             </Button.Label>
           </Button>
         ) : null}
-        {s === "valid" || s === "paper" || s === "askAgain" ? (
+        {x.canDecide && (s === "valid" || s === "paper" || s === "askAgain") ? (
           <Button
             className="flex-1"
             variant="secondary"

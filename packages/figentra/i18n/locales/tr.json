@@ -24786,6 +24786,7 @@
   "mobile.safety.consents.paper.pendingBody": "{name}, siz hayır dedikten sonra {date} tarihinde imzalı bir kâğıt formu dosyaya ekledi. Siz onaylamadıkça kapalı kalır.",
   "console.trialVideo.consent.pending": "Veli hayır dedikten sonra bir kâğıt form alındı. Veli aile uygulamasında onaylayana kadar video kapalı kalır.",
   "mobile.trialVideo.pendingBody": "Personel, siz hayır dedikten sonra {date} tarihinde {first} için bir kâğıt formu dosyaya ekledi. Burada kabul etmedikçe video kapalı kalır.",
+  "mobile.trialVideo.adultDecides": "18 yaşından itibaren deneme videosu onayına {first} kendisi karar verir. Yanıtı burada görmeye devam edebilirsiniz.",
   "mobile.safety.consents.supersededGuardian": "18 yaşından itibaren sporcunun kendi kararı, bir velinin önceki kararının yerini aldı.",
   "mobile.safety.consents.introSelfAll": "18 yaşından itibaren onaylarınıza kendiniz karar verirsiniz. Her değişiklik, kimin ve ne zaman yaptığıyla birlikte kaydedilir.",
   "mobile.safety.consents.adultTitle": "Onaylarınıza artık siz karar verirsiniz",

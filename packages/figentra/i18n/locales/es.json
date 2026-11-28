@@ -33878,6 +33878,7 @@
   "mobile.safety.consents.paper.pendingBody": "{name} archivó un formulario en papel firmado el {date}, después de que dijeras que no. Seguirá desactivado a menos que lo confirmes.",
   "console.trialVideo.consent.pending": "Se recibió un formulario en papel después de que el tutor dijera que no. El video seguirá desactivado hasta que lo confirme en la app familiar.",
   "mobile.trialVideo.pendingBody": "El personal archivó un formulario en papel para {first} el {date}, después de que dijeras que no. El video seguirá desactivado a menos que aceptes aquí.",
+  "mobile.trialVideo.adultDecides": "Desde los 18, el consentimiento de vídeo de prueba lo decide {first}. Puedes seguir viendo la respuesta aquí.",
   "mobile.safety.consents.supersededGuardian": "Desde los 18, la propia decisión del deportista sustituyó una decisión anterior de un tutor.",
   "mobile.safety.consents.introSelfAll": "Desde los 18 decides tú tus consentimientos. Cada cambio queda registrado con quién y cuándo.",
   "mobile.safety.consents.adultTitle": "Tus consentimientos los decides tú",

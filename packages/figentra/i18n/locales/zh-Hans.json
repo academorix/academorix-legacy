@@ -6311,6 +6311,7 @@
   "mobile.safety.consents.paper.pendingBody": "在你拒绝之后，{name} 于 {date} 将一份已签署的纸质表格存档。除非你确认，否则保持关闭。",
   "console.trialVideo.consent.pending": "在监护人拒绝后收到了一份纸质表格。在其于家庭应用中确认之前，视频保持关闭。",
   "mobile.trialVideo.pendingBody": "在你拒绝之后，工作人员于 {date} 将 {first} 的一份纸质表格存档。除非你在此同意，否则视频保持关闭。",
+  "mobile.trialVideo.adultDecides": "年满 18 岁后，试训视频同意由 {first} 自己决定。你仍可在此查看答复。",
   "mobile.safety.consents.supersededGuardian": "年满 18 岁后，运动员本人的决定取代了监护人此前的决定。",
   "mobile.safety.consents.introSelfAll": "年满 18 岁后，您自行决定自己的各项同意。每次更改都会记录操作人和时间。",
   "mobile.safety.consents.adultTitle": "您的同意由您自己决定",

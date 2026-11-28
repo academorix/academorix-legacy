@@ -103,6 +103,11 @@ export interface MyTrialVideoConsent {
   childFirstName: string;
   /** null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm. */
   consent: TrialVideoConsent | null;
+  /**
+   * R6 (ACA-2584): the server's answer whether the guardian may answer it: while the trialist is a
+   * child; from 18 the trialist decides and the guardian only reads it (the server refuses both).
+   */
+  canDecide: boolean;
 }
 
 /** Staff put the family's signed paper form on file (a yes), with the attestation. */

@@ -1,5 +1,6 @@
 import {
   ageOn,
+  guardianDecides,
   PAPER_FORM_ATTESTATION_VERSION,
   TRIAL_VIDEO_CONSENT_TEXT_VERSION,
   trialVideoOutcome,
@@ -55,6 +56,22 @@ import { auditTarget, candidateOr404, candidateView, trialReach } from "./trials
 
 const NOT_FOUND = "not found";
 
+/**
+ * R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): the refusal of a guardian's NEW decision on an adult
+ * trialist's video consent (yes or no, in the family app or credited to the guardian at the desk).
+ * Same code as safety's (`safety_adult_decides_consent`); it names no one.
+ */
+export const ADULT_TRIALIST_DECIDES = "From 18 a trialist decides their own trial video consent.";
+
+/**
+ * R6: refuse a decision credited to the guardian for a trialist of 18 or more, before anything is
+ * written or published (so nothing is purged). An unknown age is a child's (`guardianDecides`).
+ */
+function refuseGuardianDecisionForAdultTrialist(dateOfBirth: string, now: Date): void {
+  if (!guardianDecides(ageOn(dateOfBirth, now)))
+    throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_TRIALIST_DECIDES);
+}
+
 async function requireTrialDayOn(a: Caller): Promise<void> {
   const on = (await config.capabilityFlag({ key: "video.trialDay" }, { authData: a })).on;
   if (!on) throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
@@ -65,8 +82,9 @@ interface RecordTrialVideoConsentRequest {
   candidateId: string;
   granted: boolean;
   /**
-   * A refusal: who refused (guardian | trialist). Ignored for a yes: ACA-2584 (CTO ruling,
-   * FIG-88) staff never record the family's consent as theirs; a yes is only a paper form on file.
+   * A refusal: who refused (guardian | trialist). Otherwise ignored for a yes: ACA-2584 (CTO
+   * ruling, FIG-88) staff never record the family's consent as theirs; a yes is only a paper form
+   * on file. R6: from 18 "guardian" is refused for either (`safety_adult_decides_consent`).
    */
   givenBy: string;
   /** Ignored since ACA-2584: a paper form carries the academy's own form version instead. */
@@ -138,6 +156,12 @@ export const recordTrialVideoConsent = api(
                 "your role can't record the trial's video consent",
               );
             const now = new Date();
+            // R6: from 18 nothing at the desk is credited to the guardian: a refusal (or a paper
+            // form) said to be the guardian's is refused before anything is written or published,
+            // so the adult's clips are never purged on it. The trialist's own refusal, and their
+            // own signed form, still go through.
+            if (req.givenBy === "guardian")
+              refuseGuardianDecisionForAdultTrialist(c.child.dateOfBirth, now);
             const prior = c.videoConsent ?? null;
             // A retry after the scan failed to bind: the paper form and its audit are committed,
             // so only the scan is bound below (the upload is not burned).
@@ -346,7 +370,8 @@ interface SetMyTrialVideoConsentRequest {
  * their own decision, against the current consent text) or gives it fresh; a no refuses or
  * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
  * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
- * with no guardian account keep the paper form as it is.
+ * with no guardian account keep the paper form as it is. R6: from 18 the trialist decides, so the
+ * guardian's yes and no are both refused (`safety_adult_decides_consent`) and nothing is purged.
  */
 export const setMyTrialVideoConsent = api(
   {
@@ -395,12 +420,10 @@ export const setMyTrialVideoConsent = api(
               : null;
             if (!c || !reg || reg.guardian.userId !== a.userID)
               throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
-            // A child's consent is the guardian's; from 18 the trialist gives their own.
-            if (
-              req.granted &&
-              trialVideoConsentGiverError("guardian", ageOn(c.child.dateOfBirth, now))
-            )
-              throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
+            // A child's consent is the guardian's; from 18 the trialist gives their own (R6): the
+            // guardian's yes AND no are refused before anything is written or published, so a
+            // guardian's no never purges an adult trialist's clips.
+            refuseGuardianDecisionForAdultTrialist(c.child.dateOfBirth, now);
             const before = c.videoConsent ?? null;
             // R1: the guardian's own no is kept on the record over any later staff write; their
             // own yes (confirming a paper form, a pending one included, R2) clears it.
@@ -456,6 +479,11 @@ export interface MyTrialVideoConsentWire {
   childFirstName: string;
   /** null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm. */
   consent: TrialVideoConsentWire | null;
+  /**
+   * R6: the guardian may answer it (`setMyTrialVideoConsent`): while the trialist is a child; from
+   * 18 the trialist decides and the guardian only reads it. The server's answer the app follows.
+   */
+  canDecide: boolean;
 }
 
 /**
@@ -463,7 +491,8 @@ export interface MyTrialVideoConsentWire {
  * guardian, each with the trial video consent as it stands, so the family app can show "Paper form
  * on file" and let the guardian confirm or withdraw it (`setMyTrialVideoConsent`, against
  * `textVersion`). Only the request's own guardian account; ids, the child's first name and the
- * consent only. Flag off: not_found, like every endpoint here.
+ * consent only, and whether the guardian may answer it (`canDecide`, false from the trialist's
+ * 18th birthday, R6). Flag off: not_found, like every endpoint here.
  */
 export const myTrialVideoConsents = api(
   { expose: true, auth: true, method: "GET", path: "/people/trials/video-consents/mine" },
@@ -492,6 +521,7 @@ export const myTrialVideoConsents = api(
           candidateId: c.id,
           childFirstName: c.child.firstName,
           consent: trialVideoConsentWire(c, now),
+          canDecide: guardianDecides(ageOn(c.child.dateOfBirth, now)),
         }));
       });
       return { items, textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION };

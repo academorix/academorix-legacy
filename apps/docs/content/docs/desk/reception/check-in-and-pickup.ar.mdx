@@ -1,6 +1,19 @@
 ---
 title: تسجيل الوصول والاستلام والنسب
 description: "سجّل وصول الرياضيين وانصرافهم عند المكتب، وحدّد قواعد الاستلام والإشراف."
+product: desk
+section: reception
+status: frontDesk
+appliesTo: [console, station]
+updated: 2026-11-20
+sources:
+  - "apps/console/src/components/dashboard/front-desk/reception-view.tsx"
+  - "apps/console/src/components/dashboard/front-desk/pickup-sheet.tsx"
+  - "services/academy/front-desk/reception.ts"
+permission: reception.checkin
+shots: []
+review: pending
+assistant: true
 ---
 
 <WhoFor roles={["frontDesk"]} />

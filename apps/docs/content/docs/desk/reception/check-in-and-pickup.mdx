@@ -1,6 +1,19 @@
 ---
 title: Check-in, pickup and ratios
 description: Check athletes in and out at the desk, and set the pickup and supervision rules.
+product: desk
+section: reception
+status: frontDesk
+appliesTo: [console, station]
+updated: 2026-11-19
+sources:
+  - "apps/console/src/components/dashboard/front-desk/reception-view.tsx"
+  - "apps/console/src/components/dashboard/front-desk/pickup-sheet.tsx"
+  - "services/academy/front-desk/reception.ts"
+permission: reception.checkin
+shots: []
+review: pending
+assistant: true
 ---
 
 <WhoFor roles={["frontDesk"]} />

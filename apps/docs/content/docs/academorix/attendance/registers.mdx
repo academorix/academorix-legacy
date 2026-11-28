@@ -1,6 +1,19 @@
 ---
 title: Taking attendance
 description: Mark who came, submit the register, and correct it later if needed.
+product: academorix
+section: attendance
+status: attendance
+appliesTo: [console, app]
+updated: 2026-11-13
+sources:
+  - "apps/console/src/components/dashboard/registers/registers-view.tsx"
+  - "apps/console/src/components/dashboard/schedule/attendance-correction.tsx"
+  - "services/academy/attendance/api.ts"
+permission: attendance.take
+shots: []
+review: pending
+assistant: true
 ---
 
 A **register** records who came to a session. Totals feed attendance analytics and alerts for

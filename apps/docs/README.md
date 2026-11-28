@@ -8,7 +8,8 @@ prerendered at build and served by a Cloudflare Worker through OpenNext, like th
 ```bash
 pnpm --filter @academorix/docs dev          # http://localhost:3200
 pnpm --filter @academorix/docs build        # next build (static pages + the search index)
-pnpm --filter @academorix/docs build:cf     # Worker entry check, then the OpenNext build
+pnpm --filter @academorix/docs build:cf     # publish gate, Worker entry check, then the OpenNext build
+pnpm --filter @academorix/docs facts:gen    # status and permission facts from flags.ts and the iam catalogue
 pnpm --filter @academorix/docs smoke:cf     # run that build under local workerd and fetch a few pages
 pnpm --filter @academorix/docs test         # content, links, translations table, edge rules, corpus drift
 ```
@@ -16,7 +17,12 @@ pnpm --filter @academorix/docs test         # content, links, translations table
 ## Content
 
 - Articles are MDX in `content/docs/<product>/<section>/<page>.mdx` (docs plan section 5), served
-  at `/<lang>/<product>/<section>/<page>`, with `title` and `description` in the frontmatter. Each
+  at `/<lang>/<product>/<section>/<page>`, with the twelve frontmatter v2 fields
+  (`docs/standards/docs-frontmatter.md`, checked by `lib/frontmatter.ts`: `next build` fails on a
+  missing one). The status badge and the "Needs:" permission are worked out from `status` and
+  `permission` through `lib/product-facts.generated.json` (`pnpm --filter @academorix/docs
+  facts:gen` after a flags.ts or permission change), never typed. Care, Pay and Shop pages publish
+  only with `review: done`: `build:cf` runs `scripts/check-publish.mjs` first. Each
   folder's `meta.json` sets its title and order (the root lists the products, a product its
   sections, a section its pages); every article must be listed there (`scripts/content.test.mjs`).
   Slugs are English in every language, lowercase, hyphenated, four words at most.
@@ -30,7 +36,7 @@ pnpm --filter @academorix/docs test         # content, links, translations table
 - Links between articles are absolute paths without a language (`/academorix/settings-and-roles/roles`);
   `components/mdx.tsx` sends each reader to the article in their language.
 - `assistant: false` in an article's frontmatter keeps it out of the assistant's corpus (it stays on
-  the site). Use it for an article that is mostly special-category (medical, safeguarding), which
+  the site; every other article says `assistant: true`). Use it for an article that is mostly special-category (medical, safeguarding), which
   the assistant's checks would strip to fragments.
 
 ## Languages

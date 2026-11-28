@@ -11,7 +11,7 @@ import { getAuth } from "./better-auth";
 import { db } from "./db";
 import { forgetOperatorSession } from "./operator-session";
 import { forgetSessionLock, memberSessionLocked } from "./session-lock";
-import { refusedWhileLocked } from "./session-lock-plugin";
+import { refusedWhileLocked } from "./session-lock-rule";
 
 /*
  * The member session lock (CTO 27 Nov 2026) through the real authHandler and the guard every
@@ -125,6 +125,8 @@ describe("member session lock (authHandler + principal guard)", () => {
     await expect(
       getAuth().api.generatePasskeyRegistrationOptions({ headers: bearer() }),
     ).rejects.toThrow();
+    // Linked-provider data is not read while locked either (session-lock-rule.ts).
+    await expect(getAuth().api.listUserAccounts({ headers: bearer() })).rejects.toThrow(/locked/);
   });
 
   it("a second factor proved on the same session afterwards unlocks it; no new session", async () => {

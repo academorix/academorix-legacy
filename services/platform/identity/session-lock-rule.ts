@@ -92,3 +92,53 @@ export function reportedOrigin(clientDataJSON: string): string | null {
     return null;
   }
 }
+
+/**
+ * Better Auth routes a LOCKED session may not use (exact paths; identity/session-lock-plugin.ts
+ * refuses them with `session_locked`). Better Auth's raw endpoint is `auth: false`, so
+ * lib/principal-guard.ts never sees these; the plugin's hook does. Two kinds:
+ *
+ *   - changes to the account: a factor, a passkey, the password, the email, the verified phone, the
+ *     profile, a linked provider, the account itself; and sending a phone code for the session
+ *     (`/phone-number/send-otp` spends a paid SMS and starts `/phone-number/verify`, whose
+ *     `updatePhoneNumber` sets the signed-in account's verified phone);
+ *   - reads of linked-provider data: the linked accounts, the provider's profile (`/account-info`,
+ *     e.g. UAE PASS) and the provider's OAuth tokens (`/get-access-token`, `/refresh-token`).
+ *
+ * Open by design (pinned in session-lock-rule.test.ts against the installed Better Auth): signing
+ * out, reading the session, listing and revoking sessions, `/token` (the JWT carries `sid`, so the
+ * lock follows it in auth.ts), `/update-session` (every session field is `input: false`), the
+ * password check, the two-factor checks and their code (they never stamp `secondFactorAt`; the
+ * step-up endpoint does), passkey sign-in and listing, and every sign-in, sign-up, reset and
+ * verification route (they make a new session or prove an address; a locked person may do that).
+ * `/set-password` has no HTTP route in Better Auth 1.7 (server only); it stays listed so a version
+ * that exposes it again is closed.
+ */
+export const REFUSED_WHILE_LOCKED: readonly string[] = [
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/get-totp-uri",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/passkey/delete-passkey",
+  "/passkey/update-passkey",
+  "/change-password",
+  "/set-password",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+  "/link-social",
+  "/unlink-account",
+  "/phone-number/send-otp",
+  "/phone-number/verify",
+  "/list-accounts",
+  "/account-info",
+  "/get-access-token",
+  "/refresh-token",
+];
+
+/** Whether a Better Auth path is closed to a locked session. */
+export function refusedWhileLocked(path: string | undefined): boolean {
+  return path !== undefined && REFUSED_WHILE_LOCKED.includes(path);
+}

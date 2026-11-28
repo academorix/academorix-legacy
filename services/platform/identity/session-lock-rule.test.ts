@@ -1,3 +1,8 @@
+import { randomBytes } from "node:crypto";
+
+import { passkey } from "@better-auth/passkey";
+import { betterAuth } from "better-auth";
+import { bearer, genericOAuth, jwt, magicLink, phoneNumber, twoFactor } from "better-auth/plugins";
 import { describe, expect, it } from "vitest";
 
 import {
@@ -6,6 +11,8 @@ import {
   lockMoment,
   lockReasonOf,
   passkeyOriginAllowed,
+  REFUSED_WHILE_LOCKED,
+  refusedWhileLocked,
   reportedOrigin,
   sessionLockedNow,
 } from "./session-lock-rule";
@@ -108,5 +115,138 @@ describe("the passkey step-up's origin", () => {
     expect(reportedOrigin(cd)).toBe("https://ops.academorix.com");
     expect(reportedOrigin("!!")).toBeNull();
     expect(reportedOrigin(Buffer.from("[1]").toString("base64url"))).toBeNull();
+  });
+});
+
+/*
+ * The Better Auth routes a locked session may not use (identity/session-lock-plugin.ts), pinned
+ * against the installed Better Auth: every route the member-facing plugins mount (the ones
+ * better-auth.ts mounts) is either refused or on the open-by-design list below, so an upgrade that
+ * adds or renames a route fails here until someone decides which it is.
+ */
+const REFUSED = [
+  // Changes to the account.
+  "/two-factor/enable",
+  "/two-factor/disable",
+  "/two-factor/generate-backup-codes",
+  "/two-factor/get-totp-uri",
+  "/passkey/generate-register-options",
+  "/passkey/verify-registration",
+  "/passkey/delete-passkey",
+  "/passkey/update-passkey",
+  "/change-password",
+  "/set-password",
+  "/change-email",
+  "/update-user",
+  "/delete-user",
+  "/link-social",
+  "/unlink-account",
+  // The signed-in account's verified phone (`updatePhoneNumber`), and the paid SMS that starts it.
+  "/phone-number/send-otp",
+  "/phone-number/verify",
+  // Linked-provider data: the accounts, the provider's profile (UAE PASS) and its OAuth tokens.
+  "/list-accounts",
+  "/account-info",
+  "/get-access-token",
+  "/refresh-token",
+];
+
+const OPEN_BY_DESIGN = [
+  "/sign-out",
+  "/get-session",
+  "/list-sessions",
+  "/revoke-session",
+  "/revoke-sessions",
+  "/revoke-other-sessions",
+  // The JWT carries `sid`: the lock follows it (auth.ts).
+  "/token",
+  "/jwks",
+  // Every session field is `input: false`: `secondFactorAt` can't be written here.
+  "/update-session",
+  "/verify-password",
+  // They don't stamp `secondFactorAt`; the step-up endpoint does, on the same session.
+  "/two-factor/verify-totp",
+  "/two-factor/verify-otp",
+  "/two-factor/verify-backup-code",
+  "/two-factor/send-otp",
+  "/passkey/list-user-passkeys",
+  "/passkey/generate-authenticate-options",
+  "/passkey/verify-authentication",
+  // A new session, or the proof of an address: a locked person may do either.
+  "/sign-in/email",
+  "/sign-in/social",
+  "/sign-in/magic-link",
+  "/sign-in/phone-number",
+  "/sign-up/email",
+  "/magic-link/verify",
+  "/callback/:id",
+  "/request-password-reset",
+  "/reset-password",
+  "/reset-password/:token",
+  "/phone-number/request-password-reset",
+  "/phone-number/reset-password",
+  "/send-verification-email",
+  "/verify-email",
+  // Completes a deletion the person asked for (and proved by email) before the lock; starting one
+  // (`/delete-user`) is refused.
+  "/delete-user/callback",
+  "/ok",
+  "/error",
+];
+
+/** Server only in Better Auth 1.7 (no HTTP route); listed so a version that exposes it is closed. */
+const SERVER_ONLY = ["/set-password"];
+
+/** The routes Better Auth mounts with the plugins better-auth.ts uses (no database is touched). */
+function installedRoutes(): string[] {
+  const auth = betterAuth({
+    baseURL: "http://localhost:4000",
+    secret: randomBytes(32).toString("hex"),
+    emailAndPassword: { enabled: true },
+    logger: { disabled: true },
+    plugins: [
+      bearer(),
+      jwt(),
+      passkey({ rpName: "Academorix", rpID: "localhost" }),
+      twoFactor({ issuer: "Academorix", allowPasswordless: true }),
+      magicLink({ sendMagicLink: () => undefined }),
+      phoneNumber({ sendOTP: () => undefined }),
+      genericOAuth({ config: [] }),
+    ],
+  });
+  return Object.values(auth.api).flatMap((e: unknown) => {
+    const path: unknown =
+      typeof e === "function" || (typeof e === "object" && e !== null)
+        ? Reflect.get(e, "path")
+        : null;
+    return typeof path === "string" ? [path] : [];
+  });
+}
+
+describe("the Better Auth routes a locked session may not use", () => {
+  it("refuses exactly the account-changing routes and the linked-provider reads", () => {
+    expect([...REFUSED_WHILE_LOCKED].sort()).toEqual([...REFUSED].sort());
+    for (const path of REFUSED) expect(refusedWhileLocked(path), path).toBe(true);
+  });
+
+  it("keeps signing out, the session, its list and revokes, sign-in and the factor checks open", () => {
+    for (const path of OPEN_BY_DESIGN) expect(refusedWhileLocked(path), path).toBe(false);
+    expect(refusedWhileLocked(undefined)).toBe(false);
+    expect(refusedWhileLocked("")).toBe(false);
+    // Exact paths only: a prefix or a longer path is not the route.
+    expect(refusedWhileLocked("/phone-number")).toBe(false);
+    expect(refusedWhileLocked("/account-info/x")).toBe(false);
+  });
+
+  it("names only routes the installed Better Auth has, and decides every route it mounts", () => {
+    const routes = installedRoutes();
+    expect(routes.length).toBeGreaterThan(40);
+    const missing = REFUSED.filter((p) => !SERVER_ONLY.includes(p) && !routes.includes(p));
+    expect(missing).toEqual([]);
+    for (const p of SERVER_ONLY) expect(routes).not.toContain(p);
+    const undecided = routes.filter((p) => !REFUSED.includes(p) && !OPEN_BY_DESIGN.includes(p));
+    expect(undecided).toEqual([]);
+    const gone = OPEN_BY_DESIGN.filter((p) => !routes.includes(p));
+    expect(gone).toEqual([]);
   });
 });

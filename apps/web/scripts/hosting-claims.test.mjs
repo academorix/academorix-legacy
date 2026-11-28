@@ -408,3 +408,115 @@ test("the screen guard catches the grabs' UAE wording", () => {
   assert.equal(shotClaim("<td>Al Wasl Road, Dubai</td><td>United Arab Emirates</td>"), null);
   assert.equal(shotClaim("<b>Google</b><b>UAE PASS</b>"), null);
 });
+
+/**
+ * The residency pages name the place (CTO ruling of 28 Nov 2026, ACA-2523), the same truthfulness
+ * rule as the family consent's drift test (`packages/figentra/i18n`, "no vague place wording"):
+ *
+ *   1. /trust/data-residency says "Your data is stored in Qatar (Doha)." in its hero, drafted into
+ *      Arabic and Russian by their dictionaries;
+ *   2. the trust, security, data-residency and Enterprise pages never let "our / the hosting region"
+ *      stand for the place, in English, Arabic or Russian: the place is Qatar (Doha);
+ *   3. the data-residency and Enterprise pages mention the UAE only as "a move to the UAE is
+ *      planned", with no date: no UAE rollout token (`{{opens:uae}}` turns into a date once the
+ *      launch date is set) and no other wording of the move.
+ */
+const STORED_IN_QATAR = {
+  en: "Your data is stored in Qatar (Doha).",
+  ar: "تُخزَّن بياناتك في قطر (الدوحة).",
+  ru: "Ваши данные хранятся в Катаре (Доха).",
+};
+const VAGUE_PLACE = {
+  en: /\b(?:our|the|the same|one|its own) hosting region\b/i,
+  // in a sentence; the map's label "Hosting region" sits over its title "Doha, Qatar"
+  ar: /(?:في|إلى|يغادر|تغادر)\s+منطقة الاستضافة|منطقة الاستضافة\s+(?:لدينا|نفسها)|منطقة استضافة واحدة/,
+  ru: /(?:наш[а-яё]*|том же|одном|в|из) регион[а-яё]* размещения/i,
+};
+const UAE_TOKEN = /\{\{opens(?:On)?:uae\}\}/;
+const UAE_PLANNED = /\ba move to the UAE is planned\b/i;
+const UAE_MOVE =
+  /\b(?:mov(?:e|es|ed|ing)|relocat\w*|migrat\w*)\b[^.;]{0,80}\b(?:UAE|United Arab Emirates)\b/i;
+
+/** Where a document lets a vague "hosting region" stand for the place: `id path: "words"`. */
+export function vaguePlaces(docs, lang) {
+  const found = [];
+  for (const [id, doc] of docs)
+    walk(doc, id, (text, path) => {
+      const m = text.match(VAGUE_PLACE[lang]);
+      if (m) found.push(`${path}: "${m[0]}"`);
+    });
+  return found;
+}
+
+/** Where a document dates the UAE move or words it other than "a move to the UAE is planned". */
+export function datedUaeMoves(docs) {
+  const found = [];
+  for (const [id, doc] of docs)
+    walk(doc, id, (text, path) => {
+      if (UAE_TOKEN.test(text)) found.push(`${path}: a UAE rollout token`);
+      else if (UAE_MOVE.test(text) && !UAE_PLANNED.test(text))
+        found.push(`${path}: "${text.match(UAE_MOVE)[0]}"`);
+    });
+  return found;
+}
+
+const RESIDENCY_PAGES = ["trust", "security", "data-residency", "enterprise"];
+const UNDATED_MOVE_PAGES = ["data-residency", "enterprise"];
+const drafted = (slugs, dict) =>
+  slugs.map((slug) => {
+    const doc = pageDoc(slug);
+    assert.ok(doc, slug);
+    return [`page-${slug}`, dict ? translate(doc, dict).value : doc];
+  });
+
+for (const [locale, dict] of Object.entries(LOCALES)) {
+  test(`${locale}: /trust/data-residency says the data is stored in Qatar (Doha)`, () => {
+    const [[, doc]] = drafted(["data-residency"], dict);
+    const hero = doc.sections.find((s) => s._type === "residencyHero");
+    assert.ok(hero.body.startsWith(STORED_IN_QATAR[locale]), hero.body);
+  });
+
+  test(`${locale}: the residency pages name Qatar (Doha), never a vague hosting region`, () => {
+    assert.deepEqual(vaguePlaces(drafted(RESIDENCY_PAGES, dict), locale), []);
+  });
+
+  test(`${locale}: the data-residency and Enterprise pages give the UAE move no date`, () => {
+    assert.deepEqual(datedUaeMoves(drafted(UNDATED_MOVE_PAGES, dict)), []);
+  });
+}
+
+test("the residency guards catch the wording they were written for", () => {
+  const page = (...texts) => [["planted", { texts }]];
+  assert.equal(vaguePlaces(page("Every record stays in our hosting region."), "en").length, 1);
+  assert.equal(vaguePlaces(page("Backed up in the same hosting region."), "en").length, 1);
+  assert.equal(vaguePlaces(page("وكل سجل يبقى في منطقة الاستضافة لدينا."), "ar").length, 1);
+  assert.equal(vaguePlaces(page("Записи остаются в нашем регионе размещения."), "ru").length, 1);
+  assert.deepEqual(
+    vaguePlaces(page("We give notice before we move their data to another hosting region."), "en"),
+    [],
+  );
+  assert.deepEqual(vaguePlaces(page("Every record stays in Qatar (Doha)."), "en"), []);
+  for (const text of [
+    "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}",
+    "UAE · me-central-1 · {{opens:uae}}",
+    "We intend to move it to Amazon Web Services in the UAE (region me-central-1).",
+    "We plan to migrate academy data to the UAE in December.",
+  ])
+    assert.equal(datedUaeMoves(page(text)).length, 1, text);
+  assert.deepEqual(
+    datedUaeMoves(page("A move to the UAE is planned, with at least 14 days' written notice.")),
+    [],
+  );
+  assert.deepEqual(datedUaeMoves(page("Elite Sports Academy, UAE, 3 branches")), []);
+});
+
+test("no web dictionary keeps the retired Amazon Textract line (Textract is off)", () => {
+  const found = [];
+  for (const f of readdirSync(I18N).filter((n) => n.endsWith(".json"))) {
+    const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
+    for (const en of Object.keys(strings))
+      if (/Textract[^.]*\.\s*Processed in the EU \(Ireland\)/.test(en))
+        found.push(`${f}: "${en.slice(0, 80)}"`);
+  }
+  assert.deepEqual(found, []);
+});

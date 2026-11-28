@@ -25,7 +25,8 @@ export function useRealmHost(): string | null {
 }
 
 /**
- * The page's realm and its ways in, and `retry` for a context that could not be read. `host`
+ * The page's realm and its ways in, `retry` for a context that could not be read and `retrying`
+ * while it is asked again (the "Try again" button's busy state). `host`
  * overrides the page's own (the single sign-on return page brands itself by the realm the
  * sign-in started from); `undefined` reads it from the page.
  */
@@ -33,6 +34,7 @@ export function useAuthRealm(host?: string | null): {
   realm: RealmView;
   ways: RealmWays;
   retry: () => void;
+  retrying: boolean;
 } {
   const own = useRealmHost();
   const target = host === undefined ? own : host;
@@ -47,6 +49,11 @@ export function useAuthRealm(host?: string | null): {
       academy,
       apex: CONSOLE_APEX,
     });
-    return { realm, ways: realmWays(realm), retry: () => void refetch() };
-  }, [target, context.data, context.isError, academy, refetch]);
+    return {
+      realm,
+      ways: realmWays(realm),
+      retry: () => void refetch(),
+      retrying: context.isFetching,
+    };
+  }, [target, context.data, context.isError, context.isFetching, academy, refetch]);
 }

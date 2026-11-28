@@ -169,7 +169,7 @@ function WebSignInPage() {
   const { t, locale } = useI18n();
   const track = useTrack();
   const academy = useAuthAcademy();
-  const { realm, ways, retry: retryRealm } = useAuthRealm();
+  const { realm, ways, retry: retryRealm, retrying: realmRetrying } = useAuthRealm();
   const discover = useDiscoverSignIn();
   // Sign-up closed: a social sign-in for an unknown account ends in "you need an invitation".
   const availability = useSignupAvailability().data;
@@ -842,7 +842,7 @@ function WebSignInPage() {
           <h2 className="type-h3">{t("auth.realm.unavailable.title")}</h2>
           <p className="type-small text-muted">{t("auth.realm.unavailable.body")}</p>
         </div>
-        <Button fullWidth onPress={retryRealm}>
+        <Button fullWidth isPending={realmRetrying} onPress={retryRealm}>
           {t("auth.realm.sso.tryAgain")}
         </Button>
       </Card>,

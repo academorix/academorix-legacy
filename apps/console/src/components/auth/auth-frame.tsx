@@ -1,4 +1,5 @@
-import { readTenantTheme } from "@academorix/theming";
+import { readTenantTheme, realmBandColour } from "@academorix/theming";
+import { Lock } from "@gravity-ui/icons";
 import { clsx } from "clsx";
 import { useEffect, useState, type ReactNode } from "react";
 
@@ -39,11 +40,13 @@ import { TipLine } from "./tip-line";
  * colour before anyone signs in. Once signed in, `<ThemeSync>` replaces it with the full theme.
  *
  * Sign-in by realm (ADR 0056, ui.md 5e "Sign-in by realm"): the page's realm (lib/auth-realm.ts)
- * brands it the same way for an academy, an organization or an authority: its logo and name lead
- * the form column, the panel shows its lock-up, heading and welcome line with "Powered by
- * Academorix", and its accent is fed to the theme. An organization's and an authority's panel is
- * a band in the realm's colour (boards AuthRealmSignIn B and D); an academy keeps the Night stage
- * with its colour as the accent bar (board A). An unknown host keeps Academorix's own look; a
+ * brands it the same way for an academy, an organization or an authority: an academy's logo and
+ * name lead the form column (an organization's "<name> members" and an authority's host on wide
+ * screens), the panel shows its lock-up, heading and welcome line with "Powered by Academorix"
+ * ("… Oversight" for an authority), and its accent is fed to the theme. An organization's and an
+ * authority's panel is a band in the realm's colour (boards AuthRealmSignIn B and D) at a share the
+ * theming package keeps readable (`realmBandColour`); an academy keeps the Night stage with its
+ * colour as the accent bar (board A). An unknown host keeps Academorix's own look; a
  * realm still loading, or whose context could not be read, shows a quiet stage: no tip, no slide,
  * no kind (it may be an organization's or an authority's).
  */
@@ -69,6 +72,7 @@ export function AuthFrame({
   realmHost?: string | null;
   children: ReactNode;
 }) {
+  const { t } = useI18n();
   const { realm: view } = useAuthRealm(realmHost);
   const realm = view.status === "found" ? view : null;
   const quiet = view.status === "pending" || view.status === "unavailable";
@@ -123,7 +127,7 @@ export function AuthFrame({
             data-testid="auth-pattern"
           />
           <header className="flex items-center justify-between gap-3">
-            {realm ? <RealmHeading realm={realm} /> : <Wordmark className="h-7 text-[28px]" />}
+            {realm ? <RealmTopBar realm={realm} /> : <Wordmark className="h-7 text-[28px]" />}
             <LanguageMenu />
           </header>
           <div
@@ -148,7 +152,13 @@ export function AuthFrame({
           </div>
           {/* Spec 043, 4.1: without Academy Context the last academy's stored theme decides
               whether the themed "Powered by" mark shows (it renders nothing for the baseline). */}
-          {realm ? <PoweredBy /> : <ThemePoweredBy className="self-center" signedOut />}
+          {realm ? (
+            <PoweredBy
+              product={realm.kind === "authority" ? t("auth.realm.authority.product") : null}
+            />
+          ) : (
+            <ThemePoweredBy className="self-center" signedOut />
+          )}
         </div>
         <BrandPanel
           realm={realm}
@@ -176,14 +186,15 @@ function BrandPanel({
 }) {
   const { t } = useI18n();
   const slides = useSignInSlides(context);
-  // An organization's and an authority's band: their colour mixed into Night (boards B and D), so
-  // the words on it keep the dark theme's contrast. An academy keeps the Night stage (board A).
-  const band =
+  // An organization's and an authority's band: their colour mixed into Night (boards B and D) at
+  // the largest share that keeps the foreground and muted text at 4.5:1, computed by the theming
+  // package (`realmBandColour`) and only written here. An academy keeps the Night stage (board A),
+  // and so does a colour that allows no share.
+  const bandColour =
     realm && realm.kind !== "academy" && realm.brand.accent
-      ? {
-          background: `color-mix(in oklab, ${realm.brand.accent} ${realm.kind === "authority" ? 45 : 36}%, var(--background))`,
-        }
-      : undefined;
+      ? realmBandColour(realm.brand.accent, realm.kind)
+      : null;
+  const band = bandColour ? { background: bandColour } : undefined;
   return (
     <aside
       aria-label={t("auth.frame.panel")}
@@ -249,6 +260,38 @@ function RealmHeading({ realm }: { realm: Realm }) {
     <div className="flex min-w-0 items-center gap-3">
       <RealmLogo realm={realm} size={36} />
       <span className="truncate type-body-lg font-semibold">{realm.name}</span>
+    </div>
+  );
+}
+
+/**
+ * The form column's top bar (boards AuthRealmSignIn A, B and D): an academy's logo and name; an
+ * organization's "<name> members" and an authority's host, each after a lock. Below 1024 px the art
+ * panel is hidden, so there an organization and an authority keep their logo and name instead.
+ */
+function RealmTopBar({ realm }: { realm: Realm }) {
+  const { t } = useI18n();
+  if (realm.kind === "academy") return <RealmHeading realm={realm} />;
+  const label =
+    realm.kind === "organization" ? (
+      t("auth.realm.organization.members", { name: realm.name })
+    ) : realm.host ? (
+      <bdi dir="ltr">{realm.host}</bdi>
+    ) : (
+      realm.name
+    );
+  return (
+    <div className="min-w-0">
+      <div className="lg:hidden">
+        <RealmHeading realm={realm} />
+      </div>
+      <p
+        className="hidden min-w-0 items-center gap-1.5 type-small text-muted lg:flex"
+        data-testid="auth-realm-top"
+      >
+        <Lock aria-hidden className="size-3.5 shrink-0" />
+        <span className="truncate">{label}</span>
+      </p>
     </div>
   );
 }
@@ -323,17 +366,29 @@ function RealmPanel({ realm }: { realm: Realm }) {
           <bdi className="truncate type-small text-muted" dir="ltr">
             {realm.host}
           </bdi>
-          <PoweredBy testId="auth-panel-powered-by" />
+          <PoweredBy product={t("auth.realm.authority.product")} testId="auth-panel-powered-by" />
         </div>
       ) : (
-        <PoweredBy testId="auth-panel-powered-by" />
+        <PoweredBy
+          product={realm.kind === "authority" ? t("auth.realm.authority.product") : null}
+          testId="auth-panel-powered-by"
+        />
       )}
     </div>
   );
 }
 
-/** "Powered by Academorix": replaces the wordmark under a realm (2.6), and closes its panel. */
-function PoweredBy({ testId = "auth-powered-by" }: { testId?: string }) {
+/**
+ * "Powered by Academorix": replaces the wordmark under a realm (2.6), and closes its panel. An
+ * authority's names the product after it ("Powered by Academorix Oversight", board D).
+ */
+function PoweredBy({
+  testId = "auth-powered-by",
+  product = null,
+}: {
+  testId?: string;
+  product?: string | null;
+}) {
   const { t } = useI18n();
   return (
     <p
@@ -342,6 +397,7 @@ function PoweredBy({ testId = "auth-powered-by" }: { testId?: string }) {
     >
       {t("auth.frame.poweredBy")}
       <Wordmark className="h-3.5 text-[14px]" />
+      {product ? <span className="font-semibold">{product}</span> : null}
     </p>
   );
 }

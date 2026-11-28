@@ -222,7 +222,12 @@ export function SsoStep({
         <InputGroup fullWidth>
           <InputGroup.Input dir="ltr" />
           <InputGroup.Suffix>
-            <Button size="sm" variant="ghost" onPress={onChange}>
+            <Button
+              aria-label={t("auth.realm.sso.changeEmail")}
+              size="sm"
+              variant="ghost"
+              onPress={onChange}
+            >
               {t("auth.realm.sso.change")}
             </Button>
           </InputGroup.Suffix>

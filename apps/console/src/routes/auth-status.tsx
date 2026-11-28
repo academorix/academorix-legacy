@@ -313,12 +313,14 @@ export function CustomHostPage() {
     // oxlint-disable-next-line react/set-state-in-effect -- a malformed return address is refused the moment the page opens, once (auth: logic left as it is)
     if (safeNext(back) !== back) return setFailed(true);
     void (async () => {
-      // No console `me` here (the sign-in host has no academy): ask identity directly.
+      // Whether anyone is signed in is identity's answer: the sign-in host has no academy, so the
+      // console's `me` may fail here and cannot decide it.
       if (!(await identity.session().catch(() => null))) {
         void navigate(`/sign-in?next=${encodeURIComponent(back)}`, { replace: true });
         return;
       }
-      // The account's address, for "Signing you in as …"; the hand-off never waits for it.
+      // The account's address, for "Signing you in as …"; the hand-off never waits for it, and when
+      // `me` fails (no academy on this host) the row just stays hidden.
       void api.me().then(
         (me) => mounted.current && setSignedInAs(me.user.email),
         () => undefined,

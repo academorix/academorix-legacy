@@ -68,7 +68,7 @@ export function EmailStep({
   showSignUp?: boolean;
   /** One muted line under "Continue" (an organization: its single sign-on comes next). */
   continueHint?: string | null;
-  /** One muted line under the passkey (an organization: whom it is for). */
+  /** One muted line under the passkey button, wherever it sits (an organization: whom it is for). */
   passkeyHint?: string | null;
   /** Local development: the Dev tools button. Nothing in a production build. */
   footer?: ReactNode;
@@ -131,6 +131,9 @@ export function EmailStep({
                   {t("auth.signIn.passkey")}
                 </Button>
               ) : null}
+              {showPasskey && passkeyHint ? (
+                <p className="type-small text-muted">{passkeyHint}</p>
+              ) : null}
             </div>
             <OrDivider className="my-4" />
           </>
@@ -183,7 +186,7 @@ export function EmailStep({
             {t("auth.signIn.passkey")}
           </Button>
         ) : null}
-        {showPasskey && passkeyHint ? (
+        {!quick && showPasskey && passkeyHint ? (
           <p className="mt-2 type-small text-muted">{passkeyHint}</p>
         ) : null}
         <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">

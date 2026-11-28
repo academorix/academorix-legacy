@@ -7,12 +7,11 @@
  * Not to be confused with an academy's own "regions" (`Region` in tenancy.ts: a scope level that
  * groups branches commercially). This file is about hosting and residency only.
  *
- * Phase 0 (this registry): the app is region-aware with exactly one live region, the UAE
- * (AWS me-central-1 is the planned home; the logic fields below still describe it). WHERE THE DATA
- * IS HOSTED TODAY is the display-only `hosting` text (ACA-2125): Google Cloud in Doha, Qatar
- * (me-central1) until the move to AWS in the UAE, with at least 14 days' written notice (DPA
- * §8, Privacy §10, v1.0 effective 1 Dec 2026). Screens that say where data is stored show
- * `hosting`, never the region's name. KSA is the one region shown as "coming soon" (sign-up shows it disabled);
+ * Phase 0 (this registry): the app is region-aware with exactly one live region, id `uae` (its
+ * logic fields still describe AWS me-central-1). WHERE THE DATA IS HOSTED TODAY is the display-only
+ * `hosting` text (ACA-2125): Google Cloud in Doha, Qatar (me-central1); its note is the legal v2.2
+ * wording of `DATA_LOCATION` (`company-facts.ts`, ACA-2543), never an announced move. Screens that
+ * say where data is stored show `hosting`, never the region's name. KSA is the one region shown as "coming soon" (sign-up shows it disabled);
  * Bahrain is `planned` and shown nowhere. A region is a property of an academy — never a
  * switcher level and never a host of its own (no `uae.` / `ksa.` app hosts). Opening a
  * region later means flipping its status and filling its environments, origins and processor
@@ -26,6 +25,8 @@
  * their own region from the Encore environment name (`regionForEncoreEnv`, used by
  * `services/lib/env-config.ts` `currentRegion()`).
  */
+
+import { DATA_LOCATION } from "./company-facts";
 
 /** A region id. A literal union so Encore's parser can read it on wire types. */
 export type DataRegionId = "uae" | "ksa" | "bhr";
@@ -115,8 +116,8 @@ export interface DataRegion {
   readonly environments: readonly DataRegionEnvironment[];
   /**
    * Where the region's data is hosted TODAY, for display only (ACA-2125): the words every screen
-   * shows for "Data hosted in", and the notice line. Null for a region that is not open. The
-   * wording follows the DPA (v1.0 §8); change it only with the legal text.
+   * shows for "Data hosted in", and the notice line. Null for a region that is not open. The note
+   * is `DATA_LOCATION.processing` (legal v2.2, ACA-2543); change it only with the legal text.
    */
   readonly hosting: {
     /** ISO 3166-1 alpha-2 of the hosting country: the flag drawn beside the words. */
@@ -162,9 +163,9 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
         ru: "Google Cloud в Дохе, Катар (me-central1)",
       },
       note: {
-        en: "We intend to move it to Amazon Web Services in the United Arab Emirates (me-central-1), with at least 14 days' written notice.",
-        ar: "ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (me-central-1)، مع إشعار كتابي قبل 14 يوماً على الأقل.",
-        ru: "Мы планируем перенести их в Amazon Web Services в ОАЭ (me-central-1) с письменным уведомлением не менее чем за 14 дней.",
+        en: DATA_LOCATION.en.processing,
+        ar: DATA_LOCATION.ar.processing,
+        ru: DATA_LOCATION.ru.processing,
       },
     },
     // The origins of the primary environments: `staging-aws` lives on academorix.online; the

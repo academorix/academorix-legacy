@@ -2116,19 +2116,26 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   while the context loads only on that academy's own `<slug>.<apex>`. While the realm is still unknown no way in is
   drawn (a spinner line, "Sign in" with no kind, a quiet art panel), so an official never sees a password field first.
   **MUST** A context that could not be read (offline, rate-limited, a server error, after two retries) is "We couldn't
-  open this sign-in page" with "Try again" and no way in: never the platform's sign-in with every way.
+  open this sign-in page" with "Try again" (busy while it asks again) and no way in: never the platform's sign-in with
+  every way.
 - **The art panel.** **MUST** The realm's lock-up (logo, name, and "Organization" under it; an authority's short name
   over its full name, else its name over "Officials"), its own heading and welcome line (else ours for its kind), and
-  "Powered by Academorix" at the foot (an authority's host beside it). An organization's and an authority's panel is a
-  band of its colour mixed into Night (36 % and 45 %, so the dark theme's words keep their contrast); an academy keeps
-  the Night stage with its colour as the accent bar. An authority's heading is in the endorse face, upright. The form
-  column leads with the realm's logo and name and keeps "Powered by" under the form. Logos are https only; a colour is
-  `#rrggbb` or nothing.
+  "Powered by Academorix" at the foot ("Powered by Academorix Oversight" for an authority, its host beside it). An
+  organization's and an authority's panel is a band of its colour mixed into Night. **MUST** The share is at most 36 %
+  (organization) and 45 % (authority), reduced one point at a time to the largest that keeps the foreground and muted
+  text at 4.5:1 on the band (`realmBandMix` / `realmBandColour` in `@academorix/theming`, gated for light and dark
+  realm colours in both modes); the screen only writes the computed colour inline, and a colour that allows no share
+  keeps the Night stage. A light colour (lime, yellow, white) gets about 28 to 33 %. An academy keeps the Night stage
+  with its colour as the accent bar. An authority's heading is in the endorse face, upright. The form column's top bar
+  shows an academy's logo and name, an organization's "<name> members" and an authority's host, each after a lock
+  (below 1024 px, with no panel, an organization and an authority keep their logo and name there), and "Powered by"
+  stays under the form. Logos are https only; a colour is `#rrggbb` or nothing.
 - **Ways in per realm.** An academy keeps every way. An organization offers what its policy allows and, after the
   email, its single sign-on when the address's domain has one ("We found your company", the address read-only with
   "Change", one accent button, then "Can't sign in?", "Use a different email" and "Use another way" only when it is
-  not required). Its email step says "If your company uses single sign-on, we take you to it next." under Continue and
-  whom the passkey is for under it. "Get the desktop app" sits beside "Can't sign in?" on the email step. **MUST** An authority's officials get its single sign-on (required when
+  not required; "Change" is named "Change email" for a screen reader). Its email step says "If your company uses single
+  sign-on, we take you to it next." under Continue and whom the passkey is for directly under the passkey button,
+  wherever that button sits. "Get the desktop app" sits beside "Can't sign in?" on the email step. **MUST** An authority's officials get its single sign-on (required when
   connected) or, for invited reviewers, the invitation's email and a passkey: never a password, a social sign-in or
   an email link, whatever a context says. "For authorised users only. Every sign-in is recorded." closes the card.
 - **An unknown host.** One plain page, the same for a host that never existed, a paused academy and a removed one:
@@ -3253,6 +3260,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 2: an unreadable context is "try again" with no way in (never the platform's page), no kind named while the realm loads, the organization and authority band in the realm's colour, the authority lock-up (short name over full name, endorse face), the single sign-on step's read-only address with "Change", the organization's two hints, "Get the desktop app" and the hand-off's checks (5e "Sign-in by realm") |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |

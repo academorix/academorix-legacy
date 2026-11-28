@@ -6,8 +6,8 @@ import "../demo/device-proofs.ts";
 
 import { PRESENCE_CASES } from "@academorix/oversight-api";
 
-import type { OutboxItem } from "./outbox.ts";
 import {
+  challengePicker,
   distanceParts,
   FORM_WAYS,
   localPlaceCheck,
@@ -22,6 +22,8 @@ import {
   WAY_ORDER,
   WAYS,
   wayAvailability,
+  type HeldChallenge,
+  type WaitingItem,
 } from "./presence.ts";
 
 const place = {
@@ -115,8 +117,15 @@ const challenges = [
   { challengeId: "k1", challenge: "z1", purpose: "close", expiresAt: "2026-11-17T20:00:00Z" },
 ] as const;
 const now = Date.parse("2026-11-17T08:00:00Z");
-const stampItem = (challengeId: string): OutboxItem =>
-  ({ payload: { kind: "stamp", challengeId } }) as unknown as OutboxItem;
+const stampItem = (challengeId: string): WaitingItem => ({
+  payload: {
+    kind: "stamp",
+    stampKind: "start",
+    challengeId,
+    challenge: "x",
+    deviceId: "dev_1",
+  },
+});
 
 test("a stamp with no signal takes a pre-issued challenge of its own purpose that is unused and not about to run out", () => {
   assert.equal(pickPackChallenge(challenges, "start", [], now)?.challengeId, "c1");
@@ -134,11 +143,32 @@ test("a stamp with no signal takes a pre-issued challenge of its own purpose tha
   assert.equal(packChallengesLeft(challenges, [], now, "evidence"), 1);
   assert.equal(packChallengesLeft(challenges, [stampItem("k1")], now, "close"), 0);
   // A pack saved before the batch per purpose: its challenges are a start's.
-  const older = [{ challengeId: "o1", challenge: "w1", expiresAt: "2026-11-17T20:00:00Z" }];
-  assert.equal(pickPackChallenge(older as never, "start", [], now)?.challengeId, "o1");
-  assert.equal(pickPackChallenge(older as never, "evidence", [], now), null);
+  const older: HeldChallenge[] = [
+    { challengeId: "o1", challenge: "w1", expiresAt: "2026-11-17T20:00:00Z" },
+  ];
+  assert.equal(pickPackChallenge(older, "start", [], now)?.challengeId, "o1");
+  assert.equal(pickPackChallenge(older, "evidence", [], now), null);
   assert.equal(pickPackChallenge(null, "start", [], now), null);
   assert.equal(packChallengesLeft(undefined, [], now), 0);
+});
+
+test("two stamps kept quickly with no signal never take the same challenge, though the items are a render's", () => {
+  const evidence = [
+    { challengeId: "e1", challenge: "y1", purpose: "evidence", expiresAt: "2026-11-17T20:00:00Z" },
+    { challengeId: "e2", challenge: "y2", purpose: "evidence", expiresAt: "2026-11-17T20:00:00Z" },
+  ] as const;
+  const take = challengePicker();
+  // Both presses see the same (empty) items: nothing was queued between them.
+  assert.equal(take(evidence, "evidence", [], now)?.challengeId, "e1");
+  assert.equal(take(evidence, "evidence", [], now)?.challengeId, "e2");
+  assert.equal(take(evidence, "evidence", [], now), null);
+  // A challenge already on a waiting stamp is not handed out either.
+  assert.equal(challengePicker()(evidence, "evidence", [stampItem("e1")], now)?.challengeId, "e2");
+  // The plain pick leaves out what it is told was handed out.
+  assert.equal(
+    pickPackChallenge(evidence, "evidence", [], now, new Set(["e1"]))?.challengeId,
+    "e2",
+  );
 });
 
 test("a browser says it has no attestation, and that a stamp was made with no signal when it was", () => {

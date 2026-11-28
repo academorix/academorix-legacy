@@ -71,6 +71,12 @@ interface UpdateRow {
 
 const iso = (d: Date | string) => new Date(d).toISOString();
 
+/** The incident read back inside its own write; gone only if something removed it in between. */
+function writtenIncident(row: IncidentRow | undefined): PlatformIncidentWire {
+  if (!row) throw coded.notFound("support_incident_not_found", "incident not found");
+  return toIncident(row);
+}
+
 function toIncident(r: IncidentRow): PlatformIncidentWire {
   return {
     id: toPublicId("incident", r.id),
@@ -221,7 +227,7 @@ export const declareOperatorIncident = api(
               `${SELECT_INCIDENT} WHERE i.id = ?::uuid`,
               [id],
             );
-            return toIncident(row!);
+            return writtenIncident(row);
           });
           await logOperatorActionQuietly(
             a,
@@ -292,7 +298,7 @@ export const postOperatorIncidentUpdate = api(
               `${SELECT_INCIDENT} WHERE i.id = ?::uuid`,
               [uuid],
             );
-            return { incident: toIncident(row!), before: cur, u: next };
+            return { incident: writtenIncident(row), before: cur, u: next };
           });
           await logOperatorActionQuietly(
             a,

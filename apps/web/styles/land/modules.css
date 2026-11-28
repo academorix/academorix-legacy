@@ -1066,14 +1066,18 @@
      --live-dur, 4 to 6 s); each rule below sets the part and its start time in the loop */
   [data-motion~="live"] {
     --mm-loop: var(--live-dur, 5s);
-    /* a row or a card arrives: uncovered from the start edge, 14px back (the lab's `arrive`) */
-    --mm-arrive: ld-mo-live-arrive var(--mm-loop) var(--ease-burst) 0s infinite backwards;
-    /* a chip or a count pops in (the lab's `pop`, with translate and scale) */
+    /* A live moment never hides what the picture shows (ui.md 5e "Mockups on the capability pages",
+       owner round 3, screenshot 405: the "All branches" overview and "Reach by branch" read empty
+       while their cards and rows waited clipped or faded between loops). Every effect moves a part
+       (translate, scale) and keeps its opacity; nothing is clipped, at any instant of the loop. */
+    /* a row or a card arrives: it slides in from 14px back on the start edge (the lab's `arrive`) */
+    --mm-arrive: mm-arrive var(--mm-loop) var(--ease-burst) 0s infinite backwards;
+    /* a chip or a count pops (the lab's `pop`, with translate and scale) */
     --mm-pop: mm-pop var(--mm-loop) var(--ease-burst) 0s infinite backwards;
     /* a check, a dot, a switch ticks (`tick`) */
     --mm-tick: mm-tick var(--mm-loop) var(--ease-burst) 0s infinite backwards;
-    /* a status turns: the changed chip is uncovered on the lean (the lab's flip, face b) */
-    --mm-turn: ld-mo-live-face-b var(--mm-loop) var(--ease-sweep) 0s infinite backwards;
+    /* a status turns: the changed chip flips in on its own line (the lab's flip, face b) */
+    --mm-turn: mm-turn var(--mm-loop) var(--ease-sweep) 0s infinite backwards;
     /* a button presses (`press`) */
     --mm-press: ld-mo-live-press var(--mm-loop) var(--ease-press) 0s infinite backwards;
     /* a bar fills from its start edge (`fill`, --v0 to 1) */
@@ -1673,34 +1677,45 @@
 }
 
 /* keyframes (individual transform properties, so a screen's own transforms are never replaced) */
+@keyframes mm-arrive {
+  0% {
+    translate: calc(var(--mo-dir, 1) * -14px) 0;
+  }
+  6%,
+  100% {
+    translate: 0 0;
+  }
+}
 @keyframes mm-pop {
   0% {
-    opacity: 0;
     translate: 0 8px;
     scale: 0.94;
   }
   4%,
-  92% {
-    opacity: 1;
+  100% {
     translate: 0 0;
     scale: 1;
   }
+}
+@keyframes mm-turn {
+  0% {
+    scale: 1 0.6;
+  }
+  4%,
   100% {
-    opacity: 0;
-    translate: 0 0;
     scale: 1;
   }
 }
 @keyframes mm-tick {
   0% {
-    scale: 0;
+    scale: 0.6;
   }
   4%,
   94% {
     scale: 1;
   }
   100% {
-    scale: 0;
+    scale: 1;
   }
 }
 /* a step of a sample case lifts 3px, then settles; its number (or time) swells a little */

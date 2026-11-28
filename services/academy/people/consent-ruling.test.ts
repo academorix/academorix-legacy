@@ -319,6 +319,34 @@ describe("the guardian's own answer: Consent Centre first, people mirrors it", (
     expect(snapshotPhotoConsent(null, [mumNo, desk])).toBe(false);
     expect(snapshotPhotoConsent(null, [desk, mumNo])).toBe(false);
   });
+
+  it("CTO ruling (1) pure: before the hand-over a legacy row from after the 18th birthday is not counted; one from before still is", () => {
+    // Born 1 March 2008: 18 on 1 March 2026.
+    const dob = "2008-03-01";
+    const before = link(
+      { photo: true },
+      { photo: { by: "usr_mum", at: "2026-02-01T00:00:00.000Z" } },
+    );
+    const after = link(
+      { photo: true },
+      { photo: { by: "usr_mum", at: "2026-04-01T00:00:00.000Z" } },
+    );
+    const afterNo = link(
+      { photo: false },
+      { photo: { by: "usr_dad", at: "2026-05-01T00:00:00.000Z" } },
+      "usr_dad",
+    );
+    const now = new Date("2026-11-28T00:00:00.000Z");
+    expect(snapshotPhotoConsent(null, [after], now, dob)).toBe(false);
+    expect(snapshotPhotoConsent(null, [before], now, dob)).toBe(true);
+    // A guardian's own no from after 18 is history too: the childhood yes stands.
+    expect(snapshotPhotoConsent(null, [before, afterNo], now, dob)).toBe(true);
+    // An unknown date of birth reads as a child's record (counted).
+    expect(snapshotPhotoConsent(null, [after], now, null)).toBe(true);
+    const rows = [...linkLegacyRows({ ...after, guardianName: "Mona" })];
+    expect(latestLegacy(rows, () => dob)).toEqual([]);
+    expect(latestLegacy(rows)).toHaveLength(1);
+  });
 });
 
 describe("legacy hand-over: honest, never inventing a guardian signer", () => {

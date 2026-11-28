@@ -256,6 +256,8 @@ export function legacyByKind(
     "athleteId" | "userId" | "consents" | "consentLog" | "createdAt"
   >[],
   nameOf: (userId: string) => string = () => "",
+  /** The athlete's date of birth: a row from after their 18th birthday never counts (r8). */
+  dateOfBirth: string | null = null,
 ): Map<string, LegacyRow> {
   return new Map(
     latestLegacy(
@@ -269,6 +271,7 @@ export function legacyByKind(
           linkedAt: l.createdAt.toISOString(),
         }),
       ),
+      () => dateOfBirth,
     ).map((r) => [r.kind, r]),
   );
 }
@@ -283,11 +286,13 @@ export function linkDomain(
   l: GuardianLinkEntity,
   mirror?: AthleteConsentEntity[],
   siblings: readonly GuardianLinkEntity[] = [l],
+  /** The athlete's date of birth (CTO ruling (1): a legacy row from after 18 never counts). */
+  dateOfBirth: string | null = null,
 ): GuardianLink {
   const consentLog = {} as GuardianLink["consentLog"];
   const consents = {} as GuardianLink["consents"];
   const centre = mirroredByPeopleKind(mirror);
-  const legacy = legacyByKind(siblings);
+  const legacy = legacyByKind(siblings, undefined, dateOfBirth);
   for (const k of CONSENT_KINDS) {
     const m = centre[k];
     const r = legacy.get(CENTRE_KIND[k]);
@@ -327,7 +332,7 @@ export function guardianViews(b: Bundle, athleteId: string): GuardianViewWire[] 
   const a = b.athletes.get(athleteId);
   const mirror = b.consents?.get(athleteId);
   const own = b.links.filter((l) => l.athleteId === athleteId);
-  const links = own.map((l) => linkDomain(l, mirror, own));
+  const links = own.map((l) => linkDomain(l, mirror, own, a?.dateOfBirth ?? null));
   return orderGuardians(links).map((l) => ({
     ...l,
     communication: { channels: [...l.communication.channels], language: l.communication.language },
@@ -399,7 +404,11 @@ export function consentSummary(
     const g = b.guardians.get(by);
     return g ? `${g.firstName} ${g.lastName}` : null;
   };
-  const legacy = legacyByKind(raw, (id) => nameOf(id) ?? "");
+  const legacy = legacyByKind(
+    raw,
+    (id) => nameOf(id) ?? "",
+    b.athletes.get(athleteId)?.dateOfBirth ?? null,
+  );
   const out: ConsentSummaryWire = {};
   for (const k of CONSENT_KINDS) {
     const m = centre[k];

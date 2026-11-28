@@ -54,7 +54,9 @@ export const family = api(
         for (const c of children) {
           const own = b.links.filter((l) => l.athleteId === c.athlete.id);
           const links = orderGuardians(
-            own.map((l) => linkDomain(l, b.consents?.get(c.athlete.id), own)),
+            own.map((l) =>
+              linkDomain(l, b.consents?.get(c.athlete.id), own, c.athlete.dateOfBirth),
+            ),
           );
           for (const l of links) {
             const row = byUser.get(l.userId) ?? {

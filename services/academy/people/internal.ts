@@ -438,7 +438,12 @@ export const athleteFacts = api(
               firstName: x.firstName,
               lastName: x.lastName,
               dateOfBirth: x.dateOfBirth,
-              photoConsent: snapshotPhotoConsent(photoOf.get(x.id) ?? null, said),
+              photoConsent: snapshotPhotoConsent(
+                photoOf.get(x.id) ?? null,
+                said,
+                new Date(),
+                x.dateOfBirth,
+              ),
               selfUserId: selfLoginOf(x),
               status: x.status,
               updatedAt: x.updatedAt.toISOString(),

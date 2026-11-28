@@ -1,4 +1,4 @@
-import { CONSENT_KINDS, standingDecision } from "@academorix/domain";
+import { CONSENT_KINDS, legacyRecordedAfterAdult, standingDecision } from "@academorix/domain";
 
 import { CENTRE_KIND, type MirroredKind } from "./consent-mirror";
 
@@ -99,11 +99,17 @@ export function guestLegacyRows(g: {
  * guardian links (and guest visits) protectively, exactly as the Consent Centre reads them
  * (`standingDecision`): any guardian's own standing no wins (R1, R3), else the latest stands,
  * except that a legacy staff yes is set aside while any guardian's own decision or any no is on
- * record.
+ * record. CTO ruling (1) (ACA-2584 r8): a row dated on or after the athlete's 18th birthday
+ * (`birthOf`: their date of birth) is never counted, exactly as safety reads it once handed over
+ * (`legacyRecordedAfterAdult`); it is still handed over and kept in the history there.
  */
-export function latestLegacy(rows: readonly LegacyRow[]): LegacyRow[] {
+export function latestLegacy(
+  rows: readonly LegacyRow[],
+  birthOf: (athleteId: string) => string | null | undefined = () => null,
+): LegacyRow[] {
   const byKey = new Map<string, LegacyRow[]>();
   for (const r of rows) {
+    if (legacyRecordedAfterAdult(birthOf(r.athleteId), r.at)) continue;
     const key = `${r.athleteId}:${r.kind}`;
     const list = byKey.get(key) ?? [];
     list.push(r);

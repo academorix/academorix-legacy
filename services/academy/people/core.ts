@@ -571,6 +571,8 @@ export function snapshotPhotoConsent(
     "athleteId" | "userId" | "consents" | "consentLog" | "createdAt"
   >[],
   now: Date = new Date(),
+  /** The athlete's date of birth: a legacy row from after their 18th birthday never counts (r8). */
+  dateOfBirth: string | null = null,
 ): boolean {
   if (photo) return mirrorGranted(photo, now);
   const standing = latestLegacy(
@@ -584,6 +586,7 @@ export function snapshotPhotoConsent(
         linkedAt: l.createdAt.toISOString(),
       }),
     ),
+    () => dateOfBirth,
   ).find((r) => r.kind === "photo");
   return standing?.granted === true && standing.basis === "person";
 }
@@ -610,7 +613,7 @@ export async function publishAthleteUpdated(tenantId: string, athleteId: string)
     return {
       x,
       sourceSeq: Number(seqRows[0]!.seq),
-      photoConsent: snapshotPhotoConsent(photo, links),
+      photoConsent: snapshotPhotoConsent(photo, links, new Date(), x.dateOfBirth),
     };
   });
   if (!facts) return;

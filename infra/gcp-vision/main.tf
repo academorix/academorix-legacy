@@ -19,11 +19,17 @@
 #     one key or one job. The custom roles referred to here are made by the owner's bootstrap
 #     (infra/gcp-vision/scripts/bootstrap.sh), with exact permission lists.
 #   - No secret value: the worker's only secret is the per-job enrol token the API passes when it starts
-#     an execution (ADR 0045 section 3). VideoWorkerCallbackSecret never leaves Encore.
-#   - The detector weights are a setting (weights_key / weights_sha256): generic licensed RF-DETR Small
-#     only; the football fine-tunes are refused by validation (CTO ruling, 27 Nov).
+#     an execution (ADR 0045 section 3). The callback secret is referred to by its NAME only
+#     (local.callback_secret_name): an Encore secret the owner sets per environment; no value, no Secret
+#     Manager version and no secret env var exist in this root, and it never leaves Encore.
+#   - The detector weights are a setting (weights_key / weights_sha256 / detector_weights): generic
+#     licensed RF-DETR Small only; the football fine-tunes are refused by validation (CTO ruling, 27 Nov).
 
 locals {
+  # The Encore secret that signs the worker's callbacks (services/coaching/video-analysis/batch-config.ts).
+  # The owner sets its value with `encore secret set`; this root only names it (output callback_secret_name).
+  callback_secret_name = "VideoWorkerCallbackSecret"
+
   labels = {
     root        = "gcp-vision"
     environment = var.environment

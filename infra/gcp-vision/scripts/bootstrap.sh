@@ -175,7 +175,7 @@ B="projects/_/buckets/${PROJECT}-vision-"
 BUCKETS_ONLY="expression=resource.name.startsWith(\"${B}\"),title=gcp-vision buckets only"
 KMS_ONLY="expression=resource.name.startsWith(\"projects/${PROJECT}/locations/${REGION}/keyRings/academorix-vision\"),title=gcp-vision key ring only"
 AR_ONLY="expression=resource.name.startsWith(\"projects/${PROJECT}/locations/${REGION}/repositories/academorix-vision\") || resource.name.startsWith(\"projects/${PROJECT}/locations/${GPU_REGION}/repositories/academorix-vision-gpu\"),title=gcp-vision repositories only"
-RUN_ONLY="expression=resource.name.endsWith(\"/jobs/academorix-vision-worker\") || resource.name.contains(\"/jobs/academorix-vision-worker/\") || resource.name.endsWith(\"/jobs/academorix-vision-gpu\") || resource.name.contains(\"/jobs/academorix-vision-gpu/\"),title=gcp-vision jobs only"
+RUN_ONLY="expression=resource.name.endsWith(\"/jobs/academorix-vision-worker\") || resource.name.extract(\"/jobs/{job}/\") == \"academorix-vision-worker\" || resource.name.endsWith(\"/jobs/academorix-vision-gpu\") || resource.name.extract(\"/jobs/{job}/\") == \"academorix-vision-gpu\",title=gcp-vision jobs only"
 STATE_ONLY="expression=resource.name == \"projects/_/buckets/${STATE_BUCKET}\" || resource.name.startsWith(\"projects/_/buckets/${STATE_BUCKET}/objects/gcp-vision/\"),title=gcp-vision state only"
 
 D="serviceAccount:${DEPLOY_SA}"

@@ -117,6 +117,20 @@ resource "google_cloud_run_v2_job" "gpu" {
           name  = "VIDEO_CALLBACK_URL"
           value = var.callback_url
         }
+        # The worker's Cloud Run mode: weights from the Doha models bucket (GCS), checked against
+        # WEIGHTS_SHA256 before any video is read.
+        env {
+          name  = "VIDEO_RUNNER"
+          value = "cloudrun"
+        }
+        env {
+          name  = "WEIGHTS_STORE"
+          value = "gcs"
+        }
+        env {
+          name  = "ACADEMORIX_DETECTOR_WEIGHTS"
+          value = var.detector_weights
+        }
         env {
           name  = "VIDEO_SOURCE"
           value = "signed-url"

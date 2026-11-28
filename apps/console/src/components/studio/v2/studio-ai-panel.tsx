@@ -10,11 +10,9 @@ import {
 } from "@academorix/domain";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CircleCheck, TriangleExclamation } from "@gravity-ui/icons";
-import { ChainOfThought } from "@heroui-pro/react/chain-of-thought";
 import { PromptInput } from "@heroui-pro/react/prompt-input";
-import { PromptSuggestion } from "@heroui-pro/react/prompt-suggestion";
-import { Button, Card, Chip } from "@heroui/react";
-import { useRef, useState } from "react";
+import { Button, Card, Chip, Skeleton } from "@heroui/react";
+import { lazy, Suspense, useRef, useState } from "react";
 
 import {
   AI_FAILURE_KEY,
@@ -31,6 +29,15 @@ import { useI18n, useT } from "@/lib/i18n";
 
 import { phaseWord } from "../studio-words";
 import { sessionDraftSteps, workedSeconds } from "./studio-v2-model";
+
+/*
+ * The tab-only Pro parts (starting-point chips, the steps) load with the tab, not with the editor
+ * (budget audit A3): studio-ai-parts.tsx.
+ */
+const AiSuggestions = lazy(() =>
+  import("./studio-ai-parts").then((m) => ({ default: m.AiSuggestions })),
+);
+const AiSteps = lazy(() => import("./studio-ai-parts").then((m) => ({ default: m.AiSteps })));
 
 const isPlanPhase = (v: string): v is PlanPhase => (PLAN_PHASES as readonly string[]).includes(v);
 
@@ -203,23 +210,22 @@ export function StudioAiPanel({
       ) : null}
 
       {field && !text.trim() && !pending && !blocked ? (
-        <PromptSuggestion aria-label={t("console.studio.ai.suggest.label")}>
-          <PromptSuggestion.Items className="flex flex-wrap gap-1.5">
-            {SUGGESTIONS.map((k) => (
-              <PromptSuggestion.Item
-                key={k}
-                className="w-auto"
-                showEndIcon={false}
-                onPress={() => setText(t(k))}
-              >
-                <span className="inline-flex items-center gap-1.5">
-                  <AiMark size={12} />
-                  <span className="type-small">{t(k)}</span>
-                </span>
-              </PromptSuggestion.Item>
-            ))}
-          </PromptSuggestion.Items>
-        </PromptSuggestion>
+        <Suspense
+          fallback={
+            <div aria-hidden className="flex flex-wrap gap-1.5">
+              {SUGGESTIONS.map((k) => (
+                <Skeleton key={k} className="h-7 w-32 rounded-full" />
+              ))}
+            </div>
+          }
+        >
+          <AiSuggestions
+            items={SUGGESTIONS.map((k) => ({ key: k, text: t(k) }))}
+            label={t("console.studio.ai.suggest.label")}
+            mark={<AiMark size={12} />}
+            onPick={setText}
+          />
+        </Suspense>
       ) : null}
 
       <PromptInput
@@ -262,31 +268,27 @@ export function StudioAiPanel({
         <div aria-live="polite" className="flex flex-col gap-1.5" data-slot="studio-ai-steps">
           {pending ? <AiThinking label={t("console.studio.ai.v2.thinking")} /> : null}
           {session.isPending || lastSession ? (
-            <ChainOfThought aria-label={t("console.studio.ai.v2.stepsLabel")} isStreaming={pending}>
-              <ChainOfThought.Trigger className="type-small text-muted">
-                {pending
-                  ? t("console.studio.ai.v2.thinking")
-                  : t("console.studio.ai.v2.worked", { seconds: worked ?? 0 })}
-              </ChainOfThought.Trigger>
-              <ChainOfThought.Content>
-                <ChainOfThought.Steps>
-                  {steps.map((s) => (
-                    <ChainOfThought.Step key={s.key} label={t(s.label, s.values)}>
-                      <span className="type-caption flex items-center gap-1 text-muted">
-                        {s.state === "done" ? (
-                          <CircleCheck aria-hidden className="size-3.5 text-success" />
-                        ) : (
-                          <AiMark size={12} working />
-                        )}
-                        {s.state === "done"
-                          ? t("console.studio.ai.v2.stepDone")
-                          : t("console.studio.ai.v2.stepWorking")}
-                      </span>
-                    </ChainOfThought.Step>
-                  ))}
-                </ChainOfThought.Steps>
-              </ChainOfThought.Content>
-            </ChainOfThought>
+            // The thinking bars above already say it works while the steps arrive.
+            <Suspense fallback={null}>
+              <AiSteps
+                doneMark={<CircleCheck aria-hidden className="size-3.5 text-success" />}
+                doneWord={t("console.studio.ai.v2.stepDone")}
+                label={t("console.studio.ai.v2.stepsLabel")}
+                steps={steps.map((s) => ({
+                  key: s.key,
+                  label: t(s.label, s.values),
+                  done: s.state === "done",
+                }))}
+                streaming={pending}
+                trigger={
+                  pending
+                    ? t("console.studio.ai.v2.thinking")
+                    : t("console.studio.ai.v2.worked", { seconds: worked ?? 0 })
+                }
+                workingMark={<AiMark size={12} working />}
+                workingWord={t("console.studio.ai.v2.stepWorking")}
+              />
+            </Suspense>
           ) : !pending ? (
             <p className="type-small text-muted">
               {t("console.studio.ai.v2.worked", { seconds: worked ?? 0 })}

@@ -104,16 +104,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Card, Chip, Dropdown, Separator } from "@heroui/react";
 import { clsx } from "clsx";
-import {
-  lazy,
-  Suspense,
-  useCallback,
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ReactNode,
-} from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { createPortal, flushSync } from "react-dom";
 import { createRoot } from "react-dom/client";
 import { Link, useBlocker, useNavigate, useParams, useSearchParams } from "react-router";
@@ -181,6 +172,7 @@ import { AiDraftBar } from "./v2/ai-draft-bar";
 import { BoardOverlay } from "./v2/board-overlay";
 import { ContextBar } from "./v2/context-bar";
 import { SessionStrip } from "./v2/session-strip";
+import { StudioAiPanel } from "./v2/studio-ai-panel";
 import { StudioShellV2 } from "./v2/studio-shell-v2";
 import { StudioEditorClose, useStudioEditorSheet, useStudioPortal } from "./studio-page";
 import { StepStrip } from "./v2/step-strip";
@@ -194,14 +186,6 @@ import {
   type RailTool,
 } from "./v2/tool-rail-model";
 import { useAiDrafts, type DraftBlock } from "./v2/use-ai-drafts";
-
-/**
- * The AI tab (Pro chain of thought, prompt suggestions and prompt input) loads with the tab, not
- * with the editor (budget audit A3); a skeleton holds its place while it arrives.
- */
-const StudioAiPanel = lazy(() =>
-  import("./v2/studio-ai-panel").then((m) => ({ default: m.StudioAiPanel })),
-);
 
 /** The animated export (MP4 / WebM / GIF) loads when the Export menu opens. */
 const loadVideoExport = () => import("./video-export");
@@ -1987,18 +1971,16 @@ function BoardEditor({
           panel={{
             inspector: boardSettings,
             ai: !sessionDraftOn ? undefined : (
-              <Suspense fallback={<RowsSkeleton rows={3} />}>
-                <StudioAiPanel
-                  ai={ai}
-                  content={content}
-                  readOnly={readOnly}
-                  sessionDraftOn={sessionDraftOn}
-                  teamId={teamId}
-                  onKeep={() => []}
-                  onKeepBlock={keepBlock}
-                  onPreview={() => undefined}
-                />
-              </Suspense>
+              <StudioAiPanel
+                ai={ai}
+                content={content}
+                readOnly={readOnly}
+                sessionDraftOn={sessionDraftOn}
+                teamId={teamId}
+                onKeep={() => []}
+                onKeepBlock={keepBlock}
+                onPreview={() => undefined}
+              />
             ),
           }}
           panelTab={panelTabV2}
@@ -2680,19 +2662,17 @@ function BoardEditor({
             inspector: panel,
             roster: rosterNode,
             ai: (
-              <Suspense fallback={<RowsSkeleton rows={3} />}>
-                <StudioAiPanel
-                  ai={ai}
-                  content={content}
-                  initialInstruction={aiSuggestion}
-                  readOnly={readOnly}
-                  sessionDraftOn={sessionDraftOn}
-                  teamId={teamId}
-                  onKeep={keepDrafts}
-                  onKeepBlock={keepBlock}
-                  onPreview={setAiPreview}
-                />
-              </Suspense>
+              <StudioAiPanel
+                ai={ai}
+                content={content}
+                initialInstruction={aiSuggestion}
+                readOnly={readOnly}
+                sessionDraftOn={sessionDraftOn}
+                teamId={teamId}
+                onKeep={keepDrafts}
+                onKeepBlock={keepBlock}
+                onPreview={setAiPreview}
+              />
             ),
             comments: commentsNode,
           }}

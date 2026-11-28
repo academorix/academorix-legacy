@@ -19,6 +19,7 @@ import type {
 import { Icon } from "../../brand/icon";
 import { Checks, More, Picto, Section, Status } from "../../kit/base";
 import { shotForLocale } from "../../kit/live-shot-variants";
+import { Surface } from "../../kit/surface";
 import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
@@ -261,28 +262,37 @@ export function GrowPlans({ section, site }: SectionProps<GrowPlansSection>) {
 
 /* ---------------------------------------------------------------------------- providers */
 
+/**
+ * `growProviders` — the services inside each app as a directory (owner round 3, screenshot 383): one
+ * surface per category (its icon, name and line), and in it a grid of medium logo tiles, live or
+ * coming (the "Coming" chip and the tile's own state, never colour alone). Only the integrations the
+ * product has: the names come from the section, which names the integration catalogue's entries;
+ * a provider's mark only where the repo ships it, else its text mark (kit/provider-marks.ts).
+ */
 export function GrowProviders({ section, site }: SectionProps<GrowProvidersSection>) {
   const settings = site.settings;
   return (
     <Section {...BAND} section={section}>
       <GrowHead section={section} settings={settings} />
-      <ul className="tg-ww" {...motion("stagger")}>
+      <ul className="tg-dir" {...motion("stagger")}>
         {section.rows.map((r) => (
-          <li key={r.title} className="tg-ww-row">
-            <span className="tg-ww-l">
-              {r.icon ? <Picto icon={r.icon} size="sm" /> : null}
-              <span className="flex flex-col gap-0.5">
-                <h3 className="tg-ww-t">{r.title}</h3>
-                <span className="ld-fine">{r.body}</span>
+          <li key={r.title}>
+            <Surface className="tg-dir-cat">
+              <span className="tg-dir-h">
+                {r.icon ? <Picto icon={r.icon} size="sm" /> : null}
+                <span className="flex flex-col gap-0.5">
+                  <h3 className="tg-dir-t">{r.title}</h3>
+                  <span className="ld-fine">{r.body}</span>
+                </span>
               </span>
-            </span>
-            <ul aria-label={r.title} className="tg-ww-p">
-              {r.providers.map((p) => (
-                <li key={p.name}>
-                  <Tile settings={settings} size="sm" tile={p} />
-                </li>
-              ))}
-            </ul>
+              <ul aria-label={r.title} className="tg-dir-tiles">
+                {r.providers.map((p) => (
+                  <li key={p.name} data-state={p.coming ? "coming" : "live"}>
+                    <Tile settings={settings} tile={p} />
+                  </li>
+                ))}
+              </ul>
+            </Surface>
           </li>
         ))}
       </ul>

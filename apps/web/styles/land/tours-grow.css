@@ -531,37 +531,66 @@
     }
   }
 
-  /* ── apps and their services ─────────────────────────────────────────────────────────────── */
-  .tg-ww {
+  /* ── apps and their services: a directory of categories, each a surface of logo tiles ─────── */
+  .tg-dir {
+    display: grid;
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--border);
   }
-  .tg-ww-row {
-    display: grid;
-    grid-template-columns: minmax(0, 5fr) minmax(0, 7fr);
-    gap: 24px;
-    align-items: center;
-    padding-block: 14px;
-    border-bottom: 1px solid var(--separator);
-  }
-  .tg-ww-l {
+  .tg-dir > li {
     display: flex;
-    align-items: center;
-    gap: 14px;
+    min-width: 0;
   }
-  .tg-ww-t {
+  .tg-dir-cat {
+    display: flex;
+    flex: 1;
+    flex-direction: column;
+    gap: 16px;
+    min-width: 0;
+    padding: 20px;
+  }
+  .tg-dir-h {
+    display: flex;
+    align-items: flex-start;
+    gap: 12px;
+  }
+  .tg-dir-t {
     margin: 0;
     font: 600 15px/1.3 var(--font-sans);
   }
-  .tg-ww-p {
-    display: flex;
-    flex-wrap: wrap;
+  .tg-dir-tiles {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
     gap: 8px;
-    margin: 0;
+    margin: auto 0 0;
     padding: 0;
     list-style: none;
+  }
+  /* a medium tile: the mark at 28 px, the name beside it, the "Coming" chip under it when it waits */
+  .tg-dir-tiles .tg-tile {
+    flex-wrap: wrap;
+    width: 100%;
+    height: auto;
+    min-height: 52px;
+    padding: 8px 12px 8px 10px;
+    border-radius: var(--radius-lg);
+    white-space: normal;
+  }
+  .tg-dir-tiles .tg-tile .tg-tile-i {
+    width: 28px;
+    height: 28px;
+  }
+  .tg-dir-tiles .tg-tile-n {
+    min-width: 0;
+    overflow-wrap: anywhere;
+  }
+  @media (min-width: 768px) and (max-width: 1099px) {
+    .tg-dir {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+    }
   }
 
   /* ── cards ───────────────────────────────────────────────────────────────────────────────── */
@@ -663,7 +692,7 @@
     .tg-stack-head,
     .tg-list-g,
     .tg-works,
-    .tg-ww-row,
+    .tg-dir,
     .tg-cards,
     .tg-cards.is-dev,
     .tg-grid {
@@ -725,8 +754,8 @@
     .tg-case-stat-v {
       font-size: 28px;
     }
-    .tg-ww-row {
-      gap: 10px;
+    .tg-dir-cat {
+      padding: 16px;
     }
   }
 

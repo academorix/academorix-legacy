@@ -32,11 +32,13 @@ import {
 
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
+import { INTEGRATION_DIRECTORY } from "../../../../../components/land/sections/integrations/catalogue";
 import type {
   AnyDoc,
   Cta,
   GrowPriceCell,
   GrowPricesSection,
+  GrowTile,
   PageDoc,
   ProductShot,
 } from "../../schema";
@@ -1129,6 +1131,16 @@ const videoHours = (plan: AcademyPlanId) =>
   PLAN_CATALOGUE[plan].allowances["video.footage_minutes"] / VIDEO.per;
 const VIDEO_HOUR = VIDEO.overage ? price("meter.video.footage_minutes") : "";
 
+/**
+ * A service tile of the "works with" directory, its state from the integration catalogue (owner round 3,
+ * 383: only integrations the product has, each live or coming as the catalogue says). Academorix's own
+ * managed sender is the product itself and always live.
+ */
+const integration = (name: string): GrowTile =>
+  INTEGRATION_DIRECTORY.find((e) => e.name === name)?.status === "coming"
+    ? { name, coming: true }
+    : { name };
+
 const PRICE_TABLE: GrowPricesSection = {
   _type: "growPrices",
   _key: "add-ons",
@@ -1415,69 +1427,61 @@ const APPS: PageDoc = {
           icon: "card",
           title: "Payments",
           body: "Families pay by card, you get paid out",
-          providers: [{ name: "Stripe" }],
+          providers: [integration("Stripe")],
         },
         {
           icon: "comments",
           title: "Text messages",
           body: "Free to connect your own account",
-          providers: [{ name: "Academorix" }, { name: "Unifonic" }, { name: "Twilio" }],
+          providers: [integration("Academorix"), integration("Unifonic"), integration("Twilio")],
         },
         {
           icon: "phone",
           title: "WhatsApp",
           body: "Your own account, billed by Meta",
-          providers: [{ name: "WhatsApp" }],
+          providers: [integration("WhatsApp")],
         },
         {
           icon: "receipt",
           title: "Accounting",
           body: "Invoices and payments into your books",
-          providers: [
-            { name: "QuickBooks", coming: true },
-            { name: "Xero", coming: true },
-            { name: "Odoo", coming: true },
-          ],
+          providers: [integration("QuickBooks"), integration("Xero"), integration("Odoo")],
         },
         {
           icon: "calendar",
           title: "Calendar",
           body: "Sessions in the calendars people open",
-          providers: [{ name: "Google Calendar" }],
+          providers: [integration("Google Calendar")],
         },
         {
           icon: "pulse",
           title: "Wearables",
           body: "Measured session data, with a guardian's yes",
-          providers: [{ name: "Footbar" }],
+          providers: [integration("Footbar")],
         },
         {
           icon: "megaphone",
           title: "Ads and social",
           body: "Audiences and lead forms from one place",
-          providers: [{ name: "Meta" }, { name: "TikTok", coming: true }],
+          providers: [integration("Meta"), integration("TikTok")],
         },
         {
           icon: "bolt",
           title: "Automation",
           body: "Signed events to the tools you already use",
-          providers: [{ name: "Zapier" }],
+          providers: [integration("Zapier")],
         },
         {
           icon: "fingerprint",
           title: "Sign-in",
           body: "Adults sign in with their national ID",
-          providers: [{ name: "UAE PASS" }],
+          providers: [integration("UAE PASS")],
         },
         {
           icon: "comments",
           title: "Support desks",
           body: "Answer families from the help desk you already use",
-          providers: [
-            { name: "Zendesk", coming: true },
-            { name: "Freshdesk", coming: true },
-            { name: "Tawk.to", coming: true },
-          ],
+          providers: [integration("Zendesk"), integration("Freshdesk"), integration("Tawk.to")],
         },
       ],
       link: { label: "Browse all integrations", href: "/integrations" },

@@ -12,6 +12,8 @@
  * 4. Rows of figures (365, 370, 372, 391): one media height per row, captions on one line.
  * 5. Add-ons (382): a grouped matrix on one surface, a sticky head with each plan's price from the plan
  *    catalogue, included / price / not-sold cells, the status as a chip.
+ * 6. Works with (383): a directory of category surfaces with medium logo tiles, live or coming, only
+ *    for integrations the product has.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -392,5 +394,53 @@ describe("5 · Add-ons: a grouped matrix priced from the plan catalogue", () => 
     assert.ok(unbox?.at.includes("@media (min-width: 1100px)"), "the box no longer scrolls there");
     const inc = css.find((r) => r.selector === ".tg-pc.is-inc .tg-pc-v" && r.decls.background);
     assert.equal(inc.decls.background, "var(--ld-tint)", "included is a tinted chip");
+  });
+});
+
+describe("6 · Works with: a logo-tile directory of the real integrations", () => {
+  it("names only integrations of the catalogue, each with its live or coming state", async () => {
+    const { DOCS } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    const [section] = DOCS.flatMap((d) => d.sections ?? []).filter(
+      (s) => s._type === "growProviders",
+    );
+    assert.ok(section?.rows.length, "the directory has categories");
+    const { INTEGRATION_DIRECTORY } = await mod(
+      "components/land/sections/integrations/catalogue.ts",
+    );
+    const byName = new Map(INTEGRATION_DIRECTORY.map((e) => [e.name, e]));
+    for (const r of section.rows) {
+      assert.ok(r.providers.length, `${r.title}: at least one tile`);
+      for (const p of r.providers) {
+        // Academorix's own managed sender is the product itself, not a third-party integration
+        if (p.name === "Academorix") continue;
+        const entry = byName.get(p.name);
+        assert.ok(entry, `${r.title}: ${p.name} is an integration the product has`);
+        assert.equal(Boolean(p.coming), entry.status === "coming", `${p.name}: its state`);
+      }
+    }
+  });
+
+  it("draws each category as a surface of medium tiles marked live or coming", () => {
+    const src = read("components/land/sections/tours-grow/blocks.tsx");
+    const from = src.indexOf("export function GrowProviders");
+    const body = src.slice(from, src.indexOf("export function", from + 10));
+    assert.match(body, /<Surface className="tg-dir-cat">/);
+    assert.match(body, /data-state=\{p\.coming \? "coming" : "live"\}/);
+    assert.match(
+      body,
+      /<Tile settings=\{settings\} tile=\{p\} \/>/,
+      "medium tiles, not the small pills",
+    );
+    const css = rulesOf(read("styles/land/tours-grow.css"));
+    const grid = css.find(
+      (r) =>
+        r.selector === ".tg-dir" &&
+        r.decls["grid-template-columns"] &&
+        !r.at.some((a) => a.startsWith("@media")),
+    );
+    assert.equal(grid?.decls["grid-template-columns"], "repeat(3, minmax(0, 1fr))");
+    const tile = css.find((r) => r.selector === ".tg-dir-tiles .tg-tile");
+    assert.equal(tile.decls["min-height"], "52px");
+    assert.ok(!css.some((r) => r.selector.includes("tg-ww")), "the old row list is gone");
   });
 });

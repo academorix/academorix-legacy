@@ -7,14 +7,16 @@ import {
 import { Button, Chip } from "@heroui/react";
 import type { ReactNode } from "react";
 
+import { ViewSegment } from "@/components/dashboard/layout/view-segment";
 import { useT } from "@/lib/i18n";
 
 import { SelectInput } from "../studio-kit";
 
 /*
  * Coach Studio v2 context bar (plan §13), over the board: the pitch type from the sport's Studio
- * surfaces (`sport(key).studio.surfaces`, never a sport branch) and its size in metres, shape
- * (formation) chips with "More shapes" (the full picker in the Inspector), and the AI status.
+ * surfaces (`sport(key).studio.surfaces`, never a sport branch) and its size in metres, the shapes
+ * (formations) as a Pro Segment with "More shapes" (the full picker in the Inspector), the step
+ * being edited ("Step 2 of 3") and the AI status (CoachStudioBoard "Context bar").
  */
 const CHIPS = 5;
 
@@ -28,6 +30,7 @@ export function ContextBar({
   onMoreShapes,
   aiStatus,
   readOnly,
+  step,
 }: {
   surfaces: readonly SurfaceId[];
   surfaceId: SurfaceId;
@@ -38,6 +41,8 @@ export function ContextBar({
   onMoreShapes: () => void;
   aiStatus?: ReactNode;
   readOnly: boolean;
+  /** The step being edited ("Step 2 of 3"), when the board has more than one. */
+  step?: { n: number; total: number } | null;
 }) {
   const tr = useT();
   const size = pitchSize(surfaceId);
@@ -73,21 +78,15 @@ export function ContextBar({
             className="flex flex-wrap items-center gap-1"
             role="group"
           >
-            {shown.map((f) => {
-              const on = f.id === formationId;
-              return (
-                <Button
-                  key={f.id}
-                  aria-pressed={on}
-                  isDisabled={readOnly}
-                  size="sm"
-                  variant={on ? "secondary" : "ghost"}
-                  onPress={() => onShape(f)}
-                >
-                  {f.name}
-                </Button>
-              );
-            })}
+            <ViewSegment<string>
+              ariaLabel={tr("console.studio.v2.context.shapes")}
+              options={shown.map((f) => ({ id: f.id, label: f.name, isDisabled: readOnly }))}
+              value={shown.some((f) => f.id === formationId) ? (formationId ?? "") : ""}
+              onChange={(id) => {
+                const f = shown.find((x) => x.id === id);
+                if (f && !readOnly) onShape(f);
+              }}
+            />
             {formations.length > CHIPS || formations.length ? (
               <Button size="sm" variant="ghost" onPress={onMoreShapes}>
                 {tr("console.studio.v2.context.moreShapes")}
@@ -97,6 +96,13 @@ export function ContextBar({
         </>
       ) : null}
       <div className="ms-auto flex items-center gap-2">
+        {step && step.total > 1 ? (
+          <Chip size="sm" variant="soft">
+            <Chip.Label className="tabular-nums">
+              {tr("console.studio.v2.context.step", { n: step.n, total: step.total })}
+            </Chip.Label>
+          </Chip>
+        ) : null}
         {readOnly ? (
           <Chip size="sm" variant="soft">
             <Chip.Label>{tr("console.studio.common.readOnly")}</Chip.Label>

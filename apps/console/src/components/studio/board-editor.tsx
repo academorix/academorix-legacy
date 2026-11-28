@@ -2501,6 +2501,7 @@ function BoardEditor({
                   setPanelTabV2("inspector");
                   setTab("formation");
                 }}
+                step={{ n: active + 1, total: content.frames.length + 1 }}
                 onShape={(f) => applyShape(f, "home")}
                 onSurface={changeSurface}
               />

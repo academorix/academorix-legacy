@@ -301,6 +301,43 @@ test("the drill library on the canvas: source segment, mine first, drawn cards, 
   assert.match(lib, /to="\/studio\/curricula"/);
 });
 
+test("board comments: staff-only head and the Open · Resolved · All filter, open first", () => {
+  const comments = read("components/studio/board-comments.tsx");
+  assert.match(comments, /console\.studio\.commentsV2\.staffOnly/);
+  assert.match(comments, /useState<"open" \| "resolved" \| "all">\("open"\)/);
+  assert.match(comments, /show=\{show\}/);
+  const panel = read("components/platform/records/activity-panel.tsx");
+  assert.match(panel, /show = "all",/, "other records keep every thread");
+  assert.match(panel, /show === "all" \|\| \(show === "resolved"\) === Boolean\(c\.resolvedAt\)/);
+});
+
+test("share is a popover: the switch with its meaning, what athletes never see, copy, send", () => {
+  const share = read("components/studio/share-menu.tsx");
+  assert.match(share, /<Popover>/);
+  assert.doesNotMatch(share, /<Dropdown\b/);
+  assert.match(
+    share,
+    /<SettingSwitch\b[\s\S]*label=\{t\("console\.studio\.share\.withAthletes"\)\}/,
+  );
+  assert.match(share, /console\.studio\.shareV2\.neverShown/);
+  // Send to team says why it can't be pressed, and is confirmed in a dialog.
+  assert.match(share, /isDisabled=\{sendReason !== null\}/);
+  assert.match(
+    share,
+    /\{sendReason \? <p className="type-small text-muted">\{sendReason\}<\/p> : null\}/,
+  );
+});
+
+test("the context bar: shapes as a Pro Segment and the step being edited", () => {
+  const bar = read("components/studio/v2/context-bar.tsx");
+  assert.match(bar, /<ViewSegment<string>/);
+  assert.match(bar, /console\.studio\.v2\.context\.step/);
+  assert.match(
+    read("components/studio/board-editor.tsx"),
+    /step=\{\{ n: active \+ 1, total: content\.frames\.length \+ 1 \}\}/,
+  );
+});
+
 let server;
 let React;
 let renderToStaticMarkup;

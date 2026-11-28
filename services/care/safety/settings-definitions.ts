@@ -5,14 +5,15 @@ import {
   PHOTO_REASK_SETTING,
   validateAutonomyPolicy,
   validateRatioRules,
-  TRIAGE_HOURS_BOUNDS,
+  isTriageHours,
+  TRIAGE_HOURS_MIN,
   TRIAGE_SLA_HOURS,
   triageHoursKey,
   type AutonomyPolicy,
   type ConcernSeverity,
   type RatioRule,
 } from "@academorix/domain";
-import { defineSettings } from "@academorix/settings";
+import { defineSettings, type SettingSpec } from "@academorix/settings";
 
 /*
  * Safety policy (row 2.8) as `safety.*` keys: data and pure validators only (the Settings
@@ -51,26 +52,26 @@ const asList = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : null);
 
 /*
  * Safeguarding triage times (HARDCODED-SCAN-PLAN move 9): the hours within which the DSL must triage
- * a concern, by severity. Platform scope = the platform standard (operators; default = the code's
- * `TRIAGE_SLA_HOURS`); tenant scope = the academy's own, which may only be SHORTER (stricter-only:
- * a longer value is refused, and one left above a later, tighter platform value is clamped). Safety
- * reads both with `triageHoursFrom` (`triage-hours.ts`).
+ * a concern, by severity. The code's `TRIAGE_SLA_HOURS` is the default and the ceiling at every
+ * scope: platform scope = the platform standard, which an operator may only make SHORTER than the
+ * code's; tenant scope = the academy's own, which may only be shorter again (stricter-only: a longer
+ * value is refused, and one left above a later, tighter platform value is clamped). Safety reads both
+ * with `triageHoursFrom` (`triage-hours.ts`), which ignores anything longer.
  */
-const triageHours = (severity: ConcernSeverity, order: number) =>
-  ({
+const triageHours = (severity: ConcernSeverity, order: number): Record<string, SettingSpec> => {
+  const max = TRIAGE_SLA_HOURS[severity];
+  return {
     [triageHoursKey(severity)]: {
       type: "integer",
-      default: TRIAGE_SLA_HOURS[severity],
+      default: max,
       scopes: ["platform", "tenant"],
       permission: { tenant: "safety.manage" },
       sensitivity: "public",
       stricterOnly: { kind: "max" },
       validate: (v: unknown) =>
-        Number.isInteger(v) &&
-        Number(v) >= TRIAGE_HOURS_BOUNDS.min &&
-        Number(v) <= TRIAGE_HOURS_BOUNDS.max
+        isTriageHours(v, max)
           ? null
-          : `Choose a whole number of hours from ${TRIAGE_HOURS_BOUNDS.min} to ${TRIAGE_HOURS_BOUNDS.max}`,
+          : `Choose a whole number of hours from ${TRIAGE_HOURS_MIN} to ${max}`,
       i18n: {
         label: `setting.${triageHoursKey(severity)}`,
         description: "setting.safeguarding.triage.hours.description",
@@ -81,13 +82,14 @@ const triageHours = (severity: ConcernSeverity, order: number) =>
       order,
       ui: {
         control: "number",
-        min: TRIAGE_HOURS_BOUNDS.min,
-        max: TRIAGE_HOURS_BOUNDS.max,
+        min: TRIAGE_HOURS_MIN,
+        max,
         unit: "setting.unit.hours",
       },
       surfaces: ["console"],
     },
-  }) as const;
+  };
+};
 
 export default defineSettings("safety", {
   ...triageHours("immediate_risk", 1),

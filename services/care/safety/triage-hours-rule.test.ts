@@ -38,9 +38,15 @@ describe("triageHoursVia", () => {
   });
 
   it("the operator's platform standard reaches them, and a longer academy value does not", async () => {
-    const medical = triageHoursKey("medium");
-    const r = readers({ [medical]: 48 }, { [medical]: 96 });
+    const medium = triageHoursKey("medium");
+    const r = readers({ [medium]: 48 }, { [medium]: 60 });
     expect((await triageHoursVia(r, vi.fn())).medium).toBe(48);
+  });
+
+  it("a platform value longer than the code's standard never lengthens a deadline", async () => {
+    const high = triageHoursKey("high");
+    const r = readers({ [high]: 48 }, { [high]: 36 });
+    expect((await triageHoursVia(r, vi.fn())).high).toBe(TRIAGE_SLA_HOURS.high);
   });
 
   it("an unanswered read is the code's standard, and the error is reported", async () => {

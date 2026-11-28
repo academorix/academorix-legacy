@@ -13713,7 +13713,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": null,
     "options": [],
     "min": 1,
-    "max": 720,
+    "max": 24,
     "unit": "setting.unit.hours",
     "surfaces": [
       "console"
@@ -13751,7 +13751,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": null,
     "options": [],
     "min": 1,
-    "max": 720,
+    "max": 1,
     "unit": "setting.unit.hours",
     "surfaces": [
       "console"
@@ -13789,7 +13789,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": null,
     "options": [],
     "min": 1,
-    "max": 720,
+    "max": 168,
     "unit": "setting.unit.hours",
     "surfaces": [
       "console"
@@ -13827,7 +13827,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": null,
     "options": [],
     "min": 1,
-    "max": 720,
+    "max": 72,
     "unit": "setting.unit.hours",
     "surfaces": [
       "console"

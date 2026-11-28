@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
+import { ProcessedInNotice } from "@/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { orderMetrics, shownMetric, summaryCards } from "@/components/video/video-review";
 import { formatNumber, weekdayDayMonth } from "@/lib/format";
@@ -84,6 +85,8 @@ export default function VideoSummaryScreen() {
                     <Card className="gap-4">
                       {/* Per card: the server marks the match's numbers and the child's reel. */}
                       <SampleResultNotice sample={anySampleResult([m, reel])} />
+                      {/* Where the match's numbers were analysed (the server's answer). */}
+                      <ProcessedInNotice processedIn={m.processedIn} />
                       {title || date ? (
                         <View className="gap-0.5">
                           {title ? <Heading className="text-lg">{title}</Heading> : null}

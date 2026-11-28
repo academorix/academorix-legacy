@@ -223,6 +223,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
 | MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
+| MUST | Video analysis processed outside the hosting region shows "Analysed on secure servers in the EU" (or "in the US") from the server's `processedIn` (`ProcessedInNotice`, console and mobile): neutral, the globe, title and one line; Doha and the demo engine show nothing | [Processing location](#processing-location-video-analysis) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -1779,6 +1780,22 @@ real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
   toast and a line under "Review and share", the accept toast of a skills score, and a line under a disabled "Open
   in Coach Studio" (the server refuses the open too).
 
+### Processing location (video analysis)
+
+The owner allows GPU processing of video in the EU, with a US fallback, as long as it is always disclosed; the
+stored video stays in the hosting region (ADR 0073 EU GPU addendum, 27 Nov 2026).
+
+- **MUST** Every read that returns match analysis output carries the server's `processedIn` (`doha`, `eu`, `us`,
+  or null for the demo engine and before a run); a screen shows the disclosure when it is `eu` or `us` and never
+  works the place out from a runner name (AGENTS.md rule 5).
+- **MUST** The disclosure is `ProcessedInNotice` (console `components/dashboard/video/processed-in-notice.tsx`,
+  mobile `components/video/processed-in-notice.tsx`): the neutral `Notice` (info) with the globe, the title
+  "Analysed on secure servers in the EU" (or "… in the US") and one line saying the video stays stored in the
+  hosting region and only a temporary copy is analysed, then deleted. It cannot be dismissed.
+- **MUST** It sits where the "Sample result" notice sits (a page notice on match review, which also holds the
+  start of an analysis; a section notice first in each card of the family's summary); the two never meet,
+  since a sample has no processing place. Doha draws nothing: that is where the video is stored.
+
 ### Tabs or segments
 
 - Tabs (`PageTabs`) move between parts of a page or record, change the address and may carry counts.
@@ -3007,6 +3024,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Processing location: "Analysed on secure servers in the EU" (or US) from the server's `processedIn` on match review and the phone's results and family summary (5e "Processing location") |
 | 27 Nov 2026 | Sample results: the notice in assistant answers from the server's `sample` block; a sample never reaches progress, cards or Coach Studio, and the action says so (5e "Sample results") |
 | 27 Nov 2026 | Sample results: the "Sample result" notice on every surface that shows video analysis output the server marks `sample` (5e "Sample results") |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |

@@ -7,7 +7,6 @@ import {
 } from "@academorix/api/react";
 import {
   SEVERITY_ORDER,
-  TRIAGE_SLA_HOURS,
   checkSafeguardingTransition,
   type Id,
   type SafeguardingStatus,
@@ -288,10 +287,10 @@ export function SafeguardingView() {
         q.data
           ? t("console.care.safety.safeguarding.descriptionRota", {
               names: q.data.dslNames.join(", "),
-              immediate: TRIAGE_SLA_HOURS.immediate_risk,
-              high: TRIAGE_SLA_HOURS.high,
-              medium: TRIAGE_SLA_HOURS.medium,
-              low: TRIAGE_SLA_HOURS.low,
+              immediate: q.data.triageHours.immediate_risk,
+              high: q.data.triageHours.high,
+              medium: q.data.triageHours.medium,
+              low: q.data.triageHours.low,
             })
           : t("console.care.safety.safeguarding.description")
       }

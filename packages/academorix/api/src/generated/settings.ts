@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1xebky1";
+export const SETTINGS_REGISTRY_FINGERPRINT = "dadmwb";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -344,6 +344,10 @@ export type SettingKey =
   | "retention.verification.evidenceDays"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
+  | "safeguarding.triage.hours.high"
+  | "safeguarding.triage.hours.immediateRisk"
+  | "safeguarding.triage.hours.low"
+  | "safeguarding.triage.hours.medium"
   | "safety.autonomy"
   | "safety.emergency.firstChunkSize"
   | "safety.pickupPolicy"
@@ -759,6 +763,10 @@ export interface SettingValues {
   "retention.verification.evidenceDays": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
+  "safeguarding.triage.hours.high": number;
+  "safeguarding.triage.hours.immediateRisk": number;
+  "safeguarding.triage.hours.low": number;
+  "safeguarding.triage.hours.medium": number;
   "safety.autonomy": unknown;
   "safety.emergency.firstChunkSize": number;
   "safety.pickupPolicy": unknown;
@@ -13678,6 +13686,158 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "safeguarding.triage.hours.high": {
+    "key": "safeguarding.triage.hours.high",
+    "module": "safety",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safeguarding.triage.hours.high",
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "safeguarding.triage.hours.immediateRisk": {
+    "key": "safeguarding.triage.hours.immediateRisk",
+    "module": "safety",
+    "type": "integer",
+    "default": 1,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safeguarding.triage.hours.immediateRisk",
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "safeguarding.triage.hours.low": {
+    "key": "safeguarding.triage.hours.low",
+    "module": "safety",
+    "type": "integer",
+    "default": 168,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safeguarding.triage.hours.low",
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "safeguarding.triage.hours.medium": {
+    "key": "safeguarding.triage.hours.medium",
+    "module": "safety",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.safeguarding.triage.hours.medium",
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": "max",
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "safety.autonomy": {
     "key": "safety.autonomy",
     "module": "safety",
@@ -17801,6 +17961,15 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "safety.ratioRules"
         ]
+      },
+      {
+        "id": "triage",
+        "keys": [
+          "safeguarding.triage.hours.immediateRisk",
+          "safeguarding.triage.hours.high",
+          "safeguarding.triage.hours.medium",
+          "safeguarding.triage.hours.low"
+        ]
       }
     ]
   },
@@ -18764,6 +18933,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
+  "setting.safeguarding.triage.hours.description",
+  "setting.safeguarding.triage.hours.high",
+  "setting.safeguarding.triage.hours.immediateRisk",
+  "setting.safeguarding.triage.hours.low",
+  "setting.safeguarding.triage.hours.medium",
   "setting.safety.autonomy",
   "setting.safety.emergency.firstChunkSize",
   "setting.safety.emergency.firstChunkSize.description",

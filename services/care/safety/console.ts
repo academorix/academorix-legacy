@@ -12,6 +12,7 @@ import {
   type CredentialKind,
   type NotificationIntent,
   type RatioRule,
+  type TriageHours,
 } from "@academorix/domain";
 import {
   assertLtreePath,
@@ -30,6 +31,7 @@ import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
+import { triageHoursOf } from "./triage-hours";
 import { idempotencyStore } from "./cache";
 import {
   athletesById,
@@ -177,6 +179,7 @@ export const safeguardingCases = api(
   async (): Promise<SafeguardingQueueWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const hours = await triageHoursOf(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const mine = await withCases(em, () => readableCases(em, a));
@@ -203,12 +206,13 @@ export const safeguardingCases = api(
               severity: c.severity as never,
               raisedAt: c.raisedAt.toISOString(),
             })),
-          ).map((x) => caseRow(x.c, name(x.c.athleteId))),
+          ).map((x) => caseRow(x.c, name(x.c.athleteId), hours)),
           closed: mine
             .filter((c) => c.status === "closed")
             .sort((x, y) => y.raisedAt.getTime() - x.raisedAt.getTime())
-            .map((c) => caseRow(c, name(c.athleteId))),
+            .map((c) => caseRow(c, name(c.athleteId), hours)),
           dslNames: (await dslRota(em)).map((r) => r.name),
+          triageHours: { ...hours },
         };
       });
     }),
@@ -221,9 +225,14 @@ async function caseOr404(em: Em, a: Caller, id: string): Promise<Case> {
   return c;
 }
 
-async function detail(em: Em, c: Case): Promise<SafeguardingCaseDetailWire> {
+async function detail(em: Em, c: Case, hours: TriageHours): Promise<SafeguardingCaseDetailWire> {
   const x = c.athleteId ? await em.findOne(AthleteRow, { id: c.athleteId as never }) : null;
-  return caseDetail(c, x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE, await dslRota(em));
+  return caseDetail(
+    c,
+    x ? fullName(x) : c.athleteId ? "Athlete" : NO_ATHLETE,
+    await dslRota(em),
+    hours,
+  );
 }
 
 export const safeguardingCase = api(
@@ -237,6 +246,7 @@ export const safeguardingCase = api(
   async ({ id }: { id: string }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const hours = await triageHoursOf(a.tenantID);
       return withTenant(await getOrm(), a, async (em) => {
         await enrolInRota(em, a);
         const c = await caseOr404(em, a, id);
@@ -253,7 +263,7 @@ export const safeguardingCase = api(
             a,
             { id: c.id as string, reference: c.reference },
           );
-        return caseReporter(em, a, c, await detail(em, c));
+        return caseReporter(em, a, c, await detail(em, c, hours));
       });
     }),
 );
@@ -345,6 +355,7 @@ export const updateSafeguardingCase = api(
   }): Promise<SafeguardingCaseDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      const hours = await triageHoursOf(a.tenantID);
       const evidence = await ownUploads(a, req.addEvidence, "safeguarding_evidence");
       // NL7: the case's readers hear "a case was updated", nothing else (case-notices.ts).
       let notices: NotificationIntent[] = [];
@@ -450,7 +461,7 @@ export const updateSafeguardingCase = api(
           a.userID,
           new Date().toISOString(),
         );
-        return detail(em, c);
+        return detail(em, c, hours);
       });
       // After the commit, so a rollback never leaves a phantom notice; best effort.
       await notify(notices);

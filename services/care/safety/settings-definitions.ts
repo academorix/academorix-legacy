@@ -5,7 +5,11 @@ import {
   PHOTO_REASK_SETTING,
   validateAutonomyPolicy,
   validateRatioRules,
+  TRIAGE_HOURS_BOUNDS,
+  TRIAGE_SLA_HOURS,
+  triageHoursKey,
   type AutonomyPolicy,
+  type ConcernSeverity,
   type RatioRule,
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
@@ -45,7 +49,51 @@ export function firstChunkFrom(v: unknown): number {
 
 const asList = (v: unknown): unknown[] | null => (Array.isArray(v) ? v : null);
 
+/*
+ * Safeguarding triage times (HARDCODED-SCAN-PLAN move 9): the hours within which the DSL must triage
+ * a concern, by severity. Platform scope = the platform standard (operators; default = the code's
+ * `TRIAGE_SLA_HOURS`); tenant scope = the academy's own, which may only be SHORTER (stricter-only:
+ * a longer value is refused, and one left above a later, tighter platform value is clamped). Safety
+ * reads both with `triageHoursFrom` (`triage-hours.ts`).
+ */
+const triageHours = (severity: ConcernSeverity, order: number) =>
+  ({
+    [triageHoursKey(severity)]: {
+      type: "integer",
+      default: TRIAGE_SLA_HOURS[severity],
+      scopes: ["platform", "tenant"],
+      permission: { tenant: "safety.manage" },
+      sensitivity: "public",
+      stricterOnly: { kind: "max" },
+      validate: (v: unknown) =>
+        Number.isInteger(v) &&
+        Number(v) >= TRIAGE_HOURS_BOUNDS.min &&
+        Number(v) <= TRIAGE_HOURS_BOUNDS.max
+          ? null
+          : `Choose a whole number of hours from ${TRIAGE_HOURS_BOUNDS.min} to ${TRIAGE_HOURS_BOUNDS.max}`,
+      i18n: {
+        label: `setting.${triageHoursKey(severity)}`,
+        description: "setting.safeguarding.triage.hours.description",
+      },
+      keywords: ["safeguarding", "triage", "concern", "deadline", "dsl", "hours"],
+      page: "safety",
+      group: "triage",
+      order,
+      ui: {
+        control: "number",
+        min: TRIAGE_HOURS_BOUNDS.min,
+        max: TRIAGE_HOURS_BOUNDS.max,
+        unit: "setting.unit.hours",
+      },
+      surfaces: ["console"],
+    },
+  }) as const;
+
 export default defineSettings("safety", {
+  ...triageHours("immediate_risk", 1),
+  ...triageHours("high", 2),
+  ...triageHours("medium", 3),
+  ...triageHours("low", 4),
   "safety.ratioRules": {
     type: "json",
     default: DEFAULT_RATIO_RULES as unknown as RatioRule[],

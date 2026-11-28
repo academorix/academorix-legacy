@@ -307175,7 +307175,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:888"
+   "source": "services/care/safety/console.ts:899"
   },
   {
    "service": "safety",
@@ -307701,7 +307701,7 @@
     ],
     "name": "ConsentReportWire"
    },
-   "source": "services/care/safety/console.ts:845"
+   "source": "services/care/safety/console.ts:856"
   },
   {
    "service": "safety",
@@ -307731,7 +307731,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/console.ts:936"
+   "source": "services/care/safety/console.ts:947"
   },
   {
    "service": "safety",
@@ -307990,7 +307990,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:955"
+   "source": "services/care/safety/console.ts:966"
   },
   {
    "service": "safety",
@@ -308148,7 +308148,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/care/safety/console.ts:710"
+   "source": "services/care/safety/console.ts:721"
   },
   {
    "service": "safety",
@@ -309529,7 +309529,7 @@
     ],
     "name": "CredentialBoardWire"
    },
-   "source": "services/care/safety/console.ts:463"
+   "source": "services/care/safety/console.ts:474"
   },
   {
    "service": "safety",
@@ -309682,7 +309682,7 @@
     ],
     "name": "CredentialRowWire"
    },
-   "source": "services/care/safety/console.ts:490"
+   "source": "services/care/safety/console.ts:501"
   },
   {
    "service": "safety",
@@ -310027,7 +310027,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1508"
+   "source": "services/care/safety/console.ts:1519"
   },
   {
    "service": "safety",
@@ -310372,7 +310372,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1417"
+   "source": "services/care/safety/console.ts:1428"
   },
   {
    "service": "safety",
@@ -310717,7 +310717,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1385"
+   "source": "services/care/safety/console.ts:1396"
   },
   {
    "service": "safety",
@@ -311373,7 +311373,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:1196"
+   "source": "services/care/safety/console.ts:1207"
   },
   {
    "service": "safety",
@@ -311755,7 +311755,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1263"
+   "source": "services/care/safety/console.ts:1274"
   },
   {
    "service": "safety",
@@ -311830,7 +311830,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:1115"
+   "source": "services/care/safety/console.ts:1126"
   },
   {
    "service": "safety",
@@ -312625,7 +312625,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:988"
+   "source": "services/care/safety/console.ts:999"
   },
   {
    "service": "safety",
@@ -314847,7 +314847,7 @@
      "expiresAt"
     ]
    },
-   "source": "services/care/safety/console.ts:287"
+   "source": "services/care/safety/console.ts:297"
   },
   {
    "service": "safety",
@@ -315068,7 +315068,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:328"
+   "source": "services/care/safety/console.ts:338"
   },
   {
    "service": "safety",
@@ -315231,7 +315231,7 @@
     ],
     "name": "SafeguardingCaseDetailWire"
    },
-   "source": "services/care/safety/console.ts:229"
+   "source": "services/care/safety/console.ts:238"
   },
   {
    "service": "safety",
@@ -315380,16 +315380,40 @@
       "items": {
        "type": "string"
       }
+     },
+     "triageHours": {
+      "type": "object",
+      "properties": {
+       "immediate_risk": {
+        "type": "number"
+       },
+       "high": {
+        "type": "number"
+       },
+       "medium": {
+        "type": "number"
+       },
+       "low": {
+        "type": "number"
+       }
+      },
+      "required": [
+       "immediate_risk",
+       "high",
+       "medium",
+       "low"
+      ]
      }
     },
     "required": [
      "queue",
      "closed",
-     "dslNames"
+     "dslNames",
+     "triageHours"
     ],
     "name": "SafeguardingQueueWire"
    },
-   "source": "services/care/safety/console.ts:169"
+   "source": "services/care/safety/console.ts:171"
   },
   {
    "service": "safety",
@@ -316549,7 +316573,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:672"
+   "source": "services/care/safety/console.ts:683"
   },
   {
    "service": "safety",
@@ -316843,7 +316867,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:630"
+   "source": "services/care/safety/console.ts:641"
   },
   {
    "service": "safety",
@@ -317148,7 +317172,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:595"
+   "source": "services/care/safety/console.ts:606"
   },
   {
    "service": "safety",
@@ -317405,7 +317429,7 @@
     ],
     "name": "SafetySettingsWire"
    },
-   "source": "services/care/safety/console.ts:585"
+   "source": "services/care/safety/console.ts:596"
   },
   {
    "service": "safety",

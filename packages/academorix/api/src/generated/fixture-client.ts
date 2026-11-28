@@ -331,6 +331,7 @@ export function createFixtureClient(
     completeOnboardingStep: (...args) => run("completeOnboardingStep", args),
     completeTransfer: (...args) => run("completeTransfer", args),
     completeUpload: (...args) => run("completeUpload", args),
+    confirmEmergencyReached: (...args) => run("confirmEmergencyReached", args),
     confirmFamilyInviteOnPaper: (...args) => run("confirmFamilyInviteOnPaper", args),
     confirmFootbarConnect: (...args) => run("confirmFootbarConnect", args),
     confirmFullTime: (...args) => run("confirmFullTime", args),

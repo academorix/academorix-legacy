@@ -473,6 +473,7 @@ export const CONTRACT_METHODS = {
   completeOnboardingStep: { part: "OnboardingApi", service: "onboarding", endpoint: "PUT /onboarding/runs/:runId/steps/:stepId/complete", encore: ["onboarding.completeOnboardingStep"], idempotent: true, resource: null, sensitive: false },
   completeTransfer: { part: "CoreApi", service: "people", endpoint: "PUT /people/transfers/:transferId/complete", encore: ["people.completeTransfer"], idempotent: true, resource: null, sensitive: false },
   completeUpload: { part: "FilesApi", service: "files", endpoint: "PUT /files/:fileId/complete", encore: ["files.completeUpload"], idempotent: true, resource: null, sensitive: false },
+  confirmEmergencyReached: { part: "SafetyApi", service: "safety", endpoint: "PUT /safety/emergency-broadcasts/:id/reached", encore: ["safety.confirmEmergencyReached"], idempotent: true, resource: null, sensitive: false },
   confirmFamilyInviteOnPaper: { part: "FamilyInvitesApi", service: "people", endpoint: "PUT /people/invites/:id/paper", encore: ["people.confirmFamilyInviteOnPaper"], idempotent: true, resource: "invites", sensitive: false },
   confirmFootbarConnect: { part: "WearablesClient", service: "wearables", endpoint: "POST /wearables/footbar/confirm", encore: ["wearables.confirmFootbarConnect"], idempotent: true, resource: null, sensitive: false },
   confirmFullTime: { part: "MatchApi", service: "competition", endpoint: "POST /competition/fixtures/:fixtureId/full-time/confirm", encore: ["competition.confirmFullTime"], idempotent: true, resource: "matchLog", sensitive: false },

@@ -373,16 +373,28 @@ export namespace safety {
         name: string
         role: string
         athleteIds: string[]
+        /**
+         * `status`: "safe" | "need_help" (their own answer) | "reached" (staff confirmed, when closing the
+         * alert, that they reached this person another way; `byName` is that staff member, ACA-2251).
+         */
         ack: {
             at: string
             status: string
             note: string | null
+            byName?: string | null
         } | null
+
         /**
          * "not_delivered": the alert could not be delivered to this recipient (ACA-2242: their emergency
          * push failed, the one automatic re-send too) and they have not acknowledged. Null otherwise.
          */
         delivery?: "not_delivered" | null
+
+        /**
+         * Why it was not delivered (ACA-2251): "failed" (the push and its one re-send failed) or
+         * "no_device" (no working device, or the provider answered "bounced"). Null when delivered.
+         */
+        deliveryReason?: "failed" | "no_device" | null
     }
 
     /**
@@ -928,6 +940,7 @@ export namespace safety {
             this.cancelPickupCode = this.cancelPickupCode.bind(this)
             this.caseEvidenceUrl = this.caseEvidenceUrl.bind(this)
             this.closeEmergencyBroadcast = this.closeEmergencyBroadcast.bind(this)
+            this.confirmEmergencyReached = this.confirmEmergencyReached.bind(this)
             this.consentCenter = this.consentCenter.bind(this)
             this.consentReport = this.consentReport.bind(this)
             this.credentialBoard = this.credentialBoard.bind(this)
@@ -1184,6 +1197,38 @@ export namespace safety {
 
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/close`, undefined, {headers})
+            return await resp.json() as EmergencyBroadcastWire
+        }
+
+        /**
+         * ACA-2251 (completes ACA-2242): staff confirm, per recipient, that they reached someone the alert
+         * could not be delivered to another way (a phone call, in person). The confirmation IS that
+         * person's acknowledgement: `ack_at` now, status "reached", `ack_by` / `ack_by_name` the caller
+         * (who and when, on the roll-call row), audited as `emergency.reached_otherwise` with user ids and a
+         * count only. That clears them from the roll-call's "not delivered" and from the emergency
+         * heartbeat. Only people shown "not delivered" can be confirmed (anyone else is refused); one
+         * already acknowledged is left as they are, so a repeat is harmless. Close refuses while any
+         * remain (`safety_emergency_close_unconfirmed_undelivered`).
+         */
+        public async confirmEmergencyReached(id: string, params: {
+    idempotencyKey: string
+    /**
+     * The recipients (user public ids) staff reached another way.
+     */
+    userIds: string[]
+}): Promise<EmergencyBroadcastWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                userIds: params.userIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/safety/emergency-broadcasts/${encodeURIComponent(id)}/reached`, JSON.stringify(body), {headers})
             return await resp.json() as EmergencyBroadcastWire
         }
 

@@ -69,23 +69,53 @@ export async function stuckEmergencyHandoffs(onlyTenant?: string): Promise<numbe
   });
 }
 
+/** The emergency path's state: counts only, never an alert id or a recipient. */
+export interface EmergencyPathState {
+  /** Alerts stuck mid hand-off (`stuckEmergencyHandoffs`). */
+  handoffStuck: number;
+  /** Recipients "not delivered" ("failed") who have not acknowledged (`undeliveredUnacknowledged`). */
+  undelivered: number;
+  /** `emergencyPathReady` over both: the beat pings only when this is true. */
+  healthy: boolean;
+}
+
+/**
+ * The emergency path's state, the beat's own predicate (ACA-2242 / ACA-2251): alerts stuck mid
+ * hand-off and recipients not delivered and not acknowledged. Healthy only when both are 0; a staff
+ * "reached another way" confirmation is an acknowledgement, so it clears the second count. Throws
+ * when the database does not answer.
+ */
+export async function emergencyPathState(now = new Date()): Promise<EmergencyPathState> {
+  const [handoffStuck, undelivered] = await Promise.all([
+    stuckEmergencyHandoffs(),
+    undeliveredUnacknowledged(now),
+  ]);
+  return {
+    handoffStuck,
+    undelivered,
+    healthy: emergencyPathReady({ handoffStuck, notDelivered: undelivered }),
+  };
+}
+
 /** Internal: one heartbeat run (the cron's endpoint). Never throws. */
 export const emergencyHeartbeat = api(
   { expose: false, method: "POST", path: "/internal/safety/emergency/betterstack/ping" },
   async (): Promise<{ result: HeartbeatResult | "unhealthy" }> => {
     const url = readAppSecret(betterStackHeartbeatEmergency);
     if (!url) return { result: "skipped" };
-    let handoffStuck: number;
-    let notDelivered: number;
+    let state: EmergencyPathState;
     try {
-      handoffStuck = await stuckEmergencyHandoffs();
-      notDelivered = await undeliveredUnacknowledged();
+      state = await emergencyPathState();
     } catch {
       warn("heartbeat_check_failed", { beat: "emergency", reason: "database" });
       return { result: "unhealthy" };
     }
-    if (!emergencyPathReady({ handoffStuck, notDelivered })) {
-      warn("heartbeat_skipped_unhealthy", { beat: "emergency", handoffStuck, notDelivered });
+    if (!state.healthy) {
+      warn("heartbeat_skipped_unhealthy", {
+        beat: "emergency",
+        handoffStuck: state.handoffStuck,
+        notDelivered: state.undelivered,
+      });
       return { result: "unhealthy" };
     }
     return { result: await pingHeartbeat("emergency", url, warn) };

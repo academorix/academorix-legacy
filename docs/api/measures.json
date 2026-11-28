@@ -4,15 +4,15 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2061,
-  "sourceLines": 425326,
+  "sourceLines": 425644,
   "testFiles": 1175,
-  "testLines": 258504,
-  "endpoints": 2435
+  "testLines": 258739,
+  "endpoints": 2436
  },
  "casts": {
   "services": {
    "asAny": 6,
-   "asNever": 3679,
+   "asNever": 3683,
    "asUnknownAs": 102
   },
   "workspaces": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4080,
+  "coded": 4087,
   "defineEndpoint": 0,
-  "fromPublicId": 1677,
-  "guard": 2068,
+  "fromPublicId": 1684,
+  "guard": 2069,
   "idempotent": 642,
-  "recordAudit": 557,
+  "recordAudit": 558,
   "recordSystemAudit": 77,
-  "requirePermission": 342,
-  "tenantCaller": 1012,
-  "withTenant": 1744
+  "requirePermission": 343,
+  "tenantCaller": 1013,
+  "withTenant": 1745
  },
  "handlers": {
-  "endpoints": 2435,
+  "endpoints": 2436,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -1031,8 +1031,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 20319,
-   "testLines": 13705,
+   "sourceLines": 20450,
+   "testLines": 13781,
    "casts": {
     "asAny": 0,
     "asNever": 56,
@@ -1043,7 +1043,7 @@
     "can": 9,
     "coded": 77,
     "defineEndpoint": 0,
-    "fromPublicId": 85,
+    "fromPublicId": 89,
     "guard": 58,
     "idempotent": 18,
     "recordAudit": 8,
@@ -1263,30 +1263,30 @@
    }
   },
   "safety": {
-   "sourceLines": 11692,
-   "testLines": 8340,
+   "sourceLines": 11879,
+   "testLines": 8499,
    "casts": {
     "asAny": 0,
-    "asNever": 266,
+    "asNever": 270,
     "asUnknownAs": 4
    },
    "ceremony": {
     "apiError": 2,
     "can": 11,
-    "coded": 112,
+    "coded": 119,
     "defineEndpoint": 0,
-    "fromPublicId": 64,
-    "guard": 80,
+    "fromPublicId": 67,
+    "guard": 81,
     "idempotent": 4,
-    "recordAudit": 26,
+    "recordAudit": 27,
     "recordSystemAudit": 4,
-    "requirePermission": 11,
-    "tenantCaller": 75,
-    "withTenant": 83
+    "requirePermission": 12,
+    "tenantCaller": 76,
+    "withTenant": 84
    },
    "handlers": {
-    "endpoints": 90,
-    "median": 32,
+    "endpoints": 91,
+    "median": 33,
     "p90": 97,
     "max": 222
    }

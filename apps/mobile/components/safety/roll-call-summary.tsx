@@ -1,10 +1,12 @@
 /*
  * The roll-call count: how many of everyone have answered, a two-part bar (safe, needs help), and
- * three pills with words and icons. The number and the bar do not animate (an emergency screen is
- * calm and live: the poll just moves the figures); the progress value is also read out.
+ * three pills with words and icons, plus a fourth when the alert could not reach someone (ACA-2251:
+ * "not delivered", counted apart from "waiting"). The number and the bar do not animate (an
+ * emergency screen is calm and live: the poll just moves the figures); the progress value is also
+ * read out.
  */
 import type { EmergencyBroadcastView } from "@academorix/api";
-import { Clock, LifeBuoy } from "lucide-react-native";
+import { BellOff, Clock, LifeBuoy } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Pill } from "@/components/ui/pill";
@@ -14,10 +16,15 @@ import { useI18n } from "@/lib/i18n";
 export function RollCallSummary({
   rollCall: rc,
   safeCount,
+  waitingCount,
+  undeliveredCount,
   live,
 }: {
   rollCall: EmergencyBroadcastView["rollCall"];
   safeCount: number;
+  /** Not answered and not "not delivered" (those have their own pill). */
+  waitingCount: number;
+  undeliveredCount: number;
   live: boolean;
 }) {
   const { t } = useI18n();
@@ -76,10 +83,18 @@ export function RollCallSummary({
         />
         <Pill
           rowHeight
-          label={t("mobile.safety.rollCall.waitingCount", { count: rc.pending.length })}
-          tone={rc.pending.length ? "warning" : "neutral"}
+          label={t("mobile.safety.rollCall.waitingCount", { count: waitingCount })}
+          tone={waitingCount ? "warning" : "neutral"}
           icon={Clock}
         />
+        {undeliveredCount ? (
+          <Pill
+            rowHeight
+            label={t("mobile.safety.rollCall.notDeliveredCount", { count: undeliveredCount })}
+            tone="warning"
+            icon={BellOff}
+          />
+        ) : null}
       </View>
       {live ? (
         <Text className="font-body text-xs text-muted">{t("mobile.safety.rollCall.liveNote")}</Text>

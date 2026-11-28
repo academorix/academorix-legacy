@@ -80,17 +80,56 @@ export function alertState(b: {
 }
 
 /**
- * The roll-call of an alert in three groups, in the order staff act on them: asked for help first,
- * then not yet heard from, then safe. Nobody is hidden: every recipient is in exactly one group.
+ * The roll-call of an alert in groups, in the order staff act on them: asked for help first, then
+ * not yet heard from, then safe, then reached another way (staff confirmed it when closing,
+ * ACA-2251). Nobody is hidden: every recipient is in exactly one group.
  */
-export function rollCallGroups<R extends { ack: { status: "safe" | "need_help" } | null }>(
+export function rollCallGroups<R extends { ack: { status: string } | null }>(
   recipients: readonly R[],
 ) {
   return {
     help: recipients.filter((r) => r.ack?.status === "need_help"),
     pending: recipients.filter((r) => !r.ack),
-    safe: recipients.filter((r) => r.ack?.status === "safe"),
+    reached: recipients.filter((r) => r.ack?.status === "reached"),
+    safe: recipients.filter(
+      (r) => r.ack && r.ack.status !== "need_help" && r.ack.status !== "reached",
+    ),
   };
+}
+
+/**
+ * Recipients the alert could not be delivered to who have not answered (the server's
+ * `delivery: "not_delivered"`, ACA-2251): staff confirm each was reached another way before the
+ * alert can be closed.
+ */
+export function notDelivered<R extends { delivery?: "not_delivered" | null }>(
+  recipients: readonly R[],
+): R[] {
+  return recipients.filter((r) => r.delivery === "not_delivered");
+}
+
+/** The words key for why it was not delivered; an answer without a reason reads "failed". */
+export function notDeliveredReasonKey(reason: "failed" | "no_device" | null | undefined) {
+  return reason === "no_device"
+    ? ("console.care.safety.emergency.reasonNoDevice" as const)
+    : ("console.care.safety.emergency.reasonFailed" as const);
+}
+
+/** Close is enabled only once every not-delivered recipient is ticked "reached another way". */
+export function allReachedTicked(
+  undelivered: readonly { userId: string }[],
+  ticked: ReadonlySet<string>,
+): boolean {
+  return undelivered.every((r) => ticked.has(r.userId));
+}
+
+/** The server refused Close: someone it could not reach is not confirmed yet (ACA-2251). */
+export function closeNeedsReached(e: unknown): boolean {
+  return (
+    typeof e === "object" &&
+    e !== null &&
+    (e as { errorCode?: unknown }).errorCode === "safety_emergency_close_unconfirmed_undelivered"
+  );
 }
 
 export type HandoffState = "not_started" | "in_progress" | "done";

@@ -1,7 +1,9 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  HEALTH_ACADEMY_AI_OFF,
   healthFacts,
+  healthRefusal,
   parseTriage,
   TRIAGE_SYSTEM,
   triagePrompt,
@@ -68,5 +70,14 @@ describe("academy health", () => {
     expect(f.activeAthletes).toBe(120);
     expect(typeof f.overdue).toBe("string");
     expect(Object.keys(f)).not.toContain("safeguardingConcerns30d");
+  });
+
+  it("is refused, with no model call, when the academy has Academorix AI off (ACA-2617)", () => {
+    expect(healthRefusal(true)).toBeNull();
+    expect(healthRefusal(false)).toEqual({
+      code: "support_ai_health_academy_ai_off",
+      message: HEALTH_ACADEMY_AI_OFF,
+    });
+    expect(HEALTH_ACADEMY_AI_OFF).toMatch(/Academorix AI switched off/);
   });
 });

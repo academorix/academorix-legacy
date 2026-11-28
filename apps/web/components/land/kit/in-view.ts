@@ -40,6 +40,19 @@ export const IN_VIEW_PX = 200;
 /** The first visible change of a looped demo comes this soon after it starts (at most 1.5 s). */
 export const FIRST_CHANGE_MS = 1200;
 
+/** A timeline demo is wholly in view when it fits in the window, or fills this much of a shorter window. */
+export const WHOLE_VIEW_RATIO = 0.75;
+
+/**
+ * The timeline rule, pure (ui.md 5g.11 "Loop", owner 28 Nov): `visible` px of an element `height` px
+ * tall in a window `rootHeight` px tall is wholly in view (1 px of rounding allowed), or covers
+ * three quarters of the window when the element is taller than that.
+ */
+export function meetsWholeView(visible: number, height: number, rootHeight: number): boolean {
+  if (visible <= 0) return false;
+  return visible >= Math.min(height, rootHeight * WHOLE_VIEW_RATIO) - 1;
+}
+
 /** The rule, pure: `visible` px of an element `height` px tall. */
 export function meetsInView(visible: number, height: number): boolean {
   if (visible <= 0) return false;
@@ -136,6 +149,8 @@ export interface DemoInView {
   round: number;
   /** Has entered at least once in this page view (for one-time reveals). */
   entered: boolean;
+  /** With `whole`: wholly in view now (`meetsWholeView`); always true without it. */
+  whole: boolean;
   /** Record the first visible change (for the motion check); later calls do nothing. */
   markChange: () => void;
 }
@@ -143,6 +158,12 @@ export interface DemoInView {
 export interface DemoInViewOptions {
   /** Pause while the pointer or keyboard focus is on the element (default true). */
   hold?: boolean;
+  /**
+   * A timeline demo (a story read from its first step): the round starts by the in-view rule, but
+   * the demo holds at its first step until the element is wholly in view (`meetsWholeView`), so a
+   * visitor never meets it part way through or clipped at the window's edge.
+   */
+  whole?: boolean;
   /** Called when a round starts (each entry) and when the element leaves the view. */
   onEnter?: (round: number) => void;
   onLeave?: () => void;
@@ -152,11 +173,12 @@ const sinceLoad = () => Math.round(performance.now());
 
 export function useDemoInView(
   ref: RefObject<Element | null>,
-  { hold = true, onEnter, onLeave }: DemoInViewOptions = {},
+  { hold = true, whole = false, onEnter, onLeave }: DemoInViewOptions = {},
 ): DemoInView {
   const reduced = useReducedMotion();
   const hidden = useTabHidden();
   const [inView, setInView] = useState(false);
+  const [wholeIn, setWholeIn] = useState(false);
   const [hovered, setHovered] = useState(false);
   const [focused, setFocused] = useState(false);
   const [round, setRound] = useState(0);
@@ -173,6 +195,8 @@ export function useDemoInView(
     let on = false;
     return watchInView(el, (e) => {
       const visible = e.isIntersecting ? e.intersectionRect.height : 0;
+      const rootHeight = e.rootBounds?.height ?? window.innerHeight;
+      setWholeIn(meetsWholeView(visible, e.boundingClientRect.height, rootHeight));
       if (!on && meetsInView(visible, e.boundingClientRect.height)) {
         on = true;
         if (!el.hasAttribute("data-demo-start")) {
@@ -226,7 +250,8 @@ export function useDemoInView(
     };
   }, [ref, hold]);
 
-  const running = demoRunning({ inView, hidden, hovered, focused, reduced, hold });
+  const running =
+    demoRunning({ inView, hidden, hovered, focused, reduced, hold }) && (!whole || wholeIn);
 
   useEffect(() => {
     const el = ref.current;
@@ -241,7 +266,15 @@ export function useDemoInView(
     }
   }, [ref]);
 
-  return { inView, running, reduced, round, entered: round > 0, markChange };
+  return {
+    inView,
+    running,
+    reduced,
+    round,
+    entered: round > 0,
+    whole: !whole || wholeIn,
+    markChange,
+  };
 }
 
 /* ------------------------------------------------------------------ the loop */

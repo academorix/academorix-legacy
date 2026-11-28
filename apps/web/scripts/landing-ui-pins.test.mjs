@@ -179,12 +179,13 @@ describe("the progress line of the carousel and the day rail", () => {
     assert.match(auto, /running: playing && !reduced && !focus && !hover && onScreen && visible/);
     const day = read("components/land/sections/home/day-scene.tsx");
     assert.match(day, /<TabProgress/);
-    assert.match(day, /auto && !reduced && active >= 0 && steps\.length > 1/);
-    assert.match(day, /onDone=\{\(\) => setActive\(\(active \+ 1\) % steps\.length\)\}/);
-    assert.match(
-      day,
-      /auto && seen && !hidden && !hover && !focus && !reduced && steps\.length > 1 && active >= 0/,
-    );
+    // The rail moves only while the visitor has not chosen a step and never under reduced motion
+    // (railLoops); a full line moves it to the next step. Hover, focus, the screen and a hidden tab
+    // hold it through the kit's in-view hook (`running`, kit/in-view.ts demoRunning).
+    assert.match(day, /return auto && !reduced && count > 1 && active >= 0;/);
+    assert.match(day, /onDone=\{\(\) => setActive\(nextStep\(active, steps\.length\)\)\}/);
+    assert.match(day, /running: moving/);
+    assert.match(day, /const running = looping && moving;/);
     // The hold is the standard's 5 to 7 s (ui.md 5g.11).
     const hold = (src) => Number(/const HOLD_MS = (\d+);/.exec(src)[1]);
     for (const ms of [hold(hero), hold(day)]) assert.ok(ms >= 5000 && ms <= 7000, `hold ${ms}`);

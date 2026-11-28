@@ -216,12 +216,12 @@
     inset-block: auto 8px;
     inset-inline: 3px auto;
   }
-  :root[data-motion-ready] .h3t:not([data-seen]) .h3t-line,
-  :root[data-motion-ready][dir] .h3t:not([data-seen]) .h3t-line {
+  :root[data-motion-ready] .h3t:not([data-seen], [data-ld-settled]) .h3t-line,
+  :root[data-motion-ready][dir] .h3t:not([data-seen], [data-ld-settled]) .h3t-line {
     clip-path: inset(0 -20px 100% -20px);
   }
-  :root[data-motion-ready] .h3t[data-seen] .h3t-line,
-  :root[data-motion-ready][dir] .h3t[data-seen] .h3t-line {
+  :root[data-motion-ready] .h3t[data-seen]:not([data-ld-settled]) .h3t-line,
+  :root[data-motion-ready][dir] .h3t[data-seen]:not([data-ld-settled]) .h3t-line {
     animation-name: h3t-draw-down;
   }
   @keyframes h3t-draw-down {

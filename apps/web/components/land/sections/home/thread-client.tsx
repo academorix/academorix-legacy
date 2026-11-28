@@ -16,12 +16,15 @@ const fill = (s: string, v: Record<string, string | number>) =>
   s.replace(/\{(\w+)\}/g, (_, k: string) => String(v[k] ?? ""));
 
 /**
- * The day thread's player, a looped product demo on the kit's in-view rule (`useDemoInView`, ui.md
- * 5g.11 "In view", ACA-2385): the line draws when the thread comes into view, the runner moves to
- * the next stop 1.2 s later and then every 4 s (the stop's square turns lime and its sentence
+ * The day thread's player, a looped timeline demo on the kit's in-view rule (`useDemoInView` with
+ * `whole`, ui.md 5g.11 "In view" and "Loop"): it holds at the first stop until the player is wholly
+ * on screen (owner, 28 Nov: it used to start with only the top of the stops showing, so a visitor
+ * met it part way, at 17:05, clipped at the window's edge); then the line draws, the runner moves
+ * to the next stop 1.2 s later and then every 4 s (the stop's square turns lime and its sentence
  * changes), and after the last stop it starts again at the first. It waits while the pointer or
- * focus is inside, the thread is off screen or the tab is hidden; coming back into view starts the
- * round again at the first stop. It stops for good when the visitor presses a stop, Previous or
+ * focus is inside, part of the thread is off screen or the tab is hidden; coming back into view
+ * starts the round again at the first stop. A line already on screen when the page loads is
+ * settled by the first-view pass (`data-ld-settle`), never hidden and drawn again. It stops for good when the visitor presses a stop, Previous or
  * Next. Under reduced motion it never moves and shows the first stop with the line drawn. The
  * sentence sits in an `aria-live` region.
  */
@@ -40,8 +43,11 @@ export function ThreadPlayer({
   const [auto, setAuto] = useState(true);
   const box = useRef<HTMLDivElement>(null);
   const scroller = useRef<HTMLDivElement>(null);
-  const demo = useDemoInView(box);
-  const { entered, reduced, round } = demo;
+  const demo = useDemoInView(box, { whole: true });
+  const { reduced, round } = demo;
+  // The line draws the first time the whole player is in view (not when its top edge peeks in).
+  const [drawn, setDrawn] = useState(false);
+  if (demo.entered && demo.whole && !drawn) setDrawn(true);
   // A new round (the thread came back into view) starts again at the first stop.
   const [roundShown, setRoundShown] = useState(round);
   if (round !== roundShown) {
@@ -82,8 +88,9 @@ export function ThreadPlayer({
       ref={box}
       aria-label={groupLabel}
       className="h3t"
-      data-play={playing && entered ? "" : undefined}
-      data-seen={entered ? "" : undefined}
+      data-ld-settle=""
+      data-play={playing && drawn ? "" : undefined}
+      data-seen={drawn ? "" : undefined}
       role="group"
       style={{ "--p": p, "--n": stops.length } as CSSProperties}
     >

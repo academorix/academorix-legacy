@@ -359,12 +359,16 @@ function start(): () => void {
     );
     const moments = [...document.querySelectorAll('[data-motion~="moment"]:not([data-played])')];
     const asked = [...document.querySelectorAll("[data-ld-enter]:not([data-ld-in])")];
+    // a demo's own drawing (the day thread's line) already on screen lands drawn, never hidden and
+    // drawn again (ui.md 5g.11 "Loop")
+    const settling = [...document.querySelectorAll("[data-ld-settle]:not([data-ld-settled])")];
     const hero = (el: Element) => el.closest("#hero") !== null;
     const enteringIn = entering.map(
       (el) => hero(el) || rectInFirstView(el.getBoundingClientRect()),
     );
     const momentsIn = moments.map((el) => rectInFirstView(el.getBoundingClientRect()));
     const askedIn = asked.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    const settlingIn = settling.map((el) => rectInFirstView(el.getBoundingClientRect()));
     settleWhile(() => {
       entering.forEach((el, i) => {
         if (!enteringIn[i]) return;
@@ -376,6 +380,9 @@ function start(): () => void {
       });
       asked.forEach((el, i) => {
         if (askedIn[i]) el.setAttribute("data-ld-in", "");
+      });
+      settling.forEach((el, i) => {
+        if (settlingIn[i]) el.setAttribute("data-ld-settled", "");
       });
     });
   };

@@ -1763,12 +1763,13 @@
 [dir="rtl"] .h3t-rg i {
   transform: skewX(var(--lean, 12deg));
 }
-/* the line's track draws once when the thread comes into view (useDemoInView sets data-seen): a
-   scale from the start edge (transform only; the origin follows the reading direction above) */
-:root[data-motion-ready] .h3t:not([data-seen]) .h3t-track {
+/* the line's track draws once when the whole thread is in view (the player sets data-seen): a
+   scale from the start edge (transform only; the origin follows the reading direction above). A
+   line already on screen at load is settled (data-ld-settled), never hidden and drawn again. */
+:root[data-motion-ready] .h3t:not([data-seen], [data-ld-settled]) .h3t-track {
   transform: scaleX(0);
 }
-:root[data-motion-ready] .h3t[data-seen] .h3t-track {
+:root[data-motion-ready] .h3t[data-seen]:not([data-ld-settled]) .h3t-track {
   animation: h3t-draw calc(var(--motion-sweep) * 2) var(--ease-sweep) both;
 }
 @keyframes h3t-draw {

@@ -16,6 +16,7 @@ import {
   withBodyCap,
   withoutCredentials,
 } from "../lib/edge-request.ts";
+import { outageCopies, withOutageCopy } from "../lib/outage-copy.ts";
 import { robotsFile, siteOpen } from "../lib/seo.ts";
 import {
   SITE_ACCESS_COOKIE,
@@ -258,7 +259,10 @@ test("an unlocked password-mode site is drawn as don't index, and never kept for
   assert.match(src, /raw = unlisted\(unlocked\)/);
   // The unlocked answer is fetched outside the per-host cache and never stored as the host's
   // last good copy for an outage.
-  assert.equal((src.match(/lastGood\.set\(/g) ?? []).length, 1);
+  // One writer of the kept copies: the per-host cached lookup, through withOutageCopy.
+  assert.equal((src.match(/withOutageCopy\(lastGood,/g) ?? []).length, 1);
+  assert.equal((src.match(/lastGood\.keep\(/g) ?? []).length, 0);
+  assert.match(src, /withOutageCopy\(lastGood, host, stamp, lookup,/);
   const unlocked = src.slice(src.indexOf("async function unlockedSite("));
   assert.match(unlocked, /cache: "no-store"/);
   assert.match(unlocked, /"X-Site-Access": access/);
@@ -420,8 +424,21 @@ test("pictures and files carry the visitor's access value to the API, like a pag
 test("a site that stops being live never serves its old public copy in an outage", () => {
   const src = read("lib/site.ts");
   // Forgotten when the API says the host is not live (a miss; a holding page) and on a purge.
-  const miss = src.slice(src.indexOf("} else {", src.indexOf("lastGood.set(host, raw)")));
-  assert.match(miss.slice(0, 600), /forgetSite\(host\);/);
+  const lookedUp = src.indexOf(
+    "raw = await withOutageCopy(lastGood, host, stamp, lookup, (e) => !(e instanceof NoSite));",
+  );
+  assert.ok(lookedUp > 0);
+  const miss = src.slice(src.indexOf("} catch (e) {", lookedUp));
+  assert.match(
+    miss.slice(0, 600),
+    /if \(!\(e instanceof NoSite\)\) throw e;[^]*forgetSite\(host\);/,
+  );
+  // The stamp is read before the answer, and lives under the host's tag only (never the words').
+  assert.ok(src.indexOf("const stamp = await siteStamp(origin, host);") < lookedUp);
+  assert.match(
+    src,
+    /unstable_cache\(async \(\) => randomUUID\(\), \["sites-stamp", origin, host\], \{\n\s+revalidate: false,\n\s+tags: \[siteTag\(host\)\],/,
+  );
   const holding = src.slice(src.indexOf("export const getHolding"));
   assert.match(holding, /forgetSite\(host\);/);
   assert.match(
@@ -433,4 +450,127 @@ test("a site that stops being live never serves its old public copy in an outage
     purge,
     /revalidateTag\(siteTag\(host\), \{ expire: 0 \}\);\n    forgetSite\(host\);/,
   );
+});
+
+/**
+ * Isolates sharing one data cache, as the sites Worker runs: each holds its own outage copies, the
+ * stamp lives in the shared cache under the host's tag and a purge expires it there (and reaches
+ * one isolate's `forgetSite` only).
+ */
+function sharedCache() {
+  const stamps = new Map();
+  let made = 0;
+  return {
+    stamp(host) {
+      if (!stamps.has(host)) stamps.set(host, `stamp-${++made}`);
+      return stamps.get(host);
+    },
+    purge(host) {
+      stamps.delete(host);
+    },
+  };
+}
+
+class Outage extends Error {}
+class NotLive extends Error {}
+const isOutage = (e) => !(e instanceof NotLive);
+const PUBLIC_COPY = { site: "the public site" };
+const H = "falcons.academorix.site";
+
+/** One visit in an isolate: read the stamp, then ask the API (up, down, or "not live"). */
+const visit = (cache, copies, answer) =>
+  withOutageCopy(
+    copies,
+    H,
+    cache.stamp(H),
+    async () => {
+      if (answer === "down") throw new Outage("sites/resolve answered 503");
+      if (answer === "not-live") throw new NotLive();
+      return PUBLIC_COPY;
+    },
+    isOutage,
+  );
+
+test("an outage serves the kept public copy while the host has not been purged", async () => {
+  const cache = sharedCache();
+  const copies = outageCopies();
+  assert.equal(await visit(cache, copies, "up"), PUBLIC_COPY);
+  assert.equal(await visit(cache, copies, "down"), PUBLIC_COPY);
+  assert.equal(await visit(cache, copies, "down"), PUBLIC_COPY);
+});
+
+test("after a mode switch's purge NO isolate serves its old public copy in an outage", async () => {
+  const cache = sharedCache();
+  const reached = outageCopies(); // the isolate the purge's POST landed in
+  const others = [outageCopies(), outageCopies(), outageCopies()];
+  for (const copies of [reached, ...others]) await visit(cache, copies, "up");
+  // live -> password: the purge expires the shared tag (and forgets in one isolate only).
+  cache.purge(H);
+  reached.delete(H);
+  // Then the API is down: every isolate fails rather than show the public site.
+  for (const copies of [reached, ...others])
+    await assert.rejects(visit(cache, copies, "down"), Outage);
+  // And the copy is gone for good, even if the stamp were to settle again.
+  for (const copies of others) assert.equal(copies.servable(H, cache.stamp(H)), undefined);
+});
+
+test("a purge between the stamp read and the answer leaves no current copy", async () => {
+  const cache = sharedCache();
+  const copies = outageCopies();
+  const before = cache.stamp(H);
+  // The answer was fetched while the site was still public; the switch lands right after.
+  await withOutageCopy(
+    copies,
+    H,
+    before,
+    async () => {
+      cache.purge(H);
+      return PUBLIC_COPY;
+    },
+    isOutage,
+  );
+  await assert.rejects(visit(cache, copies, "down"), Outage);
+});
+
+test("no shared stamp (no shared cache, or it can't be read) keeps and serves nothing", async () => {
+  const copies = outageCopies();
+  // Without a shared cache every read makes a new stamp: no copy ever matches.
+  let n = 0;
+  const fresh = () => `stamp-${++n}`;
+  await withOutageCopy(copies, H, fresh(), async () => PUBLIC_COPY, isOutage);
+  await assert.rejects(
+    withOutageCopy(
+      copies,
+      H,
+      fresh(),
+      async () => {
+        throw new Outage("down");
+      },
+      isOutage,
+    ),
+    Outage,
+  );
+  // A stamp that can't be read at all.
+  await withOutageCopy(copies, H, null, async () => PUBLIC_COPY, isOutage);
+  assert.equal(copies.servable(H, null), undefined);
+  await assert.rejects(
+    withOutageCopy(
+      copies,
+      H,
+      null,
+      async () => {
+        throw new Outage("down");
+      },
+      isOutage,
+    ),
+    Outage,
+  );
+});
+
+test("the API saying the host is not live drops the copy at once, whatever the stamp", async () => {
+  const cache = sharedCache();
+  const copies = outageCopies();
+  await visit(cache, copies, "up");
+  await assert.rejects(visit(cache, copies, "not-live"), NotLive);
+  await assert.rejects(visit(cache, copies, "down"), Outage);
 });

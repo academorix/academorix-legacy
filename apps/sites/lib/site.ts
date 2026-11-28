@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 import {
@@ -15,6 +17,7 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { rememberOutageWords } from "./outage";
+import { outageCopies, withOutageCopy } from "./outage-copy";
 import { keptWordsFor, wordsForHost } from "./last-good-words";
 import { siteTag, WORDS_TAG } from "./revalidate";
 import { indexableEnv } from "./seo";
@@ -103,13 +106,33 @@ export async function requestHost(): Promise<string | null> {
  * The last answer of each host, kept for an outage (this isolate). Its words are kept per host too
  * (lib/last-good-words.ts): one academy's words are never drawn on another academy's site.
  *
- * Only a PUBLIC (live) answer is ever kept, and it is forgotten the moment the host stops being
- * public (site-visibility): when the API answers the host is not live (a miss, or its holding
- * page), and when the academy's visibility change purges its hosts (`forgetSite`, /api/revalidate).
- * So a site switched to coming soon, password or maintenance never serves its old public copy
- * during an outage.
+ * Only a PUBLIC (live) answer is ever kept, and never served once the host may have stopped being
+ * public (site-visibility), in ANY isolate: each copy is kept under the host's stamp in the shared
+ * data cache (`siteStamp`, lib/outage-copy.ts), which every purge of the host makes anew, so a copy
+ * kept before a mode switch's purge is dropped wherever it is, not only in the one isolate the
+ * purge reached. It is also forgotten at once when the API answers the host is not live (a miss,
+ * or its holding page) and when a purge reaches this isolate (`forgetSite`, /api/revalidate). With
+ * no shared data cache (the page cache off: every read makes a new stamp) no copy is ever served:
+ * an outage shows the outage page. So a site switched to coming soon, password or maintenance never
+ * serves its old public copy during an outage.
  */
-const lastGood = new Map<string, ResolvedSite>();
+const lastGood = outageCopies<ResolvedSite>();
+
+/**
+ * The host's stamp (lib/outage-copy.ts): a random value the shared data cache keeps under the
+ * host's tag only (`site:<host>`, never the words tag), made anew whenever a purge expires that tag
+ * or the entry is gone. Null when the shared cache can't be read: no copy is then kept or served.
+ */
+async function siteStamp(origin: string, host: string): Promise<string | null> {
+  try {
+    return await unstable_cache(async () => randomUUID(), ["sites-stamp", origin, host], {
+      revalidate: false,
+      tags: [siteTag(host)],
+    })();
+  } catch {
+    return null;
+  }
+}
 
 /** Drop the kept outage copy of `host` (a mode switch or publish purged it; it is not live). */
 export function forgetSite(host: string): void {
@@ -195,28 +218,25 @@ async function lookupSite(host: string | null): Promise<PublicSite | null> {
     ["sites-resolve", origin, host],
     { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host), WORDS_TAG] },
   );
+  // The stamp is read BEFORE the answer: a purge between the two leaves the kept copy with the
+  // older stamp, so it is dropped, never kept as current (lib/outage-copy.ts).
+  const stamp = await siteStamp(origin, host);
   let raw: ResolvedSite;
   try {
-    raw = await lookup();
-    lastGood.set(host, raw);
+    // An outage serves the last good copy this Worker holds while the host's stamp is unchanged
+    // (no purge since: still public); else, or with none, it is a 500 as before.
+    raw = await withOutageCopy(lastGood, host, stamp, lookup, (e) => !(e instanceof NoSite));
   } catch (e) {
-    if (!(e instanceof NoSite)) {
-      // An outage serves the last good copy this Worker holds (the cache keeps its own beside it);
-      // with none, it is a 500 as before.
-      const kept = lastGood.get(host);
-      if (!kept) throw e;
-      raw = kept;
-    } else {
-      // Not live for the public (site-visibility): the copy kept for an outage goes at once (a
-      // site switched away from live never serves it again). A password-mode site answers a
-      // visitor whose access value the API accepts. That answer is theirs: never cached, never
-      // kept for an outage, and drawn as "don't index".
-      forgetSite(host);
-      const access = await requestAccess();
-      const unlocked = access ? await unlockedSite(origin, host, ip, proof, access) : null;
-      if (!unlocked) return null;
-      raw = unlisted(unlocked);
-    }
+    if (!(e instanceof NoSite)) throw e;
+    // Not live for the public (site-visibility): the copy kept for an outage goes at once (a
+    // site switched away from live never serves it again). A password-mode site answers a
+    // visitor whose access value the API accepts. That answer is theirs: never cached, never
+    // kept for an outage, and drawn as "don't index".
+    forgetSite(host);
+    const access = await requestAccess();
+    const unlocked = access ? await unlockedSite(origin, host, ip, proof, access) : null;
+    if (!unlocked) return null;
+    raw = unlisted(unlocked);
   }
   // The words ride with the document. An answer without them (an older API) is an outage for this
   // host: its own last good copy, else a 500 (the outage page). Never another host's words.

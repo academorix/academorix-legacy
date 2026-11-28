@@ -79,7 +79,9 @@ export async function POST(req: NextRequest) {
   if (wantsWords(body)) revalidateTag(WORDS_TAG, { expire: 0 });
   // `expire: 0`: a publish is shown on the very next visit, not after one more stale render. The
   // kept outage copy goes too: a visibility change purges its hosts, and a site switched away from
-  // live must never be drawn from its old public copy (lib/site.ts `forgetSite`).
+  // live must never be drawn from its old public copy. Here at once (lib/site.ts `forgetSite`);
+  // in every other isolate because the expired tag also renews the host's shared stamp, which no
+  // copy kept before it matches (lib/outage-copy.ts).
   for (const host of hosts) {
     revalidateTag(siteTag(host), { expire: 0 });
     forgetSite(host);

@@ -77,6 +77,7 @@ export { AudienceNote } from "./audience-note";
 export { ConfirmPressButton } from "./confirm-press-button";
 export { ActivityTimeline, type ActivityEntry } from "./activity-timeline";
 export { EmptyState } from "./empty-state";
+export { StatePage } from "./state-page";
 export { ToolbarToggle } from "./toolbar-toggle";
 export { ErrorState } from "./error-state";
 export { RouteBoundary } from "./route-boundary";

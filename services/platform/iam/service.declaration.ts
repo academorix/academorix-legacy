@@ -4,7 +4,7 @@ import { defineService } from "../../lib/kit/declaration";
  * The declaration of the iam service: what tools/scripts/gen-service.mjs reads (it never runs this
  * file) to write encore.service.ts and the other boilerplate files, and, with one actions/<name>.action.ts or
  * queries/<name>.query.ts file per endpoint, api.ts. Literals only. Written by
- * tools/scripts/codemods/to-declaration.mjs; 2 of 35 endpoints are generated, 33 stay by hand.
+ * tools/scripts/codemods/to-declaration.mjs; 2 of 36 endpoints are generated, 34 stay by hand.
  *
  * The endpoints in handWritten stay where they are, with the reason each could not be generated.
  */
@@ -20,6 +20,7 @@ authHandler, and \`check()\` via @academorix/iam.`,
     "readOnlyGuard",
     "impersonationGuard(supportRecorder)",
   ],
+  // the forwarded client IP the invite-link limits read (ACA-2144)
   edgeProof: true,
   database: {
     name: "iam",
@@ -109,6 +110,8 @@ deletes zero rows.`,
       { export: "importStaffInvites", file: "./staff-import" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "runIamJob", file: "./staff-import" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "sweepIamJobInputs", file: "./job-inputs" },
     ],
   },
 });

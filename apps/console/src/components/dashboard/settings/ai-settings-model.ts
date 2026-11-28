@@ -69,6 +69,19 @@ function readUsage(raw: unknown): AiSettings["usage"] {
   };
 }
 
+/**
+ * Match video AI outside the US (ACA-2499). An older server leaves it out: read as off, with no
+ * words version, so the switch cannot be turned on until the server says which words to accept.
+ */
+function readVideoOutsideUs(raw: unknown): AiSettings["videoOutsideUs"] {
+  const v = isRecord(raw) ? raw : {};
+  return {
+    on: bool(v.on),
+    wordingVersion: text(v.wordingVersion) ?? "",
+    wordingOutdated: bool(v.wordingOutdated),
+  };
+}
+
 export function readAiSettings(raw: unknown): AiSettingsRead {
   if (!isRecord(raw) || typeof raw.enabled !== "boolean") return { kind: "unreadable" };
   return {
@@ -77,6 +90,7 @@ export function readAiSettings(raw: unknown): AiSettingsRead {
       enabled: raw.enabled,
       noticeOutdated: bool(raw.noticeOutdated),
       canManage: bool(raw.canManage),
+      videoOutsideUs: readVideoOutsideUs(raw.videoOutsideUs),
       provider: text(raw.provider),
       providerChoice: text(raw.providerChoice),
       capabilityProviders: list(raw.capabilityProviders).flatMap((c) =>

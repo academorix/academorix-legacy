@@ -21,10 +21,19 @@ import { mustStop } from "./lib/config-failure";
 import { installGlobalErrorReporting } from "./lib/error-reporting";
 import { buildId, config, configProblems, isDemo } from "./lib/mode";
 import { registerWorker } from "./lib/pwa";
+import { afterFirstPaint, startErrorReporter } from "./lib/sentry";
 import { announceUpdate } from "./lib/update-ready";
 
-// Faults nobody caught reach the one reporter (a no-op until one is wired, `lib/error-reporting.ts`).
+// Faults nobody caught reach the one reporter (`lib/error-reporting.ts`).
 installGlobalErrorReporting(window);
+// The reporter itself when this build has a DSN (ADR 0008, `lib/sentry.ts`): the SDK loads after the first paint,
+// never in the first load, and a fault before then waits in a short queue. Without a DSN nothing is reported.
+if (config.reporterDsn)
+  void startErrorReporter(
+    { dsn: config.reporterDsn, release: buildId, environment: config.mode },
+    () => import("./lib/sentry-sdk"),
+    afterFirstPaint,
+  );
 
 if (mustStop(configProblems, config.mode)) {
   // A wrong setting of this build (production: any; demo: an unknown mode word) says which one and stops.

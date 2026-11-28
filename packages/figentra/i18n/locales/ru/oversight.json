@@ -224,5 +224,6 @@
   "oversight.mobile.settings.signOutFailed": "Выйти не удалось. Повторите попытку.",
   "oversight.mobile.settings.signOutHeldTitle": "Выход отложен",
   "oversight.mobile.settings.signOutHeldBody": "{count, plural, one {# изменение на этом телефоне ещё не отправлено} few {# изменения на этом телефоне ещё не отправлены} many {# изменений на этом телефоне ещё не отправлено} other {# изменения на этом телефоне ещё не отправлены}}. Выйдите, когда у телефона снова будет связь: при выходе всё сохранённое на нём удаляется.",
-  "oversight.mobile.settings.signOutHeldOk": "Понятно"
+  "oversight.mobile.settings.signOutHeldOk": "Понятно",
+  "oversight.configFailure.reason.not_a_dsn": "должен быть публичным DSN сервиса отчётов об ошибках: https://<публичный ключ>@<хост>/<номер проекта>"
 }

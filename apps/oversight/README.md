@@ -144,13 +144,14 @@ a wrong one stops the app before the first render and the page names the variabl
 | `VITE_OVERSIGHT_MAP_STYLE_LIGHT` | build | no | CARTO Positron | the light map style document: `https`, no key in the address (`src/lib/map-config.ts` is the only reader) |
 | `VITE_OVERSIGHT_MAP_STYLE_DARK` | build | no | CARTO Dark Matter | the dark map style document, same rules |
 | `VITE_OVERSIGHT_BUILD_ID` | build | no | the commit's short id, else `dev` | the build id support asks for; `vite.config.ts` fills it from `OVERSIGHT_BUILD_ID` or `GITHUB_SHA` |
-| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter, once one is wired (`src/lib/error-reporting.ts`); unset reports nothing |
+| `VITE_OVERSIGHT_SENTRY_DSN` | build | no | unset | the public DSN of the error reporter (`src/lib/sentry.ts`): `https://<public key>@<host>/<project>`, never a secret key; unset reports nothing |
 | `API_ORIGIN` | Worker | yes | none | the Encore API the proxy forwards to |
 | `AUTH_ORIGIN` | Worker | yes | none | the Academorix sign-in host the browser is sent to |
 | `ENVIRONMENT` | Worker | yes | `local` | `local`, `demo`, `staging` or `production`; `demo` is never indexed and never asks the API about a host |
 | `BUILD_ID` | Worker | no | unset | sent as `X-Oversight-Build` on every response |
 | `MAP_TILE_ORIGINS` | Worker | no | CARTO's two origins | the origins of the map's style, tiles, glyphs and sprite (Content-Security-Policy `connect-src` and `img-src`); change it with the two style variables |
 | `OBJECT_STORE_ORIGIN` | Worker | no | unset | the object store that signed file links and published crests point to (`connect-src`, `img-src`); unset names none |
+| `ERROR_REPORTER_ORIGIN` | Worker | no | unset | the origin of the DSN's host (`connect-src`); set it with `VITE_OVERSIGHT_SENTRY_DSN`, or the browser refuses the reports |
 | `EDGE_WORKER_SHARED_SECRET` | Worker | no | unset | the name of the optional secret binding the owner sets through Infisical; never a value in a file |
 
 Development and QA flags that a deployment never sets: `VITE_OVERSIGHT_DATA` and `VITE_OVERSIGHT_DATA_<DOMAIN>` (the
@@ -181,12 +182,17 @@ until it does every host is `noindex`.
 
 **The build id** is the commit's short id: in the page (`<meta name="oversight-build">`), in `dist/build.json`
 (`{ id, mode }`), on every response (`X-Oversight-Build`), on every error page beside the request id, and the release
-tag of a future error reporter.
+tag of the error reporter.
 
 **Errors.** `reportError` (`src/lib/error-reporting.ts`) is called by every error boundary, and `main.tsx` sends it
-the faults nobody caught (an uncaught script error, an unhandled rejection); it does nothing until a reporter is set.
-Wiring Sentry later is one change in that file, with `VITE_OVERSIGHT_SENTRY_DSN`, the DSN host in `connect-src`, and
-ADR 0008's rules (no user, no address, no record's content).
+the faults nobody caught (an uncaught script error, an unhandled rejection). A build with `VITE_OVERSIGHT_SENTRY_DSN`
+starts Sentry after the first paint (`src/lib/sentry.ts`; the SDK is its own chunk, never in the first load), and the
+Worker allows the DSN's host with `ERROR_REPORTER_ORIGIN`; without a DSN nothing is reported. ADR 0008's rules are
+code (`src/lib/error-scrub.ts`, tested): no user, IP, cookies, headers, bodies, query strings or fragments; an address
+keeps its route words only (every other segment is `:id`); navigation is the only breadcrumb; messages lose emails,
+ids, dates, numbers and tokens, and an `ApiError`'s message is withheld; tags are the boundary's area, a stale chunk,
+the error's stable code and the server's request id. An answer the official can act on (refused, not found, a field
+to fix) is not reported. The SDK's own global handlers, console capture, sessions, tracing and replay are off.
 
 **Bundle.** The first load is measured by `ci/scripts/oversight-bundle-budget.mjs` after each build (it prints which
 mode it measured). One budget serves both modes: the production build is the smaller one, because the demo's screens,

@@ -32,7 +32,13 @@ export interface AppConfig {
 /** What is wrong with the configuration: the variable's name only, never its value. */
 export interface ConfigProblem {
   variable: string;
-  reason: "unknown_mode" | "not_a_url" | "not_https" | "carries_a_key" | "bad_build_id";
+  reason:
+    | "unknown_mode"
+    | "not_a_url"
+    | "not_https"
+    | "carries_a_key"
+    | "bad_build_id"
+    | "not_a_dsn";
 }
 
 export type ConfigEnv = Readonly<Record<string, string | boolean | undefined>>;
@@ -67,6 +73,27 @@ function checkStyle(value: string, strict: boolean): ConfigProblem["reason"] | n
   }
   if (url.protocol !== "https:") return strict || url.protocol !== "http:" ? "not_https" : null;
   if (KEY_LIKE.test(url.search) || url.username || url.password) return "carries_a_key";
+  return null;
+}
+
+/**
+ * The error reporter's DSN (`https://<public key>@<host>/<project>`): https (http only for a local address outside
+ * production), a public key and a numeric project, nothing else. A DSN is public (it only lets a client send an
+ * event); a legacy DSN with a secret key (`public:secret@`) is refused, so a secret never rides in a build.
+ */
+function checkDsn(value: string, strict: boolean): ConfigProblem["reason"] | null {
+  let url: URL;
+  try {
+    url = new URL(value);
+  } catch {
+    return "not_a_url";
+  }
+  const local = /^(localhost|127\.0\.0\.1|\[::1\])$/.test(url.hostname);
+  if (url.protocol !== "https:" && !(url.protocol === "http:" && local && !strict))
+    return "not_https";
+  if (url.password) return "carries_a_key";
+  if (!url.username || url.search || url.hash || !/^\/(?:[\w.-]+\/)*\d+$/.test(url.pathname))
+    return "not_a_dsn";
   return null;
 }
 
@@ -109,9 +136,15 @@ export function parseConfig(env: ConfigEnv): { config: AppConfig; problems: Conf
     buildId = "dev";
   }
 
-  const dsn = text(env.VITE_OVERSIGHT_SENTRY_DSN);
+  // The reporter's DSN: unset reports nothing; a wrong one is a problem and reports nothing either.
+  let reporterDsn: string | null = text(env.VITE_OVERSIGHT_SENTRY_DSN) || null;
+  const dsnProblem = reporterDsn ? checkDsn(reporterDsn, strict) : null;
+  if (dsnProblem) {
+    problems.push({ variable: "VITE_OVERSIGHT_SENTRY_DSN", reason: dsnProblem });
+    reporterDsn = null;
+  }
   return {
-    config: { mode, apiBaseUrl, mapStyles, buildId, reporterDsn: dsn === "" ? null : dsn },
+    config: { mode, apiBaseUrl, mapStyles, buildId, reporterDsn },
     problems,
   };
 }
@@ -188,7 +221,7 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
     secret: false,
     default: "unset",
     purpose:
-      "the public DSN of the error reporter, once one is wired (lib/error-reporting.ts); unset reports nothing",
+      "the public DSN of the error reporter (lib/sentry.ts, ADR 0008: no personal data); unset reports nothing",
   },
   {
     name: "API_ORIGIN",
@@ -241,6 +274,15 @@ export const CONFIG_VARIABLES: readonly ConfigVariable[] = [
     default: "unset",
     purpose:
       "the object store's origin that signed file links point to (CSP connect-src); unset names none",
+  },
+  {
+    name: "ERROR_REPORTER_ORIGIN",
+    where: "worker",
+    required: false,
+    secret: false,
+    default: "unset",
+    purpose:
+      "the origin of the error reporter's DSN host (CSP connect-src); set it with VITE_OVERSIGHT_SENTRY_DSN, unset names none",
   },
   {
     name: "EDGE_WORKER_SHARED_SECRET",

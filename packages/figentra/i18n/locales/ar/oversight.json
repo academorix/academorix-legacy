@@ -6162,6 +6162,7 @@
   "oversight.configFailure.reason.not_https": "يجب أن يكون عنوان https (أو مسارًا على هذا المضيف لواجهة البرمجة)",
   "oversight.configFailure.reason.carries_a_key": "يجب ألا يحمل العنوان مفتاحًا أو رمزًا أو توقيعًا",
   "oversight.configFailure.reason.bad_build_id": "يقتصر على الأحرف والأرقام والنقاط والواصلات والشرطات السفلية، وبحد أقصى 40",
+  "oversight.configFailure.reason.not_a_dsn": "يجب أن يكون معرّف DSN العام لخدمة تقارير الأخطاء: https://<المفتاح العام>@<المضيف>/<رقم المشروع>",
   "oversight.routeError.update.body": "تحتاج هذه الصفحة إلى أحدث إصدار من التطبيق. أعد التحميل للمتابعة.",
   "oversight.routeError.update.reload": "إعادة التحميل",
   "oversight.routeError.update.title": "يتوفر إصدار جديد",

@@ -6162,6 +6162,7 @@
   "oversight.configFailure.reason.not_https": "must be an https address (or a path on this host for the API)",
   "oversight.configFailure.reason.carries_a_key": "must not carry a key, token or signature in the address",
   "oversight.configFailure.reason.bad_build_id": "may hold only letters, digits, dots, hyphens and underscores, 40 at most",
+  "oversight.configFailure.reason.not_a_dsn": "must be the reporter's public DSN: https://<public key>@<host>/<project number>",
   "oversight.routeError.update.body": "This page needs the latest version of the app. Reload to continue.",
   "oversight.routeError.update.reload": "Reload",
   "oversight.routeError.update.title": "A new version is available",

@@ -1,9 +1,8 @@
 import type { VideoIdentityView } from "@academorix/api";
 import type { Id } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { ChevronRight, TriangleAlert } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Pressable, Text, View } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
@@ -104,7 +103,7 @@ function TrackRow({
     caption,
   ].join(", ");
   return (
-    <PressableFeedback
+    <Pressable
       testID={`videoReview.track.${x.trackId}`}
       accessibilityRole="button"
       accessibilityLabel={label}
@@ -113,11 +112,10 @@ function TrackRow({
         void Haptics.selectionAsync();
         openWhoWears(fixtureId, matchId, x.trackId);
       }}
-      className={`min-h-14 flex-row items-center gap-3 px-4 py-3 ${
+      className={`min-h-14 flex-row items-center gap-3 px-4 py-3 active:opacity-70 ${
         last ? "" : "border-b border-separator"
       }`}
     >
-      <PressableFeedback.Highlight />
       <View className="h-8 min-w-8 items-center justify-center rounded-md bg-surface-secondary px-1.5">
         <DataNum className="text-sm">{number}</DataNum>
       </View>
@@ -126,6 +124,6 @@ function TrackRow({
         <Text className="font-body text-sm text-muted">{caption}</Text>
       </View>
       <Icon as={ChevronRight} mirror size={18} color="muted" />
-    </PressableFeedback>
+    </Pressable>
   );
 }

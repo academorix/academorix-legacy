@@ -247,7 +247,9 @@ export const HighlightClipResultV1 = z
 export const HighlightResultV1 = z
   .object({
     schemaVersion: z.literal(HIGHLIGHT_SCHEMA_VERSION),
-    runner: z.enum(["fake", "batch"]),
+    // "cloudrun": the Doha CPU job (ADR 0073 decision 13); its seconds are CPU seconds.
+    // "cloudrun-gpu": the EU GPU job or its US fallback (ADR 0073 addendum).
+    runner: z.enum(["fake", "batch", "cloudrun", "cloudrun-gpu"]),
     gpuSeconds: z
       .number()
       .int()

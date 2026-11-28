@@ -8,9 +8,14 @@ worker never sees an athlete id, a name or a face.
 **Status: fake detector by default; the real pipeline runs on a developer machine.** The backend's
 runner flag `video.analysis.runner` is `"fake"` everywhere. `"rfdetr"` runs this worker's real
 pipeline (`worker/real.py`: ffmpeg → RF-DETR Small → ByteTrack → PaddleOCR → calibration → stats) as
-a subprocess of a local venv, and is refused on every cloud. GPU runs in me-central-1 stay off until
-the owner signs off the video DPIA (`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector
-licence (`docs/adr/0042-object-detector-licence.md`).
+a subprocess of a local venv, and is refused on every cloud. The video is stored in Qatar (Doha) and
+processed there by the CPU job (`"cloudrun"`), or, with the owner's assessments
+(`video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed`), by the GPU job in
+`europe-west4` (`"cloudrun-gpu"`), which keeps nothing; `us-central1` is only a declared fallback, off
+(`video.gpu.usFallback`). Every cloud run stays off until the owner signs off the video DPIA
+(`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector licence
+(`docs/adr/0042-object-detector-licence.md`). The AWS Batch path below (GPUs in me-central-1) is history:
+ADR 0073 superseded it.
 
 ## Stages
 
@@ -74,8 +79,9 @@ The real pipeline adds `requirements-ml.txt` (pinned; installed only into the lo
 | transformers 5.22.2 (rfdetr's backbone code) | Apache-2.0 |
 | opencv-python-headless 5.0.0.93 | Apache-2.0 |
 | paddleocr 3.7.0, paddlepaddle 3.3.1 (and the PP-OCRv5 mobile recogniser it downloads) | Apache-2.0 |
-| ffmpeg / ffprobe (subprocess, not a Python dependency) | LGPL build in the image |
-| Fine-tuned weights (`rfdetr-small-football-v2`) | ours, from the Apache-2.0 RF-DETR Small base; see ADR 0042 "Components and licences" |
+| ffmpeg / ffprobe (subprocess, not a Python dependency) | GPL build in the image (Ubuntu 24.04, `--enable-gpl`); never linked or distributed (ADR 0073) |
+| Detector weights: the generic RF-DETR Small COCO checkpoint (`rfdetr-small-coco`, the default; `worker/detectors/weights.py`) | Apache-2.0 (Roboflow); SHA-256 in `docs/policies/third-party-models.md` |
+| Not shipped: the football fine-tune (`rfdetr-small-football-v2`) | training data unclear (ADR 0073); the owner's Mac only, local comparison only |
 
 ## Highlight clip step (`video.highlights`)
 
@@ -91,8 +97,8 @@ no track took) in; blurred MP4 clips, one joined reel per player and a `Highligh
 - `check_result` refuses a result that left anyone visible who was not kept, or blurred the featured
   player (the backend checks the same with `checkHighlightResult` and stores nothing of a refused
   result).
-- ffmpeg runs as a subprocess (LGPL build). Encoders: `libopenh264` (BSD), `h264_nvenc`, else
-  `mpeg4`; never `libx264` / `libx265` (GPL).
+- ffmpeg runs as a subprocess (the image's ffmpeg is a GPL build; never linked or distributed).
+  Encoders: `libopenh264` (BSD), `h264_nvenc`, else `mpeg4`; never `libx264` / `libx265`.
 - The backend's `BatchClipRunner` refuses until the video DPIA (section 14) is signed; locally the
   tests cut synthetic `testsrc2` video only, never academy footage.
 
@@ -138,7 +144,14 @@ uv venv --python 3.12 ~/.cache/academorix/video-venv
 ~/.cache/academorix/video-venv/bin/python -m ensurepip
 ~/.cache/academorix/video-venv/bin/python -m pip install -r requirements-ml.txt
 ~/.cache/academorix/video-venv/bin/python -m pip install --no-deps -e .
-# Weights: ~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt (from the owner).
+# Weights (ADR 0073): the generic RF-DETR Small COCO checkpoint, as rfdetr 1.12.1 publishes it
+# (rfdetr/assets/model_weights.py, RF_DETR_SMALL), at
+# ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth. The worker refuses a file
+# whose SHA-256 is not the register's (worker/detectors/weights.py):
+#   sha256sum ~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth
+#   # d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad959b33
+# ACADEMORIX_DETECTOR_WEIGHTS names the register record (default rfdetr-small-coco). The football
+# fine-tune is not shipped: only the evaluation's predict.py may name it, for a local comparison.
 # Sample: ~/.cache/academorix/video-samples/sample-adult-football-17s.{webm,mp4} — adult
 # professional football only, licence in LICENCE.txt next to it.
 ~/.cache/academorix/video-venv/bin/python -I -m pytest tests/test_e2e_rfdetr.py   # opt-in, skips without them
@@ -166,11 +179,22 @@ python -m worker.evaluation.compare --coco supplier=<export>/_annotations.coco.j
   --pred v1:supplier=v1.json --pred v2:supplier=v2.json --markdown report.md
 ```
 
-## AWS Batch (ADR 0045)
+**In Doha (design, ADR 0073):** `doha_job.py` is the in-region evaluation job (a CPU Cloud Run job in
+me-central1 over the evaluation bucket, numbers-only report): the generic COCO weights are the
+baseline and a later v3 is compared with them on the same clips. `footage_gate.py` refuses academy
+footage (`consented_clip`) everywhere, `predict.py --source` included: evaluating on academy clips
+needs its own consent purpose and DPIA row first. `family_bar.py` adds the 0.7 family bar and label
+agreement. Tests: `tests/test_eval_doha.py` (synthetic only). Design:
+`docs/plans/video-eval-doha-2026-11-27.md`.
 
-`worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`
+## AWS Batch (ADR 0045; history, superseded by ADR 0073)
+
+Kept for the record: no video is stored or processed on AWS. `worker/batch.py` (`academorix-video-batch`)
+was designed as the container's entrypoint on AWS Batch, and the same signed protocol now runs the
+Cloud Run jobs below: its `start`
 call (signed with the job's enrol token, the only key in its environment, accepted once per Batch
-attempt) returns this attempt's key, the spec and presigned URLs to the video in the UAE bucket; it
+attempt) returns this attempt's key, the spec and presigned URLs to the video (on AWS that was the UAE
+bucket); it
 checks the model weights' sha256, runs `worker.main`, uploads the result through a presigned PUT,
 reports the outcome (signed with the attempt key, held in memory only) and deletes its temporary
 directory, also on Batch's SIGTERM (timeout, cancel, spot reclaim). It never holds bucket
@@ -186,6 +210,54 @@ GPU image dependencies (`requirements-gpu.txt`, pinned): torch / torchvision (BS
 (Apache-2.0), supervision (MIT), transformers (Apache-2.0), opencv-python-headless (Apache-2.0),
 paddleocr / paddlepaddle (Apache-2.0), numpy (BSD-3-Clause), pydantic (MIT), boto3 (Apache-2.0,
 weights download only).
+
+## Doha CPU job (Cloud Run in me-central1, ADR 0073)
+
+The same entrypoint (`academorix-video-batch`) runs as the CPU Cloud Run job in GCP me-central1,
+where children's footage stays (no GPU there). `VIDEO_RUNNER=cloudrun` and `WEIGHTS_STORE=gcs`
+(baked into `Dockerfile.cpu`): the weights come from the Doha models bucket with the job's own
+service account (metadata server, no key), SHA-256 checked; the signed protocol is unchanged and the
+result says `"runner": "cloudrun"`. `Dockerfile.cpu` has no CUDA and no NVIDIA library (PyTorch CPU
+wheels, `requirements-cpu.txt`); ffmpeg is Debian's GPL build, run as a subprocess and never
+distributed.
+
+The detector runs on one of four CPU backends (`worker/detectors/backends.py`,
+`ACADEMORIX_DETECTOR_BACKEND`): `torch` (default), `onnx`, `onnx-int8` (ONNX Runtime dynamic INT8 on
+MatMul / Gemm, no calibration frames) or `openvino` (bf16 on AMX). An exported backend is built at
+job start from the verified checkpoint into the job's temporary directory. `ACADEMORIX_CPU_THREADS`
+sets the threads; `ACADEMORIX_DETECTOR_DEVICE=cpu` keeps PyTorch on the CPU.
+
+- `tests/test_export_parity.py` (opt-in: the generic weights and `requirements-cpu.txt` installed)
+  checks every backend against PyTorch on synthetic frames; the bars and the first measurement are
+  in `backends.py` `PARITY` and the runbook.
+- `worker/evaluation/cpu_bench.py` measures each backend's stages on the CPU, on the licensed adult
+  clip of ADR 0042 only (it refuses anything else and never downloads a video). Owner command and
+  the results table: `docs/runbooks/video-worker.md` "The Doha CPU job".
+
+## EU GPU job (Cloud Run in europe-west4, ADR 0073 addendum)
+
+Owner decision 27 Nov 2026: GPU processing in the EU (a US fallback in us-central1, off by default) is
+allowed and always disclosed; every stored byte stays in Doha. The same entrypoint runs as the GPU
+Cloud Run job from `Dockerfile.gpu` (CUDA 13.2, `requirements-gpu.txt`, ffmpeg, tini, non-root), with
+`VIDEO_RUNNER=cloudrun-gpu`, `WEIGHTS_STORE=gcs`, `VIDEO_SOURCE=signed-url` and
+`VIDEO_SCRATCH_DIR=/scratch` baked in (the job sets them too; the worker refuses any other combination
+for `cloudrun-gpu`).
+
+- **Signed-url mode.** The job's own service account can read no video. `start` answers ONE 15-minute
+  V4 signed URL of the one `raw/` object (minted keylessly by the API per attempt); the worker refuses
+  several parts, plain http or any host but `storage.googleapis.com` (`input_unavailable`, nothing read).
+- **RAM only.** The work directory, the downloaded video, the weights copy and the analysis processes'
+  frames (`TMPDIR`) all live under `/scratch`, an in-memory `emptyDir`. Only `result.json` (and a clip
+  job's named MP4s) leave it, through the API's signed PUT URLs to the job's outputs in Doha; an upload
+  URL under a `raw/` path is refused (`upload_failed`).
+- **Deleted at the end.** Every entry under `/scratch` is deleted in the run's `finally`, on success, on
+  failure, on a crash and on Cloud Run's SIGTERM; a missing volume stops the job before `start`.
+- Tests: `tests/test_batch.py` (signed-url settings, success and failure leave `/scratch` empty and
+  nothing beside it, one Cloud Storage URL only, never a `raw/` write, links never followed).
+- **Build context.** `.dockerignore` keeps footage, weights, data and `.env*` files out of every image's
+  build context; `tests/test_build_context.py` fails if any could reach `docker build`, or a Dockerfile
+  copies anything but code. **No weights ship in any image** (the generic COCO RF-DETR Small checkpoint,
+  Apache-2.0, is downloaded at job start from the Doha models bucket).
 
 ## GPU seconds per video hour (ACA-874, analysis machine only)
 

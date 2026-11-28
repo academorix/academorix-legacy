@@ -1,5 +1,9 @@
 # Academorix video analysis worker: the AWS Batch GPU image (ADR 0041, ADR 0045).
 #
+# SUPERSEDED (history): ADR 0073 replaced AWS Batch. Video is stored in Qatar (Doha) and processed on
+# the Cloud Run jobs: the Doha CPU job, or, with the owner's assessments, the EU GPU job built from
+# Dockerfile.gpu. This file is kept only until a later step removes the AWS Batch seam.
+#
 #   docker build --target runtime -t academorix-video-worker .   # the GPU image (never on a laptop)
 #   docker build --target test .                                  # cheap CPU check, no GPU stack
 #

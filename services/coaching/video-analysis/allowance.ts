@@ -68,8 +68,9 @@ export function registerVideoAllowance(h: VideoAllowanceHook): void {
 }
 
 /** The allowance a runner's jobs use: the fake runner (no GPU, no cost) is never metered. */
-export const allowanceFor = (runner: "fake" | "rfdetr" | "batch"): VideoAllowanceHook =>
-  runner === "fake" ? unmetered : videoAllowance();
+export const allowanceFor = (
+  runner: "fake" | "rfdetr" | "batch" | "cloudrun" | "cloudrun-gpu",
+): VideoAllowanceHook => (runner === "fake" ? unmetered : videoAllowance());
 
 /** Tests only: record or refuse reservations (null: back to nothing registered). */
 export function setVideoAllowanceForTests(h: VideoAllowanceHook | null): void {

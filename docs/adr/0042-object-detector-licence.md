@@ -1,7 +1,14 @@
 # 0042 — Object detector licence: an Apache-2.0 detector (RF-DETR first), not Ultralytics YOLO, unless an enterprise licence is bought
 
-- Status: Proposed
+- Status: Proposed; amended by [ADR 0073](0073-video-analysis-cpu-doha.md) (27 Nov 2026)
 - Date: 2026-11-12
+
+> **Amended by ADR 0073 (CTO ruling 27 Nov 2026).** The detector that ships is RF-DETR Small with the
+> generic COCO weights (Apache-2.0). The football fine-tunes named below (`rfdetr-small-football-v2`
+> and the owner's v1) are **not shipped**: their training frames appear to come from the DFL
+> Bundesliga Data Shootout competition on Kaggle, whose rules reportedly allow competition use only.
+> v2 stays on the owner's Mac only. ffmpeg in the worker image is a GPL build, not LGPL (corrected in
+> the table below).
 - Deciders: the owner (pending; the default below is the owner's stated default); drafted by Claude.
   The licence reading needs counsel's confirmation before launch.
 - Builds on: ADR 0041 (video analysis pipeline), `docs/plans/ai-full-scope-2026-11-11.md` §9 and §10,
@@ -91,7 +98,7 @@ run on a developer machine. Shipped code uses only Apache-2.0, MIT and BSD compo
 | `transformers` | 5.22.2 | Apache-2.0 | rfdetr's backbone code |
 | `opencv-python-headless` | 5.0.0.93 | Apache-2.0 | resize, homography helpers |
 | `numpy` / `pydantic` | 2.3.5 / 2.14.3 | BSD-3-Clause / MIT | maths, the result schema |
-| ffmpeg / ffprobe | system build, subprocess only | LGPL build in the worker image (check flags before release) | decode at the analysis rate into a pipe |
+| ffmpeg / ffprobe | system build, subprocess only | GPL build: Ubuntu 24.04's package is configured with `--enable-gpl` and links x264 / x265 (ADR 0073); run as a separate program on our own servers, never linked or distributed. Ship the image to anyone only with the GPL source offer, or build an LGPL ffmpeg first | decode at the analysis rate into a pipe |
 
 Hashes and sources are in `docs/policies/third-party-models.md` (the register of rule 4, started
 here). `ci/scripts/check-ai-deps.mjs` scans `requirements-ml.txt` too.
@@ -107,8 +114,9 @@ training and improving the Services" (section 4.b), say nothing specific about d
 weights, and forbid re-hosting downloaded datasets without permission (section 5). Consequences:
 (1) the weights are used only inside our pipeline and never re-hosted as a dataset; (2) because
 anything uploaded to Roboflow may be used for Roboflow's own training, **academy footage is never
-uploaded to Roboflow** (or any other third party) — training and evaluation on academy footage, if
-the owner ever allows it, happens on our own GPUs in me-central-1. Counsel confirms (rule 7).
+uploaded to Roboflow** (or any other third party). There is **no training and no evaluation on academy
+footage** until that use has its own consent purpose and its own row in the video DPIA (ADR 0073; the
+in-region evaluation harness refuses academy footage until then). Counsel confirms (rule 7).
 
 **Training data licence.** The weights were trained on a fork of Roboflow Universe
 `roboflow-jvuqo/football-players-detection-3zvbc` (adult professional broadcast frames; classes

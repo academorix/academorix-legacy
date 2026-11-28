@@ -1,3 +1,4 @@
+import { farthestAbroad, type ProcessedAbroad } from "./processed-in-facts";
 import { sampleFacts } from "./sample-facts";
 
 /*
@@ -5,7 +6,8 @@ import { sampleFacts } from "./sample-facts";
  * video numbers, pure so the tests use the same rules as the `video_match_stats` tool and the
  * `video.match-summary` capability. An athlete without AI consent (C9) is counted, never named or
  * measured. A match the demo engine made carries its `sample` mark on, with the instruction to say
- * so (`sample-facts.ts`).
+ * so (`sample-facts.ts`); a match processed outside Doha gives its place for the answer's
+ * processing notice (`processed-in-facts.ts`), never to the model.
  */
 
 /** video-analysis' `videoMatchStats` answer, as far as the facts read it. */
@@ -20,6 +22,8 @@ export interface VideoStatsRead {
     }[];
     /** Made by the demo engine, not from the video (server-set). */
     sample?: boolean;
+    /** Where the shown result was processed: "eu" | "us", null in Doha (server-set). */
+    processedIn?: string | null;
   }[];
 }
 
@@ -27,7 +31,12 @@ export interface VideoStatsRead {
 export function videoStatsFacts(
   s: VideoStatsRead,
   allowed: ReadonlySet<string>,
-): { facts: Record<string, unknown>; records: number; sample: boolean } {
+): {
+  facts: Record<string, unknown>;
+  records: number;
+  sample: boolean;
+  processedIn: ProcessedAbroad | null;
+} {
   let withoutAiConsent = 0;
   let records = 0;
   const matches = s.matches.map((m) => ({
@@ -57,5 +66,6 @@ export function videoStatsFacts(
     facts: { ...sampleFacts(sample), matches, playersWithoutAiConsent: withoutAiConsent },
     records,
     sample,
+    processedIn: farthestAbroad(s.matches.map((m) => m.processedIn)),
   };
 }

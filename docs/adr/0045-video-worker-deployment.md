@@ -1,8 +1,14 @@
 # 0045 — Video worker deployment: AWS Batch on GPU spot in me-central-1, presigned URLs only, keyless submit
 
-- Status: Proposed; superseded: AWS GPU stack retired 27 Nov 2026; Vision runs on GCP (`infra/gcp-vision`).
-  `infra/video-analysis` was removed (last tree: `18f4e7162d508ce687de79767ec025afab94588a`); the owner's clean-up is in
-  `docs/runbooks/video-worker.md`.
+> **Superseded by [ADR 0073](0073-video-analysis-cpu-doha.md) (27 Nov 2026).** Children's footage is
+> stored in GCP me-central1 (Doha). It is processed there on a CPU Cloud Run job with the generic
+> RF-DETR Small weights, or, with the owner's assessments, on the EU GPU job (europe-west4) per
+> ADR 0073's EU GPU addendum; the stored video stays in Doha. The AWS regions below (me-central-1
+> and the eu-west-1 fallback) are not used. This record is kept as history; the signed-callback design of decision 3 carries over.
+
+- Status: Superseded by ADR 0073 (2026-11-27); was Proposed. AWS GPU stack retired 27 Nov 2026; Vision runs on GCP
+  (`infra/gcp-vision`). `infra/video-analysis` was removed (last tree: `18f4e7162d508ce687de79767ec025afab94588a`); the
+  owner's clean-up is in `docs/runbooks/video-worker.md`.
 - Date: 2026-11-12 (revised 2026-11-13: safety review fixes, aligned with the platform app; renumbered
   from 0043, which `backlog/ai-phase4` uses for AI model routing, after the platform's 0044)
 - Deciders: the owner (pending); drafted by Claude

@@ -2,6 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
+import type { VideoJobKind } from "./kind-jobs-rules";
 import { TRIAL_ENTITIES } from "./trial-entities";
 
 /*
@@ -43,7 +44,10 @@ export const VideoMatchRow = defineEntity({
 });
 export type VideoMatch = InferEntity<typeof VideoMatchRow>;
 
-/** One analysis job of a match: its stage, runner, attempts and GPU seconds. */
+/**
+ * One job of video work (a match's analysis, or another kind run remotely): its stage, runner,
+ * attempts, compute seconds (GPU or, for the Doha CPU job, CPU) and footage minutes.
+ */
 export const VideoJobRow = defineEntity({
   name: "VideoJobRow",
   tableName: "video_jobs",
@@ -51,11 +55,18 @@ export const VideoJobRow = defineEntity({
   properties: {
     id: publicIdPk("videoJob"),
     ...tenantColumns(),
-    matchId: publicIdRef("videoMatch"),
+    /** Null for the kinds that have no match (skills, trial day; migration 11). */
+    matchId: publicIdRef("videoMatch").nullable(),
     stage: p.text(),
     status: p.text(),
     attempts: p.integer().default(0),
     runner: p.text(),
+    // What the job does and the record it works for (migration 11, kind-jobs-rules.ts).
+    kind: p.text().$type<VideoJobKind>().default("match"),
+    ownerId: p.text().nullable(),
+    // Metering per footage minute (migration 11): the footage read and the minutes metered.
+    footageSeconds: p.integer().default(0),
+    footageMinutes: p.integer().default(0),
     gpuSeconds: p.integer().default(0),
     credits: p.integer().default(0),
     errorCode: p.text().nullable(),

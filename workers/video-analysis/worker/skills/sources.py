@@ -2,7 +2,7 @@
 
 - ``FixtureSource`` reads a recorded ``KeypointClip`` (JSON). Tests and the local fake use it: no
   video, no model, no frame.
-- ``RtmposeSource`` is the production seam: ffmpeg (subprocess, LGPL build) decodes the clip into
+- ``RtmposeSource`` is the production seam: ffmpeg (subprocess, a GPL build) decodes the clip into
   a temporary directory at 15 fps, RTMPose (Apache-2.0, through rtmlib on onnxruntime, both
   Apache-2.0 / MIT) finds the one player's COCO-17 keypoints, and the ball comes from the
   Apache-2.0 detector behind ``worker.detectors`` (RF-DETR, ADR 0042). Weights live under

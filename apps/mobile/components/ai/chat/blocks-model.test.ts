@@ -6,6 +6,7 @@ import {
   groupBlocks,
   hasSampleBlock,
   kpiChange,
+  processedInOfBlocks,
   studioProposalRoute,
   toolKey,
 } from "./blocks-model";
@@ -95,6 +96,29 @@ describe("hasSampleBlock (G-15)", () => {
     expect(groupBlocks(answer).groups.map((g) => g.map((b) => b.kind))).toEqual([["kpi"]]);
     expect(hasSampleBlock(answer.slice(1))).toBe(false);
     expect(hasSampleBlock([])).toBe(false);
+  });
+});
+
+describe("processedInOfBlocks (video output processed abroad)", () => {
+  const answer: AssistantBlock[] = [
+    { kind: "sample" },
+    { kind: "processed_in", processedIn: "eu" },
+    { kind: "kpi", label: "Top speed", value: 7.2 },
+    {
+      kind: "source",
+      items: [{ kind: "tool", id: "video_match_stats", label: "video_match_stats" }],
+    },
+  ];
+
+  it("reads the server's place, and the mark is no block of its own", () => {
+    expect(processedInOfBlocks(answer)).toBe("eu");
+    expect(groupBlocks(answer).groups.map((g) => g.map((b) => b.kind))).toEqual([["kpi"]]);
+    expect(processedInOfBlocks([{ kind: "processed_in", processedIn: "us" }])).toBe("us");
+  });
+
+  it("is nothing without the server's block (Doha, the demo engine, no video output)", () => {
+    expect(processedInOfBlocks(answer.filter((b) => b.kind !== "processed_in"))).toBeUndefined();
+    expect(processedInOfBlocks([])).toBeUndefined();
   });
 });
 

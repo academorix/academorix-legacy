@@ -873,6 +873,7 @@ export const PLATFORM_ERROR_CODES = [
   "config_keys_at_most_40_capability_flags",
   "files_clip_hasnt_been_uploaded_yet",
   "files_clip_is_too_large_record_up_to",
+  "files_job_output_not_found",
   "files_local_video_staging_runs_on_developer_machine",
   "files_pendingbefore_must_be_date",
   "files_result_is_not_json",

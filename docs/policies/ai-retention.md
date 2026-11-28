@@ -45,7 +45,7 @@ Everything here is **proposed**. It needs the video-analysis DPIA and a separate
 
 | Data | Kept for | Then | Notes |
 | --- | --- | --- | --- |
-| **Raw match video** | **30 days** from upload or recording [default] | deleted from object storage | UAE region (AWS me-central-1), private bucket, signed URLs only. An academy may shorten it; lengthening it needs the owner's sign-off |
+| **Raw match video** | **30 days** from upload or recording [default] | deleted from object storage | Stored in Qatar (Doha, GCP me-central1; ADR 0073), private bucket, signed URLs only; processed in Doha, or as a transient copy on the EU GPU job (europe-west4) with the owner's assessments, us-central1 only as a declared fallback (off); nothing is kept where it is processed. An academy may shorten it; lengthening it needs the owner's sign-off. (Earlier plan, history: the UAE, AWS me-central-1.) |
 | Analysis frames and keyframes | the length of the processing job | deleted when the job ends | never stored in a database; a keyframe sent to Claude vision is not kept by us after the call |
 | Clips (short cuts of a player or event) | the academy's retention for performance data | deleted | deleted at once when the child's video-analysis consent is withdrawn |
 | **Derived stats** (events, per-player time series, team reports) | the academy's retention for performance data (same rule as wearable data today) | deleted | no raw frames, no faces; identity comes from jersey number and the coach's confirmation, never face recognition |

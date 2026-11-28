@@ -5,7 +5,25 @@ import type { VideoJobSpec } from "./runner";
  * pipeline.ts both use it.
  */
 
-/** Batch stops an attempt after about 3x the video's length (at least 15 minutes). */
+/**
+ * The runners whose work runs outside this service and reports back through the signed worker
+ * callback (batch-runner.ts): AWS Batch (superseded, ADR 0045), the Doha CPU job on Cloud Run
+ * (ADR 0073) and the EU GPU job on Cloud Run (ADR 0073 addendum). They share the open-job cap, the
+ * deadline, the worker spec and the outputs sweep.
+ */
+export const REMOTE_RUNNERS = ["batch", "cloudrun", "cloudrun-gpu"] as const;
+export type RemoteRunner = (typeof REMOTE_RUNNERS)[number];
+export const isRemoteRunner = (name: string): name is RemoteRunner =>
+  (REMOTE_RUNNERS as readonly string[]).includes(name);
+
+/**
+ * The GPU job's one signed GET URL (ADR 0073 addendum): 15 minutes. The worker opens the stream at
+ * once after `start`; an open download is not cut when the URL expires, and a retried attempt asks
+ * `start` again for a fresh URL.
+ */
+export const GPU_INPUT_URL_TTL_S = 15 * 60;
+
+/** Batch (and Cloud Run) stop an attempt after about 3x the video's length (at least 15 minutes). */
 export const attemptSeconds = (durationS: number | null | undefined) =>
   Math.max(900, 3 * (durationS && durationS > 0 ? durationS : 7200));
 /** Time a job may wait for a GPU (spot capacity, instance boot, image pull). */

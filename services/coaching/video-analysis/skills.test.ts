@@ -223,6 +223,8 @@ describe("attempts", () => {
     expect(done).toMatchObject({ status: "scored", clipState: "stored", value: fake.value });
     // Scored by the demo engine: the server marks it so the apps label it "Sample result" (G-15).
     expect(done.sample).toBe(true);
+    // ... and it was processed nowhere real, so no place is disclosed.
+    expect(done.processedIn).toBeNull();
     expect(Date.parse(done.retentionUntil!) - Date.parse(done.scoredAt!)).toBe(30 * 86_400_000);
     const x = (await rows()).attempts.find((y) => y.id === attempt.id)!;
     expect(x.runner).toBe("fake");
@@ -404,6 +406,8 @@ describe("the leaderboard privacy rule", () => {
     expect(d.leaderboard).toHaveLength(3);
     // Every ranked score came from the fake scorer: the board is marked a sample (G-15).
     expect(d.sample).toBe(true);
+    expect(d.processedIn).toBeNull();
+    expect(d.attempts.every((x) => x.processedIn === null)).toBe(true);
     const own = d.leaderboard.filter((r) => r.own);
     expect(own.map((r) => [r.athleteId, r.name])).toEqual([[w.p[4], "P4"]]);
     for (const r of d.leaderboard.filter((x) => !x.own)) {

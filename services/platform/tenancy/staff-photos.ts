@@ -1544,7 +1544,8 @@ async function finish(
         WHERE staff_id = ?::uuid RETURNING purge_lease::text AS lease`,
       [staffUuid],
     );
-    return { state: "held" as const, lease: held!.lease };
+    if (!held) return { state: "none" as const };
+    return { state: "held" as const, lease: held.lease };
   });
   if (lease.state === "none") return { ok: true, deleted: false };
   if (lease.state === "busy") return { ok: false, deleted: false };

@@ -53,10 +53,15 @@
 #              roles/iam.serviceAccountUser on academorix-scan@ only;
 #              roles/artifactregistry.writer on the academorix-scan repository only;
 #              custom role academorixBucketIamAdmin (get/set bucket IAM policy) on the care-files
-#              bucket only; roles/storage.objectAdmin on the state bucket only.
+#              bucket only; roles/storage.objectAdmin on the state bucket only;
+#              custom role academorixServiceEnable (serviceusage.services.enable / get / list and
+#              serviceusage.operations.get; no disable) on the project: Terraform turns on the APIs the
+#              services call (Cloud Vision for the community photo check, ACA-987); Service Usage takes no
+#              per-API condition, so the role is the narrowest the API allows.
 #              NO project-wide Cloud Run role: Encore's own services live in the same project.
 #   tf-plan:   roles/run.viewer on the academorix-scan service only; roles/iam.serviceAccountViewer on
 #              academorix-scan@; custom role academorixBucketIamView on the care-files bucket;
+#              custom role academorixServiceView (serviceusage.services.get / list) on the project;
 #              roles/storage.objectViewer on the state bucket. Plans run with -lock=false.
 #
 # figentra-ops grants (docs/runbooks/gcp-infra.md §13 explains each):
@@ -326,6 +331,8 @@ app_root() {
   role academorixRunOperations "Read Cloud Run operations (wait on an update; no service access)" "run.operations.get"
   role academorixBucketIamAdmin "Read and set one bucket's IAM policy" "storage.buckets.get,storage.buckets.getIamPolicy,storage.buckets.setIamPolicy"
   role academorixBucketIamView "Read one bucket's IAM policy" "storage.buckets.get,storage.buckets.getIamPolicy"
+  role academorixServiceEnable "Turn on and read the project's APIs (no disable)" "serviceusage.services.enable,serviceusage.services.get,serviceusage.services.list,serviceusage.operations.get"
+  role academorixServiceView "Read the project's APIs" "serviceusage.services.get,serviceusage.services.list"
 
   # The service itself, created ONCE here by the owner (CTO ruling 27 Nov): Cloud Run takes no resource-name
   # IAM condition, and creating a service needs a project-level permission, so the deploy identity never
@@ -346,6 +353,11 @@ app_root() {
   # An update returns a long-running operation (projects/<p>/locations/<r>/operations/<id>) that has no
   # service-level IAM: run.operations.get only, read-only, on the project.
   project_grant "serviceAccount:${DEPLOY_SA}" "projects/${PROJECT}/roles/academorixRunOperations" None
+  # The APIs the services call are turned on by Terraform, not by hand (infra/gcp-app/vision-api.tf: Cloud
+  # Vision for the community photo check, ACA-987). Service Usage takes no per-API condition: enable / get /
+  # list on the project, never disable; plans read only.
+  project_grant "serviceAccount:${DEPLOY_SA}" "projects/${PROJECT}/roles/academorixServiceEnable" None
+  project_grant "serviceAccount:${PLAN_SA}" "projects/${PROJECT}/roles/academorixServiceView" None
   bind gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \
     --member="serviceAccount:${DEPLOY_SA}" --role=roles/iam.serviceAccountUser "${G[@]}"
   bind gcloud iam service-accounts add-iam-policy-binding "$SCAN_SA" \

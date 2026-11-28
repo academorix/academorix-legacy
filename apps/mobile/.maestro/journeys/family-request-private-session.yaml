@@ -54,13 +54,14 @@ tags: [journey, family, private-sessions]
     timeout: 20000
 - assertVisible: "Your preferred times"
 - takeScreenshot: family-private-session-requested
-- tapOn: "Withdraw request"
+- tapOn:
+    id: "privateSession.cancel" # "Withdraw request" (MorphConfirmButton)
 - extendedWaitUntil:
-    visible: "Withdraw this request?"
+    visible:
+      id: "privateSession.cancel.confirm" # the panel asks "Withdraw this request?"
     timeout: 5000
 - tapOn:
-    text: "Withdraw request"
-    index: 1
+    id: "privateSession.cancel.confirm"
 - extendedWaitUntil:
     visible: "Cancelled"
     timeout: 20000

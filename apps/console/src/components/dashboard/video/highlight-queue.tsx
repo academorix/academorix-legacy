@@ -19,6 +19,7 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
+import { SampleResultNotice } from "./sample-result-notice";
 
 /*
  * /competition/video/highlights — the coach's highlight reel approval queue (video.highlights).
@@ -95,6 +96,8 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
       })}
       title={t("console.video.highlights.reelOf", { name: r.firstName })}
     >
+      {/* A section notice: each reel carries its own server marker. */}
+      <SampleResultNotice className="mb-3" sample={r.sample} />
       <ul aria-label={t("console.video.highlights.clipsLabel")} className="flex flex-wrap gap-2">
         {r.clips.map((c) => (
           <li key={c.id}>
@@ -165,7 +168,7 @@ function ReelReview({ reelId, onDone }: { reelId: Id<"highlightReel">; onDone: (
         // No audio track (the clip step drops it), so there is nothing to caption.
         <video
           aria-label={t("console.video.highlights.player")}
-          className="aspect-video w-full max-w-xl rounded-lg bg-surface-secondary"
+          className="aspect-video w-full max-w-xl rounded-surface bg-surface-secondary"
           controls
           playsInline
           preload="metadata"

@@ -2,18 +2,20 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { safety } from "~encore/clients";
 
-import { authAs, grant, idem } from "../../lib/testing";
+import { idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
-import { INTENTS_PER_HANDOFF, intentsPort } from "./core";
+import { intentsPort } from "./core";
+import { chunksFor, handedOffAfter } from "./emergency-handoff";
 import { emergencyHandoff } from "./events";
-import { careWorld, code, type CareWorld } from "./test-world";
+import { careWorld, code, settled, type CareWorld } from "./test-world";
 
 /*
- * An emergency alert reaches EVERY recipient, however many: the safety hand-off goes to
- * notifications in chunks of 500 (notifications used to cut a request at 500 and answer 200).
- * A failure in a later chunk fails the call; the retry with the same key re-sends from the start
- * and the per-recipient dedupe keys keep it at exactly one alert each.
+ * An emergency alert reaches EVERY recipient, however many: the request only stores the alert and
+ * answers ("Sending to N"); the `emergency-handoff` job hands the recipients to notifications in
+ * chunks (the platform's first chunk, default 50, then HANDOFF_CHUNK), each keyed per recipient
+ * (ACA-2190, ACA-911). A failure in a chunk is retried by
+ * the job itself and the per-recipient dedupe keys keep it at exactly one alert each.
  */
 
 const GUARDIANS = 1_200;
@@ -73,28 +75,25 @@ const alert = (eventId: string) => ({
   cancelSessions: false,
 });
 
-describe("an alert to more than 500 recipients", () => {
-  it("1,200 guardians get exactly 1,200 alerts: the first 500 at once, the rest by the job", async () => {
+describe("an alert to more than 1,000 recipients", () => {
+  it("1,200 guardians get exactly 1,200 alerts: the request answers at once, the job does the rest", async () => {
     const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 30)), {
       authData: w.owner,
     });
     const n = b.recipients.length;
     expect(n).toBeGreaterThan(GUARDIANS);
-    // The request answers after the first chunk: live, still sending.
-    expect(b.notifiedAt).not.toBeNull();
-    expect(b.handedOff).toBe(INTENTS_PER_HANDOFF);
+    // The request answers before anyone was handed off: sending to everyone.
+    expect(b.notifiedAt).toBeNull();
+    expect(b.handedOff).toBe(0);
     expect(b.handoffCompletedAt).toBeNull();
+    expect(b.handoffRequestedAt).not.toBeNull();
+    expect(b.restQueued).toBe(true);
     await vi.waitFor(
       async () => expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS }),
       { timeout: 420_000, interval: 500 },
     );
-    await vi.waitFor(
-      async () =>
-        expect(
-          (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handoffCompletedAt,
-        ).not.toBeNull(),
-      { timeout: 20_000, interval: 500 },
-    );
+    const done = await settled(w, b.id, 20_000);
+    expect(done.handedOff).toBe(n);
     // Notifications delivers one recipient at a time: 1,200 alerts are about a minute on an idle box and
     // over three on a loaded one (the shard run), so the waits are long on purpose, not a stall.
   }, 480_000);
@@ -111,16 +110,15 @@ describe("an alert to more than 500 recipients", () => {
     try {
       const b = await safety.sendEmergencyBroadcast(req, { authData: w.owner });
       const n = b.recipients.length;
-      expect(n).toBeGreaterThan(2 * INTENTS_PER_HANDOFF);
-      // While the job is retrying, families who got it can see it, and it can't be discarded.
-      const oneOfThem = authAs({
-        tenantID: w.tenantId,
-        userID: many[0]!,
-        grants: [grant("guardian", w.rootPath)],
-      });
-      expect(
-        (await safety.myEmergencyAlerts({ authData: oneOfThem })).alerts.map((x) => x.id),
-      ).toContain(b.id);
+      expect(n).toBeGreaterThan(handedOffAfter(2));
+      // Once the first chunk is confirmed the alert is live for staff, and it can't be discarded.
+      await vi.waitFor(
+        async () =>
+          expect(
+            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).notifiedAt,
+          ).not.toBeNull(),
+        { timeout: 60_000, interval: 200 },
+      );
       expect(
         await code(
           safety.discardEmergencyBroadcast(
@@ -130,22 +128,16 @@ describe("an alert to more than 500 recipients", () => {
         ),
       ).toBe("failed_precondition");
       // No manual retry: the job's own retry finishes it.
-      await vi.waitFor(
-        async () =>
-          expect(
-            (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner }))
-              .handoffCompletedAt,
-          ).not.toBeNull(),
-        { timeout: 540_000, interval: 1_000 },
-      );
+      await settled(w, b.id, 540_000);
       expect(await delivered(b.id)).toEqual({ alerts: n, people: n, ours: GUARDIANS });
-      expect(calls).toBeGreaterThanOrEqual(4);
+      // One emit per chunk, plus the failed one sent again.
+      expect(calls).toBeGreaterThanOrEqual(chunksFor(n) + 1);
     } finally {
       spy.mockRestore();
     }
   }, 600_000); // 1,200 alerts one at a time (about 4 minutes idle) plus the failed chunk's retry
 
-  it("the job can't be staged: the answer says so and the alert keeps 'Sending' (L1)", async () => {
+  it("the job can't be staged: the answer says so and the alert keeps 'Sending' for the sweeper (L1)", async () => {
     const spy = vi
       .spyOn(emergencyHandoff, "publish")
       .mockRejectedValue(new Error("pubsub unavailable"));
@@ -155,12 +147,15 @@ describe("an alert to more than 500 recipients", () => {
       });
       expect(b.restQueued).toBe(false);
       expect(spy).toHaveBeenCalledTimes(3);
-      expect(b.handedOff).toBe(INTENTS_PER_HANDOFF);
+      expect(b.handedOff).toBe(0);
+      expect(b.notifiedAt).toBeNull();
       expect(b.handoffCompletedAt).toBeNull();
+      // Asked for, so the sweeper finds it even though no job was staged.
+      expect(b.handoffRequestedAt).not.toBeNull();
     } finally {
       spy.mockRestore();
     }
-  }, 180_000); // the request hands off its first 50 alerts before it answers; notifications delivers them one at a time
+  }, 60_000);
 
   it("closing the alert stops the rest of the hand-off (L2)", async () => {
     const through = intentsPort.emit;
@@ -169,14 +164,15 @@ describe("an alert to more than 500 recipients", () => {
     const held = new Promise<void>((r) => (release = r));
     const spy = vi.spyOn(intentsPort, "emit").mockImplementation(async (r, o) => {
       calls += 1;
-      if (calls === 2) await held; // the job's first chunk waits until the alert is closed
+      if (calls === 2) await held; // the job's second chunk waits until the alert is closed
       return through(r, o);
     });
     try {
       const b = await safety.sendEmergencyBroadcast(alert(await soonSession(w, 75)), {
         authData: w.owner,
       });
-      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 90_000, interval: 100 });
+      await vi.waitFor(() => expect(calls).toBe(2), { timeout: 240_000, interval: 100 });
+      // The first chunk is confirmed, so the alert is live and can be closed.
       await safety.closeEmergencyBroadcast(
         { idempotencyKey: idem(), id: b.id },
         { authData: w.owner },
@@ -187,19 +183,20 @@ describe("an alert to more than 500 recipients", () => {
         async () =>
           expect(
             (await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner })).handedOff,
-          ).toBe(2 * INTENTS_PER_HANDOFF),
-        // The held chunk is 500 alerts delivered one at a time, about 100 s, and `handedOff` moves only once it is done.
-        { timeout: 240_000, interval: 200 },
+          ).toBe(handedOffAfter(2)),
+        { timeout: 150_000, interval: 200 },
       );
       await new Promise((r) => setTimeout(r, 3_000));
       const now = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
-      expect(now.handedOff).toBe(2 * INTENTS_PER_HANDOFF);
+      expect(now.handedOff).toBe(handedOffAfter(2));
       expect(now.handoffCompletedAt).toBeNull();
-      expect((await delivered(b.id)).alerts).toBe(2 * INTENTS_PER_HANDOFF);
+      expect((await delivered(b.id)).alerts).toBe(handedOffAfter(2));
       expect(calls).toBe(2);
     } finally {
       release();
       spy.mockRestore();
     }
-  }, 480_000); // the request's own first chunk (about 100 s) plus the held chunk (about 100 s) plus the waits
+    // About 119 s on an idle box (ACA-2186): the earlier tests' alerts are still being delivered one at
+    // a time when this one starts, so the waits leave room for a loaded shard run, not a stall.
+  }, 480_000);
 });

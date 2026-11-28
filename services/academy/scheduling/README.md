@@ -14,7 +14,8 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `moveSession`          | POST   | `/schedule/move`                          | yes      | conflict check, then `session-changed`                                                    |
 | `cancelSession`        | POST   | `/schedule/cancel`                        | yes      | one occurrence or the series from here                                                    |
 | `previewSessionDraft`  | POST   | `/schedule/sessions/preview`              | yes      | expands the RRULE and reports conflicts                                                   |
-| `createSessions`       | POST   | `/schedule/sessions`                      | yes      | creates a session or series; conflicts are `failed_precondition`                          |
+| `createSessions`       | POST   | `/schedule/sessions`                      | yes      | creates a session or series; conflicts are `failed_precondition`; at least one coach (`scheduling_session_needs_a_coach`) |
+| `assignSessionCoach`   | POST   | `/schedule/sessions/:eventId/coaches`     | yes      | ACA-2202: `events.manage` adds a (cover) coach, also after kick-off, until 30 min after the end; vetting gate; audited `session.coach_assigned` (ids only) |
 | `events`               | GET    | `/events`                                 | yes      | the caller's sessions, matches and trials (families: their children's)                    |
 | `event`                | GET    | `/events/:id`                             | yes      | one event with RSVPs                                                                      |
 | `respondRsvp`          | POST   | `/events/:id/rsvp`                        | yes      | guardian / athlete answer                                                                 |
@@ -23,6 +24,8 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `saveResource`         | POST   | `/schedule/resources`                     | yes      | create / edit a resource                                                                  |
 | `scheduleCalendar`     | GET    | `/schedule/calendar`                      | yes      | season, breaks, time zone                                                                 |
 | `setScheduleCalendar`  | PUT    | `/schedule/calendar`                      | yes      | idempotent replace                                                                        |
+| `setEventPicture` (ACA-706) | PUT | `/events/:id/picture` | yes | `events.manage`; the caller's own clean `event_picture` image upload (never SVG) or null to clear; attached to the session, the old one removed; `GET /events/:id` signs the derived copy only (`picture`), audited `session.picture_saved` with ids only |
+| `setVenuePicture` (ACA-706) | PUT | `/schedule/resources/:id/picture` | yes | `facilities.manage` or `events.manage` at the venue; a `venue` resource only; the caller's own clean `venue_picture` image upload (never SVG) or null to clear; attached to the venue, the old one removed; `GET /events/:id` signs the derived copy only (`venuePicture`), audited `resource.picture_saved` with ids only |
 | `freeBusy`             | GET    | `/schedule/free-busy`                     | yes      | busy windows for coaches / resources                                                      |
 | `sessionBookingQuote` (spec 058 E.24) | GET | `/events/:id/bookings/quote` | yes | the funding source, units / price, units left after, the cancel deadline, and — when the academy allows the parent override — `options` to pick from (`prefer` on `bookSession`) |
 | `bookSession` (guests, spec 058 E.21) | POST | `/events/:id/bookings` | yes | a child registered by people as a guest (`guest_visits`) books without a roster place until their visit ends, only when `booking.funding = entitlements`; commerce funds them by PAYG or a pack they bought, never an allowance |
@@ -42,6 +45,7 @@ table: [`AGENTS.md`](./AGENTS.md).
 | `revokeCalendarFeed`   | PUT    | `/calendar/feeds/:id/revoke`              | yes      | idempotent                                                                                |
 | `calendarFeedIcs`      | GET    | `/feeds/:feedId/:file`                    | token    | public `api.raw` ICS download, authorised by the feed token in the URL                    |
 | `sync*`, `*Info`, …    | POST   | `/internal/scheduling/*`                  | internal | read-model backfill, busy blocks, leave, occupancy, session info for other services       |
+| `siteSpaceOccupancy`   | POST   | `/internal/scheduling/site-space-occupancy` | internal, no caller | V18: an academy's spaces, session times + head counts and closed days over ≤ 32 days, keyed by the tenant id facilities passes; no title, team, coach or person |
 
 **Events.** Publishes `session-changed` v1 after every write (notifications, calendar-sync and
 insights/reports subscribe), `trial-session-changed`, `session-booking-changed` (a seat booked /

@@ -6,6 +6,7 @@ export {
   T,
   useFormat,
   useI18n,
+  useOptionalI18n,
   useT,
   type I18nContextValue,
   type I18nProviderProps,

@@ -1,15 +1,23 @@
 import { useMyRoles } from "@academorix/api/react";
 import { router, Stack } from "expo-router";
-import { Pressable, Text, View } from "react-native";
+import { ChevronRight } from "lucide-react-native";
+import { Text, View } from "react-native";
 
-import { Pill } from "@/components/ui/pill";
-import { QueryState, Screen } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
 import { Empty } from "@/components/ui/empty";
-import { Heading } from "@/components/ui/typography";
+import { HeroPoster } from "@/components/ui/hero-poster";
+import { Icon } from "@/components/ui/icon";
+import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
+import { QueryState, Screen } from "@/components/ui/screen";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { useI18n } from "@/lib/i18n";
+import { programmeOf } from "@/lib/programme";
 
-/** Athlete (and guardians for their children): boards and lineups the coach shared, read-only. */
+/**
+ * Athlete (and guardians for their children): boards and lineups the coach shared, read-only. A
+ * poster in the first board's programme opens the screen; each board or lineup is a stripe row in
+ * its own programme with the kind and the athlete's role on the end side. Rows arrive in order.
+ */
 export default function MyRolesScreen() {
   const { t } = useI18n();
   const q = useMyRoles();
@@ -25,45 +33,65 @@ export default function MyRolesScreen() {
               description={t("mobile.myRole.emptyDesc")}
             />
           ) : (
-            roles.map((r) => (
-              <Pressable
-                key={`${r.kind}:${r.id}:${r.athleteId}`}
-                accessibilityHint={t("mobile.myRole.hint")}
-                accessibilityLabel={
-                  r.role
-                    ? t("mobile.myRole.a11yWithRole", { title: r.title, role: r.role })
-                    : t("mobile.myRole.a11yNoRole", { title: r.title })
-                }
-                accessibilityRole="button"
-                onPress={() =>
-                  router.push({
-                    pathname: "/my-role/[id]",
-                    params: { id: r.id, athleteId: r.athleteId },
-                  })
-                }
-              >
-                <Card className="gap-2">
-                  <View className="flex-row flex-wrap items-center gap-2">
-                    <Pill
-                      label={
-                        r.kind === "lineup" ? t("mobile.myRole.lineup") : t("mobile.myRole.board")
-                      }
-                    />
-                    {r.role ? <Pill label={r.role} tone="accent" /> : null}
-                    {r.team ? (
-                      <Text className="font-body text-xs text-muted">{r.team.name}</Text>
-                    ) : null}
-                  </View>
-                  <Heading className="text-base">{r.title}</Heading>
-                  {r.note ? (
-                    <Text className="font-body text-foreground" numberOfLines={2}>
-                      {r.note}
-                    </Text>
-                  ) : null}
-                  <Text className="font-body text-xs text-muted">{r.athleteName}</Text>
-                </Card>
-              </Pressable>
-            ))
+            <>
+              <HeroPoster
+                index={0}
+                testID="myRole.poster"
+                programme={roles[0]?.sportKey}
+                eyebrow={t("mobile.myRole.sharedBy")}
+                title={t("mobile.header.myRole")}
+              />
+              {roles.map((r, i) => (
+                <Rise key={`${r.kind}:${r.id}:${r.athleteId}`} index={i + 1}>
+                  <StripeRow
+                    testID={`myRole.item.${r.id}`}
+                    programme={programmeOf(r.sportKey)}
+                    title={r.title}
+                    subtitle={[r.team?.name, r.athleteName].filter(Boolean).join(" · ")}
+                    accessibilityHint={t("mobile.myRole.hint")}
+                    accessibilityLabel={
+                      r.role
+                        ? t("mobile.myRole.a11yWithRole", { title: r.title, role: r.role })
+                        : t("mobile.myRole.a11yNoRole", { title: r.title })
+                    }
+                    onPress={() =>
+                      router.push({
+                        pathname: "/my-role/[id]",
+                        params: { id: r.id, athleteId: r.athleteId },
+                      })
+                    }
+                    trailing={
+                      <View className="flex-row items-center gap-2">
+                        <View className="items-end gap-1">
+                          <Pill
+                            label={
+                              r.kind === "lineup"
+                                ? t("mobile.myRole.lineup")
+                                : t("mobile.myRole.board")
+                            }
+                          />
+                          {r.role ? <Pill label={r.role} tone="accent" /> : null}
+                        </View>
+                        <Icon as={ChevronRight} mirror size={16} color="muted" />
+                      </View>
+                    }
+                    {...(r.note
+                      ? {
+                          footer: (
+                            <Text
+                              numberOfLines={2}
+                              className="font-body text-sm text-foreground"
+                              maxFontSizeMultiplier={1.4}
+                            >
+                              {r.note}
+                            </Text>
+                          ),
+                        }
+                      : {})}
+                  />
+                </Rise>
+              ))}
+            </>
           )}
         </Screen>
       )}

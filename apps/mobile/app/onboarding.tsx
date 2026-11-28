@@ -23,12 +23,12 @@ import {
   type NotificationCategory,
   type StepId,
 } from "@academorix/domain";
-import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
+import type { AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import * as Haptics from "@/lib/haptics";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, ListGroup, Switch } from "heroui-native";
-import { Segment } from "heroui-native-pro";
-import { Fingerprint, KeyRound, Lock } from "lucide-react-native";
+import { Button, ListGroup } from "heroui-native";
+import { LanguageSwitcher } from "@/components/ui/language-switcher";
+import { Fingerprint, KeyRound } from "lucide-react-native";
 import { useEffect, useMemo, useRef, useState } from "react";
 import {
   AccessibilityInfo,
@@ -42,8 +42,8 @@ import { SafeAreaView } from "@/components/ui/styled";
 import { storedAppearance, type Appearance } from "@/lib/appearance";
 import { useAppTheme } from "@/lib/theme-runtime";
 import { PushPrimer } from "@/components/notifications/push-primer";
-import { Illustration } from "@/components/brand/illustration";
 import { ArrivalStep } from "@/components/onboarding/arrival-steps";
+import { initialOnboardingView } from "@/components/onboarding/initial-view-model";
 import {
   bool,
   leave,
@@ -60,7 +60,11 @@ import { useReadableContentStyle } from "@/components/ui/adaptive";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { SuccessTick } from "@/components/ui/success-tick";
+import { ViewSegment } from "@/components/ui/view-segment";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { SwitchRow } from "@/components/ui/switch-row";
 import { useBiometrics } from "@/lib/biometrics";
 import { useDigitsPreference, useI18n } from "@/lib/i18n";
 import { AUTH_TABLET_MAX_WIDTH } from "@/lib/layout";
@@ -118,30 +122,20 @@ export default function OnboardingScreen() {
   // iPad (≥ medium): one centred column instead of a full-width stretch; compact is unchanged.
   const readable = useReadableContentStyle(AUTH_TABLET_MAX_WIDTH);
 
+  // The opening step is decided once, the moment the run arrives (state adjusted while rendering,
+  // guarded so it never repeats); closing out the console-only tour is the one side effect, below.
+  const [closeOutTour, setCloseOutTour] = useState(false);
+  if (!view && !waiting && j.run) {
+    const first = initialOnboardingView(journey, j.run, steps);
+    setView(first.view);
+    setCloseOutTour(first.closeOutTour);
+  }
+  const closedOut = useRef(false);
   useEffect(() => {
-    if (view || waiting || !j.run) return;
-    const at = j.run.currentStep;
-    // A run stopped on the console-only tour has nothing left for the app: close it out.
-    if (
-      journey === "personal" &&
-      j.run.status !== "complete" &&
-      nextApplicableStep(j.run, steps) === null
-    ) {
-      if (!j.run.completed.includes("tour") && !j.run.skipped.includes("tour"))
-        void j.complete("tour", TOUR_NOT_SHOWN);
-      setView({ step: "celebrate", dir: 1 });
-      return;
-    }
-    setView({
-      step:
-        j.run.status === "complete"
-          ? "celebrate"
-          : at && steps.includes(at)
-            ? at
-            : (nextApplicableStep(j.run, steps) ?? steps[0]!),
-      dir: 1,
-    });
-  }, [j.run, j, view, waiting, steps, journey]);
+    if (!closeOutTour || closedOut.current) return;
+    closedOut.current = true;
+    void j.complete("tour", TOUR_NOT_SHOWN);
+  }, [closeOutTour, j]);
 
   useEffect(() => {
     if (!view || view.step === "celebrate") return;
@@ -224,7 +218,7 @@ export default function OnboardingScreen() {
   const step = view.step;
   const body =
     step === "celebrate" ? (
-      <Celebration j={j} journey={journey} />
+      <Celebration j={j} journey={journey} steps={steps} />
     ) : journey === "arrival" ? (
       <ArrivalStep step={step as ArrivalStepId} ctx={ctx(step)} nav={nav} />
     ) : step === "language" ? (
@@ -259,7 +253,6 @@ export default function OnboardingScreen() {
 
 function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t, locale, setLocale } = useI18n();
-  const languages = ACADEMORIX_LOCALES.list({ includeQa: false });
   const [choice, setChoice] = useState<AcademorixLocale>(
     (str(ctx.answers, "locale") as AcademorixLocale | null) ?? locale,
   );
@@ -274,21 +267,14 @@ function LanguageStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         if (choice !== locale) setLocale(choice);
       }}
     >
-      <ListGroup className="rounded-md">
-        {languages.map((l) => (
-          <OptionRow
-            key={l.code}
-            testID={`onboarding.language.${l.code}`}
-            title={l.nativeLabel}
-            description={l.beta ? t("common.languageBeta") : undefined}
-            selected={choice === l.code}
-            onPress={() => {
-              setChoice(l.code as AcademorixLocale);
-              ctx.setAnswers({ locale: l.code });
-            }}
-          />
-        ))}
-      </ListGroup>
+      <LanguageSwitcher
+        testID="onboarding.language"
+        value={choice}
+        onSelect={(code) => {
+          setChoice(code as AcademorixLocale);
+          ctx.setAnswers({ locale: code });
+        }}
+      />
     </StepShell>
   );
 }
@@ -313,28 +299,19 @@ function AppearanceStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         await ctx.complete({ mode, preset });
       }}
     >
-      <Segment
+      <ViewSegment<Appearance>
+        accessibilityLabel={t("mobile.onb.appearance.title")}
         value={mode}
-        onValueChange={(v: string) => {
-          void Haptics.selectionAsync();
-          setMode(v as Appearance);
-          setAppearance({ mode: v as Appearance });
+        onChange={(v) => {
+          setMode(v);
+          setAppearance({ mode: v });
           ctx.setAnswers({ mode: v, preset });
         }}
-      >
-        <Segment.Group>
-          <Segment.ScrollView>
-            <Segment.Indicator />
-            {(["system", "light", "dark"] as const).map((v) => (
-              <Segment.Item key={v} value={v}>
-                <Segment.Label className="font-body-semibold">
-                  {t(`mobile.settings.appearance.${v}`)}
-                </Segment.Label>
-              </Segment.Item>
-            ))}
-          </Segment.ScrollView>
-        </Segment.Group>
-      </Segment>
+        options={(["system", "light", "dark"] as const).map((v) => ({
+          value: v,
+          label: t(`mobile.settings.appearance.${v}`),
+        }))}
+      />
       <View className="gap-2">
         <Text className="px-1 font-body-semibold text-sm text-muted">
           {t("mobile.onb.appearance.preset")}
@@ -423,58 +400,36 @@ function NotificationsStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           const locked = isLockedCell(c, "push");
           const label = t.dynamic(`common.onb.category.${c}`, c);
           return (
-            <ListGroup.Item key={c} accessible={false}>
-              <ListGroup.ItemContent>
-                <ListGroup.ItemTitle className="font-body-semibold">{label}</ListGroup.ItemTitle>
-                {locked ? (
-                  <ListGroup.ItemDescription className="font-body">
-                    {t("mobile.onb.notifications.locked")}
-                  </ListGroup.ItemDescription>
-                ) : null}
-              </ListGroup.ItemContent>
-              <ListGroup.ItemSuffix>
-                {locked ? (
-                  <Icon as={Lock} size={16} color="muted" />
-                ) : (
-                  <Switch
-                    isSelected={Boolean(cats[c])}
-                    onSelectedChange={(on) => {
-                      const next = { ...cats, [c]: on };
-                      setCats(next);
-                      ctx.setAnswers(answers({ cats: next }));
-                    }}
-                    accessibilityLabel={label}
-                  />
-                )}
-              </ListGroup.ItemSuffix>
-            </ListGroup.Item>
+            <SwitchRow
+              key={c}
+              title={label}
+              description={locked ? t("mobile.onb.notifications.locked") : undefined}
+              locked={locked}
+              selected={Boolean(cats[c])}
+              onSelectedChange={(on) => {
+                const next = { ...cats, [c]: on };
+                setCats(next);
+                ctx.setAnswers(answers({ cats: next }));
+              }}
+              accessibilityLabel={label}
+            />
           );
         })}
       </ListGroup>
       <ListGroup className="rounded-md">
-        <ListGroup.Item accessible={false}>
-          <ListGroup.ItemContent>
-            <ListGroup.ItemTitle className="font-body-semibold">
-              {t("mobile.onb.notifications.quiet")}
-            </ListGroup.ItemTitle>
-            <ListGroup.ItemDescription className="font-body">
-              {t("mobile.onb.notifications.quietHint", {
-                start: ONBOARDING_QUIET_HOURS.start,
-                end: ONBOARDING_QUIET_HOURS.end,
-              })}
-            </ListGroup.ItemDescription>
-          </ListGroup.ItemContent>
-          <ListGroup.ItemSuffix>
-            <Switch
-              isSelected={quiet}
-              onSelectedChange={(on) => {
-                setQuiet(on);
-                ctx.setAnswers(answers({ quiet: on }));
-              }}
-              accessibilityLabel={t("mobile.onb.notifications.quiet")}
-            />
-          </ListGroup.ItemSuffix>
-        </ListGroup.Item>
+        <SwitchRow
+          title={t("mobile.onb.notifications.quiet")}
+          description={t("mobile.onb.notifications.quietHint", {
+            start: ONBOARDING_QUIET_HOURS.start,
+            end: ONBOARDING_QUIET_HOURS.end,
+          })}
+          selected={quiet}
+          onSelectedChange={(on) => {
+            setQuiet(on);
+            ctx.setAnswers(answers({ quiet: on }));
+          }}
+          accessibilityLabel={t("mobile.onb.notifications.quiet")}
+        />
       </ListGroup>
     </StepShell>
   );
@@ -490,27 +445,18 @@ function PreferencesStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       subtitle={t("mobile.onb.preferences.subtitle")}
       onContinue={() => ctx.complete({ digits })}
     >
-      <Segment
+      <ViewSegment
+        accessibilityLabel={t("mobile.onb.preferences.title")}
         value={digits}
-        onValueChange={(v: string) => {
-          void Haptics.selectionAsync();
+        onChange={(v) => {
           setDigits(v === "arab" ? "arab" : "latn");
           ctx.setAnswers({ digits: v });
         }}
-      >
-        <Segment.Group>
-          <Segment.ScrollView>
-            <Segment.Indicator />
-            {(["latn", "arab"] as const).map((v) => (
-              <Segment.Item key={v} value={v}>
-                <Segment.Label className="font-body-semibold">
-                  {t(`common.digits.${v}`)}
-                </Segment.Label>
-              </Segment.Item>
-            ))}
-          </Segment.ScrollView>
-        </Segment.Group>
-      </Segment>
+        options={(["latn", "arab"] as const).map((v) => ({
+          value: v,
+          label: t(`common.digits.${v}`),
+        }))}
+      />
       <Text className="px-1 font-body text-sm text-muted">{t("common.digits.hint")}</Text>
     </StepShell>
   );
@@ -608,7 +554,20 @@ function SecurityStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   );
 }
 
-function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arrival" }) {
+/**
+ * The "ready" frame (mobile revamp B3, `MobileArrivalInvite` frame 11): the tone pool, the success
+ * tick drawing itself once, the welcome, and how many steps are done (the rest wait on the home
+ * checklist). The count is words as well as a number; nothing here is a score.
+ */
+function Celebration({
+  j,
+  journey,
+  steps,
+}: {
+  j: UseJourney;
+  journey: "personal" | "arrival";
+  steps: readonly StepId[];
+}) {
   const { t } = useI18n();
   const { me } = useSession();
   const titleRef = useRef<ViewInstance>(null);
@@ -618,13 +577,19 @@ function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arr
   }, []);
   const later = journey === "personal" && j.run?.answers.security?.later === true;
   const arrival = journey === "arrival";
+  const done = (j.run?.completed ?? []).filter((s) => steps.includes(s)).length;
   return (
     <View className="flex-1">
+      <ToneGlow testID={arrival ? "arrival.glow" : "onboarding.glow"} height={280} />
       <ScrollView
         {...verticalScrollProps()}
         contentContainerClassName="items-center gap-6 px-5 pb-6 pt-10"
       >
-        <Illustration name="team-pennant" width={200} />
+        <SuccessTick
+          size={72}
+          label={t("mobile.onb.celebrate.tick")}
+          testID={arrival ? "arrival.tick" : "onboarding.tick"}
+        />
         <View className="items-center gap-2">
           <View ref={titleRef} accessible accessibilityRole="header">
             <Title className="text-center">
@@ -642,9 +607,20 @@ function Celebration({ j, journey }: { j: UseJourney; journey: "personal" | "arr
             </Text>
           ) : null}
         </View>
+        {steps.length > 0 ? (
+          <Pill
+            label={t("mobile.onb.celebrate.summary", { done, total: steps.length })}
+            tone={done === steps.length ? "success" : "neutral"}
+          />
+        ) : null}
       </ScrollView>
       <View className="px-5 pb-2 pt-3">
-        <Button size="lg" onPress={leave} testID={arrival ? "arrival.done" : undefined}>
+        <Button
+          size="lg"
+          onPress={leave}
+          testID={arrival ? "arrival.done" : "onboarding.done"}
+          accessibilityLabel={t("mobile.onb.celebrate.done")}
+        >
           <Button.Label className="font-body-semibold">
             {t("mobile.onb.celebrate.done")}
           </Button.Label>

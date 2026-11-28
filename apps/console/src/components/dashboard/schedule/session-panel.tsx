@@ -9,10 +9,12 @@ import { useT } from "@/lib/i18n";
 
 import { ShownOnWebsite } from "@/components/website/shown-on-website";
 
+import { SessionFunding } from "../commerce/session-funding";
 import { RecordPresence } from "../presence/record-presence";
 import { colorOf } from "./agenda-board";
 import { ConflictList } from "./move-dialog";
 import { formatClockRange, formatDay } from "./time";
+import { Mark } from "@/components/platform/mark";
 
 /**
  * The selected session: facts, series, conflicts, the cancel entry point, its display id and
@@ -43,9 +45,8 @@ export function SessionPanel({
       role="region"
     >
       <div className="flex items-start gap-3">
-        <span
-          aria-hidden
-          className="mt-1 h-10 w-1 shrink-0 rounded-full"
+        <Mark
+          className="mt-1 h-10 w-1 shrink-0"
           style={{ background: colorOf(session.sportKey) }}
         />
         <div className="min-w-0 flex-1">
@@ -97,6 +98,9 @@ export function SessionPanel({
         ) : null}
       </dl>
       <ConflictList conflicts={session.conflicts} />
+      {teamScoped || session.status === "cancelled" ? null : (
+        <SessionFunding eventId={session.eventId} startsAt={session.start} />
+      )}
       {session.canEdit ? (
         <div className="flex flex-wrap gap-2">
           <p className="type-small w-full text-muted">{t("console.ops.schedule.panel.dragHint")}</p>

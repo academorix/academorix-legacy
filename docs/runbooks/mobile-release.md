@@ -8,8 +8,8 @@ section 4, `REMAINING-TASKS.md` section 18, git history and earlier session tran
 
 Conventions: `TODO(verify)` marks a fact that could not be confirmed from the repo or history. No
 secret value appears here, only names and where each one lives. Run every `eas` command from
-`apps/mobile`. `docs/MOBILE-RELEASE.md` stays the day-to-day runbook; this file is the full record
-plus the automation plan.
+`apps/mobile`. This file is the runbook (the full record plus the automation plan);
+`docs/MOBILE-RELEASE.md` is now only a pointer here.
 
 ## 1. Overview and current state
 
@@ -65,7 +65,7 @@ Known doc drift to fix while automating (do not trust these without checking):
   Sentry project keeps "Prevent Storing of IP Addresses" on (owner decision 2026-10-18).
 - `docs/MOBILE-RELEASE.md` setup step 3 (ASC key in EAS) and the old store checklist section 0 (blank review
   contact) are partly stale: `ascAppId` is set; the review contact name is filled (`e5afd795`) but
-  `phone` and `demoUsername` are still blank in `store.config.json`.
+  `phone` is still blank in `store.config.json` (`demoUsername` is now `review@academorix.com`).
 
 ## 2. One-time setup, per store
 
@@ -178,7 +178,7 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
 - **Metadata (iOS).** `eas metadata:lint`, then `eas metadata:push` (prompts for Apple ID + 2FA;
   needs Admin or App Manager). Covers en-US and ar-SA: title, subtitle, promo text, description,
   keywords, release notes, URLs (`academorix.com`, `/contact`, `/legal/privacy`, `/ar/...`), copyright
-  `2026 Figentra Technologies LLC`, categories SPORTS + EDUCATION, `automaticRelease: false`,
+  `2026 Figentra Technologies FZ-LLC`, categories SPORTS + EDUCATION, `automaticRelease: false`,
   age-rating advisory (all NONE except Medical/Treatment: Infrequent/Mild), review info.
   `metadata:pull` writes unformatted JSON: run oxfmt after pulling and delete any `demoPassword`.
   `TODO(verify)`: `metadata:push` has never been recorded as run.
@@ -217,10 +217,52 @@ Source of truth: `apps/mobile/store.config.json` (EAS Metadata), plus `REMAINING
   never in `store.config.json`. Earlier failure: production was empty, so the demo password did not
   work until the review academy was seeded. `apple.review.phone` is blank (`metadata:push` refuses
   until filled).
+  **Demo account for store review (row 19.3), who does what.**
+  - *What it is:* the one fictional production academy, **Academorix Demo Academy** (slug `review`, flagged
+    `tenants.is_demo`), made by `POST /ops/seed-demo` with `{ "mode": "review" }` (steps and guards:
+    `docs/staging.md` "App Store review academy (production)"; accounts and contents: `docs/DEMO-ACCOUNTS.md`).
+    The guardian is `review@academorix.com` (Sara Al Mansoori: two children, sessions this week, paid and open
+    invoices, a form to sign, two pickup people); the coach is `review-coach@academorix.com`. Billing crons,
+    campaigns and the trial sweep skip it and no mail goes to its other people.
+  - *Who creates it:* the owner (or the build lane at the owner's word) runs the seed once production is up,
+    reading production's `SeedKey` from Infisical on stdin. Re-run it the day before submitting: a refresh
+    replaces the academy, so check the guardian still signs in and sees upcoming sessions (they are dated from
+    the seed day).
+  - *The password:* never written in this repo, a file, a message or a log. It is the production
+    `DemoAccountPassword` in Infisical (`/services/backend`, `prod`). The owner types it into App Store Connect
+    (the version, App Review Information, Sign-In Information) after `metadata:push`, and into Play Console
+    (App content, App access). `metadata:pull` may write a `demoPassword` into `store.config.json`: delete it
+    before any commit.
+  - *What the app does for review:* nothing special. There is no review-mode switch and none is wanted: the
+    demo account runs the normal guardian experience with the pilot modules, no card payment is offered
+    (fees are real-world coaching paid outside the app, so no in-app purchase), Sign in with Apple and Google
+    stay next to email and password and show an empty first-run screen for an uninvited account (the review
+    notes say so). Analytics are off until the reviewer agrees on the consent screen.
+  - *Owner checklist before submit:* seed ran on production; both accounts sign in on a Release build; the
+    password is entered in both stores; `apple.review.phone` is filled; the account-deletion line is in the
+    review notes (it is: "Delete account", type `DELETE`) and the notes ask the reviewer not to delete the
+    demo account until finished.
 - **Export compliance.** `usesNonExemptEncryption: false`; no questionnaire needed.
 - **Pricing and availability.** Free, no IAP; start with UAE, then SA, QA, KW, BH, OM; no pre-orders.
-- **Blocker for submission:** in-app account deletion (guideline 5.1.1(v), REMAINING-TASKS 4.5). `PLAY-CONSOLE.md`
-  already describes "Me, Settings, Delete account" as if built; `TODO(verify)` whether it shipped.
+- **Account deletion (guideline 5.1.1(v), rows 19.1 and 4.5): built; verified before submit by the
+  staging run in §4c (ACA-278), which replaces the device test with a throwaway account.**
+  Me tab, Settings, bottom row "Delete account" opens the sheet `app/account-deletion.tsx`. It shows the
+  approved words word for word in English, Arabic and Russian (`accountDeletion.explanation` "...Your data is
+  erased after 30 days." and `accountDeletion.retention`; `components/security/account-deletion-wording.test.ts`
+  pins them), asks for the typed word `DELETE` (the same word in every language), then calls
+  `POST /identity/me/deletion` (`useRequestAccountDeletion`), which sets `deletion_requested_at`, ends every
+  session on the server and mails the member once; the app then signs out and returns to sign-in. States in
+  the sheet: offline (the button is off and says "This needs a connection"), in progress (spinner, fields off),
+  failure (toast: approved failure line plus the server's message; an `aborted` answer says it changed
+  meanwhile) and the academy-owner refusal (`failed_precondition`, "transfer ownership first": a notice with a
+  link to the console's users settings; nothing is deleted). Check (1) below is the automated staging run
+  of §4c; (2) to (4) are part of the non-blocking acceptance pass on a Release build:
+  (1) a guardian account with no owner role deletes, lands on sign-in, and can no longer sign in; (2) the
+  owner account on staging (for example the owner of the Elite academy: the review academy has no owner
+  sign-in) shows the owner notice; (3) aeroplane mode shows the offline notice and no request is
+  sent; (4) the sheet reads right to left in Arabic and a long Russian line does not clip; (5) run it on a
+  throw-away account, never on `review@academorix.com`. The public page `https://academorix.com/legal/delete-account`
+  (Play Data safety) must be live before Play submission (`TODO(verify)` live).
 
 ## 4. Per-release procedure
 
@@ -232,6 +274,24 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
    EAS increments remotely. `TODO(verify)` the remote counter advances for `--local` builds (builds 12 to 14 suggest yes).
 2. **Gate.** Clean, up-to-date `main`; `pnpm verify`; `pnpm --filter @academorix/mobile doctor`;
    backend and the API the build points at must already be deployed (production: `api.academorix.com`).
+   **Spec 050 release gate:** a green Mobile E2E run on **this commit** (every journey, `en` then
+   `ar`, iPhone 17 Pro and iPad Pro 13"), and a green `mobile-e2e` run with suite `device-qa` on the
+   same commit (§4d, ACA-75), which replaces the signed device checklist as the gate. The hand pass
+   of [`docs/standards/device-checklist.md`](../standards/device-checklist.md) is acceptance QA: it
+   is recorded in `docs/releases/` when it was done, and does not block a release.
+   - Cloud: `eas workflow:run .eas/workflows/e2e.yml` (in `apps/mobile`); `production.yml`'s
+     `require_e2e` job refuses to build unless that run on the same commit is `SUCCESS`.
+   - Local build (EAS credits out): nothing stops the build, so the person releasing checks it: a
+     green EAS `e2e.yml` run on the commit, or a green `mobile-e2e` GitHub run with suite `full` on
+     the same commit (Actions, `macos-15`; values from Infisical `/ci`). Note the run links (the
+     journeys and `device-qa`) in the release record.
+   - Values the runs need, set by a human only: EAS `preview` environment secrets
+     `MAESTRO_DEMO_PASSWORD`, `MAESTRO_EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA`; Infisical `/ci`
+     (staging) `DEMO_PASSWORD`, `EMAIL_SARA` / `_LINA` / `_ZAIN` / `_HESSA`, `HEROUI_AUTH_TOKEN`,
+     `UNIWIND_AUTH_TOKEN`, and for the account-deletion run `E2E_INBOX_DOMAIN`, `E2E_INBOX_API_KEY`.
+   - Before an App Store submit: a green `mobile-e2e` run with suite `account-deletion` on the same
+     commit (§4c, ACA-278).
+   - Every release: a green `mobile-e2e` run with suite `device-qa` on the same commit (§4d, ACA-75).
 3. **Build.**
    - Cloud: `eas workflow:run .eas/workflows/production.yml` (builds iOS and Android, TestFlight job, Android submit job).
    - Local iOS (used for builds 12 to 14): `export LANG=en_US.UTF-8 LC_ALL=en_US.UTF-8 && eas build -p ios --profile production --local --output ./dist/academorix.ipa` (needs Xcode 26, CocoaPods, fastlane 2.241; answer the Apple login prompts, regenerate the profile, reuse the certificate).
@@ -239,7 +299,8 @@ Two routes exist. **EAS cloud** (workflows) is the designed path but EAS build c
 4. **Submit.**
    - iOS: `eas submit -p ios --profile production --path ./dist/academorix.ipa` (uses the ASC key in
      EAS). If it stalls, deliver the `.ipa` with Transporter.
-   - Android: `eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft; needs the Play service account).
+   - Android: first pass the emulator launch smoke (section 4b) on the exact `.aab`, then
+     `eas submit -p android --profile production --path ./dist/academorix.aab` (internal track, draft; needs the Play service account).
 5. **TestFlight.** Wait 10 to 30 min for processing, resolve "Missing Compliance" if shown, add the build
    to `Academorix Internal`, install from the TestFlight app, smoke test (sign in, Face ID unlock,
    push, pickup code). Check crash reports with `testflight_crashes` / the Organizer if needed.
@@ -293,6 +354,173 @@ What the QA / release session does for the next store build:
 6. `apps/mobile/scripts/check-store-version.mjs` (mobile `lint`) fails if `app.json` and
    `store.config.json` disagree, so bump both together for any later native change.
 
+### 4b. Android emulator launch smoke (every Android build, before submit)
+
+Android 1.1.0 (36) passed every check and still died on open (ACA-2387: `Stack.Toolbar on Android
+requires '@expo/ui'`). Typecheck, tests and a green build do not prove the app opens, so every
+Android `.aab` is installed on an emulator and launched before it goes to Play. On the Mac this
+needs no Gradle build: bundletool turns the `.aab` into one universal APK signed with the local
+debug key.
+
+```bash
+# 1. A fresh folder with the .aab (from the build box: /work/state/builds/academorix-android-<UTC>.aab).
+export ANDROID_HOME="$HOME/Library/Android/sdk" PATH="$HOME/Library/Android/sdk/platform-tools:$PATH"
+mkdir -p ~/tmp/android-smoke-vcNN && cd ~/tmp/android-smoke-vcNN
+scp -o UserKnownHostsFile=~/.config/academorix-build-box/known_hosts_tailnet \
+  build@academorix-box1:/work/state/builds/academorix-android-<UTC>.aab app.aab
+
+# 2. Universal APK with bundletool (the jar and its dependencies come from the Gradle cache).
+G="$HOME/.gradle/caches/modules-2/files-2.1"
+# Pin guava and protobuf: the newest jars in the Gradle cache do not run bundletool 1.18.3.
+CP="$(ls "$G"/com.android.tools.build/bundletool/1.18.3/*/bundletool-1.18.3.jar):$(ls "$G"/com.google.guava/guava/33.4.0-jre/*/guava-33.4.0-jre.jar):$(ls "$G"/com.google.protobuf/protobuf-java/3.25.5/*/protobuf-java-3.25.5.jar)"
+for g in com.google.guava/failureaccess com.google.protobuf/protobuf-java-util com.android.tools.build/aapt2-proto com.google.dagger/dagger \
+  javax.inject/javax.inject jakarta.inject/jakarta.inject-api org.bitbucket.b_c/jose4j com.google.code.gson/gson \
+  com.google.auto.value/auto-value-annotations com.android.tools.build/apksig com.android.tools.build/apkzlib \
+  com.google.errorprone/error_prone_annotations org.slf4j/slf4j-api; do
+  j=$(ls -t "$G"/$g/*/*/*.jar 2>/dev/null | grep -v sources | head -1); [ -n "$j" ] && CP="$CP:$j"
+done
+# Run this block in bash (zsh splits nothing and fails with "command too long" if CP is put in a variable command).
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain build-apks --bundle=app.aab \
+  --output=app.apks --mode=universal --ks="$HOME/.android/debug.keystore" --ks-pass=pass:android \
+  --ks-key-alias=androiddebugkey --key-pass=pass:android --aapt2="$ANDROID_HOME/build-tools/36.0.0/aapt2"
+unzip -o -q app.apks -d apk   # apk/universal.apk
+java -cp "$CP" com.android.tools.build.bundletool.BundleToolMain dump manifest --bundle=app.aab \
+  --xpath=/manifest/@android:versionCode   # must be the build number you meant to ship
+
+# 3. Boot the Pixel 8 AVD clean, install, launch, capture 30 s of logcat.
+"$ANDROID_HOME/emulator/emulator" -avd Pixel_8 -no-snapshot -no-audio -no-boot-anim > emulator.log 2>&1 &
+adb wait-for-device && until [ "$(adb shell getprop sys.boot_completed | tr -d '\r')" = 1 ]; do sleep 2; done
+adb uninstall app.academorix.mobile >/dev/null 2>&1 || true   # a Play install has another signature
+adb install -r apk/universal.apk
+adb logcat -c
+# monkey can return without starting the app; start the launcher activity and wait for it.
+adb shell am start -W -n "$(adb shell cmd package resolve-activity --brief -c android.intent.category.LAUNCHER app.academorix.mobile | tail -1 | tr -d "\r")"
+adb shell pidof app.academorix.mobile   # after the 30 s below this must still print a pid
+sleep 30
+adb logcat -d -v threadtime > logcat.txt
+
+# 4. Gate: both greps print nothing, and the screenshot shows the sign-in screen.
+grep -n "FATAL EXCEPTION\|AndroidRuntime: FATAL\|Process: app.academorix.mobile" logcat.txt
+grep -n " E ReactNativeJS\|ReactNativeJS.*Error" logcat.txt
+adb exec-out screencap -p > launch.png && open launch.png
+
+# 5. Shut the emulator down.
+adb emu kill
+```
+
+**Pass** = no `FATAL` and no `ReactNativeJS` error in `logcat.txt`, the app still has a pid after 30 s, and `launch.png` shows the
+welcome or sign-in screen (vc37, 25 Nov: welcome "Take the register in seconds"). Any hit is a blocker: do not submit, attach `logcat.txt` to the Linear issue.
+
+**Then the owner signs in per persona** on the emulator (agents never type or look up a password):
+coach, family (guardian) and athlete, plus staff where the build ships it. Each persona's tab
+layout opens its header toolbar (assistant mark and avatar), so a toolbar or header crash shows
+up here and not at the sign-in screen. Open the profile switcher from the avatar once per persona.
+
+### 4c. Account deletion on staging, with a throwaway account (ACA-278, before every App Store submit)
+
+CTO decision 26 Nov: an iOS simulator run against **staging** replaces the device test of account
+deletion (guideline 5.1.1(v)). The flow is `apps/mobile/.maestro/release/account-deletion-staging.yaml`;
+it is not part of the journeys (it needs the e2e inbox) and runs as the `account-deletion` suite of
+`.github/workflows/mobile-e2e.yml`.
+
+What it does, on a Release simulator build for staging (iPhone 17, English):
+
+1. Signs up a throwaway family account the way an academy does it (there is no open sign-up in the
+   app): the front desk (`EMAIL_HESSA`, `guardians.manage`) adds a new guardian with a fresh address
+   on the e2e inbox domain to one athlete (`scripts/throwaway-provision.js`), and the first emailed
+   link and the family invite are accepted (`scripts/throwaway-accept.js`).
+2. Signs that account in on the app with an emailed link, as a person would.
+3. Deletes it: Settings → Delete account → type `DELETE` → confirm → back on sign-in.
+4. Checks the server ended every session (`scripts/throwaway-sessions-ended.js`), asks for a new link
+   and asserts the sign-in is refused (`magicLink.error`, the app stays signed out).
+
+On completion the front desk's link is removed again (`scripts/throwaway-cleanup.js`); the account
+stays marked for deletion and is erased after 30 days. Every address is new and on the catch-all e2e
+domain, so no real person is touched; the demo review account is never used.
+
+**Run it:** Actions → `mobile-e2e` → suite `account-deletion`, on the commit you submit. Green means
+the four steps passed; the report and the four `account-delete-staging-*` screenshots are in the
+run's artefact. Note the run link in the release record. A red run is a blocker: do not submit.
+
+**Values (names only; a human sets them in Infisical `/ci`, env `staging`):** `EMAIL_HESSA`,
+`DEMO_PASSWORD` (the front desk on staging, with no second factor), `E2E_INBOX_DOMAIN` (the catch-all
+receiving domain) and `E2E_INBOX_API_KEY` (the key the run reads that inbox with, Resend Receiving).
+Repository secrets of the same names fill only a name the vault left empty. None is written in a
+file; the run masks them.
+
+**By hand** (a Release simulator build for staging; values from your shell or Infisical `/ci`):
+
+```bash
+maestro --device <udid> test -e API_URL=https://staging.api.academorix.com \
+  -e STAFF_EMAIL="$EMAIL_HESSA" -e DEMO_PASSWORD="$DEMO_PASSWORD" \
+  -e E2E_INBOX_DOMAIN="$E2E_INBOX_DOMAIN" -e E2E_INBOX_API_KEY="$E2E_INBOX_API_KEY" \
+  apps/mobile/.maestro/release/account-deletion-staging.yaml
+```
+
+The review notes keep the sentence about the demo account (`store.config.json`,
+`apple.review.notes`, "WHAT TO TRY": the Delete account path and "please do not run this on the demo
+account unless you have finished reviewing"). The metadata push rides with ACA-966 / ACA-288.
+
+### 4d. Device QA on simulators and emulators (ACA-75, every release)
+
+CTO decision 26 Nov: an automated simulator and emulator pass replaces the device-QA gate (row 4.12:
+all personas, VoiceOver, dynamic type, Arabic/RTL, biometric re-auth). Qossai's hand pass of
+[`docs/standards/device-checklist.md`](../standards/device-checklist.md) stays as acceptance QA and
+does not block. The pass is the `device-qa` suite of `.github/workflows/mobile-e2e.yml`, two jobs on
+the same commit:
+
+| Check | iOS (iPhone 17 simulator, `macos-15`) | Android (API 34 emulator, `ubuntu-latest`) |
+| --- | --- | --- |
+| Persona flows | the Maestro journeys, English (`--exclude-tags android,dev-only`) | the personas signed in by Maestro |
+| Accessibility | every tab of every persona (family, coach, athlete, front desk) through XCUITest `performAccessibilityAudit` (contrast, element detection, hit regions, descriptions, Dynamic Type, clipped text, traits) | every bottom tab of every persona through Google's Accessibility Test Framework, the `LATEST` preset (touch targets, labels, contrast, …) |
+| Text size | the audit again at the largest accessibility size, and the tab screenshots diffed against the `default` and `largest` baselines | the checks again at font scale 2.0 |
+| Arabic | `locale-ar-restart.yaml`: switch to Arabic, the in-app restart, two cold starts still Arabic, screenshots diffed against the `ar` baselines (broken glyphs in large titles) | the same flow |
+| Biometric re-auth | simulated Face ID: unlock turned on, no lock after 5 s away, the lock after 35 s away, a simulated match unlocks | (Face ID is iOS) |
+
+Files: `apps/mobile/.maestro/device-qa/` (Maestro), `apps/mobile/device-qa/ios/` (XcodeGen spec and
+the UI tests, generated in CI, XcodeGen pinned in the workflow), `apps/mobile/device-qa/android/`
+(the ATF test, added to the prebuild only with `ACADEMORIX_DEVICE_QA=1`, never to a store build),
+`apps/mobile/scripts/device-qa-ios.sh` and `device-qa-android.sh` (the orchestration).
+
+**Run it:** Actions → `mobile-e2e` → suite `device-qa`, on the commit you release. Green on both jobs
+is the gate; note both run links in the release record. The artefacts hold every screenshot, the
+findings (`audit/ios-<persona>-<size>.json`, `android/<persona>-<size>-audit.json`), the diffs and
+the xcresult bundles.
+
+**A finding.** Fix it in the app. When a finding is reviewed and must wait, park it in
+`apps/mobile/device-qa/allow.json` (`platform`, `check`, `element`, a Linear `issue` and a `reason`;
+`scripts/lib/device-qa-allow.mjs` refuses an entry without them) in a pull request a reviewer reads.
+
+**Baselines.** A screenshot without a baseline fails the diff, so the first run is red by design. A
+person downloads the run's artefact, looks at every shot (English at both text sizes, Arabic for
+joined, mirrored headings), then from `apps/mobile`:
+
+```bash
+node scripts/compare-screenshots.mjs --device phone-s --locale en --theme light --text-size default \
+  --shots <artefact>/device-qa-ios/shots/en-default --update
+node scripts/compare-screenshots.mjs --device phone-s --locale en --theme light --text-size largest \
+  --shots <artefact>/device-qa-ios/shots/en-largest --update
+node scripts/compare-screenshots.mjs --device phone-s --locale ar --theme light \
+  --shots <artefact>/device-qa-ios/shots/ar --update
+```
+
+and commits `.maestro/baselines/` in a pull request. Staging data changes move pixels: mask the
+changing rectangle in `.maestro/baselines/masks.json` rather than raising the 1 % limit.
+
+**Values (names only):** `DEMO_PASSWORD`, `EMAIL_SARA`, `EMAIL_LINA`, `EMAIL_ZAIN`, `EMAIL_HESSA` in
+Infisical `/ci` (staging), repository secrets of the same names as the fallback, and the repository
+variable `CI_MAESTRO_VERSION`. None is written in a file; the runs mask them.
+
+**By hand** (a Release simulator build for staging installed on a booted simulator that is not the
+shared dev one; values from your shell):
+
+```bash
+(cd apps/mobile/device-qa/ios && xcodegen generate --spec project.yml)
+xcodebuild build-for-testing -project apps/mobile/device-qa/ios/DeviceQA.xcodeproj -scheme DeviceQA \
+  -destination "id=<udid>" -derivedDataPath /tmp/device-qa-dd
+apps/mobile/scripts/device-qa-ios.sh --device <udid> --out /tmp/device-qa --derived-data /tmp/device-qa-dd
+```
+
 ## 5. Problems we hit and fixes
 
 | Problem | Cause | Fix |
@@ -313,6 +541,9 @@ What the QA / release session does for the next store build:
 | EAS credits exhausted (2026-10-04) | automatic per-PR/push builds | preview/staging workflows manual-only; local builds for releases |
 | Git pull conflict and a licensed-package stub during EAS setup | installs without tokens create stubs | tokens as EAS secrets; details lost, `TODO(verify)` |
 | Encore Cloud prod deploy failing on build-time `encore test` (not mobile) | seed coverage test timeout | opt-in `SEED_COVERAGE=1` (REMAINING-TASKS 0.1); mobile builds depend on prod API being up |
+| The app opens on "This app isn't configured" | the build had no `EXPO_PUBLIC_API_URL` | check the profile's `environment` and `eas env:list --environment <env>` |
+| A JS change never reaches TestFlight users | the version was bumped (or a build for this runtime is missing), so `staging.yml` built a new binary instead of publishing an update | install the newest TestFlight build |
+| Android 1.1.0 (36) died on open: `Stack.Toolbar on Android requires @expo/ui` (ACA-2387) | expo-router draws header `Stack.Toolbar` on Android through `@expo/ui` (an optional peer), which was not installed | `@expo/ui` in the catalog and `apps/mobile`; guard test `lib/expo-ui-peer.test.ts`; emulator launch smoke (4b) before every Android submit |
 
 ## 6. Automation plan
 

@@ -1,0 +1,493 @@
+# runway.yaml (version 2): what the platform infrastructure needs, as it is TODAY (design docs/plans/runway-standard-design-2026-11-17.md, section 5).
+# Purpose: the AWS CDK app for account-wide and ops stacks (upload scan, security, budgets, registry, status, CI cache, ops apps; ADR 0044),
+#          described as components, each with its own region, data class, image pin, needs, backup and secret names.
+# Scope: infra/platform. (infra/video-analysis, the AWS GPU video stack, was retired on 27 Nov 2026; Vision runs on GCP.)
+# Owner: build-lane (proposed; no CODEOWNERS file exists)
+# Secrets: names only, never a value. Account ids live in the root runway.yaml.
+# yaml-language-server: $schema=../../ci/schemas/runway.v2.schema.json
+version: 2
+unit: infra-platform
+kind: cdk-app
+owner:
+  lane: build-lane
+
+paths:
+  own: [infra/platform]
+  extra:
+    - services/**/bucket.ts
+    - services/platform/files/scan.ts
+    - pnpm-lock.yaml
+    - .github/workflows/infra-platform.yml
+    - .oxfmtrc.jsonc
+    - .oxlintrc.jsonc
+
+ci:
+  stages: [typecheck, lint, test, format]
+
+environments:
+  staging:
+    trigger: push to main (paths of this unit and the workflow) or workflow_dispatch action=deploy (infra-platform.yml); the AcademorixOpsData and AcademorixOpsApps staging stacks only when the variable OPS_APPS_STAGING is true
+    target: stack AcademorixUploadScan-staging
+    approval: none
+    region: me-central-1
+    data: special
+    account: ks
+  production:
+    trigger: after deploy-staging and approve-production on the same run (a push to main or dispatch; the nightly drift job can queue a deploy, which waits for approval too)
+    target: stacks AcademorixInfraCi, AcademorixSecurity, AcademorixBudgets, AcademorixBedrockAccess, AcademorixRegistry, AcademorixUploadScan-production, AcademorixOpsData-production, AcademorixOpsApps-production, AcademorixStatus, AcademorixCiCache
+    approval: approve-production
+    region: me-central-1
+    data: special
+    account: ks
+
+# No GitHub secrets: AWS access is GitHub OIDC only. The Infisical names below are filled by the owner, then a human
+# runs infra/platform/scripts/sync-secrets.sh (sink aws-secretsmanager); each component lists its own.
+secrets:
+  folder: /infra
+  manual:
+    - OPS_TUNNEL_TOKEN
+    - OPS_SMTP_PASSWORD
+    - OPS_STAGING_TUNNEL_TOKEN
+    - OPS_STAGING_SMTP_PASSWORD
+    - STATUS_TUNNEL_TOKEN
+    - STATUS_SMTP_PASSWORD
+    - STATUS_SLACK_WEBHOOK_URL
+    - CI_CACHE_TUNNEL_TOKEN
+    - DOCKERHUB_PULL_CREDENTIALS
+
+variables:
+  - AWS_ACCOUNT_ID
+  - OPS_APPS_STAGING
+  - INFRA_PROFILE
+  - PRODUCTION_APPROVERS
+  - APPROVAL_RUNNER
+
+health:
+  today: no endpoint check. cdk diff runs before every stack deploy, and a nightly job (05:23 UAE) runs CloudFormation drift detection over all stacks and opens or updates an infra-drift issue.
+
+components:
+  # --- the three ops apps and their tunnel (stack AcademorixOpsApps-<stage>, compute only) -----------------------------------
+  chatwoot:
+    kind: third-party-container
+    stack: AcademorixOpsApps-<stage>
+    environments:
+      staging:
+        trigger: infra-platform.yml deploys the stack; the service stays at zero tasks until the owner filled the tunnel token and SMTP key AND set SSM /academorix/infra/staging/access-ready to true; the staging copy exists only with OPS_APPS_STAGING=true
+        target: stack AcademorixOpsApps-staging
+        hosts: [support-staging.academorix.com]
+        region: me-central-1
+        data: personal
+        approval: none
+        state: planned
+        account: ks
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; the service stays at zero tasks until the same secrets are filled AND SSM /academorix/infra/production/access-ready is true (Cloudflare Access in front of the admin hosts)
+        target: stack AcademorixOpsApps-production
+        hosts: [support.academorix.com]
+        region: me-central-1
+        data: personal
+        approval: approve-production
+        state: planned
+        account: ks
+    image:
+      name: chatwoot/chatwoot
+      tag: v4.19.1
+      digest: sha256:a0d571a3a2f78f4fa4b1d7c21a53309c0184068d6021b3664ab37788faef04c1
+      upgrade: pr
+    needs:
+      - { kind: postgres, provided-by: component:ops-data, note: "its own database and role on the shared ops RDS, made by the db-init container" }
+      - { kind: redis, provided-by: component:ops-data, note: "logical Valkey database 0" }
+      - { kind: object-storage, provided-by: aws-managed, note: "its own private attachments bucket (created in the ops-data stack)" }
+    secrets:
+      folder: aws-secretsmanager
+      sinks:
+        aws-secretsmanager:
+          - academorix/ops/<stage>/chatwoot/db-password
+          - academorix/ops/<stage>/chatwoot/secret-key-base
+    backup:
+      what: its database on the shared ops RDS and its attachments bucket (versioned, previous versions kept 90 days)
+      every: point-in-time recovery for 14 days, plus daily AWS Backup kept 35 days (monthly kept 1 year in production); see component ops-data
+    cost: counted in the ops-apps cost tag, budget US$600 a month for all of it (config.ts); ADR 0044 estimates about US$260 a month for the production ops apps and data together
+    notes:
+      - Web and worker tasks (ARM64 Fargate). Conversations may mention a child, hence personal data (PII table in AGENTS.md); never special category.
+      - The tag and digest are the multi-arch index digest from Docker Hub, as in src/constructs/images.ts. No file records a restore test of this database.
+      - Before the Access flag is set it runs zero tasks, because Chatwoot gives its first admin to whoever arrives first.
+
+  twenty:
+    kind: third-party-container
+    stack: AcademorixOpsApps-<stage>
+    environments:
+      staging:
+        trigger: infra-platform.yml deploys the stack; the service stays at zero tasks until the owner filled the tunnel token and SMTP key AND set SSM /academorix/infra/staging/access-ready to true; the staging copy exists only with OPS_APPS_STAGING=true
+        target: stack AcademorixOpsApps-staging
+        hosts: [crm-staging.academorix.com]
+        region: me-central-1
+        data: personal
+        approval: none
+        state: planned
+        account: ks
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; the service stays at zero tasks until the same secrets are filled AND SSM /academorix/infra/production/access-ready is true (Cloudflare Access in front of the admin hosts)
+        target: stack AcademorixOpsApps-production
+        hosts: [crm.academorix.com]
+        region: me-central-1
+        data: personal
+        approval: approve-production
+        state: planned
+        account: ks
+    image:
+      name: twentycrm/twenty
+      tag: v2.57.1
+      digest: sha256:c18a4fb9d3cb6cb12d0ed580203c0eff1bd6500d11127b4df55ec47d4a7e24ba
+      upgrade: pr
+    needs:
+      - { kind: postgres, provided-by: component:ops-data, note: "its own database and role on the shared ops RDS" }
+      - { kind: redis, provided-by: component:ops-data, note: "logical Valkey database 1" }
+      - { kind: object-storage, provided-by: aws-managed, note: "its own private files bucket (created in the ops-data stack)" }
+    secrets:
+      folder: aws-secretsmanager
+      sinks:
+        aws-secretsmanager:
+          - academorix/ops/<stage>/twenty/db-password
+          - academorix/ops/<stage>/twenty/encryption-key
+          - academorix/ops/<stage>/twenty/app-secret
+    backup:
+      what: its database on the shared ops RDS and its files bucket (versioned, previous versions kept 90 days)
+      every: point-in-time recovery for 14 days, plus daily AWS Backup kept 35 days (monthly kept 1 year in production); see component ops-data
+    cost: counted in the ops-apps cost tag, budget US$600 a month for all of it (config.ts); ADR 0044 estimates about US$260 a month for the production ops apps and data together
+    notes:
+      - Server and worker tasks. Holds Academorix's own sales pipeline (academy contacts), hence personal data; no academy member, athlete or family data (PII table in AGENTS.md).
+      - Rotating encryption-key needs FALLBACK_ENCRYPTION_KEY (see the secret's description in ops-data-stack.ts). No file records a restore test of this database.
+
+  glitchtip:
+    kind: third-party-container
+    stack: AcademorixOpsApps-<stage>
+    environments:
+      staging:
+        trigger: infra-platform.yml deploys the stack; the service stays at zero tasks until the owner filled the tunnel token and SMTP key AND set SSM /academorix/infra/staging/access-ready to true; the staging copy exists only with OPS_APPS_STAGING=true
+        target: stack AcademorixOpsApps-staging
+        hosts: [errors-staging.academorix.com]
+        region: me-central-1
+        data: none
+        approval: none
+        state: planned
+        account: ks
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; the service stays at zero tasks until the same secrets are filled AND SSM /academorix/infra/production/access-ready is true (Cloudflare Access in front of the admin hosts)
+        target: stack AcademorixOpsApps-production
+        hosts: [errors.academorix.com]
+        region: me-central-1
+        data: none
+        approval: approve-production
+        state: planned
+        account: ks
+    image:
+      name: glitchtip/glitchtip
+      tag: 6.2.6
+      digest: sha256:a3d8eb1b36c1e1603d55ab32711ea3dd8115874742a781a57391a62a16e0dff6
+      upgrade: pr
+    needs:
+      - { kind: postgres, provided-by: component:ops-data, note: "its own database and role on the shared ops RDS" }
+      - { kind: redis, provided-by: component:ops-data, note: "logical Valkey database 2" }
+      - { kind: object-storage, provided-by: aws-managed, note: "its own private bucket (created in the ops-data stack)" }
+    secrets:
+      folder: aws-secretsmanager
+      sinks:
+        aws-secretsmanager:
+          - academorix/ops/<stage>/glitchtip/db-password
+          - academorix/ops/<stage>/glitchtip/secret-key
+    cost: counted in the ops-apps cost tag, budget US$600 a month for all of it (config.ts); ADR 0044 estimates about US$260 a month for the production ops apps and data together
+    notes:
+      - Crash reports carry no personal data by the ADR 0008 rules (no user, IP, screenshots or replay), so the class is none. Its database sits in the same ops RDS, which component ops-data backs up.
+      - The lean profile runs web and worker in one task (all_in_one); INFRA_PROFILE=enterprise splits them.
+
+  cloudflared:
+    kind: third-party-container
+    stack: AcademorixOpsApps-<stage>
+    environments:
+      staging:
+        trigger: infra-platform.yml deploys the stack; zero tasks until the tunnel token is filled and the staging access-ready flag is true; the staging copy exists only with OPS_APPS_STAGING=true
+        target: stack AcademorixOpsApps-staging
+        region: me-central-1
+        data: none
+        approval: none
+        state: planned
+        account: ks
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; zero tasks until the tunnel token is filled and the production access-ready flag is true
+        target: stack AcademorixOpsApps-production
+        region: me-central-1
+        data: none
+        approval: approve-production
+        state: planned
+        account: ks
+    image:
+      name: cloudflare/cloudflared
+      tag: 2026.10.7
+      digest: sha256:4955524aeaa379e154023d5a027c250f7b35041a2e7e950cf13f144bc9b9c5ba
+      upgrade: pr
+    secrets:
+      folder: aws-secretsmanager
+      manual: [OPS_TUNNEL_TOKEN, OPS_STAGING_TUNNEL_TOKEN]
+      sinks:
+        aws-secretsmanager:
+          - academorix/ops/<stage>/cloudflare-tunnel-token
+    cost: counted in the ops-apps cost tag, budget US$600 a month for all of it (config.ts)
+    notes:
+      - The tunnel connector that publishes the three ops hosts (one task, or ops.<stage>.tunnelReplicas). It stores nothing.
+      - The same image and digest also run as a sidecar in the status and ci-cache components (pulled from Docker Hub there).
+      - The tunnel token is made in Cloudflare by the owner (runbook section 5), put into Infisical /infra, then copied by a human with sync-secrets.sh.
+
+  # --- the shared tools and platform stacks -----------------------------------------------------------------------------------
+  status:
+    kind: third-party-container
+    stack: AcademorixStatus
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; zero tasks until the status tunnel token and SMTP key are filled (status.run)
+        target: stack AcademorixStatus
+        hosts: [status.academorix.com]
+        region: eu-west-1
+        data: none
+        approval: approve-production
+        account: ks
+        exception: status-page
+    image:
+      name: twinproduction/gatus
+      tag: v5.38.0
+      digest: sha256:085ed63da963728965d00a3c78aa6167e3bf135218485b893201758e079e8415
+      upgrade: pr
+    secrets:
+      folder: aws-secretsmanager
+      manual: [STATUS_TUNNEL_TOKEN, STATUS_SMTP_PASSWORD, STATUS_SLACK_WEBHOOK_URL]
+      sinks:
+        aws-secretsmanager:
+          - academorix/status/cloudflare-tunnel-token
+          - academorix/status/smtp-password
+          - academorix/status/slack-webhook-url
+    cost: component tag status, budget US$40 a month (config.ts); ADR 0044 estimates about US$15
+    notes:
+      - Gatus status page and outside-in monitor, eu-west-1 on purpose so it survives a UAE outage; it holds check results only (history in SQLite on encrypted EFS with automatic backups). The region is allowed by the root exception status-page.
+      - One Fargate task with a config-writer init container (busybox) and a cloudflared sidecar; no load balancer and no inbound port. The Slack webhook is optional.
+      - There is only a production stack; no staging copy exists.
+
+  ops-data:
+    kind: platform-stack
+    stack: AcademorixOpsData-<stage>
+    environments:
+      staging:
+        trigger: infra-platform.yml deploys the stack, only when the variable OPS_APPS_STAGING is true
+        target: stack AcademorixOpsData-staging
+        region: me-central-1
+        data: personal
+        approval: none
+        state: planned
+        account: ks
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production (on the first run, after the security stack, which owns the alerts topic)
+        target: stack AcademorixOpsData-production
+        region: me-central-1
+        data: personal
+        approval: approve-production
+        account: ks
+    secrets:
+      folder: aws-secretsmanager
+      manual: [OPS_SMTP_PASSWORD, OPS_STAGING_SMTP_PASSWORD]
+      sinks:
+        aws-secretsmanager:
+          - academorix/ops/<stage>/rds-master
+          - academorix/ops/<stage>/redis-auth
+          - academorix/ops/<stage>/smtp-password
+    backup:
+      what: the ops PostgreSQL 17 instance (a database per app) and, in production, Valkey snapshots; the attachment buckets are versioned with previous versions kept 90 days
+      every: point-in-time recovery for 14 days, daily AWS Backup kept 35 days, monthly AWS Backup kept 1 year (production only); Valkey keeps 3 snapshots in production, none in staging
+    cost: component tag ops-apps, budget US$600 a month shared with the ops apps (config.ts); ADR 0044 estimates about US$260 a month for production data and apps (lean profile), about US$200 for the staging copy while it runs
+    notes:
+      - "The stateful half of the ops apps in me-central-1: VPC with three subnet tiers, KMS key, RDS PostgreSQL 17, ElastiCache Valkey, one private S3 bucket per app (Chatwoot, Twenty, GlitchTip), generated secrets, an AWS Backup vault and plan, and alarms to the alerts topic. Production keeps the data on stack deletion and has deletion protection."
+      - The data class is personal (Chatwoot conversations may mention a child; Twenty holds academy contacts); no special category lives here.
+      - Lean profile by default (single-AZ, one Valkey node); INFRA_PROFILE=enterprise adds Multi-AZ and a replica. Restore steps are in docs/runbooks/infra-platform.md; no file records a restore test.
+      - The staging stack exists only with OPS_APPS_STAGING=true; the owner-filled SMTP key is filled by hand and checked for presence only.
+
+  upload-scan:
+    kind: platform-stack
+    stack: AcademorixUploadScan-<stage>
+    environments:
+      staging:
+        trigger: push to main (paths of this unit and the workflow) or workflow_dispatch action=deploy (infra-platform.yml); protects the Encore staging-aws upload buckets
+        target: stack AcademorixUploadScan-staging
+        region: me-central-1
+        data: special
+        approval: none
+        account: ks
+      production:
+        trigger: after deploy-staging and approve-production on the same run; protects the Encore prod-aws upload buckets (the deploy fails if none can be found unless the owner pins them in SSM)
+        target: stack AcademorixUploadScan-production
+        region: me-central-1
+        data: special
+        approval: approve-production
+        account: ks
+    backup:
+      what: nothing is kept on purpose; the scan-staging bucket is a transient copy (every object and version gone after one day), the original stays in Encore's own care-files bucket
+      every: not applicable (one-day expiry)
+    cost: component tag upload-scan, budget US$40 a month (config.ts); ADR 0044 estimates US$5 to 20 in production and US$1 to 2 in staging
+    notes:
+      - GuardDuty Malware Protection for S3 on the scan-staging bucket (academorix-scan-<staging|prod>-aws) and on every Encore upload bucket (care-files), the files service's scan IAM user (no access key, the owner makes it), and an EventBridge rule that sends THREATS_FOUND to the alerts topic.
+      - "The class is special because the scan copy can hold any upload, including medical documents and safeguarding evidence; it is deleted after one day. No file states a class for this stack: this is the cautious reading, change it to personal if the owner decides uploads in care-files are not special category."
+      - The Encore bucket names exist only after Encore provisions them, so deploy discovers them (scripts/discover-encore-buckets.sh).
+
+  security:
+    kind: platform-stack
+    stack: AcademorixSecurity
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production (account-wide, one copy)
+        target: stack AcademorixSecurity
+        region: me-central-1
+        data: none
+        approval: approve-production
+        account: ks
+    secrets:
+      folder: aws-secretsmanager
+      manual: [BETTERSTACK_CLOUDWATCH_URL]
+      sinks:
+        aws-secretsmanager:
+          - academorix/alerts/betterstack-cloudwatch-url
+    cost: component tag security, budget US$60 a month (config.ts); ADR 0044 estimates US$15 to 30
+    notes:
+      - "AWS alarms reach the on-call through Better Stack's Amazon CloudWatch integration (ACA-8): once the owner filled academorix/alerts/betterstack-cloudwatch-url, the alerts topic subscribes that HTTPS endpoint instead of the alert email (ci-context.sh passes alerts.betterStack)."
+      - "The account's security baseline: the alerts topic (academorix-infra-alerts), CloudTrail in all regions (kept 400 days, log file validation), IAM Access Analyzer, GuardDuty and AWS Config; each can be switched off by a flag when the account already had one (bootstrap.sh detects it)."
+      - CloudTrail holds API-call records of the AWS account, not academy data, so the class is none. Its trail covers every region, which is not a place personal data is stored.
+
+  registry:
+    kind: platform-stack
+    stack: AcademorixRegistry
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; the pull-through rule exists only after the owner filled the Docker Hub credential, and the apps use the cache only after the owner set the registry-verified flag
+        target: stack AcademorixRegistry
+        region: me-central-1
+        data: none
+        approval: approve-production
+        account: ks
+    secrets:
+      folder: aws-secretsmanager
+      manual: [DOCKERHUB_PULL_CREDENTIALS]
+      sinks:
+        aws-secretsmanager:
+          - ecr-pullthroughcache/docker-hub
+    cost: counted in the ops-apps cost tag (config.ts); ADR 0044 estimates about US$1 a month
+    notes:
+      - "The ECR pull-through cache for Docker Hub: the same pinned tags and digests as the component images, but a deploy or task restart no longer depends on Docker Hub's limits or availability."
+      - "Declared exception (owner decision 5 of the runway standard): the registry sits in the KS account because the apps that pull from it run there; it is deploy-side, not a build resource."
+
+  ci-cache:
+    kind: platform-stack
+    stack: AcademorixCiCache
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production; zero tasks until the CI cache tunnel token is filled (ciCache.run)
+        target: stack AcademorixCiCache
+        hosts: [turbo-cache.academorix.com, turbo-cache-write.academorix.com]
+        region: me-central-1
+        data: none
+        approval: approve-production
+        account: ks
+    image:
+      name: ducktors/turborepo-remote-cache
+      tag: 2.14.5
+      digest: sha256:58f0aeeb78d9e5de6ff0fe989fcfaa7ca3df467769780e378a87af8d24806b48
+      upgrade: pr
+    needs:
+      - { kind: object-storage, provided-by: in-unit, note: "its own private artifacts bucket, artifacts expire after 14 days" }
+    secrets:
+      folder: aws-secretsmanager
+      manual: [CI_CACHE_TUNNEL_TOKEN]
+      sinks:
+        aws-secretsmanager:
+          - academorix/ci-cache/cloudflare-tunnel-token
+          - academorix/ci-cache/turbo-token-read
+          - academorix/ci-cache/turbo-token-write
+    cost: component tag ci-cache, budget US$40 a month (config.ts); ADR 0044 estimates US$20 to 30
+    notes:
+      - "Declared exception (owner decision 5 of the runway standard): this is a BUILD resource that sits in the KS (staging and production) account, against the spirit of the account rule; moving it to the figentra account is separate work."
+      - "The Turborepo remote cache for CI: build artifacts only, no personal data. One task runs the server twice on one bucket, a read-only host for pull requests and a read-write host whose token only push jobs on main or integrate/* hold."
+      - The two cache tokens are generated by CloudFormation and never leave AWS Secrets Manager except to CI by the runbook's section 10 steps. A cloudflared sidecar publishes both hosts.
+
+  budgets:
+    kind: managed-service
+    stack: AcademorixBudgets
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production
+        target: stack AcademorixBudgets
+        region: us-east-1
+        data: none
+        approval: approve-production
+        account: ks
+        exception: budgets
+    cost: no budget of its own; ADR 0044 estimates US$0 to 4 a month (custom-resource Lambda)
+    notes:
+      - AWS Budgets lives in us-east-1 (AWS::Budgets::Budget is not available in me-central-1); the stack holds budget definitions only. The region is allowed by the root exception budgets.
+      - Monthly budgets, alerting the owner at 50, 80 and 100% of actual spend and 100% of forecast, in US$ (config.ts defaults, each a CDK context flag) - account 1500, ops-apps 600, security 60, upload-scan 40, status 40, ci-cache 40, video-worker 150 (the video worker's own app), Bedrock 200.
+
+  bedrock-access:
+    kind: platform-stack
+    stack: AcademorixBedrockAccess
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production
+        target: stack AcademorixBedrockAccess
+        region: me-central-1
+        data: none
+        approval: approve-production
+        account: ks
+    cost: IAM only; Bedrock usage has its own monthly budget of US$200 (config.ts)
+    notes:
+      - "The IAM user academorix-bedrock (no console password, no access key): it may only invoke zai.glm-5 in eu-north-1 with a long-term Bedrock API key; an explicit deny stops everything else. The stack itself stores nothing."
+      - Model calls in eu-north-1 are the AI-processing exception of 2026-11-12 (root exception ai-processing); the prompts are not stored here.
+      - The owner makes the Bedrock API key by hand and puts it in Infisical (runbook section 8). The Infisical name of that key is not stated in any file in this unit, so it is not listed.
+
+  ci-roles:
+    kind: platform-stack
+    stack: AcademorixInfraCi
+    environments:
+      production:
+        trigger: infra-platform.yml deploys the stack after approve-production (the owner deploys it ONCE first with admin credentials through scripts/bootstrap.sh)
+        target: stack AcademorixInfraCi
+        region: me-central-1
+        data: none
+        approval: approve-production
+        account: ks
+    cost: IAM only (ADR 0044 estimates US$0)
+    notes:
+      - "The GitHub OIDC roles for infra-platform.yml: academorix-infra-plan (read-only, for pull requests and the nightly drift job) and academorix-infra-deploy-staging and -production (only jobs of this workflow file on main, in the matching GitHub Environment). No AWS access key exists anywhere."
+      - The roles assume the CDK bootstrap roles in me-central-1, eu-west-1 and us-east-1, the three regions the app deploys into.
+
+legacy:
+  build:
+    command: pnpm --filter @academorix/infra-platform exec cdk synth --quiet
+    note: CI runs this with placeholder context values (alertEmail and the upload buckets); deploy-stacks.sh runs cdk diff and deploy per stack with the real context from infra/platform/scripts/ci-context.sh.
+  checks:
+    - pnpm --filter @academorix/infra-platform typecheck
+    - pnpm --filter @academorix/infra-platform lint
+    - pnpm --filter @academorix/infra-platform test
+    - pnpm --filter @academorix/infra-platform format:check
+  deploy:
+    by: workflow
+    workflows: [infra-platform.yml]
+    script: infra/platform/scripts/deploy-stacks.sh
+  triggers:
+    - infra/platform/**
+    - services/**/bucket.ts
+    - services/platform/files/scan.ts
+    - pnpm-lock.yaml
+    - .github/workflows/infra-platform.yml
+
+notes:
+  - Account-wide infrastructure, not a product app, in three regions. AcademorixBudgets deploys to us-east-1 and AcademorixStatus to eu-west-1; every other stack is me-central-1, so the unit's own environments say me-central-1 and each component names its own region.
+  - The unit's data class is the highest of its components (special, from upload-scan); personal data is only ever in the me-central-1 components (ADR 0044).
+  - The manual secrets are filled by the owner in Infisical and copied to AWS Secrets Manager by a human (sync-secrets.sh), then checked for presence only (docs/runbooks/infra-platform.md). Generated secrets are made by CloudFormation and never output.
+  - The image pins (tag and digest) are copied from src/constructs/images.ts, which stays the source until it reads this file. The helper images (postgres 17.12 for the one-time database init, busybox 1.37.0 for the status config writer) are in images.ts only; a component here carries one image.
+  - "ci.stages has no build stage: the package has no build script (the CDK build is cdk synth, in legacy.build)."
+  - infra-platform.yml's push paths do not include pnpm-lock.yaml (a lockfile change alone does not start it) and its pull_request paths add services/**/bucket.ts. The workflow pins its actions to commit SHAs.
+  - No figentra.yaml exists for infra/platform; the one-time owner step bootstrap.sh never runs in CI.

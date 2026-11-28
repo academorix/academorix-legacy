@@ -81,6 +81,13 @@ const redirect = (location: string, cookies: string[] = []) => {
 export const EDGE_PROOF_HEADER = "x-academorix-edge-proof";
 
 /**
+ * The host this page was served on, set by this Worker on every proxied API call (the visitor's own value is
+ * dropped first): how the API's venue imagery proxy knows the custom domain (services/academy/facilities
+ * map-imagery-core.ts CUSTOM_HOST_HEADER, ACA-1914). The API still checks it is the caller's academy's.
+ */
+export const CUSTOM_HOST_HEADER = "x-academorix-custom-host";
+
+/**
  * The client's address for the API's per-IP limits (a Worker subrequest has its own). The API
  * honours the forwarded address only with `edgeProof` (the Worker's `EDGE_WORKER_SHARED_SECRET`
  * binding, never a file value); unset, it limits by the Worker's own address.
@@ -164,6 +171,10 @@ export async function proxyApi(
   // Cloudflare reads a same-zone subrequest's CF-Connecting-IP from x-real-ip: never the visitor's
   // own value, always the address the edge saw for this request.
   headers.delete("x-real-ip");
+  // The API reads the page's host from this header (the Origin and Referer are dropped above): only
+  // ever the host this request reached, never a value the visitor sent (ACA-1914, venue imagery).
+  headers.delete(CUSTOM_HOST_HEADER);
+  headers.set(CUSTOM_HOST_HEADER, url.hostname.toLowerCase());
   const connecting = req.headers.get("cf-connecting-ip")?.trim();
   if (connecting) headers.set("x-real-ip", connecting);
   for (const [k, v] of Object.entries(clientIpHeaders(req, edgeProof))) headers.set(k, v);

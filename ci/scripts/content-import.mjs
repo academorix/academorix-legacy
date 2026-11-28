@@ -22,10 +22,18 @@ import { appendFileSync, readFileSync } from "node:fs";
 import { basename } from "node:path";
 import { fileURLToPath } from "node:url";
 
+/** A change-set file name, matched against the WHOLE string (the workflow's check uses the same source). */
 export const FILE_NAME = /^change-[a-z0-9][a-z0-9.-]*\.ndjson$/;
 const API_VERSION = "2025-09-01";
 /** Fields Sanity sets on write; never part of the comparison. */
 const SYSTEM = new Set(["_rev", "_createdAt", "_updatedAt", "_system"]);
+/**
+ * Ids the import never writes: drafts, release versions (`versions.<release>.<id>`), Sanity's own system
+ * documents (`_.…`, `system.…`). ACA-2150: a seed change set holds published documents only.
+ */
+export const REFUSED_ID_PREFIXES = ["drafts.", "versions.", "system.", "_."];
+/** Types the import never writes: Sanity's own (`system.…`, `sanity.…` such as `sanity.imageAsset`). */
+export const REFUSED_TYPE_PREFIXES = ["system.", "sanity."];
 
 /** The documents of an ndjson change set; throws on anything the import must not do. */
 export function readChangeSet(text, name) {
@@ -42,8 +50,11 @@ export function readChangeSet(text, name) {
     }
     if (typeof d._id !== "string" || !d._id) throw new Error(`line ${i + 1}: no _id`);
     if (typeof d._type !== "string" || !d._type) throw new Error(`line ${i + 1}: no _type`);
-    if (d._id.startsWith("drafts.") || d._id.startsWith("_.") || d._type.startsWith("system."))
-      throw new Error(`line ${i + 1}: ${d._id} is a draft or system document`);
+    if (
+      REFUSED_ID_PREFIXES.some((p) => d._id.startsWith(p)) ||
+      REFUSED_TYPE_PREFIXES.some((p) => d._type.startsWith(p))
+    )
+      throw new Error(`line ${i + 1}: ${d._id} is a draft, version or system document`);
     if (seen.has(d._id)) throw new Error(`line ${i + 1}: ${d._id} twice`);
     seen.add(d._id);
     docs.push(d);
@@ -52,7 +63,8 @@ export function readChangeSet(text, name) {
   return docs;
 }
 
-export const sha256 = (text) => createHash("sha256").update(text).digest("hex");
+/** sha256 of the file's raw bytes (a Buffer); never of decoded text, so a byte the decoder changes still counts. */
+export const sha256 = (bytes) => createHash("sha256").update(bytes).digest("hex");
 
 /** One line for the approval issue: "N documents: id (en, ar), …", at most `max` characters. */
 export function shortLine(docs, max = 300) {
@@ -133,10 +145,11 @@ export async function fetchDocs(ids, { projectId, dataset, token, fetchImpl = fe
 }
 
 async function main([cmd, file, expectedSha]) {
-  const text = readFileSync(file, "utf8");
-  const docs = readChangeSet(text, file);
+  // ACA-2150: hash the raw bytes; parse the decoded text.
+  const bytes = readFileSync(file);
+  const docs = readChangeSet(bytes.toString("utf8"), file);
   if (cmd === "summary") {
-    const hash = sha256(text);
+    const hash = sha256(bytes);
     const out = process.env.GITHUB_OUTPUT;
     const line = shortLine(docs).replace(/[\r\n]/g, " ");
     if (out) appendFileSync(out, `sha256=${hash}\ncount=${docs.length}\nshort=${line}\n`);
@@ -146,7 +159,7 @@ async function main([cmd, file, expectedSha]) {
     return 0;
   }
   if (cmd === "same") {
-    const hash = sha256(text);
+    const hash = sha256(bytes);
     if (!/^[0-9a-f]{64}$/.test(expectedSha ?? ""))
       throw new Error("no approved sha256 to compare with");
     if (hash !== expectedSha) {

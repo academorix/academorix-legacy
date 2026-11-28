@@ -19,6 +19,7 @@ import {
   VideoTrackIdentityRow,
 } from "./entities";
 import { getOrm } from "./orm";
+import { matchSample } from "./pipeline";
 import type { VideoMatchEventsWire } from "./wire";
 
 /*
@@ -60,15 +61,15 @@ export const videoMatchEvents = api(
         );
         const events = await em.find(
           VideoEventRow,
-          { matchId: m.id as never },
+          { matchId: m.id as never, removedAt: null },
           { orderBy: { tMs: "asc" }, limit: MAX_EVENTS },
         );
-        const total = await em.count(VideoEventRow, { matchId: m.id as never });
+        const total = await em.count(VideoEventRow, { matchId: m.id as never, removedAt: null });
         const metrics = await em.find(VideoPlayerMetricRow, { matchId: m.id as never });
-        return { m, ids, events, total, metrics };
+        return { m, ids, events, total, metrics, sample: await matchSample(em, m.id) };
       });
       if (!found) return { fixtureId: f.fixtureId, match: null };
-      const { m, ids, events, total, metrics } = found;
+      const { m, ids, events, total, metrics, sample } = found;
       const firstNames = new Map(
         f.roster.map((r) => [r.athleteId, r.name.split(" ")[0] ?? r.name] as const),
       );
@@ -112,8 +113,8 @@ export const videoMatchEvents = api(
             kind: e.kind,
             tMs: e.tMs,
             trackId: e.trackId ?? null,
-            xM: e.xM,
-            yM: e.yM,
+            xM: e.xM ?? null,
+            yM: e.yM ?? null,
             confidence: e.confidence,
           })),
           metrics: metrics
@@ -126,6 +127,7 @@ export const videoMatchEvents = api(
               confidence: x.confidence,
             })),
           eventsLeftOut: Math.max(0, total - events.length),
+          sample,
         },
       };
     }),

@@ -2,19 +2,22 @@ import { useApprovals, useExpenses } from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { useCan } from "@academorix/tenancy";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
-import { Inbox } from "lucide-react-native";
+import { ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { useNow } from "@/components/coach/use-now";
 import { KIND_LABEL } from "@/components/staff/decision-bar";
+import { InboxKindTile } from "@/components/staff/inbox-kind-tile";
 import { Empty } from "@/components/ui/empty";
+import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { QueryPending } from "@/components/ui/screen";
-import { Card } from "@/components/ui/section";
+import { Rise } from "@/components/ui/rise";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { relativeFromNow } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
-import { needsAction, slaState, type NeedsActionItem } from "@/lib/needs-action";
+import { needsAction, previewText, slaState, type NeedsActionItem } from "@/lib/needs-action";
 
 /** Approvals (module `frontDesk`) + submitted expenses (`expenses`, `expenses.view`). */
 export function useNeedsAction() {
@@ -41,52 +44,96 @@ export function useNeedsAction() {
 export const needsActionHref = (i: Pick<NeedsActionItem, "type" | "id">) =>
   `/staff/${i.type}/${encodeURIComponent(i.id)}` as const;
 
-/** The Inbox "Needs action" segment (spec 054 D6): oldest first, SLA badge, tap for the sheet. */
-export function NeedsActionList({ data }: { data: ReturnType<typeof useNeedsAction> }) {
+/**
+ * The Inbox "Needs action" list (spec 054 D6): oldest first, SLA word on each row, tap for the
+ * sheet. `limit` shows only the first few (the Today and Inbox previews). Rows arrive in order.
+ * Nothing here decides anything: the sheet asks the server's `can` flags.
+ */
+export function NeedsActionList({
+  data,
+  limit,
+  compact = false,
+}: {
+  data: ReturnType<typeof useNeedsAction>;
+  limit?: number;
+  compact?: boolean;
+}) {
   const { t } = useI18n();
+  const now = useNow(60_000);
   if (data.loading) return <QueryPending query={data.queries} />;
-  if (!data.items.length) return <Empty icon={Inbox} title={t("mobile.staff.needsAction.empty")} />;
-  const now = new Date();
+  if (!data.items.length)
+    return (
+      <Empty
+        testID="staffInbox.needsAction.empty"
+        compact={compact}
+        illustration="empty-inbox"
+        title={t("mobile.staff.needsAction.empty")}
+        description={t("mobile.staff.needsAction.emptyBody")}
+      />
+    );
+  const shown = limit ? data.items.slice(0, limit) : data.items;
   return (
-    <View className="gap-3">
-      {data.items.map((i) => (
-        <NeedsActionRow key={`${i.type}:${i.id}`} item={i} now={now} />
+    <View className="gap-3" testID="staffInbox.needsAction.list">
+      {shown.map((i, n) => (
+        <Rise key={`${i.type}:${i.id}`} index={n}>
+          <NeedsActionRow item={i} now={now} preview={compact} />
+        </Rise>
       ))}
     </View>
   );
 }
 
-function NeedsActionRow({ item, now }: { item: NeedsActionItem; now: Date }) {
+/**
+ * One request: the academy's accent stripe (a request belongs to the academy, not to a
+ * programme), the kind's pictogram, the title and what is asked, the SLA as a word and an icon,
+ * and under the row who asked and the amount (integer minor units through `formatMoney`).
+ */
+export function NeedsActionRow({
+  item,
+  now,
+  preview = false,
+}: {
+  item: NeedsActionItem;
+  now: Date;
+  /** The Today and Inbox previews: no child's name, document type or free text (`previewText`, F44). */
+  preview?: boolean;
+}) {
   const { t } = useI18n();
   const sla = slaState(item, now);
   const kind = t(item.kind ? KIND_LABEL[item.kind] : "mobile.staff.kind.expense");
+  const shown = preview
+    ? previewText(item, kind)
+    : { title: item.title, subtitle: item.summary || kind };
   return (
-    <PressableFeedback
-      accessibilityRole="button"
-      accessibilityLabel={t("mobile.staff.needsAction.rowLabel", { kind, title: item.title })}
+    <StripeRow
+      testID={`staffInbox.needsAction.${item.type}.${item.id}`}
+      title={shown.title}
+      subtitle={shown.subtitle}
+      subtitleLines={2}
+      accessibilityLabel={t("mobile.staff.needsAction.rowLabel", {
+        kind,
+        // A kind-only preview has no title of its own: "Document: Request", not "Document: Document".
+        title: shown.title === kind ? t("mobile.staff.needsAction.approvalTitle") : shown.title,
+      })}
       onPress={() => router.push(needsActionHref(item))}
-    >
-      <Card className="gap-1">
-        <View className="flex-row items-center justify-between gap-2">
-          <Text className="font-body text-xs uppercase text-muted">{kind}</Text>
+      leading={<InboxKindTile kind={item.kind} />}
+      trailing={
+        <View className="flex-row items-center gap-2">
           {sla === "overdue" ? (
             <Pill tone="danger" label={t("mobile.staff.needsAction.overdue")} />
           ) : sla === "due_soon" ? (
             <Pill tone="warning" label={t("mobile.staff.needsAction.dueSoon")} />
           ) : null}
+          <Icon as={ChevronRight} mirror size={16} color="muted" />
         </View>
-        <Text className="font-body-semibold text-base text-foreground">{item.title}</Text>
-        {item.summary ? (
-          <Text className="font-body text-sm text-muted" numberOfLines={2}>
-            {item.summary}
-          </Text>
-        ) : null}
-        <View className="flex-row justify-between gap-2">
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.staff.needsAction.requested", {
+      }
+      footer={
+        <View className="flex-row items-center justify-between gap-2">
+          <Text numberOfLines={1} className="flex-1 font-body text-sm text-muted">
+            {`${kind} · ${t("mobile.staff.needsAction.requested", {
               name: item.requestedByName,
               when: relativeFromNow(item.requestedAt, now),
-            })}
+            })}`}
           </Text>
           {item.amount ? (
             <Text className="font-body-semibold text-sm text-foreground">
@@ -94,7 +141,7 @@ function NeedsActionRow({ item, now }: { item: NeedsActionItem; now: Date }) {
             </Text>
           ) : null}
         </View>
-      </Card>
-    </PressableFeedback>
+      }
+    />
   );
 }

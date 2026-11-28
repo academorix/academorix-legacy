@@ -1,7 +1,10 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  demoAddressesSuppressed,
   isProduction,
+  PRODUCTION_ENVIRONMENTS,
+  STAGING_SEED_ENVIRONMENTS,
   openDevSeedAllowed,
   resetAllowed,
   reviewSeedAllowed,
@@ -46,15 +49,76 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
     expect(open(cloud)).toEqual(all(cloud, false));
   });
 
-  it("staging loads the full demo world and may be wiped (owner decision 2026-10-04)", () => {
+  it("staging-gcp and staging-aws load the full demo world and may be wiped, by exact name (ACA-2016)", () => {
+    const envs = [
+      env("staging-gcp", "production", "gcp"), // production-typed, still the staging family
+      env("staging-aws", "production", "aws"),
+      env(" Staging-GCP ", "production", "gcp"),
+      env("staging-aws", "development", "aws"),
+    ];
+    expect(envs.some(isProduction)).toBe(false);
+    expect(STAGING_SEED_ENVIRONMENTS).toEqual(["staging-gcp", "staging-aws"]);
+    expect(answers(envs, "demo")).toEqual(all(envs, true));
+    expect(answers(envs, "test-academy")).toEqual(all(envs, true));
+    expect(resets(envs)).toEqual(all(envs, true));
+    // Still only through the SeedKey-protected /ops/* triggers.
+    expect(open(envs)).toEqual(all(envs, false));
+  });
+
+  it("plain staging (the old environment awaiting deletion) is NOT seedable, whatever its type (CTO 24 Nov)", () => {
     const envs = [
       env("staging", "development", "encore"),
       env("staging", "production", "aws"),
       env(" Staging ", "production", "gcp"),
+      env("staging", "ephemeral", "encore"),
     ];
-    expect(answers(envs, "demo")).toEqual(all(envs, true));
-    expect(answers(envs, "test-academy")).toEqual(all(envs, true));
-    expect(resets(envs)).toEqual(all(envs, true));
+    expect(envs.some(isProduction)).toBe(false); // still not production: only refused for seeding
+    expect(answers(envs, "demo")).toEqual(all(envs, false));
+    expect(answers(envs, "test-academy")).toEqual(all(envs, false));
+    expect(resets(envs)).toEqual(all(envs, false));
+    expect(open(envs)).toEqual(all(envs, false));
+  });
+
+  it("a look-alike of a staging name is refused, whatever type it declares (ACA-2016)", () => {
+    const envs = [
+      env("staging-gcp-2", "production", "gcp"),
+      env("staging-gcp-live", "development", "gcp"),
+      env("staging-prod", "production", "aws"),
+      env("staging-eu", "production", "gcp"),
+      env("staging-eu", "development", "encore"),
+      env("staging-x", "ephemeral", "encore"),
+    ];
+    expect(answers(envs, "demo")).toEqual(all(envs, false));
+    expect(answers(envs, "test-academy")).toEqual(all(envs, false));
+    expect(resets(envs)).toEqual(all(envs, false));
+    expect(open(envs)).toEqual(all(envs, false));
+  });
+
+  it("the four production names are refused, spelled out and by every type (CTO 24 Nov)", () => {
+    expect(PRODUCTION_ENVIRONMENTS).toEqual(["prod", "prod-aws", "production", "production-gcp"]);
+    const envs = PRODUCTION_ENVIRONMENTS.flatMap((name) =>
+      ["production", "development", "ephemeral", "test"].map((type) =>
+        env(name, type, name.endsWith("gcp") ? "gcp" : "aws"),
+      ),
+    );
+    expect(envs.every(isProduction)).toBe(true);
+    expect(answers(envs, "demo")).toEqual(all(envs, false));
+    expect(answers(envs, "test-academy")).toEqual(all(envs, false));
+    expect(resets(envs)).toEqual(all(envs, false));
+    expect(open(envs)).toEqual(all(envs, false));
+  });
+
+  it("a prod-* or production-* name is production whatever type it declares (ACA-2016)", () => {
+    const envs = [
+      env("prod-aws", "development", "aws"),
+      env("production-gcp", "development", "gcp"),
+      env("Production-GCP", "ephemeral", "gcp"),
+      env("prod-eu", "test", "local"),
+    ];
+    expect(envs.every(isProduction)).toBe(true);
+    expect(answers(envs, "demo")).toEqual(all(envs, false));
+    expect(resets(envs)).toEqual(all(envs, false));
+    expect(open(envs)).toEqual(all(envs, false));
   });
 
   it("previews (one Encore environment per PR) load the demo world and may be wiped", () => {
@@ -65,9 +129,9 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
 
   it("staging and previews never open the unauthenticated /dev/seed* endpoints (only /ops/*)", () => {
     const envs = [
-      env("staging", "development", "encore"),
-      env("staging", "production", "aws"),
-      env(" STAGING ", "test", "local"),
+      env("staging-gcp", "development", "gcp"),
+      env("staging-aws", "production", "aws"),
+      env(" STAGING-GCP ", "test", "local"),
       env("pr-42", "ephemeral", "encore"),
     ];
     expect(open(envs)).toEqual(all(envs, false));
@@ -108,12 +172,18 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
     const yes = [
       env("production", "production", "aws"),
       env("prod", "development", "encore"),
-      env("staging", "production", "aws"),
+      env("staging-gcp", "production", "gcp"),
+      env("staging-aws", "production", "aws"),
       env("pr-3", "ephemeral", "encore"),
       env("local", "test", "local"),
     ];
     expect(reviews(yes)).toEqual(all(yes, true));
-    const no = [env("ci", "test", "aws"), env("", "", ""), env("pr-1", "ephemeral", "local")];
+    const no = [
+      env("ci", "test", "aws"),
+      env("", "", ""),
+      env("pr-1", "ephemeral", "local"),
+      env("staging", "production", "aws"), // the old environment awaiting deletion
+    ];
     expect(reviews(no)).toEqual(all(no, false));
     // Production still refuses everything else.
     const prod = env("production", "production", "aws");
@@ -123,13 +193,40 @@ describe("seed policy (which environments may load seed data or be wiped)", () =
 });
 
 describe("the staging family is never production, whatever Encore types it", () => {
-  it("staging, staging-aws and staging-* typed production are not production, and gain no seed rights", () => {
-    const envs = [
+  it("staging and staging-* typed production are not production; only the exact staging names seed (ACA-2016)", () => {
+    const named = [
       env("staging-aws", "production", "aws"),
-      env("Staging-EU", "production", "encore"),
+      env("staging-gcp", "production", "gcp"),
     ];
-    expect(envs.some(isProduction)).toBe(false);
-    expect(answers(envs, "demo")).toEqual(all(envs, false));
-    expect(resets(envs)).toEqual(all(envs, false));
+    const others = [
+      env("Staging-EU", "production", "encore"),
+      env("staging-x", "production", "aws"),
+    ];
+    expect([...named, ...others].some(isProduction)).toBe(false);
+    expect(answers(named, "demo")).toEqual(all(named, true));
+    expect(answers(others, "demo")).toEqual(all(others, false));
+    expect(resets(others)).toEqual(all(others, false));
+  });
+});
+
+describe("demo-world addresses are never mailed for real on any staging name (ACA-2016)", () => {
+  it("suppressed on every staging name, the demo-world environments and production's review academy", () => {
+    const yes = [
+      env("staging-gcp", "production", "gcp"),
+      env("staging-aws", "production", "aws"),
+      env("staging", "development", "encore"), // the old environment: not seedable, still never mailed
+      env("staging-eu", "production", "gcp"),
+      env("local", "development", "local"),
+      env("pr-9", "ephemeral", "encore"),
+      env("production-gcp", "production", "gcp"),
+      env("prod-aws", "production", "aws"),
+    ];
+    expect(yes.map((e) => ({ ...e, suppressed: demoAddressesSuppressed(e) }))).toEqual(
+      yes.map((e) => ({ ...e, suppressed: true })),
+    );
+  });
+
+  it("an unknown environment is not covered", () => {
+    expect(demoAddressesSuppressed(env("ci", "test", "aws"))).toBe(false);
   });
 });

@@ -7,11 +7,13 @@ import {
   ANNUAL_MONTHS_CHARGED,
   METER_KEYS,
   METERS,
+  minimumPlanFindings,
   PLAN_CATALOGUE,
   PRICING_CATALOGUE_VERSION,
   athleteTolerance,
   type AddOnId,
   type MeterKey,
+  type MinimumPlanFinding,
   MARKET_CURRENCY,
   PRICE_BOOK_IDS,
   PRICE_BOOK_MARKETS,
@@ -51,6 +53,9 @@ export function PricesScreen() {
     return parts.filter(Boolean).join(" · ");
   };
   const meters = METER_KEYS.filter((k) => METERS[k].overage !== null);
+  // Stacking governance (ACA-769): gated add-ons whose minimum plan is not one step below the plan
+  // that includes them. Findings for Ops, not errors: the owner's prices stand.
+  const findings = minimumPlanFindings();
   const addOns = ADD_ON_IDS.filter((id) => ADD_ONS[id].launchState !== "unlisted");
   const [now] = useState(() => new Date());
   const current = priceBookVersionAt(now);
@@ -75,9 +80,9 @@ export function PricesScreen() {
           });
           return (
             <div key={book} className="space-y-1">
-              <h3 className="text-sm font-semibold">{t(`ops.prices.book.${book}`)}</h3>
+              <h3 className="type-small font-semibold">{t(`ops.prices.book.${book}`)}</h3>
               {currencies.length === 0 ? (
-                <p className="text-sm text-muted">{t("ops.prices.unauthored")}</p>
+                <p className="type-small text-muted">{t("ops.prices.unauthored")}</p>
               ) : (
                 <SummaryTable
                   caption={t(`ops.prices.book.${book}`)}
@@ -128,7 +133,7 @@ export function PricesScreen() {
             </div>
           );
         })}
-        <p className="text-xs text-muted">{t("ops.prices.monthly")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.monthly")}</p>
       </Section>
       <div className="grid gap-4 lg:grid-cols-2">
         <Section title={t("ops.prices.markets")}>
@@ -138,7 +143,7 @@ export function PricesScreen() {
               value: `${t(`ops.prices.book.${book}`)} · ${MARKET_CURRENCY[country] ?? "—"}`,
             }))}
           />
-          <p className="text-xs text-muted">{t("ops.prices.marketsNote")}</p>
+          <p className="type-caption text-muted">{t("ops.prices.marketsNote")}</p>
         </Section>
         <Section title={t("ops.prices.topUps")}>
           <Facts
@@ -214,7 +219,7 @@ export function PricesScreen() {
             ],
           ]}
         />
-        <p className="text-xs text-muted">{t("ops.prices.allowancesNote")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.allowancesNote")}</p>
         <SummaryTable
           caption={t("ops.prices.addOns")}
           columns={[
@@ -234,7 +239,40 @@ export function PricesScreen() {
           minWidth={760}
           rows={addOns}
         />
-        <p className="text-xs text-muted">{t("ops.prices.notOnSale")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.notOnSale")}</p>
+        {findings.length === 0 ? (
+          <p className="type-small text-muted">{t("ops.prices.stacking.none")}</p>
+        ) : (
+          <SummaryTable
+            caption={t("ops.prices.stacking.title")}
+            columns={[
+              {
+                id: "addOn",
+                header: t("ops.prices.stacking.col.addOn"),
+                cell: (f: MinimumPlanFinding) => ADD_ONS[f.addOn].name,
+              },
+              {
+                id: "minimum",
+                header: t("ops.prices.stacking.col.minimum"),
+                cell: (f) => ACADEMY_PLANS[f.minimumPlan].name,
+              },
+              {
+                id: "includedFrom",
+                header: t("ops.prices.stacking.col.includedFrom"),
+                cell: (f) => ACADEMY_PLANS[f.includedFrom].name,
+              },
+              {
+                id: "finding",
+                header: t("ops.prices.stacking.col.finding"),
+                cell: (f) => t(`ops.prices.stacking.kind.${f.kind}`),
+              },
+            ]}
+            getRowId={(f) => f.addOn}
+            minWidth={640}
+            rows={findings}
+          />
+        )}
+        <p className="type-caption text-muted">{t("ops.prices.stacking.note")}</p>
         <SummaryTable
           caption={t("ops.prices.usage")}
           columns={[
@@ -257,10 +295,10 @@ export function PricesScreen() {
           getRowId={(k) => k}
           rows={meters}
         />
-        <p className="text-xs text-muted">{t("ops.prices.usageNote")}</p>
+        <p className="type-caption text-muted">{t("ops.prices.usageNote")}</p>
       </Section>
       <Section title={t("ops.prices.history")}>
-        <ol className="space-y-1 text-sm">
+        <ol className="space-y-1 type-small">
           {[...PRICE_BOOK_VERSIONS].reverse().map((v) => (
             <li key={v.version}>
               {t("ops.prices.versionLine", {
@@ -268,7 +306,7 @@ export function PricesScreen() {
                 date: format.date(v.effectiveFrom),
               })}
               {v.version === current.version ? (
-                <span className="ms-2 text-xs text-success">{t("ops.prices.inUse")}</span>
+                <span className="ms-2 type-caption text-success">{t("ops.prices.inUse")}</span>
               ) : null}
             </li>
           ))}

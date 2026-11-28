@@ -22,8 +22,8 @@ import {
 import { newPublicId, withTenant } from "@academorix/db";
 import type { AcademorixPermission } from "@academorix/iam";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { api, type Header, type Query } from "encore.dev/api";
-import log from "encore.dev/log";
+import { api, type Header } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 import { commerce, iam, notifications, people, scheduling, tenancy } from "~encore/clients";
 
@@ -36,7 +36,9 @@ import {
   type InvoiceChangedV1,
 } from "../../money/commerce/events";
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
+import { allowedOn, requireOn, type CheckedObject } from "../../lib/relations";
+import type { ActionContext } from "../../lib/kit/action";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -121,21 +123,47 @@ const inGrants = (a: AuthData, path: string | null | undefined) =>
 const HEAD_COACH = "head_coach";
 
 /**
- * The inbox is `approvals.view`; head coaches (who lack it) get the coach clashes addressed to
- * their branch only (blueprint D3).
+ * The inbox is `approvals.view`; staff who cancel their own teams' sessions (head coaches, who lack
+ * it: `events.cancel` on their teams) get the coach clashes addressed to their branch only
+ * (blueprint D3), and decide those on their own teams' sessions (`decidesClash`).
  */
 const hasInbox = (a: AuthData) => can(a, "approvals.view", null);
-const isHeadCoach = (a: AuthData) => a.grants.some((g) => g.role === HEAD_COACH);
 function requireInbox(a: AuthData) {
-  if (!hasInbox(a) && !isHeadCoach(a))
+  if (!hasInbox(a) && !holdsAsStaff(a, "events.cancel"))
     throw coded.permissionDenied(
       "front_desk_missing_permission_approvals_view",
       "missing permission approvals.view",
     );
 }
 
+/*
+ * F-03: a refund is listed and decided at its own scope (its invoice's, else its order's, carried
+ * by `refund-changed`), never "held anywhere": a finance user of one branch does not see another
+ * branch's refunds. A refund row stored before the event carried a scope counts as academy-wide
+ * (the root), so only staff with a refund permission across the academy see it until its next event
+ * fills the scope in.
+ */
+
+/** The academy root's path, asked only when a refund row has no scope; unknown = such rows stay hidden. */
+async function rootForRefunds(rows: readonly Approval[]): Promise<string | null> {
+  if (!rows.some((r) => r.kind === "refund" && !r.scopePath)) return null;
+  try {
+    return (await tenancy.rootScope()).path;
+  } catch {
+    return null;
+  }
+}
+
+/** The scope a refund row is checked at (null = unknown: nobody). */
+const refundPath = (r: Approval, root: string | null): string | null => r.scopePath ?? root;
+
+/** The caller's refund reach at `path`: `refunds.request` or `invoices.refund` there. */
+const reachesRefund = (a: AuthData, path: string | null): boolean =>
+  path !== null && (can(a, "refunds.request", path) || can(a, "invoices.refund", path));
+
 /** A coach clash reaches staff of the other session's branch and of the requesting one. */
-function rowVisible(a: AuthData, r: Approval): boolean {
+function rowVisible(a: AuthData, r: Approval, root: string | null = null): boolean {
+  if (r.kind === "refund") return hasInbox(a) && reachesRefund(a, refundPath(r, root));
   if (r.kind !== "schedule_conflict") return hasInbox(a) && inGrants(a, r.scopePath ?? null);
   const requester = String(r.payload.requesterBranchPath ?? "");
   return (
@@ -144,21 +172,72 @@ function rowVisible(a: AuthData, r: Approval): boolean {
   );
 }
 
-/** Managers at the other session, or a head coach in its branch; scheduling re-checks the write. */
-function decidesClash(a: AuthData, sessionPath: string): boolean {
-  const branch = clashBranchPath(sessionPath);
+/**
+ * Who decides a coach clash, approving or declining (CTO ruling 28 Nov 2026): a manager at the
+ * other session (`events.manage` on its node), or whoever may cancel that very session
+ * (`events.cancel` on the event, a head coach on their own team's session). A head coach elsewhere
+ * in the branch no longer declines another team's request. Scheduling re-checks an approval's
+ * move or cancel; a decline stops here, so this is its gate.
+ */
+function decidesClash(a: AuthData, r: Pick<Approval, "scopePath" | "payload">): boolean {
+  const sessionPath = r.scopePath ?? "";
+  const teamId = typeof r.payload.teamId === "string" ? r.payload.teamId : null;
   return (
     can(a, "events.manage", sessionPath) ||
-    a.grants.some((g) => g.role === HEAD_COACH && reachesBranch([g.scopePath], branch))
+    allowedOn(a, "events.cancel", {
+      type: "event",
+      id: String(r.payload.eventId ?? ""),
+      scopePath: sessionPath,
+      ownerIds: teamId ? [teamId] : [],
+    })
   );
 }
 
-function approvalView(a: AuthData, r: Approval, now: Date): ApprovalWire {
+/**
+ * A team's node as the object of a check. `own-teams` owns a team when one of the caller's grants
+ * covers its node (coach grants are given on the team node, lib/relations.ts `allowedOn`), so the
+ * node's path is its key; a permission held unconditionally is checked at that node.
+ */
+const teamNode = (scopePath: string): CheckedObject => ({
+  type: "team",
+  id: scopePath,
+  scopePath,
+  ownerIds: [scopePath],
+});
+
+/**
+ * Raising a request about an athlete (playing up) needs `approvals.request` on a team the athlete
+ * is enrolled on (a coach: one of their own teams), or at the athlete's node when they are on no
+ * team. The athlete and their teams are read from people, never from the request.
+ */
+async function requireRequestForAthlete(a: AuthData, athleteId: string): Promise<void> {
+  const { athletes } = await people.athleteSummaries({ ids: [athleteId] });
+  const athlete = athletes.find((x) => x.id === athleteId);
+  if (!athlete)
+    throw coded.notFound("front_desk_athlete_not_found", "that athlete isn't in this academy");
+  if (athlete.teamPaths.some((p) => allowedOn(a, "approvals.request", teamNode(p)))) return;
+  requireOn(a, "approvals.request", {
+    type: "athlete",
+    id: athleteId,
+    scopePath: athlete.scopePath,
+    ownerIds: [athleteId],
+  });
+}
+
+function approvalView(
+  a: AuthData,
+  r: Approval,
+  now: Date,
+  root: string | null = null,
+): ApprovalWire {
   const kind = r.kind as ApprovalKind;
   const clash = kind === "schedule_conflict";
+  const refundAt = kind === "refund" ? refundPath(r, root) : null;
   const decide = clash
-    ? decidesClash(a, r.scopePath ?? "")
-    : can(a, DECIDE[kind], r.scopePath ?? null);
+    ? decidesClash(a, r)
+    : kind === "refund"
+      ? refundAt !== null && can(a, DECIDE.refund, refundAt)
+      : can(a, DECIDE[kind], r.scopePath ?? null);
   const seen = clash
     ? scheduleConflictView(
         {
@@ -190,41 +269,44 @@ function approvalView(a: AuthData, r: Approval, now: Date): ApprovalWire {
 
 async function visibleRows(em: EntityManager, a: AuthData) {
   const rows = await em.find(ApprovalRow, { status: "pending" }, { limit: 1000 });
-  return rows.filter((r) => seesKind(a, r.kind as ApprovalKind) && rowVisible(a, r));
+  const root = await rootForRefunds(rows);
+  return {
+    root,
+    rows: rows.filter((r) => seesKind(a, r.kind as ApprovalKind) && rowVisible(a, r, root)),
+  };
 }
 
 /** For the reception board's badge. */
 export async function pendingApprovalCount(a: AuthData & { tenantID: string }): Promise<number> {
   const orm = await getOrm();
-  return withTenant(orm, a, async (em) => (await visibleRows(em, a)).length);
+  return withTenant(orm, a, async (em) => (await visibleRows(em, a)).rows.length);
 }
 
+/** The inbox permission check that ran first (the caller's roles decide; sync). */
+export const prepareApprovals = (a: AuthData, _q: { kind?: string }): void => requireInbox(a);
+
 /** Everything waiting for a decision the caller can see. `approvals.view`. */
-export const approvals = api(
-  { expose: true, auth: true, method: "GET", path: "/front-desk/approvals" },
-  async (q: { kind?: Query<"kind"> }): Promise<ApprovalInboxWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireInbox(a);
-      const orm = await getOrm();
-      const now = new Date();
-      return withTenant(orm, a, async (em) => {
-        const rows = sortApprovals(
-          (await visibleRows(em, a)).map((r) => approvalView(a, r, now)) as (ApprovalWire & {
-            priority: "high" | "normal";
-          })[],
-        );
-        const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
-        return {
-          rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
-          counts,
-          hiddenKinds: APPROVAL_KIND_ORDER.filter(
-            (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
-          ),
-        };
-      });
-    }),
-);
+export async function approvalsHandler(
+  { a, em }: ActionContext,
+  q: { kind?: string },
+  _prepared: void,
+): Promise<ApprovalInboxWire> {
+  const now = new Date();
+  const seen = await visibleRows(em, a);
+  const rows = sortApprovals(
+    seen.rows.map((r) => approvalView(a, r, now, seen.root)) as (ApprovalWire & {
+      priority: "high" | "normal";
+    })[],
+  );
+  const counts = countApprovals(rows as unknown as Parameters<typeof countApprovals>[0]);
+  return {
+    rows: q.kind ? rows.filter((r) => r.kind === q.kind) : rows,
+    counts,
+    hiddenKinds: APPROVAL_KIND_ORDER.filter(
+      (k) => !seesKind(a, k) || (!hasInbox(a) && k !== "schedule_conflict"),
+    ),
+  };
+}
 
 interface RaiseRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -254,15 +336,17 @@ interface RaiseRequest {
 }
 
 /**
- * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
- * to whoever decides it, and approving applies it in the owning module.
+ * Raise a playing-up, discount or leave request. Staff holding `approvals.request` ask (every
+ * staff role that could before the key existed; coaches on their own teams); a request about an
+ * athlete or a team also needs it on that object (`requireOn`). The inbox shows it to whoever
+ * decides it, and approving applies it in the owning module.
  */
 export const raiseApprovalRequest = api(
   { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/requests" },
   async (req: RaiseRequest): Promise<ApprovalWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!a.grants.some((g) => g.role !== "guardian" && g.role !== "athlete"))
+      if (!holdsAsStaff(a, "approvals.request"))
         throw coded.permissionDenied(
           "front_desk_only_academy_staff_raise_requests",
           "only academy staff raise requests",
@@ -284,6 +368,7 @@ export const raiseApprovalRequest = api(
             "front_desk_choose_athlete_and_older",
             "choose the athlete and the older team",
           );
+        await requireRequestForAthlete(a, req.athleteId);
         Object.assign(base, {
           title: `Play up · ${req.athleteName ?? "Athlete"}`,
           summary: `→ ${req.teamName ?? "older team"} · ${reason}`,
@@ -340,6 +425,8 @@ export const raiseApprovalRequest = api(
             "front_desk_that_team_is_not_in_your",
             "that team isn't in your grants",
           );
+        // The request is raised for the requesting team: the key on its node (a coach: their own).
+        requireOn(a, "approvals.request", teamNode(req.scopePath));
         const info = await scheduling.sessionInfo({ eventId: req.eventId });
         if (info.event.status !== "scheduled")
           throw coded.failedPrecondition(
@@ -375,6 +462,8 @@ export const raiseApprovalRequest = api(
             end: move ? req.end! : null,
             requesterBranchPath: clashBranchPath(req.scopePath),
             publicSummary,
+            // The other session's team: who may decide it on that team (`decidesClash`).
+            teamId: info.team.id,
           },
           scopePath: info.scopePath,
         });
@@ -474,7 +563,7 @@ async function notifyClashDeciders(approvalId: string, sessionPath: string): Pro
       })),
     });
   } catch (e) {
-    log.warn("frontdesk: coach-clash notification hand-off failed", {
+    warn("frontdesk: coach-clash notification hand-off failed", {
       error: e instanceof Error ? e.message : String(e),
     });
   }
@@ -495,16 +584,17 @@ async function decideOne(
   const parsed = parseApprovalId(id);
   if (!parsed) throw coded.invalidArgument("front_desk_unknown_approval", "unknown approval");
   const orm = await getOrm();
-  const row = await withTenant(orm, a, async (em) => {
+  const { row, root } = await withTenant(orm, a, async (em) => {
     const r = await em.findOne(ApprovalRow, { id, status: "pending" });
-    if (!r || !seesKind(a, parsed.kind) || !rowVisible(a, r))
+    const rootPath = r ? await rootForRefunds([r]) : null;
+    if (!r || !seesKind(a, parsed.kind) || !rowVisible(a, r, rootPath))
       throw coded.notFound(
         "front_desk_this_request_was_already_decided",
         "this request was already decided or withdrawn",
       );
-    return r;
+    return { row: r, root: rootPath };
   });
-  const view = approvalView(a, row, new Date());
+  const view = approvalView(a, row, new Date(), root);
   const why = checkApprovalDecision(view, approve, note);
   if (why)
     throw view.can.decide
@@ -712,7 +802,7 @@ async function notifyRequesters(decided: DecidedApproval[], deciderUserId: strin
     const intents = requesterIntents(decided, deciderUserId, new Date().toISOString());
     if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
   } catch (e) {
-    log.warn("frontdesk: approval decision notification hand-off failed", {
+    warn("frontdesk: approval decision notification hand-off failed", {
       error: e instanceof Error ? e.constructor.name : "error",
     });
   }
@@ -758,7 +848,7 @@ async function notifyApprovers(
     });
     if (intents.length) await notifications.emitIntents({ intents: intents.map(wireOf) });
   } catch (e) {
-    log.warn("frontdesk: approvers notification hand-off failed", {
+    warn("frontdesk: approvers notification hand-off failed", {
       error: e instanceof Error ? e.constructor.name : "error",
     });
   }
@@ -831,7 +921,8 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
       kind: "refund",
       sourceId: m.refundId,
       origin: "event",
-      scopePath: null,
+      // F-03: the refund's scope (absent on events published before it was carried).
+      scopePath: m.scopePath ?? null,
       title: `${failed ? "Card refund failed" : "Refund"} ${amount} · ${m.orderId ?? m.invoiceId ?? "payment"}`,
       summary: failed
         ? "The card couldn't take it back. Approve to credit the family's wallet instead, or decline to close it once settled another way."
@@ -855,10 +946,6 @@ export async function onRefundChanged(m: RefundChangedV1): Promise<void> {
     },
   );
 }
-
-export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
-  handler: onRefundChanged,
-});
 
 /**
  * Spec 058 E.28: an extra session waiting for staff review is a row here; any other status
@@ -894,12 +981,6 @@ export async function onExtraSessionChanged(m: ExtraSessionChangedV1): Promise<v
   }));
 }
 
-export const _extraSessions = new Subscription(
-  extraSessionChanged,
-  "frontdesk-approvals-extra-sessions",
-  { handler: onExtraSessionChanged },
-);
-
 export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
   const soon = new Date(Date.now() + 7 * DAY).toISOString().slice(0, 10);
   await upsert(m.tenantId, `transfer:${m.transferId}`, m.status === "requested", () => ({
@@ -919,10 +1000,6 @@ export async function onTransferChanged(m: TransferChangedV1): Promise<void> {
     payload: {},
   }));
 }
-
-export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {
-  handler: onTransferChanged,
-});
 
 export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
   const type = DOCUMENT_TYPES[m.type as DocumentType]?.label ?? "Document";
@@ -944,10 +1021,6 @@ export async function onDocumentChanged(m: DocumentChangedV1): Promise<void> {
     payload: {},
   }));
 }
-
-export const _documents = new Subscription(documentChanged, "frontdesk-approvals-documents", {
-  handler: onDocumentChanged,
-});
 
 /** Open invoices per payer, for the walk-in lookup's balance. */
 export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
@@ -975,6 +1048,31 @@ export async function onInvoiceChanged(m: InvoiceChangedV1): Promise<void> {
     await em.flush();
   });
 }
+
+/*
+ * The subscriptions are written by hand, not generated: a subscription in a generated file is not
+ * registered in an `encore test` process (it imports only the files a test calls), so its
+ * messages were never delivered.
+ */
+export const _refunds = new Subscription(refundChanged, "frontdesk-approvals-refunds", {
+  handler: onRefundChanged,
+});
+
+export const _extraSessions = new Subscription(
+  extraSessionChanged,
+  "frontdesk-approvals-extra-sessions",
+  {
+    handler: onExtraSessionChanged,
+  },
+);
+
+export const _transfers = new Subscription(transferChanged, "frontdesk-approvals-transfers", {
+  handler: onTransferChanged,
+});
+
+export const _documents = new Subscription(documentChanged, "frontdesk-approvals-documents", {
+  handler: onDocumentChanged,
+});
 
 export const _invoices = new Subscription(invoiceChanged, "frontdesk-invoices", {
   handler: onInvoiceChanged,

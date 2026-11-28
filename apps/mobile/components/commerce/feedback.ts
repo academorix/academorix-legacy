@@ -1,8 +1,8 @@
-import { isApiError } from "@academorix/api";
+import { isApiError, stableErrorCode } from "@academorix/api";
 import { needsReload, writeFailureOf } from "@academorix/logic";
 import * as Haptics from "@/lib/haptics";
 
-import { tr } from "@/lib/format";
+import { tr, trDynamic } from "@/lib/format";
 
 type Toast = {
   show: (o: { variant: "success" | "danger"; label: string; description?: string }) => void;
@@ -28,21 +28,44 @@ export function familySafeMessage(e: unknown): string | null {
 }
 
 /**
+ * The member's language for a refusal with a stable code (`error.code.<code>` in the catalogue, as
+ * `errorText` does): a rate limit, a missing permission, a read-only academy read in Arabic or Russian
+ * instead of the server's English. Null when the catalogue has no line for the code.
+ */
+export function codedMessage(e: unknown): string | null {
+  const code = stableErrorCode(e);
+  if (!code) return null;
+  const line = trDynamic(`error.code.${code}`, "");
+  return line.trim() ? line : null;
+}
+
+/**
  * Error haptic + a toast carrying the server's message (ApiError) — the one failure path. Read by
  * `writeFailureOf` (@academorix/logic): a cancelled call says nothing, `aborted` means "pull to
- * refresh" and never shows the server's text (AGENTS.md rule 4).
+ * refresh" and never shows the server's text (AGENTS.md rule 4). `haptic: false` leaves the buzz to
+ * the caller (the gate screens honour the person's own scanner feedback setting). `fallback` is the
+ * words for a failure that is not an API error, where the server's message would not apply; without
+ * it an Error's own message, then a generic line, is shown.
  */
-export function toastFailure(toast: Toast, label: string, e: unknown): void {
+export function toastFailure(
+  toast: Toast,
+  label: string,
+  e: unknown,
+  opts: { haptic?: boolean; fallback?: string } = {},
+): void {
   const failure = writeFailureOf(e);
   if (failure === null) return;
-  void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+  if (opts.haptic !== false) void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
   toast.show({
     variant: "danger",
     label,
     description: needsReload(failure)
       ? tr("mobile.feedback.changedMeanwhile")
       : (familySafeMessage(e) ??
-        (isApiError(e) || e instanceof Error ? e.message : tr("mobile.feedback.wentWrong"))),
+        codedMessage(e) ??
+        (isApiError(e)
+          ? e.message
+          : (opts.fallback ?? (e instanceof Error ? e.message : tr("mobile.feedback.wentWrong"))))),
   });
 }
 

@@ -74,7 +74,6 @@ const CALLS = [
   "setVisitTask",
   "getAcademyFindings",
   "getAcademyFinding",
-  "checkFindingPhoto",
   "replyToFinding",
   "getAcademyRequests",
   "getAcademyRequest",
@@ -89,9 +88,10 @@ const CALLS = [
 describe.each(AUTHORITIES)("academy side (%s)", (authorityId) => {
   it("lists its calls in the registry", () => {
     for (const call of CALLS) expect(OVERSIGHT_METHOD_DOMAINS[call]).toBe("academySide");
-    for (const call of CALLS)
-      if (call.startsWith("get")) expect(OVERSIGHT_WRITES).not.toContain(call);
-      else expect(OVERSIGHT_WRITES).toContain(call);
+    for (const call of CALLS.filter((c) => c.startsWith("get")))
+      expect(OVERSIGHT_WRITES).not.toContain(call);
+    for (const call of CALLS.filter((c) => !c.startsWith("get")))
+      expect(OVERSIGHT_WRITES).toContain(call);
   });
 
   describe("who is signed in", () => {
@@ -450,22 +450,19 @@ describe.each(AUTHORITIES)("academy side (%s)", (authorityId) => {
       expect(side.activity.needsYou.some((a) => a.target.page === "findings")).toBe(true);
     });
 
-    it("checks a photo for a person before it is added", async () => {
+    it("refuses a reply that names a photo with a person in it", async () => {
       const { api, academy } = make(authorityId);
       await academy(GYMNASTICS);
       const finding = (await api.getAcademyFindings()).findings[0]!;
-      const bad = await api.checkFindingPhoto({
-        findingId: finding.id,
-        fileName: "children-on-the-mats.jpg",
-        idempotencyKey: key(),
-      });
-      expect(bad).toEqual({ accepted: false, reason: "person_in_photo" });
-      const good = await api.checkFindingPhoto({
-        findingId: finding.id,
-        fileName: "mats-after.jpg",
-        idempotencyKey: key(),
-      });
-      expect(good.accepted).toBe(true);
+      const bad = await failure(() =>
+        api.replyToFinding({
+          findingId: finding.id,
+          text: "We fixed the mat edge.",
+          files: [{ name: "children-on-the-mats.jpg", kind: "photo" }],
+          idempotencyKey: key(),
+        }),
+      );
+      expect(bad).toMatchObject({ code: "invalid_argument", reason: "person_in_photo" });
     });
 
     it("sends a reply that moves the officials' corrective action to replied", async () => {

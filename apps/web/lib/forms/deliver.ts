@@ -31,12 +31,13 @@ const SUBJECT: Record<FormKind, string> = {
   enterprise: "Enterprise enquiry",
   contact: "Contact message",
   newsletter: "Newsletter sign-up",
+  oversight: "Oversight briefing request",
 };
 
 /** The visitor's fields as label/value rows (honeypot and consent flag dropped). */
 function fields(v: FormValues<FormKind>): { name: string; value: string }[] {
   return Object.entries(v)
-    .filter(([k]) => k !== "website" && k !== "consent")
+    .filter(([k, val]) => k !== "website" && k !== "consent" && val !== undefined && val !== null)
     .map(([name, val]) => ({
       name,
       value: Array.isArray(val) ? val.join(", ") : String(val ?? ""),

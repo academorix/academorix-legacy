@@ -38,8 +38,17 @@ export const ZONE = "academorix.com";
 export interface HostTable {
   /** Exact hosts → app. */
   readonly exact: Readonly<Record<string, AppKey>>;
-  /** `<one label>.<suffix>` → app (the `*.<suffix>` families, e.g. academy websites). */
-  readonly families: readonly { readonly suffix: string; readonly app: AppKey }[];
+  /**
+   * `<one label><join><suffix>` → app (academy websites). `join` "." (the default) is the
+   * `*.<suffix>` family, a host one level under `suffix`; `join` "-" is the single-level
+   * `*-<suffix>` family (`<slug>-sites-staging.academorix.com`, ACA-2171), which the Universal SSL
+   * certificate for `*.academorix.com` covers.
+   */
+  readonly families: readonly {
+    readonly suffix: string;
+    readonly app: AppKey;
+    readonly join?: "." | "-";
+  }[];
   /** Hosts nobody serves yet: 404 from the edge itself (support, crm, errors until their apps exist). */
   readonly reserved: readonly string[];
   /**
@@ -62,8 +71,8 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       // The landing (apex + www; the app redirects www to the apex).
       "academorix.com": "web",
       "www.academorix.com": "web",
-      // The console's own hosts (ADR 0014 §1): app., auth., console. (301 to app.), go. (links).
-      "app.academorix.com": "console",
+      // The console's own hosts (ADR 0014 §1, owner 25 Nov): console., auth., go. (links). The
+      // retired app. is left to the console Worker's own Custom Domain, which 301s it to console.
       "auth.academorix.com": "console",
       "console.academorix.com": "console",
       "go.academorix.com": "console",
@@ -92,7 +101,14 @@ export const TABLES: Readonly<Record<EdgeEnv, HostTable>> = {
       "staging.help.academorix.com": "docs",
       "staging.ops.academorix.com": "ops",
     },
-    families: [{ suffix: "sites-staging.academorix.com", app: "sites" }],
+    // ACA-2171 (CTO decision 26 Nov): staging academy sites on the single-level host
+    // `<slug>-sites-staging.academorix.com`, covered by the Universal SSL `*.academorix.com`
+    // certificate. The two-level `<slug>.sites-staging.academorix.com` never had a certificate (no
+    // TLS handshake); it stays in the table only so its retired route resolves (ROUTES below).
+    families: [
+      { suffix: "sites-staging.academorix.com", app: "sites", join: "-" },
+      { suffix: "sites-staging.academorix.com", app: "sites" },
+    ],
     reserved: [],
     // Staging has no host map (the staging console's APEX is ""): no slug hosts, no custom domains.
     slugApp: null,
@@ -135,10 +151,19 @@ export const PLATFORM_SUFFIXES: readonly string[] = [
 /** A label an academy slug or a website slug can be (ADR 0014 §2). */
 const LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
 
-/** One punycode label (`xn--…`) back to Unicode (RFC 3492); the label itself if it is not valid. */
+/** RFC 3492 section 6.4: the largest value any running number may reach (a 32-bit signed int). */
+const PUNY_MAX_INT = 0x7fffffff;
+
+/**
+ * One punycode label (`xn--…`) back to Unicode (RFC 3492); the label itself if it is not valid.
+ * Never throws: a label longer than 63 characters, a digit sequence that would overflow (RFC 3492
+ * section 6.4: without the check the numbers become Infinity or NaN, and `String.fromCodePoint`
+ * throws a RangeError inside the edge's request path), or a code point outside Unicode is not
+ * decoded and the label comes back as it was.
+ */
 export function punycodeLabel(label: string): string {
-  if (!label.startsWith("xn--")) return label;
-  const s = label.slice(4);
+  if (!/^xn--/i.test(label) || label.length > 63) return label;
+  const s = label.slice(4).toLowerCase();
   const adapt = (delta: number, points: number, first: boolean) => {
     delta = first ? Math.floor(delta / 700) : delta >> 1;
     delta += Math.floor(delta / points);
@@ -158,12 +183,15 @@ export function punycodeLabel(label: string): string {
       const c = s.charCodeAt(p++);
       const digit = c >= 48 && c <= 57 ? c - 22 : c >= 97 && c <= 122 ? c - 97 : 36;
       if (digit >= 36) return label;
+      if (digit > Math.floor((PUNY_MAX_INT - i) / w)) return label;
       i += digit * w;
       const t = k <= bias ? 1 : k >= bias + 26 ? 26 : k - bias;
       if (digit < t) break;
+      if (w > Math.floor(PUNY_MAX_INT / (36 - t))) return label;
       w *= 36 - t;
     }
     bias = adapt(i - old, out.length + 1, old === 0);
+    if (Math.floor(i / (out.length + 1)) > PUNY_MAX_INT - n) return label;
     n += Math.floor(i / (out.length + 1));
     i %= out.length + 1;
     if (n > 0x10ffff) return label;
@@ -177,20 +205,34 @@ const CONFUSABLE: Readonly<Record<string, string>> = {
   "\u0430": "a",
   "\u0251": "a",
   "\u03b1": "a",
+  "\u0250": "a",
   "\u0441": "c",
   "\u03f2": "c",
+  "\u1d04": "c",
   "\u0501": "d",
+  "\u0257": "d",
   "\u0435": "e",
+  "\u0454": "e",
+  "\u04bd": "e",
+  "\u212e": "e",
   "\u0456": "i",
   "\u0131": "i",
   "\u03b9": "i",
+  "\u0269": "i",
+  "\u04cf": "i",
   "1": "i",
   "\u043c": "m",
+  "\u1d0d": "m",
+  "\u0271": "m",
   "\u043e": "o",
   "\u03bf": "o",
+  "\u0585": "o",
+  "\u1d0f": "o",
   "0": "o",
   "\u0433": "r",
+  "\u1d26": "r",
   "\u0445": "x",
+  "\u03c7": "x",
 };
 
 /**
@@ -204,7 +246,8 @@ export function looksLikeUs(host: string): boolean {
     .map(punycodeLabel)
     .join("")
     .normalize("NFKD")
-    .replace(/\p{M}/gu, "")
+    // marks and the characters that draw nothing (zero-width, soft hyphen, bidi controls)
+    .replace(/[\p{M}\u00ad\u200b-\u200f\u202a-\u202e\u2060-\u2064\ufeff]/gu, "")
     .toLowerCase()
     .replace(/./gsu, (ch) => CONFUSABLE[ch] ?? ch)
     .replace(/[^a-z]/g, "")
@@ -220,8 +263,9 @@ export function resolveHost(rawHost: string, table: HostTable): Resolution {
   const exact = table.exact[host];
   if (exact) return app("app", exact);
   for (const f of table.families) {
-    if (!host.endsWith(`.${f.suffix}`)) continue;
-    const label = host.slice(0, -(f.suffix.length + 1));
+    const tail = `${f.join ?? "."}${f.suffix}`;
+    if (!host.endsWith(tail)) continue;
+    const label = host.slice(0, -tail.length);
     return LABEL.test(label) ? app("app", f.app) : { kind: "unknown" };
   }
   if (host === ZONE || host.endsWith(`.${ZONE}`)) {
@@ -252,6 +296,12 @@ export interface EdgeRoute {
   readonly fallback: string | null;
   readonly probe: string;
   readonly expect: "2xx-3xx" | "404" | "below-500";
+  /**
+   * A route the edge must never own again (ACA-2171: a host no certificate covers). It stays listed
+   * only so tools/scripts/cf-edge-routes.mjs hands it back to `fallback` if it still points at the
+   * edge; src/owned.ts never names it.
+   */
+  readonly retired?: true;
 }
 
 export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
@@ -281,12 +331,6 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       pattern: "www.academorix.com/*",
       fallback: null,
       probe: "www.academorix.com",
-      expect: "2xx-3xx",
-    },
-    {
-      pattern: "app.academorix.com/*",
-      fallback: null,
-      probe: "app.academorix.com",
       expect: "2xx-3xx",
     },
     {
@@ -349,7 +393,7 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
     {
       pattern: "*/*",
       fallback: "academorix-console",
-      probe: "app.academorix.com",
+      probe: "console.academorix.com",
       expect: "2xx-3xx",
     },
   ],
@@ -360,11 +404,24 @@ export const ROUTES: Readonly<Record<EdgeEnv, readonly EdgeRoute[]>> = {
       probe: "staging.help.academorix.com",
       expect: "2xx-3xx",
     },
+    // ACA-2171: staging academy sites, one label under the zone (`<slug>-sites-staging`), so
+    // Universal SSL covers them. No academy has the probe slug: the sites Worker answers its 404.
+    // A leading-wildcard pattern, more specific than production's `*.academorix.com/*`, so it wins.
+    {
+      pattern: "*-sites-staging.academorix.com/*",
+      fallback: "academorix-sites-staging",
+      probe: "edge-check-sites-staging.academorix.com",
+      expect: "below-500",
+    },
+    // Retired by ACA-2171: two levels deep, no certificate covers it (the TLS handshake fails).
+    // Never owned again (src/owned.ts); listed so cf-edge-routes hands the route back to the sites
+    // Worker instead of leaving it on the edge. The owner deletes the route (docs/runbooks/edge.md).
     {
       pattern: "*.sites-staging.academorix.com/*",
       fallback: "academorix-sites-staging",
       probe: "edge-check.sites-staging.academorix.com",
       expect: "below-500",
+      retired: true,
     },
     {
       pattern: "staging.ops.academorix.com/*",

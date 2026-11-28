@@ -13,6 +13,7 @@ import {
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { SendOutcome } from "./channels";
 import { ProviderError } from "./providers/sms";
+import { textSuppressed } from "./text-suppressions";
 import {
   WINDOW_CLOSED,
   whatsappSender,
@@ -129,6 +130,9 @@ export async function sendWhatsApp(
   now = new Date(),
 ): Promise<{ outcome: SendOutcome; toHash: string }> {
   const toHash = sha256Hex(input.to);
+  // The suppression list first (ACA-2203): a STOP outlives the erasure of whoever held the number.
+  if (await textSuppressed(em, "whatsapp", input.to))
+    return { outcome: { status: "skipped", error: "recipient replied STOP on WhatsApp" }, toHash };
   const creds = whatsappCredentials();
   if (!creds) {
     error("whatsapp not sent: not configured in this environment", {

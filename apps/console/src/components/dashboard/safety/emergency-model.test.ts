@@ -1,7 +1,14 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { alertNotSent, alertState, sentToast } from "./emergency-model";
+import {
+  alertNotSent,
+  alertState,
+  handoffState,
+  isSafetyPath,
+  rollCallGroups,
+  sentToast,
+} from "./emergency-model";
 
 const left = (reason: "academy_read_only" | "academy_suspended" | "cancel_failed", n = 1) =>
   Array.from({ length: n }, (_, i) => ({
@@ -103,6 +110,34 @@ describe("alertState: sending and partial", () => {
   });
 });
 
+describe("alertState: asked for, nobody reached yet (ACA-2190)", () => {
+  it("'sending' while the job delivers; 'not sent' again once the sweeper gave up", () => {
+    const asked = "2026-11-14T10:00:00Z";
+    assert.equal(
+      alertState({ closedAt: null, notifiedAt: null, handoffRequestedAt: asked }),
+      "sending",
+    );
+    assert.equal(
+      alertState({
+        closedAt: null,
+        notifiedAt: null,
+        handoffRequestedAt: asked,
+        handoffGaveUpAt: "2026-11-14T11:00:00Z",
+      }),
+      "not_sent",
+    );
+    assert.equal(
+      alertState({
+        closedAt: "2026-11-14T10:30:00Z",
+        notifiedAt: null,
+        handoffRequestedAt: asked,
+        discardedAt: "2026-11-14T10:30:00Z",
+      }),
+      "discarded",
+    );
+  });
+});
+
 describe("sentToast: suspended", () => {
   it("a suspended academy's sessions say so, not 'scheduling refused'", () => {
     assert.deepEqual(sentToast({ notCancelled: left("academy_suspended", 2) }), {
@@ -110,5 +145,31 @@ describe("sentToast: suspended", () => {
       count: 2,
       reasonKey: "console.care.safety.emergency.notCancelledSuspended",
     });
+  });
+});
+
+describe("rollCallGroups, handoffState, isSafetyPath", () => {
+  it("puts every recipient in exactly one group", () => {
+    const g = rollCallGroups([
+      { ack: { status: "need_help" as const } },
+      { ack: null },
+      { ack: { status: "safe" as const } },
+      { ack: null },
+    ]);
+    assert.deepEqual([g.help.length, g.pending.length, g.safe.length], [1, 2, 1]);
+  });
+  it("reads the hand-off from the server's timestamps", () => {
+    assert.equal(handoffState({ notifiedAt: null }), "not_started");
+    assert.equal(handoffState({}), "done");
+    assert.equal(handoffState({ notifiedAt: "t" }), "done");
+    assert.equal(handoffState({ notifiedAt: "t", handoffCompletedAt: null }), "in_progress");
+    assert.equal(handoffState({ notifiedAt: "t", handoffCompletedAt: "t" }), "done");
+  });
+  it("keeps the safety screens reachable", () => {
+    assert.equal(isSafetyPath("/health/emergency/emb_1"), true);
+    assert.equal(isSafetyPath("/health/emergencyx"), false);
+    assert.equal(isSafetyPath("/finance"), false);
+    assert.equal(isSafetyPath("/health/consents"), true);
+    assert.equal(isSafetyPath("/health/access-log"), true);
   });
 });

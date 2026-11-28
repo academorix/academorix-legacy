@@ -1,19 +1,22 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import {
   AI_CONSENT_TEXT_VERSION,
+  PHOTO_CONSENT_TEXT_VERSION,
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { beforeAll, describe, expect, it } from "vitest";
-import { safety } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { config, safety } from "~encore/clients";
 
+import { auditRecorded } from "../../platform/audit/events";
 import { authAs, grant, idem } from "../../lib/testing";
+import { forgetConsentFeatures } from "./consent-features";
 import { ADULT_DECIDES_AI } from "./core";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
 import { onMedicalAccessed, runCredentialsFor } from "./internal";
 import { getOrm } from "./orm";
-import { careWorld, code, inYears, type CareWorld } from "./test-world";
+import { careWorld, code, dutyCoach, inYears, settled, type CareWorld } from "./test-world";
 
 /* Ported from the retired fixture adapter's safety tests, against the real handlers + Postgres. */
 
@@ -22,6 +25,35 @@ let adam: string;
 beforeAll(async () => {
   w = await careWorld("saf");
   adam = w.u10.athletes[0]!;
+});
+
+/*
+ * Owner decision D3 (ACA-2019): the consent centre lists a kind's history only while the feature behind it is on for the
+ * academy, read from the flag store (fails closed). A test that reads video analysis or skills challenges history switches
+ * those features on for this academy, as consent-features.test.ts does, and clears them afterwards.
+ * Rule from 371ceca6a6 "fix(consent): show a consent kind only while its feature is on for the academy (ACA-2019)".
+ */
+const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+const tenantFlag = async (
+  key: "video.analysis" | "video.skillsChallenges",
+  value: boolean | null,
+) => {
+  await config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "tenant",
+      tenantId: w.tenantId,
+      key,
+      value,
+      reason: "safety test",
+    },
+    { authData: operator },
+  );
+  await forgetConsentFeatures(w.tenantId);
+};
+afterAll(async () => {
+  await tenantFlag("video.analysis", null);
+  await tenantFlag("video.skillsChallenges", null);
 });
 
 describe("safe pickup", () => {
@@ -245,6 +277,50 @@ describe("consent center + access log", () => {
     ).toBe("invalid_argument");
   });
 
+  it("MB-3: an accept given against a wording the person was not shown is refused and records nothing; a withdrawal never is", async () => {
+    const g = { authData: w.guardian };
+    const aiRows = async () =>
+      (await safety.consentCenter({ athleteId: adam }, g)).history.filter((h) => h.kind === "ai")
+        .length;
+    const before = await aiRows();
+    // The version the app showed is not the current one: the accept is refused, nothing recorded.
+    expect(
+      await code(
+        safety.setConsent(
+          {
+            idempotencyKey: idem(),
+            athleteId: adam,
+            kind: "ai",
+            granted: true,
+            shownTextVersion: "1999-01-01.0",
+          },
+          g,
+        ),
+      ),
+    ).toBe("failed_precondition");
+    expect(await aiRows()).toBe(before);
+    // An app that does not say which version it showed is given the current one, as before.
+    const v = await safety.setConsent(
+      { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted: true },
+      g,
+    );
+    expect(v.history.filter((h) => h.kind === "ai").every((h) => h.textVersion !== null)).toBe(
+      true,
+    );
+    // A withdrawal is never refused, even with a wording version that is out of date.
+    const out = await safety.setConsent(
+      {
+        idempotencyKey: idem(),
+        athleteId: adam,
+        kind: "ai",
+        granted: false,
+        shownTextVersion: "1999-01-01.0",
+      },
+      g,
+    );
+    expect(out.current.ai.granted).toBe(false);
+  });
+
   it("AI consent (C9): opt-in, read by the assistant, withdrawal applies to the next read", async () => {
     const g = { authData: w.guardian };
     const asCoach = { authData: w.coach };
@@ -366,6 +442,8 @@ describe("consent center + access log", () => {
   });
 
   it("video analysis and skills decisions record the wording they were given against", async () => {
+    await tenantFlag("video.analysis", true);
+    await tenantFlag("video.skillsChallenges", true);
     const g = { authData: w.guardian };
     const id = newPublicId("athlete");
     await safety.syncAthlete(
@@ -420,9 +498,26 @@ describe("consent center + access log", () => {
     expect((await rowsOf("skills_challenges")).map((h) => h.textVersion)).toEqual([
       SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
     ]);
-    // An unversioned kind records none.
+    // Photo is versioned since ACA-1883; an unversioned kind records none.
     await decide("photo", true);
-    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([null]);
+    expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([PHOTO_CONSENT_TEXT_VERSION]);
+    await decide("video", true);
+    expect((await rowsOf("video")).map((h) => h.textVersion)).toEqual([null]);
+
+    // D3, hidden, never cleared: with video analysis off the history leaves its lines out, while the stored answer still
+    // stands, and switching it back on shows every line again (371ceca6a6 "fix(consent): show a consent kind only while
+    // its feature is on for the academy (ACA-2019)").
+    await tenantFlag("video.analysis", false);
+    const hidden = await safety.consentCenter({ athleteId: id }, g);
+    expect(hidden.visibleKinds).not.toContain("video_analysis");
+    expect(hidden.history.some((h) => h.kind === "video_analysis")).toBe(false);
+    expect(hidden.current.video_analysis.granted).toBe(false);
+    await tenantFlag("video.analysis", true);
+    expect((await rowsOf("video_analysis")).map((h) => [h.granted, h.textVersion])).toEqual([
+      [false, VIDEO_ANALYSIS_CONSENT_TEXT_VERSION],
+      [true, VIDEO_ANALYSIS_CONSENT_TEXT_VERSION],
+      [true, null],
+    ]);
   });
 
   it("a yes to an older wording asks again for ai, video_analysis and skills_challenges (ACA-2125)", async () => {
@@ -563,9 +658,9 @@ describe("consent center + access log", () => {
     rows = (await decide("ai", false)).history.filter((h) => h.kind === "ai");
     expect(rows[0]).toMatchObject({ granted: false, textVersion: AI_CONSENT_TEXT_VERSION });
     expect(rows).toHaveLength(3);
-    // A kind without a versioned text records none.
-    const photo = (await decide("photo", true)).history.find((h) => h.kind === "photo");
-    expect(photo?.textVersion).toBeNull();
+    // A kind without a versioned text records none (photo carries its own since ACA-1883).
+    const video = (await decide("video", true)).history.find((h) => h.kind === "video");
+    expect(video?.textVersion).toBeNull();
     // Stored on the row itself, so it survives any wire change.
     const stored = await withTenant(await getOrm(), w.owner, (em) =>
       em.find(ConsentRow, { athleteId: id as never, kind: "ai" }, { orderBy: { at: "asc" } }),
@@ -931,13 +1026,32 @@ describe("emergency broadcast + roll-call", () => {
       },
       { authData: w.owner },
     );
-    expect(b.rollCall.total).toBeGreaterThanOrEqual(2);
+    // The hand-off runs in a job after the request answers: wait for it, then read the roll-call.
+    expect((await settled(w, b.id)).rollCall.total).toBeGreaterThanOrEqual(2);
     const mine = await safety.myEmergencyAlerts({ authData: w.guardian });
     expect(mine.alerts[0]!.athleteNames).toEqual(["Adam"]);
+    const audits = vi.spyOn(auditRecorded, "publish");
     await safety.acknowledgeEmergency(
       { idempotencyKey: idem(), broadcastId: b.id, status: "safe" },
       { authData: w.guardian },
     );
+    // ACA-2369: the guardian's own answer is audited per child (status words, never the note);
+    // the same answer again records nothing new.
+    const answered = () =>
+      audits.mock.calls
+        .map(([m]) => m)
+        .filter((m) => m.action === "emergency.acknowledged" && m.target.id === b.id);
+    expect(answered()).toHaveLength(1);
+    expect(answered()[0]!.target.athleteId).toMatch(/^ath_/);
+    expect(answered()[0]!.changes).toEqual([
+      { field: "ackStatus", before: null, after: "safe", class: "internal" },
+    ]);
+    await safety.acknowledgeEmergency(
+      { idempotencyKey: idem(), broadcastId: b.id, status: "safe", note: "All fine" },
+      { authData: w.guardian },
+    );
+    expect(answered()).toHaveLength(1);
+    audits.mockRestore();
     const after = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
     expect(after.rollCall.acknowledged).toBe(1);
     await safety.closeEmergencyBroadcast(
@@ -952,5 +1066,55 @@ describe("emergency broadcast + roll-call", () => {
         ),
       ),
     ).toBe("failed_precondition");
+  });
+});
+
+// ACA-2202: the session safety view decides "on duty" the way the medical card does: the coach
+// ASSIGNED to the session (whichever team they coach), never merely a coach of the team.
+describe("on duty follows the assigned session (ACA-2202)", () => {
+  it("a coach of ANOTHER team assigned to the session opens it and is on duty; not assigned, not found", async () => {
+    const listed = await dutyCoach(w, "Listed U10 Coach");
+    const outside = await dutyCoach(w, "Outside Cover Coach", w.u12);
+    const bystander = await dutyCoach(w, "Outside Coach not on it", w.u12);
+    const eventId = await soonSession(w, 20, {
+      coachStaffIds: [listed.staffId, outside.staffId],
+    });
+    const v = await safety.sessionSafety({ eventId }, { authData: outside.auth });
+    expect(v.medical).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+    expect(v.roster.map((r) => r.athleteId)).toContain(adam);
+    expect(await code(safety.sessionSafety({ eventId }, { authData: bystander.auth }))).toBe(
+      "not_found",
+    );
+    // The batch read answers the same: the assigned outside coach gets the roster, the other none.
+    expect(
+      (await safety.sessionRosters({ eventIds: [eventId] }, { authData: outside.auth })).rosters,
+    ).toHaveLength(1);
+    expect(
+      (await safety.sessionRosters({ eventIds: [eventId] }, { authData: bystander.auth })).rosters,
+    ).toEqual([]);
+  });
+
+  it("a coach of the team who is NOT assigned still opens the session but is not on duty", async () => {
+    const listed = await dutyCoach(w, "Listed U10 Coach");
+    const teamCoach = await dutyCoach(w, "U10 Coach not on it");
+    const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+    const v = await safety.sessionSafety({ eventId }, { authData: teamCoach.auth });
+    expect(v.medical.allowed).toBe(false);
+    const own = await safety.sessionSafety({ eventId }, { authData: listed.auth });
+    expect(own.medical).toMatchObject({ allowed: true, basis: "on_duty", eventId });
+  });
+
+  it("a coach assigned in ANOTHER academy gets nothing here", async () => {
+    const other = await careWorld("safetyotheracad");
+    const away = await dutyCoach(other, "Coach of the other academy");
+    const listed = await dutyCoach(w, "Listed U10 Coach");
+    const eventId = await soonSession(w, 20, { coachStaffIds: [listed.staffId] });
+    const theirs = await soonSession(other, 20, { coachStaffIds: [away.staffId] });
+    expect(
+      (await safety.sessionSafety({ eventId: theirs }, { authData: away.auth })).medical.allowed,
+    ).toBe(true);
+    expect(await code(safety.sessionSafety({ eventId }, { authData: away.auth }))).toBe(
+      "not_found",
+    );
   });
 });

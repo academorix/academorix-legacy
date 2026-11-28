@@ -133,9 +133,6 @@
     gap: 12px;
     min-width: 0;
   }
-  .kb-tabs {
-    display: none;
-  }
   .kb-cols {
     display: flex;
     gap: 16px;
@@ -228,7 +225,7 @@
     position: absolute;
     inset: 0 0 8px;
     border: 2px dashed var(--mark);
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: color-mix(in oklch, var(--accent) 12%, transparent);
   }
   .kb-gap {
@@ -271,7 +268,7 @@
     gap: 6px;
     min-width: 0;
     padding: 12px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: var(--surface-shadow);
   }
@@ -348,9 +345,10 @@
   }
   .kb-card.is-landing {
     transform: none;
+    /* sweep × 2.5 (kanban-client.tsx TRAVEL_MS reads the same) */
     transition:
-      transform 1.1s cubic-bezier(0.3, 0.7, 0.2, 1),
-      box-shadow 1.1s ease;
+      transform calc(var(--motion-sweep) * 2.5) var(--ease-burst),
+      box-shadow calc(var(--motion-sweep) * 2.5) var(--ease-burst);
   }
 
   /* ── on a phone: one column at a time, the column tabs on top ──────────────────────────────── */
@@ -373,36 +371,6 @@
     .kb-s-cell:last-child {
       border-block-end: 0;
     }
-    .kb-tabs {
-      display: flex;
-      gap: 18px;
-      padding-inline: 4px;
-      overflow-x: auto;
-      border-block-end: 1px solid var(--border);
-      scrollbar-width: none;
-    }
-    .kb-tab {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      flex: none;
-      min-height: 40px;
-      margin-block-end: -1px;
-      border: 0;
-      border-block-end: 2px solid transparent;
-      background: none;
-      color: var(--muted);
-      font: 500 13px / 1 var(--font-sans);
-    }
-    .kb-tab.is-on {
-      border-block-end-color: var(--foreground);
-      color: var(--foreground);
-      font-weight: 600;
-    }
-    .kb-tab-n {
-      font: 600 11px / 1 var(--font-sans);
-      font-variant-numeric: tabular-nums;
-    }
     .kb-cols {
       gap: 12px;
       margin-inline: -12px;
@@ -422,5 +390,73 @@
     .kb-card.is-landing {
       transition: none;
     }
+  }
+}
+
+/* ── the board answers a press (kit/kanban.tsx, kit/example-picture.tsx): a card is a button that opens
+   its detail; a column's head and its "more" line show the example note. The card keeps its look and
+   gets every state (ui.md 5e): the row tint on hover devices, the press scale for a pressable card,
+   the focus ring. ── */
+@layer components {
+  button.kb-card {
+    inline-size: 100%;
+    margin: 0;
+    border: 0;
+    color: inherit;
+    font: inherit;
+    text-align: start;
+    cursor: var(--cursor-interactive, pointer);
+    -webkit-tap-highlight-color: transparent;
+    transition:
+      background-color var(--motion-quick, 140ms) ease,
+      scale var(--motion-quick, 140ms) ease;
+  }
+  @media (hover: hover) {
+    button.kb-card[data-hovered]:not(.is-lifted, .is-landing) {
+      background: color-mix(in oklch, var(--accent) 6%, var(--surface));
+    }
+  }
+  button.kb-card[data-pressed]:not(.is-lifted, .is-landing) {
+    scale: var(--press-scale, 0.97);
+    background: color-mix(in oklch, var(--accent) 10%, var(--surface));
+  }
+  button.kb-card[data-focus-visible] {
+    outline: 2px solid var(--focus, var(--accent));
+    outline-offset: 2px;
+  }
+  button.kb-head {
+    inline-size: 100%;
+    border-radius: var(--radius, 8px);
+  }
+  button.kb-more {
+    inline-size: fit-content;
+    border-radius: var(--radius, 8px);
+  }
+  .kb-detail {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+  }
+  .kb-d-col {
+    display: inline-flex;
+    align-items: center;
+    gap: 8px;
+    font: 600 13px / 1.3 var(--font-sans);
+  }
+  .kb-d-col > i {
+    inline-size: 3px;
+    block-size: 16px;
+    border-radius: 2px;
+    background: var(--kb-c, var(--muted));
+  }
+  .kb-d-meta {
+    font: 400 13px / 1.4 var(--font-sans);
+    color: var(--muted);
+  }
+  .kb-d-row {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
   }
 }

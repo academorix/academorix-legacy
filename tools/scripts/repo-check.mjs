@@ -35,8 +35,12 @@ export const CHECKS = [
   { id: "flag-expiry", module: "./checks/flag-expiry.mjs" },
   { id: "id-types", module: "./checks/id-types.mjs" },
   { id: "measures", module: "./checks/measures.mjs" },
+  { id: "product-boundaries", module: "./checks/product-boundaries.mjs" },
   { id: "queries-guard", command: ["node", "tools/scripts/guard-queries.mjs"] },
+  { id: "role-gates", module: "./checks/role-gates.mjs" },
   { id: "structure", command: ["node", "tools/scripts/check-package-shape.mjs"] },
+  { id: "tidy", module: "./checks/tidy.mjs" },
+  { id: "write-permissions", module: "./checks/write-permissions.mjs" },
 ];
 
 /** Findings of an existing script: none when it exits 0, else one per output line (capped). */

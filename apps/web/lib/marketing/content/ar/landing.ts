@@ -67,7 +67,6 @@ export const STRINGS: Record<string, string> = {
   "Who we are, and where": "من نحن، وأين نعمل",
   "Figentra Technologies FZ-LLC": "Figentra Technologies FZ-LLC",
   "Registered in": "مسجّلة في",
-  "Ras Al Khaimah, United Arab Emirates": "رأس الخيمة، الإمارات العربية المتحدة",
   "Where we operate": "أين نعمل",
   "We're building with our first academies in the Gulf, in English and Arabic from day one, with prices in UAE dirhams, Saudi riyals or US dollars.":
     "نبني مع أولى أكاديمياتنا في الخليج، بالعربية والإنجليزية منذ اليوم الأول، وبأسعار بالدرهم الإماراتي أو الريال السعودي أو الدولار الأمريكي.",

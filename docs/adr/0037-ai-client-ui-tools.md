@@ -1,6 +1,6 @@
 # 0037 — AI moves around the app: client UI tools in four tiers, a typed route and drawer registry, the person's own session
 
-- Status: Proposed
+- Status: Proposed; accepted as built (ADR 0054)
 - See: accepted as built by ADR 0054, 2026-11-16
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude

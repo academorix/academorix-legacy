@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
   DOWNLOADS_URL,
+  RELEASE_KEY_NAME,
   classify,
   channelPrefix,
   releaseManifest,
@@ -110,6 +111,107 @@ test("the landing's manifest lists installers only, Mac first, with their SHA-25
   }
   assert.match(sumsFile(FILES), new RegExp(`^${HEX}  Academorix_1\\.2\\.0_arm64-setup\\.exe\\n`));
   assert.doesNotMatch(sumsFile(FILES), /app\.tar\.gz/);
+});
+
+const LINUX = [
+  built("Academorix_1.2.0_amd64.AppImage", "APPIMAGE-SIG"),
+  built("Academorix_1.2.0_amd64.AppImage.asc"),
+  built("Academorix_1.2.0_amd64.deb", "DEB-SIG"),
+  built("Academorix_1.2.0_amd64.deb.asc"),
+  built(RELEASE_KEY_NAME),
+];
+
+test("Linux packages, their GPG signatures and the release key have stable addresses", () => {
+  assert.deepEqual(classify("Academorix_1.2.0_amd64.AppImage"), {
+    os: "linux",
+    arch: "x64",
+    kind: "appimage",
+    installer: true,
+    stable: "linux/Academorix.AppImage",
+  });
+  assert.equal(classify("Academorix_1.2.0_amd64.deb").stable, "linux/Academorix.deb");
+  const asc = classify("Academorix_1.2.0_amd64.deb.asc");
+  assert.equal(asc.kind, "gpg-signature");
+  assert.equal(asc.of, "deb");
+  assert.equal(asc.installer, false);
+  assert.equal(asc.stable, "linux/Academorix.deb.asc");
+  assert.equal(classify("Academorix_1.2.0_amd64.AppImage.sig").kind, "signature");
+  assert.equal(classify(RELEASE_KEY_NAME).stable, `linux/${RELEASE_KEY_NAME}`);
+  assert.equal(classify(RELEASE_KEY_NAME).installer, false);
+  // Only a Linux package has a GPG signature; any other .asc is ignored.
+  assert.equal(classify("Academorix_1.2.0_universal.dmg.asc"), null);
+  assert.equal(classify("notes.asc"), null);
+});
+
+test("Linux updates from the AppImage, or the .deb for a .deb install", () => {
+  const feed = updaterManifest({
+    version: "1.2.0",
+    channel: "production",
+    publishedAt: "x",
+    notes: "",
+    files: [...FILES, ...LINUX],
+  });
+  const appImage = `${DOWNLOADS_URL}/releases/1.2.0/Academorix_1.2.0_amd64.AppImage`;
+  assert.deepEqual(feed.platforms["linux-x86_64"], { signature: "APPIMAGE-SIG", url: appImage });
+  assert.deepEqual(feed.platforms["linux-x86_64-appimage"], {
+    signature: "APPIMAGE-SIG",
+    url: appImage,
+  });
+  assert.equal(feed.platforms["linux-x86_64-deb"].signature, "DEB-SIG");
+});
+
+test("the manifest lists the Linux packages last with their GPG signature and the key", () => {
+  const manifest = releaseManifest({
+    version: "1.2.0",
+    channel: "staging",
+    publishedAt: "x",
+    files: [...FILES, ...LINUX],
+  });
+  const linux = manifest.installers.filter((i) => i.os === "linux");
+  assert.deepEqual(
+    linux.map((i) => i.name),
+    ["Academorix_1.2.0_amd64.AppImage", "Academorix_1.2.0_amd64.deb"],
+  );
+  assert.equal(manifest.installers.at(-1).os, "linux");
+  assert.equal(
+    linux[0].gpgSignature,
+    `${DOWNLOADS_URL}/staging/releases/1.2.0/Academorix_1.2.0_amd64.AppImage.asc`,
+  );
+  assert.equal(manifest.releaseKey, `${DOWNLOADS_URL}/staging/linux/${RELEASE_KEY_NAME}`);
+  // Signatures and the key are not installers, nor in SHA256SUMS.
+  assert.doesNotMatch(sumsFile([...FILES, ...LINUX]), /\.asc/);
+  // A Mac-only release carries no key and no gpgSignature.
+  const macWin = releaseManifest({
+    version: "1.2.0",
+    channel: "production",
+    publishedAt: "x",
+    files: FILES,
+  });
+  assert.equal(macWin.releaseKey, undefined);
+  assert.ok(macWin.installers.every((i) => i.gpgSignature === undefined));
+});
+
+test("a production Linux package is never published without its GPG signature and key", () => {
+  assert.deepEqual(releaseProblems({ channel: "production", files: [...FILES, ...LINUX] }), []);
+  const noAsc = LINUX.filter((f) => f.name !== "Academorix_1.2.0_amd64.deb.asc");
+  assert.match(
+    releaseProblems({ channel: "production", files: [...FILES, ...noAsc] })[0],
+    /amd64\.deb has no detached GPG signature/,
+  );
+  const noKey = LINUX.filter((f) => f.name !== RELEASE_KEY_NAME);
+  assert.match(
+    releaseProblems({ channel: "production", files: [...FILES, ...noKey] })[0],
+    /release key/,
+  );
+  const noUpdaterSig = LINUX.map((f) => (f.name.endsWith(".AppImage") ? built(f.name) : f));
+  assert.match(
+    releaseProblems({ channel: "production", files: [...FILES, ...noUpdaterSig] })[0],
+    /AppImage or its updater signature/,
+  );
+  // Linux is optional: a release without it is fine; staging may ship it unsigned.
+  assert.deepEqual(releaseProblems({ channel: "production", files: FILES }), []);
+  const unsigned = LINUX.filter((f) => !f.name.endsWith(".asc"));
+  assert.deepEqual(releaseProblems({ channel: "staging", files: [...FILES, ...unsigned] }), []);
 });
 
 test("a release without the Mac image or a signed updater bundle is refused", () => {

@@ -1,6 +1,6 @@
 import { fromPublicId } from "@academorix/db";
 import { api, type Header } from "encore.dev/api";
-import { iam } from "~encore/clients";
+import { iam, support } from "~encore/clients";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -37,6 +37,22 @@ export const requestDeletion = api(
   async (req: { idempotencyKey: Header<"Idempotency-Key"> }): Promise<void> =>
     guard(async () => {
       const a = caller();
+      // ACA-2438: an operator (on the roster or invited, read fresh; an unreadable roster counts as
+      // one) must have proved a second factor in this session, so someone who holds only the inbox
+      // cannot lock the operator out. Before anything is marked or any session deleted, and outside
+      // the idempotent step so a retry after confirming is not answered with this refusal. Members
+      // are not affected.
+      if (
+        !a.secondFactor &&
+        (await support.isOperator({ userId: a.userID }).then(
+          (r) => r.operator,
+          () => true,
+        ))
+      )
+        throw coded.permissionDenied(
+          "identity_operator_factor_not_proven",
+          "confirm it's you first: sign in again with your authenticator or passkey",
+        );
       return idempotent(
         idempotencyStore,
         {

@@ -1,11 +1,12 @@
 #!/usr/bin/env node
 /*
- * Writes the three Community UI sounds (spec 055) as 16-bit PCM mono WAV files into
- * `assets/sounds/`. Synthesised here from sine tones, so there is no downloaded or licensed audio.
+ * Writes the three Community UI sounds (spec 055) and the three gate scanner sounds (spec 057
+ * V.28) as 16-bit PCM mono WAV files into `assets/sounds/`. Synthesised here from sine tones, so there is no downloaded or licensed audio.
  *
  *   node scripts/generate-community-sounds.mjs
  *
  * react: a soft 60 ms blip. send: an 80 ms rising two-tone. live: a 150 ms chime.
+ * scan-success: a rising two-note chime. scan-warning: one mid note. scan-error: two low notes.
  */
 import { mkdirSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
@@ -78,6 +79,53 @@ const sounds = {
     attackMs: 6,
     decay: 4,
   }),
+  // Gate scanner (lib/scanner-sound.ts): distinct by pitch and rhythm, never by volume alone.
+  "scan-success": concat(
+    tone({ hz: 784, ms: 70, gain: 0.45, decay: 2.5 }),
+    tone({
+      hz: 1175,
+      ms: 120,
+      gain: 0.45,
+      partials: [
+        [1, 1],
+        [2, 0.2],
+      ],
+      decay: 3.5,
+    }),
+  ),
+  "scan-warning": tone({
+    hz: 587,
+    ms: 160,
+    gain: 0.45,
+    partials: [
+      [1, 1],
+      [2, 0.3],
+    ],
+    decay: 3,
+  }),
+  "scan-error": concat(
+    tone({
+      hz: 330,
+      ms: 110,
+      gain: 0.5,
+      partials: [
+        [1, 1],
+        [3, 0.2],
+      ],
+      decay: 2,
+    }),
+    new Float64Array(Math.round(RATE * 0.05)),
+    tone({
+      hz: 262,
+      ms: 160,
+      gain: 0.5,
+      partials: [
+        [1, 1],
+        [3, 0.2],
+      ],
+      decay: 2.5,
+    }),
+  ),
 };
 
 mkdirSync(out, { recursive: true });

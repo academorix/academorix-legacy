@@ -17,6 +17,8 @@ import { moduleOn } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 
+import { plainPreview } from "./plain-preview";
+
 const STATUS: Record<
   DeliveryStatus,
   {
@@ -44,6 +46,13 @@ export function useCategoryOffered(): (category: string) => boolean {
   return useMemo(() => (category) => notificationCategoryOffered(category, moduleOn), [version]);
 }
 
+/** What decides a notice's copy: its kind, and for a concern its severity (never a name). */
+type CopyNotice = {
+  category: NotificationCategory;
+  kind: string;
+  data?: Readonly<Record<string, unknown>>;
+};
+
 /**
  * Category, channel and delivery-status words from the catalog (English from the domain as
  * the fallback), plus relative and absolute timestamps in the UI language.
@@ -63,13 +72,30 @@ export function useNotificationLabels() {
         t.dynamic(`console.ops.notifications.channel.${c}`, CHANNEL_INFO[c].label),
       status: (s: DeliveryStatus) =>
         t.dynamic(`console.ops.notifications.status.${s}`, STATUS[s].label),
-      // Row 15.12: staff kinds carry kind-only copy, read in the UI language; the rest as written.
-      title: (n: { category: NotificationCategory; kind: string; title: string }) =>
-        n.category === "staff"
-          ? t.dynamic(`notifications.staff.${n.kind}.title`, n.title)
-          : n.title,
-      body: (n: { category: NotificationCategory; kind: string; body: string }) =>
-        n.category === "staff" ? t.dynamic(`notifications.staff.${n.kind}.body`, n.body) : n.body,
+      // Row 15.12: staff kinds carry kind-only copy, read in the UI language; so do the two
+      // fixed-wording safeguarding notices (ACA-2254: they showed in English in Arabic). The rest
+      // name people or records and stay as written.
+      title: (n: CopyNotice & { title: string }) => {
+        if (n.category === "staff")
+          return t.dynamic(`notifications.staff.${n.kind}.title`, n.title);
+        if (n.category === "safeguarding" && n.kind === "concern_raised")
+          return n.data?.severity === "immediate_risk"
+            ? t.dynamic("notifications.safeguarding.concern_raised.titleUrgent", n.title)
+            : t.dynamic("notifications.safeguarding.concern_raised.title", n.title);
+        if (n.category === "account" && n.kind === "no_safeguarding_lead")
+          return t.dynamic("notifications.account.no_safeguarding_lead.title", n.title);
+        return n.title;
+      },
+      // A row's preview: one plain line, never the raw markdown of an Assistant draft.
+      body: (n: CopyNotice & { body: string }) => {
+        if (n.category === "staff")
+          return plainPreview(t.dynamic(`notifications.staff.${n.kind}.body`, n.body));
+        if (n.category === "safeguarding" && n.kind === "concern_raised")
+          return plainPreview(t.dynamic("notifications.safeguarding.concern_raised.body", n.body));
+        if (n.category === "account" && n.kind === "no_safeguarding_lead")
+          return plainPreview(t.dynamic("notifications.account.no_safeguarding_lead.body", n.body));
+        return plainPreview(n.body);
+      },
       relative(iso: string, now = Date.now()): string {
         const mins = Math.round((new Date(iso).getTime() - now) / 60_000);
         const abs = Math.abs(mins);

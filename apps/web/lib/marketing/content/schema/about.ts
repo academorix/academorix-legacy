@@ -36,7 +36,7 @@ export interface AboutCompanySection extends SectionBase {
   company: {
     heading: string;
     paragraphs: string[];
-    /** Label/value facts, e.g. "Registered in" → "Ras Al Khaimah, UAE". */
+    /** Label/value facts, e.g. "Company" → "Figentra Technologies FZ-LLC". */
     details: { label: string; value: string }[];
   };
   regions: {

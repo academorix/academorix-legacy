@@ -57,3 +57,10 @@ export const pdfTextAt = (actor: Actor, scopeId: string, lang: "en" | "ar"): Pro
 
 export const refundCancelPolicyAt = (actor: Actor, scopeId: string): Promise<RefundCancelPolicy> =>
   atBranch(actor, scopeId, refundCancelPolicyFrom);
+
+/**
+ * The academy's sales policy with the price entry named by the call, when it names one (a guest hire invoice sends
+ * `gross`: the prices are VAT-included, whatever the academy's usual entry). Rounding stays the academy's setting.
+ */
+export const withEntry = (policy: SalesPolicy, entry?: "gross" | "net"): SalesPolicy =>
+  entry ? { ...policy, entry } : policy;

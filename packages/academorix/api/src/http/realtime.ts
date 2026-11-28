@@ -97,19 +97,19 @@ export function webSocketOpener(opts: RealtimeOptions): SocketOpener {
       } catch {
         return fail();
       }
-      ws.onopen = () => {
+      ws.addEventListener("open", () => {
         for (const m of queue.splice(0)) ws?.send(m);
         h.onOpen();
-      };
-      ws.onmessage = (e: MessageEvent) => {
+      });
+      ws.addEventListener("message", (e: MessageEvent) => {
         try {
           h.onMessage(JSON.parse(String(e.data)));
         } catch {
           // not a frame of ours
         }
-      };
-      ws.onclose = fail;
-      ws.onerror = () => ws?.close();
+      });
+      ws.addEventListener("close", fail);
+      ws.addEventListener("error", () => ws?.close());
     };
     void connect();
     return {

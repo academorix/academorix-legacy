@@ -17,7 +17,7 @@ export function HoldInvitesOption({
 }) {
   const t = useT();
   return (
-    <div className="space-y-1 rounded-md border border-separator px-3 py-3">
+    <div className="space-y-1 rounded-surface border border-separator px-3 py-3">
       <ToolbarToggle isSelected={held} onChange={onChange}>
         {t("console.import.holdInvites.label")}
       </ToolbarToggle>

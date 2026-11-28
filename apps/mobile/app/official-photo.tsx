@@ -1,26 +1,33 @@
 import type { MyStaffPhoto } from "@academorix/api";
-import { isApiError } from "@academorix/api";
-import { useFileUpload, useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
+import {
+  useFileUpload,
+  useMyStaffPhoto,
+  useRemoveMyStaffPhoto,
+  useSubmitMyStaffPhoto,
+} from "@academorix/api/react";
 import { avatarRoleForAny, type Id } from "@academorix/domain";
-import { Button, Spinner } from "heroui-native";
+import { Button } from "heroui-native";
 import { Camera, ImagePlus, SearchX, Send } from "lucide-react-native";
 import { useEffect, useRef, useState } from "react";
 import { Linking, Text, View } from "react-native";
 
+import { toastFailure } from "@/components/commerce/feedback";
 import { PermissionPrimerModal, primerStatus } from "@/components/onboarding/permission-primer";
 import { Callout } from "@/components/safety/callout";
-import { Avatar } from "@/components/ui/avatar";
+import { MePhotoStage } from "@/components/staff/me-photo-stage";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { MorphConfirmButton } from "@/components/ui/morph-confirm-button";
-import { OfflineBanner } from "@/components/ui/offline-banner";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useT } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { discardLocal, pickImage, type ImageSource } from "@/lib/media";
 import { useSignedIn } from "@/lib/session";
 import { myStaffPhotoView, staffPhotoFailure } from "@/lib/staff-photo";
@@ -39,12 +46,18 @@ const CHECK_POLL_MAX = 30;
  * or chooses a square photo, sends it for approval (upload purpose `staff_official_photo`, then
  * `PUT /tenancy/staff/me/photo`), and sees it being checked, waiting, failed, rejected with the
  * reviewer's reason, or approved. A waiting photo can be withdrawn; the approved one keeps showing
- * until a new one is approved. Links are 5-minute signed copies the hook renews; nothing is stored
+ * until a new one is approved, and its owner can remove it at any time with no reviewer step (SP-8:
+ * `DELETE /tenancy/staff/me/photo`, the file is deleted at once and the character shows). Links are 5-minute signed copies the hook renews; nothing is stored
  * and images stay in memory only.
  */
 export default function OfficialPhotoSheet() {
+  const t = useT();
   const q = useMyStaffPhoto();
-  return <QueryState query={q}>{(d) => <Body data={d} refetch={q.refetch} />}</QueryState>;
+  return (
+    <QueryState query={q} title={t("mobile.queryState.title.officialPhoto")}>
+      {(d) => <Body data={d} refetch={q.refetch} />}
+    </QueryState>
+  );
 }
 
 function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<unknown> }) {
@@ -54,13 +67,14 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
   const online = useIsOnline();
   const upload = useFileUpload({ purpose: "staff_official_photo" });
   const submit = useSubmitMyStaffPhoto();
+  const remove = useRemoveMyStaffPhoto();
   const v = myStaffPhotoView(data);
 
   // A photo picked on this phone (`file://` in pending-uploads) until it is sent.
   const [picked, setPicked] = useState<string | null>(null);
   // The upload of `picked`, kept so a retry after a refused send does not upload it again.
   const [uploaded, setUploaded] = useState<{ uri: string; id: Id<"file"> } | null>(null);
-  const [busy, setBusy] = useState<"pick" | "send" | "withdraw" | null>(null);
+  const [busy, setBusy] = useState<"pick" | "send" | "withdraw" | "remove" | null>(null);
   const [primer, setPrimer] = useState(false);
 
   // The picked copy never outlives the sheet.
@@ -89,7 +103,6 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
     lastName: me.user.lastName,
     seed: me.user.id,
     avatar: me.user.avatar,
-    size: "xl" as const,
   };
 
   if (!v.eligible)
@@ -104,22 +117,13 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
 
   const fail = (e: unknown) => {
     // No scanner here (ACA-2192): the photo can't be sent yet; say so plainly.
-    const unavailable = uploadsUnavailableText(t, e);
+    const unavailable = uploadsUnavailableText(t, e, t("mobile.staffPhoto.uploadsUnavailable"));
     if (unavailable) {
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
       return void toast.show({ variant: "warning", label: unavailable });
     }
-    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
     const { reload } = staffPhotoFailure(e);
-    toast.show({
-      variant: "danger",
-      label: t("mobile.labels.error.generic"),
-      description: isApiError(e, "aborted")
-        ? t("mobile.labels.error.aborted")
-        : e instanceof Error
-          ? e.message
-          : undefined,
-    });
+    toastFailure(toast, t("mobile.labels.error.generic"), e);
     // Something changed meanwhile (another device, a reviewer): show what is true now.
     if (reload) void refetch();
   };
@@ -195,6 +199,19 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
     }
   };
 
+  const removeApproved = async () => {
+    setBusy("remove");
+    try {
+      await remove.mutateAsync({});
+      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
+      toast.show({ variant: "success", label: t("mobile.staffPhoto.removed") });
+    } catch (e) {
+      fail(e);
+    } finally {
+      setBusy(null);
+    }
+  };
+
   const discardPick = () => {
     discardLocal(picked);
     setPicked(null);
@@ -218,15 +235,20 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         onClose={() => setPrimer(false)}
         onGranted={() => void pick("camera")}
       />
-      <View className="gap-2">
+      <ToneGlow height={300} testID="officialPhoto.glow" />
+      <Rise index={0} className="gap-2">
         <Title>{t("mobile.staffPhoto.title")}</Title>
         <Text className="font-body text-base text-muted">{t("mobile.staffPhoto.intro")}</Text>
         <View className="flex-row" accessibilityLiveRegion="polite" testID="officialPhoto.status">
           <Pill label={t(v.pill.labelKey)} tone={v.pill.tone} />
         </View>
-      </View>
+      </Rise>
 
-      <OfflineBanner />
+      {!online && (picked || v.canWithdraw || data.approved) ? (
+        <Text testID="officialPhoto.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
 
       {v.blockNotice ? (
         <Callout tone="warning" title={t("staffPhoto.needed")}>
@@ -234,69 +256,24 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
         </Callout>
       ) : null}
 
-      {picked ? (
-        <View className="items-center gap-2">
-          <View
-            accessible
-            accessibilityRole="image"
-            accessibilityLabel={t("mobile.photoField.addedA11y", {
-              label: t("mobile.staffPhoto.title"),
-            })}
-            testID="officialPhoto.picked"
-          >
-            <Avatar {...art} photoUrl={picked} />
-          </View>
-        </View>
-      ) : (
-        <View className="flex-row flex-wrap justify-center gap-8">
-          {v.approvedUrl ? (
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={`${t("staffPhoto.verifiedA11y", { name })}, ${t("mobile.staffPhoto.approved")}`}
-              testID="officialPhoto.approved"
-              className="items-center gap-2"
-            >
-              <Avatar {...art} photoUrl={v.approvedUrl} verified photoCachePolicy="memory" />
-              <Text className="font-body-semibold text-sm text-foreground">
-                {t("mobile.staffPhoto.approved")}
-              </Text>
-            </View>
-          ) : null}
-          {v.waiting ? (
-            <View
-              accessible
-              accessibilityRole="image"
-              accessibilityLabel={`${name}, ${waitingLine}`}
-              testID={`officialPhoto.waiting.${v.waiting.state}`}
-              className="max-w-40 items-center gap-2"
-            >
-              <Avatar {...art} photoUrl={v.waiting.url} photoCachePolicy="memory" />
-              <View className="flex-row items-center gap-1.5">
-                {v.waiting.state === "checking" ? <Spinner size="sm" /> : null}
-                <Text
-                  className={`text-center font-body text-sm ${v.waiting.state === "failed" ? "text-danger" : "text-muted"}`}
-                >
-                  {waitingLine}
-                </Text>
-              </View>
-            </View>
-          ) : null}
-          {!v.approvedUrl && !v.waiting ? (
-            <View className="items-center gap-2" testID="officialPhoto.none">
-              <Avatar {...art} />
-            </View>
-          ) : null}
-        </View>
-      )}
+      <Rise index={1}>
+        <MePhotoStage
+          art={art}
+          name={name}
+          picked={picked}
+          approvedUrl={v.approvedUrl}
+          waiting={v.waiting}
+          waitingLine={waitingLine}
+        />
+      </Rise>
 
       {v.rejectedReason && !v.waiting && !picked ? (
         <Callout tone="danger" title={t("staffPhoto.status.rejected")}>
-          {t("mobile.staffPhoto.rejected", { reason: v.rejectedReason })}
+          {t("mobile.staffPhoto.rejected", { reason: memberText(v.rejectedReason) })}
         </Callout>
       ) : null}
 
-      <View className="gap-2">
+      <Rise index={2} className="gap-2">
         {picked ? (
           <>
             <Button
@@ -317,6 +294,7 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
             </Button>
             <Button
               variant="ghost"
+              className="min-h-11"
               testID="officialPhoto.discard"
               accessibilityLabel={t("common.cancel")}
               isDisabled={disabled}
@@ -327,21 +305,24 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
           </>
         ) : null}
         <View className="flex-row gap-2">
+          {/* One accent action: taking the photo while nothing is picked, "Send" once one is. */}
           <Button
-            className="flex-1"
-            variant="secondary"
+            className="min-h-11 flex-1"
+            size={picked ? "md" : "lg"}
+            variant={picked ? "secondary" : "primary"}
             testID="officialPhoto.take"
             accessibilityLabel={t("mobile.staffPhoto.take")}
             isDisabled={disabled}
             onPress={takePhoto}
           >
-            <Icon as={Camera} size={16} />
+            <Icon as={Camera} size={16} color={picked ? "foreground" : "accent-foreground"} />
             <Button.Label className="font-body-semibold">
               {t("mobile.staffPhoto.take")}
             </Button.Label>
           </Button>
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
+            size={picked ? "md" : "lg"}
             variant="secondary"
             testID="officialPhoto.choose"
             accessibilityLabel={t("mobile.staffPhoto.choose")}
@@ -367,7 +348,20 @@ function Body({ data, refetch }: { data: MyStaffPhoto; refetch: () => Promise<un
             onConfirm={() => void withdraw()}
           />
         ) : null}
-      </View>
+        {data.approved && !picked ? (
+          // Deletes the approved file at once; a new one needs approval again: asks first.
+          <MorphConfirmButton
+            testID="officialPhoto.remove"
+            direction="top"
+            isDisabled={disabled || !online}
+            label={t("mobile.staffPhoto.remove")}
+            prompt={t("mobile.staffPhoto.removePrompt")}
+            confirmLabel={t("mobile.staffPhoto.remove")}
+            keepLabel={t("mobile.ui.reason.keep")}
+            onConfirm={() => void removeApproved()}
+          />
+        ) : null}
+      </Rise>
     </Screen>
   );
 }

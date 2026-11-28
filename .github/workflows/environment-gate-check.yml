@@ -1,0 +1,146 @@
+# environment-gate-check — proves that each production GitHub Environment's gate works, deploying nothing.
+#
+# What it is: a workflow_dispatch-only check with ONE echo job per production Environment. Every job only
+# prints the environment name, the ref and the sha. There is no checkout, no secret, no variable other than
+# CI_RUNNER and no deploy command, so a green run changes nothing anywhere. Only the owner starts it
+# (Actions -> environment-gate-check -> Run workflow); no agent, schedule or other workflow does.
+# NOTE: this is an interpretation. No written design of this workflow exists; it follows the owner's words
+# of 17 Nov ("workflow_dispatch only, one echo job per production environment, plus the approve job").
+#
+# Environments (every distinct one that holds a PRODUCTION gate, from `environment:` in the real workflows):
+#   production          backend.yml, frontends.yml, infra-platform.yml (video-worker.yml: tests only since 27 Nov 2026)
+#   mobile-production   release.yml
+#   desktop-production  desktop-release.yml
+# staging, dev and preview hold no production gate and are not checked here.
+#
+# How it runs: the `approve` job calls approve-production.yml exactly as the real callers do (an issue that
+# the owner answers with /approve; header of that file lists the permissions: contents read, issues write).
+# On main, the echo jobs wait for it. On any other branch `approve` is skipped on purpose and the echo jobs
+# still start, so the Environment's deployment-branch policy is what answers them.
+# DEVIATION from "needs.approve.result == success" alone: that test would also skip the echo jobs on a
+# branch, and a skipped job proves nothing about the policy. So the echo jobs test it only on main.
+#
+# How to read the result (the `summary` job also writes it as a table in the run summary):
+#   - Run from main, `which` = all: every echo job must be green. Green means the Environment accepted the
+#     branch and its protection let the job run.
+#   - Run from a branch other than main (Run workflow -> Use workflow from -> that branch): every echo job
+#     must FAIL, refused by the Environment's deployment-branch policy before any step runs ("Branch ... is
+#     not allowed to deploy to <environment> due to environment protection rules"). A green echo job there
+#     means the policy is missing or too wide: fix Settings -> Environments -> <name> -> Deployment branches
+#     and tags (production and mobile-production: main only; desktop-production: main and tag desktop-v*).
+#     A run from a desktop-v* tag is expected to pass desktop-production only.
+#   - `approve` denied or timed out: the echo jobs are skipped; that is the gate working, not a policy result.
+#
+# Same assumption as approve-production.yml: GitHub Environment "required reviewers" are not available on
+# this plan, so the approval is the issue /approve. The Environment's job here is the branch policy and the
+# secret scope; this workflow checks the branch policy only (it reads no secret).
+name: environment-gate-check
+
+on:
+  workflow_dispatch:
+    inputs:
+      which:
+        description: Which production Environment to check
+        type: choice
+        options:
+          - all
+          - production
+          - mobile-production
+          - desktop-production
+        default: all
+
+permissions:
+  contents: read
+
+jobs:
+  approve:
+    name: approve production
+    if: github.ref == 'refs/heads/main'
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: environment gate check (${{ inputs.which }})
+      track: gate-check
+
+  production:
+    needs: [approve]
+    if: >-
+      !cancelled() &&
+      (github.ref != 'refs/heads/main' || needs.approve.result == 'success') &&
+      (inputs.which == 'all' || inputs.which == 'production')
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    environment: production
+    steps:
+      - name: Print the environment, ref and sha
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: echo "environment=production ref=$REF sha=$SHA"
+
+  mobile-production:
+    needs: [approve]
+    if: >-
+      !cancelled() &&
+      (github.ref != 'refs/heads/main' || needs.approve.result == 'success') &&
+      (inputs.which == 'all' || inputs.which == 'mobile-production')
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    environment: mobile-production
+    steps:
+      - name: Print the environment, ref and sha
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: echo "environment=mobile-production ref=$REF sha=$SHA"
+
+  desktop-production:
+    needs: [approve]
+    if: >-
+      !cancelled() &&
+      (github.ref != 'refs/heads/main' || needs.approve.result == 'success') &&
+      (inputs.which == 'all' || inputs.which == 'desktop-production')
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    environment: desktop-production
+    steps:
+      - name: Print the environment, ref and sha
+        env:
+          REF: ${{ github.ref }}
+          SHA: ${{ github.sha }}
+        run: echo "environment=desktop-production ref=$REF sha=$SHA"
+
+  summary:
+    needs: [approve, production, mobile-production, desktop-production]
+    if: always()
+    runs-on: ${{ vars.CI_RUNNER || 'ubuntu-latest' }}
+    timeout-minutes: 5
+    env:
+      APPROVE: ${{ needs.approve.result }}
+      PRODUCTION: ${{ needs.production.result }}
+      MOBILE_PRODUCTION: ${{ needs.mobile-production.result }}
+      DESKTOP_PRODUCTION: ${{ needs.desktop-production.result }}
+    steps:
+      - name: Write the result table
+        run: |
+          explain() {
+            case "$1" in
+              success) echo "accepted: the Environment let the job run" ;;
+              failure) echo "refused by the Environment policy (or the job failed): expected from any branch other than main" ;;
+              skipped) echo "not run: not selected, or the approval was not given" ;;
+              *) echo "$1" ;;
+            esac
+          }
+          {
+            echo "## Environment gate check"
+            echo
+            echo "Ref \`${GITHUB_REF}\`, sha \`${GITHUB_SHA}\`. Approval job: \`${APPROVE}\`."
+            echo
+            echo "| Environment | Result | Reading |"
+            echo "| --- | --- | --- |"
+            echo "| production | ${PRODUCTION} | $(explain "${PRODUCTION}") |"
+            echo "| mobile-production | ${MOBILE_PRODUCTION} | $(explain "${MOBILE_PRODUCTION}") |"
+            echo "| desktop-production | ${DESKTOP_PRODUCTION} | $(explain "${DESKTOP_PRODUCTION}") |"
+          } >> "$GITHUB_STEP_SUMMARY"

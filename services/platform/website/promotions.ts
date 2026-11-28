@@ -577,6 +577,20 @@ async function transition(
 ): Promise<PromotionWire> {
   const o = await operatorToWrite({ stepUp: opts.stepUp });
   const reason = opts.reason === "required" ? reasonOf(req.reason) : null;
+  // Authorise before the helper (C-37): a replay never runs the callback. The two-operator rule:
+  // the one who submitted a promotion never approves it.
+  const submitter =
+    action === "approve"
+      ? await withGlobal(
+          await getOrm(),
+          async (em) => (await load(em, req.id)).submittedBy as string | null,
+        )
+      : null;
+  if (action === "approve" && submitter === o.userId)
+    throw coded.permissionDenied(
+      "website_second_operator_needed",
+      "A different operator must approve this: you submitted it. Ask a colleague with the website capability.",
+    );
   return idempotent(
     idempotencyStore,
     {
@@ -608,11 +622,11 @@ async function transition(
           r.submittedAt = now;
         }
         if (action === "approve") {
-          // The two-operator rule: never the one who submitted it.
-          if ((r.submittedBy as string | null) === o.userId)
-            throw coded.permissionDenied(
-              "website_second_operator_needed",
-              "A different operator must approve this: you submitted it. Ask a colleague with the website capability.",
+          // The two-operator rule, checked above; a promotion submitted again since is judged again.
+          if ((r.submittedBy as string | null) !== submitter)
+            throw coded.failedPrecondition(
+              "website_promotion_state",
+              "This promotion was submitted again. Reload it before you approve.",
             );
           r.approvedBy = o.userId as never;
           r.approvedAt = now;

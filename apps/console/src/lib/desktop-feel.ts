@@ -1,6 +1,12 @@
 import { desktopPlatform, invokeShell, isDesktop, tauriGlobal } from "@/lib/desktop-env";
 
-import { allowsSystemMenu, blocksDrag, isPinchZoom, type FeelTarget } from "./desktop-feel-model";
+import {
+  allowsSystemMenu,
+  blocksDrag,
+  isPinchZoom,
+  mouseHistoryDirection,
+  type FeelTarget,
+} from "./desktop-feel-model";
 
 /*
  * Desktop shell feel (docs/standards/ui.md, "Desktop shell feel"): inside the desktop app the
@@ -46,6 +52,16 @@ export function installDesktopFeel(): void {
   );
   for (const gesture of ["gesturestart", "gesturechange"])
     window.addEventListener(gesture, (e) => e.preventDefault());
+
+  // The mouse's side buttons go back and forward, as in a browser (a drawer is a route, so Back
+  // closes it before it leaves the list).
+  window.addEventListener("mouseup", (e) => {
+    const dir = mouseHistoryDirection(e.button);
+    if (!dir) return;
+    e.preventDefault();
+    if (dir === "back") window.history.back();
+    else window.history.forward();
+  });
 
   // The browser's context menu only where the system's Cut / Copy / Paste belongs. The page's
   // own ContextMenu handles its event first and is not affected. Development keeps Inspect.

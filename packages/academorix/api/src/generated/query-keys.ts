@@ -31,7 +31,14 @@ export const endpointSpecs = {
       resource: "assistant",
       op: "update",
       method: "PUT",
-      params: ["acceptedNotice", "enabled", "monthlyCap", "provider"],
+      params: [
+        "acceptedNotice",
+        "acceptedVideoWording",
+        "enabled",
+        "monthlyCap",
+        "provider",
+        "videoOutsideUs",
+      ],
       invalidates: ["assistant"],
       idempotent: true,
     },
@@ -298,8 +305,44 @@ export const endpointSpecs = {
       ],
       idempotent: true,
     },
+    /** `POST /competition/ladders/:id/players` (competition.addLadderPlayer) */
+    addLadderPlayer: {
+      resource: "competition",
+      op: "action",
+      method: "POST",
+      params: ["id", "athleteId"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
     /** `PUT /competition/competitions/:id/archive` (competition.archiveCompetition) */
     archiveCompetition: {
+      resource: "competition",
+      op: "action",
+      method: "PUT",
+      params: ["id"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /competition/ladders/:id/archive` (competition.archiveLadder) */
+    archiveLadder: {
       resource: "competition",
       op: "action",
       method: "PUT",
@@ -322,6 +365,24 @@ export const endpointSpecs = {
       op: "action",
       method: "PUT",
       params: ["fixtureId"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
+    /** `POST /competition/ladders/:id/challenges` (competition.challengeLadderPlayer) */
+    challengeLadderPlayer: {
+      resource: "competition",
+      op: "action",
+      method: "POST",
+      params: ["id", "challengerId", "defenderId"],
       invalidates: [
         "competition",
         "events",
@@ -384,12 +445,48 @@ export const endpointSpecs = {
       ],
       idempotent: true,
     },
+    /** `POST /competition/ladders` (competition.createLadder) */
+    createLadder: {
+      resource: "competition",
+      op: "create",
+      method: "POST",
+      params: ["athleteIds", "name", "rules", "sportKey"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
     /** `POST /competition/fixtures/:fixtureId/result` (competition.enterFixtureResult) */
     enterFixtureResult: {
       resource: "competition",
       op: "action",
       method: "POST",
       params: ["fixtureId", "result", "scorers", "swims", "version"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
+    /** `POST /competition/ladder-challenges/:challengeId/result` (competition.enterLadderResult) */
+    enterLadderResult: {
+      resource: "competition",
+      op: "action",
+      method: "POST",
+      params: ["challengeId", "result", "version"],
       invalidates: [
         "competition",
         "events",
@@ -418,6 +515,76 @@ export const endpointSpecs = {
       params: ["competitionId", "oursOnly", "teamId", "when"],
       key: ["competition", "fixtures"],
     },
+    /** `PUT /competition/ladder-challenges/:challengeId/forfeit` (competition.forfeitLadderChallenge) */
+    forfeitLadderChallenge: {
+      resource: "competition",
+      op: "action",
+      method: "PUT",
+      params: ["challengeId", "by", "version"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
+    /** `GET /competition/ladders/:id` (competition.ladder) */
+    ladder: {
+      resource: "competition",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["competition", "ladder"],
+    },
+    /** `GET /competition/ladders` (competition.ladders) */
+    ladders: {
+      resource: "competition",
+      op: "list",
+      method: "GET",
+      params: ["sportKey", "status"],
+      key: ["competition", "ladders"],
+    },
+    /** `PUT /competition/ladders/:id/players/:playerId/remove` (competition.removeLadderPlayer) */
+    removeLadderPlayer: {
+      resource: "competition",
+      op: "action",
+      method: "PUT",
+      params: ["id", "playerId"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /competition/ladders/:id/order` (competition.reorderLadder) */
+    reorderLadder: {
+      resource: "competition",
+      op: "action",
+      method: "PUT",
+      params: ["id", "playerIds", "reason", "version"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
     /** `PUT /competition/fixtures/:fixtureId/schedule` (competition.rescheduleFixture) */
     rescheduleFixture: {
       resource: "competition",
@@ -436,12 +603,48 @@ export const endpointSpecs = {
       ],
       idempotent: true,
     },
+    /** `PUT /competition/ladders/:id` (competition.updateLadder) */
+    updateLadder: {
+      resource: "competition",
+      op: "update",
+      method: "PUT",
+      params: ["id", "name", "rules", "version"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
     /** `PUT /competition/competitions/:id/entries/:entryId/withdraw` (competition.withdrawCompetitionEntry) */
     withdrawCompetitionEntry: {
       resource: "competition",
       op: "action",
       method: "PUT",
       params: ["id", "entryId"],
+      invalidates: [
+        "competition",
+        "events",
+        "event",
+        "admin",
+        "coachToday",
+        "family",
+        "development",
+        "schedule",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /competition/ladder-challenges/:challengeId/withdraw` (competition.withdrawLadderChallenge) */
+    withdrawLadderChallenge: {
+      resource: "competition",
+      op: "action",
+      method: "PUT",
+      params: ["challengeId", "version"],
       invalidates: [
         "competition",
         "events",
@@ -488,6 +691,389 @@ export const endpointSpecs = {
       method: "PATCH",
       params: ["id", "label", "type", "validation"],
       invalidates: ["custom-attributes", "admin", "audit"],
+      idempotent: true,
+    },
+  },
+  enrollment: {
+    /** `POST /people/leads/:id/trial` (people.bookTrial) */
+    bookTrial: {
+      resource: "enrollment",
+      op: "action",
+      method: "POST",
+      params: ["id", "sessionId"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/registrations/:id/decision` (people.decideRegistration) */
+    decideRegistration: {
+      resource: "enrollment",
+      op: "action",
+      method: "PUT",
+      params: ["id", "ageOverride", "decision", "planId", "promoCode", "reason", "teamId"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/offers/:offerId/extend` (people.extendOffer) */
+    extendOffer: {
+      resource: "enrollment",
+      op: "action",
+      method: "PUT",
+      params: ["offerId", "expiresAt"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/family/enrollment` (people.familyEnrollment) */
+    familyEnrollment: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      key: ["enrollment", "family"],
+    },
+    /** `GET /people/leads/:id` (people.getLead) */
+    leadDetail: {
+      resource: "enrollment",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["enrollment", "lead"],
+    },
+    /** `GET /people/registrations/:id` (people.getRegistration) */
+    registrationDetail: {
+      resource: "enrollment",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      key: ["enrollment", "registration"],
+    },
+    /** `POST /people/waitlist` (people.joinWaitlist) */
+    joinWaitlist: {
+      resource: "enrollment",
+      op: "create",
+      method: "POST",
+      params: ["athleteId", "child", "guardianUserId", "note", "priority", "teamId"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/leads` (people.leadBoard) */
+    adminLeads: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      params: ["followUp", "ownerUserId", "q", "source"],
+      key: ["enrollment", "leads"],
+    },
+    /** `GET /people/offers` (people.listOffers) */
+    adminOffers: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      params: ["state", "teamId"],
+      key: ["enrollment", "offers"],
+    },
+    /** `GET /people/registrations` (people.listRegistrations) */
+    adminRegistrations: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      params: ["channel", "sportKey", "status"],
+      key: ["enrollment", "registrations"],
+    },
+    /** `POST /people/leads/:id/activities` (people.logLeadActivity) */
+    logLeadActivity: {
+      resource: "enrollment",
+      op: "action",
+      method: "POST",
+      params: ["id", "body", "followUpOn", "kind"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/leads/message` (people.messageLeads) */
+    messageLeads: {
+      resource: "enrollment",
+      op: "action",
+      method: "POST",
+      params: ["body", "channel", "leadIds", "purpose"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/leads/:id/stage` (people.moveLead) */
+    moveLead: {
+      resource: "enrollment",
+      op: "action",
+      method: "PUT",
+      params: ["id", "lostReason", "note", "to"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/trial-bookings/:bookingId` (people.recordTrial) */
+    recordTrial: {
+      resource: "enrollment",
+      op: "update",
+      method: "PUT",
+      params: ["bookingId", "attended", "note", "outcome"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/registration-options` (people.registrationOptions) */
+    registrationOptions: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      key: ["enrollment", "registrationOptions"],
+    },
+    /** `PUT /people/waitlist/:entryId/remove` (people.removeFromWaitlist) */
+    removeFromWaitlist: {
+      resource: "enrollment",
+      op: "action",
+      method: "PUT",
+      params: ["entryId", "reason"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `PUT /people/offers/:offerId/respond` (people.respondOffer) */
+    respondOffer: {
+      resource: "enrollment",
+      op: "action",
+      method: "PUT",
+      params: ["offerId", "accept", "reason"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/waitlist/run` (people.runWaitlist) */
+    runWaitlist: {
+      resource: "enrollment",
+      op: "action",
+      method: "POST",
+      params: ["teamId"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/waitlist/:entryId/offer` (people.sendOffer) */
+    sendOffer: {
+      resource: "enrollment",
+      op: "action",
+      method: "POST",
+      params: ["entryId", "expiresAt", "planId", "reason"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `POST /people/registrations` (people.submitRegistration) */
+    submitRegistration: {
+      resource: "enrollment",
+      op: "create",
+      method: "POST",
+      params: [
+        "acceptTerms",
+        "athleteId",
+        "child",
+        "form",
+        "guardian",
+        "marketingConsent",
+        "message",
+        "preferredTeamId",
+        "referralCode",
+        "sportKey",
+        "windowId",
+      ],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/trial-sessions` (people.trialSessions) */
+    trialSessions: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      key: ["enrollment", "trialSessions"],
+    },
+    /** `PATCH /people/leads/:id` (people.updateLead) */
+    updateLead: {
+      resource: "enrollment",
+      op: "update",
+      method: "PATCH",
+      params: ["id", "patch"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
+      idempotent: true,
+    },
+    /** `GET /people/waitlist` (people.waitlistBoard) */
+    waitlistBoard: {
+      resource: "enrollment",
+      op: "list",
+      method: "GET",
+      params: ["teamId"],
+      key: ["enrollment", "waitlist"],
+    },
+    /** `PUT /people/offers/:offerId/withdraw` (people.withdrawOffer) */
+    withdrawOffer: {
+      resource: "enrollment",
+      op: "action",
+      method: "PUT",
+      params: ["offerId", "reason"],
+      invalidates: [
+        "enrollment",
+        "admin",
+        "athlete",
+        "team",
+        "myTeams",
+        "family",
+        "invoices",
+        "invoice",
+        "commerce",
+        "audit",
+      ],
       idempotent: true,
     },
   },
@@ -729,6 +1315,162 @@ export const endpointSpecs = {
       key: ["goals", "team"],
     },
   },
+  highlights: {
+    /** `POST /video/highlights/:id/approve` (video-analysis.approveHighlight) */
+    approveHighlight: {
+      resource: "highlights",
+      op: "action",
+      method: "POST",
+      params: ["id", "approvalToken"],
+      invalidates: ["highlights"],
+      idempotent: true,
+    },
+    /** `POST /video/matches/:id/highlights` (video-analysis.cutMatchHighlights) */
+    cutMatchHighlights: {
+      resource: "highlights",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["highlights"],
+      idempotent: true,
+    },
+    /** `GET /video/fixtures/:fixtureId/highlights` (video-analysis.fixtureHighlightReels) */
+    fixtureHighlights: {
+      resource: "highlights",
+      op: "list",
+      method: "GET",
+      params: ["fixtureId"],
+      key: ["highlights", "fixture"],
+    },
+    /** `GET /video/highlights/queue` (video-analysis.highlightQueue) */
+    highlightQueue: {
+      resource: "highlights",
+      op: "list",
+      method: "GET",
+      key: ["highlights", "queue"],
+    },
+    /** `GET /video/highlights/:id` (video-analysis.highlightReview) */
+    highlightReview: {
+      resource: "highlights",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["highlights", "review"],
+    },
+    /** `POST /video/highlights/:id/reject` (video-analysis.rejectHighlight) */
+    rejectHighlight: {
+      resource: "highlights",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["highlights"],
+      idempotent: true,
+    },
+  },
+  hire: {
+    /** `POST /facilities/hire/extras` (facilities.createHireExtra) */
+    createHireExtra: {
+      resource: "hireExtras",
+      op: "create",
+      method: "POST",
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `POST /facilities/hire/quotes` (facilities.createHireQuote) */
+    createHireQuote: {
+      resource: "hireQuotes",
+      op: "create",
+      method: "POST",
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/extras` (facilities.hireExtras) */
+    hireExtras: {
+      resource: "hireExtras",
+      op: "list",
+      method: "GET",
+    },
+    /** `GET /facilities/hire/quotes/:quoteId` (facilities.hireQuote) */
+    hireQuote: {
+      resource: "hireQuotes",
+      op: "get",
+      method: "GET",
+      params: ["quoteId"],
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/quotes` (facilities.hireQuotes) */
+    hireQuotes: {
+      resource: "hireQuotes",
+      op: "list",
+      method: "GET",
+      params: ["kind", "status"],
+      sensitive: true,
+    },
+    /** `GET /facilities/hire/terms` (facilities.hireTerms) */
+    hireTerms: {
+      resource: "hireTerms",
+      op: "list",
+      method: "GET",
+    },
+    /** `POST /facilities/hire/quotes/:quoteId/replace` (facilities.replaceHireQuote) */
+    replaceHireQuote: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "POST",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/hire/extras/:extraId/active` (facilities.setHireExtraActive) */
+    setHireExtraActive: {
+      resource: "hireExtras",
+      op: "action",
+      method: "PUT",
+      params: ["extraId"],
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/quotes/:quoteId/status` (facilities.setHireQuoteStatus) */
+    setHireQuoteStatus: {
+      resource: "hireQuotes",
+      op: "action",
+      method: "PUT",
+      params: ["quoteId"],
+      invalidates: ["hireQuotes", "facilities", "audit"],
+      idempotent: true,
+      sensitive: true,
+    },
+    /** `PUT /facilities/hire/terms/:spaceId` (facilities.setHireTerms) */
+    setHireTerms: {
+      resource: "hireTerms",
+      op: "update",
+      method: "PUT",
+      params: ["spaceId"],
+      invalidates: ["hireTerms", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/terms/:spaceId/off` (facilities.setHireTermsOff) */
+    setHireTermsOff: {
+      resource: "hireTerms",
+      op: "action",
+      method: "PUT",
+      params: ["spaceId"],
+      invalidates: ["hireTerms", "facilities", "audit"],
+      idempotent: true,
+    },
+    /** `PUT /facilities/hire/extras/:extraId` (facilities.updateHireExtra) */
+    updateHireExtra: {
+      resource: "hireExtras",
+      op: "update",
+      method: "PUT",
+      params: ["extraId"],
+      invalidates: ["hireExtras", "facilities", "audit"],
+      idempotent: true,
+    },
+  },
   identity: {
     /** `GET /identity/me/data-export` (identity.dataExportStatus) */
     dataExportStatus: {
@@ -806,6 +1548,83 @@ export const endpointSpecs = {
       idempotent: true,
     },
   },
+  match: {
+    /** `POST /assistant/match-reports/:id/approve` (assistant.approveMatchReport) */
+    approveMatchReport: {
+      resource: "matchReports",
+      op: "action",
+      method: "POST",
+      params: ["id", "body"],
+      invalidates: ["matchReports"],
+      idempotent: true,
+    },
+    /** `POST /assistant/match-reports/:id/discard` (assistant.discardMatchReport) */
+    discardMatchReport: {
+      resource: "matchReports",
+      op: "action",
+      method: "POST",
+      params: ["id"],
+      invalidates: ["matchReports"],
+      idempotent: true,
+    },
+    /** `POST /assistant/match-reports/generate` (assistant.generateMatchReports) */
+    generateMatchReports: {
+      resource: "matchReports",
+      op: "action",
+      method: "POST",
+      params: ["familyLocales", "fixtureId", "locale"],
+      invalidates: ["matchReports"],
+      idempotent: true,
+    },
+    /** `GET /assistant/match-reports` (assistant.matchReports) */
+    matchReports: {
+      resource: "matchReports",
+      op: "list",
+      method: "GET",
+      params: ["fixtureId"],
+    },
+    /** `POST /competition/fixtures/:fixtureId/full-time/confirm` (competition.confirmFullTime) */
+    confirmFullTime: {
+      resource: "matchLog",
+      op: "action",
+      method: "POST",
+      params: ["fixtureId", "version"],
+      invalidates: ["matchLog", "matchLive", "competition"],
+      idempotent: true,
+    },
+    /** `GET /competition/fixtures/:fixtureId/events` (competition.matchEventLog) */
+    matchEventLog: {
+      resource: "matchLog",
+      op: "get",
+      method: "GET",
+      params: ["fixtureId"],
+    },
+    /** `GET /competition/fixtures/:fixtureId/live` (competition.matchLive) */
+    matchLive: {
+      resource: "matchLive",
+      op: "get",
+      method: "GET",
+      params: ["fixtureId"],
+    },
+    /** `POST /competition/fixtures/:fixtureId/events/sync` (competition.syncMatchEvents) */
+    syncMatchEvents: {
+      resource: "matchLog",
+      op: "action",
+      method: "POST",
+      params: ["fixtureId", "events"],
+      invalidates: ["matchLog", "matchLive", "competition"],
+      idempotent: true,
+    },
+    /** `POST /competition/fixtures/:fixtureId/events/:eventId/void` (competition.voidMatchEvent) */
+    voidMatchEvent: {
+      resource: "matchLog",
+      op: "action",
+      method: "POST",
+      params: ["fixtureId", "eventId"],
+      invalidates: ["matchLog", "matchLive", "competition"],
+      idempotent: true,
+    },
+  },
   medical: {
     /** `POST /medical/injuries/:injuryId/entries` (medical.addInjuryEntry) */
     addInjuryEntry: {
@@ -822,6 +1641,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["q", "teamId"],
+      sensitive: true,
       key: ["medical", "roster"],
     },
     /** `POST /medical/clearances` (medical.recordClearance) */
@@ -857,6 +1677,7 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       params: ["teamId"],
+      sensitive: true,
       key: ["medical", "team"],
     },
     /** `PUT /medical/profiles/:athleteId` (medical.updateMedicalProfile) */
@@ -966,6 +1787,12 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
     },
+    /** `GET /support/operator/releases/live` (support.operatorLiveReleases) */
+    operatorLiveReleases: {
+      resource: "opsReleasesLive",
+      op: "list",
+      method: "GET",
+    },
     /** `GET /support/operator/releases` (support.operatorReleases) */
     operatorReleases: {
       resource: "opsReleases",
@@ -1005,6 +1832,14 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
     },
+    /** `GET /support/operator/tenants/:id/requests` (support.operatorTenantRequests) */
+    operatorTenantRequests: {
+      resource: "opsRequests",
+      op: "list",
+      method: "GET",
+      params: ["id", "cursor", "limit"],
+      paginated: "cursor",
+    },
     /** `GET /support/operator/tickets/:id` (support.operatorTicket) */
     operatorTicket: {
       resource: "opsTickets",
@@ -1018,7 +1853,7 @@ export const endpointSpecs = {
       resource: "opsTickets",
       op: "list",
       method: "GET",
-      params: ["cursor", "limit", "status"],
+      params: ["academy", "cursor", "limit", "status"],
       paginated: "cursor",
     },
     /** `GET /support/operator/trail` (support.operatorTrail) */
@@ -1564,6 +2399,15 @@ export const endpointSpecs = {
     },
   },
   tenancy: {
+    /** `POST /tenancy/staff/:staffId/assignments` (tenancy.assignStaff) */
+    assignStaff: {
+      resource: "staffAssignments",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "branchScopeId", "effectiveFrom", "role"],
+      invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
     /** `POST /tenancy/close/cancel` (tenancy.cancelClosing) */
     cancelAcademyClosure: {
       resource: "academyClosure",
@@ -1581,6 +2425,13 @@ export const endpointSpecs = {
       invalidates: ["academyClosure"],
       idempotent: true,
     },
+    /** `GET /tenancy/close/certificate` (tenancy.closureCertificate) */
+    closureCertificateLink: {
+      resource: "academyClosure",
+      op: "get",
+      method: "GET",
+      key: ["academyClosure", "certificate"],
+    },
     /** `GET /tenancy/close` (tenancy.closureStatus) */
     academyClosure: {
       resource: "academyClosure",
@@ -1593,6 +2444,48 @@ export const endpointSpecs = {
       op: "get",
       method: "GET",
       key: ["tenancy", "snapshot"],
+    },
+    /** `PUT /tenancy/staff-transfers/:transferId/decision` (tenancy.decideStaffTransfer) */
+    decideStaffTransfer: {
+      resource: "staffAssignments",
+      op: "action",
+      method: "PUT",
+      params: ["transferId", "decision", "note"],
+      invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
+    /** `GET /tenancy/staff/me/photo/elsewhere` (tenancy.photosElsewhere) */
+    staffPhotosElsewhere: {
+      resource: "staffPhoto",
+      op: "get",
+      method: "GET",
+      key: ["staffPhoto", "elsewhere"],
+    },
+    /** `DELETE /tenancy/staff/me/photo` (tenancy.removeMyStaffPhoto) */
+    removeMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "DELETE",
+      invalidates: ["staffPhoto", "admin"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/staff/:staffId/transfers` (tenancy.requestStaffTransfer) */
+    requestStaffTransfer: {
+      resource: "staffAssignments",
+      op: "action",
+      method: "POST",
+      params: ["staffId", "effectiveOn", "reason", "role", "toBranchScopeId"],
+      invalidates: ["staffAssignments", "admin"],
+      idempotent: true,
+    },
+    /** `POST /tenancy/staff/me/photo/reuse` (tenancy.reuseMyStaffPhoto) */
+    reuseMyStaffPhoto: {
+      resource: "staffPhoto",
+      op: "action",
+      method: "POST",
+      params: ["consent", "consentVersion", "fromAcademyId"],
+      invalidates: ["staffPhoto", "admin"],
+      idempotent: true,
     },
     /** `POST /tenancy/scopes` (tenancy.saveScopeNode) */
     saveScopeNode: {
@@ -1611,6 +2504,20 @@ export const endpointSpecs = {
       params: ["id", "name", "parentId", "type"],
       invalidates: ["tenancy", "regions", "data", "admin", "audit"],
       idempotent: true,
+    },
+    /** `GET /tenancy/staff/:staffId/assignments` (tenancy.staffAssignments) */
+    staffAssignments: {
+      resource: "staffAssignments",
+      op: "get",
+      method: "GET",
+      params: ["staffId"],
+    },
+    /** `GET /tenancy/staff-transfers/inbox` (tenancy.staffTransferInbox) */
+    staffTransferInbox: {
+      resource: "staffAssignments",
+      op: "get",
+      method: "GET",
+      key: ["staffAssignments", "inbox"],
     },
   },
   trials: {
@@ -1685,6 +2592,15 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/academies/:id/requirement-asks` (verification.askRequirement) */
+    askRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["id", "kind", "reason", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
     /** `POST /verification/review/cases/:id/decision` (verification.decideCase) */
     decideVerificationCase: {
       resource: "verification",
@@ -1694,12 +2610,37 @@ export const endpointSpecs = {
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
     },
+    /** `POST /verification/review/requirements/:id/decision` (verification.decideRequirementReview) */
+    decideRequirement: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "academyReason", "action", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+    },
+    /** `GET /verification/review/requirement-decisions` (verification.decidedRequirements) */
+    decidedRequirements: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "limit"],
+      paginated: "cursor",
+      key: ["verification", "decided"],
+    },
     /** `GET /verification/business` (verification.getBusinessCase) */
     businessVerification: {
       resource: "verification",
       op: "get",
       method: "GET",
       key: ["verification", "business"],
+    },
+    /** `GET /verification/requirements` (verification.listRequirements) */
+    academyRequirements: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "requirements"],
     },
     /** `GET /verification/mine` (verification.myCases) */
     myVerificationChecks: {
@@ -1715,6 +2656,16 @@ export const endpointSpecs = {
       method: "POST",
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+    /** `POST /verification/review/requirements/:id/open` (verification.openRequirementDocument) */
+    openRequirementDocument: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `POST /verification/cases/:id/consent` (verification.recordConsent) */
     startVerificationCheck: {
@@ -1733,6 +2684,41 @@ export const endpointSpecs = {
       params: ["purpose", "subjectUserId"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
+    },
+    /** `GET /verification/review/requirement-openings` (verification.requirementOpenings) */
+    requirementOpenings: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      key: ["verification", "openings"],
+    },
+    /** `GET /verification/review/requirements` (verification.requirementQueue) */
+    requirementQueue: {
+      resource: "verification",
+      op: "list",
+      method: "GET",
+      params: ["cursor", "escalated", "limit"],
+      paginated: "cursor",
+      key: ["verification", "requirementQueue"],
+    },
+    /** `GET /verification/review/requirements/:id` (verification.requirementReview) */
+    requirementReview: {
+      resource: "verification",
+      op: "get",
+      method: "GET",
+      params: ["id"],
+      sensitive: true,
+      key: ["verification", "requirement"],
+    },
+    /** `POST /verification/review/requirements/:id/reveal` (verification.revealRequirementReference) */
+    revealRequirementReference: {
+      resource: "verification",
+      op: "action",
+      method: "POST",
+      params: ["id", "reason"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
+      sensitive: true,
     },
     /** `GET /verification/review/cases/:id` (verification.reviewCase) */
     verificationReviewCase: {
@@ -1758,6 +2744,15 @@ export const endpointSpecs = {
       op: "list",
       method: "GET",
       key: ["verification", "usage"],
+    },
+    /** `POST /verification/requirements` (verification.submitRequirement) */
+    submitRequirement: {
+      resource: "verification",
+      op: "create",
+      method: "POST",
+      params: ["caseId", "fileId", "kind", "reference", "requester"],
+      invalidates: ["verification", "admin", "audit"],
+      idempotent: true,
     },
   },
   walletPasses: {
@@ -2469,6 +3464,24 @@ export const endpointSpecs = {
       key: ["websiteStructure", "websiteStructureCheck"],
     },
   },
+  workforceBoard: {
+    /** `GET /workforce/insight/period` (workforce.insightPeriod) */
+    workforcePeriod: {
+      resource: "workforceBoard",
+      op: "list",
+      method: "GET",
+      params: ["from", "to"],
+      key: ["workforceBoard", "period"],
+    },
+    /** `GET /workforce/insight/today` (workforce.insightToday) */
+    workforceToday: {
+      resource: "workforceBoard",
+      op: "list",
+      method: "GET",
+      params: ["date"],
+      key: ["workforceBoard", "today"],
+    },
+  },
 } as const satisfies Record<string, Record<string, EndpointSpec>>;
 
 export const endpointKeys = {
@@ -2494,9 +3507,22 @@ export const endpointKeys = {
     competitions: (params: object = {}) => endpointKey(endpointSpecs.competition.competitions, params),
     fixture: (id: unknown) => endpointKey(endpointSpecs.competition.fixture, { id }),
     fixtures: (params: object = {}) => endpointKey(endpointSpecs.competition.fixtures, params),
+    ladder: (id: unknown) => endpointKey(endpointSpecs.competition.ladder, { id }),
+    ladders: (params: object = {}) => endpointKey(endpointSpecs.competition.ladders, params),
   },
   customAttributes: {
     customAttributes: (params: object = {}) => endpointKey(endpointSpecs.customAttributes.customAttributes, params),
+  },
+  enrollment: {
+    familyEnrollment: () => endpointKey(endpointSpecs.enrollment.familyEnrollment),
+    leadDetail: (id: unknown) => endpointKey(endpointSpecs.enrollment.leadDetail, { id }),
+    registrationDetail: (id: unknown) => endpointKey(endpointSpecs.enrollment.registrationDetail, { id }),
+    adminLeads: (params: object = {}) => endpointKey(endpointSpecs.enrollment.adminLeads, params),
+    adminOffers: (params: object = {}) => endpointKey(endpointSpecs.enrollment.adminOffers, params),
+    adminRegistrations: (params: object = {}) => endpointKey(endpointSpecs.enrollment.adminRegistrations, params),
+    registrationOptions: () => endpointKey(endpointSpecs.enrollment.registrationOptions),
+    trialSessions: () => endpointKey(endpointSpecs.enrollment.trialSessions),
+    waitlistBoard: (params: object = {}) => endpointKey(endpointSpecs.enrollment.waitlistBoard, params),
   },
   familyInvites: {
     familyInvitePreview: (token: unknown) => endpointKey(endpointSpecs.familyInvites.familyInvitePreview, { token }),
@@ -2516,11 +3542,27 @@ export const endpointKeys = {
     goalSettings: () => endpointKey(endpointSpecs.goals.goalSettings),
     teamGoals: (params: object = {}) => endpointKey(endpointSpecs.goals.teamGoals, params),
   },
+  highlights: {
+    fixtureHighlights: (fixtureId: unknown) => endpointKey(endpointSpecs.highlights.fixtureHighlights, { fixtureId }),
+    highlightQueue: () => endpointKey(endpointSpecs.highlights.highlightQueue),
+    highlightReview: (id: unknown) => endpointKey(endpointSpecs.highlights.highlightReview, { id }),
+  },
+  hire: {
+    hireExtras: () => endpointKey(endpointSpecs.hire.hireExtras),
+    hireQuote: (quoteId: unknown) => endpointKey(endpointSpecs.hire.hireQuote, { quoteId }),
+    hireQuotes: (params: object = {}) => endpointKey(endpointSpecs.hire.hireQuotes, params),
+    hireTerms: () => endpointKey(endpointSpecs.hire.hireTerms),
+  },
   identity: {
     dataExportStatus: () => endpointKey(endpointSpecs.identity.dataExportStatus),
   },
   invites: {
     familiesToChase: () => endpointKey(endpointSpecs.invites.familiesToChase),
+  },
+  match: {
+    matchReports: (params: object = {}) => endpointKey(endpointSpecs.match.matchReports, params),
+    matchEventLog: (fixtureId: unknown) => endpointKey(endpointSpecs.match.matchEventLog, { fixtureId }),
+    matchLive: (fixtureId: unknown) => endpointKey(endpointSpecs.match.matchLive, { fixtureId }),
   },
   medical: {
     medicalRoster: (params: object = {}) => endpointKey(endpointSpecs.medical.medicalRoster, params),
@@ -2534,8 +3576,11 @@ export const endpointKeys = {
   },
   opsConsole: {
     operatorJobs: () => endpointKey(endpointSpecs.opsConsole.operatorJobs),
+    operatorLiveReleases: () => endpointKey(endpointSpecs.opsConsole.operatorLiveReleases),
     operatorReleases: () => endpointKey(endpointSpecs.opsConsole.operatorReleases),
     operatorRoster: () => endpointKey(endpointSpecs.opsConsole.operatorRoster),
+    operatorTenantRequests: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTenantRequests, params),
+    infiniteOperatorTenantRequests: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTenantRequests, params),
     operatorTicket: (id: unknown) => endpointKey(endpointSpecs.opsConsole.operatorTicket, { id }),
     operatorTickets: (params: object = {}) => endpointKey(endpointSpecs.opsConsole.operatorTickets, params),
     infiniteOperatorTickets: (params: object = {}) => infiniteKey(endpointSpecs.opsConsole.operatorTickets, params),
@@ -2582,15 +3627,26 @@ export const endpointKeys = {
     publicShare: (token: unknown) => endpointKey(endpointSpecs.shares.publicShare, { token }),
   },
   tenancy: {
+    closureCertificateLink: () => endpointKey(endpointSpecs.tenancy.closureCertificateLink),
     academyClosure: () => endpointKey(endpointSpecs.tenancy.academyClosure),
     tenancy: () => endpointKey(endpointSpecs.tenancy.tenancy),
+    staffPhotosElsewhere: () => endpointKey(endpointSpecs.tenancy.staffPhotosElsewhere),
+    staffAssignments: (staffId: unknown) => endpointKey(endpointSpecs.tenancy.staffAssignments, { staffId }),
+    staffTransferInbox: () => endpointKey(endpointSpecs.tenancy.staffTransferInbox),
   },
   trials: {
     trialBoard: () => endpointKey(endpointSpecs.trials.trialBoard),
   },
   verification: {
+    decidedRequirements: (params: object = {}) => endpointKey(endpointSpecs.verification.decidedRequirements, params),
+    infiniteDecidedRequirements: (params: object = {}) => infiniteKey(endpointSpecs.verification.decidedRequirements, params),
     businessVerification: () => endpointKey(endpointSpecs.verification.businessVerification),
+    academyRequirements: () => endpointKey(endpointSpecs.verification.academyRequirements),
     myVerificationChecks: () => endpointKey(endpointSpecs.verification.myVerificationChecks),
+    requirementOpenings: () => endpointKey(endpointSpecs.verification.requirementOpenings),
+    requirementQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.requirementQueue, params),
+    infiniteRequirementQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.requirementQueue, params),
+    requirementReview: (id: unknown) => endpointKey(endpointSpecs.verification.requirementReview, { id }),
     verificationReviewCase: (id: unknown) => endpointKey(endpointSpecs.verification.verificationReviewCase, { id }),
     verificationReviewQueue: (params: object = {}) => endpointKey(endpointSpecs.verification.verificationReviewQueue, params),
     infiniteVerificationReviewQueue: (params: object = {}) => infiniteKey(endpointSpecs.verification.verificationReviewQueue, params),
@@ -2639,6 +3695,10 @@ export const endpointKeys = {
     websiteStructure: () => endpointKey(endpointSpecs.websiteContent.websiteStructure),
     websiteStructureCheck: () => endpointKey(endpointSpecs.websiteContent.websiteStructureCheck),
   },
+  workforceBoard: {
+    workforcePeriod: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforcePeriod, params),
+    workforceToday: (params: object = {}) => endpointKey(endpointSpecs.workforceBoard.workforceToday, params),
+  },
 } as const;
 
 /** Query-key roots the reads of each generated resource live under (what a write must refresh). */
@@ -2650,16 +3710,26 @@ export const resourceRoots = {
   competition: ["competition"],
   "custom-attributes": ["custom-attributes"],
   dataExport: ["dataExport"],
+  enrollment: ["enrollment"],
   "family-invites": ["family-invites"],
   forms: ["forms"],
   gateCredentials: ["gateCredentials"],
   goals: ["goals"],
+  highlights: ["highlights"],
+  hireExtras: ["hireExtras"],
+  hireQuotes: ["hireQuotes"],
+  hireTerms: ["hireTerms"],
   invites: ["invites"],
+  matchLive: ["matchLive"],
+  matchLog: ["matchLog"],
+  matchReports: ["matchReports"],
   medical: ["medical"],
   memberships: ["memberships"],
   ocr: ["ocr"],
   opsJobs: ["opsJobs"],
   opsReleases: ["opsReleases"],
+  opsReleasesLive: ["opsReleasesLive"],
+  opsRequests: ["opsRequests"],
   opsRoster: ["opsRoster"],
   opsTickets: ["opsTickets"],
   opsTrail: ["opsTrail"],
@@ -2673,6 +3743,8 @@ export const resourceRoots = {
   search: ["search"],
   security: ["security"],
   shares: ["shares"],
+  staffAssignments: ["staffAssignments"],
+  staffPhoto: ["staffPhoto"],
   tenancy: ["tenancy"],
   trials: ["trials"],
   verification: ["verification"],
@@ -2689,4 +3761,5 @@ export const resourceRoots = {
   websiteRedirects: ["websiteRedirects"],
   websiteStatus: ["websiteStatus"],
   websiteStructure: ["websiteStructure"],
+  workforceBoard: ["workforceBoard"],
 } as const;

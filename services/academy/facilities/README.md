@@ -29,6 +29,7 @@ or block change is published so scheduling sees it in return.
 | `cancelMyFacilityBooking` | PUT    | `/facilities/my-bookings/:bookingId/cancel` | the caller's own         | before the space's cut-off                                         |
 | `attachBookingOrder`      | POST   | `/internal/facilities/bookings/order`       | internal (commerce)      | the member hire's order id + number                                |
 | `confirmBookingPayment`   | POST   | `/internal/facilities/bookings/paid`        | internal (commerce)      | `pending_payment` → `confirmed`, idempotent                        |
+| `siteSpaceAvailability`   | POST   | `/internal/facilities/hire/site-availability` | internal, no caller    | V18: free / not available quarter-hour runs of one space for hire over 1–14 days, for a website; tenant resolved from the host by the caller; flag `facilities.hireIncome` + hire terms, else `not_found`; never why or by whom |
 
 **Venue shape (Venue in 3D, ADR 0058).** A venue's shape is one `VenueModel` document (`@academorix/venue`):
 `venue_models` holds the draft per venue resource, `venue_versions` every published version (migration 3, RLS ENABLE
@@ -63,7 +64,9 @@ Write rules (`venues.ts`):
   content. History is append-only and nothing is lost; the duplicate is harmless and visible in the version list.
 - **The version list** reads up to 100 full models to count each one's spaces (manage-only, history of one venue): a
   column with the count would need a migration; left until a venue has a long history.
-- **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number.
+- **Version note** (publish): trimmed, 160 characters, refused when it holds an email address or a phone number. The
+  guard is best effort, so the field is classed `personal` (`field-classes.ts`, the AGENTS.md PII table) and is read only
+  in the `facilities.manage` version list.
 
 Live state (`venue-live.ts`, `venue-live-state.ts`, pure): `venueLive` (`GET /facilities/venues/:venueId/live`,
 `facilities.view`) answers what is on each drawn space at a moment. **L2: a free-text title never reaches the wire.** A
@@ -101,7 +104,7 @@ written through `settings.ts`; an academy's former `facility_settings` row moves
 is then deleted (the table is dropped once every academy has moved).
 
 Tests: `facilities.test.ts` (console, public booking, isolation), `settings.test.ts` (the move),
-`venues.test.ts` (the venue shape), `isolation.test.ts`, `migrations.test.ts`.
+`venues.test.ts` (the venue shape), `hire-income.test.ts` (terms and extras, flag on and off), `hire-quotes.test.ts` (quotes), `isolation.test.ts`, `migrations.test.ts`.
 
 ## Recurring hires and deposits (row 2.34)
 
@@ -119,3 +122,75 @@ is `pending` until paid, then `held`; an external hirer's is recorded as `held` 
 the hire ended or was cancelled): `release` refunds that line to the hirer's wallet through
 commerce (`releaseBookingDeposit`, internal) or `keep` with a reason the hirer sees. Table
 `facility_hire_series` (migration 2, RLS ENABLE + FORCE).
+
+## Venue income: terms and extras (wave 6, slice 2; flag `facilities.hireIncome`)
+
+Plan: `docs/plans/venue-income-backend-2026-11-17.md`. The flag is **off everywhere**: every endpoint below answers
+`not_found` (`facilities_hire_not_available`) for a caller with an academy, before any read, write or permission-dependent
+answer (a caller with no active academy, such as an operator, or an authority principal is refused by the session check
+first, with its own answer), and nothing is
+stored. The pure rules are `@academorix/domain` `facilities/hire-quotes` (`validateTerms`, `validateExtra`, endings,
+kinds, units): never re-implemented here. Tables (migration 4, new tables only, RLS ENABLE + FORCE): `hire_terms` (one
+row per space for hire; no row = not for hire) and `hire_extras` (the catalogue; `space_ids` = resource ids it is offered
+on, empty = every space for hire). No hirer data in either. `hire-terms.ts`, `hire-extras.ts`, `hire-shared.ts` (the flag
+check). The generated client and the api package do not carry these endpoints yet: the console cannot call them until a
+later slice adds them (the flag keeps them dark).
+
+| Endpoint             | Method | Path                                    | Permission                                  | Notes                                                                                   |
+| -------------------- | ------ | --------------------------------------- | ------------------------------------------- | --------------------------------------------------------------------------------------- |
+| `hireTerms`          | GET    | `/facilities/hire/terms`                | `facilities.view`                           | terms of every space the caller may see, `canManage` per space                          |
+| `setHireTerms`       | PUT    | `/facilities/hire/terms/:spaceId`       | `facilities.manage` at the space            | `version` optimistic (0 = new); a hall, court, pitch, pool or lane only (not a venue)   |
+| `setHireTermsOff`    | PUT    | `/facilities/hire/terms/:spaceId/off`   | `facilities.manage` at the space            | removes the row, same `version` rule; nothing there = `not_found`                       |
+| `hireExtras`         | GET    | `/facilities/hire/extras`               | `facilities.view`                           | active extras; managers also see the switched-off ones                                  |
+| `createHireExtra`    | POST   | `/facilities/hire/extras`               | `facilities.manage`                         | `priceMinor` whole minor units >= 0; `spaceIds` of this academy's hireable spaces       |
+| `updateHireExtra`    | PUT    | `/facilities/hire/extras/:extraId`      | `facilities.manage` at the extra's branch   | whole record, `version` optimistic                                                      |
+| `setHireExtraActive` | PUT    | `/facilities/hire/extras/:extraId/active` | `facilities.manage` at the extra's branch | on / off, `version` optimistic                                                          |
+
+An extra belongs to the branch of the first space it is offered on (offered everywhere: the shallowest branch the caller
+manages) and is changed only by someone who manages that branch. Writes carry the version in the UPDATE itself, so two
+writes on one version cannot both win. A space or extra of another academy, or one that never was, is `not_found` /
+`invalid_argument` with the same words. Audit (ids, words and numbers only, never an extra's name): `hire.terms_set`,
+`hire.terms_off`, `hire.extra_created`, `hire.extra_updated`, `hire.extra_switched`.
+
+## Venue income: quotes (wave 6, slice 3; flag `facilities.hireIncome`)
+
+The manager's side only: no public endpoint, no payment, no booking (the hirer's side is slice 4). Same flag rule as above:
+every endpoint calls `requireHireOn` first, and all five are `sensitive: true` (no payloads in traces: they carry a hirer's name,
+email and phone). A quote is one document (a hire with its extras, a sponsorship, a group deal or
+another one-off), numbered `QT-<year>-NNNN` per academy and year: `hire_quote_counters` (written with SQL, no entity, like
+commerce's counters) is bumped by `INSERT ... ON CONFLICT DO UPDATE ... RETURNING` in the same transaction as the quote
+insert, so two quotes never share a number and a failed insert burns none. Tables (migration 5, new tables only, RLS ENABLE
++ FORCE): `hire_quotes` (lines and totals as jsonb of integer minor units, `UNIQUE (tenant_id, number)`, CHECKs on kind,
+status, VAT mode, VAT 0 to 2500 bps, pay-to-confirm 0 to 10000 bps, deposit 0 to 1,000,000,000, 1 to 50 lines, text lengths)
+and `hire_quote_counters`. `hire-quotes.ts` (endpoints), `hire-shared.ts` (the wire, validators and limits). The pure rules are
+the domain's (`hireQuoteLines`, `quoteTotals`, `canMoveQuote`, `formatQuoteNumber`, `quoteExpired`, `windowProblem`,
+`hireRoute`): never re-implemented here.
+
+| Endpoint             | Method | Path                                      | Permission                                         | Notes                                                                                                   |
+| -------------------- | ------ | ----------------------------------------- | -------------------------------------------------- | ------------------------------------------------------------------------------------------------------- |
+| `createHireQuote`    | POST   | `/facilities/hire/quotes`                 | `facilities.manage` at the space (none: academy)   | a DRAFT; `route` in the answer (`approval` when `minorsTakePart`); idempotent                           |
+| `hireQuotes`         | GET    | `/facilities/hire/quotes`                 | `facilities.manage` (managers only)                | `?status=&kind=`, newest first, 100; an overdue sent / viewed quote is settled to `expired` on the read |
+| `hireQuote`          | GET    | `/facilities/hire/quotes/:quoteId`        | `facilities.manage` at the quote's scope           | the hirer's contact is in the answer (managers only); anything else `not_found`                         |
+| `setHireQuoteStatus` | PUT    | `/facilities/hire/quotes/:quoteId/status` | `facilities.manage` at the quote's scope           | `{version, to}`: `sent`, `declined`, `expired` along `canMoveQuote`; `viewed` / `accepted` / `replaced` refused |
+| `replaceHireQuote`   | POST   | `/facilities/hire/quotes/:quoteId/replace` | `facilities.manage` at the quote's scope          | new DRAFT (new number), old = `replaced` + `replacedBy`, one transaction; sent / viewed only, same kind  |
+
+How a quote is built. A hire needs `spaceId`, `start`, `end` and `extras` (`{extraId, count}`: active and offered on that
+space); the window is checked with `windowProblem` against the space's `hire_terms` (a space with no terms is refused:
+`facilities_hire_quote_space_not_for_hire`), at most 14 days; lines come from `hireQuoteLines` with the space's inherited price
+(`effectivePricing`); VAT is included; it is paid in full to confirm (10000 bps). The deposit is the price's `depositMinor`,
+only while `facilities.hireDeposits` is on for the academy and only when nobody under 18 takes part. Other kinds take free
+`lines` (`name` 1 to 80 characters, `quantity` above 0 with at most two decimals, `unitMinor`; the server computes
+`round(quantity x unitMinor)`), VAT added, no deposit, `payToConfirmBps` 0 to 10000 (default 5000); they may name the space they
+concern, else they sit at the academy level (`facilities.manage` with no scope, stored on the shallowest space the caller
+manages). The hirer's name and email are required on every kind. **VAT rate:** the academy's own, never a request field: the
+server reads it from the academy's invoicing entity at the quote's scope (`tenancy.invoicingEntity` + `entityTaxRegime`, as
+commerce does for an invoice; `hire-tax.ts`), 0 while the entity is not yet registered for VAT. An academy with no invoicing
+entity (or a tax number that does not fit its country) is refused: `facilities_hire_quote_needs_invoicing_entity`, "set the
+academy's invoicing entity before making a quote". A replacement re-reads the rate. The number's year is the academy's
+calendar year in its own zone, not the UTC year. **Under 18:** `minorsTakePart: true` keeps the status `draft`, answers `route: "approval"` (`hireRoute`), takes
+no deposit and charges nothing. **Validity:** `validUntil` in the future, at most 90 days ahead; a draft goes out only while it
+is still ahead; a sent or viewed quote read after it becomes `expired` on that read (no scheduled job). Amounts are capped (a line
+and a total AED 10,000,000.00 and 20,000,000.00). Nothing here checks the space is free: availability is checked when an accepted
+quote becomes a booking (slice 4). Audit (ids, kind, status words, number and total only; never a hirer's detail or a line's
+name): `hire.quote_created`, `hire.quote_status`, `hire.quote_replaced`. Erasure: the academy's `hire_quotes` and
+`hire_quote_counters` rows go with every other tenant table (`erasure.ts` deletes every RLS table; tested).

@@ -1,12 +1,6 @@
 import { useT } from "@/lib/i18n";
-import {
-  ArrowLeft,
-  ArrowRight,
-  ArrowsExpand,
-  LayoutSideContentLeft,
-  Sliders,
-} from "@gravity-ui/icons";
-import { Button, ButtonGroup, Popover, SearchField, Tooltip } from "@heroui/react";
+import { ArrowLeft, ArrowRight, LayoutSideContentLeft, Sliders } from "@gravity-ui/icons";
+import { Button, ButtonGroup, Popover, SearchField } from "@heroui/react";
 import { clsx } from "clsx";
 import { useCallback, useState, type ComponentType, type ReactNode, type SVGProps } from "react";
 import { useResolvedPath } from "react-router";
@@ -14,7 +8,6 @@ import { useResolvedPath } from "react-router";
 import { useMediaQuery } from "../crud/use-media-query";
 import { RouteHelpButton, TitleWithHelp } from "../help/page-help";
 import type { PageHelpId } from "../help/registry";
-import { currentNavItem } from "../nav";
 import { PageActionsSlot, useShellChrome } from "./shell-layout";
 import { ViewSegment } from "./view-segment";
 
@@ -26,9 +19,9 @@ import { ViewSegment } from "./view-segment";
  *             (title · search · Filters popover · actions)
  *   canvas    boards, calendars, maps, kanbans — full-bleed and exactly the viewport
  *             height: a compact one-row header (title · date nav · view switcher ·
- *             Filters · Focus · actions), filters in a popover or a collapsible slim
- *             rail, and a content area that fills the rest and scrolls internally.
- *             "Focus" collapses the primary sidebar to its icon rail, remembered per page.
+ *             Filters · actions), filters in a popover or a collapsible slim rail, and a
+ *             content area that fills the rest and scrolls internally. The primary
+ *             sidebar keeps the shell's own expand / rail control (no per-page toggle).
  *
  * Drawers keep working unchanged: route overlays still render through the page's
  * <Outlet/> (RoutePage), outside PageShell.
@@ -63,7 +56,7 @@ export interface PageShellProps {
   dateNav?: ReactNode;
   /** canvas — <ViewSwitcher/>. */
   views?: ReactNode;
-  /** Key for per-page memory (Focus, rail open). Defaults to the pathname. */
+  /** Key for per-page memory (filter rail open). Defaults to the pathname. */
   pageId?: string;
   /** document — a back link or breadcrumb above the title. */
   eyebrow?: ReactNode;
@@ -121,7 +114,7 @@ function ToolbarSearch({ search, className }: { search: PageSearch; className?: 
       value={search.value}
       onChange={search.onChange}
     >
-      <SearchField.Group>
+      <SearchField.Group className="md:h-8">
         <SearchField.SearchIcon />
         <SearchField.Input placeholder={search.placeholder ?? label} />
         <SearchField.ClearButton />
@@ -137,7 +130,7 @@ function FilterLabel({ count }: { count?: number }) {
       <Sliders aria-hidden className="size-4" />
       <span>{t("console.athletes.list.filters")}</span>
       {count ? (
-        <span className="type-data ms-0.5 rounded-sm bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
+        <span className="type-data ms-0.5 rounded-control bg-accent px-1 text-[11px] leading-4 text-accent-foreground">
           {count}
         </span>
       ) : null}
@@ -237,28 +230,6 @@ export function ViewSwitcher<T extends string>({
   return <ViewSegment ariaLabel={ariaLabel} options={options} value={value} onChange={onChange} />;
 }
 
-function FocusToggle({ focus, onChange }: { focus: boolean; onChange: (v: boolean) => void }) {
-  const t = useT();
-  const label = focus ? t("console.layout.exitFocus") : t("console.layout.focus");
-  return (
-    <Tooltip delay={400}>
-      <Button
-        isIconOnly
-        aria-label={label}
-        aria-pressed={focus}
-        size="sm"
-        variant={focus ? "secondary" : "ghost"}
-        onPress={() => onChange(!focus)}
-      >
-        <ArrowsExpand aria-hidden className="size-4" />
-      </Button>
-      <Tooltip.Content>
-        {focus ? t("console.layout.showSidebar") : t("console.layout.focusCollapse")}
-      </Tooltip.Content>
-    </Tooltip>
-  );
-}
-
 // --- the three layouts -------------------------------------------------------------------
 
 function DocumentLayout({
@@ -307,7 +278,7 @@ function ListLayout({
   return (
     <div className={clsx("space-y-4", className)} data-page-layout="list">
       <div
-        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-4 border-b border-separator bg-background/90 px-4 py-2.5 backdrop-blur sm:-mx-6 sm:px-6 lg:-mx-8 lg:px-8"
+        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-[var(--frame-x,0px)] border-b border-separator bg-background/90 px-[var(--frame-x,0px)] py-2.5 backdrop-blur"
         data-slot="page-toolbar"
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
@@ -351,12 +322,11 @@ function CanvasLayout({
 }: PageShellProps & { pageId: string }) {
   const t = useT();
   const wide = useMediaQuery(WIDE);
-  const [focus, setFocus] = usePersistentFlag(`academorix.console.focus:${pageId}`);
   const [railOpen, setRailOpen] = usePersistentFlag(
     `academorix.console.filter-rail:${pageId}`,
     true,
   );
-  useShellChrome("canvas", wide && focus);
+  useShellChrome("canvas");
   const rail = filters && filterMode === "rail" && wide;
 
   return (
@@ -365,7 +335,7 @@ function CanvasLayout({
         className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-3 gap-y-1.5 border-b border-separator px-3 py-1.5 sm:px-4"
         data-slot="canvas-header"
       >
-        {/* ≥ 900px one row: title · date nav · … · views · search · filters · Focus · actions.
+        {/* ≥ 900px one row: title · date nav · … · views · search · filters · actions.
             Narrow: title + actions, then date nav + filters, then the view switcher. */}
         <div className={clsx("flex min-w-0 items-baseline gap-2", !wide && "flex-1")}>
           {typeof title === "string" ? (
@@ -417,7 +387,6 @@ function CanvasLayout({
             <FiltersPopover count={filterCount}>{filters}</FiltersPopover>
           ) : null
         ) : null}
-        {wide ? <FocusToggle focus={focus} onChange={setFocus} /> : null}
         {wide && actions ? <div className="flex items-center gap-2">{actions}</div> : null}
       </header>
       <div className="flex min-h-0 flex-1">
@@ -445,7 +414,7 @@ function ChromeFor({ variant }: { variant: "document" | "list" }) {
 
 export function PageShell(props: PageShellProps) {
   // The page's own route path, not the URL: a drawer open over the page (a child route) must
-  // not switch the page's remembered focus and filter rail (T16).
+  // not switch the page's remembered filter rail (T16).
   const { pathname } = useResolvedPath(".");
   if (props.variant === "canvas")
     return <CanvasLayout {...props} pageId={props.pageId ?? pathname} />;

@@ -102,6 +102,12 @@ test.describe("self-serve sign-up (15-day trial)", () => {
     });
 
     await test.step("3 · academy details with the live slug check", async () => {
+      // ACA-2135: this spec walks the standard 15-day trial (as once founding places are used up):
+      // the local-only hook picks it for this address only, used once by its sign-up.
+      const choice = await page.request.post(`${API_URL}/dev/tenancy/founding-choice`, {
+        data: { email, founding: false },
+      });
+      expect(choice.ok(), `POST /dev/tenancy/founding-choice: ${choice.status()}`).toBe(true);
       await expect(page.getByRole("heading", { name: "Tell us about your academy" })).toBeVisible();
       await expect(page.getByText("Step 3 of 4")).toBeVisible();
       await page.getByLabel("Academy name").fill(academyName);
@@ -208,7 +214,14 @@ test.describe("self-serve sign-up (15-day trial)", () => {
   test("renders right-to-left in Arabic", async ({ page }) => {
     await page.goto("/sign-up");
     await dismissConsent(page);
-    await page.getByRole("button", { name: "العربية" }).click();
+    // The sign-in frame's language control (LanguageMenu): a menu of radio items up to
+    // LANGUAGE_MENU_MAX languages, past it a searchable dialog list of options. Pick Arabic in either.
+    await page.getByTestId("language-menu").click();
+    await page
+      .getByRole("option", { name: /العربية/ })
+      .or(page.getByRole("menuitemradio", { name: /العربية/ }))
+      .first()
+      .click();
     await expect(page.locator("html")).toHaveAttribute("dir", "rtl");
     await expect(page.getByRole("heading", { name: "أنشئ أكاديميتك", level: 1 })).toBeVisible();
     await expect(page.getByRole("button", { name: "إنشاء الحساب" })).toBeVisible();

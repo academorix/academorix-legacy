@@ -1,58 +1,33 @@
 # Staging environment
 
-Operational guide for the Academorix staging environment. **Staging has never been deployed yet**
-(Encore Cloud staging, Cloudflare staging Workers and the EAS preview build are all still to do);
-this is the order to do it in. The release checks live in `docs/standards/release-smoke-checklist.md`, the open
-items in `REMAINING-TASKS.md`.
+Operational guide for the Academorix staging environment: local CI, one-time owner setup, secrets, the demo
+world, the manual deploy and verification. Staging has been deployed since 2026-10-14 (the record is in
+`docs/runbooks/ci-fallback.md`); which URL shows what in every environment is in `docs/runbooks/review-loop.md`
+section 1, what runs when in `docs/runbooks/ci.md` section 1. The release checks live in
+`docs/standards/release-smoke-checklist.md`, the open items in `REMAINING-TASKS.md`.
 
 ## Domains
 
-Decided by the owner on 2026-10-03.
+The URL of every surface (landing, console, API, ops console, help centre, Studio) in every environment, the
+workspace and retired hosts, and the Worker names (each app's `wrangler.jsonc`) are in
+`docs/runbooks/review-loop.md` section 1. The owner's domain decision of 2026-10-03 (one host per surface,
+`staging.` in front of the staging ones) is what that table implements.
 
-| Surface | Production                           | Staging                                                                                        |
-| ------- | ------------------------------------ | ---------------------------------------------------------------------------------------------- |
-| Landing | `https://academorix.com` (`www.` redirects to the apex) | `https://staging.academorix.com`                                            |
-| Console | `https://console.academorix.com`     | `https://staging.console.academorix.com`                                                       |
-| API     | `https://api.academorix.com`         | `https://staging.api.academorix.com` once that custom domain exists in Encore; until then `https://staging.api.academorix.com` is the configured value |
-| Studio  | `https://academorix.sanity.studio`   | `https://academorix-staging.sanity.studio` (only when `SANITY_DEPLOY_TOKEN` exists)            |
+## Pipeline
 
-Retired: `staging-app.academorix.com`, `app.academorix.com`, `api-staging.academorix.com`.
-Kept on purpose: the workspace hosts `<slug>.academorix.app` (a UI hint in `apps/console/src/lib/workspace-host.ts`,
-and a Better Auth trusted origin / CORS entry — `https://academorix.app`, `https://*.academorix.app` in
-`services/encore.app` and `packages/figentra/identity/src/server/index.ts`), plus `cal.academorix.app` (calendar feed
-host, `services/academy/scheduling/feeds.ts`) and `releases.academorix.app` (Tauri updater endpoint). Their future is
-the open item "Workspace hosts: decide `.app` vs `.com`" (`REMAINING-TASKS.md` 3.14).
+Which workflow runs on which event, and the gates, are in `docs/runbooks/ci.md` section 1 (deploys: the
+paragraph "Deploys"); which push updates which environment, including the Workers
+(`tools/scripts/deploy-frontends.sh`), is `docs/runbooks/review-loop.md` section 3. Production runs wait for the
+owner (`docs/runbooks/ci.md` "Production approval").
 
-Cloudflare account `Academorix` (`8c6048c0174bc3ae148c88792e7db5a9`, written in each `wrangler.jsonc`):
-
-| Worker                       | Config                                  | Host                                 |
-| ---------------------------- | --------------------------------------- | ------------------------------------ |
-| `academorix-web`             | `apps/web/wrangler.jsonc`               | `academorix.com`, `www.academorix.com` |
-| `academorix-web-staging`     | `apps/web/wrangler.jsonc` `env.staging` | `staging.academorix.com`             |
-| `academorix-console`         | `apps/console/wrangler.jsonc`           | `console.academorix.com`             |
-| `academorix-console-staging` | `apps/console/wrangler.jsonc` `env.staging` | `staging.console.academorix.com` |
-
-## Pipeline (GitHub Actions, `figentra/academorix`)
-
-| Trigger                       | Workflow             | Does                                                                                                                                        |
-| ----------------------------- | -------------------- | ------------------------------------------------------------------------------------------------------------------------------------------- |
-| Pull request                  | `ci.yml`             | verify (format, lint, typecheck, build, tests) on GitHub-hosted runners |
-| Push to `main`                | `ci.yml`, `frontends.yml` | verify; then landing → `academorix-web-staging`, console → `academorix-console-staging`, academy websites → `academorix-sites-staging` (`tools/scripts/deploy-frontends.sh`) |
-| Push to `main` / PR touching `services/` or `packages/` | `backend.yml` | `encore test` once in GitHub (PRs: the gate); on `main`, then the Encore staging rollout of that SHA with `skip_tests` (≈10 min instead of ≈35). Manual run can deploy only (`skip-tests`) |
-| Manual (`workflow_dispatch`)  | `frontends.yml` env=prod, `backend.yml` env=prod, `release.yml` mobile | production: landing + console, backend rollout, each in the `production` environment (main only); EAS Build + Submit in `mobile-production` |
-
-Staging build values (public, not secrets): landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
+Staging build values (public, not secrets), for a hand build: landing `NEXT_PUBLIC_SITE_URL=https://staging.academorix.com`,
 `NEXT_PUBLIC_CONSOLE_URL=https://staging.console.academorix.com`, Sanity project `8h1qe8ww` dataset
 `production`, `ACADEMORIX_APP_ENV=staging`, `ACADEMORIX_API_URL` = the staging API; console
-`VITE_APP_ENV=staging`, `VITE_API_URL` = the staging API. Production uses `https://academorix.com`,
-`https://console.academorix.com` and `https://api.academorix.com`.
+`VITE_APP_ENV=staging`, `VITE_API_URL` = the staging API. Production uses `https://academorix.com` (landing),
+`https://app.academorix.com` (console) and `https://api.academorix.com`. `deploy-frontends.sh` sets all of these itself.
 
-Backend non-secret config is not set in Encore: Encore Cloud provides no arbitrary process env vars, so
-every per-environment value (console and site origins, Footbar client id, redirect URI and tier,
-sign-in and calendar client ids, the person-registry gate) lives in code in
-`services/lib/env-config.ts`, selected by `appMeta().environment`. Only secrets (`encore secret set`)
-are set by a human. Still to provide there: the Google / Microsoft / Apple sign-in and the Google /
-Microsoft calendar client ids (empty = provider off), and the production Footbar client id.
+Backend non-secret configuration lives in `services/lib/env-config.ts`, not in Encore:
+`docs/runbooks/review-loop.md` section 1, "Backend configuration is in code".
 
 ### Local CI (`pnpm ci:local`, act)
 
@@ -124,9 +99,9 @@ slower under emulation, but the same binaries as GitHub's runners).
 
 ```bash
 act -l                                                                    # every job, per workflow and event
-act -j a11y-lint -W .github/workflows/console-a11y.yml                    # a real run (no install, no secret)
-act pull_request -e .github/act/pull_request.json -n -W .github/workflows/preview.yml   # dry run: the plan only
-act workflow_dispatch -n -W .github/workflows/deploy-staging.yml          # deploy / release: ONLY ever -n
+act pull_request -e .github/act/pull_request.json -n -W .github/workflows/ci.yml        # dry run: the plan only
+act pull_request -e .github/act/pull_request.json -n -W .github/workflows/previews.yml  # dry run: the plan only
+act workflow_dispatch -n -W .github/workflows/frontends.yml               # deploy / release: ONLY ever -n
 ```
 
 `act pull_request` needs an event payload (`-e .github/act/pull_request.json`). CI gets its
@@ -146,7 +121,7 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
 ## One-time owner setup
 
 1. **Encore GitHub integration:** Encore Cloud, app `academorix-xt52`, connect GitHub repo
-   `figentra/academorix`, root directory `services`, with **push-to-deploy OFF** for staging
+   `academorix/academorix-legacy`, root directory `services`, with **push-to-deploy OFF** for staging
    (`backend.yml` triggers the rollout). Create an Encore **OAuth client** (Settings → OAuth Clients)
    and put `ENCORE_CLIENT_ID` / `ENCORE_CLIENT_SECRET` into Infisical `/ci` (staging; prod later) —
    without them `backend.yml` tests but skips the deploy with a notice.
@@ -161,30 +136,33 @@ touch Cloudflare, Encore Cloud, Sanity and EAS for real, so locally they are dry
    Required reviewers need GitHub Enterprise on a private repository, so the human gate is the approval
    issue instead: set the repository variable `PRODUCTION_APPROVERS` (`docs/runbooks/ci.md` "Production
    approval"). The `staging` environment is created automatically; leave it without reviewers.
-5. First staging deploy creates the staging Workers; run `deploy-staging` once (`workflow_dispatch`) before
-   relying on PR preview versions, which upload to those Workers.
+5. First staging deploy creates the staging Workers; run `frontends.yml` once (`workflow_dispatch`, `env` =
+   `staging`) before relying on PR preview versions (`previews.yml`), which upload to those Workers.
 6. Landing Worker secrets (`SANITY_API_READ_TOKEN`, `SANITY_REVALIDATE_SECRET`) per Worker, including
    `academorix-web-staging`: `bash tools/scripts/secrets/sync-to-worker.sh staging staging`.
+7. **Expo** (once per Expo project; `apps/mobile/app.json` already holds `extra.eas.projectId` and `updates.url`, so
+   this app is done): `eas init` in `apps/mobile` (adds `extra.eas.projectId`), `eas update:configure` (adds
+   `updates.url` and `runtimeVersion`), `eas credentials`; `EXPO_TOKEN` goes into the vault with the other CI names
+   (`previews.yml` and `release.yml` use it). Store credentials for EAS Submit (App Store Connect API key, Play
+   service account) are uploaded to EAS by a human and not kept in CI (`docs/runbooks/mobile-release.md`).
+8. **Turbo remote cache:** off until the owner turns it on; the variables and secrets are in
+   `docs/runbooks/ci.md` section 5.
 
 ## Where things run
 
-| Piece   | Staging                                                                          | Production                                    |
-| ------- | -------------------------------------------------------------------------------- | --------------------------------------------- |
-| Backend | Encore Cloud staging environment, AWS `me-central-1` (see Domains for the URL)   | Encore Cloud prod, `api.academorix.com`       |
-| Console | Worker `academorix-console-staging`                                              | Worker `academorix-console`                   |
-| Landing | Worker `academorix-web-staging`                                                  | Worker `academorix-web`                       |
-| Mobile  | EAS `staging` profile (alias of `preview`) / channel `preview`; API = staging    | EAS `production` profile / channel            |
-| CMS     | Sanity project `8h1qe8ww`, dataset `production` (shared)                         | Sanity dataset `production`                   |
-| Stripe  | Test mode keys only                                                              | Live keys, only once Connect is approved      |
-
-Config sources: `services/encore.app`, `apps/console/wrangler.jsonc`, `apps/web/wrangler.jsonc`,
-`apps/mobile/eas.json`, `.github/workflows/`.
+The backend, console, landing, ops console, mobile builds, CMS and Stripe per environment are in
+`docs/runbooks/review-loop.md` section 1 (the table and "Also per environment"). Config sources:
+`services/encore.app`, `services/lib/env-config.ts`, each app's `wrangler.jsonc`, `apps/mobile/eas.json`,
+`.github/workflows/`.
 
 ## Secrets
 
 Two kinds, never a third (see the secrets rule): application secrets live in Encore's secret
 manager per environment; developer and CI tokens live in the Infisical vault (`/agents`, `/ci`).
-A human sets every value; nothing is written into a file, test or chat.
+A human sets every value; nothing is written into a file, test or chat. Workflows refer to CI values by name only
+(`CLOUDFLARE_API_TOKEN`, `CLOUDFLARE_ACCOUNT_ID`, `EXPO_TOKEN`, `SANITY_DEPLOY_TOKEN`, and the Turbo cache names in
+`docs/runbooks/ci.md` section 5); every deploy step checks that its secret is present and skips with a notice
+otherwise, so a workflow is green before the vault is wired.
 
 - Names come from the `secret("…")` declarations in `services/`. List them with
   `node tools/scripts/secrets/doctor.mjs` (names only) and copy values
@@ -257,6 +235,80 @@ people, teams, sessions and money on the same relative days. Database ids are mi
 (UUIDv7) and differ between environments and after each reset — address demo records by slug, email or name, never
 by id. Stable ids would need every create path to accept a caller-chosen id (see the plan below).
 
+### Top-up: the services added after the demo world was loaded
+
+A staging database that was seeded before a service existed has that service **empty** (the demo world loads each
+service's own seed, `docs/staging.md` above). The **top-up** fills only those services, for the demo academies that
+already exist, without a reset: a mode of the same run (`mode: "top-up"`, `tenancy/demo-topup*.ts`,
+`lib/seed/top-up.ts`), same trigger, same `SeedKey`, same rate limit, same one-run-at-a-time rule.
+
+**Run it** (the build lane, after the deploy that brings the services; nothing is deployed by it):
+
+```bash
+bash tools/scripts/seed-env.sh staging --top-up        # Encore `staging`
+bash tools/scripts/seed-env.sh staging-aws --top-up    # Encore `staging-aws` (UAE)
+```
+
+The script reads that environment's `SeedKey` from Infisical (`/services/backend`, `staging` values) into a shell
+variable and hands it to curl on stdin: never echoed, never on a command line, never in a file (the same code as the
+seed; do not pass the key yourself). It queues `POST /ops/seed-demo` with `{ "mode": "top-up" }`, follows the run
+(a minute or two) and prints one line per step, then `coverage: N/N top-up tables have rows`. Exit status 0 only when
+every step is `ok` and no top-up table is empty. Locally: `bash tools/scripts/seed-env.sh local --top-up`
+(`POST /dev/seed-world` with `{ "topUp": true }`). A top-up cannot be combined with `--reset`.
+
+| Step | What it does | Rows |
+| --- | --- | --- |
+| `topup.tenants` | finds the demo academies (`elite`, `ace`, `dunes`) and their people, read only; stops the run when there is no demo academy (run the seed first) | none |
+| `topup.website` | Academorix's own site (Ops > Website): four invented promotions (a live pricing-page note, a live resources banner, one waiting for a second operator, one ended) | 4 in `website_promotions` (global table) |
+| `topup.site-sync` | nothing to seed: co-editing has no database, the shared draft is marketing's and lives in memory per instance | none |
+| `topup.community.elite` | the Elite community, through the community's own endpoints as the demo people: 8 posts (owner, admin, branch manager, three coaches; academy, branch and team audiences), 10 comments and replies from two families and an adult athlete, 14 reactions, 7 follows, and one comment waiting in the moderator's queue (it carries the demo's reserved phone number, so the contact-details rule holds it). No child is named, no photo is used, no consent is touched | posts, comments, reactions, follows, rules acceptances, athlete facts |
+| `topup.community.ace`, `.dunes` | skipped, with the reason: the community opens only where a safeguarding lead exists, which the demo gives Elite only | none |
+| `topup.video.elite` | one analysed match: the played fixture of Elite's football team, run end to end through the video service as the team's head coach with a tiny placeholder file (2048 zero bytes, **not footage**) and the local fake runner's canned result (tracks, events, per-player numbers), ending in review with identities suggested only among consented athletes. No GPU, no provider, no cost | 1 match, 1 job, tracks, events, metrics (heat maps and positions while their flags are on) |
+| `topup.video.ace`, `.dunes` | skipped: no played fixture of their own team (the base world's league is football) | none |
+| `topup.coverage` | counts the tables the top-up fills (`TOP_UP_FILLED_TABLES`); fails the step when one is empty | none |
+
+**What it never does:** wipe, delete or update a row; create an academy, a person, an account or a password; change a
+flag, a plan or a consent; touch production (refused in code, with or without the key, by the same policy as the seed:
+`seedAllowed`, `not_found`); print a secret. **Rules it keeps:** a rerun finds its own rows and adds nothing (checked by
+reading first: posts by their text, comments as their author, a reaction by `mine`); an academy
+whose community already has a post that is not the top-up's own is left alone, and an academy that already holds **any**
+video match or analysis run (its own coach's included) is left alone too: the top-up never adds a second match beside it
+or adopts one waiting for its upload; every academy row goes through the
+owning service's own tenant-scoped endpoint, so tenant isolation, audit and events are the production ones.
+
+**The one setting it writes.** The community stays closed until the academy names a moderation contact. The Elite step
+sets `community.moderationContact` (academy scope) to `safeguarding@elite.academy` **only when the setting has no stored
+value at all** (no row, or one a person reset to inherited): the write carries `expectedVersion: 0`, so the settings
+service itself refuses it if a row appeared meanwhile. A stored value is never replaced, even a blank one or one a person
+set; then the community stays paused and the step fails with `still paused: moderationContact` (the owner names a contact
+in Settings > Privacy, then run the top-up again).
+
+**Three things it will not do for you.** (0) *Video runs only on the fake runner.* The global flag `video.analysis.runner`
+must read `fake` (its default); on any other value (`batch`, `rfdetr`) the step says `skipped: the video runner is ...` and
+starts nothing, so a top-up never starts a real, metered job on a placeholder file. (1) *Video needs the academy's AI on.* The analysis gate asks the academy's own
+AI switch with the current notice accepted (Settings > AI); the top-up never flips it, so on an academy with AI off the
+step says `skipped: Academorix AI is off for this academy`. Switch it on as the owner, then run the top-up again.
+(2) *Flags.* `community` and `video.analysis` are on in staging by default; where they are off the step says so and
+does nothing. The price catalogue (version 1 is an operator's import; the prices are the owner's) and the providers'
+wording (the rows exist from the migrations; filling them would update them) are left to Ops.
+
+**Reading the result.** The run record says `succeeded` when every step ran; `topup.coverage` can still fail the script
+(exit 1) because a top-up table is empty, for example an academy whose Academorix AI is off (video skipped) or whose
+`community` or `video.analysis` flag is off. Read the step lines, not the exit status alone. When a step throws (only
+`topup.tenants`, when no demo academy exists, or a service call that fails), the stored error ends with the hint to **run
+the top-up again** (`seed-env.sh <env> --top-up`, it adds only what is missing), naming the step and its reason; it never
+says to run `seed`, because a top-up creates no academy.
+
+**Registered in the seed's service list.** `video-analysis` is now one of the services of the demo world (`SERVICES`,
+`tenancy/demo-run.ts`), so its tenant-scoped, seed-policy-guarded `purgeSample` and `purgeReviewTenant` also run on the
+"remove sample data" and App Store review refresh paths, and `purgeAll` on `--reset` (the reset guard is unchanged); none
+of them is on the top-up path.
+
+**See the result:** the printed step lines; `GET /ops/seed-demo/runs/<runId>` (same key header) for the stored result;
+sign in as `reem@elite.academy` (console: Community, the moderation queue, Video, Ops > Website for the promotions
+needs an operator) or `sara@elite.academy` (app: the community feed). After a `--reset` the new services are empty again
+until the top-up is run again; the base `seed` does not run it.
+
 ### App Store review academy (production)
 
 The **one** seed production allows: `POST /ops/seed-demo` with body `{ "mode": "review" }` creates or refreshes
@@ -319,28 +371,16 @@ Not built yet; the demo-world generator is shaped for it:
 
 ## Manual deploy (Actions down)
 
-The full procedure, smoke test and deploy log: `docs/runbooks/ci-fallback.md`.
+The full procedure (which path, the local gate, the backend click-through in the Encore dashboard, the smoke test)
+and the deploy log: `docs/runbooks/ci-fallback.md`. This section keeps the frontend half: what the script does and
+the manual console commands.
 
-Used on 2026-10-14 to put staging on `1166b6a` while GitHub Actions failed at startup (org billing).
-
-**Backend (Encore Cloud dashboard; the owner clicks).** academorix-xt52 → Environments → staging →
-Deploy → **Commit Hash** = the full SHA of a commit that passed `pnpm ci:gate` → tick **Skip Tests**.
-Tick Force Rebuild only to re-test the build pipeline.
-
-- Every declared `secret()` must exist for the environment first, or provisioning fails with
-  `secret key(s) not defined: <Name>` (2026-10-14: `ZatcaCredentialKey`, format
-  `<kid>:<base64 32 bytes>`). Set it as a human (`docs/runbooks/integrations-and-secrets.md`).
-- "The new deployment is not yet serving traffic" after ~4 min is a slow cold start, not a crash
-  (traces showed the new revision serving 20 s later). Redeploy the same commit without rebuild.
-- Encore's build log (MCP `build_logs`) shows only the dependency install; the HeroUI Pro /
-  Uniwind Pro "Sign in to finish installing" lines are harmless (frontend-only packages).
-
-**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|all]`
-(`prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
+**Console + landing, one script:** `bash tools/scripts/deploy-frontends.sh staging [console|web|docs|operator|sites|all]`
+(`all` does not include `sites`; the script's header lists every target and flag; `prod` asks you to type the commit). It sets the public URLs, injects the Cloudflare token and the
 optional public keys from Infisical `/ci`, refuses a dirty tree, and stops the landing when Google Fonts is
 unreachable (fix the machine's DNS — 1.1.1.1 / 8.8.8.8 — rather than building around it). `--ensure-keys` creates the missing optional keys (`VITE_GOOGLE_CLIENT_ID`,
 `VITE_POSTHOG_*`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_POSTHOG_KEY`, `NEXT_PUBLIC_GA_ID`) in Infisical with the placeholder `__unset__` (the CLI rejects empty values; the script treats it as not set)
-for a human to fill. The manual equivalent for the console:
+for a human to fill. The manual equivalent for the console is below.
 
 **Worker smoke run (landing and academy websites).** Between the build and the deploy the script
 runs `pnpm --filter @academorix/web smoke:cf` / `@academorix/sites smoke:cf`: the built Worker is

@@ -5,8 +5,29 @@
  * component state: never storage, a URL, a log or a query key.
  */
 
-/** choose → (password → scan → codes) → done; the passkey path goes choose → passkey → done. */
-export type EnrolStep = "choose" | "password" | "scan" | "codes" | "passkey" | "done";
+/**
+ * The authenticator path: choose → (password, only for an account that has one) → scan → codes
+ * → confirm. The first code is the LAST step: Better Auth turns two-step on with it and identity
+ * upgrades this session in place (operator-sign-in.ts), so the gate opens the moment it is
+ * accepted; the backup codes are saved before that, while nothing has changed yet.
+ * The passkey path: choose → passkey (one assertion with the new passkey upgrades the session).
+ */
+export type EnrolStep = "choose" | "password" | "scan" | "codes" | "confirm" | "passkey";
+
+/**
+ * Where "Use an authenticator app" goes first: shared with the console (`twoFactorEnrolStart`
+ * in `@academorix/identity`). An account with no password (an operator who signs in with a
+ * passkey or the emailed code) starts at once; only one the server says HAS a password is asked.
+ */
+export { twoFactorEnrolStart as enrolStart } from "@academorix/identity";
+
+/** A choice tile's state while one choice is busy: the busy tile shows it, the others wait. */
+export function tileState<T extends string>(
+  pending: T | null,
+  id: T,
+): { isPending: boolean; isDisabled: boolean } {
+  return { isPending: pending === id, isDisabled: pending !== null && pending !== id };
+}
 
 export interface TotpSetup {
   /** The otpauth:// link (what the QR code encodes). */
@@ -50,13 +71,24 @@ export function passkeysSupported(env: {
   return env.hasWebAuthn && env.isSecureContext;
 }
 
-export type EnrolProblem = "password" | "code" | "rate_limited" | "network" | "generic";
+export type EnrolProblem =
+  | "password"
+  | "code"
+  /** The account has a factor and this session proved none (identity's factor-bound guard). */
+  | "second_factor"
+  /** The session is too old to bind a new authenticator: sign in again. */
+  | "fresh_sign_in"
+  | "rate_limited"
+  | "network"
+  | "generic";
 
 /** An identity error from the enrolment calls → which line to show. */
 export function enrolProblem(code: string | undefined, status?: number): EnrolProblem {
   if (status === 0) return "network";
   if (code === "invalid_credentials") return "password";
   if (code === "invalid_code") return "code";
+  if (code === "second_factor_required") return "second_factor";
+  if (code === "unauthenticated") return "fresh_sign_in";
   if (code === "rate_limited") return "rate_limited";
   if (code === "network") return "network";
   return "generic";

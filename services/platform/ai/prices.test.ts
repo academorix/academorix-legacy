@@ -4,6 +4,7 @@ import {
   costMicros,
   geoMultiplier,
   isPriced,
+  meteredTokens,
   modelNotConfigured,
   PRICE_TABLES,
   priceOf,
@@ -12,6 +13,7 @@ import {
   GPU_SECOND_MICROS_L4,
   gpuCostMicros,
 } from "./prices";
+import { BEDROCK_OFFERS } from "./bedrock-policy";
 
 describe("AI price table (ADR 0038 §2)", () => {
   it("prices every default model id and stamps a version with its source date", () => {
@@ -28,8 +30,12 @@ describe("AI price table (ADR 0038 §2)", () => {
       for (const p of [
         ...Object.values(table.models),
         ...Object.values(table.regional ?? {}).flatMap((r) => Object.values(r)),
-      ])
-        for (const v of Object.values(p)) expect(Number.isInteger(v)).toBe(true);
+      ]) {
+        const { longPrompt, ...base } = p;
+        for (const v of [...Object.values(base), ...Object.values(longPrompt?.price ?? {})])
+          expect(Number.isInteger(v)).toBe(true);
+        expect(Number.isInteger(longPrompt?.overTokens ?? 0)).toBe(true);
+      }
     // Slice 10 (video) set the GPU price in a new table; the first table never had one.
     expect(PRICE_TABLES[0]!.gpuSecondMicros).toBeNull();
     expect(t.gpuSecondMicros).toBe(GPU_SECOND_MICROS_L4);
@@ -155,5 +161,151 @@ describe("GLM-5 on Bedrock (price version 2026-11-12.1)", () => {
         { provider: "bedrock", geo: "us", at },
       ).priced,
     ).toBe(false);
+  });
+});
+
+describe("price version 2026-11-25.1 (Claude API list checked 2026-11-25)", () => {
+  const at = new Date("2026-11-26T00:00:00Z");
+  const us = { provider: "anthropic", geo: "us", at };
+  const global = { provider: "anthropic", geo: "global", at };
+
+  it("is a new version; the earlier ones stay as they were", () => {
+    expect(priceVersionAt(at)).toBe("2026-11-25.1");
+    expect(priceVersionAt(new Date("2026-11-24T23:59:59Z"))).toBe("2026-11-12.1");
+    expect(
+      priceOf("claude-haiku-5-5", new Date("2026-11-24T00:00:00Z"))?.longPrompt,
+    ).toBeUndefined();
+  });
+
+  it("keeps Opus 5.5 and Sonnet 5.5 at the list (cache reads at 0.05x the input price)", () => {
+    expect(priceOf("claude-opus-5-5", at)).toEqual({
+      input: 4_000_000,
+      output: 20_000_000,
+      cacheRead: 200_000,
+      cacheWrite: 5_000_000,
+    });
+    expect(priceOf("claude-sonnet-5-5", at)).toEqual({
+      input: 2_000_000,
+      output: 10_000_000,
+      cacheRead: 100_000,
+      cacheWrite: 2_500_000,
+    });
+    // The Fable models have no price: they cannot run while token pricing is on.
+    for (const id of ["claude-fable-5-1", "claude-fable-5-2"]) expect(isPriced(id, at)).toBe(false);
+    // GLM-5 on Bedrock and the GPU price carry over.
+    expect(isPriced("zai.glm-5", at, "eu-north-1")).toBe(true);
+    expect(priceTableAt(at).gpuSecondMicros).toBe(GPU_SECOND_MICROS_L4);
+  });
+
+  it("charges Haiku 5.5 the long-prompt price when the whole prompt is over 100,000 tokens", () => {
+    // 100,000 prompt tokens: the lower price. 100,000 in x 0.10 + 1,000 out x 0.50 = 10,500 µ$.
+    expect(
+      costMicros("claude-haiku-5-5", { inputTokens: 100_000, outputTokens: 1_000 }, global)
+        .costMicros,
+    ).toBe(10_500);
+    // 100,001: every token at the higher price. 100,001 x 0.50 + 1,000 x 2.50 = 52,501 µ$ (rounded).
+    expect(
+      costMicros("claude-haiku-5-5", { inputTokens: 100_001, outputTokens: 1_000 }, global)
+        .costMicros,
+    ).toBe(52_501);
+    // Cache reads and writes count toward the prompt's length, and are priced at the long rates:
+    // 10,000 x 0.50 + 80,000 x 0.05 + 20,000 x 0.625 + 0 out = 5,000 + 4,000 + 12,500 µ$, x 1.1.
+    expect(
+      costMicros(
+        "claude-haiku-5-5",
+        { inputTokens: 10_000, cacheReadTokens: 80_000, cacheWriteTokens: 20_000, outputTokens: 0 },
+        us,
+      ).costMicros,
+    ).toBe(23_650);
+    // Sonnet has no long-prompt price: a 900,000-token prompt is priced like a short one.
+    expect(
+      costMicros("claude-sonnet-5-5", { inputTokens: 900_000, outputTokens: 0 }, global).costMicros,
+    ).toBe(1_800_000);
+  });
+
+  it("charges a cached token once, at its cache price (the engine's input count includes the cache)", () => {
+    // The AI SDK reports the whole prompt as the input: 1,000 uncached + 8,000 read + 1,000 written.
+    const engine = {
+      inputTokens: 10_000,
+      outputTokens: 500,
+      cacheReadTokens: 8_000,
+      cacheWriteTokens: 1_000,
+    };
+    expect(meteredTokens(engine)).toEqual({
+      inputTokens: 1_000,
+      outputTokens: 500,
+      cacheReadTokens: 8_000,
+      cacheWriteTokens: 1_000,
+      serverToolUses: 0,
+    });
+    // Sonnet 5.5: 1,000 x 2.00 + 8,000 x 0.10 + 1,000 x 2.50 + 500 x 10.00 = 10,300 µ$.
+    expect(costMicros("claude-sonnet-5-5", meteredTokens(engine), global).costMicros).toBe(10_300);
+    // A count that does not add up never goes below zero uncached tokens.
+    expect(
+      meteredTokens({ inputTokens: 100, outputTokens: 0, cacheReadTokens: 500 }).inputTokens,
+    ).toBe(0);
+    // No cache: unchanged.
+    expect(meteredTokens({ inputTokens: 300, outputTokens: 20, serverToolUses: 2 })).toEqual({
+      inputTokens: 300,
+      outputTokens: 20,
+      cacheReadTokens: 0,
+      cacheWriteTokens: 0,
+      serverToolUses: 2,
+    });
+  });
+});
+
+describe("every Bedrock offer is priced per model and Region (AI-D7)", () => {
+  it("the table in force prices each allow-listed model in its Region", () => {
+    for (const o of BEDROCK_OFFERS)
+      expect(isPriced(o.model, new Date(), o.region), `${o.model} @ ${o.region}`).toBe(true);
+  });
+
+  it("a Bedrock model has no price outside its Regions", () => {
+    for (const r of ["eu-west-1", "eu-central-1", "eu-west-2", "me-central-1"])
+      expect(isPriced("zai.glm-5", new Date(), r), r).toBe(false);
+    expect(priceOf("zai.glm-5", new Date())).toBeNull();
+  });
+});
+
+describe("price version 2026-11-27.1 (GLM-5 In-Region in the US, ACA-1383)", () => {
+  const at = new Date("2026-11-28T00:00:00Z");
+
+  it("is a new version; the earlier ones stay as they were", () => {
+    expect(priceVersionAt(at)).toBe("2026-11-27.1");
+    expect(priceVersionAt(new Date("2026-11-26T23:59:59Z"))).toBe("2026-11-25.1");
+    expect(isPriced("zai.glm-5", new Date("2026-11-26T00:00:00Z"), "us-east-1")).toBe(false);
+  });
+
+  it("prices GLM-5 at US$1.00 in / US$3.20 out per MTok in us-east-1, us-east-2, us-west-2 (AWS Price List)", () => {
+    for (const r of ["us-east-1", "us-east-2", "us-west-2"])
+      expect(priceOf("zai.glm-5", at, r), r).toEqual({
+        input: 1_000_000,
+        output: 3_200_000,
+        cacheRead: 1_000_000,
+        cacheWrite: 1_000_000,
+      });
+  });
+
+  it("keeps eu-north-1 at US$1.20 / US$3.84 and Claude unchanged", () => {
+    expect(priceOf("zai.glm-5", at, "eu-north-1")?.input).toBe(1_200_000);
+    expect(priceOf("zai.glm-5", at, "eu-north-1")?.output).toBe(3_840_000);
+    expect(priceOf("claude-opus-5-5", at)).toEqual(
+      priceOf("claude-opus-5-5", new Date("2026-11-26T00:00:00Z")),
+    );
+    expect(priceOf("claude-haiku-5-5", at)).toEqual(
+      priceOf("claude-haiku-5-5", new Date("2026-11-26T00:00:00Z")),
+    );
+  });
+
+  it("costs a US call at the US price, with no geo multiplier", () => {
+    // 1,000 in x 1.00 + 500 out x 3.20 = 1,000 + 1,600 micro-US$.
+    expect(
+      costMicros(
+        "zai.glm-5",
+        { inputTokens: 1_000, outputTokens: 500 },
+        { provider: "bedrock", geo: "us", at, region: "us-west-2" },
+      ),
+    ).toEqual({ costMicros: 2_600, priceVersion: "2026-11-27.1", priced: true });
   });
 });

@@ -2,7 +2,7 @@ import { withGlobal, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { settings, support, tenancy } from "~encore/clients";
 
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { AccountGrantRow, SupportGrantRow } from "./entities";
 import { getOrm } from "./orm";
 import { supportWorld, type SupportWorld } from "./test-world";
@@ -76,6 +76,86 @@ describe("support grants", () => {
       ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
+  it("academy scope is the owner at the academy's root; a branch-only owner or admin is refused (CTO 28 Nov)", async () => {
+    const branch = `${W.rootPath}.branch_one`;
+    for (const role of ["owner", "admin"])
+      await expect(
+        support.createGrant(
+          { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Academy-wide problem" },
+          { authData: authAs({ tenantID: W.tenantId, grants: [grant(role, branch)] }) },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
+    const ok = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Academy-wide problem" },
+      { authData: W.owner },
+    );
+    expect(ok).toMatchObject({ scope: "academy", status: "active", special: false });
+  });
+
+  it("the Special Allowance also needs a special-category reader at the root; any owner may end it", async () => {
+    const input: { scope: "academy"; hours: number; reason: string; special: boolean } = {
+      scope: "academy",
+      hours: 1,
+      reason: "A medical card does not load",
+      special: true,
+    };
+    // The root owner alone does not read special-category records (restricted, never via "*").
+    await expect(
+      support.createGrant({ idempotencyKey: idem(), ...input }, { authData: W.owner }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    // The owner who is also on the DSL rota at the root may.
+    const ownerDsl = authAs({
+      tenantID: W.tenantId,
+      userID: W.owner.userID,
+      name: "Reem Owner",
+      grants: [grant("owner", W.rootPath), grant("dsl", W.rootPath)],
+    });
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), ...input },
+      { authData: ownerDsl },
+    );
+    expect(g.special).toBe(true);
+    // A branch-only owner can't revoke it; the academy's owner can, special reader or not.
+    await expect(
+      support.revokeGrant(
+        { id: g.id, idempotencyKey: idem() },
+        {
+          authData: authAs({
+            tenantID: W.tenantId,
+            grants: [grant("owner", `${W.rootPath}.branch_one`)],
+          }),
+        },
+      ),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    const owner2 = authAs({
+      tenantID: W.tenantId,
+      name: "Second Owner",
+      grants: [grant("owner", W.rootPath)],
+    });
+    expect(
+      (await support.revokeGrant({ id: g.id, idempotencyKey: idem() }, { authData: owner2 }))
+        .status,
+    ).toBe("revoked");
+  });
+
+  it("the grantor always revokes their own academy grant", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Mine to end later" },
+      { authData: W.owner },
+    );
+    // Their owner grant later narrowed to one branch: still their own grant to end.
+    const narrowed = authAs({
+      tenantID: W.tenantId,
+      userID: W.owner.userID,
+      name: "Reem Owner",
+      grants: [grant("owner", `${W.rootPath}.branch_one`)],
+    });
+    expect(
+      (await support.revokeGrant({ id: g.id, idempotencyKey: idem() }, { authData: narrowed }))
+        .status,
+    ).toBe("revoked");
+  });
+
   it("1.5: an academy grant records the designated member, default the owner", async () => {
     const own = await support.createGrant(
       { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Owner view is broken" },
@@ -111,6 +191,34 @@ describe("support grants", () => {
       (x) => x.id === g.id,
     )!;
     expect(admin.canRevoke).toBe(false);
+  });
+
+  it("canRevoke is the revoke gate: a branch-only owner sees an academy grant but cannot revoke it (CTO 28 Nov)", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Seen from a branch" },
+      { authData: W.owner },
+    );
+    const branchOwner = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("owner", `${W.rootPath}.branch_one`)],
+    });
+    const seen = (await support.listGrants({ authData: branchOwner })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(seen?.canRevoke).toBe(false);
+    const root = (await support.listGrants({ authData: W.owner })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(root?.canRevoke).toBe(true);
+    const owner2 = authAs({
+      tenantID: W.tenantId,
+      name: "Second Owner",
+      grants: [grant("owner", W.rootPath)],
+    });
+    const other = (await support.listGrants({ authData: owner2 })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(other?.canRevoke).toBe(true);
   });
 
   it("2.3 / Property 4: revoke is forward-only and idempotent", async () => {
@@ -272,10 +380,45 @@ describe("support grants", () => {
     );
     expect(t.id).toMatch(/^stk_/);
     expect(t.status).toBe("open");
-    // A route with no help of its own falls back to the general articles (row 12.38).
-    const h = await support.help({ route: "/nowhere" }, { authData: W.coach });
-    expect(h.articles.map((x) => x.id)).toContain("getting-started");
-    expect(h.searchUrl).toMatch(/search$/);
+    // ACA-2124: no Help Centre address by default, so no Help Centre link and no article list.
+    const none = await support.help({ route: "/nowhere" }, { authData: W.coach });
+    expect(none).toEqual({ route: "/nowhere", articles: [], helpCentreUrl: "", searchUrl: "" });
+  });
+
+  it("help: once ops set the Help Centre address, a route with no help of its own falls back to the general articles", async () => {
+    const key = "support.helpCentre.url";
+    const help = () => support.help({ route: "/nowhere" }, { authData: W.coach });
+    // `settings-changed` drops support's cached set asynchronously: poll until it moves.
+    const until = async (done: (r: Awaited<ReturnType<typeof help>>) => boolean) => {
+      let r = await help();
+      for (let i = 0; i < 50 && !done(r); i++) {
+        await new Promise((ok) => setTimeout(ok, 100));
+        r = await help();
+      }
+      return r;
+    };
+    try {
+      await settings.putValue(
+        {
+          idempotencyKey: idem(),
+          scope: "platform",
+          key,
+          value: "https://docs.example.test",
+          reason: "Help Centre test",
+        },
+        { authData: W.operator },
+      );
+      const h = await until((r) => r.helpCentreUrl !== "");
+      expect(h.articles.map((x) => x.id)).toContain("getting-started");
+      expect(h.helpCentreUrl).toBe("https://docs.example.test/en");
+      expect(h.searchUrl).toBe("https://docs.example.test/en/search");
+    } finally {
+      await settings.resetValueWithReason(
+        { idempotencyKey: idem(), scope: "platform", key, reason: "Help Centre test" },
+        { authData: W.operator },
+      );
+      await until((r) => r.helpCentreUrl === "");
+    }
   });
 
   it("support chat: no provider until an operator picks one; Chatwoot needs its settings and token", async () => {
@@ -306,11 +449,11 @@ describe("support grants", () => {
     };
     try {
       await put("support.chat.provider", "chatwoot");
-      // Pinned: only support.academorix.com or a staging support host is ever stored.
+      // Pinned: only desk.figentra.com (Figentra Desk) is ever stored.
       await expect(
         put("support.chatwoot.baseUrl", "https://support.example.test"),
       ).rejects.toThrow();
-      await put("support.chatwoot.baseUrl", "https://support.staging.academorix.online");
+      await put("support.chatwoot.baseUrl", "https://desk.figentra.com");
       await put("support.chatwoot.websiteToken", "abcDEF123456");
       // The academy has not turned chat on for its staff yet.
       const off = await until((r) => r.provider === "chatwoot");

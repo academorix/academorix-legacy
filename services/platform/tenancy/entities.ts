@@ -121,12 +121,35 @@ export const TenantRow = defineEntity({
     retentionVatPeriod: p.text().nullable(),
     retentionSafeguardingYears: p.integer().nullable(),
     retentionAuditYears: p.integer().nullable(),
+    /** The user who held the owner role when closing started: the certificate's only reader (ACA-854). */
+    closureOwnerUserId: publicIdRef("user").nullable(),
+    /** The certificate of erasure (platform/files `erasure_certificates`), once issued. */
+    erasureCertificateFileId: publicIdRef("file").nullable(),
+    erasureCertificateIssuedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** When the daily sweep deleted the certificate (end of `retention.audit.years`). */
+    erasureCertificateDeletedAt: p.datetime().columnType("timestamptz").nullable(),
     /** Where a self-served academy is based (ISO 3166-1 alpha-2); null when we provisioned it. */
     country: p.text().nullable(),
     /** The language a self-served academy started in (en | ar). */
     defaultLocale: p.text().nullable(),
     /** When the owner pressed Go live (readiness.ts); null = setup mode (nothing reaches families). */
     liveAt: p.datetime().columnType("timestamptz").nullable(),
+    /**
+     * "Verified academy" (ACA-2165, migration 49): when every verification item its kind needs was
+     * approved by a person at Academorix; cleared when one stops being approved. Set only by
+     * requirements-ops.ts in the decision's transaction.
+     */
+    verifiedAt: p.datetime().columnType("timestamptz").nullable(),
+    /**
+     * The data processing agreement the academy accepted (`DPA_VERSION` in @academorix/domain, e.g.
+     * "v1.0"), written at sign-up; "v1.0 (pre-record)" for academies founded before it was recorded
+     * (migration 65); null = none accepted (an academy we provision). Shown read-only in Ops.
+     */
+    dpaVersionAccepted: p.text().nullable(),
+    /** When the DPA was accepted; null for a pre-record academy or none. */
+    dpaAcceptedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** The user public id (usr_…) who accepted it for the academy; null for a pre-record academy or none. */
+    dpaAcceptedBy: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
   },
 });
@@ -144,12 +167,16 @@ export const TenantPlanRow = defineEntity({
     status: p.text(),
     /** When the 15-day trial ends; null for an academy that never had one. */
     trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
+    /** The length in days this trial was made with (the catalogue's then); null = no trial, or the code's 15. */
+    trialDays: p.integer().nullable(),
     /** The last trial-day reminder sent (10, 14); null = none yet. */
     trialReminderDay: p.integer().nullable(),
-    /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFERS) from the invite, or null. */
+    /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFER_KEY) from the invite, or null. */
     offer: p.text().nullable(),
-    /** When the offer was granted (at founding); null without one. */
+    /** When the offer was granted (at founding); the free months run from here. Null without one. */
     offerGrantedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** ACA-2135: when the notice of the first charge after the free months went out; null = not yet. */
+    offerNoticeSentAt: p.datetime().columnType("timestamptz").nullable(),
     startedAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

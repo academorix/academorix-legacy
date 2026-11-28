@@ -15,6 +15,8 @@ import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import { VideoEventRow, VideoTrackIdentityRow, VideoTrackPathRow } from "./entities";
 import { getOrm } from "./orm";
+import { matchSample } from "./pipeline";
+import { mayLeaveVideoAnalysis, SAMPLE_MOMENT_REFUSED } from "./sample-result";
 import type { VideoMomentBoardWire, VideoMomentWire } from "./wire";
 
 /*
@@ -34,6 +36,9 @@ import type { VideoMomentBoardWire, VideoMomentWire } from "./wire";
  *   every token is a shirt number (or blank) with no athlete id. A coach may assign athletes on
  *   the board themself, as on any Studio board.
  * - Off: both endpoints answer not_found (and no paths were stored to begin with).
+ * - Sample (the demo engine's result, `sample-result.ts`): the preview shows it labelled, the open
+ *   is refused with the reason. A board lives on in Studio with no "Sample result" label, so demo
+ *   positions would read as a real moment there.
  */
 
 const MAX_KEY_MOMENTS = 30;
@@ -53,12 +58,13 @@ async function momentFor(a: Caller, id: string, tMsRaw: number) {
   const tMs = Math.round(Number(tMsRaw));
   if (!Number.isFinite(tMs) || tMs < 0 || tMs > durationS * 1000)
     throw APIError.invalidArgument("Pick a moment inside the match video");
-  const { ids, paths, shots } = await withTenant(await getOrm(), a, async (em) => ({
+  const { ids, paths, shots, sample } = await withTenant(await getOrm(), a, async (em) => ({
     ids: await em.find(VideoTrackIdentityRow, { matchId: m.id as never }),
+    sample: await matchSample(em, m.id),
     paths: await em.find(VideoTrackPathRow, { matchId: m.id as never }),
     shots: await em.find(
       VideoEventRow,
-      { matchId: m.id as never, kind: "shot" },
+      { matchId: m.id as never, kind: "shot", removedAt: null },
       { orderBy: { tMs: "asc" }, limit: MAX_KEY_MOMENTS },
     ),
   }));
@@ -106,6 +112,7 @@ async function momentFor(a: Caller, id: string, tMsRaw: number) {
       placements,
       leftOut,
       keyMoments: shots.map((e) => ({ tMs: e.tMs, kind: e.kind })),
+      sample,
     } satisfies VideoMomentWire,
   };
 }
@@ -140,6 +147,8 @@ export const openMomentInStudio = api(
         .slice(0, 80);
       if (title.length < 2) throw APIError.invalidArgument("Give the board a title");
       const { m, fixture, view } = await momentFor(a, req.id, req.tMs);
+      if (!mayLeaveVideoAnalysis(view.sample))
+        throw APIError.failedPrecondition(SAMPLE_MOMENT_REFUSED);
       const board = videoMomentBoard({
         sportKey: m.sportKey,
         pitch: view.pitch,

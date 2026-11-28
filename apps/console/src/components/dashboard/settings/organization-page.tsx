@@ -4,6 +4,7 @@ import {
   canRequestVerification,
   dataRegion,
   dataRegionName,
+  DPA_VERSION,
   isSignupCountry,
   isSignupLanguage,
   isValidIban,
@@ -54,6 +55,7 @@ import { ErrorNote, RowsSkeleton } from "../ui";
 import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { toEditPatch, toVars, type EntityEditValues, type EntityValues } from "./entity-form-model";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
+import { OrganizationMembersCard, OrganizationOverviewCard } from "./organization-overview";
 import { VatStatusCard } from "./vat-status";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
@@ -560,6 +562,12 @@ export function OrganizationSettingsPage() {
         )}
       </SettingsCard>
 
+      <OrganizationOverviewCard organizationId={account.result?.id} />
+      <OrganizationMembersCard
+        academyNames={Object.fromEntries((academies.data ?? []).map((a) => [a.id, a.name]))}
+        organizationId={account.result?.id}
+      />
+
       <SettingsCard
         action={
           <Button size="sm" variant="secondary" onPress={() => void navigate("academies/new")}>
@@ -1005,7 +1013,8 @@ const LANGUAGE_LABEL: Record<SignupLanguage, string> = {
 /**
  * Settings → Organization → Create academy: a real `createAcademy` for the signed-in owner
  * (`POST /signup/academy` — a new tenant with its own data and staff). The session enters the
- * new academy, so the console reloads into it.
+ * new academy, so the console reloads into it. Creating it accepts the data processing agreement
+ * for the new academy (`DPA_VERSION`, said in the description); the server records it.
  */
 const academyFlow = (t: Translate, countryName: (c: string) => string) =>
   defineCreateFlow<AcademyValues, Record<string, never>>({
@@ -1015,7 +1024,10 @@ const academyFlow = (t: Translate, countryName: (c: string) => string) =>
     tier: "drawer",
     module: "M1",
     title: t("console.settings.organization.createAcademy"),
-    description: t("console.settings.organization.createAcademyDescription"),
+    description: `${t("console.settings.organization.createAcademyDescription")} ${t(
+      "console.signup.academy.dpa",
+      { version: DPA_VERSION },
+    )}`,
     submitLabel: t("console.settings.organization.createAcademy"),
     review: false,
     draft: false,

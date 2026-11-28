@@ -1,10 +1,10 @@
 # Academorix video analysis worker: the AWS Batch GPU image (ADR 0041, ADR 0045).
 #
-#   docker build --target runtime -t academorix-video-worker .   # the GPU image (CI only)
+#   docker build --target runtime -t academorix-video-worker .   # the GPU image (never on a laptop)
 #   docker build --target test .                                  # cheap CPU check, no GPU stack
 #
-# CI builds and pushes `runtime` to ECR in the GPU region (.github/workflows/video-worker.yml); it is
-# never built on a developer laptop (the CUDA layers are several GB). Rules:
+# The AWS CI that built `runtime` for ECR was retired on 27 Nov 2026 (Vision runs on GCP); it is never
+# built on a developer laptop (the CUDA layers are several GB). Rules:
 # - No weights in the image. They are fetched from the private weights bucket at job start and
 #   checked against WEIGHTS_SHA256 (ADR 0042 rule 3).
 # - No secret and no credential in the image or its environment. The job role reads the weights

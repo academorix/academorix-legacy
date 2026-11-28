@@ -5,7 +5,8 @@
  * GENERATED from the design kit's `kit/pages.json` (canvas-v21-4, 15 Nov 2026, late), and MAINTAINED BY HAND
  * since 16 Nov 2026 (owner review: Shop, the System status page and the add-on topics are no longer
  * Coming, so their `coming` flags are removed here; a regeneration must keep that). Kept from the kit: `topicsProposed` (PAGE-TYPES has no
- * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip).
+ * row for the page yet: the words are proposals) and `coming` (the topic carries the Coming chip; none today:
+ * the sport pages' "AI and analysis" topics are day one too, owner 15 Nov, so their flags are removed).
  *
  * Help: the kit's Help Centre slugs were guesses. Each is mapped to the article in `apps/docs` that
  * answers the page; a page whose subject has no article there gets no Help link
@@ -108,7 +109,7 @@ export const PRODUCT_BAR_DEFAULTS = {
  * The one-line job of the pages that have no product-bar entry of their own, and of every role,
  * organisation and sport (PAGE-TYPES section 12: the table of excerpts, word for word). The menus
  * print them under each item and the previous / next cards under each sibling. The founding line
- * carries tokens the server fills from the price book (`{plan}` `{price}` `{months}` `{places}`).
+ * carries tokens the server fills from the founding offer's terms (`{plan}` `{months}` `{places}`).
  */
 export const BRIEFS: Readonly<Record<string, string>> = {
   "/solutions/academy-owners":
@@ -139,7 +140,7 @@ export const BRIEFS: Readonly<Record<string, string>> = {
   "/sports#your-sport": "A universal card and board for the sport you teach.",
   "/pricing": "Every plan, with its limits and what it includes.",
   "/pricing/add-ons": "Everything extra, priced once and the same everywhere.",
-  "/founding": "{plan} at {price} a month for {months} months, for the first {places} academies.",
+  "/founding": "{months} months free on {plan} for the first {places} academies, no card needed.",
   "/resources": "Everything we publish, in one place.",
   "/resources?type=articles": "Notes from academies and our team",
   "/resources?type=playbooks": "How to run a term, step by step",
@@ -1527,7 +1528,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     ],
     active: "Product",
     brief: "Academy groups, federations",
-    dark: true,
     headerCta: {
       label: "Talk to us",
       href: "#talk-to-us",
@@ -1829,7 +1829,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
     active: "Solutions",
     brief: "Licences, standards and inspections",
     status: "Beta · by invitation",
-    dark: true,
     headerCta: {
       label: "Request a briefing",
       href: "#request-a-briefing",
@@ -1921,7 +1920,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2007,7 +2005,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2093,7 +2090,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2179,7 +2175,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2265,7 +2260,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -2351,7 +2345,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3262,7 +3255,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3348,7 +3340,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3434,7 +3425,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",
@@ -3520,7 +3510,6 @@ export const PRODUCT_BAR_PAGES: readonly ProductBarPage[] = [
       {
         label: "AI and analysis",
         id: "ai-and-analysis",
-        coming: true,
       },
     ],
     active: "Sports",

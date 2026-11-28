@@ -82,6 +82,56 @@ figbot status
 - A missing secret fails with `FIGBOT_… not set in Infisical /agents … — see docs/runbooks/bots.md`.
 - figbot never prints a token. Don't wrap it in anything that dumps the environment (`env`, `set -x`).
 
+## Linear bridge (the eight agent apps)
+
+`tools/bots/linear-bridge/` connects the eight Linear agent apps (Rawan · Lead, Rasim · Console, Kai · Mobile,
+Salma · Services, Maya · Tests, Hadi · Review, Tala · Design, Amin · Check) to the box's lanes. It is separate
+from `figbot`: figbot speaks as the product bots with one long-lived token; the bridge speaks as an agent app
+with its own short-lived token. Plain Node, no dependency.
+
+**Secrets.** Per bot, `LINEAR_BOT_<NAME>_CLIENT_ID` and `LINEAR_BOT_<NAME>_SECRET` (Infisical `/ci`). The bridge
+reads them from `process.env` only, so run it under the run-injection wrapper, which puts them in the
+process environment and nowhere else:
+
+```sh
+box-secrets -- pnpm bots:linear-bridge poll                    # every bot a lane works
+box-secrets -- pnpm bots:linear-bridge poll --bot salma --dry  # print only, call nothing
+box-secrets -- pnpm bots:linear-bridge progress salma ACA-123 "Tests written, branch pushed."
+box-secrets -- pnpm bots:linear-bridge state salma ACA-123 "In Review"
+box-secrets -- pnpm bots:linear-bridge link salma ACA-123 https://github.com/<org>/<repo>/pull/12 "PR title"
+```
+
+- **Token.** `grant_type=client_credentials` against `https://api.linear.app/oauth/token`, scopes `read`,
+  `write`, `issues:create`, `comments:create` (`app:assignable` and `app:mentionable` are install-time
+  properties of the apps, already set by the owner). One token per bot, held in memory with its expiry,
+  renewed a minute early and once after a 401; never written anywhere.
+- **Poll.** Lists the issues delegated (or assigned) to the app that are not Done or Canceled, and hands each
+  new one to a lane of the bot's role (`/work/handover/linear/LANE-ROLES.md`) with
+  `lane nudge <lane> "<ACA-id>: <title> <url>"`. The lane is the first idle lane of the role per `lane list`
+  ("idle" = state `idle`, or `running` under 90% of its 5-hour window), else the first lane of the role. One row
+  per lane per poll, the rest wait for the next poll; urgent first. Oversight-project issues go to the
+  `oversight` lane only. Rawan and Tala have no lane, so they are not polled. The titles are Linear data, cut to
+  one short line; a title holding an email, a phone number or a token is replaced by "(title withheld)".
+- **Seen list.** `/work/state/linear-bridge/seen.json` (override `LINEAR_BRIDGE_STATE_DIR`): issue ids,
+  identifiers and timestamps, per bot, forgotten after 120 days. A hand-over that failed is not recorded and is
+  retried at the next poll. Run one poller at a time (cron, not parallel).
+- **Progress and link.** `progress` posts an agent activity (type `thought`) when the issue has an open agent
+  session, else a comment, as that bot. `link` adds an attachment with the PR URL (https only, no credentials
+  or token-like query).
+- **Dry.** `--dry`, or any targeted bot's pair missing from the environment: it prints what it would do and
+  calls nothing (no token, no Linear, no lane, no seen file).
+
+**What it never does.**
+
+- It never moves an issue to Done, Completed or Canceled: `state` refuses those names and any state of a
+  `completed` or `canceled` type. Done follows the train landing, set by a human or the lead.
+- It never prints, logs or stores a token, a secret or a client id: every output line is redacted, errors carry
+  an HTTP status and Linear's short code only, `seen.json` has no text, and the `lane` child process does not
+  inherit the `LINEAR_BOT_*` variables.
+- It never sends text containing an email address, a phone number or a token-like string (exit 3).
+- It never starts CI, touches GitHub or reads a vault itself; tests use a fake fetch, fake env and a fake
+  dispatcher (`pnpm bots:linear-bridge:test`).
+
 ## Rule: bots never get Actions
 
 The apps have contents, pull requests, issues (write), metadata and checks (read) — nothing else. No

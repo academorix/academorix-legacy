@@ -87,6 +87,30 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  it("a factor change refused for want of a proved factor, or of a fresh sign-in, has its own code (ACA-2432)", async () => {
+    const id = fromBetterAuthClient(
+      fake({
+        twoFactor: {
+          enable: async () => ({
+            data: null,
+            error: { status: 403, code: "SECOND_FACTOR_REQUIRED", message: "confirm it's you" },
+          }),
+          disable: async () => ({
+            data: null,
+            error: { status: 403, code: "SESSION_NOT_FRESH", message: "sign in again" },
+          }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.enrollTwoFactor({})).rejects.toSatisfy(
+      (e) => isIdentityError(e, "second_factor_required") && e.detail === "SECOND_FACTOR_REQUIRED",
+    );
+    await expect(id.disableTwoFactor({ password: "pw" })).rejects.toSatisfy((e) =>
+      isIdentityError(e, "unauthenticated"),
+    );
+  });
+
   it("lookup and switch-tenant go to our identity service", async () => {
     const fetchMock = vi.fn(async (url: string, init?: RequestInit) => {
       if (url.endsWith("/identity/lookup"))
@@ -521,17 +545,8 @@ describe("the magic link is confirmed by a POST, never a GET (ACA-2199)", () => 
   const oldGets = (seen: { url: string; method: string }[]) =>
     seen.filter((r) => r.method === "GET" && r.url.includes("/magic-link/verify"));
 
-  it("an API without the confirm route (404) gets exactly one GET of the old verify URL (ACA-2234 removes it)", async () => {
-    const { id, seen } = withConfirmStatus(404);
-    await id.verifyMagicLink({ token: "magic-404" }).catch(() => undefined);
-    expect(seen.filter((r) => r.url.includes("/links/confirm"))).toHaveLength(1);
-    const gets = oldGets(seen);
-    expect(gets).toHaveLength(1);
-    expect(gets[0]!.url).toBe("https://api.test/auth/magic-link/verify?token=magic-404");
-  });
-
-  it.each([200, 400, 401, 403, 405, 500])(
-    "a confirm answering %i never falls back to a GET",
+  it.each([200, 400, 401, 403, 404, 405, 500])(
+    "a confirm answering %i never falls back to a GET (ACA-2234: the client only POSTs)",
     async (status) => {
       const { id, seen } = withConfirmStatus(status);
       await id.verifyMagicLink({ token: "magic-x" }).catch(() => undefined);

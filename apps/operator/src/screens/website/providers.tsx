@@ -1,4 +1,5 @@
 import type { WebsiteLocale, WebsiteProvider } from "@academorix/api";
+import { CountChip } from "@/components/count-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useSetWebsiteProvider,
@@ -23,6 +24,7 @@ import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
 import { Picker } from "@/components/picker";
+import { useReasonRule } from "@/components/reason-rule";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -140,7 +142,8 @@ export function WebsiteProvidersScreen() {
   const [saved, setSaved] = useState<{ title: string; body: string; key: string } | null>(null);
   const [historyOf, setHistoryOf] = useState<string | null>(null);
   const [preview, setPreview] = useState(false);
-  const list = q.data?.providers ?? [];
+  // One array per answer (a fresh [] each render would rebuild the counts every time).
+  const list = useMemo(() => q.data?.providers ?? [], [q.data]);
   const counts = useMemo(() => providerCounts(list), [list]);
   const savedProvider = saved ? list.find((p) => p.key === saved.key) : undefined;
 
@@ -627,9 +630,7 @@ function GroupSection({
     <section aria-label={groupName(w, group)} className="space-y-2">
       <div className="flex flex-wrap items-baseline gap-x-3 gap-y-1">
         <h2 className="text-xs font-semibold uppercase tracking-wide">{groupName(w, group)}</h2>
-        <span className="rounded-full bg-surface-secondary px-2 py-0.5 text-xs tabular-nums">
-          {providers.length}
-        </span>
+        <CountChip n={providers.length} />
         {hint ? <span className="text-xs text-muted">{hint}</span> : null}
       </div>
       <OpsGrid<WebsiteProvider>
@@ -765,6 +766,7 @@ function ProviderEditor({
   const c = useWebsiteT(commonStrings);
   const set = useSetWebsiteProvider();
   const [form, setForm] = useState<ProviderForm>(() => formFromProvider(provider));
+  const rule = useReasonRule();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
@@ -795,7 +797,7 @@ function ProviderEditor({
 
   const save = () => {
     setTried(true);
-    if (!input || problems.length > 0 || !reasonOk(reason)) return;
+    if (!input || problems.length > 0 || !reasonOk(reason, rule)) return;
     set.mutate(
       { key: provider.key, ...input, reason: reason.trim() },
       {
@@ -821,7 +823,7 @@ function ProviderEditor({
       footer={
         canEdit ? (
           <>
-            <Button variant="tertiary" onPress={onClose}>
+            <Button variant="secondary" onPress={onClose}>
               {c("cancel")}
             </Button>
             <Button isDisabled={!input} isPending={set.isPending} variant="primary" onPress={save}>

@@ -3,6 +3,7 @@ import {
   type AssistantBlock,
   type AssistantBlockItem,
   type AssistantGuide,
+  type AssistantMessageDraft,
 } from "@academorix/api";
 import { useHasVideoPlayer } from "@/lib/video-seek";
 import { blocksHaveVideoTimes, rowVideoTimes } from "./video-times";
@@ -16,14 +17,16 @@ import {
   FileText,
   Globe,
   ListUl,
+  Pencil,
   Person,
   Persons,
   Receipt,
 } from "@gravity-ui/icons";
 import { ChatSource } from "@heroui-pro/react/chat-source";
 import { ItemCard } from "@heroui-pro/react/item-card";
-import { Button } from "@heroui/react";
-import { useId, type ComponentType, type SVGProps } from "react";
+import { Button, Chip, Label, TextArea, TextField, Input } from "@heroui/react";
+import { useCan } from "@refinedev/core";
+import { useId, useState, type ComponentType, type SVGProps } from "react";
 import { Link } from "react-router";
 
 import { BarsChart, TrendChart } from "@/components/dashboard/analytics/charts";
@@ -40,6 +43,12 @@ import { AiMark } from "@/components/platform/ai-mark";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { startGuide } from "@/walkthroughs/guide-host";
+import { AiDraftLabel } from "@/components/platform/ai-draft-label";
+import { SampleResultNotice } from "@/components/dashboard/video/sample-result-notice";
+import {
+  handOffAnnouncementDraft,
+  prefillFromDraft,
+} from "@/components/dashboard/notifications/announcement-handoff";
 
 /*
  * An answer's blocks (docs/standards/ui.md "Assistant answers"): the fixed catalogue the server
@@ -53,6 +62,12 @@ import { startGuide } from "@/walkthroughs/guide-host";
  *   action       a button that opens the app's own screen; nothing is written from here (a
  *                studio proposal opens the board with the instruction in the Studio AI box)
  *   source       HeroUI Pro ChatSource chips naming the tools the answer used
+ *   message_draft  a message the AI wrote (ACA-2434): title and body with the suggested audience
+ *                and channels, the AI draft label, Edit (in place) and Use (the announcement
+ *                composer opens prefilled); nothing is sent from here
+ *   sample       the server's mark that the answer used the demo engine's video output: the
+ *                "Sample result" notice first, over the whole answer (docs/standards/ui.md
+ *                "Sample results"); never worked out here
  */
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
@@ -83,17 +98,20 @@ export function AnswerBlocks({
   canSaveGuides?: boolean;
 }) {
   const t = useT();
-  // Consecutive figures share one strip; everything else keeps its order. Sources go last.
+  // Consecutive figures share one strip; everything else keeps its order. Sources go last; the
+  // sample notice goes first.
+  const sample = blocks.some((x) => x.kind === "sample");
   const groups: AssistantBlock[][] = [];
-  for (const b of blocks.filter((x) => x.kind !== "source")) {
+  for (const b of blocks.filter((x) => x.kind !== "source" && x.kind !== "sample")) {
     const last = groups.at(-1);
     if (b.kind === "kpi" && last?.[0]?.kind === "kpi") last.push(b);
     else groups.push([b]);
   }
   const sources = blocks.filter((x) => x.kind === "source").flatMap((x) => x.items ?? []);
-  if (!groups.length && !sources.length) return null;
+  if (!groups.length && !sources.length && !sample) return null;
   return (
     <div className="flex flex-col gap-3" data-testid="assistant-blocks">
+      <SampleResultNotice sample={sample} />
       {groups.map((g, i) => {
         const b = g[0]!;
         switch (b.kind) {
@@ -109,6 +127,8 @@ export function AnswerBlocks({
             return <ActionBlock key={i} block={b} onOpen={onOpen} />;
           case "guide":
             return b.guide ? <GuideBlock key={i} canSave={canSaveGuides} guide={b.guide} /> : null;
+          case "message_draft":
+            return b.draft ? <DraftBlock key={i} draft={b.draft} onOpen={onOpen} /> : null;
           default:
             return null;
         }
@@ -129,7 +149,7 @@ function KpiBlocks({ blocks }: { blocks: readonly AssistantBlock[] }) {
   const t = useT();
   const { format } = useI18n();
   return (
-    <KpiStrip className="rounded-md" label={t("console.assistant.blocks.figures")}>
+    <KpiStrip className="rounded-surface" label={t("console.assistant.blocks.figures")}>
       {blocks.map((b, i) => {
         const label = b.label ?? "";
         if (b.money)
@@ -190,7 +210,7 @@ function TrendBlock({ block }: { block: AssistantBlock }) {
   return (
     <figure
       aria-label={summary}
-      className="m-0 flex flex-col gap-2 rounded-md bg-surface p-3"
+      className="m-0 flex flex-col gap-2 rounded-surface bg-surface p-3"
       role="img"
     >
       <figcaption className="type-small font-medium">{label}</figcaption>
@@ -247,7 +267,7 @@ function RecordListBlock({ block }: { block: AssistantBlock }) {
                     <ArrowRight aria-hidden className="size-4 text-muted rtl:-scale-x-100" />
                     <Link
                       aria-label={t("console.assistant.blocks.open", { label: it.label })}
-                      className="absolute inset-0 rounded-2xl outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                      className="absolute inset-0 rounded-control outline-none focus-visible:ring-2 focus-visible:ring-focus"
                       to={href}
                     />
                   </ItemCard.Action>
@@ -439,7 +459,7 @@ function GuideBlock({ guide, canSave }: { guide: AssistantGuide; canSave: boolea
   return (
     <section
       aria-label={t("console.guides.block.label", { title: guide.title })}
-      className="flex flex-col gap-2 rounded-xl border border-separator p-3"
+      className="flex flex-col gap-2 rounded-surface border border-separator p-3"
       data-testid="assistant-guide"
     >
       <h3 className="type-small font-semibold">{guide.title}</h3>
@@ -482,6 +502,114 @@ function GuideBlock({ guide, canSave }: { guide: AssistantGuide; canSave: boolea
           </Button>
         ) : null}
       </div>
+    </section>
+  );
+}
+
+/** Where "Use" opens: the announcement composer (the person sends from there). */
+export const ANNOUNCEMENT_COMPOSER_HREF = "/communication/announcements/new";
+
+/**
+ * A message the AI drafted (ACA-2434): the title and body as a card the person reads, edits in
+ * place (Edit) and takes to the announcement composer (Use), with the audience and channels it
+ * suggests. Labelled as an AI draft until edited; nothing is sent from the panel. Use shows only
+ * to people the server lets create announcements (the composer re-checks; the server re-checks
+ * the send).
+ */
+function DraftBlock({
+  draft,
+  onOpen,
+}: {
+  draft: AssistantMessageDraft;
+  onOpen: (href: string) => void;
+}) {
+  const t = useT();
+  const titleId = useId();
+  const canSend = useCan({ resource: "announcements", action: "create" });
+  const [editing, setEditing] = useState(false);
+  const [title, setTitle] = useState(draft.title);
+  const [body, setBody] = useState(draft.body);
+  const edited = title !== draft.title || body !== draft.body;
+  const usable = title.trim().length > 0 && body.trim().length > 0;
+  const use = () => {
+    handOffAnnouncementDraft(
+      prefillFromDraft({ title, body, audience: draft.audience, channels: draft.channels }),
+    );
+    onOpen(ANNOUNCEMENT_COMPOSER_HREF);
+  };
+  return (
+    <section
+      aria-labelledby={titleId}
+      className="flex flex-col gap-3 rounded-surface border border-separator bg-surface p-3"
+      data-testid="assistant-message-draft"
+    >
+      <p className="type-caption m-0 font-medium text-muted" id={titleId}>
+        {t("console.assistant.draft.heading")}
+      </p>
+      {editing ? (
+        <div className="flex flex-col gap-3">
+          <TextField className="w-full" maxLength={120} value={title} onChange={setTitle}>
+            <Label>{t("console.assistant.draft.title")}</Label>
+            <Input />
+          </TextField>
+          <TextField className="w-full" maxLength={4000} value={body} onChange={setBody}>
+            <Label>{t("console.assistant.draft.body")}</Label>
+            <TextArea rows={8} />
+          </TextField>
+        </div>
+      ) : (
+        <div className="flex flex-col gap-1.5">
+          <h4 className="type-body m-0 font-semibold">{title}</h4>
+          <p className="type-body m-0 whitespace-pre-line">{body}</p>
+        </div>
+      )}
+      <dl className="m-0 flex flex-col gap-1.5">
+        <div className="flex flex-wrap items-center gap-1.5">
+          <dt className="type-small text-muted">{t("console.assistant.draft.audience")}</dt>
+          {draft.audience.map((a) => (
+            <dd key={a} className="m-0">
+              <Chip size="sm" variant="soft">
+                {t(`console.assistant.draft.persona.${a}`)}
+              </Chip>
+            </dd>
+          ))}
+        </div>
+        <div className="flex flex-wrap items-center gap-1.5">
+          <dt className="type-small text-muted">{t("console.assistant.draft.channels")}</dt>
+          {(["in_app", ...draft.channels] as const).map((c) => (
+            <dd key={c} className="m-0">
+              <Chip size="sm" variant="soft">
+                {t(`console.ops.notifications.channel.${c}`)}
+              </Chip>
+            </dd>
+          ))}
+        </div>
+      </dl>
+      {edited ? null : <AiDraftLabel />}
+      <div className="flex flex-wrap items-center gap-2">
+        {canSend.data?.can === false ? null : (
+          <Button
+            className="min-h-11 gap-1.5 sm:min-h-9"
+            isDisabled={!usable}
+            size="sm"
+            onPress={use}
+          >
+            <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            {t("console.assistant.draft.use")}
+          </Button>
+        )}
+        <Button
+          aria-pressed={editing}
+          className="min-h-11 gap-1.5 sm:min-h-9"
+          size="sm"
+          variant="secondary"
+          onPress={() => setEditing((e) => !e)}
+        >
+          <Pencil aria-hidden className="size-4" />
+          {editing ? t("console.assistant.draft.done") : t("console.assistant.draft.edit")}
+        </Button>
+      </div>
+      <p className="type-small m-0 text-muted">{t("console.assistant.draft.hint")}</p>
     </section>
   );
 }

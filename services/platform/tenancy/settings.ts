@@ -1,4 +1,22 @@
+import {
+  ACADEMY_PLAN_IDS,
+  DEFAULT_TRADEMARKS,
+  FOUNDING_OFFER_BOUNDS,
+  FOUNDING_OFFER_DEFAULT_PLAN,
+  FOUNDING_OFFER_SETTING_KEYS,
+  RETENTION_WINDOW_KEYS,
+  RETENTION_WINDOWS,
+  retentionWindowProblem,
+  type RetentionWindowKey,
+  validateTrademarks,
+} from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
+
+import {
+  ADD_ON_TRIAL_DAYS_DEFAULT,
+  ADD_ON_TRIAL_DAYS_MAX,
+  trialDaysError,
+} from "./add-on-trial-rule";
 
 import {
   MAX_SOCIAL_LINKS,
@@ -119,6 +137,15 @@ const pageKeys = Object.fromEntries(
   ]),
 );
 
+export const GRACE_DAYS_RANGE = { min: 1, max: 14 } as const;
+export const WATCH_DAYS_RANGE = { min: 7, max: 30 } as const;
+export const UNKNOWN_FLAG_DAYS_RANGE = { min: 1, max: 14 } as const;
+
+const days = (range: { min: number; max: number }) => (v: unknown) =>
+  Number.isInteger(v) && Number(v) >= range.min && Number(v) <= range.max
+    ? null
+    : `Choose a whole number of days from ${range.min} to ${range.max}`;
+
 export default defineSettings("tenancy", {
   ...pageKeys,
   "units.system": {
@@ -194,6 +221,48 @@ export default defineSettings("tenancy", {
     keywords: ["dns", "domain connect", "provider", "domains"],
     page: "platform",
     group: "domains",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // ACA-2114: the filings behind the trade mark sign. EMPTY by default: every claimed mark shows
+  // the trade mark sign, and a record with a certificate date AND number (a person checked the
+  // certificate) flips only that mark, type, country and class to the registered sign. The code
+  // seed of claimed marks and the one helper are in `@academorix/domain` `trademarks.ts`.
+  "platform.trademarks": {
+    type: "json",
+    default: DEFAULT_TRADEMARKS,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => validateTrademarks(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.trademarks",
+      description: "setting.platform.trademarks.description",
+    },
+    keywords: ["trademark", "trade mark", "brand", "registered", "certificate", "symbol"],
+    page: "platform",
+    group: "brand",
+    order: 1,
+    surfaces: ["console"],
+  },
+  // ACA-193: the residency guard (lib/region-guard.ts). Off: a cross-region request is logged
+  // (region and cell, no tenant). On: it is refused. Dev and staging may turn it on; production
+  // only through the owner's production approval.
+  "platform.residency.enforce": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.platform.residency.enforce",
+      description: "setting.platform.residency.enforce.description",
+    },
+    keywords: ["residency", "data region", "cell", "cross-region", "kill switch"],
+    page: "platform",
+    group: "residency",
     order: 1,
     surfaces: ["console"],
   },
@@ -332,6 +401,27 @@ export default defineSettings("tenancy", {
     order: 1,
     surfaces: ["console"],
   },
+  // P21 (ACA-764): how many days an academy's own trial of an add-on runs (add-on-trials.ts). Platform
+  // value an operator may set; the code's 14 days are the seed and the fallback.
+  "billing.addOns.trialDays": {
+    type: "integer",
+    default: ADD_ON_TRIAL_DAYS_DEFAULT,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: trialDaysError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.billing.addOns.trialDays",
+      description: "setting.billing.addOns.trialDays.description",
+    },
+    keywords: ["add-on", "trial", "days", "apps"],
+    page: "platform",
+    group: "billing",
+    order: 3,
+    ui: { min: 1, max: ADD_ON_TRIAL_DAYS_MAX, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
   "billing.dunning.suspendDays": {
     type: "integer",
     default: 30,
@@ -351,6 +441,51 @@ export default defineSettings("tenancy", {
     order: 2,
     surfaces: ["console"],
   },
+  // ACA-2135 (owner "founding yes", 23 Nov 2026): the Founding Academies offer's terms. Ops-global
+  // (platform scope, operators only); read by tenancy through `founding-terms.ts`. Defaults and
+  // bounds are `FOUNDING_OFFER_BOUNDS` in @academorix/domain (one list with the reader).
+  [FOUNDING_OFFER_SETTING_KEYS.places]: foundingNumber("places", 1, null, [
+    "founding",
+    "places",
+    "invitation",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.freeMonths]: foundingNumber("freeMonths", 2, "setting.unit.months", [
+    "founding",
+    "free",
+    "months",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.monthlyPriceMinor]: foundingNumber("monthlyPriceMinor", 3, null, [
+    "founding",
+    "price",
+  ]),
+  [FOUNDING_OFFER_SETTING_KEYS.plan]: {
+    type: "enum",
+    default: FOUNDING_OFFER_DEFAULT_PLAN,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.foundingOffer.plan",
+      description: "setting.foundingOffer.plan.description",
+    },
+    keywords: ["founding", "plan"],
+    page: "platform",
+    group: "foundingOffer",
+    order: 4,
+    ui: {
+      options: ACADEMY_PLAN_IDS.map((id) => ({
+        id,
+        i18n: `setting.option.foundingOffer.plan.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  [FOUNDING_OFFER_SETTING_KEYS.noticeDays]: foundingNumber("noticeDays", 5, "setting.unit.days", [
+    "founding",
+    "notice",
+    "first charge",
+  ]),
   // Row E10: the starter policy texts (policies.ts). Off everywhere until Figentra's counsel has
   // approved the wording; an operator turns it on. Drafting and publishing never depend on it.
   "policies.starterTemplates": {
@@ -368,6 +503,73 @@ export default defineSettings("tenancy", {
     page: "platform",
     group: "policies",
     order: 1,
+    surfaces: ["console"],
+  },
+  // ACA-2165: the founding agreement (the order form) is signed in the app against these three
+  // values, which the owner sets when the signed-off text is published: its version, the SHA-256 of
+  // the approved file, and the page that shows it. None set = it cannot be accepted
+  // (`tenancy_requirements_agreement_unavailable`); the Terms, DPA and privacy notice live in code.
+  "legal.foundingAgreement.version": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || (String(v).trim().length <= 40 && !/\s/.test(String(v).trim()))
+        ? null
+        : "Enter a version such as 1.5 (no spaces, at most 40 characters), or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.version",
+      description: "setting.legal.foundingAgreement.version.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "version"],
+    page: "platform",
+    group: "legal",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "legal.foundingAgreement.sha256": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || /^[0-9a-f]{64}$/.test(String(v).trim())
+        ? null
+        : "Enter the SHA-256 of the approved file: 64 lowercase hexadecimal characters, or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.sha256",
+      description: "setting.legal.foundingAgreement.sha256.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "hash", "sha256"],
+    page: "platform",
+    group: "legal",
+    order: 2,
+    surfaces: ["console"],
+  },
+  "legal.foundingAgreement.path": {
+    type: "string",
+    default: "",
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      String(v).trim() === "" || /^(\/[A-Za-z0-9._~\-/]*|https:\/\/[^\s]+)$/.test(String(v).trim())
+        ? null
+        : "Enter a path on the site such as /legal/founding-agreement, or an https address, or leave it empty",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.legal.foundingAgreement.path",
+      description: "setting.legal.foundingAgreement.path.description",
+    },
+    keywords: ["founding", "agreement", "order form", "legal", "link", "path"],
+    page: "platform",
+    group: "legal",
+    order: 3,
     surfaces: ["console"],
   },
   // Row 2.8 (spec 043 / 049): the academy's Tenant Theme Input (logo pair, tab icon, colours,
@@ -562,7 +764,136 @@ export default defineSettings("tenancy", {
     ui: { control: "number", min: 13, max: 120, unit: "setting.unit.months" },
     surfaces: ["console"],
   },
+  // HARDCODED-SCAN-PLAN move 8 (ACA-1547): the fixed day-count windows (grace periods, 30 and 90
+  // day purges) an operator can set. Defaults, bounds and what each one covers: `RETENTION_WINDOWS`
+  // in @academorix/domain, which the services' fallback and the privacy notice read too.
+  ...Object.fromEntries(RETENTION_WINDOW_KEYS.map((key, i) => [key, retentionWindow(key, 10 + i)])),
+
+  "tenancy.domains.graceDays": {
+    type: "integer",
+    default: 7,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: days(GRACE_DAYS_RANGE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.domains.graceDays",
+      description: "setting.tenancy.domains.graceDays.description",
+    },
+    keywords: ["domain", "custom domain", "grace", "hostname", "dns"],
+    page: "platform",
+    group: "domains",
+    order: 1,
+    ui: {
+      control: "number",
+      min: GRACE_DAYS_RANGE.min,
+      max: GRACE_DAYS_RANGE.max,
+      unit: "setting.unit.days",
+    },
+    surfaces: ["console"],
+  },
+  "tenancy.domains.watchDays": {
+    type: "integer",
+    default: 14,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: days(WATCH_DAYS_RANGE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.domains.watchDays",
+      description: "setting.tenancy.domains.watchDays.description",
+    },
+    keywords: ["domain", "custom domain", "watch", "health", "dns"],
+    page: "platform",
+    group: "domains",
+    order: 2,
+    ui: {
+      control: "number",
+      min: WATCH_DAYS_RANGE.min,
+      max: WATCH_DAYS_RANGE.max,
+      unit: "setting.unit.days",
+    },
+    surfaces: ["console"],
+  },
+  "tenancy.domains.unknownFlagDays": {
+    type: "integer",
+    default: 3,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: days(UNKNOWN_FLAG_DAYS_RANGE),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.tenancy.domains.unknownFlagDays",
+      description: "setting.tenancy.domains.unknownFlagDays.description",
+    },
+    keywords: ["domain", "custom domain", "unknown", "health check", "flag"],
+    page: "platform",
+    group: "domains",
+    order: 3,
+    ui: {
+      control: "number",
+      min: UNKNOWN_FLAG_DAYS_RANGE.min,
+      max: UNKNOWN_FLAG_DAYS_RANGE.max,
+      unit: "setting.unit.days",
+    },
+    surfaces: ["console"],
+  },
 });
+
+function retentionWindow(key: RetentionWindowKey, order: number) {
+  const w = RETENTION_WINDOWS[key];
+  return {
+    type: "integer",
+    default: w.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) => retentionWindowProblem(key, v),
+    sensitivity: "public",
+    i18n: { label: `setting.${key}`, description: `setting.${key}.description` },
+    keywords: ["retention", "delete", "purge", "days", "privacy"],
+    page: "platform",
+    group: "retention",
+    order,
+    ui: { control: "number", min: w.min, max: w.max, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  } as const;
+}
+
+/** ACA-2135: one numeric founding offer setting (platform scope, operators only). */
+function foundingNumber(
+  name: keyof typeof FOUNDING_OFFER_BOUNDS,
+  order: number,
+  unit: string | null,
+  keywords: string[],
+) {
+  const b = FOUNDING_OFFER_BOUNDS[name];
+  return {
+    type: "integer" as const,
+    default: b.default,
+    scopes: ["platform" as const],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) =>
+      Number.isInteger(v) && Number(v) >= b.min && Number(v) <= b.max
+        ? null
+        : `Choose ${b.min} to ${b.max}`,
+    sensitivity: "public" as const,
+    i18n: {
+      label: `setting.foundingOffer.${name}`,
+      description: `setting.foundingOffer.${name}.description`,
+    },
+    keywords,
+    page: "platform",
+    group: "foundingOffer",
+    order,
+    ui: { control: "number" as const, min: b.min, max: b.max, ...(unit ? { unit } : {}) },
+    surfaces: ["console" as const],
+  };
+}
 
 function creditCap(channel: "ai" | "sms" | "whatsapp" | "video", order: number) {
   return {

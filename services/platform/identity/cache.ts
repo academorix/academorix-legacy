@@ -48,6 +48,22 @@ export const previewPhoneCodes = new StructKeyspace<
 });
 
 /**
+ * The code emailed for a step-up (step-up.ts): a keyed HMAC of user + session + code (never the code),
+ * the wrong guesses so far, when it was sent and the session that asked for it (only that session can
+ * confirm it). One live code per member; another session of the member cannot replace it while it
+ * lives (`identity_step_up_code_waiting_elsewhere`), only the session that asked can ask again.
+ */
+export const stepUpCodes = new StructKeyspace<
+  { user: string },
+  { codeHash: string; attempts: number; sentAt: number; session: string; ttlMinutes?: number }
+>(cluster, {
+  keyPattern: "identity/step-up-code/:user",
+  // The longest a platform setting allows (identity.stepUp.codeMinutes, 5 to 15): the code's own
+  // `ttlMinutes` and `sentAt` decide when it dies, this only bounds how long the entry may live.
+  defaultExpiry: expireInMinutes(15),
+});
+
+/**
  * The operator session policy's per-session activity mark (operator-session.ts): when the session
  * last made a request while unlocked. Kept a little longer than the longest operator session
  * (24 h); a lost entry leaves only the factor and creation times, so the session locks.

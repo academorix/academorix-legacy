@@ -1,13 +1,18 @@
 import type { IncomingMessage, ServerResponse } from "node:http";
+import { ACADEMORIX_AUTH_SERVER } from "@academorix/identity/server";
 import { describe, expect, it } from "vitest";
 
 import {
   CONFIRM_ROUTE,
   CONSUMING_GET_ROUTES,
+  AUTH_BASE_PATH,
   NONCE_COOKIE,
   consumingKindOf,
   handleOneTimeLink,
+  nonceCookieFor,
   parseConfirm,
+  replaceRequest,
+  type LinkBrowser,
   verifyUrlFor,
   type LinkKind,
 } from "./one-time-links";
@@ -51,8 +56,15 @@ function fake(opts: {
   return { req, resp, out };
 }
 
-const trust = { isTrustedOrigin: (o: string) => o === "https://console.test" };
 const TOKEN = "tok_12345";
+/** The page's nonce cookie for TOKEN's link (one per link, ACA-2233). */
+const nonceCookie = nonceCookieFor(TOKEN);
+/** A link nobody's browser asked for, still unused (the store's answers; one-time-link-browser.ts in the app). */
+const links = (browser: LinkBrowser = "unbound", live = true) => ({
+  browserOf: async () => browser,
+  isLive: async () => live,
+});
+const trust = { isTrustedOrigin: (o: string) => o === "https://console.test", links: links() };
 
 describe.each(KINDS)("%s link", (kind, route) => {
   it("a GET answers a page and consumes nothing: it is not handed to Better Auth, twice over", async () => {
@@ -70,7 +82,9 @@ describe.each(KINDS)("%s link", (kind, route) => {
       // form-action is re-checked on the confirm's 302 to the callbackURL host: it must not be set (CTO read).
       expect(out.headers["content-security-policy"]).not.toMatch(/form-action/i);
       // It sets only the nonce cookie: never a session.
-      expect(out.headers["set-cookie"]).toMatch(new RegExp(`^${NONCE_COOKIE}=[\\w-]{20,};`));
+      expect(out.headers["set-cookie"]).toMatch(
+        new RegExp(`^${nonceCookieFor(TOKEN)}=[\\w-]{20,};`),
+      );
       expect(out.headers["set-cookie"]).not.toMatch(/session/i);
       expect(out.body).toContain(`action="${CONFIRM_ROUTE}"`);
       expect(out.body).toContain(`name="kind" value="${kind}"`);
@@ -99,7 +113,7 @@ describe.each(KINDS)("%s link", (kind, route) => {
       url: CONFIRM_ROUTE,
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        cookie: `${NONCE_COOKIE}=${nonce}`,
+        cookie: `${nonceCookie}=${nonce}`,
         origin: "https://api.test",
       },
       body,
@@ -113,7 +127,7 @@ describe.each(KINDS)("%s link", (kind, route) => {
 
   it("the POST without the nonce cookie, or with another nonce, is refused and consumes nothing", async () => {
     const form = (nonce: string) => new URLSearchParams({ kind, token: TOKEN, nonce }).toString();
-    for (const cookie of [undefined, `${NONCE_COOKIE}=other`, `${NONCE_COOKIE}=`]) {
+    for (const cookie of [undefined, `${nonceCookie}=other`, `${nonceCookie}=`]) {
       const { req, resp, out } = fake({
         method: "POST",
         url: CONFIRM_ROUTE,
@@ -133,7 +147,7 @@ describe.each(KINDS)("%s link", (kind, route) => {
       url: CONFIRM_ROUTE,
       headers: {
         "content-type": "application/x-www-form-urlencoded",
-        cookie: `${NONCE_COOKIE}=abc`,
+        cookie: `${nonceCookie}=abc`,
       },
       body: new URLSearchParams({ kind, token: TOKEN }).toString(),
     });
@@ -203,6 +217,19 @@ describe("the confirm request is strict", () => {
     ]);
     expect(consumingKindOf("/auth/reset-password/abc")).toBeNull();
     expect(consumingKindOf("/auth/sign-in/email")).toBeNull();
+    // ACA-2233 item 3: the exact routes after the base path, never a suffix of another route.
+    expect(AUTH_BASE_PATH).toBe(ACADEMORIX_AUTH_SERVER.basePath);
+    for (const [route, kind] of Object.entries(CONSUMING_GET_ROUTES))
+      expect(consumingKindOf(`${AUTH_BASE_PATH}${route}`)).toBe(kind);
+    for (const other of [
+      "/auth/email-otp/verify-email",
+      "/auth/x/verify-email",
+      "/auth/two-factor/magic-link/verify",
+      "/auth/oauth/delete-user/callback",
+      "/verify-email",
+      "/other/auth/verify-email",
+    ])
+      expect(consumingKindOf(other), other).toBeNull();
     expect(verifyUrlFor({ kind: "magic-link", token: "a b", callbackURL: "" })).toBe(
       "/auth/magic-link/verify?token=a+b",
     );
@@ -291,7 +318,7 @@ describe("the confirm POST under every content type", () => {
       "application/x-www-form-urlencoded",
       "Application/X-WWW-Form-Urlencoded; charset=UTF-8",
     ]) {
-      const ok = await run(ct, form, `${NONCE_COOKIE}=${"q".repeat(30)}`);
+      const ok = await run(ct, form, `${nonceCookie}=${"q".repeat(30)}`);
       expect(ok.answered).toBe(false);
       expect(ok.req.url).toBe(`/auth/verify-email?token=${TOKEN}`);
       const bad = await run(ct, form);
@@ -322,7 +349,7 @@ describe("the confirm POST under every content type", () => {
       ["application/json", form], // JSON type, form body
       ["application/x-www-form-urlencoded", jsonBody], // form type, JSON body
     ] as [string | undefined, string][]) {
-      const r = await run(ct, raw, `${NONCE_COOKIE}=${"q".repeat(30)}`);
+      const r = await run(ct, raw, `${nonceCookie}=${"q".repeat(30)}`);
       expect(r.answered, String(ct)).toBe(true);
       expect(r.out.status, String(ct)).toBeGreaterThanOrEqual(400);
       expect(r.req.method).toBe("POST");
@@ -334,7 +361,7 @@ describe("the confirm POST under every content type", () => {
     const r = await run(
       "application/x-www-form-urlencoded",
       dup,
-      `${NONCE_COOKIE}=${"q".repeat(30)}`,
+      `${nonceCookieFor("B")}=${"q".repeat(30)}`,
     );
     expect(r.answered).toBe(false);
     expect(r.req.url).toBe("/auth/magic-link/verify?token=B");
@@ -368,7 +395,7 @@ describe("the page's own form, as a real browser sends it", () => {
         url: CONFIRM_ROUTE,
         headers: {
           "content-type": "application/x-www-form-urlencoded",
-          cookie: `${NONCE_COOKIE}=${nonce}; better-auth.session_token=s`,
+          cookie: `${nonceCookie}=${nonce}; better-auth.session_token=s`,
           origin: "null",
           referer: "https://api.test/auth/magic-link/verify?token=x",
         },
@@ -431,8 +458,18 @@ describe("the rewrite works on Encore's own raw request", () => {
     set url(v: string) {
       this.u = v;
     }
+    // Like Encore's RawRequest: the derived views are computed once and cached.
+    _rawHeaders: string[] | undefined;
     get rawHeaders() {
-      return Object.entries(this.headers).flat();
+      this._rawHeaders ??= Object.entries(this.headers).flat();
+      return this._rawHeaders;
+    }
+    _headersDistinct: Record<string, string[]> | undefined;
+    get headersDistinct() {
+      this._headersDistinct ??= Object.fromEntries(
+        Object.entries(this.headers).map(([k, v]) => [k, [v]]),
+      );
+      return this._headersDistinct;
     }
     async *[Symbol.asyncIterator]() {
       yield Buffer.from(this.body);
@@ -448,12 +485,15 @@ describe("the rewrite works on Encore's own raw request", () => {
         CONFIRM_ROUTE,
         {
           "content-type": "application/x-www-form-urlencoded",
-          cookie: `${NONCE_COOKIE}=${nonce}`,
+          cookie: `${nonceCookie}=${nonce}`,
           origin: "null",
           referer: "https://api.test/x",
         },
         new URLSearchParams({ kind, token: TOKEN, nonce }).toString(),
       ) as unknown as IncomingMessage;
+      // Something read the derived views BEFORE the rewrite: Encore has cached them, Origin included.
+      expect(req.rawHeaders).toContain("origin");
+      expect(req.headersDistinct.origin).toEqual(["null"]);
       const { resp } = fake({ method: "GET", url: "/" });
       expect(await handleOneTimeLink(req, resp, trust)).toBe(false);
       expect(req.method).toBe("GET");
@@ -461,9 +501,226 @@ describe("the rewrite works on Encore's own raw request", () => {
       expect(req.headers.origin).toBeUndefined();
       expect(req.headers.referer).toBeUndefined();
       expect(req.headers["content-type"]).toBeUndefined();
-      expect(req.headers.cookie).toBe(`${NONCE_COOKIE}=${nonce}`);
-      // RawRequest derives rawHeaders from `this.headers`: it sees the rewritten set too.
-      expect((req as unknown as { rawHeaders: string[] }).rawHeaders).not.toContain("origin");
+      expect(req.headers.cookie).toBe(`${nonceCookie}=${nonce}`);
+      // The cached views are replaced too (ACA-2233 item 5): nothing reads the old Origin afterwards.
+      expect(req.rawHeaders).not.toContain("origin");
+      expect(req.rawHeaders).not.toContain("referer");
+      expect(req.headersDistinct.origin).toBeUndefined();
+      expect(req.headersDistinct.cookie).toEqual([`${nonceCookie}=${nonce}`]);
     },
   );
+});
+
+describe("replaceRequest on a plain Node request", () => {
+  it("replaces method, url, headers and the raw views a Node request keeps as data", async () => {
+    const { IncomingMessage: NodeRequest } = await import("node:http");
+    const { Socket } = await import("node:net");
+    const req = new NodeRequest(new Socket());
+    req.method = "POST";
+    req.url = CONFIRM_ROUTE;
+    req.rawHeaders = ["host", "api.test", "origin", "null", "content-type", "text/plain"];
+    // As the HTTP parser leaves a request: Node 24.22 builds `headers` from `rawHeaders` only up to
+    // the header count the parser recorded, so a hand-made request sets the parsed view too.
+    req.headers = { host: "api.test", origin: "null", "content-type": "text/plain" };
+    expect(req.headers.origin).toBe("null");
+    replaceRequest(req, {
+      method: "GET",
+      url: "/auth/verify-email?token=t",
+      headers: { host: "api.test" },
+    });
+    expect(req.method).toBe("GET");
+    expect(req.url).toBe("/auth/verify-email?token=t");
+    expect(req.headers).toEqual({ host: "api.test" });
+    expect(req.rawHeaders).toEqual(["host", "api.test"]);
+    expect(req.headersDistinct).toEqual({ host: ["api.test"] });
+  });
+});
+
+describe("each link has its own nonce cookie (ACA-2233)", () => {
+  it("a second link's page never replaces the first page's nonce", async () => {
+    const pageOf = async (token: string) => {
+      const { req, resp, out } = fake({
+        method: "GET",
+        url: `/auth/magic-link/verify?token=${token}`,
+      });
+      await handleOneTimeLink(req, resp, trust);
+      const [name, value] = out.headers["set-cookie"]!.split(";")[0]!.split("=");
+      return { name: name!, value: value! };
+    };
+    const a = await pageOf("token-a");
+    const b = await pageOf("token-b");
+    expect(a.name).toBe(nonceCookieFor("token-a"));
+    expect(b.name).toBe(nonceCookieFor("token-b"));
+    expect(a.name).not.toBe(b.name);
+    expect(a.name.startsWith(`${NONCE_COOKIE}-`)).toBe(true);
+    expect(a.name).not.toContain("token-a");
+    // The browser holds both; the first tab's button still works, and only with its own nonce.
+    const press = async (token: string, nonce: string) => {
+      const { req, resp, out } = fake({
+        method: "POST",
+        url: CONFIRM_ROUTE,
+        headers: {
+          "content-type": "application/x-www-form-urlencoded",
+          cookie: `${a.name}=${a.value}; ${b.name}=${b.value}`,
+          origin: "null",
+        },
+        body: new URLSearchParams({ kind: "magic-link", token, nonce }).toString(),
+      });
+      return { answered: await handleOneTimeLink(req, resp, trust), req, out };
+    };
+    const first = await press("token-a", a.value);
+    expect(first.answered).toBe(false);
+    expect(first.req.url).toBe("/auth/magic-link/verify?token=token-a");
+    const crossed = await press("token-a", b.value);
+    expect(crossed.answered).toBe(true);
+    expect(crossed.out.status).toBe(403);
+  });
+});
+
+describe("a sign-in link is confirmed only by the browser that asked for it (ACA-2233 item 1)", () => {
+  const formConfirm = (kind: LinkKind, callbackURL = "https://console.test/home") =>
+    fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        cookie: `${nonceCookie}=${"q".repeat(32)}`,
+        origin: "null",
+        "accept-language": "ar",
+      },
+      body: new URLSearchParams({
+        kind,
+        token: TOKEN,
+        callbackURL,
+        nonce: "q".repeat(32),
+      }).toString(),
+    });
+  const jsonConfirm = (kind: LinkKind) =>
+    fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind, token: TOKEN }),
+    });
+
+  it("another browser's button (a scanner, a forwarded mail) gets a page and nothing is handed on", async () => {
+    const { req, resp, out } = formConfirm("magic-link");
+    const opts = { ...trust, links: links("other") };
+    expect(await handleOneTimeLink(req, resp, opts)).toBe(true);
+    expect(out.status).toBe(403);
+    expect(out.headers["content-type"]).toContain("text/html");
+    expect(out.headers["cache-control"]).toBe("no-store");
+    expect(out.body).toContain('lang="ar" dir="rtl"');
+    expect(out.body).not.toContain("<form");
+    expect(out.body).not.toContain(TOKEN);
+    expect(req.method).toBe("POST");
+  });
+
+  it("another browser's JSON confirm is refused in JSON", async () => {
+    const { req, resp, out } = jsonConfirm("magic-link");
+    expect(await handleOneTimeLink(req, resp, { ...trust, links: links("other") })).toBe(true);
+    expect(out.status).toBe(403);
+    expect(JSON.parse(out.body).code).toBe("permission_denied");
+    expect(req.method).toBe("POST");
+  });
+
+  it("the asking browser, and a link no browser asked for (the app), go on to Better Auth", async () => {
+    for (const browser of ["this", "unbound"] as const) {
+      const form = formConfirm("magic-link");
+      expect(
+        await handleOneTimeLink(form.req, form.resp, { ...trust, links: links(browser) }),
+      ).toBe(false);
+      expect(form.req.method).toBe("GET");
+      const app = jsonConfirm("magic-link");
+      expect(await handleOneTimeLink(app.req, app.resp, { ...trust, links: links(browser) })).toBe(
+        false,
+      );
+    }
+  });
+
+  it("the store is asked with the link's token and the request's cookies", async () => {
+    const seen: [string, string | undefined][] = [];
+    const { req, resp } = formConfirm("magic-link");
+    await handleOneTimeLink(req, resp, {
+      ...trust,
+      links: { browserOf: async (t, c) => (seen.push([t, c]), "this"), isLive: async () => true },
+    });
+    expect(seen).toEqual([[TOKEN, `${nonceCookie}=${"q".repeat(32)}`]]);
+  });
+
+  it.each(["email-verification", "delete-user"] as const)(
+    "%s is not a browser-bound link (its own rules hold it): never looked up",
+    async (kind) => {
+      const { req, resp } = formConfirm(kind);
+      const opts = {
+        ...trust,
+        links: {
+          browserOf: async (): Promise<LinkBrowser> => {
+            throw new Error("not a magic link");
+          },
+          isLive: async () => false,
+        },
+      };
+      expect(await handleOneTimeLink(req, resp, opts)).toBe(false);
+      expect(req.method).toBe("GET");
+    },
+  );
+});
+
+describe("a spent magic link with no callbackURL is answered here (ACA-2233 item 6)", () => {
+  it("JSON (the app) gets Better Auth's own INVALID_TOKEN, not a redirect to the API root", async () => {
+    const { req, resp, out } = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({ kind: "magic-link", token: TOKEN }),
+    });
+    expect(await handleOneTimeLink(req, resp, { ...trust, links: links("unbound", false) })).toBe(
+      true,
+    );
+    expect(out.status).toBe(400);
+    expect(JSON.parse(out.body)).toMatchObject({ code: "INVALID_TOKEN" });
+    expect(req.method).toBe("POST");
+  });
+
+  it("the browser form gets a page saying so", async () => {
+    const nonce = "s".repeat(32);
+    const { req, resp, out } = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: {
+        "content-type": "application/x-www-form-urlencoded",
+        cookie: `${nonceCookie}=${nonce}`,
+        origin: "null",
+      },
+      body: new URLSearchParams({
+        kind: "magic-link",
+        token: TOKEN,
+        callbackURL: "",
+        nonce,
+      }).toString(),
+    });
+    expect(await handleOneTimeLink(req, resp, { ...trust, links: links("this", false) })).toBe(
+      true,
+    );
+    expect(out.status).toBe(400);
+    expect(out.headers["content-type"]).toContain("text/html");
+    expect(out.body).not.toContain("<form");
+  });
+
+  it("with a callbackURL Better Auth answers it (its redirect carries the error to that page)", async () => {
+    const { req, resp } = fake({
+      method: "POST",
+      url: CONFIRM_ROUTE,
+      headers: { "content-type": "application/json" },
+      body: JSON.stringify({
+        kind: "magic-link",
+        token: TOKEN,
+        callbackURL: "https://console.test/x",
+      }),
+    });
+    expect(await handleOneTimeLink(req, resp, { ...trust, links: links("unbound", false) })).toBe(
+      false,
+    );
+  });
 });

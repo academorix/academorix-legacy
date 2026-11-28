@@ -65,7 +65,9 @@ function Picture({ p }: { p: BoardPicture }) {
         alt={p.alt}
         className={clsx(
           "size-full object-cover shadow-md",
-          p.shape === "round" ? "rounded-full border-2 border-white" : "rounded-sm object-contain",
+          p.shape === "round"
+            ? "rounded-full border-2 border-white"
+            : "rounded-control object-contain",
         )}
         draggable={false}
         src={url}

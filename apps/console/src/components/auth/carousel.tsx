@@ -68,6 +68,7 @@ export function Carousel({
     if (!auto) return;
     const id = window.setTimeout(() => setIndex((i) => (i + 1) % count), SLIDE_INTERVAL_MS);
     return () => window.clearTimeout(id);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `index` is the trigger: each new slide starts its own timer
   }, [auto, index, count]);
 
   const slide = slides[index % count]!;
@@ -114,10 +115,10 @@ export function Carousel({
           >
             <div className="max-w-[40rem] space-y-4">
               <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
-                {t(slide.title)}
+                {slide.title}
               </h2>
               <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
-                {t(slide.body)}
+                {slide.body}
               </p>
             </div>
             <slide.Visual />
@@ -127,7 +128,7 @@ export function Carousel({
 
       {/* Title only, and only when the change was the person's or rotation is stopped. */}
       <p aria-atomic aria-live={announce ? "polite" : "off"} className="sr-only">
-        {announce ? t(slide.title) : ""}
+        {announce ? slide.title : ""}
       </p>
 
       {count > 1 ? (
@@ -171,7 +172,7 @@ export function Carousel({
               <button
                 key={s.id}
                 aria-current={i === index ? "true" : undefined}
-                aria-label={t("auth.carousel.goTo", { n: i + 1, title: t(s.title) })}
+                aria-label={t("auth.carousel.goTo", { n: i + 1, title: s.title })}
                 className="grid h-6 min-w-6 place-items-center rounded-full px-1 outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 type="button"
                 onClick={() => go(i)}

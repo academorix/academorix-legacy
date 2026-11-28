@@ -73,8 +73,15 @@ export interface NewEvent {
   homeAway?: "home" | "away" | null;
 }
 
-/** Inserts a session and a pending invitation for everyone on the team's roster. */
+/**
+ * Inserts a session and a pending invitation for everyone on the team's roster. Every session
+ * this service makes comes through here (a one-off, a series' occurrences, a series edit's new
+ * occurrences, a fixture's match, the demo writer), so a session with no coach is refused here
+ * (`scheduling_session_needs_a_coach`, ACA-2202). The history import writes past records itself
+ * (`history-import.ts`).
+ */
 export async function addEvent(em: EntityManager, tenantId: string, n: NewEvent): Promise<Event> {
+  requireACoach(n.coachStaffIds);
   const now = new Date();
   const e = em.create(EventRow, {
     id: newPublicId("event"),
@@ -276,6 +283,11 @@ async function rematerialize(
   removedReason: string,
   eng: EngineContext,
   now: Date,
+  /**
+   * The series an edit changes (the new half of a split, or the whole series): each of its
+   * scheduled occurrences must keep a coach (ACA-2202). Null for a cancel, which never needs one.
+   */
+  edited: SessionSeries | null = null,
 ): Promise<ChangeSet> {
   const out: ChangeSet = { changed: [], created: [], cancelled: [] };
   const splitKey = created ? addLocalMinutes(created.startLocal, -delta) : null;
@@ -306,6 +318,7 @@ async function rematerialize(
     await saveSeries(em, tenantId, s, team);
     for (const o of expandSeries(s, range)) {
       if (Date.parse(o.start) <= now.getTime()) continue;
+      if (edited && s.id === edited.id && o.status === "scheduled") requireACoach(o.coachStaffIds);
       const k = `${s.id}|${o.key}`;
       const e = pending.get(k);
       pending.delete(k);
@@ -362,6 +375,8 @@ export async function applyMove(
   const durationMinutes = Math.round((Date.parse(p.end) - Date.parse(p.start)) / MINUTE);
   const scope = input.scope ?? "this";
   const direct = (): { appliedScope: EditScope } & ChangeSet => {
+    // A moved session keeps (or is given) a coach, also one saved before the rule (ACA-2202).
+    requireACoach(input.coachStaffIds ?? e.coachStaffIds);
     e.startsAt = new Date(p.start);
     e.endsAt = new Date(p.end);
     e.resourceIds = [...p.resourceIds];
@@ -402,6 +417,7 @@ export async function applyMove(
     "Removed from the series",
     eng,
     now,
+    r.created ?? r.updated,
   );
   return { appliedScope: r.appliedScope, ...res };
 }
@@ -592,3 +608,67 @@ export async function draftEngine(em: EntityManager, tenantId: string, now: Date
 }
 
 export { seriesOf };
+
+// --- session coaches (ACA-2202) -------------------------------------------------------------------
+
+/** No session is saved without a coach: on duty means assigned to the session (ACA-2202). */
+export const NO_COACH_MESSAGE = "Assign at least one coach to the session";
+
+export function requireACoach(coachStaffIds: readonly string[] | undefined): void {
+  if (!coachStaffIds?.length)
+    throw coded.invalidArgument("scheduling_session_needs_a_coach", NO_COACH_MESSAGE);
+}
+
+/** A session's coach list after the team's coaches went from `before` to `after`. */
+export function followedCoaches(
+  current: readonly string[],
+  before: readonly string[],
+  after: readonly string[],
+): string[] {
+  const removed = new Set(before.filter((id) => !after.includes(id)));
+  const added = after.filter((id) => !before.includes(id));
+  const kept = current.filter((id) => !removed.has(id));
+  const next = [...kept, ...added.filter((id) => !kept.includes(id))];
+  // Never leave a session with nobody on it while the team has coaches.
+  return next.length ? next : [...after];
+}
+
+/**
+ * A change to a team's coaches reaches the team's FUTURE sessions (and the series that make
+ * more of them): a coach who left is taken off, a new coach is put on (ACA-2202). Sessions that
+ * have started are history and keep their coaches; a late cover is `assignSessionCoach`.
+ * Returns the sessions it changed.
+ */
+export async function followTeamCoaches(
+  em: EntityManager,
+  teamId: string,
+  before: readonly string[],
+  after: readonly string[],
+  now: Date,
+): Promise<Event[]> {
+  const same = before.length === after.length && before.every((id) => after.includes(id));
+  if (same) return [];
+  const changed: Event[] = [];
+  const future = await em.find(EventRow, {
+    teamId: teamId as never,
+    status: "scheduled",
+    startsAt: { $gt: now },
+  });
+  for (const e of future) {
+    const next = followedCoaches(e.coachStaffIds, before, after);
+    if (next.length === e.coachStaffIds.length && next.every((id, i) => e.coachStaffIds[i] === id))
+      continue;
+    e.coachStaffIds = next;
+    bump(e);
+    changed.push(e);
+  }
+  for (const s of await em.find(SeriesRow, { teamId: teamId as never })) {
+    const next = followedCoaches(s.coachStaffIds, before, after);
+    if (next.length === s.coachStaffIds.length && next.every((id, i) => s.coachStaffIds[i] === id))
+      continue;
+    s.coachStaffIds = next;
+    s.version += 1;
+    s.updatedAt = now;
+  }
+  return changed;
+}

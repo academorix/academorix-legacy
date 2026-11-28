@@ -9,13 +9,13 @@ import {
   useStartPolicyFromStarter,
 } from "@academorix/api/react";
 import { Button, Chip, Description, Label, TextArea, TextField } from "@heroui/react";
-import { useEffect, useState } from "react";
+import { useState } from "react";
 
 import { Notice } from "@/components/platform/notice";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
 
-import { ConfirmDialog } from "../crud/confirm-dialog";
+import { ConfirmDialog } from "../crud";
 import { ErrorNote, FormSkeleton, RowsSkeleton } from "../ui";
 import { ReadOnlyNote, SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 
@@ -87,7 +87,11 @@ function PolicyCard({
   const publish = usePublishPolicy();
 
   // The server's text replaces the box when it changes (after a save, a starter or a discard).
-  useEffect(() => setText(saved), [saved]);
+  const [seenSaved, setSeenSaved] = useState(saved);
+  if (seenSaved !== saved) {
+    setSeenSaved(saved);
+    setText(saved);
+  }
 
   const dirty = text !== saved;
   const hasUnpublished =

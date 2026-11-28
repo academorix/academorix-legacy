@@ -24,7 +24,8 @@ import {
   type ResourceColumn,
 } from "../crud";
 import { PageHeader } from "../ui";
-import { ResourceKpis, type KpiSpec } from "@/components/platform";
+import { problemCount, resultsAttention } from "./campaigns-model";
+import { AttentionChip, ResourceKpis, type KpiSpec } from "@/components/platform";
 import {
   CampaignStateChip,
   useChannelList,
@@ -94,81 +95,7 @@ export function CampaignsView() {
         },
       ]
     : [];
-  const columns: readonly ResourceColumn<CampaignSummary>[] = [
-    {
-      id: "name",
-      header: t("marketing.campaign.name"),
-      isPrimary: true,
-      sortable: true,
-      value: (r) => r.name,
-      cell: (r) => (
-        <>
-          <span className="font-semibold">{r.name}</span>
-          <span className="type-small block text-muted">
-            {r.kind === "single"
-              ? t("marketing.campaign.kind.single")
-              : t("marketing.campaign.kind.bulk")}{" "}
-            · {r.createdByName}
-          </span>
-        </>
-      ),
-    },
-    {
-      id: "state",
-      header: t("marketing.campaign.state"),
-      sortable: true,
-      card: "status",
-      value: (r) => t(`marketing.state.${r.state}`),
-      cell: (r) => <CampaignStateChip state={r.state} />,
-    },
-    {
-      id: "channels",
-      header: t("marketing.wizard.step.channels"),
-      card: "subtitle",
-      value: (r) => channels(r.channels),
-    },
-    {
-      id: "audience",
-      header: t("marketing.wizard.step.audience"),
-      card: "field",
-      value: (r) => r.audienceLabel,
-    },
-    {
-      id: "recipients",
-      header: t("marketing.results.recipients"),
-      align: "end",
-      sortable: true,
-      card: "field",
-      value: (r) => r.recipients,
-      cell: (r) => n(r.recipients),
-    },
-    {
-      id: "results",
-      header: t("marketing.campaign.results"),
-      align: "end",
-      card: "field",
-      value: (r) =>
-        r.state === "sent" || r.state === "sending" || r.results.sent > 0
-          ? t("marketing.campaign.resultsSummary", {
-              sent: n(r.results.sent),
-              opened: n(r.results.opened),
-              clicked: n(r.results.clicked),
-            })
-          : "—",
-    },
-    {
-      id: "when",
-      header: t("marketing.campaign.when"),
-      align: "end",
-      sortable: true,
-      card: "field",
-      value: (r) => r.sentAt ?? r.sendAt ?? "",
-      cell: (r) => {
-        const at = r.sentAt ?? r.sendAt;
-        return at ? <time dateTime={at}>{when(at)}</time> : "—";
-      },
-    },
-  ];
+  const columns = campaignColumns(t, channels, n, when);
 
   // Campaign KPIs: recipients reached is computed from loaded rows.
   // The other three figures come from the overview, so they equal the full count.
@@ -274,4 +201,122 @@ export function CampaignsView() {
       </Card>
     </div>
   );
+}
+
+/** The campaigns table columns. Module-level: its cells are not components defined during render. */
+function campaignColumns(
+  t: ReturnType<typeof useT>,
+  channels: ReturnType<typeof useChannelList>,
+  n: ReturnType<typeof useFormatNumber>,
+  when: ReturnType<typeof useFormatDateTime>,
+): readonly ResourceColumn<CampaignSummary>[] {
+  return [
+    {
+      id: "name",
+      header: t("marketing.campaign.name"),
+      isPrimary: true,
+      sortable: true,
+      value: (r) => r.name,
+      cell: (r) => (
+        <>
+          <span className="font-semibold">{r.name}</span>
+          <span className="type-small block text-muted">
+            {r.kind === "single"
+              ? t("marketing.campaign.kind.single")
+              : t("marketing.campaign.kind.bulk")}{" "}
+            · {r.createdByName}
+          </span>
+        </>
+      ),
+    },
+    {
+      id: "state",
+      header: t("marketing.campaign.state"),
+      sortable: true,
+      card: "status",
+      value: (r) => t(`marketing.state.${r.state}`),
+      cell: (r) => <CampaignStateChip state={r.state} />,
+    },
+    {
+      id: "channels",
+      header: t("marketing.wizard.step.channels"),
+      card: "subtitle",
+      value: (r) => channels(r.channels),
+    },
+    {
+      id: "audience",
+      header: t("marketing.wizard.step.audience"),
+      card: "field",
+      value: (r) => r.audienceLabel,
+    },
+    {
+      id: "recipients",
+      header: t("marketing.results.recipients"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.recipients,
+      cell: (r) => n(r.recipients),
+    },
+    {
+      id: "results",
+      header: t("marketing.campaign.results"),
+      align: "end",
+      card: "field",
+      value: (r) =>
+        r.state === "sent" || r.state === "sending" || r.results.sent > 0
+          ? t("marketing.campaign.resultsSummary", {
+              sent: n(r.results.sent),
+              opened: n(r.results.opened),
+              clicked: n(r.results.clicked),
+            })
+          : "—",
+    },
+    {
+      id: "problems",
+      header: t("marketing.campaign.problems"),
+      align: "end",
+      card: "field",
+      value: (r) => problemCount(r.results),
+      cell: (r) => {
+        const level = resultsAttention(r.results);
+        if (!level) return "—";
+        return (
+          <AttentionChip
+            label={t("marketing.campaign.problemsCount", {
+              failed: n(r.results.failed),
+              skipped: n(r.results.skipped),
+            })}
+            status={level}
+          />
+        );
+      },
+    },
+    {
+      id: "conversions",
+      header: t("marketing.results.conversions"),
+      align: "end",
+      value: (r) => r.results.conversions,
+      cell: (r) => n(r.results.conversions),
+    },
+    {
+      id: "unsubscribed",
+      header: t("marketing.results.unsubscribed"),
+      align: "end",
+      value: (r) => r.results.unsubscribed,
+      cell: (r) => n(r.results.unsubscribed),
+    },
+    {
+      id: "when",
+      header: t("marketing.campaign.when"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.sentAt ?? r.sendAt ?? "",
+      cell: (r) => {
+        const at = r.sentAt ?? r.sendAt;
+        return at ? <time dateTime={at}>{when(at)}</time> : "—";
+      },
+    },
+  ];
 }

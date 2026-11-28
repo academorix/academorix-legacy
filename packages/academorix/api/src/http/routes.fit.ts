@@ -38,6 +38,21 @@ export const ROUTE_FITS = {
         Wire<"tenancy", "accountAcademies">["academies"][number]
       >
     >(true),
+  myOrganizations:
+    fits<
+      Fits<
+        ElementOf<Out<"myOrganizations">>,
+        Wire<"tenancy", "myOrganizations">["organizations"][number]
+      >
+    >(true),
+  organizationHome: fits<Fits<Out<"organizationHome">, Wire<"tenancy", "organizationHome">>>(true),
+  organizationMembers:
+    fits<
+      Fits<
+        ElementOf<Out<"organizationMembers">>,
+        Wire<"tenancy", "organizationMembersList">["members"][number]
+      >
+    >(true),
   businessEntities:
     fits<
       Fits<
@@ -55,6 +70,8 @@ export const ROUTE_FITS = {
   saveScopeNode: fits<Fits<Out<"saveScopeNode">, Wire<"tenancy", "saveScopeNode">>>(true),
   setScopeLevels: fits<Fits<Out<"setScopeLevels">, Wire<"tenancy", "setScopeLevels">>>(true),
   academyClosure: fits<Fits<Out<"academyClosure">, Wire<"tenancy", "closureStatus">>>(true),
+  closureCertificate:
+    fits<Fits<Out<"closureCertificate">, Wire<"tenancy", "closureCertificate">>>(true),
   closeAcademy: fits<Fits<Out<"closeAcademy">, Wire<"tenancy", "closeAcademy">>>(true),
   cancelAcademyClosure:
     fits<Fits<Out<"cancelAcademyClosure">, Wire<"tenancy", "cancelClosing">>>(true),
@@ -95,6 +112,7 @@ export const ROUTE_FITS = {
   venues: fits<Fits<Out<"venues">, Wire<"facilities", "venues">>>(true),
   venueModel: fits<Fits<Out<"venueModel">, Wire<"facilities", "venueModel">>>(true),
   venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
+  venueImagery: fits<Fits<Out<"venueImagery">, Wire<"facilities", "venueImagery">>>(true),
   venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
   saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),
   publishVenue: fits<Fits<Out<"publishVenue">, Wire<"facilities", "publishVenue">>>(true),
@@ -318,6 +336,7 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"commerce", "adminPaymentPlans">["plans"], Out<"adminPaymentPlans">>>(true),
   createCase: fits<Serves<Wire<"commerce", "createCase">, Out<"createCase">>>(true),
   updateCase: fits<Serves<Wire<"commerce", "updateCase">, Out<"updateCase">>>(true),
+  deskSavedCards: fits<Serves<Wire<"commerce", "deskSavedCards">, Out<"deskSavedCards">>>(true),
   createInvoicePaymentLink:
     fits<Serves<Wire<"commerce", "createInvoicePaymentLink">, Out<"createInvoicePaymentLink">>>(
       true,
@@ -335,6 +354,7 @@ export const ROUTE_SERVES = {
   zatcaPreview: fits<Serves<Wire<"commerce", "zatcaPreview">, Out<"zatcaPreview">>>(true),
   invoicePdf: fits<Serves<Wire<"commerce", "invoicePdf">, Out<"invoicePdf">>>(true),
   adminPlans: fits<Serves<Wire<"commerce", "membershipPlans">["plans"], Out<"adminPlans">>>(true),
+  upsertPlan: fits<Serves<Wire<"commerce", "upsertPlan">, Out<"upsertPlan">>>(true),
   adminLeads: fits<Serves<Wire<"people", "leadBoard">, Out<"adminLeads">>>(true),
   adminLead: fits<Serves<Wire<"people", "getLead">, Out<"adminLead">>>(true),
   adminRegistrations:
@@ -441,6 +461,29 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"verification", "reviewCase">, Out<"verificationReviewCase">>>(true),
   decideVerificationCase:
     fits<Serves<Wire<"verification", "decideCase">, Out<"decideVerificationCase">>>(true),
+  academyRequirements:
+    fits<Serves<Wire<"verification", "listRequirements">, Out<"academyRequirements">>>(true),
+  submitRequirement:
+    fits<Serves<Wire<"verification", "submitRequirement">, Out<"submitRequirement">>>(true),
+  requirementQueue:
+    fits<Serves<Wire<"verification", "requirementQueue">, Out<"requirementQueue">>>(true),
+  requirementReview:
+    fits<Serves<Wire<"verification", "requirementReview">, Out<"requirementReview">>>(true),
+  openRequirementDocument:
+    fits<Serves<Wire<"verification", "openRequirementDocument">, Out<"openRequirementDocument">>>(
+      true,
+    ),
+  requirementOpenings:
+    fits<Serves<Wire<"verification", "requirementOpenings">, Out<"requirementOpenings">>>(true),
+  revealRequirementReference:
+    fits<
+      Serves<Wire<"verification", "revealRequirementReference">, Out<"revealRequirementReference">>
+    >(true),
+  decideRequirement:
+    fits<Serves<Wire<"verification", "decideRequirementReview">, Out<"decideRequirement">>>(true),
+  decidedRequirements:
+    fits<Serves<Wire<"verification", "decidedRequirements">, Out<"decidedRequirements">>>(true),
+  askRequirement: fits<Serves<Wire<"verification", "askRequirement">, Out<"askRequirement">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

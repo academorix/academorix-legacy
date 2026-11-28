@@ -42,6 +42,7 @@ interface PayLabels {
   invoice: string;
   amountDue: string;
   dueOn: string;
+  afterPaying: string;
   goneTitle: string;
   goneBody: string;
   paidTitle: string;
@@ -62,6 +63,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
     invoice: "Invoice",
     amountDue: "Amount due",
     dueOn: "Due",
+    afterPaying:
+      "You pay this amount by card. Once your bank confirms it, the academy sees the invoice as paid.",
     goneTitle: "This payment link is no longer valid.",
     goneBody:
       "It may have been paid, cancelled or replaced by a newer link. Ask the academy for a new one.",
@@ -79,6 +82,12 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
       notSetUpTitle: "Card payments aren't set up for this link yet.",
       notSetUpBody: "Please contact the academy.",
       failed: "The payment didn't go through. Check the card details and try again.",
+      confirmUnknown:
+        "We could not confirm the payment. Check your connection, then reload this page to see its status.",
+      loadFailedTitle: "We couldn't load the card form.",
+      loadFailedBody:
+        "Check your connection and try again. If it keeps happening, contact the academy.",
+      retry: "Try again",
       secure: "Card details go straight to Stripe; the academy never sees them.",
     },
   },
@@ -89,6 +98,7 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
     invoice: "الفاتورة",
     amountDue: "المبلغ المستحق",
     dueOn: "تاريخ الاستحقاق",
+    afterPaying: "تدفع هذا المبلغ بالبطاقة. وبعد أن يؤكده البنك، ترى الأكاديمية الفاتورة مدفوعة.",
     goneTitle: "رابط الدفع هذا لم يعد صالحًا.",
     goneBody: "ربما تم دفعه أو إلغاؤه أو استبداله برابط أحدث. اطلب رابطًا جديدًا من الأكاديمية.",
     paidTitle: "تم استلام الدفعة.",
@@ -105,6 +115,11 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
       notSetUpTitle: "الدفع بالبطاقة غير مُعدّ لهذا الرابط بعد.",
       notSetUpBody: "يرجى التواصل مع الأكاديمية.",
       failed: "لم تتم عملية الدفع. تحقّق من بيانات البطاقة وحاول مرة أخرى.",
+      confirmUnknown:
+        "تعذّر تأكيد الدفعة. تحقّق من اتصالك بالإنترنت، ثم أعد تحميل هذه الصفحة لمعرفة حالتها.",
+      loadFailedTitle: "تعذّر تحميل نموذج البطاقة.",
+      loadFailedBody: "تحقّق من اتصالك بالإنترنت وحاول مرة أخرى. وإن تكرّر ذلك فتواصل مع الأكاديمية.",
+      retry: "حاول مرة أخرى",
       secure: "تذهب بيانات البطاقة مباشرة إلى Stripe، ولا تراها الأكاديمية.",
     },
   },
@@ -115,6 +130,8 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
     invoice: "Счёт",
     amountDue: "К оплате",
     dueOn: "Срок оплаты",
+    afterPaying:
+      "Вы оплачиваете эту сумму картой. Когда банк подтвердит платёж, академия увидит счёт оплаченным.",
     goneTitle: "Эта ссылка для оплаты больше не действует.",
     goneBody:
       "Возможно, счёт уже оплачен, отменён или ссылка заменена новой. Попросите академию прислать новую.",
@@ -132,6 +149,12 @@ const PAY_LABELS: Record<CopyLocale, PayLabels> = {
       notSetUpTitle: "Оплата картой по этой ссылке пока не настроена.",
       notSetUpBody: "Свяжитесь с академией.",
       failed: "Платёж не прошёл. Проверьте данные карты и попробуйте ещё раз.",
+      confirmUnknown:
+        "Не удалось подтвердить платёж. Проверьте подключение к интернету, затем перезагрузите страницу, чтобы увидеть его статус.",
+      loadFailedTitle: "Не удалось загрузить форму карты.",
+      loadFailedBody:
+        "Проверьте подключение к интернету и попробуйте ещё раз. Если это повторяется, свяжитесь с академией.",
+      retry: "Повторить",
       secure: "Данные карты передаются напрямую в Stripe; академия их не видит.",
     },
   },
@@ -229,7 +252,7 @@ export function payRoute() {
                   href={localePath(`/pay/${token}`, locale)}
                   size="md"
                   track="pay.back"
-                  variant="outline"
+                  variant="secondary"
                 >
                   {labels.back}
                 </Cta>
@@ -256,6 +279,7 @@ export function payRoute() {
                     </dd>
                   </div>
                 </dl>
+                <p className="pay-note">{labels.afterPaying}</p>
                 <PayForm
                   amountLabel={amount}
                   declined={state === "declined"}

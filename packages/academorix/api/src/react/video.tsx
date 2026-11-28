@@ -1,9 +1,10 @@
 import type { Id } from "@academorix/domain";
 import { useQuery } from "@tanstack/react-query";
 
-import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
-import { putWithProgress, type PutBytes } from "../files";
+import type { EndpointSpec } from "../endpoint-registry";
+import type { PutBytes } from "../files";
 import type { VideoAnalysisApi, VideoMatchView } from "../video";
+import { uploadMatchVideo, type VideoUploadStatus } from "../video-upload";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
 
@@ -17,6 +18,8 @@ export const videoKeys = {
   matches: (fixtureId: string) => ["video", "matches", fixtureId] as const,
   match: (id: string) => ["video", "match", id] as const,
   identities: (id: string) => ["video", "identities", id] as const,
+  events: (id: string) => ["video", "events", id] as const,
+  operatorRuns: (days: number) => ["video", "operator-runs", days] as const,
   summary: (fixtureId: string) => ["video", "summary", fixtureId] as const,
   calibration: (id: string) => ["video", "calibration", id] as const,
   moment: (id: string, tMs: number) => ["video", "moment", id, tMs] as const,
@@ -73,6 +76,27 @@ export const useMatchIdentities = (id: Id<"videoMatch"> | undefined, enabled = t
   });
 };
 
+/** Platform operators: video runs per academy, failures by code and GPU seconds (Ops app). */
+export const useVideoOperatorRuns = (days = 30, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.operatorRuns(days),
+    queryFn: () => api.videoOperatorRuns({ days }),
+    enabled,
+    refetchInterval: 60_000,
+  });
+};
+
+/** The review timeline: a match's events and the tracks they may name. */
+export const useVideoEvents = (id: Id<"videoMatch"> | undefined, enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: videoKeys.events(id ?? ""),
+    queryFn: () => api.videoEvents(id!),
+    enabled: enabled && !!id,
+  });
+};
+
 /** Approved numbers for the caller's persona (own child; adult athlete self; the coach's team). */
 export const useVideoSummary = (fixtureId: Id<"fixture"> | undefined, enabled = true) => {
   const api = useApi();
@@ -120,6 +144,12 @@ function useVideoWrite<
     | "createVideoMatch"
     | "setTrackIdentity"
     | "approveMatch"
+    | "retryMatchAnalysis"
+    | "cancelMatchAnalysis"
+    | "addVideoEvent"
+    | "updateVideoEvent"
+    | "removeVideoEvent"
+    | "restoreVideoEvent"
     | "deleteVideoMatch"
     | "setMatchCalibration"
     | "openMomentInStudio",
@@ -137,6 +167,15 @@ export const useCreateVideoMatch = () => useVideoWrite("createVideoMatch");
 export const useSetTrackIdentity = () => useVideoWrite("setTrackIdentity");
 /** "Review and share": also refreshes development (readings, card suggestions). */
 export const useApproveMatch = () => useVideoWrite("approveMatch", ["athlete", "development"]);
+/** "Cancel this run" while an analysis is running. */
+export const useCancelMatchAnalysis = () => useVideoWrite("cancelMatchAnalysis");
+/** Timeline edits (review only): add, correct and remove an event. */
+export const useAddVideoEvent = () => useVideoWrite("addVideoEvent");
+export const useUpdateVideoEvent = () => useVideoWrite("updateVideoEvent");
+export const useRemoveVideoEvent = () => useVideoWrite("removeVideoEvent");
+export const useRestoreVideoEvent = () => useVideoWrite("restoreVideoEvent");
+/** "Try again" on a failed analysis. */
+export const useRetryMatchAnalysis = () => useVideoWrite("retryMatchAnalysis");
 export const useDeleteVideoMatch = () => useVideoWrite("deleteVideoMatch");
 /** Save the venue's calibration (later analyses at that venue use it). */
 export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration");
@@ -144,41 +183,24 @@ export const useSetMatchCalibration = () => useVideoWrite("setMatchCalibration")
 export const useOpenMomentInStudio = () => useVideoWrite("openMomentInStudio", ["studio"]);
 
 /**
- * Upload a recorded match: signed multipart upload (each part PUT straight to its single-use URL,
- * with progress), then `matchUploaded` starts the analysis. One idempotency key per intent.
+ * Upload a recorded match (engine: `../video-upload.ts`): signed multipart upload, 3 parts at a
+ * time with retry and fresh links when they lapse, then `matchUploaded` starts the analysis. Pass
+ * the SAME `idempotencyKey` for every try of one file selection: a retry after a failure resumes
+ * (the server signs only the parts still missing). A wrong type or size is refused before any
+ * request (`VideoUploadRefusal`).
  */
-export const useUploadMatchVideo = (opts: { put?: PutBytes } = {}) => {
-  const put = opts.put ?? putWithProgress;
-  return useEndpointMutation(
+export const useUploadMatchVideo = (opts: { put?: PutBytes } = {}) =>
+  useEndpointMutation(
     videoWrite(),
-    async (
+    (
       api,
       input: {
         id: Id<"videoMatch">;
         file: Blob & { name: string; type: string };
         onProgress?: (fraction: number) => void;
+        onStatus?: (status: VideoUploadStatus) => void;
         signal?: AbortSignal;
         idempotencyKey: string;
       },
-    ) => {
-      const mime = input.file.type || "video/mp4";
-      const up = await api.requestMatchUpload({
-        idempotencyKey: input.idempotencyKey,
-        id: input.id,
-        name: input.file.name,
-        mime,
-        sizeBytes: input.file.size,
-      });
-      let sent = 0;
-      for (const p of up.parts) {
-        const start = (p.partNumber - 1) * up.partSize;
-        await put(p.url, input.file.slice(start, start + p.sizeBytes), mime, {
-          signal: input.signal,
-          onProgress: (f) => input.onProgress?.((sent + f * p.sizeBytes) / input.file.size),
-        });
-        sent += p.sizeBytes;
-      }
-      return api.matchUploaded(withIdempotencyKey({ id: input.id }));
-    },
+    ) => uploadMatchVideo(api, input, { put: opts.put }),
   );
-};

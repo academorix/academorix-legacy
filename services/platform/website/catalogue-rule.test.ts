@@ -98,17 +98,44 @@ describe("validation", () => {
     expect(problems.filter((p) => !p.startsWith("charged:"))).toEqual(catalogueProblems(b));
   });
 
-  it("a plan price cannot differ from what is charged (price book), nor can founding terms or the trial", () => {
-    const b = book();
-    (b.plans.pro.monthly as { USD: number }).USD += 100;
-    expect(validateBook(b, NOW).join()).toContain("charged: pro USD");
+  it("billing reads the record: plan prices, founding terms and the trial may differ from the code; the AED list may not", () => {
+    const usd = book();
+    (usd.plans.pro.monthly as { USD: number }).USD += 100;
+    expect(validateBook(usd, NOW)).toEqual([]);
     const f = book();
     (f.foundingOffers.founding_2026 as { maxGrants: number }).maxGrants = 20;
-    expect(validateBook(f, NOW).join()).toContain("founding offers");
+    expect(validateBook(f, NOW)).toEqual([]);
     const t = book();
     (t.trial as { days: number }).days = 30;
-    expect(validateBook(t, NOW).join()).toContain("trial");
-    // Once billing reads the resolver the guard stands down.
+    expect(validateBook(t, NOW)).toEqual([]);
+    for (const days of [0, 1.5, 91])
+      expect(
+        validateBook(Object.assign(book(), { trial: { ...book().trial, days } }), NOW).join(),
+      ).toContain("whole number of days from 1 to 90");
+    // Only the trial's length is read by billing; the plan it runs on is still the code's.
+    const tp = book();
+    (tp.trial as { plan: string }).plan = "business";
+    expect(validateBook(tp, NOW).join()).toContain("only the trial's length may differ");
+    // The AED list price stays equal to ACADEMY_PLANS: the console and the landing read it from the code.
+    const aed = book();
+    (aed.plans.pro.monthly as { AED: number }).AED += 100;
+    expect(validateBook(aed, NOW).join()).toContain(
+      "plan: pro AED price differs from ACADEMY_PLANS",
+    );
+  });
+
+  it("the old mode (billing reading the code) still pins prices, offers and the trial to the code", () => {
+    const b = book();
+    (b.plans.pro.monthly as { USD: number }).USD += 100;
+    expect(chargedFromCodeProblems(b, NOW, false).join()).toContain("charged: pro USD");
+    const f = book();
+    (f.foundingOffers.founding_2026 as { maxGrants: number }).maxGrants = 20;
+    expect(chargedFromCodeProblems(f, NOW, false).join()).toContain(
+      "founding offer is enforced from its Ops settings",
+    );
+    const t = book();
+    (t.trial as { days: number }).days = 30;
+    expect(chargedFromCodeProblems(t, NOW, false).join()).toContain("trial");
     expect(chargedFromCodeProblems(f, NOW, true)).toEqual([]);
   });
 
@@ -291,14 +318,17 @@ describe("the public catalogue is the price book, not a copy", () => {
 
   it("never lists an unlisted add-on and never invents an add-on price", () => {
     expect(wire.addOns.some((a) => a.launchState === "unlisted")).toBe(false);
+    const priced: { amountMinor: number | undefined; code: number }[] = [];
     for (const a of wire.addOns) {
       const src = CODE_CATALOGUE_BOOK.addOns[a.id as keyof typeof CODE_CATALOGUE_BOOK.addOns];
       for (const [plan, on] of Object.entries(a.perPlan)) {
         const code = src.perPlan[plan as (typeof ACADEMY_PLAN_IDS)[number]];
         expect(on.kind).toBe(code.kind);
-        if (code.kind === "price") expect(on.amount!.AED!.amountMinor).toBe(code.amount.AED);
+        if (code.kind === "price")
+          priced.push({ amountMinor: on.amount!.AED!.amountMinor, code: code.amount.AED });
       }
     }
+    for (const row of priced) expect(row.amountMinor).toBe(row.code);
   });
 });
 

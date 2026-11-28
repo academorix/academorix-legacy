@@ -305,9 +305,11 @@ export interface ExtraMark {
 
 const CHARGEABLE = new Set(["present", "late"]);
 
-async function currentMode(tx: Tx): Promise<ExtrasMode> {
+/** The extras mode in effect for the session's programme (its own policy, else the academy's). */
+async function currentMode(tx: Tx, scopePath: string): Promise<ExtrasMode> {
   const p =
-    (await policyInEffect(tx.em, tx.today))?.policy ?? (await bookingPolicySettings(tx.tenantID));
+    (await policyInEffect(tx.em, tx.today, scopePath))?.policy ??
+    (await bookingPolicySettings(tx.tenantID));
   return p.extrasMode;
 }
 
@@ -340,7 +342,7 @@ export async function applyExtraMark(
   const attendedOn = m.occurredAt.slice(0, 10);
   const payer = await payerOfAthlete(tx, athlete);
   const price = await extraPrice(tx, m.scopePath, attendedOn);
-  const mode = await currentMode(tx);
+  const mode = await currentMode(tx, m.scopePath);
   const authorizations = payer
     ? await authorizationsOf(tx, athlete, payer, attendedOn.slice(0, 7))
     : [];
@@ -522,7 +524,13 @@ export interface ListExtrasRequest {
 /** `GET /commerce/admin/extras?status=&athleteId=` — entitlements.view; newest first, 200 at most. */
 export const listExtras = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/extras" },
-  async (req: ListExtrasRequest): Promise<{ extras: ExtraWire[]; open: number }> =>
+  async (
+    req: ListExtrasRequest,
+  ): Promise<{
+    extras: ExtraWire[];
+    open: number;
+    canDecide: boolean;
+  }> =>
     guard(async () => {
       const a = me();
       staff(a, "entitlements.view");
@@ -564,6 +572,9 @@ export const listExtras = api(
       );
       return {
         open: got.open,
+        // The rule the decide routes check (`extras.decide`, tenant-wide), told to the console.
+        // A support session is refused on the financial-tagged decide routes: never offered there.
+        canDecide: !a.actingFor && holds(a, "extras.decide"),
         extras: got.rows.map((r) => {
           const payerId = pub("user", r.payer_user_id);
           const athleteId = toPublicId("athlete", r.athlete_id);

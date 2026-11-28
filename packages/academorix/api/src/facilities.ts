@@ -411,6 +411,16 @@ export interface FacilitiesApi {
   ): Promise<VenueDraft>;
   /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
   venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
+  /**
+   * The satellite base map for the venue maps (owner item E2): the style address to load, key included, only on an Academorix host
+   * or localhost and only for a person who can see facilities; `available: false` otherwise (the map keeps its own style).
+   */
+  venueImagery(): Promise<{
+    available: boolean;
+    provider: "esri";
+    styleUrl?: string;
+    attribution?: string;
+  }>;
   // console
   facilities(query?: { branchScopeId?: Id<"scope"> }): Promise<FacilitiesList>;
   updateFacility(

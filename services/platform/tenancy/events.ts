@@ -182,6 +182,35 @@ export const staffChanged = new Topic<StaffChangedV1>("staff-changed", {
   deliveryGuarantee: "at-least-once",
 });
 
+/**
+ * `tenancy.staff-transfer-completed` v1 (ACA-448, row 2.13 / G.1) — a staff member's branch
+ * transfer completed (on approval or by the sweep). iam re-points their coach grants from the
+ * branch they left to the new one. Ids and paths only, never a name.
+ */
+export interface StaffTransferCompletedV1 {
+  version: 1;
+  /** `staff-transfer:<transferId>`. */
+  dedupeKey: string;
+  tenantId: string;
+  transferId: string;
+  staffId: string;
+  /** The staff member's login, or null without one (nothing to re-point). */
+  userId: string | null;
+  fromBranch: { scopeId: string; path: string } | null;
+  toBranch: { scopeId: string; path: string } | null;
+  /** The role in the new branch (head_coach | coach | assistant_coach | front_desk | admin). */
+  role: string;
+  effectiveOn: string;
+  /** When the transfer completed: grants given after it are never touched by a redelivery. */
+  completedAt: string;
+  occurredAt: string;
+}
+
+export const staffTransferCompleted = new Topic<StaffTransferCompletedV1>(
+  "staff-transfer-completed",
+  { deliveryGuarantee: "at-least-once" },
+);
+
 // --- plan trial (plans.ts) ---------------------------------------------------------------------
 
 /**
@@ -192,11 +221,13 @@ export const staffChanged = new Topic<StaffChangedV1>("staff-changed", {
 export interface TrialReminderV1 {
   version: 1;
   tenantId: string;
-  /** The trial day reached: 10 or 14 (@academorix/domain TRIAL_REMINDER_DAYS). */
+  /** The trial day reached: five days before the end and the day before it (10 and 14 of 15; `reminderDaysFor`). */
   day: number;
   /** Whole days left before the academy turns read-only. */
   daysLeft: number;
   trialEndsAt: string;
+  /** The trial length in force when it was sent (the catalogue's); absent = @academorix/domain TRIAL_DAYS. */
+  trialDays?: number;
   recipientUserIds: string[];
   occurredAt: string;
 }
@@ -239,15 +270,22 @@ export interface AccountNoticeV1 {
   /** One notice per occurrence (`trial-ended:<tenant>`, `operator:<action>:<key>`, …). */
   dedupeKey: string;
   tenantId: string;
-  audience: "billing" | "owners";
+  /** `admins`: owners and admins, the holders of `settings.tenant.edit` (requirement decisions). */
+  audience: "billing" | "owners" | "admins";
   kind:
     | "trial_ended"
     | "payment_failed"
     | "trial_extended"
     | "plan_changed"
     | "credit_applied"
-    | "went_live";
+    | "went_live"
+    | "requirement_approved"
+    | "requirement_changes"
+    /** ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge. */
+    | "founding_first_charge";
   plan?: string;
+  /** A requirement key (`trade_licence` …) for `requirement_*` notices: a system word, never the reviewer's reason. */
+  requirement?: string;
   trialEndsAt?: string;
   amountMinor?: number;
   currency?: string;
@@ -270,7 +308,7 @@ export interface DemoSeedRequestedV1 {
   version: 1;
   runId: string;
   /** `review`: the App Store review academy only (tenancy/review-run.ts) — production too. */
-  mode: "seed" | "reset" | "review";
+  mode: "seed" | "reset" | "review" | "top-up";
   requestedAt: string;
   /** Which step of the run this message runs (tenancy/demo-ops.ts); absent = the first. */
   step?: number;
@@ -350,6 +388,28 @@ export interface TenantErasureHandledV1 {
 export const tenantErasureHandled = new Topic<TenantErasureHandledV1>("tenant-erasure-handled", {
   deliveryGuarantee: "at-least-once",
 });
+
+/**
+ * `tenancy.erasure-certificate-issued` v1 (ACA-854): an erased academy's certificate of erasure was
+ * made. Identity emails the owner recorded at closing a signed link to it (never an attachment).
+ * Ids and dates only.
+ */
+export interface ErasureCertificateIssuedV1 {
+  version: 1;
+  dedupeKey: string;
+  tenantId: string;
+  /** The user who held the owner role when closing started. */
+  ownerUserId: string;
+  fileId: string;
+  /** When the certificate is deleted (erasure + retention.audit.years). */
+  keptUntil: string;
+  occurredAt: string;
+}
+
+export const erasureCertificateIssued = new Topic<ErasureCertificateIssuedV1>(
+  "erasure-certificate-issued",
+  { deliveryGuarantee: "at-least-once" },
+);
 
 // --- custom domains (domains.ts, ADR-0014 §4 / §7) ----------------------------------------------
 

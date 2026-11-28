@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import { finishSignIn, startInvitation, startSignIn } from "./auth.ts";
@@ -7,6 +8,7 @@ import { deviceOf } from "./device.ts";
 import { CSP, SECURITY_HEADERS, assetCachePolicy } from "./headers.ts";
 import { cleanHost, originOf, resolveAuthorityHost } from "./hosts.ts";
 import worker, { handle, type Env } from "./index.ts";
+import { clearHostIdentityCache } from "./manifest.ts";
 import { packPkce, pkceChallenge, safePath, unpackPkce } from "./pkce.ts";
 import { apiPathOf, notAvailable, upstreamHeaders } from "./proxy.ts";
 
@@ -695,7 +697,8 @@ describe("the Worker", () => {
   it("serves the SPA for any page address, with the security headers", async () => {
     const res = await get("/requests/123");
     assert.equal(res.status, 200);
-    assert.equal(res.headers.get("cache-control"), "public, max-age=0, must-revalidate");
+    // A page address answers the HTML: never stored, so a deploy shows at once.
+    assert.equal(res.headers.get("cache-control"), "no-store");
     for (const [k, v] of Object.entries(SECURITY_HEADERS)) assert.equal(res.headers.get(k), v, k);
   });
   it("hashed assets are immutable; a missing one is a 404, never index.html", async () => {
@@ -705,6 +708,11 @@ describe("the Worker", () => {
     );
     assert.equal((await get("/assets/gone-2.js")).status, 404);
     assert.deepEqual(assetCachePolicy("/x", "text/html"), {
+      cacheControl: "no-store",
+      notFound: false,
+    });
+    // A file that is neither hashed nor HTML is revalidated at each use.
+    assert.deepEqual(assetCachePolicy("/boot.js", "text/javascript"), {
       cacheControl: "public, max-age=0, must-revalidate",
       notFound: false,
     });
@@ -719,6 +727,19 @@ describe("the Worker", () => {
     assert.ok(!/unsafe-eval|\*|api\./.test(CSP));
     assert.match(SECURITY_HEADERS["Strict-Transport-Security"]!, /max-age=31536000/);
     assert.equal(SECURITY_HEADERS["Referrer-Policy"], "strict-origin-when-cross-origin");
+  });
+  it("lets the page read the phone's position (the presence lock) and nothing else may", () => {
+    const policy = SECURITY_HEADERS["Permissions-Policy"]!;
+    // `geolocation=()` would switch the position off for the page too: every start would read "no signal".
+    assert.match(policy, /geolocation=\(self\)/);
+    for (const off of ["camera=()", "microphone=()", "payment=()"])
+      assert.ok(policy.includes(off), off);
+    // The static `_headers` file (the host's other path to the same policy) says the same.
+    const file = readFileSync(new URL("../public/_headers", import.meta.url), "utf8");
+    assert.ok(
+      file.includes(`Permissions-Policy: ${policy}`),
+      "public/_headers differs from the Worker",
+    );
   });
   it("a request for a name that is not a host name is refused", async () => {
     assert.equal((await handle(new Request("https://127.0.0.1/"), env)).status, 400);
@@ -740,5 +761,99 @@ describe("the Worker", () => {
       (await worker.fetch(new Request(`https://${HOST}/requests`, { method: "POST" }), env)).status,
       405,
     );
+  });
+});
+
+describe("the web app manifest of a host", () => {
+  const DEFAULT = {
+    name: "Academorix Oversight",
+    short_name: "Oversight",
+    theme_color: "#090b08",
+    background_color: "#090b08",
+    start_url: "/",
+    icons: [{ src: "/icons/192.png", sizes: "192x192", type: "image/png" }],
+  };
+  const assets: Env["ASSETS"] = {
+    fetch: async () =>
+      new Response(JSON.stringify(DEFAULT), {
+        headers: { "content-type": "application/manifest+json" },
+      }),
+  };
+  const context = (accent: string | null) =>
+    Response.json({
+      outcome: "found",
+      realm: { kind: "authority", name: "National Youth Sports Authority", shortName: "NYSA" },
+      brand: { accent },
+    });
+  const ask = async (api: ReturnType<typeof fakeApi>, init?: RequestInit, host = HOST) => {
+    clearHostIdentityCache();
+    const env: Env = { ASSETS: assets, API_ORIGIN: API };
+    return handle(new Request(`https://${host}/manifest.webmanifest`, init), env, api.f);
+  };
+
+  it("an authority host's manifest has its name, short name and published accent, and the default's icons", async () => {
+    const res = await ask(fakeApi(() => context("#1f6feb")));
+    const body = (await res.json()) as typeof DEFAULT;
+    assert.equal(body.name, "National Youth Sports Authority");
+    assert.equal(body.short_name, "NYSA");
+    assert.equal(body.theme_color, "#1f6feb");
+    assert.equal(body.background_color, DEFAULT.background_color);
+    assert.deepEqual(body.icons, DEFAULT.icons);
+    assert.match(res.headers.get("content-type") ?? "", /manifest\+json/);
+    assert.equal(res.headers.get("cache-control"), "public, max-age=300");
+    assert.ok(res.headers.get("X-Content-Type-Options"), "the security headers still apply");
+  });
+  it("a brand that is not published keeps the default accent", async () => {
+    const body = (await (await ask(fakeApi(() => context(null)))).json()) as typeof DEFAULT;
+    assert.equal(body.name, "National Youth Sports Authority");
+    assert.equal(body.theme_color, DEFAULT.theme_color);
+  });
+  it("an accent that is not #rrggbb never reaches the manifest", async () => {
+    const body = (await (await ask(fakeApi(() => context("red; x")))).json()) as typeof DEFAULT;
+    assert.equal(body.theme_color, DEFAULT.theme_color);
+  });
+  it("an unknown host, a refused lookup and a failed call all get the default manifest", async () => {
+    for (const handler of [
+      () => unknown(),
+      () => new Response("no", { status: 500 }),
+      () => {
+        throw new Error("down");
+      },
+    ]) {
+      const body = (await (await ask(fakeApi(handler))).json()) as typeof DEFAULT;
+      assert.deepEqual(body, DEFAULT);
+    }
+  });
+  it("without an API origin the default is served untouched", async () => {
+    clearHostIdentityCache();
+    const res = await handle(
+      new Request(`https://${HOST}/manifest.webmanifest`),
+      { ASSETS: assets },
+      fakeApi(() => context("#1f6feb")).f,
+    );
+    assert.deepEqual(await res.json(), DEFAULT);
+  });
+  it("a HEAD request answers the headers and no body", async () => {
+    const res = await ask(
+      fakeApi(() => context("#1f6feb")),
+      { method: "HEAD" },
+    );
+    assert.equal(res.status, 200);
+    assert.equal(await res.text(), "");
+  });
+  it("what the API sends is cleaned: control characters go, the length is capped", async () => {
+    const long = "A".repeat(200);
+    const api = fakeApi(() =>
+      Response.json({
+        outcome: "found",
+        realm: { kind: "authority", name: `  N\u0007YSA\n${long}`, shortName: long },
+        brand: { accent: "#ABCDEF" },
+      }),
+    );
+    const body = (await (await ask(api)).json()) as typeof DEFAULT;
+    assert.ok(body.name.length <= 60);
+    assert.ok(![...body.name].some((ch) => ch.charCodeAt(0) < 32), "a control character is left");
+    assert.ok(body.short_name.length <= 16);
+    assert.equal(body.theme_color, "#abcdef");
   });
 });

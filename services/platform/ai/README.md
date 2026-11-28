@@ -17,7 +17,7 @@ Product capabilities live in `services/insights/assistant`, which calls this ser
 | `PUT /ai/credits/member-caps/:userId` | `settings.tenant.edit`; token pricing on | one member's cap (0 = none, null = the academy's); Idempotency-Key; audited ids + numbers |
 | `ai.turnCredits`      | internal, as the caller                                 | a question's credits (turn id or call ids) + remaining, for the `done` frame / run result |
 | `ai.callPriceVersions` | internal; operators, or a support session for its academy | the price table each call was charged with (feedback review) |
-| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month |
+| `ai.aiOperatorSpend`  | internal; platform operators (second factor; never in a session), served by support as `GET /support/operator/ai/spend` | credits + provider cost per academy per month; month totals with the cost of one credit and the platform's own calls; usage by provider / model / capability across academies (no tenant) |
 
 Every call: academy switch on (no row = off) → provider secret set → 20 calls/min per user, 600/h
 per academy → this month's credits (`creditSource`: the plan's AI credits from `aiCreditAllowance`,
@@ -32,12 +32,26 @@ budget"). A question costs one credit and one per-user rate-limit hit (its first
 counts toward the academy's hourly limit and gets its own `ai_usage` row (`turn_id`, `step`, cache
 tokens). Closing the stream early (Stop) meters the step `aborted`, never a credit.
 
+Provider fallback (AI-D9, `fallback.ts`, docs/AI.md §11.1a): `ai.generate`, and `ai.stream` before
+its first delta, run once more on the other provider when the first fails with a timeout, an
+overload (529) or a 5xx, only while both providers are allowed and never onto a provider the
+academy turned down, through the same checks as the first pick (`pickFor`). The failed attempt is
+metered `error` (its hold kept), the fallback metered and audited on its own provider with
+`fallbackFrom` / `fallbackTrigger`; both count toward the academy's cap. `ai.step` falls back the
+same way while no part of the step's answer has reached the product (its opening parts are held
+until the first part of the answer).
+
 Model routing and caching (plan item 8, every flag off by default): `tier: "small"` on
 `ai.generate` or a step runs on `ai.anthropic.smallModel` / `ai.bedrock.smallModel` only while
 `ai.routing.smallModel` is on (`routing.ts`), else on the main model; a Haiku-class model gets no
 `fallbacks`. With `ai.promptCaching` on, a step's last tool, system blocks and last message carry
 `cache_control` (≤ 4 breakpoints, `step-call.ts` `assembleStep`); cache reads count at a tenth of
-the question's budget. `cachedContext` on a step (≤ 120 000 characters, redacted) is reference
+the question's budget. A provider with no prompt cache (`NO_PROMPT_CACHE_PROVIDERS`, from the
+capability matrix: today Bedrock) is sent the whole conversation again each step, so a loop step
+there that re-sent the previous step's input counts that part at a tenth too (`turnBudgetOf`,
+ACA-2435). A provider that has a cache and reads none (caching off, a short prompt, an expired
+cache) counts every token. Hard ceiling: a question's real input + output tokens stay under 3 ×
+the cap (`TURN_REAL_TOKEN_FACTOR`), refused with the same budget message. `cachedContext` on a step (≤ 120 000 characters, redacted) is reference
 text the engine adds as a labelled system block after the product's instructions (the
 assistant's public help corpus, item 7).
 
@@ -53,7 +67,9 @@ before the credit. `source` parts come back
 ## Credits ledger (ADR 0038)
 
 Each `ai_usage` row stores `cost_micros` (tokens × the model's list price in `prices.ts`, cache
-reads / writes and server tool uses included, × 1.1 for the Claude API with `inference_geo`
+reads / writes and server tool uses included, each cached token once at its cache price
+(`input_tokens` holds the whole prompt; `meteredTokens` prices its uncached part), Haiku 5.5's
+long-prompt price over 100,000 prompt tokens, × 1.1 for the Claude API with `inference_geo`
 "us"), `price_version`, `credits` (the row's share of its question's charge: `charge(cost so far) −
 charge(cost before)`, `charge(c) = max(1, round(c / 10,000))` once answered; error / aborted rows
 are 0), `conversation_id` and `source` (plan | top_up). The title step and other side tasks run
@@ -104,7 +120,8 @@ message, `unavailable` when the provider fails.
 
 - Two providers (owner decision 2026-11-12, `docs/AI.md` §11): the Claude API (`AnthropicApiKey`,
   `@ai-sdk/anthropic`, no AI Gateway) and Amazon Bedrock with Z.ai GLM-5 only in eu-north-1 only
-  (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock`, the Converse API). Values live in
+  (`BedrockApiKey` as the bearer token, `@ai-sdk/amazon-bedrock/mantle`: the OpenAI-compatible Chat
+  Completions API on the `bedrock-mantle.eu-north-1.api.aws` endpoint). Values live in
   Infisical (`/services/backend`) and reach Encore through the owner's sync script; an empty value
   means that provider is off (`docs/runbooks/integrations-and-secrets.md`).
 - Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
@@ -114,9 +131,17 @@ message, `unavailable` when the provider fails.
   refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
   caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
 - Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
-  path the real Bedrock SDK over `lib/ai/bedrock-converse-fake.ts` (`fakeAi().scriptBedrock`).
-- A provider failure is logged with its HTTP status and error message (never the prompt) and the
-  caller gets `unavailable`.
+  path the real Bedrock Mantle SDK over `lib/ai/bedrock-mantle-fake.ts` (`fakeAi().scriptBedrock`).
+  `request-shape.test.ts` pins the exact request each provider receives.
+- Bedrock transport (26 Nov 2026): Mantle, not the Converse API on `bedrock-runtime`. On our AWS
+  account Converse answers GLM-5 with 400 "Operation not allowed" (its on-demand Converse quota for
+  GLM-5 is 0 and not adjustable), while Mantle serves the same model in the same Region. Same
+  model, same Region (eu-north-1), same key: a sub-processor endpoint note, not a residency change.
+  Mantle authorises inference with the IAM action `bedrock-mantle:CreateInference`; the identity
+  behind `BedrockApiKey` needs it.
+- A provider failure is logged with its HTTP status, error type, kind and our fixed `reason` code
+  (`providerFailureReason`; never the provider's text, never the prompt) and the caller gets
+  `unavailable`, or `ai_model_unavailable` for a lasting account state.
 - Owners / admins manage the switch, provider and monthly limit in the console at Settings → AI.
 - Tests run a deterministic fake engine (test environment only) and need no secret.
 

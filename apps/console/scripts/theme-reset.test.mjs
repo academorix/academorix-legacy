@@ -93,7 +93,7 @@ test("clearAll without key enumeration still drops the active academy's record",
   assert.deepEqual([...m.keys()], ["academorix.console.theme"]);
 });
 
-test("the sign-in host never stores an academy's brand; app and workspace hosts do", () => {
+test("the sign-in host never stores an academy's brand; console and workspace hosts do", () => {
   const base = {
     tenantId: "ten_a",
     preview: false,
@@ -102,7 +102,7 @@ test("the sign-in host never stores an academy's brand; app and workspace hosts 
     active: null,
   };
   assert.equal(mayStoreBrand({ ...base, host: "auth.academorix.com" }), false);
-  assert.equal(mayStoreBrand({ ...base, host: "app.academorix.com" }), true);
+  assert.equal(mayStoreBrand({ ...base, host: "console.academorix.com" }), true);
   assert.equal(mayStoreBrand({ ...base, host: "elite.academorix.com" }), true);
   assert.equal(onAuthHost("AUTH.academorix.com", "academorix.com"), true);
   assert.equal(onAuthHost("auth.academorix.com", ""), false);
@@ -112,7 +112,7 @@ test("no store for a preview, after reset (no tenant), or after another tab clea
   const base = {
     tenantId: "ten_a",
     preview: false,
-    host: "app.academorix.com",
+    host: "console.academorix.com",
     apex: "academorix.com",
     ownsPointer: true,
     active: "ten_a",
@@ -138,7 +138,11 @@ test("session call sites reset the brand: sign-out, expiry, signed-out cold star
   const code = read("../src/lib/console-session.tsx");
   assert.match(code, /setEnded\("signed_out"\);\s*clearAcademyBrand\(\)/);
   assert.match(code, /setEnded\("expired"\);[\s\S]*?clearAcademyBrand\(\)/);
-  assert.match(code, /if \(!v\) \{\s*clearAcademyBrand\(\{ keepLive: false \}\)/);
+  // A signed-out cold start also clears the search recents (follow-up 34), so it is a block.
+  assert.match(
+    code,
+    /if \(state === "signed_out"\) \{[\s\S]*?clearAcademyBrand\(\{ keepLive: false \}\);[\s\S]*?clearRecents\(\);[\s\S]*?\}/,
+  );
   assert.match(code, /clearAcademyBrand\(\{ keepLive: true \}\)/);
 });
 
@@ -158,7 +162,7 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   // expiry (the gate's effect): the tracing picture goes (the sensitive item), the unsaved drafts stay: the only copy
   const expiry = code.slice(
     code.indexOf("rememberExpiredEmail(lastEmail)"),
-    code.indexOf("clear();", code.indexOf('setEnded("expired")')),
+    code.indexOf("clear(end.serverSignOut)", code.indexOf('setEnded("expired")')),
   );
   assert.match(expiry, /forgetVenueUnderlays\(\);\s*setEnded\("expired"\)/);
   assert.doesNotMatch(expiry, /forgetVenueLocalData|forgetOthersVenueLocalData/);
@@ -167,7 +171,10 @@ test("the venue editor's browser data ends with an explicit sign-out and when an
   const underlays = core.slice(core.indexOf("export async function clearVenueUnderlays"));
   assert.match(underlays.slice(0, underlays.indexOf("}")), /clearAllUnderlays\(\)/);
   assert.doesNotMatch(underlays.slice(0, underlays.indexOf("}")), /mirrorPurge/); // the drafts stay
-  const cold = code.slice(code.indexOf("if (!v) {"), code.indexOf("setSignedIn(v)"));
+  const cold = code.slice(
+    code.indexOf('if (state === "signed_out") {'),
+    code.indexOf("setSignedIn(state"),
+  );
   assert.match(cold, /clearAcademyBrand\(\{ keepLive: false \}\)/);
   assert.doesNotMatch(cold, /forgetVenueLocalData|forgetOthersVenueLocalData/);
   // the full clear is called once: at the explicit sign-out

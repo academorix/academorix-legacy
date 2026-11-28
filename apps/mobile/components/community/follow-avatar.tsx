@@ -1,10 +1,12 @@
 import type { CommunityAuthor, CommunityAudience } from "@academorix/api";
 import { useCommunityFollows, useSetFollow } from "@academorix/api/react";
 import { Check, Plus } from "lucide-react-native";
-import { Pressable, View } from "react-native";
+import { View } from "react-native";
 
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
@@ -28,12 +30,12 @@ export function FollowAvatar({
   const { toast } = useToast();
   const follows = useCommunityFollows();
   const set = useSetFollow();
+  const online = useIsOnline();
   const following = follows.data?.includes(audience.scopePath) ?? false;
   const toggle = () => {
     void Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
     set.mutateAsync({ scopePath: audience.scopePath, on: !following }).catch((e: unknown) => {
-      void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-      toast.show({ variant: "danger", label: errorText(t, e) });
+      toastFailure(toast, t("mobile.feedback.wentWrong"), e);
     });
   };
   return (
@@ -41,7 +43,7 @@ export function FollowAvatar({
       <View className="rounded-full border-2 border-white/80">
         <AuthorAvatar author={author} className="size-11" />
       </View>
-      <Pressable
+      <PressableScale
         testID={testID}
         accessibilityRole="button"
         accessibilityLabel={
@@ -51,14 +53,14 @@ export function FollowAvatar({
         }
         accessibilityState={{ selected: following }}
         hitSlop={10}
-        disabled={set.isPending || follows.data === undefined}
+        disabled={set.isPending || follows.data === undefined || !online}
         onPress={toggle}
         className={`absolute -bottom-1 size-6 items-center justify-center rounded-full border-2 border-black ${
           following ? "bg-success" : "bg-accent"
         }`}
       >
         <Icon as={following ? Check : Plus} size={14} rawColor={following ? "white" : "black"} />
-      </Pressable>
+      </PressableScale>
     </View>
   );
 }

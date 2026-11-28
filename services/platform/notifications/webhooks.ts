@@ -15,6 +15,7 @@ import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
 import type { WebhookRequest } from "./providers/sms";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { liftTextSuppression, recordTextSuppression } from "./text-suppressions";
 import { isStartKeyword } from "./whatsapp-send";
 
 /*
@@ -111,21 +112,20 @@ export async function handleSmsWebhook(
 
     // inbound
     const hash = sha256Hex(parsed.from);
-    // START lifts this academy's SMS stop for the number (FOLLOWUP-G); nothing else changes.
+    // START lifts this academy's SMS stop for the number (FOLLOWUP-G) and takes it off the
+    // suppression list (the only way off it, ACA-2203); nothing else changes.
     if (isStartKeyword(parsed.text)) {
       await recordSmsStop(em, hash, null);
+      await liftTextSuppression(em, "sms", parsed.from);
       return json(200, { ok: true });
     }
     if (!isStopKeyword(parsed.text)) return json(200, { ok: true, ignored: true });
-    // STOP stops every SMS from this academy to the number, transactional too (as on WhatsApp).
-    await recordSmsStop(em, hash, new Date());
-    const rows = await em.execute<{ recipient_user_id: string }[]>(
-      `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
-        WHERE channel = 'sms' AND to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-        ORDER BY created_at DESC LIMIT 1`,
-      [hash],
-    );
-    const userId = rows[0] ? toPublicId("user", rows[0].recipient_user_id) : null;
+    // STOP stops every SMS from this academy to the number, transactional too (as on WhatsApp),
+    // and lists the number (an HMAC, no member link) so the STOP outlives any member's erasure.
+    const stoppedAt = new Date();
+    await recordTextSuppression(em, "sms", parsed.from, stoppedAt);
+    await recordSmsStop(em, hash, stoppedAt);
+    const userId = await stopSender(em, hash);
     const now = new Date();
     if (userId)
       await inboundKeyword.publish({
@@ -166,17 +166,43 @@ export async function handleSmsWebhook(
   });
 }
 
-/** Inside withTenant: a number's SMS stop (`at`) or its lifting (`null`), by hash only. */
+/**
+ * Inside withTenant: the member an SMS STOP from this number is attributed to (their marketing SMS
+ * opt-out), or null. Only a text the provider took counts: since ACA-1681 a delivery that a STOP
+ * skipped also carries the number's hash, and a repeat STOP must not opt out a member who shares
+ * the number but was never texted at it (ACA-2211). The number-wide stop itself is recorded
+ * whoever it is attributed to.
+ */
+export async function stopSender(
+  em: Parameters<Parameters<typeof withTenant>[2]>[0],
+  hash: string,
+): Promise<string | null> {
+  const rows = await em.execute<{ recipient_user_id: string }[]>(
+    `SELECT recipient_user_id::text AS recipient_user_id FROM deliveries
+      WHERE channel = 'sms' AND to_hash = ? AND status <> 'skipped'
+        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      ORDER BY created_at DESC LIMIT 1`,
+    [hash],
+  );
+  return rows[0] ? toPublicId("user", rows[0].recipient_user_id) : null;
+}
+
+/**
+ * Inside withTenant: a number's SMS stop (`at`) or its lifting (`null`), by hash only. A stop is
+ * written with its suppression-list entry, so the row says it is listed (member-erasure.ts).
+ */
 async function recordSmsStop(
   em: Parameters<Parameters<typeof withTenant>[2]>[0],
   hash: string,
   at: Date | null,
 ) {
   await em.execute(
-    `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at, updated_at)
-     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, now())
-     ON CONFLICT (tenant_id, to_hash) DO UPDATE SET opted_out_at = EXCLUDED.opted_out_at, updated_at = now()`,
-    [hash, at ? at.toISOString() : null],
+    `INSERT INTO sms_contacts (tenant_id, to_hash, opted_out_at, suppression_listed, updated_at)
+     VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, ?, ?, ?, now())
+     ON CONFLICT (tenant_id, to_hash) DO UPDATE
+       SET opted_out_at = EXCLUDED.opted_out_at, suppression_listed = EXCLUDED.suppression_listed,
+           updated_at = now()`,
+    [hash, at ? at.toISOString() : null, at != null],
   );
 }
 

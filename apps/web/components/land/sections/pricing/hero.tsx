@@ -5,11 +5,11 @@
  * picker with the bill preview (`picker`, a client island priced from the page's plans), on
  * `/pricing/add-ons` the Apps shelf (`shot`, a captured screen in its tray). `toast` is the one
  * element lifted in front of it. Light, no slanted lime panel; "Start free trial" is never lime
- * (an action without `variant: "primary"` is the outline button).
+ * (an action without `variant: "primary"` is the flat secondary button).
  */
 import { Check, ChevronRight } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import type { Cta as CtaRef, PricingHeroSection } from "@/lib/marketing/content";
 
@@ -23,7 +23,7 @@ import { plansFor } from "./plans-source";
 
 /** A document action as a button: lime only when the document says `primary`. */
 const variantOf = (c: CtaRef) =>
-  c.variant === "primary" ? "primary" : c.variant === "tertiary" ? "ghost" : "outline";
+  c.variant === "primary" ? "primary" : c.variant === "tertiary" ? "ghost" : "secondary";
 
 /** The note lifted in front of the picture: a lime tick, its title and one line. */
 function Toast({ title, body, className }: { title: string; body: string; className?: string }) {
@@ -59,7 +59,7 @@ export async function PricingHero({ section, doc, site }: SectionProps<PricingHe
                     ) : null}
                     {c.href && i < crumbs.length - 1 ? (
                       <Link
-                        className="rounded-(--radius-sm) transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
+                        className="rounded-(--radius-mark) transition-colors duration-150 hover:text-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus"
                         href={c.href}
                       >
                         {c.label}

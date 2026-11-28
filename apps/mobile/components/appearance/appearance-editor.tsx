@@ -1,8 +1,9 @@
 import { TEXT_SIZES, toHex, toOklch } from "@academorix/theming";
 import * as Haptics from "@/lib/haptics";
-import { Segment } from "heroui-native-pro";
+import { ViewSegment } from "@/components/ui/view-segment";
+import { RadioButtonGroup } from "heroui-native-pro";
 import { Check } from "lucide-react-native";
-import { Image, Pressable, Text, View, type ImageSourcePropType } from "react-native";
+import { Image, Text, View, type ImageSourcePropType } from "react-native";
 
 import { Eyebrow } from "@/components/ui/typography";
 import { useI18n } from "@/lib/i18n";
@@ -42,25 +43,12 @@ function Choice<T extends string>({
   disabled?: boolean;
 }) {
   return (
-    <Segment
+    <ViewSegment<T>
       isDisabled={disabled}
       value={value}
-      onValueChange={(v: string) => {
-        void Haptics.selectionAsync();
-        onChange(v as T);
-      }}
-    >
-      <Segment.Group>
-        <Segment.ScrollView>
-          <Segment.Indicator />
-          {options.map((o) => (
-            <Segment.Item key={o.id} value={o.id}>
-              <Segment.Label className="font-body-semibold">{o.label}</Segment.Label>
-            </Segment.Item>
-          ))}
-        </Segment.ScrollView>
-      </Segment.Group>
-    </Segment>
+      onChange={onChange}
+      options={options.map((o) => ({ value: o.id, label: o.label }))}
+    />
   );
 }
 
@@ -97,45 +85,49 @@ export function AppearanceEditor() {
 
       <View className="gap-3">
         <Eyebrow className="px-1">{t("theming.preset.label")}</Eyebrow>
-        <View accessibilityRole="radiogroup" className="flex-row flex-wrap gap-2">
-          {presets.map((p) => {
-            const selected = appearance.preset === p.id;
-            return (
-              <Pressable
-                key={p.id}
-                accessibilityLabel={p.hint ? `${p.label}, ${p.hint}` : p.label}
-                accessibilityRole="radio"
-                accessibilityState={{ checked: selected }}
-                className={`w-[30%] items-center gap-1.5 rounded-lg border p-2 ${
-                  selected ? "border-accent bg-accent-soft" : "border-border"
-                }`}
-                onPress={() => {
-                  void Haptics.selectionAsync();
-                  setAppearance({ preset: p.id });
-                }}
-              >
-                <View className="size-12 overflow-hidden rounded-full border border-separator">
-                  {SWATCHES[p.id] ? (
-                    <Image
-                      accessibilityIgnoresInvertColors
-                      className="size-12"
-                      source={SWATCHES[p.id]!}
-                    />
-                  ) : (
-                    <View className="size-12" style={{ backgroundColor: academyFill }} />
-                  )}
-                  {selected ? (
-                    // Selection is the check + border, never colour alone.
-                    <View className="absolute inset-0 items-center justify-center bg-black/30">
-                      <Check color="#ffffff" size={20} />
-                    </View>
-                  ) : null}
-                </View>
-                <Text className="font-body-medium text-xs text-foreground">{p.label}</Text>
-              </Pressable>
-            );
-          })}
-        </View>
+        <RadioButtonGroup
+          className="flex-row flex-wrap gap-2"
+          value={appearance.preset}
+          onValueChange={(v: string) => {
+            const next = presets.find((x) => x.id === v);
+            if (!next) return;
+            void Haptics.selectionAsync();
+            setAppearance({ preset: next.id });
+          }}
+        >
+          {presets.map((p) => (
+            <RadioButtonGroup.Item
+              key={p.id}
+              testID={`settings.appearance.preset.${p.id}`}
+              value={p.id}
+              accessibilityLabel={p.hint ? `${p.label}, ${p.hint}` : p.label}
+              className="w-[30%] flex-col justify-start gap-1.5 p-2"
+            >
+              {({ isSelected }: { isSelected: boolean }) => (
+                <>
+                  <View className="size-12 overflow-hidden rounded-full border border-separator">
+                    {SWATCHES[p.id] ? (
+                      <Image
+                        accessibilityIgnoresInvertColors
+                        className="size-12"
+                        source={SWATCHES[p.id]!}
+                      />
+                    ) : (
+                      <View className="size-12" style={{ backgroundColor: academyFill }} />
+                    )}
+                    {isSelected ? (
+                      // Selection is the check + outline, never colour alone.
+                      <View className="absolute inset-0 items-center justify-center bg-black/30">
+                        <Check color="#ffffff" size={20} />
+                      </View>
+                    ) : null}
+                  </View>
+                  <Text className="font-body-medium text-xs text-foreground">{p.label}</Text>
+                </>
+              )}
+            </RadioButtonGroup.Item>
+          ))}
+        </RadioButtonGroup>
       </View>
 
       <View className="gap-3">

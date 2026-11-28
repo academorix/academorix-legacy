@@ -36,13 +36,34 @@ const warn = (msg) => {
 };
 
 const source = readJson(config.source);
-for (const file of [config.source, ...config.targets])
+const partialTargets = config.partialTargets ?? [];
+// Keys a full target may leave to English on purpose (ACA-2125 hosting texts wait for a native reader).
+const fallback = config.fallbackToEnglish ?? { targets: [], keys: [] };
+const fallbackPattern = fallback.pattern ? new RegExp(fallback.pattern) : null;
+const fallsBack = (target, key) =>
+  (fallback.targets ?? []).includes(target) &&
+  ((fallback.keys ?? []).includes(key) || (fallbackPattern?.test(source[key]) ?? false));
+for (const file of [config.source, ...config.targets, ...partialTargets])
   for (const k of duplicateKeys(readFileSync(join(pkg, file), "utf8")))
     error(`${file}: duplicate key "${k}" (only the last value is kept)`);
 console.log(`Catalogs (source ${config.source}, ${Object.keys(source).length} keys)`);
-for (const target of config.targets) {
+// A partial target (a language still being filled) may lack keys: the translator shows English for each
+// one. Everything else (ICU syntax, arguments) is checked as for a full target, and the gap is reported
+// as one line with the percent present. Move the file to `targets` when it is complete.
+for (const target of [...config.targets, ...partialTargets]) {
+  const partial = partialTargets.includes(target);
   const r = compareCatalogs(source, readJson(target), { allowIdentical: config.allowIdentical });
-  for (const k of r.missing) error(`${target}: missing "${k}"`);
+  if (partial) {
+    const total = Object.keys(source).length;
+    console.log(
+      `  ${target}: ${total - r.missing.length} of ${total} keys present (${r.missing.length} fall back to English), ${r.untranslated.length} identical to English`,
+    );
+  } else {
+    const kept = r.missing.filter((k) => fallsBack(target, k));
+    for (const k of r.missing) if (!kept.includes(k)) error(`${target}: missing "${k}"`);
+    if (kept.length)
+      console.log(`  ${target}: ${kept.length} hosting text(s) fall back to English (ACA-2125)`);
+  }
   for (const i of r.invalid)
     error(
       `${i.side === "source" ? config.source : target}: "${i.key}" is not valid ICU — ${i.error}`,
@@ -52,7 +73,10 @@ for (const target of config.targets) {
       `${target}: "${m.key}" uses {${m.target.join(", ")}}, the source uses {${m.source.join(", ")}}`,
     );
   for (const k of r.extra) warn(`${target}: "${k}" is not in the source (stale?)`);
-  for (const k of r.untranslated) warn(`${target}: "${k}" is identical to the source`);
+  // Identical-to-English is only a smell where the language shares no words with English (Arabic, Russian);
+  // French, Spanish, Portuguese and the like share many (Studio, Menu, Total), so `sharedWords` skips the warning.
+  if (!partial && !(config.sharedWords ?? []).includes(target))
+    for (const k of r.untranslated) warn(`${target}: "${k}" is identical to the source`);
 }
 
 /** Every non-test .ts/.tsx under a directory (repo-relative) — a whole app tree counts as shell. */
@@ -71,9 +95,11 @@ function sourceFilesUnder(dir) {
   else warn(`${dir}: directory not found (moved? update check.config.json)`);
   return out;
 }
+// Dev-only screens (the kit gallery: redirects away outside __DEV__) show sample text, not product copy.
+const devOnly = new Set(config.devOnlyFiles ?? []);
 const shellFiles = [
   ...new Set([...config.shellFiles, ...(config.shellDirs ?? []).flatMap(sourceFilesUnder)]),
-];
+].filter((f) => !devOnly.has(f));
 
 console.log(`Shell files (${shellFiles.length})`);
 for (const file of shellFiles) {

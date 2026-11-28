@@ -76,4 +76,34 @@ describe("resetPerUserState (sign-out / account switch)", () => {
     });
     expect(qc.getQueryData(["me"])).toBeUndefined();
   });
+
+  it("forgets the idempotency keys held between screens, and survives a store that throws", async () => {
+    const qc = new QueryClient();
+    const forgetRequestKeys = vi.fn(() => {
+      throw new Error("boom");
+    });
+    const forgetApiState = vi.fn();
+
+    await expect(
+      resetPerUserState({ forgetApiState, queryClient: qc, forgetRequestKeys }),
+    ).resolves.toBeUndefined();
+
+    expect(forgetRequestKeys).toHaveBeenCalledTimes(1);
+  });
+
+  it("drops a waiting app-icon choice, and a store that throws does not block the rest", async () => {
+    const qc = new QueryClient();
+    const dropPendingAppIcon = vi.fn(() => {
+      throw new Error("store failed");
+    });
+    const forgetRequestKeys = vi.fn();
+    await resetPerUserState({
+      forgetApiState: vi.fn(),
+      queryClient: qc,
+      dropPendingAppIcon,
+      forgetRequestKeys,
+    });
+    expect(dropPendingAppIcon).toHaveBeenCalledTimes(1);
+    expect(forgetRequestKeys).toHaveBeenCalledTimes(1);
+  });
 });

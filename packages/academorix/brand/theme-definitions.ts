@@ -72,3 +72,75 @@ export const ACADEMORIX_VETTED_FONTS: readonly ThemeFontEntry[] = [
     licence: "OFL-1.1",
   },
 ];
+
+/**
+ * The console's and Ops's font stacks (@academorix/theming css/roles.css), declared once. The faces are self-hosted
+ * through @fontsource under these family names (apps' main.tsx). Roboto and Roboto Condensed are the
+ * Cyrillic fallback (Barlow has none); the brand kit's Arabic faces follow Barlow, so an Arabic
+ * name in an English screen never falls to the OS font. In Arabic the kit's Arabic stacks lead.
+ * An academy's own vetted font is chosen by the run time through `data-academy-font`, which is
+ * one attribute more specific than these `:root` rules. The names are `--font-sans`,
+ * `--font-display`, `--font-endorse`, `--font-mono`; the runtime also knows `--font-arabic` and
+ * `--font-arabic-display` (the brand file's).
+ */
+export const ACADEMORIX_CONSOLE_FONT_STACKS = {
+  base: {
+    "font-sans": '"Barlow", "Tajawal", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-display":
+      '"Barlow Condensed", "Roboto Condensed", "Changa", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-endorse":
+      '"Geist", "IBM Plex Sans Arabic", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-mono": '"Geist Mono", ui-monospace, "SFMono-Regular", "Menlo", monospace',
+  },
+  arabic: {
+    "font-sans": '"Tajawal", "Barlow", "Roboto", ui-sans-serif, system-ui, sans-serif',
+    "font-display": '"Changa", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    "font-endorse":
+      '"IBM Plex Sans Arabic", "Geist", "Tajawal", ui-sans-serif, system-ui, sans-serif',
+  },
+  /*
+   * The other scripts of LANGUAGES-15.md, by language code: the script's self-hosted variable face first
+   * (Noto, or Vazirmatn for fa; imported in the apps' main.tsx, split per subset with unicode-range, so
+   * only a page in that script fetches it), then the system's own face for it, so text never falls to
+   * a boxed glyph. roles.css writes them after the vetted academy fonts, so a page in one of these
+   * scripts keeps its own face whatever the academy chose.
+   */
+  scripts: {
+    ur: {
+      "font-sans":
+        '"Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif',
+      "font-display":
+        '"Noto Sans Arabic Variable", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    },
+    fa: {
+      "font-sans":
+        '"Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif',
+      "font-display":
+        '"Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    },
+    hi: {
+      "font-sans":
+        '"Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif',
+      "font-display":
+        '"Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    },
+    bn: {
+      "font-sans":
+        '"Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif',
+      "font-display":
+        '"Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    },
+    ml: {
+      "font-sans":
+        '"Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif',
+      "font-display":
+        '"Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    },
+    zh: {
+      "font-sans":
+        '"Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow", ui-sans-serif, system-ui, sans-serif',
+      "font-display":
+        '"Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif',
+    },
+  },
+} as const;

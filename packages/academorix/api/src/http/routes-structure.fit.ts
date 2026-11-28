@@ -108,9 +108,21 @@ export const STRUCTURE_ROUTE_SERVES = {
   myStaffPhoto: fits<Serves<Wire<"tenancy", "myStaffPhoto">, Out<"myStaffPhoto">>>(true),
   submitMyStaffPhoto:
     fits<Serves<Wire<"tenancy", "submitMyStaffPhoto">, Out<"submitMyStaffPhoto">>>(true),
+  removeMyStaffPhoto:
+    fits<Serves<Wire<"tenancy", "removeMyStaffPhoto">, Out<"removeMyStaffPhoto">>>(true),
+  photosElsewhere: fits<Serves<Wire<"tenancy", "photosElsewhere">, Out<"photosElsewhere">>>(true),
+  reuseMyStaffPhoto:
+    fits<Serves<Wire<"tenancy", "reuseMyStaffPhoto">, Out<"reuseMyStaffPhoto">>>(true),
   staffPhotoQueue: fits<Serves<Wire<"tenancy", "staffPhotoQueue">, Out<"staffPhotoQueue">>>(true),
   reviewStaffPhoto:
     fits<Serves<Wire<"tenancy", "reviewStaffPhoto">, Out<"reviewStaffPhoto">>>(true),
+  staffAssignments:
+    fits<Serves<Wire<"tenancy", "staffAssignments">, Out<"staffAssignments">>>(true),
+  assignStaff: fits<Serves<Wire<"tenancy", "assignStaff">, Out<"assignStaff">>>(true),
+  requestStaffTransfer:
+    fits<Serves<Wire<"tenancy", "requestStaffTransfer">, Out<"requestStaffTransfer">>>(true),
+  decideStaffTransfer:
+    fits<Serves<Wire<"tenancy", "decideStaffTransfer">, Out<"decideStaffTransfer">>>(true),
   staffPhotoLinks: fits<Serves<Wire<"tenancy", "staffPhotoLinks">, Out<"staffPhotoLinks">>>(true),
   adminStaff: fits<Serves<Wire<"tenancy", "adminStaff">["staff"], Out<"adminStaff">>>(true),
   myTeams:
@@ -129,6 +141,12 @@ export const STRUCTURE_ROUTE_SERVES = {
     fits<Serves<Wire<"iam", "importStaffInvites">, Out<"importStaffInvites">>>(true),
   revokeStaffInvite: fits<Serves<Wire<"iam", "revokeStaffInvite">, Out<"revokeStaffInvite">>>(true),
   acceptStaffInvite: fits<Serves<Wire<"iam", "acceptStaffInvite">, Out<"acceptStaffInvite">>>(true),
+  exchangeStaffInvite:
+    fits<Serves<Omit<Wire<"iam", "exchangeStaffInvite">, "setCookie">, Out<"exchangeStaffInvite">>>(
+      true,
+    ),
+  pendingStaffInvite:
+    fits<Serves<Wire<"iam", "pendingStaffInvite">, Out<"pendingStaffInvite">>>(true),
   adminRosters: fits<Serves<Wire<"people", "adminRosters">, Out<"adminRosters">>>(true),
   addToRoster: fits<Serves<Wire<"people", "addToRoster">, Out<"addToRoster">>>(true),
   updateRosterEntry:

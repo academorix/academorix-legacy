@@ -1,8 +1,19 @@
-import { buildRegistry, lessStrict } from "@academorix/settings";
+import {
+  buildRegistry,
+  checkValue,
+  lessStrict,
+  resolveKey,
+  type Layer,
+} from "@academorix/settings";
 import { describe, expect, it } from "vitest";
 
 import { DEFAULT_QUIET_HOURS, ONBOARDING_QUIET_HOURS } from "@academorix/domain";
 
+import {
+  DEFAULT_EXPIRY_REMINDER_DAYS,
+  expiryReminderDaysError,
+  expiryReminderDaysOf,
+} from "../../care/documents/settings-definitions";
 import { DEFINITION_FILES } from "./definitions";
 
 // Spec 057 V.23: notification preferences are 049 keys on the notifications page.
@@ -141,5 +152,98 @@ describe("sales & billing v1.0 keys", () => {
       ),
     ).not.toBeNull();
     expect(reg["payments.methods"]!.validate!([], ctx)).not.toBeNull();
+  });
+});
+
+// ACA-2039 (ui.md "Feedback"): the toast times Ops sets and the member's "keep messages longer".
+describe("feedback keys", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+  const times = {
+    success: [4000, 2000, 10000],
+    info: [4000, 2000, 10000],
+    warning: [6000, 3000, 15000],
+    withAction: [8000, 4000, 20000],
+  } as const;
+
+  it("declares the four toast times with their defaults and bounds, set by Ops on the platform", () => {
+    for (const [kind, [def, min, max]] of Object.entries(times)) {
+      const d = reg[`ui.feedback.toastMs.${kind}`];
+      expect(d, kind).toBeDefined();
+      expect(d!.type, kind).toBe("integer");
+      expect(d!.default, kind).toBe(def);
+      expect(d!.ui, kind).toMatchObject({ min, max });
+      expect(d!.scopes, kind).toEqual(["platform"]);
+      expect(d!.operatorOnly, kind).toBe(true);
+    }
+  });
+
+  it("declares the member's own switch, off by default", () => {
+    const d = reg["accessibility.keepMessagesLonger"]!;
+    expect(d).toBeDefined();
+    expect(d.type).toBe("boolean");
+    expect(d.default).toBe(false);
+    expect(d.scopes).toEqual(["user"]);
+    expect(d.surfaces).toEqual(["console", "mobile"]);
+  });
+
+  it("refuses an out-of-range time and reads a stored one at the nearest bound", () => {
+    const d = reg["ui.feedback.toastMs.success"]!;
+    expect(checkValue(d, 500)).not.toBeNull();
+    expect(checkValue(d, 60000)).not.toBeNull();
+    expect(checkValue(d, 4500.5)).not.toBeNull();
+    expect(checkValue(d, 5000)).toBeNull();
+    const platform = (value: number): Layer => ({
+      scope: "platform",
+      ref: null,
+      values: { [d.key]: { value, enforced: false } },
+    });
+    expect(resolveKey(d, []).value).toBe(4000);
+    expect(resolveKey(d, [platform(5000)]).value).toBe(5000);
+    expect(resolveKey(d, [platform(500)]).value).toBe(2000);
+    expect(resolveKey(d, [platform(60000)]).value).toBe(10000);
+    const warning = reg["ui.feedback.toastMs.warning"]!;
+    expect(
+      resolveKey(warning, [
+        {
+          scope: "platform",
+          ref: null,
+          values: { [warning.key]: { value: 99999, enforced: false } },
+        },
+      ]).value,
+    ).toBe(15000);
+  });
+});
+
+// ACA-1867 (hardcoded-scan move 9a): document expiry reminder days are a platform setting.
+describe("documentExpiry.reminderDays", () => {
+  const reg = buildRegistry(DEFINITION_FILES);
+  const def = reg["documentExpiry.reminderDays"]!;
+
+  it("is a platform value an academy may override, defaulting to the code's days", () => {
+    expect(def).toBeDefined();
+    expect(def.scopes).toEqual(["platform", "tenant"]);
+    expect(DEFAULT_EXPIRY_REMINDER_DAYS).toEqual([30, 14, 7, 0]);
+    expect(def.default).toEqual(["30", "14", "7", "0"]);
+    expect(def.validate!(def.default, { parent: null })).toBeNull();
+    expect(def.validate!(["30", "30"], { parent: null })).not.toBeNull();
+    expect(checkValue(def, def.default)).toBeNull();
+  });
+
+  it("checks a stored list of days", () => {
+    expect(expiryReminderDaysError(["60", "3"])).toBeNull();
+    expect(expiryReminderDaysError([])).toMatch(/at least one/);
+    expect(expiryReminderDaysError("30")).not.toBeNull();
+    expect(expiryReminderDaysError(["30", "30"])).toMatch(/only once/);
+    expect(expiryReminderDaysError(["-1"])).toMatch(/whole number/);
+    expect(expiryReminderDaysError(["366"])).toMatch(/whole number/);
+    expect(expiryReminderDaysError(["1.5"])).toMatch(/whole number/);
+    expect(expiryReminderDaysError([14])).not.toBeNull();
+    expect(expiryReminderDaysError(["1", "2", "3", "4", "5", "6", "7"])).toMatch(/at most/);
+  });
+
+  it("reads the days widest first and falls back to the code's days, never throwing", () => {
+    expect(expiryReminderDaysOf(["7", "30", "0"])).toEqual([30, 7, 0]);
+    for (const bad of [undefined, null, "x", [], ["a"], ["30", "30"], { days: ["7"] }])
+      expect(expiryReminderDaysOf(bad)).toEqual([30, 14, 7, 0]);
   });
 });

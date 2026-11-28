@@ -38,6 +38,12 @@ import { SUPPORT_ROUTES } from "./routes-support";
 import { WEBSITE_ROUTES } from "./routes-website";
 import { WEBSITE_CONTENT_ROUTES } from "./routes-website-content";
 import { MARKETING_ROUTES } from "./routes-marketing";
+import { SITE_REVAMP_ROUTES } from "./routes-site-revamp";
+import { OPS_WEBSITE_ROUTES } from "./routes-ops-website";
+import { SITE_OFFERS_ROUTES } from "./routes-site-offers";
+import { SITE_TEAMS_ROUTES } from "./routes-site-teams";
+import { WEBSITE_ASKS_ROUTES } from "./routes-website-asks";
+import { WEBSITE_WORDS_ROUTES } from "./routes-website-words";
 import { INVITES_ROUTES } from "./routes-invites";
 import { TRIALS_ROUTES } from "./routes-trials";
 import { WEARABLES_ROUTES } from "./routes-wearables";
@@ -49,8 +55,10 @@ import { VERIFICATION_ROUTES } from "./routes-verification";
 import { WORKFLOW_ROUTES } from "./routes-workflows";
 import { OCR_ROUTES } from "./routes-ocr";
 import { WALLET_ROUTES } from "./routes-wallet";
+import { WORKFORCE_BOARD_ROUTES } from "./routes-workforce-board";
 import { WEBHOOKS_ROUTES } from "./routes-webhooks";
 import { FORMS_ROUTES } from "./routes-forms";
+import { HIRE_ROUTES } from "./routes-hire";
 
 /*
  * The method map: which contract methods are served by an Encore endpoint. A method listed
@@ -72,7 +80,10 @@ import { FORMS_ROUTES } from "./routes-forms";
  */
 
 export interface RouteContext {
-  /** The generated Encore client, already wired with auth, scope header, retries. */
+  /**
+   * The generated Encore client, already wired with auth, scope header, retries. Each service's
+   * code loads on its first call (`service-client.ts`): call methods on it in place.
+   */
   readonly enc: Client;
   /** The current time in ms. Wall clock in the apps; the contract test pins it to the recording. */
   now(): number;
@@ -259,6 +270,12 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "POST /identity/me/step-up",
     impl: (c) => (input) => wire(c.enc.identity.stepUp({ ...input })),
   },
+  requestSecondFactorCode: {
+    service: "identity",
+    endpoint: "POST /identity/me/step-up/code",
+    impl: (c) => (input) =>
+      wire(c.enc.identity.sendStepUpCode({ idempotencyKey: input.idempotencyKey })),
+  },
   lockOperatorSession: {
     service: "identity",
     endpoint: "POST /identity/me/operator-session/lock",
@@ -296,6 +313,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "tenancy",
     endpoint: "POST /tenancy/close/cancel",
     impl: (c) => (input) => wire(c.enc.tenancy.cancelClosing({ ...input })),
+  },
+  closureCertificate: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/close/certificate",
+    impl: (c) => () => wire(c.enc.tenancy.closureCertificate()),
   },
   saveScopeNode: {
     service: "tenancy",
@@ -429,6 +451,16 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "tenancy",
     endpoint: "POST /tenancy/billing/subscribe",
     impl: (c) => (input) => wire(c.enc.tenancy.subscribeAcademyPlan({ ...input })),
+  },
+  academyAddOnStacking: {
+    service: "tenancy",
+    endpoint: "GET /tenancy/add-ons/stacking",
+    impl: (c) => (input) =>
+      wire(
+        c.enc.tenancy.academyAddOnStacking(
+          input?.adding?.length ? { adding: [...input.adding] } : {},
+        ),
+      ),
   },
   academyBillingPortal: {
     service: "tenancy",
@@ -646,6 +678,21 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /account/academies",
     impl: (c) => async () => wire((await c.enc.tenancy.accountAcademies()).academies),
   },
+  myOrganizations: {
+    service: "tenancy",
+    endpoint: "GET /me/organizations",
+    impl: (c) => async () => wire((await c.enc.tenancy.myOrganizations()).organizations),
+  },
+  organizationHome: {
+    service: "tenancy",
+    endpoint: "GET /organizations/:id/home",
+    impl: (c) => (id) => wire(c.enc.tenancy.organizationHome(id)),
+  },
+  organizationMembers: {
+    service: "tenancy",
+    endpoint: "GET /organizations/:id/members",
+    impl: (c) => async (id) => wire((await c.enc.tenancy.organizationMembersList(id)).members),
+  },
   businessEntities: {
     service: "tenancy",
     endpoint: "GET /account/entities",
@@ -814,6 +861,11 @@ export const HTTP_ROUTES: HttpRoutes = {
     service: "facilities",
     endpoint: "GET /facilities/venues/:venueId/versions",
     impl: (c) => (q) => wire(c.enc.facilities.venueVersions(q.venueId)),
+  },
+  venueImagery: {
+    service: "facilities",
+    endpoint: "GET /facilities/map/imagery",
+    impl: (c) => () => wire(c.enc.facilities.venueImagery({})),
   },
   venueLive: {
     service: "facilities",
@@ -1776,6 +1828,12 @@ export const HTTP_ROUTES: HttpRoutes = {
   // History import for a migrating academy: sessions, attendance, held invites, bulk season.
   ...HISTORY_IMPORT_ROUTES,
   ...MARKETING_ROUTES,
+  ...SITE_REVAMP_ROUTES,
+  ...OPS_WEBSITE_ROUTES,
+  ...SITE_OFFERS_ROUTES,
+  ...SITE_TEAMS_ROUTES,
+  ...WEBSITE_ASKS_ROUTES,
+  ...WEBSITE_WORDS_ROUTES,
 
   // Development beyond goals: tests, pathways, scouting, awards, player card extras (DEVELOP).
   ...DEVELOPMENT_ROUTES,
@@ -1816,8 +1874,11 @@ export const HTTP_ROUTES: HttpRoutes = {
   ...WORKFLOW_ROUTES,
   ...OCR_ROUTES,
   ...WALLET_ROUTES,
+  ...WORKFORCE_BOARD_ROUTES,
   ...WEBHOOKS_ROUTES,
   ...FORMS_ROUTES,
+  // Venue income (V24): hire terms, extras and quotes (services/academy/facilities).
+  ...HIRE_ROUTES,
 };
 
 const DAY_MS = 86_400_000;

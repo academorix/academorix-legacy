@@ -1,8 +1,9 @@
 /**
  * The Qatar flag's accessible name and the founding benefit's flag survive a dataset in the shape
  * before ACA-2108 (`land.uaeFlag`, a benefit's `uae`, no `hostingFlag`): the landing deploys before
- * the import, so the footer, the founding form and the founding benefits fall back in code to
- * "Flag of Qatar" (en / ar / ru), never to the old UAE text, and still draw the QA flag.
+ * the import, so the settings loader fills the name in from the snapshot's "Flag of Qatar", drafted
+ * into the page's language by the i18n catalogue (ACA-2137: no labels in code), never the old UAE
+ * text, and the footer, the founding form and the founding benefits still draw the QA flag.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -15,8 +16,16 @@ import { fileURLToPath } from "node:url";
 import "../../../tools/scripts/ts-resolve.mjs";
 
 const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
-const { hostingFlagLabel, showsHostingFlag, HOSTING_FLAG_LABELS } =
+const { hostingFlagLabel, showsHostingFlag, withHostingFlag, HOSTING_FLAG_FALLBACK } =
   await import("../lib/marketing/hosting-flag.ts");
+const C = "../lib/marketing/content";
+const { LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
+const { translate } = await import(`${C}/translate.ts`);
+const { AR } = await import(`${C}/ar/index.ts`);
+const { RU } = await import(`${C}/ru/index.ts`);
+/** The snapshot's `land`, drafted into a language as the loader does. */
+const drafted = (dict) =>
+  (dict ? translate(LOCAL_SITE_SETTINGS, dict).value : LOCAL_SITE_SETTINGS).land;
 
 /** Site settings' `land` as a dataset imported before ACA-2108 holds it. */
 const OLD_LAND = {
@@ -24,19 +33,29 @@ const OLD_LAND = {
   uaeFlag: "Flag of the United Arab Emirates",
 };
 
-test("old-shape settings: the flag is named 'Flag of Qatar' in en, ar and ru, never the UAE", () => {
-  assert.equal(hostingFlagLabel(OLD_LAND, "en"), "Flag of Qatar");
-  assert.equal(hostingFlagLabel(OLD_LAND, "ar"), "علم قطر");
-  assert.equal(hostingFlagLabel(OLD_LAND, "ru"), "Флаг Катара");
-  assert.equal(hostingFlagLabel(OLD_LAND, "fr"), "Flag of Qatar");
-  assert.equal(hostingFlagLabel(undefined, "en"), "Flag of Qatar");
-  assert.equal(hostingFlagLabel({ ...OLD_LAND, hostingFlag: "  " }, "en"), "Flag of Qatar");
-  for (const l of Object.values(HOSTING_FLAG_LABELS))
-    assert.doesNotMatch(l, /Emirates|الإمارات|ОАЭ|Эмират/);
+test("old-shape settings: the flag is named 'Flag of Qatar' in en, ar and ru from the catalogue", () => {
+  const name = (dict) => hostingFlagLabel(withHostingFlag(OLD_LAND, drafted(dict)));
+  assert.equal(name(null), "Flag of Qatar");
+  assert.equal(name(AR), "علم قطر");
+  assert.equal(name(RU), "Флаг Катара");
+  assert.equal(hostingFlagLabel(undefined), HOSTING_FLAG_FALLBACK);
+  assert.equal(hostingFlagLabel({ ...OLD_LAND, hostingFlag: "  " }), "Flag of Qatar");
+  for (const dict of [null, AR, RU]) assert.doesNotMatch(name(dict), /Emirates|الإمارات|ОАЭ|Эмират/);
+  // no flag names in code: the module holds the English last resort only
+  const src = readFileSync(join(WEB, "lib/marketing/hosting-flag.ts"), "utf8");
+  assert.doesNotMatch(src, /علم|Флаг/);
+  // the settings loader fills the name in for a dataset without one
+  assert.match(
+    readFileSync(join(WEB, "lib/marketing/content/index.ts"), "utf8"),
+    /withHostingFlag\(settings\.land, \(await draft\(LOCAL_SITE_SETTINGS, locale\)\)\.land\)/,
+  );
 });
 
 test("new-shape settings: the dataset's name wins", () => {
-  assert.equal(hostingFlagLabel({ hostingFlag: "علم دولة قطر" }, "ar"), "علم دولة قطر");
+  assert.equal(hostingFlagLabel({ hostingFlag: "علم دولة قطر" }), "علم دولة قطر");
+  assert.deepEqual(withHostingFlag({ hostingFlag: "علم دولة قطر" }, drafted(AR)), {
+    hostingFlag: "علم دولة قطر",
+  });
 });
 
 test("a founding benefit shows the flag with the new or the old field", () => {
@@ -49,20 +68,21 @@ test("a founding benefit shows the flag with the new or the old field", () => {
 test("the footer, the founding form and the benefits draw the QA flag named by the fallback", () => {
   const src = (f) => readFileSync(join(WEB, f), "utf8");
   const footer = src("components/land/shell/footer.tsx");
-  assert.match(footer, /<QA\s+aria-label=\{hostingFlagLabel\(settings\.land, locale\)\}/);
+  // drawn by the site's one flag set (kit/country-flag.tsx, ACA-2321)
+  assert.match(footer, /<CountryFlag\s+code="QA"\s+label=\{hostingFlagLabel\(settings\.land\)\}/);
   const benefits = src("components/land/sections/founding/benefits.tsx");
   assert.match(benefits, /showsHostingFlag\(f\)/);
   assert.match(
     benefits,
-    /<QA\s+aria-label=\{hostingFlagLabel\(site\.settings\.land, site\.locale\)\}/,
+    /<CountryFlag\s+code="QA"\s+label=\{hostingFlagLabel\(site\.settings\.land\)\}/,
   );
   assert.match(
     src("components/land/sections/founding/apply.tsx"),
-    /hostingFlag=\{hostingFlagLabel\(site\.settings\.land, site\.locale\)\}/,
+    /hostingFlag=\{hostingFlagLabel\(site\.settings\.land\)\}/,
   );
   assert.match(
     src("components/land/sections/founding/apply-form.tsx"),
-    /<QA aria-label=\{hostingFlag\}/,
+    /<CountryFlag\b[^>]*code="QA"\s+label=\{hostingFlag\}/,
   );
-  for (const f of [footer, benefits]) assert.doesNotMatch(f, /uaeFlag|<AE\b/);
+  for (const f of [footer, benefits]) assert.doesNotMatch(f, /uaeFlag|<AE\b|code="AE"/);
 });

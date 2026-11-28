@@ -8,12 +8,13 @@ import {
   suggestInjuryPause,
 } from "@academorix/domain";
 import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
+import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 import { medical, scheduling } from "~encore/clients";
 
 import { guard, coded } from "../../../lib/errors";
 import { MembershipRow } from "../entities";
-import { me, readScoped, staff } from "../shared";
+import { me, readScoped, staff, today } from "../shared";
 
 import { actorUserId, systemActor, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
@@ -32,6 +33,9 @@ import { bookingSetKey } from "./suspension";
  *
  * The reason is a code (`freeze` | `injury`); an injury pause is staff's decision, suggested only
  * from the medical status word (never a diagnosis).
+ *
+ * Every pause is also recorded once per membership and dates (`membership_freezes`, migration 49),
+ * so the freeze days a membership already used this year can be counted (ACA-671, CN-18).
  */
 
 const T = "NULLIF(current_setting('app.tenant_id', true), '')::uuid";
@@ -48,8 +52,59 @@ export interface FreezeWindow {
 
 const freezeKey = (w: FreezeWindow) => `freeze:${w.membershipId}:${w.from}:${w.until}`;
 
-/** Step 1 (inside the freeze's writeOp): extend the live lots. Answers the lots extended. */
+/**
+ * Record the pause once per membership and dates (ACA-671), in the pause's own transaction. Both
+ * the family freeze and the staff pause pass through `extendLotsForFreeze`, so both are counted;
+ * a replay adds nothing. The kind is a code, never a diagnosis.
+ */
+async function recordFreeze(tx: Tx, w: FreezeWindow): Promise<void> {
+  const user = actorUserId(tx.actor);
+  await tx.em.execute(
+    `INSERT INTO membership_freezes (id, tenant_id, membership_id, from_on, until_on, days, kind,
+       actor_user_id, at)
+     VALUES (?, ${T}, ?, ?::date, ?::date, ?, ?, ?, ?)
+     ON CONFLICT (tenant_id, membership_id, from_on, until_on) DO NOTHING`,
+    [
+      randomUUID(),
+      fromPublicId("membership", w.membershipId),
+      w.from,
+      w.until,
+      freezeDays(w),
+      w.reason,
+      user ? fromPublicId("user", user) : null,
+      tx.now.toISOString(),
+    ],
+  );
+}
+
+/**
+ * The freeze days a membership already used in calendar `year` (ACA-671, CN-18): the days of its
+ * recorded freezes that fall inside that year. Injury pauses are not counted: they don't use the
+ * yearly freeze allowance. Runs under the caller's tenant (RLS).
+ */
+export async function freezeDaysUsedInYear(
+  em: Pick<EntityManager, "execute">,
+  membershipId: string,
+  year: number,
+): Promise<number> {
+  const first = `${String(year).padStart(4, "0")}-01-01`;
+  const last = `${String(year).padStart(4, "0")}-12-31`;
+  const rows = await em.execute<{ days: number | string }[]>(
+    `SELECT COALESCE(SUM(LEAST(until_on, ?::date) - GREATEST(from_on, ?::date) + 1), 0)::int AS days
+       FROM membership_freezes
+      WHERE tenant_id = ${T} AND membership_id = ? AND kind = 'freeze'
+        AND from_on <= ?::date AND until_on >= ?::date`,
+    [last, first, fromPublicId("membership", membershipId), last, first],
+  );
+  return Number(rows[0]?.days ?? 0);
+}
+
+/**
+ * Step 1 (inside the freeze's writeOp): record the pause and extend the live lots. Answers the
+ * lots extended.
+ */
 export async function extendLotsForFreeze(tx: Tx, w: FreezeWindow): Promise<number> {
+  await recordFreeze(tx, w);
   const athlete = fromPublicId("athlete", w.athleteId);
   await lockAthleteUnits(tx, athlete);
   const lots = await tx.em.execute<{ id: string; expires_on: string }[]>(
@@ -279,10 +334,21 @@ export const adminPauseMembership = api(
     }),
 );
 
+export interface PauseSuggestion {
+  /** Suggest an injury pause (from the medical status word only). */
+  suggestInjuryPause: boolean;
+  /** The calendar year `daysUsedThisYear` counts (today's). */
+  year: number;
+  /** Freeze days this membership already used in `year`; injury pauses not counted (ACA-671). */
+  daysUsedThisYear: number;
+}
+
 /**
- * `GET /commerce/admin/memberships/:id/pause-suggestion` — whether to suggest an injury pause:
- * only the medical status word ("injured") is read, never a diagnosis or note, and only for a
- * running membership. The desk decides.
+ * `GET /commerce/admin/memberships/:id/pause-suggestion` — what the desk needs before a pause:
+ * whether to suggest an injury pause (only the medical status word "injured" is read, never a
+ * diagnosis or note, and only for a running membership) and the freeze days the membership already
+ * used this year, so the review can say what is left of the yearly allowance (ACA-671). The desk
+ * decides.
  */
 export const membershipPauseSuggestion = api(
   {
@@ -291,19 +357,24 @@ export const membershipPauseSuggestion = api(
     method: "GET",
     path: "/commerce/admin/memberships/:id/pause-suggestion",
   },
-  async (req: { id: string }): Promise<{ suggestInjuryPause: boolean }> =>
+  async (req: { id: string }): Promise<PauseSuggestion> =>
     guard(async () => {
       const a = me();
       staff(a, "orders.manage");
       fromPublicId("membership", req.id);
       const m = await readScoped(a, (em) => em.findOne(MembershipRow, { id: req.id as never }));
       if (!m) throw coded.notFound("commerce_membership_not_found", "membership not found");
-      if (m.status !== "active" && m.status !== "past_due") return { suggestInjuryPause: false };
+      const year = Number(today().slice(0, 4));
+      const daysUsedThisYear = await readScoped(a, (em) => freezeDaysUsedInYear(em, m.id, year));
+      if (m.status !== "active" && m.status !== "past_due")
+        return { suggestInjuryPause: false, year, daysUsedThisYear };
       const { athletes } = await medical.statusFor({ athleteIds: [m.athleteId] });
       // The status word only (available | injured | cleared); the note is never read here.
       const word = athletes.find((x) => x.athleteId === m.athleteId)?.status.status;
       return {
         suggestInjuryPause: suggestInjuryPause(word === "injured" ? "injured" : "available", false),
+        year,
+        daysUsedThisYear,
       };
     }),
 );

@@ -41,11 +41,12 @@ import {
   workspaceFromHost,
 } from "@/lib/workspace-host";
 import { landingUrl } from "@/lib/landing";
+import { bootstrapSeed, pendingInvite } from "@/lib/invite-flow";
 
 /*
  * Remote config gates (spec 042) for the console and its installed PWA.
  *
- *   <ConfigGate>         before sign-in: the Bootstrap Config (workspace / invite hint). A build
+ *   <ConfigGate>         before sign-in: the Bootstrap Config (workspace / host hint). A build
  *                        below `forceUpdateBelow` shows <UpdateScreen> and nothing else (1.4);
  *                        maintenance shows <MaintenanceScreen> and the http client refuses every
  *                        non-config call (1.3); below `minimumVersion` a dismissible notice once a
@@ -88,12 +89,6 @@ const subscribeVisibility = (onChange: (foreground: boolean) => void) => {
   return () => document.removeEventListener("visibilitychange", h);
 };
 
-/** The invite token on `/invite/accept?token=…` — a branding hint only. */
-export function inviteHint(): string | null {
-  if (typeof window === "undefined" || window.location.pathname !== "/invite/accept") return null;
-  return new URLSearchParams(window.location.search).get("token");
-}
-
 export function ConfigGate({ children }: { children: ReactNode }) {
   const { t } = useI18n();
   const track = useTrack();
@@ -101,10 +96,10 @@ export function ConfigGate({ children }: { children: ReactNode }) {
     () => ({
       platform: "web",
       version: APP_VERSION,
-      // Same hint as useAuthAcademy, so both share one bootstrap request.
+      // Same hint as useAuthAcademy, so both share one bootstrap request. An invite is never a
+      // hint (ACA-2144: its code is read once and exchanged; lib/invite-flow.ts).
       hint: {
         workspace: currentWorkspaceHint(),
-        invite: inviteHint(),
         host: currentCustomDomainHint(),
       },
     }),
@@ -112,7 +107,11 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   );
   const [cached] = useState(cachedBootstrap);
   const [mountedAt] = useState(() => Date.now());
-  const q = useBootstrapConfig(input, cached);
+  // A tab in the middle of an invite (ACA-2145): a stored config answered another page, so its
+  // academy never seeds this one.
+  const invited = pendingInvite();
+  const [seed] = useState(() => bootstrapSeed(cached, invited));
+  const q = useBootstrapConfig(input, seed);
   useConfigForeground(subscribeVisibility);
 
   const live = q.isFetchedAfterMount && q.status === "success";
@@ -129,12 +128,12 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   // With nothing live, a cache older than 7 days is not used (defaults instead).
   const config = live || source.source === "cache" ? q.data : undefined;
   setMaintenance(config?.status ?? null);
-  // An invite's academy is not this tab's: only a host (or ?workspace=) hint names it.
-  setHostAcademy(input.hint?.invite ? null : (config?.academy?.id ?? null));
+  // Only a host (or ?workspace=) hint names this tab's academy.
+  setHostAcademy(config?.academy?.id ?? null);
 
   // An old workspace slug (changed within 90 days) brands the academy under its new slug: move
   // the browser there, path kept (ADR 0014 §2). Live answers only, never a cached one.
-  const movedTo = live && !input.hint?.invite ? (config?.academy?.slug ?? null) : null;
+  const movedTo = live ? (config?.academy?.slug ?? null) : null;
   useEffect(() => {
     const to = movedTo ? movedWorkspaceUrl(window.location.href, movedTo) : null;
     if (to) window.location.replace(to);
@@ -143,8 +142,8 @@ export function ConfigGate({ children }: { children: ReactNode }) {
   const tracked = useRef<string | null>(null);
   useEffect(() => {
     if (!q.data || !live) return;
-    storeBootstrap(q.data);
-  }, [q.data, live]);
+    storeBootstrap(invited ? { ...q.data, academy: null } : q.data);
+  }, [q.data, live, invited]);
   useEffect(() => {
     const outcome = live ? "network" : failed ? source.source : null;
     if (!outcome || tracked.current === outcome) return;
@@ -199,7 +198,7 @@ export function ConfigGate({ children }: { children: ReactNode }) {
       ?.available === true;
 
   if (decision === "force") return <UpdateScreen url={policy?.updateUrl ?? null} />;
-  if (live && unknownHost && !q.data?.academy && !input.hint?.invite) return <AcademyNotFound />;
+  if (live && unknownHost && !q.data?.academy) return <AcademyNotFound />;
   if (maintenance)
     return (
       <MaintenanceScreen
@@ -268,7 +267,7 @@ export function UpdateScreen({ url }: { url: string | null }) {
 /** An academy host no academy answers to (unknown, closed, or a custom domain not live yet). */
 export function AcademyNotFound() {
   const { t } = useI18n();
-  const app = CONSOLE_APEX ? `https://app.${CONSOLE_APEX}/sign-in` : "/sign-in";
+  const app = CONSOLE_APEX ? `https://console.${CONSOLE_APEX}/sign-in` : "/sign-in";
   return (
     <FullScreen>
       <h1 className="type-h2">{t("console.configGate.notFoundTitle")}</h1>

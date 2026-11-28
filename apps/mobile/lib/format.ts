@@ -1,10 +1,16 @@
+import { bindMoneyLocale } from "@academorix/domain";
 import { createI18n, type Digits } from "@academorix/i18n";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
+import { MOBILE_CATALOGS } from "./catalogs";
+
 import {
-  ACADEMORIX_CATALOGS,
-  ACADEMORIX_LOCALES,
-  type AcademorixLocale,
-  type AcademorixMessageKey,
-} from "@academorix/i18n/definitions";
+  dateByPref,
+  DEFAULT_FORMAT_PREFS,
+  numberIntl,
+  prefsKey,
+  type FormatPrefs,
+} from "@/lib/format-preferences";
 
 /*
  * Date / time / relative helpers shared by the screens. They are plain functions (no hook), so
@@ -16,6 +22,8 @@ interface Env {
   /** Intl tag for dates and numbers. */
   intl: string;
   t: (key: AcademorixMessageKey, values?: Record<string, string | number>) => string;
+  /** A catalogue line by a key built at run time, or `fallback` when there is none. */
+  dynamic: (key: string, fallback: string, values?: Record<string, string | number>) => string;
   /** The catalog language ("en", "ar", "ru"). */
   lang: string;
 }
@@ -26,7 +34,7 @@ function makeEnv(locale: AcademorixLocale, digits: Digits): Env {
   const lang = ACADEMORIX_LOCALES.get(locale).catalog;
   const i18n = createI18n<AcademorixLocale, AcademorixMessageKey>({
     locales: ACADEMORIX_LOCALES,
-    catalogs: ACADEMORIX_CATALOGS,
+    catalogs: MOBILE_CATALOGS,
     locale,
     digits,
   });
@@ -34,11 +42,13 @@ function makeEnv(locale: AcademorixLocale, digits: Digits): Env {
     lang,
     intl: lang === "en" ? `en-GB-u-nu-${digits}` : `${lang}-u-nu-${digits}`,
     t: i18n.t as Env["t"],
+    dynamic: i18n.t.dynamic,
   };
 }
 
 let env: Env = makeEnv(ACADEMORIX_LOCALES.defaultLocale, "latn");
 let envKey = `${ACADEMORIX_LOCALES.defaultLocale}|latn`;
+bindMoneyLocale(env.intl);
 
 /** Called by `AppI18n` whenever the language or digits change. Idempotent and cheap. */
 export function bindFormatLocale(locale: AcademorixLocale, digits: Digits): void {
@@ -48,6 +58,8 @@ export function bindFormatLocale(locale: AcademorixLocale, digits: Digits): void
   if (!next) envCache.set(key, (next = makeEnv(locale, digits)));
   env = next;
   envKey = key;
+  // Money follows the language too (ACA-2127): the currency symbol is the language's, not "AED" everywhere.
+  bindMoneyLocale(next.intl);
 }
 
 /** The Intl tag of the app language ("en" → en-GB). */
@@ -56,9 +68,20 @@ export const intlLocale = (): string => env.intl;
 /** Translate a catalog key with the bound language (for helpers that are not hooks). */
 export const tr: Env["t"] = (key, values) => env.t(key, values);
 
-/** A number in the app language's digits and separators. */
+/** A catalogue line by a key built at run time (`error.code.<code>`), or `fallback`, in the bound language. */
+export const trDynamic: Env["dynamic"] = (key, fallback, values) =>
+  env.dynamic(key, fallback, values);
+
+let prefs: FormatPrefs = DEFAULT_FORMAT_PREFS;
+
+/** Called by `FormatPreferences` with the member's number and date choices (F2). Idempotent. */
+export function bindFormatPreferences(next: FormatPrefs): void {
+  if (prefsKey(next) !== prefsKey(prefs)) prefs = next;
+}
+
+/** A number in the app language's digits and the member's separator choice (1,234.5 · 1.234,5 · 1 234,5). */
 export function formatNumber(n: number, o?: Intl.NumberFormatOptions): string {
-  return n.toLocaleString(env.intl, o);
+  return n.toLocaleString(numberIntl(prefs.numberFormat, env.intl), o);
 }
 
 const sameDay = (a: Date, b: Date) =>
@@ -95,10 +118,12 @@ export function longDate(iso: string): string {
   });
 }
 
+/** A date with its year, in the member's date choice (31/12/2026 · 12/31/2026 · 2026-12-31 · 31 Dec 2026), else the language's own. */
 export function shortDate(isoDate: string): string {
-  return new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate).toLocaleDateString(
-    env.intl,
-    { day: "numeric", month: "short", year: "numeric" },
+  const d = new Date(isoDate.length === 10 ? `${isoDate}T12:00:00` : isoDate);
+  return (
+    dateByPref(d, prefs.dateFormat, env.intl) ??
+    d.toLocaleDateString(env.intl, { day: "numeric", month: "short", year: "numeric" })
   );
 }
 

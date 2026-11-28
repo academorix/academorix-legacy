@@ -14,7 +14,7 @@ import { pushRecipient } from "./providers/preview";
 import { outboxTenant, recordOutbox } from "./test-outbox";
 import { isWebPushToken, parseWebPushToken, sendWebPush } from "./web-push";
 import { isDemoWorldAddress } from "../../lib/seed/demo-accounts";
-import { reviewSeedAllowed } from "../../lib/seed/policy";
+import { demoAddressesSuppressed } from "../../lib/seed/policy";
 
 /*
  * Channel adapters. Each returns sent / failed / bounced / skipped — never throws for a provider
@@ -150,7 +150,7 @@ export async function sendEmail(input: EmailInput): Promise<SendOutcome> {
   // The demo world (local, development, staging — owner decision 2026-10-04) uses fictional
   // addresses: never hand those to the real provider. Production holds only the App Store
   // review academy, whose people (other than its two sign-in accounts) are at review.example.com.
-  if (reviewSeedAllowed(appMeta().environment) && isDemoWorldAddress(input.to)) {
+  if (demoAddressesSuppressed(appMeta().environment) && isDemoWorldAddress(input.to)) {
     info("email not sent: demo-world address", {
       to: redact(input.to),
       subject: input.subject,

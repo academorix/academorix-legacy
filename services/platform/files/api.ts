@@ -1,12 +1,11 @@
 import { createHash } from "node:crypto";
 
-import { storageRefusalBytes, validateFile } from "@academorix/domain";
+import { SITE_IMAGE_MIMES, storageRefusalBytes, validateFile } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { ObjectNotFound } from "encore.dev/storage/objects";
 import { config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -16,20 +15,35 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { assertStorageRoom } from "../../lib/plan-limits";
 import { readOnlyError, suspendedError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
-import { brandAssetUrl, publishBrandAsset } from "./brand-assets";
+import {
+  brandAssetUrl,
+  isBrandAsset,
+  publishBrandAsset,
+  SITE_SHARE_IMAGE_PURPOSE,
+} from "./brand-assets";
 import { careFiles, variantKey } from "./bucket";
-import { isDerivable, isVariant, removeVariants } from "./derive";
+import { SITE_IMAGE_VARIANTS, VARIANTS, isDerivable, isVariant } from "./derive";
 import { idempotencyStore } from "./cache";
 import { FileRow, type FileEntity } from "./entities";
 import { fileDerive, fileUploaded, type FileUploadedV1 } from "./events";
 import { EXPORT_PURPOSE, scheduleExportExpiry } from "./exports";
+import { cleanupRows, recordCleanup, tryRemoveObjects, type CleanupKey } from "./object-cleanup";
 import { getOrm } from "./orm";
 import { isReusable, reuseFingerprint, reuseSince, sha256Of } from "./reuse";
 import { dequeueScan, enqueueScan, SCANNING_UNAVAILABLE_MESSAGE, scanAvailable } from "./scan";
 import { isSanitizedSvg, MAX_SVG_BYTES, SVG_MIME } from "./svg-sanitize";
 import { issueUploadUrl } from "./upload";
+import { hasPdfMagic, needsPdfMagic, NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE } from "./pdf-magic";
+import { SITE_DOWNLOAD_MIME, SITE_DOWNLOAD_PURPOSE } from "./site-download-purpose";
+import { SITE_IMAGE_PURPOSE } from "./site-image-purpose";
 import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
-import { FAKE_PART_BYTES, MATCH_VIDEO_PURPOSE, videoStorage } from "./video-storage";
+import { REMOVING_STATUS, withStorageRetry } from "./storage-retry";
+import {
+  FAKE_PART_BYTES,
+  MATCH_VIDEO_PURPOSE,
+  removeFromVideoBucket,
+  videoPartKeys,
+} from "./video-storage";
 
 /** Highlight clips and reels (video.highlights): private, signed only through their owner. */
 export const HIGHLIGHT_PURPOSES: ReadonlySet<string> = new Set([
@@ -108,7 +122,40 @@ const PURPOSES = [
   // signs only the derived copy through `ownedFileUrl(s)`; never readable through `downloadUrl`
   // except by its uploader.
   "staff_official_photo",
+  // A document an academy sends for review of a requirement. Private, scanned, never public, never a
+  // variant; once attached it belongs to that one record for good (ONE_OWNER_PURPOSES) and is
+  // deleted with it. `downloadUrl` answers its uploader and, once attached, the academy's owners /
+  // admins (`mayRead`); reviewers get it only through the owner service's `ownedFileUrl` (the file's
+  // owner and purpose must match). Two owner services attach it:
+  // - tenancy (ACA-2165): the Requirements page's items (trade licence, owner / coach identity, a
+  //   signatory's authority letter); tenancy signs the reviewer's links as the academy.
+  // - verification (ACA-2444): the requirement register (trade licence, proof of address,
+  //   background check, sender name letter); Ops reviewers get a 5-minute link, every opening
+  //   audited.
+  "requirement_document",
+  // marketing (ACA-712, SEO audit A5): the website's share image (link previews). Marketing
+  // attaches it to the academy (`attachSiteShareImage`, `site.content.edit`); only its EXIF-free
+  // 1024 px copy then goes to the public bucket (`brand-assets.ts`). Images only.
+  SITE_SHARE_IMAGE_PURPOSE,
+  // marketing (sites revamp, content contract §2): a picture on the academy's public website.
+  // JPEG / PNG / WebP only; marketing attaches it to the site and signs only its EXIF-free
+  // derived widths (192 / 480 / 750 / 960 / 1600) for `GET /sites/image`, after its own consent check.
+  SITE_IMAGE_PURPOSE,
+  // marketing (sites revamp wave 3f): a PDF on the academy's public website (a download
+  // section). PDF only; marketing attaches it to the site and signs it for
+  // `GET /sites/download/:key` only while a visitor can see the section.
+  SITE_DOWNLOAD_PURPOSE,
 ] as const;
+
+/**
+ * Purposes whose original is never signed by `ownedFileUrl`: only a derived variant, so EXIF /
+ * GPS never leaves (community photos, staff official photos, website pictures).
+ */
+const VARIANT_ONLY: ReadonlySet<string> = new Set([
+  "community_media",
+  "staff_official_photo",
+  SITE_IMAGE_PURPOSE,
+]);
 
 /**
  * Safety records (owner rule, November 2026: child safety is never metered and never locked by a
@@ -191,7 +238,8 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
   sizeBytes: f.sizeBytes,
   sha256: f.sha256 ?? null,
   storage: "object",
-  url: brandAssetUrl(f),
+  // ACA-1081 (CTO 26 Nov): no address for a file still being checked or found infected.
+  url: f.status === "clean" ? brandAssetUrl(f) : null,
   uploadedBy: f.uploadedBy,
   uploadedAt: (f.uploadedAt ?? f.createdAt).toISOString(),
   status: f.status,
@@ -203,7 +251,7 @@ export const fileWire = (f: FileEntity): StoredFileWire => ({
  * Bytes the academy keeps (inside `withTenant`); quarantined files were removed from the bucket,
  * and an export's file is gone within a day, so neither counts against the plan.
  */
-async function storedBytes(em: EntityManager): Promise<number> {
+export async function storedBytes(em: EntityManager): Promise<number> {
   const [r] = await em.execute<{ used: string }[]>(
     `SELECT COALESCE(SUM(size_bytes), 0)::text AS used FROM files
       WHERE status NOT IN ('infected', 'unscannable')
@@ -268,6 +316,10 @@ async function reuseEarlier(
   try {
     const bytes = await careFiles.download(src.objectKey);
     if (bytes.length !== req.sizeBytes || sha256Of(bytes) !== sha) return null;
+    // The earlier verdict was for another purpose: a purpose with a content rule (a website
+    // download must be a PDF) checks the identical bytes again before the copy is made.
+    if (needsPdfMagic(req.purpose) && !hasPdfMagic(bytes))
+      throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
     const f = await withTenant(orm, a, async (em) => {
       if (allowance !== null)
         assertRoomFor(req.purpose, allowance, await storedBytes(em), req.sizeBytes);
@@ -301,7 +353,11 @@ async function reuseEarlier(
       changes: [
         { field: "mime", after: f.mime, class: "internal" },
         { field: "sizeBytes", after: f.sizeBytes, class: "internal" },
-        { field: "reusedFrom", after: src.id, class: "internal" },
+        // Not for safeguarding evidence: the source is the reporter's own earlier upload, whose
+        // event names them (ACA-2200).
+        ...(f.purpose === "safeguarding_evidence"
+          ? []
+          : [{ field: "reusedFrom", after: src.id, class: "internal" as const }]),
       ],
       idempotencyKey: req.idempotencyKey,
     });
@@ -346,6 +402,18 @@ export const requestUpload = api(
         throw readOnlyError();
       if (!(PURPOSES as readonly string[]).includes(req.purpose))
         throw coded.invalidArgument("files_unknown_purpose", "unknown purpose");
+      // A website picture is a JPEG, PNG or WebP photo (no PDF, HEIC, SVG or audio).
+      if (
+        req.purpose === SITE_IMAGE_PURPOSE &&
+        !(SITE_IMAGE_MIMES as readonly string[]).includes(req.mime)
+      )
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "A website picture must be a JPEG, PNG or WebP image",
+        );
+      // A website download is a PDF (canvas EditorEmbedBlocks).
+      if (req.purpose === SITE_DOWNLOAD_PURPOSE && req.mime !== SITE_DOWNLOAD_MIME)
+        throw coded.invalidArgument("files_invalid_argument", "A website download must be a PDF");
       // Audio is admitted only as a message's voice note (≤ 5 MB, ≤ 5 minutes); it takes the
       // same scan queue as every upload and is not attachable or downloadable before a verdict.
       // An SVG only as the academy logo, behind the flag (V10); off, it is refused as before.
@@ -364,6 +432,12 @@ export const requestUpload = api(
         { voice: req.purpose === "message", allowSvg },
       );
       if (why) throw coded.invalidArgument("files_invalid_argument", why);
+      // A share image is a picture a link preview shows: never a PDF (ACA-712).
+      if (req.purpose === SITE_SHARE_IMAGE_PURPOSE && !req.mime.startsWith("image/"))
+        throw coded.invalidArgument(
+          "files_invalid_argument",
+          "The share image must be a picture (JPEG, PNG, WebP or HEIC)",
+        );
       // No scanner in this environment (ACA-2192): refuse before any row, link or object exists;
       // an upload stored here would sit in `scanning` forever and never be served.
       if (!scanAvailable())
@@ -481,18 +555,19 @@ export const completeUpload = api(
         throw readOnlyError();
       fromPublicId("file", req.fileId);
       let event: FileUploadedV1 | null = null;
+      let refusedKey = null as string | null;
       const out = await withTenant(await getOrm(), a, async (em) => {
         const f = await em.findOne(FileRow, { id: req.fileId as never });
         if (!f || f.uploadedBy !== a.userID)
           throw coded.notFound("files_file_not_found", "file not found");
         if (f.status !== "pending") return fileWire(f);
         // A link issued before the scanner went away (ACA-2192): nothing is kept to sit unscanned.
+        // The pending row goes too (ACA-2224), or it would count against storage for good; it is
+        // removed in this transaction and the refusal is thrown after it commits.
         if (!scanAvailable()) {
-          await careFiles.remove(f.objectKey).catch(() => undefined);
-          throw coded.failedPrecondition(
-            "files_scanning_unavailable",
-            SCANNING_UNAVAILABLE_MESSAGE,
-          );
+          refusedKey = f.objectKey;
+          await em.nativeDelete(FileRow, { id: f.id });
+          return null;
         }
         if (!(await careFiles.exists(f.objectKey)))
           throw coded.failedPrecondition(
@@ -519,6 +594,11 @@ export const completeUpload = api(
             "files_uploaded_file_does_not_match_what",
             "The uploaded file doesn't match what was declared",
           );
+        }
+        if (needsPdfMagic(f.purpose) && !hasPdfMagic(await careFiles.download(f.objectKey))) {
+          // Finding 47: a website download declared as a PDF must start like one (size is checked above).
+          await careFiles.remove(f.objectKey).catch(() => undefined);
+          throw coded.invalidArgument(NOT_A_PDF_CODE, NOT_A_PDF_MESSAGE);
         }
         f.status = "scanning";
         f.uploadedAt = new Date();
@@ -548,8 +628,12 @@ export const completeUpload = api(
         });
         return fileWire(f);
       });
+      if (refusedKey !== null) {
+        await careFiles.remove(refusedKey).catch(() => undefined);
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
+      }
       if (event) await fileUploaded.publish(event);
-      return out;
+      return out!;
     }),
 );
 
@@ -578,12 +662,19 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     (f.purpose === "entity_document" &&
       f.ownerId !== null &&
       can(a, "settings.tenant.view", null)) ||
+    // A requirement document (ACA-2165: licence, identity, authority letter), once tenancy attached
+    // it to the requirement item: the academy's owners / admins who see its Requirements page.
+    (f.purpose === "requirement_document" &&
+      f.ownerId !== null &&
+      can(a, "settings.tenant.view", null)) ||
     // A staff profile photo, once its owner (tenancy's staff record) attached it, is shown
     // across the academy — rosters, the family app's coach card, the front desk — so any
     // member of the tenant may read it (`withTenant` above already bounds the tenant).
     (f.purpose === "profile_photo" && f.ownerId !== null) ||
     // The academy logo, once the saved theme attached it, brands every member's shell.
     (f.purpose === "brand_logo" && f.ownerId !== null) ||
+    // The website's share image, once marketing attached it to the academy: it is public anyway.
+    (f.purpose === SITE_SHARE_IMAGE_PURPOSE && f.ownerId !== null) ||
     // A stylised avatar's render / model (row 12.25), once development attached it to the
     // athlete: development only hands the id to members who can see that athlete.
     ((f.purpose === "avatar_render" || f.purpose === "avatar_model") && f.ownerId !== null) ||
@@ -620,7 +711,10 @@ function mayRead(a: AuthData, f: FileEntity): boolean {
     // uploader.
     HIGHLIGHT_PURPOSES.has(f.purpose) ||
     // A skills challenge clip is sealed the same way (only the worker reads it).
-    f.purpose === SKILL_CLIP_PURPOSE;
+    f.purpose === SKILL_CLIP_PURPOSE ||
+    // A media item taken down (ACA-893: staff with media.manage, or a consent withdrawal) is
+    // signed for nobody, its uploader included, from the moment it is hidden.
+    f.hiddenAt != null;
   return allowed && !sealed;
 }
 
@@ -647,7 +741,8 @@ export const downloadUrl = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: fileId as never }),
       );
-      if (!f || !mayRead(a, f)) throw coded.notFound("files_file_not_found", "file not found");
+      if (!f || !mayRead(a, f) || f.status === REMOVING_STATUS)
+        throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition(
           "files_failed_precondition",
@@ -699,22 +794,75 @@ export const fileStatus = api(
 const ONE_OWNER_PURPOSES: ReadonlySet<string> = new Set([
   "community_media",
   "staff_official_photo",
+  // An identity or licence document belongs to one requirement item for good (ACA-2165).
+  "requirement_document",
+  SITE_IMAGE_PURPOSE,
+  SITE_DOWNLOAD_PURPOSE,
 ]);
 
 /**
  * Purposes whose `removeOwnedFiles` reports a failed object deletion instead of logging it and
- * dropping the row (other purposes keep their best-effort removal, unchanged).
+ * dropping the row (other purposes keep their best-effort removal, unchanged): a staff official
+ * photo, and a pickup person's photo (special category; account erasure removes the erased
+ * guardian's own one, so a bucket failure must roll the erasure back for a retry instead of
+ * leaving the photo in the bucket with no row pointing at it — task list 0.17, ACA-826).
  */
-const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set(["staff_official_photo"]);
+const STRICT_REMOVAL_PURPOSES: ReadonlySet<string> = new Set([
+  "staff_official_photo",
+  "pickup_photo",
+  // A website picture may show children and is deleted when photo consent is withdrawn: the
+  // original and every width must be gone, or the row stays and the removal is retried.
+  SITE_IMAGE_PURPOSE,
+]);
 
-/** Remove one object; already gone counts as removed, anything else throws. */
-async function removeObjectStrict(key: string) {
-  try {
-    await careFiles.remove(key);
-  } catch (e) {
-    if (e instanceof ObjectNotFound || (e as Error | undefined)?.name === "ObjectNotFound") return;
-    throw e;
+/**
+ * Every width a strict-removal purpose can have, recorded on the row or not: a derive that failed
+ * or crashed between two uploads leaves widths in the bucket while the row's list is still short,
+ * so the strict path deletes by the full list, as tenant erasure does (erasure.ts). An absent
+ * width counts as removed (`withStorageRetry`), so this is idempotent.
+ */
+const STRICT_REMOVAL_WIDTHS: readonly string[] = [
+  ...new Set<string>([...VARIANTS, ...SITE_IMAGE_VARIANTS]),
+];
+
+/**
+ * Remove a strict purpose's objects (the original and every width it can have) and its scan queue
+ * entry. Runs with no transaction open; each delete is retried (storage-retry.ts) and an object
+ * already gone counts as removed. A delete that still fails throws, so the rows stay `removing`
+ * for the owner's retry (review 2026-11-14, H4).
+ */
+export async function removeStrictFile(f: FileEntity): Promise<void> {
+  // Every possible width, not only the recorded ones: an unrecorded orphan of a child's picture
+  // must not outlive the row (the recorded list can be shorter than the bucket).
+  const widths = new Set<string>([...STRICT_REMOVAL_WIDTHS, ...f.variants.filter(isVariant)]);
+  for (const key of [f.objectKey, ...[...widths].map((v) => variantKey(f.objectKey, v))])
+    await withStorageRetry(() => careFiles.remove(key));
+  await dequeueScan(f.objectKey);
+}
+
+/**
+ * Every bucket object a file row stands for, so `removeOwnedFiles` can record the ones whose
+ * removal failed before the row goes (C-12): the original (a video is stored only as parts under
+ * it, `video-storage.ts`), the derived variants, and, for an academy logo or the site's share
+ * image, the public `brand-assets` copy (the original unless it is an SVG, which is never
+ * published, and its variants: `brand-assets.ts`). A key that was never published counts as gone.
+ */
+export function fileObjectKeys(
+  f: Pick<FileEntity, "purpose" | "ownerId" | "objectKey" | "mime" | "sizeBytes" | "variants">,
+): CleanupKey[] {
+  const keys: CleanupKey[] = [];
+  const care = (objectKey: string) => keys.push({ bucket: "care-files", objectKey });
+  if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+    for (const k of videoPartKeys(f.objectKey, f.sizeBytes, FAKE_PART_BYTES)) care(k);
+  else care(f.objectKey);
+  const variants = f.variants.filter(isVariant);
+  for (const v of variants) care(variantKey(f.objectKey, v));
+  if (isBrandAsset(f)) {
+    const brand = (objectKey: string) => keys.push({ bucket: "brand-assets", objectKey });
+    if (f.mime !== SVG_MIME) brand(f.objectKey);
+    for (const v of variants) brand(variantKey(f.objectKey, v));
   }
+  return keys;
 }
 
 /** Attach uploaded files to a record and grant its readers (messaging, documents). */
@@ -752,7 +900,9 @@ export const attachFiles = api(
             { lockMode: LockMode.PESSIMISTIC_WRITE },
           );
           // Only the uploader's own files can be attached by their request.
-          if (!f || f.uploadedBy !== a.userID)
+          // A file being removed (removeOwnedFiles, erasure) is as good as gone.
+          // A media item taken down (ACA-893) is gone for every new record too.
+          if (!f || f.uploadedBy !== a.userID || f.status === REMOVING_STATUS || f.hiddenAt)
             throw coded.notFound("files_file_not_found", "file not found");
           if (req.purposes && !req.purposes.includes(f.purpose))
             throw coded.invalidArgument(
@@ -779,7 +929,8 @@ export const attachFiles = api(
           // of that post's purge and publish it again. Indistinguishable from a missing file.
           // A staff official photo likewise belongs to one staff record (review 2026-11-14, M3):
           // re-attached elsewhere it would stop signing for the first record while that record
-          // still counted as having an approved photo. A second record needs its own upload.
+          // still counted as having an approved photo. A second record needs its own upload. A
+          // website picture belongs to its academy's site for good.
           if (ONE_OWNER_PURPOSES.has(f.purpose) && f.ownerId && f.ownerId !== req.ownerId)
             throw coded.notFound("files_file_not_found", "file not found");
           f.ownerId = req.ownerId;
@@ -814,6 +965,16 @@ export const grantReaders = api(
  * business entity): the objects leave the bucket and the rows go, so no reader can download them
  * afterwards. Bounded to one purpose so an owner can only remove its own kind of file; `fileIds`
  * narrows it to some of them (absent = all).
+ *
+ * No storage call runs inside an open transaction (F34, ACA-1700): (1) a short transaction reads
+ * the rows and marks them `removing`, so from then on no URL is signed for them, they can't be
+ * attached and a scan verdict leaves them alone (it acts on `scanning` only); (2) the objects
+ * leave the bucket, each delete retried; (3) a second short transaction drops the rows. A strict
+ * purpose whose delete still fails throws and its rows stay `removing` (never served), so the
+ * owner keeps its record of the deletion and retries; an object already gone counts as removed,
+ * so the retry finishes. Every other purpose records the keys whose delete still failed in
+ * `object_cleanup` in the transaction that drops the rows (C-12, ACA-1779), so the hourly sweep
+ * retries them instead of the objects being lost; its answer does not change.
  */
 export const removeOwnedFiles = api(
   {
@@ -832,34 +993,47 @@ export const removeOwnedFiles = api(
       const a = tenantCaller();
       if (req.fileIds?.length === 0) return { removed: 0 };
       for (const id of req.fileIds ?? []) fromPublicId("file", id);
-      return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.find(FileRow, {
+      const orm = await getOrm();
+      // (1) Read and mark, in one short transaction.
+      const rows = await withTenant(orm, a, async (em) => {
+        const found = await em.find(FileRow, {
           ownerId: req.ownerId,
           purpose: req.purpose,
           ...(req.fileIds ? { id: { $in: req.fileIds as never[] } } : {}),
         });
-        for (const f of rows) {
-          // A match video is stored in parts (video-storage.ts).
-          if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
-            await videoStorage().remove(f.objectKey, f.sizeBytes, FAKE_PART_BYTES);
-          if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) {
-            // Reported, not swallowed: the error rolls back and every row stays, so the owner
-            // keeps its record of the deletion and retries; an object already gone counts as
-            // removed, so the retry finishes (review 2026-11-14, H4).
-            await removeObjectStrict(f.objectKey);
-            for (const v of f.variants.filter(isVariant))
-              await removeObjectStrict(variantKey(f.objectKey, v));
-          } else {
-            await careFiles
-              .remove(f.objectKey)
-              .catch((e) => warn("files: remove failed", { fileId: f.id, error: String(e) }));
-            await removeVariants(f.objectKey, f.variants);
-          }
+        if (found.length)
+          await em.nativeUpdate(
+            FileRow,
+            { id: { $in: found.map((f) => f.id) } },
+            { status: REMOVING_STATUS },
+          );
+        return found;
+      });
+      if (!rows.length) return { removed: 0 };
+      // (2) The bucket, with no transaction open. A strict failure throws here: the rows stay
+      // `removing` for the owner's retry (review 2026-11-14, H4). Any other purpose keeps the
+      // keys whose delete still failed, for the sweep (C-12).
+      const left: CleanupKey[] = [];
+      for (const f of rows) {
+        // A video's copy in the real bucket goes with that bucket's own part layout (K10); its parts
+        // in care-files (the local fake) are among `fileObjectKeys`. A real bucket error throws:
+        // the rows stay `removing` for the owner's retry.
+        if (f.purpose === MATCH_VIDEO_PURPOSE || f.purpose === SKILL_CLIP_PURPOSE)
+          await removeFromVideoBucket(f.objectKey, f.sizeBytes);
+        if (STRICT_REMOVAL_PURPOSES.has(f.purpose)) await removeStrictFile(f);
+        else {
+          left.push(...(await tryRemoveObjects(fileObjectKeys(f))));
           await dequeueScan(f.objectKey);
         }
-        if (rows.length) await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
-        return { removed: rows.length };
+      }
+      // (3) Drop the rows and record what is left in a second short transaction, so the row
+      // delete and the record of its leftover objects commit together. If it fails, the rows
+      // stay `removing` and the retry finds their objects already gone.
+      await withTenant(orm, a, async (em) => {
+        await recordCleanup(em, cleanupRows(a.tenantID, "removed_owned", left));
+        await em.nativeDelete(FileRow, { id: { $in: rows.map((f) => f.id) } });
       });
+      return { removed: rows.length };
     }),
 );
 
@@ -917,7 +1091,7 @@ export const fileContent = api(
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, { id: req.fileId as never }),
       );
-      if (!f || f.uploadedBy !== req.uploadedBy)
+      if (!f || f.uploadedBy !== req.uploadedBy || f.hiddenAt)
         throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
@@ -943,6 +1117,10 @@ const GENERATED: Record<string, readonly string[]> = {
   // permission bypass), and removed after a day (`exports.ts`).
   export: ["text/csv", "text/plain"],
   link_preview: ["image/jpeg", "image/png", "image/webp"],
+  // Sites revamp wave 3f: the picture of a video or social post on an academy's website, copied
+  // by marketing under the SSRF guard (never hotlinked). Owned by the site (`site`) like an
+  // uploaded website picture; only its EXIF-free derived widths are ever signed.
+  [SITE_IMAGE_PURPOSE]: ["image/jpeg", "image/png", "image/webp"],
   // Brand import (safety finding #26): the website's logo, downloaded by tenancy under its SSRF
   // guard. Stored UNATTACHED (ownerId null) for its uploader, exactly like a member's upload:
   // the theme save attaches it, and only then does it go public. Never SVG.
@@ -976,11 +1154,21 @@ export const storeGenerated = api(
   }): Promise<{ file: StoredFileWire }> =>
     guard(async () => {
       const a = tenantCaller();
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
+      // generated file takes the scan queue too, so refuse first (before the kind check), before any object or row exists. It
+      // would sit in `scanning` forever, never served; the owning service shows its own failure.
+      if (!scanAvailable())
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       if (!GENERATED[req.purpose]?.includes(req.mime))
         throw coded.invalidArgument(
           "files_unknown_generated_file_kind",
           "unknown generated file kind",
         );
+      // No scanner in this environment (ACA-2223, the same gate as an upload, ACA-2192): a
+      // generated file takes the scan queue too, so refuse before any object or row exists. It
+      // would sit in `scanning` forever, never served; the owning service shows its own failure.
+      if (!scanAvailable())
+        throw coded.failedPrecondition("files_scanning_unavailable", SCANNING_UNAVAILABLE_MESSAGE);
       const bytes = Buffer.from(req.base64, "base64");
       const isExport = req.purpose === EXPORT_PURPOSE;
       const unattached = req.purpose === "brand_logo";
@@ -1051,16 +1239,23 @@ export const storeGenerated = api(
  * photos for whoever may see the goal (row 2.33). The caller's own check happens there.
  */
 export const ownedFileUrl = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-url" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is a signed link to a child's photo, reel or clip: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-url",
+  },
   async (req: {
     fileId: string;
     ownerId: string;
     purpose: string;
     /**
      * A derived size ("256" | "1024": WebP, EXIF / GPS stripped) where the file has one; the
-     * original is signed while it has none. A community photo (`community_media`) and a staff
-     * official photo (`staff_official_photo`) are the exception: only ever a variant, so while it
-     * isn't made yet (or none is asked for) the answer is `failed_precondition`, never the
+     * original is signed while it has none. A community photo (`community_media`), a staff
+     * official photo (`staff_official_photo`) and a website picture (`site_image`) are the
+     * exception: only ever a variant, so while it isn't made yet (or none is asked for) the
+     * answer is `failed_precondition`, never the
      * original's URL.
      */
     variant?: string;
@@ -1077,16 +1272,17 @@ export const ownedFileUrl = api(
           purpose: req.purpose,
         }),
       );
-      if (!f) throw coded.notFound("files_file_not_found", "file not found");
+      // Taken down (ACA-893): hidden from every surface at once.
+      if (!f || f.hiddenAt) throw coded.notFound("files_file_not_found", "file not found");
       if (f.status !== "clean")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       // A staff official photo is only ever its derived copy, never the original.
       if (req.variant == null && f.purpose === "staff_official_photo")
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       if (
-        req.variant != null &&
-        (f.purpose === "community_media" || f.purpose === "staff_official_photo") &&
-        !f.variants.includes(req.variant)
+        (req.variant != null && VARIANT_ONLY.has(f.purpose) && !f.variants.includes(req.variant)) ||
+        // A website picture is signed only as one of its widths, never as the original.
+        (req.variant == null && f.purpose === SITE_IMAGE_PURPOSE)
       )
         throw coded.failedPrecondition("files_this_file_is_not_ready", "This file is not ready");
       const key =
@@ -1107,7 +1303,13 @@ export const ownedFileUrl = api(
  * made yet is left out, never answered with its original. At most 300 files per call.
  */
 export const ownedFileUrls = api(
-  { expose: false, auth: true, method: "POST", path: "/internal/files/owned-urls" },
+  {
+    expose: false,
+    auth: true,
+    sensitive: true, // the response is signed links to children's files: never in a trace
+    method: "POST",
+    path: "/internal/files/owned-urls",
+  },
   async (req: {
     items: { fileId: string; ownerId: string }[];
     purpose: string;
@@ -1128,7 +1330,7 @@ export const ownedFileUrls = api(
       const expiresAt = new Date(Date.now() + DOWNLOAD_TTL_S * 1000).toISOString();
       const urls: { fileId: string; url: string; expiresAt: string }[] = [];
       for (const f of rows) {
-        if (f.ownerId !== owners.get(f.id) || f.status !== "clean") continue;
+        if (f.ownerId !== owners.get(f.id) || f.status !== "clean" || f.hiddenAt) continue;
         if (!f.variants.includes(req.variant)) continue;
         const signed = await careFiles.signedDownloadUrl(variantKey(f.objectKey, req.variant), {
           ttl: DOWNLOAD_TTL_S,

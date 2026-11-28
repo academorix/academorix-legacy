@@ -1,12 +1,13 @@
 #!/usr/bin/env bash
 # The full run's checks that no other CI job runs: repository and catalogue checks, every generator's
-# --check, the tools' own tests, a secret scan and the pilot specs. .github/workflows/full-checks.yml
+# --check (the service declarations among them), the tools' own tests, a secret scan and the pilot specs. .github/workflows/full-checks.yml
 # runs exactly this script; box 2 runs it locally the same way.
 #
 #   tools/scripts/full-checks.sh                 static checks + tools tests + secret scan
 #   tools/scripts/full-checks.sh static          the repository, catalogue and generator checks
 #   tools/scripts/full-checks.sh tools           the tools' own tests
-#   tools/scripts/full-checks.sh secrets         gitleaks over the whole git history (.gitleaks.toml)
+#   tools/scripts/full-checks.sh secrets         gitleaks over the train's own history and tree
+#                                                (ci/scripts/secret-scan.sh train, .gitleaks.toml)
 #   tools/scripts/full-checks.sh pilot           the two pilot specs (tests/e2e/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
@@ -48,6 +49,10 @@ static_checks() {
   run "repo:check" pnpm repo:check
   run "structure:check" pnpm structure:check
   run "settings:gen:check" pnpm settings:gen:check
+  # Every service.declaration.ts against its generated files and the service's endpoints: an endpoint that is
+  # neither generated nor listed under handWritten fails here (ACA-2464: the attendance outbox relay, ACA-197 x
+  # ACA-1729, reached a train because nothing ran this).
+  run "gen:service:check" pnpm gen:service:check
   run "gen:client:check" pnpm gen:client:check
   run "gen:contract:check" pnpm gen:contract:check
   run "gen:hooks:check" pnpm gen:hooks:check
@@ -55,6 +60,8 @@ static_checks() {
   run "api:registry:check" pnpm api:registry:check
   run "api:inventory --check" pnpm api:inventory --check
   run "api:catalogue:check" pnpm api:catalogue:check
+  # No exposed write gated by a role name alone (holdsRole, seesAll, raw role ===): the catalogue's roleGates.
+  run "api:role-gates:check" pnpm api:role-gates:check
   run "events:catalogue:check" pnpm events:catalogue:check
   run "events:check" pnpm events:check
   run "queries:check" pnpm queries:check
@@ -63,6 +70,10 @@ static_checks() {
   run "privacy:field-classes:check" pnpm privacy:field-classes:check
   run "addons:facts:check" pnpm addons:facts:check
   run "guides:check" pnpm guides:check
+  # The legal documents (ACA-2547): every version's sources against their SHA256SUMS, the served
+  # v1.0.1 modules current, and the frozen v1.0 still rendering byte for byte what production served
+  # (CTO, FIG-88: the condition for accepting the hash proof of v1.0 is that this runs on every train).
+  run "legal:check" pnpm legal:check
   run "ai-deps:check" pnpm ai-deps:check
 }
 
@@ -79,14 +90,24 @@ tools_tests() {
   run "guides:test" pnpm guides:test
   run "ai-deps:test" pnpm ai-deps:test
   run "hooks:test" pnpm hooks:test
+  # The merge tools' own tests, among them the drift test that every generated-file check above has
+  # a regen-after-merge step (platform-foundations, the lead's train 6 finding).
+  run "merge:tools:test" pnpm merge:tools:test
 }
 
 secret_scan() {
-  # The whole history, as the config says (.gitleaks.toml); findings are redacted. A shallow clone
-  # scans only what it has: CI fetches the full history.
-  # -v prints each finding (file, line, rule, commit) so a red run says what to fix; --redact keeps
-  # the matched value out of the log.
-  run "gitleaks" gitleaks git --config .gitleaks.toml --redact -v --no-banner .
+  # The train's OWN history (HEAD's commits on none of origin/development, origin/main) and the tree
+  # HEAD tracks, never another branch (ACA-2237: CI's checkout fetches every branch, and one fixture
+  # on another lane's branch turned every train red). The every-ref scan is secrets-all-refs.yml,
+  # nightly and by hand. Findings name file, line, rule and commit; the value is redacted.
+  run "gitleaks (the train's own history and tree)" bash ci/scripts/secret-scan.sh train
+  # The scan's own test, with gitleaks required: a scope change that lets another branch in again,
+  # or a key inside the range out, fails here.
+  if command -v node >/dev/null 2>&1; then
+    run "secret-scan test" env SECRET_SCAN_TEST_REQUIRE_GITLEAKS=1 node --test ci/scripts/secret-scan.test.mjs
+  else
+    echo "::notice::node not on PATH: the secret-scan test runs in ci.yml (pnpm ci:scripts:test)"
+  fi
 }
 
 pilot_specs() {

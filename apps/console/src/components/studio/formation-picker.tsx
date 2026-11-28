@@ -95,7 +95,7 @@ export function FormationPicker({
                   key={f.id}
                   aria-pressed={value === f.id}
                   className={clsx(
-                    "flex flex-col items-stretch gap-1 rounded-lg border p-1.5 text-start type-caption font-semibold transition-colors disabled:opacity-50",
+                    "flex flex-col items-stretch gap-1 rounded-control border p-1.5 text-start type-caption font-semibold transition-colors disabled:opacity-50",
                     value === f.id
                       ? "border-accent bg-accent/10 text-foreground"
                       : "border-border hover:bg-surface-secondary",

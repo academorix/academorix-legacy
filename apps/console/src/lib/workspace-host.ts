@@ -52,6 +52,27 @@ export function workspaceAddress(
   return { url, label: url.replace(/^https?:\/\//, "") };
 }
 
+/** The apex production serves workspaces under (`<slug>.academorix.com`). */
+export const PRODUCTION_APEX: string = DEFAULT_APEX.production!;
+
+/**
+ * ACA-2155: the workspace address in this environment's real form, for Settings. `subdomain` is
+ * false where the environment has no workspace hosts (staging needs a two-level wildcard
+ * certificate for `<slug>.staging.…`), so the address is this console with `?workspace=`;
+ * `production` is the production-style address it stands for (`<slug>.academorix.com`).
+ */
+export function workspaceAddressForms(
+  slug: string,
+  origin: string = typeof window === "undefined" ? "" : window.location.origin,
+  apex: string = CONSOLE_APEX,
+): { current: { url: string; label: string }; subdomain: boolean; production: string } {
+  return {
+    current: workspaceAddress(slug, origin, apex),
+    subdomain: apex !== "",
+    production: `${slug}.${PRODUCTION_APEX}`,
+  };
+}
+
 /** Same rules as sign-up: format plus the reserved list (`www`, `app`, `auth`, `ops` …). */
 export function isWorkspaceSlug(s: string): boolean {
   return workspaceSlugProblem(s) === null;
@@ -113,7 +134,7 @@ export function currentWorkspaceHint(): string | null {
 
 /**
  * Where a finished sign-in continues (ADR 0014 §1): on the sign-in host it is the academy host
- * the person came from (`?workspace=`, already a validated slug) or `app.`; elsewhere null —
+ * the person came from (`?workspace=`, already a validated slug) or `console.`; elsewhere null —
  * stay on this host. `next` is a same-origin path (`safeNext`).
  */
 export function afterSignInUrl(

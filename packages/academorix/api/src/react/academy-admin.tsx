@@ -3,7 +3,7 @@ import type { Id } from "@academorix/domain";
 
 import type { CreateApiKeyInput, CustomDomainPurpose } from "../academy-admin";
 import { newIdempotencyKey } from "../idempotency";
-import type { EndpointSpec } from "../endpoint-registry";
+import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { useApi } from "./api-context";
 import { useEndpointMutation } from "./endpoint-hooks";
 
@@ -131,6 +131,15 @@ export const useVerifyCustomDomain = () => {
     mutationFn: (input: { domainId: Id<"customDomain"> }) =>
       api.verifyCustomDomain({ ...input, idempotencyKey: newIdempotencyKey() }),
     onSettled: () => qc.invalidateQueries({ queryKey: academyAdminKeys.domains }),
+  });
+};
+
+/** "Send these steps by email": the DNS records to the caller's address or the one given. */
+export const useEmailCustomDomainSteps = () => {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (input: { domainId: Id<"customDomain">; to?: string }) =>
+      api.emailCustomDomainSteps(withIdempotencyKey(input)),
   });
 };
 

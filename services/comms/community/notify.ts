@@ -9,6 +9,7 @@ import { iam, notifications, people, safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import type { Em } from "./context";
 import { authAs } from "../../lib/synthetic-auth";
+import { ownLoginOf } from "../../lib/own-login";
 import { AthleteFactRow, FollowRow } from "./entities";
 
 /*
@@ -113,7 +114,11 @@ export async function followersOf(
       communityAthleteInAudience(f, scopePath),
     );
     const inAudience = new Set(facts.map((f) => f.athleteId as string));
-    for (const f of facts) if (f.selfUserId) allowed.add(f.selfUserId as string);
+    // G-1: an own login copied while an academy allowed 8 reaches nothing under 13.
+    for (const f of facts) {
+      const own = ownLoginOf(f.selfUserId, f.dateOfBirth);
+      if (own) allowed.add(own);
+    }
     if (inAudience.size) {
       const ids = [...inAudience];
       const pairs = new Set<string>();

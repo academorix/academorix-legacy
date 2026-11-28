@@ -1,12 +1,14 @@
 "use client";
 
-import { useEffect, useState } from "react";
+import { useMemo, useSyncExternalStore } from "react";
 
 import { Cta } from "../../kit/cta";
+import { FOOTER_LEGAL_ID, browserEnv, createStickyWatch } from "../sticky-watch";
 
 /**
  * The phone's sticky action bar (`.ld-sticky`, shown below 768px only): "Book a demo", always in
- * reach once the hero's own actions have scrolled away, so a view never shows two lime actions.
+ * reach once the hero's own actions have scrolled away, so a view never shows two lime actions, and
+ * out of the way once the footer's legal line is in view, so it never covers the last line (ACA-2360).
  */
 export function StickyBar({
   watchId,
@@ -21,19 +23,8 @@ export function StickyBar({
   href: string;
   text: string;
 }) {
-  const [show, setShow] = useState(false);
-  useEffect(() => {
-    const el = document.getElementById(watchId);
-    if (!el) {
-      setShow(true);
-      return;
-    }
-    const io = new IntersectionObserver(([e]) => {
-      if (e) setShow(!e.isIntersecting && e.boundingClientRect.top < 0);
-    });
-    io.observe(el);
-    return () => io.disconnect();
-  }, [watchId]);
+  const watch = useMemo(() => createStickyWatch(browserEnv, watchId, FOOTER_LEGAL_ID), [watchId]);
+  const show = useSyncExternalStore(watch.subscribe, watch.getSnapshot, () => false);
   return (
     <aside aria-label={label} className="ld-sticky home-sticky" data-show={show ? "" : undefined}>
       <Cta block href={href} size="lg" track="cta.home.sticky.demo">

@@ -15,12 +15,14 @@ import { warn } from "encore.dev/log";
 import { createHmac } from "node:crypto";
 import { files, iam, notifications, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { pushToStaff } from "../../lib/staff-push";
 import { recordAudit } from "./audit-publish";
+import { getOrm } from "./orm";
 import {
   AccessRow,
   AthleteRow,
@@ -75,11 +77,29 @@ export const ERASED_NAME = "Deleted user";
 
 // --- tenants ----------------------------------------------------------------------------------
 
-export async function rememberTenant(em: Em, tenantId: string): Promise<void> {
-  await em.execute(
+/** Tenants whose `known_tenants` row this process has committed (the insert is then skipped). */
+const knownTenants = new Set<string>();
+
+/**
+ * Record the academy in `known_tenants` (global, ids and times only), committed at once. Call it
+ * BEFORE opening the transaction it precedes, never inside one: it takes its own connection, and a
+ * pooled connection asked for while a transaction holds another can starve the pool.
+ *
+ * The photo re-ask window (consent-policy.ts `reaskWindow`, ACA-1883) upserts the same row on its
+ * own connection, and a write reads that policy inside its transaction (the session view's roster,
+ * a consent answer). With the row inserted, uncommitted, by the write's own transaction, that
+ * upsert waited for a commit that was waiting for it: an academy's first safety write hung for
+ * good, holding its connection and the row (a desk check-in, a coach's stage mark). Committed
+ * first, the row is never held by an open transaction.
+ */
+export async function rememberTenant(tenantId: string): Promise<void> {
+  if (knownTenants.has(tenantId)) return;
+  const own = (await getOrm()).em.fork().getConnection();
+  await own.execute(
     "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
     [fromPublicId("tenant", tenantId)],
   );
+  knownTenants.add(tenantId);
 }
 
 // --- settings ---------------------------------------------------------------------------------
@@ -134,9 +154,10 @@ export async function childIdsOf(em: Em, userId: string): Promise<Set<string>> {
   return new Set(rows.map((r) => r.athleteId as string));
 }
 
+/** The caller's own athlete record; none under 13 (G-1), even for a login stored earlier. */
 export async function selfAthleteOf(em: Em, userId: string): Promise<string | null> {
   const x = await em.findOne(AthleteRow, { athleteUserId: userId as never });
-  return x ? x.id : null;
+  return x && ownLoginOf(x.athleteUserId, x.dateOfBirth) ? x.id : null;
 }
 
 export async function isGuardianOf(em: Em, userId: string, athleteId: string): Promise<boolean> {
@@ -561,7 +582,8 @@ export type AccessResource =
   | "documents"
   | "incident"
   | "safeguarding_case"
-  | "ai_draft";
+  | "ai_draft"
+  | "video_match";
 
 const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   profile: "athlete",
@@ -571,6 +593,7 @@ const TARGET_BY_RESOURCE: Record<AccessResource, string> = {
   incident: "incident",
   safeguarding_case: "safeguarding_case",
   ai_draft: "athlete",
+  video_match: "athlete",
 };
 
 /**
@@ -586,6 +609,8 @@ export async function recordAccess(
   reason: string,
   eventId: string | null,
   audit: AuthData | null,
+  /** For a safeguarding case read: the case, which the audit event names instead of the child. */
+  caseRef?: { id: string; reference: string },
 ): Promise<void> {
   const recent = await em.findOne(AccessRow, {
     actorUserId: actor.userId as never,
@@ -607,20 +632,31 @@ export async function recordAccess(
     reason,
     eventId: (eventId ?? null) as never,
   });
-  if (audit)
-    await recordAudit(audit, tenantId, {
-      action: "record.viewed",
-      scopePath: athlete.scopePath,
-      target: {
-        type: TARGET_BY_RESOURCE[resource],
-        id: athlete.id,
-        // No child name on a safeguarding read: the audit log is wider than the DSL rota.
-        label: resource === "safeguarding_case" ? null : athlete.firstName,
-        athleteId: athlete.id,
-        eventId,
-      },
-      reason,
-    });
+  if (!audit) return;
+  if (resource === "safeguarding_case") {
+    // A read of a safeguarding case names the CASE on the chain, never the child (ACA-2200): no
+    // athlete id, no name, no free text. Without the case it writes nothing (fails closed).
+    if (caseRef)
+      await recordAudit(audit, tenantId, {
+        action: "record.viewed",
+        scopePath: athlete.scopePath,
+        target: { type: "safeguarding_case", id: caseRef.id, label: caseRef.reference },
+        reason: null,
+      });
+    return;
+  }
+  await recordAudit(audit, tenantId, {
+    action: "record.viewed",
+    scopePath: athlete.scopePath,
+    target: {
+      type: TARGET_BY_RESOURCE[resource],
+      id: athlete.id,
+      label: athlete.firstName,
+      athleteId: athlete.id,
+      eventId,
+    },
+    reason,
+  });
 }
 
 /**

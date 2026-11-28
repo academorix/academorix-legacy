@@ -1,14 +1,14 @@
-import type * as BedrockSdk from "@ai-sdk/amazon-bedrock";
+import type * as BedrockMantleSdk from "@ai-sdk/amazon-bedrock/mantle";
 import type * as AnthropicSdk from "@ai-sdk/anthropic";
 import type * as AiSdk from "ai";
 import type { LanguageModel, ToolSet } from "ai";
 
 import {
-  converseFetch,
-  echoConverse,
-  type ConverseScript,
-  type ConverseSeen,
-} from "../../lib/ai/bedrock-converse-fake";
+  echoMantle,
+  mantleFetch,
+  type MantleScript,
+  type MantleSeen,
+} from "../../lib/ai/bedrock-mantle-fake";
 import { BEDROCK_REGION } from "./bedrock-policy";
 import {
   MODEL_ID,
@@ -32,17 +32,18 @@ import {
 
 // The SDKs load on the first model call, not at startup (ACA-2096: one 512 MiB process).
 const aiSdk = lazyRequire<typeof AiSdk>("ai");
-const bedrockSdk = lazyRequire<typeof BedrockSdk>("@ai-sdk/amazon-bedrock");
+const bedrockMantleSdk = lazyRequire<typeof BedrockMantleSdk>("@ai-sdk/amazon-bedrock/mantle");
 const anthropicSdk = lazyRequire<typeof AnthropicSdk>("@ai-sdk/anthropic");
 
 /*
  * The text engine: one call shape over the Vercel AI SDK core, whichever provider the academy
  * uses — the Claude API through `@ai-sdk/anthropic` (no AI Gateway), or Z.ai GLM-5 on Amazon
- * Bedrock through `@ai-sdk/amazon-bedrock` (the Converse API on `bedrock-runtime` in eu-north-1,
+ * Bedrock through `@ai-sdk/amazon-bedrock/mantle` (the OpenAI-compatible Chat Completions API on
+ * the `bedrock-mantle` endpoint in eu-north-1,
  * the Bedrock API key as the bearer token). Under `encore test` a deterministic fake answers
  * instead (it echoes what it was sent, so tests can assert exactly what would have reached a
  * provider) — selected only by the test environment, never by input. Bedrock's fake is the real
- * Bedrock SDK over a Converse-shaped `fetch` (lib/ai/bedrock-converse-fake.ts), so its request
+ * Bedrock Mantle SDK over a Mantle-shaped `fetch` (lib/ai/bedrock-mantle-fake.ts), so its request
  * and tool-call mapping are tested too.
  */
 
@@ -109,9 +110,13 @@ const usageOf = (u: { inputTokens?: number; outputTokens?: number } | undefined)
 });
 
 /**
- * The provider model. Bedrock: the Converse API (model-agnostic) in `region` with the API key as
- * the bearer token. The key is always non-empty here (checked by the callers): with an empty key
- * the SDK would fall back to environment credentials, which this app never uses.
+ * The provider model. Bedrock: the Mantle endpoint's Chat Completions API
+ * (`https://bedrock-mantle.{region}.api.aws/v1/chat/completions`) with the Bedrock API key as the
+ * bearer token. Not the Converse API on `bedrock-runtime`: there Z.ai GLM-5 answers
+ * "Operation not allowed" (400 ValidationException) for our AWS account, whose on-demand Converse
+ * quota for GLM-5 is 0 and not adjustable, while Mantle serves it in the same Region (26 Nov
+ * 2026). Same model, same Region. The key is always non-empty here (checked by the callers):
+ * with an empty key the SDK would fall back to environment credentials, which this app never uses.
  */
 function model(
   p: AiProvider,
@@ -122,26 +127,28 @@ function model(
 ): LanguageModel {
   const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? bedrockSdk().createAmazonBedrock({ region, apiKey, ...f })(modelId)
+    ? bedrockMantleSdk()
+        .createBedrockMantle({ region, apiKey, ...f })
+        .chat(modelId)
     : anthropicSdk().createAnthropic({ apiKey, ...f })(modelId);
 }
 
 /** Tests only: what the fake Bedrock answers (null = the echo). */
-let converseOverride: ((seen: ConverseSeen) => ConverseScript) | null = null;
+let mantleOverride: ((seen: MantleSeen) => MantleScript) | null = null;
 
 /**
  * The Bedrock test seam (fake-ai.ts `scriptBedrock`): while set, Bedrock calls run the real
- * Bedrock SDK over the Converse-shaped fake, ahead of `overrideEngine` / `overrideStepModel`.
+ * Bedrock Mantle SDK over the Mantle-shaped fake, ahead of `overrideEngine` / `overrideStepModel`.
  * Refuses outside `test`.
  */
-export function overrideBedrockConverse(next: ((seen: ConverseSeen) => ConverseScript) | null) {
-  if (next && !isTestEnv()) throw new Error("overrideBedrockConverse is for tests only");
-  converseOverride = next;
+export function overrideBedrockMantle(next: ((seen: MantleSeen) => MantleScript) | null) {
+  if (next && !isTestEnv()) throw new Error("overrideBedrockMantle is for tests only");
+  mantleOverride = next;
 }
 
 /** The fake Bedrock model under `encore test` (never a real key: the fake checks the shape only). */
 function fakeBedrockModel(modelId: string, region: string): LanguageModel {
-  return model("bedrock", "test", modelId, region, converseFetch(converseOverride ?? echoConverse));
+  return model("bedrock", "test", modelId, region, mantleFetch(mantleOverride ?? echoMantle));
 }
 
 /**
@@ -201,16 +208,36 @@ export function providerFailure(e: unknown): {
   message: string;
 } {
   const code = (e as { statusCode?: unknown } | null)?.statusCode;
-  const raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
+  let raw = e instanceof Error ? `${e.name}: ${e.message}` : String(e);
   let type: string | null = null;
   const body = (e as { responseBody?: unknown } | null)?.responseBody;
   if (typeof body === "string") {
     try {
-      const t = (JSON.parse(body) as { error?: { type?: unknown } }).error?.type;
+      const parsed = JSON.parse(body) as {
+        error?: { type?: unknown; message?: unknown };
+        message?: unknown;
+      };
+      const t = parsed.error?.type;
       type = typeof t === "string" ? t.slice(0, 40) : null;
+      // Bedrock Mantle parses errors as OpenAI's `{ error: { message } }`; a Bedrock-style
+      // `{ message }` body leaves only the status text in the SDK's message, so keep the body's
+      // (for the reason code only: it is never logged).
+      const m = parsed.error?.message ?? parsed.message;
+      if (typeof m === "string" && !raw.includes(m)) raw = `${raw} (${m})`;
     } catch {
       type = null;
     }
+  }
+  // Bedrock's body is `{ message }` only; its exception name (ValidationException, …) is in the
+  // `x-amzn-errortype` header, before the first ":". A name, never the provider's text.
+  if (type === null) {
+    const headers = (e as { responseHeaders?: unknown } | null)?.responseHeaders;
+    const amzn =
+      headers && typeof headers === "object"
+        ? (headers as Record<string, unknown>)["x-amzn-errortype"]
+        : undefined;
+    const name = typeof amzn === "string" ? amzn.split(":")[0]!.trim() : "";
+    type = /^[A-Za-z]{1,40}$/.test(name) ? name : null;
   }
   return {
     status: typeof code === "number" ? code : 0,
@@ -259,15 +286,17 @@ export function engineFor(
   modelId: string = MODEL_ID[p],
   geo: InferenceGeo = DEFAULT_INFERENCE_GEO,
   region: string = BEDROCK_REGION,
+  /** The academy's own key (academy-keys.ts, AI-D11); absent = the platform's secret. */
+  academyKey?: string,
 ): TextEngine {
-  if (p === "bedrock" && converseOverride && isTestEnv())
+  if (p === "bedrock" && mantleOverride && isTestEnv())
     return sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo);
   if (engineOverride) return engineOverride;
   if (usesFakeEngine())
     return p === "bedrock"
       ? sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo)
       : fakeEngine();
-  const apiKey = providerKey(p);
+  const apiKey = academyKey ?? providerKey(p);
   if (!apiKey)
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
@@ -435,13 +464,15 @@ export function stepModelFor(
   p: AiProvider,
   modelId: string = MODEL_ID[p],
   region: string = BEDROCK_REGION,
+  /** The academy's own key (academy-keys.ts, AI-D11); absent = the platform's secret. */
+  academyKey?: string,
 ): StepModel {
-  if (p === "bedrock" && converseOverride && isTestEnv())
+  if (p === "bedrock" && mantleOverride && isTestEnv())
     return fakeBedrockModel(modelId, region) as StepModel;
   if (stepOverride) return stepOverride;
   if (usesFakeEngine())
     return p === "bedrock" ? (fakeBedrockModel(modelId, region) as StepModel) : fakeStepModel();
-  const apiKey = providerKey(p);
+  const apiKey = academyKey ?? providerKey(p);
   if (!apiKey)
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",

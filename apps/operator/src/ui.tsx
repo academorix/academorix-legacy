@@ -1,27 +1,19 @@
 import { ArrowRotateRight, CircleCheck, CircleExclamation, Magnifier } from "@gravity-ui/icons";
 import { EmptyState } from "@heroui-pro/react/empty-state";
 import { Timeline } from "@heroui-pro/react/timeline";
-import {
-  Alert,
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Label,
-  SearchField,
-  Separator,
-  Skeleton,
-  Table,
-  TextArea,
-  TextField,
-  ToggleButton,
-  ToggleButtonGroup,
-} from "@heroui/react";
-import { useState, type ReactNode } from "react";
+import { Alert, Button, Label, SearchField, Separator, Skeleton, Table } from "@heroui/react";
+import { useState, type ComponentProps, type ReactNode } from "react";
 
+import { FitSegment } from "./components/fit-segment";
+import { Spot } from "./components/website/spot";
+import { OpsDialogFrame, OpsReasonField } from "./components/ops-dialog";
+import { Panel } from "./components/panel";
 import { PageActions } from "./components/page-actions";
+import { MultiPicker } from "./components/picker";
+import { useReasonRule } from "./components/reason-rule";
 import { nextChoices } from "./lib/choice";
 import { useT } from "./lib/i18n";
+import { reasonOkFor } from "./lib/reason-rule";
 
 /* Page header + the three states every screen has (docs/standards/ui.md §5). */
 
@@ -34,6 +26,7 @@ import { useT } from "./lib/i18n";
 export function PageHeader({
   title,
   badge,
+  info,
   description,
   actions,
   children,
@@ -41,6 +34,8 @@ export function PageHeader({
   title: string;
   /** Shown next to the title, e.g. an academy's lifecycle. */
   badge?: ReactNode;
+  /** The info icon right after the title (boards: Website words, Starter templates). */
+  info?: ReactNode;
   description?: ReactNode;
   actions?: ReactNode;
   children?: ReactNode;
@@ -49,7 +44,14 @@ export function PageHeader({
     <header className="flex flex-wrap items-end justify-between gap-3">
       <div className="min-w-0 space-y-1">
         <div className="flex flex-wrap items-center gap-3">
-          <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+          {info ? (
+            <span className="flex items-center gap-2">
+              <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+              {info}
+            </span>
+          ) : (
+            <h1 className="font-heading text-3xl font-extrabold uppercase">{title}</h1>
+          )}
           {badge}
         </div>
         {description ? <p className="max-w-3xl text-sm text-muted">{description}</p> : null}
@@ -127,7 +129,7 @@ export function Loading({ rows = 6 }: { rows?: number }) {
       role="status"
     >
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full" />
       ))}
     </div>
   );
@@ -169,11 +171,14 @@ export function LoadError({ onRetry, size = "lg" }: { onRetry: () => void; size?
 export function Empty({
   children,
   icon = "search",
+  art,
   size = "lg",
   announce = true,
 }: {
   children: ReactNode;
   icon?: "search" | "ok" | "none";
+  /** A brand illustration in place of the icon (the Website boards' states). */
+  art?: ComponentProps<typeof Spot>["name"];
   size?: "sm" | "lg";
   announce?: boolean;
 }) {
@@ -181,7 +186,11 @@ export function Empty({
   return (
     <EmptyState role={announce ? "status" : undefined} size={size}>
       <EmptyState.Header>
-        {icon === "none" ? null : (
+        {art ? (
+          <EmptyState.Media>
+            <Spot name={art} />
+          </EmptyState.Media>
+        ) : icon === "none" ? null : (
           <EmptyState.Media>
             {icon === "ok" ? (
               <CircleCheck aria-hidden className={`${iconSize} text-success`} />
@@ -278,16 +287,13 @@ export function Section({
   children: ReactNode;
 }) {
   return (
-    <section
-      aria-label={title}
-      className="space-y-3 rounded-lg border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={title}>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="font-heading text-lg font-bold uppercase">{title}</h2>
         {actions}
       </div>
       {children}
-    </section>
+    </Panel>
   );
 }
 
@@ -383,7 +389,11 @@ export function Facts({
   );
 }
 
-/** One choice out of a few: HeroUI ToggleButtonGroup (single), with a visible group label. */
+/**
+ * One choice out of a few: the library's Segment (L21), with a visible group label. At phone width
+ * the options stay equal parts while every label fits; when one would be cut, or there are more than
+ * four, it is the Picker. 36 px, level with the fields beside it in a filter row (L16).
+ */
 export function Choice<T extends string>({
   label,
   value,
@@ -398,25 +408,14 @@ export function Choice<T extends string>({
   return (
     <div className="space-y-1">
       <p className="text-sm font-medium">{label}</p>
-      <ToggleButtonGroup
-        disallowEmptySelection
-        aria-label={label}
-        className="flex-wrap"
-        selectedKeys={value === null ? [] : [value]}
-        selectionMode="single"
-        size="sm"
-        onSelectionChange={(keys) => {
-          const [next] = [...keys] as T[];
-          if (next !== undefined && next !== value) onChange(next);
+      <FitSegment
+        ariaLabel={label}
+        options={options}
+        value={value}
+        onChange={(next) => {
+          if (next !== value) onChange(next);
         }}
-      >
-        {options.map((o, i) => (
-          <ToggleButton key={o.id} id={o.id}>
-            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-            {o.label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
+      />
     </div>
   );
 }
@@ -439,8 +438,9 @@ export function ActionError({ error }: { error: unknown }) {
 }
 
 /**
- * Several choices: HeroUI ToggleButtonGroup (multiple), with a visible group label. A value not in
- * `options` is kept as is (see `nextChoices`).
+ * Several choices: the Picker in multiple mode (ui.md "One Picker, chosen by case"), with a visible
+ * label; the chosen options show as chips in the field. A value not in `options` is kept as is (see
+ * `nextChoices`). Segment is single choice only, so it never carries this case.
  */
 export function MultiChoice<T extends string>({
   label,
@@ -454,27 +454,15 @@ export function MultiChoice<T extends string>({
   onChange: (v: T[]) => void;
 }) {
   return (
-    <div className="space-y-1">
-      <p className="text-sm font-medium">{label}</p>
-      <ToggleButtonGroup
-        aria-label={label}
-        className="flex-wrap"
-        selectedKeys={value}
-        selectionMode="multiple"
-        size="sm"
-        onSelectionChange={(keys) => {
-          // Options' order, plus any value this build doesn't know (never dropped on save).
-          onChange(nextChoices(value, options, keys));
-        }}
-      >
-        {options.map((o, i) => (
-          <ToggleButton key={o.id} id={o.id}>
-            {i > 0 ? <ToggleButtonGroup.Separator /> : null}
-            {o.label}
-          </ToggleButton>
-        ))}
-      </ToggleButtonGroup>
-    </div>
+    <MultiPicker
+      label={label}
+      options={options}
+      value={value}
+      onChange={(ids) => {
+        // Options' order, plus any value this build doesn't know (never dropped on save).
+        onChange(nextChoices(value, options, ids));
+      }}
+    />
   );
 }
 
@@ -491,6 +479,7 @@ export function ReasonDialog({
   isPending,
   error,
   canConfirm = true,
+  wide,
   onClose,
   onConfirm,
   children,
@@ -503,6 +492,8 @@ export function ReasonDialog({
   isPending: boolean;
   error: unknown;
   canConfirm?: boolean;
+  /** A wider dialog, for a long text to edit. */
+  wide?: boolean;
   onClose: () => void;
   onConfirm: (reason: string) => void;
   children?: ReactNode;
@@ -510,55 +501,33 @@ export function ReasonDialog({
   const t = useT();
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
-  const reasonOk = reason.trim().length >= 10;
+  const rule = useReasonRule();
+  const reasonOk = reasonOkFor(rule, reason);
   const close = () => {
     setReason("");
     setTried(false);
     onClose();
   };
   return (
-    <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={(o) => (o ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[520px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
-            <AlertDialog.Heading>{title}</AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            {body ? <p className="text-sm text-muted">{body}</p> : null}
-            {children}
-            <TextField
-              isInvalid={tried && !reasonOk}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea maxLength={500} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.detail.reasonShort")}</FieldError>
-            </TextField>
-            <ActionError error={error} />
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isDisabled={!canConfirm}
-              isPending={isPending}
-              variant={danger ? "danger" : "primary"}
-              onPress={() => {
-                setTried(true);
-                if (reasonOk) onConfirm(reason.trim());
-              }}
-            >
-              {confirmLabel}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      canConfirm={canConfirm}
+      cancelLabel={t("ops.tenants.cancel")}
+      confirmLabel={confirmLabel}
+      danger={danger}
+      isOpen={isOpen}
+      isPending={isPending}
+      maxWidth={wide ? "sm:max-w-[760px]" : "sm:max-w-[520px]"}
+      title={title}
+      onClose={close}
+      onConfirm={() => {
+        setTried(true);
+        if (reasonOk) onConfirm(reason.trim());
+      }}
+    >
+      {body ? <p className="text-sm text-muted">{body}</p> : null}
+      {children}
+      <OpsReasonField invalid={tried && !reasonOk} value={reason} onChange={setReason} />
+      <ActionError error={error} />
+    </OpsDialogFrame>
   );
 }

@@ -1,6 +1,7 @@
 import {
   CONCERN_CATEGORIES,
   INCIDENT_KIND_LABELS,
+  RTP_STAGES,
   SESSION_STAGE_LABELS,
   advanceRtp as advanceRtpPlan,
   assignmentBlockedMessage,
@@ -12,23 +13,27 @@ import {
   currentStage,
   decidePickup,
   incidentReportedIntents,
+  isRtpStage,
   medicalAccess,
   medicalWindow,
   pickupBlockedIntents,
   pickupCompletedIntents,
+  rtpStaleAdvance,
+  rtpStaleAdvanceMessage,
   sessionStageIntents,
   staffIntents,
   validateConcern,
   validateIncidentDraft,
+  type MedicalCardDecision,
   type PickupPresentation,
   type SessionStage,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import { files } from "~encore/clients";
-import { api, type Header } from "encore.dev/api";
+import { api, type APIError, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { NO_LEAD_ROUTED_TO, tellOwnersNoLead } from "./no-lead";
@@ -90,14 +95,15 @@ import {
 import { incidentOr404, incidentViews } from "./family";
 import { incidentStaffRecipients } from "./incident-staff";
 import { notifyRtp } from "./rtp-notices";
+import { unversionedPhotoPolicy } from "./consent-policy";
 import { getOrm } from "./orm";
 import {
   alertView,
   broadcastView,
   consentEntries,
-  consentSet,
   credentialsOf,
   marksFor,
+  photoInForce,
   pickupEventView,
   ratioFor,
   toDomainAuth,
@@ -107,6 +113,7 @@ import type {
   ConcernReceiptWire,
   EmergencyBroadcastWire,
   IncidentWire,
+  MedicalAccessWire,
   SessionSafetyWire,
   VerifyPickupResultWire,
 } from "./wire";
@@ -114,30 +121,49 @@ import type {
 /*
  * Coach (and front-desk) endpoints: the session safety view, stage marks, the pickup decision at
  * the gate, incident reports, return-to-play progress, "I'm concerned", emergency roll-calls.
- * A session is reachable by a coach of its team (own-teams) or a desk with `reception.checkin`
- * on its node; anyone else gets not_found.
+ * A session is reachable by a coach of its team (own-teams), a coach ASSIGNED to it (its
+ * `coachStaffIds`, whichever team they coach; ACA-2202) or a desk with `reception.checkin` on its
+ * node; anyone else gets not_found. On duty for the medical card means assigned, never merely a
+ * coach of the team: the same rule as `services/care/medical` (`decide`).
  */
 
 const write = <T>(a: Caller, op: string, key: string | undefined, fn: (em: Em) => Promise<T>) =>
   idempotent(
     idempotencyStore,
     { tenant: a.tenantID, actor: idempotencyActor(a), op, key },
-    async () =>
-      withTenant(await getOrm(), a, async (em) => {
-        await rememberTenant(em, a.tenantID);
-        return fn(em);
-      }),
+    async () => {
+      // Committed before the write's transaction opens (core.ts `rememberTenant`).
+      await rememberTenant(a.tenantID);
+      return withTenant(await getOrm(), a, fn);
+    },
   );
 
-function sessionAccess(a: AuthData, s: Session) {
-  const coach = coachesTeam(a, s.team.id, s.scopePath);
-  const desk = can(a, "reception.checkin", s.scopePath);
-  return { coach, desk, any: coach || desk };
+/** The caller's staff record in this academy, from safety's own records (never the request). */
+async function myStaffId(a: Caller): Promise<string | null> {
+  return withTenant(await getOrm(), a, async (em) => {
+    const me = await staffOfUser(em, a.userID);
+    return me ? (me.id as string) : null;
+  });
 }
 
-export async function coachSession(a: AuthData, eventId: string) {
+/**
+ * Who the caller is for this session. `assigned`: their staff id is one of its coaches (ACA-2202;
+ * put there by scheduling: events.manage, the vetting gate, audited). An assigned coach of
+ * ANOTHER team is the session's coach too, as long as they are staff who take registers at all
+ * (`holdsAsStaff`, the permission a team coach is checked on); a coach of the team who is not
+ * assigned keeps their team's reach but is not on duty (`sessionView`).
+ */
+function sessionAccess(a: AuthData, s: Session, staffId: string | null) {
+  const assigned = staffId !== null && s.coachStaffIds.includes(staffId);
+  const coach =
+    coachesTeam(a, s.team.id, s.scopePath) || (assigned && holdsAsStaff(a, "attendance.take"));
+  const desk = can(a, "reception.checkin", s.scopePath);
+  return { coach, desk, assigned, any: coach || desk };
+}
+
+export async function coachSession(a: Caller, eventId: string) {
   const s = await sessionOr404(eventId);
-  const acc = sessionAccess(a, s);
+  const acc = sessionAccess(a, s, await myStaffId(a));
   if (!acc.any) throw coded.notFound("safety_session_not_found", "session not found");
   return { s, acc };
 }
@@ -151,6 +177,7 @@ type SessionRosterWire = SessionSafetyWire["roster"];
  */
 async function rosterViews(
   em: Em,
+  tenantId: string,
   sessions: readonly Session[],
 ): Promise<Map<string, SessionRosterWire>> {
   const allIds = [...new Set(sessions.flatMap((s) => s.roster.map((r) => r.athleteId)))];
@@ -160,6 +187,7 @@ async function rosterViews(
     sessions.map((s) => s.event.id),
   );
   const consents = await consentEntries(em, allIds);
+  const photoPolicy = await unversionedPhotoPolicy(tenantId);
   const auths = allIds.length
     ? await em.find(AuthorisationRow, { athleteId: { $in: allIds as never[] }, revokedAt: null })
     : [];
@@ -171,7 +199,7 @@ async function rosterViews(
   const mediaConsent = (athleteId: string) => {
     let v = photoConsent.get(athleteId);
     if (v === undefined) {
-      v = consentSet(consents, athleteId).photo.granted;
+      v = photoInForce(consents, athleteId, photoPolicy);
       photoConsent.set(athleteId, v);
     }
     return v;
@@ -213,24 +241,54 @@ async function rosterViews(
   return out;
 }
 
+/**
+ * The session's medical WINDOW only (ACA-2151 follow-up). This decision is for the session, not
+ * one child, and takes no consent, so its `cardScope` would say nothing true: it is left out. How
+ * much of a card a coach sees is medical's answer per child (`medicalCard` / `cardScope`).
+ */
+function sessionWindow(d: MedicalCardDecision): MedicalAccessWire {
+  return {
+    allowed: d.allowed,
+    basis: d.basis,
+    reason: d.reason,
+    eventId: d.eventId,
+    window: d.window ? { ...d.window } : null,
+  };
+}
+
 async function sessionView(
   em: Em,
   a: Caller,
   s: Session,
-  coach: boolean,
+  acc: { assigned: boolean },
 ): Promise<SessionSafetyWire> {
   const settings = await loadSettings(em, a.tenantID);
   const { ratio, staff, creds } = await ratioFor(em, s, settings);
   const ids = s.roster.map((r) => r.athleteId);
-  const roster = (await rosterViews(em, [s])).get(s.event.id)!;
+  const roster = (await rosterViews(em, a.tenantID, [s])).get(s.event.id)!;
   const now = new Date();
   const day = today();
+  // On duty (ACA-2202) = ASSIGNED to this session (whichever team they coach) and staff who may
+  // hold the medical card at all, as `services/care/medical` decides it. A coach of the team who
+  // is not one of this session's coaches is not on duty for it.
+  const assignedCoach = acc.assigned && holdsAsStaff(a, "medical.card.read");
   const staffById = new Map(staff.map((x) => [x.id as string, x]));
   // An alert that was never handed off ("Not sent") isn't active for anyone but console staff.
   const alerts = await em.find(BroadcastRow, { closedAt: null, notifiedAt: { $ne: null } });
+  // A recipient the hand-off hasn't reached yet (no `notified_at` of their own) doesn't see the alert;
+  // console staff and people who aren't recipients are unaffected.
+  const waiting = new Set(
+    (
+      await em.find(RecipientRow, {
+        userId: a.userID as never,
+        notifiedAt: null,
+        broadcastId: { $in: alerts.map((x) => x.id) as never[] },
+      })
+    ).map((r) => r.broadcastId as string),
+  );
   const active = [];
   for (const b of alerts.filter((x) => x.eventIds.includes(s.event.id)))
-    active.push(await alertView(em, b, a.userID));
+    if (isConsole(a) || !waiting.has(b.id as string)) active.push(await alertView(em, b, a.userID));
   return {
     session: sessionRef(s),
     ratio,
@@ -246,22 +304,25 @@ async function sessionView(
       };
     }),
     roster,
-    medical: medicalAccess({
-      viewerUserId: a.userID,
-      viewerRoles: rolesOf(a) as never,
-      isGuardian: false,
-      athleteId: ids[0] ?? "",
-      now,
-      sessions: [
-        {
-          eventId: s.event.id as never,
-          startsAt: s.event.startsAt,
-          endsAt: s.event.endsAt,
-          onDutyUserIds: coach ? [a.userID] : [],
-          athleteIds: ids,
-        },
-      ],
-    }),
+    medical: sessionWindow(
+      medicalAccess({
+        viewerUserId: a.userID,
+        viewerRoles: rolesOf(a) as never,
+        isGuardian: false,
+        athleteId: ids[0] ?? "",
+        now,
+        sessions: [
+          {
+            eventId: s.event.id as never,
+            startsAt: s.event.startsAt,
+            endsAt: s.event.endsAt,
+            // On duty means ASSIGNED to this session, not team membership (ACA-2202).
+            onDutyUserIds: assignedCoach ? [a.userID] : [],
+            athleteIds: ids,
+          },
+        ],
+      }),
+    ),
     canStart: ratio.ok,
     started: !!(await em.findOne(StartRow, { eventId: s.event.id as never })),
     activeAlerts: active,
@@ -280,16 +341,17 @@ export const sessionSafety = api(
     guard(async () => {
       const a = tenantCaller();
       const { s, acc } = await coachSession(a, eventId);
-      return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc.coach));
+      return withTenant(await getOrm(), a, (em) => sessionView(em, a, s, acc));
     }),
 );
 
 /**
  * Safety's rosters for up to 300 sessions at once (the desk board and the check-in station): the
  * `roster` part of `sessionSafety` for each session the caller may open there (a coach of its
- * team, or `reception.checkin` on its node). A session the caller may not open, an unknown id or
- * another academy's is left out, as `sessionSafety` answers not_found for it. One scheduling read
- * and one batched read per table, whatever the number of sessions. More than 300 is refused.
+ * team, a coach assigned to it, or `reception.checkin` on its node). A session the caller may not
+ * open, an unknown id or another academy's is left out, as `sessionSafety` answers not_found for
+ * it. One scheduling read and one batched read per table, whatever the number of sessions. More
+ * than 300 is refused.
  */
 export const sessionRosters = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/session-rosters" },
@@ -304,10 +366,11 @@ export const sessionRosters = api(
           "safety_300_sessions_per_call_at_most",
           "300 sessions per call at most",
         );
-      const sessions = (await sessionsByIds(ids)).filter((s) => sessionAccess(a, s).any);
+      const staffId = await myStaffId(a);
+      const sessions = (await sessionsByIds(ids)).filter((s) => sessionAccess(a, s, staffId).any);
       if (!sessions.length) return { rosters: [] };
       return withTenant(await getOrm(), a, async (em) => {
-        const rosters = await rosterViews(em, sessions);
+        const rosters = await rosterViews(em, a.tenantID, sessions);
         return {
           rosters: sessions.map((s) => ({ eventId: s.event.id, roster: rosters.get(s.event.id)! })),
         };
@@ -401,27 +464,27 @@ export const pickupPersonPhoto = api(
           "A pickup photo is shown only around the session",
         );
       const p = await withTenant(await getOrm(), a, async (em) => {
-        const p = await em.findOne(AuthorisationRow, {
+        const authorisation = await em.findOne(AuthorisationRow, {
           id: authorisationId as never,
           revokedAt: null,
         });
         if (
-          !p?.photoRef ||
-          !tryFromPublicId("file", p.photoRef) ||
-          !s.roster.some((r) => r.athleteId === p.athleteId)
+          !authorisation?.photoRef ||
+          !tryFromPublicId("file", authorisation.photoRef) ||
+          !s.roster.some((r) => r.athleteId === authorisation.athleteId)
         )
           throw coded.notFound("safety_photo_not_found", "photo not found");
         await recordAccess(
           em,
           { userId: a.userID, name: a.displayName, role: primaryRole(a) },
           a.tenantID,
-          await athleteOr404(em, p.athleteId),
+          await athleteOr404(em, authorisation.athleteId),
           "photos",
           `Pickup at ${s.event.title}`,
           s.event.id,
           a,
         );
-        return p;
+        return authorisation;
       });
       return files.ownedFileUrl({
         fileId: p.photoRef!,
@@ -590,7 +653,7 @@ export const advanceSession = api(
             );
         }
         await em.flush();
-        return sessionView(em, a, s, acc.coach);
+        return sessionView(em, a, s, acc);
       });
       await notify(intents);
       return result;
@@ -1000,6 +1063,12 @@ async function incidentStaffIntents(
   }
 }
 
+/** Adds one field detail beside the stable code (the client reads `rtpStage` to name the stage). */
+function withDetail(e: APIError, d: { field: string; message: string }): APIError {
+  const prev = (e.details ?? {}) as { fields?: unknown[] };
+  return e.withDetails({ ...prev, fields: [...(prev.fields ?? []), d] });
+}
+
 export const advanceRtp = api(
   {
     expose: true,
@@ -1011,10 +1080,21 @@ export const advanceRtp = api(
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     incidentId: string;
+    /**
+     * The stage the caller saw in progress when they confirmed (CN-24). When the plan has moved
+     * since, the advance is refused (`aborted`, `safety_rtp_already_moved`, naming where the plan
+     * is now) instead of skipping a stage. Older clients that send none keep the plain advance.
+     */
+    fromStage?: string;
   }): Promise<IncidentWire> =>
     guard(async () => {
       const a = tenantCaller();
-      let step: { recordId: string; athleteId: string } | null = null;
+      if (req.fromStage !== undefined && !isRtpStage(req.fromStage))
+        throw coded.invalidArgument(
+          "safety_rtp_unknown_stage",
+          `fromStage is one of ${RTP_STAGES.map((s) => s.stage).join(", ")}`,
+        );
+      let step: { recordId: string; athleteId: string; cleared: boolean } | null = null;
       const out = await write(a, "advanceRtp", req.idempotencyKey, async (em) => {
         const { i, x } = await incidentOr404(em, a, req.incidentId);
         if (!(await coachesAthlete(em, a, x.id)) && !can(a, "safety.manage", null))
@@ -1027,6 +1107,14 @@ export const advanceRtp = api(
             "safety_this_incident_has_no_return",
             "This incident has no return-to-play plan",
           );
+        if (req.fromStage !== undefined && isRtpStage(req.fromStage)) {
+          const stale = rtpStaleAdvance(i.rtp, req.fromStage, new Date());
+          if (stale)
+            throw withDetail(
+              coded.aborted("safety_rtp_already_moved", rtpStaleAdvanceMessage(stale)),
+              { field: "rtpStage", message: stale.cleared ? "cleared" : stale.now },
+            );
+        }
         try {
           i.rtp = advanceRtpPlan(i.rtp, a.userID as never, new Date());
         } catch (e) {
@@ -1042,15 +1130,24 @@ export const advanceRtp = api(
           ],
           idempotencyKey: req.idempotencyKey,
         });
-        step = { recordId: `${i.id}:${i.rtp.completed.length}`, athleteId: x.id as string };
+        step = {
+          recordId: `${i.id}:${i.rtp.completed.length}`,
+          athleteId: x.id as string,
+          // The server's clear flag: this advance completed the protocol.
+          cleared: i.rtp.completed.length >= RTP_STAGES.length,
+        };
         return (await incidentViews(em, a, [i]))[0]!;
       });
-      // After the step committed: guardians and coaches hear a status word, nothing more.
-      if (step)
+      // After the step committed: guardians and coaches hear a status word, nothing more; the
+      // last step tells them the athlete is cleared to play.
+      if (step) {
+        const done = step as { recordId: string; athleteId: string; cleared: boolean };
         await notifyRtp(a, {
-          ...(step as { recordId: string; athleteId: string }),
-          status: "step",
+          recordId: done.recordId,
+          athleteId: done.athleteId,
+          status: done.cleared ? "cleared" : "step",
         });
+      }
       return out;
     }),
 );
@@ -1154,15 +1251,16 @@ export const raiseConcern = api(
           severity: c.severity,
           recipientUserIds: rota.map((r) => r.userId),
         };
-        // No child name and no summary text on the chain: the audit log is wider than the rota.
+        // Neither the child nor the summary on the chain: the audit log is wider than the rota
+        // (ACA-2200, threat model F-02). The audit service also hides every case event from
+        // anyone without `safeguarding.cases.read`, and withholds the reporter from those who have it.
         await recordAudit(a, a.tenantID, {
           action: "safeguarding_case.raised",
           scopePath: x.scopePath,
-          target: { type: "safeguarding_case", id: c.id, label: c.reference, athleteId: x.id },
+          target: { type: "safeguarding_case", id: c.id, label: c.reference },
           changes: [
             { field: "category", after: c.category, class: "special" },
             { field: "severity", after: c.severity, class: "special" },
-            { field: "summary", after: c.summary, class: "special" },
           ],
           idempotencyKey: req.idempotencyKey,
         });
@@ -1266,12 +1364,7 @@ export const raiseCommunityConcern = api(
         await recordSystemAudit(a.tenantID, COMMUNITY_RAISER, {
           action: "safeguarding_case.raised",
           scopePath: x?.scopePath ?? "",
-          target: {
-            type: "safeguarding_case",
-            id: c.id,
-            label: c.reference,
-            ...(x ? { athleteId: x.id } : {}),
-          },
+          target: { type: "safeguarding_case", id: c.id, label: c.reference },
           changes: [
             { field: "category", after: c.category, class: "special" },
             { field: "severity", after: c.severity, class: "special" },
@@ -1318,7 +1411,7 @@ export const emergencyBroadcast = api(
         // Anything else answers like an unknown id.
         const allowed =
           !!b &&
-          ((!!staffRecipient && (!!b.notifiedAt || isConsole(a))) ||
+          ((!!staffRecipient && (!!staffRecipient.notifiedAt || isConsole(a))) ||
             (isConsole(a) && alertInReach(a, b, await sessionPaths(b.eventIds))));
         if (!b || !allowed) throw coded.notFound("safety_alert_not_found", "alert not found");
         return broadcastView(em, b);

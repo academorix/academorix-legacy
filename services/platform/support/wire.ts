@@ -43,6 +43,29 @@ export interface SupportActivityEntryWire {
   redacted: boolean;
 }
 
+/** One request support served in an academy (the Ops workbench's request log, ACA-2445). */
+export interface OperatorRequestLogEntryWire {
+  id: string;
+  at: string;
+  /** Null while the request is still running (or it never finished). */
+  endedAt: string | null;
+  method: string;
+  service: string;
+  /** The route without its query; a special-category route shows only its service. */
+  route: string;
+  /** `ok`, `error:<code>`, `refused:financial`; null when unfinished. */
+  outcome: string | null;
+  redacted: boolean;
+  sessionId: string;
+  grantId: string;
+}
+
+export interface OperatorRequestLogWire {
+  /** Newest first. */
+  entries: OperatorRequestLogEntryWire[];
+  nextCursor: string | null;
+}
+
 export interface SupportActivityWire {
   grant: SupportGrantWire;
   sessions: {
@@ -215,6 +238,10 @@ export interface OperatorPaymentsWire {
   payoutsEnabled: boolean;
   /** Stripe requirements still due (count only). */
   currentlyDueCount: number;
+  /** Stripe's requirement keys still due (names such as `external_account`, never a value). */
+  currentlyDue: string[];
+  /** When the connected account last changed (the due list is as of then); null when not connected. */
+  connectUpdatedAt: string | null;
   /** Last 30 days of succeeded direct charges, per currency; fees gross of refunds. */
   fees30d: OperatorFeeTotalWire[];
   openDisputes: number;
@@ -307,8 +334,9 @@ export interface HelpArticleWire {
 export interface HelpWire {
   route: string;
   articles: HelpArticleWire[];
+  /** The Help Centre; "" while `support.helpCentre.url` is unset (ACA-2124): show no link. */
   helpCentreUrl: string;
-  /** Help Centre search, shown when `articles` is empty (criterion 6.6). */
+  /** Help Centre search, shown when `articles` is empty (criterion 6.6); "" = none, as above. */
   searchUrl: string;
 }
 
@@ -470,20 +498,37 @@ export interface OperatorTenantDetailWire {
   liveMarkedBy: { operatorName: string; at: string } | null;
   /** The founding offer the academy holds (L13), or null without one. */
   offer: OperatorFoundingOfferWire | null;
+  /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
+  dpa: OperatorDpaAcceptanceWire | null;
 }
 
 /**
- * An academy's founding offer as the operator sees it (L13 review, finding 5). Amounts are integer
- * minor units for the academy's own market. `notApplicable` `no_price_for_market` is worded on the
- * screen as "no founding price set for this currency yet" (the academy is charged list price).
+ * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 65).
+ * `version` is "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded
+ * (`preRecord`; then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member's
+ * name, the same detail the page already shows for owners; null when the account no longer exists.
+ */
+export interface OperatorDpaAcceptanceWire {
+  version: string;
+  preRecord: boolean;
+  acceptedAt: string | null;
+  acceptedByName: string | null;
+}
+
+/**
+ * An academy's founding offer as the operator sees it (L13 review, finding 5; ACA-2135). `monthly`
+ * is the price during the offer in integer minor units (0 while it is free). `notApplicable`
+ * `lock_ended`: the free months are over (`no_price_for_market` is kept for older answers).
  */
 export interface OperatorFoundingOfferWire {
   key: string;
   applies: boolean;
   notApplicable: "no_price_for_market" | "lock_ended" | null;
-  /** ISO time the promised price ends; null without a grant time. */
+  /** ISO time the free months end; null without a grant time. */
   lockedUntil: string | null;
   monthly: { amountMinor: number; currency: string } | null;
+  /** ISO time the first charge at list price falls; null without a grant time. */
+  firstChargeAt: string | null;
   /** Checkout finished once: the offer can no longer be set or cleared from the ops console. */
   firstCheckoutDone: boolean;
 }
@@ -543,6 +588,17 @@ export interface OperatorHealthWire {
     error: string | null;
     steps: { name: string; ok: boolean; detail: string }[];
   } | null;
+  /**
+   * ACA-721: the SMS Verify code length identity last read (start-up + hourly), what the phone
+   * sign-in expects (six) and what the code fields are told; null when identity did not answer.
+   */
+  smsCode: {
+    codeLength: number | null;
+    expected: number;
+    matches: boolean | null;
+    announced: number;
+    checkedAt: string | null;
+  } | null;
 }
 
 /** One platform's app release policy (ACA-505; config owns it). */
@@ -553,6 +609,42 @@ export interface OperatorReleaseWire {
   /** Below this, the app must update before use. */
   forceUpdateBelow: string;
   updateUrl: string | null;
+}
+
+/** Where a "Live now" block on Ops → Releases reads from (ACA-2433). */
+export type OperatorLiveReleaseSource = "app_store" | "play" | "web" | "eas";
+
+/**
+ * One live line (ACA-2433), as the provider says it: the App Store's version on sale or in review,
+ * a Play track release, a Worker's active deployment, or an EAS channel's newest update.
+ */
+export interface OperatorLiveReleaseEntryWire {
+  kind: "store_live" | "store_review" | "play_track" | "web_worker" | "eas_channel";
+  /** The Play track, the Worker ("console" / "landing") or the EAS channel; null for the App Store. */
+  name: string | null;
+  /** Marketing version / version name / Worker tag / EAS runtime version. */
+  version: string | null;
+  /** Build number / version codes / Worker version id / EAS update group (short). */
+  build: string | null;
+  /** The provider's own state word (WAITING_FOR_REVIEW, completed, deployment, the EAS branch). */
+  status: string | null;
+  /** Provider free text cut to one line (a release message), or a Play staged-rollout share. */
+  detail: string | null;
+  platforms: string[];
+  /** When it was created or deployed (ISO), when the provider says. */
+  at: string | null;
+}
+
+/** One source of the "Live now" blocks (ACA-2433); credentials stay on the server. */
+export interface OperatorLiveReleaseSourceWire {
+  source: OperatorLiveReleaseSource;
+  platform: "ios" | "android" | "web" | null;
+  /** `not_connected`: its credential isn't set; `unavailable`: the provider didn't answer. */
+  state: "ok" | "not_connected" | "unavailable";
+  /** The dotted version on sale (iOS, Android production) for "Set minimum to the live version". */
+  liveVersion: string | null;
+  entries: OperatorLiveReleaseEntryWire[];
+  checkedAt: string;
 }
 
 /** One operator on the roster with their capabilities (least privilege, ACA-505). */

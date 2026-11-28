@@ -5,6 +5,7 @@ import type { AcademorixClient } from "../client";
 import { newIdempotencyKey } from "../idempotency";
 import type { AccessLogQuery } from "../safety";
 import { useApi } from "./api-context";
+import { EVIDENCE_RESIGN_MS, evidenceRefetchInterval } from "./evidence-refetch";
 
 /*
  * Guardian safety hooks. Every key sits under "safety" (family + coach reads) or
@@ -42,6 +43,7 @@ export const safetyKeys = {
   consentReport: ["safety", "admin", "consentReport"] as const,
   adminAccessLog: (q?: AccessLogQuery) => ["safety", "admin", "accessLog", q ?? {}] as const,
   adminIncidents: ["safety", "admin", "incidents"] as const,
+  adminIncidentReporting: ["safety", "admin", "incidents", "reporting"] as const,
   emergencyCandidates: ["safety", "admin", "emergencyCandidates"] as const,
   broadcasts: ["safety", "admin", "broadcasts"] as const,
 };
@@ -62,6 +64,13 @@ function useSafetyWrite<K extends keyof AcademorixClient>(
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
+    // Safety writes protect a child (release at pickup, a concern, an incident, an emergency answer):
+    // they are always tried, never paused by a connection guess (F40, check condition: once the phone
+    // wires its connection state, a paused mutation would wait instead of failing out loud).
+    networkMode: "always",
+    // Never retried by the library: the idempotency key is made inside `mutationFn`, so a retry would
+    // carry a fresh key and the server would apply the write twice.
+    retry: false,
     mutationFn: (input: WithoutKey<Arg<K>>) => {
       const full = {
         ...input,
@@ -243,6 +252,8 @@ export const useSafeguardingCases = () => {
   return useQuery({
     queryKey: safetyKeys.cases,
     queryFn: () => api.safeguardingCases(),
+    // Special category: not kept once no screen shows it (as the evidence link below).
+    gcTime: 0,
     retry: false,
   });
 };
@@ -252,6 +263,7 @@ export const useSafeguardingCase = (id: string | null) => {
     queryKey: safetyKeys.case(id ?? ""),
     queryFn: () => api.safeguardingCase(id!),
     enabled: !!id,
+    gcTime: 0,
     retry: false,
   });
 };
@@ -262,8 +274,9 @@ export const useCaseEvidenceUrl = (caseId: string | null, fileId: string | null)
     queryKey: safetyKeys.caseEvidence(caseId ?? "", fileId ?? ""),
     queryFn: () => api.caseEvidenceUrl({ caseId: caseId!, fileId: fileId! }),
     enabled: !!caseId && !!fileId,
-    staleTime: 4 * 60_000,
-    refetchInterval: 4 * 60_000,
+    staleTime: EVIDENCE_RESIGN_MS,
+    // re-signed in time while it reads; a link that could not be read (not found, scanning) is never retried on a timer (CN-26)
+    refetchInterval: (query) => evidenceRefetchInterval(query.state),
     gcTime: 0,
     retry: false,
   });
@@ -307,6 +320,14 @@ export const useAdminIncidents = (enabled = true) => {
     enabled,
     // Injury reports name a child: drop them once no screen shows them (spec 054 B6).
     gcTime: 0,
+  });
+};
+/** The server's answer to "may I report an incident": show the button only on `canReport`. */
+export const useAdminIncidentReporting = () => {
+  const api = useApi();
+  return useQuery({
+    queryKey: safetyKeys.adminIncidentReporting,
+    queryFn: () => api.adminIncidentReporting(),
   });
 };
 export const useEmergencyCandidates = () => {

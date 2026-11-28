@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { EventSummary } from "@academorix/api";
 import type { DashboardWidgetInstance } from "@academorix/domain";
@@ -8,7 +9,6 @@ import {
   useFixtures,
   useTestSessions,
 } from "@academorix/api/react";
-import { ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
@@ -16,12 +16,11 @@ import { Link } from "react-router";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "./assistant";
 import { EventRow } from "./event-row";
 import { formatShortDate, formatWeekday } from "./format";
-import { moduleOn } from "@/lib/config";
-import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
+import { RaiseConcernAction } from "./safety/raise-concern-action";
 import { AttendanceRegisterDrawer } from "./schedule/attendance-register-drawer";
 import {
   BarsChart,
@@ -31,7 +30,7 @@ import {
   MetricKpi,
   useMetricFormat,
 } from "./analytics";
-import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
+import { useOnboardingResumeCard } from "@/components/onboarding/resume-card";
 
 import { DashboardStudio, type DashboardWidget } from "./studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "./ui";
@@ -57,7 +56,8 @@ export function CoachDashboard() {
   const { me } = useConsoleSession();
   const { t } = useI18n();
   const [register, setRegister] = useState<EventSummary | null>(null);
-  const [raising, setRaising] = useState(false);
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useOnboardingResumeCard(), useGetAppsCard()];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -100,17 +100,7 @@ export function CoachDashboard() {
           <PageHeader
             actions={
               <>
-                {moduleOn("raiseConcern") ? (
-                  <Button
-                    className="min-h-11 sm:min-h-9"
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => setRaising(true)}
-                  >
-                    <ShieldExclamation aria-hidden className="size-4" />
-                    {t("console.studio.dashboard.raiseConcern")}
-                  </Button>
-                ) : null}
+                <RaiseConcernAction />
                 {customize}
               </>
             }
@@ -124,15 +114,10 @@ export function CoachDashboard() {
             }
           />
         )}
+        firstRun={firstRun}
         widgets={widgets}
-      >
-        <OnboardingResumeCard />
-        <GetAppsCard />
-      </DashboardStudio>
+      />
       <AttendanceRegisterDrawer session={register} onClose={() => setRegister(null)} />
-      {moduleOn("raiseConcern") ? (
-        <RaiseConcernDrawer isOpen={raising} onOpenChange={setRaising} />
-      ) : null}
     </>
   );
 }
@@ -224,30 +209,36 @@ function MySessionsToday() {
       }
       title={t("console.studio.dashboard.mySessionsToday")}
     >
-      {today.isError ? (
-        <ErrorNote error={today.error} onRetry={() => void today.refetch()} />
-      ) : !today.data ? (
-        <RowsSkeleton label={t("console.studio.dashboard.loadingToday")} rows={3} />
-      ) : today.data.today.length ? (
-        <div className="divide-y divide-separator">
-          {today.data.today.map((e) => (
-            <EventRow key={e.event.id} item={e} />
-          ))}
-        </div>
-      ) : (
-        <EmptyState
-          illustration="empty-schedule"
-          title={t("console.studio.dashboard.noSessionsToday")}
-          why={
-            today.data.upcoming[0]
-              ? t("console.studio.dashboard.next", {
-                  team: today.data.upcoming[0].team.name,
-                  date: formatShortDate(today.data.upcoming[0].event.startsAt),
-                })
-              : t("console.studio.dashboard.nothingScheduled")
-          }
-        />
-      )}
+      <PageState
+        error={today.error}
+        isPending={!today.data}
+        label={t("console.studio.dashboard.loadingToday")}
+        onRetry={() => void today.refetch()}
+        rows={3}
+      >
+        {today.data ? (
+          today.data.today.length ? (
+            <div className="divide-y divide-separator">
+              {today.data.today.map((e) => (
+                <EventRow key={e.event.id} item={e} />
+              ))}
+            </div>
+          ) : (
+            <EmptyState
+              illustration="empty-schedule"
+              title={t("console.studio.dashboard.noSessionsToday")}
+              why={
+                today.data.upcoming[0]
+                  ? t("console.studio.dashboard.next", {
+                      team: today.data.upcoming[0].team.name,
+                      date: formatShortDate(today.data.upcoming[0].event.startsAt),
+                    })
+                  : t("console.studio.dashboard.nothingScheduled")
+              }
+            />
+          )
+        ) : null}
+      </PageState>
     </Panel>
   );
 }
@@ -304,33 +295,37 @@ function AssessmentsDue() {
       }
       title={t("console.studio.dashboard.assessmentsDue")}
     >
-      {tests.isError ? (
-        <ErrorNote error={tests.error} onRetry={() => void tests.refetch()} />
-      ) : !tests.data ? (
-        <RowsSkeleton label={t("console.studio.dashboard.loadingAssessments")} rows={3} />
-      ) : unfinished.length ? (
-        <ul className="divide-y divide-separator">
-          {unfinished.slice(0, 5).map((s) => (
-            <li key={s.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
-              <span className="min-w-0">
-                <span className="block truncate font-medium">{s.title}</span>
-                <span className="type-small block text-muted">
-                  {s.team.name} · {formatShortDate(s.testedOn)} ·{" "}
-                  {t("console.studio.dashboard.results", { count: s.resultCount })}
+      <PageState
+        error={tests.error}
+        isPending={!tests.data}
+        label={t("console.studio.dashboard.loadingAssessments")}
+        onRetry={() => void tests.refetch()}
+        rows={3}
+      >
+        {unfinished.length ? (
+          <ul className="divide-y divide-separator">
+            {unfinished.slice(0, 5).map((s) => (
+              <li key={s.id} className="flex min-h-11 items-center justify-between gap-3 py-2">
+                <span className="min-w-0">
+                  <span className="block truncate font-medium">{s.title}</span>
+                  <span className="type-small block text-muted">
+                    {s.team.name} · {formatShortDate(s.testedOn)} ·{" "}
+                    {t("console.studio.dashboard.results", { count: s.resultCount })}
+                  </span>
                 </span>
-              </span>
-              <Link className={link} to={`/development/performance/sessions/${s.id}`}>
-                {t("console.studio.dashboard.open")}
-              </Link>
-            </li>
-          ))}
-        </ul>
-      ) : (
-        <EmptyState
-          title={t("console.studio.dashboard.nothingDue")}
-          why={t("console.studio.dashboard.nothingDueBody")}
-        />
-      )}
+                <Link className={link} to={`/development/performance/sessions/${s.id}`}>
+                  {t("console.studio.dashboard.open")}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        ) : (
+          <EmptyState
+            title={t("console.studio.dashboard.nothingDue")}
+            why={t("console.studio.dashboard.nothingDueBody")}
+          />
+        )}
+      </PageState>
     </Panel>
   );
 }
@@ -380,7 +375,7 @@ function FormGuide({ form }: { form: readonly ("win" | "draw" | "loss")[] }) {
       {form.map((o, i) => (
         <abbr
           key={i}
-          className={`inline-flex size-7 items-center justify-center rounded-md type-small font-semibold no-underline ${tone[o]}`}
+          className={`inline-flex size-7 items-center justify-center rounded-surface type-small font-semibold no-underline ${tone[o]}`}
           title={t(`console.analytics.coach.outcome.${o}`)}
         >
           {t(`console.analytics.coach.outcomeShort.${o}`)}

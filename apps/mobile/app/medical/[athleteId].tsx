@@ -1,23 +1,22 @@
 import type { MedicalProfileView } from "@academorix/api";
 import { useFileDownloadUrl, useMedicalProfile } from "@academorix/api/react";
-import type {
-  ClearanceKind,
-  ClearanceOutcome,
-  Id,
-  InjuryEntryKind,
-  MedicalCard,
-} from "@academorix/domain";
+import type { ClearanceKind, ClearanceOutcome, Id, InjuryEntryKind } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Lock, ShieldCheck } from "lucide-react-native";
+import { useState } from "react";
 import { Linking, Text, View } from "react-native";
 
+import { splitName } from "@/components/safety/labels";
 import { MedicalCardView } from "@/components/safety/medical-card-view";
+import { medicalCardFromProfile } from "@/components/safety/medical-profile-model";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { CLEARANCE_WORD, INJURY_WORD, STATUS_TONE } from "@/components/care/medical-labels";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
+import { Face } from "@/components/ui/staff-avatar";
 import { shortDate, time } from "@/lib/format";
 import { transition, useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
@@ -48,6 +47,7 @@ const OUTCOME_LABEL: Record<ClearanceOutcome, AcademorixMessageKey> = {
  * reads in "Who viewed". Nothing here is cached.
  */
 export default function MedicalProfileScreen() {
+  const { t } = useI18n();
   const { athleteId, eventId } = useLocalSearchParams<{
     athleteId: Id<"athlete">;
     eventId?: Id<"event">;
@@ -57,7 +57,9 @@ export default function MedicalProfileScreen() {
     <>
       <Stack.Screen options={{ title: q.data?.athleteName ?? "" }} />
       <Screen onRefresh={() => q.refetch()}>
-        <QueryState query={q}>{(p) => <Profile p={p} />}</QueryState>
+        <QueryState query={q} title={t("mobile.queryState.title.medical")}>
+          {(p) => <Profile p={p} />}
+        </QueryState>
       </Screen>
     </>
   );
@@ -65,23 +67,33 @@ export default function MedicalProfileScreen() {
 
 function Profile({ p }: { p: MedicalProfileView }) {
   const { t } = useI18n();
-  const card: MedicalCard | null = p.profile
-    ? {
-        ...p.profile.card,
-        athleteId: p.athleteId,
-        updatedAt: new Date().toISOString(),
-        updatedBy: "usr_system",
-        version: p.profile.cardVersion,
-      }
-    : null;
+  // Stamped with the moment this view opened (the card shows its date only).
+  const [readAt] = useState(() => new Date().toISOString());
+  const card = medicalCardFromProfile(p, readAt);
   return (
     <>
-      <View className="flex-row flex-wrap gap-2">
-        <Pill label={t(INJURY_WORD[p.status.status])} tone={STATUS_TONE[p.status.status]} />
-        <Pill
-          label={t(CLEARANCE_WORD[p.clearance].labelKey)}
-          tone={CLEARANCE_WORD[p.clearance].tone}
+      <View className="flex-row items-center gap-3">
+        <Face
+          kind="athlete"
+          size="lg"
+          face="initials"
+          {...splitName(p.athleteName)}
+          seed={p.athleteId}
         />
+        <View className="min-w-0 flex-1 gap-2">
+          <View className="flex-row flex-wrap gap-2">
+            <Pill
+              rowHeight
+              label={t(INJURY_WORD[p.status.status])}
+              tone={STATUS_TONE[p.status.status]}
+            />
+            <Pill
+              rowHeight
+              label={t(CLEARANCE_WORD[p.clearance].labelKey)}
+              tone={CLEARANCE_WORD[p.clearance].tone}
+            />
+          </View>
+        </View>
       </View>
       {p.canManageClearances ? (
         <Button
@@ -98,7 +110,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
       ) : null}
 
       {p.access.scope === "emergency" && p.access.window ? (
-        <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
+        <View className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3">
           <Icon as={ShieldCheck} size={16} color="muted" />
           <Text className="flex-1 font-body text-sm text-foreground">
             {t("mobile.medical.emergencyWindow", { time: time(p.access.window.closesAt) })}
@@ -106,7 +118,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
         </View>
       ) : null}
       {p.access.scope === "status" ? (
-        <View className="flex-row items-start gap-2 rounded-md bg-surface-secondary p-3">
+        <View className="flex-row items-start gap-2 rounded-md border border-border bg-surface p-3">
           <Icon as={Lock} size={16} color="muted" />
           <Text className="flex-1 font-body text-sm text-foreground">{p.access.reason}</Text>
         </View>
@@ -132,7 +144,9 @@ function Profile({ p }: { p: MedicalProfileView }) {
         </Section>
       ) : null}
 
-      {card ? <MedicalCardView card={card} heldBack={p.cardScope === "emergency"} /> : null}
+      {card ? (
+        <MedicalCardView card={card} heldBack={p.cardScope === "emergency"} updatedKnown={false} />
+      ) : null}
 
       {p.profile && p.access.scope === "full" ? (
         <Section title={t("mobile.medical.immunisations")}>
@@ -151,7 +165,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
               ))}
             </Card>
           ) : (
-            <Text className="px-1 font-body text-muted">{t("mobile.medical.noneRecorded")}</Text>
+            <Empty compact calm pictogram="athlete" title={t("mobile.medical.noneRecorded")} />
           )}
         </Section>
       ) : null}

@@ -1,19 +1,29 @@
 import { EmptyState } from "@/components/platform/empty-state";
-import type { AdminStaffRow, StaffFile } from "@academorix/api";
-import { Briefcase, Cup, Flag, FileText, PersonWorker } from "@gravity-ui/icons";
+import type { AdminStaffRow, StaffAssignmentsView, StaffFile } from "@academorix/api";
+import { useStaffAssignments } from "@academorix/api/react";
+import {
+  ArrowRightArrowLeft,
+  Briefcase,
+  Cup,
+  Flag,
+  FileText,
+  PersonWorker,
+} from "@gravity-ui/icons";
 import { Timeline } from "@heroui-pro/react/timeline";
 import { useTenant } from "@academorix/tenancy";
 
 import { useT } from "@/lib/i18n";
 
 import { formatDate } from "../format";
+import { careerMoves } from "./staff-assignments-model";
 import { useStaffLabels } from "./staff-labels";
 
 /*
  * Career timeline — from the first recorded role to now, newest first (HeroUI Pro Timeline):
  * experience (started / left), joining this academy (the pay profile's start, payroll staff only),
- * achievements and milestones, and HR documents issued. Built only from the staff file the server
- * returned; nothing is invented.
+ * achievements and milestones, HR documents issued, and (ACA-448) branch assignments and completed
+ * transfers from the tenancy assignments read. Built only from what the server returned; nothing is
+ * invented. A caller the assignments read refuses simply sees no branch moves.
  */
 
 interface Entry {
@@ -30,8 +40,27 @@ export function careerEntries(
   t: ReturnType<typeof useT>,
   l: ReturnType<typeof useStaffLabels>,
   academy: string | null,
+  moves?: StaffAssignmentsView | null,
 ): Entry[] {
   const out: Entry[] = [];
+  for (const m of moves ? careerMoves(moves) : [])
+    out.push({
+      key: m.key,
+      date: m.date,
+      title:
+        m.kind === "transferred"
+          ? t("console.staff.timeline.transferred", {
+              from: m.values.from,
+              to: m.values.to,
+              role: l.title(m.values.role),
+            })
+          : t("console.staff.timeline.assigned", {
+              branch: m.values.branch,
+              role: l.title(m.values.role),
+            }),
+      icon: m.kind === "transferred" ? ArrowRightArrowLeft : PersonWorker,
+      status: "default",
+    });
   for (const x of f.experience) {
     out.push({
       key: `xs-${x.id}`,
@@ -82,11 +111,12 @@ export function careerEntries(
   return out.sort((x, y) => y.date.localeCompare(x.date));
 }
 
-export function CareerTimeline({ file: f }: { file: StaffFile; row: AdminStaffRow }) {
+export function CareerTimeline({ file: f, row }: { file: StaffFile; row: AdminStaffRow }) {
   const t = useT();
   const l = useStaffLabels();
   const { tenant } = useTenant();
-  const items = careerEntries(f, t, l, tenant?.name ?? null);
+  const moves = useStaffAssignments({ staffId: row.staff.id });
+  const items = careerEntries(f, t, l, tenant?.name ?? null, moves.data ?? null);
   return (
     <div className="space-y-4">
       <div>

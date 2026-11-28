@@ -6,6 +6,11 @@ status page (Gatus), the Docker Hub pull-through cache and the CI build cache. C
 (AWS CDK). Pipeline: `.github/workflows/infra-platform.yml`. Decision record and costs:
 `docs/adr/0044-platform-infrastructure-self-hosted-ops.md`.
 
+**Paused until ACA-96 (ACA-2133).** The KS account has no GitHub OIDC provider or CI roles yet and AWS blocks
+instance launches in me-central-1 for it, so `infra-platform.yml` runs only by hand (`workflow_dispatch`) and
+its no-cloud `test` job on pull requests: the push and nightly triggers and the PR `diff` job are off. Restore
+them in the workflow (its header says how) once §2 and §3 have run.
+
 **Who does what.** Nobody deploys by hand. You run the one-time bootstrap (§2) and the OIDC subject change
 (§3), create the Cloudflare tunnels and Access (§5), put secret values in Infisical and copy them to AWS
 (§4), approve production deploys (§3), and do the first login of each app (§9). Agents never see, set or
@@ -104,14 +109,15 @@ What it does:
    IAM-change alarm (§11), Access Analyzer and the nightly drift issue.
 
    **Every CDK app in this account is under the same rules.** The CDK bootstrap roles are shared, so any other
-   app deploying here (today: the video worker, `infra/video-analysis`, ADR 0045) must set
+   app deploying here (until 27 Nov 2026 the video worker, `infra/video-analysis`, ADR 0045: RETIRED 27 Nov,
+   Vision runs on GCP; clean-up in `docs/runbooks/video-worker.md`) must set
    `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` in its `cdk.json`, name its
    roles `Academorix*` / `academorix-*`, and trust GitHub with the immutable subject plus `job_workflow_ref` of
    its own workflow on `main` (§3). Without the boundary its role creation is refused after this bootstrap.
 3. Stores the alert email in SSM (`/academorix/infra/alert-email`, read by CI).
 4. Records account-wide services that already exist (`/academorix/infra/security/<flag>` = `false`) so the
    security stack doesn't create a second one.
-5. Reuses an existing GitHub OIDC provider (the video worker's) and checks the OIDC subject (§3).
+5. Reuses an existing GitHub OIDC provider (the video worker's, whose stack is RETIRED 27 Nov 2026) and checks the OIDC subject (§3).
 6. Deploys `AcademorixInfraCi` (the plan role and the two deploy roles). Review the IAM changes and answer `y`.
 
 Running it again is safe. After the first production deploy, AWS sends "AWS Notification - Subscription
@@ -132,7 +138,9 @@ subject of **every** workflow in the repository. Do it in this order:
      `repo:academorix@298895523/academorix-legacy@1394036842:*` (Infisical accepts `*` in the subject); or move the
      check to a bound claim (`repository` = `academorix/academorix-legacy`) and leave the subject as that pattern.
    - Save. A CI run that reads the vault must still pass afterwards.
-2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0045): its
+2. **Any other AWS role trusting this repository** (the video worker's `academorix-video-ci-*`, ADR 0045, RETIRED
+   27 Nov 2026 with `infra/video-analysis`, Vision runs on GCP; the owner's clean-up is in
+   `docs/runbooks/video-worker.md`): its
    trust must use the immutable prefix and pin its own workflow, e.g.
    `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/video-worker.yml@refs/heads/main`.
    A trust on the old form (`repo:academorix/academorix-legacy:environment:…`) matches nothing today, and an
@@ -148,8 +156,10 @@ subject of **every** workflow in the repository. Do it in this order:
    ```
 
    Subjects then read `repo:academorix@298895523/academorix-legacy@1394036842:environment:production:job_workflow_ref:academorix/academorix-legacy/.github/workflows/infra-platform.yml@refs/heads/main`,
-   matched literally by the deploy roles. The plan role accepts both forms, so PR diffs keep working; each AWS job
-   prints its claims ("OIDC subject" step), so a mismatch is visible at once. To undo: the same command with
+   matched literally by the deploy roles. The plan role matches this form too (ACA-2148): only jobs of
+   `infra-platform.yml` (a pull request of this repository, or `main`) can assume it, never another workflow that
+   holds an OIDC token (ci.yml `verify` does, on our own runners). So PR diffs and drift need this setting first;
+   each AWS job prints its claims ("OIDC subject" step), so a mismatch is visible at once. To undo: the same command with
    `-F use_default=true`.
 
 **Approvals.** GitHub Environment *required reviewers* need GitHub Enterprise for this private repository, so
@@ -190,6 +200,7 @@ the cache token, the CI cache tokens). These hold a random placeholder until you
 | `STATUS_SMTP_PASSWORD` | `academorix/status/smtp-password` | eu-west-1 | a second Resend sending key (status alerts) |
 | `STATUS_SLACK_WEBHOOK_URL` (optional) | `academorix/status/slack-webhook-url` | eu-west-1 | Slack incoming-webhook URL; leave unset to skip Slack |
 | `CI_CACHE_TUNNEL_TOKEN` | `academorix/ci-cache/cloudflare-tunnel-token` | me-central-1 | token of tunnel `academorix-ci-cache` |
+| `BETTERSTACK_CLOUDWATCH_URL` | `academorix/alerts/betterstack-cloudwatch-url` | me-central-1 | the SNS endpoint of Better Stack's **Amazon CloudWatch** integration (Better Stack → Integrations → Amazon CloudWatch → copy the HTTPS endpoint). Once set, the next deploy subscribes it to `academorix-infra-alerts` in place of the alert email (ACA-8, `docs/runbooks/incident.md` §1) |
 | `DOCKERHUB_PULL_CREDENTIALS` | `ecr-pullthroughcache/docker-hub` | me-central-1 | `{"username":"<docker hub user>","accessToken":"<token>"}` |
 | `OPS_STAGING_TUNNEL_TOKEN`, `OPS_STAGING_SMTP_PASSWORD` | `academorix/ops/staging/…` | me-central-1 | only with `OPS_APPS_STAGING=true` |
 

@@ -3,6 +3,10 @@
  * a value pill, the sample amount formatter and the small product moments a hero tile draws
  * (LandProductOverview, canvas v43). Light, sample data from the invented academy; every word
  * comes from the section's content. Server components.
+ *
+ * A moment answers a press where it is not inside a link (ui.md "Frames", ACA-2302): `live` swaps its
+ * rows, flow, toggles and site button for the working parts of ./moment-live-client, inside the
+ * caller's `MomentRegion`. A hero tile is one link, so its moment stays drawn (the tile answers).
  */
 import {
   ArrowUpFromSquare,
@@ -53,8 +57,10 @@ import type { Locale } from "@/lib/i18n/locale";
 import { formatPrice } from "@/lib/marketing/prices/money";
 import type {
   PlatformAmount,
+  PlatformCard,
   PlatformChip,
   PlatformIcon,
+  PlatformLine,
   PlatformMoment,
   PlatformPill,
   PlatformShopItem,
@@ -62,8 +68,10 @@ import type {
 
 import { Icon } from "../../brand/icon";
 import { Status } from "../../kit/base";
-import { Roll } from "../../kit/motion";
+import { Roll, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
+import { SmartLink } from "../../util/smart-link";
+import { LiveFlow, LiveRows, LiveSite, LiveToggles } from "./moment-live-client";
 
 type Glyph = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -189,10 +197,38 @@ function Figure({ text = "" }: { text?: string }) {
   return /\d/.test(text) ? <Roll value={text} /> : text;
 }
 
-/** The drawn moment of a hero tile. */
-export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Locale }) {
+/**
+ * The drawn moment of a hero tile. `still` draws it without anything that looks pressable (ui.md
+ * "Frames": a picture that cannot answer is drawn without controls), for a moment inside a link
+ * tile: the site's button is a plain accent bar and a toggle is its state mark (a tick when on, an
+ * empty ring when off), never a switch. `live` (a moment never inside a link: the day's panels, a
+ * bento card) makes it answer a press: rows open their detail, a flow's stages are chosen, toggles
+ * flip and the site's button answers with the note.
+ */
+export function Moment({
+  moment,
+  locale,
+  still,
+  live,
+}: {
+  moment: PlatformMoment;
+  locale: Locale;
+  still?: boolean;
+  live?: boolean;
+}) {
   switch (moment.kind) {
     case "rows":
+      if (live)
+        return (
+          <LiveRows
+            rows={moment.rows.map((r) => ({
+              key: r._key ?? r.label,
+              time: r.time,
+              label: r.label,
+              end: <Pill pill={r.end} />,
+            }))}
+          />
+        );
       return (
         <>
           {moment.rows.map((r) => (
@@ -225,6 +261,20 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         </>
       );
     case "flow":
+      if (live)
+        return (
+          <LiveFlow
+            first={Math.max(
+              0,
+              moment.steps.findIndex((s) => s.on),
+            )}
+            steps={moment.steps.map((s) => ({
+              key: s._key ?? s.label,
+              value: s.value,
+              label: s.label,
+            }))}
+          />
+        );
       return (
         <span className="pf-flow">
           {moment.steps.map((s, i) => (
@@ -321,12 +371,17 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         </>
       );
     case "site":
+      if (live && !still) return <LiveSite button={moment.button} />;
       return (
         <span aria-hidden="true" className="pf-site">
           <i />
           <b />
           <b />
-          <span className="pf-site-btn">{moment.button}</span>
+          {still ? (
+            <em className="pf-site-bar" />
+          ) : (
+            <span className="pf-site-btn">{moment.button}</span>
+          )}
         </span>
       );
     case "kpis":
@@ -361,15 +416,92 @@ export function Moment({ moment, locale }: { moment: PlatformMoment; locale: Loc
         </span>
       );
     case "toggles":
+      if (live && !still)
+        return (
+          <LiveToggles
+            toggles={moment.toggles.map((t) => ({
+              key: t._key ?? t.label,
+              label: t.label,
+              on: t.on,
+            }))}
+          />
+        );
       return (
-        <span className="pf-tog">
+        <span className={cn("pf-tog", still && "still")}>
           {moment.toggles.map((t) => (
             <span key={t._key ?? t.label}>
               {t.label}
-              <i aria-hidden="true" className={cn(t.on && "on")} />
+              {still ? (
+                <i aria-hidden="true" className={cn("pf-tog-mark", t.on && "on")}>
+                  {t.on ? <Check /> : null}
+                </i>
+              ) : (
+                <i aria-hidden="true" className={cn(t.on && "on")} />
+              )}
             </span>
           ))}
         </span>
       );
   }
+}
+
+/**
+ * The end of a drawn line (`PlatformLine`): an amount through the money formatter, or a chip, with a
+ * lock before it when the value is closed to the viewer (the words say so too: colour and the lock
+ * are never the only signal).
+ */
+export function LineEnd({ line }: { line: PlatformLine }) {
+  if (line.amount) return <b className="pf-amt">{formatAmount(line.amount)}</b>;
+  if (!line.end) return null;
+  if (line.lock) {
+    return (
+      <span className="ld-st pf-lock">
+        <Lock aria-hidden="true" />
+        {line.end.text}
+      </span>
+    );
+  }
+  return <Pill pill={line.end} />;
+}
+
+/** Drawn lines: the words on the reading-start side, the value on the end side. */
+export function Lines({
+  lines,
+  className,
+}: {
+  lines: readonly PlatformLine[];
+  className?: string;
+}) {
+  return (
+    <span className={cn("pf-lines", className)}>
+      {lines.map((l) => (
+        <span key={l._key ?? l.label} className="pf-line">
+          <span className="min-w-0">{l.label}</span>
+          <LineEnd line={l} />
+        </span>
+      ))}
+    </span>
+  );
+}
+
+/**
+ * A band's other capabilities under its picture: a row of compact linked cards (4 / 2 / 1 columns),
+ * the title with its chip, then the line. They rise 60 ms apart once in view.
+ */
+export function CardRow({ cards }: { cards: readonly PlatformCard[] }) {
+  return (
+    <ul className="pf-row4" {...motion("stagger")}>
+      {cards.map((c) => (
+        <li key={c._key ?? c.title}>
+          <SmartLink className="ld-feat pf-r4" href={c.href} icon={false}>
+            <span className="pf-r4-h">
+              <h3 className="pf-t">{c.title}</h3>
+              {c.chip ? <Chip chip={c.chip} /> : null}
+            </span>
+            <span className="pf-p">{c.body}</span>
+          </SmartLink>
+        </li>
+      ))}
+    </ul>
+  );
 }

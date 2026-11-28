@@ -123,7 +123,7 @@ export async function joinU10(
 
 export async function opsWorld(
   label = "ops",
-  opts: { u10Size?: number; name?: string } = {},
+  opts: { u10Size?: number; name?: string; flags?: Record<string, boolean> } = {},
 ): Promise<OpsWorld> {
   const t = await tenancy.provisionTenant({
     accountId: null,
@@ -134,7 +134,7 @@ export async function opsWorld(
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [],
-    flags: {},
+    flags: opts.flags ?? {},
     scopeConfig: { enabled: ["academy", "branch", "team"] },
   });
   const owner = authAs({
@@ -450,5 +450,24 @@ export async function copySessions(
         WHERE e.id = ?`,
       params,
     );
+  });
+}
+
+/**
+ * Puts a session's clock at `startsAt` / `endsAt` straight in scheduling's table: a session that
+ * has already started, or has ended, which the API rightly never creates. Tests only.
+ */
+export async function setSessionTimes(
+  w: OpsWorld,
+  eventId: string,
+  startsAt: Date,
+  endsAt: Date,
+): Promise<void> {
+  await withTenant(await getOrm(), w.owner, async (em) => {
+    await em.execute(`UPDATE events SET starts_at = ?, ends_at = ? WHERE id = ?`, [
+      startsAt.toISOString(),
+      endsAt.toISOString(),
+      fromPublicId("event", eventId),
+    ]);
   });
 }

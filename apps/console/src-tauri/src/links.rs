@@ -4,8 +4,9 @@
 //!
 //! * `academorix://athletes/ath_1?tab=medical` — the custom scheme (host slot = first segment);
 //!   `academorix://console.academorix.com/athletes/ath_1` is accepted too.
-//! * `https://app.academorix.com/teams`, `https://<workspace>.academorix.com/teams` (ADR 0014),
-//!   and the older `https://console.academorix.com/teams` / `https://<workspace>.console.academorix.com/teams`
+//! * `https://console.academorix.com/teams`, `https://<workspace>.academorix.com/teams` (ADR 0014),
+//!   the retired `https://app.academorix.com/teams` (it 301s to `console.`; old links still open
+//!   in-app) and the older `https://<workspace>.console.academorix.com/teams`
 //!   — a console link opened or followed inside the app. A workspace host becomes the
 //!   `?workspace=<slug>` hint the console already understands (`lib/workspace-host.ts`); the
 //!   active academy still comes from the session, never from the link.
@@ -75,11 +76,15 @@ pub fn is_app_origin(url: &Url) -> bool {
 
 /// Single labels under `academorix.com` that are not the console and never a workspace: the
 /// landing (`www`; the apex has no label at all), the download and media hosts, docs, help,
-/// status and the API. A link to one of them opens in the browser. Keep in step with
-/// `RESERVED_WORKSPACE_SLUGS` (`packages/academorix/domain/src/signup.ts`).
-const NOT_THE_CONSOLE: [&str; 14] = [
+/// status, the API, short links (`go.`), the Ops console (`ops.`, its own session) and the other
+/// hosts of the domain map (ADR 0014 §1–2). A link to one of them opens in the browser. Keep in
+/// step with `RESERVED_WORKSPACE_SLUGS` (`packages/academorix/domain/src/signup.ts`): a reserved
+/// slug is never a workspace.
+const NOT_THE_CONSOLE: &[&str] = &[
   "www", "downloads", "download", "media", "docs", "help", "status", "api", "staging", "cdn",
-  "mail", "blog", "legal", "support",
+  "mail", "blog", "legal", "support", "go", "ops", "files", "assets", "static", "email",
+  "webhooks", "ws", "id", "sso", "oauth", "tenants", "sites", "sites-staging", "crm", "errors",
+  "oversight", "oversight-demo",
 ];
 
 /// What the app does with a URL the webview wants to go to (or open in a new window).
@@ -132,7 +137,7 @@ fn console_host(host: &str, apexes: &[String]) -> Option<Option<String>> {
       }
     }
   }
-  // ADR 0014 §1–2: `app.` / `auth.` are the console; any other single label is a workspace,
+  // ADR 0014 §1–2: `auth.` and the retired `app.` (old links) are the console; any other single label is a workspace,
   // except the names that are other sites of ours (the landing, downloads, docs, the API …).
   let label = host.strip_suffix(".academorix.com")?;
   match label {
@@ -250,6 +255,7 @@ mod tests {
     // a nested label is not a workspace
     assert_eq!(p("https://a.b.console.academorix.com/"), None);
     // ADR 0014: one label under the registrable domain
+    // The retired app. host: an old link still opens in-app (the web host 301s to console.).
     assert_eq!(p("https://app.academorix.com/teams"), Some("/teams".into()));
     assert_eq!(p("https://auth.academorix.com/sign-in"), Some("/sign-in".into()));
     assert_eq!(p("https://kouta.academorix.com/teams"), Some("/teams?workspace=kouta".into()));
@@ -292,6 +298,9 @@ mod tests {
       "https://downloads.academorix.com/mac/Academorix.dmg",
       "https://docs.academorix.com/",
       "https://help.academorix.com/articles/1",
+      // A short link and the Ops console are ours but never the academy console (ADR 0014 §1).
+      "https://go.academorix.com/k7Qx2",
+      "https://ops.academorix.com/tenants",
       "https://checkout.stripe.com/c/pay/cs_test",
       "https://apps.apple.com/app/id1",
       "http://example.com/",
@@ -304,7 +313,7 @@ mod tests {
 
   #[test]
   fn console_links_route_in_app_and_the_apps_own_pages_load() {
-    assert_eq!(c("https://app.academorix.com/teams"), Link::Route("/teams".into()));
+    assert_eq!(c("https://console.academorix.com/teams"), Link::Route("/teams".into()));
     assert_eq!(
       c("https://elite.academorix.com/people/athletes"),
       Link::Route("/people/athletes?workspace=elite".into())
@@ -352,6 +361,6 @@ mod tests {
     );
     assert_eq!(with("academorix:///teams", STAGING_SCHEME), None);
     // Console https links are the console's, whichever app is asked.
-    assert_eq!(with("https://app.academorix.com/teams", STAGING_SCHEME), Some("/teams".into()));
+    assert_eq!(with("https://console.academorix.com/teams", STAGING_SCHEME), Some("/teams".into()));
   }
 }

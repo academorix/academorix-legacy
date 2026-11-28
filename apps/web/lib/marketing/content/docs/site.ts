@@ -2,6 +2,7 @@
  * `siteSettings-en` — site-wide copy (see `../schema/site.ts`). Part of the build-time fallback
  * snapshot: Sanity is the source; this is what the site renders when Sanity cannot answer.
  */
+import { LEGAL_ENTITY } from "../../site";
 import type { SiteSettingsDoc } from "../schema";
 
 export const SITE_SETTINGS: SiteSettingsDoc = {
@@ -17,18 +18,19 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       "Schedules, squads, attendance, progress, safeguarding and payments for sports academies — one app for coaches, families and athletes and a console for owners.",
   },
   contact: { email: "hello@academorix.com" },
+  // The seat's country; the legal NAME is not stored here (ACA-2173: it comes from
+  // `@academorix/domain` COMPANY_FACTS in code, read through `site.ts`, never from Sanity).
   legalEntity: {
-    legalName: "Figentra Technologies FZ-LLC",
-    addressLocality: "Ras Al Khaimah",
-    addressCountry: "AE",
+    ...(LEGAL_ENTITY.addressLocality ? { addressLocality: LEGAL_ENTITY.addressLocality } : {}),
+    addressCountry: LEGAL_ENTITY.addressCountry,
   },
   social: [],
   footer: {
     tagline:
       "The operating system for sports academies. Schedules, squads, attendance, progress, safeguarding and payments, for every sport and every branch.",
     motto: "Train · Learn · Compete · Belong",
-    copyright: "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
-    legalNotice: "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
+    copyright: `© {year} ${LEGAL_ENTITY.legalName}. All rights reserved.`,
+    legalNotice: `Academorix is a brand of ${LEGAL_ENTITY.legalName}, United Arab Emirates.`,
   },
   chrome: {
     skipToContent: "Skip to content",
@@ -48,6 +50,12 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
   },
   preferences: {
     languageLabel: "Language",
+    languageCurrent: "Language: {language}",
+    languageSearch: "Search languages",
+    languageNoMatches: "No matches",
+    languageSuggested: "Suggested",
+    languageAll: "All languages",
+    languageSelected: "selected",
     currencyLabel: "Currency",
     currencies: [
       { id: "USD", label: "US dollar" },
@@ -498,6 +506,7 @@ export const SITE_SETTINGS: SiteSettingsDoc = {
       module: "Module",
       sample: "Sample",
       new: "New",
+      review: "In review",
     },
     roles: {
       owner: "Owners",

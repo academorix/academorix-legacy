@@ -22,9 +22,9 @@ components/land/
                · family.tsx (FamilyLockup, FamilyGlyph, Signature) · provider.tsx + provider-marks.ts
                · frames.tsx · oversight.tsx · live-shot.tsx · kanban.tsx + kanban-client.tsx
                · enter-client.ts + enter-format.ts (the enter runtime) · motion.tsx + motion-client.tsx
-               (prev-next.tsx is no longer drawn by any page: the related row replaced it)
-  shell/       root-shell, announcement-bar (+ -client, -keys), header (menus, headroom), mega-panel,
-               mobile-menu, product-bar (+ -client), footer, theme-switch, language-menu,
+  shell/       root-shell, top-stack (+ -state: the banner/header/sub-nav controller), announcement-bar
+               (+ -client, -keys), header (menus), mega-panel,
+               mobile-menu, product-bar (+ -client), footer, theme-switch,
                plain-shell (the marker of a transactional page)
   sections/    core.tsx + land-core.tsx (generic sections) · <area>/index.tsx (one folder per area)
                registry.tsx maps a section `_type` to its component
@@ -33,15 +33,10 @@ components/land/
   routes/      route glue (certificate-route.tsx: /check, /check/<number>, /c/<token>)
 styles/land.css            the marketing layer (`ld-*` classes), responsive
 styles/land/<area>.css     only what utilities and land.css cannot do (keyframes, a bespoke drawing)
-lib/marketing/content/     schema/land.ts + schema/land/<area>.ts (types) · docs/land/<area>.ts
-                           (documents) · ar/land/<area>.ts and ru/land/<area>.ts (dictionaries)
-apps/studio/schemaTypes/sections/land(.ts|/<area>.ts)   the Sanity mirror of every new type
-public/shots/<area>/       product shots · public/photos/ + lib/marketing/photos.ts  the photo library
-scripts/land-shot.mjs        captures a shot from a canvas board
-scripts/land-i18n.mjs      lists strings a locale's dictionary still lacks
-scripts/land-i18n-assemble.mjs  builds public/i18n/<code>.json from a translation run
-scripts/shadow-sweep.mjs   finds shadows a clipping ancestor cuts (needs a running server)
 ```
+
+The rest of the app's layout (content per area, the Studio mirror, shots and photos, scripts) is the "Structure"
+section of `apps/web/AGENTS.md`; the script one-liners are in its "Regenerating things" and "Shadow sweep".
 
 ## How a page is built
 
@@ -102,6 +97,14 @@ can look at it.
 
 ## Rules that are checked
 
+- `lint` also runs `check-states` (hover and focus on every link and button), `check-words` (no typed word in a
+  component) and `check-pickers` (no native `<select>`; a HeroUI `Select` only from the reasoned allow list).
+- Kit `Section` carries the section frame (`ld-sec`, head, tone, label, `ownHead`, `bare`, `wrapKind`). The home
+  capabilities and data band, the library related and template how and use sections, the apps hub devices and the
+  coach-studio Kinds use it, markup unchanged; `scripts/land-section.test.mjs` (19 tests) pins its markup for every prop
+  set in use, so a new prop gets a case there. A section that redirects (Careers) or draws a different head stays its own.
+- The `/ai` journey's easings and durations are the `--aj-*` tokens at the top of `styles/land/ai.css`
+  (JavaScript-side numbers mirrored in `sections/ai/motion.ts`); a new move there takes a token, not a literal.
 - Tokens only (`bg-surface`, `text-muted`, `bg-accent`, `text-mark`, `border-separator`, …); no hex,
   no raw colour. Lime (`accent`) is a fill with ink on it, never text on a light ground: use
   `text-mark` / `text-link`. One lime action per view; the header's "Book a demo" steps down when a
@@ -151,11 +154,16 @@ with `git show build/integrate-2026-11-15:docs/standards/ui.md` until the branch
 the rules index, section 4's spacing table, "Where a menu opens" and section 5f). The owner's decisions
 of 14 and 15 Nov that the file records are summarised in `.claude/worktrees/UI-STANDARD-NOTICE.md`; the
 landing's own additions are proposed in `.claude/worktrees/LANDING-UI-STANDARD-PROPOSALS.md` and in
-ADR 0050. For the website that means, beyond the rules above:
+ADR 0067. For the website that means, beyond the rules above:
 
 - Menus: a small menu opens 8px below its button, lined up with it (end edge in the end half of a
   bar), never covering it; a select opens 4px below its field; a tooltip 6px above. At phone width
-  nothing floats: small menus and selects are bottom sheets.
+  nothing floats: small menus and selects are bottom sheets (the footer and menu language and currency
+  pickers, `util/preferences/picker.tsx`, do this below 768 px).
+- Pickers: a list of seven options or fewer may be a HeroUI `Select` (only in a file named in
+  `scripts/check-pickers-allow.json`); a longer list is a searchable `ComboBox`
+  (`sections/integrations/category-picker.tsx`); never a native `<select>`. `check-pickers` is in `lint`.
+  A language row shows its own script with no flag or globe; only a currency row may carry a flag.
 - Stat tiles are KPI components, never hand-made cards, where a page shows live figures (a static
   marketing fact strip uses `ld-stats`).
 - A standalone link is a quiet action link (`More`) or a link card, never underlined body text.
@@ -229,7 +237,8 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
   Okta, OpenStreetMap, UAE PASS, Zendesk, Freshdesk, Tawk.to.
 - `Faq` `openFirst`: the first question starts open.
 - `Status` kind `bad`: a failed state, always an icon and a word.
-- `ProductShot` frame options: `tray` (the pale ring), `flush` (an edge the section cuts is straight;
+- `ProductShot` frame options: `tray` (a 10px ring of the page's ground with its hairline: every picture sits on
+  `--ld-frame-ground`, never white or Surface secondary, ACA-2304, `styles/land/frame-grounds.css`), `flush` (an edge the section cuts is straight;
   a frame with both tray and a bottom cut keeps its tray ring), `crop` (the zoomed phone) and `bar`
   (a browser bar only where the address matters).
 - The closing band's tertiary link, beside the primary and secondary actions.
@@ -238,14 +247,15 @@ book on the server). Headings read "Keep exploring roles" / "Keep exploring orga
 
 ## Every interactive element has every state (owner, 14 Nov evening; mandatory, a breach is a BLOCK)
 
-Read `docs/standards/ui.md` (current copy: `git show build/integrate-2026-11-15:docs/standards/ui.md`),
-section 5e "Every interactive element has every state". For this app:
+Read `docs/standards/ui.md` section 5e "Every interactive element has every state". For this app:
 
 - A pressable is a HeroUI / HeroUI Pro component, a kit part (`Cta`, `More`) or a real `a` /
   `button` / `summary`; never a clickable `div`, `span` or `li`.
 - States: rest; hover (pointer devices; one step lighter or darker surface; a text link goes from
   muted to foreground, underline offset 3px allowed); pressed (one step further; buttons and
-  pressable cards scale to 0.98, not under reduced motion); focus visible (2px ring, 2px offset);
+  pressable cards scale to 0.98, a chip 0.97 through `--press-scale`, not under reduced motion); focus visible
+  (2px ring, 2px offset: one global rule, `:where(:focus-visible)` in `styles/globals.css`, in `--focus` at zero
+  specificity so every deliberate state wins; a card with a clipping edge sets `data-card-focus` for an inset ring);
   selected / current (accent tint and its mark, strong weight, never the same as hover);
   disabled (50% opacity, no hover); loading (spinner in place, size unchanged); invalid (danger edge
   and a message under the field).
@@ -254,8 +264,10 @@ section 5e "Every interactive element has every state". For this app:
 - Transitions 120 to 160 ms on colour, background and shadow only.
 - `styles/land.css` section 15 gives these states to the marketing classes (`ld-more`, `ld-feat`
   as a link, `ld-fcard`, `ld-mlink`, `ld-chip` as a link or button, `ld-faq-q`, footer links, HeroUI
-  `button` classes). Anything else you make pressable spells out `hover:`, `active:` and
-  `focus-visible:` classes itself.
+  `button` classes). Anything else you make pressable spells out `hover:` and `active:` classes itself (the
+  focus ring is global; a component that sets its own `focus-visible:` ring overrides it on purpose).
+- A menu that lists pages marks the one being read with `aria-current="page"` (the phone menu does it in
+  `shell/mobile-menu.tsx`, the desktop panels at render).
 - `node scripts/check-states.mjs components/land/sections/<area>` must pass (it fails on a link or
   button with neither a stateful class nor its own hover and focus-visible classes).
 
@@ -365,7 +377,9 @@ How it works
   no library, no scroll handler. It never runs under `prefers-reduced-motion`.
 - It sets `data-motion-ready` on `<html>`. Hidden start states exist only under that attribute, so
   with no JavaScript, before it runs, or with reduced motion every primitive shows its settled end
-  state and everything is in the HTML.
+  state and everything is in the HTML. Elements already inside the first window when it starts are marked entered
+  (`data-in`) before that attribute is set and their finite entrance animations are finished at once
+  (`finishEntrances` in `kit/enter-client.ts`), so what paints settled is never hidden and replayed.
 - Only `transform`, `translate / scale / rotate`, `opacity` and `clip-path` move (exceptions: an SVG
   line's dash offset, the rail's registered mask properties, the picture rail's blur).
 - Primitives work as plain attributes on any element, from a server component:
@@ -411,31 +425,10 @@ motion; loops are paused off screen and in a hidden tab.
 
 ### Everything moves without a hover (owner, 16 Nov: W1, W2, W3)
 
-The kit does it, so a page that is re-captured or re-written keeps it (`kit/enter-client.ts`, started by
-`MotionRuntime`; `styles/land/enter.css`; same rules as above: never under reduced motion, hidden start
-states only under `<html data-motion-ready>`, once per page load, no box ever changes size):
-
-- **Frames** (`LiveShot` sets `data-ld-frame`; the generated markup is never edited). Shortly before a frame
-  is in view it is read once and marked: a KPI number counts up (`kit/enter-format.ts`: only a plain number
-  that is the whole text and big type, format kept, the last step is the original text, never a price on
-  the page), bars and progress fills grow from their start edge, a chart's line draws (path length) and
-  its area fades in, check marks and signatures draw as strokes (a signature in real time, then the
-  "Signed" stamp), rows, cards and chips come in with a 46 ms stagger. The static chrome of a screen
-  (rail, top bar, tabs, headers) stays still. The frame itself (`figure.ld-shot`, the window, phone or
-  stage around a screen) enters from 26 px under its place.
-- **Cards** of any page: a block with its own surface (a shadow, or a hairline and a radius on a fill) enters
-  from 18 px under its place when it comes into view, a row cascading 55 ms apart. `data-ld-enter` on any
-  element asks for the same (`data-ld-enter="mark"` is the app mark's pop and slanted bar); `data-ld-still`
-  opts a part out. Parts with their own entrance (`data-motion`, the pinned journeys) are left alone.
-- **Big plain numbers** on a page count up when they come into view; a screen reader keeps the real value.
-- **Headroom header** (`shell/header.tsx` `useHeadroom`, styles in `styles/land.css`): `<html data-head="hide|show">` slides the sticky
-  header away on scroll down (after 96 px) and back on any upward scroll; it stays shown at the top, while
-  a menu is open and while focus is inside it. The product bar pins under the header while it shows and at
-  the top while it is hidden (`.lk-pbar.is-stuck`, `translate` only), and the header's lime action steps
-  down to outline while the bar is pinned (one lime action per view).
-- **Shadows never cut** (`styles/land/enter.css`, last section): a frame's clipping box lets its shadow
-  out (`--ld-shadow-safe`); `apps/web/scripts/shadow-sweep.mjs` checks every route at 1440 and 390 and lists
-  each shadow that a clipping ancestor or the page edge cuts.
+The kit does it, so a page that is re-captured or re-written keeps it. The full rules (frames, cards, count-up,
+the top stack, `--ld-shadow-safe` and the shadow sweep) are in `apps/web/AGENTS.md`, "The enter runtime, the
+header and shared kit parts" and "Shadow sweep"; the hooks a kit author uses are listed under "Related row, provider
+marks and public pages" below.
 
 ## Chips, buttons, links and frame chrome (owner, 15 Nov night; PAGE-TYPES sections 21 and 22)
 
@@ -485,7 +478,8 @@ Rules live in `styles/land/kit-rules.css`; the parts are in `components/land/kit
 Full rules are in `apps/web/AGENTS.md` ("The enter runtime, the header and shared kit parts", "Public pages and the edge
 proof", "Languages tooling"); what a kit author needs to know is here.
 
-- **Related row.** A product page ends with `<RelatedFor path locale />` (`util/related-products.tsx`), never Previous
+- **Related row.** A product page ends with `<RelatedFor path locale />` (`util/related-products.tsx`; a section that
+  wraps or replaces the row awaits the plain function `relatedFor` instead), never Previous
   and Next: three plain cards (name and one line) from the product bar's sibling group, the pages after this one
   wrapping round, then the group's "See all" link, then the page's own closing band. It reads the navigation document,
   so every page of a group agrees and every language reads its own words. A page outside a group draws nothing. Styles:
@@ -501,7 +495,10 @@ proof", "Languages tooling"); what a kit author needs to know is here.
   the announcement bar, header menus and actions, phone menu and help chat with `:has([data-plain-shell])`
   (`styles/land/flows.css`). Pay page and certificate check use it; no marketing page does.
 - **Pay page** (`components/pay`): states `ready`, `declined`, `paid`, `processing`, `gone`, `error` come from the pure
-  `lib/pay/state.ts`; never mark an invoice paid from the page. **Certificate check** (`sections/flows/certificate-check.tsx`
+  `lib/pay/state.ts`; never mark an invoice paid from the page. The card step (`cardStep()`: `loading`, `ready`,
+  `loadFailed`, `notSetUp`) never guesses paid or failed: a failed load shows an error notice with Try again (a reload
+  before the form is ready), a `confirmPayment` that throws shows a neutral line and keeps Pay usable
+  (`scripts/pay-state.test.mjs`). **Certificate check** (`sections/flows/certificate-check.tsx`
   and `routes/certificate-route.tsx`): a typed number never shows a name; only the QR token may. Both set `noindex`
   and `no-referrer`, and their private paths are masked by `lib/recognition/private-path.ts` in analytics and error reports.
 - **Prices** in section words are tokens (`{{price:KEY}}`, `{{amount:KEY}}`, `{{currency}}`; grammar in

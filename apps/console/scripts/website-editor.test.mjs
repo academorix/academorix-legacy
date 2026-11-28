@@ -20,6 +20,7 @@ import {
   moveSectionBy,
   moveSectionTo,
   movePage,
+  previewMissing,
   previewUrl,
   publishOutcome,
   pushHistory,
@@ -222,6 +223,21 @@ test("the site origin: an explicit one wins, else https://<slug>.<apex>, never a
   assert.equal(siteOrigin("elite", "sites.academorix.com", "not a url"), null);
 });
 
+test("staging's join apex frames <slug>-sites-staging.academorix.com, never .online (ACA-2171)", () => {
+  const join = "-sites-staging.academorix.com";
+  assert.equal(siteOrigin("elite", join, null), "https://elite-sites-staging.academorix.com");
+  assert.equal(siteOrigin("elite.evil.com", join, null), null);
+  assert.equal(siteOrigin("ev il", join, null), null);
+  // One DNS label at most 63 characters: a slug that would overflow it has no origin.
+  assert.equal(siteOrigin("a".repeat(50), join, null), null);
+  assert.equal(siteOrigin("elite", "-", null), null);
+  assert.equal(previewMissing("elite", join, null), null);
+  assert.equal(previewMissing("elite", "-", null), "apex");
+  // The explicit origin still wins; production's dotted apex is unchanged.
+  assert.equal(siteOrigin("elite", join, "http://localhost:3010"), "http://localhost:3010");
+  assert.equal(siteOrigin("elite", "academorix.site", null), "https://elite.academorix.site");
+});
+
 test("the preview address: language prefix except the default, the token as a path segment", () => {
   const o = "https://elite.sites.academorix.com";
   assert.equal(previewUrl(o, "tok", "en", "en", "/"), `${o}/~preview/tok`);
@@ -248,6 +264,16 @@ test("preview messages: the exact origin, our shape, ids only", () => {
     type: "select",
     sectionId: "hero-1",
   });
+  // Escape pressed inside the frame: only the type travels, and only from the exact origin.
+  assert.deepEqual(msg(o, { source: "academorix-preview", type: "academorix:escape", key: "x" }), {
+    source: "academorix-preview",
+    type: "academorix:escape",
+  });
+  assert.equal(
+    msg("https://evil.example", { source: "academorix-preview", type: "academorix:escape" }),
+    null,
+  );
+  assert.equal(msg(o, { source: "other", type: "academorix:escape" }), null);
   assert.equal(msg("https://evil.example", { source: "academorix-preview", type: "ready" }), null);
   assert.equal(msg(`${o}.evil.example`, { source: "academorix-preview", type: "ready" }), null);
   assert.equal(msg(o, { source: "other", type: "ready" }), null);

@@ -24,6 +24,8 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `confirmReplyTo`            | POST   | `/tenancy/branding/reply-to/confirm`       | yes      | enters the code (5 wrong tries, single use); from then `brandingFor` returns the Reply-To; audited `branding_reply_to.verified`; `Idempotency-Key` |
 | `devReplyToCode`            | GET    | `/dev/tenancy/reply-to-code`               | local    | LOCAL ONLY (`not_found` elsewhere): the last code for the caller's academy, since local sends no mail |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
+| `emailDomainSteps`          | POST   | `/tenancy/domains/:domainId/email-steps`   | yes      | `settings.tenant.edit`: the two DNS records by email to the caller or a typed address, answer masked (10 / h per academy); the hub's own is `/organizations/:id/website-hub/domains/:domainId/email-steps`; a hub domain's main address is `PUT …/:domainId/main` |
+| `domainHealthSweep`         | POST   | `/internal/tenancy/custom-domains/health`  | internal | cron daily 02:00 UTC (06:00 Dubai): DNS + certificate of each live domain; a problem emails the person who added it and keeps serving 7 days, then the domain goes back to Added; the not-live re-check runs every 5 min for 14 days |
 | `academySiteHosts`          | POST   | `/internal/tenancy/site-hosts`             | internal | the hosts serving an academy's website (slug host + verified website domains); marketing purges them on publish (row 15.22) |
 | `runWorkflows`              | POST   | `/internal/tenancy/workflows/tick`         | internal | cron every 1 min (`tenancy-workflows`) + the `tenancy-workflow-tick` poke: due workflow steps (BL 14.15) |
 | `workflowRuns`              | GET    | `/tenancy/workflow-runs`                   | yes      | stuck (default) or recent runs; `workflows.view`, `system=true` for operators only                   |
@@ -124,6 +126,24 @@ in-app + email, to `settings.billing.manage` holders). `planState` answers `staf
 authHandler applies it to staff roles only, so families are unaffected) or `suspended`. The
 operator override is `opsDunningHold` (`PUT /internal/ops/tenancy/:id/dunning-hold`, via support's
 `PUT /support/operator/tenants/:id/dunning-hold`): hold until a date, or end the hold.
+
+## Academy closure, erasure and the certificate of erasure — `erasure.ts`, `erasure-certificate*.ts`
+
+The lifecycle and the carve-outs are in `docs/policies/tenant-erasure.md`.
+
+| Endpoint | Method | Path | Auth | Notes |
+| --- | --- | --- | --- | --- |
+| `closureStatus` | GET | `/tenancy/close` | yes | the owner role or the owner recorded at closing; status, dates, each service's receipt (`erasing` / `erased`), and the certificate's file id for the recorded owner only |
+| `closeAcademy` | POST | `/tenancy/close` | yes | owner, fresh second factor, typed name; records the closing owner; `Idempotency-Key` |
+| `cancelClosing` | POST | `/tenancy/close/cancel` | yes | owner, while `closing`; `Idempotency-Key` |
+| `closureCertificate` | GET | `/tenancy/close/certificate` | yes | ACA-854: a five-minute signed link to the certificate, for the owner recorded at closing only (`not_found` otherwise) |
+| `certificateLinkForOwner` | POST | `/internal/tenancy/erasure/certificate-link` | internal | identity's email: a seven-day link, only when `ownerUserId` is the recorded owner |
+| `erasureCertificateSweep` | POST | `/internal/tenancy/erasure/certificate-sweep` | cron (daily) | issues a missed certificate; deletes each after the academy's `retention.audit.years` |
+
+The certificate (`erasure-certificate-model.ts`, `erasure-certificate-pdf.tsx`) is factual and holds no person data; it is
+stored through platform/files (`erasure_certificates`, private bucket, signed URLs), audited
+`erasure_certificate.issued` / `.deleted`, and announced on `tenancy.erasure-certificate-issued` v1, on which
+identity emails the recorded owner a signed link (never an attachment).
 
 ## Brand import preview (plan 2026-11-11 item 12) — `brand-import.ts`
 

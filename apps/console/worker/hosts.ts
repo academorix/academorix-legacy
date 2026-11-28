@@ -1,23 +1,40 @@
 // Host map (ADR 0014 §1, row 20.37), applied by the console Worker before assets, under the
 // environment's base domain (`APEX` var in wrangler.jsonc — `academorix.com` in production, the
 // staging domain once it exists, "" = no host map):
-//   console.<apex>   → 301 app.<apex> (path + query kept: old links, desktop)
-//   auth.<apex>      serves the sign-in screens only; anything else → app.
-//   app. / <slug>.   sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
+//   console.<apex>   the console (owner 25 Nov: the only production console address)
+//   app.<apex>       retired: every request → 301 console.<apex>, path + query kept, nothing else
+//                    (old links, bookmarks, older desktop and phone builds)
+//   auth.<apex>      serves the sign-in screens only; anything else → console.
+//   console. / <slug>. sign-in screens → auth., carrying `?workspace=<slug>` so the page stays
 //                    branded and sign-in returns to the academy host (a hint, checked by the SPA)
 //   go.<apex>/app    → the landing's `/app` smart link (App Store / Google Play / download page)
 //   go.<apex>/<code> → the API's short-link resolver (`GET /go/:code`, notifications)
+//   docs. help. hub. … a reserved host this Worker does not serve answers "Nothing here"
+//                    (404, a link to the website), never the sign-in (reservedHost below)
 // workers.dev, localhost and custom domains are left alone (custom domains sign in by PKCE
 // redirect, §4 — custom-host.ts).
 
 /** Production's base domain; the Worker reads its own from `env.APEX`. */
 export const APEX = "academorix.com";
 export const authHost = (apex: string = APEX) => `auth.${apex}`;
+/** The console's own host: the only production console address (owner 25 Nov). */
+export const consoleHost = (apex: string = APEX) => `console.${apex}`;
+/** The retired console host: kept as a Custom Domain only to 301 to `console.` (appHostRedirect). */
 export const appHost = (apex: string = APEX) => `app.${apex}`;
 
 /**
+ * The retired `app.<apex>` answers every request (pages, files, API-looking paths alike) with a
+ * permanent move to the same path and query on `console.<apex>`, and does nothing else. The Worker
+ * checks it first; `console.` itself is never redirected, so the two can't loop.
+ */
+export function appHostRedirect(url: URL, apex: string = APEX): Redirect | null {
+  if (!apex || url.hostname.toLowerCase() !== appHost(apex)) return null;
+  return { status: 301, location: `https://${consoleHost(apex)}${url.pathname}${url.search}` };
+}
+
+/**
  * The share card's absolute address on the host that was asked (`og:image`, `twitter:image`).
- * `index.html` is one static file for every host (app., auth., an academy's `<slug>.` or its custom
+ * `index.html` is one static file for every host (console., auth., an academy's `<slug>.` or its custom
  * domain), so it can only hold the relative `/og.png`; scrapers (X, WhatsApp, Slack) do not run
  * scripts and ignore a relative image, which showed a blank file icon in a pasted link (ACA-2093).
  */
@@ -79,10 +96,10 @@ export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
   if (!apex) return null;
   const host = url.hostname.toLowerCase();
   const route = url.pathname.replace(/\/+$/, "") || "/";
-  const app = appHost(apex);
+  const retired = appHostRedirect(url, apex);
+  if (retired) return retired;
+  const home = consoleHost(apex);
   const auth = authHost(apex);
-  if (host === `console.${apex}`)
-    return { status: 301, location: `https://${app}${url.pathname}${url.search}` };
   if (host === `go.${apex}`)
     return route === "/app"
       ? { status: 302, location: `https://${apex}/app${url.search}` }
@@ -91,12 +108,12 @@ export function hostRedirect(url: URL, apex: string = APEX): Redirect | null {
   if (host === auth)
     return AUTH_PATHS.has(route)
       ? null
-      : { status: 302, location: `https://${app}${url.pathname}${url.search}` };
+      : { status: 302, location: `https://${home}${url.pathname}${url.search}` };
   if (!AUTH_PATHS.has(route) || !host.endsWith(`.${apex}`)) return null;
   const label = host.slice(0, -(apex.length + 1));
   if (label.includes(".")) return null;
   const q = new URLSearchParams(url.search);
-  if (host !== app) q.set("workspace", label);
+  if (host !== home) q.set("workspace", label);
   const search = q.toString();
   return {
     status: 302,
@@ -126,18 +143,29 @@ export function workspaceLabel(url: URL, apex: string = APEX): string | null {
   const host = url.hostname.toLowerCase();
   if (!apex || isFile(url.pathname) || !host.endsWith(`.${apex}`)) return null;
   const label = host.slice(0, -(apex.length + 1));
-  return !OWN_LABELS.has(label) &&
-    !RESERVED_LABELS.has(label) &&
-    /^[a-z][a-z0-9-]{2,62}$/.test(label)
+  return !OWN_LABELS.has(label) && !isReservedLabel(label) && /^[a-z][a-z0-9-]{2,62}$/.test(label)
     ? label
     : null;
 }
 
 /**
+ * Label families no academy can have (= RESERVED_WORKSPACE_SLUG_PATTERNS in
+ * packages/academorix/domain/src/signup.ts; scripts/hosts.test.mjs fails when they drift): every
+ * `<name>-staging` host, among them the staging academy sites `<slug>-sites-staging.academorix.com`
+ * (ACA-2171, served by the staging edge and the sites Worker, never the console), and the CI cache
+ * hosts `turbo-…`.
+ */
+export const RESERVED_LABEL_PATTERNS: readonly RegExp[] = [/-staging$/, /^turbo-/];
+
+const isReservedLabel = (label: string): boolean =>
+  RESERVED_LABELS.has(label) || RESERVED_LABEL_PATTERNS.some((p) => p.test(label));
+
+/**
  * Labels no academy can have, so `<label>.academorix.com` is never a workspace (ACA-2032). The
  * same words as RESERVED_WORKSPACE_SLUGS in packages/academorix/domain/src/signup.ts, which
  * sign-up refuses; scripts/hosts.test.mjs fails when the two lists drift. Kept here, not imported,
- * so the edge Worker stays free of the domain package.
+ * so the edge Worker stays free of the domain package (worker/ imports only its own files, and the
+ * node test loads this file directly). Add a word there first, then the same word here.
  */
 export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "academorix",
@@ -149,12 +177,21 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "ops",
   "360",
   "pitch",
+  "design",
+  "brand",
+  "hub",
   "crm",
   "errors",
   "sandbox",
+  // Email DNS (`send.`, the bounce return path) and the pull-request preview host.
+  "send",
+  "bounce",
+  "preview",
   "sites",
   "sites-staging",
   "sso",
+  // The build cache (ACA-952, PL-2).
+  "turbo",
   "tenants",
   "webhooks",
   "ws",
@@ -167,11 +204,14 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "auth",
   "billing",
   "blog",
+  "bounce",
   "cdn",
   "console",
   "dashboard",
   "demo",
   "dev",
+  "developer",
+  "developers",
   "docs",
   "download",
   "downloads",
@@ -188,9 +228,11 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "owner",
   "pay",
   "payments",
+  "preview",
   "pricing",
   "root",
   "security",
+  "send",
   "settings",
   "signin",
   "sign-in",
@@ -204,6 +246,7 @@ export const RESERVED_LABELS: ReadonlySet<string> = new Set([
   "support",
   "system",
   "test",
+  "turbo",
   "www",
 ]);
 
@@ -219,7 +262,27 @@ export function reservedHost(url: URL, apex: string = APEX): boolean {
   const host = url.hostname.toLowerCase();
   if (!apex || !host.endsWith(`.${apex}`)) return false;
   const label = host.slice(0, -(apex.length + 1));
-  return RESERVED_LABELS.has(label) && !SERVED_LABELS.has(label);
+  return !label.includes(".") && isReservedLabel(label) && !SERVED_LABELS.has(label);
+}
+
+/**
+ * The page a reserved host this Worker does not serve answers (ACA-1603): a plain 404 with no
+ * app, no sign-in and no script, and a way to the website. docs. reaches it only when the Help
+ * Centre's own Custom Domain (which forwards docs. to help.) is missing.
+ */
+export function nothingHerePage(apex: string = APEX): { status: 404; html: string } {
+  const home = `https://${apex}`;
+  return {
+    status: 404,
+    html:
+      '<!doctype html><html lang="en"><head><meta charset="utf-8">' +
+      '<meta name="viewport" content="width=device-width,initial-scale=1">' +
+      '<meta name="robots" content="noindex, nofollow"><title>Nothing here | Academorix</title>' +
+      "<style>body{font:16px/1.5 system-ui,sans-serif;margin:0;padding:4rem 1.5rem;" +
+      "max-width:32rem;margin-inline:auto}a{color:inherit}</style></head><body>" +
+      "<h1>Nothing here</h1><p>There is no page at this address.</p>" +
+      `<p><a href="${home}">Go to ${apex}</a></p></body></html>`,
+  };
 }
 
 /** Where the slug-move lookup lives (tenancy `GET /public/tenancy/slug-moves/:slug`). */
@@ -232,9 +295,9 @@ export function slugMoveRedirect(url: URL, slug: string, apex: string = APEX): R
   return { status: 301, location: `https://${slug}.${apex}${url.pathname}${url.search}` };
 }
 
-/** Where a sign-in on the auth host continues: the academy host it came from, else `app.`. */
+/** Where a sign-in on the auth host continues: the academy host it came from, else `console.`. */
 export function afterSignInOrigin(workspace: string | null, apex: string = APEX): string {
-  return `https://${workspace ? `${workspace}.${apex}` : appHost(apex)}`;
+  return `https://${workspace ? `${workspace}.${apex}` : consoleHost(apex)}`;
 }
 
 /**
@@ -253,3 +316,14 @@ export const SECURITY_HEADERS: Readonly<Record<string, string>> = {
   // camera / geolocation stay `self`: the front-desk pickup scan uses them.
   "Permissions-Policy": "camera=(self), microphone=(), geolocation=(self), payment=(self)",
 };
+
+/**
+ * ACA-2144: the pages an invite or a sign-in passes through send no `Referer` at all, so a link,
+ * a font or an analytics host never learns the address (the invite link `/i/<code>`, the invite
+ * page, sign-in, sign-up and onboarding). Every other page keeps `SECURITY_HEADERS`' policy.
+ */
+const NO_REFERRER = /^\/(?:i\/[^/]+|invite\/accept|sign-in|sign-up|onboarding(?:\/.*)?)\/?$/i;
+
+export function referrerPolicyFor(pathname: string): string {
+  return NO_REFERRER.test(pathname) ? "no-referrer" : SECURITY_HEADERS["Referrer-Policy"]!;
+}

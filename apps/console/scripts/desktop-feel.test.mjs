@@ -8,6 +8,7 @@ import {
   blocksDrag,
   isEditable,
   isPinchZoom,
+  mouseHistoryDirection,
 } from "../src/lib/desktop-feel-model.ts";
 
 const el = (tagName, over = {}) => ({ tagName, ...over });
@@ -47,4 +48,10 @@ test("pinch-zoom is a wheel with Ctrl; the menu's zoom keys are not", () => {
   assert.ok(isPinchZoom({ ctrlKey: true }));
   assert.ok(!isPinchZoom({ ctrlKey: false }));
   assert.ok(!isPinchZoom({ ctrlKey: true, metaKey: true }));
+});
+
+test("the mouse side buttons step through history; the others do nothing", () => {
+  assert.equal(mouseHistoryDirection(3), "back");
+  assert.equal(mouseHistoryDirection(4), "forward");
+  for (const b of [0, 1, 2, 5]) assert.equal(mouseHistoryDirection(b), null, String(b));
 });

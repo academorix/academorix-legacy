@@ -41,16 +41,30 @@ export function SearchFilter({
   value,
   onChange,
   placeholder,
+  compact,
+  bare,
 }: {
   label: string;
   value: string;
   onChange: (value: string) => void;
   placeholder?: string;
+  /** Small step (32 px on desktop): for a row whose neighbours are small buttons (L16). */
+  compact?: boolean;
+  /**
+   * The v2 toolbar's search (list anatomy: one toolbar line): 228 px wide with no visible label
+   * above it; `label` stays its accessible name.
+   */
+  bare?: boolean;
 }) {
   return (
-    <SearchField className="w-full sm:w-72" name="search" value={value} onChange={onChange}>
-      <Label>{label}</Label>
-      <SearchField.Group>
+    <SearchField
+      className={bare ? "w-full sm:w-[228px]" : "w-full sm:w-72"}
+      name="search"
+      value={value}
+      onChange={onChange}
+    >
+      <Label className={bare ? "sr-only" : undefined}>{label}</Label>
+      <SearchField.Group className={compact ? "md:h-8" : undefined}>
         <SearchField.SearchIcon />
         <SearchField.Input placeholder={placeholder} />
         <SearchField.ClearButton />

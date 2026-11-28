@@ -263,6 +263,9 @@ export const AI_TOOL_PERMISSION: Readonly<Record<string, AiPermissionId>> = {
   video_match_stats: "athletes.read",
   // "Ask about this match" (AI scope wave 2), only with `ai.video.ask` on (agent/tools/video-ask.ts).
   video_match_events: "athletes.read",
+  // Facilities, read-only (agent/tools/venue.ts, ACA-1512); facilities.view is still checked.
+  venue_bookings: "schedule.read",
+  venue_occupancy: "schedule.read",
 };
 
 /** Every capability the engine is called with (cards, chat, web, workflows) → its permission. */
@@ -279,6 +282,8 @@ export const AI_CAPABILITY_PERMISSION: Readonly<Record<string, AiPermissionId>> 
   "coach.assessment-wording": "athletes.drafts",
   "athlete.progress": "athletes.drafts",
   "athlete.drill": "athletes.drafts",
+  // The athlete's stored wearable session numbers (ACA-1514, only with the wearables module on).
+  "athlete.wearables": "athletes.drafts",
   "family.week": "reports.drafts",
   "family.thread-summary": "messages.drafts",
   "family.translate": "messages.drafts",
@@ -309,6 +314,8 @@ export const AI_BLOCK_ACTION_PERMISSION: Readonly<Record<string, AiPermissionId>
   pay_invoice: "billing.read",
   open_record: "answers.ask",
   studio_proposal: "studio.drafts",
+  // A message draft (ACA-2434): Use opens the announcement composer prefilled; the person sends.
+  message_draft: "messages.drafts",
 };
 
 /** The interface tiers of plan §6. */

@@ -1,10 +1,6 @@
 import { createI18n, isolate, tenantLabelOverrides, type Digits } from "@academorix/i18n";
-import {
-  ACADEMORIX_CATALOGS,
-  ACADEMORIX_LOCALES,
-  type AcademorixLocale,
-  type AcademorixMessageKey,
-} from "@academorix/i18n/definitions";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import {
   applyNativeDirection,
   createI18nHooks,
@@ -35,6 +31,7 @@ import {
   View,
 } from "react-native";
 
+import { MOBILE_CATALOGS } from "./catalogs";
 import { applyScriptTypography, type Script } from "./typography";
 
 import { bindFormatLocale } from "@/lib/format";
@@ -100,7 +97,16 @@ function storedLocale(): AcademorixLocale {
 }
 
 /** Catalogs whose text is not Latin script; every other catalog (and pseudo-locale) is Latin. */
-const CATALOG_SCRIPT: Readonly<Record<string, Script>> = { ar: "arabic", ru: "cyrillic" };
+const CATALOG_SCRIPT: Readonly<Record<string, Script>> = {
+  ar: "arabic",
+  ur: "arabic",
+  fa: "arabic",
+  ru: "cyrillic",
+  hi: "devanagari",
+  bn: "bengali",
+  ml: "malayalam",
+  "zh-Hans": "han",
+};
 
 /** The writing system of a locale's text (pseudo-locales use the English catalog → Latin). */
 export function scriptOf(locale: AcademorixLocale): Script {
@@ -131,7 +137,20 @@ export function applyStoredDirection(): void {
   void reloadApp().catch(() => undefined);
 }
 
-export const { useI18n, useT, T } = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+const i18nHooks = createI18nHooks<AcademorixMessageKey, AcademorixLocale>();
+export const { useT, T } = i18nHooks;
+
+/**
+ * The member's number and date choice as a key (F2). Every `useI18n` caller reads it, so a changed
+ * choice re-renders the screens that print numbers and dates; `lib/format` holds the choice itself
+ * (`bindFormatPreferences`, bound by `components/settings/format-preferences.tsx`).
+ */
+export const FormatPrefsContext = createContext<string>("");
+
+export const useI18n: typeof i18nHooks.useI18n = () => {
+  useContext(FormatPrefsContext);
+  return i18nHooks.useI18n();
+};
 
 const DigitsContext = createContext<{ digits: Digits; setDigits: (d: Digits) => void }>({
   digits: "latn",
@@ -149,7 +168,7 @@ const APPLY_COVER_MS = 350;
 function translatorFor(locale: AcademorixLocale) {
   return createI18n<AcademorixLocale, AcademorixMessageKey>({
     locales: ACADEMORIX_LOCALES,
-    catalogs: ACADEMORIX_CATALOGS,
+    catalogs: MOBILE_CATALOGS,
     locale,
   }).t;
 }
@@ -227,7 +246,7 @@ export function AppI18n({ children }: { children: ReactNode }) {
   return (
     <DigitsContext.Provider value={digitsValue}>
       <I18nProvider
-        catalogs={ACADEMORIX_CATALOGS}
+        catalogs={MOBILE_CATALOGS}
         digits={digits}
         locale={locale}
         locales={ACADEMORIX_LOCALES}

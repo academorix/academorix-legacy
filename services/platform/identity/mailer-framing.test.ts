@@ -66,15 +66,20 @@ describe("account mail framing (V.14)", () => {
 });
 
 describe("the academy a link names (V.14)", () => {
-  const origin = "https://app.academorix.com";
+  const origin = "https://console.academorix.com";
   const link = (cb: string) =>
     `https://api.academorix.com/auth/magic-link/verify?token=t&callbackURL=${encodeURIComponent(cb)}`;
 
   it("reads an invite, a workspace slug or a custom domain from the callback", () => {
     expect(
-      hintOfLink(link("https://app.academorix.com/sign-up?verified=1&invite=ten_ab.cd"), origin),
+      hintOfLink(
+        link("https://console.academorix.com/sign-up?verified=1&invite=ten_ab.cd"),
+        origin,
+      ),
     ).toEqual({ invite: "ten_ab.cd" });
-    expect(hintOfLink(link("https://app.academorix.com/sign-in?workspace=Elite"), origin)).toEqual({
+    expect(
+      hintOfLink(link("https://console.academorix.com/sign-in?workspace=Elite"), origin),
+    ).toEqual({
       workspace: "elite",
     });
     expect(hintOfLink(link("https://elite.academorix.com/sign-in"), origin)).toEqual({
@@ -87,21 +92,23 @@ describe("the academy a link names (V.14)", () => {
 
   it("reads the invite an invitee is signing in to accept (the sign-in page's next)", () => {
     const next = encodeURIComponent("/invite/accept?token=ten_ab.cd");
-    expect(hintOfLink(link(`https://app.academorix.com/sign-in?next=${next}`), origin)).toEqual({
-      invite: "ten_ab.cd",
-    });
+    expect(hintOfLink(link(`https://console.academorix.com/sign-in?next=${next}`), origin)).toEqual(
+      {
+        invite: "ten_ab.cd",
+      },
+    );
     // Only the invite page of the same origin counts; any other destination names nothing.
     for (const other of ["/schedule", "//evil.example/invite/accept?token=ten_ab.cd"])
       expect(
         hintOfLink(
-          link(`https://app.academorix.com/sign-in?next=${encodeURIComponent(other)}`),
+          link(`https://console.academorix.com/sign-in?next=${encodeURIComponent(other)}`),
           origin,
         ),
       ).toBeNull();
   });
 
   it("names nothing for the console itself, our own hosts or junk", () => {
-    expect(hintOfLink(link("https://app.academorix.com/sign-in"), origin)).toBeNull();
+    expect(hintOfLink(link("https://console.academorix.com/sign-in"), origin)).toBeNull();
     expect(
       hintOfLink(link("https://auth.academorix.com/sign-in"), origin, ["auth.academorix.com"]),
     ).toBeNull();

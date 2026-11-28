@@ -34,6 +34,7 @@ import type {
   RatioRule,
   RollCall,
   RtpPlan,
+  RtpStage,
   RtpStatus,
   SafeguardingStatus,
   SafeguardingNote,
@@ -141,6 +142,8 @@ export interface ConsentCenterView {
   athleteId: Id<"athlete">;
   athleteName: string;
   current: Record<ConsentCenterKind, ConsentState>;
+  /** The kinds the academy asks about (D3), decided by the server; hidden kinds keep their answers. */
+  visibleKinds: readonly ConsentCenterKind[];
   history: readonly ConsentEntry[];
 }
 
@@ -356,6 +359,8 @@ export interface ConsentReportRow {
 }
 
 export interface ConsentReport {
+  /** The kinds the academy asks about (D3), decided by the server. */
+  visibleKinds: readonly ConsentCenterKind[];
   rows: readonly ConsentReportRow[];
   totals: Record<ConsentCenterKind, { granted: number; total: number }>;
 }
@@ -403,6 +408,10 @@ export interface EmergencyBroadcastView extends EmergencyBroadcast {
   handedOff: number;
   /** Every recipient was handed off ("Sent"). */
   handoffCompletedAt: Iso | null;
+  /** The send (or Send again) asked for the hand-off: with `notifiedAt` null and no give-up, "Sending to N". */
+  handoffRequestedAt: Iso | null;
+  /** The sweeper gave up on the hand-off and on-call was paged: "not sent to everyone", offer Send again. */
+  handoffGaveUpAt: Iso | null;
   /** Staff discarded the alert before anyone was told (closed, never went out). */
   discardedAt: Iso | null;
   /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */
@@ -459,6 +468,12 @@ export interface SafetyApi {
       kind: ConsentCenterKind;
       granted: boolean;
       note?: string | null;
+      /**
+       * The wording version the app showed (`consentTextVersion(kind)` from the build's own copy).
+       * A yes is refused with `safety_consent_wording_changed` when the server's wording has moved
+       * on, so a yes is never recorded against words the person did not read (row 7.8, MB-3).
+       */
+      shownTextVersion?: string | null;
     },
   ): Promise<ConsentCenterView>;
   accessLog(athleteId: Id<"athlete">): Promise<AccessLogView>;
@@ -527,7 +542,14 @@ export interface SafetyApi {
     incidentId: string;
     fileId: string;
   }): Promise<{ url: string; expiresAt: string }>;
-  advanceRtp(input: Idempotent & { incidentId: string }): Promise<IncidentView>;
+  /**
+   * Moves the return-to-play plan one stage on. `fromStage` is the stage the caller confirmed from
+   * (`rtp.status.current`); when the plan has moved since, the server refuses with `aborted`
+   * (`safety_rtp_already_moved`, the stage it is at now in the `rtpStage` detail): reload.
+   */
+  advanceRtp(
+    input: Idempotent & { incidentId: string; fromStage?: RtpStage },
+  ): Promise<IncidentView>;
   raiseConcern(
     input: Idempotent & {
       athleteId: Id<"athlete">;
@@ -582,6 +604,8 @@ export interface SafetyApi {
   consentReport(): Promise<ConsentReport>;
   adminAccessLog(query?: AccessLogQuery): Promise<readonly AdminAccessLogRow[]>;
   adminIncidents(): Promise<readonly IncidentView[]>;
+  /** The server's answer to "may this caller report an incident" (attendance.take on a team). */
+  adminIncidentReporting(): Promise<{ readonly canReport: boolean }>;
   recordRtpClearance(
     input: Idempotent & { incidentId: string; clinician: string; reference: string },
   ): Promise<IncidentView>;

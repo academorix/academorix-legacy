@@ -6,6 +6,7 @@ import {
   firstCycle,
   prorate,
   prorateFirstCycle,
+  upgradeAllowanceUnits,
   weeklyAllowanceUnits,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
@@ -225,8 +226,12 @@ describe("item 5: weekly-frequency allowances", () => {
     expect(grants.map((g) => g.units)).toEqual([first.units, renewal.units]);
     // The week across the boundary: the two cycles' shares add up to at most 2 (Mon + Wed).
     const cut = first.weeks.at(-1)!;
-    if (cut.to < addDaysIso(cut.from, 6))
-      expect(cut.units + renewal.weeks[0]!.units).toBeLessThanOrEqual(2);
+    const cutsTheWeek = cut.to < addDaysIso(cut.from, 6);
+    // When the renewal falls on a Monday no week is cut, so each side is whole weeks and the check is on each side.
+    const boundaryWeek = cutsTheWeek
+      ? cut.units + renewal.weeks[0]!.units
+      : Math.max(cut.units, renewal.weeks[0]!.units);
+    expect(boundaryWeek).toBeLessThanOrEqual(2);
     // Whole renewal month: never more than 2 a week for the weeks whose Monday it holds, plus the
     // allowed days left in a cut first week.
     expect(renewal.units).toBeLessThanOrEqual(2 * 5);
@@ -381,6 +386,74 @@ describe("review L1: an upgrade in a prorated first cycle", () => {
     );
     const up = lines.map((r) => r.lines[0]!).find((l) => l.description.startsWith("Upgrade to"));
     expect(up?.unitMinor).toBe(want);
+  });
+});
+
+describe("spec 058 E.38: an upgrade adds sessions now, a downgrade waits for the next cycle", () => {
+  it("an upgrade grants the extra sessions for the days left, ending with the cycle; a downgrade stays pending", async () => {
+    const w = await makeWorld("s2e38");
+    // Anchored on the start date (as the s2roll test): the first cycle is a full one, so the
+    // current period IS the full cycle the upgrade prorates over (review L1) on any calendar day.
+    // Rule: upgradeNow prorates over the FULL cycle since d0486e2561 "fix(commerce): weekly
+    // allowances by the Monday rule, one grace setting, full-cycle upgrades"; cycleAnchor
+    // subscription_start (no first partial cycle) since d3f5d66e5c "feat(domain): billing day 1
+    // slice 2 rules".
+    const fixed = (n: number) => ({
+      allowanceMode: "fixed_cycle",
+      sessionsPerCycle: n,
+      cycleAnchor: "subscription_start",
+    });
+    const p = await plan(w, fixed(8), 45_000);
+    const plus = await plan(w, fixed(12), 60_000);
+    const less = await plan(w, fixed(4), 30_000);
+    const m = await start(w, p.id, p.name, today());
+    // subscription_start: the current period starts on the start date, whatever the day of month.
+    expect(m.currentPeriodStart).toBe(today());
+    await settings.putValue(
+      {
+        idempotencyKey: idem(),
+        scope: "tenant",
+        key: "memberships.upgrade.effective",
+        value: "immediate",
+      },
+      { authData: w.owner },
+    );
+    dropCachedSettings(w.tenantId);
+    const upgradeLots = () =>
+      sql<{ units: number; source: string; expires_on: string }>(
+        w,
+        `SELECT units, source, expires_on::text AS expires_on FROM entitlement_grants
+          WHERE tenant_id = ${T} AND athlete_id = ? AND grant_key LIKE 'upgrade:%'`,
+        [fromPublicId("athlete", m.athleteId)],
+      );
+
+    const up = await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: plus.id },
+      { authData: w.owner },
+    );
+    expect(up.plan.id).toBe(plus.id); // now, not from the next period
+    expect(up.pendingPlan).toBeNull();
+    const extra = upgradeAllowanceUnits({
+      fromUnits: 8,
+      toUnits: 12,
+      periodStart: m.currentPeriodStart,
+      periodEnd: m.currentPeriodEnd,
+      today: today(),
+    });
+    expect(extra).toBeGreaterThan(0);
+    // Upgraded on the first day of a full cycle: every day is left, so the whole difference (12 - 8).
+    expect(extra).toBe(4);
+    expect(await upgradeLots()).toEqual([
+      { units: extra, source: "allowance", expires_on: m.currentPeriodEnd },
+    ]);
+
+    const down = await commerce.adminUpdateMembership(
+      { id: m.id, idempotencyKey: idem(), kind: "change_plan", planId: less.id },
+      { authData: w.owner },
+    );
+    expect(down.plan.id).toBe(plus.id); // the cheaper plan starts with the next cycle
+    expect(down.pendingPlan?.id).toBe(less.id);
+    expect(await upgradeLots()).toHaveLength(1); // nothing granted or taken back mid-cycle
   });
 });
 
@@ -905,10 +978,14 @@ describe("item 8: the plans and packs that fit a child, priced as the family see
     expect(ids).toContain(fits);
     expect(ids).not.toContain(tooYoung);
     expect(ids).not.toContain(otherTeam);
-    const plan = r.plans.find((x) => x.id === fits)!;
-    expect(plan.price).toMatchObject({ vatIncluded: true, amountMinor: 42_000, vatMinor: 2_000 });
-    expect(plan.joiningToday.working).toMatch(/ of \d+ days: \d+ of 8 sessions/);
-    expect(plan.joiningToday.familyPrice.totalMinor).toBeLessThanOrEqual(42_000);
+    const offered = r.plans.find((x) => x.id === fits)!;
+    expect(offered.price).toMatchObject({
+      vatIncluded: true,
+      amountMinor: 42_000,
+      vatMinor: 2_000,
+    });
+    expect(offered.joiningToday.working).toMatch(/ of \d+ days: \d+ of 8 sessions/);
+    expect(offered.joiningToday.familyPrice.totalMinor).toBeLessThanOrEqual(42_000);
     expect(r.packs.find((x) => x.name === "5 sessions")).toMatchObject({
       credits: 5,
       price: { amountMinor: 26_250, vatMinor: 1_250 },
@@ -1135,6 +1212,17 @@ describe("final review 5: who pays as themself", () => {
           { authData: authAs({ tenantID: P.tenantId, userID: userId, name: "Caller" }) },
         ),
       );
+    // G-1: the draft athlete is 9, and an own login under 13 pays for nothing.
+    expect((await quote(own)).code).toBe("permission_denied");
+    const born = new Date();
+    born.setUTCFullYear(born.getUTCFullYear() - 14);
+    await withTenant(await peopleOrm(), { tenantID: P.tenantId }, (em) =>
+      em.nativeUpdate(
+        AthleteRow,
+        { id: athleteId } as never,
+        { dateOfBirth: born.toISOString().slice(0, 10) } as never,
+      ),
+    );
     expect((await quote(own)).code).toBe("ok");
     expect((await quote(newPublicId("user"))).code).toBe("permission_denied");
     // A guardian whose link is still pending (invite not claimed) pays as themself.

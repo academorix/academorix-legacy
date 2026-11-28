@@ -1,9 +1,10 @@
 /**
  * The notice above a legal page that is not final in a locale (ACA-2108): the terms, privacy
- * policy and DPA are the approved v1.0, shown in English where the translation is not final
- * (Russian and the twelve JSON languages), so they read "Translation pending. The English version
- * prevails." — never "Pending legal review". The cookie policy and the delete-account page are
- * still drafts and keep "Pending legal review". Arabic is final: no notice.
+ * policy and DPA (v1.0) and, since the owner approved them on 27 November 2026, the cookie policy,
+ * the delete-account page and the child safety standards are shown in English where the
+ * translation is not final (Russian and the twelve JSON languages), so they read "Translation
+ * pending. The English version prevails." — never "Pending legal review". Arabic is final: no
+ * notice.
  *
  * Each document is drafted as the landing serves it from the local snapshot (`draftDoc` with the
  * locale's dictionary), its notice chosen by `noticeKind` and worded by `noticeText` with the
@@ -56,7 +57,9 @@ test("the sentence is the agreed English", () => {
   assert.equal(LEGAL_TRANSLATION_NOTICE, NEW_LABEL);
 });
 
-for (const slug of ["terms", "privacy", "dpa"])
+const SLUGS = ["terms", "privacy", "dpa", "cookies", "delete-account", "child-safety"];
+
+for (const slug of SLUGS)
   for (const locale of Object.keys(LOCALES))
     test(`${slug} (${locale}): "Translation pending. The English version prevails.", not "Pending legal review"`, () => {
       assert.equal(noticeKind(en(slug)), "legalTranslation");
@@ -67,20 +70,12 @@ for (const slug of ["terms", "privacy", "dpa"])
       assert.ok(!label.includes(notices.legalDraftTitle), `${locale}: the draft title`);
     });
 
-for (const slug of ["cookies", "delete-account"])
-  for (const locale of Object.keys(LOCALES))
-    test(`${slug} (${locale}): keeps the "Pending legal review" notice`, () => {
-      assert.equal(noticeKind(en(slug)), "legalDraft");
-      const { label, notices } = served(slug, locale);
-      assert.equal(label, `${notices.legalDraftTitle}. ${notices.legalDraftBody}`);
-      assert.notEqual(label, NEW_LABEL);
-      if (locale === "ru")
-        assert.equal(notices.legalDraftTitle, RU.strings["Pending legal review"]);
-    });
-
-test("English settings word the cookie notice 'Pending legal review'", () => {
-  const text = noticeText(noticeKind(en("cookies")), LOCAL_SITE_SETTINGS.notices);
-  assert.equal(text.title, "Pending legal review");
+test("an empty or missing translationFinal list keeps the Draft notice (ACA-2158)", () => {
+  assert.equal(noticeKind({ _type: "legal", translationFinal: [] }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal", translationFinal: null }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal" }), "legalDraft");
+  assert.equal(noticeKind({ _type: "legal", translationFinal: ["ar"] }), "legalTranslation");
+  assert.equal(noticeKind({ _type: "page", translationFinal: ["ar"] }), "pending");
 });
 
 test("a TypeScript dictionary entry for the sentence translates it", () => {
@@ -90,9 +85,8 @@ test("a TypeScript dictionary entry for the sentence translates it", () => {
   assert.equal(noticeLabel(text), "Перевод готовится. Приоритет имеет английская версия.");
 });
 
-test("Arabic is final for terms, privacy and DPA: no notice", () => {
-  for (const slug of ["terms", "privacy", "dpa"])
-    assert.equal(arabicDoc(en(slug)).value.translationPending, false, slug);
+test("Arabic is final for every legal document: no notice", () => {
+  for (const slug of SLUGS) assert.equal(arabicDoc(en(slug)).value.translationPending, false, slug);
 });
 
 test("both page routes and both notice components use noticeKind / noticeText", () => {

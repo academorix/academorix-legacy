@@ -27,6 +27,7 @@ import { dirname, join, relative, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import { checkEndpointRegistry, isWrite } from "./endpoint-registry.mjs";
+import { readClientText } from "./lib/encore-client-split.mjs";
 
 // ---------------------------------------------------------------------------------------------
 // Rules shared with the runtime (`endpoint-registry.ts` in the product's api package)
@@ -842,10 +843,11 @@ function emitHooks(d, paths) {
     const Out = `Out<"${h.call}">`;
     if (h.kind === "mutation") {
       used.add("useEndpointMutation");
+      used.add("type EndpointMutationOptions");
       body.push(
         `${doc}; the idempotency key is added here. Refreshes: ${h.refreshAll ? "every read" : h.invalidates.join(", ")}. */`,
-        `export const ${h.hookName} = () =>`,
-        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input));`,
+        `export const ${h.hookName} = (options?: EndpointMutationOptions) =>`,
+        `  useEndpointMutation(${spec}, (api, input: ${In}) => api.${h.call}(input), options);`,
         "",
       );
       continue;
@@ -1023,7 +1025,8 @@ export function generate(configPath) {
   const registryFile = at(config.registry);
   const clientFile = at(config.encoreClient);
   const registry = JSON.parse(readFileSync(registryFile, "utf8"));
-  const client = parseEncoreClient(readFileSync(clientFile, "utf8"));
+  // The barrel and the per-service files it re-exports, as one text (gen-client.mjs splits it).
+  const client = parseEncoreClient(readClientText(clientFile));
   const model = buildModel({ registry, client, config });
 
   const paths = {

@@ -1,4 +1,12 @@
-import { createContext, Suspense, useContext, useEffect, useState, type ReactNode } from "react";
+import {
+  createContext,
+  lazy,
+  Suspense,
+  useContext,
+  useEffect,
+  useState,
+  type ReactNode,
+} from "react";
 import { RouterProvider as AriaRouterProvider } from "react-aria-components";
 import {
   isRouteErrorResponse,
@@ -12,7 +20,7 @@ import {
   type NavigateOptions,
 } from "react-router";
 
-import { BootSplash, type SplashAcademy } from "@/components/boot-splash";
+import { BootSplash } from "@/components/boot-splash";
 import { ConfigGate, MemberConfigSync } from "@/components/config-gate";
 import { AssistantProvider } from "@/components/dashboard/assistant";
 import { UiToolsProvider } from "@/components/platform/ui-tools/runner";
@@ -23,8 +31,9 @@ import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
 import { SpotIllustration } from "@/components/dashboard/spot-illustration";
 import { ConsoleShell } from "@/components/dashboard/shell";
-import { setMemoryScope } from "@/components/dashboard/crud/table-memory";
-import { PreferencesSync, TableLayoutSync } from "@/components/platform";
+import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
+import { setMemoryScope } from "@/components/dashboard/crud";
+import { FeedbackSettingsSync, PreferencesSync, TableLayoutSync } from "@/components/platform";
 import { DesktopWelcomeGate } from "@/components/onboarding/desktop-welcome-gate";
 import { JourneyAutoOpen } from "@/components/onboarding/journey-gate";
 import { SecondFactorPromptHost } from "@/components/security/second-factor-prompt";
@@ -35,6 +44,7 @@ import { LocaleSync, useI18n, useT } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { CONFIG_ERROR } from "@/lib/config";
 import { useConsoleActivityBeacon } from "@/lib/desk-idle";
+import { signedOutTarget } from "@/lib/session-status";
 import { reportError } from "@/lib/error-reporting";
 import {
   clearDeviceStationSignOutNote,
@@ -45,9 +55,10 @@ import {
 } from "@/lib/kiosk-guard";
 import { identity } from "@/lib/identity";
 import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session";
-import { cachedBootstrap, useLiveModulesVersion } from "@/lib/remote-config";
+import { useLiveModulesVersion } from "@/lib/remote-config";
+import { BOOT_ACADEMY } from "@/lib/boot-academy";
 import { ConsoleTenancy } from "@/lib/tenancy";
-import { useAppActivityPing } from "@academorix/api/react";
+import { useAppActivityPing, useFlag } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
@@ -125,6 +136,7 @@ function StationHold() {
 function ConfiguredRoot() {
   const navigate = useNavigate();
   return (
+    // oxlint-disable-next-line react/hooks -- React Aria's RouterProvider takes the router's useHref hook as a prop, by design
     <AriaRouterProvider navigate={(to, options) => void navigate(to, options)} useHref={useHref}>
       <ConsoleAnalytics>
         {/* Remote config (spec 042): update / maintenance / offline before anything else. */}
@@ -145,17 +157,9 @@ function ConfiguredRoot() {
   );
 }
 
-/**
- * The academy for the loading screen: the Bootstrap Config this browser had stored when the page
- * started, which is what the page's own boot markup read (index.html). Taken once, so the screen
- * shows the same academy (or Academorix) from first paint until the console is ready.
- */
-const BOOT_ACADEMY: SplashAcademy | null = (() => {
-  const a = cachedBootstrap()?.payload.academy;
-  if (!a?.name) return null;
-  const https = (v: string | null | undefined) => (v?.startsWith("https://") ? v : null);
-  return { name: a.name, light: https(a.logo?.light), dark: https(a.logo?.dark) };
-})();
+// The new console frame (R1-04, R1-05) is its own chunk, loaded only when `console.shell.v2` is on;
+// the old shell stays in the entry chunk until the gate (R1-16) removes it.
+const ConsoleShellV2 = lazy(() => import("@/components/platform/shell/console-shell-v2"));
 
 function FullScreenSpinner({ label }: { label?: string }) {
   const t = useT();
@@ -177,11 +181,8 @@ function useSignedOutRedirect() {
   const { status, me, ended } = useConsoleSession();
   useEffect(() => {
     if (status !== "signed_out") return;
-    const next = encodeURIComponent(pathname + search);
     // An expired / revoked session keeps the way back; a sign-out ends on the signed-out screen.
-    if (ended === "expired") void navigate(`/session-expired?next=${next}`, { replace: true });
-    else if (ended === "signed_out") void navigate("/signed-out", { replace: true });
-    else void navigate(`/sign-in?next=${next}`, { replace: true });
+    void navigate(signedOutTarget(ended, pathname, search), { replace: true });
   }, [status, ended, pathname, search, navigate]);
   return { status, me };
 }
@@ -192,6 +193,8 @@ export function ConsoleGate() {
   const { status, me } = useSignedOutRedirect();
   // A new Member Config module set re-renders the shell, nav and route gate (spec 042, 5.5).
   useLiveModulesVersion();
+  // Console revamp: the new frame behind a flag (off in production until the gate).
+  const shellV2 = useFlag("console.shell.v2");
   // The time this tab was last used, for the desk view's idle sign-out (spec 057 V.28).
   useConsoleActivityBeacon();
   // The station hold (review N3, P2, P3) is `StationHold`, at the root above every gate.
@@ -212,6 +215,15 @@ export function ConsoleGate() {
   // Before any table mounts: saved views are keyed by user and academy (idempotent).
   setMemoryScope(me?.user.id ?? null, me?.activeTenantId ?? null);
   if (status !== "ready") return <FullScreenSpinner label={t("console.common.loading.console")} />;
+  const routes = (
+    <Suspense fallback={<PageSkeleton />}>
+      {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
+      <RouteGate>
+        <GetStartedCard />
+        <Outlet />
+      </RouteGate>
+    </Suspense>
+  );
   return (
     <ConsoleRefine>
       <MemberConfigSync key={me?.activeTenantId ?? "none"} tenantId={me?.activeTenantId ?? null} />
@@ -223,6 +235,8 @@ export function ConsoleGate() {
           <ActivityPing tenantId={me?.activeTenantId ?? null} />
           <TableLayoutSync userId={me?.user.id ?? null} tenantId={me?.activeTenantId ?? null} />
           <LocaleSync />
+          {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
+          <FeedbackSettingsSync />
           <AssistantProvider>
             {/* ADR 0037: the runner for AI UI actions (live region, spotlight) and AI guides. */}
             <UiToolsProvider>
@@ -231,15 +245,19 @@ export function ConsoleGate() {
               <JourneyAutoOpen />
               {/* One page-help drawer for the console (PageHelp ⓘ, FieldHelp "Learn more"). */}
               <PageHelpProvider>
-                <ConsoleShell>
-                  <Suspense fallback={<PageSkeleton />}>
-                    {/* A role opens only its areas (a coach: their teams'); else a calm note. */}
-                    <RouteGate>
-                      <GetStartedCard />
-                      <Outlet />
-                    </RouteGate>
-                  </Suspense>
-                </ConsoleShell>
+                {/* Set-up mode, one decision per page visit; the first is waited for (at most
+                    the boot wait) here, so the shell paints with its set-up strip in place. */}
+                <SetupVisitProvider
+                  hold={<FullScreenSpinner label={t("console.common.loading.console")} />}
+                >
+                  {shellV2 ? (
+                    <Suspense fallback={<FullScreenSpinner />}>
+                      <ConsoleShellV2>{routes}</ConsoleShellV2>
+                    </Suspense>
+                  ) : (
+                    <ConsoleShell>{routes}</ConsoleShell>
+                  )}
+                </SetupVisitProvider>
               </PageHelpProvider>
             </UiToolsProvider>
           </AssistantProvider>
@@ -268,6 +286,8 @@ export function KioskGate() {
           <ThemeSync />
           <PreferencesSync />
           <LocaleSync />
+          {/* Ops' toast times and the member's "keep messages longer" (ui.md 5g.8). */}
+          <FeedbackSettingsSync />
           <Suspense fallback={<FullScreenSpinner />}>
             <RouteGate>
               <Outlet />
@@ -330,7 +350,7 @@ export function OnboardingGate() {
 export function PageSkeleton({ shape = "list" }: { shape?: "list" | "kpi" | "form" }) {
   return (
     <div className="loading-delayed space-y-6">
-      <SkeletonBlock className="h-9 w-56 rounded-md" />
+      <SkeletonBlock className="h-9 w-56 rounded-surface" />
       {shape === "kpi" ? (
         <KpiSkeleton rows={8} />
       ) : shape === "form" ? (

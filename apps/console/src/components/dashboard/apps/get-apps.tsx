@@ -27,6 +27,8 @@ import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { desktopDownloadUrl, phoneAppUrl } from "@/lib/landing";
 
+import { getAppsRead, type FirstRunCard } from "../studio/first-run-model";
+
 /*
  * "Get the apps" (owner decision 2026-11-11): the phone app from the stores and the desktop app
  * as a direct download. One block, `AppLinks`, is shown in the help panel (also opened from the
@@ -91,11 +93,11 @@ export function AppLinks({ area }: { area: Area }): ReactNode {
                 {codes[p] ? (
                   <img
                     alt={t("console.onb.finish.qrAltPlatform", { platform: name })}
-                    className="hidden size-24 rounded-sm bg-white p-1 sm:block"
+                    className="hidden size-24 rounded-control bg-white p-1 sm:block"
                     src={codes[p]}
                   />
                 ) : (
-                  <span className="hidden size-24 place-items-center rounded-sm bg-surface-secondary sm:grid">
+                  <span className="hidden size-24 place-items-center rounded-control bg-surface-secondary sm:grid">
                     <QrCode aria-hidden className="size-8 text-muted" />
                   </span>
                 )}
@@ -125,7 +127,7 @@ export function AppLinks({ area }: { area: Area }): ReactNode {
           </h3>
           <p className="type-small text-muted">{t("console.apps.desktopHint")}</p>
           <a
-            className="inline-flex min-h-11 items-center gap-1.5 rounded-sm type-small font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0"
+            className="inline-flex min-h-11 items-center gap-1.5 rounded-control type-small font-semibold text-link underline-offset-4 outline-none hover:underline focus-visible:ring-2 focus-visible:ring-focus sm:min-h-0"
             data-testid="get-app-desktop"
             href={desktopDownloadUrl()}
             rel={EXTERNAL}
@@ -148,14 +150,31 @@ const CARD_ID = "promo:get-apps";
  * show no native-app sign-in. Never in the desktop app (they have it) or on a phone (the banner
  * speaks there). Dismissed, it stays closed for the person on every device (`ui.dismissals`).
  * A desktop-app sign-in can't be told from a browser one, so the card shows until dismissed.
+ *
+ * A first-run card (`first-run-model.ts`): whether it is there is decided once, from answered
+ * reads, before the dashboard's body paints; it never pops in after (a slow answer shows on the
+ * next visit). Once painted it leaves only when the person dismisses it.
  */
-export function GetAppsCard(): ReactNode {
-  const { t } = useI18n();
+export function useGetAppsCard(): FirstRunCard {
   const dismissals = useDismissals();
   const history = useMySignInHistory();
-  if (isDesktop() || isPhoneBrowser()) return null;
-  if (!dismissals.ready || dismissals.isDismissed(CARD_ID) || history.isPending) return null;
-  if (signedInOnApp(history.data?.pages.flatMap((p) => p.items) ?? [])) return null;
+  return {
+    id: "get-apps",
+    read: getAppsRead({
+      elsewhere: isDesktop() || isPhoneBrowser(),
+      dismissalsReady: dismissals.ready,
+      dismissed: dismissals.isDismissed(CARD_ID),
+      historyPending: history.isPending,
+      signedInOnApp: signedInOnApp(history.data?.pages.flatMap((p) => p.items) ?? []),
+    }),
+    render: () => <GetAppsCard />,
+  };
+}
+
+function GetAppsCard(): ReactNode {
+  const { t } = useI18n();
+  const dismissals = useDismissals();
+  if (dismissals.isDismissed(CARD_ID)) return null;
   return (
     <Card aria-label={t("console.apps.card.label")} className="mb-4" data-testid="get-apps-card">
       <Card.Header className="flex-row items-start justify-between gap-2">
@@ -186,25 +205,32 @@ const standalone = (): boolean =>
   (window.matchMedia?.("(display-mode: standalone)").matches === true ||
     (navigator as { standalone?: boolean }).standalone === true);
 
+/** Whether the phone-app tip is due: a phone's browser, not the installed app, not dismissed lately. */
+export function appTipDue(): boolean {
+  if (!isPhoneBrowser() || isDesktop() || standalone()) return false;
+  const at = readAppBannerDismissal();
+  return at !== undefined && appBannerDue(at, Date.now());
+}
+
 /**
  * A slim banner when the console is opened in a phone's browser: the native app, one tap to its
  * store. It lives in the signed-in shell, so the sign-in pages never show it; onboarding is left
  * alone too. Dismissed, it stays away for 30 days on this browser.
  */
-export function AppBanner(): ReactNode {
+export function AppBanner({ inCard = false }: { inCard?: boolean } = {}): ReactNode {
   const { t } = useI18n();
   const track = useTrack();
   const { pathname } = useLocation();
-  const [due, setDue] = useState(() => {
-    if (!isPhoneBrowser() || isDesktop() || standalone()) return false;
-    const at = readAppBannerDismissal();
-    return at !== undefined && appBannerDue(at, Date.now());
-  });
+  const [due, setDue] = useState(appTipDue);
   if (!due || pathname.startsWith("/onboarding")) return null;
   return (
     <aside
       aria-label={t("console.apps.banner.label")}
-      className="flex items-center gap-2 border-b border-separator bg-surface-secondary py-1.5 ps-4 pe-2"
+      className={
+        inCard
+          ? "flex items-center gap-2 rounded-surface border border-separator bg-surface py-1.5 ps-3 pe-1"
+          : "flex items-center gap-2 border-b border-separator bg-surface py-1.5 ps-4 pe-2"
+      }
       data-testid="app-banner"
     >
       <Smartphone aria-hidden className="size-4 shrink-0 text-muted" />

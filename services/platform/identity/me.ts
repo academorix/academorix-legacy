@@ -64,6 +64,11 @@ export interface MeWire {
      * name fields and are never editable. The Emirates ID number is never returned.
      */
     verifiedIdentity: { verified: boolean; nameEn: string | null; nameAr: string | null } | null;
+    /**
+     * When the account was made (ISO 8601). The apps skip "What's new" for releases that shipped
+     * before it and the dashboard's first-visit story on its first day (ACA-2229).
+     */
+    createdAt: string | null;
   };
   memberships: {
     tenant: {
@@ -111,9 +116,10 @@ export const me = api(
         preferredName: string | null;
         avatarChoice: string | null;
         avatar: unknown;
+        createdAt: Date | null;
       }>`
         SELECT name, email, image, locale, "emailVerified", "phoneNumber", "phoneNumberVerified",
-               "preferredName", "avatarChoice", "avatar"
+               "preferredName", "avatarChoice", "avatar", "createdAt"
           FROM "user" WHERE id = ${internalUserId}`;
       // An old face id (migration 24) reads as its parts; anything off the allow-list is dropped.
       const avatar = avatarConfigWire(storedAvatar(user?.avatar, user?.avatarChoice));
@@ -182,6 +188,7 @@ export const me = api(
           locale: user?.locale === "ar" ? "ar" : user?.locale === "ru" ? "ru" : "en",
           emailVerified: user?.emailVerified ?? false,
           verifiedIdentity: verified.get(internalUserId) ?? null,
+          createdAt: user?.createdAt ? new Date(user.createdAt).toISOString() : null,
         },
         memberships,
         activeTenantId: active ? a.tenantID : null,

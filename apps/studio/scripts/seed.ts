@@ -50,11 +50,10 @@
  * are private in Sanity), singletons are `<type>-<language>`, and every generated `_key` is a hash
  * of its path, so EN and AR array items share keys.
  */
-import { createHash } from "node:crypto";
 import { mkdirSync, readFileSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { resolve } from "node:path";
 
-import { createSchema, type SchemaType } from "sanity";
+import { createSchema } from "sanity";
 
 import { AR, conflictingEntries } from "../../web/lib/marketing/content/ar";
 import { toDictionary } from "../../web/lib/marketing/content/dictionaries";
@@ -87,7 +86,14 @@ import { activeDebt } from "../../../ci/scripts/temporary-debts.mjs";
 // The assembler's own integrity rule (`.mjs`: the web app's build scripts are plain Node).
 // @ts-expect-error TS7016: a plain JavaScript module with no declaration file
 import { skipReason } from "../../web/scripts/land-i18n-assemble.mjs";
+// The company-name rule (ACA-2113), shared with the web app's guard; typed by its `.d.mts`.
+import {
+  COMPANY_NAME,
+  documentViolations,
+  legalTextStrings,
+} from "../../web/scripts/company-name-rule.mjs";
 import { CASE_STUDY_DRAFTS } from "./case-study-drafts";
+import { createConverter, FEATURED_TYPES, type Json } from "./to-sanity";
 import { validateDocument } from "./validate";
 
 const LANGUAGE = "en";
@@ -157,7 +163,7 @@ const REPLACE_EN = new Set([
   "page-about",
   // 2026-10-11 (landing launch): hosting stated truthfully as EU (Encore Cloud, Ireland) in the
   // Trust center, page-safety, page-ai and the legal drafts (above); sub-processor rows for
-  // Neon, Twilio / Unifonic and Intercom; Careers points to the contact page; siteSettings-en
+  // Neon and Twilio / Unifonic (an Intercom row was seeded then; Intercom left the stack on 2026-11-17); Careers points to the contact page; siteSettings-en
   // gained `forms.beta` and the store buttons' beta labels. page-download is new (imported by
   // `--missing`).
   "page-careers",
@@ -184,7 +190,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // discards Studio edits made since the last import.
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
-  // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
+  // (docs/legal/v1.0.1; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
   // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
   // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
   // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
@@ -233,6 +239,18 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "navigation-en",
     "siteSettings-en",
   ],
+  // ACA-971 (2026-11-26): the child safety standards, a draft for counsel review (notice,
+  // noindex), its card on the legal index and its footer link. The page itself is served from the
+  // snapshot until this is imported (`docs/land` lists it); diff page-legal and navigation-en first.
+  "change-child-safety.ndjson": ["legal-child-safety", "page-legal", "navigation-en"],
+  // 2026-11-23 (ACA-2135, owner "Founding offer as an Ops setting", and the scope of that
+  // afternoon): the founding offer is now {months} months free on Pro for the first {places}
+  // academies to sign up, automatic and with no card, then the list price with a card asked for
+  // {noticeDays} days before the first charge; no founding price, no closing date, not
+  // invite-only (that is an Ops setting of its own). /founding (hero card fields
+  // `free` / `after` replace `perMonth` / `listPrice`, the `closed.ended` state is gone: deploy the
+  // Studio schema first), the /pricing founding section and the /founding brief in the navigation.
+  "change-founding-v1.ndjson": ["page-founding", "page-pricing", "navigation-en"],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */
@@ -267,155 +285,7 @@ const OLD_AR = resolve(SEED_DIR, "landing-ar.ndjson");
 
 const schema = createSchema({ name: "seed", types: schemaTypes });
 const errors: string[] = [];
-
-type Json = null | boolean | number | string | Json[] | { [k: string]: Json };
-type Out = Json | undefined;
-
-/** `NavFeatured.kind` → the Sanity type that stores that variant. */
-const FEATURED_TYPES: Record<string, string> = {
-  ai: "navFeaturedAi",
-  preview: "navFeaturedPreview",
-  whatsNew: "navFeaturedWhatsNew",
-  trust: "navFeaturedTrust",
-  engine: "navFeaturedEngine",
-};
-
-function isType(type: SchemaType | undefined, name: string): boolean {
-  for (let t: SchemaType | undefined = type; t; t = t.type) if (t.name === name) return true;
-  return false;
-}
-
-function keyFor(path: string, index: number): string {
-  return createHash("sha1").update(`${path}[${index}]`).digest("hex").slice(0, 12);
-}
-
-function allowed(type: SchemaType): unknown[] | undefined {
-  const list = (type.options as { list?: (string | number | { value: unknown })[] } | undefined)
-    ?.list;
-  return list?.map((o) => (typeof o === "object" ? o.value : o));
-}
-
-function convert(value: unknown, type: SchemaType, path: string): Out {
-  if (value === null || value === undefined) return undefined;
-
-  if (isType(type, "slug")) return { _type: "slug", current: String(value) };
-
-  // Mixed-type cells: `"yes"` / `{ text }` → `{ verdict, text }`.
-  if (isType(type, "comparisonCell") || isType(type, "pricingCell")) {
-    if (typeof value === "string") return { _type: type.name, verdict: value };
-    if (typeof value === "object" && "text" in value) {
-      return { _type: type.name, verdict: "text", text: String((value as { text: unknown }).text) };
-    }
-    errors.push(`${path}: not a verdict or { text }`);
-    return undefined;
-  }
-  // `string[][]` rows → `tableRow { cells }`.
-  if (isType(type, "tableRow") && Array.isArray(value)) {
-    return { _type: "tableRow", cells: value.map(String) };
-  }
-
-  switch (type.jsonType) {
-    case "string": {
-      if (typeof value !== "string") {
-        errors.push(`${path}: expected a string, got ${typeof value}`);
-        return undefined;
-      }
-      const list = allowed(type);
-      if (list && !list.includes(value))
-        errors.push(`${path}: "${value}" is not in the option list`);
-      return value;
-    }
-    case "number": {
-      if (typeof value !== "number") errors.push(`${path}: expected a number`);
-      const list = allowed(type);
-      if (list && !list.includes(value))
-        errors.push(`${path}: ${String(value)} is not in the option list`);
-      return value as number;
-    }
-    case "boolean":
-      if (typeof value !== "boolean") errors.push(`${path}: expected a boolean`);
-      return value as boolean;
-    case "array":
-      return convertArray(value, type, path);
-    case "object":
-      return convertObject(value, type, path);
-    default:
-      errors.push(
-        `${path}: unsupported schema type ${String((type as { jsonType?: string }).jsonType)}`,
-      );
-      return undefined;
-  }
-}
-
-function convertObject(value: unknown, type: SchemaType, path: string, memberName?: string): Out {
-  if (typeof value !== "object" || value === null || Array.isArray(value)) {
-    errors.push(`${path}: expected an object`);
-    return undefined;
-  }
-  const fields = (type as { fields?: { name: string; type: SchemaType }[] }).fields ?? [];
-  const out: { [k: string]: Json } = {};
-  // Named object types carry `_type`, as the Studio writes them.
-  const named =
-    memberName ?? (type.name !== "object" && schema.has(type.name) ? type.name : undefined);
-  if (named) out._type = named;
-  for (const [k, v] of Object.entries(value)) {
-    if (k === "_type" || k === "_key" || k === "_id") continue;
-    const field = fields.find((f) => f.name === k);
-    if (!field) {
-      errors.push(`${path}.${k}: field is not in the Sanity schema for ${type.name}`);
-      continue;
-    }
-    const converted = convert(v, field.type, `${path}.${k}`);
-    if (converted !== undefined) out[k] = converted;
-  }
-  return out;
-}
-
-function convertArray(value: unknown, type: SchemaType, path: string): Out {
-  const members = (type as { of?: SchemaType[] }).of ?? [];
-  // `NavMenu.featured` is a single union object in TS and a one-item array in Sanity.
-  if (!Array.isArray(value) && typeof value === "object" && value !== null && "kind" in value) {
-    const { kind, ...rest } = value as { kind: string };
-    const t = FEATURED_TYPES[kind];
-    if (!t) errors.push(`${path}: unknown featured kind "${kind}"`);
-    value = [{ ...rest, _type: t }];
-  }
-  if (!Array.isArray(value)) {
-    errors.push(`${path}: expected an array`);
-    return undefined;
-  }
-
-  const keys = new Set<string>();
-  return value.map((item, i) => {
-    const itemPath = `${path}[${i}]`;
-    // Primitive members (string[] / number[]).
-    if (typeof item !== "object" || item === null) {
-      const primitive = members.find((m) => m.jsonType === typeof item);
-      if (primitive) return convert(item, primitive, itemPath) as Json;
-    }
-    const wanted = (item as { _type?: string } | null)?._type;
-    const member =
-      members.find((m) => m.name === wanted) ??
-      (members.filter((m) => m.jsonType === "object").length === 1
-        ? members.find((m) => m.jsonType === "object")
-        : undefined);
-    if (!member) {
-      errors.push(`${itemPath}: no array member for _type "${String(wanted)}"`);
-      return null;
-    }
-    const converted =
-      isType(member, "comparisonCell") ||
-      isType(member, "pricingCell") ||
-      isType(member, "tableRow")
-        ? convert(item, member, itemPath)
-        : convertObject(item, member, itemPath, member.name);
-    if (!converted || typeof converted !== "object" || Array.isArray(converted)) return null;
-    const key = (item as { _key?: string } | null)?._key ?? keyFor(path, i);
-    if (keys.has(key)) errors.push(`${itemPath}: duplicate _key "${key}"`);
-    keys.add(key);
-    return { _key: key, ...converted, _type: member.name };
-  });
-}
+const converter = createConverter(schema, errors);
 
 function toDocument(
   value: { _type: string },
@@ -423,13 +293,7 @@ function toDocument(
   createdAt: string,
   language: string = LANGUAGE,
 ): Json {
-  const type = schema.get(value._type);
-  if (!type) {
-    errors.push(`${_id}: no schema type ${value._type}`);
-    return null;
-  }
-  const body = convertObject(value, type, _id) as { [k: string]: Json };
-  return { ...body, _id, _type: value._type, _createdAt: createdAt, language };
+  return converter.toDocument(value, _id, createdAt, language);
 }
 
 // Seed documents in the order the local content lists them; the loader orders by `_createdAt`.
@@ -886,14 +750,17 @@ for (const [file, ids] of Object.entries(CHANGE_SETS)) {
     }
   }
 }
-// The registered company is "Figentra Technologies FZ-LLC" (RAKEZ; legal text v1.0): no document
-// of any file names it another way.
+// The company is "Figentra Technologies FZ-LLC" (ACA-2113, `COMPANY_FACTS`): no document of any file
+// names it another way or prints the former licence (its authority, numbers or address).
+// The served legal text (v1.0.1) is the one exception, for its governing law only (ACA-2138).
+// Same rule as the web app's `company-name.test.mjs` (`company-name-rule.mjs`).
+const LEGAL_TEXT = legalTextStrings();
 for (const b of [
   ...all.map((x) => x.doc),
   ...Object.values(CHANGE_SETS).flatMap((ids) => changeSet(ids)),
 ])
-  if (/Figentra Technologies(?! FZ-LLC)/.test(JSON.stringify(b)))
-    csErrors.push(`${idOf(b)}: names the company other than "Figentra Technologies FZ-LLC"`);
+  for (const s of documentViolations(b, LEGAL_TEXT))
+    csErrors.push(`${idOf(b)}: names the company other than "${COMPANY_NAME}": ${s.slice(0, 80)}`);
 if (csErrors.length) {
   console.error(`Seed failed — ${csErrors.length} problem(s):`);
   for (const e of csErrors) console.error(`  - ${e}`);

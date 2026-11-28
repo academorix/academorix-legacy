@@ -4,20 +4,15 @@ import {
   useFamily,
   useMyStaffPhoto,
   useMyTeams,
+  useSaveAthleteAvatar,
   useSaveMyProfile,
 } from "@academorix/api/react";
-import {
-  avatarRoleForAny,
-  isMinor,
-  isStaffRole,
-  type ArrivalStepId,
-  type Id,
-} from "@academorix/domain";
+import { avatarRoleForAny, isStaffRole, type ArrivalStepId, type Id } from "@academorix/domain";
 import { useActiveScope } from "@academorix/tenancy";
 import { ScopeList } from "@academorix/tenancy/native";
 import * as Haptics from "@/lib/haptics";
 import { router, type Href } from "expo-router";
-import { Button, Input, Label, ListGroup, TextField } from "heroui-native";
+import { Button, ListGroup } from "heroui-native";
 import {
   BadgeCheck,
   CalendarCheck,
@@ -28,6 +23,7 @@ import {
   HeartPulse,
   QrCode,
   ShieldCheck,
+  Smile,
   Target,
   UserCheck,
   Users,
@@ -36,16 +32,27 @@ import {
 import { useState } from "react";
 import { Text, View } from "react-native";
 
+import { isAdultAthlete } from "@/components/onboarding/adult-athlete-model";
 import { AttachPhone } from "@/components/onboarding/attach-phone";
+import { characterRenderer, useCharacterOptions } from "@/components/onboarding/character-options";
+import { CharacterStepView } from "@/components/onboarding/character-step";
 import { CoachAvailability } from "@/components/onboarding/coach-availability";
 import { PermissionPrimer } from "@/components/onboarding/permission-primer";
 import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journey-frame";
 import { QrScanner } from "@/components/safety/qr-scanner";
 import { Avatar } from "@/components/ui/avatar";
+import { FormField } from "@/components/ui/form-field";
 import { Icon } from "@/components/ui/icon";
+import { LinkCard } from "@/components/ui/link-card";
+import { NavRow } from "@/components/ui/nav-row";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { Face } from "@/components/ui/staff-avatar";
 import { FootbarCard } from "@/components/wearables/footbar-card";
+import { CHARACTER_PICKER_AVAILABLE } from "@/lib/character-art";
+import { characterWrite, pickedCharacter } from "@/lib/character-pack";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
+import { programmeOf } from "@/lib/programme";
 import { useSession } from "@/lib/session";
 
 /*
@@ -54,7 +61,9 @@ import { useSession } from "@/lib/session";
  * (`summary.arrival.steps`). Each step points at the existing screens; every screen still asks
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *
- * The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
+ * The children step has two pages: confirm each child, then pick each child's ready-made
+ * character (`CharacterStepView`, one child at a time; it says so while the image pack is not in the
+ * app, and Continue always moves on). The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
  * verified phone (`AttachPhone`); staff also get a row to their official photo (`/official-photo`,
  * optional, never blocks Continue). The roster step sets the coach's weekly availability
  * (`CoachAvailability`); the front-desk step has a practice scan that writes nothing.
@@ -95,26 +104,18 @@ function LinkRow({
   testID?: string;
 }) {
   return (
-    <ListGroup.Item
+    <NavRow
       testID={testID}
-      accessibilityRole="button"
-      accessibilityLabel={description ? `${title}. ${description}` : title}
+      title={title}
+      description={description}
+      labelJoin="period"
+      leading={<Icon as={icon} size={22} color="accent" />}
+      chevron="heroui"
       onPress={() => {
         void Haptics.selectionAsync();
         router.push(href);
       }}
-    >
-      <ListGroup.ItemPrefix>
-        <Icon as={icon} size={22} color="accent" />
-      </ListGroup.ItemPrefix>
-      <ListGroup.ItemContent>
-        <ListGroup.ItemTitle className="font-body-semibold">{title}</ListGroup.ItemTitle>
-        {description ? (
-          <ListGroup.ItemDescription className="font-body">{description}</ListGroup.ItemDescription>
-        ) : null}
-      </ListGroup.ItemContent>
-      <ListGroup.ItemSuffix />
-    </ListGroup.Item>
+    />
   );
 }
 
@@ -157,7 +158,8 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       onContinue={continueStep}
     >
       <View
-        className="flex-row items-center gap-4 rounded-lg bg-surface p-4"
+        testID="arrival.profile.card"
+        className="flex-row items-center gap-4 rounded-lg border border-border bg-surface p-4"
         accessible
         accessibilityLabel={t("mobile.arrival.profile.a11y", {
           name: `${u.firstName} ${u.lastName}`,
@@ -185,24 +187,24 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
         </View>
       </View>
       {phone ? null : <AttachPhone onAttached={setAttached} />}
-      <TextField>
-        <Label className="font-body-semibold">{t("mobile.arrival.profile.preferred")}</Label>
-        <Input
-          testID="arrival.profile.preferred"
-          value={preferred}
-          onChangeText={setPreferred}
-          maxLength={60}
-          placeholder={u.firstName}
-          autoComplete="nickname"
-          textContentType="nickname"
-          accessibilityLabel={t("mobile.arrival.profile.preferred")}
-          accessibilityHint={t("mobile.arrival.profile.preferredHint")}
-          className="font-body"
-        />
-        <Text className="font-body text-xs text-muted">
-          {t("mobile.arrival.profile.preferredHint")}
-        </Text>
-      </TextField>
+      <FormField
+        label={t("mobile.arrival.profile.preferred")}
+        labelClassName="font-body-semibold"
+        testID="arrival.profile.preferred"
+        value={preferred}
+        onChangeText={setPreferred}
+        placeholder={u.firstName}
+        description={t("mobile.arrival.profile.preferredHint")}
+        descriptionClassName="font-body text-xs text-muted"
+        accessibilityLabel={t("mobile.arrival.profile.preferred")}
+        inputClassName="font-body"
+        inputProps={{
+          maxLength: 60,
+          autoComplete: "nickname",
+          textContentType: "nickname",
+          accessibilityHint: t("mobile.arrival.profile.preferredHint"),
+        }}
+      />
       <Note>{t("mobile.arrival.profile.managed")}</Note>
       <ListGroup className="rounded-md">
         <LinkRow
@@ -212,6 +214,18 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           href={contactHref}
         />
       </ListGroup>
+      {/* The drawn character (never a photo): a member's own; a staff-only member has the official photo. */}
+      {!staffGrant || guardian ? (
+        <ListGroup className="rounded-md">
+          <LinkRow
+            testID="arrival.profile.character"
+            icon={Smile}
+            title={t("mobile.arrival.profile.character")}
+            description={t("mobile.arrival.profile.characterHint")}
+            href="/avatar"
+          />
+        </ListGroup>
+      ) : null}
       {staffGrant && officialPhoto.data?.eligible ? (
         <ListGroup className="rounded-md">
           <LinkRow
@@ -233,15 +247,47 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const family = useFamily();
+  const save = useSaveAthleteAvatar();
+  const options = useCharacterOptions();
   const [confirmed, setConfirmed] = useState<readonly string[]>([]);
+  const [page, setPage] = useState<"confirm" | "characters">("confirm");
   const children = family.data?.children ?? [];
+  const complete = () => ctx.complete({ children: children.length, confirmed: confirmed.length });
+  if (page === "characters")
+    return (
+      <CharacterStepView
+        nav={{ ...nav, back: () => setPage("confirm") }}
+        available={CHARACTER_PICKER_AVAILABLE}
+        loading={family.isPending}
+        people={children.map((c) => ({
+          id: c.athlete.id,
+          firstName: c.athlete.firstName,
+          lastName: c.athlete.lastName,
+          programme: c.enrollments[0]?.team.sportKey ?? null,
+          character: pickedCharacter(c.athlete.avatar),
+        }))}
+        options={options}
+        renderCharacter={characterRenderer("", null)}
+        onSave={async (id, key) => {
+          await save.mutateAsync({
+            athleteId: id as Id<"athlete">,
+            avatar: characterWrite(pickedCharacter({ character: key })),
+          });
+        }}
+        onContinue={complete}
+      />
+    );
   return (
     <StepShell
       nav={nav}
       illustration="primer-children"
       title={t("mobile.arrival.children.title")}
       subtitle={t("mobile.arrival.children.subtitle")}
-      onContinue={() => ctx.complete({ children: children.length, confirmed: confirmed.length })}
+      onContinue={async () => {
+        // With children, the next page picks their characters; without, the step is done.
+        if (children.length > 0) setPage("characters");
+        else await complete();
+      }}
     >
       {family.isPending ? null : children.length === 0 ? (
         <Note>{t("mobile.arrival.children.none")}</Note>
@@ -251,27 +297,26 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           const params = { athleteId: a.id };
           const ok = confirmed.includes(a.id);
           const teams = c.enrollments.map((e) => e.team.name).join(" · ");
+          const first = c.enrollments[0];
           return (
             <View key={a.id} className="gap-3">
-              <View className="flex-row items-center gap-3 px-1">
-                <Avatar
-                  role="athlete"
-                  firstName={a.firstName}
-                  lastName={a.lastName}
-                  seed={a.id}
-                  avatar={a.avatar}
-                  size="md"
-                />
-                <View className="flex-1">
-                  <Text className="font-body-semibold text-base text-foreground">
-                    {a.firstName} {a.lastName}
-                  </Text>
-                  <Text className="font-body text-sm text-muted">
-                    {t("mobile.arrival.children.age", { age: c.age })}
-                    {teams ? ` · ${teams}` : ""}
-                  </Text>
-                </View>
-              </View>
+              <StripeRow
+                testID={`arrival.children.row.${a.id}`}
+                programme={first ? programmeOf(first.team.sportKey) : undefined}
+                title={`${a.firstName} ${a.lastName}`}
+                subtitle={`${t("mobile.arrival.children.age", { age: c.age })}${teams ? ` · ${teams}` : ""}`}
+                leading={
+                  <Face
+                    kind="athlete"
+                    size="base"
+                    firstName={a.firstName}
+                    lastName={a.lastName}
+                    seed={a.id}
+                    avatar={a.avatar}
+                    sportKey={first?.team.sportKey}
+                  />
+                }
+              />
               {ok ? (
                 <View className="flex-row items-center gap-2 px-1" accessibilityLiveRegion="polite">
                   <Icon as={UserCheck} size={18} color="success" />
@@ -314,6 +359,13 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
                 </View>
               )}
               <ListGroup className="rounded-md">
+                <LinkRow
+                  testID={`arrival.children.character.${a.id}`}
+                  icon={Smile}
+                  title={t("mobile.arrival.children.character", { name: a.firstName })}
+                  description={t("mobile.arrival.children.characterHint")}
+                  href={{ pathname: "/avatar", params }}
+                />
                 <LinkRow
                   icon={HeartPulse}
                   title={t("mobile.arrival.children.medical")}
@@ -360,9 +412,9 @@ function AthleteStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function OwnAthleteStep({ id, ctx, nav }: { id: Id<"athlete">; ctx: StepCtx; nav: Nav }) {
   // The athlete's own record decides; until it loads, stay minor-safe.
   const dob = useAthlete(id).data?.athlete.dateOfBirth;
-  return (
-    <AthleteBody id={id} adult={dob ? !isMinor(dob, new Date()) : false} ctx={ctx} nav={nav} />
-  );
+  // Age is a whole-years question: the moment this step opened is as good as any render's.
+  const [now] = useState(() => new Date());
+  return <AthleteBody id={id} adult={isAdultAthlete(dob, now)} ctx={ctx} nav={nav} />;
 }
 
 function AthleteBody({
@@ -432,20 +484,26 @@ function RosterStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
       onContinue={() => ctx.complete({ teams: teams.data?.length ?? 0 })}
     >
       {teams.data?.length ? (
-        <ListGroup className="rounded-md">
+        <View className="gap-2">
           {teams.data.map((s) => (
-            <LinkRow
+            <LinkCard
               key={s.team.id}
-              icon={Users}
+              testID={`arrival.roster.team.${s.team.id}`}
+              stripe
+              programme={programmeOf(s.team.sportKey)}
               title={s.team.name}
               description={t("mobile.arrival.roster.teamLine", {
                 count: s.athleteCount,
                 branch: s.branchName,
               })}
-              href={{ pathname: "/teams/[id]", params: { id: s.team.id } }}
+              leading={<Icon as={Users} size={22} color="muted" />}
+              onPress={() => {
+                void Haptics.selectionAsync();
+                router.push({ pathname: "/teams/[id]", params: { id: s.team.id } });
+              }}
             />
           ))}
-        </ListGroup>
+        </View>
       ) : teams.isPending ? null : (
         <Note>{t("mobile.arrival.roster.none")}</Note>
       )}

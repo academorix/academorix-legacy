@@ -60,6 +60,39 @@ const initials = (label: string) =>
     .slice(0, 3)
     .toUpperCase();
 
+function resetOffset(dx: SharedValue<number>, dy: SharedValue<number>) {
+  dx.value = 0;
+  dy.value = 0;
+}
+
+function tokenPan({
+  token,
+  scale,
+  editable,
+  onMove,
+  dx,
+  dy,
+}: {
+  token: BoardToken;
+  scale: number;
+  editable: boolean;
+  onMove?: (id: string, x: number, y: number) => void;
+  dx: SharedValue<number>;
+  dy: SharedValue<number>;
+}) {
+  return Gesture.Pan()
+    .enabled(editable && !!onMove)
+    .minDistance(2)
+    .onChange((e) => {
+      dx.value += e.changeX;
+      dy.value += e.changeY;
+    })
+    .onEnd(() => {
+      if (onMove)
+        scheduleOnRN(onMove, token.id, token.x + dx.value / scale, token.y + dy.value / scale);
+    });
+}
+
 function TokenView({
   token,
   xs,
@@ -95,8 +128,8 @@ function TokenView({
   const dy = useSharedValue(0);
   // A committed move re-bases the token; clear the gesture offset once the new position lands.
   useEffect(() => {
-    dx.value = 0;
-    dy.value = 0;
+    resetOffset(dx, dy);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `token.x` / `token.y` are the trigger: a committed move re-bases the token, so the gesture offset resets
   }, [token.x, token.y, dx, dy]);
 
   const size = radius * 2 * scale;
@@ -107,17 +140,7 @@ function TokenView({
     ],
   }));
 
-  const pan = Gesture.Pan()
-    .enabled(editable && !!onMove)
-    .minDistance(2)
-    .onChange((e) => {
-      dx.value += e.changeX;
-      dy.value += e.changeY;
-    })
-    .onEnd(() => {
-      if (onMove)
-        scheduleOnRN(onMove, token.id, token.x + dx.value / scale, token.y + dy.value / scale);
-    });
+  const pan = tokenPan({ token, scale, editable, onMove, dx, dy });
 
   const paint = TOKEN_PAINT[token.kind];
   const status =
@@ -294,6 +317,7 @@ export function BoardView({
     if (!playing || !total) {
       cancelAnimation(progress);
       progress.value = 0;
+      // oxlint-disable-next-line react/set-state-in-effect -- stopping playback resets the shown keyframe together with the animation value
       setKeyframe(Number.MAX_SAFE_INTEGER);
       return;
     }

@@ -34,6 +34,11 @@ for (const code of LANGUAGES) {
   const catalogue = read(code);
   if (!catalogue) {
     results[code] = { keys: 0, percent: 0 };
+    // Arabic is a launch language: its catalogue must exist (the other languages are offered from 90 % coverage).
+    if (code === "ar" && args.includes("--check")) {
+      problems++;
+      console.error(`  ✗ ar: locales/ar/oversight.json is missing (Arabic is a launch language)`);
+    }
     continue;
   }
   const r = checkCatalogue(en, catalogue, code);
@@ -42,6 +47,15 @@ for (const code of LANGUAGES) {
     problems++;
     console.error(`  ✗ ${e}`);
   }
+  // Arabic is a launch language: with --check, a key that is in English and missing (or empty) in Arabic is an error, not
+  // only a coverage figure. The other languages keep the 90 % rule (the picker offers a language from there).
+  if (code === "ar" && args.includes("--check"))
+    for (const key of r.missing) {
+      problems++;
+      console.error(
+        `  ✗ ar: missing "${key}" (Arabic is a launch language: every English key needs an Arabic one)`,
+      );
+    }
 }
 
 const manifest = {

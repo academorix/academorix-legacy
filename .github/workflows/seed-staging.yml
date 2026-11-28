@@ -1,0 +1,101 @@
+# seed-staging — load the demo world into staging from CI, never by hand (ACA-2016).
+#
+# A person starts this workflow (Actions > seed-staging > Run workflow); nothing starts it by itself. It
+# runs in the GitHub Environment `staging`, which holds the SEED_KEY secret (the Encore environment's
+# `SeedKey`, set by a human; this file only names it). Which Encore environment that is comes from the
+# staging Environment's variable STAGING_ENCORE_ENV (`staging-gcp` or `staging-aws`; plain `staging`, the old environment awaiting deletion, is refused; the same
+# variable backend.yml deploys to), never from an input: there is no way to point it elsewhere. The guard
+# step below refuses every other name, production included, and the server refuses again
+# (services/lib/seed/policy.ts: the exact names staging-gcp and staging-aws, never production),
+# so a wrong variable or a copy of this file on a branch still cannot seed or wipe production.
+#
+#   reset    off by default. On: a FULL wipe first (every row of every app table in every service, real
+#            sign-ups included), then the demo world. Needs `confirm` to equal the environment's name.
+#   (seed)   idempotent: a rerun creates no duplicates, and a run already in flight is answered, not doubled.
+#
+# The run is a chain of short steps on the server (about half an hour); this job follows it and prints the
+# coverage. The key travels on curl's stdin (tools/scripts/seed-env.sh), never on a command line, in a file or
+# in the log. Hosted runner (ubuntu-latest) like every job that holds a deploy-grade credential.
+# Test of the guard: ci/scripts/seed-staging.test.mjs. Runbook: docs/runbooks/review-loop.md.
+name: seed-staging
+
+on:
+  workflow_dispatch:
+    inputs:
+      reset:
+        description: "FULL wipe first (every row, real sign-ups included), then the demo world"
+        type: boolean
+        default: false
+      testers:
+        description: "Acceptance testers (ACA-2016): add = invite the people in the ACCEPTANCE_TESTERS secret to the demo academy, remove = revoke their pending invites; none = seed the demo world as usual. A separate run, never with reset"
+        type: choice
+        options: [none, add, remove]
+        default: none
+      confirm:
+        description: "Only with reset: type the staging environment's name (staging-gcp or staging-aws)"
+        type: string
+        default: ""
+
+permissions:
+  contents: read
+
+# One seed or wipe of staging at a time; a second request waits, it never cancels one half way.
+concurrency:
+  group: seed-staging
+  cancel-in-progress: false
+
+jobs:
+  seed:
+    name: seed staging
+    runs-on: ubuntu-latest
+    timeout-minutes: 100
+    environment: staging
+    env:
+      STAGING_ENCORE_ENV: ${{ vars.STAGING_ENCORE_ENV }}
+      SEED_API_URL: ${{ vars.SEED_API_URL }}
+    steps:
+      - name: Guard (staging only)
+        id: guard
+        env:
+          RESET: ${{ inputs.reset }}
+          CONFIRM: ${{ inputs.confirm }}
+          TESTERS: ${{ inputs.testers }}
+        run: |
+          # The Encore environment this run targets: the staging Environment's own variable, no default.
+          name="${STAGING_ENCORE_ENV:-}"
+          case "$name" in
+            staging-gcp|staging-aws) ;;
+            *) echo "::error::STAGING_ENCORE_ENV=$name: seed-staging runs on staging-gcp or staging-aws only (set the variable in the staging GitHub Environment), never production."; exit 1 ;;
+          esac
+          if [ "$RESET" = true ] && [ "$CONFIRM" != "$name" ]; then
+            echo "::error::reset needs confirm to equal the environment name ($name); nothing was done."; exit 1
+          fi
+          if [ "$RESET" = true ] && [ "${TESTERS:-none}" != none ]; then
+            echo "::error::testers and reset are separate runs; nothing was done."; exit 1
+          fi
+          # Without a fixed address (staging-gcp today) the Environment must say where it answers.
+          if [ "$name" = staging-gcp ] && [ -z "${SEED_API_URL:-}" ]; then
+            echo "::error::staging-gcp has no fixed address: set the variable SEED_API_URL in the staging GitHub Environment."; exit 1
+          fi
+          echo "name=$name" >> "$GITHUB_OUTPUT"
+          echo "::notice::seeding the Encore environment $name${RESET:+ (reset: $RESET)}"
+      - uses: actions/checkout@v7
+      - name: Seed the demo world
+        env:
+          SEED_KEY: ${{ secrets.SEED_KEY }}
+          # Optional (an owner step): a JSON object of role to email. Never echoed; it reaches the server on stdin only.
+          ACCEPTANCE_TESTERS: ${{ secrets.ACCEPTANCE_TESTERS }}
+          RESET: ${{ inputs.reset }}
+          TESTERS: ${{ inputs.testers }}
+          ENV_NAME: ${{ steps.guard.outputs.name }}
+        run: |
+          if [ -z "${SEED_KEY:-}" ]; then
+            echo "::error::SEED_KEY is not set in the staging GitHub Environment."; exit 1
+          fi
+          if [ "${TESTERS:-none}" != none ]; then
+            bash tools/scripts/seed-env.sh "$ENV_NAME" --testers "$TESTERS"
+          elif [ "$RESET" = true ]; then
+            SEED_RESET_CONFIRM="$ENV_NAME" bash tools/scripts/seed-env.sh "$ENV_NAME" --reset
+          else
+            bash tools/scripts/seed-env.sh "$ENV_NAME"
+          fi

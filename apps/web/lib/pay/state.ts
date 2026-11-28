@@ -8,8 +8,10 @@
  * - `declined`   the link is live and Stripe came back with a failed payment (`requires_payment_method`,
  *                `failed`): the card step again with the decline line (the card step shows the same line
  *                itself when `confirmPayment` answers an error without leaving the page).
- * - `paid`       Stripe says `succeeded`.
- * - `processing` Stripe says `processing` (the bank is still confirming).
+ * - `paid`       Stripe says `succeeded` and the link no longer resolves (the invoice settled and closed it).
+ * - `processing` Stripe says `processing` (the bank is still confirming), or says `succeeded` while the
+ *                link still resolves: the webhook has not settled the invoice yet, so the page claims no
+ *                more than "confirming". A query value anyone can type never shows "paid" on a live link.
  * - `gone`       commerce no longer resolves the link: paid, cancelled, expired or replaced all come back
  *                as one answer, so one state.
  * - `error`      a `redirect_status` this page does not know: never guessed at, never "paid".
@@ -26,7 +28,7 @@ export function redirectStatusOf(value: string | string[] | undefined): string |
 }
 
 export function payState(returned: string | null, linkLive: boolean): PayState {
-  if (returned === "succeeded") return "paid";
+  if (returned === "succeeded") return linkLive ? "processing" : "paid";
   if (returned === "processing") return "processing";
   if (returned !== null && !NOT_CHARGED.has(returned)) return "error";
   if (!linkLive) return "gone";
@@ -59,3 +61,23 @@ const STRIPE_LOCALE: Record<string, string> = {
 
 /** Stripe's own choice (`auto`, the browser's language) for a language it has no words for. */
 export const stripeLocale = (locale: string): string => STRIPE_LOCALE[locale] ?? "auto";
+
+/**
+ * What the card step of a live link shows, from four facts the form knows. Pure, so the node test reads it.
+ * - `notSetUp`   this build has no Stripe key: nothing a retry can fix, so no retry.
+ * - `loadFailed` Stripe.js or the intent did not arrive (offline, blocked, the service is down): a retry.
+ * - `loading`    the card form is on its way: the skeleton, the pay button disabled.
+ * - `ready`      the Payment Element is mounted: the pay button works.
+ * `notSetUp` wins over `loadFailed`, which wins over the rest.
+ */
+export type CardStep = "notSetUp" | "loadFailed" | "loading" | "ready";
+
+export function cardStep(facts: {
+  configured: boolean;
+  failed: boolean;
+  mounted: boolean;
+}): CardStep {
+  if (!facts.configured) return "notSetUp";
+  if (facts.failed) return "loadFailed";
+  return facts.mounted ? "ready" : "loading";
+}

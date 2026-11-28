@@ -1,11 +1,10 @@
 import { useMedicalRoster } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
-import { Link } from "react-router";
 
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
@@ -67,6 +66,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [{ id: "medical.kpis"
 /** The medical home on Dashboard Studio (spec 051 §7). */
 export function MedicalDashboard() {
   const { t } = useI18n();
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useGetAppsCard()];
   const widgets = useMemo<DashboardWidget[]>(
     () => [
       {
@@ -83,25 +84,15 @@ export function MedicalDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link
-                className="type-small text-link underline-offset-4 hover:underline"
-                to="/health/medical"
-              >
-                {t("console.analytics.medical.open")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.analytics.medical.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.analytics.medical.open"), to: "/health/medical" }]}
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
 }
 

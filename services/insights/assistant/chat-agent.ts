@@ -79,6 +79,7 @@ import {
   answerToAsk,
   askMessage,
   beginThreadTurn,
+  sampleMarks,
   ThreadInputError,
   turnAthletes,
   type NewThreadMessage,
@@ -132,6 +133,11 @@ interface TurnMeta {
   help?: boolean;
   /** The page the question was asked on (a route path), only to choose its tools (ACA-2131). */
   route?: string | null;
+  /**
+   * An earlier answer of the saved conversation used sample facts (the thread's mark, read when
+   * the question started): this answer keeps the "Sample result" block too.
+   */
+  threadSample?: boolean;
 }
 
 interface Saved {
@@ -281,6 +287,14 @@ export async function studioOn(a: Caller): Promise<boolean> {
   return (
     profileOf(a).staff && (await flagOn(a, STUDIO_FLAG)) && (await aiPermits(a, "studio.drafts"))
   );
+}
+
+/**
+ * Message drafts in the answer (ACA-2434): staff in the console (the app with the composer the
+ * draft opens), with `messages.drafts` allowed. Off: no instruction line, every draft dropped.
+ */
+export async function draftsOn(a: Caller, app: string | null): Promise<boolean> {
+  return app === "console" && profileOf(a).staff && (await aiPermits(a, "messages.drafts"));
 }
 
 /**
@@ -603,6 +617,21 @@ export function agentSession(
     );
   }
 
+  /**
+   * G-15: once a question used sample facts, its saved conversation is marked (whatever the
+   * question's outcome, a pause included: marking again is a no-op), so every later answer in it
+   * keeps the "Sample result" block. Best effort, logged without content.
+   */
+  async function markSample(store: ThreadStore | null, meta: TurnMeta, s: TurnState) {
+    if (!store || !meta.threadId) return;
+    if (!sampleMarks(s.sample === true, meta.threadSample === true).markThread) return;
+    await store.markSample(meta.threadId).catch((e: unknown) =>
+      logWarn("assistant conversation sample mark not saved", {
+        error: e instanceof APIError ? e.code : "unknown",
+      }),
+    );
+  }
+
   async function finish(
     o: TurnOutcome,
     meta: TurnMeta,
@@ -613,6 +642,7 @@ export function agentSession(
       await settle(o, meta, last, store);
     } finally {
       await tagTurn(store, meta, o.state);
+      await markSample(store, meta, o.state);
     }
   }
 
@@ -651,6 +681,9 @@ export function agentSession(
     }
     const text = o.kind === "answered" ? o.text : "";
     const blocks = o.kind === "answered" ? o.blocks : null;
+    // G-15: this question's own mark (any tool result of it, never only the latest per tool) or
+    // its conversation's.
+    const sample = sampleMarks(s.sample === true, meta.threadSample === true).block;
     const checks = checkDraft(
       [text, blockWords(blocks)].filter(Boolean).join("\n"),
       sentText(s),
@@ -667,6 +700,7 @@ export function agentSession(
       checks: o.kind === "answered" ? checks : { ...checks, pass: false },
       model: last().model,
       callId: last().id || null,
+      sample,
     });
     if (o.kind === "held") {
       await record(
@@ -691,7 +725,14 @@ export function agentSession(
     const studio =
       !!blocks?.some((b) => b.kind === "action" && b.action === "studio_proposal") &&
       (await studioOn(a));
-    const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, { studio });
+    // ACA-2434: a message draft resolves only for staff in the console with drafts allowed.
+    const drafts =
+      !!blocks?.some((b) => b.kind === "message_draft") && (await draftsOn(a, s.app ?? null));
+    const resolved = resolveBlocks(blocks, s.raws, new Handles(s.handles), s.tools, {
+      studio,
+      drafts,
+      sample,
+    });
     // Plan §15: the guide compose_guide built (only while `ai.guides` is still on for the caller).
     if (Object.hasOwn(s.raws, GUIDE_TOOL) && (await guidesOn(a))) {
       const g = guideBlock(s.raws[GUIDE_TOOL]);
@@ -837,6 +878,7 @@ export function agentSession(
         let turnId: string;
         let created = false;
         let questionId: string | null = null;
+        let threadSample = false;
         if (!store) {
           // `ai.threads` off: exactly the behaviour before saved conversations, except that the
           // client's history passes the server's guards: a web answer (item 11) never comes back
@@ -895,6 +937,7 @@ export function agentSession(
             return;
           }
           ({ question, history, created, questionId } = t);
+          threadSample = t.sample;
         }
         const kind = f.context?.kind?.trim() || null;
         const recordId = f.context?.recordId?.trim() || null;
@@ -918,9 +961,12 @@ export function agentSession(
             personas: personasOn(personas),
             help,
             studio: await studioOn(a),
+            drafts: await draftsOn(a, app),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
             ...(uiOn && screen.length ? { ui: true } : {}),
             ...(guides ? { guides: true } : {}),
+            // G-15: an earlier answer of this conversation used sample facts (still in history).
+            ...(threadSample ? { sample: true } : {}),
           }),
           history,
           question: firstMessage(question, ctx, onScreen ? "r1" : null, match ? "r1" : null),
@@ -937,6 +983,7 @@ export function agentSession(
           questionId: open ? questionId : null,
           ...(help ? { help: true } : {}),
           route: f.context?.route?.trim() || null,
+          ...(threadSample ? { threadSample: true } : {}),
         };
         const x = await deps(s, meta, signal);
         const o = await advance(x.d, s);

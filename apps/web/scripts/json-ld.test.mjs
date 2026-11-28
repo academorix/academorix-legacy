@@ -1,6 +1,6 @@
 /** JSON-LD builders emit well-formed schema.org nodes. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -18,7 +18,19 @@ import {
   webPageLd,
   websiteLd,
 } from "../lib/marketing/ld.ts";
-import { LEGAL_ENTITY, legalEntityOf } from "../lib/marketing/site.ts";
+import "../../../tools/scripts/ts-resolve.mjs";
+
+// site.ts reads the company facts from `@academorix/domain` (source, through ts-resolve).
+const { LEGAL_ENTITY, REGISTERED_IN, legalEntityOf } = await import("../lib/marketing/site.ts");
+const { FORBIDDEN } = await import("./company-name-rule.mjs");
+
+/** The former seat, spelled out here only as a planted value the site must drop. */
+const FORMER_SEAT = ["Ras", "Al", "Khaimah"].join(" ");
+/** A registered address, as the facts will hold it once the new licence is issued. */
+const WITH_ADDRESS = {
+  legalName: "Figentra Technologies FZ-LLC",
+  address: { streetAddress: "Unit 1", addressLocality: "Dubai" },
+};
 
 test("breadcrumb positions are 1-based and ordered", () => {
   const ld = breadcrumbLd([
@@ -74,18 +86,26 @@ test("organization: stable @id, company, seat and area served; nothing invented 
   const full = organizationLd({
     ...ORG,
     id: organizationId("https://a.test"),
-    legalName: "Figentra Technologies FZ-LLC",
-    address: { addressLocality: "Ras Al Khaimah", addressCountry: "AE" },
+    legalName: "Example Holdings LLC",
+    address: { addressLocality: "Dubai", addressCountry: "AE" },
     areaServed: ["AE", "SA", "not-a-country"],
     sameAs: ["https://x.test/a", "http://insecure.test", "javascript:alert(1)"],
   });
   assert.equal(full["@id"], "https://a.test/#organization");
-  assert.equal(full.legalName, "Figentra Technologies FZ-LLC");
+  assert.equal(full.legalName, "Example Holdings LLC");
   assert.deepEqual(full.address, {
     "@type": "PostalAddress",
-    addressLocality: "Ras Al Khaimah",
+    addressLocality: "Dubai",
     addressCountry: "AE",
   });
+  // Without a known registered address (ACA-2113) the seat is the country alone, no city.
+  assert.deepEqual(
+    organizationLd({ ...ORG, sameAs: [], address: { addressCountry: "AE" } }).address,
+    {
+      "@type": "PostalAddress",
+      addressCountry: "AE",
+    },
+  );
   assert.deepEqual(full.areaServed, ["AE", "SA"]);
   assert.deepEqual(full.sameAs, ["https://x.test/a"]);
   // No ratings or reviews, ever.
@@ -120,31 +140,104 @@ test("the site's organization node uses the price-book countries and configured 
   assert.match(seo, /legalName: entity\.legalName/);
   assert.match(seo, /legalEntityOf\(\{/);
   const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
-  assert.match(site, /legalName: "Figentra Technologies FZ-LLC"/);
-  assert.match(site, /addressLocality: "Ras Al Khaimah"/);
-  assert.match(site, /addressCountry: "AE"/);
+  // The company comes from the one facts source (ACA-2113), never typed here.
+  assert.match(site, /from "@academorix\/domain\/company-facts"/);
+  assert.match(site, /legalName: COMPANY_FACTS\.legalName/);
+  assert.match(site, /addressCountry: COMPANY_FACTS\.countryCode/);
+  assert.equal(/"Figentra/.test(site), false);
+  assert.doesNotMatch(site, FORBIDDEN);
+  assert.match(
+    seo,
+    /entity\.addressLocality \? \{ addressLocality: entity\.addressLocality \} : \{\}/,
+  );
 });
 
-test("the legal entity comes from the site settings, field by field, with the code value as fallback", () => {
+test("the legal NAME comes from the company facts only, a Sanity name is ignored (ACA-2173)", () => {
   assert.equal(LEGAL_ENTITY.legalName, "Figentra Technologies FZ-LLC");
   // An older dataset has no object (GROQ answers null) or an unset field.
   assert.deepEqual(legalEntityOf(undefined), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf(null), LEGAL_ENTITY);
   assert.deepEqual(legalEntityOf({ legalName: undefined, addressLocality: "  " }), LEGAL_ENTITY);
+  // Whatever Sanity holds as the name, typed by hand or left over from before, never wins.
+  for (const stale of [
+    "Example Holdings LLC",
+    " Example Holdings LLC ",
+    "Former Name Trading",
+    "",
+    null,
+  ])
+    assert.deepEqual(
+      legalEntityOf({ legalName: stale, addressCountry: "AE" }),
+      LEGAL_ENTITY,
+      String(stale),
+    );
+  // Also when the facts hold an address: the name is still the facts', the city may come from Sanity.
   assert.deepEqual(
-    legalEntityOf({
-      legalName: " Example Holdings LLC ",
-      addressLocality: "Dubai",
-      addressCountry: "AE",
-    }),
-    { legalName: "Example Holdings LLC", addressLocality: "Dubai", addressCountry: "AE" },
+    legalEntityOf(
+      { legalName: "Example Holdings LLC", addressLocality: "Dubai", addressCountry: "AE" },
+      WITH_ADDRESS,
+    ),
+    { legalName: WITH_ADDRESS.legalName, addressLocality: "Dubai", addressCountry: "AE" },
   );
-  assert.deepEqual(legalEntityOf({ legalName: "Example Holdings LLC" }), {
+  // The country is still read from Sanity first, then the code value.
+  assert.deepEqual(legalEntityOf({ addressCountry: "SA" }), {
     ...LEGAL_ENTITY,
-    legalName: "Example Holdings LLC",
+    addressCountry: "SA",
   });
-  // The registered company is the RAKEZ free-zone form (owner decision; legal text v1.0).
-  assert.equal(LEGAL_ENTITY.legalName, "Figentra Technologies FZ-LLC");
+  // The company is "Figentra Technologies FZ-LLC" with no city until the new licence (ACA-2113).
+  assert.deepEqual(LEGAL_ENTITY, {
+    legalName: "Figentra Technologies FZ-LLC",
+    addressCountry: "AE",
+  });
+});
+
+test("the JSON-LD never reads the name from Sanity (ACA-2173)", () => {
+  const seo = readFileSync(new URL("../lib/marketing/seo.ts", import.meta.url), "utf8");
+  assert.equal(/settings\.legalEntity\?\.legalName/.test(seo), false);
+  assert.match(seo, /legalName: entity\.legalName/);
+  assert.match(seo, /parent: \{ name: entity\.legalName/);
+  const site = readFileSync(new URL("../lib/marketing/site.ts", import.meta.url), "utf8");
+  assert.match(site, /legalName: facts\.legalName/);
+});
+
+test("while the company facts hold no address, a Sanity city never reaches the JSON-LD (ACA-2113)", () => {
+  // The live dataset may still carry the former seat in `siteSettings.legalEntity`.
+  const entity = legalEntityOf({
+    legalName: "Figentra Technologies FZ-LLC",
+    addressLocality: FORMER_SEAT,
+    addressCountry: "AE",
+  });
+  assert.deepEqual(entity, { legalName: "Figentra Technologies FZ-LLC", addressCountry: "AE" });
+  // Built as `seo.ts` `organizationLd` builds it from the entity.
+  const ld = organizationLd({
+    ...ORG,
+    sameAs: [],
+    legalName: entity.legalName,
+    address: {
+      ...(entity.addressLocality ? { addressLocality: entity.addressLocality } : {}),
+      addressCountry: entity.addressCountry,
+    },
+    parent: { name: entity.legalName },
+  });
+  const json = JSON.stringify(ld);
+  assert.equal(json.includes("addressLocality"), false);
+  assert.doesNotMatch(json, FORBIDDEN);
+  assert.doesNotMatch(json, /\bRAK\b/i);
+  assert.deepEqual(ld.address, { "@type": "PostalAddress", addressCountry: "AE" });
+});
+
+test("the company facts hold no address: no Registered in row and no city (ACA-2113)", () => {
+  assert.deepEqual(REGISTERED_IN, []);
+  assert.equal("addressLocality" in LEGAL_ENTITY, false);
+  for (const file of [
+    "../lib/marketing/content/docs/about.ts",
+    "../lib/marketing/content/docs/land/company.ts",
+  ]) {
+    const src = readFileSync(new URL(file, import.meta.url), "utf8");
+    // The address rows come only from the facts (`REGISTERED_IN`), never typed.
+    assert.match(src, /\.\.\.REGISTERED_IN\]/, file);
+    assert.equal(/"Registered in"/.test(src), false, file);
+  }
 });
 
 test("areaServed names only the countries the pricing page names (review C1)", () => {
@@ -468,4 +561,40 @@ test("every document page carries its own typed node, with the one Organization 
   assert.match(route, /publisherId: organizationId\(SITE_URL\)/);
   // The same language tag as the WebSite node (`htmlLang`), not the bare route locale.
   assert.match(route, /inLanguage: LOCALE_META\[locale\]\.htmlLang/);
+});
+
+/**
+ * Every `@type` the marketing site's sources write (lib, components, app) is a type the REQUIRED
+ * table validates (SEO-T01): a new node type cannot reach the site before its required properties
+ * are listed. A `"@type": o.kind ?? "WebPage"` counts its literal fallback; the typed page kinds
+ * are listed too. The academy sites run the same scan in apps/sites/scripts/site-ld.test.mjs.
+ * No WebSite `SearchAction` until the site has a search endpoint (lib/marketing/ld.ts).
+ */
+test("every JSON-LD @type the marketing site emits has its required properties validated", () => {
+  const found = new Map();
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(new URL(`${dir}/`, import.meta.url), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const path = `${dir}/${e.name}`;
+      if (e.isDirectory()) {
+        if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path);
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) {
+        const src = readFileSync(new URL(path, import.meta.url), "utf8");
+        for (const m of src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g))
+          found.set(m[1], path);
+      }
+    }
+  };
+  for (const r of ["../lib", "../components", "../app"]) walk(r);
+  for (const page of ["/about", "/contact", "/pricing"])
+    found.set(webPageKind(page), "webPageKind");
+  for (const t of ["WebSite", "Organization", "SoftwareApplication", "Article", "WebPage"])
+    assert.ok(found.has(t), `the scan sees ${t}`);
+  const missing = [...found].filter(([t]) => !(t in REQUIRED)).map(([t, f]) => `${t} (${f})`);
+  assert.deepEqual(missing, [], "add each type to REQUIRED with its required properties");
 });

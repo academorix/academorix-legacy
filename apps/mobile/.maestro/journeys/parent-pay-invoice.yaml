@@ -57,5 +57,8 @@ tags: [journey, family, payments]
     visible: "Paid.*"
     timeout: 60000
 - takeScreenshot: parent-invoice-paid
+# The pay sheet turns into the receipt; Done closes it and the invoice is behind it.
+- tapOn:
+    id: "pay.receipt.done"
 - assertVisible: "Total"
 - runFlow: ../subflows/sign-out-persona.yaml

@@ -1,7 +1,8 @@
 #!/usr/bin/env node
 /*
- * UX backlog C1: density is one token set that styles.css mirrors, so cards, forms, lists and
- * settings pages change with it (not only tables).
+ * UX backlog C1: density is one token set that the theme's css/roles.css mirrors (R1-38b: it moved
+ * out of the console's styles.css), so cards, forms, lists and settings pages change with it (not
+ * only tables).
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -13,12 +14,15 @@ import {
   DENSITY_TOKENS,
 } from "../src/components/platform/density-tokens.ts";
 
-const css = readFileSync(new URL("../src/styles.css", import.meta.url), "utf8");
+const css = readFileSync(
+  new URL("../../../packages/figentra/theming/css/roles.css", import.meta.url),
+  "utf8",
+);
 
 /** The `--density-*` declarations of the block opened by `selector`. */
 function block(selector) {
   const start = css.indexOf(`${selector} {\n  --density-stack`);
-  assert.ok(start >= 0, `styles.css has a ${selector} density block`);
+  assert.ok(start >= 0, `roles.css has a ${selector} density block`);
   const body = css.slice(start, css.indexOf("}", start));
   return Object.fromEntries(
     [...body.matchAll(/(--density-[\w-]+):\s*([\d.]+)rem;/g)].map((m) => [m[1], Number(m[2])]),
@@ -46,7 +50,7 @@ test("each step is tighter than the one before", () => {
   }
 });
 
-test("styles.css carries exactly the token map", () => {
+test("roles.css carries exactly the token map", () => {
   for (const d of DENSITY_ORDER) {
     const declared = block(SELECTORS[d]);
     for (const [key, name] of Object.entries(DENSITY_CSS_VARS))

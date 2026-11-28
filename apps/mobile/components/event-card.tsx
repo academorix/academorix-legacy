@@ -1,11 +1,11 @@
 import type { EventSummary } from "@academorix/api";
-import { sport } from "@academorix/domain";
 import { router } from "expo-router";
 import { PressableFeedback } from "heroui-native";
 import { MapPin, Repeat } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { dateTile, timeRange } from "@/lib/format";
+import { eventCardSpoken } from "@/components/event-card-model";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { ConflictBanner } from "@/components/schedule/conflict-banner";
@@ -56,7 +56,19 @@ export function EventCard({
   return (
     <PressableFeedback
       accessibilityRole="button"
-      accessibilityLabel={`${kindLabel}, ${event.title}, ${team.name}, ${cfg.name}`}
+      accessibilityLabel={eventCardSpoken({
+        kind: kindLabel,
+        title: event.title,
+        team: team.name,
+        sport: cfg.name,
+        when: timeRange(event.startsAt, event.endsAt),
+        venue: event.venue,
+        cancelled: cancelled ? t("mobile.event.detail.cancelled") : null,
+        result:
+          !cancelled && event.result
+            ? `${t(OUTCOME[event.result.outcome])} ${event.result.ours}–${event.result.theirs}`
+            : null,
+      })}
       accessibilityState={selected ? { selected: true } : undefined}
       onPress={
         onPress ?? (() => router.push({ pathname: "/events/[id]", params: { id: event.id } }))

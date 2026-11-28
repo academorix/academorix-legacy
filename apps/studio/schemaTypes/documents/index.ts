@@ -16,6 +16,7 @@ import type { ComponentType } from "react";
 import { defineArrayMember, defineField, defineType, type FieldDefinition } from "sanity";
 
 import { isUniquePerLanguage, languageField } from "./shared";
+import { isRepoPinned, REPO_PINNED_NOTE } from "./repo-pinned";
 import { LIBRARY_DOCUMENT_TYPES, richText } from "./library";
 import { SECTION_TYPES } from "../sections";
 import {
@@ -224,19 +225,25 @@ function pageBuilderDoc(
   });
 }
 
-export const page = pageBuilderDoc(
-  "page",
-  "Page",
-  DocumentIcon,
-  [
-    str("path", {
-      required: true,
-      description: "Route the page is served at, e.g. /safety. The home page is /.",
-      regex: { pattern: /^\/[a-z0-9\-/]*$/, name: "a site path" },
-    }),
-  ],
-  (d) => String(d.path ?? ""),
-);
+export const page = {
+  ...pageBuilderDoc(
+    "page",
+    "Page",
+    DocumentIcon,
+    [
+      str("path", {
+        required: true,
+        description: "Route the page is served at, e.g. /safety. The home page is /.",
+        regex: { pattern: /^\/[a-z0-9\-/]*$/, name: "a site path" },
+      }),
+    ],
+    (d) => String(d.path ?? ""),
+  ),
+  // The /legal index (`page-legal` and its translations) is served from the repo, never from the
+  // dataset (`./repo-pinned.ts`): read-only here. Every other page stays editable.
+  readOnly: ({ document }: { document?: { _id?: string; slug?: { current?: string } } }) =>
+    isRepoPinned("page", document?._id, document?.slug?.current),
+};
 
 export const sport = pageBuilderDoc(
   "sport",
@@ -279,25 +286,33 @@ export const resource = pageBuilderDoc(
   (d) => `/resources/${String(d.slug ?? "")} · ${String(d.status ?? "")}`,
 );
 
-export const legal = pageBuilderDoc(
-  "legal",
-  "Legal page",
-  DocumentTextIcon,
-  [
-    text("summary", { required: true }),
-    defineField({ name: "updated", type: "date", validation: (r) => r.required() }),
-    defineField({
-      name: "translationFinal",
-      title: "Final in these languages",
-      type: "array",
-      of: [{ type: "string" }],
-      options: { layout: "tags" },
-      description:
-        "Languages whose translation of this legal document is approved and final (e.g. ar): there the page has no “translation pending” notice and is indexed. Set on the English document; every other language stays a draft (English prevails).",
-    }),
-  ],
-  (d) => `/legal/${String(d.slug ?? "")}`,
-);
+/**
+ * Read-only (`./repo-pinned.ts`): the site serves every legal document from `docs/legal/v1.0.1` in the
+ * repo, never from the dataset. The type and its documents stay; only edits are switched off.
+ */
+export const legal = {
+  ...pageBuilderDoc(
+    "legal",
+    "Legal page (read-only)",
+    DocumentTextIcon,
+    [
+      text("summary", { required: true }),
+      defineField({ name: "updated", type: "date", validation: (r) => r.required() }),
+      defineField({
+        name: "translationFinal",
+        title: "Final in these languages",
+        type: "array",
+        of: [{ type: "string" }],
+        options: { layout: "tags" },
+        description:
+          "Languages whose translation of this legal document is approved and final (e.g. ar): there the page has no “translation pending” notice and is indexed. Set on the English document; every other language stays a draft (English prevails).",
+      }),
+    ],
+    (d) => `/legal/${String(d.slug ?? "")} · read-only, from docs/legal/v1.0.1`,
+  ),
+  description: REPO_PINNED_NOTE,
+  readOnly: true,
+};
 
 /* ---------------------------------------------------------------- navigation */
 

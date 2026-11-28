@@ -9,6 +9,7 @@ import {
   SAFEGUARDING_NOTICE_KINDS,
   EMAIL_TEMPLATES,
   emailLocale,
+  isRtl,
   otpSmsBody,
   renderEmail,
   type AnnouncementEmailProps,
@@ -17,7 +18,8 @@ import {
 } from "./index";
 import { oklchToHex, parseOklch } from "./oklch";
 import { color, dark, DARK_TOKEN_SOURCE, TOKEN_SOURCE } from "./tokens";
-import { DARK_HOOK } from "./components/dark-mode";
+import { ACADEMORIX_ICON } from "./components/layout";
+import { shortLink } from "./components/parts";
 
 describe("brand tokens", () => {
   it("match @academorix/brand/tokens.css (light)", () => {
@@ -67,6 +69,7 @@ const PLATFORM: EmailTemplateName[] = [
   "factor-changed",
   "password-breached",
   "password-changed",
+  "domain-status",
   "trial-reminder",
   "academy-welcome",
   "data-export-ready",
@@ -88,7 +91,7 @@ describe("templates", () => {
         expect(out.html).not.toMatch(/oklch\(/);
         expect(out.text.length).toBeGreaterThan(20);
         expect(out.html).toContain(`lang="${locale}"`);
-        expect(out.html).toContain(`dir="${locale === "ar" ? "rtl" : "ltr"}"`);
+        expect(out.html).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
       });
     }
 
@@ -102,14 +105,38 @@ describe("templates", () => {
     it(`${name} uses the ${PLATFORM.includes(name) ? "Academorix" : "academy"} frame`, async () => {
       const out = await renderEmail(name, preview(name));
       const platform = PLATFORM.includes(name);
-      // The Academorix band carries the wordmark image; an academy's carries its name.
-      expect(out.html.includes(`class="${DARK_HOOK.headerLocked}"`)).toBe(platform);
-      expect(out.html.includes(`class="${DARK_HOOK.header}"`)).toBe(!platform);
-      // The wordmark image is Academorix's band only; an academy's mail signs off in words.
-      expect(out.html.includes("wordmark-en-dark-2x.png")).toBe(platform);
+      // Academorix's header carries the app icon; an academy's its crest and name. No band.
+      expect(out.html.includes(ACADEMORIX_ICON)).toBe(platform);
+      expect(out.html).not.toContain("wordmark-");
+      expect(out.html).not.toContain("ax-header");
+      // An academy's mail signs off in words.
       expect(out.text.includes("by ACADEMORIX")).toBe(!platform);
     });
   }
+
+  it("every language has its own subject (ACA-2072: no table falls back to English)", async () => {
+    const untranslated: string[] = [];
+    for (const name of names) {
+      if (name === "announcement" || name === "report-digest" || name === "marketing-campaign")
+        continue;
+      const en = await renderEmail(name, { ...preview(name), locale: "en" } as never);
+      for (const locale of EMAIL_LOCALES) {
+        if (locale === "en") continue;
+        const out = await renderEmail(name, { ...preview(name), locale } as never);
+        if (out.subject === en.subject) untranslated.push(`${name}:${locale}`);
+      }
+    }
+    expect(untranslated).toEqual([]);
+  });
+
+  it("the frame speaks every language (no English footer outside en)", async () => {
+    for (const locale of EMAIL_LOCALES) {
+      if (locale === "en") continue;
+      const out = await renderEmail("pickup-notice", { ...preview("pickup-notice"), locale });
+      expect(out.html, locale).not.toContain("Sent for");
+      expect(out.html, locale).not.toContain("Button not working?");
+    }
+  });
 
   it("Arabic subjects are translated (where the subject isn't the sender's own words)", async () => {
     const untranslated: string[] = [];
@@ -184,9 +211,9 @@ describe("templates", () => {
         expect(out.html).not.toMatch(
           /<a [^>]*href="(?!https:\/\/academorix\.com\/(ar\/)?legal\/privacy)/,
         );
-        // No image but the wordmark in the band (nothing that could act as a tracking pixel).
+        // No image but the app icon in the header (nothing that could act as a tracking pixel).
         const imgs = [...out.html.matchAll(/<img [^>]*src="([^"]+)"/g)].map((m) => m[1]);
-        expect(imgs.every((src) => src!.includes("/brand/email/wordmark-"))).toBe(true);
+        expect(imgs).toEqual([ACADEMORIX_ICON]);
       }
       expect(subjects.size).toBe(kinds.length);
     }
@@ -237,6 +264,43 @@ describe("templates", () => {
     expect(emailLocale("ru-RU")).toBe("ru");
     expect(emailLocale("ru")).toBe("ru");
     expect(emailLocale("RU")).toBe("ru");
+  });
+
+  it("emailLocale resolves the fifteen languages and their regional tags, English otherwise", () => {
+    for (const l of EMAIL_LOCALES) expect(emailLocale(l), l).toBe(l);
+    expect(emailLocale("ZH-cn")).toBe("zh-Hans");
+    expect(emailLocale("zh_TW")).toBe("zh-Hans");
+    expect(emailLocale("pt-PT")).toBe("pt-BR");
+    expect(emailLocale("tl")).toBe("fil");
+    expect(emailLocale("ur-PK")).toBe("ur");
+    expect(emailLocale("fa-IR")).toBe("fa");
+    expect(emailLocale("fi")).toBe("en");
+    expect(emailLocale("")).toBe("en");
+    expect(emailLocale(null)).toBe("en");
+  });
+
+  it("Arabic, Urdu and Persian read right to left; the other twelve left to right", () => {
+    expect(EMAIL_LOCALES.filter((l) => isRtl(l))).toEqual(["ar", "ur", "fa"]);
+    expect(isRtl(undefined)).toBe(false);
+  });
+
+  it("the one-time-code mail in each of the fifteen languages: its direction, its language tag, the code and its own words (ACA-2072)", async () => {
+    const en = await renderEmail("one-time-code", {
+      ...preview("one-time-code"),
+      locale: "en",
+    } as never);
+    for (const locale of EMAIL_LOCALES) {
+      const out = await renderEmail("one-time-code", {
+        ...preview("one-time-code"),
+        locale,
+      } as never);
+      expect(out.html, locale).toContain(`lang="${locale}"`);
+      expect(out.html, locale).toContain(`dir="${isRtl(locale) ? "rtl" : "ltr"}"`);
+      expect(out.subject, locale).toContain("123456");
+      expect(out.text, locale).toContain("123456");
+      // Every language has its own words (ACA-2072): only English reads the English subject.
+      expect(out.subject === en.subject, locale).toBe(locale === "en");
+    }
   });
 
   it("reset-password email in Russian contains Cyrillic and is LTR", async () => {
@@ -401,6 +465,29 @@ describe("templates", () => {
     }
   });
 
+  it("academy-welcome (ACA-2135): a founding academy is told its free months and their end, never the 15-day trial", async () => {
+    const base = preview("academy-welcome");
+    const founding = {
+      en: { on: "20 November 2027", says: /founding academy: free until 20 November 2027/ },
+      ar: { on: "٢٠ نوفمبر ٢٠٢٧", says: /أكاديمية مؤسِّسة: مجاناً حتى ٢٠ نوفمبر ٢٠٢٧/ },
+      ru: { on: "20 ноября 2027 г.", says: /академия-основатель: бесплатно до 20 ноября 2027 г\./ },
+    } as const;
+    // The three locales with their own welcome copy (the others read the English copy).
+    for (const locale of ["en", "ar", "ru"] as const) {
+      const f = await renderEmail("academy-welcome", {
+        ...base,
+        locale,
+        foundingEndsOn: founding[locale].on,
+      });
+      const flat = (v: string) => v.replace(/\s+/g, " ");
+      expect(flat(f.text)).toMatch(founding[locale].says);
+      expect(flat(f.text)).not.toMatch(/15-day|15-дневный|١٥ يوماً/);
+      const standard = await renderEmail("academy-welcome", { ...base, locale });
+      expect(flat(standard.text)).toMatch(/15-day|15-дневный|١٥ يوماً/);
+      expect(flat(standard.text)).not.toMatch(/founding|مؤسِّسة|основатель/);
+    }
+  });
+
   it("the event notice renders every kind in every language, with no blanks and no child", async () => {
     const base = preview("event-notice");
     expect(Object.keys(base).sort()).toEqual(
@@ -441,7 +528,7 @@ describe("templates", () => {
           ...base,
           kind,
           locale,
-          preferencesUrl: "https://app.academorix.com/notifications/preferences",
+          preferencesUrl: "https://console.academorix.com/notifications/preferences",
         });
         subjects.add(`${locale}:${out.subject}`);
         // The props have nowhere to carry a name, a time, a count or the alert's text.
@@ -471,14 +558,32 @@ describe("templates", () => {
 });
 
 describe("links and names", () => {
-  it("the fallback link reads as words, never the raw token URL (#14)", async () => {
+  it("the fallback link is the host and path, never the raw token URL (#14) or the button again", async () => {
     const p = preview("staff-invite");
     const { html, text } = await renderEmail("staff-invite", p);
-    expect(html).toContain(">Accept the invite</a>");
+    expect(html).toContain("Button not working? Open");
+    expect(html).toMatch(/dir="ltr"[^>]*>console\.academorix\.com\/invite\/accept<\/a>/);
     expect(html).not.toContain(`>${p.acceptUrl}<`);
+    expect(html).not.toMatch(/<a [^>]*>[^<]*token=/);
+    // The button's words appear once: on the button.
+    expect(html.match(/>Accept the invite</g)).toHaveLength(1);
     expect(html).not.toMatch(/utm_/);
     // The plain-text part still spells the address out.
     expect(text).toContain(p.acceptUrl);
+  });
+
+  it("the fallback link shows only words of the path: no token, query or fragment", () => {
+    expect(shortLink("https://ops.academorix.com/sign-in/link#t=abc")).toBe(
+      "ops.academorix.com/sign-in/link",
+    );
+    expect(shortLink("https://api.academorix.com/api/auth/magic-link/verify?token=x")).toBe(
+      "api.academorix.com/api/auth/magic-link/verify",
+    );
+    expect(shortLink("https://www.academorix.com/join/Xk29fQ7aLm")).toBe("academorix.com/join/…");
+    expect(shortLink("https://academorix.com/join/0f3e9a1b2c4d")).toBe("academorix.com/join/…");
+    expect(shortLink("https://console.academorix.com/")).toBe("console.academorix.com");
+    expect(shortLink("mailto:a@b.c")).toBeNull();
+    expect(shortLink("not a url")).toBeNull();
   });
 
   it("an inviter without a name is someone at the academy, never part of their address", async () => {

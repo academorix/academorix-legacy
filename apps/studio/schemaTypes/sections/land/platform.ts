@@ -4,7 +4,18 @@
  */
 import { defineArrayMember, defineField } from "sanity";
 
-import { bool, ctaList, defineSection, num, obj, objList, str, strList, text } from "../../helpers";
+import {
+  bool,
+  ctaList,
+  defineSection,
+  num,
+  obj,
+  objList,
+  str,
+  strList,
+  text,
+  typed,
+} from "../../helpers";
 
 /** Mirrors `PLATFORM_ICONS` (the glyph on a capability card's tile). */
 const PLATFORM_ICONS = [
@@ -280,6 +291,10 @@ export const platformChecklist = defineSection(
       ],
       radio: true,
     }),
+    str("layout", {
+      description: "Unset: plain rows. Proof: three ruled columns side by side.",
+      list: [{ title: "Proof (three columns)", value: "proof" }],
+    }),
     objList(
       "groups",
       "platformChecklistRow",
@@ -294,9 +309,428 @@ export const platformChecklist = defineSection(
   },
 );
 
+/* ------------------------------------------------------------- the 25 Nov redesign (ACA-2306) */
+
+const req = { required: true };
+
+/** Mirrors `LinkRef`. */
+const linkField = (name: string, o: { required?: boolean } = {}) =>
+  obj(name, [str("label", req), str("href", req)], { required: o.required });
+const linkList = (name: string, description?: string) =>
+  objList(name, "platformLink", [str("label", req), str("href", req)], {
+    description,
+    preview: { select: { title: "label", subtitle: "href" } },
+  });
+
+/** Mirrors `PlatformCard`. */
+const platformCards = (name: string, description?: string) =>
+  objList(
+    name,
+    "platformCard",
+    [
+      str("title", req),
+      text("body", { required: true, rows: 2 }),
+      str("href", { required: true, description: "The capability's home page." }),
+      str("icon", { required: true, list: PLATFORM_ICONS }),
+      chipField("Leave empty for a capability that is live on every plan."),
+    ],
+    { required: true, description, preview: { select: { title: "title", subtitle: "href" } } },
+  );
+
+/** Mirrors `PlatformLine`. */
+const lines = (name: string) =>
+  objList(
+    name,
+    "platformLine",
+    [
+      str("label", req),
+      pillField("end"),
+      amountField("amount"),
+      bool("lock", { description: "The end chip is closed to the viewer (a lock before it)." }),
+    ],
+    { preview: { select: { title: "label" } } },
+  );
+
+/** Mirrors `PlatformPhoneScreen`. */
+const phoneScreen = (name: string) =>
+  obj(
+    name,
+    [
+      str("kicker", { required: true, description: "The small capitals over the title." }),
+      str("title", req),
+      str("code", { description: "A one-time code (digits)." }),
+      str("codeLabel", { description: "The code's accessible name." }),
+      strList("steps", { description: "Steps done, drawn as ticked chips." }),
+      lines("rows"),
+      str("note"),
+      str("button", { description: "A button drawn at the foot (not a control)." }),
+      strList("tabs", { description: "The app's tab bar, the first one current." }),
+    ],
+    { required: true },
+  );
+
+/** Mirrors `KanbanBoard` (kit/kanban.tsx), as `moduleSplit` holds it. */
+const KANBAN_TONES = [
+  { title: "Neutral", value: "neutral" },
+  { title: "Warning", value: "warn" },
+  { title: "Info", value: "info" },
+  { title: "Accent", value: "accent" },
+  { title: "Success", value: "ok" },
+  { title: "Danger", value: "bad" },
+];
+const kanbanChip = (name: string) =>
+  obj(name, [str("label", req), str("tone", { list: KANBAN_TONES, required: true })]);
+const kanbanBoard = obj("board", [
+  str("label", { required: true, description: "What the board shows, for assistive technology." }),
+  str("heading"),
+  str("subheading"),
+  objList(
+    "columns",
+    "kanbanColumn",
+    [
+      str("title", req),
+      str("note"),
+      str("tone", { list: KANBAN_TONES, required: true }),
+      num("count", req),
+      objList("cards", "kanbanCard", [
+        str("title", req),
+        str("meta"),
+        str("owner"),
+        str("date"),
+        kanbanChip("chip"),
+        num("moveFrom", { description: "The column this card glides from, once." }),
+      ]),
+      str("more"),
+    ],
+    { min: 2 },
+  ),
+]);
+
+export const platformIntroHero = defineSection(
+  "platformIntroHero",
+  "Overview hero with the areas as a constellation",
+  [
+    str("eyebrowNote", { description: "After the label's dot (Everything one academy needs)." }),
+    text("body", { required: true, rows: 3 }),
+    ctaList("ctas", { required: true, max: 2 }),
+    str("replacedLabel", { required: true, description: "The struck tools' accessible name." }),
+    strList("replaced", { required: true, description: "The tools it replaces, struck through." }),
+    obj(
+      "record",
+      [
+        str("label", { required: true, description: "The card's accessible name." }),
+        str("badge", { required: true, description: "The short tag in the round badge (U12)." }),
+        str("title", req),
+        str("note", req),
+        lines("rows"),
+      ],
+      { required: true, description: "The sample record in the middle (never a person's name)." },
+    ),
+    str("areasLabel", { required: true, description: "The constellation's accessible name." }),
+    objList(
+      "areas",
+      "platformAreaLink",
+      [
+        str("number", req),
+        str("label", req),
+        str("href", { required: true, description: "An anchor on this page (#money)." }),
+        str("icon", { required: true, list: PLATFORM_ICONS }),
+      ],
+      { required: true, max: 6, preview: { select: { title: "label", subtitle: "href" } } },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description:
+      "The product overview's hero: words and actions, and a sample record with the page's areas around it as links.",
+  },
+);
+
+export const platformPicture = defineSection(
+  "platformPicture",
+  "Panel picture with lifts",
+  [
+    str("note", { description: "The sample-data caption after the lede." }),
+    typed("shot", "productShot", { required: true, description: "The console screen." }),
+    objList(
+      "lifts",
+      "platformLift",
+      [
+        str("place", {
+          required: true,
+          list: [
+            { title: "Over the top edge", value: "top" },
+            { title: "Start side, low", value: "start" },
+          ],
+        }),
+        typed("shot", "productShot", { required: true }),
+      ],
+      { max: 2, preview: { select: { title: "place" } } },
+    ),
+  ],
+  {
+    requireTitle: true,
+    description: "One live console screen in a panel, with two parts lifted out.",
+  },
+);
+
+export const platformNumbers = defineSection(
+  "platformNumbers",
+  "Numbers strip",
+  [
+    str("label", { required: true, description: "The strip's accessible name." }),
+    objList("items", "platformNumber", [str("value", req), str("label", req)], {
+      required: true,
+      max: 6,
+      description: "Only counted or already published numbers.",
+      preview: { select: { title: "value", subtitle: "label" } },
+    }),
+  ],
+  { description: "A strip of counted numbers between hairlines." },
+);
+
+export const platformDay = defineSection(
+  "platformDay",
+  "A day at the academy (tabs)",
+  [
+    str("tabsLabel", { required: true, description: "The tab list's accessible name." }),
+    objList(
+      "steps",
+      "platformDayStep",
+      [
+        str("time", { required: true, description: "A sample-day time (16:30)." }),
+        str("label", { required: true, description: "The tab's caption." }),
+        str("title", req),
+        text("body", { required: true, rows: 2 }),
+        str("href", req),
+        str("link", { required: true, description: "The link's words." }),
+        momentField,
+      ],
+      { required: true, min: 2, max: 6, preview: { select: { title: "label", subtitle: "time" } } },
+    ),
+    str("alsoLabel"),
+    linkList("also", "The area's other capabilities."),
+  ],
+  {
+    requireTitle: true,
+    description: "The page's one auto-advancing showcase: a tab per moment of the day.",
+  },
+);
+
+export const platformBento = defineSection(
+  "platformBento",
+  "Bento of capabilities",
+  [
+    str("moreLabel", { required: true, description: 'The words at the foot of a tile ("Open").' }),
+    objList(
+      "tiles",
+      "platformBentoTile",
+      [
+        str("layout", {
+          required: true,
+          list: [
+            { title: "Two columns, two rows", value: "hero" },
+            { title: "Two columns", value: "wide" },
+            { title: "Three columns", value: "long" },
+            { title: "One column", value: "small" },
+          ],
+        }),
+        str("title", req),
+        text("body", { rows: 2 }),
+        str("href", req),
+        str("icon", { list: PLATFORM_ICONS }),
+        chipField("Leave empty for a capability that is live on every plan."),
+        pillField("tag"),
+        obj("visual", [
+          str("kind", {
+            required: true,
+            list: [
+              { title: "Board", value: "board" },
+              { title: "Moment", value: "moment" },
+              { title: "Figure", value: "figure" },
+              { title: "Shop", value: "shop" },
+            ],
+          }),
+          kanbanBoard,
+          { ...momentField, validation: undefined },
+          str("value", { description: "figure" }),
+          typed("shot", "productShot", { description: "shop" }),
+          shopItems("items"),
+        ]),
+      ],
+      { required: true, preview: { select: { title: "title", subtitle: "layout" } } },
+    ),
+  ],
+  { requireTitle: true, description: "A group of capabilities as tiles of different sizes." },
+);
+
+export const platformStory = defineSection(
+  "platformStory",
+  "Story on a phone (inverse band)",
+  [
+    str("chaptersLabel", { required: true, description: "The chapters' accessible name." }),
+    objList(
+      "chapters",
+      "platformChapter",
+      [str("title", req), text("body", { required: true, rows: 2 }), phoneScreen("screen")],
+      { required: true, max: 4, preview: { select: { title: "title" } } },
+    ),
+    str("phoneLabel", {
+      description: "The phone's accessible name (\"The family's app, sample\").",
+    }),
+    str("checksLabel", { required: true, description: "The checks list's accessible name." }),
+    platformCards("checks"),
+  ],
+  { requireTitle: true, description: "Chapters as tabs, a phone showing each one, and checks." },
+);
+
+export const platformCoaching = defineSection(
+  "platformCoaching",
+  "Card and board in a sport",
+  [
+    str("sportsLabel", { required: true, description: "The sport picker's accessible name." }),
+    objList(
+      "sports",
+      "platformCoachingSport",
+      [
+        str("sport", { required: true, description: "Sport registry key." }),
+        str("label", { required: true, description: "The sport's name on the picker." }),
+        str("position", { required: true, description: "The sample value of the position term." }),
+        defineField({
+          name: "values",
+          type: "array",
+          of: [defineArrayMember({ type: "number" })],
+          description: "Sample values, one per stat of the sport's card (seconds for times).",
+        }),
+      ],
+      { required: true, max: 4, preview: { select: { title: "sport" } } },
+    ),
+    obj(
+      "card",
+      [
+        str("label", req),
+        str("level", req),
+        num("percent", { required: true, min: 0, max: 100 }),
+        str("skill", req),
+        str("backTitle", req),
+        text("backBody", { required: true, rows: 2 }),
+        objList("backStats", "platformBackStat", [str("value", req), str("label", req)]),
+      ],
+      { required: true },
+    ),
+    str("turnLabel", req),
+    objList(
+      "terms",
+      "platformTerm",
+      [
+        str("key", {
+          required: true,
+          list: ["training", "event", "venue", "squad"].map((value) => ({ title: value, value })),
+        }),
+        str("label", req),
+      ],
+      { preview: { select: { title: "label", subtitle: "key" } } },
+    ),
+    str("boardLabel", req),
+    linkField("boardLink", { required: true }),
+    platformCards("cards"),
+  ],
+  { requireTitle: true, description: "A card that turns over and a board, in the chosen sport." },
+);
+
+export const platformDuo = defineSection(
+  "platformDuo",
+  "Phone and site side by side",
+  [
+    str("phoneLabel", req),
+    phoneScreen("phone"),
+    typed("site", "productShot", { required: true, description: "The academy site." }),
+    obj("lead", [str("chip", req), str("text", req), str("count", req)], { required: true }),
+    platformCards("cards"),
+  ],
+  {
+    requireTitle: true,
+    description: "The family app and the academy site, with the enquiry's path.",
+  },
+);
+
+export const platformStack = defineSection(
+  "platformStack",
+  "Layered stack",
+  [
+    objList(
+      "layers",
+      "platformLayer",
+      [
+        str("label", req),
+        str("kind", {
+          required: true,
+          list: [
+            { title: "Tree of branches", value: "tree" },
+            { title: "Assistant line", value: "ai" },
+            { title: "Providers", value: "providers" },
+            { title: "Linked cards", value: "links" },
+          ],
+        }),
+        str("treeLabel", { description: "tree: the tree's accessible name." }),
+        str("root", { description: "tree" }),
+        strList("leaves", { description: "tree" }),
+        chipField("tree: a plan chip."),
+        str("text", { description: "ai: the prepared line." }),
+        pillField("pill", {}),
+        text("body", { rows: 2, description: "tree, ai" }),
+        linkList("links", "tree"),
+        linkField("link"),
+        objList("providers", "platformProvider", [str("name", req), chipField("A plan chip.")], {
+          description: "providers: live ones only.",
+          preview: { select: { title: "name" } },
+        }),
+        platformCards("cards", "links"),
+      ],
+      { required: true, preview: { select: { title: "label", subtitle: "kind" } } },
+    ),
+  ],
+  { requireTitle: true, description: "A group of capabilities as full-width layers." },
+);
+
+export const platformIndex = defineSection(
+  "platformIndex",
+  "Index of every capability",
+  [
+    str("filterLabel", req),
+    str("allLabel", req),
+    objList(
+      "groups",
+      "platformIndexGroup",
+      [
+        str("key", { required: true, description: "A stable id for the filter (money)." }),
+        str("title", req),
+        objList(
+          "items",
+          "platformIndexItem",
+          [str("title", req), str("href", req), chipField("A plan, add-on or beta chip.")],
+          { required: true, preview: { select: { title: "title", subtitle: "href" } } },
+        ),
+      ],
+      { required: true, preview: { select: { title: "title" } } },
+    ),
+  ],
+  { requireTitle: true, description: "Every capability as link rows, a column per area." },
+);
+
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   platformHero,
   platformSays,
   platformGroup,
   platformChecklist,
+  platformIntroHero,
+  platformPicture,
+  platformNumbers,
+  platformDay,
+  platformBento,
+  platformStory,
+  platformCoaching,
+  platformDuo,
+  platformStack,
+  platformIndex,
 ];

@@ -12,7 +12,8 @@ import { whatsappCredentials } from "./whatsapp-send";
  * WhatsApp template catalogue (backlog 13.5): Meta is the source of truth for which templates exist
  * and whether each is approved; we mirror name x language x status into `whatsapp_templates` (global,
  * one WhatsApp Business Account) so sending and the console (13.8) can tell what is usable.
- * Needs `envConfig().whatsapp.businessAccountId` and the access token; otherwise the sync is a no-op.
+ * Needs `envConfig().whatsapp.templateSync` (off until `academy_update` is approved in WhatsApp
+ * Manager), `envConfig().whatsapp.businessAccountId` and the access token; otherwise the sync is a no-op.
  */
 
 /**
@@ -53,8 +54,9 @@ export async function templateStatus(
 
 /** Mirror Meta's current list into the catalogue; returns how many templates were stored. */
 export async function syncWhatsAppTemplates(now = new Date()): Promise<number> {
+  const { templateSync, businessAccountId: waba } = envConfig().whatsapp;
+  if (!templateSync) return 0; // explicit switch, checked before credentials or any network call
   const creds = whatsappCredentials();
-  const waba = envConfig().whatsapp.businessAccountId;
   if (!creds || !waba) return 0;
   const rows = await listTemplates(waba, creds);
   const conn = (await getOrm()).em.fork().getConnection();

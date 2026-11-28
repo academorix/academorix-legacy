@@ -25,6 +25,8 @@ import { useTenancy } from "./tenancy";
 
 export const staffKeys = {
   invites: ["admin", "staff-invites"] as const,
+  /** ACA-2144: the invite this browser opened (its httpOnly cookie). */
+  pendingInvite: ["invite", "pending"] as const,
 };
 
 type WithKey<T> = T & { idempotencyKey?: string };
@@ -221,6 +223,24 @@ export const useSubmitMyStaffPhoto = () => {
   });
 };
 
+/**
+ * Remove one's own approved official photo (SP-8: any time, no reviewer step; the file is deleted
+ * at once). A waiting photo stays waiting. Generated (`generated/hooks/tenancy.ts`): refreshes the
+ * photo reads (`staffPhoto`, links included, so every avatar falls back to the character) and the
+ * admin reads; call it with `{}` (the idempotency key is added there).
+ */
+export { useRemoveMyStaffPhotoMutation as useRemoveMyStaffPhoto } from "../generated/hooks/tenancy";
+
+/**
+ * ACA-1473 (generated, `generated/hooks/tenancy.ts`): the caller's own approved photos in their
+ * other academies, and "Use this photo" (call it with `{ fromAcademyId, consent: true }`; it
+ * refreshes the photo reads and the admin reads).
+ */
+export {
+  useReuseMyStaffPhotoMutation as useReuseMyStaffPhoto,
+  useStaffPhotosElsewhere,
+} from "../generated/hooks/tenancy";
+
 /** The review queue (`staff.photos.review`), with counts; `status` defaults to `needed`. */
 export const useStaffPhotoQueue = (status: StaffPhotoQueueFilter = "needed", enabled = true) => {
   const api = useApi();
@@ -313,16 +333,45 @@ export const useRevokeStaffInvite = () => {
   });
 };
 
-/** The signed-in invitee accepts (`/invite/accept?token=…`); `me` is refreshed so the academy shows. */
+/**
+ * The signed-in invitee accepts the invite this browser opened (ACA-2144: the httpOnly cookie,
+ * no token); `me` is refreshed so the academy shows.
+ */
 export const useAcceptStaffInvite = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: (input: WithKey<{ token: string }>): ReturnType<StaffApi["acceptStaffInvite"]> =>
-      api.acceptStaffInvite({
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      }),
+    mutationFn: (input: WithKey<object> = {}): ReturnType<StaffApi["acceptStaffInvite"]> =>
+      api.acceptStaffInvite({ idempotencyKey: input.idempotencyKey ?? newIdempotencyKey() }),
     onSuccess: () => qc.invalidateQueries(),
+  });
+};
+
+/**
+ * Opens the invite link once (ACA-2144): the emailed code (or an older email's token) is spent
+ * for the httpOnly pending-invite cookie. Single-use by design, so there is no idempotency key
+ * and no retry: a second exchange of the same code answers `not_found`.
+ */
+export const useExchangeStaffInvite = () => {
+  const api = useApi();
+  const qc = useQueryClient();
+  return useMutation({
+    mutationFn: (
+      input: { code: string } | { token: string },
+    ): ReturnType<StaffApi["exchangeStaffInvite"]> => api.exchangeStaffInvite(input),
+    retry: false,
+    onSettled: () => qc.invalidateQueries({ queryKey: staffKeys.pendingInvite }),
+  });
+};
+
+/** Whether this browser holds an opened invite, and its academy (no sign-in needed). */
+export const usePendingStaffInvite = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: staffKeys.pendingInvite,
+    queryFn: () => api.pendingStaffInvite(),
+    enabled,
+    staleTime: 0,
+    retry: false,
   });
 };

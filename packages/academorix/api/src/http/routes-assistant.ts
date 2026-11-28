@@ -51,6 +51,12 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     endpoint: "POST /ai/settings/check",
     impl: (c) => (i) => wire(c.enc.ai.checkAiProvider(i)),
   },
+  // Operator-only, tagged operator-system in ai, so it is reachable outside a support session.
+  aiProviderHealth: {
+    service: "ai",
+    endpoint: "GET /ai/operator/providers",
+    impl: (c) => () => wire(c.enc.ai.providerHealthLines()),
+  },
   myAiCredits: {
     service: "ai",
     endpoint: "GET /ai/credits/me",
@@ -95,6 +101,17 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
     service: "support",
     endpoint: "GET /support/operator/tenants/:id/ai-health",
     impl: (c) => (i) => wire(c.enc.support.operatorAcademyAiHealth(i.id)),
+  },
+  operatorAssistant: {
+    service: "support",
+    endpoint: "POST /support/operator/assistant",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.operatorAssistant({
+          question: i.question,
+          ...(i.academyId !== undefined ? { academyId: i.academyId } : {}),
+        }),
+      ),
   },
   assistantInterest: {
     service: "assistant",
@@ -177,6 +194,45 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
           ...(i.locale !== undefined ? { locale: i.locale } : {}),
         }),
       ),
+  },
+  assistantTermDrafts: {
+    service: "assistant",
+    endpoint: "GET /assistant/term-drafts",
+    impl: (c) => (q) =>
+      wire(
+        c.enc.assistant.assistantTermDrafts({
+          ...(q?.athleteId !== undefined ? { athleteId: q.athleteId } : {}),
+          ...(q?.termKey !== undefined ? { termKey: q.termKey } : {}),
+        }),
+      ),
+  },
+  editAssistantTermDraft: {
+    service: "assistant",
+    endpoint: "PUT /assistant/term-drafts/:id/text",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.editAssistantTermDraft(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          text: i.text,
+        }),
+      ),
+  },
+  setAssistantTermDraftStatus: {
+    service: "assistant",
+    endpoint: "PUT /assistant/term-drafts/:id/status",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.assistant.setAssistantTermDraftStatus(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+        }),
+      ),
+  },
+  shareAssistantTermDraft: {
+    service: "assistant",
+    endpoint: "POST /assistant/term-drafts/:id/share",
+    impl: (c) => (i) =>
+      wire(c.enc.assistant.shareAssistantTermDraft(i.id, { idempotencyKey: i.idempotencyKey })),
   },
   sidekickSettings: {
     service: "assistant",

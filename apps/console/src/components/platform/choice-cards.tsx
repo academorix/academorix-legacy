@@ -7,8 +7,10 @@ import {
   PREVIEW_TOP,
   PREVIEW_W,
   densityPreviewRows,
+  navigationPreviewColumns,
   sidebarPreviewWidth,
   type PreviewDensity,
+  type PreviewNavigation,
   type PreviewSidebar,
 } from "./choice-previews-model";
 
@@ -38,6 +40,7 @@ export function ChoiceCards<T extends string>({
   onChange,
   isDisabled,
   className,
+  look = "default",
 }: {
   ariaLabel: string;
   options: readonly ChoiceCardOption<T>[];
@@ -45,7 +48,14 @@ export function ChoiceCards<T extends string>({
   onChange: (value: T) => void;
   isDisabled?: boolean;
   className?: string;
+  /**
+   * `board`: the Website editor's cards: a field-filled card with a 1 px edge and the control's
+   * corners, the preview in a page-coloured frame, the radio and its name under it (the name may
+   * wrap), the chosen card tinted with a 2 px mark edge. Opt in; nothing else changes.
+   */
+  look?: "default" | "board";
 }) {
+  const board = look === "board";
   return (
     <RadioGroup
       aria-label={ariaLabel}
@@ -61,18 +71,38 @@ export function ChoiceCards<T extends string>({
     >
       {options.map((o) => (
         <Radio key={o.id} className="mt-0! min-w-0" isDisabled={o.isDisabled} value={o.id}>
-          <Radio.Content className="group flex w-full cursor-pointer flex-col gap-2 rounded-lg border border-separator p-2 transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+          <Radio.Content
+            className={clsx(
+              "group flex w-full cursor-pointer flex-col transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60",
+              board
+                ? "gap-1.5 rounded-control bg-field-background p-2 shadow-[inset_0_0_0_1px_var(--field-border)] data-[hovered=true]:bg-surface-secondary data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)]"
+                : "gap-2 rounded-surface border border-separator p-2 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+            )}
+          >
             <span
               aria-hidden
-              className="block w-full overflow-hidden rounded-md border border-separator"
+              className={clsx(
+                "block w-full overflow-hidden",
+                board
+                  ? "h-12 rounded-control bg-background p-1.5 shadow-[inset_0_0_0_1px_var(--separator)] [&>*]:aspect-auto! [&>*]:h-full [&>*]:rounded-control"
+                  : "rounded-surface border border-separator",
+              )}
             >
               {o.preview}
             </span>
-            <span className="flex min-w-0 items-center gap-2">
-              <Radio.Control>
+            <span className={clsx("min-w-0", board ? "block" : "flex items-center gap-2")}>
+              <Radio.Control
+                className={board ? "me-1.5 -mt-0.5 inline-grid align-middle" : undefined}
+              >
                 <Radio.Indicator />
               </Radio.Control>
-              <span className="truncate type-caption font-medium">{o.label}</span>
+              <span
+                className={
+                  board ? "type-caption font-semibold!" : "truncate type-caption font-medium"
+                }
+              >
+                {o.label}
+              </span>
             </span>
             {o.description ? <span className="type-small text-muted">{o.description}</span> : null}
           </Radio.Content>
@@ -238,6 +268,133 @@ export function SidebarPreview({ mode }: { mode: PreviewSidebar }) {
         y={20}
       />
       <rect className="fill-accent" height={5} rx={1} width={16} x={w + 12} y={26} />
+    </Frame>
+  );
+}
+
+/**
+ * Navigation style: Grouped (a rail with three labels and pages on a guide), Two-level (a strip of
+ * section icons beside a panel of pages) or Workspace (switcher card, Today card, pinned pages).
+ */
+export function NavigationPreview({ style }: { style: PreviewNavigation }) {
+  const { strip, panel } = navigationPreviewColumns(style);
+  const left = strip + panel;
+  const line = "fill-muted opacity-40";
+  return (
+    <Frame>
+      <rect className="fill-surface" height={PREVIEW_H} width={PREVIEW_W} />
+      {style === "two-level" ? (
+        <>
+          <rect className="fill-surface-secondary" height={PREVIEW_H} width={strip} />
+          {[8, 20, 32, 44, 56].map((y, i) => (
+            <rect
+              key={y}
+              className={i === 1 ? "fill-accent" : "fill-muted opacity-50"}
+              height={5}
+              rx={1}
+              width={5}
+              x={(strip - 5) / 2}
+              y={y}
+            />
+          ))}
+          <rect
+            className="fill-surface-secondary opacity-60"
+            height={PREVIEW_H}
+            width={panel}
+            x={strip}
+          />
+          <rect
+            className="fill-muted opacity-60"
+            height={4}
+            rx={1}
+            width={panel - 10}
+            x={strip + 5}
+            y={6}
+          />
+          {[18, 28, 38].map((y, i) => (
+            <rect
+              key={y}
+              className={i === 0 ? "fill-accent" : line}
+              height={4}
+              rx={1}
+              width={panel - 10 - i * 4}
+              x={strip + 5}
+              y={y}
+            />
+          ))}
+        </>
+      ) : style === "workspace" ? (
+        <>
+          <rect className="fill-surface-secondary" height={PREVIEW_H} width={panel} />
+          <rect
+            className="fill-accent"
+            height={9}
+            opacity={0.35}
+            rx={2}
+            width={panel - 8}
+            x={4}
+            y={5}
+          />
+          <rect className="fill-surface" height={13} rx={2} width={panel - 8} x={4} y={17} />
+          <rect className="fill-muted opacity-60" height={2.5} rx={1} width={14} x={7} y={20} />
+          <rect className={line} height={2.5} rx={1} width={panel - 16} x={7} y={26} />
+          {[34, 41, 48].map((y, i) => (
+            <g key={y}>
+              <circle
+                className={i === 0 ? "fill-accent" : "fill-muted opacity-50"}
+                cx={7}
+                cy={y + 1.5}
+                r={1.5}
+              />
+              <rect className={line} height={3} rx={1} width={panel - 22} x={12} y={y} />
+            </g>
+          ))}
+          <rect className={line} height={3} rx={1} width={panel - 12} x={6} y={57} />
+          <rect className={line} height={3} rx={1} width={panel - 16} x={6} y={63} />
+        </>
+      ) : (
+        <>
+          <rect className="fill-surface-secondary" height={PREVIEW_H} width={panel} />
+          {[
+            { y: 6, w: 12 },
+            { y: 30, w: 16 },
+            { y: 52, w: 14 },
+          ].map((g) => (
+            <rect
+              key={g.y}
+              className="fill-muted opacity-60"
+              height={2.5}
+              rx={1}
+              width={g.w}
+              x={6}
+              y={g.y}
+            />
+          ))}
+          {[11, 17, 23, 35, 41, 47, 57].map((y, i) => (
+            <g key={y}>
+              <rect
+                className={i === 0 ? "fill-accent" : "fill-muted opacity-50"}
+                height={4}
+                rx={1}
+                width={4}
+                x={6}
+                y={y}
+              />
+              <rect className={line} height={3} rx={1} width={panel - 20} x={13} y={y + 0.5} />
+            </g>
+          ))}
+        </>
+      )}
+      <rect className="fill-muted opacity-60" height={5} rx={1} width={34} x={left + 8} y={8} />
+      <rect
+        className="fill-surface-secondary"
+        height={36}
+        rx={2}
+        width={PREVIEW_W - left - 16}
+        x={left + 8}
+        y={20}
+      />
+      <rect className="fill-accent" height={5} rx={1} width={16} x={left + 12} y={26} />
     </Frame>
   );
 }

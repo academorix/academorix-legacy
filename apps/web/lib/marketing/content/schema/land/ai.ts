@@ -45,6 +45,8 @@ export interface AiJourneyHeroSection extends SectionBase {
   chips?: string[];
   ctas?: Cta[];
   slides: AiHeroSlide[];
+  /** The sender named on each AI card ("Academorix AI"); the brand name when left out. */
+  aiName?: string;
   /** Accessible name of the sport tabs ("Academorix AI in each sport"). */
   carouselLabel: string;
   /** The pause and play button of the carousels on the page. */
@@ -160,6 +162,22 @@ export interface AiOutputsSection extends SectionBase {
   groups: { icon?: IconKey; title: string; outputs: AiOutput[] }[];
 }
 
+/**
+ * `aiHeart` — the Assistant at the heart of the console (WEB-AI, owner 19 Nov): the words and three
+ * points on the start side, a working frame of the Assistant answering on the end side, a Beta mark,
+ * and the line that says what it never does. Every claim is tied to what is built.
+ */
+export interface AiHeartSection extends SectionBase {
+  _type: "aiHeart";
+  title: string;
+  shot: ProductShot;
+  /** Shown as a chip after the eyebrow ("beta" while the Assistant is in Beta). */
+  status?: ShipStatus;
+  points: { title: string; body: string }[];
+  /** What it never does (the plan's guards, unchanged). */
+  never: string;
+}
+
 /** `aiChecks` — words on the start side and a list of ticks on the end side (for coaches, the office). */
 export interface AiChecksSection extends SectionBase {
   _type: "aiChecks";
@@ -227,6 +245,7 @@ export interface AiNextSection extends SectionBase {
 export type LandAiSection =
   | AiJourneyHeroSection
   | AiJourneySection
+  | AiHeartSection
   | AiOutputsSection
   | AiChecksSection
   | AiAllowanceSection

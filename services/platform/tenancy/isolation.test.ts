@@ -554,3 +554,55 @@ describe("tenancy isolation — staff official photos", () => {
     expect(rows[0]?.n).toBe(0);
   });
 });
+
+describe("tenancy isolation — add-ons", () => {
+  let A: Awaited<ReturnType<typeof provision>>;
+  let B: Awaited<ReturnType<typeof provision>>;
+
+  beforeAll(async () => {
+    A = await provision("aa");
+    B = await provision("ab");
+    await tenancy.startAddOn({ tenantId: A.tenantId, addOn: "own_domain", source: "purchase" });
+  });
+
+  it("add-ons: B's own list never shows A's add-on, and B can't read, end or write one for A", async () => {
+    const mine = (w: typeof A) => tenancy.academyAddOns({ authData: w.owner });
+    expect((await mine(A)).addOns.find((x) => x.id === "own_domain")?.active).toBe(true);
+    expect((await mine(B)).addOns.find((x) => x.id === "own_domain")?.active).toBe(false);
+    const orm = await getOrm();
+    const count = (tenant: string) =>
+      withTenant(orm, { tenantID: tenant }, async (em) => {
+        const [c] = await em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM tenant_add_ons WHERE add_on = 'own_domain'`,
+        );
+        return c!.n;
+      });
+    expect(await count(A.tenantId)).toBe(1);
+    expect(await count(B.tenantId)).toBe(0);
+    // B's transaction changes none of A's rows (counted from RETURNING: a count that is never read
+    // cannot hide a leak) ...
+    const touched = await withTenant(orm, { tenantID: B.tenantId }, async (em) => {
+      const u = await em.execute<unknown[]>(
+        `UPDATE tenant_add_ons SET source = 'operator' RETURNING 1 AS x`,
+      );
+      const d = await em.execute<unknown[]>(`DELETE FROM tenant_add_ons RETURNING 1 AS x`);
+      return u.length + d.length;
+    });
+    expect(touched).toBe(0);
+    // Control: A's own UPDATE does touch its row (the statement is not vacuous).
+    const own = await withTenant(orm, { tenantID: A.tenantId }, (em) =>
+      em.execute<unknown[]>(`UPDATE tenant_add_ons SET source = 'purchase' RETURNING 1 AS x`),
+    );
+    expect(own.length).toBe(1);
+    // ... and can't write a row naming A (the policy's WITH CHECK).
+    await expect(
+      withTenant(orm, { tenantID: B.tenantId }, (em) =>
+        em.execute(
+          `INSERT INTO tenant_add_ons (tenant_id, add_on, source, active_since) VALUES (?::uuid, 'white_label', 'purchase', now())`,
+          [fromPublicId("tenant", A.tenantId)],
+        ),
+      ),
+    ).rejects.toThrow(/row-level security/i);
+    expect(await count(A.tenantId)).toBe(1);
+  });
+});

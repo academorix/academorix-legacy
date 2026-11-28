@@ -1,5 +1,8 @@
 import {
   BOOKING_POLICY_LIMITS as LIMITS,
+  CONNECT_COUNTRIES,
+  CONNECT_COUNTRY_CATALOGUE,
+  connectCountriesProblem,
   DEFAULT_BOOKING_POLICY as POLICY,
   DEFAULT_DUNNING_POLICY,
   DEFAULT_GRACE_DAYS,
@@ -208,6 +211,16 @@ export default defineSettings("commerce", {
     default: false,
     i18n: label("invoicing.family.consolidate"),
     keywords: ["family", "siblings", "one invoice", "consolidated", "household"],
+  },
+  // ACA-1100 (CN-21c): staff may raise a one-off invoice while the academy is paused (read-only:
+  // trial lapsed, closing, unpaid past the threshold). Off = today's rule. A suspended academy never
+  // may. The Settings Service keeps every change in its history and audit.
+  "commerce.invoices.raiseWhilePaused": {
+    ...sales("invoices", "billingPaused", 1, false),
+    type: "boolean",
+    default: false,
+    i18n: label("commerce.invoices.raiseWhilePaused"),
+    keywords: ["paused", "read-only", "raise", "invoice", "billing", "suspended", "lapsed"],
   },
   "invoicing.lateFee.mode": {
     ...sales("invoices", "lateFee", 1),
@@ -743,6 +756,25 @@ export default defineSettings("commerce", {
     keywords: ["grace", "renewal", "pay by", "suspend", "dunning", "overdue"],
     ui: { customPage: "commerce-settings", min: 0, max: 60, unit: "setting.unit.days" },
   },
+  // V21 (venue hire, owner YES 19 Nov): how long a guest pay link, sent to an outside hirer with no account, stays
+  // valid. A policy choice, so a setting with a default, never a constant; the academy may shorten or lengthen it.
+  "commerce.guestPayLinkDays": {
+    ...former(40, "hire"),
+    type: "integer",
+    default: 14,
+    i18n: label("commerce.guestPayLinkDays"),
+    keywords: ["guest", "pay link", "hire", "hirer", "link", "expire"],
+    ui: { min: 1, max: 90, unit: "setting.unit.days" },
+  },
+  // V21: how long the hirer's email, kept only for the receipt, stays after the guest invoice was written.
+  "commerce.guestContactRetentionDays": {
+    ...former(41, "hire"),
+    type: "integer",
+    default: 90,
+    i18n: label("commerce.guestContactRetentionDays"),
+    keywords: ["guest", "hirer", "email", "retention", "receipt", "privacy"],
+    ui: { min: 1, max: 1095, unit: "setting.unit.days" },
+  },
   // Billing day 1 (item 9): per business entity, whether families see prices with VAT included
   // (and the VAT part shown). An entity not listed follows its country: UAE and Saudi entities
   // include VAT (a ZATCA issuer's documents keep their own rules), others don't.
@@ -763,5 +795,32 @@ export default defineSettings("commerce", {
     validate: trialSessionsError,
     i18n: label("trial.sessions"),
     keywords: ["trial", "free", "taster", "first session"],
+  },
+  // Move 10 (Markets), piece A: where card payments (Stripe Connect) are offered. The code's list
+  // (`CONNECT_COUNTRIES`, the UAE) is the seed and the fallback; the owner re-checks Stripe's list
+  // before an operator adds a country. Never empty, only countries we sell in.
+  "markets.connect.countries": {
+    type: "string[]",
+    default: [...CONNECT_COUNTRIES],
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: connectCountriesProblem,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.markets.connect.countries",
+      description: "setting.markets.connect.countries.description",
+    },
+    keywords: ["markets", "card payments", "stripe", "connect", "countries"],
+    page: "platform",
+    group: "markets",
+    order: 1,
+    ui: {
+      options: CONNECT_COUNTRY_CATALOGUE.map((id) => ({
+        id,
+        i18n: `setting.option.country.${id}`,
+      })),
+    },
+    surfaces: ["console"],
   },
 });

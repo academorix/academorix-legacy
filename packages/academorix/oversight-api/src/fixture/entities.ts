@@ -1,5 +1,7 @@
 import type { OversightSection } from "../contracts/session";
+import { visitKindOf } from "../checklist";
 import { isApiError } from "../core/errors";
+import { versionOn } from "./checklist-packs";
 import type {
   AcademyEntity,
   EntitiesApi,
@@ -13,14 +15,7 @@ import { recordAudit } from "./admin-state";
 import { BOUNCING_ACADEMY, deliveryView, latestDeliveries, queueDeliveries } from "./deliveries";
 import { pillarsOf } from "./academies";
 import { alertEntity } from "./alerts";
-import {
-  ACADEMY_STANDING,
-  LEAF_OFFICE,
-  LOCAL_NOW,
-  LOCAL_TODAY,
-  OFFICES,
-  type LeafSlot,
-} from "./base";
+import { LEAF_OFFICE, LOCAL_NOW, LOCAL_TODAY, OFFICES, type LeafSlot } from "./base";
 import { caseEntity, caseIdOf, casesOfAcademy } from "./cases";
 import { caseFigures } from "./cases-data";
 import { lastInspectionNow, standingNow } from "./field-standing";
@@ -32,7 +27,6 @@ import {
   hiddenUntilArrival,
   inspectionFigures,
   inspectionLeaf,
-  lastInspectionOf,
   nextInspectionOf,
 } from "./inspections-data";
 import { academyRow, namedIn, participationOf } from "./map";
@@ -252,6 +246,8 @@ function inspection(caller: Caller, id: string, state: FixtureState): Inspection
     academy: { id: a.id, name: a.name },
     branch,
     inspectionKind: visit.kind,
+    visitKind: visit.visitKind ?? visitKindOf(visit.kind),
+    packVersion: versionOn(visit.visitKind ?? visitKindOf(visit.kind), visit.date).version,
     date: visit.date,
     time: visit.time,
     inspector: world.officialRef(visit.inspector),
@@ -330,11 +326,11 @@ export function entitiesFixture(rt: FixtureRuntime): EntitiesApi {
         const reminded = remindRequirement(caller, requirementId, rt.state);
         // The message to the academy's contact: one academy's address is stale and bounces.
         const academyId = requirementId.split("~")[0]!;
-        const academy = caller.world.academies.find((a) => a.id === academyId);
+        const remindedAcademy = caller.world.academies.find((a) => a.id === academyId);
         const queued = queueDeliveries(rt, caller, "requirement_reminder", requirementId, [
           {
             to: { kind: "academy", id: academyId },
-            plan: academy?.key === BOUNCING_ACADEMY ? "bounce" : "ok",
+            plan: remindedAcademy?.key === BOUNCING_ACADEMY ? "bounce" : "ok",
           },
         ]);
         recordAudit(rt, caller, LOCAL_NOW, {

@@ -87,7 +87,36 @@ export function resolveCardPayments(
   return { state, key, wallet, academyTakesCards: !!remote && remote.methods.includes("card") };
 }
 
-export type SheetResult = { ok: true } | { ok: false; cancelled: boolean; message: string };
+/**
+ * `opened: false` — the card form never opened (set-up failed), so the provider refused nothing.
+ * `code` / `type` / `declineCode` / `stripeErrorCode` are the SDK's error codes (never shown), so a
+ * screen can word the failure from them (ACA-1891) instead of calling every failure a refusal.
+ */
+export type SheetResult =
+  | { ok: true }
+  | {
+      ok: false;
+      cancelled: boolean;
+      message: string;
+      opened?: boolean;
+      code?: string;
+      type?: string;
+      declineCode?: string;
+      stripeErrorCode?: string;
+    };
+
+/** The SDK error's codes, for `SheetResult`. */
+const codesOf = (e: {
+  code: string;
+  type?: string;
+  declineCode?: string;
+  stripeErrorCode?: string;
+}) => ({
+  code: e.code,
+  type: e.type,
+  declineCode: e.declineCode,
+  stripeErrorCode: e.stripeErrorCode,
+});
 
 const BASE = {
   merchantDisplayName: "Academorix",
@@ -101,7 +130,9 @@ async function present(
     return {
       ok: false,
       cancelled: false,
+      opened: false,
       message: prepared.error.localizedMessage ?? prepared.error.message,
+      ...codesOf(prepared.error),
     };
   const shown = await presentPaymentSheet();
   if (shown.error)
@@ -109,6 +140,7 @@ async function present(
       ok: false,
       cancelled: shown.error.code === "Canceled",
       message: shown.error.localizedMessage ?? shown.error.message,
+      ...codesOf(shown.error),
     };
   return { ok: true };
 }

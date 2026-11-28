@@ -106,7 +106,12 @@ export type AssistantCapability =
   /** A free question about the record on screen (`text`, with `subjectKind` + `subjectId`). */
   | "assistant.ask"
   /** Match Day: the coach's half-time talk points; `subjectId` is the fixture (`ai.match.halfTime`). */
-  | "match.halftime-points";
+  | "match.halftime-points"
+  /**
+   * The athlete's stored wearable session numbers (ACA-1514); `subjectId` is the athlete. Only while
+   * the wearables module is on, with the guardian's Footbar consent and the athlete's AI consent.
+   */
+  | "athlete.wearables";
 
 export type AssistantLocale = "en" | "ar" | "ru";
 
@@ -149,6 +154,12 @@ export interface AssistantRunResult extends AiTurnCredits {
    * model. The app opens its own screen for each, where the person confirms; nothing is written here.
    */
   actions?: readonly AssistantAction[];
+  /**
+   * video.match-summary: the draft was written from the demo engine's numbers (the server's
+   * `sample` mark), not from the video. Show `SampleResultNotice` with it (docs/standards/ui.md
+   * "Sample results"); never work it out on the client.
+   */
+  sample?: boolean;
 }
 
 export interface AssistantAction {
@@ -237,6 +248,38 @@ export interface AiProviderCheck {
   settings: AiSettings;
 }
 
+/** Ops > System health: one AI provider's health line (AI-D10, ACA-1389). */
+export interface AiProviderHealthLine {
+  provider: string;
+  /** The model id calls use now. */
+  model: string;
+  /** Bedrock: the Region calls run in; null for the Claude API. */
+  region: string | null;
+  configured: boolean;
+  /** Whether the operator flag lets calls use it (always true for the Claude API). */
+  allowed: boolean;
+  /** engine_off · not_allowed · not_configured · unchecked · healthy · stale · failing. */
+  health:
+    | "engine_off"
+    | "not_allowed"
+    | "not_configured"
+    | "unchecked"
+    | "healthy"
+    | "stale"
+    | "failing";
+  /** The last recorded outcome ("unknown" before any). */
+  status: "callable" | "not_callable" | "key_rejected" | "no_credit" | "unknown";
+  /** The provider's HTTP status at that outcome (0: never called); null before any. */
+  httpStatus: number | null;
+  checkedAt: Iso | null;
+}
+
+export interface AiProviderHealth {
+  /** The platform kill switch `ai.engine`. */
+  engineOn: boolean;
+  providers: readonly AiProviderHealthLine[];
+}
+
 export interface UpdateAiSettingsInput {
   idempotencyKey: string;
   enabled: boolean;
@@ -259,6 +302,12 @@ export const AI_CONSENT_MISSING_MESSAGE =
   "Academorix AI isn't allowed for this athlete: a guardian (or the athlete, from 18) can allow it in the Consent Centre";
 /** The platform kill switch (`ai.engine`) is off. */
 export const AI_PLATFORM_OFF_MESSAGE = "Academorix AI is not available right now";
+/**
+ * One question used its step or token budget (`ai.agent.turnTokenCap`; the engine's
+ * `TURN_BUDGET_SPENT`, the assistant loop's `TURN_BUDGET`). Not a rate limit: waiting doesn't
+ * help, a narrower question does (ACA-2435).
+ */
+export const AI_TURN_BUDGET_MESSAGE = "This question used its AI budget";
 
 /** Why the engine didn't answer — one id per message the apps show (and the fix they offer). */
 export type AiFailure =
@@ -266,6 +315,8 @@ export type AiFailure =
   | "notConfigured"
   | "cap"
   | "rate"
+  /** One question needed more steps or tokens than its budget: "try a narrower question". */
+  | "budget"
   | "denied"
   | "notFound"
   /** The model can't be called right now, or the platform switch is off: "try again later". */
@@ -286,6 +337,13 @@ export function aiFailure(code: string, message: string): AiFailure {
   if (code === "failed_precondition" && message === AI_CONSENT_MISSING_MESSAGE) return "noConsent";
   if (code === "failed_precondition" && message === AI_REFUSED_MESSAGE) return "refused";
   if (code === "failed_precondition" && /not configured/.test(message)) return "notConfigured";
+  // The budget stop: `resource_exhausted` from the engine or the loop, `unavailable` when the
+  // loop ran out of steps without an answer. Matched on the exact message only.
+  if (
+    (code === "resource_exhausted" || code === "unavailable") &&
+    message === AI_TURN_BUDGET_MESSAGE
+  )
+    return "budget";
   if (code === "resource_exhausted") return message === AI_CAP_MESSAGE ? "cap" : "rate";
   if (code === "invalid_argument" && /safeguarding or medical/.test(message)) return "denied";
   if (code === "not_found") return "notFound";
@@ -384,6 +442,11 @@ export interface AssistantApi extends AiCreditsApi {
    */
   checkAiProvider(input: { idempotencyKey: string }): Promise<AiProviderCheck>;
   /**
+   * Platform operators: the health line per AI provider for Ops > System health (recorded
+   * outcomes and flags only; never calls a provider).
+   */
+  aiProviderHealth(): Promise<AiProviderHealth>;
+  /**
    * The caller's own scheduled AI runs (coach brief, family weekly, term reports), newest first,
    * at most 50; empty while every workflow flag is off.
    */
@@ -423,6 +486,21 @@ export interface AssistantApi extends AiCreditsApi {
   assistantWorkflows(): Promise<{ workflows: readonly AssistantWorkflow[] }>;
   /** Opt in (only while available) or out (always) of one workflow: the caller's own choice. */
   setAssistantWorkflow(input: SetAssistantWorkflowInput): Promise<AssistantWorkflow>;
+  /**
+   * The caller's own term report drafts (`ai.workflows.termReports`), newest first, optionally for
+   * one athlete and / or term. The coach only: anyone else's is not_found; a child whose AI consent
+   * is withdrawn is never returned.
+   */
+  assistantTermDrafts(q?: {
+    athleteId?: string;
+    termKey?: string;
+  }): Promise<{ drafts: readonly TermDraft[] }>;
+  /** Replace a draft's text (2000 characters at most); a kept draft goes back to `draft`. */
+  editAssistantTermDraft(input: EditTermDraftInput): Promise<TermDraft>;
+  /** Keep or discard a draft (not once shared). */
+  setAssistantTermDraftStatus(input: SetTermDraftStatusInput): Promise<TermDraft>;
+  /** Share a kept draft with the family as a shared coach note (once; the term review shows it). */
+  shareAssistantTermDraft(input: ShareTermDraftInput): Promise<TermDraft>;
   /**
    * The Sidekick settings drawer (`ai.sidekick.settings`; not_found while off): the tabs this
    * person gets (the server's answer, never a client role check) and their own preferences.
@@ -627,6 +705,38 @@ export interface AssistantWorkflow {
   locale: string | null;
 }
 
+export type TermDraftStatus = "draft" | "kept" | "discarded" | "shared";
+
+export interface TermDraft {
+  /** `aid_…` */
+  id: string;
+  athleteId: string;
+  athleteFirstName: string;
+  /** For example 2026-T1. */
+  termKey: string;
+  text: string;
+  status: TermDraftStatus;
+  createdAt: string;
+  updatedAt: string;
+}
+
+export interface EditTermDraftInput {
+  idempotencyKey: string;
+  id: string;
+  text: string;
+}
+
+export interface SetTermDraftStatusInput {
+  idempotencyKey: string;
+  id: string;
+  status: "kept" | "discarded";
+}
+
+export interface ShareTermDraftInput {
+  idempotencyKey: string;
+  id: string;
+}
+
 export interface SetAssistantWorkflowInput {
   idempotencyKey: string;
   kind: AssistantWorkflowKind;
@@ -726,6 +836,10 @@ export {
   BLOCK_UNITS,
   BLOCK_WIRE_KINDS,
   BlockInput,
+  DRAFT_AUDIENCES,
+  DRAFT_BODY_MAX,
+  DRAFT_CHANNELS,
+  DRAFT_TITLE_MAX,
   MAX_BLOCKS,
   MAX_BLOCK_ITEMS,
   ShowBlocksInput,
@@ -733,6 +847,8 @@ export {
   type AskRecordKind,
   type BlockAction,
   type BlockKind,
+  type DraftAudience,
+  type DraftChannel,
 } from "@academorix/domain";
 
 /** One record in an answer block; clients build the link from `{ kind, id }` through their routes. */
@@ -762,10 +878,20 @@ export type AssistantBlockAction =
 /**
  * A resolved answer block. Every number was read on the server from a tool result (never typed
  * by the model); `money` is integer minor units (show it with `formatMoney`); a trend chip
- * carries an arrow and a sign, never colour alone.
+ * carries an arrow and a sign, never colour alone. A `sample` block (server-built, first) means
+ * the answer used the demo engine's video output: show the "Sample result" notice.
  */
 export interface AssistantBlock {
-  kind: "kpi" | "trend" | "record_list" | "timeline" | "action" | "source" | "guide";
+  kind:
+    | "kpi"
+    | "trend"
+    | "record_list"
+    | "timeline"
+    | "action"
+    | "source"
+    | "guide"
+    | "message_draft"
+    | "sample";
   label?: string;
   title?: string;
   value?: number;
@@ -778,6 +904,20 @@ export interface AssistantBlock {
   action?: AssistantBlockAction;
   /** guide: an AI guide for the app's guide player (`ai.guides`; already filtered for the person). */
   guide?: AssistantGuide;
+  /**
+   * message_draft (ACA-2434): a message the AI wrote for staff, with the audience and channels it
+   * suggests. Show it labelled as an AI draft, editable; Use opens the announcement composer
+   * prefilled. Nothing is sent from the assistant.
+   */
+  draft?: AssistantMessageDraft;
+}
+
+/** An AI-written message draft for an announcement (title, body, suggested audience and channels). */
+export interface AssistantMessageDraft {
+  title: string;
+  body: string;
+  audience: readonly ("guardian" | "athlete" | "coach" | "staff")[];
+  channels: readonly ("push" | "email")[];
 }
 
 /** The checked arguments of a `ui` frame; `record` is the resolved record (never a handle). */

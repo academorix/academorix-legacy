@@ -49,5 +49,12 @@ grep -q "^ci-77-1-shard3 " "$work/ns" && bad "5: the namespace is still there" |
 grep -q "^default " "$work/ns" && grep -q "namespace switch default" "$work/calls" && ok "6: the active namespace went back to default before the delete" || bad "6: $(cat "$work/calls")"
 out=$(bash "$here/own-namespace.sh" stop "$work/app" 2>&1); [ $? = 0 ] && echo "$out" | grep -q "nothing to remove" && ok "7: a second stop (no namespace recorded) removes nothing and exits 0" || bad "7: $out"
 out=$(DOCKER=/nonexistent/docker bash "$here/own-namespace.sh" start X "$work/app" 2>&1 && DOCKER=/nonexistent/docker bash "$here/own-namespace.sh" stop "$work/app" 2>&1); [ $? = 0 ] && ok "8: without docker, start and stop still exit 0 (a warning, nothing removed)" || bad "8: $out"
+# A job that created its namespace itself (the full-checks pilot) names it to `stop`: only its own container goes.
+echo "ci-88-1-pilot dbpil1 no" >>"$work/ns"
+printf '%s\n' "c6 sqldb-t3uka-test-ci-88-1-pilot-dbpil1" "c7 sqldb-t3uka-test-ci-88-2-pilot-dbpil2" "c8 sqldb-abcde-test-ci-88-1-pilot-dbpil1" >"$work/containers"
+: >"$work/removed"
+out=$(bash "$here/own-namespace.sh" stop "$work/app" ci-88-1-pilot 2>&1); rc=$?
+[ "$rc" = 0 ] && [ "$(tr '\n' ' ' <"$work/removed")" = "c6 " ] && ok "9: stop with a named namespace removed only c6 (this app, that namespace's id); the next attempt's, another app's stay" || bad "9: rc=$rc removed=$(cat "$work/removed") $out"
+grep -q "^ci-88-1-pilot " "$work/ns" && bad "10: the named namespace is still there" || ok "10: the named namespace was deleted"
 [ "$fail" = 0 ] && echo "ALL PASS" || echo "FAILED"
 exit "$fail"

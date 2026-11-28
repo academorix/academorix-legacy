@@ -9,7 +9,7 @@ import {
   timezoneForCountry,
   vatRegistrable,
 } from "@academorix/domain";
-import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -20,13 +20,7 @@ import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
-import {
-  AccountMemberRow,
-  AccountRow,
-  BusinessEntityRow,
-  TenantRow,
-  type BusinessEntity,
-} from "./entities";
+import { AccountRow, BusinessEntityRow, TenantRow, type BusinessEntity } from "./entities";
 import { legacySettingsDeleteOn } from "../../lib/legacy-settings";
 import { getOrm } from "./orm";
 import { pageSettingKey, SETTINGS_PAGES, type SettingsPage } from "./settings";
@@ -342,6 +336,8 @@ export const setEntityVatStatus = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const orm = await getOrm();
           const out = await withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });
@@ -465,6 +461,8 @@ export const updateBusinessEntity = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const orm = await getOrm();
           const { iban, documentIds, vatEffectiveFrom, ...rest } = req.patch;
           // Attached before the save (files is another service); a failed save leaves the files
@@ -614,6 +612,8 @@ export const requestEntityVerification = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above (academy-wide); the not-found is the row's own
+          // existence in this academy.
           const orm = await getOrm();
           return withTenant(orm, a, async (em) => {
             const e = await em.findOne(BusinessEntityRow, { id: req.id as never });

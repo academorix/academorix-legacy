@@ -86,10 +86,11 @@ export const workflowTick = new Topic<WorkflowTickV1>("notifications-workflow-ti
 
 /**
  * `background-job-resume` v1 (V2) — run a queued background job again as a new attempt: its
- * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again". Each service
- * that queues jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads
- * the job's stashed input and starter from its cache and runs it as that member, carrying on from
- * the checkpoint the last attempt saved. Ids and counters only.
+ * worker went silent (the jobs sweeper, `jobs.ts`) or the member pressed "Try again" (or, with
+ * `discard`, "Discard": the stored input is deleted instead; ACA-2467). Each service that queues
+ * jobs (`lib/queued-jobs.ts`) subscribes and acts only on its own `service`: it reads the job's
+ * stored input and starter from its database (`job_inputs`) and runs it as that member, carrying
+ * on from the checkpoint the last attempt saved. Ids and counters only.
  */
 export interface BackgroundJobResumeV1 {
   version: 1;
@@ -99,6 +100,12 @@ export interface BackgroundJobResumeV1 {
   service: string;
   /** The attempt to run; an older attempt still alive is fenced off by notifications. */
   attempt: number;
+  /**
+   * ACA-2467: the member discarded the failed job — the service deletes its stored input and
+   * checkpoint and runs nothing. A producer from before this field ignores it, and the attempt it
+   * carries is the failed one, so that producer's lease answers "already run" and nothing runs.
+   */
+  discard?: boolean;
 }
 
 export const backgroundJobResume = new Topic<BackgroundJobResumeV1>("background-job-resume", {

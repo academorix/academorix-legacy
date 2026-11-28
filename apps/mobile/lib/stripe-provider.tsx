@@ -24,13 +24,14 @@ export function useCardPayments(): {
 /** Initialises the Stripe SDK (test key) only when card payments are ready; else a passthrough. */
 export function CardPaymentsProvider({ children }: { children: ReactNode }) {
   const { state, key } = useCardPayments();
-  if (state !== "ready") return <>{children}</>;
+  if (state !== "ready") return children;
   return (
     <StripeProvider
       publishableKey={key}
       urlScheme="academorix"
       {...(APPLE_MERCHANT_ID ? { merchantIdentifier: APPLE_MERCHANT_ID } : {})}
     >
+      {/* oxlint-disable-next-line react/jsx-no-useless-fragment -- StripeProvider's children prop takes a single element; the fragment wraps any node */}
       <>{children}</>
     </StripeProvider>
   );

@@ -5,6 +5,7 @@ import {
   afterSignInUrl,
   customDomainFromLocation,
   movedWorkspaceUrl,
+  workspaceAddressForms,
   workspaceFromLocation,
 } from "./workspace-host";
 
@@ -14,7 +15,12 @@ describe("workspaceFromLocation", () => {
   it("reads one label under the apex, never a reserved or nested one", () => {
     assert.equal(workspaceFromLocation("kouta.academorix.com", "", "academorix.com"), "kouta");
     assert.equal(workspaceFromLocation("Kouta.academorix.com:443", "", "academorix.com"), "kouta");
-    for (const h of ["app.academorix.com", "auth.academorix.com", "a.b.academorix.com"])
+    for (const h of [
+      "console.academorix.com",
+      "app.academorix.com",
+      "auth.academorix.com",
+      "a.b.academorix.com",
+    ])
       assert.equal(workspaceFromLocation(h, "", "academorix.com"), null);
     assert.equal(workspaceFromLocation("kouta-sandbox.academorix.com", "", "academorix.com"), null);
   });
@@ -30,12 +36,12 @@ describe("workspaceFromLocation", () => {
 });
 
 describe("afterSignInUrl", () => {
-  it("leaves the sign-in host for app. (or the hinted academy); elsewhere stays put", () => {
+  it("leaves the sign-in host for console. (or the hinted academy); elsewhere stays put", () => {
     assert.equal(
       afterSignInUrl("/teams", "auth.academorix.com"),
-      "https://app.academorix.com/teams",
+      "https://console.academorix.com/teams",
     );
-    assert.equal(afterSignInUrl("/teams", "app.academorix.com"), null);
+    assert.equal(afterSignInUrl("/teams", "console.academorix.com"), null);
     assert.equal(afterSignInUrl("/", "localhost"), null);
   });
 
@@ -52,7 +58,7 @@ describe("customDomainFromLocation", () => {
     assert.equal(customDomainFromLocation("Portal.EliteFC.ae"), "portal.elitefc.ae");
     assert.equal(customDomainFromLocation("academy.figentra.com:443"), "academy.figentra.com");
     for (const h of [
-      "app.academorix.com",
+      "console.academorix.com",
       "academorix.com",
       "staging.console.academorix.com",
       "academorix-console.x.workers.dev",
@@ -89,11 +95,46 @@ describe("movedWorkspaceUrl", () => {
       movedWorkspaceUrl("https://elite.academorix.com/", "elite", "academorix.com"),
       null,
     );
-    assert.equal(movedWorkspaceUrl("https://app.academorix.com/", "elite", "academorix.com"), null);
+    assert.equal(
+      movedWorkspaceUrl("https://console.academorix.com/", "elite", "academorix.com"),
+      null,
+    );
     assert.equal(movedWorkspaceUrl("https://portal.elitefc.ae/", "elite", "academorix.com"), null);
     assert.equal(
       movedWorkspaceUrl("https://old-name.academorix.com/", "admin", "academorix.com"),
       null,
     );
+  });
+});
+
+describe("workspaceAddressForms (ACA-2155)", () => {
+  it("is the production-style subdomain where the environment has workspace hosts", () => {
+    const f = workspaceAddressForms("elite", "https://console.academorix.com", "academorix.com");
+    assert.deepEqual(f.current, {
+      url: "https://elite.academorix.com",
+      label: "elite.academorix.com",
+    });
+    assert.equal(f.subdomain, true);
+    assert.equal(f.production, "elite.academorix.com");
+  });
+
+  it("uses this console with ?workspace= where it has none (staging), naming the production form", () => {
+    const f = workspaceAddressForms("elite", "https://staging.console.academorix.com", "");
+    assert.deepEqual(f.current, {
+      url: "https://staging.console.academorix.com/?workspace=elite",
+      label: "staging.console.academorix.com/?workspace=elite",
+    });
+    assert.equal(f.subdomain, false);
+    assert.equal(f.production, "elite.academorix.com");
+  });
+
+  it("follows a build's own apex (staging-aws on academorix.online)", () => {
+    const f = workspaceAddressForms(
+      "elite",
+      "https://console.academorix.online",
+      "academorix.online",
+    );
+    assert.equal(f.current.label, "elite.academorix.online");
+    assert.equal(f.subdomain, true);
   });
 });

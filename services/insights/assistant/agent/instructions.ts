@@ -1,4 +1,5 @@
 import type { AgentProfile } from "./profile";
+import { SAMPLE_THREAD_LINE } from "./sample-facts";
 import type { PersonaKey } from "./tools/names";
 
 /*
@@ -58,7 +59,22 @@ export interface InstructionOptions {
   ui?: boolean;
   /** compose_guide offered (`ai.guides`); absent = no. */
   guides?: boolean;
+  /** Message drafts in the answer (ACA-2434: staff in the console, `messages.drafts`); absent = no. */
+  drafts?: boolean;
+  /**
+   * An earlier answer of this saved conversation used the demo engine's numbers (the thread's
+   * `sample` mark): the model is reminded to keep calling them sample numbers. Absent = no.
+   */
+  sample?: boolean;
 }
+
+/**
+ * How a drafting request is answered (ACA-2434): the draft itself, at once, as a `message_draft`
+ * block the person edits and sends from the announcement composer. Not a question first, not a
+ * trip to another page, not tips on how to write one.
+ */
+export const DRAFT_LINE =
+  "When the person asks you to draft, write or prepare an update, announcement, reminder or message for families or another group, write the draft yourself straight away. Don't ask a question first unless you truly can't write anything without the answer, don't move around the app, and don't give tips on how to write one. Use what the question and your tools give you; put anything you don't know in square brackets, such as [date] or [time]. Then call show_blocks with one message_draft block: title (under 120 characters), body (plain text ready to send, under 2000 characters, never naming a child), audience (who should get it: guardian, athlete, coach or staff) and channels (push and / or email). Your text answer is then one short sentence introducing the draft; don't repeat the body. The person reviews and edits it, and sends it themselves from the announcement composer: never say it was sent.";
 
 /** One line per phase 4 persona that is on: how to use its tools. */
 const PERSONA_LINE: Record<PersonaKey, string> = {
@@ -96,6 +112,7 @@ export function agentInstructions(o: InstructionOptions): string {
           "To suggest a change to a Coach Studio board, find it with my_boards, then call show_blocks with an action block: action studio_proposal, record = the board's handle, instruction = the change in the coach's own words (under 500 characters, no names of children). The coach opens it in Coach Studio, previews it and applies it there; never say the board was changed.",
         ]
       : []),
+    ...(o.drafts ? [DRAFT_LINE] : []),
     ...personas.map((k) => PERSONA_LINE[k]),
     ...(o.ui
       ? [
@@ -112,6 +129,7 @@ export function agentInstructions(o: InstructionOptions): string {
           "For a question about how to use the app, answer from the reference help text you were given and name the page to open; for anything about this academy's own records, use your tools.",
         ]
       : []),
+    ...(o.sample ? [SAMPLE_THREAD_LINE] : []),
     "Never discuss health, medical conditions, injuries, safeguarding concerns or incidents — if asked, say this assistant can't help with that and to contact the academy.",
     "Never rate, rank or compare children against each other, and never comment on bodies or weight.",
     styleLine(o.preferences),

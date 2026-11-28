@@ -1,5 +1,5 @@
 import { FLAG_CATALOGUE, type AppEnv, type FlagCatalogue, type FlagLayer } from "@academorix/api";
-import { maskAccount } from "@academorix/domain";
+import { DPA_VERSION_PRE_RECORD, maskAccount, opsCouponProblem } from "@academorix/domain";
 import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
@@ -18,9 +18,11 @@ import { leadlessAcademies, liveStates, paymentsOf, tenantWire } from "./operato
 import { getOrm } from "./orm";
 import { capabilitiesOf, operatorWith } from "./authority";
 import { requireOperatorFlag, validReason } from "./policy";
+import { operatorReason, operatorReasonRule } from "./settings-read";
 import { fromAcademy, withPrivileged } from "./store";
-import { logOperatorAction } from "./trail";
+import { logOperatorAction, trailPlacesRefusal } from "./trail";
 import type {
+  OperatorDpaAcceptanceWire,
   OperatorFlagWire,
   OperatorFoundingOfferWire,
   OperatorHealthWire,
@@ -105,8 +107,8 @@ async function recordAction(
   info("support: operator action", { operator: a.userID, tenant: tenantId, action });
 }
 
-/** A reason of 10–500 characters, as for a Support Grant. */
-const reasonOf = (r: string | undefined) => validReason(r);
+/** The operator's reason under the live platform rule (`ops.reason.*`; 10–500 by default). */
+const reasonOf = (r: string | undefined) => operatorReason(r);
 
 async function ownersOf(tenantId: string): Promise<OperatorOwnerWire[]> {
   const { userIds } = await iam.rootOwners({
@@ -147,6 +149,35 @@ async function staffOf(tenantId: string): Promise<OperatorStaffWire[]> {
   return out.sort((x, y) => x.role.localeCompare(y.role) || x.name.localeCompare(y.name));
 }
 
+/**
+ * The DPA the academy accepted (tenancy migration 65), with the accepting member's name: the version,
+ * the time and a name, never an address. Null when none is recorded. A failed name lookup leaves the
+ * name out and still shows the version and the time.
+ */
+export async function dpaOf(
+  dpa: { version: string; acceptedAt: string | null; acceptedBy: string | null } | null,
+): Promise<OperatorDpaAcceptanceWire | null> {
+  if (!dpa) return null;
+  const acceptedByName = dpa.acceptedBy
+    ? await identity.userDirectory({ userIds: [dpa.acceptedBy] }).then(
+        (r) => r.users[0]?.name ?? null,
+        (e: unknown) => {
+          warn("support: operator academy page part unavailable", {
+            part: "dpa",
+            error: e instanceof Error ? e.message : String(e),
+          });
+          return null;
+        },
+      )
+    : null;
+  return {
+    version: dpa.version,
+    preRecord: dpa.version === DPA_VERSION_PRE_RECORD,
+    acceptedAt: dpa.acceptedAt,
+    acceptedByName,
+  };
+}
+
 // --- Academy page ---------------------------------------------------------------------------------
 
 export const operatorTenant = api(
@@ -163,48 +194,58 @@ export const operatorTenant = api(
           });
           return fallback;
         });
-      const [subs, payments, owners, staff, flags, grantRows, log, marked, live, leadless, offer] =
-        await Promise.all([
-          settled(
-            tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }),
-            { subscriptions: [] },
-            "subs",
+      const [
+        subs,
+        payments,
+        owners,
+        staff,
+        flags,
+        grantRows,
+        log,
+        marked,
+        live,
+        leadless,
+        offer,
+        dpa,
+      ] = await Promise.all([
+        settled(tenancy.opsSubscriptions({ ids: [t.id], limit: 1 }), { subscriptions: [] }, "subs"),
+        settled(paymentsOf([t]), [], "payments"),
+        settled(ownersOf(t.id), [], "owners"),
+        settled(staffOf(t.id), [], "staff"),
+        settled(
+          config.listFlagOverrides({ layer: "tenant", tenantId: t.id }),
+          { overrides: [] },
+          "flags",
+        ),
+        withPrivileged((em) =>
+          em.find(
+            SupportGrantRow,
+            { tenantId: t.id as never, status: "active", expiresAt: { $gt: new Date() } },
+            { orderBy: { expiresAt: "asc" }, filters: { tenant: false } },
           ),
-          settled(paymentsOf([t]), [], "payments"),
-          settled(ownersOf(t.id), [], "owners"),
-          settled(staffOf(t.id), [], "staff"),
-          settled(
-            config.listFlagOverrides({ layer: "tenant", tenantId: t.id }),
-            { overrides: [] },
-            "flags",
+        ),
+        withGlobal(await getOrm(), (em) =>
+          em.find(
+            OperatorTenantLogRow,
+            { tenantId: t.id as never },
+            { orderBy: { createdAt: "desc" }, limit: 100 },
           ),
-          withPrivileged((em) =>
-            em.find(
-              SupportGrantRow,
-              { tenantId: t.id as never, status: "active", expiresAt: { $gt: new Date() } },
-              { orderBy: { expiresAt: "asc" }, filters: { tenant: false } },
-            ),
+        ),
+        // Who marked the academy live from here: read on its own, so a long trail never hides it.
+        withGlobal(await getOrm(), (em) =>
+          em.findOne(
+            OperatorTenantLogRow,
+            { tenantId: t.id as never, kind: "action", action: "academy.went_live" },
+            { orderBy: { createdAt: "desc" } },
           ),
-          withGlobal(await getOrm(), (em) =>
-            em.find(
-              OperatorTenantLogRow,
-              { tenantId: t.id as never },
-              { orderBy: { createdAt: "desc" }, limit: 100 },
-            ),
-          ),
-          // Who marked the academy live from here: read on its own, so a long trail never hides it.
-          withGlobal(await getOrm(), (em) =>
-            em.findOne(
-              OperatorTenantLogRow,
-              { tenantId: t.id as never, kind: "action", action: "academy.went_live" },
-              { orderBy: { createdAt: "desc" } },
-            ),
-          ),
-          liveStates([t.id]),
-          leadlessAcademies([t.id]),
-          // L13 review (finding 5): the founding offer and whether it prices this academy's market.
-          settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
-        ]);
+        ),
+        liveStates([t.id]),
+        leadlessAcademies([t.id]),
+        // L13 review (finding 5): the founding offer and whether it prices this academy's market.
+        settled(tenancy.opsFoundingOfferStatus({ id: t.id }), { offer: null }, "offer"),
+        // The DPA the academy accepted (read-only): version, time and the member's name.
+        dpaOf(t.dpa),
+      ]);
       info("support: operator opened an academy", { operator: a.userID, tenant: t.id });
       const state = live.get(t.id) ?? null;
       const sub = subs.subscriptions[0];
@@ -239,6 +280,7 @@ export const operatorTenant = api(
             ? { operatorName: marked.operatorName, at: marked.createdAt.toISOString() }
             : null,
         offer: offer.offer,
+        dpa,
       };
     }),
 );
@@ -341,7 +383,7 @@ export const extendTrial = api(
   async (req: TenantAction & { days: number }): Promise<{ trialEndsAt: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -375,7 +417,7 @@ export const markAcademyLive = api(
   async (req: TenantAction): Promise<{ liveAt: string; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -404,7 +446,7 @@ export const changeTenantPlan = api(
   async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -430,10 +472,11 @@ export const changeTenantPlan = api(
 /**
  * Set or clear the founding offer on an already-founded academy (L13 review, item 7): the pilot
  * academy founded before its invite carried the offer, or an offer given by mistake. Operator +
- * `support` capability, a reason of 10 to 500 characters, idempotent, audited in the academy's log
- * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key against
- * the catalogue and the cap and deadline under the offer's lock, and never restarts the lock when
- * the same key is set again (a no-op, not audited). The client sends a key only, never a price.
+ * `support` capability, a reason of the `ops.reason.*` length, idempotent, audited in the academy's log
+ * and the operator trail. Tenancy refuses once the academy has subscribed, checks the key and the
+ * places (`foundingOffer.places`, ACA-2135) under the offer's lock, and never restarts the free
+ * months when the same key is set again (a no-op, not audited). A grant refused because the places
+ * are used up is recorded in the operator trail with the reason. The client sends a key only.
  */
 export const setTenantFoundingOffer = api(
   {
@@ -447,7 +490,7 @@ export const setTenantFoundingOffer = api(
   ): Promise<{ offer: OperatorFoundingOfferWire | null; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       if (req.offer !== null && typeof req.offer !== "string")
         throw coded.invalidArgument(
           "support_offer_is_founding_offer_key_or_null",
@@ -472,14 +515,15 @@ export const setTenantFoundingOffer = api(
             "founding_offer.requested",
             `${req.offer ? `Set the ${req.offer} founding offer` : "Clear the founding offer"}: ${reason}`,
           );
-          const r = await tenancy.opsSetFoundingOffer({
-            id: t.id,
-            offer: req.offer ?? null,
-            operatorId: a.userID,
-          });
+          const r = await tenancy
+            .opsSetFoundingOffer({ id: t.id, offer: req.offer ?? null, operatorId: a.userID })
+            .catch(async (e: unknown) => {
+              await trailPlacesRefusal(a, t.id, e, reason);
+              throw e;
+            });
           // `plan.changed` (catalogued in @academorix/audit) with the `offer` field: set or cleared.
-          // L13 confirming read: a set offer also records the monthly amount it gives the academy's
-          // market (book and currency), when that market has a founding price.
+          // L13 confirming read: a set offer also records the monthly amount during the offer
+          // (0 while it is free) and the currency.
           if (r.changed)
             await recordAction(
               a,
@@ -508,7 +552,7 @@ export const applyTenantCredit = api(
   ): Promise<{ amountMinor: number; currency: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -536,13 +580,66 @@ export const applyTenantCredit = api(
     }),
 );
 
+/**
+ * ACA-2135: apply a coupon to one academy — `percentOff` (1–100) off its Academorix subscription
+ * for `months` (1–24) months, a Stripe coupon made through tenancy's billing adapter. Operator with
+ * the roster's `billing` capability and the second factor, a reason of 10 to 500 characters,
+ * idempotent, audited (`billing.coupon_applied`) in the academy's log and the operator trail. A
+ * billing subscription gets it now; an academy without one (no card yet) on its first checkout; one
+ * still in a trial when the trial ends (`trial_end`, ACA-2161).
+ */
+export const applyTenantCoupon = api(
+  { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/coupon" },
+  async (
+    req: TenantAction & { percentOff: number; months: number },
+  ): Promise<{
+    percentOff: number;
+    months: number;
+    appliesTo: "subscription" | "checkout" | "trial_end";
+  }> =>
+    guard(async () => {
+      const a = await operatorWith("billing", { stepUp: true });
+      const reason = await reasonOf(req.reason);
+      const problem = opsCouponProblem(req.percentOff, req.months);
+      if (problem) throw coded.invalidArgument("support_coupon_out_of_bounds", problem);
+      await academyOf(req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: null,
+          actor: idempotencyActor(a),
+          op: `applyCoupon:${a.userID}:${req.id}`,
+          key: req.idempotencyKey,
+        },
+        async () => {
+          const r = await tenancy.opsApplyCoupon({
+            id: req.id,
+            percentOff: req.percentOff,
+            months: req.months,
+            key: req.idempotencyKey,
+          });
+          await recordAction(
+            a,
+            req.id,
+            "billing.coupon_applied",
+            reason,
+            req.idempotencyKey,
+            { field: "coupon", before: null, after: `${r.percentOff}% for ${r.months} months` },
+            [{ field: "appliesTo", after: r.appliesTo, class: "public" }],
+          );
+          return { percentOff: r.percentOff, months: r.months, appliesTo: r.appliesTo };
+        },
+      );
+    }),
+);
+
 /** "Resend owner invite": the owner's sign-up verification email, again (unverified owners only). */
 export const resendOwnerEmail = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/owner-email" },
   async (req: TenantAction & { userId: string }): Promise<{ sent: boolean }> =>
     guard(async () => {
       const a = await operatorFor(true);
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       const owners = await ownersOf(req.id);
       if (!owners.some((o) => o.userId === req.userId))
@@ -601,7 +698,7 @@ export const requestSupportAccess = api(
   async (req: TenantAction): Promise<{ notified: number }> =>
     guard(async () => {
       const a = await operatorFor(true);
-      const reason = reasonOf(req.reason);
+      const reason = await reasonOf(req.reason);
       await academyOf(req.id);
       return idempotent(
         idempotencyStore,
@@ -768,9 +865,9 @@ type FlagWritten = { key: string; value: boolean | number | string | null };
 
 /**
  * One flag override (global, one academy, or one user). `platform_config` + a fresh second
- * factor (the callers' `operatorWith`), a reason of 10–500 characters; config validates the key,
- * the layer and the value's shape, keeps `override_history` and audits an academy override in
- * the academy's log; the operator trail keeps the operator's side with before / after.
+ * factor (the callers' `operatorWith`), a reason of the `ops.reason.*` length; config validates
+ * the key, the layer and the value's shape, keeps `override_history` and audits an academy
+ * override in the academy's log; the operator trail keeps the operator's side with before / after.
  */
 async function writeFlag(
   a: AuthData,
@@ -778,7 +875,7 @@ async function writeFlag(
   req: FlagWrite,
   subject: { tenantId?: string; userId?: string } = {},
 ): Promise<FlagWritten> {
-  const reason = reasonOf(req.reason);
+  const reason = await reasonOf(req.reason);
   const r = await config.setFlagOverride({
     idempotencyKey: req.idempotencyKey,
     layer,
@@ -882,7 +979,7 @@ export const operatorAnnouncement = api(
 /**
  * Set the platform banner (state `operational` + a message: an in-app banner for every academy
  * until `until`) or maintenance. `platform_config` + a fresh second factor and a reason of
- * 10–500 characters; config keeps the history (before, after, who, why, when) and the change is
+ * `ops.reason.*` length; config keeps the history (before, after, who, why, when) and the change is
  * in the operator trail.
  */
 export const setAnnouncement = api(
@@ -890,7 +987,8 @@ export const setAnnouncement = api(
   async (req: Idem & AnnouncementWire & { reason: string }): Promise<AnnouncementWire> =>
     guard(async () => {
       const a = await operatorWith("platform_config", { stepUp: true });
-      const reason = reasonOf(req.reason);
+      const rule = await operatorReasonRule();
+      const reason = validReason(req.reason, rule);
       const message = req.message?.trim() || null;
       if (message && message.length > 280)
         throw coded.invalidArgument(
@@ -903,6 +1001,7 @@ export const setAnnouncement = api(
         message,
         until: req.until ?? null,
         reason,
+        reasonRule: rule,
       });
       await logOperatorAction(
         a,
@@ -943,9 +1042,11 @@ export const operatorHealth = api(
     guard(async () => {
       await operatorFor(false);
       const meta = appMeta();
-      const [now, review] = await Promise.all([
+      const [now, review, smsCode] = await Promise.all([
         currentHealth(),
         tenancy.latestReviewRun().catch(() => null),
+        // ACA-721: the SMS Verify code length check (identity reads it; lengths only, no secret).
+        identity.verifyCodeLengthStatus().catch(() => null),
       ]);
       return {
         environment: meta.environment.name,
@@ -954,6 +1055,7 @@ export const operatorHealth = api(
         checkedAt: new Date().toISOString(),
         ...now,
         reviewSeed: review?.run ?? null,
+        smsCode,
       };
     }),
 );

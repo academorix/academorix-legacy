@@ -9,7 +9,7 @@
  */
 
 const WEB_CONSOLE: Readonly<Record<string, string>> = {
-  production: "https://app.academorix.com",
+  production: "https://console.academorix.com",
   staging: "https://staging.console.academorix.com",
 };
 

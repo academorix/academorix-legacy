@@ -1,6 +1,6 @@
 import type { AssistantBlock, AssistantBlockItem, AssistantGuide } from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
-import { Button, Chip, PressableFeedback, useThemeColor } from "heroui-native";
+import { Button, Chip, useThemeColor } from "heroui-native";
 import { AreaChart, BarChart, LineChart, Timeline, TrendChip } from "heroui-native-pro";
 import {
   Calendar,
@@ -22,8 +22,13 @@ import { useCSSVariable } from "uniwind";
 
 import { AiMark } from "@/components/ui/ai-mark";
 import { Icon } from "@/components/ui/icon";
+import { ExternalMark } from "@/components/ui/external-mark";
+import { PressableScale } from "@/components/ui/press";
+import { Rise } from "@/components/ui/rise";
 import { Card } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
 import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { dayLabel, formatNumber, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -31,6 +36,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   blockRoute,
   groupBlocks,
+  hasSampleBlock,
   kpiChange,
   studioProposalRoute,
   toolKey,
@@ -51,6 +57,8 @@ import {
  *   action       a button that opens the app's own screen; nothing is written from here (a
  *                studio proposal opens the board with the instruction in the Studio AI panel)
  *   source       Chips naming the tools the answer used
+ *   sample       the server's mark that the answer used the demo engine's video output: the
+ *                "Sample result" notice first (docs/standards/ui.md "Sample results")
  */
 
 const KIND_ICON: Readonly<Record<string, LucideIcon>> = {
@@ -77,29 +85,39 @@ export function AnswerBlocks({
 }) {
   const { t } = useI18n();
   const { groups, sources, pages } = groupBlocks(blocks);
-  if (!groups.length && !sources.length && !pages.length) return null;
+  const sample = hasSampleBlock(blocks);
+  if (!groups.length && !sources.length && !pages.length && !sample) return null;
   return (
     <View className="gap-3">
+      <SampleResultNotice sample={sample} />
       {groups.map((g, i) => {
         const b = g[0]!;
-        switch (b.kind) {
-          case "kpi":
-            return <KpiBlocks key={i} blocks={g} />;
-          case "trend":
-            return <TrendBlock key={i} block={b} />;
-          case "record_list":
-            return <RecordListBlock key={i} block={b} onOpen={onOpen} />;
-          case "timeline":
-            return <TimelineBlock key={i} block={b} />;
-          case "action":
-            return <ActionBlock key={i} block={b} onOpen={onOpen} />;
-          case "guide":
-            return b.guide && onGuide ? (
-              <GuideBlock key={i} guide={b.guide} onStart={() => onGuide(b.guide!)} />
-            ) : null;
-          default:
-            return null;
-        }
+        // Each block arrives in order (Rise): the catalogue's pieces, one after the other.
+        const piece = (() => {
+          switch (b.kind) {
+            case "kpi":
+              return <KpiBlocks blocks={g} />;
+            case "trend":
+              return <TrendBlock block={b} />;
+            case "record_list":
+              return <RecordListBlock block={b} onOpen={onOpen} />;
+            case "timeline":
+              return <TimelineBlock block={b} />;
+            case "action":
+              return <ActionBlock block={b} onOpen={onOpen} />;
+            case "guide":
+              return b.guide && onGuide ? (
+                <GuideBlock guide={b.guide} onStart={() => onGuide(b.guide!)} />
+              ) : null;
+            default:
+              return null;
+          }
+        })();
+        return piece ? (
+          <Rise key={i} index={i}>
+            {piece}
+          </Rise>
+        ) : null;
       })}
       {sources.length ? (
         <View
@@ -120,17 +138,21 @@ export function AnswerBlocks({
         <View className="flex-row flex-wrap items-center gap-1.5">
           <Text className="font-body text-xs text-muted">{t("mobile.ai.blocks.sources")}</Text>
           {pages.map((p) => (
-            <PressableFeedback
+            <PressableScale
               key={p.url}
               accessibilityRole="link"
               accessibilityLabel={t("mobile.ai.web.source", { label: p.label })}
+              testID="ai-source-web"
+              className="min-h-11 justify-center"
+              hitSlop={8}
               onPress={() => void Linking.openURL(p.url)}
             >
               <Chip size="sm" variant="secondary">
                 <Icon as={Globe} size={12} color="muted" />
                 <Chip.Label className="font-body text-xs">{p.label}</Chip.Label>
+                <ExternalMark size={12} />
               </Chip>
-            </PressableFeedback>
+            </PressableScale>
           ))}
         </View>
       ) : null}
@@ -314,37 +336,23 @@ function RecordRow({
 }) {
   const route = blockRoute(item);
   const sub = [item.sub, when(item.at)].filter(Boolean).join(" · ");
-  const body = (
-    <>
-      <Icon as={KIND_ICON[item.kind] ?? FileText} size={18} color="muted" />
-      <View className="flex-1">
-        <Text className="font-body-medium text-base text-foreground">{item.label}</Text>
-        {sub ? <Text className="font-body text-xs text-muted">{sub}</Text> : null}
-      </View>
-      {route ? <Icon as={ChevronRight} mirror size={16} color="muted" /> : null}
-    </>
-  );
-  const cls = "flex-row items-center gap-3 rounded-md border border-border bg-surface px-4 py-3";
-  if (!route)
-    return (
-      <View
-        accessible
-        accessibilityLabel={sub ? `${item.label}, ${sub}` : item.label}
-        className={cls}
-      >
-        {body}
-      </View>
-    );
+  // A row that opens a screen is one target (StripeRow); the stripe is the academy's own accent
+  // because the block carries no programme.
   return (
-    <PressableFeedback
-      accessibilityRole="link"
-      accessibilityLabel={t("mobile.ai.blocks.open", { label: item.label })}
-      accessibilityHint={sub || undefined}
-      onPress={() => onOpen(route)}
-      className={cls}
-    >
-      {body}
-    </PressableFeedback>
+    <StripeRow
+      testID={`ai-record-${item.kind}`}
+      title={item.label}
+      {...(sub ? { subtitle: sub } : {})}
+      leading={<Icon as={KIND_ICON[item.kind] ?? FileText} size={18} color="muted" />}
+      trailing={route ? <Icon as={ChevronRight} mirror size={16} color="muted" /> : undefined}
+      {...(route
+        ? {
+            onPress: () => onOpen(route),
+            accessibilityLabel: t("mobile.ai.blocks.open", { label: item.label }),
+            ...(sub ? { accessibilityHint: sub } : {}),
+          }
+        : {})}
+    />
   );
 }
 
@@ -413,7 +421,8 @@ function ActionBlock({
         variant="secondary"
         accessibilityLabel={label}
         accessibilityHint={t("mobile.ai.sheet.payInvoiceHint")}
-        className="self-start"
+        testID="ai-block-pay-invoice"
+        className="min-h-11 self-start"
         onPress={() => onOpen(route)}
       >
         <Icon as={CreditCard} size={16} />
@@ -435,7 +444,8 @@ function ActionBlock({
         variant="secondary"
         accessibilityLabel={label}
         accessibilityHint={t("mobile.ai.studio.openHint")}
-        className="self-start"
+        testID="ai-block-studio"
+        className="min-h-11 self-start"
         onPress={() => {
           // In memory, never in the route: only this hand-off is labelled "from the assistant".
           handOffStudioInstruction(board, instruction);
@@ -455,7 +465,8 @@ function ActionBlock({
       size="sm"
       variant="secondary"
       accessibilityLabel={label}
-      className="self-start"
+      testID="ai-block-open"
+      className="min-h-11 self-start"
       onPress={() => onOpen(route)}
     >
       <Icon as={ChevronRight} mirror size={16} />
@@ -481,7 +492,13 @@ function GuideBlock({ guide, onStart }: { guide: AssistantGuide; onStart: () => 
           }${s.kind === "wait_for_action" ? ` ${t("mobile.guides.youPress")}` : ""}`}
         </Text>
       ))}
-      <Button accessibilityLabel={t("mobile.guides.start")} size="sm" onPress={onStart}>
+      <Button
+        accessibilityLabel={t("mobile.guides.start")}
+        testID="ai-guide-start"
+        size="sm"
+        className="min-h-11"
+        onPress={onStart}
+      >
         <AiMark size={14} />
         <Button.Label>{t("mobile.guides.start")}</Button.Label>
       </Button>

@@ -5,15 +5,23 @@
  *   WaHero       Night stage; a tall WhatsApp chat in a phone, cut by the foot of the stage, with the
  *                headline and the price capsule beside it (under it on a phone). Typing dots, then the
  *                session-move bubble, the family's reply, the invoice reminder, the receipt (about 5 s,
- *                plays once, rests with every message shown). One slow loop: a ring on the business tick.
+ *                then a rest with every message shown). Loops while on screen (`LoopStage`: pauses on
+ *                hover, focus, a hidden tab; restarts on return; settled under reduced motion). One
+ *                slow endless loop on its own: a ring on the business tick.
  *   WaTemplates  Paper stage, "From draft to approved": five example templates start as a fanned pile in
  *                Draft and slide across three lanes (down the page on a phone), scrubbed by scroll
  *                (animation-timeline: view()); the state chip on each card and the lane counters change
  *                as it moves. Where scroll timelines do not exist the cards rest in their last lane.
  *
+ * Both pictures answer a press (ui.md "Frames"; `kit/example-picture`, each a labelled group, local
+ * state only, back as drawn after 20 s untouched): in the chat the back, call and more icons show the
+ * example note (`./chat-client`, named in English, Arabic or Russian); on the board every template
+ * card opens its detail (its kind, its languages and the state it ends in) in a drawer over the
+ * board. The messages are content, not controls.
+ *
  * "What you need", price by plan, questions, related and the closing band are the shared ones
- * (`../shared`). CSS: `styles/land/addons-whatsapp-number.css`, every class `.ao-wa-`. Coming add-on: the
- * action is the shell's "Tell me when it is ready"; nothing here claims it is live.
+ * (`../shared`). CSS: `styles/land/addons-whatsapp-number.css`, every class `.ao-wa-`. Live add-on (day one): the
+ * action is the shell's "Book a demo".
  */
 import {
   ArrowRight,
@@ -36,9 +44,13 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Bars, Head } from "../../../kit/base";
+import { ExampleRow } from "../../../kit/example-controls";
+import { ExamplePicture } from "../../../kit/example-picture";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
+import { ChatIcon } from "./chat-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -50,7 +62,7 @@ const DOTS = [0.14, 0.28];
 
 function Typing() {
   return (
-    <span className="ao-wa-typing">
+    <span aria-hidden="true" className="ao-wa-typing">
       <i style={{ "--d": "0s" } as Vars} />
       {DOTS.map((d) => (
         <i key={d} style={{ "--d": `${d}s` } as Vars} />
@@ -73,10 +85,10 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
       section={s}
       site={site}
     >
-      <div aria-label={s.alt} className="ao-wa-phone light" role="img">
-        <div aria-hidden="true" className="ao-wa-screen">
+      <ExamplePicture className="ao-wa-phone light" label={s.alt}>
+        <LoopStage className="ao-wa-screen" every={8500}>
           <div className="ao-wa-top">
-            <div className="ao-wa-status">
+            <div aria-hidden="true" className="ao-wa-status">
               <span>{p.clock}</span>
               <span className="ao-wa-sig">
                 <i style={{ blockSize: 6 }} />
@@ -90,7 +102,9 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
               data-motion="live"
               style={{ "--live-dur": "3600ms" } as Vars}
             >
-              <ChevronLeft className="ao-wa-ic rtl:-scale-x-100" />
+              <ChatIcon kind="back">
+                <ChevronLeft aria-hidden="true" className="ao-wa-ic rtl:-scale-x-100" />
+              </ChatIcon>
               <span className="ao-wa-av">
                 <AoCrest size={22} />
               </span>
@@ -98,13 +112,17 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
                 <b>
                   {p.name}
                   <span className="ao-wa-bt">
-                    <Check />
+                    <Check aria-hidden="true" />
                   </span>
                 </b>
                 <small>{p.account}</small>
               </span>
-              <Handset className="ao-wa-ic ao-wa-call" />
-              <Ellipsis className="ao-wa-ic" />
+              <ChatIcon className="ao-wa-call" kind="call">
+                <Handset aria-hidden="true" className="ao-wa-ic" />
+              </ChatIcon>
+              <ChatIcon kind="more">
+                <Ellipsis aria-hidden="true" className="ao-wa-ic" />
+              </ChatIcon>
             </div>
           </div>
           <div className="ao-wa-chat">
@@ -147,8 +165,8 @@ export function WaHero({ section: s, site }: SectionProps<AoWaHeroSection>) {
               </div>
             ))}
           </div>
-        </div>
-      </div>
+        </LoopStage>
+      </ExamplePicture>
     </AddOnHeroShell>
   );
 }
@@ -196,10 +214,9 @@ export function WaTemplates({ section: s }: SectionProps<AoWaTemplatesSection>) 
           <Head eyebrow={s.label} id={id} mark={s.titleMark} title={s.title} />
           <p className="ld-lead text-muted">{s.lead}</p>
         </div>
-        <div
-          aria-label={s.alt}
+        <ExamplePicture
           className="ao-wa-board"
-          role="img"
+          label={s.alt}
           style={
             {
               "--d0": total,
@@ -209,89 +226,97 @@ export function WaTemplates({ section: s }: SectionProps<AoWaTemplatesSection>) 
             } as Vars
           }
         >
-          <div aria-hidden="true" className="contents">
-            {laneNames.map((ln, l) => (
-              <div className={cn("ao-wa-lane", `l${l + 1}`)} key={ln.name}>
-                <div className="ao-wa-lh2">
-                  <span className="t">
-                    <b>{ln.name}</b>
-                    <small>{ln.text}</small>
-                  </span>
-                  <span className={cn("ao-wa-n", ["d", "r", "a"][l])} />
-                </div>
-                <div className="ao-wa-lb">
-                  {s.cards.map((c, i) => {
-                    if (c.ends !== l) return null;
-                    const p = place(s.cards, i);
-                    return (
-                      <div
-                        className={cn("ao-wa-card", c.ends < 2 && "one")}
-                        key={c.name}
-                        style={
-                          {
-                            "--z": p.z,
-                            "--e": p.e,
-                            "--r0": `${p.r0}%`,
-                            "--r1": `${p.r1}%`,
-                            "--hy0": `${p.dy0}px`,
-                            "--hy1": `${p.dy1}px`,
-                            "--vy0": `${p.vy0}px`,
-                            "--vy1": `${p.vy1}px`,
-                          } as Vars
-                        }
-                      >
-                        <b>{c.name}</b>
-                        <span className="k">{c.kind}</span>
-                        <span className="l">{c.languages}</span>
-                        {c.ends === 2 ? (
-                          <>
-                            <span className="ld-st ao-wa-c-d">
-                              <Pencil />
-                              {s.states.draft}
-                            </span>
-                            <span className="ld-st warn ao-wa-c-r">
-                              <Clock />
-                              {s.states.review}
-                            </span>
-                            <span className="ld-st ok ao-wa-c-a">
-                              <Check />
-                              {s.states.approved}
-                            </span>
-                          </>
-                        ) : c.ends === 1 ? (
-                          <>
-                            <span className="ld-st ao-wa-c-d">
-                              <Pencil />
-                              {s.states.draft}
-                            </span>
-                            <span className="ld-st warn ao-wa-c-rr">
-                              <Clock />
-                              {s.states.review}
-                            </span>
-                          </>
-                        ) : (
-                          <span className="ld-st ao-wa-c-f">
-                            <Pencil />
-                            {s.states.draft}
-                          </span>
-                        )}
-                      </div>
-                    );
-                  })}
-                  {Array.from({ length: Math.max(0, 3 - lanes[l]!.length) }, (_, k) => (
-                    <span className="ao-wa-ghost" key={k} />
-                  ))}
-                </div>
+          {laneNames.map((ln, l) => (
+            <div className={cn("ao-wa-lane", `l${l + 1}`)} key={ln.name}>
+              <div className="ao-wa-lh2">
+                <span className="t">
+                  <b>{ln.name}</b>
+                  <small>{ln.text}</small>
+                </span>
+                {/* the lane's counter steps with the scroll: a picture of the count, not the count */}
+                <span aria-hidden="true" className={cn("ao-wa-n", ["d", "r", "a"][l])} />
               </div>
-            ))}
-            <span className="ao-wa-go g1">
-              <ArrowRight className="ao-wa-gi rtl:-scale-x-100" />
-            </span>
-            <span className="ao-wa-go g2">
-              <ArrowRight className="ao-wa-gi rtl:-scale-x-100" />
-            </span>
-          </div>
-        </div>
+              <div className="ao-wa-lb">
+                {s.cards.map((c, i) => {
+                  if (c.ends !== l) return null;
+                  const p = place(s.cards, i);
+                  // the state the card ends in: the chip it rests with, and the one its detail shows
+                  const last =
+                    c.ends === 2 ? (
+                      <span className="ld-st ok ao-wa-c-a">
+                        <Check aria-hidden="true" />
+                        {s.states.approved}
+                      </span>
+                    ) : c.ends === 1 ? (
+                      <span className="ld-st warn ao-wa-c-rr">
+                        <Clock aria-hidden="true" />
+                        {s.states.review}
+                      </span>
+                    ) : (
+                      <span className="ld-st ao-wa-c-f">
+                        <Pencil aria-hidden="true" />
+                        {s.states.draft}
+                      </span>
+                    );
+                  return (
+                    <ExampleRow
+                      className={cn("ao-wa-card", c.ends < 2 && "one")}
+                      detail={
+                        <span className="flex flex-col items-start gap-2">
+                          <span className="text-muted">
+                            {c.kind} · {c.languages}
+                          </span>
+                          {last}
+                        </span>
+                      }
+                      key={c.name}
+                      style={
+                        {
+                          "--z": p.z,
+                          "--e": p.e,
+                          "--r0": `${p.r0}%`,
+                          "--r1": `${p.r1}%`,
+                          "--hy0": `${p.dy0}px`,
+                          "--hy1": `${p.dy1}px`,
+                          "--vy0": `${p.vy0}px`,
+                          "--vy1": `${p.vy1}px`,
+                        } as Vars
+                      }
+                      title={c.name}
+                    >
+                      <b>{c.name}</b>
+                      <span className="k">{c.kind}</span>
+                      <span className="l">{c.languages}</span>
+                      {/* the chips it passes on the way show only while the scroll moves it */}
+                      {c.ends >= 1 ? (
+                        <span aria-hidden="true" className="ld-st ao-wa-c-d">
+                          <Pencil />
+                          {s.states.draft}
+                        </span>
+                      ) : null}
+                      {c.ends === 2 ? (
+                        <span aria-hidden="true" className="ld-st warn ao-wa-c-r">
+                          <Clock />
+                          {s.states.review}
+                        </span>
+                      ) : null}
+                      {last}
+                    </ExampleRow>
+                  );
+                })}
+                {Array.from({ length: Math.max(0, 3 - lanes[l]!.length) }, (_, k) => (
+                  <span aria-hidden="true" className="ao-wa-ghost" key={k} />
+                ))}
+              </div>
+            </div>
+          ))}
+          <span aria-hidden="true" className="ao-wa-go g1">
+            <ArrowRight className="ao-wa-gi rtl:-scale-x-100" />
+          </span>
+          <span aria-hidden="true" className="ao-wa-go g2">
+            <ArrowRight className="ao-wa-gi rtl:-scale-x-100" />
+          </span>
+        </ExamplePicture>
         <p className="ao-wa-fine">{s.caption}</p>
         <div className="ao-wa-rules">
           {s.rules.map((r, i) => {

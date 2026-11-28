@@ -1,3 +1,6 @@
+// ACA-2144: FIRST, before the router, analytics or error reporting read the address, an invite
+// link's code is taken out of the address bar and held in memory (lib/invite-flow.ts).
+import "./lib/invite-capture";
 import "@fontsource/barlow/400.css";
 import "@fontsource/barlow/500.css";
 import "@fontsource/barlow/600.css";
@@ -19,6 +22,14 @@ import "@fontsource/roboto-condensed/800.css";
 import "@fontsource/roboto-condensed/800-italic.css";
 import "@fontsource/roboto-condensed/900.css";
 import "@fontsource/roboto-condensed/900-italic.css";
+// Self-hosted variable faces for the scripts of the newer languages (ur, fa, hi, bn, ml, zh-Hans): the
+// per-script stacks in styles.css name them first; unicode-range keeps other pages from fetching them.
+// Noto Sans SC's 101 rules (~31 KiB gzip) are not here: they load with the zh-Hans catalogue (lib/i18n.tsx).
+import "@fontsource-variable/noto-sans-arabic/wght.css";
+import "@fontsource-variable/vazirmatn/wght.css";
+import "@fontsource-variable/noto-sans-devanagari/wght.css";
+import "@fontsource-variable/noto-sans-bengali/wght.css";
+import "@fontsource-variable/noto-sans-malayalam/wght.css";
 import "./styles.css";
 
 import { StrictMode } from "react";
@@ -33,6 +44,7 @@ import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 import { captureInstallPrompt } from "./lib/install-prompt";
 import { reloadOnStaleChunk } from "./lib/stale-chunk";
+import { dropRetiredKeys } from "./lib/storage-housekeeping";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
@@ -41,6 +53,8 @@ function boot() {
   installDesktopFeel();
   // A new deploy removed the chunk a lazy route needs: load the new build once, not a dead page.
   reloadOnStaleChunk();
+  // Keys this console no longer reads (the retired per-page Focus toggle): gone once per load.
+  dropRetiredKeys();
   // Before React: Chromium fires the install prompt early and only once (11.17).
   captureInstallPrompt();
   installBackend();

@@ -6,6 +6,7 @@ import { newIdempotencyKey } from "../idempotency";
 import type {
   AudiencePreviewInput,
   CampaignQuery,
+  ConsentLedgerQuery,
   MarketingReportQuery,
   ReferralQuery,
 } from "../marketing";
@@ -31,6 +32,7 @@ export const marketingKeys = {
   automations: ["marketing", "automations"] as const,
   report: (q?: MarketingReportQuery) => ["marketing", "report", q ?? {}] as const,
   settings: ["marketing", "settings"] as const,
+  consentLedger: (q?: ConsentLedgerQuery) => ["marketing", "consent-ledger", q ?? {}] as const,
   personConsent: (userId: string) => ["marketing", "consent", userId] as const,
   myConsent: ["marketing", "my-consent"] as const,
   sms: ["marketing", "sms-provider"] as const,
@@ -38,6 +40,10 @@ export const marketingKeys = {
   referrals: (q?: ReferralQuery) => ["marketing", "referrals", q ?? {}] as const,
   myReferral: ["marketing", "my-referral"] as const,
   shortLinks: ["marketing", "short-links"] as const,
+  imports: ["marketing", "imports"] as const,
+  inApp: ["marketing", "in-app"] as const,
+  inAppResults: (id: string) => ["marketing", "in-app-results", id] as const,
+  myInApp: (format?: string) => ["marketing", "my-in-app", format ?? null] as const,
   shortLinkScans: (id: string, days?: number) =>
     ["marketing", "short-link-scans", id, days ?? null] as const,
 };
@@ -155,6 +161,16 @@ export const useMarketingSettings = () => {
   return useQuery({ queryKey: marketingKeys.settings, queryFn: () => api.marketingSettings() });
 };
 
+/** The consent ledger across people (row R1-96): one page, newest first. */
+export const useConsentLedger = (q?: ConsentLedgerQuery) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.consentLedger(q),
+    queryFn: () => api.marketingConsentLedger(q),
+    gcTime: 0,
+  });
+};
+
 export const usePersonMarketingConsent = (userId: Id<"user"> | null | undefined) => {
   const api = useApi();
   return useQuery({
@@ -195,6 +211,40 @@ export const useMyReferral = () => {
   return useQuery({ queryKey: marketingKeys.myReferral, queryFn: () => api.myReferral() });
 };
 
+/** In-app campaigns per format (row R1-100). */
+export const useInAppCampaigns = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.inApp, queryFn: () => api.inAppCampaigns() });
+};
+
+/** One in-app campaign's counts; refresh every 30 s while it is showing. */
+export const useInAppResults = (
+  campaignId: Id<"campaign"> | null | undefined,
+  opts: { live?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.inAppResults(campaignId ?? ""),
+    queryFn: () => api.inAppResults(campaignId!),
+    enabled: !!campaignId,
+    refetchInterval: opts.live ? 30_000 : false,
+  });
+};
+
+/** The signed-in member's active banner or pop-up (never cached between mounts: consent may change). */
+export const useMyInAppMessage = (
+  format?: "banner" | "popup",
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: marketingKeys.myInApp(format),
+    queryFn: () => api.myInAppMessage(format),
+    enabled: opts.enabled ?? true,
+    gcTime: 0,
+  });
+};
+
 // --- writes --------------------------------------------------------------------------------------
 
 export const useCreateCampaign = () => useMarketingWrite("createCampaign");
@@ -229,6 +279,16 @@ export const useUpdateSmsProvider = () => useMarketingWrite("updateSmsProvider")
 export const useSetSmsCredentials = () => useMarketingWrite("setSmsCredentials");
 export const useVerifySmsProvider = () => useMarketingWrite("verifySmsProvider");
 export const useApplyReferralReward = () => useMarketingWrite("applyReferralReward");
+/** The member's app marks its own in-app message seen, clicked or dismissed. */
+export const useRecordInAppEvent = () => useMarketingWrite("recordInAppEvent");
+
+/** CSV contact imports (row 2.75): counts per import, newest first. */
+export const useContactImports = () => {
+  const api = useApi();
+  return useQuery({ queryKey: marketingKeys.imports, queryFn: () => api.contactImports() });
+};
+
+export const useImportContacts = () => useMarketingWrite("importContacts");
 
 /** Short links + QR (row 11.7): the academy's links, newest first. */
 export const useShortLinks = () => {

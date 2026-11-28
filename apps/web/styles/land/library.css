@@ -129,7 +129,7 @@
     gap: 5px;
     height: 26px;
     padding: 0 9px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     box-shadow: inset 0 0 0 1px var(--border);
     background: var(--surface);
     color: var(--foreground);
@@ -301,6 +301,24 @@
     width: var(--fw, 560px);
     margin: 0;
   }
+  /* a whole screen at its own proportions, centred on a pad that fits it (FitShot, ACA-2346):
+     never wider than captured (--fw), smaller only to fit; a pad given a height (--ch: cards in a
+     row) also fits the screen to that height through its aspect ratio (--far) */
+  .rs-fit {
+    --pad: 24px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: var(--pad);
+    border-radius: 14px;
+    background: var(--surface-secondary);
+    box-shadow: inset 0 0 0 1px var(--separator);
+  }
+  .rs-fit > .ld-shot {
+    flex: none;
+    width: min(var(--fw), 100%);
+    margin: 0;
+  }
   .rs-cap {
     display: flex;
     flex-direction: column;
@@ -444,66 +462,8 @@
     gap: 14px;
   }
   .rs-find {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    height: 40px;
     width: 300px;
-    padding: 0 14px;
-    border-radius: 9999px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--border);
-    color: var(--muted);
-    transition: box-shadow 140ms;
-  }
-  .rs-find:hover {
-    box-shadow: inset 0 0 0 1px var(--muted);
-  }
-  .rs-find:focus-within {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .rs-find svg {
-    width: 16px;
-    height: 16px;
-    flex: none;
-  }
-  .rs-find input {
-    flex: 1 1 auto;
-    min-width: 0;
-    height: 100%;
-    background: transparent;
-    color: var(--foreground);
-    font-size: 14.5px;
-    outline: none;
-  }
-  .rs-find input::placeholder {
-    color: var(--muted);
-  }
-  .rs-chips {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 8px;
-  }
-  .rs-chips .ld-chip {
-    height: 36px;
-    padding: 0 16px;
-    font-size: 14.5px;
-    gap: 6px;
-  }
-  .rs-chips .ld-chip[aria-pressed="true"] {
-    background: var(--accent-soft);
-    border-color: transparent;
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
-  .rs-chips .ld-chip[aria-pressed="true"] small {
-    color: inherit;
-  }
-  .rs-chips .ld-chip small {
-    font-size: 12.5px;
-    color: var(--muted);
-    font-weight: 500;
+    max-width: 100%;
   }
   .rs-empty {
     padding: 24px;
@@ -550,7 +510,7 @@
     gap: 8px;
     height: 48px;
     padding: 0 20px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow: inset 0 0 0 1px var(--border);
     color: var(--foreground);
@@ -602,6 +562,13 @@
   .rs-rels .rs-cut,
   .rs-rels .rs-cov {
     height: 250px;
+  }
+  .rs-rels .rs-fit {
+    --ch: 250px;
+    height: var(--ch);
+  }
+  .rs-rels .rs-fit > .ld-shot {
+    width: min(var(--fw), 100%, calc((var(--ch) - 2 * var(--pad)) * var(--far)));
   }
   /* a hidden anchor the redirects of a type below six items land on */
   .rs-anchor {
@@ -673,7 +640,7 @@
     gap: 6px;
     height: 36px;
     padding: 0 12px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--default);
     color: var(--default-foreground);
     font: 600 14px/1 var(--font-sans);
@@ -779,36 +746,23 @@
     flex: 1 1 auto;
     min-width: 0;
   }
-  .rs-form input[type="email"] {
-    height: 48px;
-    width: 100%;
-    padding: 0 14px;
-    border-radius: var(--radius);
-    background: var(--field-background, var(--surface));
-    box-shadow: inset 0 0 0 1px var(--field-border, var(--border));
-    color: var(--foreground);
-    font-size: 16px;
-    transition: box-shadow 140ms;
+  /* one control height: the field and the button share --ld-control-lg (ui.md, control height) */
+  .rs-form {
+    flex-wrap: wrap;
   }
-  .rs-form input[type="email"]:hover {
-    box-shadow: inset 0 0 0 1px var(--muted);
+  .rs-form .rs-field input {
+    height: var(--ld-control-lg);
   }
-  .rs-form input[type="email"]:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .rs-form input[aria-invalid="true"] {
-    box-shadow: inset 0 0 0 1.5px var(--danger);
-  }
-  .rs-form .rs-err {
-    font-size: 13.5px;
-    color: var(--danger);
+  .rs-form .rs-note {
+    flex-basis: 100%;
+    font-size: 13px;
+    color: var(--muted);
   }
 
   /* ------------------------------------------------------------------ article */
   .rs-read {
     position: sticky;
-    top: var(--ld-header-h);
+    top: var(--ld-stack-h);
     z-index: 30;
     height: 3px;
     background: var(--separator);
@@ -888,7 +842,7 @@
   }
   .rs-toc {
     position: sticky;
-    top: calc(var(--ld-header-h) + 32px);
+    top: calc(var(--ld-stack-h) + 32px);
     display: flex;
     flex-direction: column;
     gap: 2px;
@@ -913,18 +867,11 @@
       color 140ms,
       border-color 140ms;
   }
-  .rs-toc a:hover {
-    color: var(--foreground);
-  }
   .rs-toc a:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .rs-toc a[aria-current="true"] {
-    border-inline-start-color: var(--mark);
-    color: var(--foreground);
-    font-weight: 600;
-  }
+  /* hover and current (no start-edge track any more): styles/land/selection.css (ACA-2286) */
   .rs-left {
     margin-top: 18px;
     display: flex;
@@ -948,7 +895,7 @@
   }
   .rs-share {
     position: sticky;
-    top: calc(var(--ld-header-h) + 32px);
+    top: calc(var(--ld-stack-h) + 32px);
     display: flex;
     flex-direction: column;
     align-items: center;
@@ -964,28 +911,10 @@
     transform: rotate(180deg);
     margin-bottom: 6px;
   }
+  /* a share button is a 44 px target (ui 5g.10); `min-*` beats the library icon button's w-10 / h-10 */
   .rs-sbtn {
-    display: grid;
-    place-items: center;
-    width: 44px;
-    height: 44px;
-    border-radius: 9999px;
-    background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--border);
-    color: var(--foreground);
-    transition:
-      background-color 140ms,
-      box-shadow 140ms;
-  }
-  .rs-sbtn:hover {
-    background: var(--surface-secondary);
-  }
-  .rs-sbtn:active {
-    background: var(--surface-tertiary);
-  }
-  .rs-sbtn:focus-visible {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
+    min-inline-size: 44px;
+    min-block-size: 44px;
   }
   .rs-sbtn svg {
     width: 18px;
@@ -1359,7 +1288,7 @@
   }
   .rs-prail {
     position: sticky;
-    top: calc(var(--ld-header-h) + 24px);
+    top: calc(var(--ld-stack-h) + 24px);
     display: flex;
     flex-direction: column;
     gap: 18px;
@@ -1407,26 +1336,16 @@
     gap: 10px;
     min-height: 42px;
     padding: 0 10px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     color: var(--foreground);
     font: 500 14.5px/1.3 var(--font-sans);
     transition: background-color 140ms;
-  }
-  .rs-plist a:hover {
-    background: var(--surface-secondary);
-  }
-  .rs-plist a:active {
-    background: var(--surface-tertiary);
   }
   .rs-plist a:focus-visible {
     outline: 2px solid var(--focus);
     outline-offset: 2px;
   }
-  .rs-plist a[aria-current="step"] {
-    background: var(--accent-soft);
-    color: var(--accent-soft-foreground);
-    font-weight: 600;
-  }
+  /* hover, pressed and the current step: styles/land/selection.css (ACA-2286) */
   .rs-plist a small {
     margin-inline-start: auto;
     color: var(--muted);
@@ -1524,43 +1443,23 @@
   .rs-chk li {
     border-top: 1px solid var(--separator);
   }
-  .rs-chk label {
-    display: flex;
-    align-items: flex-start;
-    gap: 12px;
+  .rs-chk .rs-chk-box {
+    width: 100%;
     padding: 10px 4px;
-    border-radius: 6px;
-    font-size: 15.5px;
-    line-height: 1.4;
+    border-radius: var(--radius-lg);
     transition: background-color 140ms;
   }
-  .rs-chk label:hover {
+  .rs-chk .rs-chk-box:hover {
     background: var(--surface-secondary);
   }
-  .rs-chk input {
-    position: absolute;
-    opacity: 0;
-    width: 1px;
-    height: 1px;
+  .rs-chk .checkbox__content {
+    align-items: flex-start;
+    font-size: 15.5px;
+    font-weight: 400;
+    line-height: 1.4;
   }
-  .rs-chk input:focus-visible + .rs-tick {
-    outline: 2px solid var(--focus);
-    outline-offset: 2px;
-  }
-  .rs-chk input:checked + .rs-tick {
-    background: var(--accent);
-    box-shadow: none;
-  }
-  .rs-chk input:checked + .rs-tick svg {
-    opacity: 1;
-  }
-  .rs-chk input:checked ~ span {
+  .rs-chk .rs-chk-box[data-selected="true"] .checkbox__content > span {
     color: var(--muted);
-  }
-  .rs-chk .rs-tick {
-    width: 20px;
-    height: 20px;
-    margin-top: 1px;
   }
   .rs-chk a {
     color: var(--link);
@@ -1613,7 +1512,7 @@
     gap: 6px;
     height: 32px;
     padding: 0 12px;
-    border-radius: var(--radius);
+    border-radius: var(--radius-lg);
     background: var(--default);
     color: var(--default-foreground);
     font: 600 14px/1 var(--font-sans);
@@ -1848,11 +1747,16 @@
     line-height: 1.5;
     color: var(--muted);
   }
-  .rs-latest .rs-cut,
   .rs-latest .rs-cov {
     height: 330px;
+  }
+  .rs-latest .rs-cov,
+  .rs-latest .rs-fit {
     border-radius: 0;
     box-shadow: inset 0 1px 0 var(--separator);
+  }
+  .rs-latest .rs-fit {
+    --pad: 32px;
   }
   .rs-cfilter {
     display: flex;
@@ -1893,6 +1797,13 @@
   .rs-ent-d small {
     font-size: 13.5px;
     color: var(--muted);
+  }
+  .rs-ent-k {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px;
+    margin-top: 4px;
   }
   .rs-ent-n {
     position: relative;
@@ -1946,13 +1857,13 @@
     line-height: 1.6;
     color: var(--muted);
   }
-  .rs-ent .rs-cut,
   .rs-ent .rs-cov {
     height: 300px;
   }
 
   /* ------------------------------------------------------------------ print */
   @media print {
+    .ld-stack,
     .ld-header,
     .ld-footer,
     .lk-pbar,
@@ -2097,8 +2008,8 @@
       margin-inline-end: calc(-1 * var(--ld-gutter));
       padding-inline-end: var(--ld-gutter);
     }
-    .rs-chips .ld-chip {
-      height: 44px;
+    .rs-chips .tag {
+      min-height: 44px;
       flex: none;
     }
     .rs-feat .rs-cov {
@@ -2337,9 +2248,12 @@
     .rs-latest-h h2 {
       font-size: 22px;
     }
-    .rs-latest .rs-cut,
     .rs-latest .rs-cov {
       height: 260px;
+    }
+    .rs-latest .rs-fit,
+    .rs-ent .rs-fit {
+      --pad: 16px;
     }
     .rs-cfilter {
       flex-direction: column;
@@ -2361,6 +2275,9 @@
       align-items: center;
       gap: 8px;
     }
+    .rs-ent-k {
+      margin-top: 0;
+    }
     .rs-ent-n {
       grid-column: 1;
       grid-row: 1;
@@ -2374,7 +2291,6 @@
     .rs-ent-t h3 {
       font-size: 21px;
     }
-    .rs-ent .rs-cut,
     .rs-ent .rs-cov {
       height: 260px;
     }

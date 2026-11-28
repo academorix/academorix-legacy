@@ -35,6 +35,7 @@ import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import { Button, Description, FieldError, Label, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
+import { Panel } from "@/components/panel";
 import { OpsGrid } from "@/components/ops-grid";
 import { Picker } from "@/components/picker";
 import { ToneChip, type ChipIcon, type ChipTone } from "@/components/tone-chip";
@@ -46,34 +47,17 @@ type T = ReturnType<typeof useI18n>["t"];
 
 const ALL = "all";
 
-/*
- * Identity review (backlog 17.5): cases the provider handed to a human, across academies,
- * oldest first. The server decides who may see this (Operator Flag + second factor + the roster
- * capability `verification_review`) and answers `not_found` to everyone else; rows carry ids,
- * statuses and codes only — never a name, document or image. Opening a case is audited.
- */
-export function VerificationScreen() {
-  const { t, format } = useI18n();
-  const [escalated, setEscalated] = useState(false);
-  const [purpose, setPurpose] = useState<string>(ALL);
-  const [open, setOpen] = useState<string | null>(null);
-  // Cursor stack: the last entry is the current page's cursor; a filter change starts over.
-  const [cursors, setCursors] = useState<string[]>([]);
-  const q = useVerificationReviewQueue({
-    escalated: escalated || undefined,
-    purpose: purpose === ALL ? undefined : purpose,
-    cursor: cursors.at(-1),
-    limit: 100,
-  });
-
-  if (q.isError && isApiError(q.error, "not_found")) {
-    return <Notice title={t("ops.verify.noAccess")} body={t("ops.verify.noAccessBody")} />;
-  }
-  if (q.isError && isApiError(q.error, "permission_denied")) {
-    return <Notice title={t("ops.gate.factorRequired")} body={t("ops.gate.factorBody")} />;
-  }
-
-  const columns: DataGridColumn<ReviewQueueItem>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function queueColumns({
+  t,
+  format,
+  open,
+  setOpen,
+}: Pick<I18n, "t" | "format"> & {
+  open: string | null;
+  setOpen: (id: string) => void;
+}): DataGridColumn<ReviewQueueItem>[] {
+  return [
     {
       id: "id",
       header: t("ops.verify.col.case"),
@@ -112,8 +96,9 @@ export function VerificationScreen() {
       cell: (c) => (
         <Button
           aria-label={t("ops.verify.openCase", { id: c.id })}
+          aria-pressed={open === c.id}
           size="sm"
-          variant={open === c.id ? "primary" : "secondary"}
+          variant="secondary"
           onPress={() => setOpen(c.id)}
         >
           {t("ops.verify.open")}
@@ -121,6 +106,36 @@ export function VerificationScreen() {
       ),
     },
   ];
+}
+
+/*
+ * Identity review (backlog 17.5): cases the provider handed to a human, across academies,
+ * oldest first. The server decides who may see this (Operator Flag + second factor + the roster
+ * capability `verification_review`) and answers `not_found` to everyone else; rows carry ids,
+ * statuses and codes only — never a name, document or image. Opening a case is audited.
+ */
+export function VerificationScreen() {
+  const { t, format } = useI18n();
+  const [escalated, setEscalated] = useState(false);
+  const [purpose, setPurpose] = useState<string>(ALL);
+  const [open, setOpen] = useState<string | null>(null);
+  // Cursor stack: the last entry is the current page's cursor; a filter change starts over.
+  const [cursors, setCursors] = useState<string[]>([]);
+  const q = useVerificationReviewQueue({
+    escalated: escalated || undefined,
+    purpose: purpose === ALL ? undefined : purpose,
+    cursor: cursors.at(-1),
+    limit: 100,
+  });
+
+  if (q.isError && isApiError(q.error, "not_found")) {
+    return <Notice title={t("ops.verify.noAccess")} body={t("ops.verify.noAccessBody")} />;
+  }
+  if (q.isError && isApiError(q.error, "permission_denied")) {
+    return <Notice title={t("ops.gate.factorRequired")} body={t("ops.gate.factorBody")} />;
+  }
+
+  const columns = queueColumns({ t, format, open, setOpen });
 
   return (
     <div className="space-y-6">
@@ -157,7 +172,7 @@ export function VerificationScreen() {
           />
         </div>
       </PageHeader>
-      <p className="text-xs text-muted">{t("ops.verify.note")}</p>
+      <p className="type-caption text-muted">{t("ops.verify.note")}</p>
       {q.isPending ? (
         <Loading />
       ) : q.isError ? (
@@ -183,7 +198,7 @@ export function VerificationScreen() {
               >
                 {t("ops.verify.prevPage")}
               </Button>
-              <span className="text-xs text-muted tabular-nums">
+              <span className="type-caption text-muted tabular-nums">
                 {t("ops.verify.page", { n: format.number(cursors.length + 1) })}
               </span>
               <Button
@@ -207,15 +222,14 @@ export function VerificationScreen() {
   );
 }
 
-/*
- * Provider sessions started per month (17.7 cost view). Each session is one billable check on
- * the provider's rate card; the price lives with the provider contract, not here.
- */
-function UsagePanel() {
-  const { t, format } = useI18n();
-  const q = useVerificationUsage();
-  if (q.isError || q.data?.items.length === 0) return null;
-  const columns: DataGridColumn<VerificationUsageRow>[] = [
+type I18n = ReturnType<typeof useI18n>;
+
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function usageColumns({
+  t,
+  format,
+}: Pick<I18n, "t" | "format">): DataGridColumn<VerificationUsageRow>[] {
+  return [
     {
       id: "month",
       header: t("ops.verify.usage.month"),
@@ -236,12 +250,23 @@ function UsagePanel() {
       cell: (r) => format.number(r.sessions),
     },
   ];
+}
+
+/*
+ * Provider sessions started per month (17.7 cost view). Each session is one billable check on
+ * the provider's rate card; the price lives with the provider contract, not here.
+ */
+function UsagePanel() {
+  const { t, format } = useI18n();
+  const q = useVerificationUsage();
+  if (q.isError || q.data?.items.length === 0) return null;
+  const columns = usageColumns({ t, format });
   return (
     <section aria-labelledby="verify-usage" className="space-y-2">
       <h2 id="verify-usage" className="font-semibold">
         {t("ops.verify.usage.title")}
       </h2>
-      <p className="text-xs text-muted">{t("ops.verify.usage.note")}</p>
+      <p className="type-caption text-muted">{t("ops.verify.usage.note")}</p>
       {q.isPending ? (
         <Loading />
       ) : (
@@ -256,16 +281,13 @@ function UsagePanel() {
   );
 }
 
-function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
+export function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
   const { t, format } = useI18n();
   const q = useVerificationReviewCase(id);
   return (
-    <section
-      aria-label={t("ops.verify.caseTitle", { id })}
-      className="space-y-4 rounded-lg border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={t("ops.verify.caseTitle", { id })} className="gap-4">
       <header className="flex flex-wrap items-center justify-between gap-3">
-        <h2 className="font-heading text-xl font-extrabold uppercase">
+        <h2 className="type-h2 font-heading! font-extrabold uppercase">
           {t("ops.verify.case")} <code dir="ltr">{id}</code>
         </h2>
         <Button size="sm" variant="tertiary" onPress={onClose}>
@@ -280,9 +302,9 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
         <div className="grid gap-6 lg:grid-cols-2">
           <div className="space-y-4">
             <Facts c={q.data} />
-            <h3 className="text-sm font-semibold">{t("ops.verify.attempts")}</h3>
+            <h3 className="type-small font-semibold">{t("ops.verify.attempts")}</h3>
             {q.data.attemptList.length === 0 ? (
-              <p className="text-sm text-muted">{t("ops.verify.noAttempts")}</p>
+              <p className="type-small text-muted">{t("ops.verify.noAttempts")}</p>
             ) : (
               <Trail
                 getKey={(a) => String(a.attemptNo)}
@@ -302,9 +324,9 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
                 )}
               />
             )}
-            <h3 className="text-sm font-semibold">{t("ops.verify.history")}</h3>
+            <h3 className="type-small font-semibold">{t("ops.verify.history")}</h3>
             {q.data.decisions.length === 0 ? (
-              <p className="text-sm text-muted">{t("ops.verify.noHistory")}</p>
+              <p className="type-small text-muted">{t("ops.verify.noHistory")}</p>
             ) : (
               <Trail
                 getKey={(d) => d.id}
@@ -328,7 +350,7 @@ function CasePanel({ id, onClose }: { id: string; onClose: () => void }) {
           <DecisionForm c={q.data} onDecided={onClose} />
         </div>
       )}
-    </section>
+    </Panel>
   );
 }
 
@@ -358,7 +380,7 @@ function Facts({ c }: { c: ReviewCase }) {
     [t("ops.verify.opened"), format.dateTime(c.createdAt)],
   ];
   return (
-    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 text-sm">
+    <dl className="grid grid-cols-[auto_1fr] gap-x-4 gap-y-1 type-small">
       {rows.map(([k, v]) => (
         <div key={k} className="contents">
           <dt className="text-muted">{k}</dt>
@@ -383,7 +405,7 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
   const reviewable = c.status === "submitted" || c.status === "needs_review";
 
   if (!reviewable) {
-    return <p className="text-sm text-muted">{t("ops.verify.notReviewable")}</p>;
+    return <p className="type-small text-muted">{t("ops.verify.notReviewable")}</p>;
   }
 
   const submit = () => {
@@ -405,7 +427,7 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
         submit();
       }}
     >
-      <h3 className="text-sm font-semibold">{t("ops.verify.decide")}</h3>
+      <h3 className="type-small font-semibold">{t("ops.verify.decide")}</h3>
       <Picker
         errorMessage={t("ops.verify.actionRequired")}
         isInvalid={tried && problem === "action"}
@@ -449,7 +471,7 @@ function DecisionForm({ c, onDecided }: { c: ReviewCase; onDecided: () => void }
         <FieldError>{t("ops.verify.notesTooLong", { max: NOTES_MAX })}</FieldError>
       </TextField>
       {error ? (
-        <p className="text-sm text-danger" role="alert">
+        <p className="type-small text-danger" role="alert">
           {isApiError(error, "aborted")
             ? t("ops.verify.reload")
             : isApiError(error)

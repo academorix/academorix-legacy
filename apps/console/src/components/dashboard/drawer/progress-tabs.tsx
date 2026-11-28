@@ -2,6 +2,7 @@ import { Check } from "@gravity-ui/icons";
 import { Stepper } from "@heroui-pro/react/stepper";
 import { useT } from "@/lib/i18n";
 import { useMediaQuery } from "../crud/use-media-query";
+import { FillMeter } from "@/components/platform/fill-meter";
 
 /*
  * Progress tabs for stepped creates (≈ Medusa's ProgressTabs), on HeroUI Pro's Stepper.
@@ -57,19 +58,12 @@ export function ProgressTabs({
           </span>
           <span className="truncate text-muted">{steps[current]?.title}</span>
         </p>
-        <div
-          aria-label={t("console.drawer.step.doneOf", { done, total: steps.length })}
-          aria-valuemax={steps.length}
-          aria-valuemin={0}
-          aria-valuenow={Math.max(done, current)}
-          className="h-1.5 overflow-hidden rounded-full bg-surface-secondary"
-          role="progressbar"
-        >
-          <div
-            className="h-full rounded-full bg-accent transition-[width] duration-300"
-            style={{ width: `${((current + 1) / steps.length) * 100}%` }}
-          />
-        </div>
+        <FillMeter
+          label={t("console.drawer.step.doneOf", { done, total: steps.length })}
+          max={steps.length}
+          value={current + 1}
+          valueText={t("console.drawer.step.of", { n: current + 1, total: steps.length })}
+        />
       </div>
     );
   }

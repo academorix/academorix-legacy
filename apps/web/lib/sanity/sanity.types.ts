@@ -425,7 +425,7 @@ export type Regions = {
   details?: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "aboutRegionDetail";
     _key: string;
   }>;
@@ -657,8 +657,8 @@ export type Example = {
 
 export type FoundingHeroCard = {
   badge: string;
-  perMonth: string;
-  listPrice: string;
+  free: string;
+  after: string;
   terms: Array<{
     icon?:
       | "bell"
@@ -732,7 +732,6 @@ export type FoundingHeroCard = {
 export type Closed = {
   chip: string;
   full: Full;
-  ended: Ended;
   actions: Array<
     {
       _key: string;
@@ -780,6 +779,8 @@ export type Form = {
   privacyNote: string;
   privacy: LinkRef;
   close: string;
+  noMatches: string;
+  clearSearch: string;
 };
 
 export type Success = {
@@ -1486,7 +1487,7 @@ export type ResidencyHeroMap = {
     name: string;
     body: string;
     chip?: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     happens?: string;
     providerRegion?: string;
     facts?: Array<string>;
@@ -1498,12 +1499,20 @@ export type ResidencyHeroMap = {
   legend: Array<{
     key?: string;
     name: string;
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     chip?: string;
     body?: string;
     _type: "residencyLegendLine";
     _key: string;
   }>;
+};
+
+export type Seal = {
+  label: string;
+  award: string;
+  name: string;
+  line: string;
+  check: string;
 };
 
 export type Flow = {
@@ -1587,6 +1596,72 @@ export type Rules = {
   items: Array<string>;
 };
 
+export type VerifyHeroExample = {
+  label: string;
+  name: string;
+  place: string;
+  mark: string;
+  date: string;
+  sample: string;
+};
+
+export type VerifyMarksLabels = {
+  checked: string;
+  seenBy: string;
+  renewed: string;
+  off: string;
+};
+
+export type Fit = {
+  label: string;
+  inputs: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    name: string;
+    text: string;
+    _type: "verifyFitLine";
+    _key: string;
+  }>;
+  output: Output;
+};
+
+export type VerifyChecksDemo = {
+  label: string;
+  bar: string;
+  steps: string;
+  done: string;
+  rows: Array<{
+    label: string;
+    status: string;
+    _type: "verifyChecksRow";
+    _key: string;
+  }>;
+  mark: string;
+  markNote: string;
+  sample: string;
+  replay: string;
+};
+
+export type VerifyPlacesTable = {
+  caption: string;
+  columns: Array<string>;
+  rows: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    cells: Array<string>;
+    _type: "verifyPlaceRow";
+    _key: string;
+  }>;
+};
+
+export type Lapsed = {
+  label: string;
+  name: string;
+  role: string;
+  family: string;
+  chip: string;
+  staff: string;
+  caption: string;
+};
+
 export type Follow = {
   label: string;
   href: string;
@@ -1638,6 +1713,29 @@ export type WlAppsTable = {
       _key: string;
     }>;
     _type: "wlRow";
+    _key: string;
+  }>;
+};
+
+export type Before = {
+  label: string;
+  fragments: Array<{
+    source: string;
+    line: string;
+    warning?: string;
+    _type: "aboutFragment";
+    _key: string;
+  }>;
+};
+
+export type After = {
+  label: string;
+  title: string;
+  rows: Array<{
+    title: string;
+    detail?: string;
+    status?: AboutRowStatus;
+    _type: "aboutRow";
     _key: string;
   }>;
 };
@@ -1715,6 +1813,77 @@ export type Mission = {
       | "download";
     photo?: string;
     _type: "companyHeroPerson";
+    _key: string;
+  }>;
+  index?: Array<{
+    label: string;
+    href: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    _type: "companyHeroIndexItem";
     _key: string;
   }>;
   tags?: Array<string>;
@@ -1796,19 +1965,34 @@ export type Values = {
   }>;
 };
 
-export type CompanyHeroContact = {
-  form?: ContactForm;
-  place?: Place;
-};
-
 export type Kit = {
   label: string;
+  grounds: Array<{
+    ground: "light" | "dark";
+    caption: string;
+    _type: "companyHeroKitGround";
+    _key: string;
+  }>;
+};
+
+export type Place = {
   title: string;
-  updated: string;
-  grounds?: Array<string>;
-  files?: Array<{
+  body?: string;
+  zone?: string;
+};
+
+export type ContactNotice = {
+  text: string;
+  link?: LinkRef;
+};
+
+export type ContactHeroPicker = {
+  label: string;
+  hint?: string;
+  foot?: string;
+  audiences: Array<{
+    id: "owner" | "staff" | "family" | "press" | "privacy" | "child";
     label: string;
-    format: string;
     icon?:
       | "bell"
       | "calendar"
@@ -1874,10 +2058,50 @@ export type Kit = {
       | "list"
       | "accessible"
       | "download";
-    status?: "shipped" | "beta" | "coming";
-    _type: "companyHeroKitFile";
+    route: string;
+    lead?: string;
+    also?: Array<string>;
+    topic?: string;
+    tone?: "warning";
+    _type: "contactAudience";
     _key: string;
   }>;
+};
+
+export type ContactDeskForm = {
+  title: string;
+  reply: string;
+  name: string;
+  namePlaceholder?: string;
+  email: string;
+  emailPlaceholder?: string;
+  topic: string;
+  topics?: Array<{
+    id: string;
+    label: string;
+    _type: "contactTopic";
+    _key: string;
+  }>;
+  message: string;
+  messagePlaceholder?: string;
+  submit: string;
+  alternative: string;
+  alternativeEmail: string;
+  successTitle: string;
+  successBody: string;
+  errors?: FormErrors;
+  states?: FormStates;
+  presetNote?: string;
+  childNote?: string;
+};
+
+export type Always = {
+  anchor?: string;
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  copy: string;
+  copied: string;
 };
 
 export type Empty = {
@@ -1946,6 +2170,24 @@ export type Empty = {
   note?: string;
 };
 
+export type Grounds = {
+  light: string;
+  dark: string;
+};
+
+export type ClearSpace = {
+  title: string;
+  body: string;
+  slash: string;
+  x: string;
+};
+
+export type MinSize = {
+  title: string;
+  body: string;
+  value: string;
+};
+
 export type Dos = {
   title: string;
   items: Array<string>;
@@ -1967,6 +2209,21 @@ export type PressFactsContact = {
   heading: string;
   body: string;
   email: string;
+};
+
+export type Pictograms = {
+  title: string;
+  items: Array<{
+    name: string;
+    label: string;
+    _type: "pressPictogram";
+    _key: string;
+  }>;
+};
+
+export type AiMark = {
+  title: string;
+  body: string;
 };
 
 export type DownloadHubLead = {
@@ -2742,6 +2999,7 @@ export type Run = {
   people: number;
   peopleWord: string;
   net: string;
+  netWord: string;
   bankLine: string;
   payslip: string;
 };
@@ -3221,7 +3479,7 @@ export type AoBgHeroCard = {
   statusLabel: string;
   referenceLabel: string;
   front: Front;
-  back: CardBack;
+  back: AoBgHeroCardBack;
 };
 
 export type AoBgCredentialsColumns = {
@@ -3606,7 +3864,7 @@ export type Doc = {
   signedBy: string;
   fingerprintLabel: string;
   fingerprint: string;
-  seal: Seal;
+  seal: DocSeal;
 };
 
 export type AoSignRecordForm = {
@@ -4626,12 +4884,6 @@ export type Full = {
   invitedNote: string;
 };
 
-export type Ended = {
-  title: string;
-  titleMark?: string;
-  body: string;
-};
-
 export type PlatformTileChip = {
   kind: "coming" | "beta" | "plan" | "addon";
   label: string;
@@ -4871,6 +5123,18 @@ export type MapLift = {
   body: string;
 };
 
+export type Output = {
+  kind: "academy" | "coach" | "identity" | "guardian";
+  name: string;
+  text: string;
+};
+
+export type Release = {
+  label: string;
+  chip: string;
+  note: string;
+};
+
 export type Subject = {
   x?: number;
   y?: number;
@@ -4917,29 +5181,368 @@ export type Site = {
   powered: string;
 };
 
-export type ContactForm = {
-  title: string;
-  reply: string;
-  name: string;
-  namePlaceholder?: string;
-  email: string;
-  emailPlaceholder?: string;
-  topic: string;
-  topics?: Array<{
-    id: string;
-    label: string;
-    _type: "contactTopic";
+export type AboutRowStatus = {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+};
+
+export type Proof = {
+  kind: "pickup" | "register" | "schedule" | "invoices" | "playerCard" | "concern";
+  alt: string;
+  caption: string;
+  bar?: string;
+  title?: string;
+  meta?: string;
+  rows?: Array<{
+    title: string;
+    detail?: string;
+    status?: AboutProofRowStatus;
+    _type: "aboutProofRow";
     _key: string;
   }>;
-  message: string;
-  messagePlaceholder?: string;
-  submit: string;
-  alternative: string;
-  alternativeEmail: string;
-  successTitle: string;
-  successBody: string;
-  errors?: FormErrors;
-  states?: FormStates;
+  note?: string;
+  notice?: Notice;
+  code?: Code;
+  money?: Money;
+  line?: string;
+  action?: string;
+  invoice?: string;
+  states?: Array<{
+    kind: "ok" | "new" | "warn" | "neutral";
+    label: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart";
+    _type: "aboutProofState";
+    _key: string;
+  }>;
+  card?: ProofCard;
+  cardLabels?: ProofCardLabels;
+};
+
+export type AboutProofRowStatus = {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+};
+
+export type Notice = {
+  title: string;
+  detail: string;
+};
+
+export type Code = {
+  title: string;
+  value: string;
+  label: string;
+  status: CodeStatus;
+  expires: string;
+};
+
+export type CodeStatus = {
+  kind: "ok" | "new" | "warn" | "neutral";
+  label: string;
+  icon?:
+    | "bell"
+    | "calendar"
+    | "chart"
+    | "chartLine"
+    | "check"
+    | "card"
+    | "globe"
+    | "heartPulse"
+    | "layers"
+    | "megaphone"
+    | "personsLock"
+    | "qr"
+    | "shield"
+    | "shieldAlert"
+    | "stopwatch"
+    | "receipt"
+    | "medal"
+    | "branches"
+    | "persons"
+    | "person"
+    | "console"
+    | "eye"
+    | "eyeOff"
+    | "lock"
+    | "server"
+    | "database"
+    | "clock"
+    | "warning"
+    | "alert"
+    | "search"
+    | "sparkles"
+    | "mic"
+    | "comments"
+    | "mail"
+    | "file"
+    | "book"
+    | "video"
+    | "phone"
+    | "flag"
+    | "bolt"
+    | "key"
+    | "fingerprint"
+    | "cloud"
+    | "briefcase"
+    | "home"
+    | "pin"
+    | "graduation"
+    | "checklist"
+    | "gear"
+    | "wallet"
+    | "code"
+    | "target"
+    | "rocket"
+    | "bulb"
+    | "tag"
+    | "pulse"
+    | "heart";
+};
+
+export type Money = {
+  currency: string;
+  overdue: number;
+  item: number;
+};
+
+export type ProofCard = {
+  key: string;
+  sport: string;
+  name: string;
+  photo?: string;
+  character?: string;
+  sub: string;
+  tag: string;
+  figure?: string;
+  level?: number;
+  belt?: string;
+  values: Array<{
+    key: string;
+    value?: number;
+    text?: string;
+    _type: "playerCardValue";
+    _key: string;
+  }>;
+  line?: Array<{
+    key: string;
+    value?: number;
+    text?: string;
+    _type: "playerCardLineValue";
+    _key: string;
+  }>;
+  group: string;
+  academy: string;
+  back: CardBack;
+};
+
+export type CardBack = {
+  bests: Array<{
+    label: string;
+    value: string;
+    _type: "playerCardBest";
+    _key: string;
+  }>;
+  next: string;
+  by: string;
+  done: number;
+  of: number;
+};
+
+export type ProofCardLabels = {
+  turn: string;
+  bestTimes: string;
+  level: string;
+  belt: string;
+  bests: string;
+  next: string;
+  sessions: string;
+  approved: string;
+  srRating: string;
+  srPlain: string;
+  srBack: string;
+};
+
+export type Week = {
+  label: string;
+  days?: Array<{
+    name: string;
+    on?: boolean;
+    _type: "companyWeekDay";
+    _key: string;
+  }>;
 };
 
 export type FormErrors = {
@@ -4958,11 +5561,6 @@ export type FormStates = {
   limitBody: string;
   retryIn: string;
   sending: string;
-};
-
-export type Place = {
-  title: string;
-  body?: string;
 };
 
 export type Salary = {
@@ -5293,7 +5891,7 @@ export type Front = {
   reference: string;
 };
 
-export type CardBack = {
+export type AoBgHeroCardBack = {
   status: string;
   valid: string;
   reference: string;
@@ -5371,7 +5969,7 @@ export type ShotPhone = {
   height: number;
 };
 
-export type Seal = {
+export type DocSeal = {
   title: string;
   when: string;
   locked: string;
@@ -8427,6 +9025,155 @@ export type DownloadHub = {
   art?: DownloadHubArt;
 };
 
+export type PressDrawings = {
+  _type: "pressDrawings";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  drawings: Array<{
+    name: string;
+    label: string;
+    _type: "pressDrawing";
+    _key: string;
+  }>;
+  pictograms: Pictograms;
+  aiMark: AiMark;
+};
+
+export type PressSlash = {
+  _type: "pressSlash";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  patterns: Array<{
+    pattern: "slash-field" | "lanes" | "tick-rows" | "programme-field";
+    title: string;
+    body: string;
+    _type: "pressPatternTile";
+    _key: string;
+  }>;
+};
+
+export type PressType = {
+  _type: "pressType";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  rows: Array<{
+    face: "display" | "sans" | "endorse" | "arabic" | "cyrillic";
+    role: string;
+    sample: string;
+    sampleBody?: string;
+    _type: "pressTypeRow";
+    _key: string;
+  }>;
+  linkLabel: string;
+};
+
+export type PressColours = {
+  _type: "pressColours";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  swatches: Array<{
+    colour:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    name: string;
+    role: string;
+    _type: "pressSwatch";
+    _key: string;
+  }>;
+  scaleLabel: string;
+  scale: Array<{
+    colour:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    label: string;
+    _type: "pressScaleStep";
+    _key: string;
+  }>;
+  pairs: Array<{
+    fg:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    bg:
+      | "volt"
+      | "grass-volt"
+      | "night"
+      | "graphite"
+      | "chalk"
+      | "paper"
+      | "volt-100"
+      | "volt-300"
+      | "volt-900";
+    label: string;
+    _type: "pressContrastPair";
+    _key: string;
+  }>;
+  pass: string;
+  fail: string;
+  copy: string;
+  copied: string;
+};
+
+export type PressGuide = {
+  _type: "pressGuide";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  jumpLabel: string;
+  jump: Array<{
+    label: string;
+    href: string;
+    _type: "pressAnchor";
+    _key: string;
+  }>;
+  parts: Array<{
+    label: string;
+    href: string;
+    _type: "pressAnchor";
+    _key: string;
+  }>;
+};
+
 export type PressFacts = {
   _type: "pressFacts";
   eyebrow?: string;
@@ -8438,7 +9185,7 @@ export type PressFacts = {
   facts: Array<{
     label: string;
     value: string;
-    flag?: "AE" | "SA";
+    flag?: "AE" | "SA" | "QA";
     _type: "pressFact";
     _key: string;
   }>;
@@ -8469,18 +9216,21 @@ export type PressLogos = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  grounds: Array<{
-    ground: "light" | "dark";
-    caption: string;
+  grounds: Grounds;
+  marks: Array<{
+    mark: "wordmark" | "wordmark-ar" | "symbol";
+    label: string;
     files?: Array<{
       label: string;
       href: string;
       _type: "pressLogoFile";
       _key: string;
     }>;
-    _type: "pressLogoGround";
+    _type: "pressLogoMark";
     _key: string;
   }>;
+  clearSpace: ClearSpace;
+  minSize: MinSize;
   dos: Dos;
   donts: Donts;
 };
@@ -8562,10 +9312,10 @@ export type PressDownloads = {
       | "accessible"
       | "download";
     format: string;
-    href?: string;
+    file?: "full" | "logos" | "pictures";
+    href: string;
     linkLabel?: string;
     download?: boolean;
-    status?: "shipped" | "beta" | "coming";
     _type: "pressDownload";
     _key: string;
   }>;
@@ -8626,6 +9376,120 @@ export type HelpChatBand = {
   note?: string;
   status?: "shipped" | "beta" | "coming";
   shot?: ProductShot;
+};
+
+export type ContactDesk = {
+  _type: "contactDesk";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  label: string;
+  yourRoute: string;
+  everyRoute: string;
+  everyHint: string;
+  pinnedHint: string;
+  routes: Array<{
+    id: string;
+    title: string;
+    body: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    action?: LinkRef;
+    links?: Array<{
+      label: string;
+      href: string;
+      status?: "shipped" | "beta" | "coming";
+      _type: "contactDeskRouteLink";
+      _key: string;
+    }>;
+    email?: string;
+    notice?: string;
+    pinned?: boolean;
+    _type: "contactDeskRoute";
+    _key: string;
+  }>;
+  form?: ContactDeskForm;
+  always?: Always;
+};
+
+export type ContactHero = {
+  _type: "contactHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  reply: string;
+  notice?: ContactNotice;
+  picker?: ContactHeroPicker;
 };
 
 export type ContactRoutes = {
@@ -8884,7 +9748,8 @@ export type CompanyFacts = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
-  layout?: "strip" | "columns";
+  layout?: "strip" | "columns" | "grid" | "place";
+  place?: Place;
   items: Array<{
     title: string;
     body: string;
@@ -8955,6 +9820,7 @@ export type CompanyFacts = {
       | "accessible"
       | "download";
     link?: LinkRef;
+    week?: Week;
     _type: "companyFact";
     _key: string;
   }>;
@@ -9043,11 +9909,113 @@ export type CompanyHero = {
     _key: string;
   }>;
   note?: string;
+  noteFile?: "full" | "logos" | "pictures";
   bottom?: "tight" | "short";
   mission?: Mission;
   values?: Values;
-  contact?: CompanyHeroContact;
   kit?: Kit;
+};
+
+export type AboutChapters = {
+  _type: "aboutChapters";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  railLabel: string;
+  painLabel: string;
+  builtLabel: string;
+  items: Array<{
+    anchor: string;
+    icon?:
+      | "bell"
+      | "calendar"
+      | "chart"
+      | "chartLine"
+      | "check"
+      | "card"
+      | "globe"
+      | "heartPulse"
+      | "layers"
+      | "megaphone"
+      | "personsLock"
+      | "qr"
+      | "shield"
+      | "shieldAlert"
+      | "stopwatch"
+      | "receipt"
+      | "medal"
+      | "branches"
+      | "persons"
+      | "person"
+      | "console"
+      | "eye"
+      | "eyeOff"
+      | "lock"
+      | "server"
+      | "database"
+      | "clock"
+      | "warning"
+      | "alert"
+      | "search"
+      | "sparkles"
+      | "mic"
+      | "comments"
+      | "mail"
+      | "file"
+      | "book"
+      | "video"
+      | "phone"
+      | "flag"
+      | "bolt"
+      | "key"
+      | "fingerprint"
+      | "cloud"
+      | "briefcase"
+      | "home"
+      | "pin"
+      | "graduation"
+      | "checklist"
+      | "gear"
+      | "wallet"
+      | "code"
+      | "target"
+      | "rocket"
+      | "bulb"
+      | "tag"
+      | "pulse"
+      | "heart"
+      | "question"
+      | "pencil"
+      | "picture"
+      | "display"
+      | "list"
+      | "accessible"
+      | "download";
+    segment: string;
+    pain: string;
+    painBody: string;
+    built: Array<string>;
+    link?: LinkRef;
+    proof: Proof;
+    _type: "aboutChapter";
+    _key: string;
+  }>;
+};
+
+export type AboutProblem = {
+  _type: "aboutProblem";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  before: Before;
+  after: After;
+  caption: string;
 };
 
 export type WlNext = {
@@ -9265,7 +10233,7 @@ export type AiConsent = {
   }>;
   whereLabel: string;
   regions: Array<{
-    flag: "ae" | "us" | "eu";
+    flag: "qa" | "ae" | "us" | "eu";
     name: string;
     body: string;
     kind: "stored" | "processed";
@@ -9487,10 +10455,196 @@ export type AiJourneyHero = {
     _type: "aiHeroSlide";
     _key: string;
   }>;
+  aiName?: string;
   carouselLabel: string;
   pauseLabel: string;
   playLabel: string;
   follow?: Follow;
+};
+
+export type VerifyMeaning = {
+  _type: "verifyMeaning";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    label: string;
+    title: string;
+    meaning: string;
+    checkedLabel: string;
+    checked: Array<string>;
+    by: string;
+    who: string;
+    benefit: string;
+    caption: string;
+    _type: "verifyPopover";
+    _key: string;
+  }>;
+  lapsed: Lapsed;
+};
+
+export type VerifyPlaces = {
+  _type: "verifyPlaces";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  tabsLabel: string;
+  tabs: Array<{
+    frame: "site" | "app" | "staff";
+    label: string;
+    alt: string;
+    notes: Array<{
+      kind: "academy" | "coach" | "identity" | "guardian";
+      name: string;
+      body: string;
+      _type: "verifyPlaceNote";
+      _key: string;
+    }>;
+    sample: string;
+    url?: string;
+    academy?: string;
+    chip?: string;
+    nav?: Array<string>;
+    popTitle?: string;
+    popBody?: string;
+    popLink?: string;
+    coaches?: Array<{
+      name: string;
+      role: string;
+      chip?: string;
+      _type: "verifyPlaceCoach";
+      _key: string;
+    }>;
+    place?: string;
+    sessions?: Array<{
+      title: string;
+      line: string;
+      coach: string;
+      _type: "verifyPlaceSession";
+      _key: string;
+    }>;
+    step?: string;
+    bar?: string;
+    name?: string;
+    sub?: string;
+    facts?: Array<{
+      label: string;
+      value: string;
+      _type: "verifyPlaceFact";
+      _key: string;
+    }>;
+    release?: Release;
+    _type: "verifyPlace";
+    _key: string;
+  }>;
+  table: VerifyPlacesTable;
+};
+
+export type VerifyPromises = {
+  _type: "verifyPromises";
+  eyebrow?: string;
+  title?: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    kind: "document" | "rights" | "off";
+    title: string;
+    body: string;
+    _type: "verifyPromise";
+    _key: string;
+  }>;
+};
+
+export type VerifyLifecycle = {
+  _type: "verifyLifecycle";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  steps: Array<{
+    kind: "waiting" | "on" | "off";
+    title: string;
+    body: string;
+    chip: string;
+    _type: "verifyLifeStep";
+    _key: string;
+  }>;
+  loop?: string;
+};
+
+export type VerifyChecks = {
+  _type: "verifyChecks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  items: Array<{
+    kind: "business" | "owner" | "licence" | "safeguarding" | "staff";
+    title: string;
+    body: string;
+    neverShown?: string;
+    _type: "verifyCheck";
+    _key: string;
+  }>;
+  demo: VerifyChecksDemo;
+};
+
+export type VerifyMarks = {
+  _type: "verifyMarks";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  labels: VerifyMarksLabels;
+  items: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    name: string;
+    for: string;
+    job: string;
+    checked: Array<string>;
+    seenBy: string;
+    renewed: string;
+    off: string;
+    _type: "verifyMarkCard";
+    _key: string;
+  }>;
+  fit?: Fit;
+};
+
+export type VerifyHero = {
+  _type: "verifyHero";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  body: string;
+  primary?: CtaLink;
+  secondary?: CtaLink;
+  marksLabel: string;
+  marks: Array<{
+    kind: "academy" | "coach" | "identity" | "guardian";
+    name: string;
+    _type: "verifyHeroMark";
+    _key: string;
+  }>;
+  example: VerifyHeroExample;
 };
 
 export type RegionCells = {
@@ -9506,7 +10660,7 @@ export type RegionCells = {
     name: string;
     chip: string;
     status?: "live" | "coming";
-    flag?: "AE" | "SA" | "US" | "EU";
+    flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;
     _type: "regionCell";
@@ -9719,7 +10873,7 @@ export type SubProcessorTable = {
       purpose: string;
       data: string;
       location: string;
-      country?: "AE" | "SA" | "US" | "EU";
+      country?: "AE" | "QA" | "SA" | "US" | "EU";
       provider: string;
       _type: "subProcessorRow";
       _key: string;
@@ -9770,6 +10924,7 @@ export type TrustClosing = {
   primary: CtaLink;
   secondary?: CtaLink;
   fine?: string;
+  seal?: Seal;
 };
 
 export type TrustQa = {
@@ -9787,6 +10942,7 @@ export type TrustQa = {
     _key: string;
   }>;
   layout?: "row" | "split";
+  variant?: "accordion";
 };
 
 export type TrustChecks = {
@@ -9928,6 +11084,7 @@ export type SafetyRow = {
     } & SafetyPoint
   >;
   shot: ProductShot;
+  phoneShot?: ProductShot;
   shotWidth?: number;
   lift?: ProductShot;
   liftWidth?: number;
@@ -12230,7 +13387,7 @@ export type FoundingBenefits = {
       | "heart";
     title: string;
     body: string;
-    uae?: boolean;
+    hostingFlag?: boolean;
     _type: "foundingBenefit";
     _key: string;
   }>;
@@ -16088,8 +17245,8 @@ export type SiteSettings = {
     address?: string;
   };
   legalEntity?: {
-    legalName: string;
-    addressLocality: string;
+    legalName?: string;
+    addressLocality?: string;
     addressCountry: string;
   };
   social?: Array<{
@@ -17038,6 +18195,7 @@ export type Legal = {
   slug: Slug;
   summary: string;
   updated: string;
+  translationFinal?: Array<string>;
   seo: Seo;
   translationPending?: boolean;
   sections: Array<
@@ -17553,6 +18711,27 @@ export type Legal = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -17598,6 +18777,12 @@ export type Legal = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -17611,6 +18796,12 @@ export type Legal = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -17632,6 +18823,21 @@ export type Legal = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -18452,6 +19658,27 @@ export type Resource = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -18497,6 +19724,12 @@ export type Resource = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -18510,6 +19743,12 @@ export type Resource = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -18531,6 +19770,21 @@ export type Resource = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -19386,6 +20640,27 @@ export type Solution = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -19431,6 +20706,12 @@ export type Solution = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -19444,6 +20725,12 @@ export type Solution = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -19465,6 +20752,21 @@ export type Solution = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -20323,6 +21625,27 @@ export type Sport = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -20368,6 +21691,12 @@ export type Sport = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -20381,6 +21710,12 @@ export type Sport = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -20402,6 +21737,21 @@ export type Sport = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -21221,6 +22571,27 @@ export type Page = {
       } & RegionCells)
     | ({
         _key: string;
+      } & VerifyHero)
+    | ({
+        _key: string;
+      } & VerifyMarks)
+    | ({
+        _key: string;
+      } & VerifyChecks)
+    | ({
+        _key: string;
+      } & VerifyLifecycle)
+    | ({
+        _key: string;
+      } & VerifyPromises)
+    | ({
+        _key: string;
+      } & VerifyPlaces)
+    | ({
+        _key: string;
+      } & VerifyMeaning)
+    | ({
+        _key: string;
       } & AiJourneyHero)
     | ({
         _key: string;
@@ -21266,6 +22637,12 @@ export type Page = {
       } & WlNext)
     | ({
         _key: string;
+      } & AboutProblem)
+    | ({
+        _key: string;
+      } & AboutChapters)
+    | ({
+        _key: string;
       } & CompanyHero)
     | ({
         _key: string;
@@ -21279,6 +22656,12 @@ export type Page = {
     | ({
         _key: string;
       } & ContactRoutes)
+    | ({
+        _key: string;
+      } & ContactHero)
+    | ({
+        _key: string;
+      } & ContactDesk)
     | ({
         _key: string;
       } & HelpChatBand)
@@ -21300,6 +22683,21 @@ export type Page = {
     | ({
         _key: string;
       } & PressFacts)
+    | ({
+        _key: string;
+      } & PressGuide)
+    | ({
+        _key: string;
+      } & PressColours)
+    | ({
+        _key: string;
+      } & PressType)
+    | ({
+        _key: string;
+      } & PressSlash)
+    | ({
+        _key: string;
+      } & PressDrawings)
     | ({
         _key: string;
       } & DownloadHub)
@@ -21792,23 +23190,42 @@ export type AllSanitySchemaTypes =
   | SecurityHeroLift
   | MapCard
   | ResidencyHeroMap
+  | Seal
   | Flow
   | Rules
+  | VerifyHeroExample
+  | VerifyMarksLabels
+  | Fit
+  | VerifyChecksDemo
+  | VerifyPlacesTable
+  | Lapsed
   | Follow
   | StatusWords
   | Check
   | Mock
   | WlRemoveTable
   | WlAppsTable
+  | Before
+  | After
   | Mission
   | Values
-  | CompanyHeroContact
   | Kit
+  | Place
+  | Notice
+  | ContactNotice
+  | ContactHeroPicker
+  | ContactDeskForm
+  | Always
   | Empty
+  | Grounds
+  | ClearSpace
+  | MinSize
   | Dos
   | Donts
   | Boilerplate
   | PressFactsContact
+  | Pictograms
+  | AiMark
   | DownloadHubLead
   | Devices
   | Phone
@@ -22025,7 +23442,6 @@ export type AllSanitySchemaTypes =
   | Bill
   | AddOn
   | Full
-  | Ended
   | PlatformTileChip
   | PlatformTileMoment
   | End
@@ -22050,14 +23466,25 @@ export type AllSanitySchemaTypes =
   | Errors
   | Hub
   | MapLift
+  | Output
+  | Release
   | Subject
   | WlPlaceRowCard
   | WlPlaceRowLift
   | Site
-  | ContactForm
+  | AboutRowStatus
+  | Proof
+  | AboutProofRowStatus
+  | Notice
+  | Code
+  | CodeStatus
+  | Money
+  | ProofCard
+  | CardBack
+  | ProofCardLabels
+  | Week
   | FormErrors
   | FormStates
-  | Place
   | Salary
   | Related
   | Band
@@ -22090,7 +23517,7 @@ export type AllSanitySchemaTypes =
   | AoDxReqAnswer
   | Views
   | Front
-  | CardBack
+  | AoBgHeroCardBack
   | AoBgRowCheck
   | Licence
   | FirstAid
@@ -22101,7 +23528,7 @@ export type AllSanitySchemaTypes =
   | AoVideoStepCard
   | AoVideoColumnShot
   | ShotPhone
-  | Seal
+  | DocSeal
   | Invoice
   | InvoiceTotal
   | Signin
@@ -22215,6 +23642,11 @@ export type AllSanitySchemaTypes =
   | DownloadStart
   | DownloadFiles
   | DownloadHub
+  | PressDrawings
+  | PressSlash
+  | PressType
+  | PressColours
+  | PressGuide
   | PressFacts
   | PressPictures
   | PressLogos
@@ -22222,11 +23654,15 @@ export type AllSanitySchemaTypes =
   | CareersHiring
   | CareersRoles
   | HelpChatBand
+  | ContactDesk
+  | ContactHero
   | ContactRoutes
   | CareersBand
   | AboutTeam
   | CompanyFacts
   | CompanyHero
+  | AboutChapters
+  | AboutProblem
   | WlNext
   | WlApps
   | WlRemove
@@ -22242,6 +23678,13 @@ export type AllSanitySchemaTypes =
   | AiOutputs
   | AiJourney
   | AiJourneyHero
+  | VerifyMeaning
+  | VerifyPlaces
+  | VerifyPromises
+  | VerifyLifecycle
+  | VerifyChecks
+  | VerifyMarks
+  | VerifyHero
   | RegionCells
   | TrustProviders
   | TrustRoadmap
@@ -22479,6 +23922,7 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -22487,7 +23931,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -22722,6 +24172,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -23057,16 +24513,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -23343,6 +24814,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -23384,7 +24876,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -23619,6 +25117,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -23954,16 +25458,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -24240,6 +25759,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -24282,7 +25822,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -24517,6 +26063,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -24852,16 +26404,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -25138,6 +26705,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -25215,7 +26803,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -25450,6 +27044,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -25785,16 +27385,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -26071,6 +27686,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -26151,7 +27787,13 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -26386,6 +28028,12 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -26721,16 +28369,31 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -27007,6 +28670,27 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -27051,6 +28735,7 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
         slug: string;
         summary: string;
         updated: string;
+        translationFinal?: Array<string>;
         seo: Seo;
         translationPending?: boolean;
         sections: Array<
@@ -27059,7 +28744,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -27294,6 +28985,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -27629,16 +29326,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -27915,6 +29627,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -27956,7 +29689,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -28191,6 +29930,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -28526,16 +30271,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -28812,6 +30572,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -28854,7 +30635,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -29089,6 +30876,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -29424,16 +31217,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -29710,6 +31518,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -29787,7 +31616,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -30022,6 +31857,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -30357,16 +32198,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -30643,6 +32499,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -30723,7 +32600,13 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AboutBeliefs)
           | ({
               _key: string;
+            } & AboutChapters)
+          | ({
+              _key: string;
             } & AboutCompany)
+          | ({
+              _key: string;
+            } & AboutProblem)
           | ({
               _key: string;
             } & AboutStory)
@@ -30958,6 +32841,12 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & Comparison)
+          | ({
+              _key: string;
+            } & ContactDesk)
+          | ({
+              _key: string;
+            } & ContactHero)
           | ({
               _key: string;
             } & ContactRoutes)
@@ -31293,16 +33182,31 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & PlayerCard)
           | ({
               _key: string;
+            } & PressColours)
+          | ({
+              _key: string;
             } & PressDownloads)
           | ({
               _key: string;
+            } & PressDrawings)
+          | ({
+              _key: string;
             } & PressFacts)
+          | ({
+              _key: string;
+            } & PressGuide)
           | ({
               _key: string;
             } & PressLogos)
           | ({
               _key: string;
             } & PressPictures)
+          | ({
+              _key: string;
+            } & PressSlash)
+          | ({
+              _key: string;
+            } & PressType)
           | ({
               _key: string;
             } & PricingAddOns)
@@ -31579,6 +33483,27 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & TrustWalls)
+          | ({
+              _key: string;
+            } & VerifyChecks)
+          | ({
+              _key: string;
+            } & VerifyHero)
+          | ({
+              _key: string;
+            } & VerifyLifecycle)
+          | ({
+              _key: string;
+            } & VerifyMarks)
+          | ({
+              _key: string;
+            } & VerifyMeaning)
+          | ({
+              _key: string;
+            } & VerifyPlaces)
+          | ({
+              _key: string;
+            } & VerifyPromises)
           | ({
               _key: string;
             } & WlApps)
@@ -31913,8 +33838,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     address?: string;
   };
   legalEntity?: {
-    legalName: string;
-    addressLocality: string;
+    legalName?: string;
+    addressLocality?: string;
     addressCountry: string;
   };
   social?: Array<{

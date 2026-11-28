@@ -36,6 +36,7 @@ import {
 import { rosterChanged } from "./events";
 import { eventWire, loadCalendar, resourceOf, resourceWire, slotOf } from "./model";
 import { getOrm } from "./orm";
+import { followTeamCoaches } from "./sessions";
 import type { ResourceWire, ScheduledEventWire } from "./wire";
 import { rebaseParams, rebaseSql } from "../../lib/ltree";
 
@@ -104,7 +105,11 @@ export const syncTeam = api(
             t.ageGroup = req.ageGroup ?? null;
             t.branchScopeId = (req.branchScopeId ?? null) as never;
             t.branchName = req.branchName ?? t.branchName;
-            if (req.coachStaffIds) t.coachStaffIds = req.coachStaffIds;
+            if (req.coachStaffIds) {
+              // Future sessions follow the team's coaches, as on team-changed (ACA-2202).
+              await followTeamCoaches(em, t.id, t.coachStaffIds, req.coachStaffIds, now);
+              t.coachStaffIds = req.coachStaffIds;
+            }
             if (req.coaches) t.coaches = req.coaches;
             t.status = req.status ?? t.status;
             t.updatedAt = now;
@@ -929,7 +934,7 @@ export const subdivideResource = api(
     }),
 );
 
-/** Rename / resize a space (facilities' update). */
+/** Rename / resize a space, or set its map location (facilities' update and venue publish). */
 export const updateResource = api(
   {
     expose: false,
@@ -942,6 +947,8 @@ export const updateResource = api(
     resourceId: string;
     name?: string;
     capacity?: number | null;
+    /** Where the space is on the map (a venue's published pin); null clears it. */
+    location?: { lat: number; lng: number } | null;
   }): Promise<ResourceWire> =>
     guard(async () => {
       const a = tenantCaller();
@@ -955,6 +962,18 @@ export const updateResource = api(
           r.name = req.name.trim();
         }
         if (req.capacity !== undefined) r.capacity = req.capacity;
+        if (req.location !== undefined) {
+          const g = req.location;
+          if (
+            g !== null &&
+            !(Math.abs(g.lat) <= 90 && Math.abs(g.lng) <= 180) // also false for NaN
+          )
+            throw coded.invalidArgument(
+              "scheduling_invalid_argument",
+              "a location is a latitude within 90 and a longitude within 180",
+            );
+          r.location = g === null ? null : { lat: g.lat, lng: g.lng };
+        }
         r.version += 1;
         r.updatedAt = new Date();
         await em.flush();

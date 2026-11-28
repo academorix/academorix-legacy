@@ -2,11 +2,11 @@ import { newPublicId, withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy, verification } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import type { CaseStatus, IndividualVerificationProvider } from "./domain";
 import { VerificationAttemptRow, VerificationCaseRow } from "./entities";
 import { getOrm } from "./orm";
+import { DEFAULT_VERIFICATION_POLICY, KYB_GATES } from "./policy";
 import { handleVerificationWebhook } from "./webhook";
 
 /*
@@ -50,7 +50,7 @@ async function academy(prefix: string) {
     userID: u.userId,
     grants: [grant("coach", t.rootPath)],
   });
-  return { owner, coach };
+  return { owner, coach, tenantId: t.tenantId, rootPath: t.rootPath };
 }
 
 // A provider whose "signature" is the JSON body itself: the handler's own logic is under test.
@@ -119,6 +119,101 @@ describe("business verification (KYB)", () => {
     });
   });
 
+  it("the writes need settings.tenant.edit at the academy's root: a branch-only admin is refused", async () => {
+    const C = await academy("kybc");
+    const branch = (role: string) =>
+      authAs({ tenantID: C.tenantId, grants: [grant(role, `${C.rootPath}.branch_one`)] });
+    for (const who of [branch("admin"), branch("owner")]) {
+      await expect(
+        verification.openBusinessCase({ idempotencyKey: idem() }, { authData: who }),
+      ).rejects.toMatchObject({
+        code: "permission_denied",
+        message: expect.stringMatching(/settings\.tenant\.edit/),
+      });
+      await expect(
+        verification.addBusinessParty(
+          { idempotencyKey: idem(), subjectUserId: C.coach.userID, role: "ubo" },
+          { authData: who },
+        ),
+      ).rejects.toMatchObject({
+        code: "permission_denied",
+        message: expect.stringMatching(/settings\.tenant\.edit/),
+      });
+      await expect(
+        verification.linkBusinessParty(
+          {
+            idempotencyKey: idem(),
+            partyId: newPublicId("verificationParty"),
+            subjectUserId: C.coach.userID,
+          },
+          { authData: who },
+        ),
+      ).rejects.toMatchObject({
+        code: "permission_denied",
+        message: expect.stringMatching(/settings\.tenant\.edit/),
+      });
+    }
+    // Nothing was opened by the refused calls.
+    expect((await verification.getBusinessCase({ authData: C.owner })).businessCase).toBeNull();
+    // An admin at the academy's root opens it and adds a party.
+    const rootAdmin = authAs({ tenantID: C.tenantId, grants: [grant("admin", C.rootPath)] });
+    const opened = await verification.openBusinessCase(
+      { idempotencyKey: idem() },
+      { authData: rootAdmin },
+    );
+    expect(opened.businessCase?.purpose).toBe("business_payouts");
+    const added = await verification.addBusinessParty(
+      { idempotencyKey: idem(), subjectUserId: C.coach.userID, role: "ubo" },
+      { authData: rootAdmin },
+    );
+    expect(added.parties.map((p) => p.userId)).toContain(C.coach.userID);
+  });
+
+  it("acting for the business case needs settings.tenant.edit at the root: consent, session, appeal", async () => {
+    const D = await academy("kybd");
+    const opened = await verification.openBusinessCase(
+      { idempotencyKey: idem() },
+      { authData: D.owner },
+    );
+    const id = opened.businessCase?.id ?? "";
+    expect(id).not.toBe("");
+    const branch = (role: string) =>
+      authAs({ tenantID: D.tenantId, grants: [grant(role, `${D.rootPath}.branch_one`)] });
+    const refused = {
+      code: "permission_denied",
+      message: expect.stringMatching(/settings\.tenant\.edit/),
+    };
+    for (const who of [branch("admin"), branch("owner")]) {
+      await expect(
+        verification.recordConsent(
+          { id, idempotencyKey: idem(), noticeVersion: "kyb-1", locale: "en" },
+          { authData: who },
+        ),
+      ).rejects.toMatchObject(refused);
+      await expect(
+        verification.createSession({ id, idempotencyKey: idem(), locale: "en" }, { authData: who }),
+      ).rejects.toMatchObject(refused);
+      await expect(
+        verification.appealCase({ id, idempotencyKey: idem() }, { authData: who }),
+      ).rejects.toMatchObject(refused);
+    }
+    // Nothing was recorded by the refused calls.
+    expect(
+      (await verification.getBusinessCase({ authData: D.owner })).businessCase?.consented,
+    ).toBe(false);
+    // An admin at the academy's root acts for it: the consent is recorded, and an appeal meets the
+    // case's own rule (only a rejected case is appealed), past the permission.
+    const rootAdmin = authAs({ tenantID: D.tenantId, grants: [grant("admin", D.rootPath)] });
+    const consented = await verification.recordConsent(
+      { id, idempotencyKey: idem(), noticeVersion: "kyb-1", locale: "en" },
+      { authData: rootAdmin },
+    );
+    expect(consented.consented).toBe(true);
+    await expect(
+      verification.appealCase({ id, idempotencyKey: idem() }, { authData: rootAdmin }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
   it("opens once, links the owner as representative, and stays inside the academy", async () => {
     const opened = await verification.openBusinessCase(
       { idempotencyKey: idem() },
@@ -173,6 +268,9 @@ describe("business verification (KYB)", () => {
     expect(await verification.businessVerified({ authData: A.owner })).toEqual({
       verified: false,
       status: "not_started",
+      // The moments KYB is required before, by default (ID-D18), since 0dd5219eea
+      // "feat(verification): verification.* KYC / KYB policy settings (ACA-704)".
+      requiredBefore: ["first_payout", "connect_paid_plan"],
     });
     await deliver(t, biz, await attempt(t, biz), "verified");
     expect(await statusOf(t, biz)).toMatchObject({
@@ -189,8 +287,17 @@ describe("business verification (KYB)", () => {
     expect(await verification.businessVerified({ authData: A.owner })).toEqual({
       verified: true,
       status: "verified",
+      // The moments KYB is required before, by default (ID-D18), since 0dd5219eea
+      // "feat(verification): verification.* KYC / KYB policy settings (ACA-704)".
+      requiredBefore: ["first_payout", "connect_paid_plan"],
     });
     expect((await verification.businessVerified({ authData: B.owner })).verified).toBe(false);
+    // 0dd5219eea (ACA-704): requiredBefore is the academy's verification.kyb.requiredBefore policy,
+    // here the default (both gates), on every answer whatever the case status.
+    expect([...DEFAULT_VERIFICATION_POLICY.kybRequiredBefore]).toEqual([...KYB_GATES]);
+    expect((await verification.businessVerified({ authData: B.owner })).requiredBefore).toEqual([
+      ...DEFAULT_VERIFICATION_POLICY.kybRequiredBefore,
+    ]);
   });
 
   it("keeps registry / document people as unmatched parties until an owner links them", async () => {

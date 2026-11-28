@@ -16,19 +16,21 @@ import {
 } from "react";
 import { useLocation, useNavigate } from "react-router";
 
-import { currentNavItem, groupOf } from "@/components/dashboard/nav";
 import { useCanOpen } from "@/lib/access";
 import { moduleOn } from "@/lib/config";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDeferredCatalog } from "@/lib/i18n";
 import { runStoryAction, storyActionAvailable } from "@/walkthroughs/actions";
-import type { ConsoleRoleKey, ConsoleStory, ConsoleSurface } from "@/walkthroughs/model";
+import { consoleFirstVisitHeld, consoleSectionOf } from "@/walkthroughs/first-visit";
+import type { ConsoleRoleKey, ConsoleStory } from "@/walkthroughs/model";
 import { useConsoleTours } from "@/walkthroughs/use-console-tours";
 
 import { OPEN_HELP_EVENT } from "./events";
+import { modalOverlayOpen } from "./overlay-open";
 
-type StoryList = (typeof import("@/walkthroughs/stories"))["CONSOLE_STORIES"];
+type StoryList = typeof CONSOLE_STORIES;
 import type { StoryEnd } from "./story-dialog";
+import type { CONSOLE_STORIES } from "@/walkthroughs/stories";
 
 // Loaded on demand (spec 053 Req 10.2): the dialog is not in the shell chunk.
 const StoryDialog = lazy(() => import("./story-dialog").then((m) => ({ default: m.StoryDialog })));
@@ -57,13 +59,8 @@ const Ctx = createContext<StoriesApi | null>(null);
 /** The stories API, or null outside the shell. */
 export const useStories = () => useContext(Ctx);
 
-const sectionOf = (pathname: string): ConsoleSurface | null => {
-  const item = currentNavItem(pathname);
-  return item ? ((groupOf(item.id) ?? item.id) as ConsoleSurface) : null;
-};
-
-const blocked = () =>
-  document.querySelector('[role="dialog"][aria-modal="true"], [role="alertdialog"]') !== null;
+/** Any open drawer, sheet or modal (the Assistant included) holds a story back (ACA-2188). */
+const blocked = () => modalOverlayOpen();
 
 export function StoryProvider({ children }: { children: ReactNode }) {
   const enabled = useFlag("walkthroughs");
@@ -105,7 +102,7 @@ export function StoryProvider({ children }: { children: ReactNode }) {
 
   const storyFor = useCallback(
     (path: string) => {
-      const section = sectionOf(path);
+      const section = consoleSectionOf(path);
       return enabled && section && stories ? pickStory(stories, section, viewer()) : null;
     },
     // viewer() reads the live module set on purpose; role / canOpen / autoplay are its inputs.
@@ -128,11 +125,13 @@ export function StoryProvider({ children }: { children: ReactNode }) {
   );
 
   // First visit to a section: open its story once the page has had a moment to settle.
-  const { ready, seen } = tours;
+  const { ready, seen, accountCreatedAt } = tours;
   useEffect(() => {
     if (!enabled || !ready || active || shownThisLoad.current) return;
     const story = storyFor(pathname);
     if (!story || !stories || !isStoryDue(stories, story, viewer(), seen)) return;
+    // A brand-new account's first dashboard belongs to the onboarding (ACA-2229).
+    if (consoleFirstVisitHeld(story.surface, accountCreatedAt, Date.now())) return;
     const timer = window.setTimeout(() => {
       if (blocked()) return;
       shownThisLoad.current = true;
@@ -140,7 +139,7 @@ export function StoryProvider({ children }: { children: ReactNode }) {
     }, 900);
     return () => window.clearTimeout(timer);
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [enabled, ready, active, pathname, seen, storyFor, open]);
+  }, [enabled, ready, active, pathname, seen, accountCreatedAt, storyFor, open]);
 
   // Retry a write that failed earlier, whenever the tab comes back to the front.
   const { sync } = tours;

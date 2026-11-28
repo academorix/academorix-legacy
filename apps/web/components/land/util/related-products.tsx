@@ -9,7 +9,7 @@
  * nothing for a page without a sibling group. Server component.
  */
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 
 import { stripLocale, type Locale } from "@/lib/i18n/locale";
 import { getNavigation, getSiteSettings } from "@/lib/marketing/content";
@@ -67,16 +67,14 @@ export function RelatedProducts({
   );
 }
 
-/** The related cards of the page at `path` (with or without its locale prefix), in `locale`. */
-export async function RelatedFor({
-  path,
-  locale,
-  id,
-}: {
-  path: string;
-  locale: Locale;
-  id?: string;
-}) {
+type RelatedForProps = { path: string; locale: Locale; id?: string };
+
+/**
+ * The related cards of the page at `path` (with or without its locale prefix), in `locale`; null when
+ * the product bar does not list the page. A plain async function (not a component): a section that
+ * wraps the cards, or draws its own fallback, awaits it. Everything else draws `RelatedFor`.
+ */
+export async function relatedFor({ path, locale, id }: RelatedForProps) {
   const [nav, settings] = await Promise.all([getNavigation(locale), getSiteSettings(locale)]);
   const bars = nav.productBar ?? [];
   const own =
@@ -94,8 +92,8 @@ export async function RelatedFor({
     const s = list[(at + n) % list.length]!;
     others.push({ name: s.name, href: s.href, brief: s.brief ?? barOf(bars, s.href)?.brief });
   }
-  // The founding offer's line carries tokens (plan, price, months, places): filled from the price
-  // book, never typed.
+  // The founding offer's line carries tokens (plan, months, places): filled from the offer's
+  // terms, never typed.
   const values = await offerValuesNow(locale);
   const items = others.map((card) =>
     card.brief?.includes("{") ? { ...card, brief: fill(card.brief, values) } : card,
@@ -108,4 +106,9 @@ export async function RelatedFor({
       items={items}
     />
   );
+}
+
+/** The related row as a server component: `<RelatedFor path locale />` at the end of a page. */
+export async function RelatedFor(props: RelatedForProps) {
+  return relatedFor(props);
 }

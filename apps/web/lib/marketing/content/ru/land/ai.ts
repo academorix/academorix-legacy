@@ -13,7 +13,7 @@ import {
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
@@ -132,10 +132,8 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "Запросы обрабатывает API Claude от Anthropic; они не используются для обучения моделей",
   Processed: "Обработка",
-  "Amazon Bedrock in Sweden, if Academorix switches to it":
-    "Amazon Bedrock в Швеции, если Academorix перейдёт на него",
-  "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "Обработка за пределами региона размещения — единственное заявленное исключение. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
+  "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "Обработка компанией Anthropic в США — единственное заявленное исключение из хранения данных в нашем регионе размещения. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
   "What it never reads": "Чего он никогда не читает",
   "Medical records and the medical card": "Медицинские записи и медицинская карта",
   "Safeguarding cases and concerns": "Случаи и обращения по защите детей",
@@ -148,8 +146,8 @@ export const STRINGS: Record<string, string> = {
     "Только то, что ваша академия уже записывает, и только фиксированный список фактов для каждого типа запроса: занятия, посещаемость, оценки, а для вопросов об оплате — балансы и счета. Тексты сообщений, данные по защите детей и медицинские записи он не читает никогда.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "Только тот, кто спросил. Действуют те же права доступа, что и во всём Academorix, поэтому сводка тренера охватывает только его команды.",
-  "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
-    "Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). Запросы обрабатываются за пределами региона размещения через API Claude от Anthropic в США или через Amazon Bedrock в ЕС, если Academorix перейдёт на него. Контактные данные и номера документов предварительно удаляются.",
+  "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.":
+    "Нет. Ваши данные размещены в Google Cloud в Дохе (Катар). Если ваша академия включает функции ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Контактные данные и номера документов предварительно удаляются.",
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "Английский, арабский и русский. Каждый получает черновики на том языке, на котором пользуется Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -500,8 +498,8 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "Где хранятся данные",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "Данные размещены в Дохе (Катар), с одним исключением для обработки ИИ",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ запланирован. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
+    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ {{opensOn:uae}}. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
   "AI requests processed by Anthropic in the United States, the one exception":
     "Запросы к ИИ обрабатывает Anthropic в США: это единственное исключение",
   "Match video analysed on our own servers": "Видео матчей анализируется на наших серверах",
@@ -674,6 +672,27 @@ export const STRINGS: Record<string, string> = {
     "Счётчики использования · 13 месяцев, затем без имён",
   "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
     "Да. Все функции ИИ на этой странице входят в каждый тариф с первого дня. Владелец или администратор читает короткое уведомление и включает ИИ для академии, а выключить его можно в любой момент.",
+  "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
+    "Academorix AI — ассистент в сердце консоли: спросите его о вашей академии или скажите, что сделать. Он предлагает, вы утверждаете. Проследите одну тренировку: что он читает, что убирает, прежде чем что-либо уйдёт, что готово к утру и чего он не сделает никогда.",
+  "At the heart of the console": "В сердце консоли",
+  "Ask it, or tell it what to do": "Спросите его или скажите, что сделать",
+  "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.":
+    "Ассистент — в сердце консоли. Спросите его о вашей академии или скажите, что сделать: он предлагает, вы утверждаете.",
+  "Ask about your own records": "Спросите о своих записях",
+  "Who owes what, who missed a session, what is due this week. Every answer lists the records it used.":
+    "Кто что должен, кто пропустил занятие, что нужно на этой неделе. В каждом ответе перечислены записи, на которые он опирается.",
+  "Tell it what to do": "Скажите, что сделать",
+  "It prepares reminders, messages and bookings, and waits for your yes before anything is saved or sent.":
+    "Он готовит напоминания, сообщения и бронирования и ждёт вашего «да», прежде чем что-либо будет сохранено или отправлено.",
+  "It works as you": "Работает от вашего имени",
+  "It sees only what your role may see, and every change it makes is recorded.":
+    "Он видит только то, что разрешено вашей роли, и каждое его изменение записывается.",
+  "Never: pay, delete, send without your yes or change permissions.":
+    "Никогда: платить, удалять, отправлять без вашего «да» или менять права доступа.",
+  'The Assistant answering "Who in U12 Girls hasn\'t paid for November?": three of the 14 athletes owe AED 1,125.00 in total, one athlete is left out because her family has not allowed the Assistant, and a reminder draft waits for a yes':
+    "Ассистент отвечает на вопрос «Кто из группы U12 (девочки) не оплатил ноябрь?»: три из 14 спортсменок должны в сумме AED 1,125.00, одна спортсменка исключена, потому что её семья не разрешила Ассистента, а черновик напоминания ждёт подтверждения",
+  "An answer with its figures and records, and a draft that waits for your yes.":
+    "Ответ с цифрами и записями и черновик, который ждёт вашего «да».",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -688,4 +707,5 @@ export const MARKS: Record<string, string> = {
   "Saturday's match, read from the video": "по видео",
   "Your academy sets the limits": "границы",
   "Safety and privacy, plainly": "простыми словами",
+  "Ask it, or tell it what to do": "скажите, что сделать",
 };

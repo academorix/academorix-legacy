@@ -14,10 +14,11 @@ import { useNavigate } from "react-router";
 import { AiAction } from "@/components/platform/ai-action";
 import { notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
-import { registerVideoPlayer } from "@/lib/video-seek";
+import { registerVideoPlayer, reportVideoTime } from "@/lib/video-seek";
 
 import { useAssistantContext, useOptionalAssistant } from "../assistant";
-import { ErrorNote, Panel } from "../ui";
+import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { Mark } from "@/components/platform/mark";
 
 /*
  * AI scope wave 2, video core (slice w2-studio-moment-ask):
@@ -26,10 +27,14 @@ import { ErrorNote, Panel } from "../ui";
  *   the match (it plays only in this tab, nothing is uploaded from here) or steps to a time or a
  *   shot, sees who was where, and opens it as a new Coach Studio board for the team. No model is
  *   involved. The server decides who may (the fixture's coach) and which names a token carries
- *   (confirmed, consented players of ours); this screen only shows its answer.
+ *   (confirmed, consented players of ours); this screen only shows its answer. A sample result
+ *   (the server's `sample` mark; the page shows the "Sample result" notice) previews but never
+ *   opens: the button is off and one line says why (the server refuses it too).
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match
  *   (the page registers the fixture as its record) with a question to edit. Shown only when the
- *   server's availability answer says so (the flag and the US-region rule).
+ *   server's availability answer says so (`videoAsk`: the flag, the platform AI gate and the
+ *   caller's grants). AI is on for every academy, UAE included (owner decision 2026-11-12,
+ *   dpia-ai-agent-addendum §1a); this screen never decides by region itself.
  */
 
 const STEP_MS = 5000;
@@ -67,6 +72,11 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
     goRef.current = go;
   });
   useEffect(() => registerVideoPlayer((ms) => goRef.current(ms)), []);
+  // The events timeline's "Use this time" reads where the player is.
+  useEffect(() => {
+    reportVideoTime(tMs);
+    return () => reportVideoTime(null);
+  }, [tMs]);
 
   const submit = async () => {
     try {
@@ -108,7 +118,7 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
             controls
             muted
             aria-label={t("console.video.moment.videoLabel")}
-            className="aspect-video w-full rounded-md border border-separator bg-black object-contain"
+            className="aspect-video w-full rounded-surface border border-separator bg-black object-contain"
             src={src}
             onPause={(e) => setTMs(Math.round(e.currentTarget.currentTime * 1000))}
             onSeeked={(e) => setTMs(Math.round(e.currentTarget.currentTime * 1000))}
@@ -155,10 +165,17 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
         ) : q.data ? (
           <MomentPreview moment={q.data} time={time} />
+        ) : q.isFetching ? (
+          <RowsSkeleton rows={2} />
+        ) : null}
+        {q.data?.sample ? (
+          <p className="type-small text-muted" data-testid="video.moment.sampleRefused">
+            {t("console.video.moment.sampleRefused")}
+          </p>
         ) : null}
         <div className="flex justify-end">
           <Button
-            isDisabled={!q.data || !q.data.surfaceId}
+            isDisabled={!q.data || !q.data.surfaceId || q.data.sample}
             isPending={open.isPending}
             variant="secondary"
             onPress={() => void submit()}
@@ -187,7 +204,7 @@ function MomentPreview({ moment: d, time }: { moment: VideoMoment; time: string 
     <div className="space-y-2">
       <svg
         aria-label={label}
-        className="w-full rounded-md border border-separator bg-surface-secondary"
+        className="w-full rounded-surface border border-separator bg-surface-secondary"
         role="img"
         viewBox={`-2 -2 ${L + 4} ${W + 4}`}
       >
@@ -226,7 +243,7 @@ function MomentPreview({ moment: d, time }: { moment: VideoMoment; time: string 
       <ul className="flex flex-wrap gap-2" aria-label={t("console.video.moment.legend")}>
         <li>
           <Chip size="sm" variant="soft">
-            <span aria-hidden className="size-2 rounded-full bg-accent" />
+            <Mark className="size-2 bg-accent" />
             <Chip.Label>{t("console.video.moment.ours", { count: ours.length })}</Chip.Label>
           </Chip>
         </li>

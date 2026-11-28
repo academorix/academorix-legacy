@@ -5,10 +5,17 @@ import { ShortcutKbd } from "@/components/platform/command-center/shortcut-kbd";
 import { ariaKeyShortcuts, SHORTCUTS } from "@/components/platform/command-center/shortcuts";
 import { useShortcut } from "@/components/platform/command-center/use-shortcut";
 
+import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
+import { useSheetOverlays } from "@/components/platform/responsive-menu";
+import { PHONE_PEEK } from "@/components/dashboard/drawer/drawer-model";
 import { useT } from "@/lib/i18n";
+import { confirmLook, runConfirm } from "./confirm-dialog-model";
 import type { ConfirmSpec } from "./types";
 
-/** Controlled confirmation (AlertDialog). `onConfirm` may be async; the button waits. */
+/**
+ * Controlled confirmation (AlertDialog; rules in `confirm-dialog-model.ts`). Cancel is flat and takes the
+ * focus first; `onConfirm` may be async: both buttons wait, and a throw keeps the dialog open.
+ */
 export function ConfirmDialog({
   spec,
   isOpen,
@@ -21,30 +28,65 @@ export function ConfirmDialog({
   onConfirm: () => void | Promise<unknown>;
 }) {
   const t = useT();
-  const danger = spec?.tone !== "default";
+  const look = confirmLook(spec?.tone);
+  const [busy, setBusy] = useState(false);
+  const sheet = useSheetOverlays();
+  const confirmButton = (
+    <ConfirmButton
+      busy={busy}
+      label={spec?.confirmLabel}
+      variant={look.confirmVariant}
+      waiting={spec?.waiting ?? false}
+      waitingLabel={spec?.waitingLabel}
+      onBusy={setBusy}
+      onConfirm={onConfirm}
+      onOpenChange={onOpenChange}
+    />
+  );
+  if (sheet) {
+    // A phone: a sheet at the height that fits (peek); the buttons stack, 44 px tall.
+    return (
+      <PhoneSheet
+        ariaLabel={typeof spec?.title === "string" ? spec.title : t("console.drawer.cancel")}
+        initial={PHONE_PEEK}
+        isOpen={isOpen}
+        testId="confirm-sheet"
+        onOpenChange={onOpenChange}
+      >
+        <div className="flex flex-col gap-4 px-4 pt-2">
+          <h2 className="type-h4">{spec?.title}</h2>
+          <div className="type-small text-muted">{spec?.body}</div>
+          <div className="flex flex-col-reverse gap-2 [&>button]:min-h-11">
+            <Button
+              autoFocus
+              isDisabled={busy}
+              variant="tertiary"
+              onPress={() => onOpenChange(false)}
+            >
+              {t("console.drawer.cancel")}
+            </Button>
+            {confirmButton}
+          </div>
+        </div>
+      </PhoneSheet>
+    );
+  }
   return (
     <AlertDialog.Backdrop isOpen={isOpen} onOpenChange={onOpenChange}>
       <AlertDialog.Container>
         <AlertDialog.Dialog className="sm:max-w-[420px]">
           <AlertDialog.Header>
-            <AlertDialog.Icon status={danger ? "danger" : "accent"} />
+            <AlertDialog.Icon status={look.iconStatus} />
             <AlertDialog.Heading>{spec?.title}</AlertDialog.Heading>
           </AlertDialog.Header>
           <AlertDialog.Body>
             <div className="type-small text-muted">{spec?.body}</div>
           </AlertDialog.Body>
           <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
+            <Button autoFocus isDisabled={busy} slot="close" variant="tertiary">
               {t("console.drawer.cancel")}
             </Button>
-            <ConfirmButton
-              danger={danger}
-              label={spec?.confirmLabel}
-              waiting={spec?.waiting ?? false}
-              waitingLabel={spec?.waitingLabel}
-              onConfirm={onConfirm}
-              onOpenChange={onOpenChange}
-            />
+            {confirmButton}
           </AlertDialog.Footer>
         </AlertDialog.Dialog>
       </AlertDialog.Container>
@@ -54,38 +96,35 @@ export function ConfirmDialog({
 
 /** Mounted only while the dialog is open, so its ⌘↵ outranks the drawer or page beneath. */
 function ConfirmButton({
-  danger,
+  busy,
   label,
+  variant,
   waiting,
   waitingLabel,
+  onBusy,
   onConfirm,
   onOpenChange,
 }: {
-  danger: boolean;
+  busy: boolean;
   label: ReactNode;
+  variant: "danger" | "secondary";
   waiting: boolean;
   waitingLabel?: string;
+  onBusy: (busy: boolean) => void;
   onConfirm: () => void | Promise<unknown>;
   onOpenChange: (open: boolean) => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const confirm = async () => {
-    if (waiting) return;
-    setBusy(true);
-    try {
-      await onConfirm();
-      onOpenChange(false);
-    } finally {
-      setBusy(false);
-    }
+  const confirm = () => {
+    if (waiting || busy) return;
+    void runConfirm(onConfirm, { onBusy, onDone: () => onOpenChange(false) });
   };
-  useShortcut(SHORTCUTS.primary, () => void confirm(), !busy && !waiting);
+  useShortcut(SHORTCUTS.primary, confirm, !busy && !waiting);
   return (
     <Button
       aria-keyshortcuts={ariaKeyShortcuts(SHORTCUTS.primary)}
       isDisabled={waiting}
       isPending={busy}
-      variant={danger ? "danger" : "secondary"}
+      variant={variant}
       onPress={confirm}
     >
       {waiting ? (

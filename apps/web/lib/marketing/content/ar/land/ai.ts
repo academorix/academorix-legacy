@@ -14,7 +14,7 @@ import {
   SIDEKICK_PACKS,
   SIDEKICK_PACK_IDS,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
@@ -129,10 +129,8 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "الطلبات تعالجها واجهة Claude البرمجية من Anthropic، ولا تُستخدم لتدريب النماذج",
   Processed: "معالجة",
-  "Amazon Bedrock in Sweden, if Academorix switches to it":
-    "Amazon Bedrock في السويد، إذا انتقل إليه Academorix",
-  "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "المعالجة خارج منطقة الاستضافة هي الاستثناء الوحيد المعلن. ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.",
+  "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "المعالجة لدى Anthropic في الولايات المتحدة هي الاستثناء الوحيد المعلن على إبقاء البيانات في منطقة الاستضافة لدينا. ولا يُستخدم أي شيء يُرسل لتدريب نماذج الذكاء الاصطناعي، وكل استخدام مسجّل في سجل التدقيق بالأعداد لا بالنص.",
   "What it never reads": "ما لا يقرؤه أبداً",
   "Medical records and the medical card": "السجلات الطبية والبطاقة الطبية",
   "Safeguarding cases and concerns": "قضايا حماية الأطفال والبلاغات",
@@ -145,8 +143,8 @@ export const STRINGS: Record<string, string> = {
     "فقط ما تسجّله أكاديميتك أصلاً، ومن قائمة ثابتة من المعلومات لكل نوع طلب: الحصص والحضور والتقييمات، وفي أسئلة الفواتير الأرصدة والفواتير. ولا يقرأ نص الرسائل ولا سجلات حماية الأطفال ولا السجلات الطبية أبداً.",
   "Only the person who asked. It uses the same permissions as the rest of Academorix, so a coach's brief covers their own teams.":
     "من سأل فقط. يعمل بالصلاحيات نفسها في بقية Academorix، فموجز المدرّب يغطي فرقه وحدها.",
-  "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.":
-    "لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. وتُعالَج الطلبات خارج منطقة الاستضافة عبر واجهة Claude البرمجية من Anthropic في الولايات المتحدة، أو عبر Amazon Bedrock في الاتحاد الأوروبي إذا انتقل إليه Academorix. وتُزال بيانات التواصل وأرقام الهوية أولاً.",
+  "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.":
+    "لا. بياناتك مستضافة على Google Cloud في الدوحة، قطر. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج واجهة Claude البرمجية من Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. وتُزال بيانات التواصل وأرقام الهوية أولاً.",
   "English, Arabic and Russian. Each person gets drafts in the language they use Academorix in.":
     "العربية والإنجليزية والروسية. يحصل كل شخص على المسودات باللغة التي يستخدم بها Academorix.",
   "We show you the Assistant on a practice academy set up with your sports, then answer your questions.":
@@ -484,8 +482,8 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "أين تُحفظ البيانات",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "مستضافة في الدوحة، قطر، مع استثناء واحد لمعالجة الذكاء الاصطناعي",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى الإمارات. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
   "AI requests processed by Anthropic in the United States, the one exception":
     "طلبات الذكاء الاصطناعي تعالجها Anthropic في الولايات المتحدة، وهي الاستثناء الوحيد",
   "Match video analysed on our own servers": "يُحلَّل فيديو المباريات على خوادمنا",
@@ -652,6 +650,27 @@ export const STRINGS: Record<string, string> = {
   "Usage counts · 13 months, then without names": "أعداد الاستخدام · 13 شهراً، ثم دون أسماء",
   "Yes. Every AI feature on this page is part of every plan from day one. An owner or admin reads a short notice and switches it on for the academy, and can switch it off at any time.":
     "نعم. كل ميزة ذكاء اصطناعي في هذه الصفحة جزء من كل خطة منذ اليوم الأول. يقرأ المالك أو المدير إشعاراً قصيراً ويفعّلها للأكاديمية، ويستطيع إيقافها في أي وقت.",
+  "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.":
+    "Academorix AI هو المساعد في قلب لوحة التحكم: اسأله عن أكاديميتك، أو أخبره بما يجب فعله. هو يقترح وأنت توافق. تابع حصة تدريبية واحدة لترى ما يقرؤه، وما يزيله قبل أن يغادر أي شيء، وما يجهّزه بحلول الصباح، وما لن يفعله أبداً.",
+  "At the heart of the console": "في قلب لوحة التحكم",
+  "Ask it, or tell it what to do": "اسأله، أو أخبره بما يجب فعله",
+  "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.":
+    "المساعد في قلب لوحة التحكم. اسأله عن أكاديميتك، أو أخبره بما يجب فعله: هو يقترح وأنت توافق.",
+  "Ask about your own records": "اسأل عن سجلاتك",
+  "Who owes what, who missed a session, what is due this week. Every answer lists the records it used.":
+    "من عليه رسوم، ومن غاب عن حصة، وما المستحق هذا الأسبوع. تذكر كل إجابة السجلات التي استند إليها.",
+  "Tell it what to do": "أخبره بما يجب فعله",
+  "It prepares reminders, messages and bookings, and waits for your yes before anything is saved or sent.":
+    "يجهّز التذكيرات والرسائل والحجوزات، وينتظر موافقتك قبل أن يُحفظ أو يُرسل أي شيء.",
+  "It works as you": "يعمل بصفتك",
+  "It sees only what your role may see, and every change it makes is recorded.":
+    "لا يرى إلا ما يسمح به دورك، ويُسجَّل كل تغيير يجريه.",
+  "Never: pay, delete, send without your yes or change permissions.":
+    "أبداً: الدفع، أو الحذف، أو الإرسال دون موافقتك، أو تغيير الصلاحيات.",
+  'The Assistant answering "Who in U12 Girls hasn\'t paid for November?": three of the 14 athletes owe AED 1,125.00 in total, one athlete is left out because her family has not allowed the Assistant, and a reminder draft waits for a yes':
+    'المساعد يجيب عن سؤال "من في فريق بنات تحت 12 سنة لم يدفع رسوم نوفمبر؟": ثلاث من 14 لاعبة عليهن AED 1,125.00 بالمجموع، واستُثنيت لاعبة واحدة لأن عائلتها لم تسمح للمساعد، ومسودة تذكير تنتظر الموافقة',
+  "An answer with its figures and records, and a draft that waits for your yes.":
+    "إجابة بأرقامها وسجلاتها، ومسودة تنتظر موافقتك.",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */
@@ -666,4 +685,5 @@ export const MARKS: Record<string, string> = {
   "Saturday's match, read from the video": "الفيديو",
   "Your academy sets the limits": "الحدود",
   "Safety and privacy, plainly": "بوضوح",
+  "Ask it, or tell it what to do": "أخبره بما يجب فعله",
 };

@@ -17,7 +17,7 @@ import {
   TRIAL_DAYS,
   type AcademyPlanId,
   type AddOnId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { CURRENCY, price } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
@@ -173,16 +173,15 @@ const SITE: NonNullable<WlMock["site"]> = {
 
 /* ─── The page ──────────────────────────────────────────────────────────────────────────── */
 
-/** One family app in three academies' brands (board LandWhiteLabelP1, the hero). */
+/** One family app in three academies' brands (board LandWhiteLabelP1, the hero): whole windows. */
 const heroShot = (name: string, url: string, alt: string): ProductShot => ({
   frame: "window",
   src: `/shots/white-label/${name}.webp`,
   width: 1128,
-  height: 1563,
+  height: 1236,
   theme: "light",
   url,
   alt,
-  flush: ["b"],
 });
 
 const WHITE_LABEL: PageDoc = {
@@ -248,7 +247,7 @@ const WHITE_LABEL: PageDoc = {
             width: 1600,
             height: 961,
             theme: "light",
-            url: "app.academorix.com",
+            url: "console.academorix.com",
             bar: "none",
             tray: true,
             flush: ["r", "b"],
@@ -270,10 +269,9 @@ const WHITE_LABEL: PageDoc = {
             frame: "window",
             src: "/shots/white-label/email-sender.webp",
             width: 1600,
-            height: 1184,
+            height: 1627,
             theme: "light",
             tray: true,
-            flush: ["r", "b"],
             alt: "Own email sender in the console: mail.elitesports.example with two of four records found, and what families see before and after it is verified",
             caption: "Until every record is found, emails keep going via Academorix.",
           },
@@ -296,7 +294,7 @@ const WHITE_LABEL: PageDoc = {
             width: 1056,
             height: 2280,
             theme: "light",
-            crop: 0.66,
+            crop: 1,
             alt: "The Academorix app on a phone: Find your academy, with elite.academorix.com typed and Elite Sports Academy found, powered by Academorix",
             caption: "Today: one Academorix app, branded at sign-in.",
           },

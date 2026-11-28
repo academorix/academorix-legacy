@@ -4,11 +4,20 @@ import {
   APP_ICON_VARIANTS,
   DEFAULT_APP_ICON,
   EMPTY_DISMISSALS,
+  EMPTY_CONSOLE_LAYOUT,
+  EMPTY_CONSOLE_LAYOUT_ROLE_DEFAULTS,
+  EMPTY_PINNED_PAGES,
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  SIGN_IN_METHODS,
+  SIGNUP_INVITE_ONLY_SETTING_KEY,
+  isSignInMethod,
   validateDashboardLayouts,
   validateDismissals,
+  validateConsoleLayout,
+  validateConsoleLayoutRoleDefaults,
+  validatePinnedPages,
   validateSharedTableViews,
   validateTableLayouts,
   validateToursValue,
@@ -17,6 +26,27 @@ import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
 import { VENDORED_PRESETS } from "@academorix/theming/presets";
+
+/*
+ * The emailed step-up code's numbers (ID-D11, ACA-1447): platform settings, never an academy override
+ * (a security rule is not loosened by an academy). The constants in step-up.ts are the SEED and the
+ * FALLBACK; `step-up-policy.ts` reads the settings. A stored value outside these bounds reads as the
+ * seed. Resend wait: asking again inside it sends nothing new. Send limit: codes one person may be sent
+ * in 15 minutes. (The code's life, `identity.stepUp.codeMinutes`, is its own setting, ACA-1104.)
+ */
+export const STEP_UP_NUMBERS = {
+  resendSeconds: { default: 30, min: 10, max: 300 },
+  sendLimit: { default: 3, min: 1, max: 10 },
+} as const;
+export type StepUpNumber = keyof typeof STEP_UP_NUMBERS;
+
+/** Why `v` is not an allowed value (null = allowed): a whole number inside the bounds. */
+export function stepUpNumberProblem(name: StepUpNumber, v: unknown): string | null {
+  const n = STEP_UP_NUMBERS[name];
+  return typeof v === "number" && Number.isInteger(v) && v >= n.min && v <= n.max
+    ? null
+    : `Choose a whole number from ${n.min} to ${n.max}`;
+}
 
 /*
  * identity's settings (spec 049 Definitions File — data and pure validators only, never an
@@ -53,7 +83,32 @@ export const appearanceRules = {
 /** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
 
+export const STEP_UP_CODE_MINUTES_MIN = 5;
+export const STEP_UP_CODE_MINUTES_MAX = 15;
+
 export default defineSettings("identity", {
+  // ACA-2135 (owner, 23 Nov 2026): "Sign-up by invitation only". Ops-global, operators only, OFF by
+  // default: a visitor may create an account and found an academy (founding while places remain,
+  // else the standard trial). On, an account and an academy need an operator-issued invitation and
+  // the landing's "Start free trial" reads "Book a demo". Read through lib/signup-policy.ts; a local
+  // or test sandbox (`envConfig().signupOpen`) stays open whatever it says.
+  [SIGNUP_INVITE_ONLY_SETTING_KEY]: {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.signup.inviteOnly",
+      description: "setting.signup.inviteOnly.description",
+    },
+    keywords: ["sign-up", "signup", "invitation", "invite only", "trial", "book a demo"],
+    page: "platform",
+    group: "signup",
+    order: 1,
+    surfaces: ["console"],
+  },
   "security.password.minLength": {
     type: "integer",
     default: 8,
@@ -165,6 +220,161 @@ export default defineSettings("identity", {
     order: 1,
     surfaces: ["console"],
   },
+  /*
+   * ACA-1463 (ID-D13, CTO decision on the owner's 16 Nov enterprise single sign-on ruling): the
+   * realm sign-in policy as settings. The platform scope is Ops' default and the FLOOR; an academy
+   * may only tighten it (an organization's saved policy is tightened to it when applied,
+   * sign-in-policy-rules.ts). An academy keeps its older keys (`security.session.maxAgeHours`,
+   * `security.factor.requireFor`) until it turns `security.signIn.realmPolicy` on, which copies
+   * them in first (PUT /identity/academy/sign-in-policy).
+   */
+  "security.signIn.realmPolicy": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    writtenBy: "PUT /identity/academy/sign-in-policy",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signIn.realmPolicy",
+      description: "setting.security.signIn.realmPolicy.description",
+    },
+    keywords: ["sign-in", "sso", "single sign-on", "policy"],
+    page: "security",
+    group: "signIn",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "security.signIn.methods": {
+    type: "string[]",
+    default: [...SIGN_IN_METHODS],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    // Stricter-only as a subset: a scope may remove ways in, never add one its parent leaves out.
+    validate: (v, { parent }) => {
+      if (!Array.isArray(v) || !v.length || !v.every(isSignInMethod))
+        return "choose at least one known way to sign in";
+      if (Array.isArray(parent) && v.some((m) => !parent.includes(m)))
+        return `only ways the platform allows: ${parent.join(", ")}`;
+      return null;
+    },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signIn.methods",
+      description: "setting.security.signIn.methods.description",
+    },
+    keywords: ["sign-in", "passkey", "password", "sso"],
+    page: "security",
+    group: "signIn",
+    order: 2,
+    ui: {
+      control: "multiselect",
+      options: SIGN_IN_METHODS.map((m) => ({ id: m, i18n: `setting.option.signInMethod.${m}` })),
+    },
+    surfaces: ["console"],
+  },
+  "security.signIn.sso.required": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "true" },
+    i18n: {
+      label: "setting.security.signIn.sso.required",
+      description: "setting.security.signIn.sso.required.description",
+    },
+    keywords: ["sso", "single sign-on", "saml", "oidc"],
+    page: "security",
+    group: "signIn",
+    order: 3,
+    surfaces: ["console"],
+  },
+  "security.signIn.secondFactor": {
+    type: "enum",
+    default: "off",
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "rank" },
+    i18n: {
+      label: "setting.security.signIn.secondFactor",
+      description: "setting.security.signIn.secondFactor.description",
+    },
+    keywords: ["2fa", "passkey", "two-factor"],
+    page: "security",
+    group: "signIn",
+    order: 4,
+    // Strictest first (the `rank` comparator).
+    ui: {
+      options: (["everyone", "staff", "off"] as const).map((id) => ({
+        id,
+        i18n: `setting.option.signInFactor.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  "security.signIn.idleMinutes": {
+    type: "integer",
+    default: 7 * 24 * 60,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && v >= 5 && v <= 7 * 24 * 60 ? null : "between 5 and 10080",
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.idleMinutes",
+      description: "setting.security.signIn.idleMinutes.description",
+    },
+    keywords: ["idle", "inactivity", "timeout"],
+    page: "security",
+    group: "signIn",
+    order: 5,
+    ui: { min: 5, max: 7 * 24 * 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  "security.signIn.absoluteHours": {
+    type: "integer",
+    default: PLATFORM_MAX_SESSION_HOURS,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && v >= 1 && v <= PLATFORM_MAX_SESSION_HOURS
+        ? null
+        : `between 1 and ${PLATFORM_MAX_SESSION_HOURS}`,
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.absoluteHours",
+      description: "setting.security.signIn.absoluteHours.description",
+    },
+    keywords: ["session", "sign out"],
+    page: "security",
+    group: "signIn",
+    order: 6,
+    ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  "security.signIn.stepUpMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => (typeof v === "number" && v >= 1 && v <= 60 ? null : "between 1 and 60"),
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.stepUpMinutes",
+      description: "setting.security.signIn.stepUpMinutes.description",
+    },
+    keywords: ["step-up", "confirm", "sensitive"],
+    page: "security",
+    group: "signIn",
+    order: 7,
+    ui: { min: 1, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
   "appearance.digits": {
     type: "enum",
     default: "latn",
@@ -198,7 +408,24 @@ export default defineSettings("identity", {
       label: "setting.appearance.locale",
       description: "setting.appearance.locale.description",
     },
-    keywords: ["language", "arabic", "english", "russian"],
+    keywords: [
+      "language",
+      "arabic",
+      "english",
+      "russian",
+      "hindi",
+      "urdu",
+      "bengali",
+      "malayalam",
+      "filipino",
+      "persian",
+      "chinese",
+      "french",
+      "spanish",
+      "portuguese",
+      "german",
+      "turkish",
+    ],
     page: "appearance",
     group: "language",
     order: 1,
@@ -207,6 +434,18 @@ export default defineSettings("identity", {
         { id: "en", i18n: "setting.option.locale.en" },
         { id: "ar", i18n: "setting.option.locale.ar" },
         { id: "ru", i18n: "setting.option.locale.ru" },
+        { id: "hi", i18n: "setting.option.locale.hi" },
+        { id: "ur", i18n: "setting.option.locale.ur" },
+        { id: "bn", i18n: "setting.option.locale.bn" },
+        { id: "ml", i18n: "setting.option.locale.ml" },
+        { id: "fil", i18n: "setting.option.locale.fil" },
+        { id: "fa", i18n: "setting.option.locale.fa" },
+        { id: "zh-Hans", i18n: "setting.option.locale.zh-Hans" },
+        { id: "fr", i18n: "setting.option.locale.fr" },
+        { id: "es", i18n: "setting.option.locale.es" },
+        { id: "pt-BR", i18n: "setting.option.locale.pt-BR" },
+        { id: "de", i18n: "setting.option.locale.de" },
+        { id: "tr", i18n: "setting.option.locale.tr" },
       ],
     },
     surfaces: ["console", "mobile"],
@@ -258,6 +497,97 @@ export default defineSettings("identity", {
     },
     surfaces: ["console"],
   },
+  // Console revamp R1-04a (plan decisions 16, 17): the rail style, one model and three renderers;
+  // Grouped is the default. Personal, like theme and row height.
+  "appearance.navigation": {
+    type: "enum",
+    default: "grouped",
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.navigation",
+      description: "setting.appearance.navigation.description",
+    },
+    keywords: ["navigation", "rail", "sidebar", "menu", "layout"],
+    page: "appearance",
+    group: "layout",
+    order: 5,
+    ui: {
+      options: [
+        { id: "grouped", i18n: "setting.option.navigation.grouped" },
+        { id: "two-level", i18n: "setting.option.navigation.twoLevel" },
+        { id: "workspace", i18n: "setting.option.navigation.workspace" },
+      ],
+    },
+    surfaces: ["console"],
+  },
+  // Console revamp R1-04: pages a person pinned to the rail, in order (nav item ids only).
+  "appearance.pinned": {
+    type: "json",
+    default: EMPTY_PINNED_PAGES,
+    scopes: ["user"],
+    permission: {},
+    validate: validatePinnedPages,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.pinned" },
+    page: "appearance",
+    group: "layout",
+    order: 6,
+    ui: { customPage: "rail" },
+    surfaces: ["console"],
+  },
+  // R1-24 layout mode (decisions 22 and 29): the person's own arrangement of the rail, the top bar
+  // and the settings list; ids only, shape and the "never hidden" pages checked by the validator.
+  "appearance.layout": {
+    type: "json",
+    default: EMPTY_CONSOLE_LAYOUT,
+    scopes: ["user"],
+    permission: {},
+    validate: validateConsoleLayout,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.layout" },
+    page: "appearance",
+    group: "layout",
+    order: 9,
+    ui: { customPage: "arrange" },
+    surfaces: ["console"],
+  },
+  // R1-24: the academy's starting layout per console role, set by owners and admins (the registry
+  // has no role level, so the roles live inside one academy value).
+  "appearance.layout.roleDefaults": {
+    type: "json",
+    default: EMPTY_CONSOLE_LAYOUT_ROLE_DEFAULTS,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: validateConsoleLayoutRoleDefaults,
+    sensitivity: "public",
+    i18n: { label: "setting.appearance.layout.roleDefaults" },
+    page: "appearance",
+    group: "layout",
+    order: 10,
+    ui: { customPage: "arrange" },
+    surfaces: ["console"],
+  },
+  // B8 (owner, 17 Nov): the banner at the top of each settings page. On by default; the console
+  // treats it as off while row height is Dense. Folded, only the banner's foot row remains.
+  "appearance.settingsPictures": {
+    type: "boolean",
+    default: true,
+    scopes: ["user"],
+    permission: {},
+    sensitivity: "public",
+    i18n: {
+      label: "setting.appearance.settingsPictures",
+      description: "setting.appearance.settingsPictures.description",
+    },
+    keywords: ["banner", "pictures", "images", "settings"],
+    page: "appearance",
+    group: "layout",
+    order: 8,
+    surfaces: ["console"],
+  },
+
   // Console preferences (PREF-AUTOCLOSE, PREF-SINGLEKEY; owner decisions 2026-11-11): personal,
   // so they follow the person to every browser (apps/console preferences-model.ts).
   "console.autoClose": {
@@ -798,6 +1128,149 @@ export default defineSettings("identity", {
     group: "dashboards",
     order: 5,
     ui: { customPage: "dashboards" },
+    surfaces: ["console"],
+  },
+  // ACA-2430 (owner decision 2026-11-26): Cloudflare Turnstile in front of sign-up and the web sign-in link. Platform
+  // scope: every environment has its own Settings database, so dev, staging and production are
+  // switched on one by one. Off until the owner has placed `TurnstileSecretKey` and the console's
+  // `VITE_TURNSTILE_SITE_KEY`; identity/turnstile.ts reads it (60 s in-process).
+  "security.turnstile.enforce": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.turnstile.enforce",
+      description: "setting.security.turnstile.enforce.description",
+    },
+    keywords: ["turnstile", "captcha", "bot", "sign-up", "magic link"],
+    page: "security",
+    group: "signup",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "security.signup.newAccountsPerHour": {
+    type: "integer",
+    default: 300,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 10 && v <= 100_000
+        ? null
+        : "must be a whole number from 10 to 100000",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signup.newAccountsPerHour",
+      description: "setting.security.signup.newAccountsPerHour.description",
+    },
+    keywords: ["sign-up", "ceiling", "unverified", "accounts"],
+    page: "security",
+    group: "signup",
+    order: 2,
+    ui: { min: 10, max: 100_000 },
+    surfaces: ["console"],
+  },
+  "security.turnstile.nativeMagicLinksPerHour": {
+    type: "integer",
+    default: 1000,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 10 && v <= 1_000_000
+        ? null
+        : "must be a whole number from 10 to 1000000",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.turnstile.nativeMagicLinksPerHour",
+      description: "setting.security.turnstile.nativeMagicLinksPerHour.description",
+    },
+    keywords: ["turnstile", "native", "app", "magic link", "ceiling"],
+    page: "security",
+    group: "signup",
+    order: 3,
+    ui: { min: 10, max: 1_000_000 },
+    surfaces: ["console"],
+  },
+
+  "identity.stepUp.codeMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= STEP_UP_CODE_MINUTES_MIN &&
+      Number(v) <= STEP_UP_CODE_MINUTES_MAX
+        ? null
+        : `Choose a whole number of minutes from ${STEP_UP_CODE_MINUTES_MIN} to ${STEP_UP_CODE_MINUTES_MAX}`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.codeMinutes",
+      description: "setting.identity.stepUp.codeMinutes.description",
+    },
+    keywords: ["step-up", "code", "email", "second factor", "expiry", "security"],
+    page: "platform",
+    group: "security",
+    order: 1,
+    ui: {
+      control: "number",
+      min: STEP_UP_CODE_MINUTES_MIN,
+      max: STEP_UP_CODE_MINUTES_MAX,
+      unit: "setting.unit.minutes",
+    },
+    surfaces: ["console"],
+  },
+  "identity.stepUp.resendSeconds": {
+    type: "integer",
+    default: STEP_UP_NUMBERS.resendSeconds.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => stepUpNumberProblem("resendSeconds", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.resendSeconds",
+      description: "setting.identity.stepUp.resendSeconds.description",
+    },
+    keywords: ["step-up", "code", "email", "resend", "wait", "security"],
+    page: "platform",
+    group: "security",
+    order: 2,
+    ui: {
+      control: "number",
+      min: STEP_UP_NUMBERS.resendSeconds.min,
+      max: STEP_UP_NUMBERS.resendSeconds.max,
+      unit: "setting.unit.seconds",
+    },
+    surfaces: ["console"],
+  },
+  "identity.stepUp.sendLimit": {
+    type: "integer",
+    default: STEP_UP_NUMBERS.sendLimit.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => stepUpNumberProblem("sendLimit", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.sendLimit",
+      description: "setting.identity.stepUp.sendLimit.description",
+    },
+    keywords: ["step-up", "code", "email", "send", "limit", "security"],
+    page: "platform",
+    group: "security",
+    order: 3,
+    ui: {
+      control: "number",
+      min: STEP_UP_NUMBERS.sendLimit.min,
+      max: STEP_UP_NUMBERS.sendLimit.max,
+      unit: "setting.unit.sends",
+    },
     surfaces: ["console"],
   },
 });

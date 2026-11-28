@@ -1,4 +1,5 @@
 import type { ChildSummary, FamilyOverview } from "../client";
+import type { OrderView } from "../commerce";
 import type { HttpRoutes, RouteContext } from "./routes";
 
 /*
@@ -215,6 +216,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "GET /commerce/admin/reports/sessions",
     impl: (c) => (q) => wire(c.enc.commerce.sessionReport(q)),
   },
+  sessionReportCsv: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/reports/sessions/csv",
+    impl: (c) => (q) => wire(c.enc.commerce.sessionReportCsvExport(q)),
+  },
   fxRates: {
     service: "commerce",
     endpoint: "GET /commerce/admin/fx/rates",
@@ -320,6 +326,11 @@ export const MONEY_ROUTES: HttpRoutes = {
           .invoices,
       ),
   },
+  adminInvoice: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/invoices/:id",
+    impl: (c) => async (id) => wire(await c.enc.commerce.adminInvoice(id)),
+  },
   issueInvoice: {
     service: "commerce",
     endpoint: "POST /commerce/admin/invoices",
@@ -410,12 +421,38 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/payers",
     impl: (c) => async (q) =>
-      wire((await c.enc.commerce.adminPayers({ q: q?.q, limit: q?.limit })).payers),
+      wire(
+        (
+          await c.enc.commerce.adminPayers({
+            q: q?.q,
+            limit: q?.limit,
+            ids: q?.ids?.length ? q.ids.join(",") : undefined,
+          })
+        ).payers,
+      ),
   },
   adminProducts: {
     service: "commerce",
     endpoint: "GET /commerce/admin/products",
     impl: (c) => async () => wire((await c.enc.commerce.adminProducts()).products),
+  },
+  createMembershipPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    impl: (c) => (i) => wire(c.enc.commerce.upsertPlan(w(i) as never)),
+  },
+  createSessionPack: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/products",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.upsertProduct({
+          ...w(i),
+          kind: "session_pack",
+          returnWindowDays: null,
+          variants: [],
+        } as never),
+      ),
   },
   quoteOrder: {
     service: "commerce",
@@ -438,13 +475,33 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "frontdesk",
     endpoint: "POST /front-desk/till/orders/:orderId/payment",
     impl: (c) => async (i) => {
-      await c.enc.frontdesk.takeTillPayment(i.orderId, {
+      const movement = await c.enc.frontdesk.takeTillPayment(i.orderId, {
         idempotencyKey: i.idempotencyKey,
         method: i.method,
         reference: i.reference,
       });
-      return wire(c.enc.commerce.adminOrder(i.orderId));
+      const order = await wire<OrderView>(c.enc.commerce.adminOrder(i.orderId));
+      // The till's own figure for this payment (cash rounding included) rides back on the order, so
+      // the desk receipt shows what the till recorded (MV6).
+      return { ...order, deskTaken: movement.amount };
     },
+  },
+  deskSavedCards: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/orders/:id/saved-cards",
+    impl: (c) => (orderId) => wire(c.enc.commerce.deskSavedCards(orderId)),
+  },
+  chargeDeskCardOnFile: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/orders/:id/card-on-file",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.commerce.chargeDeskCardOnFile(i.orderId, {
+          idempotencyKey: i.idempotencyKey,
+          paymentMethodId: i.paymentMethodId,
+          payerConsented: i.payerConsented,
+        }),
+      ),
   },
   createInvoicePaymentLink: {
     service: "commerce",
@@ -548,6 +605,19 @@ export const MONEY_ROUTES: HttpRoutes = {
     endpoint: "POST /commerce/admin/discounts",
     impl: (c) => (i) => wire(c.enc.commerce.upsertDiscount(w(i))),
   },
+  upsertPlan: {
+    service: "commerce",
+    endpoint: "POST /commerce/admin/plans",
+    // The contract carries a Money price; the endpoint takes flat priceMinor + currency.
+    impl: (c) => (i) => {
+      const { price, ...rest } = i;
+      return wire(
+        c.enc.commerce.upsertPlan(
+          w({ ...rest, priceMinor: price.amountMinor, currency: price.currency }),
+        ),
+      );
+    },
+  },
   setDiscountsActive: {
     service: "commerce",
     endpoint: "PUT /commerce/admin/discounts/active",
@@ -579,6 +649,11 @@ export const MONEY_ROUTES: HttpRoutes = {
     service: "commerce",
     endpoint: "GET /commerce/admin/connect/payouts",
     impl: (c) => () => wire(c.enc.commerce.connectPayouts()),
+  },
+  connectPayoutsCsv: {
+    service: "commerce",
+    endpoint: "GET /commerce/admin/connect/payouts/csv",
+    impl: (c) => () => wire(c.enc.commerce.connectPayoutsCsv()),
   },
   connectBalance: {
     service: "commerce",

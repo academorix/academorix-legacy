@@ -6,6 +6,7 @@ import {
   authorisationState,
   checkRatio,
   checkStaffAssignment,
+  consentInForce,
   credentialStatus,
   currentConsents,
   currentStage,
@@ -16,6 +17,8 @@ import {
   rtpStatus,
   timelineSteps,
   triageDueAt,
+  unversionedPhotoGraceUntil,
+  type ConsentCenterKind,
   type ConsentEntry,
   type CredentialKind,
   type PickupAuthorisation,
@@ -23,11 +26,11 @@ import {
   type SafeguardingStatus,
   type SessionStageMark,
   type StaffCredential,
+  type UnversionedPhotoPolicy,
   type Weekday,
 } from "@academorix/domain";
 
 import { toPublicId } from "@academorix/db";
-import type { AuthData } from "../../lib/auth-data";
 import { cancelPending, cancelRunning } from "./emergency-cancel";
 import {
   ageOf,
@@ -211,28 +214,47 @@ export function consentEntriesFor(
 
 /**
  * The current decision per kind. Pass the athlete wherever the "ai" decision matters, so a
- * guardian's "yes" from before the 18th birthday doesn't count (`consentEntriesFor`).
+ * guardian's "yes" from before the 18th birthday doesn't count (`consentEntriesFor`), and the
+ * academy's `unversionedPhotoPolicy` wherever photo is read (ACA-1883).
  */
 export function consentSet(
   entries: readonly ConsentEntry[],
   athleteId: string,
   subject?: ConsentSubject,
+  photo?: UnversionedPhotoPolicy,
 ): ConsentSetWire {
-  return currentConsents(
-    subject ? consentEntriesFor(entries, subject) : entries,
-    athleteId,
-  ) as ConsentSetWire;
+  return currentConsents(subject ? consentEntriesFor(entries, subject) : entries, athleteId, {
+    unversionedPhoto: photo,
+  }) as ConsentSetWire;
 }
 
-export async function consentView(em: Em, x: Athlete): Promise<ConsentCenterWire> {
+/**
+ * Is this athlete's photo yes in force now (ACA-1883): a yes to the current wording, or a yes with
+ * no wording version while the academy does not ask it again or inside its 30 days.
+ */
+export function photoInForce(
+  entries: readonly ConsentEntry[],
+  athleteId: string,
+  photo: UnversionedPhotoPolicy,
+): boolean {
+  return consentInForce("photo", consentSet(entries, athleteId, undefined, photo).photo);
+}
+
+export async function consentView(
+  em: Em,
+  x: Athlete,
+  photo: UnversionedPhotoPolicy,
+  visible: readonly ConsentCenterKind[],
+): Promise<ConsentCenterWire> {
   const athleteId = x.id as string;
   const entries = await consentEntries(em, [athleteId]);
   return {
     athleteId,
     athleteName: fullName(x),
-    current: consentSet(entries, athleteId, x),
+    current: consentSet(entries, athleteId, x, photo),
+    visibleKinds: [...visible],
     history: entries
-      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind))
+      .filter((e) => CONSENT_CENTER_KINDS.includes(e.kind) && visible.includes(e.kind))
       .sort((a, b) => b.at.localeCompare(a.at)),
   };
 }
@@ -403,6 +425,8 @@ export async function broadcastView(em: Em, b: Broadcast): Promise<EmergencyBroa
     notifiedAt: iso(b.notifiedAt),
     handedOff: b.handedOff ?? 0,
     handoffCompletedAt: iso(b.handoffCompletedAt),
+    handoffRequestedAt: iso(b.handoffRequestedAt),
+    handoffGaveUpAt: iso(b.handoffGaveUpAt),
     discardedAt: iso(b.discardedAt),
     sessionsCancelled: b.cancelResult?.cancelled ?? 0,
     notCancelled: (b.cancelResult?.notCancelled ?? []).map((x) => ({
@@ -581,24 +605,44 @@ export async function ratioFor(
 
 /**
  * The latest explicit photo, video and marketing decision per athlete, read with one query (not
- * the whole history). For community's backfill and periodic reconciliation.
+ * the whole history). For community's backfill and periodic reconciliation. A photo yes with no
+ * wording version past the academy's 30 days (ACA-1883) is reported as a no at the time it
+ * stopped counting, so community takes the photos down within one reconcile run.
  */
 export async function latestMediaConsents(
   em: Em,
+  photo: UnversionedPhotoPolicy,
 ): Promise<{ athleteId: string; kind: string; granted: boolean; at: string }[]> {
   const rows = await em.execute<
-    { athlete_id: string; kind: string; granted: boolean; at: Date | string }[]
+    {
+      athlete_id: string;
+      kind: string;
+      granted: boolean;
+      at: Date | string;
+      text_version: string | null;
+    }[]
   >(
-    `SELECT DISTINCT ON (athlete_id, kind) athlete_id::text AS athlete_id, kind, granted, at
+    `SELECT DISTINCT ON (athlete_id, kind) athlete_id::text AS athlete_id, kind, granted, at,
+            text_version
        FROM consents
       WHERE kind IN ('photo', 'video', 'marketing')
         AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
       ORDER BY athlete_id, kind, at DESC`,
   );
-  return rows.map((r) => ({
-    athleteId: toPublicId("athlete", r.athlete_id),
-    kind: r.kind,
-    granted: r.granted,
-    at: new Date(r.at).toISOString(),
-  }));
+  const now = new Date();
+  const lapsedAt = photo.reask ? unversionedPhotoGraceUntil(photo, now) : null;
+  return rows.map((r) => {
+    const lapsed =
+      lapsedAt !== null &&
+      r.kind === "photo" &&
+      r.granted &&
+      r.text_version === null &&
+      now.getTime() >= Date.parse(lapsedAt);
+    return {
+      athleteId: toPublicId("athlete", r.athlete_id),
+      kind: r.kind,
+      granted: lapsed ? false : r.granted,
+      at: lapsed ? lapsedAt : new Date(r.at).toISOString(),
+    };
+  });
 }

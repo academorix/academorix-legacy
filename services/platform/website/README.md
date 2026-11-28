@@ -71,7 +71,7 @@ Public (no sign-in, rate limited): GET `/website/public/redirects` (the document
 60 s), POST `/website/public/redirect-hit {from}`, POST `/website/public/fallback-report {kind, path, locale?}`.
 The two POSTs are counted per path and day with no personal data. They accept only short, fixed shapes
 (`from`/`path` at most 200 characters of `[a-z0-9/_-.~%]`, `kind` from a closed list, `locale` one of the fifteen site language ids, anything else counted without one), keep at
-most 300 paths per kind and day (the rest count under `/other`), and the rows are purged after 90 days
+most 300 path+locale rows per kind and day (the rest count under `/other`), and the rows are purged after 90 days
 (cron `website-content-counts-retention`). Both POSTs need the landing's edge proof (header `x-academorix-edge-proof` = the secret `EdgeWorkerSharedSecret`,
 checked constant-time like marketing's website-leads; `BEACON_NEEDS_EDGE_PROOF` in `limit-rule.ts`, on): a call
 without it answers `not_found` (`website_not_found`) and counts nothing, so only our own landing writes counters
@@ -96,6 +96,81 @@ en ar hi ur bn ml fil fa ru zh-hans fr es pt-br de tr; every one but en and ar i
   Page paths drop any of the fifteen language prefixes (`normalizePath`).
 - The list is mirrored in `packages/academorix/api/src/website.ts` (`WEBSITE_LOCALES`) and the landing
   (`apps/web/lib/i18n/locale.ts`); `locales.test.ts` fails on any difference in ids, order or Beta flags.
+
+## Migrations (`migrations/`, in order; a seeded row has `changed_by` null and a migration never touches an edited one)
+
+1. `1_website.up.sql`: the tables (promotions, status chips, providers, append-only `website_changes`, catalogue
+   versions) and 60 seeded status chips from the landing map (43 pages: 40 Live, `/oversight` Beta by invitation, `/product/shop`
+   and `/status` Coming; 17 topics, all Coming). Nothing is made live by it.
+2. `2_seed_providers_and_promotion.up.sql`: 31 provider site rows from the owner's rules (this included Intercom,
+   whose seeded row migration 6 deletes) and the draft `founding_announcement` bar (no start date, so it cannot go live by accident).
+3. `3_managed_sms_subprocessors.up.sql`: Unifonic and Twilio are subprocessors (managed accounts).
+4. `4_content.up.sql`: redirects, counting table, page schedules; seeds the 12 redirects of `next.config.mjs`.
+5. `5_owner_answers_2026_11_16.up.sql`: Stripe and Cloudflare subprocessors, Resend ours, `resend_byo`, the `/founding`
+   exclusion of the bar, 16 add-on page chips Live and nine page and topic chips flipped to Live.
+6. `6_drop_intercom.up.sql`: deletes the `intercom` provider row the system seeded (`changed_by IS NULL`;
+   Intercom is not an integration, provider or subprocessor). A row an operator edited is kept as they left it
+   and never read (every read goes through `PROVIDERS`); safe where the row is absent; `website_changes`
+   history is left as it is (ACA-1092).
+7. `7_sport_ai_topics_live.up.sql`: the ten `/sports/<sport>#ai-and-analysis` topic chips become Live where
+   `changed_by IS NULL` and the status is still Coming.
+8. `8_sport_ai_topics_history.up.sql` (ACA-1309): the history migration 7 left out. One `website_changes` row
+   per chip still as migration 7 left it (action `owner_decision`, coming to live, the nil user as actor since no
+   operator made it, the owner's decision as reason and approval, dated with the chip's `changed_at`), and the
+   same reason on the chip where it was empty. Only the ten keys; idempotent; an edited chip is left alone.
+10. `10_provider_locations.up.sql`: the processing locations of Resend, WhatsApp and Google Calendar, read from
+   each provider's own page (ACA-1088), written only where `changed_by IS NULL` and no location is set. The text,
+   source pages and read date are `LOCATION_FROM_SOURCE` (`provider-locations.ts`); its test keeps the two equal.
+   (Migration 9, `9_founding_offer_free_months.up.sql`, is the founding offer's, ACA-2135.)
+
+## Provider processing locations (`provider-locations.ts`, ACA-1088)
+
+CTO decision of 26 Nov 2026 (the owner's "apply all recommendations"; the CTO confirms in place of the owner):
+each location comes from the provider's published data-location or sub-processor page plus our own account's
+region; where a region can be chosen, the one closest to the UAE is recorded, with a follow-up when our account
+is not shown to be on it. `GET /website/operator/providers` returns `locationSource` (pages, read date, region
+choice, follow-up) next to the location while the row still says the read text; an operator's own location
+claims no source. Read on 27 Nov 2026:
+
+| Provider | Location | Source | Follow-up |
+| --- | --- | --- | --- |
+| Resend | United States (account data and logs); email sent from Ireland (AWS eu-west-1) | https://resend.com/docs/dashboard/domains/regions | confirm our verified domain's sending region is eu-west-1 (set in the Resend dashboard, not in this repo) |
+| WhatsApp (Meta Cloud API) | UAE with Cloud API local storage (AE); contact data and transit in Meta's data centres | https://developers.facebook.com/docs/whatsapp/cloud-api/overview/local-storage, https://developers.facebook.com/docs/whatsapp/cloud-api/reference/registration | register our number with `data_localization_region` AE (WhatsApp is Coming, no number yet) |
+| Google Calendar | Google's global data centres (no region choice for Calendar) | https://cloud.google.com/terms/data-processing-addendum/ (section 10.1), https://www.google.com/about/datacenters/locations/ | none |
+| Intercom (no provider row) | EU (Dublin, Ireland, AWS eu-west-1) | https://www.intercom.com/legal/subprocessors | none: `support.intercom.region` defaults to `eu` |
+
+The same list feeds the sub-processor list (ACA-105, `docs/policies/sub-processors.md`).
+
+## Provider catalogue (`provider-catalogue.ts`, 31 providers, no Intercom)
+
+The list and each provider's PRODUCT status come from the code and are locked; an operator edits only the site
+fields in `website_providers` (wording, show on site, subprocessor facts). Groups: payments, messaging,
+accounting, support desks, sign-in, automation, AI, infrastructure.
+
+- Live: Stripe, Unifonic, Twilio, Resend (ours), Expo, Chatwoot, UAE PASS, Zapier, Webhooks and API, Google Calendar,
+  Footbar, Anthropic, Amazon Bedrock, AWS, Cloudflare, Twenty, GlitchTip.
+- Coming: WhatsApp, Resend with your own account (`resend_byo`), QuickBooks, Xero, Odoo, Zoho, Zendesk, Freshdesk,
+  Tawk.to, Meta, TikTok, Snapchat, Buffer, YouTube. Each is `soon` in the integrations catalogue (`INTEGRATIONS`) or declared
+  Coming next to the code that would prove it.
+- Intercom: not in the catalogue, no seeded row (migration 6), never named on the site.
+- Subprocessors from the code (`SUBPROCESSOR_FROM_CODE`): Unifonic and Twilio yes (managed accounts), Chatwoot, Twenty and
+  GlitchTip never (self-hosted). The seeds add Anthropic, Amazon Bedrock, Expo, Resend, AWS, Stripe and Cloudflare. Where
+  Stripe and Cloudflare process is not known yet and stays empty; Resend, WhatsApp and Google Calendar carry the
+  location read from the provider's own page (migration 10, ACA-1088).
+
+## Status chips (76 seeded: 75 Live, 1 Beta by invitation, none Coming)
+
+- Pages: all Live except `/oversight`, Beta by invitation (owner decision, stays). `/product/shop` and `/status` were
+  seeded Coming and are Live since migration 5.
+- Add-ons: the 16 `/pricing/add-ons/<slug>` pages (migration 5) and the topics that stand for an add-on
+  (`/white-label#white-label`, `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`),
+  Live: every add-on is day one.
+- Staff topics `#rota`, `#tasks-and-checklists`, `#inventory`: Live (migration 5).
+- The ten sport topics `/sports/<sport>#ai-and-analysis`: Live (migration 7; full AI scope is day one).
+- Coming today: nothing seeded. A chip is Coming only when an operator sets it, or when the code ceiling says so
+  (`codeCeiling` in `status-rule.ts`: a chip tied by `ADD_ON_CHIPS` to an add-on whose `launchState` is `soon` or
+  `after_launch`). Every add-on is `live` in the price book (ACA-1542; the two SMS sender IDs too, at price on
+  request), so the ceiling forces nothing today. The landing reads the chip over the price book.
 
 ## Rules
 
@@ -140,33 +215,62 @@ counting POSTs described under the content bridge. The PII table (including the 
    `website` edits it (add a start; add Arabic and Russian words), submits it, and a DIFFERENT operator approves.
 3. Version 1 of the price catalogue: an operator runs `POST .../catalogue/import`, then submit, a second
    operator approves, schedule. Nothing reads the record until step 4.
-4. The flag `billing.catalogue.fromRecord` stays OFF until "Before the flag" is done. Turning it on today
-   only changes the public site and the promotions' placeholders, not what billing charges.
-5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; Intercom is locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend
-   has no processing location yet. Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
+4. The flag `billing.catalogue.fromRecord` is ON in staging and production since ACA-1543 (OFF in
+   development). It decides for both the public site and billing (tenancy), and changes nothing until step 3
+   is done: the import equals the code (parity test `billing-catalogue.test.ts` in the domain package).
+5. Provider site fields (Unifonic and Twilio are subprocessors because the code sends through Academorix's managed accounts; the self-hosted support tools are locked to "never"; both are shown locked in Ops): seeds mark Anthropic, Amazon Bedrock, Expo, Resend and AWS as subprocessors. Resend,
+   WhatsApp and Google Calendar have the location read from the provider's page (migration 10, ACA-1088; the
+   CTO confirmed it, and Ops shows the source and read date next to it). Owner answers of 2026-11-16 (migration 5): Stripe and Cloudflare are
    subprocessors (yes) but where they process is NOT known, so their locations stay empty and they stay in the
    Ops "owner gaps" report until the owner fills them (never guess one). Resend is our own email provider
    (Live, a subprocessor); "connect your own Resend" is the separate `resend_byo` entry (Coming). WhatsApp is
-   Coming, Google Calendar is Live, Intercom is a Coming support desk (never a provider or subprocessor of
-   ours). Fill the locations from Ops.
+   Coming, Google Calendar is Live. Intercom is out of the stack (owner, 15 and 16 Nov): no provider entry, and
+   migration 6 deletes the seeded row. Fill the locations from Ops.
 6. Add-ons that say Live (migration 5): every add-on is day one (owner, 2026-11-16), so chips
    `/pricing/add-ons/<slug>` for all sixteen pages (Workforce is the old Operations: `/pricing/add-ons/workforce`)
    are seeded Live, as are the topic chips that stand for an add-on (`/white-label#white-label`,
    `/white-label#own-email-sender`, `/product/marketing#ads`, `/product/setup#guided-onboarding`,
    `/product/staff#{rota,tasks-and-checklists,inventory}`), `/product/shop` and `/status` (a real page, no chip
-   next to it in the footer). `OWNER_LIVE_OVERRIDES` (`status-rule.ts`) lets the ceiling guard honour that while
-   the price book still says `soon` or has no add-on (video analysis, Showcase, Shop, Workforce). When the build
-   lane sets `launchState: "live"` an entry is redundant: `status-rule.test.ts` fails until it is deleted. The
-   landing reads them over the price book. The founding bar never shows on the page its link
+   next to it in the footer); migration 7 adds the ten sport AI topics. The price book now says `launchState: "live"` for every add-on (ACA-1542; the two SMS sender IDs are
+   Live at "price on request", D4), so `OWNER_LIVE_OVERRIDES` is gone and no chip has a ceiling; the "not built" ceiling in
+   `status-rule.ts` stays for an add-on that ships later. The landing reads them over the price book. The founding bar never shows on the page its link
    leads to (`/founding`): the seed excludes it and `public.ts` drops a bar whose link equals the page.
 
-## Before the flag (billing is NOT rewired)
+## Billing reads the stored catalogue (ACA-1543, move 1)
 
-Billing charges plan prices from `PRICE_BOOK_VERSIONS` (`@academorix/domain` price-books), the founding
-offer and its lock from `FOUNDING_OFFERS`, and the trial from `TRIAL_DAYS`. Before the flag is turned on in
-production, each reader below must take the catalogue from `catalogueInForce` (and the price-book version
-numbering pinned on subscriptions must be reconciled with catalogue versions), then `BILLING_READS_RESOLVER`
-in `catalogue-rule.ts` becomes true. Readers are listed in the build report (file:line).
+Billing (tenancy) takes plan prices, founding offers and the trial length from the stored catalogue.
+`BILLING_READS_RESOLVER` is true. What it means, in one place:
+
+- **How.** `POST /internal/website/billing-catalogue` (`billing-catalogue.ts`) hands tenancy every approved,
+  scheduled version while the flag is on (an empty list while it is off). Tenancy (`tenancy/billing-catalogue.ts`)
+  caches that list 30 s and lays it over the code with `billingCatalogueFrom` (`@academorix/domain`,
+  `billing-catalogue.ts`). The public catalogue's yearly amounts use the same price books.
+- **Code stays the seed and fallback.** Flag off, no version in force, a version that does not parse, or the
+  website service unanswered (the last list read is kept; none yet = the code): the code's price books, offers
+  and trial are charged, as before.
+- **Version numbers.** The code's price-book versions keep their numbers. A stored version whose plan prices
+  differ from the version before it becomes price-book version `100 + its catalogue version`, starting at its
+  exact instant (midnight in Dubai). A version that only changes words, allowances or add-ons adds nothing, so
+  pins do not move. A subscription pinned to a derived version while the flag is later turned off cannot be
+  quoted (`tenancy_price_book_version_unavailable`): never turn the flag off once a derived version is pinned.
+- **What the catalogue prices.** The Gulf (`high`) book's AED, SAR and USD plan prices; QAR follows AED where the
+  two have the same digits. KWD, BHD, OMR, EGP and the `low` book's USD are still authored in the code. An
+  owner-set yearly price is dropped for a plan whose monthly price moved.
+- **Still pinned to the code.** The AED list price (`plan: <p> AED price differs from ACADEMY_PLANS`): the
+  console's Enterprise "from" line, the landing's AED figures and Ops' revenue figure still read
+  `ACADEMY_PLANS`. Lift that rule when those readers read the catalogue. Add-ons, packs and meters are not
+  charged from the record yet (organization seats too); the trial's plan, card rule and allowances stay the code's
+  (only `trial.days` may differ, 1 to 90).
+- **Founding offers.** Stored offers replace the code's of the same key; a key the stored version lacks stays.
+  Cap, deadline, lock length and prices are read from the offer in force. Editing `lockMonths` changes when
+  existing holders' lock ends (`offerActive` recomputes it); the price an academy already pays stays on its Stripe price.
+- **The trial.** A new academy's trial length is the version in force at sign-up (15 days by default); the length and
+  the end are stored with the trial (`tenant_plans.trial_days`, filled at sign-up, backfilled to 15 for trials that
+  were running), so a running trial never moves and its reminders (five days before the end and the day before it:
+  10 and 14 of 15) are worked out from its own length, not today's.
+- **Proof.** `packages/academorix/domain/src/billing-catalogue.test.ts` (parity: the stored import equals the code
+  for every plan, add-on, pack, meter, quote and market) and `tenancy/billing-reads-catalogue.test.ts` (no reader
+  call forgets the catalogue).
 
 Existing subscribers keep their price: a subscription pins its quote (book, version, currency) and
 `priceQuote` honours the pin while that version exists; a founding academy keeps its offer for `lockMonths`

@@ -69,6 +69,11 @@ export interface PriceBookVersion {
   version: number;
   /** ISO date (UTC) from which new subscriptions are quoted on this version. */
   effectiveFrom: string;
+  /**
+   * The exact instant it starts, for a version made from the stored catalogue (prices change at
+   * midnight in Dubai, which is not a UTC day boundary). When set it wins over `effectiveFrom`.
+   */
+  effectiveAt?: string;
   /** book → currency → monthly prices. The first currency of a book is its fallback. */
   books: Readonly<Record<PriceBookId, Readonly<Record<string, PlanPriceList>>>>;
   /**
@@ -204,13 +209,22 @@ export function isPriceBookId(v: unknown): v is PriceBookId {
   return v === "high" || v === "low";
 }
 
-/** The version in force at `at`: the latest whose `effectiveFrom` has passed. */
-export function priceBookVersionAt(at: Date): PriceBookVersion {
-  const day = at.toISOString().slice(0, 10);
-  return (
-    [...PRICE_BOOK_VERSIONS].reverse().find((v) => v.effectiveFrom <= day) ??
-    PRICE_BOOK_VERSIONS[0]!
-  );
+/**
+ * The version in force at `at`: the latest whose `effectiveFrom` has passed. `versions` is the
+ * code's list unless the caller passes the billing catalogue's (`billing-catalogue.ts`).
+ */
+export function priceBookVersionAt(
+  at: Date,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
+): PriceBookVersion {
+  return [...versions].reverse().find((v) => versionStarted(v, at)) ?? versions[0]!;
+}
+
+/** Whether `v` has started at `at`: by its exact instant when it has one, else by its UTC day. */
+function versionStarted(v: PriceBookVersion, at: Date): boolean {
+  return v.effectiveAt
+    ? new Date(v.effectiveAt).getTime() <= at.getTime()
+    : v.effectiveFrom <= at.toISOString().slice(0, 10);
 }
 
 /** Book of a market country (unknown or missing → the default book). */
@@ -235,12 +249,11 @@ export function quotableVersionAt(
   at: Date,
   book: PriceBookId,
   currency: string,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): PriceBookVersion | null {
-  const day = at.toISOString().slice(0, 10);
   return (
-    [...PRICE_BOOK_VERSIONS]
-      .reverse()
-      .find((v) => v.effectiveFrom <= day && quotable(v, book, currency)) ?? null
+    [...versions].reverse().find((v) => versionStarted(v, at) && quotable(v, book, currency)) ??
+    null
   );
 }
 
@@ -248,13 +261,14 @@ export function priceQuote(
   billingCountry: string | null | undefined,
   at: Date,
   pinned?: Partial<PriceQuote> | null,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): PriceQuote {
   if (pinned?.book && pinned.version && pinned.currency) {
-    const v = PRICE_BOOK_VERSIONS.find((x) => x.version === pinned.version);
+    const v = versions.find((x) => x.version === pinned.version);
     if (v?.books[pinned.book]?.[pinned.currency])
       return { book: pinned.book, version: pinned.version, currency: pinned.currency };
   }
-  const v = priceBookVersionAt(at);
+  const v = priceBookVersionAt(at, versions);
   const market = priceBookForCountry(billingCountry);
   const book = Object.keys(v.books[market]).length ? market : DEFAULT_PRICE_BOOK;
   // A country outside the listed markets is billed in USD where the book authors it (D12; the
@@ -265,13 +279,17 @@ export function priceQuote(
   const currencies = Object.keys(v.books[book]);
   const currency = local && currencies.includes(local) ? local : currencies[0]!;
   // GULF_V4_CONFIRMED: an unconfirmed currency quotes the latest earlier version that has it.
-  const version = quotableVersionAt(at, book, currency)?.version ?? v.version;
+  const version = quotableVersionAt(at, book, currency, versions)?.version ?? v.version;
   return { book, version, currency };
 }
 
 /** The monthly price of `plan` on a quote, in minor units; null when the book has none for it. */
-export function quotedMonthlyMinor(q: PriceQuote, plan: AcademyPlanId): number | null {
-  const v = PRICE_BOOK_VERSIONS.find((x) => x.version === q.version);
+export function quotedMonthlyMinor(
+  q: PriceQuote,
+  plan: AcademyPlanId,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
+): number | null {
+  const v = versions.find((x) => x.version === q.version);
   return v?.books[q.book]?.[q.currency]?.[plan] ?? null;
 }
 
@@ -283,10 +301,11 @@ export function quotedPeriodMinor(
   q: PriceQuote,
   plan: AcademyPlanId,
   interval: BillingInterval,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): number | null {
-  const monthly = quotedMonthlyMinor(q, plan);
+  const monthly = quotedMonthlyMinor(q, plan, versions);
   if (monthly === null || interval === "month") return monthly;
-  const set = PRICE_BOOK_VERSIONS.find((x) => x.version === q.version)?.yearlyPerMonth?.[q.book]?.[
+  const set = versions.find((x) => x.version === q.version)?.yearlyPerMonth?.[q.book]?.[
     q.currency
   ]?.[plan];
   if (set !== undefined) return set * 12;
@@ -318,9 +337,13 @@ export function evidenceBooks(countries: readonly (string | null | undefined)[])
  * The same plan list on another book of the pinned version: the pinned currency where that book
  * has it authored, else its first currency. Null when the book has no prices (unauthored).
  */
-export function quoteOnBook(book: PriceBookId, from: PriceQuote): PriceQuote | null {
+export function quoteOnBook(
+  book: PriceBookId,
+  from: PriceQuote,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
+): PriceQuote | null {
   const currencies = Object.keys(
-    PRICE_BOOK_VERSIONS.find((x) => x.version === from.version)?.books[book] ?? {},
+    versions.find((x) => x.version === from.version)?.books[book] ?? {},
   );
   const currency = currencies.includes(from.currency) ? from.currency : currencies[0];
   return currency ? { book, version: from.version, currency } : null;
@@ -339,14 +362,15 @@ export function quoteForPlanChange(
   currentPlan: AcademyPlanId | null,
   target: AcademyPlanId,
   at: Date,
+  versions: readonly PriceBookVersion[] = PRICE_BOOK_VERSIONS,
 ): PriceQuote {
   if (currentPlan === target) return pinned;
-  const inForce = quotableVersionAt(at, pinned.book, pinned.currency);
+  const inForce = quotableVersionAt(at, pinned.book, pinned.currency, versions);
   if (!inForce || inForce.version <= pinned.version) return pinned;
   const next: PriceQuote = {
     book: pinned.book,
     version: inForce.version,
     currency: pinned.currency,
   };
-  return quotedMonthlyMinor(next, target) === null ? pinned : next;
+  return quotedMonthlyMinor(next, target, versions) === null ? pinned : next;
 }

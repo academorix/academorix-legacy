@@ -1,13 +1,23 @@
 import { fromPublicId, withTenant } from "@academorix/db";
 import { api, APIError } from "encore.dev/api";
-import { config } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { coded, guard } from "../../lib/errors";
 import { parseAllowedDomains } from "../../lib/ai/web-domains";
-import { admit, gate, logFailure, meterRow, rememberModel } from "./api";
+import {
+  admit,
+  fallbackFor,
+  gate,
+  logFailure,
+  meterRow,
+  rememberModel,
+  type Admitted,
+  type MeterOptions,
+} from "./api";
 import { isTestEnv } from "./config";
+import { callKeyOf } from "./academy-keys";
 import { ModelRefusedError, stepModelFor, stepProviderOptions } from "./engine";
+import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { supports } from "./provider-features";
 import { tierOf } from "./routing";
@@ -23,6 +33,7 @@ import {
   StepCallError,
   stepModeOf,
   stepUsage,
+  turnBudgetOf,
   turnTokenCapFrom,
   WEB_OFF,
   webTools,
@@ -47,6 +58,14 @@ import {
  * part), then `done` (the step's ai_usage id, model and usage) or `error` (stable code + message).
  * Closing the stream early (the person pressed Stop) aborts the provider call; the step is
  * metered `aborted` and costs no credit.
+ *
+ * Provider fallback (AI-D9, ACA-1388; fallback.ts, `fallbackFor` in api.ts): a step whose
+ * provider fails with a timeout, an overload or a server error before any part of its answer
+ * reached the product runs once more on the other provider, through the same checks as the
+ * first pick (web mode needs web search, so it never moves to a provider without it). The
+ * failed attempt is metered `error` with the question's hold kept; the fallback is metered and
+ * audited on its own provider with `fallbackFrom` / `fallbackTrigger`. A fallback's own failure
+ * is final, and a step that already sent part of its answer never falls back.
  */
 
 export interface StepRequestFrame {
@@ -104,7 +123,7 @@ export interface StepFrame {
 
 /** Prompt caching (item 8): the operator's `ai.promptCaching` flag, global. */
 async function promptCaching(): Promise<boolean> {
-  return (await config.capabilityFlag({ key: "ai.promptCaching" })).on;
+  return (await flags.capabilityFlag({ key: "ai.promptCaching" })).on;
 }
 
 /**
@@ -112,42 +131,72 @@ async function promptCaching(): Promise<boolean> {
  * off for this academy (`ai.webSearch`, tenant-overridable) or the operator's list is empty.
  */
 async function webDomains(): Promise<string[] | null> {
-  if (!(await config.capabilityFlag({ key: "ai.webSearch" })).on) return null;
+  if (!(await flags.capabilityFlag({ key: "ai.webSearch" })).on) return null;
   const domains = parseAllowedDomains(
-    (await config.capabilityText({ key: "ai.webSearch.allowedDomains" })).value,
+    (await flags.capabilityText({ key: "ai.webSearch.allowedDomains" })).value,
   );
   return domains.length ? domains : null;
 }
 
 /** The question's token cap: the operator's `ai.agent.turnTokenCap` (default 60 000). */
 async function turnTokenCap(): Promise<number> {
-  return turnTokenCapFrom((await config.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
+  return turnTokenCapFrom((await flags.capabilityText({ key: "ai.agent.turnTokenCap" })).value);
 }
 
 /**
  * The question's budget so far, read from its metered steps (`ai_usage`: every step that reached
  * the provider is one row, ok / error / aborted, written before the step answers). Durable on
  * purpose: a best-effort cache that dropped or failed to read the entry used to refuse the next
- * step ("steps must come in order") mid-question. Tokens count as `budgetTokens` does.
+ * step ("steps must come in order") mid-question. Tokens count as `turnBudgetOf` does (at most
+ * a handful of rows per question).
  */
 async function turnBudget(
   a: AuthData & { tenantID: string },
   turnId: string,
 ): Promise<TurnBudget | undefined> {
   const rows = await withTenant(await getOrm(), a, (em) =>
-    em.execute<{ steps: number | null; tokens: string | number | null }[]>(
-      `SELECT max(step) AS steps,
-              sum(input_tokens - least(cache_read_tokens, input_tokens)
-                  + ceil(least(cache_read_tokens, input_tokens) / 10.0) + output_tokens) AS tokens
+    em.execute<
+      {
+        step: number | string;
+        provider: string;
+        input_tokens: number | string;
+        output_tokens: number | string;
+        cache_read_tokens: number | string;
+      }[]
+    >(
+      `SELECT step, provider, input_tokens, output_tokens, cache_read_tokens
          FROM ai_usage
-        WHERE tenant_id = ? AND turn_id = ? AND user_id = ?`,
+        WHERE tenant_id = ? AND turn_id = ? AND user_id = ? AND step IS NOT NULL
+        ORDER BY step, created_at`,
       [fromPublicId("tenant", a.tenantID), turnId, fromPublicId("user", a.userID)],
     ),
   );
-  const r = rows[0];
-  if (!r || r.steps === null) return undefined;
-  return { steps: Number(r.steps), tokens: Number(r.tokens ?? 0) };
+  return turnBudgetOf(
+    rows.map((r) => ({
+      step: Number(r.step),
+      provider: String(r.provider),
+      inputTokens: Number(r.input_tokens),
+      outputTokens: Number(r.output_tokens),
+      cacheReadTokens: Number(r.cache_read_tokens),
+    })),
+  );
 }
+
+/** A step with nothing counted yet. */
+const NO_STEP_USAGE: StepUsage = {
+  inputTokens: 0,
+  outputTokens: 0,
+  cacheReadTokens: 0,
+  cacheWriteTokens: 0,
+  serverToolUses: 0,
+};
+
+/**
+ * The parts that open a provider's stream before any of the answer: held until the first part
+ * of the answer, so a step that fails before answering sent the product nothing and its
+ * fallback (AI-D9) opens a stream of its own.
+ */
+const OPENING_PARTS: ReadonlySet<string> = new Set(["stream-start", "response-metadata"]);
 
 const asApiError = (e: unknown): APIError =>
   e instanceof APIError
@@ -199,11 +248,7 @@ async function runStep(
         needs: mode === "web" ? ["webSearch"] : [],
       }),
     );
-    const metered = { ...x, redactions: call.redactions + reference.redactions };
-    // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
-    const caching = supports(x.provider, "promptCaching") && (await promptCaching());
-    const sent = assembleStep(call, reference.text, caching);
-    const tools = domains ? webTools(domains) : sent.tools;
+    const redactions = call.redactions + reference.redactions;
     const what = {
       capability: req.capability,
       // A web step reads no records (checkWebCall): metered as 0 whatever was sent.
@@ -215,18 +260,23 @@ async function runStep(
     };
     const turn = { id: turnId, step: n };
     const conversation = req.conversationId ?? null;
-    const meter = (u: StepUsage, outcome: "ok" | "error" | "aborted") =>
-      meterRow(metered, what, engine, u, outcome, turn, conversation);
-    let usage: StepUsage = {
-      inputTokens: 0,
-      outputTokens: 0,
-      cacheReadTokens: 0,
-      cacheWriteTokens: 0,
-      serverToolUses: 0,
-    };
-    try {
-      const model = stepModelFor(x.provider, x.model, x.region ?? undefined);
-      engine.provider = model.provider === "test" ? "test" : x.provider;
+    // What the step runs on: the first pick, or its one fallback's (AI-D9).
+    let y: Admitted = x;
+    let moved: MeterOptions = {};
+    const meter = (u: StepUsage, outcome: "ok" | "error" | "aborted", opts: MeterOptions = moved) =>
+      meterRow({ ...y, redactions }, what, engine, u, outcome, turn, conversation, opts);
+    let usage: StepUsage = NO_STEP_USAGE;
+    // Parts of the answer the product has seen: once any has, the step never falls back.
+    let answered = 0;
+    /** One provider attempt: true when it ran to its end, false when the product stopped it. */
+    const attempt = async (): Promise<boolean> => {
+      usage = NO_STEP_USAGE;
+      // Prompt caching is the Claude API's: on Bedrock no cache marker is sent.
+      const caching = supports(y.provider, "promptCaching") && (await promptCaching());
+      const sent = assembleStep(call, reference.text, caching);
+      const tools = domains ? webTools(domains) : sent.tools;
+      const model = stepModelFor(y.provider, y.model, y.region ?? undefined, callKeyOf(y));
+      engine.provider = model.provider === "test" ? "test" : y.provider;
       engine.model = model.modelId;
       const res = await model.doStream({
         prompt: sent.prompt,
@@ -234,15 +284,25 @@ async function runStep(
           ? { tools, toolChoice: domains ? { type: "auto" } : call.toolChoice }
           : {}),
         maxOutputTokens: call.maxOutputTokens,
-        providerOptions: stepProviderOptions(x.provider, x.inferenceGeo, x.model),
+        providerOptions: stepProviderOptions(y.provider, y.inferenceGeo, y.model),
         abortSignal: abort.signal,
       });
       const reader = res.stream.getReader();
       let finish: Extract<StepStreamPart, { type: "finish" }> | null = null;
       let serverToolUses = 0;
+      const opening: StepStreamPart[] = [];
+      /** Sends the held opening parts, then `p`; false once the product went away. */
+      const flush = async (p?: StepStreamPart): Promise<boolean> => {
+        for (const q of [...opening.splice(0), ...(p ? [p] : [])])
+          if (!(await send({ t: "part", part: JSON.stringify(q) }))) return false;
+        return true;
+      };
       for (;;) {
         const { done, value } = await reader.read();
-        if (done) break;
+        if (done) {
+          await flush();
+          break;
+        }
         if (value.type === "error") throw value.error;
         if (isServerToolUse(value)) serverToolUses++;
         if (value.type === "finish") {
@@ -250,25 +310,52 @@ async function runStep(
           usage = { ...stepUsage(value.usage), serverToolUses };
         }
         const p = outPart(value, mode);
-        if (p && !(await send({ t: "part", part: JSON.stringify(p) }))) break;
+        if (!p) continue;
+        if (answered === 0 && OPENING_PARTS.has(p.type)) {
+          opening.push(p);
+          continue;
+        }
+        answered++;
+        if (!(await flush(p))) break;
       }
       if (closed() || abort.signal.aborted) {
         await reader.cancel().catch(() => undefined);
-        await meter(usage, "aborted");
-        return;
+        return false;
       }
       if (finish?.finishReason.unified === "content-filter") throw new ModelRefusedError();
-    } catch (e) {
-      if (abort.signal.aborted) {
-        await meter(usage, "aborted");
-        return;
+      return true;
+    };
+    let fellBack = false;
+    for (;;) {
+      try {
+        if (!(await attempt())) {
+          await meter(usage, "aborted");
+          return;
+        }
+        break;
+      } catch (e) {
+        if (abort.signal.aborted) {
+          await meter(usage, "aborted");
+          return;
+        }
+        const err = logFailure(e, engine, req.capability, y.keySource === "academy");
+        // AI-D9: once, and only while the product has seen none of the answer; a fallback's own
+        // failure is final.
+        const fb = fellBack || answered > 0 ? null : await fallbackFor(x, e, req.capability);
+        if (!fb) {
+          await meter(usage, "error");
+          await send({ t: "error", code: err.code, message: err.message });
+          return;
+        }
+        // The failed attempt: an error row that keeps the question's credit hold for the fallback.
+        await meter(usage, "error", { keepHold: true });
+        moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+        y = { ...x, ...fb.pick };
+        fellBack = true;
       }
-      const err = logFailure(e, engine, req.capability);
-      await meter(usage, "error");
-      await send({ t: "error", code: err.code, message: err.message });
-      return;
     }
-    void rememberModel(engine.provider, engine.model, "callable", 200);
+    if (y.keySource !== "academy")
+      void rememberModel(engine.provider, engine.model, "callable", 200);
     const row = await meter(usage, "ok");
     await send({ t: "done", id: row.id, model: engine.model, usage, credits: row.credits });
   } catch (e) {
@@ -307,7 +394,8 @@ export const step = api.streamInOut<StepRequestFrame, StepFrame>(
         }
         abort.abort();
       })();
-      await runStep(req, send, abort, () => closed);
+      // One flag-store read for the whole step (flag-reads.ts).
+      await withFlagReads(() => runStep(req, send, abort, () => closed));
     } finally {
       abort.abort();
       await s.close().catch(() => undefined);
@@ -339,14 +427,16 @@ export const stepOnce = api<StepRequestFrame, StepOnceResponse>(
     const abort = new AbortController();
     try {
       if (req.t !== "step") return { frames };
-      await runStep(
-        req,
-        async (f) => {
-          frames.push(f);
-          return true;
-        },
-        abort,
-        () => false,
+      await withFlagReads(() =>
+        runStep(
+          req,
+          async (f) => {
+            frames.push(f);
+            return true;
+          },
+          abort,
+          () => false,
+        ),
       );
       return { frames };
     } finally {

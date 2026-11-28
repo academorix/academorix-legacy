@@ -37,6 +37,8 @@ export interface NotificationQuery {
   category?: NotificationCategory;
   /** Guardians: only notifications about this child. */
   athleteId?: Id<"athlete">;
+  /** Activity's tabs (R1-08): what waits for this person, or the news (kept 30 days). */
+  tab?: "needs-you" | "updates";
   cursor?: string;
   /** ≤ 100, default 30. */
   limit?: number;
@@ -48,6 +50,8 @@ export interface NotificationCounts {
   archived: number;
   /** Unread per category (for filter chips). */
   unreadByCategory: Record<NotificationCategory, number>;
+  /** Items that wait for this person and are not answered (R1-08): the only count on Activity's badge. Reading does not lower it. */
+  needsYou: number;
 }
 
 export interface NotificationPage {
@@ -109,6 +113,8 @@ export interface NotificationTemplate {
   mandatory: boolean;
   /** Sent in the last 30 days. */
   sent30d: number;
+  /** The academy's own wording, if any (ACA-379): live, saved as a draft, or the standard text. */
+  copy: "standard" | "draft" | "published";
 }
 
 /** The hops a failed WhatsApp send falls back to (transactional only), in the academy's order. */
@@ -261,6 +267,8 @@ export interface DeliveryLogQuery {
   status?: DeliveryStatus;
   channel?: NotificationChannel;
   category?: NotificationCategory;
+  /** One announcement's sends only; the totals then count that announcement's sends (ACA-2134). */
+  announcementId?: string;
   /** Recipient name or title contains. */
   q?: string;
   cursor?: string;
@@ -295,6 +303,12 @@ export interface NotificationsApi {
    * `job_scope_locked` (with the running job's id in `details`) while another job holds its key.
    */
   retryBackgroundJob(input: Idempotent & { id: string }): Promise<BackgroundJob>;
+  /**
+   * Discard a failed queued job (ACA-2467): the input kept for "Try again" is deleted and the job
+   * can no longer be retried. Same rule as retry (the member's own job, while `retryable`);
+   * `failed_precondition` when there is nothing to discard.
+   */
+  discardBackgroundJob(input: Idempotent & { id: string }): Promise<BackgroundJob>;
   markNotifications(
     input: Idempotent & { ids: readonly string[] | "all"; action: MarkAction },
   ): Promise<{ updated: number }>;

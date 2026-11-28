@@ -1,7 +1,7 @@
 import { readdirSync, readFileSync, statSync } from "node:fs";
 import { join } from "node:path";
 
-import { CAPABILITY_FLAGS, FLAG_CATALOGUE, MODULE_KEYS } from "@academorix/api";
+import { CAPABILITY_FLAGS, FLAG_CATALOGUE } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -154,11 +154,12 @@ const RESERVED: Record<string, string> = {
     "Read by insights/assistant/chat-agent.ts as flagOn(a, HELP_FLAG); HELP_FLAG is in insights/assistant/help.ts.",
   "ai.video.summaries":
     "Registered 2026-11-12 (AI slice s1-foundations, plan ai-full-scope); read by the video summaries slice when it lands.",
+  "facilities.hireIncome":
+    "Registered 2026-11-17 (venue income, wave 6, flag off everywhere); read by services/academy/facilities/hire-shared.ts requireHireOn through config.capabilityFlag when the hire terms step (venue-build 10) lands.",
 };
 
 describe("flag catalogue coverage", () => {
   const known = new Set(Object.keys(FLAG_CATALOGUE));
-  const moduleKeySet = new Set(MODULE_KEYS);
 
   it("every literal read key is a key of FLAG_CATALOGUE", () => {
     const missing = new Set<string>();

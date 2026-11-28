@@ -1,3 +1,6 @@
+import { readFileSync } from "node:fs";
+import { resolve } from "node:path";
+
 import { describe, expect, it } from "vitest";
 
 import {
@@ -8,6 +11,7 @@ import {
   hashToken,
   manifestOf,
   newPassToken,
+  passMemberName,
   TOKEN_SHAPE,
   zipStore,
   type PassFace,
@@ -16,7 +20,7 @@ import {
 const face: PassFace = {
   passId: "wps_01JTEST",
   token: newPassToken(),
-  memberName: "Sam Rivers",
+  memberName: "Sam",
   academyName: "North Academy",
   locale: "en",
 };
@@ -86,5 +90,44 @@ describe("wallet domain", () => {
     const back = unzip(zipStore(files));
     expect(Object.keys(back).sort()).toEqual(Object.keys(files).sort());
     for (const [k, v] of Object.entries(files)) expect(back[k]!.equals(v)).toBe(true);
+  });
+});
+
+describe("the pass names the child by first name only (M13, owner decision 18 Nov)", () => {
+  it("passMemberName never carries the family name", () => {
+    expect(passMemberName({ firstName: "  Sam " })).toBe("Sam");
+    expect(passMemberName({ firstName: "Sam", lastName: "Rivers" } as { firstName: string })).toBe(
+      "Sam",
+    );
+  });
+
+  it("keeps a first name as typed, with no family name added (ACA-1877)", () => {
+    expect(passMemberName({ firstName: "Layla" }, "ar")).toBe("Layla");
+    expect(passMemberName({ firstName: "Мария" }, "ru")).toBe("Мария");
+    expect(passMemberName({ firstName: "Anne Marie" })).toBe("Anne Marie");
+  });
+
+  it("an empty first name falls back to the neutral Member label in the pass's locale (ACA-1877)", () => {
+    expect(passMemberName({ firstName: "" })).toBe("Member");
+    expect(passMemberName({ firstName: "   " }, "en")).toBe("Member");
+    expect(passMemberName({ firstName: "" }, "ar")).toBe("العضو");
+    expect(passMemberName({ firstName: "\t" }, "ru")).toBe("Участник");
+    expect(passMemberName({ firstName: null })).toBe("Member");
+    expect(passMemberName({})).toBe("Member");
+  });
+
+  it("the fallback face still carries no other name field", () => {
+    const fallback = { ...face, memberName: passMemberName({ firstName: " " }, "en") };
+    const json = JSON.stringify(
+      applePassJson(fallback, { passTypeIdentifier: "p", teamIdentifier: "t" }),
+    );
+    expect(json).toContain('"value":"Member"');
+    expect(json).not.toContain('"value":""');
+  });
+
+  it("the issue endpoint builds the face from passMemberName, not from first + last name", () => {
+    const src = readFileSync(resolve(__dirname, "issue.ts"), "utf8");
+    expect(src).toContain("memberName: passMemberName(athlete, locale)");
+    expect(src).not.toContain("athlete.lastName");
   });
 });

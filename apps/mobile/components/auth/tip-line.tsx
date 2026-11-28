@@ -68,6 +68,7 @@ export function TipLine({ stopped }: { stopped: boolean }) {
     if (!moving) return;
     const id = setTimeout(() => setIndex((i) => (i + 1) % TIP_SLIDES.length), TIP_INTERVAL_MS);
     return () => clearTimeout(id);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `index` is the trigger: each new tip starts its own timer
   }, [moving, index]);
 
   const slide = TIP_SLIDES[index]!;

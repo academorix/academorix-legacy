@@ -11,7 +11,7 @@ import {
 } from "./chatwoot-policy";
 
 /*
- * The Chatwoot web widget for console staff (support.academorix.com, self-hosted in the UAE).
+ * The Chatwoot web widget for console staff (Figentra Desk at desk.figentra.com, self-hosted in the UAE).
  *
  *   - Loaded only while `shouldLoadChatwoot` holds (server says enabled, not a sensitive route, no
  *     impersonation). The SDK script is fetched from the Chatwoot server at run time, once.
@@ -85,7 +85,9 @@ function load(identity: ChatwootIdentityLike, locale: string, rtl: boolean): voi
   s.async = true;
   s.defer = true;
   s.src = chatwootScriptUrl(origin);
-  s.onload = () => w.chatwootSDK?.run({ websiteToken: identity.websiteToken, baseUrl: origin });
+  s.addEventListener("load", () =>
+    w.chatwootSDK?.run({ websiteToken: identity.websiteToken, baseUrl: origin }),
+  );
   document.head.appendChild(s);
   loadedOrigin = origin;
 }

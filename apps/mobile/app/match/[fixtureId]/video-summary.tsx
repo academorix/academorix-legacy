@@ -1,4 +1,4 @@
-import type { HighlightReelView } from "@academorix/api";
+import { anySampleResult, type HighlightReelView } from "@academorix/api";
 import { useFixture, useFixtureHighlights, useFlag, useVideoSummary } from "@academorix/api/react";
 import type { Id, VideoMetricKey } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -11,6 +11,7 @@ import { Icon } from "@/components/ui/icon";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum, Heading } from "@/components/ui/typography";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { orderMetrics, shownMetric, summaryCards } from "@/components/video/video-review";
 import { formatNumber, weekdayDayMonth } from "@/lib/format";
 import * as Haptics from "@/lib/haptics";
@@ -53,7 +54,7 @@ export default function VideoSummaryScreen() {
       : (f?.competitionName ?? null);
   const date = f ? weekdayDayMonth(new Date(f.startsAt)) : null;
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.videoSummary")}>
       {(s) => {
         const cards = summaryCards(s.matches);
         return (
@@ -70,39 +71,43 @@ export default function VideoSummaryScreen() {
                 description={t("mobile.video.empty.body")}
               />
             ) : (
-              cards.map(({ match: m, athlete: a }) => (
-                <Section
-                  key={`${m.matchId}:${a.athleteId}`}
-                  title={a.firstName}
-                  pictogram="athlete"
-                >
-                  <Card className="gap-4">
-                    {title || date ? (
-                      <View className="gap-0.5">
-                        {title ? <Heading className="text-lg">{title}</Heading> : null}
-                        {date ? <Text className="font-body text-sm text-muted">{date}</Text> : null}
+              cards.map(({ match: m, athlete: a }) => {
+                const reel = (reels.data ?? []).find(
+                  (r) => r.athleteId === a.athleteId && r.matchId === m.matchId,
+                );
+                return (
+                  <Section
+                    key={`${m.matchId}:${a.athleteId}`}
+                    title={a.firstName}
+                    pictogram="athlete"
+                  >
+                    <Card className="gap-4">
+                      {/* Per card: the server marks the match's numbers and the child's reel. */}
+                      <SampleResultNotice sample={anySampleResult([m, reel])} />
+                      {title || date ? (
+                        <View className="gap-0.5">
+                          {title ? <Heading className="text-lg">{title}</Heading> : null}
+                          {date ? (
+                            <Text className="font-body text-sm text-muted">{date}</Text>
+                          ) : null}
+                        </View>
+                      ) : null}
+                      <View className="flex-row flex-wrap gap-3">
+                        {orderMetrics(a.metrics).map((v) => (
+                          <MetricTile key={v.metric} metric={v.metric} value={v.value} />
+                        ))}
                       </View>
-                    ) : null}
-                    <View className="flex-row flex-wrap gap-3">
-                      {orderMetrics(a.metrics).map((v) => (
-                        <MetricTile key={v.metric} metric={v.metric} value={v.value} />
-                      ))}
-                    </View>
-                    <Text className="font-body text-xs text-muted">
-                      {t("mobile.video.summary.footnote", {
-                        date: weekdayDayMonth(new Date(m.approvedAt)),
-                        name: a.firstName,
-                      })}
-                    </Text>
-                    <HighlightsRow
-                      fixtureId={fixtureId}
-                      reel={(reels.data ?? []).find(
-                        (r) => r.athleteId === a.athleteId && r.matchId === m.matchId,
-                      )}
-                    />
-                  </Card>
-                </Section>
-              ))
+                      <Text className="font-body text-xs text-muted">
+                        {t("mobile.video.summary.footnote", {
+                          date: weekdayDayMonth(new Date(m.approvedAt)),
+                          name: a.firstName,
+                        })}
+                      </Text>
+                      <HighlightsRow fixtureId={fixtureId} reel={reel} />
+                    </Card>
+                  </Section>
+                );
+              })
             )}
             <View className="flex-row items-start gap-2 px-1">
               <AiMark size={12} />

@@ -218,6 +218,8 @@ describe("coach approval (single use)", () => {
     const q = await video_analysis.highlightQueue(as());
     expect(q.reels.map((x) => x.athleteId).sort()).toEqual([w.p[2]!, w.p[3]!].sort());
     expect(q.reels.find((x) => x.athleteId === w.p[3])!.firstName).toBe("P3");
+    // Cut by the fake clip runner from the fake's analysis: every reel is marked a sample (G-15).
+    expect(q.reels.every((x) => x.sample)).toBe(true);
     expect((await video_analysis.highlightQueue({ authData: w.otherCoach })).reels).toEqual([]);
   });
 
@@ -276,6 +278,7 @@ describe("families", () => {
     );
     expect(g3.reels.map((x) => x.athleteId)).toEqual([w.p[3]]);
     expect(g3.reels[0]!.firstName).toBe("P3");
+    expect(g3.reels[0]!.sample).toBe(true); // the family sees the "Sample result" label too
     expect(JSON.stringify(g3)).not.toContain(w.p[2]!); // the visible teammate: a count, never who
     expect(g3.reels[0]!.othersVisible).toBe(2); // P2 and P4: confirmed and consented
     for (const who of [w.g4, w.guardian, w.adult])
@@ -323,6 +326,54 @@ describe("families", () => {
         await video_analysis.matchDayHighlights({ fixtureId: w.fixtureId }, { authData: w.g3 })
       ).reels.map((x) => x.id),
     ).toEqual([reel.id]);
+  });
+
+  it("two explicit paths: the team's coach plays waiting and approved reels, a family only its own", async () => {
+    const approved = await reelOf(w.p[3] ?? "");
+    const waiting = await reelOf(w.p[2] ?? "");
+    if (!approved || !waiting) throw new Error("the reels of P3 and P2 were not cut");
+    expect(approved.status).toBe("approved");
+    expect(waiting.status).toBe("pending_approval");
+    const av = fakeScan();
+    try {
+      for (const f of await highlightFiles([approved.id, waiting.id]))
+        await onFileUploaded({
+          version: 1,
+          dedupeKey: `t:${f.id}`,
+          tenantId: w.tenantId,
+          fileId: f.id,
+          purpose: f.purpose,
+          ownerId: f.ownerId ?? null,
+          mime: f.mime,
+          sizeBytes: f.sizeBytes,
+          occurredAt: new Date().toISOString(),
+        });
+    } finally {
+      av.restore();
+    }
+    // The coach path: the team's coach, for the approved reel and the one waiting for approval.
+    for (const id of [approved.id, waiting.id]) {
+      const play = await video_analysis.playHighlight({ id }, as());
+      expect(play.url).toBeTruthy();
+      expect(Date.parse(play.expiresAt) - Date.now()).toBeLessThanOrEqual(5 * 60_000 + 1000);
+    }
+    // Another team's coach and another academy's coach are refused on the coach path; the
+    // refusal is not turned into the family path's answer.
+    for (const who of [w.otherCoach, B.coach])
+      for (const id of [approved.id, waiting.id])
+        expect(await code(video_analysis.playHighlight({ id }, { authData: who }))).toBe(
+          "not_found",
+        );
+    // The family path: their own child's approved reel, never one still waiting.
+    expect(
+      (await video_analysis.playHighlight({ id: approved.id }, { authData: w.g3 })).url,
+    ).toEqual(expect.any(String));
+    expect(await code(video_analysis.playHighlight({ id: waiting.id }, { authData: w.g3 }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(video_analysis.playHighlight({ id: waiting.id }, { authData: w.adult })),
+    ).toBe("not_found");
   });
 
   it("the notification names no child and carries nothing from the reel", async () => {

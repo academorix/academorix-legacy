@@ -15,6 +15,8 @@ import { warn } from "encore.dev/log";
 import { ai, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { authAs } from "../../lib/synthetic-auth";
+import { noticeCoach } from "./analysis-notice.function";
 import {
   calibrationOn,
   consentedAthletes,
@@ -46,6 +48,7 @@ import {
 } from "./allowance";
 import { deadlineFor, workerSpecOf } from "./batch-plan";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
+import { isSampleResult, resultRun } from "./sample-result";
 import type {
   VideoIdentitiesWire,
   VideoIdentityWire,
@@ -107,8 +110,19 @@ export async function latestJob(em: Em, matchId: string): Promise<VideoJob | nul
   return em.findOne(VideoJobRow, { matchId: matchId as never }, { orderBy: { createdAt: "desc" } });
 }
 
+/**
+ * Whether the match's result was made by the demo engine (`sample-result.ts`): the runner of the
+ * run whose output the match shows. Every read of a match's analysis output carries it.
+ */
+export async function matchSample(em: Em, matchId: string): Promise<boolean> {
+  const runs = await em.find(VideoJobRow, { matchId: matchId as never });
+  return isSampleResult(resultRun(runs)?.runner);
+}
+
 export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> {
   const job = await latestJob(em, m.id);
+  const tries = await em.count(VideoJobRow, { matchId: m.id as never });
+  const sample = await matchSample(em, m.id);
   const ids = await em.find(VideoTrackIdentityRow, { matchId: m.id as never });
   const ours = ids.filter((t) => isOurs(m, t));
   // Only for jobs from before the Video Analytics allowance, which still carry credits.
@@ -131,6 +145,8 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
     createdAt: m.createdAt.toISOString(),
     approvedAt: iso(m.approvedAt),
     job: job ? jobWire(job) : null,
+    tries,
+    lastTryAt: iso(job?.createdAt),
     creditsPerMatchMinute: perMinute,
     counts: {
       tracks: ours.length,
@@ -138,6 +154,7 @@ export async function matchWire(em: Em, m: VideoMatch): Promise<VideoMatchWire> 
       toConfirm: ours.filter((t) => !t.athleteId && t.suggestedAthleteId).length,
     },
     confidenceThreshold: VIDEO_FAMILY_CONFIDENCE,
+    sample,
   };
 }
 
@@ -203,6 +220,7 @@ export async function identitiesWire(
     roster,
     notConsented: roster.filter((r) => !r.consented).length,
     playerStats: statsOn,
+    sample: await matchSample(em, m.id),
   };
 }
 
@@ -421,16 +439,37 @@ export async function startWorkflow(
 }
 
 async function failJob(tenantId: string, jobId: string, errorCode: string) {
-  await inTenant(tenantId, async (em) => {
+  const moved = await inTenant(tenantId, async (em) => {
     const j = await em.findOne(VideoJobRow, { id: jobId as never });
-    if (!j) return;
+    if (!j) return null;
+    const wasOpen = j.status === "queued" || j.status === "running";
     j.status = "failed";
     j.errorCode = errorCode;
     j.finishedAt = new Date();
     const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
     if (m && m.status === "processing") m.status = "failed";
     await em.flush();
+    return wasOpen && m
+      ? {
+          matchId: m.id as string,
+          fixtureId: m.fixtureId as string,
+          startedBy: j.startedBy ?? null,
+        }
+      : null;
   });
+  // The coach is told once the failure is stored (best effort; the dedupe key covers a replay).
+  if (moved)
+    await noticeCoach(
+      {
+        ...authAs({
+          tenantID: tenantId,
+          ...(moved.startedBy ? { userID: moved.startedBy } : {}),
+          name: "Video analysis",
+        }),
+        tenantID: tenantId,
+      },
+      { jobId, outcome: "failed", ...moved },
+    );
 }
 
 /**
@@ -475,7 +514,7 @@ export async function ingestResult(
   for (const x of fixture.roster)
     if (x.jersey !== null && consented.has(x.athleteId)) byNumber.set(x.jersey, x.athleteId);
 
-  await inTenant(a.tenantID, async (em) => {
+  const fixtureId = await inTenant(a.tenantID, async (em) => {
     const m = await em.findOneOrFail(VideoMatchRow, { id: job.matchId as never });
     await em.nativeDelete(VideoTrackIdentityRow, { matchId: m.id as never });
     await em.nativeDelete(VideoEventRow, { matchId: m.id as never });
@@ -518,6 +557,11 @@ export async function ingestResult(
         xM: e.xM,
         yM: e.yM,
         confidence: e.confidence,
+        source: "detected",
+        editedBy: null,
+        editedAt: null,
+        removedAt: null,
+        removedBy: null,
       });
     // Heat maps are per-player numbers: our side's tracks only, like the metrics below.
     for (const h of heatmaps.filter((y) => oursIds.has(y.trackId)))
@@ -568,6 +612,15 @@ export async function ingestResult(
     j.credits = 0;
     j.finishedAt = new Date();
     await em.flush();
+    return m.fixtureId as string;
+  });
+  // Ready for review: the coach who started it is told (best effort, once per job).
+  await noticeCoach(a, {
+    jobId,
+    matchId: job.matchId as string,
+    fixtureId,
+    outcome: "ready",
+    startedBy: job.startedBy ?? null,
   });
 }
 

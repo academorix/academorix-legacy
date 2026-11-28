@@ -1,6 +1,6 @@
 import type { AudienceView } from "@academorix/api";
 import { useAudiences } from "@academorix/api/react";
-import { Plus } from "@gravity-ui/icons";
+import { FileArrowUp, Plus } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
@@ -29,40 +29,7 @@ export function AudiencesView() {
     module: "M10",
     list: { ...q, data: q.data?.items },
   });
-  const columns: readonly ResourceColumn<AudienceView>[] = [
-    {
-      id: "name",
-      header: t("marketing.audience.name"),
-      isPrimary: true,
-      sortable: true,
-      value: (r) => r.name,
-      cell: (r) => <span className="font-semibold">{r.name}</span>,
-    },
-    {
-      id: "filters",
-      header: t("marketing.audience.filters"),
-      card: "subtitle",
-      value: (r) => r.description,
-    },
-    {
-      id: "count",
-      header: t("marketing.audience.lastCount"),
-      align: "end",
-      sortable: true,
-      card: "field",
-      value: (r) => r.lastCount ?? -1,
-      cell: (r) => (r.lastCount === null ? "—" : n(r.lastCount)),
-    },
-    {
-      id: "updated",
-      header: t("marketing.common.updated"),
-      align: "end",
-      sortable: true,
-      card: "field",
-      value: (r) => r.updatedAt,
-      cell: (r) => <time dateTime={r.updatedAt}>{when(r.updatedAt)}</time>,
-    },
-  ];
+  const columns = audienceColumns(t, n, when);
   const audienceKpis: readonly KpiSpec<AudienceView>[] = useMemo(
     () => [
       {
@@ -97,10 +64,19 @@ export function AudiencesView() {
       <PageHeader
         actions={
           mayManage ? (
-            <Button onPress={() => void navigate("/marketing/audiences/new")}>
-              <Plus aria-hidden className="size-4" />
-              {t("marketing.audience.new")}
-            </Button>
+            <div className="flex flex-wrap gap-2">
+              <Button
+                variant="secondary"
+                onPress={() => void navigate("/marketing/audiences/import")}
+              >
+                <FileArrowUp aria-hidden className="size-4" />
+                {t("marketing.import.open")}
+              </Button>
+              <Button onPress={() => void navigate("/marketing/audiences/new")}>
+                <Plus aria-hidden className="size-4" />
+                {t("marketing.audience.new")}
+              </Button>
+            </div>
           ) : null
         }
         description={t("marketing.audience.pageDescription")}
@@ -127,4 +103,46 @@ export function AudiencesView() {
       />
     </div>
   );
+}
+
+/** The audiences table columns. Module-level: its cells are not components defined during render. */
+function audienceColumns(
+  t: ReturnType<typeof useT>,
+  n: ReturnType<typeof useFormatNumber>,
+  when: ReturnType<typeof useFormatDateTime>,
+): readonly ResourceColumn<AudienceView>[] {
+  return [
+    {
+      id: "name",
+      header: t("marketing.audience.name"),
+      isPrimary: true,
+      sortable: true,
+      value: (r) => r.name,
+      cell: (r) => <span className="font-semibold">{r.name}</span>,
+    },
+    {
+      id: "filters",
+      header: t("marketing.audience.filters"),
+      card: "subtitle",
+      value: (r) => r.description,
+    },
+    {
+      id: "count",
+      header: t("marketing.audience.lastCount"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.lastCount ?? -1,
+      cell: (r) => (r.lastCount === null ? "—" : n(r.lastCount)),
+    },
+    {
+      id: "updated",
+      header: t("marketing.common.updated"),
+      align: "end",
+      sortable: true,
+      card: "field",
+      value: (r) => r.updatedAt,
+      cell: (r) => <time dateTime={r.updatedAt}>{when(r.updatedAt)}</time>,
+    },
+  ];
 }

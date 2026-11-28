@@ -27,6 +27,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
 import { activity } from "~encore/clients";
 
+import { medicalAccessed } from "../../care/medical/events";
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard, logInternal, rowFailureReason, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -34,6 +35,7 @@ import {
   contentKey,
   failOnRunProblems,
   JobFailure,
+  jobOfIdempotencyKey,
   queueJob,
   rowRun,
   runInline,
@@ -52,7 +54,8 @@ import {
   type Caller,
 } from "./access";
 import { recordAudit } from "./audit-publish";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { peopleJobRequested, type AthleteRegisteredV1 } from "./events";
 import {
   actorOf,
@@ -94,6 +97,8 @@ import {
   adminRow,
   athleteEligibility,
   athleteWire,
+  athleteWireForStaff,
+  staffMayReadMedicalNotes,
   consentSummary,
   documentViews,
   eligibilityFor,
@@ -233,6 +238,33 @@ const byName = (x: AdminAthleteRowWire, y: AdminAthleteRowWire) =>
   x.athlete.firstName.localeCompare(y.athlete.firstName) ||
   x.athlete.id.localeCompare(y.athlete.id);
 
+/**
+ * Medical staff reading an athlete's free-text notes: the audit chain gets `record.viewed` and the
+ * family's "who viewed my child's data" log gets its line (safety subscribes to `medicalAccessed`,
+ * as for the card). Nothing is written when the caller may not read the notes or there are none.
+ */
+async function logMedicalNotesRead(a: Caller, athlete: Athlete): Promise<void> {
+  if (!athlete.medicalNotes || !staffMayReadMedicalNotes(a, athlete)) return;
+  await recordAudit(a, a.tenantID, {
+    action: "record.viewed",
+    scopePath: athlete.scopePath,
+    target: { type: "athlete", id: athlete.id, label: athlete.firstName, athleteId: athlete.id },
+    reason: "Medical staff (athlete medical notes)",
+  });
+  await medicalAccessed.publish({
+    version: 1,
+    dedupeKey: newPublicId("event"),
+    tenantId: a.tenantID,
+    athleteId: athlete.id,
+    actorUserId: a.userID,
+    actorName: a.displayName,
+    actorRole: a.grants.find((g) => g.role)?.role ?? "staff",
+    reason: "Medical staff (athlete medical notes)",
+    eventId: null,
+    occurredAt: new Date().toISOString(),
+  });
+}
+
 /** `adminAthlete` — the console athlete page. Staff with `athletes.view` on the athlete. */
 export const getAthlete = api(
   { expose: true, auth: true, method: "GET", path: "/people/athletes/:id" },
@@ -254,8 +286,9 @@ export const getAthlete = api(
         );
         const p = athlete.scopePath;
         const write = can(a, "athletes.edit", p);
+        await logMedicalNotesRead(a, athlete);
         return {
-          athlete: athleteWire(athlete),
+          athlete: athleteWireForStaff(a, athlete, v.childIds.has(athlete.id)),
           age: ageOn(athlete.dateOfBirth, new Date()),
           lastStatusChange: last
             ? {
@@ -326,6 +359,7 @@ export const athleteProfile = api(
         // What this viewer may read of the record is decided once, in `viewerParts` (the account
         // data export reuses it).
         const parts = viewerParts(b, athlete.id, kind, v, new Date());
+        if (kind === "staff") await logMedicalNotesRead(a, athlete);
         return {
           athlete: parts.athlete,
           age: ageOn(athlete.dateOfBirth, new Date()),
@@ -668,7 +702,7 @@ export async function createAthleteFlow(
     const v = await loadViewer(em, a);
     const b = await loadBundle(em, [athlete.id]);
     return {
-      athlete: athleteWire(b.athletes.get(athlete.id)!),
+      athlete: athleteWireForStaff(a, b.athletes.get(athlete.id)!, v.childIds.has(athlete.id)),
       guardians: guardianViews(b, athlete.id),
       documents: documentViews(b, athlete.id, v),
       enrollment: enrollment ? enrollmentWire(enrollment) : null,
@@ -804,7 +838,7 @@ export const updateAthlete = api(
         },
         async () => {
           const orm = await getOrm();
-          const { athlete, before } = await withTenant(orm, a, async (em) => {
+          const { athlete, before, ownChild } = await withTenant(orm, a, async (em) => {
             // One editor of this athlete at a time, so two saves can't both pass the check.
             await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
               `people:athlete:${a.tenantID}:${req.id}`,
@@ -821,6 +855,16 @@ export const updateAthlete = api(
               throw coded.aborted(
                 "people_someone_else_changed_this_athlete_reload_and",
                 "someone else changed this athlete — reload and try again",
+              );
+            // Naming the notes replaces what medical staff wrote: only a holder of the card's
+            // edit permission may (a desk user who cannot read the note must not overwrite it).
+            if (
+              req.patch.medicalNotes !== undefined &&
+              !can(a, "medical.profile.edit", athlete.scopePath)
+            )
+              throw coded.permissionDenied(
+                "people_medical_notes_need_medical_staff",
+                "medical notes can only be changed by medical staff",
               );
             const named = PROFILE_FIELDS.filter((f) => req.patch[f] !== undefined);
             const next = { ...before, ...req.patch };
@@ -859,7 +903,7 @@ export const updateAthlete = api(
               athlete.updatedAt = new Date();
             }
             await em.flush();
-            return { athlete, before };
+            return { athlete, before, ownChild: v.childIds.has(athlete.id) };
           });
           const after = athleteWire(athlete);
           await recordAudit(a, a.tenantID, {
@@ -873,8 +917,9 @@ export const updateAthlete = api(
             },
             changes: PROFILE_FIELDS.filter((f) => before[f] !== after[f]).map((f) => ({
               field: f,
-              before: before[f],
-              after: after[f],
+              // Special-category text: the audit records that it changed, never the text.
+              before: f === "medicalNotes" ? null : before[f],
+              after: f === "medicalNotes" ? "changed" : after[f],
               class: f === "medicalNotes" ? "special" : "pii",
             })),
             idempotencyKey: req.idempotencyKey,
@@ -885,7 +930,8 @@ export const updateAthlete = api(
               recordChange(a.tenantID, athlete.scopePath, "athlete", athlete.id, "update"),
             ),
           );
-          return after;
+          await logMedicalNotesRead(a, athlete);
+          return athleteWireForStaff(a, athlete, ownChild);
         },
       );
     }),
@@ -1025,11 +1071,12 @@ export const setAthleteStatus = api(
               req.reason,
               actorOf(a),
             );
-            return { athlete, ...r };
+            return { athlete, ownChild: v.childIds.has(athlete.id), ...r };
           });
           await afterStatus(a, r.athlete, r.from, r.ended, req.reason, req.idempotencyKey);
           await publishAthleteUpdated(a.tenantID, r.athlete.id);
-          return athleteWire(r.athlete);
+          await logMedicalNotesRead(a, r.athlete);
+          return athleteWireForStaff(a, r.athlete, r.ownChild);
         },
       );
     }),
@@ -1189,6 +1236,16 @@ export const importAthletes = api(
           "people_file_is_too_large_2",
           "the file is too large (2 MB max)",
         );
+      // The same key for a different file is a mistake, never a replay: refused before the
+      // response cache can answer the first file's result (the durable job holds the file's key).
+      if (!req.dryRun)
+        await jobOfIdempotencyKey({
+          jobs,
+          actor: a,
+          kind: "import",
+          idempotencyKey: req.idempotencyKey,
+          dedupeKey: `importAthletes:${contentKey(req.csv)}`,
+        });
       return idempotent(
         idempotencyStore,
         {
@@ -1209,6 +1266,25 @@ export const importAthletes = api(
               incomplete: [],
               jobId: null,
               queued: false,
+            };
+          // A replay of a queued import answers its first job, found by the key in notifications
+          // (durable; the response cache above is best effort and may have lost the answer).
+          const first = await jobOfIdempotencyKey({
+            jobs,
+            actor: a,
+            kind: "import",
+            idempotencyKey: req.idempotencyKey,
+            dedupeKey: `importAthletes:${contentKey(req.csv)}`,
+          });
+          if (first)
+            return {
+              report: wire,
+              dryRun: false,
+              created: [],
+              failed: [],
+              incomplete: [],
+              jobId: first,
+              queued: true,
             };
           if (report.fileErrors.length)
             throw coded.failedPrecondition("people_failed_precondition", report.fileErrors[0]!);
@@ -1236,6 +1312,7 @@ export const importAthletes = api(
               link: IMPORT_LINK,
               service: "people",
               ...keys,
+              idempotencyKey: req.idempotencyKey,
               op: "importAthletes",
               input: { csv: req.csv, ...opts },
               publish: (m) => peopleJobRequested.publish(m),

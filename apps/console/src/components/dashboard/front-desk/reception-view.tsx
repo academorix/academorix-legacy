@@ -18,19 +18,38 @@ import {
   CreditCard,
   Display,
   PersonPlus,
+  ShieldCheck,
   ShieldExclamation,
   Ticket,
 } from "@gravity-ui/icons";
 import { Button, Chip } from "@heroui/react";
 import { useState } from "react";
 import { useNavigate } from "react-router";
+import {
+  ActionButton,
+  AttentionChip,
+  Notice,
+  placeActions,
+  useActionRunner,
+  type ActionDef,
+} from "@/components/platform";
+import {
+  bulkCheckIn,
+  checkInCost,
+  filterSessions,
+  foundCount,
+  pickupNeedsAttention,
+  pickupStance,
+  rowPlan,
+  waitingForPickup,
+} from "./desk-board-model";
 import { KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { errorText, NoAccess } from "../commerce/kit";
 import { ModuleChip } from "../crud";
 import { PageShell } from "../layout";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
 import { DeskBranchSelect, DeskIdleNotice } from "./desk-settings";
-import { ArrivalPill, timeOf, useDeskCan } from "./kit";
+import { ArrivalPill, timeOf, useBoardAccess, useDeskCan } from "./kit";
 import { TillPanel } from "./till-panel";
 import { useConsoleSession } from "@/lib/console-session";
 import { useDeskIdleSignOut } from "@/lib/desk-idle";
@@ -50,7 +69,7 @@ import { PickupSheet, type PickupTarget } from "./pickup-sheet";
 const PHASE_ORDER: readonly SessionPhase[] = ["arriving", "live", "upcoming", "finished"];
 export function ReceptionView() {
   const t = useT();
-  const allowed = useDeskCan("reception.use");
+  const allowed = useBoardAccess();
   const navigate = useNavigate();
   // The press that opens the station is recorded for this member in this academy (lib/kiosk-lock.ts).
   const owner = stationOwner(useConsoleSession().me);
@@ -59,8 +78,8 @@ export function ReceptionView() {
   const desk = useDeskBranch(selectable, allowed.can);
   const board = useReceptionBoard(undefined, allowed.can && desk.ready, desk.branchId);
   // An unused desk signs out after the academy's (or this branch's) kiosk time.
-  const idleMinutes = useKioskAutoSignOutMinutes(desk.branchId, allowed.can);
-  const idle = useDeskIdleSignOut(idleMinutes, allowed.can);
+  const idleMinutes = useKioskAutoSignOutMinutes(desk.branchId, allowed.desk);
+  const idle = useDeskIdleSignOut(idleMinutes, allowed.desk);
   const [q, setQ] = useState("");
   // The check-in station and the schedule are windows of their own (desktop) or a page / tab (browser).
   const openWindow = (open: () => Promise<void>) =>
@@ -83,7 +102,7 @@ export function ReceptionView() {
           <ModuleChip module="M9" status="live" />
           <DeskBranchSelect desk={desk} />
           {/* Browser-only for launch: the desktop shell does not confine the station yet. */}
-          {!isDesktop() ? (
+          {allowed.desk && !isDesktop() ? (
             <Button
               variant="secondary"
               onPress={() =>
@@ -120,12 +139,16 @@ export function ReceptionView() {
           ? `${formatWeekday(new Date(`${b.date}T12:00:00`))} · ${t("console.rest.reception.sessions", { count: sessions.length })}`
           : t("console.rest.reception.description")
       }
-      search={{
-        value: q,
-        onChange: setQ,
-        label: t("console.rest.reception.findWalkIn"),
-        placeholder: t("console.rest.reception.findWalkInPlaceholder"),
-      }}
+      search={
+        allowed.desk
+          ? {
+              value: q,
+              onChange: setQ,
+              label: t("console.rest.reception.findWalkIn"),
+              placeholder: t("console.rest.reception.findWalkInPlaceholder"),
+            }
+          : undefined
+      }
       title={t("console.rest.reception.title")}
       variant="list"
     >
@@ -142,10 +165,10 @@ export function ReceptionView() {
                   ? t("console.rest.reception.visitorAlerts", { count: b.visitorAlerts })
                   : undefined
               }
-              href="/front-desk/visitors"
+              href={allowed.desk ? "/front-desk/visitors" : undefined}
               label={t("console.rest.reception.visitorsOnSite")}
               tone={b.visitorAlerts ? "danger" : undefined}
-              value={b.visitorsOnSite}
+              value={allowed.desk ? b.visitorsOnSite : null}
             />
             <MetricKpi
               href={b.can.approvals ? "/front-desk/approvals" : undefined}
@@ -178,10 +201,19 @@ export function ArrivalsBoard({
   const t = useT();
   const [pickupFor, setPickupFor] = useState<PickupTarget | null>(null);
   const b = board.data;
-  const sessions = (b?.sessions ?? []).filter((s) => !s.cancelled);
-  const cancelled = (b?.sessions ?? []).filter((s) => s.cancelled);
+  // A search narrows the board at once (names, team, session); the lookup below reaches
+  // people who are not on today's board.
+  const searching = q.trim().length > 0;
+  const narrowed = filterSessions(b?.sessions ?? [], q);
+  const sessions = narrowed.filter((s) => !s.cancelled);
+  const cancelled = narrowed.filter((s) => s.cancelled);
   return (
     <>
+      {searching && b ? (
+        <p aria-live="polite" className="type-small text-muted" role="status">
+          {t("console.frontDesk.board.found", { count: foundCount(sessions) })}
+        </p>
+      ) : null}
       {q.trim().length >= 2 ? (
         <WalkIns
           canCheckIn={!!b?.can.checkIn}
@@ -197,7 +229,7 @@ export function ArrivalsBoard({
       {!b && board.isPending ? (
         <RowsSkeleton label={t("console.rest.reception.loadingSessions")} />
       ) : null}
-      {b && sessions.length === 0 ? (
+      {b && sessions.length === 0 && !searching ? (
         <Panel title={t("console.rest.reception.sessionsTitle")}>
           <EmptyState
             illustration="empty-schedule"
@@ -248,7 +280,7 @@ function SessionCard({
   onPickup: (row: ArrivalRow | null) => void;
 }) {
   const t = useT();
-  const checkIn = useDeskCheckIn();
+  const checkIn = useDeskCheckIn({ networkMode: "always" });
   const mark = async (ids: readonly string[], stage: "arrived" | "checked_in") => {
     try {
       await checkIn.mutateAsync({ eventId: s.eventId, athleteIds: ids as Id<"athlete">[], stage });
@@ -264,34 +296,65 @@ function SessionCard({
       notify.danger(t("console.rest.reception.checkInFailed"), { description: errorText(e) });
     }
   };
-  const waiting = s.arrivals.filter((a) => a.state === "arrived");
-  const expected = s.arrivals.filter((a) => a.state === "expected");
+  const plan = bulkCheckIn(s.arrivals);
+  const target = s.arrivals.filter((a) => plan.ids.includes(a.athleteId));
+  const waitingPickup = waitingForPickup(s.arrivals);
+  // The action system: one athlete is free; a group is confirmed in place and names how many.
+  const runner = useActionRunner();
+  const defs: ActionDef<ArrivalRow>[] = [
+    {
+      id: "check-in-all",
+      label:
+        plan.basis === "arrived"
+          ? t("console.rest.reception.checkInArrived", { count: target.length })
+          : t("console.rest.reception.checkInAll"),
+      icon: <CircleCheck aria-hidden className="size-4" />,
+      needs: "many",
+      cost: checkInCost(target.length),
+      spots: ["bulk"],
+      allowed: s.canCheckIn,
+      subject: () => s.title,
+      run: async (rows) => {
+        await checkIn.mutateAsync({
+          eventId: s.eventId,
+          athleteIds: rows.map((a) => a.athleteId),
+          stage: "checked_in",
+        });
+        notify.success(t("console.rest.reception.checkedIn"), {
+          description: `${t("console.rest.reception.athletes", { count: rows.length })} · ${s.title}`,
+        });
+      },
+    },
+  ];
+  const placed = placeActions(defs, "bulk", target)[0];
 
   return (
     <Panel
       action={
-        s.canCheckIn && (waiting.length || expected.length) ? (
-          <Button
-            isPending={checkIn.isPending}
+        placed ? (
+          <ActionButton
+            placed={placed}
+            records={target}
+            runner={runner}
             size="sm"
+            spot="bulk"
             variant="secondary"
-            onPress={() =>
-              void mark(
-                (waiting.length ? waiting : expected).map((a) => a.athleteId),
-                "checked_in",
-              )
-            }
-          >
-            <CircleCheck aria-hidden className="size-4" />
-            {waiting.length
-              ? t("console.rest.reception.checkInArrived", { count: waiting.length })
-              : t("console.rest.reception.checkInAll")}
-          </Button>
+          />
         ) : null
       }
       description={`${timeOf(s.startsAt)}–${timeOf(s.endsAt)} · ${s.venue} · ${s.branchName}`}
       title={`${s.title} · ${s.teamName}`}
     >
+      {waitingPickup > 0 ? (
+        <Notice
+          className="mb-3"
+          icon={ShieldExclamation}
+          kind="warning"
+          title={t("console.frontDesk.pickup.waitingTitle", { count: waitingPickup })}
+        >
+          {t("console.frontDesk.pickup.waitingBody")}
+        </Notice>
+      ) : null}
       <p className="type-small mb-2 text-muted tabular-nums">
         {t("console.rest.reception.counts", {
           here: s.counts.here,
@@ -304,56 +367,80 @@ function SessionCard({
         className="divide-y divide-separator"
         aria-label={t("console.rest.reception.arrivalsFor", { title: s.title })}
       >
-        {s.arrivals.map((a) => (
-          <li key={a.athleteId} className="flex flex-wrap items-center gap-2 py-2">
-            <span className="min-w-0 flex-1 font-medium">
-              {a.name}
-              {a.hasMedicalAlert ? (
-                <span className="type-small ms-2 text-warning">
-                  <ShieldExclamation aria-hidden className="me-0.5 inline size-3" />
-                  {t("console.rest.reception.medicalAlert")}
-                </span>
+        {s.arrivals.map((a) => {
+          const can = rowPlan(a, s.canCheckIn);
+          const stance = pickupStance(a);
+          return (
+            <li key={a.athleteId} className="flex flex-wrap items-center gap-2 py-2">
+              <span className="min-w-0 flex-1 font-medium">
+                {a.name}
+                {a.hasMedicalAlert ? (
+                  <span className="type-small ms-2 text-warning-text">
+                    <ShieldExclamation aria-hidden className="me-0.5 inline size-3" />
+                    {t("console.rest.reception.medicalAlert")}
+                  </span>
+                ) : null}
+                {a.pickedUpBy ? (
+                  <span className="type-small block text-muted">{a.pickedUpBy}</span>
+                ) : null}
+                {stance === "ready" ? (
+                  <span className="type-small block text-muted">
+                    <ShieldCheck aria-hidden className="me-1 inline size-3" />
+                    {t("console.frontDesk.pickup.onList", { count: a.pickupList.length })}
+                  </span>
+                ) : null}
+              </span>
+              {pickupNeedsAttention(stance) ? (
+                <AttentionChip
+                  label={
+                    stance === "no_collectors"
+                      ? t("console.frontDesk.pickup.noCollectors")
+                      : t("console.frontDesk.pickup.waiting")
+                  }
+                  status={stance === "no_collectors" ? "blocked" : "action_required"}
+                />
               ) : null}
-              {a.pickedUpBy ? (
-                <span className="type-small block text-muted">{a.pickedUpBy}</span>
+              {/* A name search at the station (no member of staff saw the child) says so (review P5). */}
+              <ArrivalPill
+                label={
+                  a.state === "arrived" && a.source === "station"
+                    ? t("console.rest.reception.arrivedAtStation")
+                    : undefined
+                }
+                state={a.state}
+              />
+              {can.markArrived ? (
+                <Button
+                  isPending={checkIn.isPending}
+                  size="sm"
+                  variant="tertiary"
+                  onPress={() => void mark([a.athleteId], "arrived")}
+                >
+                  {t("console.rest.reception.arrived")}
+                </Button>
               ) : null}
-            </span>
-            {/* A name search at the station (no member of staff saw the child) says so (review P5). */}
-            <ArrivalPill
-              label={
-                a.state === "arrived" && a.source === "station"
-                  ? t("console.rest.reception.arrivedAtStation")
-                  : undefined
-              }
-              state={a.state}
-            />
-            {s.canCheckIn && a.state === "expected" ? (
-              <Button
-                isPending={checkIn.isPending}
-                size="sm"
-                variant="tertiary"
-                onPress={() => void mark([a.athleteId], "arrived")}
-              >
-                {t("console.rest.reception.arrived")}
-              </Button>
-            ) : null}
-            {s.canCheckIn && (a.state === "expected" || a.state === "arrived") ? (
-              <Button
-                isPending={checkIn.isPending}
-                size="sm"
-                variant="secondary"
-                onPress={() => void mark([a.athleteId], "checked_in")}
-              >
-                {t("console.rest.reception.checkIn")}
-              </Button>
-            ) : null}
-            {s.canCheckIn && ["arrived", "checked_in", "in_session", "done"].includes(a.state) ? (
-              <Button size="sm" variant="tertiary" onPress={() => onPickup(a)}>
-                {t("console.rest.reception.pickup")}
-              </Button>
-            ) : null}
-          </li>
-        ))}
+              {can.checkIn ? (
+                <Button
+                  isPending={checkIn.isPending}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => void mark([a.athleteId], "checked_in")}
+                >
+                  {t("console.rest.reception.checkIn")}
+                </Button>
+              ) : null}
+              {can.pickup ? (
+                <Button
+                  size="sm"
+                  variant={pickupNeedsAttention(stance) ? "secondary" : "tertiary"}
+                  onPress={() => onPickup(a)}
+                >
+                  {t("console.rest.reception.pickup")}
+                </Button>
+              ) : null}
+            </li>
+          );
+        })}
       </ul>
       {s.canCheckIn ? (
         <div className="mt-3">
@@ -362,6 +449,7 @@ function SessionCard({
           </Button>
         </div>
       ) : null}
+      {runner.host}
     </Panel>
   );
 }
@@ -382,7 +470,7 @@ function WalkIns({
   const t = useT();
   const navigate = useNavigate();
   const found = useWalkInLookup(q);
-  const checkIn = useDeskCheckIn();
+  const checkIn = useDeskCheckIn({ networkMode: "always" });
   const leads = useDeskCan("leads.manage");
   const doCheckIn = async (m: WalkInMatch) => {
     if (!m.todaySession) return;

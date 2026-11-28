@@ -20,10 +20,12 @@ import {
   Tag,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Chip, Tabs } from "@heroui/react";
+import { Button, ListBox, Tabs } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { Panel } from "@/components/panel";
+import { CountChip } from "@/components/count-chip";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import {
@@ -202,10 +204,7 @@ function Board({
       ) : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(300px,380px)_minmax(0,1fr)]">
         <div className="space-y-4">
-          <section
-            aria-label={w("queueTitle")}
-            className="space-y-3 rounded-surface border border-separator bg-surface p-3"
-          >
+          <Panel aria-label={w("queueTitle")} className="gap-3 p-3">
             <Tabs
               selectedKey={tab}
               onSelectionChange={(k) => {
@@ -240,23 +239,25 @@ function Board({
                     : w("emptyList")}
               </p>
             ) : (
-              <ul className="space-y-2">
+              <ListBox
+                aria-label={w("queueTitle")}
+                className="[&>*+*]:mt-2"
+                disallowEmptySelection
+                selectedKeys={current ? [current.id] : []}
+                selectionMode="single"
+                onSelectionChange={(keys) => {
+                  const id = [...keys][0];
+                  if (id === undefined) return;
+                  setPick(String(id));
+                  setNotice(null);
+                }}
+              >
                 {items.map((item) => (
-                  <li key={item.id}>
-                    <QueueRow
-                      item={item}
-                      selected={item.id === current?.id}
-                      tab={tab}
-                      onPick={() => {
-                        setPick(item.id);
-                        setNotice(null);
-                      }}
-                    />
-                  </li>
+                  <QueueRow key={item.id} item={item} tab={tab} />
                 ))}
-              </ul>
+              </ListBox>
             )}
-          </section>
+          </Panel>
           <HowApprovalWorks />
         </div>
         <div className="min-w-0">
@@ -272,7 +273,7 @@ function Board({
               }}
             />
           ) : tab === "waiting" ? (
-            <section className="rounded-surface border border-separator bg-surface p-6">
+            <Panel className="p-6">
               <FrameEmpty
                 action={
                   queue.asked.length > 0 ? (
@@ -289,11 +290,11 @@ function Board({
                 icon={<CircleCheck aria-hidden className="size-6 text-success" />}
                 title={w("emptyTitle")}
               />
-            </section>
+            </Panel>
           ) : (
-            <section className="rounded-surface border border-separator bg-surface p-6">
+            <Panel className="p-6">
               <p className="text-sm text-muted">{w("pickOne")}</p>
-            </section>
+            </Panel>
           )}
         </div>
       </div>
@@ -302,20 +303,13 @@ function Board({
 }
 
 function Count({ n }: { n: number }) {
-  return (
-    <Chip className="ms-1 tabular-nums" size="sm" variant="soft">
-      {n}
-    </Chip>
-  );
+  return <CountChip className="ms-1" n={n} />;
 }
 
 function HowApprovalWorks() {
   const w = useWebsiteT(approvalsStrings);
   return (
-    <section
-      aria-label={w("howTitle")}
-      className="space-y-2 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("howTitle")} className="gap-2">
       <h2 className="font-heading text-base font-bold uppercase">{w("howTitle")}</h2>
       <ul className="space-y-1.5 text-sm text-muted">
         {(["how1", "how2", "how3", "how4"] as const).map((k) => (
@@ -325,7 +319,7 @@ function HowApprovalWorks() {
           </li>
         ))}
       </ul>
-    </section>
+    </Panel>
   );
 }
 
@@ -366,17 +360,7 @@ function useAskedLine(item: QueueItem, tab: QueueTab): string {
       });
 }
 
-function QueueRow({
-  item,
-  selected,
-  tab,
-  onPick,
-}: {
-  item: QueueItem;
-  selected: boolean;
-  tab: QueueTab;
-  onPick: () => void;
-}) {
+function QueueRow({ item, tab }: { item: QueueItem; tab: QueueTab }) {
   const w = useWebsiteT(approvalsStrings);
   const { formatLocale } = useI18n();
   const [now] = useState(() => Date.now());
@@ -384,14 +368,11 @@ function QueueRow({
   const line = useAskedLine(item, tab);
   const Icon = item.kind === "price" ? Tag : Megaphone;
   return (
-    <Button
-      aria-current={selected ? "true" : undefined}
+    <ListBox.Item
       aria-label={w("openRequest", { name: title })}
-      className={`h-auto w-full min-w-0 items-start justify-start gap-3 whitespace-normal border p-3 text-start font-normal ${
-        selected ? "border-mark bg-surface-secondary" : "border-separator bg-surface"
-      }`}
-      variant="ghost"
-      onPress={onPick}
+      className="h-auto min-w-0 items-start gap-3 whitespace-normal border border-transparent p-3 text-start data-[selected=true]:border-mark data-[selected=true]:bg-surface-secondary"
+      id={item.id}
+      textValue={title}
     >
       <Icon aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <span className="min-w-0 flex-1 space-y-1.5">
@@ -408,7 +389,8 @@ function QueueRow({
           {relativeAge(item.at, now, formatLocale)}
         </span>
       )}
-    </Button>
+      <ListBox.ItemIndicator />
+    </ListBox.Item>
   );
 }
 
@@ -474,10 +456,7 @@ function Detail({
   };
 
   return (
-    <section
-      aria-label={title}
-      className="space-y-5 rounded-surface border border-separator bg-surface p-4 sm:p-5"
-    >
+    <Panel aria-label={title} className="gap-5 sm:p-5">
       {item.kind === "promotion" ? <PromotionHead item={item} /> : <PriceHead item={item} />}
       {submitted ? (
         <p className="text-sm text-muted" dir="auto">
@@ -580,7 +559,7 @@ function Detail({
           }
         />
       ) : null}
-    </section>
+    </Panel>
   );
 }
 

@@ -21,7 +21,7 @@ import { Button, Dropdown, Label, Slider, Tooltip } from "@heroui/react";
 import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { formatTime } from "@/components/dashboard/datetime";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
@@ -55,6 +55,7 @@ import {
 import { LAST_VENUE_KEY, QUALITY_KEY, VIEW_KEY } from "./store";
 import { useOnline, useStored } from "./use-stored";
 import { useVenueCrumb } from "../use-venue-crumb";
+import "../venue-plan.css";
 
 /*
  * The live Venue page (Venue in 3D; VENUE-3D-REQUIREMENTS S1, G7, G8, L1 to L3): the venue as a plan or in
@@ -134,8 +135,10 @@ export function VenueLiveView() {
   const spaces = useMemo(() => (model ? choosableSpaces(model) : []), [model]);
   const levels = model?.buildings.find((b) => b.levels.length > 1)?.levels ?? [];
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a different venue model resets the floor and explode choices
     setLevel(null);
     setExplode(false);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `model` is the trigger: a different venue resets the floor choices
   }, [model]);
 
   // --- Plan or 3D: the person's last choice; a new person starts in 3D on a wide screen, in Plan otherwise
@@ -174,7 +177,7 @@ export function VenueLiveView() {
   const [isLive, setIsLive] = useState(true);
   const [mountedAt] = useState(() => Date.now());
   const [zoneKnown, setZoneKnown] = useState<string | null>(null);
-  const zone = zoneKnown ?? Intl.DateTimeFormat().resolvedOptions().timeZone;
+  const zone = zoneKnown ?? new Intl.DateTimeFormat().resolvedOptions().timeZone;
   const [sliderHour, setSliderHour] = useState<number>(() => sliderNow(zone));
   const [settled, setSettled] = useState(sliderHour);
   useEffect(() => {
@@ -185,11 +188,13 @@ export function VenueLiveView() {
   const live = useVenueLive(model ? venueId : null, at);
   const data = live.data && live.data.venueId === venueId ? live.data : undefined;
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- the academy's time zone arrives with the first live answer
     if (data?.timeZone) setZoneKnown(data.timeZone);
   }, [data?.timeZone]);
   // While Live, the slider shows the academy's own clock (its zone arrives with the first answer).
   useEffect(() => {
     if (!isLive) return;
+    // oxlint-disable-next-line react/set-state-in-effect -- going Live puts the slider on the academy's clock at once, then every minute
     setSliderHour(sliderNow(zone));
     const id = setInterval(() => setSliderHour(sliderNow(zone)), 60_000);
     return () => clearInterval(id);
@@ -384,6 +389,7 @@ export function VenueLiveView() {
         />
         {/* controls: bottom end corner, one stack (W8) */}
         <div className="absolute bottom-3 end-3 flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1 shadow-[var(--overlay-shadow)]">
+          {/* oxlint-disable react/refs -- the zoom buttons read the view ref when pressed, never while rendering */}
           {(
             [
               ["zoomIn", Plus, () => view.current?.zoomBy(0.7)],
@@ -407,6 +413,7 @@ export function VenueLiveView() {
               </Tooltip.Content>
             </Tooltip>
           ))}
+          {/* oxlint-enable react/refs */}
         </div>
       </div>
     );
@@ -454,7 +461,10 @@ export function VenueLiveView() {
 
       {/* the surface column */}
       <section aria-label={surfaceTitle} className="flex min-w-0 flex-1 flex-col">
-        <div className="flex h-12 shrink-0 items-center gap-2 border-b border-separator px-2">
+        {/* One 48 px row while it fits; with the list and the side panel open on a laptop the
+            surface column is narrower than the controls, so the row wraps instead of running the
+            slider, Plan / 3D / Levels and the panel toggle over each other and into the panel. */}
+        <div className="flex min-h-12 shrink-0 flex-wrap items-center gap-x-2 gap-y-1 border-b border-separator px-2 py-1.5">
           <Tooltip delay={300}>
             <Button
               isIconOnly
@@ -551,71 +561,78 @@ export function VenueLiveView() {
             </span>
           ) : null}
           <span className="flex-1" />
-          <ViewSegment
-            ariaLabel={t("console.venue.mode")}
-            options={[
-              { id: "plan", label: t("console.venue.modePlan"), icon: Square },
-              { id: "3d", label: t("console.venue.mode3d"), icon: Cube, isDisabled: Boolean(no3d) },
-              ...(levels.length > 1
-                ? [
-                    {
-                      id: "levels",
-                      label: t("console.venue.modeLevels"),
-                      icon: LayersVertical,
-                      isDisabled: Boolean(no3d),
-                    },
-                  ]
-                : []),
-            ]}
-            size="sm"
-            value={mode === "plan" ? "plan" : lifted ? "levels" : "3d"}
-            onChange={pickView}
-          />
-          {is3d ? (
-            <Dropdown>
+          <span className="flex shrink-0 items-center gap-2 ms-auto">
+            <ViewSegment
+              ariaLabel={t("console.venue.mode")}
+              options={[
+                { id: "plan", label: t("console.venue.modePlan"), icon: Square },
+                {
+                  id: "3d",
+                  label: t("console.venue.mode3d"),
+                  icon: Cube,
+                  isDisabled: Boolean(no3d),
+                },
+                ...(levels.length > 1
+                  ? [
+                      {
+                        id: "levels",
+                        label: t("console.venue.modeLevels"),
+                        icon: LayersVertical,
+                        isDisabled: Boolean(no3d),
+                      },
+                    ]
+                  : []),
+              ]}
+              size="sm"
+              value={mode === "plan" ? "plan" : lifted ? "levels" : "3d"}
+              onChange={pickView}
+            />
+            {is3d ? (
+              <Dropdown>
+                <Button
+                  isIconOnly
+                  aria-label={t("console.venue.quality")}
+                  data-testid="venue-quality"
+                  size="sm"
+                  variant="ghost"
+                >
+                  <Gear aria-hidden className="size-4" />
+                </Button>
+                <Dropdown.Popover placement="bottom end">
+                  <Dropdown.Menu
+                    aria-label={t("console.venue.quality")}
+                    selectedKeys={new Set([quality])}
+                    selectionMode="single"
+                    onAction={(k) => {
+                      const v = String(k);
+                      if (isQuality(v)) storeQuality(v);
+                    }}
+                  >
+                    {QUALITIES.map((q) => (
+                      <Dropdown.Item key={q} id={q} textValue={t(`console.venue.quality.${q}`)}>
+                        <Label>{t(`console.venue.quality.${q}`)}</Label>
+                        <Dropdown.ItemIndicator />
+                      </Dropdown.Item>
+                    ))}
+                  </Dropdown.Menu>
+                </Dropdown.Popover>
+              </Dropdown>
+            ) : null}
+            <Tooltip delay={300}>
               <Button
                 isIconOnly
-                aria-label={t("console.venue.quality")}
-                data-testid="venue-quality"
+                aria-expanded={asideOpen}
+                aria-label={t("console.venue.toggleAside")}
+                isDisabled={!model}
                 size="sm"
                 variant="ghost"
+                onPress={() => openAside(!asideOpen)}
               >
-                <Gear aria-hidden className="size-4" />
+                <LayoutSideContentRight aria-hidden className="size-4 rtl:-scale-x-100" />
               </Button>
-              <Dropdown.Popover placement="bottom end">
-                <Dropdown.Menu
-                  aria-label={t("console.venue.quality")}
-                  selectedKeys={new Set([quality])}
-                  selectionMode="single"
-                  onAction={(k) => {
-                    const v = String(k);
-                    if (isQuality(v)) storeQuality(v);
-                  }}
-                >
-                  {QUALITIES.map((q) => (
-                    <Dropdown.Item key={q} id={q} textValue={t(`console.venue.quality.${q}`)}>
-                      <Label>{t(`console.venue.quality.${q}`)}</Label>
-                      <Dropdown.ItemIndicator />
-                    </Dropdown.Item>
-                  ))}
-                </Dropdown.Menu>
-              </Dropdown.Popover>
-            </Dropdown>
-          ) : null}
-          <Tooltip delay={300}>
-            <Button
-              isIconOnly
-              aria-expanded={asideOpen}
-              aria-label={t("console.venue.toggleAside")}
-              isDisabled={!model}
-              size="sm"
-              variant="ghost"
-              onPress={() => openAside(!asideOpen)}
-            >
-              <LayoutSideContentRight aria-hidden className="size-4 rtl:-scale-x-100" />
-            </Button>
-            <Tooltip.Content>{t("console.venue.toggleAside")}</Tooltip.Content>
-          </Tooltip>
+              <Tooltip.Content>{t("console.venue.toggleAside")}</Tooltip.Content>
+            </Tooltip>
+          </span>
         </div>
 
         {why3d ? (

@@ -72,7 +72,7 @@ export function BrowserFrame({
   flush,
   anchor,
 }: {
-  /** The real host in the address pill: `app.academorix.com`, `<slug>.academorix.com`. */
+  /** The real host in the address pill: `console.academorix.com`, `<slug>.academorix.com`. */
   url?: string;
   theme?: FrameTheme;
   children: ReactNode;
@@ -364,7 +364,7 @@ export function EmailFrame({
   );
 }
 
-/** The stage: a component or a fragment shown without a device, on a surface panel. */
+/** The stage: a component or a fragment shown without a device, on the page's ground with a hairline. */
 export function Stage({
   children,
   grid,

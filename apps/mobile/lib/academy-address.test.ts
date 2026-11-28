@@ -9,10 +9,11 @@ describe("workspaceSlugOf", () => {
     expect(workspaceSlugOf("https://kouta-sandbox.academorix.com/sign-in?x=1")).toBe(
       "kouta-sandbox",
     );
-    expect(workspaceSlugOf("https://app.academorix.com/?workspace=kouta")).toBe("kouta");
+    expect(workspaceSlugOf("https://console.academorix.com/?workspace=kouta")).toBe("kouta");
   });
   it("refuses platform hosts, other domains and malformed slugs", () => {
     expect(workspaceSlugOf("")).toBeNull();
+    expect(workspaceSlugOf("console.academorix.com")).toBeNull();
     expect(workspaceSlugOf("app.academorix.com")).toBeNull();
     expect(workspaceSlugOf("kouta.console.academorix.com")).toBeNull();
     expect(workspaceSlugOf("example.com")).toBeNull();

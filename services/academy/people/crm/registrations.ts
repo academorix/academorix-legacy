@@ -36,11 +36,13 @@ import {
 import {
   AthleteRow,
   GuardianRow,
+  LeadActivityRow,
   LeadRow,
   OfferRow,
   RegistrationRow,
   TeamRefRow,
   WaitlistEntryRow,
+  type LeadEntity,
   type RegistrationEntity,
   type TeamRef,
 } from "../entities";
@@ -143,7 +145,7 @@ export const publicTeamLabel = (t: Pick<TeamRef, "ageGroup" | "level">, fallback
 
 async function options(
   em: EntityManager,
-  academyName: string,
+  academyNameInner: string,
   form: RegistrationFormWire | null,
   /**
    * Whether the caller may see this team as staff do (real name, however small). The public link
@@ -179,7 +181,7 @@ async function options(
       teams: rows,
     });
   }
-  return { academyName, programmes, form };
+  return { academyName: academyNameInner, programmes, form };
 }
 
 async function academyName(tenantId: string): Promise<string> {
@@ -252,6 +254,47 @@ export interface SubmitRequest {
   referralCode?: string | null;
   /** Row 12.37: answers to the academy's own questions (`form` in the options), when it has some. */
   form?: { key: string; version: number; answers: Record<string, unknown> } | null;
+}
+
+/**
+ * The open lead a request belongs to. The family app matches on the signed-in guardian's own
+ * account address (`ownEmail`), never on the address typed in the form: anyone can type any
+ * address. The public link proves nothing about its address, so it joins no lead. The front desk
+ * (a staff member converting an offered trialist) vouches for the typed address and keeps the link.
+ */
+export function leadFor<L extends { contact: { email: string | null } }>(
+  leads: L[],
+  channel: RegistrationChannel,
+  ownEmail: string | null,
+  typedEmail: string,
+): L | undefined {
+  if (channel === "public_link") return undefined;
+  const wanted = channel === "family_app" ? ownEmail?.trim().toLowerCase() : typedEmail;
+  if (!wanted) return undefined;
+  return leads.find((l) => l.contact.email === wanted);
+}
+
+/**
+ * Whether a lead's website answers may move onto a registration: the family verified the lead's
+ * email address on the website (the lead keeps what it did not verify, as `contact.unverified` or,
+ * on a lead made before that, as the "Not verified:" line of its first activity), and the lead is
+ * not about another child (a named child must be this one).
+ */
+export async function answersMayTravel(
+  em: EntityManager,
+  lead: LeadEntity,
+  childFirstName: string,
+): Promise<boolean> {
+  if (!lead.websiteAnswers) return false;
+  if (lead.contact.unverified?.includes("email")) return false;
+  const lines = await em.find(
+    LeadActivityRow,
+    { leadId: lead.id as never, kind: "system" },
+    { filters: { scope: false } },
+  );
+  if (lines.some((x) => /^Not verified:.*email address/m.test(x.body))) return false;
+  const named = lead.child?.firstName.trim().toLowerCase();
+  return !named || named === childFirstName.trim().toLowerCase();
 }
 
 export async function submit(
@@ -340,14 +383,21 @@ export async function submit(
       `a request for ${child.firstName} is already with the academy`,
     );
   const email = req.guardian.email.trim().toLowerCase();
+  const now = new Date();
+  const own = a ? await em.findOne(GuardianRow, { userId: a.userID as never }) : null;
   const leads = await em.find(
     LeadRow,
     { stage: { $nin: ["won", "lost"] } },
     { filters: { scope: false } },
   );
-  const lead = leads.find((l) => l.contact.email === email);
-  const now = new Date();
-  const own = a ? await em.findOne(GuardianRow, { userId: a.userID as never }) : null;
+  // A request joins a lead only on an address its sender has proved (see `leadFor`), and carries the
+  // lead's website answers only when the family app's own, verified address matches a lead whose
+  // contact the family verified on the website (the PII table: allergies and the like).
+  const lead = leadFor(leads, channel, own?.email ?? null, email);
+  const leadAnswers =
+    lead && channel === "family_app" && (await answersMayTravel(em, lead, child.firstName))
+      ? (lead.websiteAnswers ?? null)
+      : null;
   const r = em.create(RegistrationRow, {
     id: newPublicId("registration"),
     tenantId: tenantId as never,
@@ -372,9 +422,11 @@ export async function submit(
     message: req.message?.trim() || null,
     // A family the academy already knows isn't a referral.
     referralCode: own ? null : normalizeReferralCode(req.referralCode),
-    formKey: answered?.key ?? null,
-    formVersion: answered?.version ?? null,
-    formAnswers: answered?.answers ?? null,
+    // The answers a family gave on the academy's website form are kept on the lead (never in its
+    // activity text) and travel here when this request comes from that lead (SI20 e).
+    formKey: answered?.key ?? leadAnswers?.key ?? null,
+    formVersion: answered?.version ?? leadAnswers?.version ?? null,
+    formAnswers: answered?.answers ?? leadAnswers?.answers ?? null,
     leadId: (lead?.id ?? null) as never,
     decidedAt: null,
     decidedByUserId: null,
@@ -475,8 +527,8 @@ export const submitRegistration = api(
           const answered = await checkedAnswers(a.tenantID, req.form);
           const orm = await getOrm();
           const { r, view } = await withTenant(orm, a, async (em) => {
-            const r = await submit(em, a.tenantID, req, "family_app", a, scope, answered);
-            return { r, view: (await registrationViews(em, [r], a))[0]! };
+            const created = await submit(em, a.tenantID, req, "family_app", a, scope, answered);
+            return { r: created, view: (await registrationViews(em, [created], a))[0]! };
           });
           await recordAudit(a, a.tenantID, {
             ...submittedAudit(r),
@@ -686,8 +738,8 @@ export const decideRegistration = api(
           const fx = new Effects(a.tenantID, a);
           const by = actorOf(a);
           const { r, before, view } = await withTenant(orm, a, async (em) => {
-            const r = await registrationOr404(em, req.id);
-            const before = r.status;
+            const reg = await registrationOr404(em, req.id);
+            const statusBefore = reg.status;
             if (req.teamId)
               await sweepOffers(em, fx, a.tenantID, req.teamId, new Date(), { autoOffer: false });
             const team = req.teamId
@@ -701,7 +753,7 @@ export const decideRegistration = api(
               throw coded.notFound("people_team_not_found", "team not found");
             const free = team ? (await placesOf(em, team)).free : 0;
             const why = checkRegistrationDecision(
-              { status: r.status as RegistrationStatus },
+              { status: reg.status as RegistrationStatus },
               decision,
               {
                 teamId: req.teamId ?? null,
@@ -710,7 +762,7 @@ export const decideRegistration = api(
               },
             );
             if (why) throw coded.failedPrecondition("people_failed_precondition", why);
-            if (team && team.sportKey !== r.sportKey)
+            if (team && team.sportKey !== reg.sportKey)
               throw coded.failedPrecondition(
                 "people_is_not_in_requested_programme",
                 `${team.name} isn't in the requested programme`,
@@ -723,23 +775,23 @@ export const decideRegistration = api(
                 fx,
                 {
                   team,
-                  athleteId: (r.athleteId as string | null) ?? null,
-                  child: r.child,
+                  athleteId: (reg.athleteId as string | null) ?? null,
+                  child: reg.child,
                   guardian,
                   planId: req.planId ?? null,
                   promoCode: req.promoCode ?? null,
                   ageOverride: req.ageOverride,
                   source: "registration",
-                  sourceId: r.id,
-                  referralCode: r.referralCode ?? null,
+                  sourceId: reg.id,
+                  referralCode: reg.referralCode ?? null,
                 },
                 by,
               );
-              const entryId = r.result?.waitlistEntryId ?? null;
-              r.status = "accepted";
-              r.athleteId = placed.athleteId as never;
-              r.guardian = { ...r.guardian, userId: guardian.userId };
-              r.result = {
+              const entryId = reg.result?.waitlistEntryId ?? null;
+              reg.status = "accepted";
+              reg.athleteId = placed.athleteId as never;
+              reg.guardian = { ...reg.guardian, userId: guardian.userId };
+              reg.result = {
                 athleteId: placed.athleteId,
                 teamId: team.id,
                 enrollmentId: placed.enrollment.id,
@@ -776,24 +828,24 @@ export const decideRegistration = api(
               }
               await advanceLead(
                 em,
-                (r.leadId as string | null) ?? null,
+                (reg.leadId as string | null) ?? null,
                 "won",
                 by,
                 `Registered on ${team.name}`,
               );
             } else if (decision === "waitlist" && team && guardian) {
               await saveGuardian(em, a.tenantID, guardian);
-              r.guardian = { ...r.guardian, userId: guardian.userId };
+              reg.guardian = { ...reg.guardian, userId: guardian.userId };
               const queue = await em.find(
                 WaitlistEntryRow,
                 { teamId: team.id as never },
                 { filters: { scope: false } },
               );
-              const onTeam = r.athleteId
+              const onTeam = reg.athleteId
                 ? (
                     await em.execute<{ n: number }[]>(
                       "SELECT count(*)::int AS n FROM enrollments WHERE tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid AND athlete_id = ? AND team_id = ? AND ended_on IS NULL",
-                      [fromPublicId("athlete", r.athleteId), fromPublicId("team", team.id)],
+                      [fromPublicId("athlete", reg.athleteId), fromPublicId("team", team.id)],
                     )
                   )[0]!.n > 0
                 : false;
@@ -806,8 +858,8 @@ export const decideRegistration = api(
                 })),
                 {
                   teamId: team.id,
-                  child: r.child,
-                  athleteId: (r.athleteId as string | null) ?? null,
+                  child: reg.child,
+                  athleteId: (reg.athleteId as string | null) ?? null,
                 },
                 onTeam,
               );
@@ -818,21 +870,21 @@ export const decideRegistration = api(
                 scopeId: team.scopeId as never,
                 scopePath: team.scopePath,
                 teamId: team.id as never,
-                windowId: team.registrationWindow?.id ?? r.windowId ?? null,
-                registrationId: r.id as never,
-                athleteId: (r.athleteId ?? null) as never,
+                windowId: team.registrationWindow?.id ?? reg.windowId ?? null,
+                registrationId: reg.id as never,
+                athleteId: (reg.athleteId ?? null) as never,
                 child: {
-                  firstName: r.child.firstName,
-                  lastName: r.child.lastName,
-                  dateOfBirth: r.child.dateOfBirth,
-                  gender: r.child.gender,
+                  firstName: reg.child.firstName,
+                  lastName: reg.child.lastName,
+                  dateOfBirth: reg.child.dateOfBirth,
+                  gender: reg.child.gender,
                 },
                 guardianUserId: guardian.userId as never,
                 guardianName: `${guardian.firstName} ${guardian.lastName}`,
                 priority: await priorityFor(
                   em,
                   guardian.userId,
-                  (r.athleteId as string | null) ?? null,
+                  (reg.athleteId as string | null) ?? null,
                 ),
                 status: "waiting",
                 joinedAt: now,
@@ -840,9 +892,9 @@ export const decideRegistration = api(
                 note: null,
                 updatedAt: now,
               });
-              r.status = "waitlisted";
-              r.result = {
-                athleteId: (r.athleteId as string | null) ?? null,
+              reg.status = "waitlisted";
+              reg.result = {
+                athleteId: (reg.athleteId as string | null) ?? null,
                 teamId: team.id,
                 enrollmentId: null,
                 invoiceId: null,
@@ -855,8 +907,8 @@ export const decideRegistration = api(
                 target: {
                   type: "waitlist_entry",
                   id: e.id,
-                  label: `${r.child.firstName} · ${team.name}`,
-                  parent: { type: "registration", id: r.id },
+                  label: `${reg.child.firstName} · ${team.name}`,
+                  parent: { type: "registration", id: reg.id },
                 },
                 changes: [{ field: "status", after: "waiting", class: "public" }],
               });
@@ -870,12 +922,12 @@ export const decideRegistration = api(
                   .catch(() => undefined);
               });
             } else {
-              r.status = registrationStatusAfter(decision);
-              if (decision === "decline") r.declineReason = req.reason!.trim();
-              if (decision === "withdraw" && r.result?.waitlistEntryId) {
+              reg.status = registrationStatusAfter(decision);
+              if (decision === "decline") reg.declineReason = req.reason!.trim();
+              if (decision === "withdraw" && reg.result?.waitlistEntryId) {
                 const e = await em.findOne(
                   WaitlistEntryRow,
-                  { id: r.result.waitlistEntryId as never },
+                  { id: reg.result.waitlistEntryId as never },
                   { filters: { scope: false } },
                 );
                 if (e && (e.status === "waiting" || e.status === "offered")) {
@@ -895,11 +947,15 @@ export const decideRegistration = api(
               }
             }
             if (decision !== "start_review") {
-              r.decidedAt = now;
-              r.decidedByUserId = a.userID as never;
+              reg.decidedAt = now;
+              reg.decidedByUserId = a.userID as never;
             }
             await em.flush();
-            return { r, before, view: (await registrationViews(em, [r], a))[0]! };
+            return {
+              r: reg,
+              before: statusBefore,
+              view: (await registrationViews(em, [reg], a))[0]!,
+            };
           });
           await fx.run();
           const decided = (

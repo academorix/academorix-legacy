@@ -4,6 +4,10 @@ import type {
   CampaignDetail,
   CampaignResultsView,
   CampaignSummary,
+  ContactImport,
+  InAppCampaigns,
+  InAppResults,
+  MyInAppMessage,
   MarketingAudienceOptions,
   MarketingAudiencePreview,
   MarketingOverview,
@@ -27,7 +31,10 @@ import type {
   CampaignDetailWire,
   CampaignResultsViewWire,
   CampaignSummaryWire,
+  InAppCampaignsWire,
+  InAppResultsWire,
   MyConsentWire,
+  MyInAppMessageWire,
   MyReferralWire,
   OverviewWire,
   PersonConsentViewWire,
@@ -37,6 +44,7 @@ import type {
   SettingsViewWire,
   TemplateViewWire,
 } from "../comms/marketing/wire";
+import type { ContactImportWire } from "../comms/marketing/imports";
 import type { SmsProviderViewWire } from "../platform/notifications/sms-api";
 
 /*
@@ -77,6 +85,10 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<ReferralView, ReferralWire>>(true),
       fits<Fits<ReferralPage, ReferralListWire>>(true),
       fits<Fits<MyReferral, MyReferralWire>>(true),
-    ]).toHaveLength(17);
+      fits<Fits<ContactImport, ContactImportWire>>(true),
+      fits<Fits<InAppCampaigns, InAppCampaignsWire>>(true),
+      fits<Fits<InAppResults, InAppResultsWire>>(true),
+      fits<Fits<MyInAppMessage, MyInAppMessageWire>>(true),
+    ]).toHaveLength(21);
   });
 });

@@ -11,8 +11,11 @@ import { expireHolds, PAY_SHEET } from "../../money/commerce/entitlements/fundin
 import type { SessionBookingReleaseV1 } from "../../money/commerce/events";
 import { onSessionBookingRelease } from "./bookings";
 import { idempotencyStore } from "./cache";
+import { SessionWaitlistRow } from "./entities";
+import { getOrm } from "./orm";
 import { getOrm as commerceOrm } from "../../money/commerce/orm";
 import { oneOff, opsWorld, type OpsWorld } from "./test-world";
+import { offerFreeSeats } from "./waitlist";
 
 /*
  * Billing day 1 (owner decisions 2026-11-14) through the booking endpoints:
@@ -535,5 +538,71 @@ describe("re-review M: a staff-joined waitlist offer never makes the staff membe
     );
     expect(await fundingOf(b.id)).toBe("reserved");
     expect(await staffPays()).toEqual(before);
+  });
+});
+
+describe("spec 058 E.39: a waitlist offer's funding hold ends with the offer", () => {
+  it("held while offered; given back when the family declines and when the next offer lapses", async () => {
+    // Fill the session with funding off, then fund bookings again before the seat frees.
+    await put("booking.funding", "off");
+    const session = await oneOff(w, 15, "17:00");
+    await scheduling.setSessionBooking(
+      { idempotencyKey: idem(), id: session, bookable: true, capacity: 1 },
+      { authData: w.owner },
+    );
+    const filler = await scheduling.bookSession(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[2]! },
+      { authData: w.owner },
+    );
+    const first = await scheduling.joinSessionWaitlist(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[0]!, paygAuthorized: true },
+      { authData: w.guardian },
+    );
+    await scheduling.joinSessionWaitlist(
+      { idempotencyKey: idem(), id: session, athleteId: w.u10.athletes[1]!, paygAuthorized: true },
+      { authData: w.otherGuardian },
+    );
+    await put("booking.funding", "entitlements");
+    const held = async (athleteId: string) =>
+      (
+        await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+          em.findOneOrFail(
+            SessionWaitlistRow,
+            { eventId: session as never, athleteId: athleteId as never },
+            { filters: { scope: false } },
+          ),
+        )
+      ).heldBookingId as string | null;
+
+    await scheduling.cancelSessionBooking(
+      { idempotencyKey: idem(), id: filler.id },
+      { authData: w.owner },
+    );
+    const holdA = await held(w.u10.athletes[0]!);
+    expect(holdA).not.toBeNull();
+    expect(await fundingOf(holdA!)).toBe("held");
+
+    // The first family declines: its hold is given back and the next family's offer is held.
+    await scheduling.leaveSessionWaitlist(
+      { idempotencyKey: idem(), id: first.id },
+      { authData: w.guardian },
+    );
+    expect(await fundingOf(holdA!)).toBe("released");
+    const holdB = await held(w.u10.athletes[1]!);
+    expect(holdB).not.toBeNull();
+    expect(await fundingOf(holdB!)).toBe("held");
+
+    // The next offer lapses: the sweep expires it and gives its hold back; nobody is left to offer.
+    await withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+      const offered = await em.findOneOrFail(
+        SessionWaitlistRow,
+        { eventId: session as never, status: "offered" },
+        { filters: { scope: false } },
+      );
+      offered.offerExpiresAt = new Date(Date.now() - 1000);
+      await em.flush();
+    });
+    expect(await offerFreeSeats(w.tenantId, session)).toBe(0);
+    expect(await fundingOf(holdB!)).toBe("released");
   });
 });

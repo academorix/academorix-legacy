@@ -4,9 +4,16 @@
  *
  *   SignHero    a centred warm-paper stage: one participation waiver. It rises, the signature draws
  *               itself along the line, a round seal ("Signed 14 Nov, 16:32. Locked.") presses in, the
- *               padlock closes on the edge and the edge turns to a solid keyline. Plays once, rests.
+ *               padlock closes on the edge and the edge turns to a solid keyline. Loops while on screen
+ *               (`LoopStage`: pauses on hover, focus, a hidden tab; restarts on return), resting
+ *               on the locked waiver between plays.
  *   SignRecord  a Night stage: the audit trail as a thread (sent, signed, fingerprint, device,
  *               locked) beside the consent form as the guardian sees it in the family app. Static.
+ *
+ * Both documents answer a press (ui.md "Frames"; `kit/example-picture`): the hero's locked waiver is a
+ * labelled group whose agree line shows the example note (a signed document cannot change); in the
+ * form the agree box ticks and unticks (`./sign-client`, back after 20 s untouched) and the name, the
+ * signature box, Sign and Decline show the example note. Local state only.
  *
  * Shared parts (needs, price by plan, questions, related, the closing band): `../shared`.
  * CSS: `styles/land/addons-sms-sender.css`, prefixed `.ao-es-`.
@@ -16,19 +23,22 @@ import { Check, File, Lock, LockOpen } from "@gravity-ui/icons";
 import type { AoSignHeroSection, AoSignRecordSection } from "@/lib/marketing/content";
 
 import { Chip, Head } from "../../../kit/base";
+import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
+import { SignAgree } from "./sign-client";
 import { SignMark } from "./sign-mark";
 
 export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) {
   const d = s.doc;
   return (
     <AddOnHeroShell className="ao-es-hero ao-panel" section={s} site={site}>
-      <div aria-label={s.alt} className="ao-es-doc" role="img">
-        <div aria-hidden="true" className="contents">
+      <ExamplePicture className="ao-es-doc" label={s.alt}>
+        <LoopStage every={6500}>
           <div className="ao-es-sheet">
             <div className="ao-es-dh">
-              <span className="ao-es-tile">
+              <span aria-hidden="true" className="ao-es-tile">
                 <span className="ao-crest" />
               </span>
               <span className="t">
@@ -38,12 +48,12 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
             </div>
             <p className="ao-es-ttl">{d.title}</p>
             <p className="ao-es-p">{d.body}</p>
-            <span className="ao-es-ck">
-              <span className="ao-es-box on">
+            <PicturePress className="ao-es-ck">
+              <span aria-hidden="true" className="ao-es-box on">
                 <Check />
               </span>
               <span>{d.agree}</span>
-            </span>
+            </PicturePress>
             <div className="ao-es-sg">
               <small>{d.signedBy}</small>
               <SignMark draw start />
@@ -59,12 +69,12 @@ export function SignHero({ section: s, site }: SectionProps<AoSignHeroSection>) 
             <span>{d.seal.when}</span>
             <i>{d.seal.locked}</i>
           </div>
-          <div className="ao-es-lock">
+          <div aria-hidden="true" className="ao-es-lock">
             <LockOpen className="open" />
             <Lock className="shut" />
           </div>
-        </div>
-      </div>
+        </LoopStage>
+      </ExamplePicture>
     </AddOnHeroShell>
   );
 }
@@ -98,46 +108,41 @@ export function SignRecord({ section: s }: SectionProps<AoSignRecordSection>) {
             <File aria-hidden="true" />
             {f.caption}
           </p>
-          <div aria-label={f.alt} className="ao-es-form light" role="img">
-            <div aria-hidden="true" className="contents">
-              <div className="tp">
-                <span className="ao-es-tile">
-                  <span className="ao-crest" />
-                </span>
-                <span className="t">
-                  <b>{f.academy}</b>
-                  <small>{f.deadline}</small>
-                </span>
-                <Chip>{f.status}</Chip>
-              </div>
-              <p className="ttl">{f.title}</p>
-              <span className="ao-es-p">{f.body}</span>
-              <span className="ao-es-ck">
-                <span className="ao-es-box on">
-                  <Check />
-                </span>
-                <span>{f.agree}</span>
+          <ExamplePicture className="ao-es-form light" label={f.alt}>
+            <div className="tp">
+              <span aria-hidden="true" className="ao-es-tile">
+                <span className="ao-crest" />
               </span>
-              <span className="fl">
-                <small>{f.nameLabel}</small>
-                <span className="ao-es-fld">{f.name}</span>
+              <span className="t">
+                <b>{f.academy}</b>
+                <small>{f.deadline}</small>
               </span>
-              <span className="fl">
-                <small>{f.drawLabel}</small>
-                <span className="ao-es-sigbox">
-                  <SignMark />
-                </span>
-              </span>
-              <span className="btns">
-                <span className="ao-es-btn">{f.sign}</span>
-                <span className="ao-es-btn q">{f.decline}</span>
-              </span>
-              <span className="nt">
-                <Lock />
-                <span>{f.note}</span>
-              </span>
+              <Chip>{f.status}</Chip>
             </div>
-          </div>
+            <p className="ttl">{f.title}</p>
+            <span className="ao-es-p">{f.body}</span>
+            <SignAgree>{f.agree}</SignAgree>
+            <span className="fl">
+              <small aria-hidden="true">{f.nameLabel}</small>
+              <PicturePress className="ao-es-fld" label={`${f.nameLabel}: ${f.name}`}>
+                {f.name}
+              </PicturePress>
+            </span>
+            <span className="fl">
+              <small aria-hidden="true">{f.drawLabel}</small>
+              <PicturePress className="ao-es-sigbox" label={f.drawLabel}>
+                <SignMark />
+              </PicturePress>
+            </span>
+            <span className="btns">
+              <PicturePress className="ao-es-btn">{f.sign}</PicturePress>
+              <PicturePress className="ao-es-btn q">{f.decline}</PicturePress>
+            </span>
+            <span className="nt">
+              <Lock aria-hidden="true" />
+              <span>{f.note}</span>
+            </span>
+          </ExamplePicture>
         </div>
       </div>
     </section>

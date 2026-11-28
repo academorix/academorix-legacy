@@ -1,9 +1,11 @@
 import { newPublicId } from "@academorix/db";
+import { expect, vi } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { clearStaff } from "./testing";
 
 /*
  * Test world for the care services (safety, medical, messaging, documents): scheduling's ops
@@ -132,3 +134,40 @@ export const code = async (p: Promise<unknown>) => {
     return (e as { code?: string }).code ?? String(e);
   }
 };
+
+/**
+ * A coach of U10 of their own: a staff record in safety (linked to their login), vetted, and a
+ * `coach` grant on U10. Each on-duty test takes its own, so no coach is ever booked twice at
+ * overlapping times in a setup (ACA-2202). Assign `staffId` to a session with `coachStaffIds`.
+ */
+export async function dutyCoach(
+  w: CareWorld,
+  name = "Duty Coach",
+  /** The team they coach (their grant and staff record): U10 unless another is given. */
+  team: { id: string; path: string } = w.u10,
+): Promise<{ auth: AuthData; staffId: string }> {
+  const staffId = newPublicId("staff");
+  const auth = authAs({ tenantID: w.tenantId, grants: [grant("coach", team.path)], name });
+  const o = { authData: w.owner };
+  await safety.syncStaff(
+    { staffId, userId: auth.userID, name, title: "coach", teamIds: [team.id] },
+    o,
+  );
+  await clearStaff([staffId], o);
+  return { auth, staffId };
+}
+
+/**
+ * An emergency alert's hand-off runs in a job after the request answers (ACA-2190): wait until every
+ * recipient was handed off and answer the alert as it then stands. Tests only.
+ */
+export async function settled(w: CareWorld, id: string, timeoutMs = 120_000) {
+  await vi.waitFor(
+    async () =>
+      expect(
+        (await safety.emergencyBroadcast({ id }, { authData: w.owner })).handoffCompletedAt,
+      ).not.toBeNull(),
+    { timeout: timeoutMs, interval: 250 },
+  );
+  return safety.emergencyBroadcast({ id }, { authData: w.owner });
+}

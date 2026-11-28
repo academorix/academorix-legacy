@@ -1,11 +1,39 @@
 /*
- * Operator sign-in rules (pure). The server decides everything that matters (password, second
- * factor, the roster); this keeps the flow's steps and the wording of a failure in one place.
- * Nothing here holds, stores or logs a password, code or token.
+ * Operator sign-in rules (pure). The server decides everything that matters (the emailed code,
+ * the second factor, the roster); this keeps the flow's steps and the wording of a failure in one
+ * place. Ops is passwordless: the server refuses a password from this origin
+ * (`OPS_IS_PASSWORDLESS`). Nothing here holds, stores or logs a code or token.
  */
 
-/** email → password → (code | backup) once the account asks for a second factor. */
-export type Step = "email" | "password" | "code" | "backup";
+/**
+ * email → emailCode (the six-digit code from the sign-in email), or a passkey at any step. The
+ * authenticator steps (code | backup) stay for a sign-in that answers "second factor required".
+ */
+export type Step = "email" | "emailCode" | "code" | "backup";
+
+export type StepEvent =
+  /** The sign-in email was asked for: type the code it carries. */
+  | { type: "code_requested" }
+  /** "Change email" / "Back": start again from the address. */
+  | { type: "restart" }
+  /** A sign-in answered "second factor required". */
+  | { type: "second_factor"; step: "code" | "backup" }
+  /** "Use a backup code instead" / "Use the authenticator app". */
+  | { type: "switch_factor" };
+
+/** The step machine: where an event leads from a step. An event that does not apply keeps it. */
+export function nextStep(step: Step, event: StepEvent): Step {
+  switch (event.type) {
+    case "code_requested":
+      return step === "email" || step === "emailCode" ? "emailCode" : step;
+    case "restart":
+      return "email";
+    case "second_factor":
+      return event.step;
+    case "switch_factor":
+      return step === "code" || step === "backup" ? otherFactor(step) : step;
+  }
+}
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
 export const validEmail = (value: string): boolean =>
@@ -21,7 +49,7 @@ export type AfterSignIn =
   | { kind: "second_factor"; step: "code" | "backup" }
   | { kind: "failed" };
 
-/** What a password answer (or a passkey answer) leads to. */
+/** What a sign-in answer (a passkey, today) leads to. */
 export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
   if (outcome.status === "signed_in") return { kind: "signed_in" };
   if (outcome.status === "two_factor_required") {
@@ -32,13 +60,44 @@ export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
   return { kind: "failed" };
 }
 
+/**
+ * The passkey prompt was closed (or no passkey was picked) on the sign-in: fall back to the
+ * emailed code. With an address already typed the code is asked for at once; without one the
+ * address field takes focus with a line saying so.
+ */
+export const passkeyFallback = (email: string): "send_code" | "ask_email" =>
+  validEmail(email) ? "send_code" : "ask_email";
+
 /** The second-factor step the person can switch to. */
 export const otherFactor = (step: "code" | "backup"): "code" | "backup" =>
   step === "code" ? "backup" : "code";
 
-/** A code as typed: an authenticator code is six digits, a backup code is kept as printed. */
+/** The digit blocks a keyboard may type: Arabic-Indic, Persian (Extended Arabic-Indic), full-width. */
+const DIGIT_ZEROS = [0x0660, 0x06f0, 0xff10] as const;
+
+/** Any of those digits as its Latin digit (SI35); everything else is left as typed. */
+export function latinDigits(value: string): string {
+  return value.replace(/[\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19]/g, (d) => {
+    const code = d.charCodeAt(0);
+    const zero = DIGIT_ZEROS.find((z) => code >= z && code <= z + 9)!;
+    return String(code - zero);
+  });
+}
+
+/**
+ * The code field accepts these characters while typing, so a non-Latin digit reaches the
+ * normaliser instead of being dropped by the field (normalise first, then validate).
+ */
+export const CODE_INPUT_PATTERN = "^[0-9\u0660-\u0669\u06F0-\u06F9\uFF10-\uFF19]*$";
+
+/**
+ * A code as typed: an authenticator code is six digits, typed as Latin, Arabic-Indic (٠-٩),
+ * Persian (۰-۹) or full-width (０-９) digits, normalised to Latin; a backup code is kept as
+ * printed.
+ */
 export function cleanCode(step: "code" | "backup", value: string): string {
-  return step === "code" ? value.replace(/\D/g, "").slice(0, 6) : value.trim().slice(0, 32);
+  if (step === "backup") return value.trim().slice(0, 32);
+  return latinDigits(value).replace(/\D/g, "").slice(0, 6);
 }
 
 export const codeComplete = (step: "code" | "backup", value: string): boolean =>
@@ -79,15 +138,4 @@ export function classify(e: unknown): Classified {
   if (code === "link_expired") return { problem: "expired", detail: null };
   if (code === "cancelled") return { problem: "cancelled", detail: null };
   return { problem: "generic", detail };
-}
-
-/** The reset page: a spent or expired link, from the server's refusal. */
-export function resetLinkExpired(e: unknown): boolean {
-  if (classify(e).problem === "expired") return true;
-  const code = field(e, "code");
-  const message = String(field(e, "message") ?? "").toLowerCase();
-  return (
-    (code === "invalid_argument" || code === "failed_precondition") &&
-    (message.includes("expired") || message.includes("invalid"))
-  );
 }

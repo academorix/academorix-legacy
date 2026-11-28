@@ -5,7 +5,7 @@ import { attendance, scheduling } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { blockOf, bookingOf } from "./api";
+import { blockOf, bookingOf } from "./endpoints";
 import { BlockRow, BookingRow } from "./entities";
 import { getOrm } from "./orm";
 import {

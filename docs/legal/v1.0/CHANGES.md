@@ -386,3 +386,44 @@ decides.
 16. **Sub-processor locations.** Stripe, Resend, Twilio, Unifonic, Expo, Cloudflare, Footbar and Better Stack have no
     stated processing location; the transfer disclosures may need them.
 17. **Arabic legal name and address** against the RAKEZ registration in Arabic.
+
+## 11. Company name change, 25 November 2026 (ACA-2113)
+
+Owner decision: the company is **Figentra Technologies LLC**, with no licence details until the new licence is issued.
+Everything in sections 1 to 10 above that names "Figentra Technologies FZ-LLC", the RAKEZ registration, licence number
+47034892 or the Al Hulaila registered address describes the text as first drafted and is kept as the record of that draft.
+The three documents now read as follows, in English and Arabic:
+
+- The name is **Figentra Technologies LLC** everywhere it appears (titles, summaries, short versions, clauses and the
+  Contact clause). The Arabic text uses the Latin name, as the site does, until the Arabic name is fixed with the new
+  licence.
+- "a free zone limited liability company registered in Ras Al Khaimah" is now "a limited liability company in the United
+  Arab Emirates" (Terms about, Privacy about, DPA about).
+- The Contact clause names the company only: "Figentra Technologies LLC, a limited liability company in the United Arab
+  Emirates." The RAKEZ line, the licence number and the registered address are removed, and are added back from
+  `COMPANY_FACTS` (`@academorix/domain`) when the new licence is issued.
+- **Not changed:** the governing law and courts (the Emirate of Ras Al Khaimah, Terms clause 20 and the short version).
+  That is a legal choice, not a company detail; counsel to confirm it still stands with the new licence (section 10).
+
+## 12. Sub-processor list completed against the store privacy answers, 25 November 2026 (ACA-2113)
+
+Head of Engineering order: the sub-processor list (Privacy section 8, DPA Annex C, the Trust page table) must match the
+processors named in the store privacy answers (`apps/mobile/store/APP-PRIVACY.md`, `PLAY-CONSOLE.md`). Added, in
+English and Arabic and in every translated dictionary:
+
+- **Sentry**: crash and error reports from the apps and websites, no names, email addresses or academy records; one Sentry
+  organisation in the EU (ADR 0008, amendment of 18 October 2026). Replaced by the self-hosted GlitchTip when the DSNs are
+  swapped (`docs/runbooks/glitchtip-errors.md`); the list is updated then.
+- **Google (Firebase Cloud Messaging)**: Android push through Expo; receives the device token and the notification text
+  (`PLAY-CONSOLE.md`: FCM token).
+- **Apple (Apple Push Notification service)**: iOS push through Expo; the APNs token is declared as a device identifier in
+  `APP-PRIVACY.md`.
+
+Already listed and unchanged: PostHog, Stripe, Twilio, Resend, Expo, Footbar, Cloudflare, Encore Cloud, Google Cloud.
+
+- **Intercom is not added.** The store privacy answers do not name it, the owner ruled it is never a sub-processor of ours
+  (`provider-catalogue.ts`) and ADR 0055 removes it in favour of the self-hosted Chatwoot. If the 1.1.0 production build
+  includes the Intercom Messenger (EAS variables `EXPO_PUBLIC_INTERCOM_*` set), then both the store labels and this list
+  are incomplete and must name it: open question for the owner.
+- The new processors' processing locations (Google, Apple) are not stated, as for the others in section 10, item 16.
+- Adding processors to DPA Annex C starts the 30-day notice to academies (DPA section 7): owner or ops to send.

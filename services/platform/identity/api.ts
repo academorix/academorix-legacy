@@ -19,6 +19,7 @@ import { mirrorRetryAfter, stampClientIp } from "./auth-rate-limit";
 import { authDataFor } from "./auth";
 import { enabledSocialProviders, getAuth, isTrustedCallbackURL } from "./better-auth";
 import { handleOneTimeLink } from "./one-time-links";
+import { linkChecks } from "./one-time-link-browser";
 import { idempotencyStore, signupAttempts } from "./cache";
 import { CREDENTIAL_REFUSAL, isCredentialRoute, isImpersonatedRequest } from "./impersonation";
 import { db } from "./db";
@@ -28,6 +29,7 @@ import { demoAccountAllowed } from "./demo-accounts";
 import { consolePage } from "./mailer";
 import { getOrm } from "./orm";
 import { withSignupAllowed } from "./signup-gate";
+import { markOwnVerification, purgeUnprovenAccess } from "./unproven-access";
 import {
   queryFields,
   SITE_CALLBACK_REFUSAL,
@@ -40,7 +42,14 @@ export const betterAuth = api.raw(
   { expose: true, auth: false, method: "*", path: "/auth/*path", sensitive: true },
   async (req, resp) => {
     // ACA-2199: a one-time link is never consumed by a GET: the page's button (POST) is the only way.
-    if (await handleOneTimeLink(req, resp, { isTrustedOrigin: isTrustedCallbackURL })) return;
+    // ACA-2233: and a sign-in link a browser asked for is confirmed only by that browser.
+    if (
+      await handleOneTimeLink(req, resp, {
+        isTrustedOrigin: isTrustedCallbackURL,
+        links: linkChecks,
+      })
+    )
+      return;
     // Support access (spec 046): an Impersonation Session never changes a credential.
     if (isCredentialRoute(req.url ?? "") && (await isImpersonatedRequest(req.headers))) {
       resp.writeHead(412, { "content-type": "application/json" });
@@ -154,6 +163,12 @@ export const switchTenant = api(
           "identity_switching_needs_session_sign_in_again",
           "switching needs a session; sign in again to get a new token",
         );
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      // An academy-scope Impersonation Session stays inside its academy (spec 046).
+      if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
+        throw coded.notFound("identity_academy_not_found", "academy not found");
+      const m = req.tenantId.startsWith("ten_") ? await membershipOf(a.userID, req.tenantId) : null;
+      if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
       return idempotent(
         idempotencyStore,
         {
@@ -163,13 +178,6 @@ export const switchTenant = api(
           key: req.idempotencyKey,
         },
         async () => {
-          // An academy-scope Impersonation Session stays inside its academy (spec 046).
-          if (a.actingFor?.grantScope === "academy" && req.tenantId !== a.tenantID)
-            throw coded.notFound("identity_academy_not_found", "academy not found");
-          const m = req.tenantId.startsWith("ten_")
-            ? await membershipOf(a.userID, req.tenantId)
-            : null;
-          if (!m) throw coded.notFound("identity_academy_not_found", "academy not found");
           // Only a live session of this user: a JWT can outlive its session (sign-out,
           // revocation) by up to its own lifetime, and then there is nothing to switch.
           const moved = await db.queryRow<{ id: string }>`
@@ -333,11 +341,23 @@ export const createUser = api(
   async (req: CreateUserRequest): Promise<{ userId: string; personId: string }> =>
     guard(async () => {
       const email = normalizeEmail(req.email);
-      const found = await db.queryRow<{ id: string; personId: string | null }>`
-        SELECT id, "personId" FROM "user" WHERE email = ${email}`;
+      const found = await db.queryRow<{
+        id: string;
+        personId: string | null;
+        emailVerified: boolean;
+      }>`SELECT id, "personId", "emailVerified" FROM "user" WHERE email = ${email}`;
+      // An account that exists but was never verified may have been made by someone else with a
+      // password of their own (wherever sign-up is open, ACA-2430). An invite proves nothing about who made it,
+      // and the invitee confirms the address next (their own link, or by us), so nothing from before
+      // may survive: purged here, BEFORE the early return below, so an unverified account that
+      // already has a person is purged too.
+      if (found && !found.emailVerified) await purgeUnprovenAccess(found.id);
       if (found?.personId)
         return { userId: toPublicId("user", found.id), personId: found.personId };
       let uuid = found?.id;
+      // true only when THIS call made the account with this password (the caller's own, not an
+      // earlier stranger's): marking it verified below must not purge it.
+      let madeWithPassword = false;
       if (!uuid && req.password) {
         // Internal (invites, dev seed): an invitation is the one way in while sign-up is closed.
         const password = req.password; // narrowed here; the closure below would lose it
@@ -345,6 +365,7 @@ export const createUser = api(
           getAuth().api.signUpEmail({ body: { email, name: req.name, password } }),
         );
         uuid = r.user.id;
+        madeWithPassword = true;
       } else if (!uuid) {
         // Passwordless: the account signs in with a magic link or a passkey.
         uuid = uuidv7();
@@ -371,6 +392,9 @@ export const createUser = api(
             .api.sendVerificationEmail({ body: { email, callbackURL: consolePage("/") } })
             .catch(() => undefined);
       } else {
+        // The account this call just made with its own password is its own proof; anything older
+        // is purged by the trigger on the write below (unproven-access.ts).
+        if (madeWithPassword) await markOwnVerification(uuid);
         await db.exec`UPDATE "user" SET "emailVerified" = true, "personId" = ${person.id} WHERE id = ${uuid}`;
       }
       return { userId: toPublicId("user", uuid), personId: person.id };

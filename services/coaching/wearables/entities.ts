@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: entities, part of this unit.
+// Boundary: what entities declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import {
   publicIdPk,
   publicIdRef,
@@ -44,6 +50,8 @@ export const ConsentRow = defineEntity({
     grantedBy: publicIdRef("user"),
     grantedAt: ts(),
     revokedAt: ts().nullable(),
+    /** The consent wording the app showed (`FOOTBAR_CONSENT_TEXT_VERSION`); null when it didn't say. */
+    textVersion: p.text().nullable(),
   },
 });
 
@@ -137,8 +145,6 @@ export const EptsRow = defineEntity({
     updatedAt: ts(),
   },
 });
-
-export const ENTITIES = [PlacementRow, ConsentRow, ConnectionRow, SessionRow, EptsRow];
 
 export type Placement = InferEntity<typeof PlacementRow>;
 export type Connection = InferEntity<typeof ConnectionRow>;

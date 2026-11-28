@@ -37,7 +37,11 @@ export {
 } from "./route-overlay";
 export { OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
 export { DrawerStack, StackedDrawer, StackedFocusSheet } from "./stacked";
-export { useOptionalStackedOverlay, useStackedOverlay } from "./stacked-context";
+export {
+  StackedOverlayProvider,
+  useOptionalStackedOverlay,
+  useStackedOverlay,
+} from "./stacked-context";
 export { whenOverlaysIdle } from "./transition-gate";
 export {
   RecordPager,
@@ -48,3 +52,6 @@ export {
   type RecordPagerSpec,
   type RecordPagerState,
 } from "./record-pager";
+export { useDrawerStep } from "./use-drawer-step";
+export { pageHref, type RecordsOpenIn, type RouteLayout } from "./drawer-model";
+export { PHONE_QUERY } from "./drawer-model";

@@ -307,6 +307,12 @@ export interface ProvisionTenantRequest {
   sandboxOf?: string | null;
   /** Self-serve sign-up: start in setup mode — nothing reaches families until Go live. */
   setupMode?: boolean;
+  /**
+   * Self-serve sign-up: the data processing agreement the founder accepted for the academy
+   * (`DPA_VERSION`) and their user id; recorded with the time on the academy record, in the same
+   * insert. Omitted = none accepted (an academy we provision).
+   */
+  dpaAcceptance?: { version: string; acceptedBy: string };
 }
 
 /**
@@ -376,20 +382,20 @@ export const provisionTenant = api(
       const { accountId, tenantId } = await withGlobal(orm, async (em) => {
         if (await slugHeld(em, req.slug))
           throw coded.alreadyExists("tenancy_slug_taken", "slug taken");
-        let accountId = req.accountId;
-        if (!accountId) {
+        let ownerAccountId = req.accountId;
+        if (!ownerAccountId) {
           const acc = em.create(AccountRow, {
             id: newPublicId("account"),
             name: req.accountName,
             createdAt: now,
           });
-          accountId = acc.id;
+          ownerAccountId = acc.id;
           await em.flush();
-        } else if (!(await em.findOne(AccountRow, { id: accountId as never })))
+        } else if (!(await em.findOne(AccountRow, { id: ownerAccountId as never })))
           throw coded.notFound("tenancy_account_not_found", "account not found");
         const t = em.create(TenantRow, {
           id: newPublicId("tenant"),
-          accountId: accountId as never,
+          accountId: ownerAccountId as never,
           slug: req.slug,
           name: req.name,
           businessType: req.businessType,
@@ -405,10 +411,13 @@ export const provisionTenant = api(
           liveAt: req.setupMode ? null : now,
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,
+          dpaVersionAccepted: req.dpaAcceptance?.version ?? null,
+          dpaAcceptedAt: req.dpaAcceptance ? now : null,
+          dpaAcceptedBy: req.dpaAcceptance?.acceptedBy ?? null,
           createdAt: now,
         });
         await em.flush();
-        return { accountId, tenantId: t.id as string };
+        return { accountId: ownerAccountId, tenantId: t.id as string };
       });
       const root = await withTenant(orm, { tenantID: tenantId }, async (em) => {
         em.create(ScopeConfigRow, {

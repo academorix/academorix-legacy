@@ -5,10 +5,13 @@ import {
   OPENING_BALANCE_COLUMNS,
   REQUIRED_OPENING_BALANCE_COLUMNS,
 } from "@academorix/domain";
-import { useMemo } from "react";
 
-import { ImportDrawer, type ImportCheck } from "@/components/platform/import-drawer";
-import { useT } from "@/lib/i18n";
+import {
+  ImportRoute,
+  type ImportResult,
+  type ImportSpec,
+} from "@/components/platform/import-route";
+import { checkHead } from "@/components/platform/import-route-model";
 
 /*
  * /finance/invoices/import (row 2.29) — opening balances from another system through the
@@ -23,69 +26,40 @@ const TEMPLATE = [
   "ATH-000013,-75.50,,Prepaid kit",
 ].join("\r\n");
 
+const SPEC: ImportSpec<ImportResult<typeof useImportOpeningBalances>> = {
+  base: "console.finance.openingBalances",
+  columns: OPENING_BALANCE_COLUMNS,
+  required: REQUIRED_OPENING_BALANCE_COLUMNS,
+  maxRows: MAX_OPENING_BALANCE_ROWS,
+  template: { filename: "opening-balances-template", csv: TEMPLATE },
+  check: (r, t) => ({
+    ...checkHead(r),
+    rows: r.rows.map((row) => ({
+      line: row.line,
+      label: row.athleteName ?? row.raw.athlete ?? "",
+      detail: row.amount
+        ? row.kind === "credit"
+          ? t("console.finance.openingBalances.credit", {
+              amount: formatMoney({ ...row.amount, amountMinor: -row.amount.amountMinor }),
+            })
+          : t("console.finance.openingBalances.invoice", {
+              amount: formatMoney(row.amount),
+              date: row.dueOn ?? "",
+            })
+        : undefined,
+      errors: row.errors,
+      warnings: [],
+    })),
+  }),
+  commit: (r) => ({
+    created: r.invoices + r.credits,
+    skipped: r.invalid,
+    jobId: r.jobId,
+    queued: r.queued,
+  }),
+};
+
 export function ImportOpeningBalancesRoute() {
-  const t = useT();
   const { mutateAsync } = useImportOpeningBalances();
-
-  const fields = useMemo(
-    () =>
-      OPENING_BALANCE_COLUMNS.map((key) => ({
-        key,
-        label: t(`console.finance.openingBalances.field.${key}`),
-        required: REQUIRED_OPENING_BALANCE_COLUMNS.includes(key),
-      })),
-    [t],
-  );
-
-  return (
-    <ImportDrawer
-      check={async (csv): Promise<ImportCheck> => {
-        const r = await mutateAsync({ csv, dryRun: true });
-        return {
-          total: r.total,
-          valid: r.valid,
-          invalid: r.invalid,
-          fileErrors: r.fileErrors,
-          ignoredColumns: r.ignoredColumns,
-          rows: r.rows.map((row) => ({
-            line: row.line,
-            label: row.athleteName ?? row.raw.athlete ?? "",
-            detail: row.amount
-              ? row.kind === "credit"
-                ? t("console.finance.openingBalances.credit", {
-                    amount: formatMoney({ ...row.amount, amountMinor: -row.amount.amountMinor }),
-                  })
-                : t("console.finance.openingBalances.invoice", {
-                    amount: formatMoney(row.amount),
-                    date: row.dueOn ?? "",
-                  })
-              : undefined,
-            errors: row.errors,
-            warnings: [],
-          })),
-        };
-      }}
-      commit={async (csv, idempotencyKey) => {
-        const r = await mutateAsync({ csv, dryRun: false, idempotencyKey });
-        return {
-          created: r.invoices + r.credits,
-          skipped: r.invalid,
-          jobId: r.jobId,
-          queued: r.queued,
-        };
-      }}
-      copy={{
-        willCreate: (count) => t("console.finance.openingBalances.willCreate", { count }),
-        willSkip: (count) => t("console.finance.openingBalances.willSkip", { count }),
-        imported: (count) => t("console.finance.openingBalances.imported", { count }),
-        confirmNote: t("console.finance.openingBalances.confirmNote"),
-      }}
-      description={t("console.finance.openingBalances.description")}
-      fields={fields}
-      next={t("console.finance.openingBalances.next")}
-      maxRows={MAX_OPENING_BALANCE_ROWS}
-      template={{ filename: "opening-balances-template", csv: TEMPLATE }}
-      title={t("console.finance.openingBalances.title")}
-    />
-  );
+  return <ImportRoute spec={SPEC} write={mutateAsync} />;
 }

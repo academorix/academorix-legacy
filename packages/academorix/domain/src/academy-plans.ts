@@ -60,9 +60,9 @@ export function isAcademyPlanStatus(v: unknown): v is AcademyPlanStatus {
 
 const DAY_MS = 86_400_000;
 
-/** When a trial started at `startedAt` ends. */
-export function trialEndsAt(startedAt: Date): Date {
-  return new Date(startedAt.getTime() + TRIAL_DAYS * DAY_MS);
+/** When a trial started at `startedAt` ends; `days` is the code's unless billing's catalogue says otherwise. */
+export function trialEndsAt(startedAt: Date, days: number = TRIAL_DAYS): Date {
+  return new Date(startedAt.getTime() + days * DAY_MS);
 }
 
 /**
@@ -133,8 +133,10 @@ export const ANNUAL_MONTHS_CHARGED = 10;
  * (services/lib/plan-limits.ts); the flag catalogue's `academyBranding.plans` reads the same list,
  * and the pricing page's feature lines say the same (apps/web pricing document).
  *   academyBranding — the academy's crest and colours in the apps and emails (every plan).
- *   customDomains   — the academy's own domain for its console / sign-up (Pro and up; Starter
- *                     buys it as the AED 29 "own domain" add-on, `pricing-catalogue.ts`).
+ *   customDomains   — the academy's own domain for its console / sign-up (included in Business
+ *                     and Enterprise; on Starter and Pro it is the AED 29 `own_domain` add-on,
+ *                     `pricing-catalogue.ts`, which opens it while it runs in `tenant_add_ons`;
+ *                     owner 15 Nov item 7, ACA-750).
  */
 export type PlanFeatureKey = "academyBranding" | "customDomains";
 
@@ -218,7 +220,7 @@ export const ACADEMY_PLANS: Readonly<Record<AcademyPlanId, AcademyPlanDefinition
     priceFrom: false,
     payFeeBps: 100,
     aiCreditsPerMonth: 500,
-    features: ["academyBranding", "customDomains"],
+    features: ["academyBranding"],
     storageBytes: 100 * GB,
     managedMessagesPerMonth: 1_000,
     organization: { academies: 1, addOnMonthlyMinor: { academy: 34_900, branch: 9_900 } },
@@ -570,7 +572,8 @@ export function planLimitFailure(
   if (used + adding <= max) return null;
   const [one, many] = NOUN[kind];
   const noun = max === 1 ? one : many;
+  // ACA-2135: a founding academy's free months are a trial too, so the wording names no length.
   return trial
-    ? `The ${TRIAL_DAYS}-day trial includes ${max} ${noun}. Choose a plan to add more.`
+    ? `The free trial includes ${max} ${noun}. Choose a plan to add more.`
     : `The ${def.name} plan includes ${max} ${noun}. Upgrade to add more.`;
 }

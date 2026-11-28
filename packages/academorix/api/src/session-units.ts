@@ -108,6 +108,10 @@ export interface CreditRuleVersion {
 
 export interface BookingPolicyVersion {
   id: string;
+  /** The tenant root (academy-wide) or a programme scope path. */
+  scopePath: string;
+  /** True for the academy-wide version line; a programme version overrides it for that programme. */
+  academyWide: boolean;
   version: number;
   effectiveFrom: IsoDate;
   effectiveUntil: IsoDate | null;
@@ -152,6 +156,8 @@ export interface PackPurchase {
   invoiceId: string | null;
   amountMinor: number;
   currency: string;
+  /** What the promotion code took off, in minor units (0 without a code; spec 058 E.35). */
+  promotionMinor: number;
 }
 
 /** An extra session the caller pays for (the authorization sheet reads it). */
@@ -263,8 +269,13 @@ export interface SessionUnitsApi {
   // family
   /** `GET /commerce/packs` — session packs on sale today, priced from the price book. */
   packCatalogue(): Promise<PackCatalogue>;
-  /** Order one pack for one of the caller's children; pay its invoice in the split sheet. */
-  buyPack(input: Idempotent & { packId: string; athleteId: string }): Promise<PackPurchase>;
+  /**
+   * Order one pack for one of the caller's children; pay its invoice in the split sheet. A
+   * `promoCode` that targets session packs is applied; any other code refuses with the reason.
+   */
+  buyPack(
+    input: Idempotent & { packId: string; athleteId: string; promoCode?: string | null },
+  ): Promise<PackPurchase>;
   /** The extra sessions the caller pays for (open ones and the last 90 days). */
   myExtras(): Promise<readonly FamilyExtra[]>;
   /** A payer's own authorizations for a child (staff: every payer's). */
@@ -319,7 +330,12 @@ export interface SessionUnitsApi {
     settings: BookingPolicy;
   }>;
   publishPolicyVersion(
-    input: Idempotent & { effectiveFrom: IsoDate; terms?: Partial<BookingPolicy> },
+    input: Idempotent & {
+      effectiveFrom: IsoDate;
+      terms?: Partial<BookingPolicy>;
+      /** A programme scope path inside the caller's grant; omitted = academy-wide. */
+      scopePath?: string;
+    },
   ): Promise<BookingPolicyVersion>;
   archivePolicyVersion(input: Idempotent & { id: string }): Promise<BookingPolicyVersion>;
 
@@ -343,7 +359,7 @@ export interface SessionUnitsApi {
   staffExtras(query?: {
     status?: string;
     athleteId?: string;
-  }): Promise<{ extras: readonly StaffExtra[]; open: number }>;
+  }): Promise<{ extras: readonly StaffExtra[]; open: number; canDecide: boolean }>;
   decideExtras(
     input: Idempotent & {
       ids: readonly string[];
@@ -357,7 +373,11 @@ export interface SessionUnitsApi {
     status?: "open" | "resolved" | "all";
     kind?: EntitlementExceptionKind;
     athleteId?: string;
-  }): Promise<{ exceptions: readonly EntitlementException[]; open: number }>;
+  }): Promise<{
+    exceptions: readonly EntitlementException[];
+    open: number;
+    canResolve: boolean;
+  }>;
   resolveEntitlementExceptions(
     input: Idempotent & {
       ids: readonly string[];

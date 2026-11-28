@@ -1,45 +1,65 @@
 import { isApiError } from "@academorix/api";
 import { ApiProvider, useSupportSession } from "@academorix/api/react";
-import { Toast, toast } from "@heroui/react";
+import { notify, NotifyRegion } from "@academorix/ui/web";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
-import { createBrowserRouter, Navigate, Outlet, RouterProvider } from "react-router";
+import {
+  createBrowserRouter,
+  Navigate,
+  Outlet,
+  RouterProvider,
+  useLocation,
+  useNavigate,
+} from "react-router";
 
 import { AppShell } from "./components/app-shell";
+import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
+import { FeedbackSettingsBridge, NotifyLabelsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
 import { api, identity } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
-import { SESSION_KEY } from "./lib/session";
+import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
+import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
+import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
+import { AssistantScreen } from "./screens/assistant";
+import { CalculatorScreen } from "./screens/calculator";
 import { DashboardScreen } from "./screens/dashboard";
 import { FlagsScreen } from "./screens/flags";
-import { ForgotPasswordScreen } from "./screens/forgot-password";
 import { HealthScreen } from "./screens/health";
 import { HistoryScreen } from "./screens/history";
 import { InvitesScreen } from "./screens/invites";
 import { JobsScreen } from "./screens/jobs";
 import { LeadsScreen } from "./screens/leads";
+import { RequirementsScreen } from "./screens/requirements";
 import { OperatorsScreen } from "./screens/operators";
 import { PaymentsScreen } from "./screens/payments";
+import { PlatformSettingsScreen } from "./screens/platform-settings";
+import { StarterPoliciesScreen } from "./screens/starter-policies";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
-import { ResetPasswordScreen } from "./screens/reset-password";
+import { SalesPathScreen } from "./screens/sales-path";
 import { SignIn } from "./screens/sign-in";
+import { SignInLink } from "./screens/sign-in-link";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
+import { WorkbenchScreen } from "./screens/workbench";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
+import { PoliciesScreen } from "./screens/website-policies";
+import { TemplatesScreen } from "./screens/website-templates";
+import { WordsScreen } from "./screens/website-words";
 import { LoadError } from "./ui";
 
 /*
@@ -58,11 +78,16 @@ const SCREENS: Record<string, ReactNode> = {
   dashboard: <DashboardScreen />,
   tenants: <TenantsScreen />,
   leads: <LeadsScreen />,
+  requirements: <RequirementsScreen />,
+  salesPath: <SalesPathScreen />,
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
+  calculator: <CalculatorScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
+  platformSettings: <PlatformSettingsScreen />,
+  starterPolicies: <StarterPoliciesScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
   health: <HealthScreen />,
@@ -72,8 +97,13 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  words: <WordsScreen />,
+  templates: <TemplatesScreen />,
+  policies: <PoliciesScreen />,
+  aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  videoRuns: <VideoRunsScreen />,
 };
 
 /*
@@ -153,8 +183,8 @@ const WEBSITE_ROUTES = [
       Component: (await import("./screens/website/redirects")).WebsiteRedirectsScreen,
     }),
   },
-  // Words and Templates (academy-sites lane) are not routed until that lane delivers them; the
-  // stubs `screens/website/words.tsx` and `templates.tsx` stay, and `lib/nav.ts` says the same.
+  // Words, Templates and Policies (academy-sites lane) are routed by their nav items through `SCREENS`
+  // (`screens/website-words.tsx`, `website-templates.tsx`, `website-policies.tsx`).
   {
     path: "/website/activity",
     lazy: async () => ({
@@ -163,10 +193,11 @@ const WEBSITE_ROUTES = [
   },
 ];
 
+// The sign-in email's link token (`/sign-in/link#t=…`) leaves the address bar and the history as
+// the page loads, before the session is read: an error screen there never shows it (ACA-2432).
+const linkFragment = takeLinkFragment(window.location, window.history);
+
 const router = createBrowserRouter([
-  // Public: the password-reset journey (no session needed).
-  { path: "/forgot-password", element: <ForgotPasswordScreen /> },
-  { path: "/reset-password", element: <ResetPasswordScreen /> },
   {
     element: <Shell />,
     children: [
@@ -178,9 +209,14 @@ const router = createBrowserRouter([
       })),
       ...WEBSITE_ROUTES,
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
+      { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
+      // Signed out, every address shows the sign-in; signed in, the sign-in addresses lead home
+      // (a link that was already used drops its `#t=` with the address).
+      { path: SIGN_IN_PATH, element: <Navigate replace to="/" /> },
+      { path: LINK_PATH, element: <Navigate replace to="/" /> },
       { path: "*", element: <Navigate replace to="/" /> },
     ],
   },
@@ -193,7 +229,8 @@ export function App() {
         <OpsI18n>
           <RouterProvider router={router} />
           <StepUpDialog />
-          <Toast.Provider placement="bottom end" />
+          <NotifyLabelsBridge />
+          <NotifyRegion />
         </OpsI18n>
       </ApiProvider>
     </QueryClientProvider>
@@ -203,6 +240,8 @@ export function App() {
 function Shell() {
   const qc = useQueryClient();
   const { t } = useI18n();
+  const navigate = useNavigate();
+  const { pathname } = useLocation();
   const session = useQuery({ queryKey: SESSION_KEY, queryFn: () => identity.session() });
   const signedIn = Boolean(session.data);
   // How the last session in this tab ended: expired (gone on its own) or signed out by the person.
@@ -213,6 +252,7 @@ function Shell() {
   useEffect(() => {
     if (signedIn) {
       wasSignedIn.current = true;
+      // oxlint-disable-next-line react/set-state-in-effect -- the session answer decides how the last session ended; signing in again clears it (auth: logic left as it is)
       setEnd(null);
     } else if (!session.isPending && wasSignedIn.current) {
       setEnd(
@@ -226,20 +266,24 @@ function Shell() {
     }
   }, [signedIn, session.isPending]);
 
-  /** `expired`: the operator session passed its maximum age (the sign-in says "expired"). */
+  /**
+   * Every sign-out (the menu, the gate, the lock screen) and the operator maximum age
+   * (`expired`: the sign-in says "expired") end here (`lib/session.ts` `endSession`): the server
+   * ends the session, the cache forgets it, and the page goes to the sign-in address.
+   */
   async function signOut(expired = false) {
-    try {
-      await identity.signOut();
-    } catch (e) {
-      // Still signed in on the server: say so instead of pretending, and stay where we are.
-      toast.danger(t("ops.signOut.failed"), {
-        description: e instanceof Error ? e.message : undefined,
-      });
-      return;
-    }
     signedOutByUser.current = !expired;
-    qc.clear();
-    void qc.invalidateQueries({ queryKey: SESSION_KEY });
+    const out = await endSession({
+      signOut: () => identity.signOut(),
+      cache: qc,
+      toSignIn: () => void navigate(SIGN_IN_PATH, { replace: true }),
+    });
+    if (out === "ended") return;
+    signedOutByUser.current = false;
+    // Still signed in on the server: say so instead of pretending, and stay where we are.
+    notify.danger(t("ops.signOut.failed"), {
+      description: out.failed instanceof Error ? out.failed.message : undefined,
+    });
   }
 
   if (session.isPending) return <BootSplash label={t("ops.state.loading")} />;
@@ -249,7 +293,14 @@ function Shell() {
         <LoadError onRetry={() => void session.refetch()} />
       </AuthFrame>
     );
-  if (!session.data) return <SignIn end={end} onSignedIn={() => void qc.invalidateQueries()} />;
+  const signedInNow = () => void qc.invalidateQueries();
+  if (!session.data)
+    // The sign-in email's button lands on /sign-in/link#t=… (`screens/sign-in-link.tsx`).
+    return isLinkPath(pathname) ? (
+      <SignInLink end={end} fragment={linkFragment} onSignedIn={signedInNow} />
+    ) : (
+      <SignIn end={end} onSignedIn={signedInNow} />
+    );
   return <OperatorGate onExpired={() => void signOut(true)} onSignOut={() => void signOut()} />;
 }
 
@@ -298,11 +349,18 @@ function OperatorGate({
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
-    <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
-      {policy ? (
-        <IdleLock expiresAt={policy.expiresAt} idleMinutes={policy.idleMinutes} onExpiry={reread} />
-      ) : null}
-      <Outlet />
-    </AppShell>
+    <ReasonRuleProvider>
+      <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+        {policy ? (
+          <IdleLock
+            expiresAt={policy.expiresAt}
+            idleMinutes={policy.idleMinutes}
+            onExpiry={reread}
+          />
+        ) : null}
+        <FeedbackSettingsBridge />
+        <Outlet />
+      </AppShell>
+    </ReasonRuleProvider>
   );
 }

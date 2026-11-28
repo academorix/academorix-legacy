@@ -252,7 +252,7 @@ export const trustChecks = defineSection(
 
 export const trustQa = defineSection(
   "trustQa",
-  "Questions with their answers (all open)",
+  "Questions with their answers (open, or folded)",
   [
     objList(
       "items",
@@ -269,6 +269,10 @@ export const trustQa = defineSection(
         { title: "Split: head on the start side, answers stacked on the end side", value: "split" },
       ],
     }),
+    str("variant", {
+      list: [{ title: "Accordion: the answers fold, the first one open", value: "accordion" }],
+      description: "With the split layout only. Empty: every answer open.",
+    }),
   ],
   { requireTitle: true },
 );
@@ -280,6 +284,20 @@ export const trustClosing = defineSection(
     typed("primary", "ctaLink", { required: true }),
     typed("secondary", "ctaLink"),
     str("fine", { description: "One fine line under the actions (a fact only)." }),
+    obj(
+      "seal",
+      [
+        str("label", { required: true, description: "The example certificate in words." }),
+        str("award", { required: true }),
+        str("name", { required: true, description: "A sample first name." }),
+        str("line", { required: true }),
+        str("check", { required: true, description: "Where to check it." }),
+      ],
+      {
+        description:
+          "An example certificate with the certificate seal on the end side (How academies are verified).",
+      },
+    ),
   ],
   { requireTitle: true },
 );

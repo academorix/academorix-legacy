@@ -9,7 +9,7 @@ import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
-import { errorText } from "./labels";
+import { toastFailure } from "@/components/commerce/feedback";
 
 /**
  * J3 — the first-sign-in prompt on the family home: a guardian of an imported child enters or
@@ -69,8 +69,7 @@ export function MedicalCardPromptEntry() {
                         });
                       },
                       onError: (e) => {
-                        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
-                        toast.show({ variant: "danger", label: errorText(t, e) });
+                        toastFailure(toast, t("mobile.feedback.wentWrong"), e);
                       },
                     },
                   )

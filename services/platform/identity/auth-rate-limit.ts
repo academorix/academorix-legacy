@@ -13,6 +13,7 @@ import {
   RATE_LIMITED_DETAILS,
   rateLimitKey,
   type RateLimitKey,
+  rateLimitNow,
   secondsLeft,
   type RateLimitRule,
 } from "../../lib/rate-limit";
@@ -45,6 +46,7 @@ export function authRateLimitStorage(counter: IntKeyspace<RateLimitKey>): Storag
         counter,
         { bucket: `auth-${rule.window}s`, max: rule.max, windowMs: rule.window * 1000 },
         key,
+        rateLimitNow(),
       );
       return { allowed: d.allowed, retryAfter: d.allowed ? null : d.retryAfter };
     },
@@ -62,6 +64,8 @@ export function stampClientIp(headers: IncomingHttpHeaders): void {
 }
 
 const FIFTEEN_MIN = 15 * 60_000;
+const HOUR = 60 * 60_000;
+const DAY = 24 * HOUR;
 
 /**
  * Per-address limits on Better Auth's email routes, on top of its per-network limiter: a
@@ -76,6 +80,10 @@ export type AddressRule = RateLimitRule & {
 export const AUTH_EMAIL_LIMITS: Record<string, AddressRule> = {
   "/sign-in/email": { bucket: "auth-signin-email", max: 10, windowMs: FIFTEEN_MIN },
   "/sign-in/magic-link": { bucket: "auth-magic-email", max: 5, windowMs: FIFTEEN_MIN },
+  // The typed code from the same mail (`/sign-in/email-otp`) has NO per-address rule, on purpose (CN-7, the lead's
+  // ruling of 19 Nov): a stranger who posts junk codes for an address must never lock that address out of its code.
+  // Its tries are counted per browser-bound code instead (sign-in-code.ts `CODE_TRIES_PER_BROWSER`), and only after
+  // the F46 check, so a try without the asking browser's cookie costs nobody anything.
   "/sign-up/email": { bucket: "auth-signup-email", max: 5, windowMs: FIFTEEN_MIN },
   "/request-password-reset": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
   "/forget-password": { bucket: "auth-reset-email", max: 5, windowMs: FIFTEEN_MIN },
@@ -140,7 +148,7 @@ export function addressKeyFor(rule: AddressRule, body: Record<string, unknown>):
 }
 
 /** The backend's stable 429 body (answered with `Retry-After`). */
-const tooManyBody = () => ({
+export const tooManyBody = () => ({
   code: "resource_exhausted",
   message: RATE_LIMITED,
   details: RATE_LIMITED_DETAILS,
@@ -190,7 +198,7 @@ export function emailRateLimitPlugin(
               throw new APIError("BAD_REQUEST", INVALID_PHONE_NUMBER);
             const key = addressKeyFor(rule, fields);
             if (!key) return;
-            const d = await consume(counter, rule, key);
+            const d = await consume(counter, rule, key, rateLimitNow());
             if (!d.allowed)
               throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
                 "retry-after": String(d.retryAfter),
@@ -201,9 +209,6 @@ export function emailRateLimitPlugin(
     },
   };
 }
-
-const HOUR = 60 * 60_000;
-const DAY = 24 * HOUR;
 
 /**
  * Per-user caps on `/phone-number/send-otp` for a signed-in caller (ACA-2221). A session may ask for a code to ANY
@@ -226,10 +231,17 @@ export const PHONE_SEND_USER_LIMITS = {
 export type PhoneSendUserLimits = typeof PHONE_SEND_USER_LIMITS;
 
 /**
- * Which per-user cap refused a send (the log line carries this and the user id, never the number); `unavailable` is
- * the cache failing, which refuses (fails closed) for this cap only.
+ * Which per-user cap refused a send (the log line carries this and the user id, never the number). `unavailable` is
+ * the cache failing on any of the counts (hourly, pair or daily), which refuses (fails closed) for this cap only. It is
+ * never tagged `codes` or `numbers`, so the alert tells an outage from abuse (ACA-2225).
  */
 export type PhoneSendCap = "codes" | "numbers" | "unavailable";
+
+/**
+ * Every cap a `PHONE_CODE_CAP_REACHED` line can carry: the per-user ones above, and `global`, the platform-wide hourly
+ * ceiling on paid sends (`capPhoneSendGlobal`, ACA-2225).
+ */
+export type PhoneSendCapTag = PhoneSendCap | "global";
 
 /** The log message a per-user send-otp refusal writes (warn level): the alert matches on it. */
 export const PHONE_CODE_CAP_REACHED = "phone code cap reached";
@@ -242,6 +254,20 @@ export const PHONE_CODE_CAP_REACHED = "phone code cap reached";
  */
 export const PHONE_PAIR_ADMITTED = 1_000_000;
 
+/**
+ * Added to a pair's `seen` counter when its decision is a refusal (the day's distinct numbers are full), so a later
+ * request tells "refused for the rest of the day" (answered with the seconds to midnight) from "being decided by a
+ * parallel request" (answered with `PHONE_PAIR_DECIDING_RETRY`), ACA-2225. Far above the ordinary increments, far
+ * below `PHONE_PAIR_ADMITTED`.
+ */
+export const PHONE_PAIR_REFUSED = 10_000;
+
+/**
+ * The `Retry-After` (seconds) of a send refused because a parallel request is still deciding the same number (a
+ * double tap). That decision is a few cache round trips away, not midnight (ACA-2225).
+ */
+export const PHONE_PAIR_DECIDING_RETRY = 5;
+
 type PhoneSendDecision =
   | { allowed: true }
   | { allowed: false; cap: PhoneSendCap; retryAfter: number };
@@ -249,18 +275,29 @@ type PhoneSendDecision =
 /**
  * Count one send-otp for `userId` to `number` and decide (pure over the counter, so a test can drive it).
  *
- * Fails CLOSED: a cache error refuses the send (ACA-2221, CTO). With the cache down the per-number cap and the
- * per-network limiter fail open, so without this one a signed-in account could make unlimited paid sends.
+ * Fails CLOSED: a cache error refuses the send (ACA-2221, CTO), tagged `unavailable` (ACA-2225). With the cache down
+ * the per-number cap and the per-network limiter fail open, so without this one a signed-in account could make
+ * unlimited paid sends.
  *
  * Atomic with the cache's own increments only (INCRBY; Encore's cache has no scripts):
- *   1. the hourly count (`consume`, fail closed). A request it refuses never touches the pair;
- *   2. `n = increment(pair, 1)`: exactly one request per pair and day sees `n = 1` and decides it;
- *      `n > PHONE_PAIR_ADMITTED` = admitted earlier today (a resend, not counted again); anything else = still being
- *      decided by a parallel request, or refused today: refused;
- *   3. the deciding request takes a slot on the daily distinct count (`consume`, fail closed); admitted, it adds
- *      `PHONE_PAIR_ADMITTED` to the pair. Refused, the pair stays refused for the day.
+ *   1. the hourly count, an increment of its own (fixed window), so a cache error is told apart from a full hour. A
+ *      request it refuses never touches the pair;
+ *   2. `n = increment(pair, 1)`: exactly one request per pair and day sees `n = 1` and decides it.
+ *      `n > PHONE_PAIR_ADMITTED` = admitted earlier today (a resend, not counted again); `n > PHONE_PAIR_REFUSED` =
+ *      refused earlier today (wait until midnight); anything else = a parallel request is deciding it right now
+ *      (refused, wait `PHONE_PAIR_DECIDING_RETRY` seconds);
+ *   3. the deciding request takes a slot on the daily distinct count (its own increment, ACA-2231); admitted, it adds
+ *      `PHONE_PAIR_ADMITTED` to the pair; refused (the day is full), it adds `PHONE_PAIR_REFUSED`. A cache error before
+ *      the decision is final is not a refusal of the number: the decider undoes it (`undecidePhonePair`), so the next
+ *      request decides afresh (ACA-2231).
+ * A cache error on step 2 itself may hide an increment that landed (its reply lost): the pair would then read "being
+ * decided" all day with nobody deciding it. So that request clears the pair too, and the next request decides afresh
+ * (ACA-2225). Clearing only ever re-decides a number, which takes another daily slot: stricter, never looser.
  * So parallel sends to a new number at the cap cannot pass: the one that decides is refused, and the others see
  * an undecided pair and are refused too. A double tap on a number not yet admitted gets one send and one 429.
+ *
+ * `Retry-After` of a refusal: the end of the clock hour (`codes`, or a cache error once the pair is cleared), midnight
+ * UTC (`numbers` refused for the day, or a cache error that left the pair behind), or `PHONE_PAIR_DECIDING_RETRY`.
  */
 export async function consumePhoneSend(
   counter: IntKeyspace<RateLimitKey>,
@@ -269,28 +306,95 @@ export async function consumePhoneSend(
   limits: PhoneSendUserLimits = PHONE_SEND_USER_LIMITS,
   now = Date.now(),
 ): Promise<PhoneSendDecision> {
-  const codes = await consume(counter, limits.codes, userId, now, true);
-  if (!codes.allowed) return { allowed: false, cap: "codes", retryAfter: codes.retryAfter };
-  const numbersRefused: PhoneSendDecision = {
+  const unavailable = (bucket: string, err: unknown, pairCleared: boolean): PhoneSendDecision => {
+    warn("rate limit: cache unavailable, request refused", {
+      bucket,
+      error: err instanceof Error ? err.message : String(err),
+    });
+    return {
+      allowed: false,
+      cap: "unavailable",
+      // A pair left behind refuses the number until midnight; otherwise the next try decides afresh.
+      retryAfter: secondsLeft(pairCleared ? limits.codes : limits.numbers, now),
+    };
+  };
+  try {
+    const codes = await counter.increment(rateLimitKey(limits.codes, userId, now), 1);
+    if (codes > limits.codes.max)
+      return { allowed: false, cap: "codes", retryAfter: secondsLeft(limits.codes, now) };
+  } catch (err) {
+    return unavailable(limits.codes.bucket, err, true);
+  }
+  const refusedToday: PhoneSendDecision = {
     allowed: false,
     cap: "numbers",
     retryAfter: secondsLeft(limits.numbers, now),
   };
   const pairKey = rateLimitKey(limits.seen, `${userId}|${number}`, now);
+  const numbersKey = rateLimitKey(limits.numbers, userId, now);
+  let n: number;
   try {
-    const n = await counter.increment(pairKey, 1);
-    if (n > PHONE_PAIR_ADMITTED) return { allowed: true };
-    if (n > 1) return numbersRefused;
-    const numbers = await consume(counter, limits.numbers, userId, now, true);
-    if (!numbers.allowed) return { ...numbersRefused, retryAfter: numbers.retryAfter };
+    n = await counter.increment(pairKey, 1);
+  } catch (err) {
+    return unavailable(limits.seen.bucket, err, await undecidePhonePair(counter, pairKey, null));
+  }
+  if (n > PHONE_PAIR_ADMITTED) return { allowed: true };
+  if (n > PHONE_PAIR_REFUSED) return refusedToday;
+  if (n > 1) return { allowed: false, cap: "numbers", retryAfter: PHONE_PAIR_DECIDING_RETRY };
+  let bucket = limits.numbers.bucket;
+  let slotTaken = false;
+  try {
+    const count = await counter.increment(numbersKey, 1);
+    bucket = limits.seen.bucket;
+    if (count > limits.numbers.max) {
+      await counter.increment(pairKey, PHONE_PAIR_REFUSED);
+      return refusedToday;
+    }
+    slotTaken = true;
     await counter.increment(pairKey, PHONE_PAIR_ADMITTED);
     return { allowed: true };
   } catch (err) {
-    warn("rate limit: cache unavailable, request refused", {
-      bucket: limits.seen.bucket,
-      error: err instanceof Error ? err.message : String(err),
-    });
-    return { allowed: false, cap: "unavailable", retryAfter: secondsLeft(limits.codes, now) };
+    return unavailable(
+      bucket,
+      err,
+      await undecidePhonePair(counter, pairKey, slotTaken ? numbersKey : null),
+    );
+  }
+}
+
+/**
+ * Undo a decision the cache cut short (ACA-2231). The request that saw `n = 1` owns the pair's decision; if the cache
+ * errors before that decision is final, the pair would otherwise read "being decided" for the rest of the day and
+ * refuse that number for the user until midnight. So the decider gives back the daily slot it took (if any) and
+ * deletes the pair, and the next request decides afresh. Slot first, so a fresh decision never finds it still taken.
+ * Also used, with no slot, when the pair's own increment errors (its reply may be lost, ACA-2225).
+ * Best effort: if the cache is still failing, a slot left taken is only stricter, and a pair left behind keeps the
+ * number refused for the day, as before (that needs the cache to fail twice in a row). Answers whether the pair is
+ * gone, so the refusal's `Retry-After` can say which.
+ *
+ * Safe against parallel requests: a delete only ever makes a number be decided again, and every decision takes its
+ * own daily slot, so parallel requests interleaving with it can only take more slots, never admit more numbers. When the admission write
+ * reported an error but landed, the delete takes the admission away with the slot, so the next request re-counts it:
+ * never looser.
+ */
+async function undecidePhonePair(
+  counter: IntKeyspace<RateLimitKey>,
+  pairKey: RateLimitKey,
+  numbersKey: RateLimitKey | null,
+): Promise<boolean> {
+  if (numbersKey) {
+    try {
+      await counter.increment(numbersKey, -1);
+    } catch {
+      // Left taken: the daily cap is then a little stricter, never looser.
+    }
+  }
+  try {
+    await counter.delete(pairKey);
+    return true;
+  } catch {
+    // Left behind: the number stays refused for this user today (the cache failed again).
+    return false;
   }
 }
 
@@ -312,9 +416,54 @@ export async function capPhoneSend(
   limits: PhoneSendUserLimits = PHONE_SEND_USER_LIMITS,
 ): Promise<void> {
   if (!opts.enabled || !opts.fromHttp || !isE164(opts.number)) return;
-  const d = await consumePhoneSend(counter, opts.userId, opts.number, limits);
+  const d = await consumePhoneSend(counter, opts.userId, opts.number, limits, rateLimitNow());
   if (d.allowed) return;
   warn(PHONE_CODE_CAP_REACHED, { cap: d.cap, userId: opts.userId });
+  throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
+    "retry-after": String(d.retryAfter),
+  });
+}
+
+/**
+ * A platform-wide ceiling on paid phone code sends (ACA-2225): the per-user caps above stop one account, but nothing
+ * else stops many accounts (open sign-up) or many known numbers from adding up to a large Twilio bill. Counted for
+ * every send-otp that reaches the paid send, signed in or not, after the per-user cap (a request that cap refuses
+ * never spends the platform's budget), as one fixed clock-hour window over a single key.
+ *
+ * Generous on purpose: at launch scale the busiest hour is far below it, so only a run of abuse reaches it, and then
+ * the alert on `PHONE_CODE_CAP_REACHED` with the cap `global` fires. Email sign-in (magic link, password) is untouched
+ * by it, so nobody is locked out of their account while it holds.
+ *
+ * Fails OPEN on a cache error (logged by `consume`): a signed-in caller is already refused by the per-user cap, which
+ * fails closed, and refusing every phone code platform-wide during a cache blip would be the larger harm.
+ */
+export const PHONE_SEND_GLOBAL_LIMIT: RateLimitRule = {
+  bucket: "auth-phone-send-global",
+  max: 500,
+  windowMs: HOUR,
+};
+
+/** The single key the platform-wide count is kept under (one bucket for everyone). */
+const PHONE_SEND_GLOBAL_KEY = "all";
+
+/**
+ * The platform-wide send-otp ceiling, applied by the phone plugin's `sendOTP` (better-auth.ts) right before the paid
+ * send, for every HTTP caller (`fromHttp`). Throws the backend's standard 429 (`resource_exhausted`, `Retry-After`: the
+ * end of the clock hour) when the hour's budget is spent, and writes one `PHONE_CODE_CAP_REACHED` warn line with the
+ * cap `global` and the user id when there is a session, never the number.
+ */
+export async function capPhoneSendGlobal(
+  counter: IntKeyspace<RateLimitKey>,
+  opts: { enabled: boolean; fromHttp: boolean; userId?: string },
+  rule: RateLimitRule = PHONE_SEND_GLOBAL_LIMIT,
+): Promise<void> {
+  if (!opts.enabled || !opts.fromHttp) return;
+  const d = await consume(counter, rule, PHONE_SEND_GLOBAL_KEY, rateLimitNow());
+  if (d.allowed) return;
+  warn(PHONE_CODE_CAP_REACHED, {
+    cap: "global" satisfies PhoneSendCapTag,
+    ...(opts.userId ? { userId: opts.userId } : {}),
+  });
   throw new APIError("TOO_MANY_REQUESTS", tooManyBody(), {
     "retry-after": String(d.retryAfter),
   });

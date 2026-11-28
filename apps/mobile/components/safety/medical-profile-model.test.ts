@@ -1,0 +1,53 @@
+import type { MedicalProfileView } from "@academorix/api";
+import type { MedicalCard } from "@academorix/domain";
+import { describe, expect, it } from "vitest";
+
+import { hasMedicalCard, medicalCardFromProfile } from "./medical-profile-model";
+
+const card = {
+  allergies: [{ name: "Peanut", severity: "severe", action: "EpiPen" }],
+  conditions: [],
+  medications: [],
+  emergencyContacts: [],
+  bloodType: "A+",
+};
+
+describe("medicalCardFromProfile", () => {
+  it("stamps the profile card with the athlete, version and read time", () => {
+    const p = {
+      athleteId: "ath_1",
+      profile: { card, cardVersion: 4 },
+    } as unknown as MedicalProfileView;
+    expect(medicalCardFromProfile(p, "2026-11-17T10:00:00.000Z")).toEqual({
+      ...card,
+      athleteId: "ath_1",
+      updatedAt: "2026-11-17T10:00:00.000Z",
+      updatedBy: "usr_system",
+      version: 4,
+    });
+  });
+  it("no profile (status words only): no card", () => {
+    const p = { athleteId: "ath_1", profile: null } as unknown as MedicalProfileView;
+    expect(medicalCardFromProfile(p, "2026-11-17T10:00:00.000Z")).toBeNull();
+  });
+});
+
+describe("hasMedicalCard", () => {
+  const neverSaved = {
+    athleteId: "ath_1",
+    allergies: [],
+    conditions: [],
+    medications: [],
+    emergencyContacts: [],
+    bloodType: null,
+    updatedAt: "1970-01-01T00:00:00.000Z",
+    updatedBy: "usr_system",
+    version: 0,
+  } as unknown as MedicalCard;
+
+  it("a card the server never saved (version 0) is missing, like null", () => {
+    expect(hasMedicalCard(null)).toBe(false);
+    expect(hasMedicalCard(neverSaved)).toBe(false);
+    expect(hasMedicalCard({ ...neverSaved, version: 1 })).toBe(true);
+  });
+});

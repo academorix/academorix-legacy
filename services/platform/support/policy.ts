@@ -53,13 +53,20 @@ export function isGrantHours(n: number): n is GrantHours {
 /** The refusal for a duration outside the list. */
 export const GRANT_HOURS_RULE = "hours must be 1, 4, 24, 72 or 168";
 
-/** The reason, trimmed, or `invalid_argument` outside 10–500 characters. */
-export function validReason(reason: string | undefined): string {
+/**
+ * The reason, trimmed, or `invalid_argument` outside `rule` (default 10–500 characters, the
+ * Support Grant rule). Operator writes pass the live platform rule (`ops.reason.*`) through
+ * `operatorReason` / `operatorReasonRule` (./settings-read.ts).
+ */
+export function validReason(
+  reason: string | undefined,
+  rule: { min: number; max: number } = { min: REASON_MIN, max: REASON_MAX },
+): string {
   const r = (reason ?? "").trim();
-  if (r.length < REASON_MIN || r.length > REASON_MAX)
+  if (r.length < rule.min || r.length > rule.max)
     throw coded.invalidArgument(
       "support_reason_must_be_characters",
-      `reason must be ${REASON_MIN}–${REASON_MAX} characters`,
+      `reason must be ${rule.min}–${rule.max} characters`,
     );
   return r;
 }

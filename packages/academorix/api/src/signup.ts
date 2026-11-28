@@ -49,6 +49,8 @@ export interface RegisterAccountInput {
   locale: SignupLanguage;
   /** Where the emailed link lands — a console URL (a trusted origin server-side). */
   callbackURL: string;
+  /** The Cloudflare Turnstile token (action `signup`); needed only while `captcha` is on. */
+  turnstileToken?: string;
 }
 
 export interface RegisterAccountResult {
@@ -61,6 +63,11 @@ export interface RegisterAccountResult {
    * is never exchanged for a session.
    */
   claim: string;
+  /**
+   * The `Set-Cookie` header of the response (a nonce cookie for the browser that created the
+   * password, or an expired no-op). The browser stores it; never read it, log it or keep it.
+   */
+  setCookie: string;
 }
 
 /** How long a sign-up claim answers (and how long the verify step polls). */
@@ -193,6 +200,12 @@ export interface AcademyPlanView {
   trialEndsAt: string | null;
   /** Whole days left in a running trial; null when not trialing. */
   daysLeft: number | null;
+  /**
+   * ACA-2135: the kind of trial running: `founding` while a founding academy's free months run
+   * (`trialEndsAt` is their end; never show it as the 15-day trial), `trial` for the standard
+   * 15-day trial, null when not trialing. The server's answer; never worked out from `offer`.
+   */
+  trialKind: "trial" | "founding" | null;
   limits: AcademyPlanLimits | null;
   /** What the academy uses today, where the server can count it cheaply (null = not counted). */
   usage: { branches: number; athletes: number | null; staffLogins: number | null };
@@ -241,11 +254,11 @@ export interface AcademyPlanView {
    */
   canManageBilling?: boolean;
   /**
-   * Backlog L13: the founding offer the academy holds, or null. Amounts are integer minor units for
-   * the academy's own market; show them with `formatMoney`, never compute them (`yearly` is the
-   * server's figure). Show the offer only when `applies`; `notApplicable` says why not
-   * (`no_price_for_market`: no founding price set for this currency yet, amounts null;
-   * `lock_ended`). `lockedUntil` is when the promised price ends.
+   * Backlog L13, ACA-2135: the founding offer the academy holds, or null. Amounts are integer minor
+   * units for the academy's own market (0 while the offer is free, `free`); show them with
+   * `formatMoney`, never compute them. Show the offer only when `applies`; `notApplicable` says why
+   * not (`lock_ended`). `lockedUntil` is when the free months end; `firstChargeAt` when the first
+   * charge at list price falls (at least `noticeDays` after its notice).
    */
   offer: {
     key: string;
@@ -254,6 +267,9 @@ export interface AcademyPlanView {
     yearly: { amountMinor: number; currency: string } | null;
     lockMonths: number;
     lockedUntil: string | null;
+    free: boolean;
+    firstChargeAt: string | null;
+    noticeDays: number;
     applies: boolean;
     notApplicable: "no_price_for_market" | "lock_ended" | null;
   } | null;
@@ -298,6 +314,33 @@ export interface AcademyBillingView {
 }
 
 /** A top-up pack on sale in the academy's billing currency. */
+/** One higher plan that includes some of the academy's paid add-ons (stacking governance, ACA-769). */
+export interface AddOnStackingOffer {
+  /** The higher plan that includes them. */
+  plan: AcademyPlanId;
+  /** The academy's add-ons that plan includes (catalogue ids, catalogue order). */
+  addOns: readonly string[];
+  /** What those add-ons cost a month on the academy's plan, integer minor units. */
+  stackedMonthlyMinor: number;
+  /** How much more the higher plan costs a month, integer minor units. */
+  gapMonthlyMinor: number;
+  /** The higher plan's monthly price as quoted to the academy. */
+  planMonthlyMinor: number;
+  /** True when the add-ons cost at least the step up: upgrading is the better deal. */
+  passesGap: boolean;
+  currency: string;
+}
+
+/** What the academy's add-ons cost against the plan that includes them (`GET /tenancy/add-ons/stacking`). */
+export interface AddOnStackingView {
+  /** The plan the add-ons are priced on; null when there is nothing to compare. */
+  plan: string | null;
+  /** The comparison to show, or null. */
+  offer: AddOnStackingOffer | null;
+  /** Every higher self-serve plan that includes at least one of the add-ons, cheapest first. */
+  offers: readonly AddOnStackingOffer[];
+}
+
 export interface AiTopUpPackOffer {
   /** An old answer pack (`ai_…`) or, with Sidekick packs on sale, a credit pack (`sidekick_…`). */
   id: AiCreditPackId;
@@ -404,8 +447,8 @@ export interface SignupApi {
    * `failed_precondition` there.
    */
   verifyAccount(input: { token: string }): Promise<{ token: string }>;
-  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only. */
-  signupAvailability(): Promise<{ open: boolean }>;
+  /** `GET /signup/availability` (public) — `open: false` while sign-up is invite-only; `captcha` when Turnstile is enforced. */
+  signupAvailability(): Promise<{ open: boolean; captcha: boolean }>;
   /** `GET /signup/slug-availability` (public, rate-limited). */
   workspaceSlugAvailability(slug: string): Promise<WorkspaceSlugAvailability>;
   /** `GET /signup/data-regions` — the cell's data region and whether the choice is shown. */
@@ -441,6 +484,12 @@ export interface SignupApi {
     successUrl: string;
     cancelUrl: string;
   }): Promise<SubscribeAcademyPlanResult>;
+  /**
+   * `GET /tenancy/add-ons/stacking` — what the academy's running add-ons (plus `adding`, the ones
+   * about to be bought) cost a month against the self-serve plan that includes them: "These
+   * add-ons cost X a month; Business includes them for Y more." `settings.billing.manage`.
+   */
+  academyAddOnStacking(input?: { adding?: readonly string[] }): Promise<AddOnStackingView>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
   /**

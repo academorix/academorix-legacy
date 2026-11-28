@@ -2,7 +2,14 @@ import { AI_TOKENS } from "@academorix/brand/ai-mark";
 import { AI_STATE_SPEC, AI_STATES } from "@academorix/brand/ai-states";
 import { describe, expect, it } from "vitest";
 
-import { baselineTokens, contrastRatio, mixOklab, toOklch, type ColorMode } from "../src";
+import {
+  baselineTokens,
+  contrastRatio,
+  mixOklab,
+  ROW_STATES,
+  toOklch,
+  type ColorMode,
+} from "../src";
 import {
   aiStatusPair,
   dimensionPair,
@@ -40,7 +47,7 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
       });
     }
 
-    for (const kind of ["tip", "info", "success", "warning", "danger"] as const) {
+    for (const kind of ["tip", "info", "success", "warning", "danger", "ai", "loading"] as const) {
       it(`${mode}: notice / ${kind}`, () => {
         const p = noticePair(kind);
         expect(ratio(p.fg, p.bg)).toBeGreaterThanOrEqual(p.min);
@@ -55,6 +62,18 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
         expect(ratio(amber, bg)).toBeGreaterThanOrEqual(4.5);
         expect(ratio("link", bg)).toBeGreaterThanOrEqual(4.5);
         expect(ratio("muted", bg)).toBeGreaterThanOrEqual(4.5);
+      }
+    });
+
+    // R1-38d: a soft chip on hover keeps its soft foreground readable, and the hover is a real step.
+    it(`${mode}: the soft hover partners keep AA under the soft foreground and differ from the soft fill`, () => {
+      for (const s of ["success", "warning", "danger"] as const) {
+        expect(ratio(`${s}-soft-foreground`, `${s}-soft-hover`), s).toBeGreaterThanOrEqual(4.5);
+        const soft = c(`${s}-soft`);
+        const hover = c(`${s}-soft-hover`);
+        // 0.03 in OKLCH lightness, with a hair of float tolerance (0.03 can come out as 0.02999…).
+        expect(Math.abs(hover.l - soft.l), `${s} step`).toBeGreaterThanOrEqual(0.03 - 1e-9);
+        expect(Math.abs(hover.h - soft.h), `${s} hue`).toBeLessThan(0.5);
       }
     });
 
@@ -98,8 +117,8 @@ describe("spec 056 §9: status, eligibility, attention and toasts meet WCAG AA i
         expect(ratio("muted", bg)).toBeGreaterThanOrEqual(4.5);
     });
 
-    // Mirrors --surface-hover / --surface-selected in apps/console/src/styles.css.
-    const pct = mode === "light" ? { hover: 6, selected: 28 } : { hover: 9, selected: 24 };
+    // The row states of css/theme.css (--surface-row-hover and --surface-selected; ROW_STATES).
+    const pct = ROW_STATES[mode];
     const surface = c("surface");
     const hover = mixOklab(c("foreground"), pct.hover, surface, 100 - pct.hover);
     const selected = mixOklab(c("accent"), pct.selected, surface, 100 - pct.selected);

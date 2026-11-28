@@ -51,6 +51,7 @@ import {
 } from "./kit";
 import { PageTabs } from "../layout";
 import { fieldHelp } from "../help/registry";
+import { academyToday } from "../datetime";
 
 /*
  * /payment-plans — instalment plans (paid / total, next due, status) and a Dunning tab
@@ -423,6 +424,7 @@ export function PaymentPlansView() {
             initialSort={{ column: "overdue", direction: "descending" }}
             resource={dunning}
             searchPlaceholder={t("console.commerce.plans.dunningSearch")}
+            // No selection (ACA-1221): dunning is money, never done in bulk.
             selectable={false}
           />
         </PageTabs.Panel>
@@ -450,7 +452,7 @@ interface PlanData {
 }
 
 const OPEN = new Set(["issued", "partially_paid", "overdue"]);
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => academyToday();
 
 function Schedule({ values, data }: { values: PlanValues; data: PlanData }) {
   const t = useT();

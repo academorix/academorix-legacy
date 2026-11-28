@@ -1,7 +1,12 @@
 import type {
+  AbMetric,
+  AbTest,
+  AbVariantKey,
+  AbVariantStats,
   AudienceFilters,
   CampaignResults,
   CampaignSchedule,
+  InAppSpec,
   MarketingContent,
 } from "@academorix/domain";
 
@@ -47,6 +52,15 @@ export interface CampaignDetailWire extends CampaignSummaryWire {
   cancelledAt: string | null;
   version: number;
   can: CampaignCanWire;
+  /** A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner. */
+  abTest: AbTest | null;
+  /** In-app format and window (row R1-100); null for an ordinary campaign. */
+  inApp: InAppSpec | null;
+}
+
+/** One A/B variant's measures and its rate on the test's metric (0–1). */
+export interface AbVariantResultWire extends AbVariantStats {
+  rate: number;
 }
 
 export interface CampaignSendRowWire {
@@ -64,6 +78,13 @@ export interface CampaignResultsViewWire {
   results: CampaignResults;
   recent: CampaignSendRowWire[];
   updatedAt: string;
+  /** Per-variant results of an A/B campaign; null otherwise. */
+  ab: {
+    metric: AbMetric;
+    winner: AbVariantKey | null;
+    decideAt: string | null;
+    variants: AbVariantResultWire[];
+  } | null;
 }
 
 export interface AudienceViewWire {
@@ -186,6 +207,23 @@ export interface PersonConsentViewWire {
   consentText: { version: string; en: string; ar: string };
 }
 
+export interface ConsentLedgerRowWire {
+  id: string;
+  userId: string;
+  name: string;
+  channel: string;
+  value: string;
+  source: string;
+  textVersion: string | null;
+  actorName: string | null;
+  at: string;
+}
+
+export interface ConsentLedgerPageWire {
+  items: ConsentLedgerRowWire[];
+  nextCursor: string | null;
+}
+
 export interface MyConsentWire {
   academyName: string;
   channels: ConsentChannelStateWire[];
@@ -253,4 +291,82 @@ export interface ReferralListWire {
   items: ReferralWire[];
   nextCursor: string | null;
   totals: { pending: number; qualified: number; rewardsOwed: number; rewardsApplied: number };
+}
+
+// --- in-app messages (row R1-100) ----------------------------------------------------------------
+
+/** The signed-in member's active banner or pop-up (their language; their own first name only). */
+export interface MyInAppMessageWire {
+  sendId: string;
+  /** banner | popup */
+  format: string;
+  title: string;
+  body: string;
+  cta: { label: string; url: string } | null;
+  dismissible: boolean;
+  /** How to turn marketing messages off (6.2). */
+  footnote: string;
+  locale: string;
+  endsAt: string | null;
+}
+
+export interface InAppCampaignRowWire {
+  id: string;
+  name: string;
+  format: string;
+  state: string;
+  /** Showing now (sent and inside its window). */
+  live: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  recipients: number;
+  createdByName: string;
+  createdAt: string;
+}
+
+export interface InAppFormatSummaryWire {
+  format: string;
+  live: number;
+  scheduled: number;
+  drafts: number;
+}
+
+export interface InAppCampaignsWire {
+  formats: InAppFormatSummaryWire[];
+  items: InAppCampaignRowWire[];
+}
+
+/** Counts only, never a person. */
+export interface InAppResultsWire {
+  campaignId: string;
+  format: string;
+  state: string;
+  live: boolean;
+  startsAt: string | null;
+  endsAt: string | null;
+  sentAt: string | null;
+  recipients: number;
+  delivered: number;
+  skipped: number;
+  /** Members whose app showed it at least once. */
+  seen: number;
+  impressions: number;
+  clicked: number;
+  dismissed: number;
+  /** False: a website bar counts no visitor (nobody is tracked). */
+  countsVisitors: boolean;
+  updatedAt: string;
+}
+
+/** The academy website's live bar (public): the campaign's own words, no field, no person. */
+export interface PublicWebsiteBarWire {
+  id: string;
+  title: string;
+  body: string;
+  cta: { label: string; url: string } | null;
+  dismissible: boolean;
+  endsAt: string | null;
+  locale: string;
+  /** ltr | rtl */
+  dir: string;
 }

@@ -8,6 +8,7 @@ import {
   videoVenueKey,
 } from "@academorix/domain";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { development, files } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -23,11 +24,13 @@ import {
   runnerValue,
   NOT_FOUND,
 } from "./access";
+import { allowanceFor } from "./allowance";
 import { recordAudit } from "./audit-publish";
 import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import {
+  VideoJobRow,
   VideoMatchRow,
   VideoPlayerMetricRow,
   VideoTrackIdentityRow,
@@ -39,12 +42,15 @@ import {
   excludeUnlinked,
   identitiesWire,
   linkTrack,
+  matchSample,
   matchWire,
   metricWire,
   RAW_RETENTION_MS,
   startWorkflow,
 } from "./pipeline";
 import { runnerFor } from "./runner";
+import { mayLeaveVideoAnalysis } from "./sample-result";
+import { sharedByNames } from "./shared-by";
 import type {
   VideoCalibrationPointWire,
   VideoCalibrationWire,
@@ -186,7 +192,7 @@ export const videoMatch = api(
 
 /** A signed multipart upload into the private `match_video` slot (bytes never pass our API). */
 export const requestMatchUpload = api(
-  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/upload" },
+  { expose: true, auth: true, sensitive: true, method: "POST", path: "/video/matches/:id/upload" },
   async (req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
@@ -252,6 +258,137 @@ export const matchUploaded = api(
           });
         });
         await startWorkflow(a, m.id, fixture, runner);
+        return view(a, m.id);
+      });
+    }),
+);
+
+/**
+ * A failed analysis tried again, once the coach has read the failed notice or the failed state:
+ * only a match whose last job failed and whose raw video is still kept (30 days), at most
+ * `MAX_ANALYSIS_ATTEMPTS` jobs per match (GPU time is real money). Same gates as the first start:
+ * the runner, the AI budget and the Video Analytics allowance are asked again.
+ */
+export const MAX_ANALYSIS_ATTEMPTS = 3;
+export const retryMatchAnalysis = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/retry" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m, fixture } = await coachedMatch(a, req.id);
+      const runner = runnerFor(await runnerValue(a));
+      return once(a, "retryMatchAnalysis", req.idempotencyKey, async () => {
+        if (m.status !== "failed")
+          throw APIError.failedPrecondition("Only a failed analysis can be tried again");
+        if (m.videoState !== "stored" || !m.fileId)
+          throw APIError.failedPrecondition(
+            "The raw video is no longer kept (30 days after upload): delete this analysis and start a new one",
+          );
+        const attempts = await withTenant(await getOrm(), a, (em) =>
+          em.count(VideoJobRow, { matchId: m.id as never }),
+        );
+        if (attempts >= MAX_ANALYSIS_ATTEMPTS)
+          throw APIError.failedPrecondition(
+            `This match was already tried ${MAX_ANALYSIS_ATTEMPTS} times; ask support`,
+          );
+        // One retry at a time: the match moves failed → processing atomically, so two requests
+        // (two keys) cannot both start a job.
+        const claimed = await withTenant(await getOrm(), a, (em) =>
+          em.nativeUpdate(
+            VideoMatchRow,
+            { id: m.id as never, status: "failed" },
+            { status: "processing" },
+          ),
+        );
+        if (claimed !== 1)
+          throw APIError.failedPrecondition("Only a failed analysis can be tried again");
+        try {
+          await startWorkflow(a, m.id, fixture, runner);
+        } catch (e) {
+          // Refused before a job existed (budget, allowance, runner): the match is failed again,
+          // so the coach can try later. A job that was created settles the match itself.
+          await withTenant(await getOrm(), a, async (em) => {
+            const open = await em.count(VideoJobRow, {
+              matchId: m.id as never,
+              status: { $in: ["queued", "running"] },
+            });
+            if (!open)
+              await em.nativeUpdate(
+                VideoMatchRow,
+                { id: m.id as never, status: "processing" },
+                { status: "failed" },
+              );
+          });
+          throw e;
+        }
+        // Recorded once the retry really started (a lost claim or a refused start is not a retry).
+        await recordAudit(a, a.tenantID, {
+          action: "video_match.retried",
+          scopePath: scopeOf(a),
+          target: { type: "video_match", id: m.id, label: "match video" },
+          changes: [
+            { field: "attempt", after: attempts + 1, class: "internal" },
+            { field: "runner", after: runner.name, class: "internal" },
+          ],
+          idempotencyKey: req.idempotencyKey,
+        });
+        return view(a, m.id);
+      });
+    }),
+);
+
+/**
+ * The coach cancels the run that is going (the "Cancel this run" of a retry): the Batch job is
+ * ended, its videos given back, and the match is `failed` again so it can be tried again or
+ * deleted. Nothing is told to the coach (they did it). Only a match that is processing.
+ */
+export const cancelMatchAnalysis = api(
+  { expose: true, auth: true, method: "POST", path: "/video/matches/:id/cancel" },
+  async (req: { idempotencyKey: Header<"Idempotency-Key">; id: string }): Promise<VideoMatchWire> =>
+    guard(async () => {
+      const a = await caller();
+      const { m } = await coachedMatch(a, req.id);
+      return once(a, `cancelMatchAnalysis:${m.id}`, req.idempotencyKey, async () => {
+        if (m.status !== "processing")
+          throw APIError.failedPrecondition("Only an analysis that is running can be cancelled");
+        await cancelOpenBatchJobs(a.tenantID, m.id);
+        // Runs that are not on Batch (the local runners) have no process to end: give their videos
+        // back (the fake is never metered) and close them here.
+        const local = await withTenant(await getOrm(), a, (em) =>
+          em.find(VideoJobRow, {
+            matchId: m.id as never,
+            status: { $in: ["queued", "running"] },
+            runner: { $ne: "batch" },
+          }),
+        );
+        for (const j of local)
+          await allowanceFor(j.runner as "fake" | "rfdetr" | "batch")
+            .release(a, j.id as string, "cancelled")
+            .catch((e) =>
+              // Idempotent on the ledger's side; the hourly reservation-expiry job gives it back too.
+              warn("video: allowance release on cancel failed", {
+                job: j.id,
+                error: e instanceof Error ? e.message : "unknown",
+              }),
+            );
+        await withTenant(await getOrm(), a, async (em) => {
+          await em.nativeUpdate(
+            VideoJobRow,
+            { matchId: m.id as never, status: { $in: ["queued", "running"] } },
+            { status: "failed", errorCode: "cancelled", finishedAt: new Date() },
+          );
+          await em.nativeUpdate(
+            VideoMatchRow,
+            { id: m.id as never, status: "processing" },
+            { status: "failed" },
+          );
+        });
+        await recordAudit(a, a.tenantID, {
+          action: "video_match.cancelled",
+          scopePath: scopeOf(a),
+          target: { type: "video_match", id: m.id, label: "match video" },
+          idempotencyKey: req.idempotencyKey,
+        });
         return view(a, m.id);
       });
     }),
@@ -343,7 +480,9 @@ export const setTrackIdentity = api(
 
 /**
  * "Review and share": confident numbers of linked, still-consented athletes go to development
- * (metric readings + coach-approved card suggestions); families see them from here on.
+ * (metric readings + coach-approved card suggestions); families see them from here on. A sample
+ * result (the demo engine's, `sample-result.ts`) is shared labelled but never goes to development:
+ * no reading, no PlayerCard suggestion (the console says so on share).
  */
 export const approveMatch = api(
   { expose: true, auth: true, method: "POST", path: "/video/matches/:id/approve" },
@@ -366,6 +505,7 @@ export const approveMatch = api(
           a,
           linked.map((t) => t.athleteId as string),
         );
+        const sample = await withTenant(await getOrm(), a, (em) => matchSample(em, m.id));
         const athletes = await withTenant(await getOrm(), a, async (em) => {
           const out: {
             athleteId: string;
@@ -402,7 +542,8 @@ export const approveMatch = api(
           await excludeUnlinked(em, await em.findOneOrFail(VideoMatchRow, { id: m.id as never }));
           return out;
         });
-        if (athletes.length)
+        // Demo-engine numbers stay here, labelled: development would keep them unlabelled.
+        if (athletes.length && mayLeaveVideoAnalysis(sample))
           await development.recordVideoMeasurements(
             {
               matchId: m.id,
@@ -415,6 +556,9 @@ export const approveMatch = api(
           );
         await withTenant(await getOrm(), a, async (em) => {
           const row = await em.findOneOrFail(VideoMatchRow, { id: m.id as never });
+          // An event a coach added while the measurements were being recorded can still name an
+          // unlinked track: review is over now, so nothing may be tied to one.
+          await excludeUnlinked(em, row);
           row.status = "approved";
           row.approvedBy = a.userID as never;
           row.approvedAt = new Date();
@@ -423,7 +567,10 @@ export const approveMatch = api(
             action: "video_match.approved",
             scopePath: scopeOf(a),
             target: { type: "video_match", id: row.id, label: "match video" },
-            changes: [{ field: "athletes", after: athletes.length, class: "internal" }],
+            changes: [
+              { field: "athletes", after: athletes.length, class: "internal" },
+              { field: "sample", after: sample, class: "internal" },
+            ],
             idempotencyKey: req.idempotencyKey,
           });
         });
@@ -468,7 +615,9 @@ export const deleteVideoMatch = api(
 /**
  * Approved video numbers for one fixture, per persona: a guardian sees their own children, an
  * adult athlete themself, the coach of the team every identified player. Only consented,
- * coach-confirmed athletes and only numbers at or above the family threshold.
+ * coach-confirmed athletes and only numbers at or above the family threshold. Each match names
+ * who shared it (the approving staff member's display name from identity, V23), read once for
+ * the matches answered and only after the visibility checks.
  */
 export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSummaryWire> {
   fromPublicId("fixture", fixtureId);
@@ -487,8 +636,10 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
   if (coach)
     visible = new Map(coach.roster.map((r) => [r.athleteId, r.name.split(" ")[0] ?? r.name]));
   else visible = await familyAthletes(a);
-  return withTenant(await getOrm(), a, async (em) => {
-    const out: VideoSummaryWire["matches"] = [];
+  const shown = await withTenant(await getOrm(), a, async (em) => {
+    const out: (Omit<VideoSummaryWire["matches"][number], "sharedBy"> & {
+      approvedBy: string | null;
+    })[] = [];
     for (const m of matches) {
       if (coach && coach.teamId !== m.teamId) continue;
       const linked = await em.find(VideoTrackIdentityRow, {
@@ -520,11 +671,21 @@ export async function summaryFor(a: Caller, fixtureId: string): Promise<VideoSum
           matchId: m.id,
           sportKey: m.sportKey,
           approvedAt: (m.approvedAt ?? m.createdAt).toISOString(),
+          approvedBy: (m.approvedBy as string | null) ?? null,
           athletes,
+          sample: await matchSample(em, m.id),
         });
     }
-    return { fixtureId, matches: out };
+    return out;
   });
+  const names = await sharedByNames(shown.flatMap((m) => (m.approvedBy ? [m.approvedBy] : [])));
+  return {
+    fixtureId,
+    matches: shown.map(({ approvedBy, ...m }) => ({
+      ...m,
+      sharedBy: (approvedBy && names.get(approvedBy)) || null,
+    })),
+  };
 }
 
 export const videoSummary = api(

@@ -7,6 +7,9 @@ import type {
   WebsiteStructurePage,
   WebsiteStructureProblem,
 } from "@academorix/api";
+import { Panel } from "@/components/panel";
+import { TagChip } from "@/components/tag-chip";
+import { CountChip } from "@/components/count-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useDiscardWebsiteStructure,
@@ -30,7 +33,6 @@ import {
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
   Button,
-  Chip,
   Description,
   Disclosure,
   Dropdown,
@@ -38,12 +40,11 @@ import {
   Label,
   Switch,
   TextField,
-  ToggleButton,
-  ToggleButtonGroup,
 } from "@heroui/react";
 import { useMemo, useState } from "react";
 
 import { DetailDrawer } from "@/components/detail-drawer";
+import { FitSegment } from "@/components/fit-segment";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { useWebsiteT } from "@/lib/website/i18n";
@@ -285,25 +286,18 @@ function StructureBody({
 
       <div className="flex flex-wrap items-center gap-3">
         <SearchBox label={w("search")} value={search} onChange={setSearch} />
-        <ToggleButtonGroup
-          disallowEmptySelection
-          aria-label={w("viewLabel")}
-          selectedKeys={[view]}
-          selectionMode="single"
-          onSelectionChange={(keys) => {
-            const [next] = [...keys] as View[];
-            if (next) setView(next);
-          }}
-        >
-          <ToggleButton id="tree">{w("viewTree")}</ToggleButton>
-          <ToggleButton id="flat">
-            <ToggleButtonGroup.Separator />
-            {w("viewFlat")}
-          </ToggleButton>
-        </ToggleButtonGroup>
+        <FitSegment<View>
+          ariaLabel={w("viewLabel")}
+          options={[
+            { id: "tree", label: w("viewTree") },
+            { id: "flat", label: w("viewFlat") },
+          ]}
+          value={view}
+          onChange={setView}
+        />
+        {/* L16: the search box, the switch and this button share one height (36 px). */}
         {view === "tree" && data.groups.length > 0 ? (
           <Button
-            size="sm"
             variant="tertiary"
             onPress={() =>
               setCollapsed(allCollapsed ? new Set() : new Set(data.groups.map((g) => g.key)))
@@ -523,10 +517,7 @@ function ChangesBlock({
 }) {
   const w = useWebsiteT(structureStrings);
   return (
-    <section
-      aria-label={w("changesTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("changesTitle")} className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div>
           <h2 className="font-heading text-lg font-bold uppercase">{w("changesTitle")}</h2>
@@ -551,15 +542,13 @@ function ChangesBlock({
               key={`${c.kind}:${c.href}:${c.detail ?? ""}:${i}`}
               className="flex items-start gap-2 text-sm"
             >
-              <span className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-xs font-medium">
-                {w(CHANGE_TAG[c.kind])}
-              </span>
+              <TagChip>{w(CHANGE_TAG[c.kind])}</TagChip>
               <span dir="auto">{changeText(w, c, groups)}</span>
             </li>
           ))}
         </ul>
       ) : null}
-    </section>
+    </Panel>
   );
 }
 
@@ -620,20 +609,12 @@ function useColumns(
         return (
           <span className="flex flex-wrap items-center gap-1">
             {shown.map((t) => (
-              <span
-                key={`${t.id ?? t.href ?? t.label}`}
-                className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-xs"
-                dir="auto"
-              >
+              <TagChip key={`${t.id ?? t.href ?? t.label}`} dir="auto">
                 {t.label}
                 {t.coming ? ` · ${w("comingTopic")}` : ""}
-              </span>
+              </TagChip>
             ))}
-            {more > 0 ? (
-              <span className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-xs text-muted">
-                {w("moreTopics", { count: more })}
-              </span>
-            ) : null}
+            {more > 0 ? <TagChip>{w("moreTopics", { count: more })}</TagChip> : null}
           </span>
         );
       },
@@ -822,9 +803,7 @@ function GroupBlock({
         >
           <Disclosure.Indicator className="ms-0 shrink-0" />
           <span className="font-heading text-base font-bold uppercase">{group.label}</span>
-          <Chip className="tabular-nums" size="sm" variant="soft">
-            {group.pages.length}
-          </Chip>
+          <CountChip n={group.pages.length} />
           <span className="text-xs text-muted">
             {group.kind === "menu" ? w("groupMenu") : w("groupSingle")}
           </span>
@@ -966,7 +945,7 @@ function PageDrawer({
       eyebrow={w("drawerEyebrow", { group: group.label })}
       footer={
         <>
-          <Button variant="tertiary" onPress={onClose}>
+          <Button variant="secondary" onPress={onClose}>
             {w("cancel")}
           </Button>
           <Button

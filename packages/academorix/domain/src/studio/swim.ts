@@ -189,7 +189,10 @@ export interface SwimTotals {
 }
 
 export function swimTotals(plan: Pick<SwimPlan, "blocks">, intervalOffsetSec = 0): SwimTotals {
-  const byZone = Object.fromEntries(SWIM_ZONES.map((z) => [z, 0])) as Record<SwimZone, number>;
+  const byZone = Object.fromEntries(SWIM_ZONES.map((zone) => [zone, 0])) as Record<
+    SwimZone,
+    number
+  >;
   let distance = 0;
   let seconds = 0;
   for (const b of plan.blocks)

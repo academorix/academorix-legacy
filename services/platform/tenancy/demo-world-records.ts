@@ -1,6 +1,7 @@
 import { createHash } from "node:crypto";
 import { errorCodeOf, type ErrorCode } from "@academorix/domain";
 import { APIError } from "encore.dev/api";
+import { info } from "encore.dev/log";
 import {
   activity,
   commerce,
@@ -52,6 +53,10 @@ import { blockRunner, type DemoAreaSeed, type DemoSeedContext } from "./demo-wor
  *
  * Every block checks what is already there and uses stable idempotency keys: a rerun adds
  * nothing. Names, numbers and documents are invented.
+ *
+ * Where no virus scanner is configured (`files.uploadsAvailable`, ACA-2222) every file step is
+ * skipped and counted (logged, and in the summary): pickup people keep no photo, documents no
+ * file, no card or staff photo or studio prop is made. A rerun once a scanner exists adds them.
  */
 
 type Caller = { authData: DemoSeedContext["owner"]["authData"] };
@@ -153,6 +158,10 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   const guardian = (email: string) => ctx.as(email, [["guardian", root]]);
   const day = (d: number) => new Date(ctx.now.getTime() + d * DAY).toISOString().slice(0, 10);
   const world = ctx.world;
+  // ACA-2222: where no scanner is configured (staging-gcp until its scanner is deployed) uploads
+  // are refused up front, so the file steps are skipped and counted instead of failing the area.
+  const uploads = (await files.uploadsAvailable()).available;
+  let filesSkipped = 0;
 
   // --- the academy's athletes (the console list: guardians, teams, eligibility) -------------------
   const rows: AdminAthleteRowWire[] = [];
@@ -302,6 +311,10 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
         byId.has(q.athleteId) &&
         ["passport", "national_id", "birth_certificate", "medical_form"].includes(q.type),
     );
+    if (!uploads) {
+      filesSkipped += todo.length;
+      return null;
+    }
     // One at a time, 83 PDFs took 94 s of the block's 120 s and timed out under load (ACA-2089):
     // bounded like every other fan-out of the seed (2 wide on a serving instance, DEMO_RPC_LIMIT
     // on a test box). Each document has its own idempotency keys, so order does not matter.
@@ -372,13 +385,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   // The daily clearance job, as its cron runs it: the expired clearance above lapses once
   // (`clearance_reminders`; the athlete is already designated not eligible).
   await block("clearance lifecycle", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await medical.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("clearance_reminders")) return null;
+    if (tableRows.get("clearance_reminders")) return null;
     const r = await medical.runClearanceLifecycle({});
     return `${r.lapsed} lapsed, ${r.reminders} reminders`;
   });
@@ -500,12 +513,14 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       for (const w of want) {
         if (have.has(w.name)) continue;
         const portrait = readPortrait("guardians", portraitSlug(w.name));
-        const photoRef = portrait
-          ? await upload(ctx, as, `pickup-${r.athlete.id}-${portraitSlug(w.name)}`, {
-              purpose: "pickup_photo",
-              ...portrait,
-            })
-          : null;
+        if (portrait && !uploads) filesSkipped++;
+        const photoRef =
+          portrait && uploads
+            ? await upload(ctx, as, `pickup-${r.athlete.id}-${portraitSlug(w.name)}`, {
+                purpose: "pickup_photo",
+                ...portrait,
+              })
+            : null;
         if (photoRef) photos++;
         await safety.savePickupPerson(
           {
@@ -543,6 +558,10 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       const extras = await development.playerCardExtras({ athleteId: r.athlete.id }, as);
       if (!extras.photoConsent || !extras.can.setPhoto) continue;
       if (extras.portrait.uri?.startsWith("files/fil_")) continue;
+      if (!uploads) {
+        filesSkipped++;
+        continue;
+      }
       const photoId = await upload(ctx, as, `card-${r.athlete.id}`, {
         purpose: "card_photo",
         ...photo,
@@ -597,7 +616,7 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
         overdue++;
       }
     }
-    if (overdue) await commerce.runDunning({});
+    if (overdue) await commerce.runDunning({ tenantIds: [ctx.tenantId] });
     return paid || overdue ? `${paid} paid, ${overdue} overdue` : null;
   });
 
@@ -775,13 +794,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
 
   // --- people: a visiting child with a guest pass (spec 058 E.21) ------------------------------
   await block("guest visit", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await people.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("guest_visits")) return null;
+    if (tableRows.get("guest_visits")) return null;
     await people.registerGuestAthlete(
       {
         idempotencyKey: ctx.key("rec-guest", "dana"),
@@ -807,13 +826,13 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
 
   // --- studio: a curriculum of the academy's drills and a prop made from a reference image ------
   await block("studio curriculum", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await studio.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("curricula")) return null;
+    if (tableRows.get("curricula")) return null;
     const { drills } = await studio.studioDrills({ sportKey: "football" }, owner);
     const rondo = drills.find((d) => d.title === "Rondo 4v2");
     if (!rondo) throw new Error("the academy's Rondo drill is missing");
@@ -847,13 +866,17 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
   });
 
   await block("studio prop", async () => {
-    const rows = new Map(
+    const tableRows = new Map(
       (await studio.demoCoverage({ tenantIds: [ctx.tenantId] })).tables.map((t) => [
         t.table,
         t.rows,
       ]),
     );
-    if (rows.get("studio_props")) return null;
+    if (tableRows.get("studio_props")) return null;
+    if (!uploads) {
+      filesSkipped++;
+      return null;
+    }
     // A 1×1 PNG stands in for the reference photo of the object (never a person).
     const png = Buffer.from(
       "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==",
@@ -896,6 +919,10 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
       .sort((x, y) => x.email.localeCompare(y.email))
       .slice(0, 2);
     if (!coaches.length) return null;
+    if (!uploads) {
+      filesSkipped += coaches.length;
+      return null;
+    }
     const png = readBrandPlaceholder();
     if (!png) throw new Error("no assets/brand/academy-placeholder.png in this checkout");
     for (const c of coaches) {
@@ -942,6 +969,10 @@ export const seedRecords: DemoAreaSeed = async (ctx) => {
     return "1 new squad";
   });
 
+  if (filesSkipped) {
+    info("demo-world: no scanner here, file steps skipped", { area: "records", filesSkipped });
+    done.push(`file steps skipped (no scanner): ${filesSkipped} files`);
+  }
   if (failures.length) throw new Error(failures.join("; "));
   return done.join(", ") || "nothing new";
 };

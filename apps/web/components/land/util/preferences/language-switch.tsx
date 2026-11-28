@@ -1,50 +1,67 @@
 "use client";
 
+import { displayNameOf } from "@academorix/i18n";
+import { LanguageSwitcher, type LanguageSwitcherWords } from "@academorix/i18n/web";
 import { usePathname } from "next/navigation";
 
-import { LOCALES, LOCALE_META, localeOfPath, switchLocalePath } from "@/lib/i18n/locale";
+import { LOCALES, LOCALE_META, isLocale, localeOfPath, switchLocalePath } from "@/lib/i18n/locale";
 
-import { Status } from "@/components/land/kit/base";
 import { useSiteCopy } from "@/components/site/site-copy";
-import { PreferencePicker, type PickerOption } from "./picker";
 
 /**
- * Language picker (footer). Rows show each language in its own script, never a flag or an icon.
- * Choosing one loads this page in that language (`switchLocalePath`), keeping the query and
- * hash. A full document load by design: each locale is a separate root layout (`lang`/`dir`).
+ * The site's fifteen languages for the shared switcher: the URL prefix is the code, the language's
+ * own name is the native label, and the English name (searched, never drawn) comes from the
+ * platform. No flags, and no "Beta" on a language (docs/standards/ui.md "Language switcher").
+ */
+const SITE_LANGUAGES = LOCALES.map((code) => ({
+  code,
+  label: displayNameOf(LOCALE_META[code].htmlLang, "en") ?? LOCALE_META[code].label,
+  nativeLabel: LOCALE_META[code].label,
+  dir: LOCALE_META[code].dir,
+}));
+
+/**
+ * THE language switcher of the landing: `LanguageSwitcher` of `@academorix/i18n/web`, the one every
+ * web app uses (search first, Suggested then All languages, the current row with the check and the
+ * slanted bar). The header draws it as the quiet bordered control, the footer as its link-style
+ * trigger, the phone menu as the bordered control beside the currency. Choosing a language loads
+ * this page in it (`switchLocalePath`) and keeps the query and the #section: a full document load
+ * by design, each locale is its own root layout with its own `lang` and `dir`. Below the md
+ * breakpoint every trigger opens the list as a full-height bottom sheet (search fixed at the top,
+ * 44 px rows), like the currency picker; at md and up it stays the popover (ACA-2358).
  */
 export function LanguageSwitch({
+  variant = "footer",
   className,
-  popoverClassName,
 }: {
+  variant?: "header" | "footer" | "row";
   className?: string;
-  popoverClassName?: string;
 }) {
   const pathname = usePathname() ?? "/";
   const locale = localeOfPath(pathname);
   const { preferences, land } = useSiteCopy().settings;
-  // Fifteen languages, each in its own script; the ones no native reader has read yet say "Beta".
-  const options: PickerOption[] = LOCALES.map((l) => ({
-    id: l,
-    label: LOCALE_META[l].label,
-    lang: LOCALE_META[l].htmlLang,
-    chip: LOCALE_META[l].beta ? <Status kind="beta">{land.status.beta}</Status> : undefined,
-    textValue: LOCALE_META[l].beta
-      ? `${LOCALE_META[l].label} (${land.status.beta})`
-      : LOCALE_META[l].label,
-  }));
+  const words: LanguageSwitcherWords = {
+    label: preferences.languageLabel,
+    triggerLabel: (name) => preferences.languageCurrent.replace("{language}", name),
+    search: preferences.languageSearch,
+    noMatches: preferences.languageNoMatches,
+    suggested: preferences.languageSuggested,
+    allLanguages: preferences.languageAll,
+    selected: preferences.languageSelected,
+    // The phone sheet's close button (below md the list opens as a bottom sheet, ACA-2358).
+    close: land.pbar.close,
+  };
   return (
-    <PreferencePicker
+    <LanguageSwitcher
       className={className}
-      popoverClassName={popoverClassName}
-      label={preferences.languageLabel}
-      options={options}
-      selected={locale}
-      onSelect={(to) => {
-        const target = LOCALES.find((l) => l === to);
-        if (!target) return;
+      locales={SITE_LANGUAGES}
+      value={locale}
+      variant={variant}
+      words={words}
+      onChange={(to) => {
+        if (!isLocale(to)) return;
         const { search, hash } = window.location;
-        window.location.assign(`${switchLocalePath(pathname, target)}${search}${hash}`);
+        window.location.assign(`${switchLocalePath(pathname, to)}${search}${hash}`);
       }}
     />
   );

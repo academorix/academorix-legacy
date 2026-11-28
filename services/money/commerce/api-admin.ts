@@ -24,6 +24,8 @@ import {
   type CreditSource,
   type DiscountTarget,
   type RefundDestinationRequest,
+  planRefundAsPaid,
+  providerAmountProblem,
 } from "@academorix/domain";
 import { decodeCursor, encodeCursor, fromPublicId, newPublicId, pageLimit } from "@academorix/db";
 import { api, APIError, type Header, type Query } from "encore.dev/api";
@@ -80,8 +82,10 @@ import {
 } from "./orders";
 import {
   createRefund,
+  createRefundAsPaid,
   decideRefund,
   markRefundPaidOut,
+  refundRouteAsPaid,
   refundView,
   settleCancelledOrderInvoice,
   targetOf,
@@ -110,6 +114,8 @@ import {
   today,
   type Caller,
 } from "./shared";
+import { requireOrderScope } from "./order-scope";
+import { reachesRefunds, requireRefundScope, visibleRefunds } from "./refund-scope";
 import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
 import {
   activityNames,
@@ -156,6 +162,7 @@ import type {
   PayerRefWire,
   ProductWire,
   QuotedLineWire,
+  RefundRouteWire,
 } from "./wire";
 
 /*
@@ -465,7 +472,12 @@ interface AdminOrdersRequest {
   limit?: Query<number, "limit">;
 }
 
-/** `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. */
+/**
+ * `GET /commerce/admin/orders` — orders under the caller's granted scopes, newest first. Walk-in
+ * sales (the academy's one synthetic walk-in payer) stay on this list for `orders.manage`, which
+ * the desk holds to sell and settle them: the orders list is the desk's own sales book. The invoice
+ * list (`adminInvoices`) is the one that hides them from the desk (CN-21, ACA-673).
+ */
 export const adminOrders = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/orders" },
   async (
@@ -734,12 +746,12 @@ export const adminRefunds = api(
       return {
         refunds: await presentRefunds(a, async (em) => {
           const s = await loadSettings(em);
-          const rows = await em.find(RefundRow, req.status ? { status: req.status } : {}, {
-            orderBy: { requestedAt: "desc" },
-            limit: 200,
-          });
-          return Promise.all(
-            rows.map((r) => refundView(em, r, s, a.userID, holds(a, "invoices.refund"))),
+          return visibleRefunds(
+            em,
+            a,
+            req.status ? { status: req.status } : {},
+            200,
+            (r, canDecide) => refundView(em, r, s, a.userID, canDecide),
           );
         }),
       };
@@ -783,9 +795,12 @@ export const issueRefund = api(
         { op: "issueRefund", key: req.idempotencyKey, request: req },
         async (tx) => {
           const { o, inv } = await targetOf(tx.em, req.orderId ?? null, req.invoiceId ?? null);
-          const path = (o ?? inv)!.scopePath;
-          if (!a.grantedPaths.some((p) => path === p || path.startsWith(`${p}.`)))
-            throw coded.notFound("commerce_order_not_found", "order not found");
+          // The refund is booked against the invoice `targetOf` returns, which can be one the request named
+          // beside an order that has none: both must be inside the caller's reach, the invoice's scope first.
+          for (const row of [inv, o])
+            if (row && !reachesRefunds(a, row.scopePath))
+              throw coded.notFound("commerce_order_not_found", "order not found");
+          const path = (inv ?? o)!.scopePath;
           staff(a, "refunds.request", path);
           const s = await loadSettings(tx.em);
           const r = await createRefund(tx, s, {
@@ -796,6 +811,142 @@ export const issueRefund = api(
             reason: req.reason,
             note: req.note,
             requestedBy: "staff",
+          });
+          await tx.em.flush();
+          return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));
+        },
+      );
+      const [out] = await presentRefunds(a, async () => [done]);
+      return out!;
+    }),
+);
+
+/**
+ * The record a refund is for, checked BEFORE any idempotent write (N6-7): it must be in the
+ * caller's academy (RLS) and inside their grants (else `not_found`, no existence leak), and the
+ * caller needs `refunds.request` at its scope. A replayed key is answered only after this passes.
+ */
+async function refundScopeFor(
+  a: Caller,
+  orderId: string | null,
+  invoiceId: string | null,
+): Promise<string> {
+  const { path, invoicePath } = await read(a, async (em) => {
+    const { o, inv } = await targetOf(em, orderId, invoiceId);
+    return { path: (o ?? inv)!.scopePath, invoicePath: inv?.scopePath ?? null };
+  });
+  const inGrants = (s: string) => a.grantedPaths.some((p) => s === p || s.startsWith(`${p}.`));
+  // The order AND the invoice whose payments are refunded must be inside the caller's grants.
+  if (!inGrants(path) || (invoicePath !== null && !inGrants(invoicePath)))
+    throw coded.notFound("commerce_order_not_found", "order not found");
+  staff(a, "refunds.request", path);
+  if (invoicePath !== null && invoicePath !== path) staff(a, "refunds.request", invoicePath);
+  return path;
+}
+
+/** `GET /commerce/admin/refunds/as-paid` — what can go back the way it was paid, by way (N6-7). */
+export const refundRouteAsPaidEndpoint = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/refunds/as-paid",
+    tags: ["read-only-exempt"],
+  },
+  async (req: {
+    orderId?: Query<"orderId">;
+    invoiceId?: Query<"invoiceId">;
+  }): Promise<RefundRouteWire> =>
+    guard(async () => {
+      const a = await paymentsCaller();
+      staff(a, "refunds.request");
+      await refundScopeFor(a, req.orderId ?? null, req.invoiceId ?? null);
+      return read(a, async (em) => {
+        const { o, inv } = await targetOf(em, req.orderId ?? null, req.invoiceId ?? null);
+        const route = await refundRouteAsPaid(em, o, inv);
+        const full = planRefundAsPaid({
+          amountMinor: route.refundableMinor,
+          refundableMinor: route.refundableMinor,
+          channelLeft: route.channelLeft,
+          currency: route.currency,
+          cardAmountProblem: providerAmountProblem(route.refundableMinor, route.currency),
+        });
+        const m = (minor: number) => money(minor, route.currency);
+        return {
+          paid: m(route.paidMinor),
+          refundable: m(route.refundableMinor),
+          ways: route.ways.map((w) => ({ destination: w.destination, left: m(w.leftMinor) })),
+          fullRefund: full.ok
+            ? { destination: full.destination, problem: null, alternatives: [] }
+            : {
+                destination: null,
+                problem: full.problem,
+                alternatives: full.alternatives.map((w) => ({
+                  destination: w.destination,
+                  left: m(w.leftMinor),
+                })),
+              },
+        };
+      });
+    }),
+);
+
+interface RefundAsPaidRequest extends Idem {
+  orderId?: string | null;
+  invoiceId?: string | null;
+  /** Integer minor units; omitted = everything still refundable (a full refund). */
+  amountMinor?: number | null;
+  reason: string;
+  note: string;
+}
+
+/**
+ * `POST /commerce/admin/refunds/as-paid` — a staff refund back the way it was paid (N6-7). Refused,
+ * with the ways that are allowed instead, when no single way it was paid can take the amount; over
+ * the threshold it waits for a second person, as every staff refund does.
+ */
+export const refundAsPaid = api(
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/commerce/admin/refunds/as-paid",
+    tags: ["financial", "read-only-exempt"],
+  },
+  async (req: RefundAsPaidRequest): Promise<RefundOutWire> =>
+    guard(async () => {
+      const a = await paymentsCaller();
+      staff(a, "refunds.request");
+      const amountMinor = req.amountMinor ?? null;
+      if (amountMinor !== null && (!Number.isSafeInteger(amountMinor) || amountMinor <= 0))
+        throw coded.invalidArgument(
+          "commerce_refund_amount_must_be_positive_minor_units",
+          "Enter a positive amount in whole minor units",
+        );
+      requireMaxLength(req.reason, 64, "reason");
+      const orderId = req.orderId ?? null;
+      const invoiceId = req.invoiceId ?? null;
+      await refundScopeFor(a, orderId, invoiceId);
+      const done = await writeOp(
+        userActor(a),
+        {
+          op: "refundAsPaid",
+          key: req.idempotencyKey,
+          request: { orderId, invoiceId, amountMinor, reason: req.reason, note: req.note },
+        },
+        async (tx) => {
+          // Checked again inside the write: the record is read under this transaction.
+          const { o, inv } = await targetOf(tx.em, orderId, invoiceId);
+          const path = (o ?? inv)!.scopePath;
+          staff(a, "refunds.request", path);
+          if (inv && inv.scopePath !== path) staff(a, "refunds.request", inv.scopePath);
+          const s = await loadSettings(tx.em);
+          const r = await createRefundAsPaid(tx, s, {
+            orderId,
+            invoiceId,
+            amountMinor,
+            reason: req.reason,
+            note: req.note,
           });
           await tx.em.flush();
           return refundView(tx.em, r, s, a.userID, holds(a, "invoices.refund", path));
@@ -833,6 +984,7 @@ export const decideRefunds = api(
             fromPublicId("refund", id);
             const r = await tx.em.findOne(RefundRow, { id: id as never });
             if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
+            await requireRefundScope(tx.em, a, r);
             await decideRefund(tx, r, req.approve, req.note ?? null);
           },
         ).then(() => undefined),
@@ -868,6 +1020,7 @@ export const markRefundPaidOutEndpoint = api(
         async (tx) => {
           const r = await tx.em.findOne(RefundRow, { id: req.id as never });
           if (!r) throw coded.notFound("commerce_refund_not_found", "refund not found");
+          await requireRefundScope(tx.em, a, r);
           await markRefundPaidOut(tx, r, req.reference);
           await tx.em.flush();
           return refundView(tx.em, r, await loadSettings(tx.em), a.userID, true);
@@ -937,6 +1090,8 @@ export const advanceReturns = api(
               );
             const o = await tx.em.findOne(OrderRow, { id: r.orderId as never });
             if (req.to === "refunded") {
+              // The refund is created and processed at once: check it at the order's own scope (F-03).
+              if (o) requireOrderScope(a, o, "returns.manage");
               const line = o?.lines.find((l) => l.id === r.lineId);
               if (!o || !line)
                 throw coded.failedPrecondition(
@@ -1562,6 +1717,9 @@ async function caseOutcome(tx: Tx, c: CaseE, outcome: CaseOutcomeWire) {
         "commerce_refund_outcome_needs_case_s",
         "A refund outcome needs the case's order",
       );
+    const order = await tx.em.findOne(OrderRow, { id: c.orderId as never });
+    // The refund is created at once: check it at the order's own scope (F-03).
+    if (order) requireOrderScope(tx.actor.auth!, order, "cases.manage");
     const s = await loadSettings(tx.em);
     await createRefund(tx, s, {
       orderId: c.orderId,
@@ -1702,7 +1860,7 @@ export const adminLedgerSummary = api(
       const a = me();
       staff(a, "finance.manage");
       return read(a, async (em) => {
-        const settings = await loadSettings(em);
+        const tenantSettings = await loadSettings(em);
         const rows = await trialBalance(em);
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const n = await em.execute<{ c: string; currency: string }[]>(
@@ -1723,7 +1881,7 @@ export const adminLedgerSummary = api(
               transactions: Number(n.find((x) => x.currency === c)?.c ?? 0),
             };
           }),
-          currency: settings.currency,
+          currency: tenantSettings.currency,
         };
       });
     }),

@@ -2,8 +2,8 @@
 export const STRINGS: Record<string, string> = {
   "Connecting your own Stripe, Unifonic, Twilio or Footbar account costs nothing, and so will WhatsApp when it arrives.":
     "ربط حسابك في Stripe أو Unifonic أو Twilio أو Footbar لا يكلف شيئاً، وكذلك سيكون WhatsApp عند توفره.",
-  "WhatsApp, QuickBooks, Xero, Odoo, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
-    "WhatsApp وQuickBooks وXero وOdoo وIntercom وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
+  "WhatsApp, QuickBooks, Xero, Odoo, Zendesk, Freshdesk and Tawk.to are on the way because academies asked, and so is connecting your own Resend account. Write to hello@academorix.com with the tool you need.":
+    "WhatsApp وQuickBooks وXero وOdoo وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها، وكذلك ربط حسابك الخاص في Resend. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
   "Start the trial, connect Stripe and your own text accounts, and add the rest as it arrives.":
     "ابدأ التجربة، واربط Stripe وحساباتك للرسائل النصية، وأضف الباقي عند توفره.",
   "Message families on your own WhatsApp account, billed by Meta. What it does with your data, what is coming, and the questions academies ask.":
@@ -65,8 +65,6 @@ export const STRINGS: Record<string, string> = {
   "Reach families on TikTok from the same ads app.":
     "تواصل مع العائلات على TikTok من تطبيق الإعلانات نفسه.",
   "Let adults sign in with their UAE PASS.": "اسمح للبالغين بتسجيل الدخول عبر UAE PASS.",
-  "Answer families' questions from your academy's own Intercom inbox.":
-    "أجب عن أسئلة العائلات من صندوق Intercom الخاص بأكاديميتك.",
   "Turn families' questions into tickets in your academy's own Zendesk.":
     "حول أسئلة العائلات إلى تذاكر في Zendesk الخاص بأكاديميتك.",
   "Turn families' questions into tickets in your academy's own Freshdesk.":
@@ -147,8 +145,8 @@ export const STRINGS: Record<string, string> = {
   "Keys, a requests meter and private apps your academy builds. Included from Business, with 100,000 requests a month.":
     "مفاتيح وعداد للطلبات وتطبيقات خاصة تبنيها أكاديميتك. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
   "Tell us which tool": "أخبرنا بالأداة التي تحتاجها",
-  "QuickBooks, Xero, Odoo, Google Calendar, Intercom, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
-    "QuickBooks وXero وOdoo وGoogle Calendar وIntercom وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
+  "QuickBooks, Xero, Odoo, Google Calendar, Zendesk, Freshdesk and Tawk.to are on the way because academies asked. Write to hello@academorix.com with the tool you need.":
+    "QuickBooks وXero وOdoo وGoogle Calendar وZendesk وFreshdesk وTawk.to قادمة لأن الأكاديميات طلبتها. اكتب إلى hello@academorix.com بالأداة التي تحتاجها.",
   "Suggest an integration": "اقترح تكاملاً",
   "Keep exploring the platform": "واصل استكشاف المنصة",
   "Your tools, connected.": "أدواتك، مترابطة.",
@@ -491,13 +489,7 @@ export const STRINGS: Record<string, string> = {
   "UAE PASS for Academorix": "UAE PASS مع Academorix",
   "The Emirates ID number is never kept": "رقم الهوية الإماراتية لا يحفظ أبداً",
   "All sign-in apps": "كل تطبيقات تسجيل الدخول",
-  "Intercom integration: Answer families from your own Intercom":
-    "تكامل Intercom: أجب العائلات من Intercom الخاص بك",
-  "Answer families' questions from your academy's own Intercom inbox. What it does with your data, what is coming, and the questions academies ask.":
-    "أجب عن أسئلة العائلات من صندوق Intercom الخاص بأكاديميتك. ماذا يفعل ببياناتك، وما القادم، وأسئلة الأكاديميات.",
   "Support desks · built by Academorix": "مكاتب الدعم · من تطوير Academorix",
-  "Answer families from your own Intercom": "أجب العائلات من Intercom الخاص بك",
-  "Intercom for Academorix": "Intercom مع Academorix",
   "All support desks apps": "كل تطبيقات مكاتب الدعم",
   "Keep exploring support desks integrations": "واصل استكشاف تكاملات مكاتب الدعم",
   "Tawk.to": "Tawk.to",
@@ -550,6 +542,101 @@ export const STRINGS: Record<string, string> = {
   "Send academy events to your own systems, with retries and a delivery log, and read your own data through the developer API. Included from Business, with 100,000 requests a month.":
     "أرسل أحداث الأكاديمية إلى أنظمتك مع إعادة المحاولة وسجل تسليم، واقرأ بياناتك عبر واجهة المطورين. مضمنة من باقة Business، مع 100,000 طلب شهرياً.",
   "Webhooks and API for Academorix": "الـ webhooks وواجهة API مع Academorix",
+  // ACA-2280: the provider page's Connectors preview, sample screens, pricing and setup.
+  "{name} in the console's Connectors: what it does and what it can access":
+    "{name} في صفحة الروابط بلوحة التحكم: ماذا يفعل وما الذي يصل إليه",
+  Connectors: "الروابط",
+  Connected: "مرتبط",
+  "What it can access": "ما الذي يصل إليه",
+  "If you disconnect": "إذا ألغيت الربط",
+  "What stops": "ما يتوقف",
+  "Sample screens · an invented academy": "شاشات نموذجية · أكاديمية متخيلة",
+  "A pay page: invoice INV-2026-1163 for the Al Zaabi family, AED 310.00, with Apple Pay and card":
+    "صفحة دفع: الفاتورة INV-2026-1163 لعائلة الزعابي بمبلغ AED 310.00، مع Apple Pay والبطاقة",
+  "Families pay from the link on the invoice, by card, Apple Pay or Google Pay.":
+    "تدفع العائلات من الرابط الموجود في الفاتورة، بالبطاقة أو Apple Pay أو Google Pay.",
+  "INV-2026-1163": "INV-2026-1163",
+  "Zayd and Aisha Al Zaabi · November fees": "زايد وعائشة الزعابي · رسوم نوفمبر",
+  "AED 310.00": "AED 310.00",
+  "Pay with Apple Pay": "ادفع عبر Apple Pay",
+  "Pay by card": "ادفع بالبطاقة",
+  "Balance and payouts: AED 3,180.00 available today, one payout on the way and two paid":
+    "الرصيد والتحويلات: AED 3,180.00 متاحة اليوم، وتحويل في الطريق وتحويلان مدفوعان",
+  "The balance is worked out from your books and checked against Stripe each night.":
+    "يُحسب الرصيد من دفاترك ويُطابق مع Stripe كل ليلة.",
+  "Available today": "متاح اليوم",
+  "AED 3,180.00": "AED 3,180.00",
+  "16 Nov · On the way": "16 نوفمبر · في الطريق",
+  "AED 9,420.00": "AED 9,420.00",
+  "6 Nov · Paid": "6 نوفمبر · مدفوع",
+  "AED 14,860.25": "AED 14,860.25",
+  "30 Oct · Paid": "30 أكتوبر · مدفوع",
+  "AED 8,915.50": "AED 8,915.50",
+  "Paid to AE07 •••• 3456. Payouts are automatic.": "تُحوَّل إلى AE07 •••• 3456. التحويلات تلقائية.",
+  "A refund of AED 600.00 on a paid invoice, sent to a second person because it is over AED 500.00":
+    "استرداد AED 600.00 من فاتورة مدفوعة، أُرسل إلى شخص ثانٍ لأنه يتجاوز AED 500.00",
+  "Refunds and disputes are handled in the console, on the invoice itself.":
+    "تُعالج الاستردادات والنزاعات في لوحة التحكم، على الفاتورة نفسها.",
+  "Issue refund": "إصدار استرداد",
+  "INV-2026-1013 · Swim Level 2, term 1": "INV-2026-1013 · السباحة المستوى 2، الفصل 1",
+  "Paid by card ending 4242": "مدفوعة ببطاقة تنتهي بـ 4242",
+  "AED 1,350.00": "AED 1,350.00",
+  "Amount to refund": "المبلغ المسترد",
+  "AED 600.00": "AED 600.00",
+  "Over AED 500.00, a second person approves.": "فوق AED 500.00 يوافق شخص ثانٍ.",
+  "Send for approval": "أرسل للموافقة",
+  "Families pay your academy directly through your own Stripe account: your academy appears on their card statements and handles VAT, refunds and disputes.":
+    "تدفع العائلات لأكاديميتك مباشرة عبر حسابك في Stripe: يظهر اسم أكاديميتك في كشوف بطاقاتهم، وتتولى أكاديميتك ضريبة القيمة المضافة والاستردادات والنزاعات.",
+  "Every payment lands on its invoice in Academorix, every payout lists the payments and fees it carries, and the balance is checked against Stripe each night.":
+    "تصل كل دفعة إلى فاتورتها في Academorix، ويعرض كل تحويل الدفعات والرسوم التي يحملها، ويُطابق الرصيد مع Stripe كل ليلة.",
+  "From invoice to payout: one family's November at an invented academy, sample data.":
+    "من الفاتورة إلى التحويل: شهر نوفمبر لعائلة واحدة في أكاديمية متخيلة، بيانات نموذجية.",
+  "Set up in four steps": "الإعداد في أربع خطوات",
+  "Open Connectors and choose Stripe": "افتح الروابط واختر Stripe",
+  "Online card payments switch on once your Stripe account is connected.":
+    "يبدأ الدفع بالبطاقة عبر الإنترنت بمجرد ربط حسابك في Stripe.",
+  "Create an account or link yours": "أنشئ حساباً أو اربط حسابك",
+  "Create a new Stripe account (about ten minutes on Stripe's site) or link the one you already have.":
+    "أنشئ حساباً جديداً في Stripe (نحو عشر دقائق على موقع Stripe) أو اربط الحساب الذي لديك.",
+  "Answer what Stripe asks": "أجب عما تطلبه Stripe",
+  "Stripe may need more details or review them first. The console says what it still needs.":
+    "قد تحتاج Stripe إلى تفاصيل أكثر أو تراجعها أولاً. وتوضح لوحة التحكم ما لا يزال مطلوباً.",
+  "Send invoices with a pay link": "أرسل الفواتير برابط دفع",
+  "Families pay from their phone, and Stripe pays your balance out to your bank on its schedule.":
+    "تدفع العائلات من هواتفها، وتحوّل Stripe رصيدك إلى بنكك وفق جدولها.",
+  "Connecting Stripe is free on every plan and never metered. On each family card payment, Stripe takes its card processing fee and Academorix Pay keeps a small fee, lower on larger plans.":
+    "ربط Stripe مجاني في كل الباقات ولا يُحتسب بالاستخدام. ومن كل دفعة بطاقة من عائلة تأخذ Stripe رسوم معالجة البطاقة ويحتفظ Academorix Pay برسوم صغيرة، أقل في الباقات الأكبر.",
+  "Both fees appear on your payout statement, each on its own line. No VAT is charged on Academorix prices.":
+    "تظهر الرسوم في كشف التحويل، كلٌّ في سطره. لا تُفرض ضريبة القيمة المضافة على أسعار Academorix.",
+  "Connecting is free on every plan. Each card payment carries Stripe's processing fee and the Academorix Pay fee of your plan, shown above.":
+    "الربط مجاني في كل الباقات. وتحمل كل دفعة بطاقة رسوم معالجة Stripe ورسوم Academorix Pay لباقتك، الموضحة أعلاه.",
+  "Who is the seller?": "من هو البائع؟",
+  "Your academy. Families pay you directly through your own Stripe account, and your academy handles VAT, refunds and disputes.":
+    "أكاديميتك. تدفع لك العائلات مباشرة عبر حسابك في Stripe، وتتولى أكاديميتك ضريبة القيمة المضافة والاستردادات والنزاعات.",
+  "Where do I see payouts?": "أين أرى التحويلات؟",
+  "In the console, with the payments and fees of each payout. Bank details, disputes and Stripe statements are in your Stripe Dashboard.":
+    "في لوحة التحكم، مع دفعات كل تحويل ورسومه. أما البيانات البنكية والنزاعات وكشوف Stripe ففي لوحة Stripe الخاصة بك.",
+  "How Academorix Pay works": "كيف يعمل Academorix Pay",
+  "Creating or linking your Stripe account on Stripe's site":
+    "إنشاء حسابك في Stripe أو ربطه على موقع Stripe",
+  "Each payment's amount, currency and reference ids": "مبلغ كل دفعة وعملتها ومعرّفات المرجع",
+  "Invoices, the shop and Academorix Pay": "الفواتير والمتجر وAcademorix Pay",
+  Payouts: "التحويلات",
+  "To your bank, on Stripe's schedule": "إلى بنكك، وفق جدول Stripe",
+  "Coming soon. Nothing to set up yet.": "قريباً. لا شيء لإعداده بعد.",
+  // Coming providers' questions (ACA-2280).
+  "When can I use it?": "متى أستطيع استخدامه؟",
+  "No. Connecting will be free on every plan.": "لا. سيكون الربط مجانياً في كل الباقات.",
+  "When Meta ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Meta يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When TikTok ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق TikTok يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When Zendesk ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Zendesk يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When Freshdesk ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Freshdesk يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
+  "When Tawk.to ships, it appears in Apps in your console and you connect it there. There is nothing to set up before then.":
+    "عند إطلاق Tawk.to يظهر في التطبيقات في لوحة التحكم وتربطه من هناك. لا شيء لإعداده قبل ذلك.",
 };
 
 export const MARKS: Record<string, string> = {
@@ -570,7 +657,6 @@ export const MARKS: Record<string, string> = {
   "Measured sessions, with a guardian's yes": "بموافقة ولي الأمر",
   "Find new families on Facebook and Instagram": "Facebook وInstagram",
   "Reach families on TikTok": "على TikTok",
-  "Answer families from your own Intercom": "Intercom الخاص بك",
   "Answer families from your own Zendesk": "Zendesk الخاص بك",
   "Answer families from your own Freshdesk": "Freshdesk الخاص بك",
   "Answer families from your own Tawk.to": "Tawk.to الخاص بك",

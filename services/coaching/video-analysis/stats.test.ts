@@ -30,7 +30,7 @@ import {
   type Spawner,
   type VideoJobRunner,
 } from "./runner";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { asRealEngineResult, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
  * Video core, AI scope wave 2 (slice w2-detector-stats), Encore test:
@@ -143,7 +143,7 @@ describe("video.analysis.playerStats", () => {
     expect(withMap?.metrics.map((m) => m.metric)).toContain("minutes_on_pitch");
   });
 
-  it("approved, confident stats of a consented athlete become development readings", async () => {
+  it("a real engine's approved, confident stats of a consented athlete become development readings", async () => {
     const ids = await video_analysis.matchIdentities({ id: matchId }, as());
     const t = ids.identities.find((x) => x.suggestedAthleteId === w.p[3]);
     expect(t, "a track suggested for P3 (jersey 4)").toBeDefined();
@@ -151,7 +151,14 @@ describe("video.analysis.playerStats", () => {
       { idempotencyKey: idem(), id: matchId, trackId: t!.trackId, athleteId: w.p[3]! },
       as(),
     );
-    await video_analysis.approveMatch({ idempotencyKey: idem(), id: matchId }, as());
+    // The stub answers as the demo engine, whose sample never reaches development (video.test.ts):
+    // this result stands for a real engine's.
+    await asRealEngineResult(w.tenantId, matchId);
+    const approved = await video_analysis.approveMatch(
+      { idempotencyKey: idem(), id: matchId },
+      as(),
+    );
+    expect(approved.sample).toBe(false);
     // After review only the linked, consented track keeps a heat map (finding #27).
     const maps = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.find(VideoTrackHeatmapRow, { matchId: matchId as never }),

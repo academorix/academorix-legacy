@@ -11,12 +11,22 @@ import { z } from "zod";
  * dropped.
  */
 
-export const BLOCK_KINDS = ["kpi", "trend", "record_list", "timeline", "action"] as const;
+export const BLOCK_KINDS = [
+  "kpi",
+  "trend",
+  "record_list",
+  "timeline",
+  "action",
+  "message_draft",
+] as const;
 export type BlockKind = (typeof BLOCK_KINDS)[number];
 
 /** The kinds a resolved block can have on the wire (`source` is built by the server only). */
-/** What the server sends: the model's kinds, plus `source` and `guide` (an AI guide, guide-plan.ts). */
-export const BLOCK_WIRE_KINDS = [...BLOCK_KINDS, "source", "guide"] as const;
+/**
+ * What the server sends: the model's kinds, plus `source`, `guide` (an AI guide, guide-plan.ts) and
+ * `sample` (the answer used the demo engine's video output: the apps show "Sample result").
+ */
+export const BLOCK_WIRE_KINDS = [...BLOCK_KINDS, "source", "guide", "sample"] as const;
 
 export const BLOCK_ACTIONS = ["pay_invoice", "open_record", "studio_proposal"] as const;
 export type BlockAction = (typeof BLOCK_ACTIONS)[number];
@@ -25,6 +35,20 @@ export const BLOCK_UNITS = ["count", "percent", "minutes", "money"] as const;
 export const BLOCK_CHARTS = ["line", "area", "bar"] as const;
 
 export const MAX_BLOCKS = 6;
+
+/*
+ * A message draft (ACA-2434): text the model wrote for staff to send to a group (an announcement),
+ * with who it suggests it goes to and how. It is a draft only: the person edits it in the panel and
+ * presses Use, which opens the announcement composer prefilled; nothing is sent from the
+ * assistant. The audience and channels are suggestions the composer shows as its own fields.
+ */
+export const DRAFT_AUDIENCES = ["guardian", "athlete", "coach", "staff"] as const;
+export type DraftAudience = (typeof DRAFT_AUDIENCES)[number];
+export const DRAFT_CHANNELS = ["push", "email"] as const;
+export type DraftChannel = (typeof DRAFT_CHANNELS)[number];
+/** The composer's own limits for a title; the body stays under the assistant's prompt cap. */
+export const DRAFT_TITLE_MAX = 120;
+export const DRAFT_BODY_MAX = 2000;
 export const MAX_BLOCK_ITEMS = 8;
 export const MAX_SERIES_POINTS = 24;
 
@@ -78,6 +102,17 @@ export const BlockInput = z.discriminatedUnion("kind", [
       action: z.enum(BLOCK_ACTIONS),
       record: RecordHandle,
       instruction: z.string().trim().min(1).max(500).optional(),
+    })
+    .strict(),
+  z
+    .object({
+      kind: z.literal("message_draft"),
+      title: z.string().trim().min(1).max(DRAFT_TITLE_MAX),
+      body: z.string().trim().min(1).max(DRAFT_BODY_MAX),
+      /** Who it suggests the message goes to (default: guardians). */
+      audience: z.array(z.enum(DRAFT_AUDIENCES)).min(1).max(DRAFT_AUDIENCES.length).optional(),
+      /** Besides in-app (always): push and / or email (default: both, as the composer starts). */
+      channels: z.array(z.enum(DRAFT_CHANNELS)).max(DRAFT_CHANNELS.length).optional(),
     })
     .strict(),
 ]);

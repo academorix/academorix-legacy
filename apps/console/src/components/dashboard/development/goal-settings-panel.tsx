@@ -8,7 +8,7 @@ import { useMemo } from "react";
 import { useT } from "@/lib/i18n";
 
 import { EnumCombobox } from "../pickers";
-import { describeError } from "../refine/http-error";
+import { describeError } from "../refine";
 import { ErrorNote, Panel } from "../ui";
 
 /*
@@ -47,7 +47,7 @@ export function GoalSettingsPanel() {
       {q.isError ? (
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       ) : limit === null ? (
-        <Skeleton className="h-16 w-full rounded-sm" />
+        <Skeleton className="h-16 w-full" />
       ) : (
         <div className="flex flex-wrap items-start gap-x-8 gap-y-4">
           <p className="type-small max-w-md text-muted">{t("console.goals.settings.body")}</p>

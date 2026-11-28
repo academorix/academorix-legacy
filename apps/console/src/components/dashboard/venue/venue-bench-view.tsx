@@ -55,7 +55,7 @@ import {
 import { useEffect, useMemo, useRef, useState } from "react";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { useMediaQuery } from "@/components/dashboard/crud/use-media-query";
+import { useMediaQuery } from "@/components/dashboard/crud";
 import { usePersistentFlag } from "@/components/dashboard/layout/page-shell";
 import { useShellChrome } from "@/components/dashboard/layout/shell-layout";
 import { useUrlView, ViewSegment } from "@/components/dashboard/layout/view-segment";
@@ -68,6 +68,7 @@ import { useStored } from "./live/use-stored";
 import { LazyVenue3D } from "./venue-3d";
 import { VenuePlan } from "./venue-plan";
 import { benchPlace } from "./wall/bench-place";
+import "./venue-plan.css";
 
 /*
  * The Venue bench (Venue in 3D, step 1; VENUE-3D-REQUIREMENTS 9.3): a developer tool that opens any venue of
@@ -167,8 +168,10 @@ export function VenueBenchView() {
   const spaces = useMemo(() => (model ? choosableSpaces(model) : []), [model]);
   const levels = model?.buildings.find((b) => b.levels.length > 1)?.levels ?? [];
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a different venue model resets the floor and explode choices
     setLevel(null);
     setExplode(false);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `model` is the trigger: a different venue resets the floor choices
   }, [model]);
   const nameOf = (id: string) => model?.spaces.find((s) => s.id === id)?.name ?? id;
   const select = (id: string | null) => {
@@ -209,8 +212,10 @@ export function VenueBenchView() {
   );
   const show3d = mode !== "plan" && !no3d;
   useEffect(() => {
+    // oxlint-disable-next-line react/set-state-in-effect -- a different venue model clears the old measurements
     setClicks(null);
     setMeasured(null);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `model` is the trigger: a different venue clears the old measurements
   }, [model]);
   useEffect(() => {
     if (!show3d) return;
@@ -321,6 +326,7 @@ export function VenueBenchView() {
       />
       {/* controls: bottom end corner, one stack (W8) */}
       <div className="absolute bottom-3 end-3 flex flex-col gap-1 rounded-surface border border-separator bg-overlay p-1 shadow-[var(--overlay-shadow)]">
+        {/* oxlint-disable react/refs -- the zoom buttons read the view ref when pressed, never while rendering */}
         {(
           [
             ["zoomIn", Plus, () => view.current?.zoomBy(0.7)],
@@ -344,6 +350,7 @@ export function VenueBenchView() {
             </Tooltip.Content>
           </Tooltip>
         ))}
+        {/* oxlint-enable react/refs */}
       </div>
     </div>
   ) : null;

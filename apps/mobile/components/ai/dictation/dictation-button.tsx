@@ -1,7 +1,7 @@
 import { useAssistantAvailability, useSidekickSettings } from "@academorix/api/react";
 import { Button } from "heroui-native";
 import { Mic, MicOff } from "lucide-react-native";
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { AccessibilityInfo } from "react-native";
 
 import { Icon } from "@/components/ui/icon";
@@ -56,13 +56,17 @@ export function DictationButton({
   const { t, locale } = useI18n();
   const [state, setState] = useState<DictationState>("idle");
   const textRef = useRef(text);
-  textRef.current = text;
   const onTextRef = useRef(onText);
-  onTextRef.current = onText;
   const tRef = useRef(t);
-  tRef.current = t;
+  // The latest values, kept for the engine's callbacks and the press handler (set at commit).
+  useLayoutEffect(() => {
+    textRef.current = text;
+    onTextRef.current = onText;
+    tRef.current = t;
+  });
   const session = useMemo(
     () =>
+      // oxlint-disable-next-line react/refs -- the dictation session's callbacks read the latest refs when speech arrives, never while rendering
       createDictation(engine, {
         onText: (next) => onTextRef.current(next),
         onState: (s) => {

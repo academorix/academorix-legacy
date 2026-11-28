@@ -2,6 +2,7 @@ import { Stack } from "expo-router";
 
 import { useTabHeaderOptions } from "@/components/tab-stack";
 import { useI18n, useTabTitle } from "@/lib/i18n";
+import { sheetScreens } from "@/lib/sheet-routes";
 
 export default function Layout() {
   const tabTitle = useTabTitle();
@@ -9,16 +10,7 @@ export default function Layout() {
   return (
     <Stack screenOptions={useTabHeaderOptions()}>
       <Stack.Screen name="athletes" options={{ title: tabTitle("mobile.tab.athletes") }} />
-      <Stack.Screen
-        name="athlete/[id]"
-        options={{
-          title: t("mobile.staff.athlete.title"),
-          presentation: "formSheet",
-          sheetAllowedDetents: [0.6, 0.92],
-          sheetGrabberVisible: true,
-          headerShown: false,
-        }}
-      />
+      {sheetScreens(t, [["athlete/[id]", "mobile.staff.athlete.title", [0.6, 0.92]]])}
     </Stack>
   );
 }

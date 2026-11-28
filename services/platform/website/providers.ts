@@ -19,6 +19,7 @@ import {
   SUBPROCESSOR_FROM_CODE,
   type ProductStatus,
 } from "./provider-catalogue";
+import { locationSourceOf, type LocationSourceWire } from "./provider-locations";
 import {
   LOCATION_MAX,
   PURPOSE_MAX,
@@ -59,6 +60,11 @@ export interface ProviderWire {
   /** What proves a locked value. */
   subprocessorEvidence: string | null;
   processingLocation: string | null;
+  /**
+   * Where `processingLocation` was read (ACA-1088): the provider's pages and the day they were read, while
+   * the row still says exactly that text. Null for a location an operator wrote, or none at all.
+   */
+  locationSource: LocationSourceWire | null;
   purpose: LocaleText;
   changedBy: string | null;
   changedAt: string | null;
@@ -91,6 +97,7 @@ function wire(def: (typeof PROVIDERS)[number], r: Row | undefined): ProviderWire
     subprocessorLock: SUBPROCESSOR_FROM_CODE[def.key]?.lock ?? null,
     subprocessorEvidence: SUBPROCESSOR_FROM_CODE[def.key]?.evidence ?? null,
     processingLocation: r?.processingLocation ?? null,
+    locationSource: locationSourceOf(def.key, r?.processingLocation),
     purpose: r?.purpose ?? {},
     changedBy: (r?.changedBy as string | null | undefined) ?? null,
     changedAt: r ? r.changedAt.toISOString() : null,

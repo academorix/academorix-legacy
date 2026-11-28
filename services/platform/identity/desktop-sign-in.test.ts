@@ -34,7 +34,6 @@ import {
 } from "./desktop-sign-in";
 import { devOutboxEntry } from "./mailer";
 import { withUser } from "./membership-store";
-import { getOrm } from "./orm";
 import {
   deviceLabel,
   DESKTOP_APP_LABEL,
@@ -274,7 +273,7 @@ describe("who may mint is read from the session rows, not from the request", () 
 describe("the page that asks must be a console page", () => {
   const custom = async (host: string) => (host === "portal.example.com" ? "ten_a" : null);
   const production: DesktopOriginRules = {
-    consoleUrl: "https://app.academorix.com",
+    consoleUrl: "https://console.academorix.com",
     apex: "academorix.com",
     local: false,
     customHostTenant: custom,
@@ -296,7 +295,7 @@ describe("the page that asks must be a console page", () => {
   };
 
   it("the console, workspace hosts and a verified custom domain of the active academy", async () => {
-    for (const ok of ["https://app.academorix.com", "https://elite.academorix.com"])
+    for (const ok of ["https://console.academorix.com", "https://elite.academorix.com"])
       expect(await desktopOriginAllowedBy(production, ok, null), ok).toBe(true);
     expect(await desktopOriginAllowedBy(production, "https://portal.example.com", "ten_a")).toBe(
       true,
@@ -319,10 +318,10 @@ describe("the page that asks must be a console page", () => {
       "https://ops.academorix.com",
       "https://api.academorix.com",
       "https://a.b.academorix.com",
-      "https://app.academorix.com:8443",
-      "http://app.academorix.com",
-      "https://app.academorix.com/",
-      "https://app.academorix.com.evil.example",
+      "https://console.academorix.com:8443",
+      "http://console.academorix.com",
+      "https://console.academorix.com/",
+      "https://console.academorix.com.evil.example",
       "https://evilacademorix.com",
       "https://evil.example",
       "http://localhost:3200",
@@ -361,7 +360,7 @@ describe("the page that asks must be a console page", () => {
     expect(await desktopOriginAllowedBy(staging, "https://staging.academorix.com", "ten_a")).toBe(
       false,
     );
-    expect(await desktopOriginAllowedBy(staging, "https://app.academorix.com", "ten_a")).toBe(
+    expect(await desktopOriginAllowedBy(staging, "https://console.academorix.com", "ten_a")).toBe(
       false,
     );
     expect(

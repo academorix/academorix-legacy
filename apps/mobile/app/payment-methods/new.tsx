@@ -3,16 +3,28 @@ import { useQueryClient } from "@tanstack/react-query";
 import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
-import { ShieldCheck } from "lucide-react-native";
+import { Lock, ShieldCheck } from "lucide-react-native";
 import { useState } from "react";
 import { ScrollView, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import {
+  CARD_FAILURE_COPY,
+  type CardFailure,
+  cardFailureOf,
+} from "@/components/commerce/card-failure-model";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { Callout } from "@/components/safety/callout";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
+import { Icon } from "@/components/ui/icon";
+import { heroPressAnimation } from "@/components/ui/press";
+import { ProductLockup } from "@/components/ui/product-lockup";
+import { Rise } from "@/components/ui/rise";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { Title } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { useReducedMotion } from "@/lib/motion";
 import { saveCardWithSheet } from "@/lib/stripe";
 import { useCardPayments } from "@/lib/stripe-provider";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -31,10 +43,20 @@ function CardsNotSetUp() {
   const { t } = useI18n();
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <Title>{t("mobile.payments.addCard.title")}</Title>
-      <Callout tone="info" title={t("mobile.payments.addCard.notSetUpTitle")} icon={ShieldCheck}>
-        {t("mobile.payments.addCard.notSetUpBody")}
-      </Callout>
+      <ToneGlow testID="addCard.glow" height={220} />
+      <Rise index={0}>
+        <Title>{t("mobile.payments.addCard.title")}</Title>
+      </Rise>
+      <Rise index={1}>
+        <Callout
+          tone="info"
+          title={t("mobile.payments.addCard.notSetUpTitle")}
+          icon={ShieldCheck}
+          testID="addCard.notSetUp"
+        >
+          {t("mobile.payments.addCard.notSetUpBody")}
+        </Callout>
+      </Rise>
     </ScrollView>
   );
 }
@@ -50,10 +72,16 @@ function AddCardWithSheet() {
   const { key: publishableKey, wallet } = useCardPayments();
   const qc = useQueryClient();
   const { toast } = useToast();
+  const reduced = useReducedMotion();
+  const online = useIsOnline();
   const [busy, setBusy] = useState(false);
+  // Saving failed: said on the screen (not only in a toast) with the way on, worded from the
+  // sheet's error code so only a real refusal says the provider refused the card (ACA-1891).
+  const [failure, setFailure] = useState<CardFailure | null>(null);
 
   const start = async () => {
     setBusy(true);
+    setFailure(null);
     try {
       const intent = await setup.mutateAsync({});
       if (intent.provider === "fake") {
@@ -71,8 +99,10 @@ function AddCardWithSheet() {
         stripeAccountId: intent.stripeAccountId,
       });
       if (!done.ok) {
-        if (!done.cancelled)
+        if (!done.cancelled) {
+          setFailure(cardFailureOf(done));
           toastFailure(toast, t("mobile.payments.addCard.saveFailed"), new Error(done.message));
+        }
         return;
       }
       const refresh = () =>
@@ -94,28 +124,74 @@ function AddCardWithSheet() {
     }
   };
 
+  const title = t("mobile.payments.addCard.title");
   return (
     <ScrollView {...verticalScrollProps()} contentContainerClassName="gap-5 px-5 pb-10 pt-6">
-      <View className="gap-1">
-        <Title>{t("mobile.payments.addCard.title")}</Title>
+      <ToneGlow testID="addCard.glow" height={220} />
+      <Rise index={0} className="gap-1">
+        <Title>{title}</Title>
         <Text className="font-body text-sm text-muted">
           {t("mobile.payments.addCard.subtitle")}
         </Text>
-      </View>
-      <Callout tone="info" title={t("mobile.payments.addCard.testModeTitle")} icon={ShieldCheck}>
-        {t("mobile.payments.addCard.testModeBody")}
-      </Callout>
-      <Button
-        size="lg"
-        isDisabled={busy}
-        onPress={() => void start()}
-        accessibilityLabel={t("mobile.payments.addCard.title")}
-      >
-        {busy ? <ButtonSpinner /> : null}
-        <Button.Label className="font-body-semibold">
-          {busy ? t("mobile.payments.addCard.opening") : t("mobile.payments.addCard.title")}
-        </Button.Label>
-      </Button>
+      </Rise>
+      {failure !== null ? (
+        <Rise index={0}>
+          <Callout
+            tone="danger"
+            role="alert"
+            title={t(CARD_FAILURE_COPY[failure].title)}
+            testID="addCard.refused"
+          >
+            {/* The provider's own message goes in the toast; setup errors are never printed here. */}
+            {t(CARD_FAILURE_COPY[failure].body)}
+          </Callout>
+        </Rise>
+      ) : null}
+      <Rise index={1}>
+        <Callout
+          tone="info"
+          title={t("mobile.payments.addCard.testModeTitle")}
+          icon={ShieldCheck}
+          testID="addCard.testMode"
+        >
+          {t("mobile.payments.addCard.testModeBody")}
+        </Callout>
+      </Rise>
+      <Rise index={2} className="gap-3">
+        <Button
+          testID="addCard.open"
+          size="lg"
+          animation={heroPressAnimation(reduced)}
+          isDisabled={busy || !online}
+          onPress={() => void start()}
+          accessibilityLabel={failure !== null ? t("mobile.payments.addCard.tryAgain") : title}
+        >
+          {busy ? <ButtonSpinner /> : null}
+          <Button.Label className="font-body-semibold">
+            {busy
+              ? t("mobile.payments.addCard.opening")
+              : failure !== null
+                ? t("mobile.payments.addCard.tryAgain")
+                : title}
+          </Button.Label>
+        </Button>
+        {online ? null : (
+          <Text
+            testID="addCard.offline"
+            accessibilityLiveRegion="polite"
+            className="px-1 font-body text-sm text-muted"
+          >
+            {t("mobile.offline.payNeedsConnection")}
+          </Text>
+        )}
+        <View className="flex-row items-center gap-2 px-1">
+          <Icon as={Lock} size={14} color="muted" />
+          <Text className="flex-1 font-body text-xs text-muted">
+            {t("mobile.paymentMethods.privacy")}
+          </Text>
+        </View>
+      </Rise>
+      <ProductLockup product="pay" testID="addCard.lockup" />
     </ScrollView>
   );
 }

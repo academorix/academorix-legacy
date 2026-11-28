@@ -37,7 +37,11 @@
   `ask_user` / `show_blocks` count, so the product tools get `PRODUCT_TOOL_BUDGET` (8). The chat
   agent offers the caller's permitted tools, then `selectForRequest` only removes: the page's own
   tools first (`PAGE_TOOLS_BY_KIND` / `PAGE_TOOLS_BY_SECTION` plus the screen's UI actions, at most
-  5), then the core set (`CORE_TOOLS`), then the rest in catalogue order. Dropped tools are logged
+  5), then the core set (`CORE_TOOLS`), then the rest in catalogue order. Writes are never in the
+  core set, so each write is named by a page of its role (ACA-2159; `tool-cap.test.ts` checks every
+  role): `send_guardian_note` on athlete / people / attendance / communication, `send_payment_reminder`
+  on invoice / finance, `book_session` / `cancel_booking` on schedule / billing / family,
+  `goal_checkin` on goals / development. Dropped tools are logged
   once per request by name only (`reportDropped`). A new tool goes in a page map or the core set
   when it should survive; `agent/tool-cap.test.ts` walks every page and fails above the cap.
 - Scheduled workflows (`workflows/`): every workflow has its own `ai.workflows.*` flag (on in staging; production waits for the owner's signature on the AI addendum) and

@@ -1,7 +1,9 @@
 import { usePrivateSessions } from "@academorix/api/react";
+import { View } from "react-native";
 
+import { coachSport } from "@/components/private-sessions/coach-face";
 import { PrivateBookingRow } from "@/components/private-sessions/booking-row";
-import { Card, Section } from "@/components/ui/section";
+import { Section } from "@/components/ui/section";
 import { useI18n } from "@/lib/i18n";
 import { useModuleOn } from "@/lib/modules";
 import { upcomingPrivate } from "@/lib/private-sessions";
@@ -18,11 +20,15 @@ function Upcoming({ now }: { now: Date }) {
   if (!list.length) return null;
   return (
     <Section title={t("mobile.coach.today.privateSessions")} pictogram="session">
-      <Card className="gap-0 p-0">
-        {list.map((b, i) => (
-          <PrivateBookingRow key={b.id} b={b} first={i === 0} />
+      <View className="gap-3">
+        {list.map((b) => (
+          <PrivateBookingRow
+            key={b.id}
+            b={b}
+            sportKey={q.data ? coachSport(q.data.coaches, b.coach.staffId) : undefined}
+          />
         ))}
-      </Card>
+      </View>
     </Section>
   );
 }

@@ -16,7 +16,8 @@
  * Every figure is built here from the price book in `@academorix/domain` (credits, video hours,
  * trial days), never typed; every price is a price token the content loader fills from the public
  * catalogue (`lib/marketing/prices/tokens.ts`). AI processing in the United States or the European
- * Union is the one exception to UAE storage; nothing sent is used to train models.
+ * Union is the one exception to keeping data in our hosting region; nothing sent is used to train
+ * models.
  */
 import {
   ACADEMY_PLANS,
@@ -28,7 +29,7 @@ import {
   VIDEO_ANALYSES_PER_MONTH,
   VIDEO_MINUTES_PER_UNIT,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { price as priceToken } from "../../../prices/tokens";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
@@ -60,7 +61,11 @@ export const AI_PLANS_ANSWER = `Every plan. ${plan("starter")} has ${credits("st
 
 /* ---------------------------------------------------------------------------------- shots */
 
-/** The screen captured from the boards (`scripts/land-shot.mjs`, canvas v43) beside "what comes out". */
+/**
+ * The screens captured from the boards (`scripts/land-shot.mjs`, canvas v43): the Assistant answering
+ * (a working frame beside "at the heart of the console") and the answer with its draft beside "what
+ * comes out".
+ */
 const SHOTS = {
   draft: {
     frame: "browser",
@@ -72,6 +77,16 @@ const SHOTS = {
     height: 1503,
     alt: "One answer: three athletes owe AED 1,125.00, a table of Lina, Maya and Layla with their fees and days late, a reminder draft that has not been sent, and the five sources it used",
     caption: "The words, the figures, the draft and the five records it used.",
+  },
+  heart: {
+    frame: "browser",
+    theme: "dark",
+    tray: true,
+    src: "/shots/ai/assistant-answer.webp",
+    width: 1600,
+    height: 1016,
+    alt: 'The Assistant answering "Who in U12 Girls hasn\'t paid for November?": three of the 14 athletes owe AED 1,125.00 in total, one athlete is left out because her family has not allowed the Assistant, and a reminder draft waits for a yes',
+    caption: "An answer with its figures and records, and a draft that waits for your yes.",
   },
 } satisfies Record<string, ProductShot>;
 
@@ -96,12 +111,13 @@ export const DOCS: AnyDoc[] = [
         eyebrow: "Academorix AI",
         title: "From the final whistle to the morning brief",
         titleMark: "morning brief",
-        body: "Follow one training session through Academorix AI: what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do. A person approves anything that is saved or sent.",
-        chips: ["On every plan", "Personal data hosted in Doha, Qatar"],
+        body: "Academorix AI is the Assistant at the heart of the console: ask it about your academy, or tell it what to do. It proposes, you approve. Follow one training session to see what it reads, what it removes before anything leaves, what it has ready by morning and what it will never do.",
+        chips: ["Beta", "On every plan", "Personal data hosted in Doha, Qatar"],
         ctas: [
           { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
           { label: "Start free trial", href: START_TRIAL_HREF },
         ],
+        aiName: "Academorix AI",
         carouselLabel: "Academorix AI in each sport",
         pauseLabel: "Pause the slides",
         playLabel: "Play the slides",
@@ -169,6 +185,32 @@ export const DOCS: AnyDoc[] = [
           },
         ],
         follow: { label: "See it at work", href: "#how-it-works" },
+      },
+      {
+        _type: "aiHeart",
+        _key: "ai-heart",
+        anchor: "assistant",
+        eyebrow: "At the heart of the console",
+        status: "beta",
+        title: "Ask it, or tell it what to do",
+        titleMark: "tell it what to do",
+        lede: "The Assistant sits at the heart of the console. Ask it about your academy, or tell it what to do: it proposes, you approve.",
+        shot: SHOTS.heart,
+        points: [
+          {
+            title: "Ask about your own records",
+            body: "Who owes what, who missed a session, what is due this week. Every answer lists the records it used.",
+          },
+          {
+            title: "Tell it what to do",
+            body: "It prepares reminders, messages and bookings, and waits for your yes before anything is saved or sent.",
+          },
+          {
+            title: "It works as you",
+            body: "It sees only what your role may see, and every change it makes is recorded.",
+          },
+        ],
+        never: "Never: pay, delete, send without your yes or change permissions.",
       },
       {
         _type: "aiJourney",
@@ -490,7 +532,7 @@ export const DOCS: AnyDoc[] = [
               {
                 label: "Where data lives",
                 title: "Hosted in Doha, Qatar, with one exception for AI processing",
-                body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
+                body: "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
                 scene: "safety-where",
                 specs: [
                   "Personal data hosted in Doha, Qatar",
@@ -842,16 +884,9 @@ export const DOCS: AnyDoc[] = [
             kind: "processed",
             chip: "Processed",
           },
-          {
-            flag: "eu",
-            name: "European Union",
-            body: "Amazon Bedrock in Sweden, if Academorix switches to it",
-            kind: "processed",
-            chip: "Processed",
-          },
         ],
         whereNote:
-          "Processing outside the hosting region is the one stated exception. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+          "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
         neverLabel: "What it never reads",
         never: [
           "Message text",
@@ -893,7 +928,7 @@ export const DOCS: AnyDoc[] = [
           },
           {
             q: "Is our data used to train AI models?",
-            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. Requests are processed outside the hosting region by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU if Academorix switches to it. Contact details and ID numbers are removed first.",
+            a: "No. Your data is hosted on Google Cloud in Doha, Qatar. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Contact details and ID numbers are removed first.",
           },
           {
             q: "Which languages does it write in?",

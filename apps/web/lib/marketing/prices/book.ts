@@ -18,18 +18,18 @@
 import {
   ACADEMY_PLAN_IDS,
   ADD_ONS,
-  FOUNDING_OFFERS,
+  FOUNDING_OFFER_DEFAULTS,
+  FOUNDING_OFFER_KEY,
   METERS,
   PACKS,
   PLAN_CATALOGUE,
   SIDEKICK_PACKS,
   VIDEO_PACKS,
-  offerPriceFor,
   priceBookVersionAt,
   quotableVersionAt,
   quotedMonthlyMinor,
   type AcademyPlanId,
-} from "@academorix/domain";
+} from "../plan-facts";
 import type { AmountsWire, PublicCatalogue } from "@academorix/api";
 
 import { exampleLines } from "./example";
@@ -80,25 +80,21 @@ function usageFromBook(table: PriceTable) {
   for (const [id, pack] of Object.entries(VIDEO_PACKS)) table[`pack.${id}`] = { ...pack.prices };
 }
 
+/**
+ * The founding offer (ACA-2135): its monthly price during the offer (0 while it is free; never
+ * shown on a page) and its plan's list price, the price charged after the free months.
+ */
 function foundingFromBook(table: PriceTable) {
-  for (const [key, offer] of Object.entries(FOUNDING_OFFERS)) {
-    const month: Record<string, number> = {};
-    const list: Record<string, number> = {};
-    const saving: Record<string, number> = {};
-    for (const currency of GULF) {
-      const founding = offerPriceFor(offer, { book: "high", currency })?.monthlyPriceMinor;
-      const listed = table[`plan.${offer.plan}.month`]?.[currency];
-      if (founding === undefined) continue;
-      month[currency] = founding;
-      if (listed !== undefined) {
-        list[currency] = listed;
-        saving[currency] = listed - founding;
-      }
-    }
-    table[`founding.${key}.month`] = month;
-    table[`founding.${key}.list`] = list;
-    table[`founding.${key}.saving`] = saving;
+  const offer = FOUNDING_OFFER_DEFAULTS;
+  const month: Record<string, number> = {};
+  const list: Record<string, number> = {};
+  for (const currency of GULF) {
+    month[currency] = offer.monthlyPriceMinor;
+    const listed = table[`plan.${offer.plan}.month`]?.[currency];
+    if (listed !== undefined) list[currency] = listed;
   }
+  table[`founding.${FOUNDING_OFFER_KEY}.month`] = month;
+  table[`founding.${FOUNDING_OFFER_KEY}.list`] = list;
 }
 
 function exampleFromBook(table: PriceTable) {
@@ -151,16 +147,6 @@ export function overlayCatalogue(base: PriceTable, c: PublicCatalogue | null): P
   for (const offer of c.foundingOffers) {
     put(`founding.${offer.key}.month`, offer.monthly);
     put(`founding.${offer.key}.list`, offer.list);
-    const month = minors(offer.monthly);
-    const list = minors(offer.list);
-    const saving: Record<string, number> = {};
-    for (const currency of Object.keys(month))
-      if (list[currency] !== undefined) saving[currency] = list[currency]! - month[currency]!;
-    if (Object.keys(saving).length)
-      table[`founding.${offer.key}.saving`] = {
-        ...table[`founding.${offer.key}.saving`],
-        ...saving,
-      };
   }
   return table;
 }

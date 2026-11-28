@@ -8,19 +8,38 @@
  * the gaps closed). With a script and without `prefers-reduced-motion`, once the board is wide
  * enough to show two columns, the island arms it: it opens the dashed gap each moved card left in
  * its old column, moves the card back there (a transform only: lifted, 1.5 degrees) and shows the
- * old counts. When the board is mostly in view it lets the card glide to its place, closes the gap
- * and counts on. Only transform and opacity move (the cards under a closed gap glide up from their old place); the board has a fixed
- * height, so nothing shifts. A board plays once: a played board is never armed again.
+ * old counts. When the board comes into view (the kit's in-view rule, `useDemoInView`: 25 % of it or
+ * 200 px, ui.md 5g.11 "In view", ACA-2385) it lets the card glide to its place 0.7 s later, closes
+ * the gap and counts on. Only transform and opacity move (the cards under a closed gap glide up from
+ * their old place); the board has a fixed height, so nothing shifts. A board plays once (a one-time
+ * reveal, not a loop): a played board is never armed again, and leaving the view does not stop it.
+ *
+ * The column tabs of the phone follow which column is scrolled to the start (an observer rooted on
+ * the strip): scroll position, not motion, so not the in-view rule.
+ *
+ * A card is a button (`KanbanCardPress`): a press opens its detail in the board's drawer
+ * (kit/example-picture, ui.md "Frames"). It is still the list item's first child with `kb-card`, so
+ * the glide moves it as before.
  */
-import { cn } from "@heroui/styles";
+import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
+import { Button } from "react-aria-components";
+
+import { SliderLocale } from "../util/slider-locale";
+import { usePicture } from "./example-picture";
+import { useExampleWords } from "./example-press";
+import { useDemoInView } from "./in-view";
+import { DURATION } from "./motion-tokens";
 
 const PLAYED = new Set<string>();
 const WIDE = "(min-width: 768px)";
-const IN_VIEW = 0.5;
+/** The first card lifts off this soon after the board comes into view (within 1.5 s). */
 const START_DELAY = 700;
-const TRAVEL_MS = 1100;
+/** A card's glide (`.kb-card.is-landing` in styles/land/kanban.css: sweep × 2.5). */
+const TRAVEL_MS = DURATION.sweep * 2.5;
 const BETWEEN_MS = 450;
+/** The cards under a closed gap glide up (sweep × 1.5, with burst). */
+const CLOSE_MS = DURATION.sweep * 1.5;
 
 export interface KanbanTab {
   id: string;
@@ -48,24 +67,35 @@ function closeGap(gap: HTMLElement) {
   });
   void list.offsetHeight;
   after.forEach((n) => {
-    n.style.transition = "transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1)";
+    n.style.transition = `transform ${CLOSE_MS}ms var(--ease-burst)`;
     n.style.transform = "";
   });
-  window.setTimeout(() => after.forEach((n) => (n.style.transition = "")), 700);
+  window.setTimeout(() => after.forEach((n) => (n.style.transition = "")), CLOSE_MS + 100);
 }
 
 export function KanbanFlow({
   tabs,
+  label,
   playKey,
   children,
 }: {
   tabs: KanbanTab[];
+  /** Names the phone's column tabs: the board's own label. */
+  label: string;
   playKey: string;
   children: ReactNode;
 }) {
   const root = useRef<HTMLDivElement>(null);
   const cols = useRef<HTMLDivElement>(null);
   const [active, setActive] = useState(0);
+  const { entered, reduced, markChange } = useDemoInView(root, { hold: false });
+  /** The armed board's start, once the fonts are in; and whether the board has come into view. */
+  const playRef = useRef<(() => void) | null>(null);
+  const enteredRef = useRef(false);
+  useEffect(() => {
+    enteredRef.current = entered;
+    if (entered) playRef.current?.();
+  }, [entered]);
 
   // which column is at the start of the swipe (phone tabs)
   useEffect(() => {
@@ -87,8 +117,7 @@ export function KanbanFlow({
   // the glide
   useEffect(() => {
     const el = root.current;
-    if (!el || PLAYED.has(playKey)) return;
-    if (matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (!el || PLAYED.has(playKey) || reduced) return;
     if (!matchMedia(WIDE).matches) return;
     const movers = [...el.querySelectorAll<HTMLElement>("[data-kb-mv]")];
     if (!movers.length) return;
@@ -112,8 +141,8 @@ export function KanbanFlow({
     if (!moves.length) return;
 
     let started = false;
+    let done = false;
     let timers: number[] = [];
-    let io: IntersectionObserver | null = null;
     let cancelled = false;
 
     const arm = () => {
@@ -142,6 +171,19 @@ export function KanbanFlow({
         n.textContent = c.after;
       });
     };
+    /** Every card home, every gap closed: the end of the glide, or a glide cut short. */
+    const finish = () => {
+      done = true;
+      moves.forEach((m) => {
+        m.card.classList.remove("is-lifted", "is-landing");
+        m.li.classList.remove("is-reserved");
+        m.gap.classList.remove("is-open");
+        m.card.style.removeProperty("--kb-dx");
+        m.card.style.removeProperty("--kb-dy");
+        m.gap.style.removeProperty("--kb-gh");
+      });
+      settle();
+    };
     const play = () => {
       if (started || cancelled) return;
       started = true;
@@ -151,6 +193,7 @@ export function KanbanFlow({
         timers.push(
           window.setTimeout(
             () => {
+              if (i === 0) markChange();
               m.card.classList.remove("is-lifted");
               m.li.classList.remove("is-reserved");
               m.card.classList.add("is-landing");
@@ -161,18 +204,7 @@ export function KanbanFlow({
         );
       });
       timers.push(
-        window.setTimeout(
-          () => {
-            moves.forEach((m) => {
-              m.card.classList.remove("is-landing");
-              m.card.style.removeProperty("--kb-dx");
-              m.card.style.removeProperty("--kb-dy");
-              m.gap.style.removeProperty("--kb-gh");
-            });
-            settle();
-          },
-          START_DELAY + moves.length * (TRAVEL_MS + BETWEEN_MS) + 600,
-        ),
+        window.setTimeout(finish, START_DELAY + moves.length * (TRAVEL_MS + BETWEEN_MS) + 600),
       );
       // the counts follow the first card home
       timers.push(
@@ -191,29 +223,19 @@ export function KanbanFlow({
     void fontsReady.then(() => {
       if (cancelled) return;
       arm();
-      io = new IntersectionObserver(
-        (entries) => {
-          if (entries.some((e) => e.isIntersecting)) {
-            io?.disconnect();
-            play();
-          }
-        },
-        { threshold: IN_VIEW },
-      );
-      io.observe(el);
+      playRef.current = play;
+      if (enteredRef.current) play();
     });
 
     return () => {
       cancelled = true;
-      io?.disconnect();
+      playRef.current = null;
       timers.forEach(clearTimeout);
       timers = [];
-      if (!started) {
-        // unmounted before playing: leave the DOM settled (React reuses nothing of it)
-        el.dataset.kb = "settled";
-      }
+      // cut short (unmounted, or reduced motion turned on): leave the board settled
+      if (!done) finish();
     };
-  }, [playKey]);
+  }, [playKey, reduced, markChange]);
 
   const go = (id: string) => {
     document
@@ -224,24 +246,59 @@ export function KanbanFlow({
   return (
     <div className="kb-flow" data-kb="settled" ref={root}>
       {tabs.length > 1 ? (
-        <div className="kb-tabs">
-          {tabs.map((t, i) => (
-            <button
-              aria-current={i === active ? "true" : undefined}
-              className={cn("kb-tab", i === active && "is-on")}
-              key={t.id}
-              onClick={() => go(t.id)}
-              type="button"
-            >
-              {t.title}
-              <span className="kb-tab-n">{t.count}</span>
-            </button>
-          ))}
-        </div>
+        <SliderLocale>
+          <Tabs
+            className="md:hidden"
+            selectedKey={tabs[active]?.id}
+            onSelectionChange={(k) => go(String(k))}
+          >
+            <Tabs.ListContainer>
+              <Tabs.List aria-label={label}>
+                {tabs.map((t) => (
+                  <Tabs.Tab key={t.id} id={t.id}>
+                    {t.title}
+                    <span className="ms-1.5 text-[11px] tabular-nums">{t.count}</span>
+                    <Tabs.Indicator />
+                  </Tabs.Tab>
+                ))}
+              </Tabs.List>
+            </Tabs.ListContainer>
+            {/* The lit tab names its panel (aria-controls); the columns scroll, so each is an empty one. */}
+            {tabs.map((t) => (
+              <Tabs.Panel key={t.id} className="hidden" id={t.id}>
+                {null}
+              </Tabs.Panel>
+            ))}
+          </Tabs>
+        </SliderLocale>
       ) : null}
       <div className="kb-cols" ref={cols}>
         {children}
       </div>
     </div>
+  );
+}
+
+/** A card of the board as a button: a press opens its detail (`detail`, drawn on the server). */
+export function KanbanCardPress({
+  title,
+  detail,
+  children,
+}: {
+  title: string;
+  detail: ReactNode;
+  children: ReactNode;
+}) {
+  const words = useExampleWords();
+  const picture = usePicture();
+  return (
+    <Button
+      aria-haspopup="dialog"
+      aria-label={`${words.details}: ${title}`}
+      className="kb-card kb-press"
+      onPress={() => picture.detail({ title, body: <div className="kb-detail">{detail}</div> })}
+    >
+      {children}
+    </Button>
   );
 }

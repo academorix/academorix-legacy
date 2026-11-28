@@ -404,6 +404,8 @@ export type OperatorTenantAction =
   /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
   | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
   | { kind: "credit"; id: string; reason: string; amountMinor: number }
+  /** ACA-2135: a percentage off the subscription for some months (a Stripe coupon). */
+  | { kind: "coupon"; id: string; reason: string; percentOff: number; months: number }
   | { kind: "ownerEmail"; id: string; reason: string; userId: string }
   | { kind: "accessRequest"; id: string; reason: string }
   | {
@@ -449,6 +451,14 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             amountMinor: a.amountMinor,
+          });
+        case "coupon":
+          return api.applyAcademyCoupon({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            percentOff: a.percentOff,
+            months: a.months,
           });
         case "ownerEmail":
           return api.resendOwnerEmail({
@@ -544,6 +554,8 @@ export const useOperatorChangeHistory = (
     ],
     queryFn: () => api.operatorChangeHistory(q),
     staleTime: 0,
+    // Operator names and free-text reasons: gone from the cache once no screen shows them.
+    gcTime: 0,
     enabled: opts.enabled ?? true,
   });
 };

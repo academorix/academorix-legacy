@@ -2,8 +2,9 @@
    Ported from the boards LandAddOnOwnWhatsAppP1 / P2 and the phone parts. Every class is `.ao-wa-`;
    tokens only; logical properties. Imported from styles/land/addons-brand.css.
 
-   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays once when the hero is
-   in view (`data-in`, set once by the kit's runtime) and rests with every message shown; the one slow loop
+   Motion (PAGE-TYPES 8 and 13, the Landing Motion Lab's timings): the chat plays when the hero is
+   in view (`data-in`, set once by the kit's runtime) and rests with every message shown, then the kit's
+   LoopStage (whatsapp-number/index.tsx) replays it while on screen (ACA-2384); the one slow loop
    is a ring on the business tick, only while the profile row is the live moment on screen. The template
    board is scrubbed by scroll (animation-timeline: view()), both ways; it exists only where scroll
    timelines do. Only transform, opacity and clip-path move; the integer counters are registered custom
@@ -114,8 +115,11 @@
   position: relative;
   z-index: 1;
   inline-size: min(340px, 100%);
-  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
-  block-size: 740px;
+  /* the whole phone at true proportions (1 : 2.17) at every width, never cut by the stage (owner,
+     16 Nov, A1): the height follows the width, so a phone narrower than 340 px is not stretched */
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   justify-self: center;
   box-sizing: border-box;
   margin-block-start: 26px;
@@ -407,6 +411,7 @@
     inset-inline-start: calc(var(--ao-x) + 96px);
     inline-size: 372px;
     block-size: 808px;
+    aspect-ratio: auto;
     margin: 0;
     border-radius: 58px;
   }
@@ -911,4 +916,44 @@
       }
     }
   }
+}
+
+/* ── the pictures answer a press (ui.md "Frames"; kit/example-picture, ACA-2302) ──────────────── */
+/* the chat header's icons are buttons (whatsapp-number/chat-client.tsx): a 36 px target around the
+   drawn 22 px icon, the row keeps its spacing (the negative margin gives the 14 px back) */
+.ao-wa-icb {
+  display: grid;
+  flex: none;
+  place-items: center;
+  inline-size: 36px;
+  block-size: 36px;
+  margin: -7px;
+  border-radius: 50%;
+  color: var(--chalk);
+}
+/* a template card is a button that opens its detail: the example layer's hover and pressed tint is
+   a box shadow, so the card keeps its ring and its lift beside it */
+@media (hover: hover) {
+  .ao-wa-card.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 0 0 999px color-mix(in oklab, currentColor 6%, transparent),
+      0 0 0 1px var(--border),
+      0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+  }
+}
+.ao-wa-card.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 0 0 999px color-mix(in oklab, currentColor 12%, transparent),
+    0 0 0 1px var(--border),
+    0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
+}
+/* the cards stack up to z-index 10 on the way across: the drawer and the note sit over them */
+.ao-wa-board > .ld-ex-scrim {
+  z-index: 20;
+}
+.ao-wa-board > .ld-ex-drawer {
+  z-index: 21;
+}
+.ao-wa-board > .ld-fc-hint {
+  z-index: 22;
 }

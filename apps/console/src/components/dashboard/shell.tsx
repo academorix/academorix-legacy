@@ -18,32 +18,32 @@ import { useTenant } from "@academorix/tenancy";
 import {
   AccountDrawer,
   type AccountView,
+  CommandCenter,
+  isTypingTarget,
+  LogoHandover,
   OPEN_ACCOUNT_EVENT,
   OPEN_PALETTE_EVENT,
   OPEN_PREFERENCES_EVENT,
   OPEN_SHORTCUTS_EVENT,
-  isTypingTarget,
+  rememberRecent,
   resolveSidebarShown,
-  SHORTCUTS,
-  ShortcutKbd,
-  singleKeyShortcutsOn,
-  LogoHandover,
-  StoryProvider,
+  RouteBoundary,
   type ShortcutBinding,
-  WhatsNewHost,
+  ShortcutKbd,
+  SHORTCUTS,
+  ShortcutsSheet,
   type SidebarMode,
+  singleKeyShortcutsOn,
+  StoryProvider,
   usePageCommandGroups,
   usePreferences,
   useShortcuts,
+  useWorkRail,
+  WhatsNewHost,
+  WorkRailOverlay,
 } from "@/components/platform";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy } from "@/components/appearance/powered-by";
-import {
-  CommandCenter,
-  RouteBoundary,
-  ShortcutsSheet,
-  rememberRecent,
-} from "@/components/platform";
 import { useSupportChat } from "@/lib/support-chat";
 import { AcademyNotice } from "@/components/help/academy-notice";
 import { HelpButton } from "@/components/help/help-panel";
@@ -76,7 +76,7 @@ const AssistantPanel = lazy(() =>
 const VatBanner = lazy(() =>
   import("./settings/vat-status").then((m) => ({ default: m.VatBanner })),
 );
-import { useMediaQuery } from "./crud/use-media-query";
+import { useMediaQuery } from "./crud";
 import { NAV, currentNavItem, groupOf } from "./nav";
 import { NavTree } from "./nav-tree";
 import { NotificationBell } from "./notifications/bell";
@@ -85,7 +85,7 @@ import { rememberRoute } from "./settings/last-route";
 import { AvatarDefs } from "./role-avatar";
 import { StaffAvatar } from "./staff-avatar";
 import { ShellLayoutProvider, useShellLayout, useShellLayoutState } from "./layout/shell-layout";
-import { Wordmark } from "./wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { AiMark } from "@/components/platform/ai-mark";
 import { GuideAnchor } from "@/components/platform/guide-anchor";
 import { OPEN_ACADEMY_SWITCHER_EVENT } from "@/components/platform/ui-tools/runner-model";
@@ -125,8 +125,8 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
         })}
         className={
           compact
-            ? "flex size-11 shrink-0 items-center justify-center rounded-md hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
-            : "flex min-w-0 items-center gap-3 rounded-lg border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
+            ? "flex size-11 shrink-0 items-center justify-center rounded-control hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus sm:size-9"
+            : "flex min-w-0 items-center gap-3 rounded-control border border-separator bg-surface px-2.5 py-2 text-start hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus"
         }
         type="button"
         onClick={() => setOpen(true)}
@@ -137,11 +137,11 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
             size={compact ? 28 : 40}
           />
         ) : (
-          <Skeleton className={compact ? "size-7 rounded-md" : "size-10 rounded-md"} />
+          <Skeleton className={compact ? "size-7" : "size-10 "} />
         )}
         <span className={compact ? "sr-only" : "min-w-0 flex-1"}>
           {!academy ? (
-            <Skeleton className="h-4 w-32 rounded-sm" />
+            <Skeleton className="h-4 w-32" />
           ) : (
             <span className="bidi-name block truncate type-body font-semibold" dir="auto">
               {academy.name}
@@ -159,7 +159,6 @@ function AcademyHeader({ compact = false }: { compact?: boolean }) {
 }
 
 function NavPanel({ rail = false }: { rail?: boolean }) {
-  const t = useT();
   return (
     <>
       <Sidebar.Header>
@@ -327,6 +326,14 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Pages declare their frame through PageShell (document / list / canvas); a canvas
   // page in Focus collapses the sidebar to its icon rail, like Settings does.
   const layout = useShellLayoutState();
+  // The top bar slots a work surface fills (useTopBarSlots): callback refs, set once drawn.
+  const { setBreadcrumbEl, setViewsEl } = layout;
+  // A work surface (rule W1): the rail is icons by itself, opens over the content, pins per person.
+  const railUserId = useConsoleSession().me?.user.id ?? null;
+  const workRail = useWorkRail({
+    active: layout.workSurface && wide && !inSettings,
+    userId: railUserId,
+  });
   // Sidebar mode (spec 056 §2): expanded / collapsed are the person's choice; auto folds the
   // sidebar to its icon rail below 1280px. Settings and a page's Focus rail it regardless.
   const xl = useMediaQuery("(min-width: 1280px)");
@@ -352,9 +359,16 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     override?.mode === prefs.sidebar ? override.open : resolveSidebarShown(prefs.sidebar, xl, peek);
   // The toggle flips what the person sees at rest, not the transient hover state.
   const toggleSidebar = () =>
-    setOverride({ open: !resolveSidebarShown(prefs.sidebar, xl, false), mode: prefs.sidebar });
+    workRail.active
+      ? workRail.toggle()
+      : setOverride({ open: !resolveSidebarShown(prefs.sidebar, xl, false), mode: prefs.sidebar });
   const sidebarForced = inSettings || layout.focus;
-  const railed = wide && (sidebarForced || !sidebarOpen);
+  // Pinned open on a work surface the rail is expanded like anywhere else; unpinned it is icons.
+  const railed = wide && !workRail.pinnedOpen && (sidebarForced || !sidebarOpen);
+  // What the top bar's rail button reports: the menu is showing (expanded, or over the content).
+  const railExpanded = workRail.active ? workRail.pinnedOpen || workRail.over : !railed;
+  // The pointer on the rail (or on the open menu): peek in the usual way, or open over the content.
+  const peekRail = (on: boolean) => (workRail.active ? workRail.hover(on) : setPeekSoon(on));
   // The account drawer: one instance, opened by the avatar, by the preferences shortcut and the
   // palette (Preferences view) and by deep links such as /me/notifications.
   const [accountOpen, setAccountOpen] = useState(false);
@@ -391,15 +405,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
     if (navId) rememberRecent(userId, navId);
   }, [userId, navId]);
   const { t, dir } = useI18n();
-  // Support chat for staff (spec 046; Chatwoot or Intercom by `support.chat.provider`, default
+  // Support chat for staff (spec 046; Chatwoot when `support.chat.provider` says so, default
   // none): loads / shuts down by route, session and impersonation.
   const chat = useSupportChat();
 
-  // Close the nav sheet once a destination is chosen.
-  useEffect(() => setSheetOpen(false), [pathname]);
-  useEffect(() => {
-    if (wide) setSheetOpen(false);
-  }, [wide]);
+  // Close the nav sheet once a destination is chosen, or when the window grows wide (adjusted
+  // while rendering, not in an effect).
+  const [seenPath, setSeenPath] = useState(pathname);
+  const [seenWide, setSeenWide] = useState(wide);
+  if (seenPath !== pathname || seenWide !== wide) {
+    setSeenPath(pathname);
+    setSeenWide(wide);
+    if (seenPath !== pathname || wide) setSheetOpen(false);
+  }
 
   const assistant = useAssistant();
   const toggleAssistant = assistant.toggle;
@@ -443,7 +461,6 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
   // Rebuilt each render on purpose: useShortcuts reads the latest list through a ref.
   const own: [keyof typeof SHORTCUTS, () => void][] = [
     ["palette", () => setPaletteOpen((o) => !o)],
-    ["search", () => setPaletteOpen(true)],
     ["quickSearch", () => setPaletteOpen(true)],
     ["assistant", toggleAssistant],
     ["assistantAlt", toggleAssistant],
@@ -507,17 +524,17 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                   >
                     <Button
                       isIconOnly
-                      aria-expanded={wide ? !railed : sheetOpen}
+                      aria-expanded={wide ? railExpanded : sheetOpen}
                       aria-label={
                         wide
-                          ? !railed
+                          ? railExpanded
                             ? t("console.shell.collapseSidebar")
                             : t("console.shell.expandSidebar")
                           : t("console.shell.openNavigation")
                       }
                       className="size-11 shrink-0 sm:size-9"
                       data-testid="sidebar-toggle"
-                      isDisabled={wide && sidebarForced}
+                      isDisabled={wide && sidebarForced && !workRail.active}
                       size="sm"
                       variant="ghost"
                       onPress={() => (wide ? toggleSidebar() : setSheetOpen(true))}
@@ -528,8 +545,11 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         <Bars aria-hidden className="size-5" />
                       )}
                     </Button>
+                    {/* A work surface declares its own breadcrumb and views (useTopBarSlots): the
+                        breadcrumb replaces the path-derived one while the page is mounted. */}
+                    <div className="contents" ref={setBreadcrumbEl} />
                     {wide ? (
-                      lg ? (
+                      lg && !layout.breadcrumbDeclared ? (
                         <HeaderBreadcrumb pathname={pathname} />
                       ) : null
                     ) : (
@@ -540,7 +560,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </span>
                         {sm ? <AcademyHeader compact /> : null}
                         <p
-                          className="min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden"
+                          className={`min-w-0 flex-1 truncate ps-1.5 type-small font-semibold sm:hidden ${layout.breadcrumbDeclared ? "hidden" : ""}`}
                           data-testid="header-title"
                         >
                           {inSettings
@@ -551,6 +571,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         </p>
                       </>
                     )}
+                    <div className="contents" ref={setViewsEl} />
                     <div className="min-w-0 flex-1" />
                     {/* Filters every list to a scope inside the caller's grants; hidden with one
                     scope. Phones: at the top of the nav sheet instead. */}
@@ -617,13 +638,13 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                     if (!e.currentTarget.contains(e.relatedTarget as Node | null))
                       setPeekSoon(false);
                   }}
-                  onFocus={() => setPeekSoon(true)}
-                  onPointerEnter={() => setPeekSoon(true)}
+                  onFocus={() => (workRail.active ? undefined : setPeekSoon(true))}
+                  onPointerEnter={() => peekRail(true)}
                   onPointerLeave={(e) => {
                     // Keyboard focus keeps it open; a mouse click's leftover focus does not.
                     const a = document.activeElement;
                     if (!(a && e.currentTarget.contains(a) && a.matches(":focus-visible")))
-                      setPeekSoon(false);
+                      peekRail(false);
                   }}
                 >
                   <NavPanel rail={railed} />
@@ -668,7 +689,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                         ? // Full-bleed, the rest of the viewport under the top bar (and the plan
                           // banner, when shown); the page scrolls inside.
                           "flex min-h-0 w-full flex-1 flex-col overflow-hidden"
-                        : `mx-auto w-full ${layout.chrome === "list" ? "max-w-[1600px]" : "max-w-7xl"} px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
+                        : `mx-auto w-full max-w-content px-4 py-5 pb-[max(1.5rem,env(safe-area-inset-bottom))] sm:px-8 sm:py-6 lg:px-12`
                     }
                     data-shell-chrome={layout.chrome}
                   >
@@ -720,12 +741,19 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
                 </Sheet.Backdrop>
               </Sheet>
 
+              {/* A work surface: the full menu over the content, opened by hover or its button. */}
+              <WorkRailOverlay rail={workRail}>
+                <NavPanel />
+              </WorkRailOverlay>
+
               <CommandCenter
                 isOpen={paletteOpen}
                 onOpenChange={setPaletteOpen}
                 onOpenPreferences={() => openAccount("preferences")}
                 onOpenShortcuts={() => setShortcutsOpen(true)}
-                onToggleSidebar={wide && !sidebarForced ? toggleSidebar : undefined}
+                onToggleSidebar={
+                  wide && (!sidebarForced || workRail.active) ? toggleSidebar : undefined
+                }
               />
               <ShortcutsSheet isOpen={shortcutsOpen} onOpenChange={setShortcutsOpen} />
               {assistantMounted ? (

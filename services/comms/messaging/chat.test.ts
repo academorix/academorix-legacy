@@ -117,6 +117,49 @@ describe("chat features", () => {
     expect(archived.threads.map((t) => t.id)).toContain(threadId);
   });
 
+  it("a new message brings an archived thread back for every member who archived it (ACA-449)", async () => {
+    const t = await messaging.startThread(
+      { idempotencyKey: idem(), subject: "Boots", userIds: [w.headCoach.userID], body: "Studs?" },
+      { authData: w.guardian },
+    );
+    const inboxIds = async (who: typeof w.guardian, folder?: string) =>
+      (await messaging.messageInbox(folder ? { folder } : {}, { authData: who })).threads.map(
+        (x) => x.id,
+      );
+    for (const who of [w.guardian, w.headCoach])
+      await messaging.archiveThread(
+        { idempotencyKey: idem(), threadId: t.id, on: true },
+        { authData: who },
+      );
+    expect(await inboxIds(w.guardian)).not.toContain(t.id);
+    expect(await inboxIds(w.headCoach)).not.toContain(t.id);
+
+    // A reaction and an edit are not new messages: the thread stays archived.
+    await messaging.reactToMessage(
+      { idempotencyKey: idem(), messageId: t.messages[0]!.id, emoji: "👍", on: true },
+      { authData: w.headCoach },
+    );
+    await messaging.editMessage(
+      { idempotencyKey: idem(), messageId: t.messages[0]!.id, body: "Studs or blades?" },
+      { authData: w.guardian },
+    );
+    expect(await inboxIds(w.guardian, "archived")).toContain(t.id);
+    expect(await inboxIds(w.headCoach, "archived")).toContain(t.id);
+
+    await messaging.sendMessage(
+      { idempotencyKey: idem(), threadId: t.id, body: "Moulded studs" },
+      { authData: w.headCoach },
+    );
+    for (const who of [w.guardian, w.headCoach]) {
+      const inbox = await messaging.messageInbox({}, { authData: who });
+      expect(inbox.threads.find((x) => x.id === t.id)).toMatchObject({ archived: false });
+      expect(await inboxIds(who, "archived")).not.toContain(t.id);
+    }
+    // The open thread says so too.
+    const d = await messaging.messageThread({ threadId: t.id }, { authData: w.guardian });
+    expect(d.archived).toBe(false);
+  });
+
   it("another academy can't react, edit, pin or archive", async () => {
     const B = await careWorld("msgchatb");
     expect(

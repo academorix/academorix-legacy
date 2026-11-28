@@ -901,6 +901,8 @@ export const STRINGS: Record<string, string> = {
     "Отмечается, когда банк подтверждает. Каждый видит только свои расчётные листки.",
   "Export November pay": "Экспорт зарплаты за ноябрь",
   "PR-2026-11 · 14 people · AED 73,733.33 net": "PR-2026-11 · 14 человек · AED 73,733.33 к выплате",
+  people: "человек",
+  net: "к выплате",
   "UAE WPS salary file (SIF)": "Зарплатный файл WPS ОАЭ (SIF)",
   Reason: "Причина",
   "November salaries, upload to the bank portal today":

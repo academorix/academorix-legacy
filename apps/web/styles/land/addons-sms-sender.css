@@ -102,9 +102,11 @@
   grid-row: 4;
   position: relative;
   z-index: 2;
-  inline-size: 318px;
-  /* the whole phone at true proportions (about 1 : 2.17), never cut by the stage (owner, 16 Nov, A1) */
-  block-size: 690px;
+  inline-size: min(318px, 100%);
+  /* the whole phone at true proportions (1 : 2.17) and never wider than its column (owner, 16 Nov, A1) */
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   margin-inline: auto;
   padding: 9px;
   border-radius: 46px;
@@ -569,6 +571,7 @@
     inset-inline-start: 50%;
     inline-size: 372px;
     block-size: 800px;
+    aspect-ratio: auto;
     margin: 0;
     margin-inline-start: -186px;
     padding: 11px;
@@ -1548,6 +1551,7 @@
   --link: var(--ink);
   --accent: var(--ink);
   --accent-foreground: var(--volt);
+  --key-edge: var(--ink);
   --mo-hl-ink: var(--ink);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -1593,8 +1597,10 @@
 .ao-sa-phone {
   grid-row: 5;
   position: relative;
-  inline-size: 304px;
-  block-size: 640px;
+  inline-size: min(304px, 100%);
+  aspect-ratio: var(--ao-phone-ratio);
+  min-block-size: 0;
+  block-size: auto;
   box-sizing: border-box;
   padding: 12px;
   border-radius: 50px;
@@ -1607,7 +1613,7 @@
 }
 .ao-sa-scr {
   position: relative;
-  block-size: 640px;
+  block-size: 100%;
   overflow: hidden;
   border-radius: 40px;
   background: linear-gradient(172deg, var(--graphite), var(--ink));
@@ -2180,6 +2186,9 @@
     font-size: 40px;
   }
   .ao-sa-phone {
+    inline-size: 304px;
+    block-size: 640px;
+    aspect-ratio: auto;
     position: absolute;
     inset-block-start: 332px;
     inset-inline-start: calc(50% - 200px);
@@ -2448,7 +2457,6 @@
 
 /* the hero: a Night pitch seen from above, the head-up panel, the price bar */
 .ao-hero.ao-va-hero {
-  --k: min(tan(atan2(100vw, 390px)), 1.35);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   align-content: start;
@@ -2538,6 +2546,16 @@
   container-type: size;
   overflow: hidden;
 }
+/* The stage is a FitBox (kit/fit-scale.tsx): it writes the upright scene's `--k` (width / 390, at
+   most 1.35) and the wide scene's cover scale (`--shot-scale`) before paint. Until then (first
+   paint), the same numbers in CSS, outside WebKit only: Safari resolves this trig to a wrong number
+   (styles/land/fit.css hides the scenes there until they are measured). */
+@supports (scale: tan(atan2(100cqw, 1px))) and (not (hanging-punctuation: first)) {
+  .ao-va-stage:not([data-fit-ready]) {
+    --k: min(tan(atan2(100cqw, 390px)), 1.35);
+    --shot-scale: max(tan(atan2(100cqw, 1440px)), tan(atan2(100cqh, 920px)));
+  }
+}
 .ao-va-glow {
   position: absolute;
   inset: 0;
@@ -2561,7 +2579,7 @@
   inset-block-start: 0;
   translate: -50% 0;
   transform-origin: 50% 0;
-  scale: var(--k);
+  scale: var(--k, 1);
 }
 .ao-va-pitch,
 .ao-va-trails {
@@ -2689,7 +2707,8 @@
   display: flex;
   flex-direction: column;
   gap: 10px;
-  margin-block-start: calc(586px * var(--k) - 130px);
+  /* under the upright pitch: 586 board px at its scale (viewport / 390, at most 1.35), minus 130 */
+  margin-block-start: calc(min(100vw * 586 / 390, 791.1px) - 130px);
   padding: 16px 18px 14px;
   border-radius: 18px;
   background: color-mix(in oklch, var(--surface) 74%, transparent);
@@ -2826,66 +2845,19 @@
 .ao-va-card-t b {
   font: 600 20px/1.3 var(--font-sans);
 }
-.ao-va-tabs {
-  display: inline-flex;
-  margin: 0;
-  min-inline-size: 0;
-  padding: 4px;
-  gap: 4px;
-  border: 0;
-  border-radius: 999px;
-  background: var(--surface-secondary);
-  box-shadow: inset 0 0 0 1px var(--separator);
-}
-.ao-va-tabwrap {
-  position: relative;
-  display: inline-flex;
-}
-.ao-va-radio {
-  position: absolute;
-  inset: 0;
-  inline-size: 100%;
-  block-size: 100%;
-  margin: 0;
-  opacity: 0;
-  cursor: pointer;
-}
-.ao-va-tab {
-  display: inline-flex;
-  align-items: center;
-  gap: 7px;
-  block-size: 32px;
-  padding: 0 14px 0 11px;
-  border-radius: 999px;
-  font: 600 13px/1 var(--font-sans);
-  color: var(--muted);
-  pointer-events: none;
-}
-.ao-va-tab .ic {
-  inline-size: 16px;
-  block-size: 16px;
-}
-.ao-va-radio:checked + .ao-va-tab {
-  background: var(--foreground);
-  color: var(--background);
-}
-.ao-va-radio:focus-visible + .ao-va-tab {
-  outline: 2px solid var(--volt);
-  outline-offset: 2px;
-}
 /* the sport switch: Football is the default; Basketball swaps the words and the map */
 .ao-va-sport .bb,
 .ao-va-sport .pbb {
   display: none;
 }
-.ao-va-sport:has(input[value="basketball"]:checked) .bb {
+.ao-va-sport[data-sport="basketball"] .bb {
   display: inline;
 }
-.ao-va-sport:has(input[value="basketball"]:checked) .pbb {
+.ao-va-sport[data-sport="basketball"] .pbb {
   display: block;
 }
-.ao-va-sport:has(input[value="basketball"]:checked) .fb,
-.ao-va-sport:has(input[value="basketball"]:checked) .pfb {
+.ao-va-sport[data-sport="basketball"] .fb,
+.ao-va-sport[data-sport="basketball"] .pfb {
   display: none;
 }
 .ao-va-tracks {
@@ -3381,7 +3353,8 @@
     inset-inline-end: 0;
     translate: 0 -50%;
     transform-origin: 100% 50%;
-    scale: max(tan(atan2(100cqw, 1440px)), tan(atan2(100cqh, 920px)));
+    /* covers the stage: max(width / 1440, height / 920), measured (see .ao-va-stage) */
+    scale: var(--shot-scale, 1);
   }
   /* right to left: the copy stands on the other side, so the pitch is mirrored (the labels are turned back) */
   [dir="rtl"] .ao-va-scene.wide {
@@ -3747,5 +3720,80 @@
   }
   100% {
     offset-distance: 100%;
+  }
+}
+
+/* ══ SMS sender name: the pictures answer a press (sections/addons/sms-sender, kit/example-picture) ══
+   A text on the lock screen and a step of the track are buttons that open their detail; the phase
+   words are a segment whose chosen word is marked under it (a line, not only a colour) and fades the
+   steps outside it. `.ld-ex-row` / `.ld-ex-opt` add the states; the look stays the picture's. */
+.ao-sms-n.ld-ex-row {
+  inline-size: 100%;
+  text-align: start;
+}
+.ao-sms-nb {
+  display: block;
+}
+.ao-sms-trackbox {
+  border-radius: 20px;
+}
+.ao-sms-step.ld-ex-row {
+  padding-block: 8px;
+  border-radius: 12px;
+  transition:
+    opacity var(--motion-quick, 140ms) ease,
+    box-shadow var(--motion-quick, 140ms) ease;
+}
+.ao-sms-track .is-out {
+  opacity: 0.5;
+}
+.ao-sms-steplist li > .ao-sms-sli {
+  grid-column: 1 / -1;
+  display: grid;
+  grid-template-columns: 28px minmax(0, 1fr);
+  gap: 0 14px;
+  align-items: start;
+  inline-size: calc(100% + 16px);
+  margin: -6px -8px;
+  padding: 6px 8px;
+  border-radius: 12px;
+  text-align: start;
+}
+.ao-sms-drow {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.ao-sms-drow .ao-sms-nt {
+  margin-inline-start: auto;
+}
+.ao-sms-dtx {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.45;
+  color: var(--muted);
+}
+.ao-sms-dph {
+  font: 600 12px/1 var(--font-sans);
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  color: var(--muted);
+}
+@media (min-width: 1280px) {
+  .ao-sms-trackbox {
+    border-radius: 24px;
+  }
+  .ao-sms-phases .ao-sms-ph {
+    padding: 0 4px 12px;
+    border-radius: 6px 6px 0 0;
+    font: 600 13px/1 var(--font-sans);
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    text-align: center;
+    color: var(--muted);
+  }
+  .ao-sms-phases .ao-sms-ph.on {
+    color: var(--foreground);
+    box-shadow: inset 0 -2px 0 var(--mark);
   }
 }

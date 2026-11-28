@@ -149,6 +149,7 @@ export function LiveTab() {
         getRowId={(s) => s.id}
         initialSort={{ column: "when", direction: "descending" }}
         resource={resource}
+        // No selection (ACA-1221): going live and replays are safeguarding (photo consent), one session at a time.
         selectable={false}
         onView={(s) => setOpenId(s.id)}
       />
@@ -289,7 +290,7 @@ function GoLiveBody({ onClose }: { onClose: () => void }) {
             />
           ) : null}
           {without !== null && without > 0 ? (
-            <div className="space-y-3 rounded-md border border-separator bg-surface-secondary p-3">
+            <div className="space-y-3 rounded-surface border border-separator bg-surface p-3">
               <p className="font-medium">
                 {t("console.community.live.noConsent", { count: without })}
               </p>

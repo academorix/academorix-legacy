@@ -126,9 +126,15 @@ export interface ConsentStateWire {
   /**
    * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
    * skills_challenges). The feature is paused for the athlete until it is answered again; the app
-   * asks again. Nothing is deleted.
+   * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
+   * academy asks it again (`consent.photo.reaskUnversioned`).
    */
   askAgain?: boolean;
+  /**
+   * ACA-1883: a photo yes with no wording version that is asked again still counts until this
+   * time, then counts as no until it is answered again. Absent otherwise.
+   */
+  graceUntil?: string | null;
 }
 
 export interface ConsentSetWire {
@@ -164,6 +170,11 @@ export interface ConsentCenterWire {
   athleteId: string;
   athleteName: string;
   current: ConsentSetWire;
+  /**
+   * The kinds the academy asks about (D3): only those whose feature is on for it, decided by the
+   * server. A hidden kind keeps its stored answer in `current`; the history lists shown kinds.
+   */
+  visibleKinds: string[];
   history: ConsentEntryWire[];
 }
 
@@ -219,6 +230,10 @@ export interface RtpWire {
     blockedReason: string | null;
     cleared: boolean;
     nextEligibleAt: string;
+    /** The stage the next advance moves to; null when it is the last advance or the plan is done. */
+    nextStage: string | null;
+    /** The next advance completes the protocol and clears the athlete to play. */
+    clearsOnAdvance: boolean;
   };
 }
 
@@ -444,6 +459,8 @@ export interface ConsentReportRowWire {
 }
 
 export interface ConsentReportWire {
+  /** The kinds the academy asks about (D3); the others keep their stored answers, unshown. */
+  visibleKinds: string[];
   rows: ConsentReportRowWire[];
   totals: {
     photo: { granted: number; total: number };
@@ -494,6 +511,17 @@ export interface EmergencyBroadcastWire {
   handedOff: number;
   /** Every recipient was handed off ("Sent"); null while sending or not sent. */
   handoffCompletedAt: string | null;
+  /**
+   * When the send (or Send again) asked for the hand-off. With `notifiedAt` null and no give-up the
+   * alert reads "Sending to N" (the job delivers in the background; coaches and families see it from
+   * the moment their own chunk is confirmed).
+   */
+  handoffRequestedAt: string | null;
+  /**
+   * The sweeper gave up on the hand-off after repeated attempts and on-call was paged: the alert
+   * reads "not sent to everyone" and the console offers Send again.
+   */
+  handoffGaveUpAt: string | null;
   /** Staff discarded the alert before anyone was told (it is closed and never went out). */
   discardedAt: string | null;
   /** Sessions the "cancel sessions" step cancelled (0 when none were asked or none could be). */

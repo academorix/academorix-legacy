@@ -51,7 +51,7 @@ export function RolesList({
                 key={o.label}
                 aria-pressed={on}
                 className={cn(
-                  "min-h-8 rounded-(--radius) px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-safe:active:scale-[0.98]",
+                  "min-h-8 rounded-(--radius) px-3 text-sm transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                   on
                     ? "bg-accent-soft font-semibold text-accent-soft-foreground"
                     : "text-muted hover:bg-surface hover:text-foreground active:bg-default",

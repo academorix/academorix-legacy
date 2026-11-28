@@ -13,6 +13,7 @@ import {
   EDGE_WORKER,
   type EdgeEnv,
   patternHost,
+  looksLikeUs,
   punycodeLabel,
   resolveHost,
   ROUTES,
@@ -102,24 +103,43 @@ for (const e of EDGE_ENVS) {
     });
   }
   for (const f of TABLES[e].families) {
-    test(`${e}: <slug>.${f.suffix} → ${f.app}`, async () => {
-      assert.equal((resolveHost(`oryx.${f.suffix}`, TABLES[e]) as { app: string }).app, f.app);
-      assert.equal(
-        resolveHost(`Oryx-FC.${f.suffix}.`, TABLES[e]).kind,
-        "app",
-        "case and trailing dot",
-      );
-      assert.deepEqual(
-        resolveHost(`a.b.${f.suffix}`, TABLES[e]),
-        { kind: "unknown" },
-        "one label only",
-      );
+    const tail = `${f.join ?? "."}${f.suffix}`;
+    test(`${e}: <slug>${tail} → ${f.app}`, async () => {
+      assert.equal((resolveHost(`oryx${tail}`, TABLES[e]) as { app: string }).app, f.app);
+      assert.equal(resolveHost(`Oryx-FC${tail}.`, TABLES[e]).kind, "app", "case and trailing dot");
+      assert.deepEqual(resolveHost(`a.b${tail}`, TABLES[e]), { kind: "unknown" }, "one label only");
       const { env } = stubEnv(e);
-      const res = await handle(new Request(`https://oryx.${f.suffix}/`), env, never);
+      const res = await handle(new Request(`https://oryx${tail}/`), env, never);
       assert.equal(res.headers.get(EDGE_HEADER), f.app);
     });
   }
 }
+
+test("ACA-2171: staging academy sites are one label under the zone, so Universal SSL covers them", () => {
+  const t = TABLES.staging;
+  for (const host of [
+    "oryx-sites-staging.academorix.com",
+    "al-noor-fc-sites-staging.academorix.com",
+  ])
+    assert.deepEqual(resolveHost(host, t), { kind: "app", app: "sites", binding: BINDINGS.sites });
+  // Nothing that is not exactly `<one label>-sites-staging.academorix.com` reaches the sites app.
+  for (const host of [
+    "-sites-staging.academorix.com",
+    "sites-staging.academorix.com",
+    "a.b-sites-staging.academorix.com",
+    "oryx-sites-staging.academorix.com.evil.example",
+    "oryx-sites-staging.academorix.online",
+  ])
+    assert.notEqual((resolveHost(host, t) as { app?: string }).app, "sites", host);
+  // The edge owns the single-level pattern, never the two-level one (no certificate covers it).
+  assert.ok(OWNED.staging.includes("*-sites-staging.academorix.com/*"));
+  assert.equal(OWNED.staging.includes("*.sites-staging.academorix.com/*"), false);
+  const route = ROUTES.staging.find((r) => r.pattern === "*-sites-staging.academorix.com/*");
+  assert.equal(route?.probe, "edge-check-sites-staging.academorix.com");
+  assert.equal(route?.fallback, "academorix-sites-staging");
+  // Production academy hosts are unchanged.
+  assert.deepEqual(TABLES.production.families, [{ suffix: "sites.academorix.com", app: "sites" }]);
+});
 
 // --- reserved hosts -------------------------------------------------------------------------------
 
@@ -232,7 +252,7 @@ test("spoofing: X-Forwarded-Host and Forwarded never choose the app; the request
 test("spoofing: hosts dressed up as ours are refused (404), never an academy domain", async () => {
   const fakes = [
     "academorix.com.evil.com",
-    "app.academorix.com.evil.com",
+    "console.academorix.com.evil.com",
     "evilacademorix.com",
     "academorix-login.com",
     "xn--cademorix-zyh.com", // Cyrillic a
@@ -251,6 +271,37 @@ test("spoofing: hosts dressed up as ours are refused (404), never an academy dom
   }
   assert.equal(punycodeLabel("xn--cademorix-zyh"), "\u0430cademorix");
   assert.equal(punycodeLabel("xn--mnchen-3ya"), "m\u00fcnchen");
+  // ACA-2152: an overflowing or oversized label is never decoded and never throws.
+  assert.equal(
+    punycodeLabel("XN--cademorix-zyh"),
+    "\u0430cademorix",
+    "the prefix is case-insensitive",
+  );
+  const overflow = ["xn--" + "9".repeat(40), "xn--a-" + "9".repeat(30), "xn--" + "9".repeat(59)];
+  for (const l of overflow) assert.equal(punycodeLabel(l), l, l);
+  assert.equal(
+    punycodeLabel("xn--" + "a".repeat(60)),
+    "xn--" + "a".repeat(60),
+    "over 63 characters",
+  );
+  for (const l of [...overflow, "xn--", "xn---", "xn--\u00e9", "xn--zzzzzzzzzz-zzzzzzzzzz"]) {
+    assert.doesNotThrow(() => punycodeLabel(l), l);
+    assert.doesNotThrow(() => looksLikeUs(`${l}.example.com`), l);
+    assert.doesNotThrow(() => resolveHost(`${l}.example.com`, TABLES.production), l);
+  }
+  // An overflowing label in a host is answered like any unknown custom host, not with an error.
+  assert.equal(resolveHost(`${overflow[0]}.example.com`, TABLES.production).kind, "custom");
+  // More look-alike letters, and characters that draw nothing, still read as ours.
+  for (const host of [
+    "a\u1d04ademorix.example.com",
+    "acad\u0454morix.example.com",
+    "academ\u0585rix.example.com",
+    "academo\u0433ix.example.com",
+    "aca\u200bdemorix.example.com",
+    "acade\u00admorix.example.com",
+    "\uff41cademorix.example.com",
+  ])
+    assert.equal(resolveHost(host, TABLES.production).kind, "unknown", host);
   // Real academy domains, IDNs included, are untouched.
   for (const host of ["portal.example-academy.com", "xn--mnchen-3ya.de", "academy.ae"])
     assert.equal(resolveHost(host, TABLES.production).kind, "custom", host);
@@ -309,7 +360,10 @@ test("staging has no custom domains", () => {
 test("a WebSocket upgrade (101) passes through unwrapped", async () => {
   const upgraded = { status: 101, headers: new Headers() } as unknown as Response;
   const env = { EDGE_ENV: "production", CONSOLE: { fetch: async () => upgraded } } as Env;
-  assert.equal(await handle(new Request("https://app.academorix.com/ws"), env, never), upgraded);
+  assert.equal(
+    await handle(new Request("https://console.academorix.com/ws"), env, never),
+    upgraded,
+  );
 });
 
 // --- the table covers every host on the zone ------------------------------------------------------
@@ -318,7 +372,8 @@ test("a WebSocket upgrade (101) passes through unwrapped", async () => {
 const sampleHost = (pattern: string) => {
   const host = patternHost(pattern);
   if (host === "*") return "portal.example-academy.com";
-  return host.startsWith("*.") ? `edge-check.${host.slice(2)}` : host;
+  // `*.<suffix>` → `edge-check.<suffix>`; `*-<suffix>` → `edge-check-<suffix>` (ACA-2171).
+  return host.startsWith("*") ? `edge-check${host.slice(1)}` : host;
 };
 
 test("every app host on academorix.com (custom domains + zone routes, the ACA-2032 host check's list) is in the table, pointing at its own app", () => {
@@ -352,7 +407,7 @@ test("the hosts of the 23 Nov host check are all in the production table", () =>
     "pitch.academorix.com": "pitch",
     "academorix.com": "web",
     "www.academorix.com": "web",
-    "app.academorix.com": "console",
+    "console.academorix.com": "console",
   };
   for (const [host, app] of Object.entries(want))
     assert.equal((resolveHost(host, TABLES.production) as { app: string }).app, app, host);
@@ -414,8 +469,14 @@ for (const e of EDGE_ENVS) {
   });
 }
 
-test("staging: the edge owns every staging host", () => {
-  assert.deepEqual(new Set(OWNED.staging), new Set(ROUTES.staging.map((r) => r.pattern)));
+test("staging: the edge owns every staging host, and no retired route", () => {
+  assert.deepEqual(
+    new Set(OWNED.staging),
+    new Set(ROUTES.staging.filter((r) => !r.retired).map((r) => r.pattern)),
+  );
+  for (const e of EDGE_ENVS)
+    for (const r of ROUTES[e].filter((x) => x.retired))
+      assert.equal(OWNED[e].includes(r.pattern), false, `${e}: ${r.pattern} is retired`);
 });
 
 test("production moves follow the order help → sites → oversight → the rest", () => {
@@ -481,8 +542,20 @@ test("edge logging is off in every wrangler block: no log keeps a full URL (?cod
     assert.equal(b.logpush, undefined, `${name}: no Logpush`);
     assert.equal(b.tail_consumers, undefined, `${name}: no tail Worker`);
   }
-  const src = readFileSync(join(import.meta.dirname, "index.ts"), "utf8");
-  assert.doesNotMatch(src, /console\.(log|info|warn|error|debug)\(/, "the Worker writes no log");
+  // Every source file on the request path (index.ts, table.ts, owned.ts and any added later), not
+  // only the entry point: a log in a helper is a log of the Worker (ACA-2152 item 3).
+  const sources = readdirSync(import.meta.dirname).filter(
+    (f) => f.endsWith(".ts") && !f.endsWith(".test.ts") && !f.endsWith(".d.ts"),
+  );
+  assert.ok(sources.includes("index.ts") && sources.includes("table.ts"), "the Worker's sources");
+  for (const file of sources) {
+    const src = readFileSync(join(import.meta.dirname, file), "utf8");
+    assert.doesNotMatch(
+      src,
+      /\bconsole\s*\.\s*(log|info|warn|error|debug|trace|dir|table|assert)\s*\(/,
+      `${file}: the Worker writes no log`,
+    );
+  }
 });
 
 test("the edge app folder is on disk where the tests look", () => {
@@ -579,4 +652,14 @@ test("the operator Worker has no workers.dev address and no preview URLs in any 
       );
     }
   }
+});
+
+test("ACA-2141: the operator Worker verifies the Access token in every environment that has a public host; only dev (no address) is off", () => {
+  const w = wrangler("operator");
+  assert.equal(w.vars.ACCESS_MODE, "enforce", "production");
+  for (const [name, b] of Object.entries((w.env ?? {}) as Record<string, any>))
+    assert.equal(b.vars.ACCESS_MODE, name === "dev" ? "off" : "enforce", name);
+  // Dev may only skip the check because it has no route and no workers.dev address.
+  assert.deepEqual(w.env.dev.routes, []);
+  assert.equal(w.env.dev.workers_dev, false);
 });

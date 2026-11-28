@@ -68,6 +68,8 @@ function client(
     tenantHint?: () => string | null;
     services?: readonly string[];
     localDevelopment?: boolean;
+    devTools?: boolean;
+    devToolsBaseURL?: string;
   } = {},
 ) {
   const f = mockFetch(handler);
@@ -80,6 +82,8 @@ function client(
     ...(extra.tenantHint ? { tenantHint: extra.tenantHint } : {}),
     ...(extra.services ? { services: extra.services } : {}),
     ...(extra.localDevelopment ? { localDevelopment: true } : {}),
+    ...(extra.devTools ? { devTools: true } : {}),
+    ...(extra.devToolsBaseURL ? { devToolsBaseURL: extra.devToolsBaseURL } : {}),
   });
   return { api, ...f };
 }
@@ -306,8 +310,10 @@ describe("createHttpClient — no fixture, ever", () => {
   it("the person registry is switched off by default", async () => {
     const { api, calls } = client(() => json({}));
     expect(DEFAULT_HTTP_SERVICES).not.toContain("person-registry");
-    for (const [name, route] of Object.entries(HTTP_ROUTES))
-      if (route?.service === "person-registry") expect(api.backing[name]).toBe("off");
+    for (const [name] of Object.entries(HTTP_ROUTES).filter(
+      ([, route]) => route?.service === "person-registry",
+    ))
+      expect(api.backing[name]).toBe("off");
     const err = await api.myAcademorixIds().catch((e: unknown) => e);
     expect(err).toBeInstanceOf(NotAvailableError);
     expect((err as NotAvailableError).service).toBe("person-registry");
@@ -470,6 +476,138 @@ describe("createHttpClient — session plumbing", () => {
       localDevelopment: true,
     });
     expect(await api.demoAccounts()).toEqual([]);
+  });
+
+  it("a test-environment build (devTools) asks the backend for the seed accounts too", async () => {
+    const { api, calls } = client(() => json({ accounts: [] }), { devTools: true });
+    expect(await api.demoAccounts()).toEqual([]);
+    expect(calls[0]!.url).toBe(`${BASE}/dev/demo-accounts`);
+    expect(calls[0]!.credentials).toBe("include");
+  });
+
+  it("a refused seed list (production, no valid Access token: 404) is an empty list", async () => {
+    const { api } = client(() => json({ code: "not_found", message: "not found" }, 404), {
+      devTools: true,
+    });
+    expect(await api.demoAccounts()).toEqual([]);
+  });
+});
+
+describe("createHttpClient — devSeedSignIn (Dev tools, test environments)", () => {
+  it("posts the address to the Better Auth route with the browser's cookie", async () => {
+    const { api, calls } = client(() => json({ ok: true, userId: "usr_1" }), { devTools: true });
+    await api.devSeedSignIn({ email: "reem@elite.academy" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.url).toBe(`${BASE}/auth/dev/seed-sign-in`);
+    expect(calls[0]!.method).toBe("POST");
+    expect(calls[0]!.credentials).toBe("include");
+    expect(calls[0]!.body).toEqual({ email: "reem@elite.academy" });
+    expect(api.backing["devSeedSignIn"]).toBe("session");
+  });
+
+  it("a build without Dev tools refuses without a request", async () => {
+    const { api, calls } = client(() => json({ ok: true }));
+    await expect(api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toBeInstanceOf(
+      NotAvailableError,
+    );
+    expect(calls).toHaveLength(0);
+  });
+
+  it("a non-seed address is permission_denied; a refused environment is not_found", async () => {
+    const denied = client(
+      () => json({ code: "NOT_A_SEED_ACCOUNT", message: "only seed accounts" }, 403),
+      { devTools: true },
+    );
+    await expect(denied.api.devSeedSignIn({ email: "someone@example.com" })).rejects.toSatisfy(
+      (e) => isApiError(e, "permission_denied"),
+    );
+    const refused = client(() => json({ message: "not found" }, 404), { devTools: true });
+    await expect(refused.api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toSatisfy(
+      (e) => isApiError(e, "not_found"),
+    );
+  });
+
+  it("a bearer client keeps the session token the server minted", async () => {
+    const onToken = vi.fn();
+    const { api } = client(() => json({ ok: true }, 200, { "set-auth-token": "tok_seed" }), {
+      devTools: true,
+      auth: { kind: "bearer", token: async () => null, onToken },
+    });
+    await api.devSeedSignIn({ email: "reem@elite.academy" });
+    expect(onToken).toHaveBeenCalledWith("tok_seed");
+  });
+});
+
+describe("createHttpClient — Dev tools through the staging console's Worker (devToolsBaseURL)", () => {
+  const EDGE = "https://staging.console.test/api";
+
+  it("lists the seed accounts on the console's origin; other calls still go to the API", async () => {
+    const { api, calls } = client(
+      (c) => (c.url.endsWith("/dev/demo-accounts") ? json({ accounts: [] }) : json(snapshot())),
+      { devTools: true, devToolsBaseURL: `${EDGE}/` },
+    );
+    expect(await api.demoAccounts()).toEqual([]);
+    expect(calls[0]!.url).toBe(`${EDGE}/dev/demo-accounts`);
+    expect(calls[0]!.credentials).toBe("include");
+  });
+
+  it("signs in through a one-time hand-off redeemed at the API's own host", async () => {
+    const { api, calls } = client(
+      (c) =>
+        c.url.endsWith("/auth/dev/seed-sign-in")
+          ? json({ ok: true, userId: "usr_1", handoff: "one-time" })
+          : json({ ok: true }),
+      { devTools: true, devToolsBaseURL: EDGE },
+    );
+    await api.devSeedSignIn({ email: "reem@elite.academy" });
+    expect(calls.map((c) => [c.method, c.url])).toEqual([
+      ["POST", `${EDGE}/auth/dev/seed-sign-in`],
+      ["POST", `${BASE}/auth/console-handoff/redeem`],
+    ]);
+    expect(calls[0]!.body).toEqual({ email: "reem@elite.academy", handoff: true });
+    expect(calls[1]!.body).toEqual({ token: "one-time" });
+    expect(calls.every((c) => c.credentials === "include")).toBe(true);
+  });
+
+  it("no hand-off in the answer, or a refused redeem, is an error, never a silent success", async () => {
+    const none = client(() => json({ ok: true, userId: "usr_1" }), {
+      devTools: true,
+      devToolsBaseURL: EDGE,
+    });
+    await expect(none.api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toSatisfy((e) =>
+      isApiError(e, "unavailable"),
+    );
+    expect(none.calls).toHaveLength(1);
+    const expired = client(
+      (c) =>
+        c.url.endsWith("/auth/dev/seed-sign-in")
+          ? json({ ok: true, handoff: "one-time" })
+          : json({ code: "HANDOFF_EXPIRED", message: "link expired" }, 403),
+      { devTools: true, devToolsBaseURL: EDGE },
+    );
+    await expect(expired.api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toSatisfy(
+      (e) => isApiError(e, "aborted"),
+    );
+    const other = client(
+      (c) =>
+        c.url.endsWith("/auth/dev/seed-sign-in")
+          ? json({ ok: true, handoff: "one-time" })
+          : json({ code: "SIGNED_IN_AS_OTHER", message: "signed in as someone else" }, 409),
+      { devTools: true, devToolsBaseURL: EDGE },
+    );
+    await expect(other.api.devSeedSignIn({ email: "reem@elite.academy" })).rejects.toSatisfy((e) =>
+      isApiError(e, "failed_precondition"),
+    );
+  });
+
+  it("the same origin as the API signs in directly, without a hand-off", async () => {
+    const { api, calls } = client(() => json({ ok: true, userId: "usr_1" }), {
+      devTools: true,
+      devToolsBaseURL: BASE,
+    });
+    await api.devSeedSignIn({ email: "reem@elite.academy" });
+    expect(calls).toHaveLength(1);
+    expect(calls[0]!.body).toEqual({ email: "reem@elite.academy" });
   });
 });
 

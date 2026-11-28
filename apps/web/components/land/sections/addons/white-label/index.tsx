@@ -12,8 +12,16 @@
  *   WhiteWall     night stage, "One switch, every surface": five surfaces (invoice, sign-in page,
  *                 email, website widget, certificate) start in Academorix's own presentation with a
  *                 Powered by Academorix line and re-skin to the academy look one after another,
- *                 1 s apart; the line fades out of each. Plays once when it comes into view.
+ *                 1 s apart; the line fades out of each. Loops while on screen (`LoopStage`:
+ *                 pauses on hover, focus, a hidden tab; restarts on return; settled under reduced
+ *                 motion).
  *   WhiteChanges  what changes, and what never changes.
+ *
+ * The pictures answer a press (ui.md "Frames"; `kit/example-picture`, local state only, back as
+ * drawn after 20 s untouched; `./stage-client`): the academy tabs under the band are a choice that
+ * stops the stage on the academy picked, and the band's field and button show the example note; on
+ * the wall each surface is a labelled group whose fields and buttons show the note and whose booking
+ * days and times switch. The changes lists are content.
  *
  * "What you need", price by plan, questions, related and the closing band are the shared ones.
  * CSS: `styles/land/addons-white-label.css`, every class `.ao-wl-`. The three academies' colours and
@@ -32,9 +40,12 @@ import type {
 
 import { Wordmark } from "../../../brand/wordmark";
 import { Head, Marked } from "../../../kit/base";
+import { ExamplePicture } from "../../../kit/example-picture";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
 import { AddOnHeroShell } from "../shared/hero";
+import { type StageLayer, WhiteStage, WlChoice, WlPress } from "./stage-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -59,41 +70,10 @@ function Ground({ skin, wipe }: { skin: string; wipe?: string }) {
   );
 }
 
-/** The sign-in band across the stage, in one skin: the crest, the name, the sign-in form. */
-function Band({
-  skin,
-  name,
-  s,
-  wipe,
-}: {
-  skin: string;
-  name: string;
-  s: AoWhiteHeroSection;
-  wipe?: string;
-}) {
-  return (
-    <span className={cn("ao-wl-L ao-wl-bl", `ao-wl-k-${skin}`, wipe && `ao-wl-${wipe}`)}>
-      {skin === "v" ? (
-        <span className="ao-wl-ours" />
-      ) : (
-        <AoCrest className="ao-wl-bigc" size={124} />
-      )}
-      <span className="ao-wl-pname">{name}</span>
-      <span className="ao-wl-bf">
-        <span className="ao-wl-pline">{s.signIn.line}</span>
-        <span className="ao-wl-brow">
-          <span className="ao-wl-pfld">{s.signIn.field}</span>
-          <span className="ao-wl-pbtn">{s.signIn.button}</span>
-        </span>
-      </span>
-    </span>
-  );
-}
-
 export function WhiteHero({ section: s, site }: SectionProps<AoWhiteHeroSection>) {
   const names = [s.ours, ...s.academies.map((a) => a.name)];
   // the layers, bottom to top: ours, Elite (wipes in once), then the loop: Coral, Northfield, Elite again
-  const layers: { skin: string; wipe?: string; name: string }[] = [
+  const layers: StageLayer[] = [
     { skin: "v", name: names[0]! },
     { skin: "e", wipe: "l-e", name: names[1]! },
     { skin: "c", wipe: "l-c", name: names[2]! },
@@ -119,41 +99,18 @@ export function WhiteHero({ section: s, site }: SectionProps<AoWhiteHeroSection>
         data-motion="live"
         style={{ "--live-dur": "15000ms" } as Vars}
       />
-      <div aria-label={s.alt} className="ao-wl-band" role="img">
-        <span aria-hidden="true" className="ao-wl-bandin">
-          {layers.map((l) => (
-            <Band
-              key={`${l.skin}${l.wipe ?? ""}`}
-              name={l.name}
-              s={s}
-              skin={l.skin}
-              wipe={l.wipe}
-            />
-          ))}
-        </span>
-      </div>
-      <div aria-label={s.tabsAlt} className="ao-wl-tabs" role="img">
-        <div aria-hidden="true" className="contents">
-          {s.academies.map((a, i) => (
-            <span
-              className={cn("ao-wl-tab", `ao-wl-k-${SKIN_CLASS[i]}`)}
-              key={a.name}
-              style={{ "--i": i } as Vars}
-            >
-              <AoCrest className="ao-wl-tc" size={34} />
-              <span className="ao-wl-tt">
-                <b>{a.name}</b>
-                <small>{a.look}</small>
-              </span>
-              <span className="ao-wl-dots">
-                {a.swatches.map((c) => (
-                  <i key={c} style={{ background: c }} />
-                ))}
-              </span>
-            </span>
-          ))}
-        </div>
-      </div>
+      <WhiteStage
+        label={s.alt}
+        layers={layers}
+        signIn={s.signIn}
+        tabs={s.academies.map((a, i) => ({
+          skin: SKIN_CLASS[i] ?? "e",
+          name: a.name,
+          look: a.look,
+          swatches: a.swatches,
+        }))}
+        tabsLabel={s.tabsAlt}
+      />
     </AddOnHeroShell>
   );
 }
@@ -172,7 +129,7 @@ function Surface({
   wd,
   delay,
   poweredBy,
-  draw,
+  renderSkin,
   className,
 }: {
   alt: string;
@@ -185,15 +142,14 @@ function Surface({
   /** When it re-skins, in seconds from the section arriving. */
   delay: number;
   poweredBy: string;
-  draw: Draw;
+  renderSkin: Draw;
   className?: string;
 }) {
   return (
     <figure className={cn("ao-wl-fig", className)}>
-      <div
-        aria-label={alt}
+      <ExamplePicture
         className="ao-wl-surf"
-        role="img"
+        label={alt}
         style={
           {
             "--w": `${w}px`,
@@ -204,16 +160,31 @@ function Surface({
           } as Vars
         }
       >
-        <div aria-hidden="true" className="contents">
-          <span className="ao-wl-sa">{draw("eo", poweredBy)}</span>
-          <span className="ao-wl-sb">{draw("e", poweredBy)}</span>
-        </div>
-      </div>
+        {/* the copy under the wipe is hidden from assistive technology; its controls stay out of the
+            tab order (a click lands on the copy that shows) */}
+        <span aria-hidden="true" className="ao-wl-sa">
+          {renderSkin("eo", poweredBy)}
+        </span>
+        <span className="ao-wl-sb">{renderSkin("e", poweredBy)}</span>
+      </ExamplePicture>
       <figcaption>
         <b aria-hidden="true">{n}</b>
         {caption}
       </figcaption>
     </figure>
+  );
+}
+
+/** The booking widget's days or times as drawn (the copy under the wipe): the second one chosen. */
+function Days({ items }: { items: readonly string[] }) {
+  return (
+    <span className="ao-wl-days">
+      {items.map((d, i) => (
+        <i className={i === 1 ? "on" : undefined} key={d}>
+          {d}
+        </i>
+      ))}
+    </span>
   );
 }
 
@@ -228,13 +199,13 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
   );
   const pw = (show: boolean) => (show ? <span className="ao-wl-pw">{poweredBy}</span> : null);
   return (
-    <div className="ao-wl-wall">
+    <LoopStage className="ao-wl-wall" every={9500}>
       <div className="ao-wl-col">
         <Surface
           alt={inv.alt}
           caption={inv.caption}
           delay={1.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-invoice", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-band2">
                 {brand(skin, 40)}
@@ -268,7 +239,9 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
                   <b>{inv.total.value}</b>
                 </span>
                 <span className="ao-wl-pay">
-                  <span className="ao-wl-btn">{inv.pay}</span>
+                  <WlPress className="ao-wl-btn" quiet={skin === "eo"}>
+                    {inv.pay}
+                  </WlPress>
                   {inv.options.map((o) => (
                     <i key={o}>{o}</i>
                   ))}
@@ -290,7 +263,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={si.alt}
           caption={si.caption}
           delay={2.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-signin", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-card">
                 <span className="ao-wl-brand">
@@ -298,8 +271,12 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
                   <b className="ao-wl-h">{w.school}</b>
                 </span>
                 <span className="ao-wl-sub">{si.sub}</span>
-                <span className="ao-wl-fld">{si.field}</span>
-                <span className="ao-wl-btn">{si.button}</span>
+                <WlPress className="ao-wl-fld" quiet={skin === "eo"}>
+                  {si.field}
+                </WlPress>
+                <WlPress className="ao-wl-btn" quiet={skin === "eo"}>
+                  {si.button}
+                </WlPress>
               </span>
               {pw(skin === "eo")}
             </span>
@@ -314,24 +291,21 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={wi.alt}
           caption={wi.caption}
           delay={4.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-widget", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-card">
                 <b className="ao-wl-h2">{wi.title}</b>
-                <span className="ao-wl-days">
-                  {wi.days.map((d, i) => (
-                    <i className={i === 1 ? "on" : undefined} key={d}>
-                      {d}
-                    </i>
-                  ))}
-                </span>
-                <span className="ao-wl-days">
-                  {wi.times.map((d, i) => (
-                    <i className={i === 1 ? "on" : undefined} key={d}>
-                      {d}
-                    </i>
-                  ))}
-                </span>
+                {skin === "eo" ? (
+                  <>
+                    <Days items={wi.days} />
+                    <Days items={wi.times} />
+                  </>
+                ) : (
+                  <>
+                    <WlChoice items={wi.days} kind="day" />
+                    <WlChoice items={wi.times} kind="time" />
+                  </>
+                )}
               </span>
               {pw(skin === "eo")}
             </span>
@@ -348,7 +322,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={em.alt}
           caption={em.caption}
           delay={3.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-email", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-mh">
                 <span className="ao-wl-from">
@@ -366,7 +340,9 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
                 <i className="ao-wl-ln" style={{ "--w": "92%" } as Vars} />
                 <i className="ao-wl-ln" style={{ "--w": "78%" } as Vars} />
                 <i className="ao-wl-ln" style={{ "--w": "52%" } as Vars} />
-                <span className="ao-wl-btn ao-wl-sm2">{em.button}</span>
+                <WlPress className="ao-wl-btn ao-wl-sm2" quiet={skin === "eo"}>
+                  {em.button}
+                </WlPress>
               </span>
               {pw(skin === "eo")}
             </span>
@@ -381,7 +357,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           alt={ce.alt}
           caption={ce.caption}
           delay={5.2}
-          draw={(skin) => (
+          renderSkin={(skin) => (
             <span className={cn("ao-wl-sf ao-wl-cert", `ao-wl-k-${skin}`)}>
               <span className="ao-wl-frame">
                 {brand(skin, 40)}
@@ -404,7 +380,7 @@ function Wall({ w, poweredBy }: { w: AoWallSurfaces; poweredBy: string }) {
           wd={57}
         />
       </div>
-    </div>
+    </LoopStage>
   );
 }
 

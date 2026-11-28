@@ -65,6 +65,7 @@ import {
 } from "./plan-bounds";
 import { ShapeCard } from "./shape-card";
 import type { CalibrationPoints, EditorTool, Selection, Underlay } from "./types";
+import "../venue-plan.css";
 
 /*
  * The editor's plan: the venue flat and to scale, drawn from the same model and the same markings as the Plan
@@ -200,8 +201,10 @@ export function EditorPlan(p: EditorPlanProps) {
   const [size, setSize] = useState({ w: 800, h: 600 });
   const [cam, setCam] = useState({ cx: 50, cy: 30, ppm: 8 });
   const camRef = useRef(cam);
+  // oxlint-disable-next-line react/refs -- latest-value ref: the pan and zoom handlers read the newest camera, never while rendering
   camRef.current = cam;
   const sizeRef = useRef(size);
+  // oxlint-disable-next-line react/refs -- latest-value ref: the pan and zoom handlers read the newest size, never while rendering
   sizeRef.current = size;
   const fitted = useRef(false);
   const [ready, setReady] = useState(false);
@@ -720,6 +723,7 @@ export function EditorPlan(p: EditorPlanProps) {
       u?.kind === "dxf" && u.segments
         ? u.segments.map((s) => `M${f2(s[0])} ${f2(s[1])}L${f2(s[2])} ${f2(s[3])}`).join("")
         : "",
+    // oxlint-disable-next-line react/preserve-manual-memoization -- the path depends on the underlay's kind and segments only; the rest of the underlay does not change it
     [u?.kind, u?.segments],
   );
   const nearGate = p.tool === "gate" && pointer ? nearestEdge(model, pointer) : null;

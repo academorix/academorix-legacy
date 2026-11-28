@@ -81,9 +81,14 @@ import type {
   AvatarConfig,
   AvatarConfigWire,
   StaffPhotoStatus,
+  Conflict,
+  CoachWorkload,
+  FeedOwner,
+  CalendarProvider,
 } from "@academorix/domain";
 import type {
   CalendarFeedCreated,
+  CalendarReturn,
   CalendarFeedList,
   CalendarFeedView,
   CalendarSyncPrefs,
@@ -98,6 +103,7 @@ import type {
   SessionMovePreview,
   SessionMoveResult,
 } from "./scheduling";
+import type { FeePlan } from "./commerce";
 import type { Idempotent } from "./idempotency";
 
 /*
@@ -128,7 +134,7 @@ export interface EventSummary {
   /** Series the session belongs to — "Weekly · Mon, Wed" (null for one-offs). */
   recurrence?: { seriesId: Id<"series">; label: string } | null;
   /** Scheduling conflicts — staff views only (families never see them). */
-  conflicts?: readonly import("@academorix/domain").Conflict[];
+  conflicts?: readonly Conflict[];
 }
 
 export interface RosterEntry {
@@ -137,6 +143,22 @@ export interface RosterEntry {
   age: number;
   /** Whole percent 0–100 of confirmed sessions attended (present or late); null when none recorded. */
   attendanceRate: number | null;
+}
+
+/** A session's picture (ACA-706): its checked, EXIF-free copy, signed for this read (minutes). */
+export interface EventPicture {
+  /** fil_… */
+  fileId: string;
+  /** null while the picture is being checked or its shown copy isn't made yet. */
+  url: string | null;
+  expiresAt: string | null;
+}
+
+/** The picture of the venue a session is held at (ACA-706), signed the same way. */
+export interface VenuePicture extends EventPicture {
+  /** res_… of the venue. */
+  resourceId: string;
+  venueName: string;
 }
 
 export interface EventDetail extends EventSummary {
@@ -148,6 +170,10 @@ export interface EventDetail extends EventSummary {
   attendance: AttendanceSheet | null;
   canManage: boolean;
   lastChasedAt: string | null;
+  /** The session's picture (ACA-706), for everyone who may see the session; absent or null = none. */
+  picture?: EventPicture | null;
+  /** The session's venue's picture (ACA-706), shown when the session has none of its own. */
+  venuePicture?: VenuePicture | null;
 }
 
 export interface TeamSummary {
@@ -226,7 +252,7 @@ export interface CoachToday {
   attendanceDue: readonly EventSummary[];
   pendingRsvps: number;
   /** C1 (spec 057 V.43): this week's planned load vs the last 4 weeks; absent on older servers. */
-  workload?: import("@academorix/domain").CoachWorkload;
+  workload?: CoachWorkload;
   /** C3: the coach's athletes who missed 2 of their last 3 recorded sessions. */
   atRisk?: readonly CoachAtRiskAthlete[];
 }
@@ -309,8 +335,20 @@ export interface CoreApi {
   signOut(): Promise<void>;
   setToken(token: string | null): void;
   me(): Promise<Me>;
-  /** Demo accounts for the fixture adapter; the live adapter returns []. */
+  /**
+   * The seed's demo accounts, for Dev tools: a local or test-environment build asks the backend
+   * (`GET /dev/demo-accounts`, answered only on a test environment, behind Cloudflare Access
+   * outside a local run); every other build, and a refusal, is [].
+   */
   demoAccounts(): Promise<readonly DemoAccount[]>;
+  /**
+   * Dev tools "Sign in now" (test environments only): signs a seed account in through
+   * `POST /auth/dev/seed-sign-in`, which mints a normal session (the response sets the session
+   * cookie, as after a typed code). `permission_denied` for an address that is not a seed account;
+   * `not_found` where the environment refuses (production, no valid Cloudflare Access token, a
+   * seed account this database doesn't hold); `NotAvailableError` from a build without Dev tools.
+   */
+  devSeedSignIn(input: { email: string }): Promise<void>;
   /** Request account deletion (App Store guideline 5.1.1(v)). */
   requestAccountDeletion(input: Idempotent): Promise<void>;
   /** Spec 057 V.30: the member's last data-export request and when they may ask again. */
@@ -325,6 +363,16 @@ export interface CoreApi {
    * code — so a destructive action (closing the academy) goes through for a few minutes.
    */
   confirmSecondFactor(input: Idempotent & { code: string }): Promise<{ confirmedAt: string }>;
+  /**
+   * Email a 6-digit code to the member's own address for `confirmSecondFactor` to accept (10
+   * minutes, single use): "Take offline" and "Back to the classic site" offer it beside a passkey.
+   * Refused for an operator. Answers the address with its middle hidden.
+   */
+  requestSecondFactorCode(input: Idempotent): Promise<{
+    sentTo: string;
+    expiresInMinutes: number;
+    resendAfterSeconds: number;
+  }>;
   /**
    * Lock this session's operator authority now (the Ops app's idle timer, or "Lock"): every
    * operator route refuses it until a second factor is proved again. The account's member use is
@@ -445,6 +493,11 @@ export interface CoreApi {
     status?: InvoiceStatus;
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminInvoiceRow[]>;
+  /**
+   * One invoice as the invoice list shows it (CN-21b): `finance.manage`, or the desk for an
+   * invoice under a scope where it may take a payment; `not_found` outside the caller's scopes.
+   */
+  adminInvoice(id: Id<"invoice">): Promise<AdminInvoiceRow>;
   adminEvents(query: {
     from: string;
     to: string;
@@ -476,9 +529,7 @@ export interface CoreApi {
   ): Promise<SessionCreateResult>;
   calendarFeeds(): Promise<CalendarFeedList>;
   /** The token is in the returned URL only — it is never readable again. */
-  createCalendarFeed(
-    input: Idempotent & { owner: import("@academorix/domain").FeedOwner },
-  ): Promise<CalendarFeedCreated>;
+  createCalendarFeed(input: Idempotent & { owner: FeedOwner }): Promise<CalendarFeedCreated>;
   revokeCalendarFeed(input: Idempotent & { feedId: Id<"calendarFeed"> }): Promise<CalendarFeedView>;
   /** The public ICS endpoint (`GET /feeds/:id/:token.ics`) — no session; the token is the credential. */
   calendarFeedIcs(input: { feedId: Id<"calendarFeed">; token: string }): Promise<string>;
@@ -486,9 +537,9 @@ export interface CoreApi {
   /** Simulated OAuth completion (the live adapter redirects to Google / Microsoft). */
   connectCalendar(
     input: Idempotent & {
-      provider: import("@academorix/domain").CalendarProvider;
+      provider: CalendarProvider;
       /** Where the browser returns after consent (default `app`). */
-      returnTo?: import("./scheduling").CalendarReturn;
+      returnTo?: CalendarReturn;
     },
   ): Promise<CalendarSyncState>;
   disconnectCalendar(
@@ -611,8 +662,11 @@ export interface CoreApi {
     toTeamId: Id<"team">;
     effectiveOn: IsoDate;
   }): Promise<TransferPreview>;
-  /** Membership plans the create flow can offer (full plan management is M7). */
-  adminPlans(): Promise<readonly MembershipPlan[]>;
+  /**
+   * The academy's membership (fee) plans: the create flow offers the active ones and the fee plans
+   * screen manages all of them (`upsertPlan`). Staff who manage plans see inactive plans too.
+   */
+  adminPlans(): Promise<readonly FeePlan[]>;
 
   /**
    * The whole create flow in one atomic write: athlete + guardians (+ consents,
@@ -887,6 +941,12 @@ export interface AdminInvoiceRow extends Invoice {
   athleteName: string;
   payerName: string;
   teamName: string | null;
+  /** The academy's walk-in payer's invoice (a front-desk sale): shown as a walk-in sale, not as a customer's. */
+  walkIn: boolean;
+  /** The server's answer: this caller may void, credit or remind this invoice (hide the actions when false). */
+  canDecide: boolean;
+  /** New billing is paused at this academy (read-only or suspended): no reminder, void or credit goes out. */
+  billingPaused: boolean;
 }
 
 export interface AdminStaffRow {
@@ -898,6 +958,11 @@ export interface AdminStaffRow {
    * Draw the photo with `useStaffPhoto(staff.userId)`.
    */
   officialPhoto?: { status: StaffPhotoStatus; hasApproved: boolean };
+  /**
+   * Credential status words per kind (background check, licence, first aid, safeguarding
+   * training): words only, never a reference, issuer or date. Absent when safety didn't answer.
+   */
+  credentials?: readonly { kind: string; status: string }[];
   email: string;
   phone: string | null;
   teams: readonly (TeamRef & { role: CoachRole })[];

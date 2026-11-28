@@ -1,6 +1,9 @@
 import type { OperatorTenant } from "@academorix/api";
 import { ListScreen } from "@/components/list-screen";
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { OpsGrid } from "@/components/ops-grid";
+import { reasonOkFor } from "@/lib/reason-rule";
+import { useReasonRule } from "@/components/reason-rule";
 import {
   useOperatorSubscriptions,
   useOperatorTenants,
@@ -9,8 +12,8 @@ import {
 import { ACADEMY_PLANS, dataRegion, dataRegionName, isAcademyPlanId } from "@academorix/domain";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
 import {
-  AlertDialog,
   Button,
+  buttonVariants,
   Description,
   FieldError,
   Label,
@@ -82,94 +85,14 @@ export function TenantsScreen() {
   const ratio = (used: number | null, limit: number | null) =>
     `${used === null ? "—" : format.number(used)}${limit === null ? "" : ` / ${format.number(limit)}`}`;
 
-  const columns: DataGridColumn<OperatorTenant>[] = [
-    {
-      id: "name",
-      header: t("ops.tenants.col.name"),
-      isRowHeader: true,
-      cell: (a) => (
-        <Link className="font-medium text-link hover:underline" to={`/tenants/${a.id}`}>
-          {a.name}
-        </Link>
-      ),
-    },
-    { id: "slug", header: t("ops.tenants.col.slug"), cell: (a) => <span dir="ltr">{a.slug}</span> },
-    {
-      id: "lifecycle",
-      header: t("ops.lifecycle.label"),
-      cell: (a) => <LifecycleChip lifecycle={lifecycleOf(a)} />,
-    },
-    {
-      id: "billing",
-      header: t("ops.billing.label"),
-      cell: (a) => <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />,
-    },
-    {
-      id: "plan",
-      header: t("ops.tenants.col.plan"),
-      cell: (a) => (isAcademyPlanId(a.plan) ? ACADEMY_PLANS[a.plan].name : "—"),
-    },
-    {
-      id: "trialEnds",
-      header: t("ops.subs.col.trialEnds"),
-      cell: (a) =>
-        a.planStatus === "trialing" && a.trialEndsAt ? format.date(a.trialEndsAt) : "—",
-    },
-    {
-      id: "athletes",
-      header: t("ops.tenants.col.athletesLimit"),
-      align: "end",
-      cellClassName: "tabular-nums",
-      cell: (a) => ratio(a.usage.athletes, a.limits.athletes),
-    },
-    {
-      id: "staffLogins",
-      header: t("ops.tenants.col.staffLogins"),
-      align: "end",
-      cellClassName: "tabular-nums",
-      cell: (a) => ratio(a.usage.staffLogins, a.limits.staffLogins),
-    },
-    { id: "country", header: t("ops.tenants.col.country"), cell: (a) => a.country ?? "—" },
-    {
-      id: "region",
-      header: t("ops.tenants.col.region"),
-      cell: (a) => <DataRegionName id={a.dataRegion} />,
-    },
-    { id: "created", header: t("ops.tenants.col.created"), cell: (a) => format.date(a.createdAt) },
-    {
-      id: "actions",
-      header: t("ops.tenants.col.actions"),
-      align: "end",
-      // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
-      cell: (a) => (
-        <div className="flex justify-end gap-1">
-          <Button
-            aria-label={t("ops.tenants.peekOf", { name: a.name })}
-            size="sm"
-            variant="secondary"
-            onPress={() => setPeek(a)}
-          >
-            {t("ops.drawer.details")}
-          </Button>
-          {a.status === "active" || a.status === "suspended" ? (
-            <Button
-              aria-label={t(
-                a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
-                {
-                  name: a.name,
-                },
-              )}
-              size="sm"
-              variant={a.status === "active" ? "danger-soft" : "secondary"}
-              onPress={() => setTarget(a)}
-            >
-              {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
-            </Button>
-          ) : null}
-        </div>
-      ),
-    },
-  ];
+  const columns = tenantColumns({
+    t,
+    format,
+    ratio,
+    byTenant,
+    onPeek: setPeek,
+    onSuspend: setTarget,
+  });
 
   return (
     <ListScreen
@@ -179,7 +102,10 @@ export function TenantsScreen() {
             eyebrow={peek ? t(`ops.lifecycle.${lifecycleOf(peek)}`) : undefined}
             footer={
               peek ? (
-                <Link className="button button--primary button--sm" to={`/tenants/${peek.id}`}>
+                <Link
+                  className={buttonVariants({ variant: "primary", size: "sm" })}
+                  to={`/tenants/${peek.id}`}
+                >
                   {t("ops.tenants.openPage")}
                 </Link>
               ) : null
@@ -301,6 +227,115 @@ export function TenantsScreen() {
   );
 }
 
+type Translate = ReturnType<typeof useI18n>["t"];
+type Format = ReturnType<typeof useI18n>["format"];
+
+/** The academies grid's columns. Module-level: its cells are not components defined during render. */
+function tenantColumns({
+  t,
+  format,
+  ratio,
+  byTenant,
+  onPeek,
+  onSuspend,
+}: {
+  t: Translate;
+  format: Format;
+  ratio: (used: number | null, limit: number | null) => string;
+  byTenant: ReturnType<typeof subscriptionsByTenant>;
+  onPeek: (a: OperatorTenant) => void;
+  onSuspend: (a: OperatorTenant) => void;
+}): DataGridColumn<OperatorTenant>[] {
+  return [
+    {
+      id: "name",
+      header: t("ops.tenants.col.name"),
+      isRowHeader: true,
+      cell: (a) => (
+        <Link className="font-medium text-link hover:underline" to={`/tenants/${a.id}`}>
+          {a.name}
+        </Link>
+      ),
+    },
+    { id: "slug", header: t("ops.tenants.col.slug"), cell: (a) => <span dir="ltr">{a.slug}</span> },
+    {
+      id: "lifecycle",
+      header: t("ops.lifecycle.label"),
+      cell: (a) => <LifecycleChip lifecycle={lifecycleOf(a)} />,
+    },
+    {
+      id: "billing",
+      header: t("ops.billing.label"),
+      cell: (a) => <BillingLabel billing={billingOf(a, byTenant.get(a.id) ?? null)} />,
+    },
+    {
+      id: "plan",
+      header: t("ops.tenants.col.plan"),
+      cell: (a) => (isAcademyPlanId(a.plan) ? ACADEMY_PLANS[a.plan].name : "—"),
+    },
+    {
+      id: "trialEnds",
+      header: t("ops.subs.col.trialEnds"),
+      cell: (a) =>
+        a.planStatus === "trialing" && a.trialEndsAt ? format.date(a.trialEndsAt) : "—",
+    },
+    {
+      id: "athletes",
+      header: t("ops.tenants.col.athletesLimit"),
+      align: "end",
+      cellClassName: "tabular-nums",
+      cell: (a) => ratio(a.usage.athletes, a.limits.athletes),
+    },
+    {
+      id: "staffLogins",
+      header: t("ops.tenants.col.staffLogins"),
+      align: "end",
+      cellClassName: "tabular-nums",
+      cell: (a) => ratio(a.usage.staffLogins, a.limits.staffLogins),
+    },
+    { id: "country", header: t("ops.tenants.col.country"), cell: (a) => a.country ?? "—" },
+    {
+      id: "region",
+      header: t("ops.tenants.col.region"),
+      cell: (a) => <DataRegionName id={a.dataRegion} />,
+    },
+    { id: "created", header: t("ops.tenants.col.created"), cell: (a) => format.date(a.createdAt) },
+    {
+      id: "actions",
+      header: t("ops.tenants.col.actions"),
+      align: "end",
+      // Only active ⇄ suspended (tenancy refuses the rest): no button for closing / setup.
+      cell: (a) => (
+        <div className="flex justify-end gap-1">
+          <Button
+            aria-label={t("ops.tenants.peekOf", { name: a.name })}
+            size="sm"
+            variant="secondary"
+            onPress={() => onPeek(a)}
+          >
+            {t("ops.drawer.details")}
+          </Button>
+          {a.status === "active" || a.status === "suspended" ? (
+            <Button
+              aria-label={t(
+                a.status === "active" ? "ops.tenants.suspendOf" : "ops.tenants.reinstateOf",
+                {
+                  name: a.name,
+                },
+              )}
+              size="sm"
+              variant={a.status === "active" ? "danger-soft" : "secondary"}
+              onPress={() => onSuspend(a)}
+            >
+              {t(a.status === "active" ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+            </Button>
+          ) : null}
+        </div>
+      ),
+    },
+  ];
+}
+
 /** Suspend or reinstate one academy, with a reason kept in its audit log (row 2.41). */
 function SuspendDialog({
   academy,
@@ -314,7 +349,8 @@ function SuspendDialog({
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
   const suspend = academy?.status === "active";
-  const missing = !reason.trim();
+  const rule = useReasonRule();
+  const missing = !reasonOkFor(rule, reason);
   const close = () => {
     setReason("");
     setTried(false);
@@ -327,54 +363,41 @@ function SuspendDialog({
     change.mutate({ id: academy.id, suspend, reason: reason.trim() }, { onSuccess: close });
   };
   return (
-    <AlertDialog.Backdrop isOpen={!!academy} onOpenChange={(open) => (open ? null : close())}>
-      <AlertDialog.Container>
-        <AlertDialog.Dialog className="sm:max-w-[460px]">
-          <AlertDialog.Header>
-            <AlertDialog.Icon status={suspend ? "danger" : "accent"} />
-            <AlertDialog.Heading>
-              {t(suspend ? "ops.tenants.suspendTitle" : "ops.tenants.reinstateTitle", {
-                name: academy?.name ?? "",
-              })}
-            </AlertDialog.Heading>
-          </AlertDialog.Header>
-          <AlertDialog.Body className="space-y-3">
-            <p className="text-sm text-muted">
-              {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
-            </p>
-            <TextField
-              className="w-full"
-              isInvalid={tried && missing}
-              isRequired
-              name="reason"
-              value={reason}
-              onChange={setReason}
-            >
-              <Label>{t("ops.tenants.reason")}</Label>
-              <TextArea className="w-full" maxLength={500} rows={3} />
-              <Description>{t("ops.tenants.reasonHint")}</Description>
-              <FieldError>{t("ops.tenants.reasonRequired")}</FieldError>
-            </TextField>
-            {change.isError ? (
-              <p className="text-sm text-danger" role="alert">
-                {t("ops.state.error")}
-              </p>
-            ) : null}
-          </AlertDialog.Body>
-          <AlertDialog.Footer>
-            <Button slot="close" variant="tertiary">
-              {t("ops.tenants.cancel")}
-            </Button>
-            <Button
-              isPending={change.isPending}
-              variant={suspend ? "danger" : "primary"}
-              onPress={confirm}
-            >
-              {t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
-            </Button>
-          </AlertDialog.Footer>
-        </AlertDialog.Dialog>
-      </AlertDialog.Container>
-    </AlertDialog.Backdrop>
+    <OpsDialogFrame
+      cancelLabel={t("ops.tenants.cancel")}
+      canConfirm
+      confirmLabel={t(suspend ? "ops.tenants.suspend" : "ops.tenants.reinstate")}
+      danger={suspend}
+      isOpen={!!academy}
+      isPending={change.isPending}
+      maxWidth="sm:max-w-[460px]"
+      title={t(suspend ? "ops.tenants.suspendTitle" : "ops.tenants.reinstateTitle", {
+        name: academy?.name ?? "",
+      })}
+      onClose={close}
+      onConfirm={confirm}
+    >
+      <p className="text-sm text-muted">
+        {t(suspend ? "ops.tenants.suspendBody" : "ops.tenants.reinstateBody")}
+      </p>
+      <TextField
+        className="w-full"
+        isInvalid={tried && missing}
+        isRequired
+        name="reason"
+        value={reason}
+        onChange={setReason}
+      >
+        <Label>{t("ops.tenants.reason")}</Label>
+        <TextArea className="w-full" maxLength={rule.max} rows={3} />
+        <Description>{t("ops.tenants.reasonHint")}</Description>
+        <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
+      </TextField>
+      {change.isError ? (
+        <p className="text-sm text-danger" role="alert">
+          {t("ops.state.error")}
+        </p>
+      ) : null}
+    </OpsDialogFrame>
   );
 }

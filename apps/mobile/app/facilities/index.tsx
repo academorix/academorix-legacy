@@ -16,23 +16,27 @@ import {
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { router, Stack } from "expo-router";
-import { Button } from "heroui-native";
+import { Button, Skeleton } from "heroui-native";
 import { CalendarClock, MapPin } from "lucide-react-native";
 import { useMemo, useState } from "react";
-import { Alert, Pressable, Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { useToast } from "@/lib/toast";
+import { useNow } from "@/components/coach/use-now";
 import { ChoiceChip, ChoiceGroup } from "@/components/commerce/choice-chip";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
+import { PressableScale } from "@/components/ui/press";
+import { ReadState } from "@/components/studio/read-state";
 import { QueryState, Screen } from "@/components/ui/screen";
 import { Card, Section } from "@/components/ui/section";
 import { Title } from "@/components/ui/typography";
 import { formatDate } from "@/lib/format";
 import { describePeakT, formatMinutesT } from "@/lib/domain-labels";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import type { AcademorixMessageKey } from "@/lib/message";
 
@@ -48,7 +52,7 @@ export default function BookFacilityScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.facilities.title"), headerLargeTitle: true }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.facilities")}>
         {(data) =>
           !data.enabled || data.facilities.length === 0 ? (
             <Empty
@@ -79,9 +83,11 @@ const dayChip = (date: string) =>
 function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
   const { t } = useI18n();
   const { toast } = useToast();
+  const online = useIsOnline();
   const [facilityId, setFacilityId] = useState(facilities[0]!.resourceId);
   const f = facilities.find((x) => x.resourceId === facilityId) ?? facilities[0]!;
-  const today = localDateOf(new Date().toISOString(), f.timeZone);
+  const clock = useNow(60_000);
+  const today = localDateOf(clock.toISOString(), f.timeZone);
   const days = useMemo(
     () => Array.from({ length: Math.min(f.rules.horizonDays, 14) }, (_, i) => addDays(today, i)),
     [today, f.rules.horizonDays],
@@ -194,9 +200,23 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
             <Text className="font-body-semibold text-sm text-foreground">
               {t("mobile.facilities.startTime")}
             </Text>
-            {slots.isLoading ? (
-              <Text className="font-body text-sm text-muted">{t("mobile.facilities.finding")}</Text>
-            ) : slots.data?.length ? (
+            {slots.data === undefined ? (
+              <ReadState
+                query={slots}
+                testID="facilities.slots"
+                title={t("mobile.queryState.title.facilities")}
+                skeleton={
+                  <View
+                    className="flex-row flex-wrap gap-2"
+                    accessibilityLabel={t("mobile.facilities.finding")}
+                  >
+                    {[0, 1, 2, 3].map((i) => (
+                      <Skeleton key={i} className="h-11 w-20 rounded-md" />
+                    ))}
+                  </View>
+                }
+              />
+            ) : slots.data.length ? (
               <View
                 className="flex-row flex-wrap gap-2"
                 accessibilityRole="radiogroup"
@@ -212,9 +232,12 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
                 ))}
               </View>
             ) : (
-              <Text className="font-body text-sm text-muted">
-                {t("mobile.facilities.nothingFree")}
-              </Text>
+              <Empty
+                compact
+                pictogram="venue"
+                testID="facilities.slots.empty"
+                title={t("mobile.facilities.nothingFree")}
+              />
             )}
           </View>
         </View>
@@ -235,7 +258,8 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
           </Text>
           <Button
             onPress={() => void confirm()}
-            isDisabled={book.isPending}
+            isDisabled={book.isPending || !online}
+            className="min-h-11"
             accessibilityLabel={t("mobile.facilities.bookA11y")}
           >
             {book.isPending ? (
@@ -244,28 +268,49 @@ function Booker({ facilities }: { facilities: readonly PublicFacilityView[] }) {
               <Button.Label>{t("mobile.facilities.book")}</Button.Label>
             )}
           </Button>
+          {!online ? (
+            <Text testID="facilities.offline" className="font-body text-sm text-muted">
+              {t("mobile.offline.needsConnection")}
+            </Text>
+          ) : null}
           <Text className="font-body text-xs text-muted">
             {t("mobile.facilities.cancelNote", { hours: f.rules.cancelHours })}
           </Text>
         </Card>
       ) : null}
 
-      <MyBookings bookings={mine.data ?? []} />
+      <MyBookings query={mine} />
     </Screen>
   );
 }
 
-function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) {
+function MyBookings({ query }: { query: ReturnType<typeof useMyFacilityBookings> }) {
   const { t } = useI18n();
+  const online = useIsOnline();
   const cancel = useCancelMyFacilityBooking();
   const { toast } = useToast();
-  const now = new Date().toISOString();
+  const now = useNow(60_000).toISOString();
+  // A failed read must not look like "no bookings": say so, with Try again.
+  if (query.data === undefined)
+    return (
+      <Section title={t("mobile.facilities.yourBookings")}>
+        <ReadState
+          query={query}
+          testID="facilities.mine"
+          title={t("mobile.queryState.title.facilities")}
+          rows={1}
+        />
+      </Section>
+    );
+  const bookings: readonly FacilityBookingView[] = query.data;
   const upcoming = bookings.filter((b) => b.end > now && b.status !== "cancelled");
   if (!upcoming.length) return null;
   const open = (b: FacilityBookingView) =>
     Alert.alert(
       b.label,
-      `${dayChip(localDateOf(b.start, b.timeZone))} · ${hhmm(b.start, b.timeZone)}–${hhmm(b.end, b.timeZone)}`,
+      `${dayChip(localDateOf(b.start, b.timeZone))} · ${hhmm(b.start, b.timeZone)}–${hhmm(b.end, b.timeZone)}${
+        b.canCancel && !online ? `\n${t("mobile.offline.needsConnection")}` : ""
+      }`,
       [
         ...(b.orderId
           ? [
@@ -276,7 +321,7 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
               },
             ]
           : []),
-        ...(b.canCancel
+        ...(b.canCancel && online
           ? [
               {
                 text: t("mobile.facilities.cancelBooking"),
@@ -296,8 +341,9 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
     <Section title={t("mobile.facilities.yourBookings")}>
       <Card className="gap-0 p-0">
         {upcoming.map((b, i) => (
-          <Pressable
+          <PressableScale
             key={b.id}
+            testID={`facilities.booking.${b.id}`}
             accessibilityRole="button"
             accessibilityLabel={`${b.label}, ${t(BOOKING_STATUS[b.status])}`}
             accessibilityHint={
@@ -306,7 +352,7 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
                 : t("mobile.facilities.optionsHint")
             }
             onPress={() => open(b)}
-            className={`flex-row items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
+            className={`min-h-11 flex-row items-center gap-3 px-4 py-3 ${i > 0 ? "border-t border-border" : ""}`}
           >
             <Icon as={CalendarClock} size={20} color="muted" />
             <View className="flex-1 gap-0.5">
@@ -327,7 +373,7 @@ function MyBookings({ bookings }: { bookings: readonly FacilityBookingView[] }) 
                     : "neutral"
               }
             />
-          </Pressable>
+          </PressableScale>
         ))}
       </Card>
     </Section>

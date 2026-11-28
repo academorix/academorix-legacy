@@ -59,7 +59,7 @@ export const isSignInMethod = (v: unknown): v is SignInMethod =>
 export interface HostMap {
   /** The apex `<slug>.` hosts live under (`academorix.com`); "" = slug hosts are not offered. */
   apex: string;
-  /** Hosts of the platform realm (`app.`, `auth.`, `console.`). */
+  /** Hosts of the platform realm (`console.`, `auth.`, and the retired `app.` that 301s to `console.`). */
   platformHosts: readonly string[];
   /** The Ops host (`ops.`); "" = none. */
   opsHost: string;
@@ -77,7 +77,7 @@ export function cleanHostname(input: string | null | undefined): string | null {
   return /^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$/.test(h) ? h : null;
 }
 
-/** The host part of an origin or URL (`https://app.academorix.com` → `app.academorix.com`). */
+/** The host part of an origin or URL (`https://console.academorix.com` → `console.academorix.com`). */
 export function hostOfUrl(url: string): string | null {
   try {
     return cleanHostname(new URL(url).host);
@@ -230,7 +230,7 @@ export function parseSignInPolicy(
     problems.push({ field: "methods.allowed", message: "choose at least one known method" });
   else if (
     kind === "authority" &&
-    !allowed.every((m) => AUTHORITY_METHODS.includes(m as SignInMethod))
+    !allowed.every((method) => AUTHORITY_METHODS.includes(method as SignInMethod))
   )
     problems.push({
       field: "methods.allowed",

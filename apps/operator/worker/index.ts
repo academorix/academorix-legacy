@@ -3,7 +3,12 @@
 // under that prefix on the way down; on the way up ONLY those are forwarded (prefix removed), so an
 // academy cookie scoped to academorix.com never reaches the API through `ops.`. The session token
 // header is dropped: the page never holds a token.
-interface Env {
+import { accessRefusal, checkAccess, type AccessEnv } from "./access.ts";
+import { withOpsClaim } from "./ops-claim.ts";
+
+interface Env extends AccessEnv {
+  /** The secret the Worker signs the Ops claim with (the API holds the same one); a Worker secret, never in the repo. */
+  OPS_CLAIM_SECRET?: string;
   ASSETS: { fetch(req: Request): Promise<Response> };
   /** The Encore API origin, e.g. https://api.academorix.com (wrangler.jsonc `vars`). */
   API_ORIGIN: string;
@@ -75,8 +80,17 @@ export function noReferrer(res: Response): Response {
 
 export default {
   async fetch(req: Request, env: Env): Promise<Response> {
+    // ACA-2141: the Cloudflare Access token is checked before anything else, on every request.
+    const access = await checkAccess(req, env);
+    if (!access.ok) return accessRefusal(access);
     const { pathname } = new URL(req.url);
-    if (pathname === "/api" || pathname.startsWith("/api/")) return proxy(req, env.API_ORIGIN);
+    if (pathname === "/api" || pathname.startsWith("/api/")) {
+      // ACA-2141: the API gets a signed claim that this request passed Access (and only ours: a client's is dropped).
+      // With the check on and no signing secret there is nothing safe to forward: fail closed.
+      if ((env.ACCESS_MODE ?? "enforce").toLowerCase() !== "off" && !env.OPS_CLAIM_SECRET?.trim())
+        return accessRefusal({ ok: false, status: 503, reason: "ops claim not configured" });
+      return proxy(await withOpsClaim(req, access, env.OPS_CLAIM_SECRET), env.API_ORIGIN);
+    }
     return noReferrer(await env.ASSETS.fetch(req));
   },
 };

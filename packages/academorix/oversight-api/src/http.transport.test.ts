@@ -137,10 +137,11 @@ describe("transport: the request", () => {
   });
 
   it("sends no Accept-Language when the getter has none, and asks it at every call", async () => {
-    let language: string | undefined;
-    const t = make([json(200, 1)], { language: () => language });
+    // The getter is asked at every call: the language it holds changes between the two.
+    const held: { language: string | undefined } = { language: undefined };
+    const t = make([json(200, 1)], { language: () => held.language });
     await t.transport.send({ method: "GET", path: "/x" });
-    language = "en";
+    held.language = "en";
     await t.transport.send({ method: "GET", path: "/x" });
     expect(t.seen[0]!.headers["accept-language"]).toBeUndefined();
     expect(t.seen[1]!.headers["accept-language"]).toBe("en");

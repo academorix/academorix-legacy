@@ -12,6 +12,14 @@
  *   DevApiWebhooks  paper: a delivery rail, eight attempts per event.
  *   DevApiRequests  a Night stage: the request log, the masked answer, the meter.
  *
+ * The pictures answer a press (ui.md "Frames"; `kit/example-picture`, each a labelled group, local
+ * state only, back as drawn after 20 s untouched): in the hero window the tab, the path and Send show
+ * the example note; in the keys pane a key opens its detail, every permission segment switches (a
+ * radio group named by its area) and Create and Copy show the note; in the calls pane every endpoint
+ * opens its detail and the scopes switch; on the webhooks rail an event opens its detail and Replay
+ * shows the note; in the request log a request opens its detail. The masked answer and the meter have
+ * no control and stay pictures.
+ *
  * Shared parts (needs, price by plan, questions, related, closing band) are in `../shared`. CSS:
  * `styles/land/addons-developer-tools.css`, every class `.ao-dx-`; motion starts from `[data-in]` of
  * the hero (set once by the kit's runtime) and exists only under `:root[data-motion-ready]`, so
@@ -29,6 +37,8 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { ExampleChoice, ExampleRow } from "../../../kit/example-controls";
+import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
 import { LiveMoment, Roll } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -64,88 +74,94 @@ export function DevApiHero({ section: s, site }: SectionProps<AoDevApiHeroSectio
       site={site}
     >
       <div className="ld-wrap ao-dx-stage">
-        <LiveMoment className="ao-dx-win" duration={4000} label={s.alt}>
-          <div aria-hidden="true" className="contents" dir="ltr">
-            <div className="ao-dx-bar">
-              <span className="ao-dx-tab">{w.tab}</span>
-              <span className="ao-dx-path ao-dx-xs">{w.path}</span>
-              <span className="ao-dx-send">{w.send}</span>
-            </div>
-            <div className="ao-dx-code">
-              {w.request.map((r, i) => {
-                const lead = r.verb ?? r.key ?? "";
-                return (
-                  <div className={cn("ao-dx-l", i === 2 && "ao-dx-xs")} key={r.text}>
-                    <i className="ao-dx-n">{i + 1}</i>
-                    <span
-                      className="ao-dx-ty"
-                      style={{ "--n": lead.length + 1 + r.text.length, "--t": i } as Vars}
-                    >
-                      <span className={r.verb ? "ao-dx-m" : "ao-dx-s"}>{lead}</span> {r.text}
+        <LiveMoment className="ao-dx-win" duration={4000}>
+          <ExamplePicture className="contents" label={s.alt}>
+            <div className="contents" dir="ltr">
+              <div className="ao-dx-bar">
+                <PicturePress className="ao-dx-tab">{w.tab}</PicturePress>
+                <PicturePress className="ao-dx-path ao-dx-xs">{w.path}</PicturePress>
+                <PicturePress className="ao-dx-send">{w.send}</PicturePress>
+              </div>
+              <div className="ao-dx-code">
+                {w.request.map((r, i) => {
+                  const lead = r.verb ?? r.key ?? "";
+                  return (
+                    <div className={cn("ao-dx-l", i === 2 && "ao-dx-xs")} key={r.text}>
+                      <i aria-hidden="true" className="ao-dx-n">
+                        {i + 1}
+                      </i>
+                      <span
+                        className="ao-dx-ty"
+                        style={{ "--n": lead.length + 1 + r.text.length, "--t": i } as Vars}
+                      >
+                        <span className={r.verb ? "ao-dx-m" : "ao-dx-s"}>{lead}</span> {r.text}
+                      </span>
+                    </div>
+                  );
+                })}
+              </div>
+              <div className="ao-dx-term">
+                <div className="ao-dx-th">
+                  <span>{w.responseLabel}</span>
+                  <span className="ao-dx-stat">
+                    <ToneChip tone="ok">{w.status}</ToneChip>
+                    <span className="ao-dx-ms">
+                      <Roll delay={2700} value={String(w.ms)} /> {w.msUnit}
                     </span>
-                  </div>
-                );
-              })}
-            </div>
-            <div className="ao-dx-term">
-              <div className="ao-dx-th">
-                <span>{w.responseLabel}</span>
-                <span className="ao-dx-stat">
-                  <ToneChip tone="ok">{w.status}</ToneChip>
-                  <span className="ao-dx-ms">
-                    <Roll delay={2700} value={String(w.ms)} /> {w.msUnit}
                   </span>
-                </span>
-              </div>
-              {w.body.map((line, i) => (
-                <div
-                  className={cn("ao-dx-l ao-dx-r", i === 3 && "ao-dx-xs")}
-                  key={line}
-                  style={{ "--i": i } as Vars}
-                >
-                  <i className="ao-dx-n">{i + 1}</i>
-                  <span className="ao-dx-pre">{line}</span>
                 </div>
-              ))}
-              <div className="ao-dx-l ao-dx-r" style={{ "--i": w.body.length - 1 } as Vars}>
-                <i className="ao-dx-n" />
-                <span className="ao-dx-ci">{w.never}</span>
-              </div>
-            </div>
-            <div className="ao-dx-hook">
-              <div className="ao-dx-hh">
-                <span>{w.hookLabel}</span>
-                <b>{w.event}</b>
-              </div>
-              <div className="ao-dx-lane">
-                <span className="ao-dx-from">
-                  {w.from}
-                  <small>{w.fromNote}</small>
-                </span>
-                <span className="ao-dx-wire">
-                  <i className="ao-dx-lit" />
-                  <b className="ao-dx-pulse" />
-                </span>
-                <span className="ao-dx-sys">
-                  <span className="ao-dx-sys-n">{w.system}</span>
-                  <small>{w.host}</small>
-                  <span className="ao-dx-sys-r">
-                    <Check />
-                    {w.answer}
-                  </span>
-                </span>
-              </div>
-              <div className="ao-dx-evl">
-                {w.log.map((l, i) => (
-                  <div className={i === 0 ? "ao-dx-xs2" : undefined} key={l.event}>
-                    <span className="t">{l.time}</span>
-                    <span className="e">{l.event}</span>
-                    <span className="r">{l.result}</span>
+                {w.body.map((line, i) => (
+                  <div
+                    className={cn("ao-dx-l ao-dx-r", i === 3 && "ao-dx-xs")}
+                    key={line}
+                    style={{ "--i": i } as Vars}
+                  >
+                    <i aria-hidden="true" className="ao-dx-n">
+                      {i + 1}
+                    </i>
+                    <span className="ao-dx-pre">{line}</span>
                   </div>
                 ))}
+                <div className="ao-dx-l ao-dx-r" style={{ "--i": w.body.length - 1 } as Vars}>
+                  <i aria-hidden="true" className="ao-dx-n" />
+                  <span className="ao-dx-ci">{w.never}</span>
+                </div>
+              </div>
+              <div className="ao-dx-hook">
+                <div className="ao-dx-hh">
+                  <span>{w.hookLabel}</span>
+                  <b>{w.event}</b>
+                </div>
+                <div className="ao-dx-lane">
+                  <span className="ao-dx-from">
+                    {w.from}
+                    <small>{w.fromNote}</small>
+                  </span>
+                  <span aria-hidden="true" className="ao-dx-wire">
+                    <i className="ao-dx-lit" />
+                    <b className="ao-dx-pulse" />
+                  </span>
+                  <span className="ao-dx-sys">
+                    <span className="ao-dx-sys-n">{w.system}</span>
+                    <small>{w.host}</small>
+                    <span className="ao-dx-sys-r">
+                      <Check aria-hidden="true" />
+                      {w.answer}
+                    </span>
+                  </span>
+                </div>
+                <div className="ao-dx-evl">
+                  {w.log.map((l, i) => (
+                    <div className={i === 0 ? "ao-dx-xs2" : undefined} key={l.event}>
+                      <span className="t">{l.time}</span>
+                      <span className="e">{l.event}</span>
+                      <span className="r">{l.result}</span>
+                    </div>
+                  ))}
+                </div>
               </div>
             </div>
-          </div>
+          </ExamplePicture>
         </LiveMoment>
       </div>
     </AddOnHeroShell>
@@ -154,15 +170,15 @@ export function DevApiHero({ section: s, site }: SectionProps<AoDevApiHeroSectio
 
 /* ─── keys ──────────────────────────────────────────────────────────────────────────────── */
 
-function Seg({ levels, on }: { levels: string[]; on: number }) {
+/** A permission level of an area: a segment that switches (a radio group named by the area). */
+function Seg({ levels, on, label }: { levels: string[]; on: number; label: string }) {
   return (
-    <span className="ao-dx-seg" role="group">
-      {levels.map((l, i) => (
-        <span className={i === on ? "on" : undefined} key={l}>
-          {l}
-        </span>
-      ))}
-    </span>
+    <ExampleChoice
+      className="ao-dx-seg"
+      first={levels[on] ?? levels[0]}
+      label={label}
+      options={levels.map((l) => ({ id: l, content: l }))}
+    />
   );
 }
 
@@ -178,89 +194,110 @@ export function DevApiKeys({ section: s }: SectionProps<AoDevApiKeysSection>) {
           <Points items={s.points} />
         </div>
         <div className="ao-dx-cons">
-          <div aria-label={s.alt} className="ao-dx-pane" role="img">
-            <div aria-hidden="true" className="contents">
-              <div className="ao-dx-ph">
-                <b>{k.title}</b>
-                <span className="ao-dx-btn">{k.create}</span>
-              </div>
-              {k.items.map((it, i) => (
-                <div
+          <ExamplePicture className="ao-dx-pane" label={s.alt}>
+            <div className="ao-dx-ph">
+              <b>{k.title}</b>
+              <PicturePress className="ao-dx-btn">{k.create}</PicturePress>
+            </div>
+            {k.items.map((it, i) => {
+              const state = <ToneChip tone={it.state.tone}>{it.state.text}</ToneChip>;
+              return (
+                <ExampleRow
                   className={cn("ao-dx-krow", it.selected && "sel", i === 2 && "ao-dx-xs")}
+                  detail={
+                    <span className="flex flex-col items-start gap-2">
+                      <span className="font-mono break-all">{it.value}</span>
+                      {state}
+                      <span className="text-muted">{it.access}</span>
+                      <span className="text-muted">{it.lastUsed}</span>
+                    </span>
+                  }
                   key={it.name}
+                  title={it.name}
                 >
                   <span className="top">
                     <b>{it.name}</b>
-                    <ToneChip tone={it.state.tone}>{it.state.text}</ToneChip>
+                    {state}
                   </span>
                   <span className="v">{it.value}</span>
                   <span className="meta">
                     <span>{it.access}</span>
                     <span>{it.lastUsed}</span>
                   </span>
-                </div>
-              ))}
-              <div className="ao-dx-made">
-                <span className="ao-dx-ph">
-                  <b>{k.made.title}</b>
-                  <span className="sm">{k.made.name}</span>
-                </span>
-                <span className="v">
-                  <span>{k.made.value}</span>
-                  <span className="ao-dx-btn">{k.made.copy}</span>
-                </span>
-                <span className="ao-dx-acc">
-                  <span>{k.made.area}</span>
-                  <Seg levels={s.levels} on={1} />
-                </span>
-                <small>{k.made.note}</small>
-              </div>
+                </ExampleRow>
+              );
+            })}
+            <div className="ao-dx-made">
+              <span className="ao-dx-ph">
+                <b>{k.made.title}</b>
+                <span className="sm">{k.made.name}</span>
+              </span>
+              <span className="v">
+                <span>{k.made.value}</span>
+                <PicturePress className="ao-dx-btn">{k.made.copy}</PicturePress>
+              </span>
+              <span className="ao-dx-acc">
+                <span aria-hidden="true">{k.made.area}</span>
+                <Seg label={k.made.area} levels={s.levels} on={1} />
+              </span>
+              <small>{k.made.note}</small>
             </div>
-          </div>
-          <div aria-label={s.callsAlt} className="ao-dx-pane" role="img">
-            <div aria-hidden="true" className="contents">
-              <div className="ao-dx-ph">
-                <b>{c.title}</b>
-                <span className="ao-dx-chip">{c.chip}</span>
+          </ExamplePicture>
+          <ExamplePicture className="ao-dx-pane" label={s.callsAlt}>
+            <div className="ao-dx-ph">
+              <b>{c.title}</b>
+              <span className="ao-dx-chip">{c.chip}</span>
+            </div>
+            <div className="ao-dx-erl">
+              <div aria-hidden="true" className="ao-dx-erh">
+                <span>{c.columns.method}</span>
+                <span>{c.columns.endpoint}</span>
+                <span>{c.columns.needs}</span>
+                <span className="r">{c.columns.key}</span>
               </div>
-              <div className="ao-dx-erl">
-                <div className="ao-dx-erh">
-                  <span>{c.columns.method}</span>
-                  <span>{c.columns.endpoint}</span>
-                  <span>{c.columns.needs}</span>
-                  <span className="r">{c.columns.key}</span>
-                </div>
-                {c.rows.map((r, i) => (
-                  <div
+              {c.rows.map((r, i) => {
+                const key = (
+                  <ToneChip mark={r.key.tone === "none" ? "minus" : undefined} tone={r.key.tone}>
+                    {r.key.text}
+                  </ToneChip>
+                );
+                return (
+                  <ExampleRow
                     className={cn("ao-dx-er", i === 3 && "ao-dx-xs")}
+                    detail={
+                      <dl>
+                        <dt>{c.columns.method}</dt>
+                        <dd className="font-mono">{r.method}</dd>
+                        <dt>{c.columns.endpoint}</dt>
+                        <dd className="font-mono break-all">{r.path}</dd>
+                        <dt>{c.columns.needs}</dt>
+                        <dd>{r.needs}</dd>
+                        <dt>{c.columns.key}</dt>
+                        <dd>{key}</dd>
+                      </dl>
+                    }
                     key={`${r.method}${r.path}`}
+                    title={`${r.method} ${r.path}`}
                   >
                     <span className={cn("ao-dx-meth", r.write && "w")}>{r.method}</span>
                     <span className="ao-dx-path2">{r.path.replaceAll("/", "/\u200b")}</span>
                     <span className="ao-dx-need">{r.needs}</span>
-                    <span className="st-c">
-                      <ToneChip
-                        mark={r.key.tone === "none" ? "minus" : undefined}
-                        tone={r.key.tone}
-                      >
-                        {r.key.text}
-                      </ToneChip>
-                    </span>
-                  </div>
-                ))}
-              </div>
-              <div className="ao-dx-scopes">
-                <b>{c.setTitle}</b>
-                {c.scopes.map((sc) => (
-                  <span className="ao-dx-acc" key={sc.area}>
-                    <span>{sc.area}</span>
-                    <Seg levels={s.levels} on={sc.level} />
-                  </span>
-                ))}
-              </div>
-              <p className="ao-dx-notice">{c.notice}</p>
+                    <span className="st-c">{key}</span>
+                  </ExampleRow>
+                );
+              })}
             </div>
-          </div>
+            <div className="ao-dx-scopes">
+              <b>{c.setTitle}</b>
+              {c.scopes.map((sc) => (
+                <span className="ao-dx-acc" key={sc.area}>
+                  <span aria-hidden="true">{sc.area}</span>
+                  <Seg label={sc.area} levels={s.levels} on={sc.level} />
+                </span>
+              ))}
+            </div>
+            <p className="ao-dx-notice">{c.notice}</p>
+          </ExamplePicture>
         </div>
       </div>
     </section>
@@ -278,32 +315,47 @@ export function DevApiWebhooks({ section: s }: SectionProps<AoDevApiWebhooksSect
           <Head eyebrow={s.label} id={id} mark={s.titleMark} title={s.title ?? ""} />
           <p className="ld-lead text-muted">{s.body}</p>
         </div>
-        <div aria-label={s.alt} className="ao-dx-rail" role="img">
-          <div aria-hidden="true" className="contents">
-            <div className="ao-dx-rhead">
-              <span>{s.columns.event}</span>
-              <span>{s.columns.attempts}</span>
-              <span>{s.columns.state}</span>
-            </div>
-            {s.rows.map((r) => (
+        <ExamplePicture className="ao-dx-rail" label={s.alt}>
+          <div aria-hidden="true" className="ao-dx-rhead">
+            <span>{s.columns.event}</span>
+            <span>{s.columns.attempts}</span>
+            <span>{s.columns.state}</span>
+          </div>
+          {s.rows.map((r) => {
+            const state = <ToneChip tone={r.state.tone}>{r.state.text}</ToneChip>;
+            const track = (
+              <span aria-hidden="true" className="ao-dx-track">
+                {r.attempts.map((a, i) => (
+                  <i className={a === "none" ? undefined : a} key={i} />
+                ))}
+              </span>
+            );
+            return (
               <div className="ao-dx-rr" key={r.event}>
-                <span className="ao-dx-ev">
+                {/* the event opens its detail: what it carried, its attempts and its state */}
+                <ExampleRow
+                  className="ao-dx-ev"
+                  detail={
+                    <span className="flex flex-col items-start gap-2.5">
+                      <span className="text-muted">{r.meta}</span>
+                      {track}
+                      {state}
+                    </span>
+                  }
+                  title={r.event}
+                >
                   <b>{r.event}</b>
                   <small>{r.meta}</small>
-                </span>
-                <span className="ao-dx-track">
-                  {r.attempts.map((a, i) => (
-                    <i className={a === "none" ? undefined : a} key={i} />
-                  ))}
-                </span>
+                </ExampleRow>
+                {track}
                 <span className="ao-dx-ract">
-                  <ToneChip tone={r.state.tone}>{r.state.text}</ToneChip>
-                  {r.replay ? <span className="ao-dx-btn">{r.replay}</span> : null}
+                  {state}
+                  {r.replay ? <PicturePress className="ao-dx-btn">{r.replay}</PicturePress> : null}
                 </span>
               </div>
-            ))}
-          </div>
-        </div>
+            );
+          })}
+        </ExamplePicture>
         <ul className="ao-dx-stats">
           {s.stats.map((t) => (
             <li className="ao-dx-stat3" key={t.big}>
@@ -331,39 +383,60 @@ export function DevApiRequests({ section: s }: SectionProps<AoDevApiRequestsSect
           <Points items={s.points} />
         </div>
         <div className="ao-dx-rcol">
-          <div aria-label={s.logAlt} className="ao-dx-log" role="img">
-            <div aria-hidden="true" className="contents">
-              <div className="ao-dx-ph">
-                <b>{l.title}</b>
-                <span className="sm">{l.count}</span>
-              </div>
-              <table>
-                <thead>
-                  <tr>
-                    <th>{l.columns.time}</th>
-                    <th>{l.columns.request}</th>
-                    <th>{l.columns.answer}</th>
-                    <th className="r">{l.columns.took}</th>
-                  </tr>
-                </thead>
-                <tbody>
-                  {l.rows.map((r) => (
+          <ExamplePicture className="ao-dx-log" label={s.logAlt}>
+            <div className="ao-dx-ph">
+              <b>{l.title}</b>
+              <span className="sm">{l.count}</span>
+            </div>
+            <table>
+              <thead>
+                <tr>
+                  <th scope="col">{l.columns.time}</th>
+                  <th scope="col">{l.columns.request}</th>
+                  <th scope="col">{l.columns.answer}</th>
+                  <th className="r" scope="col">
+                    {l.columns.took}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {l.rows.map((r) => {
+                  const answer = <ToneChip tone={r.answer.tone}>{r.answer.text}</ToneChip>;
+                  return (
                     <tr key={r.time}>
                       <td className="num">{r.time}</td>
                       <td>
-                        <span className="rq">{r.request}</span>
-                        <small>{r.key}</small>
+                        {/* the request opens its detail: when, the key, the answer, how long */}
+                        <ExampleRow
+                          className="ao-dx-rqb"
+                          detail={
+                            <>
+                              <span className="font-mono break-all">{r.request}</span>
+                              <span className="text-muted">{r.key}</span>
+                              <dl>
+                                <dt>{l.columns.time}</dt>
+                                <dd className="tabular-nums">{r.time}</dd>
+                                <dt>{l.columns.answer}</dt>
+                                <dd>{answer}</dd>
+                                <dt>{l.columns.took}</dt>
+                                <dd className="tabular-nums">{r.took}</dd>
+                              </dl>
+                            </>
+                          }
+                          title={r.request}
+                        >
+                          <span className="rq">{r.request}</span>
+                          <small>{r.key}</small>
+                        </ExampleRow>
                       </td>
-                      <td>
-                        <ToneChip tone={r.answer.tone}>{r.answer.text}</ToneChip>
-                      </td>
+                      <td>{answer}</td>
                       <td className="r num">{r.took}</td>
                     </tr>
-                  ))}
-                </tbody>
-              </table>
-            </div>
-          </div>
+                  );
+                })}
+              </tbody>
+            </table>
+          </ExamplePicture>
           <div className="ao-dx-two">
             <div aria-label={s.answerAlt} className="ao-dx-codeb" role="img">
               <div aria-hidden="true" className="contents">

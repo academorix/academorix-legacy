@@ -146,30 +146,32 @@ export function structureProblems(raw: unknown): string[] {
   sameKeys("trial", b.trial, Object.keys(CODE_CATALOGUE_BOOK.trial), out);
   if (isObj(b.foundingOffers))
     for (const [k, o] of Object.entries(b.foundingOffers)) {
+      // ACA-2135: the terms are Ops-global settings; a version names the offer and its months and
+      // places (a version from before then may still carry its old price list: it parses).
       if (
         !isObj(o) ||
-        !Array.isArray(o.prices) ||
+        typeof o.plan !== "string" ||
         typeof o.maxGrants !== "number" ||
         typeof o.lockMonths !== "number"
       )
-        out.push(
-          `foundingOffers.${k} needs plan, prices, lockMonths, maxGrants and grantableUntil`,
-        );
+        out.push(`foundingOffers.${k} needs plan, lockMonths and maxGrants`);
     }
   else out.push("foundingOffers is missing");
   return out;
 }
 
 /**
- * Whether billing (tenancy) already reads plan prices, the founding offer and the trial from the
- * resolver. FALSE today: tenancy charges plan prices from `PRICE_BOOK_VERSIONS`
- * (`@academorix/domain` price-books), the founding offer and its lock from `FOUNDING_OFFERS`, and
- * the trial from `TRIAL_DAYS`. Until it is true, `chargedFromCodeProblems` keeps those parts of a
- * version equal to what is charged, so a site price and a charged price can never differ even if
- * the flag is turned on. Flip it in the same change that rewires those readers (README, "Before
- * the flag").
+ * Whether billing (tenancy) reads plan prices and the trial from the stored catalogue: TRUE since
+ * ACA-1543 (move 1). Tenancy takes them from `billingCatalogueFrom` (@academorix/domain), made of
+ * the approved versions this service hands over (`billing-catalogue.ts`), with the code's price
+ * books and trial as the seed and the fallback. The founding offer is charged from its Ops-global
+ * settings (ACA-2135), never from a version: a version only names it, and the public catalogue shows
+ * the live terms over it. With it true, `chargedFromCodeProblems` no longer pins a version's plan
+ * prices and trial length to the code, because billing charges what the version says (the rest of
+ * the trial is still enforced from the code). It stays a parameter so the guard (and its tests) can
+ * still be run in the old mode.
  */
-export const BILLING_READS_RESOLVER = false;
+export const BILLING_READS_RESOLVER = true;
 
 /**
  * Parts of a version that billing still takes from the code, so a version may not change them yet
@@ -181,8 +183,20 @@ export function chargedFromCodeProblems(
   at: Date = new Date(),
   readsResolver: boolean = BILLING_READS_RESOLVER,
 ): string[] {
-  if (readsResolver) return [];
   const out: string[] = [];
+  if (readsResolver) {
+    // Billing reads the trial's length only; the rest of the trial (plan, card, hold, hard stop,
+    // allowances) is still enforced from the code by other readers.
+    const { days, ...rest } = book.trial;
+    if (!Number.isInteger(days) || days < 1 || days > 90)
+      out.push("charged: the trial's length must be a whole number of days from 1 to 90");
+    const { days: _codeDays, ...codeRest } = CODE_CATALOGUE_BOOK.trial;
+    if (!sameJson(rest, codeRest))
+      out.push(
+        "charged: only the trial's length may differ from the code; the rest is enforced from the code",
+      );
+    return out;
+  }
   const v = priceBookVersionAt(at).version;
   for (const plan of ACADEMY_PLAN_IDS)
     for (const currency of CATALOGUE_CURRENCIES) {
@@ -195,7 +209,7 @@ export function chargedFromCodeProblems(
     }
   if (!sameJson(book.foundingOffers, CODE_CATALOGUE_BOOK.foundingOffers))
     out.push(
-      "charged: the founding offers are enforced from the code (price, lock, cap, deadline) and cannot differ from it yet",
+      "charged: the founding offer is enforced from its Ops settings (free months, price, places, notice) and a version cannot differ from their defaults yet",
     );
   if (!sameJson(book.trial, CODE_CATALOGUE_BOOK.trial))
     out.push("charged: the trial is enforced from the code and cannot differ from it yet");

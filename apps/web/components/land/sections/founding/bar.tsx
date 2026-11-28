@@ -1,6 +1,7 @@
 "use client";
 
 import { Xmark } from "@gravity-ui/icons";
+import { Button, Tooltip } from "@heroui/react";
 import { useSyncExternalStore } from "react";
 
 import { More } from "../../kit/base";
@@ -33,7 +34,8 @@ let dismissedHere = false;
 /**
  * The founding announcement bar (client part of `home-bar.tsx`): slim and dark, never lime, one
  * sentence, the places clause only when the server returned a number, a link and a close button.
- * Closing hides it in this browser until the offer changes; past the closing instant it is gone.
+ * Closing hides it in this browser until the offer changes; past its end instant (when it has one)
+ * it is gone.
  */
 export function FoundingBarView({
   chip,
@@ -89,15 +91,19 @@ export function FoundingBarView({
           {link.label}
         </More>
       </p>
-      <button
-        aria-label={dismiss}
-        className="fd-x hover:bg-default active:scale-[0.97] active:bg-surface-tertiary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus motion-reduce:active:scale-100"
-        title={dismiss}
-        type="button"
-        onClick={close}
-      >
-        <Xmark aria-hidden="true" />
-      </button>
+      <Tooltip delay={400}>
+        <Button
+          isIconOnly
+          aria-label={dismiss}
+          className="fd-x"
+          size="sm"
+          variant="ghost"
+          onPress={close}
+        >
+          <Xmark aria-hidden="true" />
+        </Button>
+        <Tooltip.Content>{dismiss}</Tooltip.Content>
+      </Tooltip>
     </div>
   );
 }

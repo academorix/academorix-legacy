@@ -58,13 +58,24 @@ export function operatorActionIntent(input: {
   recipientUserId: string;
   /** `<action>:<operator-log id or key>`: one notice per action. */
   dedupeKey: string;
-  action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+  action:
+    | "trial_extended"
+    | "plan_changed"
+    | "credit_applied"
+    | "went_live"
+    | "requirement_approved"
+    | "requirement_changes"
+    | "founding_first_charge";
+  /** The requirement key for `requirement_*` (a system word such as `trade_licence`). */
+  requirement?: string;
   plan?: string;
   trialEndsAt?: Iso;
   amountMinor?: number;
   currency?: string;
   at: Iso;
 }): NotificationIntent {
+  // The item's name in a sentence: `trade_licence` → "trade licence". Never the reviewer's reason (free text).
+  const item = (input.requirement ?? "requirement").replace(/_/g, " ");
   const copy = {
     trial_extended: {
       title: "Your free trial was extended",
@@ -89,6 +100,27 @@ export function operatorActionIntent(input: {
       title: "Your academy is live",
       body: "Families now receive your notifications by push and email.",
     },
+    requirement_approved: {
+      title: "A requirement was approved",
+      body: clip(`Academorix approved your ${item}.`),
+    },
+    requirement_changes: {
+      title: "A requirement needs your attention",
+      body: clip(`Academorix needs changes to your ${item}. Open Requirements to see what to do.`),
+    },
+    // ACA-2135: a founding academy's free months end; `trialEndsAt` is that day (the first charge
+    // when a card is on file). It asks for a card: without one nothing is charged and the academy
+    // turns read-only on that day until a plan is paid.
+    founding_first_charge: {
+      title: "Add a card before your founding free months end",
+      body: input.trialEndsAt
+        ? `Your free months end on ${input.trialEndsAt.slice(0, 10)}. To keep your plan, add a card in billing before then: the first charge at its list price${
+            input.amountMinor && input.currency
+              ? ` (${formatMoney({ amountMinor: input.amountMinor, currency: input.currency })})`
+              : ""
+          } is taken that day. Nothing is charged before it, and without a card nothing is charged at all: the academy turns read-only until you choose a plan.`
+        : "Your founding free months end soon. Add a card in billing to keep your plan; without one nothing is charged and the academy turns read-only.",
+    },
   }[input.action];
   return notificationIntent("account", "operator_action", {
     recipientUserId: input.recipientUserId,
@@ -97,6 +129,7 @@ export function operatorActionIntent(input: {
     ...copy,
     data: {
       action: input.action,
+      ...(input.requirement ? { requirement: input.requirement } : {}),
       ...(input.plan ? { plan: input.plan } : {}),
       ...(input.trialEndsAt ? { trialEndsAt: input.trialEndsAt } : {}),
       ...(input.amountMinor ? { amountMinor: input.amountMinor } : {}),
@@ -612,6 +645,38 @@ export function organizationMemberIntent(input: {
         : "You no longer see that organization's academies.",
     data: { change: input.change, ...(input.role ? { role: input.role } : {}) },
   });
+}
+
+/** The words for a requirement kind in a notice (ACA-2444); an unknown kind reads "document". */
+const REQUIREMENT_KIND_WORDS: Readonly<Record<string, string>> = {
+  trade_licence: "trade licence",
+  proof_of_address: "proof of address",
+  background_check: "background check",
+  sms_sender_letter: "sender name letter",
+};
+
+/**
+ * Academorix asked the academy for a document (ACA-2444): one notice per owner / admin, in-app and
+ * email. The kind only: never a value, a document or the reviewer's reason (free text that could
+ * carry personal data stays in the audit log).
+ */
+export function requirementRequestedIntents(input: {
+  requirementId: string;
+  kind: string;
+  recipientUserIds: readonly string[];
+  at: Iso;
+}): NotificationIntent[] {
+  const what = REQUIREMENT_KIND_WORDS[input.kind] ?? "document";
+  return [...new Set(input.recipientUserIds)].map((recipientUserId) =>
+    notificationIntent("account", "requirement_requested", {
+      recipientUserId,
+      dedupeKey: `requirement-requested:${input.requirementId}:${recipientUserId}`,
+      createdAt: input.at,
+      title: `Document needed: ${what}`,
+      body: "Academorix asked your academy for a document. Open Settings, then Requirements, to send it.",
+      data: { requirementId: input.requirementId, kind: input.kind },
+    }),
+  );
 }
 
 /** A transfer to another team was requested or decided: the team name only. */

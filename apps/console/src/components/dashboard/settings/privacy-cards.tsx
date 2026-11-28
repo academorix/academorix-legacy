@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import { isApiError } from "@academorix/api";
 import {
   useAcademyClosure,
@@ -10,6 +11,7 @@ import {
 import {
   DATA_REGION_HELP_URL,
   DEFAULT_RETENTION,
+  RETENTION_WINDOWS,
   VISITOR_RETENTION_DAYS,
   dataRegion,
   dataRegionHosting,
@@ -28,6 +30,7 @@ import { formatDate } from "../format";
 import { EntityCombobox } from "../pickers";
 import { ReasonDialog } from "../reason-dialog";
 import { ErrorNote, RowsSkeleton } from "../ui";
+import { ErasureProgress } from "./erasure-progress";
 import { SettingsRow, SettingsRows } from "./kit";
 
 /*
@@ -58,14 +61,7 @@ export function DataRegionRows() {
           <>
             {t("console.settings.privacy.regionRowBody")}
             {hosting ? ` ${hosting.note}` : ""}{" "}
-            <a
-              className="text-link underline-offset-4 hover:underline"
-              href={DATA_REGION_HELP_URL}
-              rel="noreferrer"
-              target="_blank"
-            >
-              {t("dataRegion.helpLink")}
-            </a>
+            <ExternalLink href={DATA_REGION_HELP_URL}>{t("dataRegion.helpLink")}</ExternalLink>
           </>
         }
         label={t("dataRegion.storedIn")}
@@ -168,6 +164,10 @@ export function DataExportBody() {
  */
 export function CloseAcademyBody() {
   const { t } = useI18n();
+  // The registry default of `retention.academy.erasureGraceDays`: the same number the notice states.
+  const period = t("retention.period.days", {
+    count: RETENTION_WINDOWS["retention.academy.erasureGraceDays"].default,
+  });
   const academy = useTenant().tenant?.name ?? "";
   const closure = useAcademyClosure();
   const close = useCloseAcademy();
@@ -187,10 +187,20 @@ export function CloseAcademyBody() {
   const c = closure.data;
 
   if (c.status === "erased")
-    return <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted">{t("console.settings.privacy.close.erased")}</p>
+        <ErasureProgress closure={c} />
+      </div>
+    );
 
   if (c.status === "erasing")
-    return <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>;
+    return (
+      <div className="space-y-3">
+        <p className="type-small text-muted">{t("console.settings.privacy.close.erasing")}</p>
+        <ErasureProgress closure={c} />
+      </div>
+    );
 
   if (c.status === "closing")
     return (
@@ -200,6 +210,7 @@ export function CloseAcademyBody() {
             date: c.eraseAfter ? formatDate(c.eraseAfter) : "",
           })}
         </p>
+        <ErasureProgress closure={c} />
         <Button
           isPending={cancel.isPending}
           variant="secondary"
@@ -217,7 +228,9 @@ export function CloseAcademyBody() {
 
   return (
     <div className="space-y-3">
-      <p className="type-small text-muted">{t("console.settings.privacy.close.body")}</p>
+      <p className="type-small text-muted">
+        {t("console.settings.privacy.close.body", { period })}
+      </p>
       <Button
         variant="danger"
         onPress={() => {
@@ -228,7 +241,7 @@ export function CloseAcademyBody() {
         {t("console.settings.privacy.close.action")}
       </Button>
       <ReasonDialog
-        body={t("console.settings.privacy.close.confirmBody")}
+        body={t("console.settings.privacy.close.confirmBody", { period })}
         confirmLabel={t("console.settings.privacy.close.action")}
         extra={
           // A fresh second factor (lib/step-up.ts); the server decides whether it is needed.
@@ -246,7 +259,7 @@ export function CloseAcademyBody() {
         onConfirm={async (name) => {
           if (code.trim()) await stepUp.mutateAsync({ code: code.trim() });
           await close.mutateAsync({ academyName: name });
-          notify.success(t("console.settings.privacy.close.started"));
+          notify.success(t("console.settings.privacy.close.started", { period }));
         }}
         onOpenChange={setConfirm}
       />

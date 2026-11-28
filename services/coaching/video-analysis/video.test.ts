@@ -1,7 +1,7 @@
 import { newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, files, safety, video_analysis } from "~encore/clients";
+import { config, files, identity, safety, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { MetricReadingRow } from "../development/entities";
@@ -21,6 +21,7 @@ import { onConsentChanged, runRetention } from "./internal";
 import { getOrm } from "./orm";
 import { BATCH_UNAVAILABLE } from "./batch-config";
 import { LocalFakeRunner, runnerFor } from "./runner";
+import { SAMPLE_RUNNER } from "./sample-result";
 import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 
 /*
@@ -28,8 +29,9 @@ import { setAi, setTenantFlag, videoWorld, type VideoWorld } from "./test-world"
  * fixture's team starts and reviews; the upload is private and signed; the local fake runs the job
  * end to end (never metered: the fake costs nothing; a real runner reserves Video Analytics videos,
  * allowance.test.ts and batch.test.ts); athletes without video consent stay unidentified
- * and get no numbers; numbers reach development only after approval and above the confidence
- * threshold; families see their own child only; a withdrawal unlinks and deletes; raw video is
+ * and get no numbers; nothing reaches development before approval, and the fake's sample result
+ * never does (a real engine's approved, confident numbers do: stats.test.ts); families see their
+ * own child only; a withdrawal unlinks and deletes; raw video is
  * purged after 30 days; "batch" without its GPU stack, and any unknown runner, is refused.
  */
 
@@ -161,6 +163,12 @@ describe("coach review", () => {
     expect(m.videoState).toBe("stored");
     expect(Date.parse(m.retentionUntil!) - Date.parse(m.uploadedAt!)).toBe(30 * 86_400_000);
     expect(m.job).toMatchObject({ runner: "fake", status: "succeeded", gpuSeconds: 900 });
+    // The fake's fixed result is marked a sample on every read of it (G-15): the match, the
+    // identities and stats, and the events timeline.
+    expect(m.sample).toBe(true);
+    expect((await video_analysis.videoMatch({ id: matchId }, as())).sample).toBe(true);
+    expect((await video_analysis.matchIdentities({ id: matchId }, as())).sample).toBe(true);
+    expect((await video_analysis.videoEvents({ id: matchId }, as())).sample).toBe(true);
     // Paid in Video Analytics videos, never in credits (and the fake is never metered): the GPU
     // seconds stay on the job for cost tracking only.
     expect(m.job!.credits).toBe(0);
@@ -213,7 +221,7 @@ describe("coach review", () => {
     expect(after.identities.every((x) => x.athleteId !== w.p[0])).toBe(true);
   });
 
-  it("numbers reach development only after approval and above the confidence threshold", async () => {
+  it("a sample result never reaches development, before or after approval", async () => {
     const set = (trackId: string, athleteId: string | null) =>
       video_analysis.setTrackIdentity(
         { idempotencyKey: idem(), id: matchId, trackId, athleteId },
@@ -258,11 +266,13 @@ describe("coach review", () => {
     // Linked, consented athletes keep their numbers.
     expect(after.metrics.some((x) => x.trackId === "t2")).toBe(true);
     expect(after.metrics.some((x) => x.trackId === "t4")).toBe(true);
-    const confidentT2 = VIDEO_FAKE_RESULT_V1.metrics.filter(
-      (x) => x.trackId === "t2" && x.confidence >= 0.7,
-    ).length;
-    expect(confidentT2).toBeGreaterThan(0);
-    expect(await readings(w.p[3]!)).toHaveLength(confidentT2);
+    // The demo engine's numbers stay here, labelled "Sample result" (G-15): P3 has confident
+    // ones, yet no development reading and so no PlayerCard suggestion.
+    expect(
+      VIDEO_FAKE_RESULT_V1.metrics.some((x) => x.trackId === "t2" && x.confidence >= 0.7),
+    ).toBe(true);
+    expect(m.sample).toBe(true);
+    expect(await readings(w.p[3]!)).toHaveLength(0);
     expect(await readings(w.p[4]!)).toHaveLength(0);
   });
 
@@ -271,6 +281,8 @@ describe("coach review", () => {
     expect(g3.matches).toHaveLength(1);
     expect(g3.matches[0]!.athletes.map((x) => x.athleteId)).toEqual([w.p[3]]);
     expect(g3.matches[0]!.athletes[0]!.metrics.every((x) => x.confident)).toBe(true);
+    // A family sees the "Sample result" label on the demo engine's numbers too (G-15).
+    expect(g3.matches[0]!.sample).toBe(true);
     // P4's numbers were all below the threshold: nothing to show; P0 was never identified.
     for (const who of [w.g4, w.guardian])
       expect(
@@ -285,6 +297,38 @@ describe("coach review", () => {
     expect(coach.matches[0]!.athletes.map((x) => x.athleteId).sort()).toEqual(
       [w.p[2]!, w.p[3]!].sort(),
     );
+  });
+
+  it("the family footnote names who shared the numbers: the approver's name, nothing else", async () => {
+    const g3 = { authData: w.g3 };
+    // The world's coach has no identity account: no name, the footnote says "shared on <date>".
+    const before = await video_analysis.videoSummary({ fixtureId: w.fixtureId }, g3);
+    expect(before.matches[0]!.sharedBy).toBeNull();
+    const u = await identity.createUser({
+      email: `vid-coach-${idem()}@example.test`,
+      name: "Maya Coach",
+      password: null,
+      givenName: "Maya",
+      familyName: "Coach",
+    });
+    const id = before.matches[0]!.matchId;
+    const setApprover = async (userId: string | null) =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+        const row = await em.findOneOrFail(VideoMatchRow, { id: id as never });
+        const was = row.approvedBy as string | null;
+        row.approvedBy = userId as never;
+        await em.flush();
+        return was;
+      });
+    const was = await setApprover(u.userId);
+    try {
+      const after = await video_analysis.videoSummary({ fixtureId: w.fixtureId }, g3);
+      expect(after.matches[0]!.sharedBy).toBe("Maya Coach");
+      // Name only: the directory's email never reaches the family.
+      expect(JSON.stringify(after)).not.toContain("@example.test");
+    } finally {
+      await setApprover(was);
+    }
   });
 
   it("a result is loaded once and must match the shared schema", async () => {
@@ -324,6 +368,14 @@ describe("coach review", () => {
   });
 
   it("a consent withdrawal unlinks the tracks and deletes the derived numbers", async () => {
+    // Before: the track is linked and has derived numbers, so the change below is real.
+    const before = await rows();
+    expect(before.identities.find((x) => x.trackId === "t2")!.athleteId).toBe(w.p[3]);
+    expect(before.metrics.filter((x) => x.trackId === "t2").length).toBeGreaterThan(0);
+    // setConsent publishes `consent-changed`, and the real subscription (`_consentChanged`) can
+    // run the same purge before or while the direct call below does. The purge is idempotent, so
+    // the direct call is the awaited completion: whichever path unlinked, the state after it is
+    // final, and the unlink count of a single call is 0 or 1 (never asserted as exactly 1).
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: w.p[3]!, kind: "video_analysis", granted: false },
       { authData: w.g3 },
@@ -337,7 +389,7 @@ describe("coach review", () => {
       granted: false,
       occurredAt: new Date().toISOString(),
     });
-    expect(r.unlinked).toBe(1);
+    expect(r.unlinked).toBeLessThanOrEqual(1);
     const after = await rows();
     expect(after.identities.find((x) => x.trackId === "t2")!.athleteId).toBeNull();
     expect(after.metrics.filter((x) => x.trackId === "t2")).toHaveLength(0);
@@ -379,6 +431,8 @@ describe("coach review", () => {
 describe("the runner seam", () => {
   it("the fake runs; batch is refused without its GPU stack; anything else is refused", () => {
     expect(runnerFor("fake")).toBeInstanceOf(LocalFakeRunner);
+    // The marker's rule names the fake by the same name the runner carries.
+    expect(new LocalFakeRunner().name).toBe(SAMPLE_RUNNER);
     // No batch runtime under `encore test` (no callback secret, no GPU stack for "test").
     expect(() => runnerFor("batch")).toThrow(BATCH_UNAVAILABLE);
     expect(() => runnerFor("gpu-cloud")).toThrow(/not a runner/);

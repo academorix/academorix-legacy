@@ -21,9 +21,16 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `GET /video/matches?fixtureId=` | coach | the fixture's match |
 | `GET /video/matches/:id` | coach | status, job, credits per match minute |
 | `POST /video/matches/:id/upload` | coach | signed multipart upload into the private `match_video` slot |
-| `POST /video/matches/:id/uploaded` | coach | completes the upload, starts the workflow (runner must be `"fake"`) |
+| `POST /video/matches/:id/uploaded` | coach | completes the upload, starts the workflow with the runner the global flag names (`fake`, `rfdetr` on a developer machine, `batch` only where its GPU stack, secret and allowance exist) |
 | `GET /video/matches/:id/identities` | coach | tracks, suggestions, metrics with confidence, roster with consent |
 | `PUT /video/matches/:id/identities/:trackId` | coach | link / clear a track (consented roster athletes only) |
+| `GET /video/matches/:id/events` | coach | the review timeline: events in time order, our side's tracks, whether edits are open |
+| `POST /video/matches/:id/events` | coach | add an event the run missed (review only; kind, time, position, optional track of our side) |
+| `PATCH /video/matches/:id/events/:eventId` | coach | correct an event's kind, time, track or position (review only) |
+| `DELETE /video/matches/:id/events/:eventId` | coach | remove an event that was not real (review only); it stays 30 days so it can come back |
+| `POST /video/matches/:id/events/:eventId/restore` | coach | bring back an event removed in the last 30 days (Undo) |
+| `POST /video/matches/:id/cancel` | coach | cancel the run that is going; the match is failed again (nothing is told to the coach) |
+| `POST /video/matches/:id/retry` | coach | try a failed analysis again (raw video still kept; at most three jobs per match) |
 | `POST /video/matches/:id/approve` | coach | "Review and share": confident numbers to development |
 | `DELETE /video/matches/:id` | coach | delete the analysis and its raw video |
 | `GET /video/matches/:id/calibration` | coach | the venue's calibration and the sport's landmarks (`video.analysis.calibration`) |
@@ -53,6 +60,8 @@ Coach Studio moments (`video.studioMoment`) have their own flags, on in staging,
 | `GET /video/trials/trialist` | registration reviewer | one trialist by trial candidate or registration id (next to the coach's outcome) |
 | `POST /video/trials/clips/:id/play` | registration reviewer | a five-minute signed link (consent re-checked) |
 | `GET` / `PUT /video/trials/settings` | reviewer reads, owner / admin edits | days a closed trial's clips and stats are kept (default 30) |
+| `GET /support/operator/video/runs` (support; internal `POST /internal/video/operator-runs`) | platform operators (roster + second factor) | runs per academy, failures by stable code, GPU seconds, the newest 50 runs (Ops app) |
+| `POST /support/operator/video/sample-purge` (support; internal `POST /internal/video/sample-results/purge`) | platform operators (roster `support` + fresh second factor) | removes what sample results left in development and Coach Studio (linked rows only); production reports unless owner-confirmed; ids and counts back |
 | `GET /video/jobs` | any member | the video work the caller started (analyses, highlight builds, skills attempts), newest 50, for the Activity panel |
 | `POST /video/worker/callback` | the GPU worker (signed per job, no session) | `start` (spec + presigned GET URLs), `outputs` (presigned PUT URLs), `complete` (ADR 0045) |
 | `POST /internal/video/batch/poll` | internal (cron `video-batch-poll`, every 10 min) | AWS Batch reconcile: timeouts, Batch failures, lost callbacks; sweep of settled jobs' outputs |
@@ -67,6 +76,21 @@ rows here and its `known_tenants` row.
 Cron `video-trial-retention` (daily) deletes trialists' clips and stats at the trial's purge date and
 empty trial sessions; subscriber `video-trial-consent` (on `people.trial-video-consent-changed`)
 deletes them at once on a refusal or withdrawal.
+
+## Storage, uploads and notices
+
+The raw video is a private `match_video` file slot in `platform/files`, stored by a seam
+(`video-storage.ts` there): the local fake (parts in the private `care-files` bucket, everywhere today) or the real
+S3 bucket in me-central-1, which refuses every call until `video.privacy.assessmentSigned` is on, its bucket exists
+and its secrets are set (`docs/runbooks/video-storage.md`, ADR 0041 addendum). The browser sends parts three at a time
+with retry, fresh links and resume (`packages/academorix/api/src/video-upload.ts`); the same engine serves the trial
+video and the skills clip. Deleting never needs the switch: a purge, a removed match and tenant erasure also sweep
+the real bucket whenever it is set up.
+
+The coach who started a job is told once per job (staff notices `video_analysis_ready`: in-app only; `video_analysis_failed`:
+in-app + push; kind-only copy, ids in the data, never a child, team or error text). A failed analysis shows "Try again"
+in the console (`retryMatchAnalysis`). Where an athlete id is read or written here:
+`docs/plans/video-athlete-id-map-2026-11-17.md`.
 
 ## Pipeline
 

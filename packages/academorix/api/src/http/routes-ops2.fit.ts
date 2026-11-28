@@ -113,6 +113,7 @@ export const OPS2_ROUTE_SERVES = {
   updateAiSettings: fits<Serves<Wire<"ai", "updateAiSettings">, Out<"updateAiSettings">>>(true),
   checkAiProvider: fits<Serves<Wire<"ai", "checkAiProvider">, Out<"checkAiProvider">>>(true),
   myAssistantJobs: fits<Serves<Wire<"assistant", "myAssistantJobs">, Out<"myAssistantJobs">>>(true),
+  aiProviderHealth: fits<Serves<Wire<"ai", "providerHealthLines">, Out<"aiProviderHealth">>>(true),
   myAiCredits: fits<Serves<Wire<"ai", "myAiCredits">, Out<"myAiCredits">>>(true),
   academyAiCredits: fits<Serves<Wire<"ai", "academyAiCredits">, Out<"academyAiCredits">>>(true),
   aiAllowances: fits<Serves<Wire<"ai", "aiAllowances">, Out<"aiAllowances">>>(true),
@@ -124,6 +125,8 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"support", "operatorTicketAiTriage">, Out<"operatorTicketAiTriage">>>(true),
   operatorAcademyAiHealth:
     fits<Serves<Wire<"support", "operatorAcademyAiHealth">, Out<"operatorAcademyAiHealth">>>(true),
+  operatorAssistant:
+    fits<Serves<Wire<"support", "operatorAssistant">, Out<"operatorAssistant">>>(true),
   assistantInterest:
     fits<Serves<Wire<"assistant", "assistantInterest">, Out<"assistantInterest">>>(true),
   sidekickSettings:
@@ -197,4 +200,16 @@ export const OPS2_ROUTE_SERVES = {
     fits<Serves<Wire<"assistant", "assistantWorkflows">, Out<"assistantWorkflows">>>(true),
   setAssistantWorkflow:
     fits<Serves<Wire<"assistant", "setAssistantWorkflow">, Out<"setAssistantWorkflow">>>(true),
+  assistantTermDrafts:
+    fits<Serves<Wire<"assistant", "assistantTermDrafts">, Out<"assistantTermDrafts">>>(true),
+  editAssistantTermDraft:
+    fits<Serves<Wire<"assistant", "editAssistantTermDraft">, Out<"editAssistantTermDraft">>>(true),
+  setAssistantTermDraftStatus:
+    fits<
+      Serves<Wire<"assistant", "setAssistantTermDraftStatus">, Out<"setAssistantTermDraftStatus">>
+    >(true),
+  shareAssistantTermDraft:
+    fits<Serves<Wire<"assistant", "shareAssistantTermDraft">, Out<"shareAssistantTermDraft">>>(
+      true,
+    ),
 } as const;

@@ -21,6 +21,7 @@ import { auditTarget } from "./lifecycle";
 import { notifyGrantor } from "./notify";
 import { getOrm } from "./orm";
 import { effectiveStatus, requireOperatorFlag } from "./policy";
+import { operatorReason } from "./settings-read";
 import { anyGrantPrivileged, fromAcademy, fromAccount, withPrivileged } from "./store";
 import { logOperatorAction } from "./trail";
 import { growthSeries, paymentsSummary, revenueSummary } from "./ops-metrics";
@@ -169,6 +170,8 @@ export async function paymentsOf(
       chargesEnabled: r?.connect.chargesEnabled ?? false,
       payoutsEnabled: r?.connect.payoutsEnabled ?? false,
       currentlyDueCount: r?.connect.currentlyDueCount ?? 0,
+      currentlyDue: r?.currentlyDue ?? [],
+      connectUpdatedAt: r?.connect.updatedAt ?? null,
       fees30d: r?.fees30d ?? [],
       openDisputes: r?.openDisputes ?? 0,
       nextEvidenceDueBy: r?.nextEvidenceDueBy ?? null,
@@ -307,8 +310,7 @@ async function changeTenantStatus(
   suspend: boolean,
 ): Promise<{ status: string }> {
   const a = await operatorWith("support", { stepUp: true });
-  const reason = req.reason?.trim();
-  if (!reason) throw coded.invalidArgument("support_reason_is_required", "a reason is required");
+  const reason = await operatorReason(req.reason);
   return idempotent(
     idempotencyStore,
     {
@@ -388,9 +390,7 @@ export const holdDunning = api(
   async (req: DunningHoldRequest): Promise<{ holdUntil: string | null; stage: string | null }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = req.reason?.trim();
-      if (!reason)
-        throw coded.invalidArgument("support_reason_is_required", "a reason is required");
+      const reason = await operatorReason(req.reason);
       return idempotent(
         idempotencyStore,
         {
@@ -455,9 +455,7 @@ export const resolveCountryReview = api(
   async (req: BillingReviewRequest): Promise<{ priceBook: string | null }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
-      const reason = req.reason?.trim();
-      if (!reason)
-        throw coded.invalidArgument("support_reason_is_required", "a reason is required");
+      const reason = await operatorReason(req.reason);
       return idempotent(
         idempotencyStore,
         {
@@ -549,6 +547,8 @@ export const enterGrant = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. operatorWith authorises above; a replay re-checks the grant and
+          // the session after the helper (below) before it mints a token.
           const g = await anyGrantPrivileged(req.id);
           if (!g) throw coded.notFound("support_grant_not_found", "support grant not found");
           if (effectiveStatus(g.status, g.expiresAt) !== "active")

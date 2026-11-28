@@ -62,13 +62,65 @@ export function alertState(b: {
   closedAt: string | null;
   notifiedAt?: string | null;
   handoffCompletedAt?: string | null;
+  handoffRequestedAt?: string | null;
+  handoffGaveUpAt?: string | null;
   discardedAt?: string | null;
 }): AlertState {
   // Discarded only ever applies to an alert nobody was told about (the server refuses otherwise).
   if (b.discardedAt && !b.notifiedAt) return "discarded";
+  // Asked for, the job is delivering and nobody is reached yet: "Sending to N" (0 of N), not "Not
+  // sent". Once the sweeper gave up it is "Not sent" again (Send again asks afresh).
+  if (b.notifiedAt === null && !b.closedAt && b.handoffRequestedAt && !b.handoffGaveUpAt)
+    return "sending";
   if (b.notifiedAt === null && !b.closedAt) return "not_sent";
   if (b.closedAt) return "closed";
   // Live for those already told; the rest are still being handed off (or need Send again).
   if (b.notifiedAt && b.handoffCompletedAt === null) return "sending";
   return "sent";
+}
+
+/**
+ * The roll-call of an alert in three groups, in the order staff act on them: asked for help first,
+ * then not yet heard from, then safe. Nobody is hidden: every recipient is in exactly one group.
+ */
+export function rollCallGroups<R extends { ack: { status: "safe" | "need_help" } | null }>(
+  recipients: readonly R[],
+) {
+  return {
+    help: recipients.filter((r) => r.ack?.status === "need_help"),
+    pending: recipients.filter((r) => !r.ack),
+    safe: recipients.filter((r) => r.ack?.status === "safe"),
+  };
+}
+
+export type HandoffState = "not_started" | "in_progress" | "done";
+
+/**
+ * The hand-off of the alert to its recipients (the server's job that queues a notice for each
+ * person): nothing yet, n of N told, or everyone told. Counts come from the server, never guessed.
+ */
+export function handoffState(b: {
+  notifiedAt?: string | null;
+  handoffCompletedAt?: string | null;
+}): HandoffState {
+  // Same reading as alertState: only an explicit null is "nobody told"; an answer without the
+  // fields is an older one, where every alert was sent.
+  if (b.notifiedAt === null) return "not_started";
+  return b.notifiedAt && b.handoffCompletedAt === null ? "in_progress" : "done";
+}
+
+/** Safety screens a suspended academy keeps reachable (the server still decides each call). */
+const SAFETY_PATHS = [
+  "/health/emergency",
+  "/health/pickup",
+  "/health/safeguarding",
+  "/health/incidents",
+  "/health/medical",
+  // The server keeps these two reads open while suspended (owner, 2026-11-14): consents, access logs.
+  "/health/consents",
+  "/health/access-log",
+];
+
+export function isSafetyPath(pathname: string): boolean {
+  return SAFETY_PATHS.some((p) => pathname === p || pathname.startsWith(`${p}/`));
 }

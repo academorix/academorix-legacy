@@ -7,10 +7,12 @@ import {
   StepResponse,
   type Engine,
 } from "@academorix/workflows";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
 
 import type { SendOutcome } from "./channels";
+import { recipientErased } from "./contact-members";
 import { DeliveryRow, NotificationRow, type DeliveryE, type NotificationE } from "./entities";
 import { workflowTick } from "./events";
 import { getOrm } from "./orm";
@@ -59,10 +61,18 @@ type FallbackHops = (
 ) => Promise<SendOutcome>;
 
 let hops: FallbackHops | null = null;
+let afterHop: ((em: EntityManager) => () => Promise<void>) | null = null;
 
-/** core.ts hands its hop runner (`fallbackAfterAsyncFailure`) over at load (no import cycle). */
-export function registerFallbackHops(run: FallbackHops) {
+/**
+ * core.ts hands its hop runner (`fallbackAfterAsyncFailure`) over at load (no import cycle), with
+ * the taker of the work a hop hands on until its transaction is over (`takeAfterSend`, ACA-2272).
+ */
+export function registerFallbackHops(
+  run: FallbackHops,
+  takeAfter?: (em: EntityManager) => () => Promise<void>,
+) {
   hops = run;
+  afterHop = takeAfter ?? null;
 }
 export const NO_RECEIPT = "whatsapp:no delivery receipt within 10 minutes";
 
@@ -94,11 +104,18 @@ const smsThenEmail = createStep<
     const em = ctx.tx;
     const tenantId = ctx.run.tenantID;
     if (!tenantId) return StepResponse.permanentFailure("message-fallback runs in an academy");
-    const dl = await em.findOne(DeliveryRow, { id: input.deliveryId as never });
+    // Locked, as the dispatcher's send is (ACA-2211): a member erasure waits for this hop.
+    const dl = await em.findOne(
+      DeliveryRow,
+      { id: input.deliveryId as never },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
     // Only a WhatsApp send Meta reported `failed` falls back (delivered / read / bounced /
     // already moved on are left as they are). Launch batch G: one still `sent` had no receipt
     // within 10 minutes; a timeout alone never starts a paid SMS / email send.
     if (!dl || dl.channel !== "whatsapp" || dl.status !== "failed") return StepResponse.skip();
+    // An erased member is never texted or emailed again (ACA-2211).
+    if (await recipientErased(em, dl.recipientUserId)) return StepResponse.skip();
     const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
     if (!note || note.category === "marketing") return StepResponse.skip();
     const reason = input.reason ?? dl.lastError ?? NO_RECEIPT;
@@ -110,6 +127,9 @@ const smsThenEmail = createStep<
     if (!hops) throw new Error("the fallback hop runner is not loaded yet"); // retried
     const out = await hops(em, tenantId, dl, note, new Date(), reason);
     await em.flush();
+    // ACA-2272: a notice a hop handed on (an SMS provider paused) is made outside this step, never
+    // awaited inside its transaction; it reports its own failure.
+    if (afterHop) void afterHop(em)();
     return new StepResponse({ channel: dl.channel, status: out.status });
   },
   undefined,

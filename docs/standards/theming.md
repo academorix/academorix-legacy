@@ -65,7 +65,7 @@ tests hold them equal. What is not right:
 | 3 | The run time writes `--radius`, `--field-radius`, the field edge and the fonts inline | for a branded academy the console's field edge disappears, and the Arabic font override is likely lost |
 | 4 | The console redefines `--surface-hover`, a variable HeroUI calculates | the name means one thing in HeroUI and another here |
 | 5 | Variables of ours live in an app: `--warning-text`, `--surface-selected`, `--brand-mark`, `--density-*`, `--certificate-*`, `--settings-accent-*` | not available to Ops or mobile; medal colours already differ between web and mobile |
-| 6 | The brand file's `--radius-sm` and `--radius-lg` use Tailwind's token names with fixed values | `rounded-lg` and `var(--radius-lg)` give two different sizes |
+| 6 | The brand file's `--radius-lg` uses Tailwind's token name with a fixed value (`--radius-sm` is now `var(--radius)`, the 2 px corner is `--radius-mark`: ACA-1014) | `rounded-lg` and `var(--radius-lg)` give two different sizes |
 | 7 | Fonts are declared again in the console, Ops, the landing and the Help Centre | four stacks to keep equal |
 | 8 | The same cursor block is copied into five stylesheets | five places to change |
 | 9 | Web and mobile differ: button corner 24px and 8px, card 24px and 12px, a keyline on the primary button only on mobile | one product, two looks |
@@ -176,3 +176,15 @@ The brand differs on purpose in five places:
 | The brand file stops declaring roles | R1-38, with the brand kit's owner |
 | The three gates of section 6 | R1-38 |
 | Mobile corners, keyline and medal colours brought to the same definition | with the next store release |
+
+**Where this stands (17 Nov 2026, branch `claude/console-revamp-5e9f89`, R1-38).** Done: the console's look rules
+on HeroUI and Pro parts live in the theme's component layer (`src/build/console-look.ts`, written into
+`css/roles.css`), so Ops gets them; the console stylesheet keeps one selector that reaches a part (the desktop
+app's no-select rule) and six `!important` (the reduced-motion rule). `--surface-selected`, `--surface-row-hover`,
+`--brand-mark`, `--certificate-*` and `--settings-accent-*` are theme variables (web and mobile); densities, fonts
+and the cursor block are declared once in `css/roles.css`; the console no longer redefines `--surface-hover`.
+The status soft fills have their hover partners. The run time no longer writes fonts inline: it sets
+`data-academy-font` on the root and `css/roles.css` maps each vetted font (Arabic rules keep winning); the
+pre-paint record is version 3. Gates: `test/heroui-contract.test.ts`, `apps/console/scripts/app-stylesheet-ratchet.test.mjs`,
+and the existing `test/dark-ladder.test.ts`. Open: part f (the brand file stops declaring roles) is the build
+lane's, after the owner's go; the findings table of section 2 describes the state before this work.

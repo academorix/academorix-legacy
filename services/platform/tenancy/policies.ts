@@ -17,6 +17,7 @@ import {
   type AcademyFacts,
   type PolicyKind,
 } from "./policy-templates";
+import { approvedTemplate } from "./starter-policies";
 
 /*
  * The academy's policy texts (row E10): terms, refund and privacy, each with a working Draft
@@ -281,7 +282,12 @@ export const startPolicyFromStarter = api(
           key: req.idempotencyKey,
         },
         async () => {
-          const body = starterText(kind, await academyFacts(a.tenantID));
+          // The approved record's text for the kind (counsel's), else the code's seed.
+          const body = starterText(
+            kind,
+            await academyFacts(a.tenantID),
+            await approvedTemplate(kind),
+          );
           const [row] = await withTenant(await getOrm(), a, (em) =>
             em.execute<DraftRow[]>(
               `INSERT INTO policy_drafts (tenant_id, kind, body, origin, updated_by, updated_by_name, updated_at)

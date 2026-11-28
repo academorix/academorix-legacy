@@ -1,4 +1,6 @@
 import type { PromotionKind, PromotionShownState, WebsitePromotion } from "@academorix/api";
+import { FitSegment } from "@/components/fit-segment";
+import { Panel } from "@/components/panel";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   useEndWebsitePromotion,
@@ -17,8 +19,8 @@ import {
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { type DataGridColumn } from "@heroui-pro/react/data-grid";
-import { Button, Dropdown, Label, Modal, ToggleButton, ToggleButtonGroup } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { Button, Dropdown, Label, Modal } from "@heroui/react";
+import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate } from "react-router";
 
 import { Picker } from "@/components/picker";
@@ -183,7 +185,14 @@ function PromotionsBoard({
   );
   const live = counts.live;
   const pages = useMemo(() => pageOptions(promotions), [promotions]);
-  const now = new Date();
+  // The board's clock: read in the state initialiser and then once a minute (a clock read while
+  // rendering is impure), so a board left open still moves a promotion from live to ended.
+  const [openedAt, setOpenedAt] = useState(() => Date.now());
+  useEffect(() => {
+    const tick = setInterval(() => setOpenedAt(Date.now()), 60_000);
+    return () => clearInterval(tick);
+  }, []);
+  const now = useMemo(() => new Date(openedAt), [openedAt]);
   const kindLabel = (k: PromotionKind) => c(PROMOTION_KIND_KEY[k]);
 
   const where = (p: WebsitePromotion): string => targetsText(p.targets) ?? w("allPages");
@@ -329,7 +338,7 @@ function PromotionsBoard({
     },
   ];
 
-  const win = useMemo(() => timelineWindow(Date.now()), []);
+  const win = useMemo(() => timelineWindow(openedAt), [openedAt]);
   const rows = useMemo(() => timelineRows(promotions, clashes, win), [promotions, clashes, win]);
   const firstClash = clashes[0];
 
@@ -420,10 +429,7 @@ function PromotionsBoard({
         />
       ) : null}
 
-      <section
-        aria-label={w("listTitle")}
-        className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-      >
+      <Panel aria-label={w("listTitle")} className="gap-3">
         <div className="flex flex-wrap items-center justify-between gap-2">
           <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
             <Megaphone aria-hidden className="size-4 text-accent" />
@@ -450,7 +456,7 @@ function PromotionsBoard({
             getRowId={(p) => p.id}
           />
         )}
-      </section>
+      </Panel>
 
       <EightWeeks clashes={clashes} rows={rows} win={win} />
 
@@ -499,27 +505,25 @@ function StateFilter({
       count: counts[s],
     })),
   ];
+  // Pro Segment (L21); with more than four states it is the Picker, the count in each option's text.
   return (
-    <ToggleButtonGroup
-      disallowEmptySelection
-      aria-label={w("filterByState")}
-      className="flex-wrap"
-      selectedKeys={[value]}
-      selectionMode="single"
-      size="sm"
-      onSelectionChange={(keys) => {
-        const [next] = [...keys] as (PromotionShownState | "all")[];
-        if (next !== undefined) onChange(next);
+    <FitSegment
+      ariaLabel={w("filterByState")}
+      options={items.map((i) => ({
+        id: i.id,
+        textValue: `${i.label} · ${i.count}`,
+        label: (
+          <>
+            {i.label}
+            <span className="ms-1.5 text-xs tabular-nums text-muted">{i.count}</span>
+          </>
+        ),
+      }))}
+      value={value}
+      onChange={(next) => {
+        if (next !== value) onChange(next);
       }}
-    >
-      {items.map((i, n) => (
-        <ToggleButton key={i.id} id={i.id}>
-          {n > 0 ? <ToggleButtonGroup.Separator /> : null}
-          {i.label}
-          <span className="ms-1.5 text-xs tabular-nums text-muted">{i.count}</span>
-        </ToggleButton>
-      ))}
-    </ToggleButtonGroup>
+    />
   );
 }
 
@@ -794,10 +798,7 @@ function EightWeeks({
   const ticks = timelineTicks(win);
   const first = clashes[0];
   return (
-    <section
-      aria-label={w("timelineTitle")}
-      className="space-y-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={w("timelineTitle")} className="gap-3">
       <div className="flex flex-wrap items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 font-heading text-lg font-bold uppercase">
           <Calendar aria-hidden className="size-4 text-accent" />
@@ -933,6 +934,6 @@ function EightWeeks({
           </p>
         </div>
       ) : null}
-    </section>
+    </Panel>
   );
 }

@@ -9,7 +9,7 @@ import {
   signInContextFromWire,
   stepUpFromWire,
 } from "./http/identity-wire";
-import { ApiError, isApiError, isUnauthenticated, sessionEndReason } from "./index";
+import { type ApiError, isApiError, isUnauthenticated, sessionEndReason } from "./index";
 
 /*
  * The sign-in session's services (identity, tenancy) answer in their own shapes. The bodies below are
@@ -167,6 +167,9 @@ describe("the platform's answers read into the contract", () => {
       ],
     });
     expect(out.items).toHaveLength(2);
+    // The wire does not page: one page, its length is the total, and no cursor is made up.
+    expect(out.total).toBe(2);
+    expect(out.nextCursor).toBeUndefined();
     expect(out.items[0]).toMatchObject({
       action: "session.ended_by_policy",
       actor: null,

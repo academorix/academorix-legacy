@@ -9,20 +9,11 @@ import { OpsGrid } from "@/components/ops-grid";
 import { matchesText } from "@/lib/filter";
 import { useI18n } from "@/lib/i18n";
 
-/*
- * Support access (spec 046, row 20.19 "support & audit"): every active grant a member or academy
- * gave operators, soonest expiry first. Read-only here: entering a grant and its activity trail
- * stay in the console's operator view, where every request is recorded and audited.
- */
-export function SupportScreen() {
-  const { t, format } = useI18n();
-  const q = useOperatorGrants();
-  const [search, setSearch] = useState("");
-  const shown = (q.data ?? []).filter((g) =>
-    matchesText(search, g.tenantName, g.impersonatedName, g.grantorName, g.reason),
-  );
+type I18n = ReturnType<typeof useI18n>;
 
-  const columns: DataGridColumn<OperatorGrant>[] = [
+/** The grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function grantColumns({ t, format }: Pick<I18n, "t" | "format">): DataGridColumn<OperatorGrant>[] {
+  return [
     {
       id: "academy",
       header: t("ops.tenants.col.name"),
@@ -50,13 +41,29 @@ export function SupportScreen() {
         <span>
           {g.reason}
           {g.special ? (
-            <span className="ms-2 text-xs text-warning">{t("ops.support.special")}</span>
+            <span className="ms-2 type-caption text-warning">{t("ops.support.special")}</span>
           ) : null}
         </span>
       ),
     },
     { id: "expires", header: t("ops.support.col.expires"), cell: (g) => format.date(g.expiresAt) },
   ];
+}
+
+/*
+ * Support access (spec 046, row 20.19 "support & audit"): every active grant a member or academy
+ * gave operators, soonest expiry first. Read-only here: entering a grant and its activity trail
+ * stay in the console's operator view, where every request is recorded and audited.
+ */
+export function SupportScreen() {
+  const { t, format } = useI18n();
+  const q = useOperatorGrants();
+  const [search, setSearch] = useState("");
+  const shown = (q.data ?? []).filter((g) =>
+    matchesText(search, g.tenantName, g.impersonatedName, g.grantorName, g.reason),
+  );
+
+  const columns = grantColumns({ t, format });
 
   return (
     <ListScreen

@@ -11,11 +11,15 @@ export type NavIcon =
   | "dashboard"
   | "tenants"
   | "leads"
+  | "requirements"
+  | "path"
   | "invites"
   | "subscriptions"
   | "prices"
   | "payments"
   | "flags"
+  | "settings"
+  | "policies"
   | "releases"
   | "announcements"
   | "health"
@@ -25,6 +29,8 @@ export type NavIcon =
   | "verification"
   | "operators"
   | "history"
+  | "words"
+  | "templates"
   | "ai"
   | "website";
 
@@ -35,6 +41,8 @@ export interface NavItem {
   icon: NavIcon;
   /** The roster capability this item needs; absent = every operator. */
   cap?: string;
+  /** The page's name in the breadcrumb and the tab, when it is longer than the rail's label. */
+  crumbKey?: AcademorixMessageKey;
   /**
    * The item is visible to every operator (reads are open) but, without this roster capability,
    * the sidebar shows it read-only with a lock (Website > Approvals needs `website`).
@@ -71,6 +79,13 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     items: [
       { id: "tenants", to: "/tenants", labelKey: "ops.nav.tenants", icon: "tenants" },
       { id: "leads", to: "/leads", labelKey: "ops.nav.leads", icon: "leads" },
+      { id: "salesPath", to: "/sales-path", labelKey: "ops.nav.salesPath", icon: "path" },
+      {
+        id: "requirements",
+        to: "/requirements",
+        labelKey: "ops.nav.requirements",
+        icon: "requirements",
+      },
       {
         id: "invites",
         to: "/invites",
@@ -91,6 +106,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         icon: "subscriptions",
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
+      { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
     ],
   },
@@ -159,10 +175,33 @@ export const NAV_SECTIONS: readonly NavSection[] = [
         labelKey: "ops.nav.websiteRedirects",
         icon: "website",
       },
-      // Words and Templates (boards OpsWordCatalogue, OpsStarterTemplates) belong to the
-      // academy-sites lane and are not built: they are not in the nav or the routes until that lane
-      // delivers them (`screens/website/words.tsx`, `templates.tsx` stay as the stubs to replace;
-      // the labels `ops.nav.websiteWords` / `websiteTemplates` stay in the catalogue).
+      // Words, Templates and Policies (boards OpsWordCatalogue, OpsStarterTemplates; the policy
+      // templates have no board): the academy-sites lane's screens, for operators with the website
+      // content capability; publishing needs a second one.
+      {
+        id: "words",
+        to: "/website/words",
+        labelKey: "ops.nav.words",
+        crumbKey: "ops.words.title",
+        icon: "words",
+        cap: "website_content",
+      },
+      {
+        id: "templates",
+        to: "/website/templates",
+        labelKey: "ops.nav.templates",
+        crumbKey: "ops.templates.title",
+        icon: "templates",
+        cap: "website_content",
+      },
+      {
+        id: "policies",
+        to: "/website/policies",
+        labelKey: "ops.nav.policies",
+        crumbKey: "ops.policies.title",
+        icon: "policies",
+        cap: "website_content",
+      },
       {
         id: "websiteActivity",
         to: "/website/activity",
@@ -178,6 +217,23 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // Every operator reads the flags and the release policy; changing them needs
       // `platform_config` / `releases` (the screens hide the controls, the server refuses).
       { id: "flags", to: "/flags", labelKey: "ops.nav.flags", icon: "flags" },
+      // Platform settings: every operator reads the values and the change history; changing one
+      // needs `platform_config` (the screen hides the controls, the server refuses anyway).
+      {
+        id: "platformSettings",
+        to: "/settings",
+        labelKey: "ops.nav.platformSettings",
+        icon: "settings",
+      },
+      // Starter policies: every operator reads; `platform_config` writes (the screen hides the
+      // controls, the server refuses anyway). Counsel approves outside Ops; another operator
+      // records it.
+      {
+        id: "starterPolicies",
+        to: "/starter-policies",
+        labelKey: "ops.nav.starterPolicies",
+        icon: "policies",
+      },
       { id: "releases", to: "/releases", labelKey: "ops.nav.releases", icon: "releases" },
       {
         id: "announcements",
@@ -198,8 +254,12 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     id: "ai",
     labelKey: "ops.section.ai",
     items: [
+      // The Ops assistant (ACA-1048): every operator may ask; it suggests only what their roster
+      // allows, and nothing runs until they confirm a card.
+      { id: "aiAssistant", to: "/ai/assistant", labelKey: "ops.nav.aiAssistant", icon: "ai" },
       { id: "aiSpend", to: "/ai/spend", labelKey: "ops.nav.aiSpend", icon: "ai" },
       { id: "aiFeedback", to: "/ai/feedback", labelKey: "ops.nav.aiFeedback", icon: "ai" },
+      { id: "videoRuns", to: "/ai/video-runs", labelKey: "ops.nav.videoRuns", icon: "ai" },
     ],
   },
   {
@@ -293,12 +353,14 @@ export function crumbs(pathname: string): Crumb[] {
   if (!at) return [];
   if (at.item.id === "dashboard") return [{ labelKey: at.item.labelKey }];
   const out: Crumb[] = [{ labelKey: at.section.labelKey }];
-  if (at.detail)
-    out.push({ labelKey: at.item.labelKey, to: at.item.to }, { labelKey: "ops.nav.detail" });
-  else out.push({ labelKey: at.item.labelKey });
+  const name = at.item.crumbKey ?? at.item.labelKey;
+  if (at.detail) out.push({ labelKey: name, to: at.item.to }, { labelKey: "ops.nav.detail" });
+  else out.push({ labelKey: name });
   return out;
 }
 
 /** The label for the browser tab and the phone top bar. */
-export const titleKey = (pathname: string): AcademorixMessageKey | null =>
-  locate(pathname)?.item.labelKey ?? null;
+export const titleKey = (pathname: string): AcademorixMessageKey | null => {
+  const item = locate(pathname)?.item;
+  return item ? (item.crumbKey ?? item.labelKey) : null;
+};

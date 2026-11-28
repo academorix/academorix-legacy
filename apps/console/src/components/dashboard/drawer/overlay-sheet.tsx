@@ -1,21 +1,39 @@
+import { ChevronLeft } from "@gravity-ui/icons";
+import { Button } from "@heroui/react";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import {
   cloneElement,
+  createContext,
+  useContext,
   useCallback,
   useEffect,
   useId,
   useRef,
   useState,
+  type CSSProperties,
   type ReactElement,
   type ReactNode,
 } from "react";
 
+import { useT } from "@/lib/i18n";
+import { useMediaQuery } from "../crud/use-media-query";
+import { layerSize, phoneRestPoints, replacesSecond } from "./drawer-model";
 import { shouldAskOnEscape } from "./escape-model";
 import { LayerProvider, useLayerController, useOptionalOverlayLayer } from "./layer";
-import { BOTTOM_SNAP_POINTS, OVERLAY_WIDTH, useOverlayPlacement, type OverlaySize } from "./sizes";
+import { ResizeHandle } from "./resize-handle";
+import {
+  BOTTOM_SNAP_POINTS,
+  OVERLAY_WIDTH,
+  useOverlayPlacement,
+  usePhone,
+  type OverlayPlacementOptions,
+  type OverlaySize,
+} from "./sizes";
 import { StackedOverlayProvider } from "./stacked-context";
 import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
+import { useDrawerWidth } from "./use-drawer-width";
+import { useLatest } from "@/lib/use-latest";
 
 /*
  * The one overlay primitive every drawer in the console is built from — a HeroUI Pro
@@ -29,8 +47,29 @@ import { holdOverlayGate, releaseOverlayGate } from "./transition-gate";
  *     Esc — those ask first),
  *   - sequencing: its enter/exit animation holds the transition gate, and `onExited`
  *     fires only after the exit animation,
- *   - focus: returns to whatever opened it.
+ *   - focus: returns to whatever opened it,
+ *   - the scrim (R1-39, "overlays dim the page"): 55% dark with a 6px blur, solid under reduced
+ *     transparency; ONE scrim for the whole stack (a stacked layer has a transparent backdrop and
+ *     the lower layer steps back); the page behind is inert and Escape / close / scrim close,
+ *   - the stack rule: three layers at most, two visible, the third opens as a full page,
+ *   - resize + memory: a side drawer is dragged between snaps (560 / 760 / 1040), remembered per
+ *     `kind`,
+ *   - the live preview pane (`preview`): a second panel on the page side of the drawer, no scrim
+ *     between the two, so the page's dimmed backdrop starts after the pair,
+ *   - the page presentation (`presentation="page"`, R1-116): the same route drawn as a page.
  */
+
+/** The page colour at 55% with a 6 px blur; solid under reduced transparency (ui.md "overlays dim the page"). */
+const SCRIM =
+  "bg-background/55 backdrop-blur-[6px] " +
+  "[@media(prefers-reduced-transparency:reduce)]:bg-background " +
+  "[@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none";
+
+/**
+ * A stacked layer tells the layer below how wide it is, so the one behind can keep at least
+ * 1.5rem showing beside it at any width (ui.md "Stacked drawer": the drawer underneath steps back).
+ */
+const ChildWidthContext = createContext<((width: number | null) => void) | null>(null);
 
 /** The Sheet's transition (TRANSITIONS.DURATION = 0.5s) plus a frame. */
 const EXIT_MS = 520;
@@ -68,6 +107,18 @@ export interface OverlaySheetProps {
   size?: OverlaySize;
   /** Accessible name when the content has no Sheet.Heading. */
   ariaLabel?: string;
+  /** What this drawer is ("athlete"): its resized width is remembered under it. */
+  kind?: string;
+  /** A live preview beside the drawer (side placement only; phones do not show it). */
+  preview?: ReactNode;
+  /** Width of the preview pane in px. */
+  previewWidth?: number;
+  /** "page": the same content drawn as a page (no scrim, not resizable). */
+  presentation?: "overlay" | "page";
+  /** "bottom": a bottom sheet at any width (a work surface's panels, W10). */
+  placement?: OverlayPlacementOptions["placement"];
+  /** The viewport width in px below which the sheet rises from the bottom (default 900). */
+  sheetBelow?: number;
   children: ReactNode;
 }
 
@@ -75,17 +126,32 @@ export function OverlaySheet({
   isOpen,
   onOpenChange,
   onExited,
-  size = "md",
+  size: askedSize = "md",
   ariaLabel,
+  kind,
+  preview,
+  previewWidth = 480,
+  presentation = "overlay",
+  placement: askedPlacement,
+  sheetBelow,
   children,
 }: OverlaySheetProps) {
   const id = useId();
   const parent = useOptionalOverlayLayer();
   const nested = parent !== null && parent.presentation === "overlay";
   const depth = (nested ? parent.depth : 0) + 1;
-  const placement = useOverlayPlacement();
+  const placement = useOverlayPlacement({ placement: askedPlacement, sheetBelow });
   const bottom = placement === "bottom";
+  const phone = usePhone();
+  const page = presentation === "page";
+  // The third layer opens as a full page; a page is as wide as the window.
+  const size = page ? "full" : layerSize(depth, askedSize);
   const full = size === "full";
+  const resizable = !bottom && !full && !page;
+  const drawerWidth = useDrawerWidth(kind, size === "full" ? "md" : size);
+  const wide = useMediaQuery("(min-width: 1024px)");
+  const t = useT();
+  const showPreview = Boolean(preview) && wide && !bottom && !full && !page;
 
   const sheetClose = useRef<(() => void) | undefined>(undefined);
   const captureClose = useCallback((fn: (() => void) | undefined) => {
@@ -103,7 +169,7 @@ export function OverlaySheet({
   const { layer, promptElement, promptOpen, reset } = useLayerController({
     id,
     depth,
-    presentation: "overlay",
+    presentation,
     size,
     placement,
     close,
@@ -112,8 +178,7 @@ export function OverlaySheet({
   // The element that had focus when the layer opened gets it back after the exit.
   const opener = useRef<HTMLElement | null>(null);
   const exitTimer = useRef<ReturnType<typeof setTimeout> | null>(null);
-  const onExitedRef = useRef(onExited);
-  onExitedRef.current = onExited;
+  const onExitedRef = useLatest(onExited);
 
   const finishExit = useCallback(() => {
     exitTimer.current = null;
@@ -125,7 +190,7 @@ export function OverlaySheet({
       if (el?.isConnected && (document.activeElement === document.body || !document.activeElement))
         el.focus();
     });
-  }, [id]);
+  }, [onExitedRef, id]);
 
   const wasOpen = useRef(false);
   useEffect(() => {
@@ -162,11 +227,23 @@ export function OverlaySheet({
 
   // A stacked child is open: this layer recedes.
   const [stackedOpen, setStackedOpen] = useState(false);
+  // The width of the stacked layer above, while it is open (side drawers only).
+  const [childWidth, setChildWidth] = useState<number | null>(null);
+  const reportWidth = useContext(ChildWidthContext);
+
+  // Phones (R1-15): peek, half, full; a form (or a focus sheet) rests only at full. A layer that
+  // replaces the second (the third deep) carries Back.
+  const fullHeight = layer.hasForm || full;
+  const restPoints = phone ? phoneRestPoints(fullHeight) : BOTTOM_SNAP_POINTS;
+  const replacing = phone && bottom && !page && replacesSecond(depth);
 
   const [snap, setSnap] = useState<number | string | null>(1);
-  useEffect(() => {
+  // Each opening starts at the first snap point (adjusted while rendering, not in an effect).
+  const [snapOpen, setSnapOpen] = useState(isOpen);
+  if (snapOpen !== isOpen) {
+    setSnapOpen(isOpen);
     if (isOpen) setSnap(1);
-  }, [isOpen]);
+  }
 
   // E19: Escape on a dirty layer asks instead of doing nothing. A window listener (not a handler
   // on the dialog) so it works wherever focus is, including the dialog itself or the body. Only
@@ -201,23 +278,36 @@ export function OverlaySheet({
   }, [escapeAsks, requestClose]);
 
   const Root = nested ? Sheet.NestedRoot : Sheet;
-  const width = full ? undefined : OVERLAY_WIDTH[size];
+  const width = full ? undefined : resizable ? drawerWidth.width : OVERLAY_WIDTH[size];
+  const total = (width ?? 0) + (showPreview ? previewWidth : 0);
   // Lower levels peek out ~24px per level behind a stacked layer.
   const peek = 24 * depth;
+  const side = !bottom && !page;
+  const ownWidth = full ? null : total;
+  useEffect(() => {
+    if (!reportWidth || !nested || !side || !isOpen) return;
+    reportWidth(ownWidth);
+    return () => reportWidth(null);
+  }, [reportWidth, nested, side, isOpen, ownWidth]);
+  // Covered by a stacked layer: never narrower than it, so the 1.5rem step back stays visible.
+  const coveredWidth = stackedOpen && childWidth ? Math.max(total, childWidth) : total;
+  // +1 when docked to the right (the step back moves toward the left), -1 when docked left.
+  const dir = placement === "left" ? -1 : 1;
+  const back = stackedOpen && side;
 
   return (
     <Root
-      isDismissable={!layer.isDirty}
+      isDismissable={!layer.isDirty && !page}
       // Floating panel (≈ HeroUI v2 `sm:data-[placement=right]:m-2 rounded-medium`): every
       // side placement is detached — 8px (0.5rem) inset from the viewport edges and the
       // brand radius (`--radius` × 2) on all corners. Bottom sheets stay full-width with
       // rounded top corners. Stacked layers keep their per-depth peek offset (width below).
-      isDetached={!bottom}
+      isDetached={!bottom && !page}
       isOpen={isOpen}
       placement={placement}
       {...(bottom
         ? {
-            snapPoints: [...BOTTOM_SNAP_POINTS],
+            snapPoints: [...restPoints],
             activeSnapPoint: snap,
             onActiveSnapPointChange: setSnap,
           }
@@ -229,43 +319,115 @@ export function OverlaySheet({
         onOpenChange(false);
       }}
     >
-      <Sheet.Backdrop variant={nested ? "transparent" : "opaque"}>
+      <Sheet.Backdrop
+        className={page ? "bg-background" : nested ? undefined : SCRIM}
+        variant={nested ? "transparent" : "opaque"}
+      >
         <Sheet.Content
-          className={clsx(bottom ? "w-full" : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]")}
-          data-overlay-floating={bottom ? undefined : ""}
+          className={clsx(
+            bottom
+              ? "w-full"
+              : page
+                ? "h-dvh w-screen max-w-none"
+                : "h-[calc(100dvh-1rem)] max-w-[calc(100vw-1rem)]",
+            // The layer behind steps back (Stackra's layer model): 1.5rem toward the page and a
+            // little smaller from the page-facing edge. It replaces the Sheet's own nested push.
+            // Reduced motion keeps the offset and drops only the movement.
+            // The transition stays on every side layer (not only while covered), so the layer
+            // behind also eases forward again while the top layer slides out.
+            side &&
+              "motion-safe:[transition-property:transform,translate,scale]! motion-safe:duration-500 " +
+                "motion-safe:ease-[cubic-bezier(.32,.72,0,1)] motion-reduce:[transition:none]!",
+            back && "[transform:none]! translate-x-[calc(-1.5rem*var(--drawer-dir))] scale-[.97]",
+          )}
+          data-overlay-floating={bottom || page ? undefined : ""}
           style={
             bottom
               ? undefined
-              : {
-                  width: full
-                    ? "calc(100vw - 1rem)"
-                    : `min(${width}px, calc(100vw - ${peek}px - 1rem))`,
-                }
+              : page
+                ? undefined
+                : ({
+                    width: full
+                      ? "calc(100vw - 1rem)"
+                      : `min(${coveredWidth}px, calc(100vw - ${peek}px - 1rem))`,
+                    "--drawer-dir": dir,
+                    transformOrigin: placement === "left" ? "right center" : "left center",
+                  } as CSSProperties)
           }
         >
           <Sheet.Dialog
             aria-label={ariaLabel}
             className={clsx(
-              "flex h-full flex-col shadow-overlay transition-[filter,opacity] duration-500",
-              // A layer below the active one: dimmed, not interactive (spec 056 §10).
-              stackedOpen && "pointer-events-none opacity-70 brightness-[.86] saturate-[.8]",
+              "flex h-full flex-row shadow-overlay transition-[filter] duration-500 motion-reduce:transition-none",
+              page && "shadow-none",
+              // The stacked layer on top: a floating shadow on its page-facing edge (black mix, dark
+              // in light and dark themes alike; never --foreground, which is chalk in dark), so it
+              // never meets the drawer behind at a hard seam.
+              nested &&
+                side &&
+                !stackedOpen &&
+                "[box-shadow:var(--overlay-shadow),calc(-1rem*var(--drawer-dir))_0_2.5rem_-0.75rem_color-mix(in_oklab,black_35%,transparent)]",
+              // A layer below the active one: dimmed (never see-through, so the scrim behind does
+              // not wash it white), not interactive (spec 056 §10).
+              stackedOpen && "pointer-events-none brightness-[.9]",
             )}
             inert={stackedOpen || undefined}
             data-overlay-depth={depth}
             data-overlay-size={size}
+            data-overlay-presentation={presentation}
           >
-            <div className="relative flex min-h-0 flex-1 flex-col">
+            {showPreview ? (
+              <aside
+                aria-label={t("console.drawer.preview")}
+                className="flex min-w-0 flex-1 flex-col overflow-y-auto border-e border-separator bg-surface"
+                data-slot="drawer-preview"
+              >
+                {preview}
+              </aside>
+            ) : null}
+            <div
+              className={clsx("relative flex min-h-0 min-w-0 flex-col", !showPreview && "flex-1")}
+              style={showPreview ? { width: `${width}px`, flexShrink: 0 } : undefined}
+            >
+              {resizable && !stackedOpen ? (
+                <ResizeHandle
+                  fallback={drawerWidth.fallback}
+                  side={placement === "left" ? "left" : "right"}
+                  width={drawerWidth.width}
+                  onCommit={drawerWidth.commit}
+                  onPreview={drawerWidth.preview}
+                />
+              ) : null}
               {/* The content goes inert behind the in-drawer confirmation (E19). */}
               <div
-                className="flex min-h-0 flex-1 flex-col"
+                className={clsx(
+                  "flex min-h-0 flex-1 flex-col",
+                  // Phones: no sideways scroll, and the home indicator never covers the footer.
+                  bottom && "max-sm:overflow-x-hidden pb-[env(safe-area-inset-bottom)]",
+                )}
                 inert={promptOpen || undefined}
                 onKeyDown={onDialogKeyDown}
               >
                 {bottom ? <Sheet.Handle /> : null}
+                {replacing ? (
+                  <div className="flex shrink-0 items-center px-2 pb-1">
+                    <Button
+                      className="h-11 gap-1 px-2 type-small font-medium"
+                      data-testid="drawer-phone-back"
+                      variant="ghost"
+                      onPress={layer.requestClose}
+                    >
+                      <ChevronLeft aria-hidden className="size-4 rtl:-scale-x-100" />
+                      {t("console.drawer.back")}
+                    </Button>
+                  </div>
+                ) : null}
                 <CloseBridgeSlot capture={captureClose} />
                 <LayerProvider layer={layer}>
                   <StackedOverlayProvider depth={depth} onAnyOpenChange={setStackedOpen}>
-                    {children}
+                    <ChildWidthContext.Provider value={side ? setChildWidth : null}>
+                      {children}
+                    </ChildWidthContext.Provider>
                   </StackedOverlayProvider>
                 </LayerProvider>
               </div>

@@ -19,7 +19,8 @@ export const STRINGS: Record<string, string> = {
   "Short slowdown": "Короткое замедление",
   Outage: "Сбой",
   "90 days ago": "90 дней назад",
-  "app.academorix.com and the desktop app": "app.academorix.com и приложение для компьютера",
+  "console.academorix.com and the desktop app":
+    "console.academorix.com и приложение для компьютера",
   "99.98% uptime": "доступность 99.98%",
   "Console: 99.98% uptime over the last 90 days, 1 day with a short slowdown":
     "Панель управления: доступность 99.98% за последние 90 дней, 1 день с коротким замедлением",

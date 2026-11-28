@@ -1,4 +1,4 @@
-import type { SkillAttemptView, SkillBoardRow } from "@academorix/api";
+import { anySampleResult, type SkillAttemptView, type SkillBoardRow } from "@academorix/api";
 import {
   useCloseSkillChallenge,
   useDeleteSkillAttempt,
@@ -20,20 +20,32 @@ import {
 } from "@/components/skills/labels";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { AiMark } from "@/components/ui/ai-mark";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Empty } from "@/components/ui/empty";
+import { MessageScreen } from "@/components/ui/message-screen";
+import { HeroPoster } from "@/components/ui/hero-poster";
 import { Pill } from "@/components/ui/pill";
+import { Rise } from "@/components/ui/rise";
 import { QueryState, Screen } from "@/components/ui/screen";
-import { Card, Section } from "@/components/ui/section";
+import { Section } from "@/components/ui/section";
+import { StripeRow } from "@/components/ui/stripe-row";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
+import { ToneGlow } from "@/components/ui/tone-glow";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import * as Haptics from "@/lib/haptics";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
+import { programmeOf } from "@/lib/programme";
 import { useToast } from "@/lib/toast";
 
 /**
  * One skills challenge: the family records an attempt for their child (only with a skills
  * challenges consent) and sees their own results and rank — other children are anonymous unless the academy
  * shows names and their family agreed; the coach sees the whole team, checks the attempts the
- * worker was unsure about and can close the challenge. The server applies every rule.
+ * worker was unsure about and can close the challenge. The server applies every rule. A poster in
+ * the challenge's programme opens it; attempts, checks and the board are stripe rows in that
+ * programme, and sections arrive in order.
  */
 export default function SkillChallengeScreen() {
   const { t } = useI18n();
@@ -42,21 +54,22 @@ export default function SkillChallengeScreen() {
   const q = useSkillChallenge(challengeId as Id<"skillChallenge">, on);
   const close = useCloseSkillChallenge();
   const { toast } = useToast();
+  const online = useIsOnline();
   if (!on)
     return (
-      <Screen>
-        <Stack.Screen options={{ title: t("mobile.skills.title") }} />
-        <Empty
-          pictogram="report"
-          title={t("mobile.skills.off.title")}
-          description={t("mobile.skills.off.body")}
-        />
-      </Screen>
+      <MessageScreen
+        headerTitle={t("mobile.skills.title")}
+        pictogram="report"
+        title={t("mobile.skills.off.title")}
+        description={t("mobile.skills.off.body")}
+      />
     );
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.challenge")}>
       {(d) => {
         const c = d.challenge;
+        // The one accent action goes to the first child who may record (consent), not to row 0.
+        const firstConsented = d.recorders.find((r) => r.consented);
         const label = skillKindLabel(t, c.sportKey, c.kind);
         const toReview = d.attempts.filter((x) => x.status === "needs_review");
         const askClose = () => {
@@ -81,93 +94,150 @@ export default function SkillChallengeScreen() {
         return (
           <Screen onRefresh={q.refetch}>
             <Stack.Screen options={{ title: label }} />
-            <View className="gap-1">
-              <Text className="font-body text-sm text-muted">{d.team.name}</Text>
+            <ToneGlow testID="skills.challenge.glow" programme={c.sportKey} />
+            <HeroPoster
+              index={0}
+              testID="skills.challenge.poster"
+              programme={c.sportKey}
+              eyebrow={memberText(d.team.name)}
+              title={label}
+            />
+            <Rise index={1} className="gap-2">
+              <View className="flex-row flex-wrap items-center gap-2">
+                <Pill
+                  label={c.status === "open" ? t("mobile.skills.open") : t("mobile.skills.closed")}
+                  tone={c.status === "open" ? "success" : "neutral"}
+                />
+              </View>
               {c.note ? (
-                <Text className="font-body text-base text-foreground">{c.note}</Text>
+                <Text className="font-body text-base text-foreground">{memberText(c.note)}</Text>
               ) : null}
-            </View>
+              {/* The board or an attempt holds a score the demo engine made (server's mark). */}
+              <SampleResultNotice sample={d.sample || anySampleResult(d.attempts)} />
+            </Rise>
+
+            {!online && (d.coach || d.attempts.some((x) => x.canDelete)) ? (
+              <Text
+                testID="skills.challenge.offline"
+                accessibilityLiveRegion="polite"
+                className="px-1 font-body text-xs text-muted"
+              >
+                {t("mobile.offline.needsConnection")}
+              </Text>
+            ) : null}
 
             {c.status === "open" && d.recorders.length ? (
-              <Section title={t("mobile.skills.recordTitle")} pictogram="report">
-                {d.recorders.map((r) =>
-                  r.consented ? (
-                    <Button
-                      key={r.athleteId}
-                      testID={`skills.record.${r.athleteId}`}
-                      accessibilityLabel={t("mobile.skills.recordA11y", { name: r.firstName })}
-                      onPress={() =>
-                        router.push({
-                          pathname: "/development/skills/record",
-                          params: { challengeId: c.id, athleteId: r.athleteId },
-                        })
-                      }
-                    >
-                      <Button.Label>
-                        {t("mobile.skills.recordFor", { name: r.firstName })}
-                      </Button.Label>
-                    </Button>
-                  ) : (
-                    <Card key={r.athleteId} className="gap-2">
-                      <Text className="font-body text-sm text-foreground">
-                        {t("mobile.skills.needsConsent", { name: r.firstName })}
-                      </Text>
+              <Rise index={2}>
+                <Section title={t("mobile.skills.recordTitle")} pictogram="report">
+                  {d.recorders.map((r) =>
+                    r.consented ? (
                       <Button
-                        variant="secondary"
-                        accessibilityLabel={t("mobile.skills.openConsent")}
-                        onPress={() => router.push("/consent")}
+                        key={r.athleteId}
+                        variant={
+                          r.athleteId === firstConsented?.athleteId ? "primary" : "secondary"
+                        }
+                        testID={`skills.record.${r.athleteId}`}
+                        className="min-h-11"
+                        accessibilityLabel={t("mobile.skills.recordA11y", { name: r.firstName })}
+                        onPress={() =>
+                          router.push({
+                            pathname: "/development/skills/record",
+                            params: { challengeId: c.id, athleteId: r.athleteId },
+                          })
+                        }
                       >
-                        <Button.Label>{t("mobile.skills.openConsent")}</Button.Label>
+                        <Button.Label>
+                          {t("mobile.skills.recordFor", { name: r.firstName })}
+                        </Button.Label>
                       </Button>
-                    </Card>
-                  ),
-                )}
-              </Section>
+                    ) : (
+                      <StripeRow
+                        key={r.athleteId}
+                        testID={`skills.consent.${r.athleteId}`}
+                        programme={programmeOf(c.sportKey)}
+                        title={memberText(r.firstName)}
+                        subtitle={t("mobile.skills.needsConsent", { name: r.firstName })}
+                        subtitleLines={3}
+                      >
+                        <Button
+                          variant="secondary"
+                          testID={`skills.consent.open.${r.athleteId}`}
+                          className="min-h-11"
+                          accessibilityLabel={t("mobile.skills.openConsent")}
+                          onPress={() => router.push("/consent")}
+                        >
+                          <Button.Label>{t("mobile.skills.openConsent")}</Button.Label>
+                        </Button>
+                      </StripeRow>
+                    ),
+                  )}
+                </Section>
+              </Rise>
             ) : null}
 
             {d.coach && toReview.length ? (
-              <Section title={t("mobile.skills.reviewTitle")} pictogram="report">
-                {toReview.map((x) => (
-                  <ReviewCard key={x.id} x={x} unit={c.unit} />
-                ))}
-              </Section>
+              <Rise index={3}>
+                <Section title={t("mobile.skills.reviewTitle")} pictogram="report">
+                  <Text className="px-1 font-body text-xs text-muted">
+                    {t("mobile.coachDev.skills.reviewNote")}
+                  </Text>
+                  {toReview.map((x) => (
+                    <ReviewCard key={x.id} x={x} unit={c.unit} programme={c.sportKey} />
+                  ))}
+                </Section>
+              </Rise>
             ) : null}
 
-            <Section title={t("mobile.skills.boardTitle")} pictogram="report">
-              <Text className="font-body text-xs text-muted">
-                {d.coach
-                  ? t("mobile.skills.boardCoach")
-                  : d.showNames
-                    ? t("mobile.skills.boardNamesOn")
-                    : t("mobile.skills.boardNamesOff")}
-              </Text>
-              {d.leaderboard.length === 0 ? (
-                <Text className="font-body text-sm text-muted">
-                  {t("mobile.skills.boardEmpty")}
+            <Rise index={4}>
+              <Section title={t("mobile.skills.boardTitle")} pictogram="report">
+                <Text className="font-body text-xs text-muted">
+                  {d.coach
+                    ? t("mobile.skills.boardCoach")
+                    : d.showNames
+                      ? t("mobile.skills.boardNamesOn")
+                      : t("mobile.skills.boardNamesOff")}
                 </Text>
-              ) : (
-                <Card className="gap-3">
-                  {d.leaderboard.map((r, i) => (
-                    <BoardRow key={`${r.rank}-${i}`} r={r} unit={c.unit} />
-                  ))}
-                </Card>
-              )}
-            </Section>
+                {d.leaderboard.length === 0 ? (
+                  <Empty
+                    compact
+                    pictogram="report"
+                    testID="skills.board.empty"
+                    title={t("mobile.skills.boardEmpty")}
+                  />
+                ) : (
+                  <StripeRow
+                    testID="skills.board"
+                    programme={programmeOf(c.sportKey)}
+                    title={t("mobile.skills.boardTitle")}
+                  >
+                    {d.leaderboard.map((r, i) => (
+                      <BoardRow key={`${r.rank}-${i}`} r={r} unit={c.unit} />
+                    ))}
+                  </StripeRow>
+                )}
+              </Section>
+            </Rise>
 
             {d.attempts.length ? (
-              <Section title={t("mobile.skills.attemptsTitle")} pictogram="report">
-                {d.attempts.map((x) => (
-                  <AttemptCard key={x.id} x={x} unit={c.unit} />
-                ))}
-              </Section>
+              <Rise index={5}>
+                <Section title={t("mobile.skills.attemptsTitle")} pictogram="report">
+                  {d.attempts.map((x) => (
+                    <AttemptCard key={x.id} x={x} unit={c.unit} programme={c.sportKey} />
+                  ))}
+                </Section>
+              </Rise>
             ) : null}
 
             {d.coach && c.status === "open" ? (
               <Button
                 variant="danger-soft"
+                className="min-h-11"
+                testID="skills.close"
+                isDisabled={close.isPending || !online}
                 onPress={askClose}
                 accessibilityLabel={t("mobile.skills.close")}
               >
+                {close.isPending ? <ButtonSpinner /> : null}
                 <Button.Label>{t("mobile.skills.close")}</Button.Label>
               </Button>
             ) : null}
@@ -199,7 +269,7 @@ function BoardRow({ r, unit }: { r: SkillBoardRow; unit: "count" | "s" }) {
       <Text
         className={`flex-1 font-body text-sm ${r.own ? "font-body-semibold text-foreground" : "text-foreground"}`}
       >
-        {name}
+        {memberText(name)}
       </Text>
       {r.own ? <Pill label={t("mobile.skills.yours")} tone="neutral" icon={null} /> : null}
       <DataNum className="text-base">{value}</DataNum>
@@ -207,10 +277,19 @@ function BoardRow({ r, unit }: { r: SkillBoardRow; unit: "count" | "s" }) {
   );
 }
 
-function AttemptCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
+function AttemptCard({
+  x,
+  unit,
+  programme,
+}: {
+  x: SkillAttemptView;
+  unit: "count" | "s";
+  programme: string;
+}) {
   const { t } = useI18n();
   const del = useDeleteSkillAttempt();
   const { toast } = useToast();
+  const online = useIsOnline();
   const askDelete = () =>
     Alert.alert(t("mobile.skills.deleteTitle"), t("mobile.skills.deleteBody"), [
       { text: t("mobile.skills.cancel"), style: "cancel" },
@@ -228,11 +307,12 @@ function AttemptCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) 
       },
     ]);
   return (
-    <Card className="gap-2">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 font-body-semibold text-sm text-foreground">{x.athleteName}</Text>
-        <DataNum className="text-lg">{skillValueText(t, unit, x.value)}</DataNum>
-      </View>
+    <StripeRow
+      testID={`skills.attempt.${x.id}`}
+      programme={programmeOf(programme)}
+      title={memberText(x.athleteName)}
+      trailing={<DataNum className="text-lg">{skillValueText(t, unit, x.value)}</DataNum>}
+    >
       <View className="flex-row flex-wrap items-center gap-2">
         <Pill label={skillStatusLabel(t, x.status)} tone={skillStatusTone(x.status)} />
         {x.clipState === "purged" ? (
@@ -243,49 +323,70 @@ function AttemptCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) 
         <Button
           size="sm"
           variant="ghost"
+          className="min-h-11"
+          testID={`skills.attempt.delete.${x.id}`}
+          isDisabled={del.isPending || !online}
           onPress={askDelete}
           accessibilityLabel={t("mobile.skills.deleteA11y", { name: x.athleteName })}
         >
+          {del.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.skills.delete")}</Button.Label>
         </Button>
       ) : null}
-    </Card>
+    </StripeRow>
   );
 }
 
-function ReviewCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
+function ReviewCard({
+  x,
+  unit,
+  programme,
+}: {
+  x: SkillAttemptView;
+  unit: "count" | "s";
+  programme: string;
+}) {
   const { t } = useI18n();
   const review = useReviewSkillAttempt();
   const { toast } = useToast();
+  const online = useIsOnline();
   const decide = (decision: "accept" | "reject") =>
     review.mutate(
       { id: x.id, decision },
       {
-        onSuccess: () =>
+        // A sample score (the server's mark) counts on the board only, never on progress.
+        onSuccess: (done) =>
           toastSuccess(
             toast,
-            decision === "accept" ? t("mobile.skills.accepted") : t("mobile.skills.rejected"),
+            decision === "reject"
+              ? t("mobile.skills.rejected")
+              : done.sample
+                ? t("mobile.skills.acceptedSample")
+                : t("mobile.skills.accepted"),
           ),
         onError: (e) => toastFailure(toast, t("mobile.skills.reviewFailed"), e),
       },
     );
   return (
-    <Card className="gap-2">
-      <View className="flex-row items-center justify-between gap-3">
-        <Text className="flex-1 font-body-semibold text-sm text-foreground">{x.athleteName}</Text>
-        <DataNum className="text-lg">{skillValueText(t, unit, x.value)}</DataNum>
-      </View>
-      <Text className="font-body text-xs text-muted">
-        {x.flags.length
+    <StripeRow
+      testID={`skills.review.${x.id}`}
+      programme={programmeOf(programme)}
+      title={memberText(x.athleteName)}
+      subtitle={
+        x.flags.length
           ? x.flags.map((f) => skillFlagLabel(t, f)).join(" · ")
-          : t("mobile.skills.lowConfidence")}
-      </Text>
+          : t("mobile.skills.lowConfidence")
+      }
+      subtitleLines={3}
+      trailing={<DataNum className="text-lg">{skillValueText(t, unit, x.value)}</DataNum>}
+    >
       <View className="flex-row gap-2">
         {x.value !== null && x.value > 0 ? (
           <Button
-            className="flex-1"
+            className="min-h-11 flex-1"
             variant="secondary"
-            isDisabled={review.isPending}
+            testID={`skills.review.accept.${x.id}`}
+            isDisabled={review.isPending || !online}
             onPress={() => decide("accept")}
             accessibilityLabel={t("mobile.skills.acceptA11y", { name: x.athleteName })}
           >
@@ -293,15 +394,16 @@ function ReviewCard({ x, unit }: { x: SkillAttemptView; unit: "count" | "s" }) {
           </Button>
         ) : null}
         <Button
-          className="flex-1"
+          className="min-h-11 flex-1"
           variant="danger-soft"
-          isDisabled={review.isPending}
+          testID={`skills.review.reject.${x.id}`}
+          isDisabled={review.isPending || !online}
           onPress={() => decide("reject")}
           accessibilityLabel={t("mobile.skills.rejectA11y", { name: x.athleteName })}
         >
           <Button.Label>{t("mobile.skills.reject")}</Button.Label>
         </Button>
       </View>
-    </Card>
+    </StripeRow>
   );
 }

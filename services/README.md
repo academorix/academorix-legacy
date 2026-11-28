@@ -9,12 +9,13 @@ services/
   lib/                  shared wiring: AuthData, authz, idempotency, errors, audit message, cache cluster, contracts
   platform/             identity, iam, tenancy, audit, config, settings, files, notifications, presence,
                         live, activity, support, ai, person-registry, onboarding, ocr, verification,
-                        wallet, webhooks, website
-  academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk
-  coaching/             development, studio, studio-sync, wearables
+                        wallet, webhooks, website, forms
+  academy/              structure, people, scheduling, attendance, facilities, competition, calendar-sync, front-desk,
+                        planner, workforce
+  coaching/             development, studio, studio-sync, wearables, video-analysis
   care/                 safety, medical, documents
   money/                commerce, finance
-  comms/                messaging, marketing, site-sync
+  comms/                messaging, marketing, community, site-sync
   insights/             reports, assistant
   scripts/              test.mjs (turbo ↔ encore test), seed-dev.mjs, gen-client.mjs, settings-gen.ts
 packages/figentra/db             @academorix/db — MikroORM helpers shared by every service
@@ -41,6 +42,8 @@ pnpm --filter @academorix/backend test           # encore test (all services; ze
 pnpm --filter @academorix/backend typecheck      # encore gen wrappers + tsc
 pnpm --filter @academorix/backend gen:client     # typed client → packages/academorix/api/src/generated/ (commit it)
 pnpm --filter @academorix/backend gen:client:check   # CI: fails when the committed client is stale
+pnpm gen:hooks                                   # from the repo root: hooks, query keys, fixtures from services/endpoints.json (commit them)
+pnpm gen:hooks:check                             # from the repo root: fails when they are stale (part of the api package's lint)
 ```
 
 ## Frontends against the local backend
@@ -136,7 +139,8 @@ contract by `lib/contracts.test.ts`. Cross-tenant misses are `not_found`. Lists 
 paginated (limit ≤ 100). Writes take an `Idempotency-Key` header, deduped for 24h per tenant
 in the cache (best effort; money keeps its own durable table).
 
-**Money** will be a double-entry ledger in integer minor units — no mutable balance column.
+**Money** is a double-entry ledger in integer minor units (`services/money/commerce/ledger.ts`): no
+entity stores a balance or an amount paid; both are sums over the ledger.
 
 **Services ↔ packages.** Rules live in packages (`@academorix/domain`, `iam`, `audit`,
 `identity`); services hold wiring. Services never import each other's internals: they call
@@ -156,35 +160,20 @@ use at runtime (`rrule`, `zod`, …) must be listed in this package's `dependenc
 
 ## Secrets (names only — a human sets every value)
 
-| Name                            | Service       | Required             | Purpose                                                                                                                           |
-| ------------------------------- | ------------- | -------------------- | --------------------------------------------------------------------------------------------------------------------------------- |
-| `BetterAuthSecret`              | identity      | outside local / test | signs sessions, cookies and tokens                                                                                                |
-| `GoogleClientSecret`            | identity      | optional             | Google sign-in (client id: `signIn.google` in `lib/env-config.ts`)                                                                                          |
-| `AppleClientSecret`             | identity      | optional             | Sign in with Apple (client id: `signIn.apple` in `lib/env-config.ts`)                                                                                       |
-| `MicrosoftClientSecret`         | identity      | optional             | Microsoft sign-in (client id: `signIn.microsoft` in `lib/env-config.ts`)                                                                                    |
-| `FootbarClientSecret`           | wearables     | optional (Footbar)   | server-side OAuth code exchange + refresh                                                                                         |
-| `FootbarTokenEncryptionKey`     | wearables     | outside local / test | token keyring `<kid>:<base64 32 bytes>[,…]` (first encrypts)                                                                      |
-| `FootbarWebhookPathToken`       | wearables     | optional (Footbar)   | unguessable path segment of the unsigned webhook                                                                                  |
-| `GoogleCalendarClientSecret`    | calendar-sync | optional             | Google Calendar OAuth                                                                                                             |
-| `MicrosoftCalendarClientSecret` | calendar-sync | optional             | Microsoft Graph calendar OAuth                                                                                                    |
-| `CloudflareApiToken`            | tenancy       | optional (domains)   | Cloudflare for SaaS custom hostnames for verified academy domains (ADR 0014 §7); unset = no certificate                         |
-| `ContextDevApiKey` | tenancy | optional (brand import) | context.dev (formerly Brand.dev) API key: reads an academy's public website brand for `POST /tenancy/branding/import-preview` (plan 2026-11-11 item 12); unset = brand import not configured; not live until the owner signs `docs/policies/dpia-brand-import-context-dev.md` |
-| `CalendarTokenEncryptionKey`    | calendar-sync | outside local / test | calendar token keyring                                                                                                            |
-| `SettingsEnvelopeKey`           | settings      | outside local / test | keyring `<kid>:<base64 32 bytes>[,…]` that seals each academy's data key for `secret` settings (spec 049)                         |
-| `IntercomIdentitySecret`                  | support       | optional (chat)      | Intercom Messenger API secret: signs `intercom_user_jwt` (HS256, 1 h; spec 046); unset = no Messenger                            |
-| `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL: tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
-| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
-| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
-| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id that runs the KYC checks |
-| `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
-| `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass; any unset = no Apple pass offered |
-| `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link |
-| `SanityOpsToken` | website | optional (content bridge) | Sanity **Editor** token (project `8h1qe8ww`, dataset `production`) the Ops > Website Pages / Structure / Redirects screens read and publish with; unset = those screens answer `website_content_unavailable` (503), the public site is unaffected; local work and tests use no token |
-| `PickupCodePepper`              | safety        | outside local / test | HMAC key for one-time pickup code hashes (codes are never stored)                                                                 |
-| `SesAccessKeyId`, `SesSecretAccessKey` | notifications | only with `email.provider = ses` | Amazon SES sending (default provider stays Resend); empty or `off` = SES off |
-| `ResendApiKey`                  | notifications | for real email       | all email, incl. sign-up verification + magic links (identity → notifications); unset ⇒ skipped, links go to the local dev outbox |
+The names, the service that reads each, when it is needed, and how to generate, set and rotate a value are in
+[`docs/runbooks/integrations-and-secrets.md`](../docs/runbooks/integrations-and-secrets.md) (the wallet, verification,
+ad-conversion and single sign-on secrets are in its "Secrets read by one service" section).
+`node tools/scripts/secrets/doctor.mjs` prints the complete list of declared names from the code (names only).
+A human sets every value; staging needs `--env staging` (runbook "How to set a secret"). Tests need none.
 
-`encore secret set --type <local|dev|prod> BetterAuthSecret`. Tests need none.
+Also read by the code and not yet listed in that runbook:
+
+| Name | Service | Required | Purpose |
+| ---- | ------- | -------- | ------- |
+| `BetterStackHeartbeatNotifications` | notifications | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while the delivery path is healthy (notifications DB answers; no delivery or workflow-outbox row pending over 10 min); unset = no ping |
+| `BetterStackHeartbeatEmergency` | safety | optional (production only) | Better Stack heartbeat URL, pinged every 5 min while emergency alerts can fan out (safety DB answers; no stored alert unfinished after 2 min with no live hand-off attempt); unset = no ping |
+| `BetterStackHeartbeatScheduler` | config | optional (production only) | Better Stack heartbeat URL, pinged hourly: the cron scheduler is running; unset = no ping |
+| `EsriApiKey` | facilities | optional | Esri API key: satellite imagery on the venue maps (owner item E2), read through `readAppSecret`, sent only to signed-in `facilities.view` members on an Academorix origin; unset = `available: false`, the map keeps its own base style |
 
 **Tests never call real providers; local secrets are ignored under `encore test`.** Every secret is
 read through `readAppSecret()` (`lib/secrets.ts`), which returns undefined when
@@ -226,9 +215,10 @@ ltreeColumns: ["scope_path"] })` output (RLS ENABLE + FORCE, policy, GiST).
    Idempotency (`lib/idempotency.ts`, issue register C-37): authorise BEFORE `idempotent()` in new
    code and wherever the stored body is sensitive (a replay answers from the store without running
    the callback, so a check inside it is skipped; with per-caller keys the replay is only the
-   caller's own earlier answer, so the ~180 older callbacks that still authorise inside are a
-   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs` lists them, heuristically, and the
-   list must only shrink); the key is per caller (`actor` is required, so two members reusing one key never share an
+   caller's own earlier answer, so the older callbacks that still authorise inside are a
+   sweep, not an open leak: `node tools/scripts/idem-sweep.mjs [path]` lists them, heuristically,
+   and the list must only shrink; `services/platform` is clear (ACA-830), and a callback whose
+   not-found is only the row's own existence says `idem-sweep: checked`); the key is per caller (`actor` is required, so two members reusing one key never share an
    answer); never store a signed or expiring link in the result — return a stable outcome and sign
    the link after the helper returns, and only while the file is still `pending`
    (`tenancy/staff-photos.ts`, `files` `requestUpload`, video-analysis `signedUploadStart`); the

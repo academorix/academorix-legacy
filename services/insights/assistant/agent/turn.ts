@@ -18,6 +18,7 @@ import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
 import { approvalEditRoute } from "./approval-edit";
 import { Handles, type HandleRecord } from "./handles";
+import { isSampleToolResult } from "./sample-facts";
 import { GUIDE_TOOL, guideWords } from "./tools/guide";
 import { PRODUCT_TOOL_BUDGET, selectForRequest } from "./tool-cap";
 import {
@@ -156,6 +157,13 @@ export interface TurnState {
   handles: [string, HandleRecord][];
   /** The latest raw result per tool name (answer blocks read from these). */
   raws: Record<string, unknown>;
+  /**
+   * Any tool result of this question was marked a sample (the demo engine's output,
+   * sample-facts.ts). Kept apart from `raws`, which holds only the latest result per tool name: a
+   * second call to the same tool must not drop the "Sample result" block. Absent in turns saved
+   * before it (read as false).
+   */
+  sample?: boolean;
   asks: number;
   steps: number;
   /** Tool names called (progress and sources; never arguments). */
@@ -236,6 +244,7 @@ export function newTurn(t: NewTurn): TurnState {
     messages,
     handles: [...(t.handles ?? [])],
     raws: {},
+    sample: false,
     asks: 0,
     steps: 0,
     tools: [],
@@ -260,7 +269,7 @@ const schemaOf = (s: z.ZodType): Record<string, unknown> => {
 const ASK_DESCRIPTION = `Ask the person one short question when you need a choice to go on. mode: single (pick one), multiple (pick several), yes_no, or text (a short answer, at most ${ASK_TEXT_MAX} characters). For single / multiple give either 2 to ${ASK_MAX_OPTIONS} options you write, or records ("team", "child", "session", "athlete") and the app lists the person's own records. At most ${ASK_LIMIT_PER_TURN} questions per answer. Never use it to ask for approval of a change.`;
 
 const BLOCKS_DESCRIPTION =
-  "Show the answer's figures, records, timeline or next step as blocks, once, at the end. Values are references {call: tool name, path: where in that tool's result}; records are handles (r1…). Never type a number.";
+  "Show the answer's figures, records, timeline or next step as blocks, once, at the end. Values are references {call: tool name, path: where in that tool's result}; records are handles (r1…). Never type a number. A message_draft block carries a message you wrote (title, body, suggested audience and channels) for the person to edit and send themselves; use it only when your instructions say so.";
 
 export function toolDefinitions(tools: readonly AgentTool[]) {
   // Backstop (ACA-2131): the caller already chose what to offer (chat-agent.ts); a list that is
@@ -352,6 +361,17 @@ const parseInput = (raw: string): unknown => {
 
 const messageOf = (e: unknown): string =>
   e instanceof Error && e.message ? e.message.slice(0, 300) : "That didn't work.";
+
+/**
+ * Keep a tool's result for the answer blocks (the latest per tool name) and note, for the whole
+ * question, whether it was a sample: once any result of the question is marked, the mark stays
+ * whatever later calls return.
+ */
+function keepResult(s: TurnState, name: string, out: { model: unknown; raw?: unknown }): void {
+  const raw = out.raw ?? out.model;
+  s.raws[name] = raw;
+  if (isSampleToolResult(raw) || isSampleToolResult(out.model)) s.sample = true;
+}
 
 /** Move the finished tool results into the conversation (one tool message per step). */
 function flushResults(s: TurnState) {
@@ -529,7 +549,7 @@ async function callTool(
   if (tool.kind === "read") {
     try {
       const out = await tool.run(parsed.data, ctx);
-      s.raws[tool.name] = out.raw ?? out.model;
+      keepResult(s, tool.name, out);
       s.records += Math.max(0, Math.trunc(out.records ?? 0));
       return done(json(out.model));
     } catch (e) {
@@ -761,7 +781,7 @@ export async function approve(
       const handles = new Handles(s.handles);
       try {
         const out = await tool.run(yes, p.subject, { handles, locale: s.locale });
-        s.raws[tool.name] = out.raw ?? out.model;
+        keepResult(s, tool.name, out);
         output = json(out.model);
       } catch (e) {
         output = errorText(messageOf(e));

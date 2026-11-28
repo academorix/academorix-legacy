@@ -1,6 +1,6 @@
 import { documentInternationalization } from "@sanity/document-internationalization";
 import { visionTool } from "@sanity/vision";
-import { defineConfig, type Template } from "sanity";
+import { defineConfig, type DocumentBadgeComponent, type Template } from "sanity";
 import { presentationTool } from "sanity/presentation";
 import { structureTool } from "sanity/structure";
 
@@ -13,7 +13,20 @@ import {
   SINGLETON_TYPES,
   schemaTypes,
 } from "./schemaTypes";
+import {
+  isPinnedTemplate,
+  isRepoPinned,
+  isWriteAction,
+  REPO_PINNED_NOTE,
+} from "./schemaTypes/documents/repo-pinned";
 import { structure } from "./structure";
+
+/** The footer badge of a document the site serves from the repo, never from the dataset. */
+const RepoPinnedBadge: DocumentBadgeComponent = () => ({
+  label: "Read-only: from repo",
+  title: REPO_PINNED_NOTE,
+  color: "warning",
+});
 
 const TRANSLATED_TYPES: readonly string[] = [
   ...PAGE_BUILDER_TYPES,
@@ -66,19 +79,30 @@ export default defineConfig({
   },
 
   document: {
-    // Singletons cannot be created from the global "New document" menu or duplicated.
-    newDocumentOptions: (prev, { creationContext }) =>
-      creationContext.type === "global"
-        ? prev.filter(
+    // Singletons cannot be created from the global "New document" menu or duplicated. Legal
+    // documents are never created here at all (`schemaTypes/documents/repo-pinned.ts`).
+    newDocumentOptions: (prev, { creationContext }) => {
+      const creatable = prev.filter((item) => !isPinnedTemplate(item.templateId));
+      return creationContext.type === "global"
+        ? creatable.filter(
             (item) =>
               !SINGLETON_TYPES.some((t) => item.templateId.startsWith(`${t}-`)) &&
               !item.templateId.endsWith("-parameterized") &&
               item.templateId.endsWith(`-${BASE_LANGUAGE}`),
           )
-        : prev,
-    actions: (prev, { schemaType }) =>
-      (SINGLETON_TYPES as readonly string[]).includes(schemaType)
+        : creatable;
+    },
+    // A legal document or the /legal index is served from the repo (docs/legal/v1.0.1): no action
+    // that writes (publish, unpublish, discard, duplicate, delete, restore, schedule).
+    actions: (prev, { schemaType, documentId }) => {
+      if (isRepoPinned(schemaType, documentId))
+        return prev.filter(({ action }) => !isWriteAction(action));
+      return (SINGLETON_TYPES as readonly string[]).includes(schemaType)
         ? prev.filter(({ action }) => action !== "duplicate" && action !== "delete")
-        : prev,
+        : prev;
+    },
+    // The read-only note, on every pinned document's footer.
+    badges: (prev, { schemaType, documentId }) =>
+      isRepoPinned(schemaType, documentId) ? [...prev, RepoPinnedBadge] : prev,
   },
 });

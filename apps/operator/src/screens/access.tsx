@@ -1,11 +1,12 @@
 import { useMySecurity } from "@academorix/api/react";
 import { CircleInfo, Lock, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
+import { useState } from "react";
 
 import { AuthFrame } from "@/components/auth-frame";
 import { ConfirmFactor } from "@/components/confirm-factor";
 import { TwoStepSetup } from "@/components/two-step-setup";
-import { gatePlan } from "@/lib/confirm";
+import { gatePlanFor } from "@/lib/confirm";
 import { useT } from "@/lib/i18n";
 
 /*
@@ -30,7 +31,9 @@ export function AccessScreen({
   const locked = access === "locked";
   const factor = access === "factor_required" || locked;
   const security = useMySecurity(factor);
-  const plan = security.data ? gatePlan(security.data) : null;
+  // Once a set-up starts here it stays on screen while the server's answer moves under it.
+  const [enrolling, setEnrolling] = useState(false);
+  const plan = security.data ? gatePlanFor(security.data, enrolling) : null;
   const confirming = plan?.kind === "confirm";
   return (
     <AuthFrame wide>
@@ -48,16 +51,18 @@ export function AccessScreen({
               {t(
                 locked
                   ? "ops.lock.title"
-                  : factor
-                    ? "ops.gate.factorRequired"
-                    : "ops.gate.notOperator",
+                  : !factor
+                    ? "ops.gate.notOperator"
+                    : confirming
+                      ? "ops.gate.secondStepTitle"
+                      : "ops.gate.addSecondStep",
               )}
             </h1>
             {locked ? (
               <p className="text-sm text-muted">{t("ops.lock.body")}</p>
             ) : confirming ? null : (
               <p className="text-sm text-muted">
-                {t(factor ? "ops.gate.factorBody" : "ops.access.notOperatorBody")}
+                {t(factor ? "ops.gate.addSecondStepBody" : "ops.access.notOperatorBody")}
               </p>
             )}
           </div>
@@ -92,11 +97,12 @@ export function AccessScreen({
             </>
           ) : (
             <>
-              <TwoStepSetup onSignOut={onSignOut} />
-              <div className="space-y-2 border-t border-separator pt-4">
-                <p className="text-sm text-muted">{t("ops.enrol.haveOne")}</p>
-                <Button size="sm" variant="secondary" onPress={onSignOut}>
-                  {t("ops.access.signOutAgain")}
+              {/* A new operator cannot skip this: the server refuses every action until a second
+                  step exists. Signing out is the only other way out of the screen. */}
+              <TwoStepSetup hasPassword={security.data?.hasPassword} onEnrolling={setEnrolling} />
+              <div className="border-t border-separator pt-4">
+                <Button size="sm" variant="ghost" onPress={onSignOut}>
+                  {t("ops.signOut")}
                 </Button>
               </div>
             </>

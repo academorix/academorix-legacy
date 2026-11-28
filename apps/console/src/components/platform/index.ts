@@ -59,7 +59,7 @@ export {
 } from "./choice-cards";
 export { MultiChoiceCards, type MultiChoiceOption } from "./multi-choice-cards";
 export { SwatchPicker } from "./swatch-picker";
-export { DisclosureSection } from "./disclosure-section";
+export { DisclosureSection, InlineDisclosure } from "./disclosure-section";
 export { StepProgress, type StepProgressStatus, type StepProgressStep } from "./step-progress";
 export {
   AttentionChip,
@@ -84,6 +84,8 @@ export { classifyError, ERROR_CATEGORIES, type ErrorAction, type ErrorCategory }
 export { useFieldErrors } from "./use-field-errors";
 export { errorSentence, notify, type NotifyOptions } from "./notify";
 export { NotifyBridge } from "./notify-bridge";
+export { FeedbackSettingsSync } from "./feedback-settings-sync";
+export { useOptimisticCachePatch, useOptimisticOverlay, type CachedList } from "./optimistic";
 export { Notice, NOTICE_KINDS, type NoticeKind, type NoticeProps } from "./notice";
 export { PageTitle } from "./page-title";
 export { SubPageHeader } from "./sub-page-header";
@@ -100,6 +102,15 @@ export { InlineHelp, LabelWithHelp, LockedReason, type InlineHelpContent } from 
 export { ClockField } from "./clock-field";
 export { DayField } from "./day-field";
 export { FillMeter, type FillMeterTone } from "./fill-meter";
+export { Mark, MARK_CORNER } from "./mark";
+export { CodeField, type CodeFieldProps } from "./code-field";
+export type { CodeStatus } from "./code-field-model";
+export {
+  ArrowLink,
+  ExternalLink,
+  type ArrowLinkProps,
+  type ExternalLinkProps,
+} from "./external-link";
 export { StoryInfoButton } from "./story-info-button";
 export { WhatsNewHost } from "./whats-new";
 // Record identity: Copy ID / QR. ActivityPanel is imported from ./records/activity-panel directly:
@@ -121,3 +132,16 @@ export { AiNotForRole } from "./ai-not-for-role";
 export { AiStatus, type AiState } from "./ai-status";
 export { AiThinking } from "./ai-thinking";
 export { LogoHandover } from "./logo-handover";
+export { Figure, MONO, TABULAR, type FigureProps } from "./figure";
+// SchemaForm renders a `defineForm` definition (ACA-166): screens import it from here.
+export {
+  SchemaField,
+  SchemaForm,
+  type FieldBinding,
+  type FieldBindings,
+  type SchemaFormOutput,
+  type SchemaFormProps,
+  type SchemaFormState,
+} from "./schema-form";
+export * from "./actions";
+export * from "./work-surface";

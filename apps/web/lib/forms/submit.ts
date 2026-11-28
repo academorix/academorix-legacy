@@ -1,8 +1,6 @@
 /** Client side of the landing forms: POST the values, map the answer to UI state. */
-import { localeOfPath } from "@/lib/i18n/locale";
-import type { FormServerCopy } from "@/lib/marketing/content";
-
-import { PAGE_LOCALE_HEADER } from "./acknowledge";
+import type { FormServerCopy } from "../marketing/content";
+import { sendForm } from "./post";
 import type { FormKind } from "./schemas";
 
 /** Which `siteSettings.forms.common.server` message explains a failed submit. */
@@ -22,23 +20,35 @@ export async function submitForm(
   kind: FormKind,
   values: Record<string, unknown>,
 ): Promise<SubmitResult> {
+  const reply = await sendForm(`/api/forms/${kind}`, values);
+  if (!reply) return { ok: false, failure: "offline" };
   try {
-    const res = await fetch(`/api/forms/${kind}`, {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        // The page's language, for the visitor's acknowledgement email (NL2).
-        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-      },
-      body: JSON.stringify(values),
-    });
-    const body = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-      errors?: Record<string, string>;
-    };
-    if (res.ok && body.ok) return { ok: true };
+    const { body } = reply;
+    if (reply.ok && body.ok) return { ok: true };
     return { ok: false, errors: body.errors, failure: FAILURES[body.error ?? ""] ?? "invalid" };
+  } catch {
+    // A body of JSON `null` has no fields to read; the old code named it like a network failure.
+    return { ok: false, failure: "offline" };
+  }
+}
+
+/**
+ * The answer of the two inline lead forms (enterprise, Oversight briefing): the same request, but a
+ * missing page (404) or any server fault (5xx) is `unavailable`, and anything else the server
+ * refused is `invalid`. Any failure to read the answer is `offline`, as in `submitForm`.
+ */
+export async function submitLeadForm(
+  url: string,
+  values: Record<string, unknown>,
+): Promise<SubmitResult> {
+  const reply = await sendForm(url, values);
+  if (!reply) return { ok: false, failure: "offline" };
+  try {
+    const { body, status } = reply;
+    if (reply.ok && body.ok) return { ok: true };
+    const failure =
+      FAILURES[body.error ?? ""] ?? (status === 404 || status >= 500 ? "unavailable" : "invalid");
+    return { ok: false, errors: body.errors, failure };
   } catch {
     return { ok: false, failure: "offline" };
   }

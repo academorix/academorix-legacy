@@ -1,9 +1,9 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import type { AnalyticsOverview } from "@academorix/api";
 import { useAnalyticsOverview, useSessionFillForecast } from "@academorix/api/react";
 import type { DashboardWidgetInstance, WidgetConfig } from "@academorix/domain";
-import { roleCan } from "@academorix/iam";
-import { useActiveScope, useScopeLevels } from "@academorix/tenancy";
+import { useActiveScope, useAllOfLevel, useScopeLevels } from "@academorix/tenancy";
 import { Button } from "@heroui/react";
 import { useMemo } from "react";
 import { Link } from "react-router";
@@ -11,24 +11,26 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform/summary-table";
 
 import { useConsoleSession } from "@/lib/console-session";
+import { useNow } from "@/lib/use-now";
 import { useI18n } from "@/lib/i18n";
 import { pathEnabled } from "@/lib/modules";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { EventRow } from "../event-row";
 import { formatDateTime, formatWeekday } from "../format";
 import { useOverview } from "../refine";
-import { OnboardingResumeCard } from "@/components/onboarding/resume-card";
+import { useOnboardingResumeCard } from "@/components/onboarding/resume-card";
 
-import { OnboardingChecklist } from "../onboarding/onboarding-checklist";
-import { FamiliesToChase } from "../families/families-to-chase";
+import { useOnboardingChecklistCard } from "../onboarding/onboarding-checklist";
+import { RaiseConcernAction } from "../safety/raise-concern-action";
+import { useFamiliesToChaseCard } from "../families/families-to-chase";
 import {
   DashboardStudio,
   type DashboardWidget,
   type DashboardWidgetSetting,
 } from "../studio/dashboard-studio";
-import { ErrorNote, PageHeader, Panel, RowsSkeleton } from "../ui";
+import { ErrorNote, PageHeader, Panel } from "../ui";
 import { ChartCard } from "./chart-card";
 import { EngagementWidget } from "./engagement-widget";
 import { BarsChart, TrendChart } from "./charts";
@@ -36,6 +38,8 @@ import { useMetricFormat } from "./format";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
 import { MetricKpi } from "./metric-kpi";
 import { useAnalyticsScope } from "./scope";
+import { useIsKiosk } from "../studio/kiosk-privacy";
+import { StaffTodayWidget } from "../workforce/staff-today-widget";
 
 /*
  * Home for owners, admins and branch managers, built on Dashboard Studio (spec 051 §7): a
@@ -62,33 +66,84 @@ const periodSetting = (
   { key: "period", label, default: choices[choices.length - 1]!.id, choices },
 ];
 
-/** The coded default — the layout before anyone customises it. */
+/** The coded default — the layout before anyone customises it (the admin's). */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "academy.kpis", span: 3 },
   { id: "academy.attendance", span: 2 },
   { id: "academy.funnel", span: 1 },
   { id: "academy.revenue", span: 2 },
   { id: "academy.today", span: 1 },
+  { id: "academy.retention", span: 1 },
   { id: "academy.branches", span: 3 },
   { id: "academy.sessionFill", span: 3 },
   { id: "academy.engagement", span: 3 },
 ];
 
+/** The owner opens on money and the funnel: what the academy earns and where families come from. */
+const OWNER_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.kpis", span: 3 },
+  { id: "academy.revenue", span: 2 },
+  { id: "academy.funnel", span: 1 },
+  { id: "academy.attendance", span: 2 },
+  { id: "academy.today", span: 1 },
+  { id: "academy.retention", span: 1 },
+  { id: "academy.branches", span: 3 },
+  { id: "academy.engagement", span: 3 },
+  { id: "academy.sessionFill", span: 3 },
+];
+
+/** A branch manager opens on the day: today, attendance, their branch side by side. No revenue. */
+const BRANCH_MANAGER_LAYOUT: readonly DashboardWidgetInstance[] = [
+  { id: "academy.kpis", span: 3 },
+  { id: "academy.today", span: 1 },
+  { id: "academy.attendance", span: 2 },
+  { id: "academy.sessionFill", span: 3 },
+  { id: "academy.funnel", span: 1 },
+  { id: "academy.retention", span: 1 },
+  { id: "academy.staffToday", span: 1 },
+  { id: "academy.branches", span: 2 },
+  { id: "academy.engagement", span: 3 },
+];
+
+/** The starting layout for a role on the overview (R1-31); the academy default and the person's own win over it. */
+export function overviewLayoutFor(
+  role: string | null | undefined,
+): readonly DashboardWidgetInstance[] {
+  if (role === "owner") return OWNER_LAYOUT;
+  if (role === "branch_manager") return BRANCH_MANAGER_LAYOUT;
+  return DEFAULT_LAYOUT;
+}
+
 export function AcademyDashboard() {
   const { t } = useI18n();
   const role = useConsoleSession().me?.consoleRole ?? null;
-  const { o } = useOverviewData();
+  // Starts the widgets' one shared read while the body waits for its first paint.
+  useOverviewData();
+  // First-run cards, in order: set-up for a self-served academy (hidden for the demo academy), a
+  // journey left with "Finish later" (spec 045), families to chase, the apps. Each is decided once,
+  // before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [
+    useOnboardingChecklistCard(),
+    useOnboardingResumeCard(),
+    useFamiliesToChaseCard(),
+    useGetAppsCard(),
+  ];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
     label: t("console.analytics.academyDashboard.academyOverview"),
   });
-  const money = roleCan(role, "reports.finance");
+  const defaults = useMemo(() => overviewLayoutFor(role), [role]);
 
-  // This dashboard's widget registry: only what this role may see.
+  // This dashboard's widget registry. A widget the role may not see says so (`permission`).
   const widgets = useMemo<DashboardWidget[]>(
     () => [
       { id: "academy.kpis", label: t("console.analytics.overview.kpis"), render: () => <Kpis /> },
+      {
+        id: "academy.retention",
+        label: t("console.analytics.kpi.retention"),
+        render: () => <Retention />,
+      },
       {
         id: "academy.attendance",
         label: t("console.analytics.series.attendance"),
@@ -103,25 +158,28 @@ export function AcademyDashboard() {
         label: t("console.analytics.overview.funnel"),
         render: () => <Funnel />,
       },
-      ...(money
-        ? [
-            {
-              id: "academy.revenue",
-              label: t("console.analytics.overview.revenueWidget"),
-              settings: periodSetting(
-                t("console.studio.period", {
-                  widget: t("console.analytics.overview.revenueWidget"),
-                }),
-                MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
-              ),
-              render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
-            },
-          ]
-        : []),
+      {
+        id: "academy.revenue",
+        label: t("console.analytics.overview.revenueWidget"),
+        permission: "reports.finance",
+        settings: periodSetting(
+          t("console.studio.period", {
+            widget: t("console.analytics.overview.revenueWidget"),
+          }),
+          MONTHS.map((id) => ({ id, label: t(`console.studio.months.${id}`) })),
+        ),
+        render: (c: WidgetConfig) => <Revenue months={c.period as Months} />,
+      },
       {
         id: "academy.today",
         label: t("console.analytics.overview.today"),
         render: () => <Today />,
+      },
+      {
+        id: "academy.staffToday",
+        label: t("console.home.workforce.today.title"),
+        permission: "workforce.view",
+        render: () => <StaffTodayWidget />,
       },
       {
         id: "academy.branches",
@@ -139,41 +197,60 @@ export function AcademyDashboard() {
         render: () => <EngagementWidget />,
       },
     ],
-    [t, money],
+    [t],
   );
 
   return (
     <DashboardStudio
       dashboardId="overview"
-      defaults={DEFAULT_LAYOUT}
+      defaults={defaults}
       header={(customize) => (
         <PageHeader
           actions={
             <>
-              {pathEnabled("/reports") ? (
-                <Link className={link} to="/reports">
-                  {t("console.analytics.reportsLink")}
-                </Link>
-              ) : null}
+              <RaiseConcernAction />
               {customize}
             </>
           }
-          description={
-            o ? `${formatWeekday(new Date())} · ${o.scopeLabel}` : formatWeekday(new Date())
-          }
+          description={<OverviewDescription />}
           title={t("console.analytics.overview.title")}
         />
       )}
+      links={
+        pathEnabled("/reports")
+          ? [{ id: "reports", label: t("console.analytics.reportsLink"), to: "/reports" }]
+          : []
+      }
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      {/* First-run setup for a self-served academy (hidden for the demo academy). */}
-      <OnboardingChecklist />
-      {/* A journey left with "Finish later" (spec 045). */}
-      <OnboardingResumeCard />
-      <FamiliesToChase />
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
+}
+
+/**
+ * "Friday · All branches": the day and the branch the dashboard covers (the header switcher's
+ * branch, or the nearest branch above the chosen team), in the tenant's words and the reader's
+ * language. Read from the session's tenancy, not from the overview read, so it is in its final
+ * words on the first paint; one line (the full text in its title), so its height never changes.
+ */
+export function OverviewDescription() {
+  const description = useOverviewDescription();
+  return (
+    <span className="block truncate" title={description}>
+      {description}
+    </span>
+  );
+}
+
+function useOverviewDescription(): string {
+  const now = useNow();
+  const { t } = useI18n();
+  const { branchScopeId } = useAnalyticsScope();
+  const { scopes } = useScopeLevels();
+  const allOf = useAllOfLevel();
+  const branch = branchScopeId ? scopes.find((s) => s.id === branchScopeId)?.name : undefined;
+  const scope = branch ?? allOf("branch", t("console.athletes.list.allBranches"));
+  return `${formatWeekday(new Date(now))} · ${scope}`;
 }
 
 /** Every widget reads the same overview query (one request — the query cache dedupes it). */
@@ -187,13 +264,15 @@ function Kpis() {
   const { t } = useI18n();
   const { q, o } = useOverviewData();
   const k = o?.kpis;
+  // A wall is read by the room: no money on it, whoever is signed in (kiosk-model.ts).
+  const kiosk = useIsKiosk();
   if (q.isError)
     return (
       <Panel title={t("console.analytics.overview.kpis")}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!o || !k) return <KpiStripSkeleton count={6} label={t("console.analytics.overview.kpis")} />;
+  if (!o || !k) return <KpiStripSkeleton count={5} label={t("console.analytics.overview.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.overview.kpis")}>
       <MetricKpi
@@ -212,7 +291,7 @@ function Kpis() {
         spark={o.attendanceWeekly.map((p) => p.rate)}
         value={k.attendanceRate.value}
       />
-      {k.collectedThisMonth ? (
+      {k.collectedThisMonth && !kiosk ? (
         <MetricKpi
           comparison={t("console.analytics.vsLastMonthToDate")}
           currency={o.currency}
@@ -224,7 +303,7 @@ function Kpis() {
           value={k.collectedThisMonth.value}
         />
       ) : null}
-      {k.overdue ? (
+      {k.overdue && !kiosk ? (
         <MetricKpi
           comparison={t("console.analytics.vs30dAgo")}
           currency={o.currency}
@@ -243,6 +322,24 @@ function Kpis() {
         previous={k.newRegistrations.previous}
         value={k.newRegistrations.value}
       />
+    </KpiStrip>
+  );
+}
+
+/** Retention · 6 months: its own widget (the KPI group keeps to five figures, the board's cap). */
+function Retention() {
+  const { t } = useI18n();
+  const { q, o } = useOverviewData();
+  const k = o?.kpis;
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.kpi.retention")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!o || !k) return <KpiStripSkeleton count={1} label={t("console.analytics.kpi.retention")} />;
+  return (
+    <KpiStrip label={t("console.analytics.kpi.retention")}>
       <MetricKpi
         comparison={t("console.analytics.vsPrev6m")}
         href="/reports/retention"
@@ -398,26 +495,31 @@ function Today() {
       bodyClassName="pb-2"
       title={t("console.analytics.overview.today")}
     >
-      {overview.isError ? (
-        <ErrorNote error={overview.error} onRetry={() => void overview.refetch()} />
-      ) : !overview.data ? (
-        <RowsSkeleton rows={3} />
-      ) : overview.data.today.length ? (
-        <div className="divide-y divide-separator">
-          {[...overview.data.today]
-            .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))
-            .slice(0, 6)
-            .map((e) => (
-              <EventRow key={e.event.id} compact item={e} />
-            ))}
-        </div>
-      ) : (
-        <EmptyState
-          illustration="empty-schedule"
-          title={t("console.analytics.overview.noSessions")}
-          why={t("console.analytics.overview.noSessionsWhy")}
-        />
-      )}
+      <PageState
+        error={overview.error}
+        isPending={!overview.data}
+        onRetry={() => void overview.refetch()}
+        rows={3}
+      >
+        {overview.data ? (
+          overview.data.today.length ? (
+            <div className="divide-y divide-separator">
+              {[...overview.data.today]
+                .sort((a, b) => a.event.startsAt.localeCompare(b.event.startsAt))
+                .slice(0, 6)
+                .map((e) => (
+                  <EventRow key={e.event.id} compact item={e} />
+                ))}
+            </div>
+          ) : (
+            <EmptyState
+              illustration="empty-schedule"
+              title={t("console.analytics.overview.noSessions")}
+              why={t("console.analytics.overview.noSessionsWhy")}
+            />
+          )
+        ) : null}
+      </PageState>
     </Panel>
   );
 }
@@ -498,7 +600,9 @@ function BranchComparison({ o }: { o: AnalyticsOverview }) {
   const f = useMetricFormat();
   const { setScope } = useActiveScope();
   const { scopes } = useScopeLevels();
-  const money = o.can.finance;
+  // A wall is read by the room: no money on it (kiosk-model.ts).
+  const kiosk = useIsKiosk();
+  const money = o.can.finance && !kiosk;
   return (
     <Panel
       bodyClassName="px-0 pb-0"

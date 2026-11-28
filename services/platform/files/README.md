@@ -6,7 +6,7 @@ Uploads / downloads for the care services through a **private Encore object-stor
 | Endpoint                                    | Method | Path                      | Notes                                                                                                         |
 | ------------------------------------------- | ------ | ------------------------- | ------------------------------------------------------------------------------------------------------------- |
 | `requestUpload`                             | POST   | `/files/uploads`          | type (PDF / JPEG / PNG / HEIC / WebP) + size (≤ 10 MB) checked first; returns a single-use upload URL on our API (15 min)       |
-| `uploadContent`                             | PUT    | `/file-uploads/:token`    | **public by design**: the single-use token from `requestUpload` is the authorisation; bytes must match the declared type + size; writes to the bucket (the bucket has no browser CORS, so clients never PUT to it) |
+| `uploadContent`                             | PUT    | `/file-uploads/:token`    | **public by design**: the single-use token from `requestUpload` is the authorisation; bytes must match the declared type + size, and their magic bytes the declared type's family (`content-sniff.ts`, ACA-2218: PDF, picture, voice note; SVG goes through the sanitiser, video parts are not sniffed); writes to the bucket (the bucket has no browser CORS, so clients never PUT to it) |
 | `completeUpload`                            | PUT    | `/files/:fileId/complete` | uploader only; the object must exist with the declared size; → `scanning` + `file-uploaded`                   |
 | `downloadUrl`                               | GET    | `/files/:fileId/download` | clean files only; uploader, granted readers, or `documents.manage` for document files; signed GET URL (5 min); `?variant=256\|1024` signs a derived WebP when one exists |
 | `attachFiles` / `grantReaders` / `fileInfo` | POST   | `/internal/files/*`       | owner services (messaging, documents)                                                                         |
@@ -36,11 +36,21 @@ Uploads / downloads for the care services through a **private Encore object-stor
   link or object exists (`failed_precondition`, code `files_scanning_unavailable`), a link issued before
   stores nothing (`PUT` answers 503 with that code) and `completeUpload` removes the bytes and refuses.
   The apps show "Uploads aren't available yet. You can carry on without one." Nothing is marked clean.
+- Generated files are behind the same gate (ACA-2223): `storeGenerated` (exports, link preview images,
+  avatars, Studio props, brand logos, highlight and trial clips) refuses with `files_scanning_unavailable`
+  before any object, row or export expiry exists, whatever its purpose. The owning service shows its own
+  failure: an export job ends failed with "Exports aren't available yet: files can't be checked for
+  viruses here, so none is made." (`storeExportFile`), a link preview keeps its text without the image,
+  a brand import answers the coded refusal. Test: `generated-scanning-unavailable.test.ts`.
 - Files stored before that refusal sit in `scanning` and are never served. `POST
   /internal/files/scan-refuse-stuck` lists them (`dryRun` defaults to true; `tenantId` narrows to one
   academy); with `dryRun: false` and no scanner configured it removes each object, marks the file
   `unscannable`, drops its queue row and audits `file.quarantined` (scanner `none`). Never clean. Call it
-  again while `more` is true.
+  again while `more` is true. The uploader and the academy's `audit.view` holders get one in-app notice
+  per affected record (`file-quarantined` with `reason: "no_scanner"`, ACA-2222): "a file couldn't be
+  checked and was removed", never a file or child name.
+- `GET /internal/files/uploads-available` answers whether uploads are accepted here; the demo-world
+  seed skips its file steps (logged count) when it answers false.
 
 **Voice notes** (row 2.70): `requestUpload` with `purpose: "message"` also admits audio (M4A / AAC /
 MP3 / WebM / Ogg) up to 5 MB with a declared `durationSeconds` of 1 to 300 (`files.duration_seconds`);

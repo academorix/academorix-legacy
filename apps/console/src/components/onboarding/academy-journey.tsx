@@ -17,6 +17,7 @@ import {
   type UseJourney,
 } from "@academorix/api/react";
 import { useTrack } from "@academorix/analytics/react";
+import { Mark } from "@/components/platform/mark";
 import { JobProgress } from "@/components/dashboard/notifications/running-jobs";
 import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions";
 import {
@@ -42,7 +43,6 @@ import {
   type SportKey,
 } from "@academorix/domain";
 import {
-  brandPalette,
   EMPTY_TENANT_THEME,
   PALETTE_STEPS,
   readTenantTheme,
@@ -97,10 +97,15 @@ import {
   AcademyLead,
   FinishAppsSlot,
   FinishReady,
+  GuidedOnboardingRow,
   NextStepCards,
   SampleSummary,
+  SizeNote,
+  WebsiteHandover,
 } from "./finish-extras";
+import { academySize, sizeLayout } from "./scale-sizes-model";
 import { BRAND_SWATCHES } from "./brand-swatches";
+import { ariaColour, useBrandColour } from "./brand-colour";
 import { Celebration } from "./celebration";
 import { useSaveAcademyTheme, useSaveAppearanceChoice, useSaveUserSettings } from "./integrations";
 import { GuidePanel } from "./guide-panel";
@@ -291,7 +296,19 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     () =>
       (str(ctx.answers, "plan") as AcademyPlanId | null) ?? readPlanIntent() ?? MOST_POPULAR_PLAN,
   );
-  const context = (
+  // ACA-2135: a founding academy (the server's `trialKind`) is told about its free months, never
+  // the 15-day trial.
+  const founding = planQuery.data?.trialKind === "founding";
+  const context = founding ? (
+    <>
+      <ContextNote title={t("console.onb.plan.foundingTitle")}>
+        {t("console.onb.plan.founding")}
+      </ContextNote>
+      <ContextNote title={t("console.onb.plan.laterTitle")}>
+        {t("console.onb.plan.foundingLater")}
+      </ContextNote>
+    </>
+  ) : (
     <>
       <ContextNote title={t("console.onb.plan.trialTitle", { days: TRIAL_DAYS })}>
         {t("console.onb.plan.trial")}
@@ -351,7 +368,11 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
     <StepShell
       context={context}
       illustration="plan"
-      subtitle={t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
+      subtitle={
+        founding
+          ? t("console.onb.plan.founding")
+          : t("console.onb.plan.subtitle", { days: TRIAL_DAYS })
+      }
       title={t("console.onb.plan.title")}
       // The choice is kept on the run; it pre-selects the plan in Checkout when the trial ends.
       onContinue={() => ctx.complete(planAnswers(view, plan))}
@@ -399,8 +420,9 @@ function PlanStep({ ctx }: { ctx: StepContext }) {
 }
 
 /**
- * The founding offer as one confirmation card: the server's monthly and yearly price, the date the
- * price is held until, the trial, the limits. Every figure and date is the server's (`OfferView`).
+ * The founding offer as one confirmation card: the server's monthly and yearly price (or "free"
+ * for the free months, ACA-2135), the date it is held until, the first charge with its notice, the
+ * trial, the limits. Every figure and date is the server's (`OfferView`).
  */
 function OfferCard({ offer }: { offer: OfferView }) {
   const { t, locale } = useI18n();
@@ -413,7 +435,7 @@ function OfferCard({ offer }: { offer: OfferView }) {
   return (
     <section
       aria-label={t("console.onb.plan.offerLabel")}
-      className="space-y-3 rounded-lg border border-accent bg-accent-soft/40 p-5"
+      className="space-y-3 rounded-surface border border-accent bg-accent-soft/40 p-5"
     >
       <div className="flex flex-wrap items-center gap-2">
         <h2 className="type-title">{offer.planName}</h2>
@@ -422,11 +444,16 @@ function OfferCard({ offer }: { offer: OfferView }) {
         </Chip>
       </div>
       <p className="type-h2 tabular-nums">
-        {t("console.onb.plan.offerPrice", {
-          price: formatMoney({ amountMinor: offer.amountMinor, currency: offer.currency }, locale),
-        })}
+        {offer.free
+          ? t("console.onb.plan.offerFree", { months: offer.lockMonths })
+          : t("console.onb.plan.offerPrice", {
+              price: formatMoney(
+                { amountMinor: offer.amountMinor, currency: offer.currency },
+                locale,
+              ),
+            })}
       </p>
-      {offer.yearlyAmountMinor !== null ? (
+      {offer.yearlyAmountMinor !== null && !offer.free ? (
         <p className="type-small text-muted tabular-nums">
           {t("console.onb.plan.offerYearly", {
             price: formatMoney(
@@ -443,10 +470,19 @@ function OfferCard({ offer }: { offer: OfferView }) {
             ? t("console.onb.plan.offerLockedUntil", { months: offer.lockMonths, date: untilLabel })
             : t("console.onb.plan.offerLock", { months: offer.lockMonths })}
         </li>
-        <li className="flex items-center gap-2">
-          <Check aria-hidden className="size-4 shrink-0 text-success" />
-          {t("console.onb.plan.subtitle", { days: TRIAL_DAYS })}
-        </li>
+        {offer.free && offer.noticeDays !== null ? (
+          <li className="flex items-center gap-2">
+            <Check aria-hidden className="size-4 shrink-0 text-success" />
+            {t("console.onb.plan.offerThen", { days: offer.noticeDays })}
+          </li>
+        ) : null}
+        {offer.free ? null : (
+          // ACA-2135: the offer's months are the academy's trial, never "a 15-day free trial".
+          <li className="flex items-center gap-2">
+            <Check aria-hidden className="size-4 shrink-0 text-success" />
+            {t("console.onb.plan.offerNoCard")}
+          </li>
+        )}
         <li className="flex items-center gap-2">
           <Check aria-hidden className="size-4 shrink-0 text-success" />
           {t("console.onb.plan.offerLimits", {
@@ -624,7 +660,7 @@ function ProfileStep({ ctx }: { ctx: StepContext }) {
       </div>
       <section
         aria-labelledby="onb-you"
-        className="grid gap-4 rounded-lg border border-separator p-4 sm:grid-cols-2"
+        className="grid gap-4 rounded-surface border border-separator p-4 sm:grid-cols-2"
       >
         <h2 className="type-small font-semibold sm:col-span-2" id="onb-you">
           {t("console.onb.profile.you")}
@@ -734,15 +770,6 @@ function SportsStep({ ctx }: { ctx: StepContext }) {
 
 type ColourFormat = "hex" | "rgb" | "hsl";
 
-/** React Aria's colour value for a stored hex / oklch string, or null. */
-function ariaColour(v: string) {
-  try {
-    return parseColor(v);
-  } catch {
-    return null;
-  }
-}
-
 function BrandingStep({ ctx }: { ctx: StepContext }) {
   const { t } = useI18n();
   const { draft, setDraft } = useContext(BrandDraft);
@@ -756,11 +783,14 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
       readTenantTheme(saved) ?? { ...EMPTY_TENANT_THEME, logo: { ...EMPTY_TENANT_THEME.logo } },
     [draft, saved],
   );
-  const color = base.primary ?? str(ctx.answers, "brandColor") ?? BRAND_SWATCHES[0]!;
+  // The colour, its palette and the live preview keep their identity between renders: the
+  // preview goes to the theme provider, which re-renders this step (ACA-2468, React #185).
+  const { color, picked, palette, previewInput } = useBrandColour(
+    base,
+    str(ctx.answers, "brandColor"),
+  );
   const [format, setFormat] = useState<ColourFormat>("hex");
   const [typed, setTyped] = useState<string | null>(null);
-  const picked = ariaColour(color);
-  const palette = useMemo(() => brandPalette(picked?.toString("hex") ?? color), [picked, color]);
   // Real errors only (an unparseable colour). A colour near a status colour is information
   // (<BrandStatusNote>): the status colour moves, the brand never does, and Continue stays on.
   const refused = palette
@@ -798,10 +828,6 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
   // The draft (colour, corners, typeface) paints the whole journey frame live. It is a preview
   // only: never stored as the academy's pre-paint theme, and dropped when the step unmounts (the
   // saved theme, written into Member Config on Continue, takes over).
-  const previewInput = useMemo<TenantThemeInput | null>(
-    () => (palette ? { ...base, primary: color } : null),
-    [palette, base, color],
-  );
   useEffect(() => {
     setPreview(previewInput);
     return () => setPreview(null);
@@ -942,7 +968,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           <h2 className="type-small font-medium" id="onb-palette">
             {t("console.onb.branding.palette")}
           </h2>
-          <ol className="grid grid-cols-11 overflow-hidden rounded-md border border-separator">
+          <ol className="grid grid-cols-11 overflow-hidden rounded-surface border border-separator">
             {PALETTE_STEPS.map((s) => (
               <li
                 key={s}
@@ -955,11 +981,7 @@ function BrandingStep({ ctx }: { ctx: StepContext }) {
           </ol>
           <div className="type-caption flex flex-wrap items-center gap-2 text-muted">
             <span className="inline-flex items-center gap-1.5">
-              <span
-                aria-hidden
-                className="size-3 rounded-full"
-                style={{ backgroundColor: palette.secondary }}
-              />
+              <Mark className="size-3" style={{ backgroundColor: palette.secondary }} />
               {t("console.onb.branding.secondary")}
             </span>
             {palette.light.ratio >= 4.5 && palette.dark.ratio >= 4.5 ? (
@@ -1068,6 +1090,13 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
   const structure = useAdminStructure();
   const businessType = structure.data?.tenant.businessType ?? "academy";
   const invite = useCreateStaffInvite();
+  const planUsage = useAcademyPlan().data?.usage;
+  const staffOptional = sizeLayout(
+    academySize({
+      profileAnswers: ctx.journey.answersFor("profile"),
+      athleteCount: planUsage?.athletes,
+    }),
+  ).staffOptional;
   const teams = useMemo(
     () =>
       (structure.data?.organizations ?? []).flatMap((o) =>
@@ -1241,6 +1270,20 @@ function StaffStep({ ctx }: { ctx: StepContext }) {
         ) : null}
       </div>
       <p className="type-caption text-muted">{t("console.onb.staff.hint")}</p>
+      {staffOptional ? (
+        <p className="type-caption text-muted" data-testid="onboarding-staff-solo">
+          {t("console.onb.staff.solo")}
+        </p>
+      ) : null}
+      {/* A new tab, so the journey keeps its place (no exit mid-way). */}
+      <Button
+        className="w-fit"
+        size="sm"
+        variant="ghost"
+        onPress={() => void window.open("/people/staff/import", "_blank", "noopener")}
+      >
+        {t("console.onb.staff.import")}
+      </Button>
     </StepShell>
   );
 }
@@ -1322,8 +1365,14 @@ function SampleFinishStatus() {
   const loading = sample.data?.status === "loading";
   const jobs = useBackgroundJobs(loading);
   const [slow, setSlow] = useState(false);
+  // Loading stopped: no longer slow (while rendering; the seen value starts as `loading` does).
+  const [wasLoading, setWasLoading] = useState(loading);
+  if (wasLoading !== loading) {
+    setWasLoading(loading);
+    if (!loading) setSlow(false);
+  }
   useEffect(() => {
-    if (!loading) return setSlow(false);
+    if (!loading) return;
     const h = setTimeout(() => setSlow(true), SLOW_MS);
     return () => clearTimeout(h);
   }, [loading]);
@@ -1396,6 +1445,13 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
   const sample = useOnboardingSummary().data?.sample;
   const security = useMySecurity().data;
   const invited = typeof run?.answers.staff?.invited === "number" ? run.answers.staff.invited : 0;
+  // One console for four sizes: the size is the server's answer (the saved athlete band, else
+  // the server's own athlete count), never guessed here.
+  const usage = useAcademyPlan().data?.usage;
+  const size = academySize({
+    profileAnswers: run?.answers.profile,
+    athleteCount: usage?.athletes,
+  });
   return (
     <Celebration
       burst={{ fresh: finish.fresh, runId: run?.runId ?? null }}
@@ -1427,8 +1483,11 @@ function AcademyFinish({ j, finish }: { j: UseJourney; finish: FinishContext }) 
           <h2 className="type-small font-semibold" id="onb-next">
             {t("console.onb.finish.next")}
           </h2>
-          <NextStepCards invitedStaff={invited} sample={sample} />
+          <SizeNote size={size} />
+          <NextStepCards invitedStaff={invited} sample={sample} size={size} />
         </section>
+        <WebsiteHandover />
+        <GuidedOnboardingRow />
         <FinishAppsSlot />
       </div>
     </Celebration>

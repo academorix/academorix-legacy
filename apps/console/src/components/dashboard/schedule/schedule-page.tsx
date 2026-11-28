@@ -1,8 +1,16 @@
 import type { Id } from "@academorix/domain";
-import { ArrowUpFromLine, Calendar, MapPin, Plus } from "@gravity-ui/icons";
+import {
+  ArrowUpFromLine,
+  Calendar,
+  Check,
+  ChevronDown,
+  Ellipsis,
+  MapPin,
+  Plus,
+} from "@gravity-ui/icons";
 import { useAgenda, type AgendaView, type UseAgendaReturn } from "@heroui-pro/react/agenda";
-import { Button } from "@heroui/react";
-import { useEvent } from "@academorix/api/react";
+import { Button, Dropdown, Label } from "@heroui/react";
+import { useEffectiveSettings, useEvent } from "@academorix/api/react";
 import {
   type CalendarDate,
   CalendarDateTime,
@@ -14,17 +22,18 @@ import {
   today,
 } from "@internationalized/date";
 import { useCallback, useEffect, useMemo, useRef, useState, type SetStateAction } from "react";
+import { I18nProvider as AriaI18nProvider } from "react-aria-components";
 import { useNavigate, useSearchParams } from "react-router";
 
-import { ToolbarToggle } from "@/components/platform";
+import { usePreferences } from "@/components/platform";
+import { resolveWeekStart } from "@/components/platform/preferences-model";
 import { useI18n } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { WORKSPACE_HINT } from "@/lib/workspace-hint";
 
 import { useAllowed } from "../athletes/use-allowed";
-import { useMediaQuery } from "../crud/use-media-query";
-import { ALL, FilterSelect } from "../filters";
-import { TeamFilterSelect } from "../pickers";
+import { useMediaQuery } from "../crud";
+import { ALL } from "../filters";
 import { DateNav, PageShell, ViewSwitcher, type ViewOption } from "../layout";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { AgendaBoard, colorOf, toAgendaEvents } from "./agenda-board";
@@ -46,6 +55,7 @@ import {
   wallToLocal,
 } from "./time";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { WEEK_PAD_DAYS, WEEK_RANGE_DAYS, weekStartLocale } from "./week-model";
 
 /*
  * Schedule (M5) — HeroUI Pro Agenda (day / week / month) + a resource view (lanes per
@@ -80,7 +90,23 @@ const viewOptions = (
   views.map((v) => ({ id: v, label: t(VIEW_LABEL[v]), ...(v === "map" ? { icon: MapPin } : {}) }));
 
 /** `view` pins the opening view (Schedule › Training is the list view at /schedule/training). */
-export function SchedulePage({ view: pinned }: { view?: View } = {}) {
+export function SchedulePage(props: { view?: View } = {}) {
+  // The Pro agenda reads its first column from the locale it is rendered under: the person's
+  // week start (Your settings), else the academy's, else the language's own.
+  const { formatLocale } = useI18n();
+  const { prefs } = usePreferences();
+  const academyDay = useEffectiveSettings("user").data?.entries.find(
+    (e) => e.key === "locale.weekStart",
+  )?.inherited;
+  const locale = weekStartLocale(formatLocale, resolveWeekStart(prefs.weekStart, academyDay));
+  return (
+    <AriaI18nProvider locale={locale}>
+      <SchedulePageBody {...props} locale={locale} />
+    </AriaI18nProvider>
+  );
+}
+
+function SchedulePageBody({ view: pinned, locale }: { view?: View; locale: string }) {
   const { t, formatLocale } = useI18n();
   const allOf = useAllOfLevel();
   const navigate = useNavigate();
@@ -106,7 +132,6 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
     }
     return today(getLocalTimeZone());
   });
-  const [branch, setBranch] = useState(ALL);
   const [team, setTeam] = useState(ALL);
   const [coach, setCoach] = useState(ALL);
   const [venue, setVenue] = useState(ALL);
@@ -125,18 +150,25 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
   if (narrow && (view === "week" || view === "month")) setView("list");
 
   // --- range for the query ---------------------------------------------------------------
-  // Padded by a day each side so Sunday- and Monday-first weeks (the Agenda follows the
-  // viewer's locale) are both covered.
+  // Padded two days each side so a Saturday-, Sunday- or Monday-first week (the Agenda follows
+  // the week start above) is covered.
   const range = useMemo(() => {
     if (view === "day" || view === "resources") return dayBounds(date, tz, 1);
     if (view === "month")
-      return dayBounds(startOfWeek(date.set({ day: 1 }), "en-GB").subtract({ days: 1 }), tz, 44);
-    return dayBounds(startOfWeek(date, "en-GB").subtract({ days: 1 }), tz, 9);
-  }, [view, date, tz]);
+      return dayBounds(
+        startOfWeek(date.set({ day: 1 }), locale).subtract({ days: WEEK_PAD_DAYS }),
+        tz,
+        44 + WEEK_PAD_DAYS - 1,
+      );
+    return dayBounds(
+      startOfWeek(date, locale).subtract({ days: WEEK_PAD_DAYS }),
+      tz,
+      WEEK_RANGE_DAYS,
+    );
+  }, [view, date, tz, locale]);
 
   const board = useBoard({
     ...range,
-    ...(branch !== ALL ? { branchScopeId: branch as Id<"scope"> } : {}),
     ...(team !== ALL ? { teamId: team as Id<"team"> } : {}),
     ...(coach !== ALL ? { coachStaffId: coach as Id<"staff"> } : {}),
     ...(venue !== ALL ? { resourceId: venue as Id<"resource"> } : {}),
@@ -303,12 +335,12 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
     return f.format(date.toDate(getLocalTimeZone()));
   }, [date, view, formatLocale]);
 
-  const teamOptions = (data?.teams ?? [])
-    .filter((tm) => branch === ALL || tm.branchScopeId === branch)
-    .map((tm) => ({ id: tm.id, name: tm.name, sportKey: tm.sportKey }));
+  // The branch is the rail's scope switcher, never a filter of this page: the server already
+  // answers for the active scope.
+  const teamOptions = (data?.teams ?? []).map((tm) => ({ id: tm.id, label: tm.name }));
   const coachOptions = (data?.coaches ?? []).map((c) => ({ id: c.staffId, label: c.name }));
   const venueOptions = (data?.resources ?? [])
-    .filter((r) => r.kind !== "coach" && (branch === ALL || r.branchScopeId === branch))
+    .filter((r) => r.kind !== "coach")
     .map((r) => ({
       id: r.id,
       label:
@@ -338,101 +370,77 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
       ...(c.coachStaffIds ? { coachStaffIds: c.coachStaffIds } : {}),
     });
 
-  const activeFilters =
-    [branch, team, coach, venue].filter((v) => v !== ALL).length + (showBusy ? 0 : 1);
-
-  const filters = (
-    <>
-      <FilterSelect
-        allLabel={allOf("branch", t("console.ops.schedule.filter.allBranches"))}
-        className="w-full"
-        label={t("console.ops.schedule.filter.branch")}
-        options={data?.branches.map((b) => ({ id: b.scopeId, label: b.name })) ?? []}
-        value={branch}
-        onChange={(v) => {
-          setBranch(v);
-          setTeam(ALL);
-          setVenue(ALL);
-        }}
-      />
-      <TeamFilterSelect
-        allLabel={allOf("team", t("console.ops.schedule.filter.allTeams"))}
-        className="w-full"
-        label={t("console.ops.schedule.filter.team")}
-        teams={teamOptions}
-        value={team}
-        onChange={setTeam}
-      />
-      <FilterSelect
-        allLabel={t("console.ops.schedule.filter.allCoaches")}
-        className="w-full"
-        label={t("console.ops.schedule.filter.coach")}
-        options={coachOptions}
-        value={coach}
-        onChange={setCoach}
-      />
-      <FilterSelect
-        allLabel={t("console.ops.schedule.filter.allVenues")}
-        className="w-full"
-        label={t("console.ops.schedule.filter.venue")}
-        options={venueOptions}
-        value={venue}
-        onChange={setVenue}
-      />
-      <ToolbarToggle isSelected={showBusy} onChange={setShowBusy}>
-        {t("console.ops.schedule.filter.coachAvailability")}
-      </ToolbarToggle>
-    </>
+  const dateNavigation = (
+    <DateNav
+      label={heading}
+      onNext={() => step(1)}
+      onPrev={() => step(-1)}
+      onToday={() => setDate(today(getLocalTimeZone()))}
+    />
+  );
+  const views = (
+    <ViewSwitcher
+      ariaLabel={t("console.ops.schedule.viewLabel")}
+      options={viewOptions(narrow ? NARROW_VIEWS : WIDE_VIEWS, t)}
+      value={view}
+      onChange={setView}
+    />
   );
 
   return (
     <PageShell
       actions={
         <>
+          {canImportHistory ? (
+            <Dropdown>
+              <Button isIconOnly aria-label={t("ops.detail.moreActions")} size="sm" variant="ghost">
+                <Ellipsis aria-hidden className="size-4" />
+              </Button>
+              <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
+                <Dropdown.Menu
+                  aria-label={t("ops.detail.moreActions")}
+                  onAction={(key) => void navigate(`/schedule/calendar/import-${String(key)}`)}
+                >
+                  {(["sessions", "attendance"] as const).map((kind) => (
+                    <Dropdown.Item
+                      key={kind}
+                      id={kind}
+                      textValue={t(`console.schedule.history.${kind}.title`)}
+                    >
+                      <ArrowUpFromLine aria-hidden className="size-4" />
+                      <Label>{t(`console.schedule.history.${kind}.action`)}</Label>
+                    </Dropdown.Item>
+                  ))}
+                </Dropdown.Menu>
+              </Dropdown.Popover>
+            </Dropdown>
+          ) : null}
           <Button
-            isIconOnly
+            isIconOnly={narrow}
             aria-label={t("console.ops.schedule.subscribe")}
             size="sm"
-            variant="ghost"
+            variant="secondary"
             onPress={() => setSubscribeOpen(true)}
           >
             <Calendar aria-hidden className="size-4" />
+            {narrow ? null : t("console.ops.schedule.subscribeShort")}
           </Button>
-          {canImportHistory
-            ? (["sessions", "attendance"] as const).map((kind) => (
-                <Button
-                  key={kind}
-                  isIconOnly={narrow}
-                  aria-label={t(`console.schedule.history.${kind}.title`)}
-                  size="sm"
-                  variant="ghost"
-                  onPress={() => void navigate(`/schedule/calendar/import-${kind}`)}
-                >
-                  <ArrowUpFromLine aria-hidden className="size-4" />
-                  {narrow ? null : t(`console.schedule.history.${kind}.action`)}
-                </Button>
-              ))
-            : null}
           {data?.canManage ? (
-            <Button size="sm" onPress={() => void navigate("new")}>
+            <Button size="sm" variant="primary" onPress={() => void navigate("new")}>
               <Plus aria-hidden className="size-4" />{" "}
               {narrow ? t("console.ops.schedule.new") : t("console.ops.schedule.newSession")}
             </Button>
           ) : null}
         </>
       }
+      // The sentence after the title and its ⓘ, always shown (the canvas header keeps its own
+      // `description` for 2xl only). It rides the shell's date-nav slot, which sits there.
       dateNav={
-        <DateNav
-          label={heading}
-          onNext={() => step(1)}
-          onPrev={() => step(-1)}
-          onToday={() => setDate(today(getLocalTimeZone()))}
-        />
-      }
-      description={
         data ? (
-          <span className="type-data">
-            {t("console.ops.schedule.sessionCount", { count: sessions.length })}
+          <span className="type-small min-w-0 truncate text-muted">
+            <span className="type-data">
+              {t("console.ops.schedule.sessionCount", { count: sessions.length })}
+            </span>
             {conflicted ? (
               <span className="text-danger">
                 {" "}
@@ -443,20 +451,9 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
           </span>
         ) : undefined
       }
-      filterCount={activeFilters}
-      filterMode="rail"
-      filters={filters}
       pageId="schedule"
       variant="canvas"
-      title={t("console.ops.schedule.title")}
-      views={
-        <ViewSwitcher
-          ariaLabel={t("console.ops.schedule.viewLabel")}
-          options={viewOptions(narrow ? NARROW_VIEWS : WIDE_VIEWS, t)}
-          value={view}
-          onChange={setView}
-        />
-      }
+      title={pinned ? t("console.ops.schedule.title") : t("nav.item.calendar")}
     >
       {board.isError ? (
         <div className="p-4">
@@ -469,73 +466,124 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
       ) : (
         <div className="flex h-full min-h-0">
           <div
-            className={
-              view === "map"
-                ? "flex min-h-0 min-w-0 flex-1 flex-col"
-                : "flex min-h-0 min-w-0 flex-1 flex-col gap-2 p-2 sm:p-3"
-            }
+            className="flex min-h-0 min-w-0 flex-1 flex-col"
             onPointerDownCapture={onPointerDownCapture}
           >
+            <div className="flex shrink-0 flex-col gap-2 p-2 pb-0 sm:p-3 sm:pb-0">
+              <div
+                aria-label={t("console.athletes.list.filters")}
+                className="flex flex-wrap items-center gap-2"
+                role="group"
+              >
+                <FilterChip
+                  allLabel={allOf("team", t("console.ops.schedule.filter.allTeams"))}
+                  label={t("console.ops.schedule.filter.team")}
+                  options={teamOptions}
+                  value={team}
+                  onChange={setTeam}
+                />
+                <FilterChip
+                  allLabel={t("console.ops.schedule.filter.allCoaches")}
+                  label={t("console.ops.schedule.filter.coach")}
+                  options={coachOptions}
+                  value={coach}
+                  onChange={setCoach}
+                />
+                <FilterChip
+                  allLabel={t("console.ops.schedule.filter.allVenues")}
+                  label={t("console.ops.schedule.filter.venue")}
+                  options={venueOptions}
+                  value={venue}
+                  onChange={setVenue}
+                />
+                <Button
+                  aria-pressed={showBusy}
+                  className={chipClass(showBusy)}
+                  size="sm"
+                  variant="secondary"
+                  onPress={() => setShowBusy(!showBusy)}
+                >
+                  {showBusy ? <Check aria-hidden className="size-3.5" /> : null}
+                  {t("console.ops.schedule.filter.coachAvailability")}
+                </Button>
+              </div>
+              <div className="flex flex-wrap items-center justify-between gap-2">
+                {dateNavigation}
+                {views}
+              </div>
+            </div>
             <div
               className={
-                view === "list" || view === "resources"
-                  ? "min-h-0 flex-1 overflow-auto"
-                  : "min-h-0 flex-1"
+                view === "map"
+                  ? "mt-2 flex min-h-0 flex-1 flex-col"
+                  : "flex min-h-0 flex-1 flex-col gap-2 p-2 sm:p-3"
               }
             >
-              {view === "map" ? (
-                <MapView
-                  board={data}
-                  selectedId={selected}
-                  sessions={sessions}
-                  venueId={mapVenue}
-                  onSelect={setSelected}
-                  onVenue={setMapVenue}
-                />
-              ) : view === "list" ? (
-                <ListView
-                  board={data}
-                  selectedId={selected}
-                  sessions={sessions}
-                  onSelect={setSelected}
-                />
-              ) : view === "resources" ? (
-                <ResourceView
-                  board={data}
-                  day={date}
-                  endHour={END_HOUR}
-                  sessions={sessions}
-                  showBusy={showBusy}
-                  startHour={START_HOUR}
-                  onChange={laneChange}
-                  onCreate={(startLocal, lane) =>
-                    data.canManage
-                      ? void navigate(
-                          `new?start=${encodeURIComponent(startLocal)}${lane.resource ? `&resource=${lane.resource.id}` : ""}`,
-                        )
-                      : undefined
-                  }
-                  onSelect={setSelected}
-                />
-              ) : (
-                <div className="h-full overflow-hidden rounded-xl border border-separator bg-surface">
-                  <AgendaBoard
-                    agenda={{ ...agenda, setDropPreview }}
+              <div
+                className={
+                  view === "list" || view === "resources"
+                    ? "min-h-0 flex-1 overflow-auto"
+                    : "min-h-0 flex-1"
+                }
+              >
+                {view === "map" ? (
+                  <MapView
                     board={data}
-                    busy={agendaBusy}
+                    selectedId={selected}
+                    sessions={sessions}
+                    venueId={mapVenue}
+                    onCancel={(s) => setPending({ kind: "cancel", session: s })}
+                    onClose={closeSession}
+                    onSelect={setSelected}
+                    onVenue={setMapVenue}
                   />
-                </div>
-              )}
+                ) : view === "list" ? (
+                  <ListView
+                    board={data}
+                    selectedId={selected}
+                    sessions={sessions}
+                    onSelect={setSelected}
+                  />
+                ) : view === "resources" ? (
+                  <ResourceView
+                    board={data}
+                    day={date}
+                    endHour={END_HOUR}
+                    sessions={sessions}
+                    showBusy={showBusy}
+                    startHour={START_HOUR}
+                    onChange={laneChange}
+                    onCreate={(startLocal, lane) =>
+                      data.canManage
+                        ? void navigate(
+                            `new?start=${encodeURIComponent(startLocal)}${lane.resource ? `&resource=${lane.resource.id}` : ""}`,
+                          )
+                        : undefined
+                    }
+                    onSelect={setSelected}
+                  />
+                ) : (
+                  <div className="h-full overflow-hidden rounded-surface border border-separator bg-surface">
+                    <AgendaBoard
+                      agenda={{ ...agenda, setDropPreview }}
+                      board={data}
+                      busy={agendaBusy}
+                    />
+                  </div>
+                )}
+              </div>
+              {view === "map" ? null : !data.canManage ? (
+                <p className="type-small shrink-0 text-muted">
+                  {t("console.ops.schedule.viewOnly")}
+                </p>
+              ) : view !== "list" ? (
+                <p className="type-small hidden shrink-0 text-muted sm:block">
+                  {view === "resources"
+                    ? t("console.ops.schedule.dragHintResources")
+                    : t("console.ops.schedule.dragHintGrid")}
+                </p>
+              ) : null}
             </div>
-            {view === "map" ? null : !data.canManage ? (
-              <p className="type-small shrink-0 text-muted">{t("console.ops.schedule.viewOnly")}</p>
-            ) : view !== "list" ? (
-              <p className="type-small hidden shrink-0 text-muted sm:block">
-                {view === "resources"
-                  ? t("console.ops.schedule.dragHintResources")
-                  : t("console.ops.schedule.dragHintGrid")}
-              </p>
-            ) : null}
           </div>
           {jumpTo ? (
             <JumpToSession
@@ -549,7 +597,7 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
           ) : null}
           <SessionDrawer
             board={data}
-            session={selectedSession}
+            session={view === "map" ? undefined : selectedSession}
             onCancel={(s) => setPending({ kind: "cancel", session: s })}
             onClose={closeSession}
           />
@@ -565,6 +613,56 @@ export function SchedulePage({ view: pinned }: { view?: View } = {}) {
       />
       <SubscribeDrawer isOpen={subscribeOpen} onOpenChange={setSubscribeOpen} />
     </PageShell>
+  );
+}
+
+/** The board's filter chip: outlined, lime with a tick once a choice is made. */
+const chipClass = (on: boolean) =>
+  `h-7 shrink-0 gap-1.5 rounded-full border px-2.5 type-small max-md:h-11 ${
+    on ? "border-accent bg-accent-soft font-semibold" : "border-border bg-surface"
+  }`;
+
+/** One filter as a chip with a menu: "All …" first, the choice shown on the chip once made. */
+function FilterChip({
+  label,
+  allLabel,
+  options,
+  value,
+  onChange,
+}: {
+  label: string;
+  allLabel: string;
+  options: readonly { id: string; label: string }[];
+  value: string;
+  onChange: (value: string) => void;
+}) {
+  const on = value !== ALL;
+  const current = options.find((o) => o.id === value)?.label;
+  const text = on && current ? `${label}: ${current}` : label;
+  return (
+    <Dropdown>
+      <Button aria-label={text} className={chipClass(on)} size="sm" variant="secondary">
+        {on ? <Check aria-hidden className="size-3.5" /> : null}
+        <span className="max-w-48 truncate">{text}</span>
+        <ChevronDown aria-hidden className="size-3.5" />
+      </Button>
+      <Dropdown.Popover className="max-h-80 min-w-[200px]" placement="bottom start">
+        <Dropdown.Menu
+          aria-label={label}
+          disallowEmptySelection
+          selectedKeys={new Set([value])}
+          selectionMode="single"
+          onAction={(key) => onChange(String(key))}
+        >
+          {[{ id: ALL, label: allLabel }, ...options].map((o) => (
+            <Dropdown.Item key={o.id} id={o.id} textValue={o.label}>
+              <Label>{o.label}</Label>
+              <Dropdown.ItemIndicator />
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
   );
 }
 

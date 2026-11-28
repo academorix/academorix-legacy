@@ -1,18 +1,48 @@
 "use client";
 
 import { contrastRatio, parseColor } from "@academorix/theming";
-import { Check, CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { CircleCheck, CircleXmark } from "@gravity-ui/icons";
+import { ColorSwatchPicker } from "@heroui/react";
+import { parseColor as parseSwatch, type Color } from "react-aria-components";
 import { cn } from "@heroui/styles";
-import { useEffect, useId, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 
 import type { WlColour, WlMockSite, WlTrySection } from "@/lib/marketing/content";
 
 import { Cap } from "../../kit/base";
+import { ExamplePicture } from "../../kit/example-picture";
+import { useIdleReset } from "../../kit/example-press";
 import { BrowserFrame } from "../../kit/frames";
 import { MiniSite } from "./mock";
 
 /** WCAG 2.2 AA for text: the bar the theming package's contrast gate holds every text pair to. */
 const AA_TEXT = 4.5;
+
+/**
+ * The swatches' own colours (an invented academy's skin, the white-label page's one allowed colour
+ * literal). They are DATA, not styling: the colours a visitor tries on a sample academy, so they
+ * are not theme tokens and nothing else reads them. The picker's colour type reads hex, and the
+ * programme tokens are oklch. Each is its
+ * token converted to sRGB (`scripts/try-colour.test.mjs` holds them within one step of the tokens);
+ * the preview below still paints from the tokens (`--wl-c`).
+ */
+const SWATCH: Record<WlColour, string> = {
+  team: "#019f68",
+  aquatic: "#2e97ca",
+  individual: "#e6803a",
+  academic: "#4d57b7",
+  combat: "#b6303e",
+  elite: "#2d2f29",
+};
+
+/**
+ * The colour key of a swatch the picker reports. The picker's colour prints its hex in capitals and
+ * `SWATCH` is written in lower case, so both sides go through the same parser before they are compared.
+ */
+function swatchKey(picked: Color, colours: readonly { key: WlColour }[]): WlColour | undefined {
+  const hex = picked.toString("hex");
+  return colours.find((k) => parseSwatch(SWATCH[k.key]).toString("hex") === hex)?.key;
+}
 
 type Ratios = Partial<Record<WlColour, { white: number; dark: number }>>;
 
@@ -65,8 +95,12 @@ function Bold({ text, mark }: { text: string; mark: string }) {
 }
 
 /**
- * Try your colour: a radio group of academy colours, the contrast check for the one picked, and the
+ * Try your colour: a library colour swatch picker of academy colours, the contrast check for the one picked, and the
  * academy site in that colour with the text colour the check chose. Saves nothing.
+ *
+ * The site answers a press (ui.md "Frames"; `kit/example-picture`): its buttons, menu and the cards'
+ * links show the example note. A colour a visitor picked goes back to the first one after 20 s
+ * untouched (`useIdleReset`; never while the pointer or the focus is on the picker or the site).
  */
 export function TryColour({
   colours,
@@ -87,9 +121,14 @@ export function TryColour({
   alt: string;
   site: WlMockSite;
 }) {
-  const name = useId();
   const [picked, setPicked] = useState<WlColour>(initial);
   const [ratios, setRatios] = useState<Ratios | null>(null);
+  // the idle reset: the pointer or the focus on the block holds it, every pick restarts its clock
+  const box = useRef<HTMLDivElement>(null);
+  const [held, setHeld] = useState(false);
+  const [beat, setBeat] = useState(0);
+  const back = useCallback(() => setPicked(initial), [initial]);
+  useIdleReset(picked !== initial, held, beat, back);
 
   // Measured once the page's stylesheet has painted (the tokens live there).
   useEffect(() => {
@@ -103,41 +142,44 @@ export function TryColour({
   const fmt = (n: number) => `${(Math.floor(n * 10) / 10).toFixed(1)} : 1`;
 
   return (
-    <div className="grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]">
+    <div
+      ref={box}
+      className="grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,4fr)_minmax(0,8fr)]"
+      onBlur={(e) => {
+        if (!(e.relatedTarget instanceof Node && box.current?.contains(e.relatedTarget)))
+          setHeld(false);
+      }}
+      onFocus={() => setHeld(true)}
+      onPointerEnter={(e) => {
+        if (e.pointerType === "mouse") setHeld(true);
+      }}
+      onPointerLeave={() => {
+        if (!box.current?.contains(document.activeElement)) setHeld(false);
+      }}
+    >
       <div className="flex min-w-0 flex-col gap-5">
         <fieldset className="m-0 flex flex-col border-0 p-0">
           <legend className="ld-label mb-3 text-muted">{legend}</legend>
-          <div className="grid grid-cols-3 gap-1.5 max-[420px]:grid-cols-2">
-            {colours.map((c) => {
-              const on = c.key === picked;
-              return (
-                <label
-                  key={c.key}
-                  className={cn(
-                    `wl-c-${c.key}`,
-                    "flex flex-col gap-2 rounded-(--radius-lg) bg-surface p-1.5 pb-2 text-sm shadow-(--surface-shadow) transition-colors duration-150 has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-2 has-[:focus-visible]:outline-focus",
-                    on
-                      ? "font-semibold ring-2 ring-foreground"
-                      : "hover:bg-surface-secondary active:bg-surface-tertiary",
-                  )}
-                >
-                  <input
-                    checked={on}
-                    className="sr-only"
-                    name={name}
-                    type="radio"
-                    value={c.key}
-                    onChange={() => setPicked(c.key)}
-                  />
-                  <span aria-hidden="true" className="h-8 rounded-(--radius) bg-(--wl-c)" />
-                  <span className="flex items-center justify-between gap-1 px-1">
-                    {c.label}
-                    {on ? <Check aria-hidden="true" className="size-3.5" /> : null}
-                  </span>
-                </label>
-              );
-            })}
-          </div>
+          <ColorSwatchPicker
+            aria-label={legend}
+            className="gap-3"
+            size="xl"
+            value={SWATCH[picked]}
+            onChange={(c) => {
+              const key = swatchKey(c, colours);
+              if (key) {
+                setPicked(key);
+                setBeat((b) => b + 1);
+              }
+            }}
+          >
+            {colours.map((c) => (
+              <ColorSwatchPicker.Item key={c.key} color={SWATCH[c.key]}>
+                <ColorSwatchPicker.Swatch aria-label={c.label} />
+                <ColorSwatchPicker.Indicator />
+              </ColorSwatchPicker.Item>
+            ))}
+          </ColorSwatchPicker>
         </fieldset>
 
         <div
@@ -193,7 +235,7 @@ export function TryColour({
       </div>
 
       <figure className="ld-shot min-w-0">
-        <div aria-label={alt} role="img">
+        <ExamplePicture label={alt}>
           <BrowserFrame url={site.url}>
             <div
               className={cn(
@@ -201,10 +243,10 @@ export function TryColour({
                 white === null ? null : white ? "wl-on-white" : "wl-on-dark",
               )}
             >
-              <MiniSite site={site} />
+              <MiniSite live site={site} />
             </div>
           </BrowserFrame>
-        </div>
+        </ExamplePicture>
         {caption ? <Cap>{caption}</Cap> : null}
       </figure>
     </div>

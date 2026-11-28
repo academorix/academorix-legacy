@@ -16,6 +16,7 @@ import { publishChanged } from "./audit-publish";
 import { parseSelector } from "./chain";
 import { platformHistory } from "./history";
 import { isOperator } from "./operator";
+import { isModulePrefix } from "./module-prefix";
 import { getOrm } from "./orm";
 import { effectiveSet } from "./read";
 import { definitionOf, REGISTRY } from "./registry";
@@ -556,7 +557,7 @@ export const tenantValuesInternal = api(
   { expose: false, method: "POST", path: "/internal/settings/tenant-module-values" },
   async (req: { tenantId: string; prefix: string }): Promise<{ entries: TenantValueWire[] }> =>
     guard(async () => {
-      if (!/^[a-z][a-zA-Z0-9]*\.$/.test(req.prefix))
+      if (!isModulePrefix(req.prefix))
         throw coded.invalidArgument(
           "settings_prefix_must_be_module_prefix_such",
           "prefix must be a module prefix such as `marketing.`",

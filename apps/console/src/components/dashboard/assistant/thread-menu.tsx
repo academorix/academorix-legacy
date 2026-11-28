@@ -3,7 +3,7 @@ import { Comments, Ellipsis, Pencil, Plus, TrashBin } from "@gravity-ui/icons";
 import { Button, Description, Dropdown, Input, Label, Separator, TextField } from "@heroui/react";
 import { useState } from "react";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { formatDateTime } from "@/components/dashboard/datetime";
 import { useT } from "@/lib/i18n";
 

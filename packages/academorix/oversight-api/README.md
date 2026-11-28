@@ -33,8 +33,9 @@ what a 401 does: `docs/specs/oversight-api.md` 7.7 and 7.9.
 ## Calls that need no official's session
 
 `searchRegister`, `getRegisterEntry` and `getRegisterContext` are the public register: anyone may
-call them. `getPortalHome`, `getPortalReportForm` and `submitPortalReport` belong to the academy
-portal, whose own sign-in is not in this contract yet; the demo adapter answers them as the owner
+call them. The academy portal's calls (`getPortalHome`, `getPortalReportForm`, `submitPortalReport`, the portal's
+cases and appeals) read the portal's own session (`getPortalSession`; its sign-in is the identity provider's
+hand-off, `beginPortalSignIn` / `completePortalSignIn`, `providerSide`); the demo adapter answers them as the owner
 of the sample academy that reports through the portal. Neither group reads the official's session.
 
 ## A named record is never kept
@@ -47,7 +48,7 @@ once the view has arrived.
 
 The writes that answer with a named record, a secret, a signed link or a single-use sign-in handle
 (`WITHHELD_CALLS`: `openRequestView`, `openEvidenceDocument`, `createApiKey`, `rotateApiKey`, the
-upload and download links, the passkey, step-up and sign-in steps) never put the answer in
+upload and download links, the passkey, step-up and sign-in steps, and the inspection spine's one-time challenges, the handshake seed and a supervisor's start code) never put the answer in
 react-query's mutation cache: the cache is given nothing and keeps the mutation for no time
 (`gcTime: 0`). The screen gets the answer in `mutate`'s callbacks, from the promise of
 `mutateAsync` and in `data`, which is the hook's own state and goes with `reset()` and with the
@@ -96,3 +97,15 @@ pnpm --filter @academorix/oversight-api test
 ```
 
 The suite is written against `OversightApi`; every adapter listed in `ADAPTERS` must pass it.
+
+## The inspection spine
+
+Checklist packs, typed answers, the proof of presence, visit mode, the handshake and mystery visits (`docs/specs/oversight-api.md`
+section 12) are in `src/contracts/{visit-kinds,checklist-packs,presence,visit-mode,handshake,mystery}.ts`, the hooks in
+`src/react/inspection-spine.ts`, the fixture in `src/fixture/{checklist-packs,packs,presence,visit-mode,handshake,mystery}.ts` and
+their rules in `@academorix/oversight-api/checklist` (pure, shared with `services/oversight`). The three demo-grade proofs (the simulated
+passkey's signature `demoAssertionOf`, and the keyless handshake and place code `handshakeCodeOf` / `handshakeCodeMatches`) are NOT in
+that entry: they are in `src/fixture/demo-proofs.ts`, reached only through `@academorix/oversight-api/demo-proofs` by the fixture, the demo
+app's one file `src/demo/device-proofs.ts` (loaded by `main.tsx` behind `isDemo`, so a production build holds none) and tests; `demo-proofs.guard.test.ts` fails if a shared entry exports them or a service
+imports them. The ten owner questions they depend on
+are `INSPECTION_ASSUMPTIONS`: assumed, owner to confirm.

@@ -5,6 +5,7 @@ import {
   COMMUNICATION_CHANNELS,
   CONSENT_KINDS,
   DEFAULT_COMMUNICATION,
+  defaultDocumentType,
   DOCUMENT_TYPES,
   offeredDocumentTypes,
   RELATIONSHIPS,
@@ -34,11 +35,11 @@ import { useEffect, useMemo, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
 import { moduleOn } from "@/lib/config";
+import { useHiddenDocumentTypes } from "@/lib/use-hidden-document-types";
 import { useT } from "@/lib/i18n";
 import { usePriceText } from "@/lib/price";
 
-import { Field } from "../crud/resource-form";
-import type { FieldValue, FormField, FormValues } from "../crud/types";
+import { Field, type FieldValue, type FormField, type FormValues } from "../crud";
 import { fieldHelp } from "../help/registry";
 import { useStackedOverlay } from "../drawer";
 import { CreateFlow } from "../flows/create-flow";
@@ -51,7 +52,7 @@ import { CheckingLine } from "../ui";
 import { Notice } from "@/components/platform";
 
 /*
- * M2 "Register athlete" — focus tier (RouteFocusSheet at /athletes/new):
+ * M2 "Register athlete" — step drawer (RouteDrawer lg at /athletes/new, step in ?step=):
  *   Athlete → Guardians & consents → Documents → Enrollment → Membership & first invoice → Review
  *
  * Every step validates with `validateAthleteDraft(step, draft, today)` from the domain
@@ -625,7 +626,7 @@ function GuardiansStep({
           const errs = Object.entries(errors).filter(([k]) => k.startsWith(`guardians.${i}.`));
           const consents = CONSENT_KINDS.filter((k) => g.consents[k]);
           return (
-            <li key={g.key} className="rounded-lg border border-separator p-4">
+            <li key={g.key} className="rounded-surface border border-separator p-4">
               <div className="flex flex-wrap items-start gap-2">
                 <div className="min-w-0 flex-1">
                   <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -736,15 +737,15 @@ function GuardiansStep({
  * The types to offer: identity documents only while the `identityDocuments` module is on (owner
  * decision P-2 keeps it off for pilot academies). The entry's own type is always kept.
  */
-function docTypeOptions(current: DocumentType) {
-  const offered = offeredDocumentTypes(moduleOn("identityDocuments"));
+function docTypeOptions(current: DocumentType, hidden: readonly DocumentType[]) {
+  const offered = offeredDocumentTypes(moduleOn("identityDocuments"), hidden);
   const types = offered.includes(current) ? offered : [current, ...offered];
   return types.map((k) => ({ id: k, label: DOCUMENT_TYPES[k].label }));
 }
 
-/** The first document is a passport, or a medical form where identity documents are off. */
-const firstDocumentType = (): DocumentType =>
-  moduleOn("identityDocuments") ? "passport" : "medical_form";
+/** The first document is the first type offered: a passport, or a medical form where identity documents are off. */
+const firstDocumentType = (hidden: readonly DocumentType[]): DocumentType =>
+  defaultDocumentType(offeredDocumentTypes(moduleOn("identityDocuments"), hidden));
 
 /** One document record's inputs (type, name, number, dates). Shared with the profile's Add document. */
 export function DocumentInputs({
@@ -759,6 +760,7 @@ export function DocumentInputs({
   prefix: string;
 }) {
   const t = useT();
+  const hiddenTypes = useHiddenDocumentTypes();
   const meta = DOCUMENT_TYPES[value.type];
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
@@ -768,7 +770,7 @@ export function DocumentInputs({
           label: t("console.athletes.documents.document"),
           kind: "select",
           required: true,
-          options: docTypeOptions(value.type),
+          options: docTypeOptions(value.type, hiddenTypes),
         }}
         value={value.type}
         onChange={(v) => onChange({ type: (v ?? "other") as DocumentType })}
@@ -837,6 +839,7 @@ function DocumentsStep({
   showErrors,
 }: StepRenderProps<RegisterValues, RegisterData>) {
   const t = useT();
+  const hiddenTypes = useHiddenDocumentTypes();
   const update = (key: string, patch: Partial<DocumentEntry>) =>
     set(
       "documents",
@@ -846,7 +849,7 @@ function DocumentsStep({
     <div className="space-y-3">
       <StepNote>{t("console.athletes.register.documentsNote")}</StepNote>
       {values.documents.map((d, i) => (
-        <fieldset key={d.key} className="rounded-lg border border-separator p-4">
+        <fieldset key={d.key} className="rounded-surface border border-separator p-4">
           <legend className="sr-only">
             {t("console.athletes.register.documentN", { n: i + 1 })}
           </legend>
@@ -892,7 +895,7 @@ function DocumentsStep({
             ...values.documents,
             {
               key: newKey(),
-              type: values.documents.length ? "medical_form" : firstDocumentType(),
+              type: values.documents.length ? "medical_form" : firstDocumentType(hiddenTypes),
               label: "",
               number: "",
               issuedOn: null,
@@ -957,7 +960,7 @@ function EligibilityPanel({
   return (
     <section
       aria-label={t("console.athletes.field.eligibility")}
-      className="space-y-3 rounded-lg border border-separator p-4"
+      className="space-y-3 rounded-surface border border-separator p-4"
     >
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h3 className="font-semibold">
@@ -1026,7 +1029,7 @@ function MembershipNote({ values, data }: StepRenderProps<RegisterValues, Regist
   return (
     <section
       aria-label={t("console.athletes.register.firstInvoice")}
-      className="rounded-lg border border-separator p-4"
+      className="rounded-surface border border-separator p-4"
     >
       <h3 className="font-semibold">{t("console.athletes.register.firstInvoice")}</h3>
       <dl className="mt-2 grid grid-cols-2 gap-3 type-small">
@@ -1081,7 +1084,9 @@ export function buildRegisterFlow(
   return defineCreateFlow<RegisterValues, RegisterData>({
     id: "m2.register-athlete",
     resource: "athletes",
-    tier: "focus",
+    // A step drawer (the step is in the address); "Add guardian" stacks over it.
+    tier: "drawer",
+    size: "lg",
     module: "M2",
     title: t("console.athletes.register.title"),
     description: t("console.athletes.register.description"),
@@ -1234,7 +1239,7 @@ export function buildRegisterFlow(
             label: t("console.athletes.register.squadRole"),
             kind: "select",
             options: SQUAD_ROLES.map((r) => ({ id: r, label: t(SQUAD_LABEL[r]) })),
-            hidden: (v) => !v.teamId,
+            hidden: (vals) => !vals.teamId,
           },
           {
             name: "jerseyNumber",
@@ -1242,7 +1247,7 @@ export function buildRegisterFlow(
             kind: "number",
             min: 0,
             max: 99,
-            hidden: (v) => !v.teamId,
+            hidden: (vals) => !vals.teamId,
           },
         ],
         render: (p) => (

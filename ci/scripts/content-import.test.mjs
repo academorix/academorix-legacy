@@ -9,6 +9,7 @@ import { parse } from "yaml";
 
 import {
   canonical,
+  FILE_NAME,
   fetchDocs,
   mismatches,
   readChangeSet,
@@ -39,14 +40,22 @@ test("refused: a file that isn't a change set, drafts, system documents, duplica
   const ok = line({ _id: "a", _type: "legal" });
   assert.throws(() => readChangeSet(ok, "seed/landing.ndjson"), /not a seed change set/);
   assert.throws(() => readChangeSet(ok, "seed/change-../x.ndjson"), /not a seed change set/);
-  assert.throws(
-    () => readChangeSet(line({ _id: "drafts.a", _type: "legal" }), "change-x.ndjson"),
-    /draft or system/,
-  );
-  assert.throws(
-    () => readChangeSet(line({ _id: "a", _type: "system.group" }), "change-x.ndjson"),
-    /draft or system/,
-  );
+  for (const [id, type] of [
+    ["drafts.a", "legal"],
+    ["versions.rTwo.a", "legal"],
+    ["system.group.x", "legal"],
+    ["_.groups.x", "legal"],
+    ["a", "system.group"],
+    ["a", "sanity.imageAsset"],
+    ["a", "sanity.fileAsset"],
+  ])
+    assert.throws(
+      () => readChangeSet(line({ _id: id, _type: type }), "change-x.ndjson"),
+      /draft, version or system/,
+      `${id} / ${type}`,
+    );
+  // The file name must match as a whole string, not one line of it.
+  assert.throws(() => readChangeSet(ok, "change-a.ndjson\nx"), /not a seed change set/);
   assert.throws(() => readChangeSet(`${ok}\n${ok}`, "change-x.ndjson"), /twice/);
   assert.throws(() => readChangeSet("\n", "change-x.ndjson"), /empty/);
   assert.throws(() => readChangeSet("{nope", "change-x.ndjson"), /not JSON/);
@@ -152,4 +161,26 @@ test("the workflow: plan before the approval, its line on the issue, and the imp
   const same = runs.findIndex((r) => /content-import\.mjs same/.test(r));
   const imported = runs.findIndex((r) => /dataset import/.test(r));
   assert.ok(same >= 0 && same < imported, "the sha256 check runs before the import");
+});
+
+test("sha256 is of the raw bytes: a byte the UTF-8 decoder would replace still changes the hash", () => {
+  const a = Buffer.from([0x7b, 0x7d, 0xff]);
+  const b = Buffer.from([0x7b, 0x7d, 0xfe]);
+  // Both decode to the same text ("{}" + U+FFFD), so a hash of the text could not tell them apart.
+  assert.equal(a.toString("utf8"), b.toString("utf8"));
+  assert.notEqual(sha256(a), sha256(b));
+  assert.match(sha256(a), /^[0-9a-f]{64}$/);
+});
+
+test("the workflow: the file name check matches the whole string, and a re-run needs a fresh /approve", () => {
+  const wf = parse(readFileSync(join(repo, ".github", "workflows", "content-import.yml"), "utf8"));
+  const check = wf.jobs.check.steps.find((st) => /change-set file name/.test(st.name ?? ""));
+  assert.equal(check.shell, "bash");
+  assert.match(check.run, /\[\[ "\$FILE" =~ \$re \]\]/);
+  assert.ok(check.run.includes(`re='${FILE_NAME.source}'`), "the same pattern as FILE_NAME");
+  assert.doesNotMatch(check.run, /grep/);
+  // The refusal never echoes the input (a newline in it could carry a workflow command).
+  assert.doesNotMatch(check.run, /not a seed change set: \$FILE/);
+  const steps = wf.jobs.import.steps;
+  assert.match(steps[0].run ?? "", /GITHUB_RUN_ATTEMPT" = "1"/, "the re-run guard comes first");
 });

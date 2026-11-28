@@ -80,11 +80,11 @@ describe.each(AUTHORITIES)("live data (%s)", (authorityId) => {
 
     // Acknowledging an alert moves the rail's counter.
     const alerts = await t.api.listAlerts({ limit: 5 });
-    const open = alerts.items.find(
-      (a) => a.acknowledged === null && a.dismissed === null && a.can.acknowledge,
-    );
-    if (open) {
-      await t.api.acknowledgeAlert({ alertId: open.id, idempotencyKey: key() });
+    const open = alerts.items
+      .filter((a) => a.acknowledged === null && a.dismissed === null && a.can.acknowledge)
+      .slice(0, 1);
+    for (const alert of open) {
+      await t.api.acknowledgeAlert({ alertId: alert.id, idempotencyKey: key() });
       const next = await t.api.listChanges({ sinceCursor: feed.cursor });
       expect(next.changes).toEqual([
         expect.objectContaining({ kind: "count.changed", counter: "alerts" }),

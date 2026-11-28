@@ -15,17 +15,17 @@ import { ageGroupFor } from "@academorix/domain";
 import { Calendar, Lock, Person } from "@gravity-ui/icons";
 import { Kanban, useKanbanCardPlaceholder } from "@heroui-pro/react/kanban";
 import { AlertDialog, Button, Label, TextArea, TextField } from "@heroui/react";
-import { useQueryClient } from "@tanstack/react-query";
 import { useState } from "react";
 import { isTextDropItem, useDragAndDrop, type DropItem } from "react-aria-components";
 
+import { useOptimisticCachePatch } from "@/components/platform/optimistic";
 import { useI18n } from "@/lib/i18n";
 
 import { errorMessage } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { useTrialLabels } from "./labels";
-import { applyTrialMove, planTrialMove, type TrialMove } from "./move-rules";
+import { applyTrialMove, planTrialMove, TRIAL_BOARD_CARDS, type TrialMove } from "./move-rules";
 
 /*
  * The Trials board on HeroUI Pro Kanban. Cards drag between Invited → Attended → Offer /
@@ -101,7 +101,7 @@ export function TrialStageBoard({
 }) {
   const { t } = useI18n();
   const labels = useTrialLabels();
-  const qc = useQueryClient();
+  const patchCache = useOptimisticCachePatch();
   const attend = useRecordTrialAttendance();
   const decide = useDecideTrialCandidate();
   const convert = useConvertTrialCandidate();
@@ -117,21 +117,9 @@ export function TrialStageBoard({
   const plan = (c: TrialCandidateView, to: TrialStage) =>
     planTrialMove(c, to, { started: started(c), teamScoped });
 
-  /** Patch one candidate in the cached board; returns the rollback. */
-  const optimistic = (id: string, patch: Patch) => {
-    const prev = qc.getQueryData<TrialBoard>(trialKeys.board);
-    const before = prev?.candidates.find((x) => x.id === id);
-    void qc.cancelQueries({ queryKey: trialKeys.board });
-    qc.setQueryData<TrialBoard>(trialKeys.board, (b) =>
-      b ? { ...b, candidates: b.candidates.map((x) => (x.id === id ? patch(x) : x)) } : b,
-    );
-    return () => {
-      if (!before) return;
-      qc.setQueryData<TrialBoard>(trialKeys.board, (b) =>
-        b ? { ...b, candidates: b.candidates.map((x) => (x.id === id ? before : x)) } : b,
-      );
-    };
-  };
+  /** Patch one candidate in the cached board (the shared primitive, row 12.22); returns the rollback. */
+  const optimistic = (id: string, patch: Patch) =>
+    patchCache(trialKeys.board, TRIAL_BOARD_CARDS, id, patch);
 
   const commit = async (
     c: TrialCandidateView,
@@ -159,6 +147,7 @@ export function TrialStageBoard({
         );
       }
     } catch (e) {
+      // The server refused (an ApiError) or the write never landed: the card goes back, and the toast says why.
       rollback();
       notify.danger(t("console.enrollment.trials.couldntMove"), { description: errorMessage(e) });
     }

@@ -1,30 +1,34 @@
-import { useReadiness } from "@academorix/api/react";
-import { roleCan } from "@academorix/iam";
-import { useTenant } from "@academorix/tenancy";
+import { useHeldInviteCount } from "@academorix/api/react";
 import { Flask } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useNavigate } from "react-router";
 
-import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { Notice } from "@/components/platform/notice";
 
 import { CoachMark } from "../help/coach-mark";
+import { useSetupVisit } from "./setup-visit";
 
 /*
- * Setup mode (feedback #37): until the owner presses Go live, nothing reaches families or
- * athletes, so every console screen says so. The server decides (`GET /tenancy/readiness`,
- * `live`); only people who manage the academy (they may read it) see the banner.
+ * The set-up strip (R1-45, ui.md 5f): one line on every page while the academy is not live,
+ * "Set-up mode · nothing reaches families yet" and "Go live". Held family invites are counted when
+ * the server says some wait. The server decides (`GET /tenancy/readiness`, `live`); only people who
+ * manage the academy see it. Settings are never locked by it.
+ *
+ * It sits above the top bar, so it follows the console's one decision per page visit
+ * (`setup-visit.tsx`), never the read live: it is in place from the page's first paint and never
+ * pushes a painted page down. Going live (or an answer slower than the boot wait) shows on the next
+ * page; the set-up guide at the rail's foot follows the read live meanwhile.
  */
 export function SetupBanner() {
   const { t } = useI18n();
-  const { me } = useConsoleSession();
-  const { tenant } = useTenant();
   const navigate = useNavigate();
-  const manage = roleCan(me?.consoleRole ?? null, "settings.tenant.edit");
-  const readiness = useReadiness(Boolean(me) && manage);
-  if (!readiness.data || readiness.data.live) return null;
+  // Only people who manage the academy are ever decided into set-up mode (`useSetup`).
+  const active = useSetupVisit().decided === true;
+  const held = useHeldInviteCount(active);
+  if (!active) return null;
+  const waiting = held.data?.canSend ? held.data.held : 0;
   return (
     <Notice
       actions={
@@ -38,7 +42,7 @@ export function SetupBanner() {
                 void navigate("/setup/go-live");
               }}
             >
-              {t("console.setup.banner.action")}
+              {t("console.setup.strip.action")}
             </Button>
           )}
         </CoachMark>
@@ -48,7 +52,8 @@ export function SetupBanner() {
       kind="tip"
       layout="banner"
     >
-      {t("console.setup.banner", { name: tenant?.name ?? "" })}
+      {t("console.setup.strip.text")}
+      {waiting > 0 ? ` · ${t("console.setup.strip.held", { count: waiting })}` : ""}
     </Notice>
   );
 }

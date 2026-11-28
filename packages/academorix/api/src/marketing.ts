@@ -8,6 +8,10 @@
  * counts, exclusions) so no screen recomputes consent or a permission.
  */
 import type {
+  AbMetric,
+  AbTest,
+  AbVariantKey,
+  AbVariantStats,
   AccountModel,
   AudienceBucket,
   AudienceFilters,
@@ -19,6 +23,8 @@ import type {
   ConsentValue,
   EffectiveConsentValue,
   Id,
+  InAppFormat,
+  InAppSpec,
   Iso,
   MarketingChannel,
   MarketingContent,
@@ -30,8 +36,12 @@ import type {
   ReferralRewardState,
   ReferralStatus,
   ShortLinkStatus,
+  SiteBrandedApp,
+  SiteChanges,
   SiteDocument,
   SiteDocumentV2,
+  SiteLanguageReadiness,
+  SiteText,
   SmsProviderId,
   UtmParams,
 } from "@academorix/domain";
@@ -84,6 +94,10 @@ export interface CampaignDetail extends CampaignSummary {
   cancelledAt: Iso | null;
   version: number;
   can: CampaignCan;
+  /** A/B test (row 2.74): variants, share, metric, wait and — once picked — the winner. */
+  abTest: AbTest | null;
+  /** In-app format and window (row R1-100); null for an ordinary campaign. */
+  inApp: InAppSpec | null;
 }
 
 export interface CampaignQuery {
@@ -107,6 +121,10 @@ export interface CampaignInput extends Idempotent {
   channels: readonly MarketingChannel[];
   templateId?: Id<"marketingTemplate"> | null;
   content: MarketingContent;
+  /** Test variants first (bulk, one-off sends only). */
+  abTest?: AbTest | null;
+  /** An in-app format (row R1-100): channels must be `in_app` only; null = an ordinary campaign. */
+  inApp?: InAppSpec | null;
 }
 
 export interface CampaignPatch extends Idempotent {
@@ -118,6 +136,10 @@ export interface CampaignPatch extends Idempotent {
   channels?: readonly MarketingChannel[];
   templateId?: Id<"marketingTemplate"> | null;
   content?: MarketingContent;
+  /** null removes the A/B test; absent leaves it. */
+  abTest?: AbTest | null;
+  /** null makes it an ordinary campaign; absent leaves it. */
+  inApp?: InAppSpec | null;
 }
 
 export interface CampaignScheduleInput extends Idempotent {
@@ -135,6 +157,8 @@ export interface TestSendInput extends Idempotent {
   campaignId: Id<"campaign">;
   channels: readonly MarketingChannel[];
   locale: MarketingLocale;
+  /** A/B campaigns: the variant to preview. */
+  variant?: AbVariantKey | null;
 }
 
 /** Test sends go to the requester's own address / devices / number only (2.4). */
@@ -163,6 +187,116 @@ export interface CampaignResultsView {
   /** Latest 50 recipient-channel rows (names only; no address). */
   recent: readonly CampaignSendRow[];
   updatedAt: Iso;
+  /** Per-variant results of an A/B campaign (rate on the metric, 0–1); null otherwise. */
+  ab: {
+    metric: AbMetric;
+    winner: AbVariantKey | null;
+    decideAt: Iso | null;
+    variants: readonly (AbVariantStats & { rate: number })[];
+  } | null;
+}
+
+// ───────────────────────────── in-app messages (row R1-100) ─────────────────────────────
+
+/**
+ * The signed-in member's active banner or pop-up: their language, their own first name only
+ * (never a child's), shown while they hold an in-app opt-in in both consent layers.
+ */
+export interface MyInAppMessage {
+  sendId: Id<"marketingSend">;
+  format: "banner" | "popup";
+  title: string;
+  body: string;
+  cta: { label: string; url: string } | null;
+  dismissible: boolean;
+  /** How to turn marketing messages off (6.2) — shown under the message. */
+  footnote: string;
+  locale: MarketingLocale;
+  endsAt: Iso | null;
+}
+
+export type InAppEventKind = "seen" | "clicked" | "dismissed";
+
+export interface InAppEventInput extends Idempotent {
+  sendId: Id<"marketingSend">;
+  kind: InAppEventKind;
+}
+
+export interface InAppCampaignRow {
+  id: Id<"campaign">;
+  name: string;
+  format: InAppFormat;
+  state: CampaignState;
+  /** Showing now (sent and inside its window) — the server's answer. */
+  live: boolean;
+  startsAt: Iso | null;
+  endsAt: Iso | null;
+  recipients: number;
+  createdByName: string;
+  createdAt: Iso;
+}
+
+export interface InAppFormatSummary {
+  format: InAppFormat;
+  live: number;
+  scheduled: number;
+  drafts: number;
+}
+
+export interface InAppCampaigns {
+  formats: readonly InAppFormatSummary[];
+  /** Newest first (≤ 200). */
+  items: readonly InAppCampaignRow[];
+}
+
+/** Counts only, never a person. A website bar counts no visitor (`countsVisitors: false`). */
+export interface InAppResults {
+  campaignId: Id<"campaign">;
+  format: InAppFormat;
+  state: CampaignState;
+  live: boolean;
+  startsAt: Iso | null;
+  endsAt: Iso | null;
+  sentAt: Iso | null;
+  recipients: number;
+  delivered: number;
+  skipped: number;
+  /** Members whose app showed it at least once. */
+  seen: number;
+  impressions: number;
+  clicked: number;
+  dismissed: number;
+  countsVisitors: boolean;
+  updatedAt: Iso;
+}
+
+// ───────────────────────────── contact import (row 2.75) ─────────────────────────────
+
+/** A CSV import: counts only — nobody is named, no address is kept. */
+export interface ContactImport {
+  id: Id<"contactImport">;
+  channels: readonly MarketingChannel[];
+  evidence: string;
+  rows: number;
+  invalid: number;
+  unmatched: number;
+  /** Not a guardian or adult athlete here (a minor is counted here, never named). */
+  notEligible: number;
+  already: number;
+  optedOut: number;
+  invited: number;
+  sent: number;
+  confirmed: number;
+  createdByName: string;
+  createdAt: Iso;
+}
+
+export interface ContactImportInput extends Idempotent {
+  /** The CSV file's text; only the email column is read. */
+  csv: string;
+  channels: readonly MarketingChannel[];
+  /** Where the academy collected the consent (no personal details). */
+  evidence: string;
 }
 
 // ───────────────────────────── audiences ─────────────────────────────
@@ -413,6 +547,34 @@ export interface PersonConsentView {
   consentText: { version: string; en: string; ar: string };
 }
 
+/** One line of the consent ledger across people (row R1-96): recipients only, no evidence text. */
+export interface ConsentLedgerRow {
+  id: Id<"marketingConsent">;
+  userId: Id<"user">;
+  name: string;
+  channel: MarketingChannel;
+  value: ConsentValue;
+  source: ConsentSource;
+  textVersion: string | null;
+  actorName: string | null;
+  at: Iso;
+}
+
+export interface ConsentLedgerQuery {
+  channel?: MarketingChannel;
+  value?: ConsentValue;
+  source?: ConsentSource;
+  search?: string;
+  cursor?: string;
+  /** ≤ 200, default 50. */
+  limit?: number;
+}
+
+export interface ConsentLedgerPage {
+  items: readonly ConsentLedgerRow[];
+  nextCursor: string | null;
+}
+
 /** Staff capture (6.6): the person agreed to the shown text version, on these channels. */
 export interface ConsentCaptureInput extends Idempotent {
   userId: Id<"user">;
@@ -525,11 +687,37 @@ export interface SiteEditorV2View {
   /** The caller may choose fee plans and show fees (commerce decides). */
   canShowFees: boolean;
   canEdit: boolean;
+  /** The template the draft was started from (the Design tab's template card); null = none. */
+  template: string | null;
+  /** Who saved the draft since it last went live (EditorHistory); `you` marks the caller. */
+  editedBy: readonly { name: string | null; you: boolean }[];
+  /** For an editor who can't publish the brand: up to three names who can ("Ask Khalid …"). */
+  brandPublishers: readonly string[];
+  /**
+   * The LIVE site's branches with their public keys (the widget set-up's branch radios,
+   * `data-branch`); empty before the first publish.
+   */
+  branchKeys: readonly { ref: string; key: string; label: SiteText }[];
+  /** The branded app add-on as the App settings show it (canvas EditorApp). */
+  brandedApp: SiteBrandedApp;
+  /**
+   * The post links of the draft's social sections whose post no longer exists on its service
+   * (canvas EditorEmbedBlocks "When the post is gone"; the daily check). Absent = none.
+   */
+  gonePosts?: readonly string[];
+  /**
+   * Publish readiness per language of the DRAFT (default language first): how many of its texts each
+   * language has, which are missing, whether a Beta language has been confirmed by the academy. A
+   * language with gaps may still be published (the site shows the default language's words there).
+   */
+  languages?: readonly SiteLanguageReadiness[];
 }
 
 export interface SaveSiteV2Input extends Idempotent {
   version: number;
   draft: SiteDocumentV2;
+  /** Start only: the template the draft is made from (kept until another Start). */
+  template?: string | null;
 }
 
 /** How each half of a Publish went. The only half state possible is brand new, site old. */
@@ -542,6 +730,45 @@ export interface SitePublishResult {
 /** `PUT /marketing/site/v2/publish`: the editor view plus each half's outcome (F7). */
 export interface SitePublishV2View extends SiteEditorV2View {
   result: SitePublishResult;
+}
+
+/**
+ * One kept publish of the website (`GET /marketing/site/v2/versions`, canvas EditorHistory): who
+ * and when, and what that publish changed against the copy live before it (ids; the screen names
+ * them). The last 50, none older than 12 months.
+ */
+export interface SiteVersionSummary {
+  id: string;
+  /** 1, 2, 3 … per academy: "Version 12". */
+  number: number;
+  publishedAt: Iso;
+  /** The publisher's name now; null when unknown. */
+  publishedBy: string | null;
+  changes: SiteChanges;
+  /** Visitors see this version now. */
+  live: boolean;
+}
+
+export interface SiteVersionList {
+  versions: readonly SiteVersionSummary[];
+  kept: number;
+  maxAgeDays: number;
+}
+
+/** `GET /marketing/site/v2/versions/:id`: one version with its document, to compare. */
+export interface SiteVersionDetail extends SiteVersionSummary {
+  document: SiteDocumentV2;
+}
+
+/** `POST /marketing/site/v2/versions/:id/restore`: the draft is now that version. */
+export interface SiteRestoreView extends SiteEditorV2View {
+  restored: {
+    number: number;
+    /** Chosen records the version had that can't come back (archived, or not yours to choose). */
+    leftOutRecords: number;
+    /** Pictures the version had that the public site won't show now. */
+    hiddenPictures: number;
+  };
 }
 
 /** `POST /marketing/site/v2/preview`: a short-lived preview token, bound server-side to the caller. */
@@ -561,6 +788,17 @@ export interface SitePreviewView {
 
 /** The kinds of record a published website can name (`GET /marketing/site/references`). */
 export type SiteReferenceKind = "team" | "plan" | "trial" | "branch";
+
+/** `GET /marketing/site/references`: the ids, and per id its public label and the pages showing it. */
+export interface SiteReferences {
+  ids: string[];
+  refs: readonly {
+    id: string;
+    /** The label the website gives the record (site's first language); null when none. */
+    label: string | null;
+    pages: readonly { id: string; path: string; title: string }[];
+  }[];
+}
 
 // ───────────────────────────── referrals (row 15.25) ─────────────────────────────
 
@@ -659,6 +897,17 @@ export interface MarketingApi {
   cancelCampaign(input: CampaignTransitionInput): Promise<CampaignDetail>;
   testSendCampaign(input: TestSendInput): Promise<TestSendResult>;
   campaignResults(campaignId: Id<"campaign">): Promise<CampaignResultsView>;
+  // in-app messages (row R1-100)
+  /** In-app campaigns and live / scheduled / draft counts per format (`marketing.view`). */
+  inAppCampaigns(): Promise<InAppCampaigns>;
+  inAppResults(campaignId: Id<"campaign">): Promise<InAppResults>;
+  /** The caller's own active banner or pop-up (null = nothing to show). */
+  myInAppMessage(format?: "banner" | "popup"): Promise<{ message: MyInAppMessage | null }>;
+  /** The caller marks their own message seen, clicked or dismissed. */
+  recordInAppEvent(input: InAppEventInput): Promise<{ recorded: boolean }>;
+  // contact import with double opt-in (row 2.75)
+  contactImports(): Promise<{ items: readonly ContactImport[] }>;
+  importContacts(input: ContactImportInput): Promise<ContactImport>;
   // audiences
   audiences(): Promise<{ items: readonly AudienceView[] }>;
   audienceOptions(): Promise<MarketingAudienceOptions>;
@@ -694,6 +943,8 @@ export interface MarketingApi {
   marketingSettings(): Promise<MarketingSettingsView>;
   updateMarketingSettings(input: MarketingSettingsPatch): Promise<MarketingSettingsView>;
   // consent
+  /** The ledger across people, newest first (`marketing.view`; row R1-96). */
+  marketingConsentLedger(q?: ConsentLedgerQuery): Promise<ConsentLedgerPage>;
   personMarketingConsent(userId: Id<"user">): Promise<PersonConsentView>;
   recordMarketingConsent(input: ConsentCaptureInput): Promise<PersonConsentView>;
   myMarketingConsent(): Promise<MyMarketingConsent>;
@@ -702,11 +953,21 @@ export interface MarketingApi {
   siteEditor(): Promise<SiteEditorView>;
   saveSite(input: SaveSiteInput): Promise<SiteEditorView>;
   publishSite(input: Idempotent & { version: number }): Promise<SiteEditorView>;
+  /**
+   * Attach the caller's own `site_share_image` upload to the academy (ACA-712) and answer its
+   * public address for `seo.ogImage` (either editor; `site.content.edit`).
+   */
+  attachSiteShareImage(input: Idempotent & { fileId: string }): Promise<{ url: string }>;
   // the Website editor (v2, behind `sites.builder`; the server refuses with it off)
   siteEditorV2(): Promise<SiteEditorV2View>;
   saveSiteV2(input: SaveSiteV2Input): Promise<SiteEditorV2View>;
   publishSiteV2(input: Idempotent & { version: number }): Promise<SitePublishV2View>;
   revertSiteV2(input: Idempotent): Promise<SiteEditorV2View>;
+  /** The kept published versions, newest first (canvas EditorHistory). */
+  siteVersions(): Promise<SiteVersionList>;
+  siteVersion(id: string): Promise<SiteVersionDetail>;
+  /** A kept version becomes the draft (the save's version guard applies). */
+  restoreSiteVersion(input: Idempotent & { id: string; version: number }): Promise<SiteRestoreView>;
   /** Take the website offline (either editor; no flag needed to take a site down). */
   unpublishSite(input: Idempotent): Promise<{ unpublished: boolean }>;
   /** Mint (or renew) the caller's preview token; the server checks the request's Origin. */
@@ -719,7 +980,7 @@ export interface MarketingApi {
    * PUBLISHED website names, limited to those the caller may read (each owner decides). Empty
    * while `sites.builder` is off. Drives the "Shown on the website" chips.
    */
-  siteReferences(kind: SiteReferenceKind): Promise<{ ids: string[] }>;
+  siteReferences(kind: SiteReferenceKind): Promise<SiteReferences>;
   // SMS provider (notifications)
   smsProvider(): Promise<SmsProviderView>;
   updateSmsProvider(input: SmsProviderInput): Promise<SmsProviderView>;

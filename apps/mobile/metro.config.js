@@ -3,6 +3,7 @@ const path = require("path");
 // Sentry wraps Expo's default config: it adds debug ids so source maps match (ADR 0008).
 const { getSentryExpoConfig } = require("@sentry/react-native/metro");
 const { withUniwindConfig } = require("uniwind/metro");
+const { bypassesUniwind } = require("./metro-react-native-passthrough");
 
 /** @type {import('expo/metro-config').MetroConfig} */
 const config = getSentryExpoConfig(__dirname);
@@ -53,7 +54,12 @@ const uniwindConfig = withUniwindConfig(config, {
 // Web only: Uniwind Pro 1.7.0 redirects react-native-web's InputAccessoryView to a
 // web component its build doesn't ship. Fall back to react-native-web's own (a no-op on web).
 const uniwindResolve = uniwindConfig.resolver.resolveRequest;
+const appResolve = config.resolver.resolveRequest;
 uniwindConfig.resolver.resolveRequest = (context, moduleName, platform) => {
+  // expo-asset needs React Native's own `AssetRegistry`, which Uniwind's re-export lacks
+  // (metro-react-native-passthrough.js): without it no font loads on a native build.
+  if (platform !== "web" && bypassesUniwind(moduleName, context.originModulePath))
+    return appResolve(context, moduleName, platform);
   try {
     return uniwindResolve(context, moduleName, platform);
   } catch (error) {

@@ -19,22 +19,19 @@ import {
   Input,
   Label,
   ListBox,
-  Radio,
-  RadioGroup,
   Select,
   Spinner,
   TextArea,
   TextField,
 } from "@heroui/react";
+import { RadioButtonGroup } from "@heroui-pro/react/radio-button-group";
 import { cn } from "@heroui/styles";
-import { useRef, useState, type FormEvent } from "react";
 
-import { PAGE_LOCALE_HEADER } from "@/lib/forms/acknowledge";
-import { HONEYPOT } from "@/lib/forms/schemas";
-import { localeOfPath } from "@/lib/i18n/locale";
+import { submitLeadForm } from "@/lib/forms/submit";
 import { fill, fillNodes } from "@/lib/marketing/copy";
 import type { FormCommonCopy, FormServerCopy, OvsBriefingSection } from "@/lib/marketing/content";
 
+import { fromSubmit, useLandForm } from "../../kit/use-land-form";
 import { FormAlert, Honeypot } from "../../util/honeypot";
 
 const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
@@ -73,42 +70,12 @@ function validate(v: Values, common: FormCommonCopy, copy: Copy): Errors {
   return e;
 }
 
-type Result =
-  | { ok: true }
-  | { ok: false; errors?: Record<string, string>; failure: keyof FormServerCopy };
-
-const FAILURES: Record<string, keyof FormServerCopy> = {
-  rate_limited: "rateLimited",
-  unavailable: "unavailable",
-  delivery_failed: "deliveryFailed",
-};
-
-async function post(values: Record<string, unknown>): Promise<Result> {
-  try {
-    const res = await fetch("/api/forms/oversight", {
-      method: "POST",
-      headers: {
-        "Content-Type": "application/json",
-        [PAGE_LOCALE_HEADER]: localeOfPath(window.location.pathname),
-      },
-      body: JSON.stringify(values),
-    });
-    const body = (await res.json().catch(() => ({}))) as {
-      ok?: boolean;
-      error?: string;
-      errors?: Record<string, string>;
-    };
-    if (res.ok && body.ok) return { ok: true };
-    const failure =
-      FAILURES[body.error ?? ""] ??
-      (res.status === 404 || res.status >= 500 ? "unavailable" : "invalid");
-    return { ok: false, errors: body.errors, failure };
-  } catch {
-    return { ok: false, failure: "offline" };
-  }
-}
+const post = (values: Record<string, unknown>) => submitLeadForm("/api/forms/oversight", values);
 
 const fieldCls = "flex flex-col gap-1.5";
+
+/** What takes focus for a field with an error: its input, textarea, button or (a radio or check group) label. */
+const FOCUS_TARGETS = ["input", "textarea", "button", "label"] as const;
 
 export function BriefingForm({
   copy,
@@ -120,55 +87,17 @@ export function BriefingForm({
   /** The id of the section's heading, which names the form. */
   labelledBy: string;
 }) {
-  const [values, setValues] = useState<Values>(EMPTY);
-  const [errors, setErrors] = useState<Errors>({});
-  const [submitted, setSubmitted] = useState(false);
-  const [done, setDone] = useState<Values | null>(null);
-  const [pending, setPending] = useState(false);
-  const [alert, setAlert] = useState<string | null>(null);
-  const [trap, setTrap] = useState("");
-  const successRef = useRef<HTMLDivElement>(null);
-
-  const set = <K extends keyof Values>(k: K, val: Values[K]) => {
-    const next = { ...values, [k]: val };
-    setValues(next);
-    if (submitted) setErrors(validate(next, common, copy));
-  };
-
-  const focusFirst = (form: HTMLFormElement, e: Errors) => {
-    const first = Object.keys(e)[0];
-    if (!first) return false;
-    form
-      .querySelector<HTMLElement>(
-        `[data-field="${first}"] input, [data-field="${first}"] textarea, [data-field="${first}"] button, [data-field="${first}"] label`,
-      )
-      ?.focus();
-    return true;
-  };
-
-  const onSubmit = async (ev: FormEvent<HTMLFormElement>) => {
-    ev.preventDefault();
-    if (pending) return;
-    const form = ev.currentTarget;
-    setSubmitted(true);
-    setAlert(null);
-    const e = validate(values, common, copy);
-    setErrors(e);
-    if (focusFirst(form, e)) return;
-    setPending(true);
-    const res = await post({ ...values, [HONEYPOT]: trap });
-    setPending(false);
-    if (!res.ok) {
-      const server: Errors = {};
-      for (const [k, v] of Object.entries(res.errors ?? {})) server[k as keyof Values] = v;
-      setErrors(server);
-      setAlert(common.server[res.failure]);
-      focusFirst(form, server);
-      return;
-    }
-    setDone(values);
-    requestAnimationFrame(() => successRef.current?.focus());
-  };
+  const form = useLandForm<Values, keyof FormServerCopy>({
+    empty: EMPTY,
+    validate: (v) => validate(v, common, copy),
+    post: async (v) => fromSubmit(await post(v)),
+    focusTargets: FOCUS_TARGETS,
+  });
+  const { values, errors, submitted, done, pending, failure } = form.state;
+  const { successRef } = form;
+  const set = form.set;
+  const onSubmit = form.submit;
+  const alert = failure === null ? null : common.server[failure];
 
   if (done) {
     return (
@@ -185,19 +114,10 @@ export function BriefingForm({
         </h3>
         <p className="ld-body text-muted">
           {fillNodes(copy.successBody, {
-            email: <strong className="text-foreground">{done.email.trim()}</strong>,
+            email: <strong className="text-foreground">{done.values.email.trim()}</strong>,
           })}
         </p>
-        <Button
-          className="self-start rounded-(--radius)"
-          variant="ghost"
-          onPress={() => {
-            setDone(null);
-            setValues(EMPTY);
-            setErrors({});
-            setSubmitted(false);
-          }}
-        >
+        <Button className="self-start" variant="ghost" onPress={form.reset}>
           {common.sendAnother}
         </Button>
       </div>
@@ -213,7 +133,7 @@ export function BriefingForm({
       validationBehavior="aria"
       onSubmit={onSubmit}
     >
-      <Honeypot label={common.honeypot} value={trap} onChange={setTrap} />
+      <Honeypot label={common.honeypot} value={form.state.trap} onChange={form.setTrap} />
       <FormAlert message={alert} />
       <p aria-live="polite" className="sr-only">
         {submitted && errorCount > 0
@@ -298,30 +218,30 @@ export function BriefingForm({
         </Select>
       </div>
 
-      <RadioGroup
+      <RadioButtonGroup
         isRequired
-        className="flex flex-col gap-2"
+        className="grid-cols-1 gap-2 sm:grid-cols-3"
         data-field="scope"
         isInvalid={Boolean(errors.scope)}
+        layout="grid"
         name="scope"
-        orientation="horizontal"
         value={values.scope ?? ""}
         variant="secondary"
         onChange={(v) => set("scope", v || null)}
       >
-        <Label>{copy.scope}</Label>
-        <div className="ov-seg">
-          {copy.scopeOptions.map((o) => (
-            <Radio key={o.id} className="ov-seg-o" value={o.id}>
-              <Radio.Content className="ov-seg-c">
-                <Check aria-hidden="true" className="ov-seg-mark" />
-                {o.label}
-              </Radio.Content>
-            </Radio>
-          ))}
-        </div>
-        {errors.scope ? <p className="text-sm text-danger">{errors.scope}</p> : null}
-      </RadioGroup>
+        <Label className="col-span-full">{copy.scope}</Label>
+        {copy.scopeOptions.map((o) => (
+          <RadioButtonGroup.Item key={o.id} value={o.id}>
+            <RadioButtonGroup.Indicator>
+              <Check aria-hidden="true" />
+            </RadioButtonGroup.Indicator>
+            <RadioButtonGroup.ItemContent>
+              <Label>{o.label}</Label>
+            </RadioButtonGroup.ItemContent>
+          </RadioButtonGroup.Item>
+        ))}
+        {errors.scope ? <p className="col-span-full text-sm text-danger">{errors.scope}</p> : null}
+      </RadioButtonGroup>
 
       <TextField
         className={fieldCls}
@@ -357,9 +277,10 @@ export function BriefingForm({
       <div className="flex flex-wrap items-center gap-x-4 gap-y-2 max-sm:flex-col max-sm:items-stretch">
         {/* loading: the spinner takes the label's place and the button keeps its size */}
         <Button
-          className="relative h-12 rounded-(--radius) px-5 text-base shadow-[0_0_0_1.5px_var(--keyline)] active:scale-[0.98] motion-reduce:active:scale-100"
+          className="relative h-(--ld-control-lg)"
           data-volt=""
           isPending={pending}
+          size="lg"
           type="submit"
         >
           <span className={cn(pending && "invisible")}>{copy.submit}</span>

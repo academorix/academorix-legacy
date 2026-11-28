@@ -1,9 +1,10 @@
-import type { JourneySummary } from "@academorix/api";
+import type { JourneySummary, OnboardingSummary } from "@academorix/api";
 import { useMySecurity, useOnboardingSummary } from "@academorix/api/react";
 import { ArrowRight, Circle, ShieldCheck } from "@gravity-ui/icons";
 import { Card } from "@heroui/react";
 import { Link } from "react-router";
 
+import { resumeRead, type FirstRunCard } from "@/components/dashboard/studio/first-run-model";
 import { FillMeter } from "@/components/platform/fill-meter";
 import { useI18n } from "@/lib/i18n";
 
@@ -19,6 +20,11 @@ import { SECURITY_ROUTES } from "./integrations";
  * the card cannot call `journeyProgress` (it needs the run); the one live fact it knows, security
  * enrolled now, moves a put-off security step from "to finish" to "done". The reminder reads the
  * academy run as well as the personal one (a founder has no personal run in use).
+ *
+ * On a dashboard it is a first-run card (`useOnboardingResumeCard`): the summary and the security
+ * read are waited for with the body, and whether it is there is decided once, so it never pops in
+ * after paint. The security line waits for the security read everywhere, so it is never shown on
+ * a guess and then taken back.
  */
 
 /** What a journey row shows: done and to-finish apart; a security step put off counts once enrolled. */
@@ -26,6 +32,38 @@ function counts(j: JourneySummary, enrolled: boolean) {
   const fix = enrolled && j.securityReminder && j.skipped > 0 ? 1 : 0;
   return { done: j.completed + fix, toFinish: j.skipped - fix, total: j.total };
 }
+
+/** The journeys the card lists: open ones (`always`: never started too). */
+function openJourneys(s: OnboardingSummary, always: boolean) {
+  const open = (j: JourneySummary | null): j is JourneySummary =>
+    !!j && j.status !== "complete" && (always || j.runId !== null);
+  return {
+    academy: open(s.academy) ? s.academy : null,
+    personal: open(s.personal) ? s.personal : null,
+  };
+}
+
+/** The dashboard's first-run card (`first-run-model.ts`). */
+export function useOnboardingResumeCard(): FirstRunCard {
+  const summary = useOnboardingSummary();
+  const security = useMySecurity();
+  const s = summary.data;
+  const open = s ? openJourneys(s, false) : null;
+  return {
+    id: "onboarding-resume",
+    read: resumeRead({
+      summarySettled: summary.status !== "pending",
+      rows: open ? Number(!!open.academy) + Number(!!open.personal) : 0,
+      reminderAsked: Boolean(s?.academy?.securityReminder || s?.personal.securityReminder),
+      securitySettled: security.status !== "pending",
+      enrolled: isEnrolled(security.data),
+    }),
+    render: () => <OnboardingResumeCard />,
+  };
+}
+
+const isEnrolled = (security: { passkeys?: number; totp?: boolean } | undefined) =>
+  (security?.passkeys ?? 0) > 0 || security?.totp === true;
 
 export function OnboardingResumeCard({
   always = false,
@@ -38,29 +76,37 @@ export function OnboardingResumeCard({
   const { t } = useI18n();
   const summary = useOnboardingSummary();
   const s = summary.data;
-  const security = useMySecurity().data;
-  const enrolled = (security?.passkeys ?? 0) > 0 || security?.totp === true;
+  const security = useMySecurity();
+  const enrolled = isEnrolled(security.data);
+  // The reminder waits for the security answer: never shown on a guess, then taken back.
+  const securityKnown = security.status !== "pending";
   if (!s) return null;
 
   const rows: { j: JourneySummary; to: string; title: string }[] = [];
-  const open = (j: JourneySummary | null) =>
-    j && j.status !== "complete" && (always || j.runId !== null);
-  if (open(s.academy))
-    rows.push({ j: s.academy!, to: "/onboarding/academy", title: t("console.onb.resume.academy") });
-  if (open(s.personal))
+  const open = openJourneys(s, always);
+  if (open.academy)
     rows.push({
-      j: s.personal,
+      j: open.academy,
+      to: "/onboarding/academy",
+      title: t("console.onb.resume.academy"),
+    });
+  if (open.personal)
+    rows.push({
+      j: open.personal,
       to: "/onboarding/personal",
       title: t("console.onb.resume.personal"),
     });
-  const reminder = Boolean(s.academy?.securityReminder || s.personal.securityReminder) && !enrolled;
+  const reminder =
+    Boolean(s.academy?.securityReminder || s.personal.securityReminder) &&
+    securityKnown &&
+    !enrolled;
   if (!rows.length && !reminder) return null;
 
   if (compact)
     return (
       <nav
         aria-label={t("console.onb.resume.title")}
-        className="space-y-1 rounded-lg border border-separator p-2"
+        className="space-y-1 rounded-surface border border-separator p-2"
         data-testid="onboarding-resume-compact"
       >
         <p className="type-caption px-2 pt-1 font-semibold text-muted">
@@ -71,7 +117,7 @@ export function OnboardingResumeCard({
           return (
             <Link
               key={j.journey}
-              className="type-small flex items-center justify-between gap-2 rounded-md px-2 py-1.5 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
+              className="type-small flex items-center justify-between gap-2 rounded-control px-2 py-1.5 outline-none hover:bg-surface-secondary focus-visible:ring-2 focus-visible:ring-focus"
               to={to}
             >
               <span className="truncate">{title}</span>
@@ -104,7 +150,7 @@ export function OnboardingResumeCard({
           return (
             <li key={j.journey}>
               <Link
-                className="group flex items-center gap-3 rounded-md py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
+                className="group flex items-center gap-3 rounded-control py-3 outline-none focus-visible:ring-2 focus-visible:ring-focus"
                 to={to}
               >
                 <span className="min-w-0 flex-1">

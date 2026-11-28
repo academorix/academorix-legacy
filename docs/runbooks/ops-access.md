@@ -22,9 +22,10 @@ above are the only way in. The edge test (`apps/edge/src/edge.test.ts`, "ACA-214
 look-alike hosts (`ops-x.`, `a.ops.`, a `workers.dev` host, an IP address) do not. The dev environment has no
 Ops address at all.
 
-**Later parts.** ACA-2141 (part 3) makes the Ops Worker check the Access token (`Cf-Access-Jwt-Assertion`)
-on every request with the two values you save in step 4. Until it lands, Access is the only gate in front of
-the page; the API keeps its own operator checks (roster, second factor).
+**The token check (ACA-2141, part 3).** The Ops Worker (`apps/operator/worker/access.ts`) verifies the Access
+token (`Cf-Access-Jwt-Assertion`: RS256 signature against `https://<team>/cdn-cgi/access/certs`, issuer, your
+AUD tag, expiry) on every request, before it serves a page or forwards `/api/*`, using the two values you save
+in step 4. The API keeps its own operator checks (roster, second factor) as well.
 
 **Rules for every step.**
 
@@ -161,9 +162,47 @@ the other settings, never in the repository.
 3. Do the same in environment **Staging**, folder `/apps/operator`, with the same two values (one application
    covers all three hosts, so it is one AUD tag). If step 3.2 needed a second application for
    `academorix.online`, add `CF_ACCESS_AUD_OPS_ONLINE` with that application's tag in **Staging** only.
-4. Sync: none yet. The Ops Worker reads these from ACA-2141 on, which adds the Ops Worker to
-   `tools/scripts/secrets/sync-to-worker.sh` (today it copies `/apps/web` only) and names the sync command
-   here. Until then the values wait in Infisical.
+4. Sync them into the Ops Workers (a human runs this on a machine signed in to Infisical and Cloudflare; values
+   are never printed). From the repository root:
+
+   ```bash
+   bash tools/scripts/secrets/sync-to-worker.sh prod "" operator            # ops.academorix.com
+   bash tools/scripts/secrets/sync-to-worker.sh staging staging operator    # staging.ops.academorix.com
+   bash tools/scripts/secrets/sync-to-worker.sh staging staging-aws operator  # ops.academorix.online
+   ```
+
+   `OPS_CLAIM_SECRET` (ACA-2141) is the one real secret here: the key the Ops Worker signs the "this request passed
+   Access" claim with. You generate it once (`openssl rand -base64 32`), save it in Infisical `/apps/operator` in each
+   environment, and give the API the same value as the Encore secret `OpsClaimSecret` (set it in Infisical
+   `/services/backend`, sync it, as in `integrations-and-secrets.md`). Never type it anywhere else. Each prints `set  CF_ACCESS_AUD_OPS  ->  worker academorix-operator...` and the same for
+   `CF_ACCESS_TEAM_DOMAIN`; a `missing` line for `CF_ACCESS_AUD_OPS_ONLINE` is fine unless step 3.2 needed
+   a second application.
+
+   **Do this BEFORE the Ops Worker with the token check (ACA-2141) is deployed.** From that deploy on, the
+   Ops Worker fails closed: with either value missing, or the Access keys unreachable, every request answers
+   `503 Ops is unavailable.`; a request without a valid Access token answers `403 Forbidden.`. Nothing is let
+   through "until it is configured". Only the dev Worker (no public address) has the check off
+   (`ACCESS_MODE` in `apps/operator/wrangler.jsonc`).
+
+   **Order of the secrets and the deploys (do not swap it).** `OpsClaimSecret` must be set on the API (Encore) AND
+   `OPS_CLAIM_SECRET` on the Worker, with the same value, in an environment BEFORE the API version that checks the
+   claim is deployed there. From that API deploy on, staging and production grant operator authority only to a
+   request carrying a valid claim; a missing or different `OpsClaimSecret` means nobody is an operator in that
+   environment (it fails closed: every Ops screen answers as if the person were not an operator), and the Worker
+   without `OPS_CLAIM_SECRET` forwards no claim. So: (1) generate the value and save it in Infisical for the API
+   and for the Worker; (2) sync it to the API's Encore secret and to the Worker (the commands above); (3) deploy the
+   Worker; (4) deploy the API; (5) run step 5. Encore PR previews and the development environment do not need it.
+   To rotate, set `OpsClaimSecret` to `new,old`, change the Worker's `OPS_CLAIM_SECRET` to `new`, then drop `old`.
+
+### First operators (ACA-2142)
+
+Cloudflare Access only lets people reach the Ops page; who may act as an **operator** is the Ops roster in the API. On a
+new environment it is empty. Before step 5, set the secret `OpsBootstrapOperators` (Infisical `/services/backend`,
+then the sync script, never `encore secret set` by hand) to the email addresses of the first one to five operators (the
+same people as the `Ops staff` group). Each must already have a **verified** Academorix account: sign up and confirm
+the address first. Within about 10 minutes the cron `ops-bootstrap` adds them (once; it never applies again, even if
+everyone is removed later) and each gets seven days to set up a second factor on first sign-in. Nobody can add an
+operator without being one: there is no other way in.
 
 ## Step 5. Verify
 

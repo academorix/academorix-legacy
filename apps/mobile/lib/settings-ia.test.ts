@@ -32,10 +32,23 @@ describe("mobile Settings IA (spec 057 V.22)", () => {
       "chat",
     ]);
     expect(groupsInSection(userGroups, "privacy", "family")).toEqual(["analytics", "chat"]);
+    expect(groupsInSection(userGroups, "privacy", "staff")).toEqual([
+      "analytics",
+      "websitePhoto",
+      "chat",
+    ]);
     expect(groupsInSection(userGroups, "persona", null)).toEqual([]);
   });
 
   it("keeps language and region together", () => {
     expect(groupsInSection(userGroups, "language", "coach")).toEqual(["language", "formats"]);
+  });
+});
+
+describe("the keep-messages-longer switch (ui.md 5g.8, ACA-1962)", () => {
+  it("its group sits in the appearance section for every persona", () => {
+    expect(SETTINGS_GROUP_SECTION.accessibility).toEqual({ section: "appearance" });
+    for (const persona of ["family", "athlete", "coach", "staff"] as const)
+      expect(groupsInSection(["accessibility"], "appearance", persona)).toEqual(["accessibility"]);
   });
 });

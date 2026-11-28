@@ -58,7 +58,7 @@ endpoints:
   # --- apps ------------------------------------------------------------------------------------
   - name: App (console)
     group: Apps
-    url: https://app.academorix.com
+    url: https://console.academorix.com
     interval: 1m
     conditions:
       - "[STATUS] < 400"
@@ -77,9 +77,9 @@ endpoints:
     alerts:
       - type: email
 
-  - name: Console (redirect)
+  - name: App (old address, redirects to the console)
     group: Apps
-    url: https://console.academorix.com
+    url: https://app.academorix.com
     interval: 5m
     conditions:
       - "[STATUS] < 400"
@@ -171,12 +171,12 @@ endpoints:
     alerts:
       - type: email
 
-  - name: DNS app.academorix.com (1.1.1.1)
+  - name: DNS console.academorix.com (1.1.1.1)
     group: DNS
     url: "1.1.1.1"
     interval: 5m
     dns:
-      query-name: app.academorix.com
+      query-name: console.academorix.com
       query-type: A
     conditions:
       - "[DNS_RCODE] == NOERROR"

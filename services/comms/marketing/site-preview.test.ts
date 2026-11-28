@@ -13,15 +13,21 @@ import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
 import { sendLimits } from "./cache";
 import { namedRefs } from "./site-references";
 import { DATA_TENANT } from "./site-v2";
+import type { Caller } from "./shared";
 import {
+  DOCUMENT_HANDLE_TTL_SECONDS,
   PREVIEW_TTL_SECONDS,
   VIEW_HANDLE_TTL_SECONDS,
+  endMemberPreview,
   previewConsoleOrigin,
   previewGrants,
+  previewOfMember,
   previewViews,
   tokenHash,
+  type PreviewCacheOps,
   type PreviewGrant,
 } from "./site-preview";
+import { publishSiteV2 } from "./test-fixtures";
 
 /*
  * The Website editor's preview (plan sites-builder-2026-11-12 §10, review F8), "Shown on the
@@ -297,6 +303,7 @@ describe("preview token: minting (plan §10)", () => {
     // References and the presence room answer nothing either.
     expect(await marketing.siteReferences({ kind: "team" }, { authData: E.owner })).toEqual({
       ids: [],
+      refs: [],
     });
     expect(await marketing.siteRecordAccess({ id: E.tenantId }, { authData: E.admin })).toEqual({
       readable: false,
@@ -326,6 +333,35 @@ describe("preview view handles (review H1)", () => {
       { grant: tokenHash(token), expiresAt: Date.now() - 1 },
     );
     expect(await code(rawPreview(A.host, handle))).toBe("not_found");
+  });
+
+  it("a document that is not saved (Start's template) previews through its own handle", async () => {
+    const { token } = await mint(A.admin);
+    const unsaved = doc(A, "Template words");
+    const { handle, expiresAt } = await marketing.mintPreviewDocument(
+      { token, document: unsaved },
+      { authData: A.admin },
+    );
+    expect(Date.parse(expiresAt) - Date.now()).toBeLessThanOrEqual(
+      DOCUMENT_HANDLE_TTL_SECONDS * 1000,
+    );
+    const shown = await rawPreview(A.host, handle);
+    expect(JSON.stringify(shown.site)).toContain("Template words");
+    // The saved draft is untouched.
+    const ed = await marketing.siteEditorV2({ authData: A.owner });
+    expect(JSON.stringify(ed.draft)).not.toContain("Template words");
+    // Checked like a save; refused without a live token of the caller's own; another host: nothing.
+    const bad = doc(A);
+    bad.header.links.push({ label: { en: "x" }, href: "javascript:alert(1)" });
+    expect(
+      await code(marketing.mintPreviewDocument({ token, document: bad }, { authData: A.admin })),
+    ).toBe("invalid_argument");
+    expect(
+      await code(
+        marketing.mintPreviewDocument({ token, document: unsaved }, { authData: B.admin }),
+      ),
+    ).toBe("not_found");
+    expect(await code(rawPreview(B.host, handle))).toBe("not_found");
   });
 
   it("a raw token at /sites/preview is not_found: the long-lived token never works through a URL", async () => {
@@ -418,11 +454,138 @@ describe("preview view handles (review H1)", () => {
   });
 });
 
+/*
+ * ACA-2463: ending a preview is fail-closed. The stored grant (`site_preview_grants`) is the source
+ * of truth and DELETE finds it by the member, never through the member-index cache key; a cache
+ * error is an error to the caller, never "ok"; and once ended, nothing opens the link again.
+ */
+describe("DELETE ends the preview fail-closed (ACA-2463)", () => {
+  let R: World;
+  const memberOf = (w: World) => ({ tenant: w.tenantId, user: w.admin.userID });
+  const boom = () => Promise.reject(new Error("cache unavailable"));
+  /** The real cache steps, as `endSitePreview` uses them. */
+  const real: PreviewCacheOps = {
+    readMember: (m) => previewOfMember.get(m),
+    deleteGrant: (hash) => previewGrants.delete({ hash }),
+    deleteMember: (m) => previewOfMember.delete(m),
+  };
+
+  beforeAll(async () => {
+    R = await world("pvr");
+    await saveDraft(R, "R's draft");
+  });
+
+  it("ends the stored grant when the member-index cache key is missing, or names another grant", async () => {
+    // Missing: the index key was evicted before DELETE.
+    const first = await mint(R.admin);
+    const a = await view(R.admin, first.token);
+    expect((await rawPreview(R.host, a.handle)).renderer).toBe("v2");
+    await previewOfMember.delete(memberOf(R));
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(rawPreview(R.host, a.handle))).toBe("not_found");
+    expect(await code(view(R.admin, first.token))).toBe("not_found");
+    // Its cache copy went too: the store named it, the index did not have to.
+    expect(await previewGrants.get({ hash: tokenHash(first.token) })).toBeUndefined();
+
+    // Stale: the index names a hash that is not the live grant's.
+    const second = await mint(R.admin);
+    const b = await view(R.admin, second.token);
+    expect((await rawPreview(R.host, b.handle)).renderer).toBe("v2");
+    await previewOfMember.set(memberOf(R), { hash: tokenHash("s".repeat(43)) });
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(rawPreview(R.host, b.handle))).toBe("not_found");
+    expect(await code(view(R.admin, second.token))).toBe("not_found");
+  });
+
+  it("a cache error makes DELETE fail, never ok, and the link still refuses (the store ended it)", async () => {
+    const { token } = await mint(R.admin);
+    const h = await view(R.admin, token);
+    expect((await rawPreview(R.host, h.handle)).renderer).toBe("v2");
+    let tries = 0;
+    const down: PreviewCacheOps = {
+      readMember: boom,
+      deleteGrant: () => {
+        tries++;
+        return boom();
+      },
+      deleteMember: boom,
+    };
+    expect(await code(endMemberPreview(R.admin as Caller, down))).toBe("unavailable");
+    expect(tries).toBe(2); // one retry, then the error
+    // Nothing was cleared from the cache: the grant's copy is still there ...
+    expect(await previewGrants.get({ hash: tokenHash(token) })).toBeTruthy();
+    // ... yet the stored grant has ended, so the handle, a new handle and the token all refuse.
+    expect(await code(rawPreview(R.host, h.handle))).toBe("not_found");
+    expect(await code(preview(R.host, token))).toBe("not_found");
+    expect(await code(view(R.admin, token))).toBe("not_found");
+
+    // Only the index delete failing is not ok either.
+    const next = await mint(R.admin);
+    expect(await code(endMemberPreview(R.admin as Caller, { ...real, deleteMember: boom }))).toBe(
+      "unavailable",
+    );
+    expect(await code(view(R.admin, next.token))).toBe("not_found");
+
+    // A step that fails once and then works is retried, and DELETE answers ok.
+    const third = await mint(R.admin);
+    let failed = false;
+    const flaky: PreviewCacheOps = {
+      ...real,
+      deleteGrant: (hash) => {
+        if (!failed) {
+          failed = true;
+          return boom();
+        }
+        return real.deleteGrant(hash);
+      },
+    };
+    await endMemberPreview(R.admin as Caller, flaky);
+    expect(failed).toBe(true);
+    expect(await previewGrants.get({ hash: tokenHash(third.token) })).toBeUndefined();
+    expect(await code(view(R.admin, third.token))).toBe("not_found");
+
+    // Through the API, with the cache working again, DELETE is ok.
+    expect(await code(marketing.endSitePreview({ authData: R.admin }))).toBe("ok");
+  });
+
+  it("after DELETE the preview link is refused, even if a cached copy of the grant comes back", async () => {
+    const { token } = await mint(R.admin);
+    const h = await view(R.admin, token);
+    expect((await rawPreview(R.host, h.handle)).renderer).toBe("v2");
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(rawPreview(R.host, h.handle))).toBe("not_found");
+    expect(await code(preview(R.host, token))).toBe("not_found");
+    expect(await code(view(R.admin, token))).toBe("not_found");
+    // A cached copy put back (a stale replica, a race with DELETE) opens nothing: the store decides.
+    await previewGrants.set(
+      { hash: tokenHash(token) },
+      {
+        tenant: R.tenantId,
+        user: R.admin.userID,
+        consoleOrigin: CONSOLE,
+        since: "",
+        salt: "salt",
+        expiresAt: Date.now() + 60_000,
+      },
+    );
+    await previewOfMember.set(memberOf(R), { hash: tokenHash(token) });
+    expect(await code(preview(R.host, token))).toBe("not_found");
+    expect(await code(view(R.admin, token))).toBe("not_found");
+    // A renewal presenting the ended token never brings the grant back: a new token instead.
+    const again = await mint(R.admin, CONSOLE, token);
+    expect(again.token).not.toBe(token);
+    expect(await code(view(R.admin, token))).toBe("not_found");
+    // DELETE with nothing open is ok, every time.
+    await marketing.endSitePreview({ authData: R.admin });
+    expect(await code(marketing.endSitePreview({ authData: R.admin }))).toBe("ok");
+  });
+});
+
 describe("GET /sites/data: the per-academy limiter counts only cache misses (review L7)", () => {
   it("a cached answer costs no budget; a miss costs one", async () => {
     const L = await world("pvl");
     const version = await saveDraft(L, "Limited");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: L.owner });
     const used = async () =>
       (await sendLimits.get(rateLimitKey(DATA_TENANT, L.tenantId)).catch(() => 0)) ?? 0;
     const before = await used();
@@ -480,6 +643,44 @@ describe("GET /sites/preview: the same not_found for every miss", () => {
     });
   });
 
+  it("carries the draft's words, trial terms and policies: what is not published yet shows", async () => {
+    const X = await world("pvw");
+    await saveDraft(X, "Words");
+    const MAIN = "content.bookTrial";
+    await marketing.saveSiteWord(
+      { idempotencyKey: idem(), key: MAIN, locale: "en", text: "Book a place" },
+      { authData: X.owner },
+    );
+    await marketing.saveSiteTerms(
+      { idempotencyKey: idem(), trial: { kind: "free" }, vatNote: null },
+      { authData: X.owner },
+    );
+    await marketing.startSitePolicy(
+      { idempotencyKey: idem(), kind: "privacy" },
+      { authData: X.owner },
+    );
+    const { token } = await mint(X.admin);
+    const p = await preview(X.host, token);
+    expect(p.live.words?.words.en[MAIN]).toBe("Book a place");
+    expect(p.live.terms?.trial).toEqual({ kind: "free" });
+    // Never published, yet the draft policy is what the preview draws.
+    expect(p.live.policies?.privacy?.sections.length).toBeGreaterThan(0);
+    // The public live data of the same academy has no words: it is not published.
+    expect(await code(marketing.siteData({ host: X.host }))).toBe("not_found");
+    // Taking the draft away shows the platform's words and no policy again.
+    await marketing.discardSitePolicyDraft(
+      { idempotencyKey: idem(), kind: "privacy" },
+      { authData: X.owner },
+    );
+    await marketing.saveSiteWord(
+      { idempotencyKey: idem(), key: MAIN, locale: "en", text: null },
+      { authData: X.owner },
+    );
+    const after = await preview(X.host, token);
+    expect(after.live.words?.words.en[MAIN]).not.toBe("Book a place");
+    expect(after.live.policies?.privacy).toBeUndefined();
+  });
+
   it("publishing ends the token; a new one shows the next draft", async () => {
     const D = await world("pvd");
     const version = await saveDraft(D, "First");
@@ -487,7 +688,7 @@ describe("GET /sites/preview: the same not_found for every miss", () => {
     expect((await preview(D.host, token)).site.pages[0]!.sections[0]).toMatchObject({
       title: { en: "First" },
     });
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: D.owner });
     expect(await code(preview(D.host, token))).toBe("not_found");
     await saveDraft(D, "Second");
     const next = await mint(D.admin);
@@ -518,22 +719,28 @@ describe("GET /sites/preview: the payload (F1, F6)", () => {
 
     // Walk every string: nothing written by staff, no person, no internal id, no contact.
     const strings: string[] = [];
+    const keys: { k: string; path: string }[] = [];
     const walk = (v: unknown, path: string) => {
       if (typeof v === "string") strings.push(`${path}=${v}`);
       else if (Array.isArray(v)) v.forEach((x, i) => walk(x, `${path}[${i}]`));
       else if (v && typeof v === "object")
         for (const [k, x] of Object.entries(v)) {
-          expect(k, path).not.toMatch(/^(ref|refs|userId|tenantId|personId|email|phone)$/);
+          keys.push({ k, path });
           walk(x, `${path}.${k}`);
         }
     };
     walk(p, "$");
+    for (const { k, path } of keys)
+      expect(k, path).not.toMatch(/^(ref|refs|userId|tenantId|personId|email|phone)$/);
     for (const s of strings) {
       for (const banned of [SENTINEL, "Haddad", "Omar", "Staff rate", "Downtown", "Hidden group"])
         expect(s, banned).not.toContain(banned);
       expect(s).not.toMatch(INTERNAL_ID);
-      expect(s).not.toMatch(/@|\+\d{6,}/);
     }
+    // The platform's words ride along and hold the form placeholders ("name@example.com", "+971").
+    expect(strings.filter((s) => !s.startsWith("$.live.words.") && /@|\+\d{6,}/.test(s))).toEqual(
+      [],
+    );
   });
 
   it("shows only the choices the token's member may make (F6)", async () => {
@@ -600,7 +807,7 @@ describe("GET /sites/preview: the staged brand (plan §7.2)", () => {
     const E = await world("pve");
     // Publish first (it ends tokens), then live brand = baseline; stage a brand after.
     const version = await saveDraft(E, "Brand draft");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: E.owner });
     await saveDraft(E, "Brand draft 2");
     const live = await marketing.resolveSite({ host: E.host, accept: "v2" });
     const { baseVersion } = await tenancy.themeDraft({ authData: E.owner });
@@ -663,13 +870,19 @@ describe("GET /marketing/site/references (F1)", () => {
   beforeAll(async () => {
     R = await world("pvr");
     const version = await saveDraft(R, "Live");
-    await marketing.publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
+    await publishSiteV2({ idempotencyKey: idem(), version }, { authData: R.owner });
   });
 
   it("names the records the published site shows, to members who may read them", async () => {
     const ids = async (kind: string, a: AuthData) =>
       (await marketing.siteReferences({ kind }, { authData: a })).ids;
     expect(await ids("team", R.owner)).toEqual([R.u10.id]);
+    // The chip's words: the label the site gives the team and the visible pages showing it.
+    const team = await marketing.siteReferences({ kind: "team" }, { authData: R.owner });
+    expect(team.refs).toHaveLength(1);
+    expect(team.refs[0]).toMatchObject({ id: R.u10.id });
+    expect(team.refs[0]!.pages.length).toBeGreaterThan(0);
+    expect(team.refs[0]!.pages[0]).toMatchObject({ path: expect.stringMatching(/^\//) });
     expect(await ids("branch", R.owner)).toEqual([R.branch.id]);
     // The fees section's plan, and the programme's own plan (the same one here).
     expect(await ids("plan", R.owner)).toEqual([R.plan]);
@@ -733,7 +946,7 @@ describe("presence: the site room's admission (plan §3)", () => {
 describe("pure: the console origin a preview is bound to", () => {
   const prod = {
     name: "production" as const,
-    consoleUrl: "https://app.academorix.com",
+    consoleUrl: "https://console.academorix.com",
     sessionCookieDomain: "academorix.com",
   };
   const staging = {
@@ -747,23 +960,21 @@ describe("pure: the console origin a preview is bound to", () => {
     sessionCookieDomain: "",
   };
 
-  it("production: app., console. and the caller's own workspace host only", () => {
-    for (const o of [
-      "https://app.academorix.com",
-      "https://console.academorix.com",
-      "https://falcons.academorix.com",
-    ])
+  it("production: console. and the caller's own workspace host only", () => {
+    for (const o of ["https://console.academorix.com", "https://falcons.academorix.com"])
       expect(previewConsoleOrigin(o, prod, "falcons"), o).toBe(o);
     for (const o of [
+      // app. is retired (owner 25 Nov): it only 301s to console., so it frames nothing.
+      "https://app.academorix.com",
       "https://eagles.academorix.com",
       "https://falcons.sites.academorix.com",
       "https://academorix.com",
-      "https://app.academorix.com/",
-      "https://APP.academorix.com",
-      "https://app.academorix.com:443",
-      "http://app.academorix.com",
+      "https://console.academorix.com/",
+      "https://CONSOLE.academorix.com",
+      "https://console.academorix.com:443",
+      "http://console.academorix.com",
       "http://localhost:3200",
-      "https://app.academorix.com.evil.example",
+      "https://console.academorix.com.evil.example",
       "null",
       "",
     ])

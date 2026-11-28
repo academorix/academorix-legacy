@@ -44,72 +44,66 @@ export function Procurement({
     </ul>
   );
   return (
-    <section
-      aria-labelledby={section.title ? `${id}-heading` : undefined}
-      className={cn(
-        "ld-sec tight",
-        section.tone === "night" ? "dark ld-band" : section.tone === "muted" && "alt",
-      )}
+    <Section
+      bare
+      head={false}
       id={id}
+      labelledBy={section.title ? `${id}-heading` : undefined}
+      tight
+      tone={section.tone}
+      wrapClassName={cn(
+        (list || plans) &&
+          "grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]",
+      )}
     >
-      <div
-        className={cn(
-          "ld-wrap",
-          (list || plans) &&
-            "grid items-start gap-(--ld-col-gap) min-[1000px]:grid-cols-[minmax(0,8fr)_minmax(0,4fr)]",
-        )}
-      >
-        <div className="flex min-w-0 flex-col">
-          {head}
-          {cards}
-        </div>
-        {list || plans ? (
-          <aside className="flex flex-col gap-5">
-            {list ? (
-              <div className="ld-form gap-4!">
-                <h3 className="ld-h3" id={`${id}-ready`}>
-                  {list.heading}
-                </h3>
-                <Checks items={list.items} />
-                {!plans && (list.note || list.link) ? (
-                  <div className="flex flex-col items-start gap-4 border-t border-separator pt-5">
-                    {list.note ? (
-                      <p className="ld-small text-muted">{withFacts(list.note)}</p>
-                    ) : null}
-                    {list.link ? <More href={list.link.href}>{list.link.label}</More> : null}
-                  </div>
-                ) : null}
-              </div>
-            ) : null}
-            {plans ? (
-              <div className="ld-form gap-1!">
-                <h3 className="ld-h3 mb-2">{plans.heading}</h3>
-                <ul className="flex flex-col">
-                  {plans.items.map((p) => (
-                    <li key={p.name} className="ro-plan">
-                      <span className="flex min-w-0 flex-col gap-0.5">
-                        <b>{p.name}</b>
-                        <span className="ld-small text-muted">{p.capacity}</span>
-                      </span>
-                      <span className="flex flex-col items-end gap-0.5 text-end">
-                        <b className="ro-plan-v">{p.price}</b>
-                        <span className="ld-small text-muted">{p.term}</span>
-                      </span>
-                    </li>
-                  ))}
-                </ul>
-                {plans.note ? <p className="ld-small mt-2 text-muted">{plans.note}</p> : null}
-                {plans.link ? (
-                  <More className="mt-3" href={plans.link.href}>
-                    {plans.link.label}
-                  </More>
-                ) : null}
-              </div>
-            ) : null}
-          </aside>
-        ) : null}
+      <div className="flex min-w-0 flex-col">
+        {head}
+        {cards}
       </div>
-    </section>
+      {list || plans ? (
+        <aside className="flex flex-col gap-5">
+          {list ? (
+            <div className="ld-form gap-4!">
+              <h3 className="ld-h3" id={`${id}-ready`}>
+                {list.heading}
+              </h3>
+              <Checks items={list.items} />
+              {!plans && (list.note || list.link) ? (
+                <div className="flex flex-col items-start gap-4 border-t border-separator pt-5">
+                  {list.note ? <p className="ld-small text-muted">{withFacts(list.note)}</p> : null}
+                  {list.link ? <More href={list.link.href}>{list.link.label}</More> : null}
+                </div>
+              ) : null}
+            </div>
+          ) : null}
+          {plans ? (
+            <div className="ld-form gap-1!">
+              <h3 className="ld-h3 mb-2">{plans.heading}</h3>
+              <ul className="flex flex-col">
+                {plans.items.map((p) => (
+                  <li key={p.name} className="ro-plan">
+                    <span className="flex min-w-0 flex-col gap-0.5">
+                      <b>{p.name}</b>
+                      <span className="ld-small text-muted">{p.capacity}</span>
+                    </span>
+                    <span className="flex flex-col items-end gap-0.5 text-end">
+                      <b className="ro-plan-v">{p.price}</b>
+                      <span className="ld-small text-muted">{p.term}</span>
+                    </span>
+                  </li>
+                ))}
+              </ul>
+              {plans.note ? <p className="ld-small mt-2 text-muted">{plans.note}</p> : null}
+              {plans.link ? (
+                <More className="mt-3" href={plans.link.href}>
+                  {plans.link.label}
+                </More>
+              ) : null}
+            </div>
+          ) : null}
+        </aside>
+      ) : null}
+    </Section>
   );
 }
 

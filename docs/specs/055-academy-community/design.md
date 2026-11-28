@@ -109,7 +109,8 @@ There is **no private reply and no direct message** anywhere in this service.
 | Guardians see comments on their child's posts | visibility rule 2. |
 | DSL oversight, logged | `community.oversee`, `record.viewed` audit per read; on the support Stripping List. |
 | Report, block, moderation contact everywhere | every post, comment, story and live session wire carries `canReport`; `communityHome` carries the contact and the rules. |
-| Filter hook | `screenText` (academy blocked words + a built-in list) behind `ContentFilter`; a match holds the item. |
+| Filter hook | `screenCommunityText` (academy blocked words + a built-in list; `packages/academorix/domain/src/community/filter.ts`) behind the `CommunityTextFilter` type, which the service can chain to a provider; a match holds the item. |
+| No automated image moderation | there is no image-moderation provider and no hook for one (the filter above is text only). Photos rely on photo consent, the files virus scan and human moderation (reports, the queue, the DSL). |
 | Rate limits | per member per window: posts, comments, reactions, reports (`cache.ts` counters). |
 | No child's name or media in push, analytics, logs | fixed notification sentences; audit and logs carry ids and counts; analytics events carry enums only. |
 | Media | photos through `services/platform/files` (purpose `community_media`, virus scan, private bucket); only the derived EXIF-free variant is ever signed (5 minutes). |

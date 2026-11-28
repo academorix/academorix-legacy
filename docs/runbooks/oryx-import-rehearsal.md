@@ -1,6 +1,9 @@
 # Oryx import: rehearsal result, gap list and the owner's run steps
 
-**DRAFT for the owner's review (17 Nov 2026).** Go or no-go Mon 23 Nov, import Thu 26 Nov. Written by the lane
+**DRAFT for the owner's review (17 Nov 2026, dates and payments brought up to date 26 Nov).** The go or no-go day and
+the import days are the ones in the pilot gate table kept by the Academorix Lead (set by the CTO); this page names no
+fixed day, so it does not go stale when the gate table moves. The pilot takes fees **at the desk only** (owner decision
+D2): no card payments, no Stripe onboarding, no payouts account. Written by the lane
 `member-standard` from a rehearsal on **made-up data only**; no real export was opened and none is in the repository.
 The source of the data on the day is **the owner's export (he knows where)**; this page never names a path.
 
@@ -24,21 +27,21 @@ gender column, `example.test` addresses, amounts in two decimals.
 | 8 | Tenant isolation | another academy sees no athlete and no guardian; its guardian import is refused (`permission_denied`) |
 | 9 | Opening balances | amounts parse to whole minor units (450.00 → 45000, 1200.5 → 120050, −75.25 → −7525); 10.005 is refused (too many decimals); **before any family has accepted its invite no row can post: see G3** |
 | 10 | Opening balances after the family has accepted | the row is valid (`valid: 1`): the balance falls back to the first guardian whose invite has been accepted (G3) |
-| 11 | The whole path on one fresh academy in setup mode | staff 3, teams 6, athletes 8, a guardian linked by the athlete's full name; a membership (`startMembership`, the create flow's payer) makes the opening balance post (`valid: 1`); **Mark live is refused** until four settings steps are done: company info (legal name, address, trade licence or VAT number), profile, payments (Stripe) and payouts |
-| 12 | Mark live for an academy that does not take online payments | teams in the season, company info (a business entity with legal name, address and a CR or VAT number) and a saved theme leave no required step; `goLive` then flips the academy live (13 of 13). Whether Oryx takes online payments on day one is an owner decision: if it does, the payments and payouts steps (Stripe onboarding) are required too and cannot be rehearsed here |
+| 11 | The whole path on one fresh academy in setup mode | staff 3, teams 6, athletes 8, a guardian linked by the athlete's full name; a membership (`startMembership`, the create flow's payer) makes the opening balance post (`valid: 1`); **Mark live is refused** until seven steps are done: company info (legal name, address, trade licence or VAT number), profile, verification, agreements, a safeguarding lead (the requirements gate, ACA-2165), payments and payouts (this academy has online payments on, the default; the pilot does not: see 12) |
+| 12 | Mark live for an academy that does not take online payments (the pilot: fees at the desk, D2) | teams in the season, company info (a business entity with legal name, address and a CR or VAT number), a saved theme and the requirements (the agreements accepted in the app, the trade licence and the owner's ID sent and approved by Academorix, someone on the safeguarding lead rota: ACA-2165) leave no required step; `goLive` then flips the academy live (13 of 13). With online payments off the payments and payouts steps are not required, so there is no Stripe step on the day |
 
 No personal data in logs: the rehearsal's whole captured log was searched for the made-up addresses and names:
 0 hits. Analytics: the importers publish no analytics event (not asserted by a test).
 
 ## 2. Gap list
 
-| # | Gap | What it means for Thursday | Owner decision or work |
+| # | Gap | What it means on the import day | Owner decision or work |
 | --- | --- | --- | --- |
 | G1 | The athletes file **requires gender** (male / female). The Oryx data has none. | Every athlete row is refused until a gender is filled in. | Owner: how to fill it (from the team name, from the families, a stand-in). Making it optional changes the athlete model: HIGH RISK, not done here. **Recommendation:** fill the column in the file from the team names where they say Boys or Girls, and from the families' answers for the rest; do not invent a value, and do not make the field optional before the pilot. |
 | G2 | **First and last name** are both required; Oryx has one-word names. | Every row is refused ("Last name is required"). | Owner: which stand-in goes in the last name (the family name, the guardian's). **Recommendation:** use the family's name (the guardian's last name) so siblings and parents line up and the duplicate check keeps working; the real surname can be edited later on the athlete's page. |
 | G3 | **Opening balances need a payer, and an imported athlete has none of its own.** The athletes import creates every athlete with no payer (`payerUserId: null`), on purpose: a file's guardian is an address staff typed, and a stored payer would lock that guardian's link against removal and could send money to someone nobody has verified. **Rehearsal step 9: before a family has accepted its invite every balance row answers `import.payer` ("This athlete has no payer yet"); step 10: once it has, the row is valid.** | **The opening balance takes the payer in this order: the membership's payer, the athlete's own payer, then the first guardian whose invite has been accepted** (people's active link, `claimedGuardianUserId`). So accept the invites (run step 7) BEFORE importing the balances; a row whose family has not accepted stays refused, and nothing posts to an unclaimed address. | Decided by the lead's verdict on the first cut (K13): the import sets no payer. Open for the owner: whether the balance import should also show the payer's name on each row before posting (not built: it changes the row wire). |
 | G4 | **Upcoming sessions have no bulk importer.** `POST /schedule/sessions` creates sessions (one, or a repeating series per team) and refuses the past. The file importer `importSessionHistory` is for past sessions only. | The upcoming schedule is created in the console, team by team (repeating rules). | Scheduling owners to confirm the practical path; a bulk importer would be new work. |
-| G5 | **Past matches with scores: no importer and no endpoint found.** | Not part of Thursday unless one is built. | HIGH RISK / build-box note: competition service, new endpoint. |
+| G5 | **Past matches with scores: no importer and no endpoint found.** | Not part of the import day unless one is built. | HIGH RISK / build-box note: competition service, new endpoint. |
 | G6 | Medical details are confirmed by the families at first sign-in; nothing is imported. | None. | Decision P-2 stands. |
 | G7 | Identity document numbers are not imported. | None. | Decision P-2 stands. |
 | G8 | Past invoices stay in the legacy archive. | None. | Owner decision (recorded). |
@@ -50,14 +53,14 @@ Records found before this rehearsal: on 11 Nov a staging rehearsal ("Oryx Rehear
 (PR 871, teams with no season); the four imports were never finished there. This rehearsal finishes them on made-up
 data in the test runtime. It is not a substitute for a run on the UAE environment.
 
-## 3. The owner's run steps (Thursday 26 Nov, from his own Mac)
+## 3. The owner's run steps (on the import day in the gate table, from his own Mac)
 
 Before you start: you need the owner's export (you know where it is), the academy's owner account, and the made-up
 rehearsal files are **not** used on the day. Never send the export to anyone, never put it in the repository.
 
 1. **Practice first.** Sign in as owner. Create a practice academy (Settings, then Academies, then Add; name it
    "Practice"). Run steps 2 to 8 below there with the first 20 rows of your files. Look at what you see in step 9. Only then
-   do the real academy. _The screen names below were checked against the console's code on 20 Nov (the rail in `nav.ts`, the routes in `router.tsx`, the English catalogue): Academy › Seasons, People › Staff › Import CSV, Teams › Import CSV, Athletes, Families, Finance › Invoices › Import balances, and the buttons "Activate season" and "Archive season". Still **to be confirmed on the live console before Thursday** (not in the code as one label): the path to the Practice academy in this step. If a label differs from your screen, stop and ask: do not guess._
+   do the real academy. _The screen names below were checked against the console's code on 20 Nov (the rail in `nav.ts`, the routes in `router.tsx`, the English catalogue): Academy › Seasons, People › Staff › Import CSV, Teams › Import CSV, Athletes, Families, Finance › Invoices › Import balances, and the buttons "Activate season" and "Archive season". Still **to be confirmed on the live console before the import day** (not in the code as one label): the path to the Practice academy in this step. If a label differs from your screen, stop and ask: do not guess._
 2. **Season.** In the real academy open **Academy, then Seasons**. There must be exactly one season marked **Active**
    (for example "2026/27"). If there is none, create it, open it and press **Activate season**. You should see one Active season.
 3. **Staff.** Open **People, then Staff**, press **Import CSV**. Choose your staff file (columns:
@@ -80,7 +83,22 @@ rehearsal files are **not** used on the day. Never send the export to anyone, ne
    payer yet" are refused (G3: the family of that child has not accepted its invite yet; wait for it, or leave the row out and import it later). **Import**. You should see one unpaid
    "Opening balance" invoice per positive row, and wallet credit for each negative row.
 9. **Look.** Open three families at random and compare with the old system: names, team, guardians, balance.
-10. **Mark live.** Before the academy can go live (Settings, then Go live) four settings steps must be done: company info (legal name, address, trade licence or VAT number), profile, payments (Stripe) and payouts. Until then Mark live answers "4 required steps left" (an academy that does not take online payments needs only company info and the profile: no Stripe steps). Held family invites go out when the academy goes live. Where each step is done (the page links the console's own "Go live" checklist shows, taken from the server's readiness rules): company info at **Settings, then Invoicing** (`/settings/invoicing`: add the business entity with legal name, address, and a trade licence or VAT number); profile at **Settings, then Branding** (`/settings/branding`: add the logo and choose the sports); payments and payouts at **Settings, then Pay** (`/settings/pay`: Academorix Pay onboarding with Stripe, then the bank account payouts go to); the plan step is done on its own for an academy we provisioned (otherwise **Settings, then Plan**, `/settings/plan`). The checklist needs at least one team (step 4) and no sample records. When every required step shows done, press **Go live**; you should see the academy marked live. The coach, athletes, families and domain steps are optional.
+10. **Mark live.** The pilot takes fees at the desk only (D2), so the academy runs with online payments off
+    (`tenants.flags.onlinePayments: false`; an academy made through self-serve sign-up has it off already). Before the
+    academy can go live (Settings, then Go live) five steps must be done: company info, profile, and the three
+    requirements steps (ACA-2165) verification, agreements and safeguarding lead. Until then Mark live answers
+    "5 required steps left". The requirements steps link to `/settings/requirements`: accept the agreements there, send
+    the trade licence and your ID for review (Academorix approves them, so send them days before the import), and give
+    someone the safeguarding lead role. Where each step is done (the page links the console's own "Go live"
+    checklist shows, taken from the server's readiness rules): company info at **Settings, then Invoicing**
+    (`/settings/invoicing`: add the business entity with legal name, address, and a trade licence or VAT number);
+    profile at **Settings, then Branding** (`/settings/branding`: add the logo and choose the sports); the plan step is
+    done on its own for an academy we provisioned (otherwise **Settings, then Plan**, `/settings/plan`). The checklist
+    needs at least one team (step 4) and no sample records. **If the checklist lists Payments or Payouts as required,
+    stop and message the build box session: online payments are on for this academy by mistake. Do not start any
+    payment onboarding.** When every required step shows done, press **Go live**; you should see the academy marked
+    live. Held family invites go out when the academy goes live. The coach, athletes, families and domain steps are
+    optional.
 11. **Upcoming sessions** are created in **Schedule** per team (G4). Past matches are not imported (G5).
 
 **If something is wrong:** stop, do not run a file twice with changes (a second run of the same file creates nothing

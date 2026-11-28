@@ -3,6 +3,7 @@ import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { clsx } from "clsx";
 import { useState } from "react";
 
+import { InlineDisclosure } from "@/components/platform";
 import { useT } from "@/lib/i18n";
 
 import { formatShortDate, formatTime } from "../format";
@@ -50,10 +51,10 @@ function TableToggle({
 }) {
   const t = useT();
   return (
-    <details className="mt-2 type-small">
-      <summary className="type-small cursor-pointer text-muted select-none">
-        {t("console.development.footbar.charts.showTable")}
-      </summary>
+    <InlineDisclosure
+      className="mt-2 type-small"
+      label={t("console.development.footbar.charts.showTable")}
+    >
       <table className="mt-2 w-full tabular-nums">
         <caption className="sr-only">{caption}</caption>
         <thead>
@@ -87,7 +88,7 @@ function TableToggle({
           ))}
         </tbody>
       </table>
-    </details>
+    </InlineDisclosure>
   );
 }
 

@@ -15,6 +15,9 @@ import type {
   RenameAssistantThreadInput,
   SaveGuideInput,
   SetAssistantWorkflowInput,
+  EditTermDraftInput,
+  SetTermDraftStatusInput,
+  ShareTermDraftInput,
 } from "../assistant";
 import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
 import { endpointKeys } from "../generated/query-keys";
@@ -55,6 +58,7 @@ export const assistantKeys = {
   allowances: ["assistant", "ai-credits", "allowances"] as const,
   operatorSpend: (months: number) => ["assistant", "ai-operator", "spend", months] as const,
   operatorFeedback: (days: number) => ["assistant", "ai-operator", "feedback", days] as const,
+  operatorProviders: ["assistant", "ai-operator", "providers"] as const,
   /** The Sidekick settings drawer's answer and the caller's own hint counters (plan §4, §5). */
   sidekick: ["assistant", "sidekick"] as const,
   hints: ["assistant", "hints"] as const,
@@ -147,6 +151,17 @@ export function useAiOperatorSpend(months = 3, enabled = true) {
   });
 }
 
+/** Platform operators: the health line per AI provider (Ops > System health); each minute. */
+export function useAiProviderHealth(enabled = true) {
+  const api = useApi();
+  return useQuery({
+    queryKey: assistantKeys.operatorProviders,
+    queryFn: () => api.aiProviderHealth(),
+    enabled,
+    refetchInterval: 60_000,
+  });
+}
+
 /** Platform operators: AI feedback per capability / model / price version over `days`. */
 export function useAiOperatorFeedback(days = 30, enabled = true) {
   const api = useApi();
@@ -171,6 +186,19 @@ export function useOperatorTicketAiTriage() {
 export function useOperatorAcademyAiHealth() {
   const api = useApi();
   return useMutation({ mutationFn: (id: string) => api.operatorAcademyAiHealth({ id }) });
+}
+
+/**
+ * The Ops assistant (ACA-1048): a reply and suggested actions on the operator's press. A mutation
+ * so a model is called only when asked; it changes nothing. Each suggestion runs only when the
+ * operator confirms its card, through the action's own hook (`useOperatorTenantAction`,
+ * `useSetAcademySuspended`, `useMarkAcademyLive`).
+ */
+export function useOperatorAssistant() {
+  const api = useApi();
+  return useMutation({
+    mutationFn: (i: { question: string; academyId?: string }) => api.operatorAssistant(i),
+  });
 }
 
 /** The streaming chat, or null without a realtime connection. */
@@ -271,6 +299,62 @@ export const useAssistantWorkflows = (enabled = true) =>
 export const useSetAssistantWorkflow = () =>
   useEndpointMutation(setWorkflow, (api, input: SetAssistantWorkflowInput) =>
     api.setAssistantWorkflow(input),
+  );
+
+const termDraftList: EndpointSpec = {
+  resource: "assistantTermDrafts",
+  op: "list",
+  method: "GET",
+  params: ["athleteId", "termKey"],
+};
+const termDraftWrite: EndpointSpec = {
+  resource: "assistantTermDrafts",
+  op: "update",
+  method: "PUT",
+  invalidates: ["assistantTermDrafts"],
+};
+const termDraftShare: EndpointSpec = {
+  resource: "assistantTermDrafts",
+  op: "action",
+  method: "POST",
+  invalidates: ["assistantTermDrafts"],
+};
+
+/**
+ * The coach's own term report drafts (`ai.workflows.termReports`), optionally for one athlete
+ * and / or term. Pass `enabled` from the flag and the server's `available`; never anyone else's.
+ */
+export const useAssistantTermDrafts = (
+  q: { athleteId?: string; termKey?: string } = {},
+  enabled = true,
+) =>
+  useEndpointQuery(
+    termDraftList,
+    { athleteId: q.athleteId ?? "", termKey: q.termKey ?? "" },
+    (api, p) =>
+      api.assistantTermDrafts({
+        ...(p.athleteId ? { athleteId: p.athleteId } : {}),
+        ...(p.termKey ? { termKey: p.termKey } : {}),
+      }),
+    { enabled },
+  );
+
+/** Replace a term draft's text (the coach's own; idempotent). */
+export const useEditAssistantTermDraft = () =>
+  useEndpointMutation(termDraftWrite, (api, input: EditTermDraftInput) =>
+    api.editAssistantTermDraft(input),
+  );
+
+/** Keep or discard a term draft (the coach's own; idempotent). */
+export const useSetAssistantTermDraftStatus = () =>
+  useEndpointMutation(termDraftWrite, (api, input: SetTermDraftStatusInput) =>
+    api.setAssistantTermDraftStatus(input),
+  );
+
+/** Share a kept term draft with the family as a coach note (once; idempotent). */
+export const useShareAssistantTermDraft = () =>
+  useEndpointMutation(termDraftShare, (api, input: ShareTermDraftInput) =>
+    api.shareAssistantTermDraft(input),
   );
 
 // --- the Sidekick settings drawer, preferences and hints (plan ai-full-scope §4, §5) ---------

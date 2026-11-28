@@ -21,6 +21,7 @@ import {
   ASSISTANT_LOCALES,
   ASK_TASK,
   CAPABILITY_FLAG,
+  CAPABILITY_MODULE,
   capabilityDef,
   chatContext,
   isCapability,
@@ -74,6 +75,11 @@ export interface AssistantRunWire {
   structure: StructureDraftWire | null;
   /** family.billing: next steps from the records (spec 058 E.42); the app confirms each. */
   actions: AssistantActionWire[];
+  /**
+   * video.match-summary: made from the demo engine's numbers (video-analysis' `sample` mark), not
+   * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
+   */
+  sample: boolean;
   /**
    * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this
    * answer's credits (with its one regeneration), what the person has left this month, what that
@@ -148,6 +154,11 @@ export const assistantRun = api(
       const flagKey = CAPABILITY_FLAG[capability];
       if (flagKey && !(await config.capabilityFlag({ key: flagKey })).on)
         throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
+      // A capability that exists only while its module is on (wearables facts, ACA-1514): refused
+      // as unknown while the module is off, before any record is read; a failed read is off.
+      const moduleKey = CAPABILITY_MODULE[capability];
+      if (moduleKey && !(await config.moduleFlag({ key: moduleKey }).catch(() => null))?.on)
+        throw coded.invalidArgument("assistant_unknown_capability", "unknown capability");
       const def = capability === "assistant.ask" ? null : capabilityDef(capability);
       return idempotent(
         idempotencyStore,
@@ -204,6 +215,7 @@ export const assistantRun = api(
               checks,
               model: res.model,
               callId: res.id,
+              sample: ctx.sample === true,
             });
           if (!checks.pass) {
             await draft("held");
@@ -250,6 +262,7 @@ export const assistantRun = api(
             suggestions,
             structure,
             actions: ctx.actions ?? [],
+            sample: ctx.sample === true,
             ...(await runCredits(callIds)),
           };
         },

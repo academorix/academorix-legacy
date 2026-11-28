@@ -15,10 +15,11 @@ import { whatsappSignature } from "./providers/whatsapp";
 import { handleWhatsAppWebhook } from "./whatsapp";
 import { setWhatsAppForTests } from "./whatsapp-send";
 import { unifonic, unifonicSignature } from "./providers/unifonic";
-import { handleSmsWebhook } from "./webhooks";
+import { handleSmsWebhook, stopSender } from "./webhooks";
 import { smsCredentialsKey } from "./settings-definitions";
 import { readSecret } from "./sms-config";
 import { onAccountErased } from "./member-erasure";
+import { textSuppressed } from "./text-suppressions";
 
 /*
  * The SMS port (spec 048): adapters, the academy's provider config with write-only encrypted
@@ -755,9 +756,9 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     const hash = sk.toHash!;
     const sql = async (q: string, p: unknown[] = []) =>
       withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => em.execute(q, p));
-    // Guardian A shares the number and was texted at it; guardian B's deliveries carry no hash
-    // (the shape before the hash moved ahead of the STOP check), so the delivery log alone
-    // doesn't show the number as shared.
+    // Guardian A shares the number and was texted at it; guardian B's deliveries carry no hash and
+    // B has no contact_members link to it (the shape before the hash moved ahead of the STOP check
+    // and before ACA-2211's links), so the delivery log alone doesn't show the number as shared.
     const a = newPublicId("user");
     const t = fromPublicId("tenant", W.tenantId);
     const ntf = fromPublicId("notification", newPublicId("notification"));
@@ -774,13 +775,38 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     await sql(`UPDATE deliveries SET to_hash = NULL WHERE recipient_user_id = ?::uuid`, [
       fromPublicId("user", guardian),
     ]);
+    // attemptSms links B to the hash before the STOP check: 34d3c0a6b1 "fix(notifications): erasure
+    // follow-ups: links, provider ids, queued race, STOP owner (ACA-2211)". The STOP-skipped delivery
+    // above really linked B; this case then strips the link back to the legacy shape (no link).
+    const linkedB = (await sql(
+      `SELECT count(*)::int AS n FROM contact_members
+        WHERE tenant_id = ?::uuid AND channel = 'sms' AND to_hash = ? AND user_id = ?::uuid`,
+      [t, hash, fromPublicId("user", guardian)],
+    )) as { n: number }[];
+    expect(linkedB[0]!.n).toBe(1);
+    await sql(`DELETE FROM contact_members WHERE tenant_id = ?::uuid AND user_id = ?::uuid`, [
+      t,
+      fromPublicId("user", guardian),
+    ]);
+    const links = (await sql(
+      `SELECT count(*)::int AS n FROM contact_members WHERE to_hash = ? AND user_id <> ?::uuid`,
+      [hash, fromPublicId("user", a)],
+    )) as { n: number }[];
+    expect(links[0]!.n).toBe(0);
     // Guardian A is erased.
     expect((await onAccountErased({ version: 1, userId: a })).hashes).toBe(1);
     const stop = (await sql(
       `SELECT count(*)::int AS n FROM sms_contacts WHERE to_hash = ? AND opted_out_at IS NOT NULL`,
       [hash],
     )) as { n: number }[];
-    expect(stop[0]!.n).toBe(1);
+    // ACA-2203: by the log the STOP row was the erased member's alone, so it went with their other
+    // rows; the suppression list (an HMAC of the number, no member link) still holds the STOP.
+    expect(stop[0]!.n).toBe(0);
+    const listed = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        textSuppressed(em, "sms", "+971501112222"),
+      );
+    expect(await listed()).toBe(true);
     // Guardian B is not texted.
     const after = await seedWhatsApp("sms");
     await dispatchDue(W.tenantId, { deliveryId: after });
@@ -790,6 +816,49 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     });
     expect(calls.filter((c) => c.method === "POST")).toHaveLength(0);
     await inbound("START", "SMin1681b");
+    // Only a START from the number takes it off the list.
+    expect(await listed()).toBe(false);
+  });
+
+  it("ACA-2211: a repeat STOP is attributed only to a member whose text was sent, never to one a STOP skipped", async () => {
+    // Decision: a STOP-skipped delivery carries the hash (ACA-1681) but reached no one, so it never
+    // gives its member a marketing opt-out; the number-wide stop holds for everyone regardless.
+    const t = fromPublicId("tenant", W.tenantId);
+    const hash = `aca-2211-${newPublicId("event")}`;
+    const sent = newPublicId("user");
+    const skipped = newPublicId("user");
+    const row = async (user: string, status: string, ageMinutes: number) => {
+      const ntf = fromPublicId("notification", newPublicId("notification"));
+      await withTenant(await getOrm(), { tenantID: W.tenantId }, async (em) => {
+        await em.execute(
+          `INSERT INTO notifications (id, tenant_id, recipient_user_id, category, kind, title, body, data, actions, mandatory, in_inbox, dedupe_key, created_at)
+           VALUES (?::uuid, ?::uuid, ?::uuid, 'general', 'x', 'Title', 'Body', '{}', '[]', false, true, ?, now())`,
+          [ntf, t, fromPublicId("user", user), `aca-2211:${ntf}`],
+        );
+        await em.execute(
+          `INSERT INTO deliveries (id, tenant_id, notification_id, recipient_user_id, channel, mode, status, attempts, send_at, created_at, updated_at, to_hash)
+           VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, 'sms', 'instant', ?, '[]', now(),
+                   now() - make_interval(mins => ?), now(), ?)`,
+          [
+            fromPublicId("delivery", newPublicId("delivery")),
+            t,
+            ntf,
+            fromPublicId("user", user),
+            status,
+            ageMinutes,
+            hash,
+          ],
+        );
+      });
+    };
+    const sender = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) => stopSender(em, hash));
+    // Only a STOP-skipped delivery: nobody is opted out by name.
+    await row(skipped, "skipped", 1);
+    expect(await sender()).toBeNull();
+    // An older text the provider took, then the newer skipped one: the sent member, not the other.
+    await row(sent, "sent", 10);
+    expect(await sender()).toBe(sent);
   });
 
   it("a BYO authentication failure pauses SMS (7.7)", async () => {
@@ -822,5 +891,11 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
     const v = await notifications.smsProviderConfig({ authData: W.owner });
     expect(v.status).toBe("paused");
     expect(v.pausedReason).toBe("twilio:20003");
+    // ACA-2272: the admin's notice is made once the send's transaction is over, not inside it.
+    const notices = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.find(NotificationRow, { kind: "provider_paused" }),
+    );
+    expect(notices).toHaveLength(1);
+    expect(notices[0]?.category).toBe("account");
   });
 });

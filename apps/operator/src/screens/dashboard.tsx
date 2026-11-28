@@ -18,10 +18,11 @@ import {
   Plus,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Chip, Label, SearchField, Skeleton } from "@heroui/react";
+import { Button, buttonVariants, Label, SearchField, Skeleton } from "@heroui/react";
 import { useMemo, useState, type ReactNode } from "react";
 import { Link } from "react-router";
 
+import { ToneChip } from "@/components/tone-chip";
 import { BillingLabel, LifecycleChip } from "@/components/academy-state";
 import { KpiTile, KpiTiles } from "@/components/kpi-tiles";
 import { PageActions } from "@/components/page-actions";
@@ -89,12 +90,12 @@ export function DashboardScreen() {
         {/* Quick actions: issue an invite (roster `support`) or go to the academies. */}
         <div className="flex flex-wrap items-center gap-2">
           {canInvite ? (
-            <Link className="button button--primary button--sm" to="/invites">
+            <Link className={buttonVariants({ variant: "primary", size: "sm" })} to="/invites">
               <Plus aria-hidden className="size-4" />
               {t("ops.dash.issueInvite")}
             </Link>
           ) : null}
-          <Link className="button button--secondary button--sm" to="/tenants">
+          <Link className={buttonVariants({ variant: "secondary", size: "sm" })} to="/tenants">
             {t("ops.nav.tenants")}
           </Link>
         </div>
@@ -149,7 +150,7 @@ function BlockSkeleton({ rows = 4 }: { rows?: number }) {
   return (
     <div aria-busy="true" aria-label={t("ops.state.loading")} className="space-y-3" role="status">
       {Array.from({ length: rows }, (_, i) => (
-        <Skeleton key={i} className="h-9 w-full rounded-md" />
+        <Skeleton key={i} className="h-9 w-full" />
       ))}
     </div>
   );
@@ -301,10 +302,11 @@ function Severity({ level }: { level: "danger" | "warning" }) {
   const { t } = useI18n();
   // Icon + word: colour is never the only signal.
   return (
-    <Chip color={level} size="sm" variant="soft">
-      <TriangleExclamation aria-hidden className="size-3" />
-      {t(level === "danger" ? "ops.dash.severity.danger" : "ops.dash.severity.warning")}
-    </Chip>
+    <ToneChip
+      icon={TriangleExclamation}
+      label={t(level === "danger" ? "ops.dash.severity.danger" : "ops.dash.severity.warning")}
+      tone={level}
+    />
   );
 }
 
@@ -462,7 +464,7 @@ function HealthHistory() {
   const { t, format } = useI18n();
   const history = useOperatorHealthHistory(7);
   const now = useNow(history.dataUpdatedAt);
-  if (history.isPending) return <Skeleton className="h-10 w-full rounded-md" />;
+  if (history.isPending) return <Skeleton className="h-10 w-full" />;
   if (history.isError || !history.data) return null;
   const days = healthDays(history.data.samples, now, 7);
   if (days.every((d) => d.state === "none"))
@@ -491,7 +493,7 @@ function HealthHistory() {
               title={label}
             >
               <span
-                className={`flex h-6 w-full items-center justify-center rounded-sm ${
+                className={`flex h-6 w-full items-center justify-center rounded-control ${
                   d.state === "ok"
                     ? "bg-success-soft text-success-soft-foreground"
                     : d.state === "trouble"
@@ -671,9 +673,7 @@ function Usage() {
                 {format.number(r.athletes)}
                 {r.cap === null ? "" : ` / ${format.number(r.cap)}`}
                 {r.share !== null && r.share >= 0.9 ? (
-                  <Chip className="ms-2" color="warning" size="sm" variant="soft">
-                    <Chip.Label>{t("ops.dash.usageNearLimit")}</Chip.Label>
-                  </Chip>
+                  <ToneChip className="ms-2" label={t("ops.dash.usageNearLimit")} tone="warning" />
                 ) : null}
               </span>
             </li>

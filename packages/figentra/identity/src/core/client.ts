@@ -1,4 +1,5 @@
 import type { PasswordPolicy } from "./password-policy";
+import type { PhoneChallenge } from "./phone-code";
 import type {
   IdentitySession,
   LinkedAccount,
@@ -45,11 +46,19 @@ export interface IdentityClient {
     authorizationParams?: Readonly<Record<string, string>>;
   }): Promise<SignInOutcome>;
   /** Emails a single-use link (15 minutes). Resolves the same whether or not the email exists. */
-  requestMagicLink(input: { email: string; callbackURL: string }): Promise<void>;
+  requestMagicLink(input: {
+    email: string;
+    callbackURL: string;
+    /** Cloudflare Turnstile token (action `magic-link`): the web sends one when the server asks; the native apps send none. */
+    turnstileToken?: string;
+  }): Promise<void>;
   /** Completes a magic link opened on this device. */
   verifyMagicLink(input: { token: string }): Promise<SignInOutcome>;
-  /** Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for unknown numbers. */
-  requestPhoneCode(input: { phoneNumber: string }): Promise<void>;
+  /**
+   * Texts a one-time code (WhatsApp first, SMS fallback; Twilio Verify). Resolves the same for
+   * unknown numbers, with the code's length as the server announces it (ACA-721; else six).
+   */
+  requestPhoneCode(input: { phoneNumber: string }): Promise<PhoneChallenge>;
   /** Checks the code and signs in the account that owns the number (E.164). */
   verifyPhoneCode(input: { phoneNumber: string; code: string }): Promise<SignInOutcome>;
   /**
@@ -95,6 +104,12 @@ export interface IdentityClient {
   operatorSignInWithLink(input: { token: string; verifier: string }): Promise<void>;
   /** … or with the emailed code, typed into the tab that asked. */
   operatorSignInWithCode(input: { email: string; code: string; verifier: string }): Promise<void>;
+  /**
+   * The academy console's typed sign-in code (identity sign-in-code.ts, Better Auth's emailOTP
+   * route): finish a sign-in with the six digits the magic-link email carries, in the browser that
+   * asked. One refusal answer for a wrong, expired, used or unknown code.
+   */
+  signInWithEmailCode(input: { email: string; code: string }): Promise<void>;
   /**
    * Sign-in on an academy's custom domain (ADR 0014 §4): a one-time code (60 s, single use) for
    * `host`, bound to the custom host's PKCE `codeChallenge`. A host that isn't a verified domain
@@ -163,9 +178,13 @@ export interface IdentityClient {
    * authenticator (spec 044, 6.2). Until then two-step verification is not on.
    */
   confirmTwoFactor(input: { code: string }): Promise<void>;
-  /** Ten new backup codes; the old ones stop working. The password re-proves identity. */
-  regenerateBackupCodes(input: { password: string }): Promise<readonly string[]>;
-  disableTwoFactor(input: { password: string }): Promise<void>;
+  /**
+   * Ten new backup codes; the old ones stop working. The password re-proves identity; an account
+   * with no password omits it (identity then wants a session that proved a factor).
+   */
+  regenerateBackupCodes(input: { password?: string }): Promise<readonly string[]>;
+  /** Turns two-step off. As above: the password, or none for an account that has none. */
+  disableTwoFactor(input: { password?: string }): Promise<void>;
 
   /**
    * The password rule a new password must meet (spec 044, 5.2): the Platform Minimum, or — with

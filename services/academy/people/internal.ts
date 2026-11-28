@@ -19,7 +19,7 @@ import {
 import { recordAudit } from "./audit-publish";
 import { liveAthlete, publishAthleteUpdated } from "./core";
 import { getOrm } from "./orm";
-import { selfLoginOf } from "./self-access";
+import { OWN_LOGIN_MIN_AGE_FLOOR, ownLoginAgeReached, selfLoginOf } from "./self-access";
 
 /*
  * Internal endpoints (expose: false): callable only from other services of this app.
@@ -294,7 +294,11 @@ export const teamRoster = api(
     }),
 );
 
-/** Names of athletes in the caller's tenant (at most 200). */
+/**
+ * Names of athletes in the caller's tenant (at most 200), with each athlete's scope node and the
+ * nodes of the teams they are actively enrolled on (for a caller's permission check on that
+ * athlete: wallet's revoke of a membership pass, front desk's approval requests).
+ */
 export const athleteSummaries = api(
   { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-summaries" },
   async (req: {
@@ -306,6 +310,8 @@ export const athleteSummaries = api(
       lastName: string;
       photoUrl: string | null;
       status: string;
+      scopePath: string;
+      teamPaths: string[];
     }[];
   }> =>
     guard(async () => {
@@ -321,6 +327,13 @@ export const athleteSummaries = api(
               { filters: { scope: false } },
             )
           : [];
+        const enrolments = rows.length
+          ? await em.find(
+              EnrollmentRow,
+              { athleteId: { $in: rows.map((x) => String(x.id)) }, endedOn: null },
+              { filters: { scope: false } },
+            )
+          : [];
         return {
           athletes: rows.map((x) => ({
             id: x.id,
@@ -328,6 +341,14 @@ export const athleteSummaries = api(
             lastName: x.lastName,
             photoUrl: x.photoUrl ?? null,
             status: x.status,
+            scopePath: String(x.scopePath),
+            teamPaths: [
+              ...new Set(
+                enrolments
+                  .filter((e) => String(e.athleteId) === x.id)
+                  .map((e) => String(e.scopePath)),
+              ),
+            ],
           })),
         };
       });
@@ -738,9 +759,15 @@ export const billingNames = api(
     }),
 );
 
-/** `minor.ownLogin.minAge` (spec 057 V.26): 8–18, default 13; anything else is the default. */
+/**
+ * `minor.ownLogin.minAge` (spec 057 V.26): 13–18, default 13. A stored value below 13 (written when
+ * the floor was 8) reads as 13 and one above 18 as 18 (G-1: clamped, never loosened); anything that
+ * is not a whole number is the default.
+ */
 export const ownLoginMinAge = (v: unknown): number =>
-  Number.isInteger(v) && (v as number) >= 8 && (v as number) <= 18 ? (v as number) : 13;
+  Number.isInteger(v)
+    ? Math.min(18, Math.max(OWN_LOGIN_MIN_AGE_FLOOR, v as number))
+    : OWN_LOGIN_MIN_AGE_FLOOR;
 
 /**
  * Link an athlete to their own login (older and adult athletes: `self` access — their own
@@ -779,7 +806,8 @@ export const linkAthleteLogin = api(
             "people_this_athlete_already_has_login",
             "this athlete already has a login",
           );
-        if (ageOn(athlete.dateOfBirth) < minAge)
+        // The academy's age, and never below 13 whatever it says (G-1); an unreadable date of birth is refused too.
+        if (!ownLoginAgeReached(athlete.dateOfBirth) || ageOn(athlete.dateOfBirth) < minAge)
           throw coded.failedPrecondition(
             "people_athletes_get_their_own_login",
             `Athletes get their own login from age ${minAge} at this academy`,
@@ -996,7 +1024,8 @@ export const guardianChildrenInternal = api(
 /**
  * Billing day 1 (re-review M): may this user pay for this child's booking? `guardian`: a guardian
  * link that is active or pending (never suspended); `self`: the athlete's own login (an adult or
- * older athlete booking for themself). Ids only.
+ * older athlete booking for themself), never under 13 (G-1: a login linked earlier pays for
+ * nothing). Ids only.
  */
 export const payerAllowed = api(
   { expose: false, method: "POST", path: "/internal/people/payer-allowed" },
@@ -1020,7 +1049,7 @@ export const payerAllowed = api(
           { id: req.athleteId as never, userId: req.userId as never },
           { filters: { scope: false } },
         );
-        return { guardian: false, self: !!self };
+        return { guardian: false, self: !!self && ownLoginAgeReached(self.dateOfBirth) };
       });
     }),
 );

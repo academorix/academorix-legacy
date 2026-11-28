@@ -1,8 +1,12 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
-import { forms, people } from "~encore/clients";
+import { beforeAll, describe, expect, it, vi } from "vitest";
+import { commerce, forms, people } from "~encore/clients";
 
 import { authAs, grant } from "../../lib/testing";
+// The MS-4 chain runs on Pub/Sub: a subscription exists in this test process only once its module is loaded.
+import "../../money/commerce/subscriptions";
+import "./subscriptions";
+import { OfferRow } from "./entities";
 import { applyTrialSession } from "./internal";
 import { getOrm } from "./orm";
 import { buildTestWorld, draft, idem, letters, type TestTeam, type TestWorld } from "./testing";
@@ -21,13 +25,26 @@ const code = (p: Promise<unknown>) =>
   );
 
 let W: TestWorld;
+/**
+ * The squad every `family()` child joins. Its own, roomy one: the file makes 21 families and the world's
+ * swim squad holds 20, so the 21st (since the MS-4 test, 21dc7e2e66) was refused as "full".
+ */
+let familySquad: TestTeam;
+
 beforeAll(async () => {
   W = await buildTestWorld("enr");
+  familySquad = await W.addTeam({
+    name: "Family Squad",
+    sportKey: "swimming",
+    ageGroup: "Open",
+    ageRule: null,
+    capacity: 200,
+  });
 });
 
-/** A family (guardian account + one child on the swim squad). */
+/** A family (guardian account + one child on the family squad). */
 async function family() {
-  const r = await people.createAthlete(draft(W.teams.swim.id) as never, { authData: W.frontDesk });
+  const r = await people.createAthlete(draft(familySquad.id) as never, { authData: W.frontDesk });
   const userId = r.guardians[0]!.userId;
   await W.claim(userId); // spec 052: a claimed family, so its next child's link is active at once
   return { userId, auth: W.guardianAuth(userId, "Mona Nasser"), athleteId: r.athlete.id };
@@ -191,6 +208,100 @@ describe("waitlist + auto-offers", () => {
     expect(f.children.map((c) => c.athlete.id)).toContain(r.athleteId);
   });
 
+  it("an offer's Pay now follows the real commerce invoice behind it as it is paid (MS-4)", async () => {
+    // A real plan in commerce; the offer names it, so accepting starts a membership there.
+    const plan = await commerce.upsertPlan(
+      {
+        idempotencyKey: idem(),
+        name: `Monthly squad ${letters(4)}`,
+        cadence: "monthly",
+        priceMinor: 40_000,
+        currency: "AED",
+        description: "",
+        active: true,
+      },
+      { authData: W.owner },
+    );
+    const { team, families } = await queue(1);
+    const sent = await people.sendOffer(
+      { idempotencyKey: idem(), entryId: families[0]!.entryId, planId: plan.id },
+      { authData: W.owner },
+    );
+    expect(sent.planId).toBe(plan.id);
+    const r = await people.respondOffer(
+      { idempotencyKey: idem(), offerId: sent.id, accept: true },
+      { authData: families[0]!.auth },
+    );
+    expect(r.state).toBe("accepted");
+    // people -> athlete-registered -> commerce (membership + first invoice) ->
+    // invoice-issued-for-registration -> people keeps the pay link on the offer.
+    const staffView = async () =>
+      (await people.listOffers({ teamId: team.id }, { authData: W.owner })).offers.find(
+        (o) => o.id === sent.id,
+      )!;
+    const familyView = async () =>
+      (await people.familyEnrollment({ authData: families[0]!.auth })).offers.find(
+        (o) => o.id === sent.id,
+      )!;
+    await vi.waitFor(async () => expect((await staffView()).payLink).not.toBeNull(), {
+      timeout: 15_000,
+      interval: 250,
+    });
+    const first = (await staffView()).payLink!;
+    expect(first.invoiceId).toMatch(/^inv_/);
+    expect(first.path).toBe(`/pay/${first.invoiceId}`);
+    expect(first.amountDue.currency).toBe("AED");
+    expect(Number.isInteger(first.amountDue.amountMinor)).toBe(true);
+    expect(first.amountDue.amountMinor).toBeGreaterThan(5_000);
+    const total = first.amountDue.amountMinor;
+
+    // A part payment in commerce: staff and the family both see what is still due, not the stored copy.
+    await commerce.recordInvoicePayment(
+      {
+        id: first.invoiceId,
+        idempotencyKey: idem(),
+        method: "transfer",
+        amountMinor: 5_000,
+        reference: "MS4-PART",
+      },
+      { authData: W.owner },
+    );
+    const part = (await staffView()).payLink!;
+    expect(part).toMatchObject({
+      invoiceId: first.invoiceId,
+      number: first.number,
+      status: "partially_paid",
+      amountDue: { amountMinor: total - 5_000, currency: "AED" },
+      path: `/pay/${first.invoiceId}`,
+    });
+    expect((await familyView()).payLink).toEqual(part);
+
+    // Paid in full: nothing is due and the offer says so.
+    await commerce.recordInvoicePayment(
+      {
+        id: first.invoiceId,
+        idempotencyKey: idem(),
+        method: "cash",
+        amountMinor: total - 5_000,
+        reference: "MS4-REST",
+      },
+      { authData: W.owner },
+    );
+    expect((await familyView()).payLink).toMatchObject({
+      status: "paid",
+      amountDue: { amountMinor: 0, currency: "AED" },
+    });
+
+    // The stored copy stays as commerce first reported it: the read is live, the row untouched.
+    const stored = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.findOne(OfferRow, { id: sent.id as never }, { filters: { scope: false } }),
+    );
+    expect(stored!.payLink).toMatchObject({
+      invoiceId: first.invoiceId,
+      amountDue: { amountMinor: total },
+    });
+  });
+
   it("families see only their own offers; staff may answer on a family's behalf", async () => {
     const { team, families } = await queue(1);
     const [first] = (
@@ -313,6 +424,62 @@ describe("registrations", () => {
     expect((await people.family({ authData: f.auth })).children.map((c) => c.athlete.id)).toContain(
       r.result!.athleteId,
     );
+  });
+
+  it("the registration's medical note goes back to its guardian and never to the desk (ACA-2208)", async () => {
+    const NOTE = "Severe nut allergy: two pens in the bag";
+    const f = await family();
+    const reg = await people.submitRegistration(
+      request({
+        preferredTeamId: W.teams.u10.id,
+        child: {
+          firstName: "Lina",
+          lastName: `Note${letters(4)}`,
+          dateOfBirth: "2017-02-02",
+          gender: "female",
+          medicalNotes: NOTE,
+        },
+      }) as never,
+      { authData: f.auth },
+    );
+    // The guardian who typed it gets it back, on the submit answer and on their own list.
+    expect(reg.child.medicalNotes).toBe(NOTE);
+    const own = (await people.familyEnrollment({ authData: f.auth })).registrations.find(
+      (x) => x.id === reg.id,
+    );
+    expect(own?.child.medicalNotes).toBe(NOTE);
+    // Everyone who reviews registrations or manages leads without medical.profile.read: null on
+    // the list, the detail and the lead (the branch manager holds leads.* but not the review).
+    for (const [role, as] of [
+      ["front desk", W.frontDesk],
+      ["admin", W.admin],
+      ["owner", W.owner],
+    ] as const) {
+      const listed = (await people.listRegistrations({}, { authData: as })).registrations.find(
+        (x) => x.id === reg.id,
+      );
+      expect([role, "list", listed?.child.medicalNotes ?? null]).toEqual([role, "list", null]);
+      const detail = (await people.getRegistration({ id: reg.id }, { authData: as })).registration;
+      expect([role, "detail", detail.child.medicalNotes ?? null]).toEqual([role, "detail", null]);
+    }
+    const leadId = (await people.getRegistration({ id: reg.id }, { authData: W.owner }))
+      .registration.leadId;
+    if (leadId)
+      for (const as of [W.frontDesk, W.branchManager, W.owner]) {
+        const d = await people.getLead({ id: leadId }, { authData: as });
+        expect(d.registration?.child.medicalNotes ?? null).toBeNull();
+      }
+    // The note still reaches the athlete's record when the desk accepts (nothing was dropped).
+    const accepted = await people.decideRegistration(
+      { idempotencyKey: idem(), id: reg.id, decision: "accept", teamId: W.teams.u10.id },
+      { authData: W.frontDesk },
+    );
+    expect(accepted.child.medicalNotes ?? null).toBeNull();
+    const profile = await people.athleteProfile(
+      { id: accepted.result!.athleteId! },
+      { authData: W.medical },
+    );
+    expect(profile.athlete.medicalNotes).toBe(NOTE);
   });
 
   it("a full team refuses acceptance but takes the child on its waitlist", async () => {

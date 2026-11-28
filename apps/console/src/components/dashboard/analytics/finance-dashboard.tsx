@@ -1,17 +1,18 @@
 import { useCreditForecast, useFinanceStats } from "@academorix/api/react";
 import type { DashboardWidgetInstance } from "@academorix/domain";
 import { useMemo } from "react";
-import { Link } from "react-router";
 
+import { Kpi } from "@/components/platform/kpi";
 import { SummaryTable } from "@/components/platform/summary-table";
 import { useI18n } from "@/lib/i18n";
 
-import { GetAppsCard } from "@/components/dashboard/apps/get-apps";
+import { useGetAppsCard } from "@/components/dashboard/apps/get-apps";
 import { useAssistantContext } from "../assistant";
 import { formatWeekday } from "../format";
 import { DashboardStudio, type DashboardWidget } from "../studio/dashboard-studio";
 import { ErrorNote, PageHeader, Panel } from "../ui";
 import { ChartCard } from "./chart-card";
+import { PayoutWidget, WorstOverdueWidget } from "./finance-home-widgets";
 import { BarsChart, BilledCollectedChart, SERIES } from "./charts";
 import { useMetricFormat } from "./format";
 import { KpiStrip, KpiStripSkeleton } from "./kpi-strip";
@@ -21,18 +22,22 @@ import { SessionReportsPanel } from "./session-reports";
 
 /*
  * Home for finance: collected vs due, what is overdue and for how long, how reliably families
- * pay on time, and refunds — one strip, two charts, each opening the report behind it.
+ * pay on time, and refunds — one strip of five figures, the charts and lists as widgets, each
+ * opening the report behind it.
  * Money a second-region branch bills in another currency is listed apart, never added (row
- * 2.48); money converted at a frozen rate shows as billed beside its converted amount. Five
- * widgets on Dashboard Studio (spec 051 §7).
+ * 2.48); money converted at a frozen rate shows as billed beside its converted amount. Every
+ * block is a widget on Dashboard Studio (spec 051 §7).
  */
 
-const link = "type-small text-link underline-offset-4 hover:underline";
-
+/** Finance opens on money in and out: the figures, the next payout, what is overdue and for how long. */
 const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
   { id: "finance.kpis", span: 3 },
-  { id: "finance.billed", span: 2 },
+  { id: "finance.payout", span: 1 },
   { id: "finance.ageing", span: 1 },
+  { id: "finance.worst", span: 1 },
+  { id: "finance.refunds", span: 1 },
+  { id: "finance.cardPayments", span: 1 },
+  { id: "finance.billed", span: 3 },
   { id: "finance.otherCurrencies", span: 3 },
   { id: "finance.convertedCurrencies", span: 3 },
   { id: "finance.creditForecast", span: 3 },
@@ -41,6 +46,8 @@ const DEFAULT_LAYOUT: readonly DashboardWidgetInstance[] = [
 
 export function FinanceDashboard() {
   const { t } = useI18n();
+  // Decided once, before the body paints (dashboard-studio, first-run-model).
+  const firstRun = [useGetAppsCard()];
   useAssistantContext({
     kind: "dashboard",
     recordId: null,
@@ -51,16 +58,43 @@ export function FinanceDashboard() {
       {
         id: "finance.kpis",
         label: t("console.analytics.finance.kpis"),
+        permission: "reports.finance",
         render: () => <FinanceKpis />,
+      },
+      {
+        id: "finance.payout",
+        label: t("console.home.finance.payout.title"),
+        permission: "reports.finance",
+        render: () => <PayoutWidget />,
+      },
+      {
+        id: "finance.refunds",
+        label: t("console.analytics.finance.refunds"),
+        permission: "reports.finance",
+        render: () => <Refunds />,
+      },
+      {
+        id: "finance.cardPayments",
+        label: t("console.analytics.finance.cardSuccess"),
+        permission: "reports.finance",
+        render: () => <CardPayments />,
+      },
+      {
+        id: "finance.worst",
+        label: t("console.home.finance.worst.title"),
+        permission: "reports.finance",
+        render: () => <WorstOverdueWidget />,
       },
       {
         id: "finance.billed",
         label: t("console.analytics.finance.billed"),
+        permission: "reports.finance",
         render: () => <Billed />,
       },
       {
         id: "finance.ageing",
         label: t("console.analytics.finance.ageing"),
+        permission: "reports.finance",
         render: () => <Ageing />,
       },
       {
@@ -93,22 +127,15 @@ export function FinanceDashboard() {
       defaults={DEFAULT_LAYOUT}
       header={(customize) => (
         <PageHeader
-          actions={
-            <>
-              <Link className={link} to="/finance/overview">
-                {t("console.analytics.finance.pnl")}
-              </Link>
-              {customize}
-            </>
-          }
+          actions={customize}
           description={formatWeekday(new Date())}
           title={t("console.analytics.finance.title")}
         />
       )}
+      links={[{ id: "open", label: t("console.analytics.finance.pnl"), to: "/finance/overview" }]}
+      firstRun={firstRun}
       widgets={widgets}
-    >
-      <GetAppsCard />
-    </DashboardStudio>
+    />
   );
 }
 
@@ -120,7 +147,6 @@ function useStats() {
 
 function FinanceKpis() {
   const { t } = useI18n();
-  const f = useMetricFormat();
   const { q, s } = useStats();
   if (q.isError)
     return (
@@ -128,9 +154,15 @@ function FinanceKpis() {
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </Panel>
     );
-  if (!s) return <KpiStripSkeleton count={6} label={t("console.analytics.finance.kpis")} />;
+  if (!s) return <KpiStripSkeleton count={5} label={t("console.analytics.finance.kpis")} />;
   return (
     <KpiStrip label={t("console.analytics.finance.kpis")}>
+      {/* The server reports collections by month, not by day: said so, never filled in. */}
+      <Kpi
+        emptyNote={t("console.home.finance.todayNotServed")}
+        label={t("console.home.finance.collectedToday")}
+        state="empty"
+      />
       <MetricKpi
         comparison={t("console.analytics.vsLastMonthToDate")}
         currency={s.currency}
@@ -169,6 +201,23 @@ function FinanceKpis() {
         previous={s.onTimeRate.previous}
         value={s.onTimeRate.value}
       />
+    </KpiStrip>
+  );
+}
+
+/** Card payments and refunds sit in their own widgets: the KPI group keeps to five figures. */
+function CardPayments() {
+  const { t } = useI18n();
+  const { q, s } = useStats();
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.finance.cardSuccess")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!s) return <KpiStripSkeleton count={1} label={t("console.analytics.finance.cardSuccess")} />;
+  return (
+    <KpiStrip label={t("console.analytics.finance.cardSuccess")}>
       <MetricKpi
         comparison={t("console.analytics.vsPrev30d")}
         href="/finance/invoices"
@@ -177,6 +226,23 @@ function FinanceKpis() {
         previous={s.cardSuccessRate.previous}
         value={s.cardSuccessRate.value}
       />
+    </KpiStrip>
+  );
+}
+
+function Refunds() {
+  const { t } = useI18n();
+  const f = useMetricFormat();
+  const { q, s } = useStats();
+  if (q.isError)
+    return (
+      <Panel title={t("console.analytics.finance.refunds")}>
+        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
+      </Panel>
+    );
+  if (!s) return <KpiStripSkeleton count={1} label={t("console.analytics.finance.refunds")} />;
+  return (
+    <KpiStrip label={t("console.analytics.finance.refunds")}>
       <MetricKpi
         comparison={t("console.analytics.vsPrev30d")}
         detail={f.value(s.refunds.amountMinor.value, "money", s.currency)}

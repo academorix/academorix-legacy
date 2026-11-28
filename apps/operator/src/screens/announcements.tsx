@@ -1,20 +1,14 @@
 import { useOperatorAnnouncement, useSetAnnouncement } from "@academorix/api/react";
-import {
-  AlertDialog,
-  Button,
-  Description,
-  FieldError,
-  Input,
-  Label,
-  TextArea,
-  TextField,
-} from "@heroui/react";
+import { Button, Description, FieldError, Input, Label, TextArea, TextField } from "@heroui/react";
 import type { OperatorAnnouncement } from "@academorix/api";
 import { useState } from "react";
 
+import { OpsDialogFrame } from "@/components/ops-dialog";
 import { Picker } from "@/components/picker";
 import { useI18n } from "@/lib/i18n";
 import { publishNeedsConfirm, somethingShowing } from "@/lib/platform";
+import { useReasonRule } from "@/components/reason-rule";
+import { reasonOkFor } from "@/lib/reason-rule";
 import { ActionError, LoadError, Loading, PageHeader, Section } from "@/ui";
 
 /** An ISO time → the `datetime-local` input's value in this browser's zone. */
@@ -59,11 +53,12 @@ function AnnouncementForm({
   const [message, setMessage] = useState(current.message ?? "");
   const [until, setUntil] = useState(current.until ? localInput(current.until) : "");
   const [confirming, setConfirming] = useState(false);
-  // Why: required for every change (10–500 characters); the server checks again and keeps it
+  // Why: required for every change (the platform sets the length); the server checks again and keeps it
   // with the status history and the operator trail.
   const [reason, setReason] = useState("");
   const [tried, setTried] = useState(false);
-  const reasonOk = reason.trim().length >= 10;
+  const rule = useReasonRule();
+  const reasonOk = reasonOkFor(rule, reason);
 
   const untilIso = until ? new Date(until).toISOString() : null;
   const submit = (clear: boolean) => {
@@ -92,7 +87,7 @@ function AnnouncementForm({
         </p>
         {current.message ? (
           <p
-            className="rounded bg-accent-soft px-3 py-2 text-sm text-link-soft-foreground"
+            className="rounded-control bg-accent-soft px-3 py-2 text-sm text-link-soft-foreground"
             dir="auto"
           >
             {current.message}
@@ -136,9 +131,9 @@ function AnnouncementForm({
           onChange={setReason}
         >
           <Label>{t("ops.tenants.reason")}</Label>
-          <TextArea maxLength={500} rows={2} />
+          <TextArea maxLength={rule.max} rows={2} />
           <Description>{t("ops.announce.reasonHint")}</Description>
-          <FieldError>{t("ops.detail.reasonShort")}</FieldError>
+          <FieldError>{t("ops.detail.reasonShort", { min: rule.min })}</FieldError>
         </TextField>
         <ActionError error={save.error} />
         {saved ? (
@@ -149,7 +144,7 @@ function AnnouncementForm({
         <div className="flex flex-wrap gap-2">
           <Button
             isPending={save.isPending}
-            variant={state === "maintenance" ? "danger" : "primary"}
+            variant={state === "maintenance" ? "danger-soft" : "primary"}
             onPress={() => {
               setTried(true);
               if (!reasonOk) return;
@@ -168,30 +163,20 @@ function AnnouncementForm({
           ) : null}
         </div>
       </Section>
-      <AlertDialog.Backdrop
+      <OpsDialogFrame
+        cancelLabel={t("ops.tenants.cancel")}
+        canConfirm
+        confirmLabel={t("ops.announce.confirm")}
+        danger
         isOpen={confirming}
-        onOpenChange={(o) => (o ? null : setConfirming(false))}
+        isPending={save.isPending}
+        maxWidth="sm:max-w-[460px]"
+        title={t("ops.announce.confirmTitle")}
+        onClose={() => setConfirming(false)}
+        onConfirm={() => submit(false)}
       >
-        <AlertDialog.Container>
-          <AlertDialog.Dialog className="sm:max-w-[460px]">
-            <AlertDialog.Header>
-              <AlertDialog.Icon status="danger" />
-              <AlertDialog.Heading>{t("ops.announce.confirmTitle")}</AlertDialog.Heading>
-            </AlertDialog.Header>
-            <AlertDialog.Body>
-              <p className="text-sm text-muted">{t("ops.announce.confirmBody")}</p>
-            </AlertDialog.Body>
-            <AlertDialog.Footer>
-              <Button slot="close" variant="tertiary">
-                {t("ops.tenants.cancel")}
-              </Button>
-              <Button isPending={save.isPending} variant="danger" onPress={() => submit(false)}>
-                {t("ops.announce.confirm")}
-              </Button>
-            </AlertDialog.Footer>
-          </AlertDialog.Dialog>
-        </AlertDialog.Container>
-      </AlertDialog.Backdrop>
+        <p className="text-sm text-muted">{t("ops.announce.confirmBody")}</p>
+      </OpsDialogFrame>
     </div>
   );
 }

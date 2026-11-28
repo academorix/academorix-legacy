@@ -57,6 +57,8 @@ export interface SkillAttemptView {
   scoredAt: Iso | null;
   retentionUntil: Iso | null;
   canDelete: boolean;
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface SkillBoardRow {
@@ -74,6 +76,8 @@ export interface SkillChallengeDetail {
   coach: boolean;
   showNames: boolean;
   leaderboard: readonly SkillBoardRow[];
+  /** Server-set: the leaderboard ranks a score the demo engine made. Show `SampleResultNotice`. */
+  sample: boolean;
   attempts: readonly SkillAttemptView[];
   recorders: readonly { athleteId: Id<"athlete">; firstName: string; consented: boolean }[];
 }

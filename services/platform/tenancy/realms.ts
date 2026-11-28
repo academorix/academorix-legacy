@@ -38,6 +38,7 @@ import { idempotencyStore, signupCounters } from "./cache";
 import { customHostnames, type CustomHostnames } from "./cloudflare";
 import {
   checkDomain,
+  DnsLookupUnknown,
   normaliseHostname,
   systemResolver,
   tenantByCustomHost,
@@ -48,7 +49,7 @@ import {
 import { AccountMemberRow, TenantRow } from "./entities";
 import { realmHostRemoved } from "./events";
 import { getOrm } from "./orm";
-import { lockSlugNamespace, slugHeld } from "./workspace-slug";
+import { hubSlugHeld, lockSlugNamespace, slugHeld } from "./workspace-slug";
 
 /*
  * Sign-in by realm, step a (docs/plans/signin-by-realm-2026-11-16.md).
@@ -113,19 +114,7 @@ export async function resolveRealm(input: string, map = hostMap()): Promise<Real
   if (c.kind === "ops") return { ...base, kind: "ops", id: null };
   const orm = await getOrm();
   if (c.kind === "slug") {
-    const hit = await withGlobal(orm, async (em) => {
-      const t = await em.findOne(TenantRow, {
-        $or: [{ slug: c.slug }, { previousSlug: c.slug, previousSlugUntil: { $gt: new Date() } }],
-        status: "active",
-      });
-      if (t) return { kind: "academy" as const, publicId: t.id as string };
-      const [a] = await em.execute<{ id: string }[]>(
-        `SELECT id FROM accounts
-          WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > now()) LIMIT 1`,
-        [c.slug, c.slug],
-      );
-      return a ? { kind: "organization" as const, publicId: toPublicId("account", a.id) } : null;
-    });
+    const hit = await realmOfSlug(c.slug);
     if (!hit) return null;
     if (hit.kind === "academy")
       return { ...base, kind: "academy", id: hit.publicId, tenantId: hit.publicId };
@@ -165,6 +154,46 @@ export async function resolveRealm(input: string, map = hostMap()): Promise<Real
     surface: row.surface as RealmSurface,
   };
 }
+
+/**
+ * The academy (active) or organization that answers to a workspace slug, its current address or
+ * an old one still inside its 90-day redirect window (ADR 0014 §2); null for anything else.
+ */
+export async function realmOfSlug(
+  slug: string,
+): Promise<{ kind: "academy" | "organization"; publicId: string } | null> {
+  return withGlobal(await getOrm(), async (em) => {
+    const t = await em.findOne(TenantRow, {
+      $or: [{ slug }, { previousSlug: slug, previousSlugUntil: { $gt: new Date() } }],
+      status: "active",
+    });
+    if (t) return { kind: "academy" as const, publicId: t.id as string };
+    const [a] = await em.execute<{ id: string }[]>(
+      `SELECT id FROM accounts
+        WHERE slug = ? OR (previous_slug = ? AND previous_slug_until > now()) LIMIT 1`,
+      [slug, slug],
+    );
+    return a ? { kind: "organization" as const, publicId: toPublicId("account", a.id) } : null;
+  });
+}
+
+/** A DNS label as a slug may be one (lower case, 1–63 characters); anything else is nobody's. */
+const SLUG_LABEL = /^[a-z0-9](?:[a-z0-9-]{0,61}[a-z0-9])?$/;
+
+/**
+ * `workspaceSlugHeld` — internal (ACA-952, PL-2): does an active academy or an organization
+ * answer to this slug? Identity's positive rule asks it before a `<slug>.` host may be an Origin
+ * or a return address of sign-in. A yes or no only: no id, no name, no status leaves.
+ */
+export const workspaceSlugHeld = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/workspace-slug-held" },
+  async (req: { slug: string }): Promise<{ held: boolean }> =>
+    guard(async () => {
+      const slug = normalizeWorkspaceSlug(req.slug ?? "");
+      if (!SLUG_LABEL.test(slug)) return { held: false };
+      return { held: (await realmOfSlug(slug)) !== null };
+    }),
+);
 
 /** `realmByHost` — internal, for identity's allow-list (ids included; never exposed). */
 export const realmByHost = api(
@@ -572,6 +601,9 @@ export async function slugTakenAnywhere(
   exceptAccountUuid?: string,
 ): Promise<boolean> {
   if (await slugHeld(em, slug, undefined, new Date(), { ignoreOrganizations: true })) return true;
+  // An organization's hub (saved or published) holds its label in the same namespace; the
+  // organization's own hub does not count against it (SI15).
+  if (await hubSlugHeld(em, slug, exceptAccountUuid)) return true;
   // Another organization's address, or one it left in the last 90 days.
   const [a] = await em.execute<{ id: string }[]>(
     `SELECT id FROM accounts
@@ -754,6 +786,23 @@ const liveHostDeps = (): HostCheckDeps => ({
   target: envConfig().customDomainTarget,
 });
 
+/** One more failed daily check on a verified host (a miss also stamps the time; an unknown does not). */
+async function countFailedCheck(
+  orm: Awaited<ReturnType<typeof getOrm>>,
+  id: string,
+  stamp = false,
+): Promise<HostRow> {
+  const [r] = await withGlobal(orm, (em) =>
+    em.execute<HostRow[]>(
+      `UPDATE realm_hosts SET failed_checks = failed_checks + 1${
+        stamp ? ", last_checked_at = now()" : ""
+      } WHERE id = ? RETURNING ${HOST_COLUMNS}`,
+      [id],
+    ),
+  );
+  return r!;
+}
+
 /**
  * Check a realm host's DNS (TXT ownership, then routing) and, once verified, its Cloudflare
  * certificate. A host verified by another realm or as an academy's custom domain stays pending
@@ -778,15 +827,24 @@ export async function verifyRealmHost(
     : [];
   if (!row) throw coded.notFound("tenancy_host_not_found", "address not found");
   // Both verify paths (this and domains.ts) check the other table under the host's lock.
-  let problem: string | null = await checkDomain(
-    row.host,
-    row.verification_token,
-    deps.target,
-    deps.resolver,
-  );
+  let problem: string | null;
+  try {
+    problem = await checkDomain(row.host, row.verification_token, deps.target, deps.resolver);
+  } catch (e) {
+    // The resolver could not answer (SERVFAIL, timeout, refused, try again): the record's state is
+    // UNKNOWN, not missing, so a verified host is never judged on it at once and a manual verify
+    // changes nothing. The daily sweep counts an unknown in `failed_checks`, and a host that stays
+    // unanswered SWEEP_FAILURES sweeps in a row is treated as not routed (a lapsed domain whose
+    // nameserver now answers SERVFAIL would otherwise keep its sign-in and sessions for ever).
+    if (!(e instanceof DnsLookupUnknown)) throw e;
+    if (!opts.sweep || row.status !== "verified") return hostWire(row);
+    if (row.failed_checks + 1 < SWEEP_FAILURES)
+      return hostWire(await countFailedCheck(orm, row.id));
+    problem = "not_routed";
+  }
   if (!problem && (await tenantByCustomHost(row.host))) problem = "taken";
-  // The daily sweep: a verified host whose record seems gone (a resolver timeout answers the same
-  // as an absent record) keeps working until it failed SWEEP_FAILURES checks in a row. A wrong
+  // The daily sweep: a verified host whose record seems gone (an unanswered lookup never gets here:
+  // it returned above) keeps working until it failed SWEEP_FAILURES checks in a row. A wrong
   // TXT value or `taken` is a definite answer and applies at once.
   if (
     opts.sweep &&
@@ -794,14 +852,8 @@ export async function verifyRealmHost(
     (problem === "txt_missing" || problem === "not_routed") &&
     row.failed_checks + 1 < SWEEP_FAILURES
   ) {
-    const [kept] = await withGlobal(orm, (em) =>
-      em.execute<HostRow[]>(
-        `UPDATE realm_hosts SET failed_checks = failed_checks + 1, last_checked_at = now()
-          WHERE id = ? RETURNING ${HOST_COLUMNS}`,
-        [row.id],
-      ),
-    );
-    return hostWire(kept!);
+    const kept = await countFailedCheck(orm, row.id, true);
+    return hostWire(kept);
   }
   let cf: { id: string | null; live: boolean; error: string | null } = {
     id: row.cf_hostname_id,

@@ -52,9 +52,13 @@ export interface WebsiteLocaleInfo {
 }
 
 /**
- * THE shared list of site languages. `services/platform/website/locales.ts` mirrors it (a test reads both
- * files and fails on any difference), `apps/web/lib/i18n/locale.ts` `LOCALE_META` carries the same `beta`
- * flags, and Ops reads it from here. Every language except English and Arabic is Beta.
+ * THE shared list of site languages (fifteen). Two copies mirror it because they cannot import this
+ * package: `SITE_LOCALES` in the website service's `locales.ts` and `LOCALES` + `LOCALE_META` in the
+ * landing's `apps/web/lib/i18n/locale.ts`. The service's `locales.test.ts` reads the source of all three
+ * (and this file's `WebsiteContentLocale` union) and fails on any difference in ids, order or Beta flags.
+ * Ops imports it directly (`apps/operator/src/lib/website/site-languages.ts`); the Studio desk list
+ * (`apps/studio/env.ts` `LANGUAGES`) is kept in step by hand. Every language except English and Arabic
+ * is Beta.
  */
 export const WEBSITE_LOCALES: readonly WebsiteLocaleInfo[] = [
   { id: "en", beta: false },
@@ -298,12 +302,23 @@ export interface PublicCatalogue {
     plan: string;
     monthly: AmountsWire | null;
     list: AmountsWire | null;
+    /** Months free from the start date (`foundingOffer.freeMonths`). */
     lockMonths: number;
+    /** Places (`foundingOffer.places`). */
     maxGrants: number;
-    grantableUntil: string;
+    /** Days of notice before the first charge (`foundingOffer.noticeDays`). */
+    noticeDays: number;
+    /** True when nothing is charged during the offer's months. */
+    free: boolean;
     /** Only a number the founding count returned; null = show none. */
     placesLeft: number | null;
   }[];
+  /**
+   * ACA-2135: the sign-up policy in force. `inviteOnly` (the Ops setting `signup.inviteOnly`, off by
+   * default): while true, every "Start free trial" call to action reads "Book a demo". Absent from
+   * an older backend: treat as false.
+   */
+  signup?: { inviteOnly: boolean };
   cacheControl: string;
 }
 
@@ -360,10 +375,20 @@ export interface WebsiteProvider {
   wording: Partial<Record<WebsiteLocale, string>>;
   /** The effective flag: locked where `subprocessorLock` is set. */
   subprocessor: boolean;
-  /** `never` (Intercom and the self-hosted tools) or `from_code` (a managed account the code proves: Unifonic, Twilio). */
+  /** `never` (the self-hosted tools) or `from_code` (a managed account the code proves: Unifonic, Twilio). */
   subprocessorLock: "never" | "from_code" | null;
   subprocessorEvidence: string | null;
   processingLocation: string | null;
+  /**
+   * Where the location was read (ACA-1088): the provider's pages, the day they were read, the region
+   * choice and what is left to check in our account. Null once an operator writes their own location; absent from older servers.
+   */
+  locationSource?: {
+    sources: string[];
+    readOn: string;
+    regionChoice: string | null;
+    followUp: string | null;
+  } | null;
   purpose: Partial<Record<WebsiteLocale, string>>;
   changedBy: string | null;
   changedAt: string | null;

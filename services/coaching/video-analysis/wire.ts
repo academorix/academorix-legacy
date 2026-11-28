@@ -34,6 +34,10 @@ export interface VideoMatchWire {
   createdAt: string;
   approvedAt: string | null;
   job: VideoJobWire | null;
+  /** How many runs this match has had (a retry is a new run). */
+  tries: number;
+  /** When the latest run started. */
+  lastTryAt: string | null;
   /** AI credits of the analysis per match minute (one decimal); null before a job ran. */
   creditsPerMatchMinute: number | null;
   counts: {
@@ -46,6 +50,11 @@ export interface VideoMatchWire {
   };
   /** The family confidence threshold (numbers below it never reach families). */
   confidenceThreshold: number;
+  /**
+   * Made by the demo engine, not from the video (`sample-result.ts`): the apps show "Sample result".
+   * Server-set from the runner that produced it; a client never works it out.
+   */
+  sample: boolean;
 }
 
 export interface VideoMetricWire {
@@ -101,6 +110,8 @@ export interface VideoIdentitiesWire {
   notConsented: number;
   /** `video.analysis.playerStats` is on: minutes, involvements and heat maps are part of the answer. */
   playerStats: boolean;
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
 }
 
 export interface VideoCalibrationPointWire {
@@ -146,7 +157,14 @@ export interface VideoSummaryWire {
     matchId: string;
     sportKey: string;
     approvedAt: string;
+    /**
+     * The display name of the staff member who approved and shared the numbers (identity's
+     * directory, name only); null when that account is gone or the directory did not answer.
+     */
+    sharedBy: string | null;
     athletes: VideoSummaryAthleteWire[];
+    /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+    sample: boolean;
   }[];
 }
 
@@ -179,6 +197,8 @@ export interface VideoMomentWire {
   leftOut: number;
   /** Shots in the match, as quick picks for a moment. */
   keyMoments: { tMs: number; kind: string }[];
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
 }
 
 export interface VideoMomentBoardWire {
@@ -213,12 +233,48 @@ export interface VideoMatchEventsWire {
       kind: string;
       tMs: number;
       trackId: string | null;
-      xM: number;
-      yM: number;
+      /** Null for an event a coach added without a spot on the pitch. */
+      xM: number | null;
+      yM: number | null;
       confidence: number;
     }[];
     metrics: { trackId: string; metric: string; value: number; confidence: number }[];
     /** Events beyond the cap (the read returns the first `events.length`). */
     eventsLeftOut: number;
+    /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+    sample: boolean;
   } | null;
+}
+
+/** One event on the review timeline (a coach may correct, remove or add events in review). */
+export interface VideoEventWire {
+  id: string;
+  /** sprint | pass | shot | possession | press */
+  kind: string;
+  tMs: number;
+  /** A track of our side, or null (team level). Never an athlete id. */
+  trackId: string | null;
+  /** Null for an event a coach added without a spot on the pitch. */
+  xM: number | null;
+  yM: number | null;
+  /** 1 for an event a coach added or corrected. */
+  confidence: number;
+  /** detected | coach_corrected | coach_added */
+  source: string;
+  editedAt: string | null;
+}
+
+export interface VideoEventsWire {
+  matchId: string;
+  durationS: number | null;
+  pitch: { lengthM: number; widthM: number } | null;
+  /** Our side's tracks an event may be tied to; `name` only for a track linked to a consented player. */
+  tracks: { trackId: string; shirtNumber: number | null; name: string | null }[];
+  events: VideoEventWire[];
+  /** Events removed in the last 30 days (they can be brought back). */
+  removed: (VideoEventWire & { removedAt: string | null })[];
+  /** Whether the match is in review (the only state that accepts edits). */
+  editable: boolean;
+  /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
+  sample: boolean;
 }

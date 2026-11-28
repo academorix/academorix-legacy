@@ -44,8 +44,45 @@ For every page and drawer in the domain:
 | Safety, medical and documents | access log, consent report, credentials, incidents, safeguarding (open + closed), medical status, signature requests: every empty table and EmptyState carries a why line (what · why) — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 | Messaging and notifications | notification template copy sheet: the in-app-only empty state says why its wording can't change; the other notification pages pass the same guard; messaging (inbox, thread, search hits, mute, broadcast sheet): the inbox no longer shows a skeleton under its load error, and an empty inbox is an EmptyState (what · why) — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 | Money (invoices, payments, payroll, expenses) | cases, dunning, refunds, wallets (balances + activity), expenses (list, recurring, vendors), payroll (runs, profiles): every empty table carries a why line; the ZATCA invoice preview error offers a retry — guarded by `apps/console/scripts/domain-states.test.mjs`. The order quote and instalment schedule hints stay inline form hints | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
-| Marketing and CRM | marketing reports: the empty range says why; the other marketing pages pass the same guard — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
+| Marketing and CRM | Read 19 Nov against `ui.md` and L1-L22: marketing reports, campaigns (list, wizard, detail), audiences + builder, automations + editor, templates + editor, content editor, short links, referrals, settings, the household consent card, and the CRM leads board (`enrollment/leads-view.tsx`). Marketing reports' empty range says why; the other pages pass the same guard — guarded by `apps/console/scripts/domain-states.test.mjs`. **Findings, no code change needed:** one solid main action per view and danger actions flat (L10): `campaign-detail.tsx:146-168` (Edit secondary, Approve key, Cancel danger-soft), `automation-editor.tsx:235`, `household-marketing.tsx:229-241`, `leads-view.tsx:199-208`; list pages use `ResourceTable` or `PageState` / `ErrorNote` + skeleton for loading, error with retry and empty (`short-links-view.tsx:252,308`, `leads-view.tsx:269-271,395`, `household-marketing.tsx:73-79`); no physical-direction classes (`ml/mr/pl/pr/left/right`), the wizard's arrows flip with `rtl:-scale-x-100` (`campaign-wizard/index.tsx:504,530`); no hard-coded English strings or raw `toFixed` money; dates and numbers go through `Intl` with the format locale (`shared.tsx:120-141`); no compound field (L14) built by nesting an input in a frame. **Open, owner/lead call:** the leads board's page actions are `size="sm"` (`leads-view.tsx:199,205`) while every marketing page uses the default size (L16 allows a level difference only; both are page-level, so decide whether the dense board keeps small). No new words, so no keys file. | owed to the check lane (no browser on this box); see list below | states done; polish passes 1-7 done; screenshots owed |
 | Reports and analytics | reports home (exports, schedules, schedule drawer, digest preview), report view, report charts, academy and front-desk dashboards: every EmptyState carries a why line; the digest preview error offers a retry — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 | Settings and appearance | connectors (search, not found, activity), webhook deliveries, framework pages, sales and billing, organization entities, users and access: the bare "nothing to set at this level" lines are now EmptyState; every empty state carries a why line — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 | Studio | home, board editor (canvas, toolbar, inspector, roster, timeline, comments, live), plan / set / lineup builders, drill library, event map, Studio AI, share menu: every load error offers a retry and every empty list is an EmptyState with a why line; the plan builder's drop zone and Studio AI's "nothing to change" answer stay inline hints — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 | Auth and onboarding | sign-in, sign-up (account, academy, verify steps), forgot / reset password, auth status, /me/security, the academy and personal journeys, wizard frame, onboarding checklist: same checks, no violations found — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
+
+## Pass 8 (ACA-312, 27 Nov): motion from script, drawer states, self-opening dialogs
+
+The five open items from the 26 Nov reopen, checked against the baseline above and `ui.md`. One
+note per domain; "no change" means the pass found nothing to fix there.
+
+| Item | Result |
+| --- | --- |
+| 1. Motion and reduced motion (drawers, toasts, hover / press) | CSS motion was already flattened by the global rule. Motion started from **script** was not: two smooth scrolls ignored the person's choice. New `src/lib/reduced-motion.ts` (`prefersReducedMotion`, `scrollBehavior`) and a guard, `apps/console/scripts/motion-js.test.mjs`: any file that scrolls smoothly, calls `el.animate([…])` or uses `motion/react` must read the choice. The other 15 such files already did. |
+| 2. Keyboard focus order and visible rings | No change: no positive `tabindex`, the `:where(…):focus-visible` ring and the field / drawer ring rules stand (`polish-baseline.test.mjs`). Self-opening dialogs no longer open over a drawer and take its focus (ACA-2188, below). |
+| 3. Tabular numerals in tables and money cells | No change: table cells and `dd` use tabular figures from the theme; the money cells sampled outside tables (wallets, money alerts, till, flow summary) already carry `type-data` / `tabular-nums`. |
+| 4. Skeleton, empty and error states on the remaining drawers | Two bulk drawers read lists with no error state: **Assign coach** (staff + teams) and **Set season** (seasons). A failed list left Save off with no reason; both now show `ErrorState` with a retry, and the pickers show their loading state. |
+| 5. RTL mirrored icons | No change: `check-rtl` passes on the console (1391 files). |
+| Typography guard | The corner ratchet had drifted to 4 hand-typed corners over its ceiling of 1 (care message actions and voice recorder, own-key AI card, website share image); `radius-codemod.mjs --write` moved them to `rounded-surface`, so the guard passes again. |
+
+Per domain:
+
+- **Help and guides:** the page help drawer's "jump to the step" scroll jumps under reduced motion.
+- **Records and activity:** the record activity panel's scroll to a focused comment jumps under reduced motion.
+- **Teams, sessions and scheduling:** bulk Set season drawer: loading state and an error with retry.
+- **Teams and staff (bulk):** bulk Assign coach drawer: error with retry for the staff or team list, team picker loading state.
+- **Home and Overview (ACA-2254):** the role picker sizes to its words and wraps with the header actions; the scope line and the fixed-wording safeguarding notices read from the catalogue in every language.
+- **Platform dialogs (ACA-2188):** "What's new", first-visit stories and the welcome tour wait for any open drawer or modal (`components/platform/overlay-open.ts`), not only `aria-modal` ones.
+- **Athletes and families, attendance, development, safety, messaging, money, marketing, reports, settings, Studio, auth:** no change in this pass.
+
+## Screenshots (owed to the check lane)
+
+This box has no browser, so no before/after pair was captured for any domain. The check lane captures them (light + dark, LTR + RTL, desktop and phone width) into `docs/audits/console-ui-polish/<domain>/`. For Marketing and CRM:
+
+- Marketing: campaigns list, campaign wizard (each of the five steps, with the Back / Next pair), campaign detail (awaiting approval, with the cancel confirm open)
+- Audiences list and the audience builder drawer (live count)
+- Automations list and the automation editor (archive confirm open)
+- Templates list and the template editor; content editor with the language tabs and preview
+- Short links list, create modal and the QR print preview
+- Referrals list with pagination; marketing reports (empty range and filled); marketing settings
+- Household marketing consent card (capture form open, history open)
+- CRM: leads board (list view and canvas view), the lost-reason dialog and the message sheet

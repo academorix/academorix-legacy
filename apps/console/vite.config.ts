@@ -4,10 +4,22 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
+import {
+  defaultClientConditions,
+  defineConfig,
+  loadEnv,
+  transformWithOxc,
+  type Plugin,
+} from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
-import { isAriaModule, keepLocales } from "./build/aria-locales.ts";
+import {
+  isAriaModule,
+  keepLocales,
+  LANGUAGE_ALT,
+  TRANSLATED_ALT,
+  type CONSOLE_LANGUAGES,
+} from "./build/aria-locales.ts";
 import { indexCatalog, indexedModule } from "./build/catalog-index.ts";
 import { catalogParts, withoutParts } from "./build/catalog-parts.ts";
 import {
@@ -19,7 +31,15 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
+import { bundleMeta } from "./build/bundle-meta.ts";
+import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
+import { heroUiProCss } from "./build/heroui-pro-css.ts";
+import {
+  isMaplibreSource,
+  MAPLIBRE_WORKER_CHUNK,
+  maplibreBundleProblems,
+} from "./build/maplibre-core.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
 
 /*
@@ -27,9 +47,14 @@ import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts"
  * (wrangler.jsonc, SPA fallback) and wrapped by Tauri v2 for desktop; installable PWA.
  */
 /**
- * The shared en / ar / ru catalogues without the mobile and operator strings console code can't
- * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and en loads with the first page.
+ * The shared catalogues (en and the fourteen translations) without the mobile and operator strings console code can't
+ * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and every member loads en.
  */
+const CATALOG_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
+const TRANSLATION_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${TRANSLATED_ALT})\\.json$`);
+const TRANSLATION_BASENAME = new RegExp(`(?:^|[\\\\/])(?:${TRANSLATED_ALT})\\.json$`);
+const TRANSLATION_SUFFIX = new RegExp(`(${TRANSLATED_ALT})\\.json$`);
+const DEFERRED_ID = new RegExp(`^\\0virtual:console-i18n\\/(help|story)-(${LANGUAGE_ALT})$`);
 const localeFile = (lang: string) =>
   fileURLToPath(new URL(`../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url));
 const readLocale = (lang: string) =>
@@ -47,7 +72,7 @@ function reachable() {
   return consoleReach;
 }
 
-function consoleCatalogs(): Plugin {
+function consoleCatalogs(devTools: boolean): Plugin {
   let en: Record<string, string> | null = null;
   return {
     name: "academorix:console-catalogs",
@@ -57,7 +82,7 @@ function consoleCatalogs(): Plugin {
       return id.startsWith("virtual:console-i18n/") ? `\0${id}` : null;
     },
     load(id) {
-      const m = /^\0virtual:console-i18n\/(help|story)-(en|ar|ru)$/.exec(id);
+      const m = DEFERRED_ID.exec(id);
       if (!m) return null;
       const ns = m[1] as DeferredNamespace;
       this.addWatchFile(localeFile(m[2]!));
@@ -70,32 +95,39 @@ function consoleCatalogs(): Plugin {
       return indexedModule(`virtual:console-i18n/${ns}-en`, indexCatalog(strings, enKeys));
     },
     transform(code, id) {
-      const lang = /[\\/]i18n[\\/]locales[\\/](en|ar|ru)\.json$/.exec(id)?.[1];
+      const lang = CATALOG_FILE.exec(id)?.[1];
       if (!lang) return null;
       const reach = reachable();
-      // The help and story strings ride in their own chunks (`virtual:console-i18n/*`).
-      const catalog = withoutDeferred(pruneCatalog(JSON.parse(code), reach));
+      // The help and story strings ride in their own chunks (`virtual:console-i18n/*`); a
+      // production build carries no Dev tools strings (build/dev-tools.ts).
+      const catalog = withoutDevTools(
+        withoutDeferred(pruneCatalog(JSON.parse(code), reach)),
+        devTools,
+      );
       if (lang === "en") return { code: JSON.stringify(catalog), map: null };
       // A translation drops what is word for word the English text: English is every key's fallback.
-      en ??= JSON.parse(readFileSync(id.replace(/(ar|ru)\.json$/, "en.json"), "utf8"));
+      en ??= JSON.parse(readFileSync(id.replace(TRANSLATION_SUFFIX, "en.json"), "utf8"));
       return { code: JSON.stringify(dropSameAsSource(catalog, en!)), map: null };
     },
   };
 }
 
 /**
- * The ar / ru catalogues as values in the English key order (build only; `build/catalog-index.ts`):
+ * The translated catalogues as values in the English key order (build only; `build/catalog-index.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
- * `ru.json` resolves to a module that imports the English catalogue the entry already loaded and
+ * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
  * rebuilds the same object the plugins above would have produced. buildEnd checks that the English
  * module really has the keys, in the order, the values were laid out against.
  */
-function indexedCatalogs(): Plugin {
+function indexedCatalogs(devTools: boolean): Plugin {
   // The chunk is named after the last segment: `ar-<hash>.js`, as before.
   const PREFIX = "\0virtual:console-catalog/";
-  const final = (lang: "en" | "ar" | "ru") => {
+  const final = (lang: (typeof CONSOLE_LANGUAGES)[number]) => {
     // The same steps as consoleCatalogs then catalogParts.
-    const catalog = withoutDeferred(pruneCatalog(readLocale(lang), reachable()));
+    const catalog = withoutDevTools(
+      withoutDeferred(pruneCatalog(readLocale(lang), reachable())),
+      devTools,
+    );
     return withoutParts(lang === "en" ? catalog : dropSameAsSource(catalog, readLocale("en")));
   };
   let laidOut: string[] | null = null;
@@ -109,15 +141,15 @@ function indexedCatalogs(): Plugin {
       laidOut = built = enId = null;
     },
     async resolveId(source, importer, options) {
-      if (source.startsWith("\0") || !/(?:^|[\\/])(?:ar|ru)\.json$/.test(source)) return null;
+      if (source.startsWith("\0") || !TRANSLATION_BASENAME.test(source)) return null;
       const resolved = await this.resolve(source, importer, { ...options, skipSelf: true });
-      const lang = resolved && /[\\/]i18n[\\/]locales[\\/](ar|ru)\.json$/.exec(resolved.id)?.[1];
+      const lang = resolved && TRANSLATION_FILE.exec(resolved.id)?.[1];
       // Side-effect free: an import nothing reads (ACADEMORIX_CATALOGS) is still dropped.
       return lang ? { id: `${PREFIX}${lang}`, moduleSideEffects: false } : null;
     },
     async load(id) {
       if (!id.startsWith(PREFIX)) return null;
-      const lang = id.slice(PREFIX.length) as "ar" | "ru";
+      const lang = id.slice(PREFIX.length) as Exclude<(typeof CONSOLE_LANGUAGES)[number], "en">;
       if (!enId) {
         const en = await this.resolve(
           "@academorix/i18n/locales/en.json",
@@ -137,7 +169,9 @@ function indexedCatalogs(): Plugin {
     buildEnd(error) {
       if (error || !laidOut) return;
       if (!built || built.length !== laidOut.length || built.some((k, i) => k !== laidOut![i]))
-        this.error("ar / ru were laid out against other English keys than the en module holds");
+        this.error(
+          "the translations were laid out against other English keys than the en module holds",
+        );
     },
   };
 }
@@ -157,7 +191,7 @@ function encoreClientBinds(): Plugin {
 }
 
 /**
- * React Aria's built-in strings in the console's languages only (en / ar / ru;
+ * React Aria's built-in strings in the console's languages only (the fifteen languages;
  * `build/aria-locales.ts`): the other 31 locales were never read.
  */
 function ariaLocales(): Plugin {
@@ -174,33 +208,86 @@ function ariaLocales(): Plugin {
 
 /**
  * MapLibre's worker as a chunk of the main build (row 57 / bundle total). MapLibre 6 ships ESM
- * only: the map and its worker both import `maplibre-gl-shared.mjs` (~500 KB raw). Built with
- * `?worker&url`, the worker is a separate bundle with its own copy of that shared code (~140 KiB
- * gzip twice). Emitted here as a chunk, it imports the same `maplibre-shared` chunk the map uses
- * (see manualChunks), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
+ * only, and since 6.13 its dist/ map and worker bundles each carry the whole core (~140 KiB gzip
+ * twice; `maplibre-gl-shared.mjs` is an empty placeholder). The build therefore bundles MapLibre's
+ * sources (the package ships src/ with its codegen committed): `maplibre-gl` resolves to
+ * src/index.ts and the worker chunk is emitted from src/source/worker.ts, so the modules both use
+ * land in shared chunks once, and MapLibre starts the worker as a module worker. The sources are
+ * compiled with MapLibre's own TypeScript settings (`MAPLIBRE_TSCONFIG`), as its dist/ is.
+ * `maplibreBundleProblems` (build/maplibre-core.ts) fails the build if the core is ever emitted
+ * twice again or the worker would load app code. Dev keeps dist/ and Vite's `?worker&url`.
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
   let build = false;
+  let root: string | null = null;
   return {
     name: "academorix:maplibre-worker",
+    // Before Vite's resolver: the bare `maplibre-gl` import must reach the sources, not dist/.
+    enforce: "pre",
     configResolved(c) {
       build = c.command === "build";
     },
-    resolveId(id) {
-      return id === ID ? `\0${ID}` : null;
+    async resolveId(id, importer) {
+      if (id === ID) return `\0${ID}`;
+      if (!build || id !== "maplibre-gl") return null;
+      root ??= await maplibreRoot(this, importer);
+      return join(root, "src", "index.ts");
+    },
+    // MapLibre's classes declare fields their base constructors set (StructArray's views): under
+    // the console's class-field semantics those declarations would reset them to undefined.
+    async transform(code, id) {
+      if (!build || !isMaplibreSource(id)) return null;
+      const out = await transformWithOxc(code, id, {
+        lang: "ts",
+        sourcemap: true,
+        tsconfig: MAPLIBRE_TSCONFIG,
+      });
+      return { code: out.code, map: out.map, moduleType: "js" };
     },
     async load(id) {
       if (id !== `\0${ID}`) return null;
       if (!build)
         return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
-      const worker = await this.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs");
-      if (!worker) throw new Error("maplibre-gl-worker.mjs not found");
-      const ref = this.emitFile({ type: "chunk", id: worker.id, name: "maplibre-gl-worker" });
+      root ??= await maplibreRoot(this);
+      const worker = join(root, "src", "source", "worker.ts");
+      const ref = this.emitFile({ type: "chunk", id: worker, name: MAPLIBRE_WORKER_CHUNK });
       return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
+    generateBundle(_options, bundle) {
+      const problems = maplibreBundleProblems(bundle);
+      if (problems.length)
+        this.error(
+          `MapLibre core is not emitted once (vite.config.ts maplibreWorker):\n  - ${problems.join("\n  - ")}`,
+        );
     },
   };
 }
+
+/** The maplibre-gl package folder (the one the console's catalog version installs). */
+async function maplibreRoot(
+  ctx: {
+    resolve: (
+      id: string,
+      importer?: string,
+      o?: { skipSelf?: boolean },
+    ) => Promise<{ id: string } | null>;
+  },
+  importer?: string,
+): Promise<string> {
+  const worker = await ctx.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs", importer, {
+    skipSelf: true,
+  });
+  const root = worker?.id.replace(/[\\/]dist[\\/]maplibre-gl-worker\.mjs(?:\?.*)?$/, "");
+  if (!root || root === worker?.id || !existsSync(join(root, "src", "source", "worker.ts")))
+    throw new Error("maplibre-gl sources (src/index.ts, src/source/worker.ts) not found");
+  return root;
+}
+
+/** MapLibre's TypeScript settings for its sources (its repo's tsconfig.json at the installed tag). */
+const MAPLIBRE_TSCONFIG = {
+  compilerOptions: { target: "es2022", useDefineForClassFields: false },
+};
 
 /**
  * staging / production builds need their API origin (`VITE_API_URL`): this file refuses to
@@ -216,17 +303,20 @@ function apiPolicy(env: Record<string, string>) {
 }
 
 /**
- * One copy of tailwind-variants. `@heroui/react` pins 3.3.1 exactly; HeroUI Pro asks for ">=3.3.1" and
- * took the catalog's 4.0.2, so the console shipped both (~110 KB raw of the same variant engine, ACA-1974).
- * Pro runs on its own minimum, so every import resolves to the copy the core kit brought. The console
- * itself imports none. Returns undefined (no alias) when the pnpm layout is not the expected one.
+ * One copy of tailwind-variants (ACA-1974: two copies shipped ~110 KB raw of the same variant engine):
+ * every import, from HeroUI, HeroUI Pro and Stackra alike, resolves to the console's own catalog copy.
+ * That copy is held at 3.x (pnpm-workspace.yaml, guarded by pnpm tailwind-variants:check): HeroUI Pro
+ * passes a custom twMergeConfig when its text-shimmer loads, which 4.x throws on, so the Assistant
+ * never opened while this alias followed @heroui/react 3.2.8's own pinned 4.0.2 (ACA-2378). HeroUI
+ * 3.2.8 uses only tv, cn and cx, which 3.3.1 has. The console itself imports none. Returns undefined
+ * (no alias) when the pnpm layout is not the expected one.
  */
 function sharedTailwindVariants(): string | undefined {
   try {
-    const kit = realpathSync(
-      fileURLToPath(new URL("./node_modules/@heroui/react", import.meta.url)),
+    const own = realpathSync(
+      fileURLToPath(new URL("./node_modules/tailwind-variants", import.meta.url)),
     );
-    const entry = join(kit, "..", "..", "tailwind-variants", "dist", "index.js");
+    const entry = join(own, "dist", "index.js");
     return existsSync(entry) ? entry : undefined;
   } catch {
     return undefined;
@@ -238,8 +328,8 @@ function sharedTailwindVariants(): string | undefined {
  * group of `output.codeSplitting`; it was `manualChunks` until the route sections joined it).
  */
 function vendorChunk(id: string): string | undefined {
-  // The English catalogue (≈1 MB, the fallback for every key) is statically imported by the
-  // entry: its own chunk keeps the entry small; it still loads with the first page.
+  // The English catalogue (≈1 MB, the fallback for every key) loads on demand like every language
+  // (lib/i18n.tsx), and every translation's chunk imports it (indexedCatalogs): one shared chunk.
   if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
   if (!id.includes("node_modules")) return undefined;
   // Match on the package path after the LAST node_modules/ — pnpm's store directory
@@ -259,9 +349,8 @@ function vendorChunk(id: string): string | undefined {
   // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
   if (pkg.startsWith("react-aria-components/")) return "aria-components";
   if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
-  // MapLibre's shared core: one chunk imported by both the map and its worker (see
-  // maplibreWorker). It must import nothing else, or the worker would load app code.
-  if (pkg.startsWith("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
+  // MapLibre gets no named chunk: the bundler's own split puts the modules the map and its worker
+  // share in chunks both import, and nothing else (maplibreWorker, maplibreBundleProblems).
   if (pkg.startsWith("@internationalized/")) return "intl";
   if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
     return "refine";
@@ -280,19 +369,42 @@ const sectionChunk = routeSectionChunks(
 );
 
 export default defineConfig(({ mode }) => {
-  apiPolicy(loadEnv(mode, process.cwd(), "VITE_"));
+  const viteEnv = loadEnv(mode, process.cwd(), "VITE_");
+  apiPolicy(viteEnv);
+  // Dev tools (R1-07; owner, 26 Nov): development, staging and preview builds carry the drawer; a
+  // production build defines `__DEV_TOOLS__` as false, so the sign-in page's import of it folds
+  // away, and its strings leave the catalogues (build/dev-tools.ts, scripts/no-dev-tools-in-prod.mjs).
+  const devTools = devToolsBuild(viteEnv.VITE_APP_ENV);
   const tailwindVariants = sharedTailwindVariants();
   return {
+    define: { __DEV_TOOLS__: JSON.stringify(devTools) },
     plugins: [
-      consoleCatalogs(),
+      consoleCatalogs(devTools),
       encoreClientBinds(),
       ariaLocales(),
       maplibreWorker(),
+      // The route-section map is built once per build; watch mode rebuilds it (ACA-2021).
+      { name: "route-sections-reset", buildStart: () => sectionChunk.reset() },
       react(),
       // After consoleCatalogs: the Website editor's strings leave the catalogues for a lazy part.
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
-      indexedCatalogs(),
+      indexedCatalogs(devTools),
+      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed).
+      bundleMeta(
+        fileURLToPath(new URL("./node_modules/.cache/console-bundle/chunks.json", import.meta.url)),
+      ),
+      // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
+      // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles.css resolves
+      // to that subset of Pro's compiled sheet. Fails the build when the list is out of date.
+      heroUiProCss({
+        consoleDir: fileURLToPath(new URL(".", import.meta.url)),
+        repoRoot: fileURLToPath(new URL("../..", import.meta.url)),
+        listFile: fileURLToPath(new URL("./build/heroui-pro-css.json", import.meta.url)),
+        outFile: fileURLToPath(
+          new URL("./node_modules/.cache/heroui-pro-css/heroui-pro.css", import.meta.url),
+        ),
+      }),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
@@ -352,16 +464,26 @@ export default defineConfig(({ mode }) => {
     resolve: {
       // Structure Wave D: workspace packages resolve to src/ (docs/plans/structure-v2.md).
       conditions: ["academorix-source", ...defaultClientConditions],
-      alias: {
-        "@": fileURLToPath(new URL("./src", import.meta.url)),
-        ...(tailwindVariants ? { "tailwind-variants": tailwindVariants } : {}),
+      alias: [
+        { find: "@", replacement: fileURLToPath(new URL("./src", import.meta.url)) },
+        // Exact match: `tailwind-variants/lite` and `/config` keep their own files (ACA-2021); a
+        // string key would also rewrite them to `dist/index.js/<sub>`.
+        ...(tailwindVariants
+          ? [{ find: /^tailwind-variants$/, replacement: tailwindVariants }]
+          : []),
         // Pro's CodeBlock (pulled in by ChatTool) wants the optional `shiki` peer; the console
         // renders no highlighted code, so it gets a stub and plain text (src/lib/no-shiki.ts).
-        shiki: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+        {
+          find: "shiki",
+          replacement: fileURLToPath(new URL("./src/lib/no-shiki.ts", import.meta.url)),
+        },
         // `qs` (Refine's URL parsing) is the only browser importer of `side-channel`, which links
         // object-inspect, get-intrinsic and ten more modules for an `assert` error qs never raises.
-        "side-channel": fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
-      },
+        {
+          find: "side-channel",
+          replacement: fileURLToPath(new URL("./src/lib/side-channel-lite.cjs", import.meta.url)),
+        },
+      ],
       // @academorix/api carries its own dev copies of react / react-query: one instance only,
       // so its hooks share the console's QueryClientProvider.
       // @academorix/forms and /analytics carry dev copies of HeroUI + @internationalized/date:
@@ -390,11 +512,22 @@ export default defineConfig(({ mode }) => {
         /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
-          // Two groups, in order: the vendor chunks above, then the small lazy route modules by
-          // section (build/route-sections.ts). `codeSplitting` replaces `manualChunks`.
+          // Three groups, in order: the vendor chunks above, the shared icons, then the small
+          // lazy route modules by section (build/route-sections.ts). `codeSplitting` replaces
+          // `manualChunks`.
           codeSplitting: {
             groups: [
               { name: (id: string) => vendorChunk(id) ?? null, debugName: "vendor" },
+              // The icons two or more chunks share, in one chunk (27 Nov: 57 files of a few
+              // hundred bytes each became one; the total fell ~42 KiB gzip, the first load ~13).
+              // An icon one chunk uses stays in that chunk. Only icon modules move (no React).
+              {
+                name: "icons",
+                test: /[\\/]node_modules[\\/]@gravity-ui[\\/]icons[\\/]/,
+                minShareCount: 2,
+                includeDependenciesRecursively: false,
+                debugName: "shared-icons",
+              },
               {
                 name: (id: string, ctx: { getModuleInfo: ModuleGraph }) =>
                   sectionChunk(id, (other) => ctx.getModuleInfo(other)),

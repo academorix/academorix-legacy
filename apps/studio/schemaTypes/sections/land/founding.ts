@@ -2,10 +2,12 @@
  * New section types of the "founding" area (`/founding`) — mirrors
  * `apps/web/lib/marketing/content/schema/land/founding.ts` field for field.
  *
- * Numbers are never typed: words carry `{tokens}` the site fills from the price book and the
- * founding offer in code (`{price}`, `{list}`, `{saving}`, `{plan}`, `{months}`, `{places}`,
- * `{date}`, `{trialDays}`, `{left}`, `{athletes}`, `{branches}`, `{staff}`, `{credits}`,
- * `{storage}`, `{sar}`, `{usd}`). `{left}` (places left) shows only when the server returns it.
+ * Numbers are never typed: words carry `{tokens}` the site fills from the founding offer's Ops
+ * settings and the price book (`{plan}`, `{list}`, `{months}` free months, `{places}`,
+ * `{noticeDays}`, `{trialDays}`, `{freeMonths}` months free on yearly billing, `{left}`,
+ * `{athletes}`, `{branches}`, `{staff}`, `{credits}`, `{storage}`). `{left}` (places left) shows
+ * only when the server returns it. The offer is free for its months, then the list price; there is
+ * no founding price and no closing date (ACA-2135).
  */
 import {
   bool,
@@ -22,7 +24,7 @@ import {
 } from "../../helpers";
 
 const TOKENS =
-  "Numbers are tokens the site fills from code: {price}, {list}, {saving}, {plan}, {months}, {places}, {date}, {trialDays}, {left}.";
+  "Numbers are tokens the site fills from the offer's settings: {plan}, {list}, {months}, {places}, {noticeDays}, {trialDays}, {freeMonths}, {left}.";
 
 const term = (member: string, withBody: boolean) =>
   objList(
@@ -61,8 +63,11 @@ export const foundingHero = defineSection(
       "card",
       [
         str("badge", { required: true }),
-        str("perMonth", { required: true }),
-        str("listPrice", { required: true, description: '"List price {list}".' }),
+        str("free", {
+          required: true,
+          description: 'Beside the large figure (the free months): "months free on {plan}".',
+        }),
+        str("after", { required: true, description: '"Then {list} a month, no VAT charged".' }),
         term("offerTerm", false),
         placesLeft("placesLeft", '"{left} of {places} places left".'),
         str("placesSource", { required: true }),
@@ -75,7 +80,7 @@ export const foundingHero = defineSection(
     str("photosLabel", { description: "Accessible name of the pictures strip." }),
     bool("placesTaken", {
       description:
-        "Turn on once all places are held (granted offers plus open invitations). The page then shows the closed state, and the home bar and the pricing callout disappear.",
+        "Turn on once all places are held (granted offers plus open invitations). The page then shows the closed state, and the home bar and the pricing callout disappear. There is no closing date.",
     }),
     obj(
       "closed",
@@ -93,18 +98,9 @@ export const foundingHero = defineSection(
           ],
           { required: true, title: "All places taken" },
         ),
-        obj(
-          "ended",
-          [
-            str("title", { required: true }),
-            str("titleMark"),
-            text("body", { required: true, rows: 2 }),
-          ],
-          { required: true, title: "Closing date passed" },
-        ),
         typedList("actions", "ctaLink", { required: true }),
       ],
-      { required: true, title: "Closed states" },
+      { required: true, title: "Closed state (all places taken)" },
     ),
     obj(
       "bar",
@@ -133,7 +129,7 @@ export const foundingHero = defineSection(
   {
     requireTitle: true,
     description:
-      "The founding academies offer: title, points and the offer card; its closed states; the words of the home bar and the pricing callout.",
+      "The founding academies offer: title, points and the offer card; its closed state; the words of the home bar and the pricing callout.",
   },
 );
 
@@ -223,6 +219,11 @@ export const foundingApply = defineSection(
           description:
             '"No matches for "{query}"": a searched list with no option for what was typed.',
         }),
+        str("clearSearch", {
+          required: true,
+          description:
+            'Accessible name of the icon-only clear button in the search field of a searched list ("Clear search").',
+        }),
       ],
       {
         required: true,
@@ -251,7 +252,7 @@ export const foundingApply = defineSection(
   {
     requireTitle: true,
     description:
-      "The application form (posted to the demo form endpoint with a founding marker). Hidden once the offer has closed.",
+      "The application form (posted to the demo form endpoint with a founding marker). Hidden once every place is taken.",
   },
 );
 

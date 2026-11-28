@@ -13,6 +13,7 @@ import {
   type RateLimitRule,
 } from "../../lib/rate-limit";
 import { db } from "./db";
+import { failureCode, raceToFloor } from "./equal-timing";
 import { sendAuthEmail } from "./mailer";
 
 /*
@@ -80,7 +81,8 @@ export async function sendLockoutEmail(email: string, now = Date.now()): Promise
       dedupe: rateLimitKey(SIGN_IN_LOCKOUT, user.email, now).window,
     });
   } catch (e) {
-    warn("sign-in lockout email failed", { error: e instanceof Error ? e.message : String(e) });
+    // A value-free code only: a mail provider's error text can carry the address (ACA-1042).
+    warn("sign-in lockout email failed", { code: failureCode(e) });
   }
 }
 
@@ -122,8 +124,11 @@ export function signInLockoutPlugin(
             if (status !== 401) return;
             const email = emailOf(ctx.body);
             if (!email) return;
+            const started = Date.now();
             if ((await recordFailedSignIn(counter, email)) === SIGN_IN_LOCKOUT.max)
-              await onLocked(email);
+              // The warning email goes to an account only; the fifth wrong try answers at the same floor for a known
+              // and an unknown address (equal-timing.ts, ACA-1042), whatever the lookup and the send took.
+              await raceToFloor(onLocked(email), started);
           }),
         },
       ],

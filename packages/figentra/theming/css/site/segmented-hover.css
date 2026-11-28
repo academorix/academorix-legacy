@@ -1,0 +1,10 @@
+/* The segmented control's hover (hover devices only): an unchosen part takes a soft foreground
+   tint and full ink. Its own sheet so the site imports it where its hover rules stand in the
+   cascade (`segmented.css` has the parts). (ACA-995) */
+@media (hover: hover) {
+  .ax .st-seg > button:hover:not([aria-checked="true"]),
+  .ax .st-seg-m > button:hover:not([aria-checked="true"]) {
+    background: color-mix(in oklab, var(--foreground) 12%, transparent);
+    color: var(--foreground);
+  }
+}

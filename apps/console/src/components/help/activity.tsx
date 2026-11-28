@@ -1,10 +1,43 @@
 import { EmptyState } from "@/components/platform/empty-state";
 import { useSupportGrantActivity } from "@academorix/api/react";
+import type { SupportActivityEntry } from "@academorix/api";
 import { EyeSlash } from "@gravity-ui/icons";
 
 import { SummaryTable } from "@/components/platform/summary-table";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { useI18n } from "@/lib/i18n";
+
+type Format = ReturnType<typeof useI18n>["format"];
+type Translate = ReturnType<typeof useI18n>["t"];
+
+function timeCell(e: SupportActivityEntry, format: Format) {
+  return (
+    <time className="type-data type-small whitespace-nowrap" dateTime={e.at}>
+      {format.dateTime(e.at)}
+    </time>
+  );
+}
+
+function operatorCell(e: SupportActivityEntry) {
+  return <bdi dir="auto">{e.operatorName}</bdi>;
+}
+
+function actionCell(e: SupportActivityEntry, t: Translate) {
+  return e.redacted ? (
+    <span className="type-small inline-flex items-center gap-1.5 text-muted">
+      <EyeSlash aria-hidden className="size-3.5" />
+      {t("support.grants.redacted")}
+    </span>
+  ) : (
+    <code className="type-caption break-all" dir="ltr">
+      {e.method} {e.route}
+    </code>
+  );
+}
+
+function outcomeCell(e: SupportActivityEntry) {
+  return <span className="type-small">{e.outcome ?? "—"}</span>;
+}
 
 /*
  * Support activity for one grant (spec 046, criteria 2.2, 4.3): every recorded operator
@@ -25,36 +58,22 @@ export function SupportActivity({ grantId }: { grantId: string }) {
     {
       id: "time",
       header: t("support.console.column.time"),
-      cell: (e: (typeof entries)[number]) => (
-        <time className="type-data type-small whitespace-nowrap" dateTime={e.at}>
-          {format.dateTime(e.at)}
-        </time>
-      ),
+      cell: (e: SupportActivityEntry) => timeCell(e, format),
     },
     {
       id: "operator",
       header: t("support.console.column.operator"),
-      cell: (e: (typeof entries)[number]) => <bdi dir="auto">{e.operatorName}</bdi>,
+      cell: (e: SupportActivityEntry) => operatorCell(e),
     },
     {
       id: "action",
       header: t("support.console.column.action"),
-      cell: (e: (typeof entries)[number]) =>
-        e.redacted ? (
-          <span className="type-small inline-flex items-center gap-1.5 text-muted">
-            <EyeSlash aria-hidden className="size-3.5" />
-            {t("support.grants.redacted")}
-          </span>
-        ) : (
-          <code className="type-caption break-all" dir="ltr">
-            {e.method} {e.route}
-          </code>
-        ),
+      cell: (e: SupportActivityEntry) => actionCell(e, t),
     },
     {
       id: "outcome",
       header: t("support.console.column.outcome"),
-      cell: (e: (typeof entries)[number]) => <span className="type-small">{e.outcome ?? "—"}</span>,
+      cell: (e: SupportActivityEntry) => outcomeCell(e),
     },
   ];
 

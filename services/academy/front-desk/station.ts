@@ -10,8 +10,8 @@ import { api, type Header } from "encore.dev/api";
 
 import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
-import { hit, type RateLimitRule } from "../../lib/rate-limit";
-import { stationLookups } from "./cache";
+import { hit, rateLimitNow, type RateLimitRule } from "../../lib/rate-limit";
+import { stationLookups } from "./station-cache";
 import { getOrm } from "./orm";
 import {
   boardSessions,
@@ -130,7 +130,8 @@ export const stationLookup = api(
       requirePermission(a, STATION_PERMISSION, null);
       // Both windows are counted, and the endpoint refuses while the counter is down (fail closed).
       const who = `${a.tenantID}:${a.sessionID ?? a.userID}`;
-      for (const rule of stationLookupRules) await hit(stationLookups, rule, who, Date.now(), true);
+      for (const rule of stationLookupRules)
+        await hit(stationLookups, rule, who, rateLimitNow(), true);
       const parsed = parseStationQuery(q.q ?? "");
       if (!parsed) return { matches: [] };
       const { mine } = await boardSessions(a, undefined, undefined, true);

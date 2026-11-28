@@ -8,6 +8,8 @@
  */
 import type { LinkRef, SectionBase } from "./core";
 import type { IconKey } from "./icons";
+import type { ProductShot } from "./land";
+import type { TrustResidencyMap } from "./land/trust";
 
 /** A short proof point shown beside a mockup. */
 export interface SafetyPoint {
@@ -63,7 +65,7 @@ export interface SafetyHighlightSection extends SectionBase {
   points: SafetyPoint[];
   link: LinkRef;
   /** The family app's pickup screen (the 2026-11 design), beside the points. */
-  shot?: import("./land").ProductShot;
+  shot?: ProductShot;
   /** One line under the points ("In every plan. Child safety is never counted …"). */
   note?: string;
 }
@@ -82,7 +84,7 @@ export interface DataResidencySection extends SectionBase {
   points: SafetyPoint[];
   note: string;
   /** 2026-11 design: the residency map and its list (`schema/land/trust.ts`). */
-  map?: import("./land/trust").TrustResidencyMap;
+  map?: TrustResidencyMap;
 }
 
 export interface SubProcessorsSection extends SectionBase {

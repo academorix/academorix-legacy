@@ -3,6 +3,7 @@ import { ListCheck, MapPin as PlaceIcon, TriangleExclamation } from "@gravity-ui
 import { Map, useMap } from "@heroui-pro/react/map";
 import { Button } from "@heroui/react";
 import { clsx } from "clsx";
+import type { Feature, FeatureCollection, Polygon } from "geojson";
 import type { GeoJSONSource, Map as MapLibreMap, MapMouseEvent } from "maplibre-gl";
 import {
   createContext,
@@ -314,14 +315,14 @@ function FitView({
     // On a phone the bottom sheet covers the lower half once something is chosen: fly so the
     // place lands in the part of the map that stays in view.
     const sheet = map.getContainer().closest("[data-slot=surface]")?.querySelector(".bottom-sheet");
-    const padding = {
+    const flyPadding = {
       top: 0,
       left: 0,
       right: 0,
       bottom: sheet ? Math.round(map.getContainer().clientHeight * 0.5) : 0,
     };
-    if (prefersReducedMotion()) map.jumpTo({ ...target, padding });
-    else map.flyTo({ ...target, padding, duration: motionMs("sweep") });
+    if (prefersReducedMotion()) map.jumpTo({ ...target, padding: flyPadding });
+    else map.flyTo({ ...target, padding: flyPadding, duration: motionMs("sweep") });
     // eslint-disable-next-line react-hooks/exhaustive-deps -- a new key is a new request
   }, [map, isLoaded, focusKey]);
   return null;
@@ -527,7 +528,7 @@ function Shapes({
       return paints.get(level)!;
     };
     const selectedLine = tokenColour("--foreground", 1);
-    const data: GeoJSON.FeatureCollection<GeoJSON.Polygon> = {
+    const data: FeatureCollection<Polygon> = {
       type: "FeatureCollection",
       features: shapes.map((s) => {
         const paint = paintOf(s.level);
@@ -575,7 +576,7 @@ function Shapes({
   useEffect(() => {
     if (!map || !isLoaded || !onSelect) return;
     const layer = `${id}-fill`;
-    const press = (e: MapMouseEvent & { features?: GeoJSON.Feature[] }) => {
+    const press = (e: MapMouseEvent & { features?: Feature[] }) => {
       const hit = e.features?.[0]?.properties?.id;
       if (typeof hit === "string") onSelect(hit);
     };
@@ -635,7 +636,7 @@ function DrawLayer({ draw }: { draw: MapDraw }) {
   useEffect(() => {
     if (!map || !isLoaded) return;
     const line = tokenColour("--foreground", 1);
-    const features: GeoJSON.Feature[] = [];
+    const features: Feature[] = [];
     if (shape && shape.length > 2)
       features.push({
         type: "Feature",
@@ -648,7 +649,7 @@ function DrawLayer({ draw }: { draw: MapDraw }) {
         properties: { kind: "line", fill: "transparent", line },
         geometry: { type: "LineString", coordinates: path.map((p) => [p[0], p[1]]) },
       });
-    const data: GeoJSON.FeatureCollection = { type: "FeatureCollection", features };
+    const data: FeatureCollection = { type: "FeatureCollection", features };
     const source = map.getSource(id) as GeoJSONSource | undefined;
     if (source) source.setData(data);
     else {
@@ -951,6 +952,7 @@ function MarkSpacing({ marks }: { marks: string }) {
       map.off("resize", run);
       map.off("idle", run);
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `marks` is not read inside: a change of the marks is what re-runs the spacing
   }, [map, isLoaded, marks]);
   return null;
 }

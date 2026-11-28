@@ -104,7 +104,7 @@
     background: var(--surface);
     font-size: 15px;
   }
-  .ao-em-side > span {
+  .ao-em-side > :is(span, label) {
     display: flex;
     align-items: center;
     justify-content: space-between;
@@ -113,7 +113,7 @@
     border-radius: 999px;
     color: var(--muted);
   }
-  .ao-em-side > span.on {
+  .ao-em-side > :is(span, label).on {
     background: var(--accent-soft);
     color: var(--accent-soft-foreground);
     font-weight: 600;
@@ -304,12 +304,13 @@
     --mark: var(--ink);
     --accent: var(--ink);
     --accent-foreground: var(--volt);
+    --key-edge: var(--ink);
     --mo-hl-ink: var(--ink);
     position: relative;
     padding: clamp(52px, 6vw, 88px) var(--ld-gutter);
     background: var(--volt);
     color: var(--ink);
-    scroll-margin-block-start: var(--ld-header-h);
+    scroll-margin-block-start: var(--ld-stack-h);
   }
   .ao-em-sig {
     display: grid;
@@ -971,4 +972,24 @@
   :root[data-motion-ready] .ao-em-dr.lit::after {
     animation: ao-em-bar 0.42s ease-out calc(0.9s + var(--r) * 0.7s) both;
   }
+}
+
+/* The hero's top email answers a press (kit/example-controls `ExampleRow`): the example layer's hover
+   and pressed tint is a box shadow, so here the top email keeps its mark ring and its lift beside it.
+   Unlayered, like the layer's own rule (styles/land/live-frame.css). */
+@media (hover: hover) {
+  .ao-em-top.ld-ex-row[data-hovered] {
+    box-shadow:
+      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent),
+      0 0 0 2px var(--mark),
+      0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+      0 18px 30px -14px color-mix(in oklch, var(--ink) 42%, transparent);
+  }
+}
+.ao-em-top.ld-ex-row[data-pressed] {
+  box-shadow:
+    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent),
+    0 0 0 2px var(--mark),
+    0 2px 4px color-mix(in oklch, var(--ink) 8%, transparent),
+    0 18px 30px -14px color-mix(in oklch, var(--ink) 42%, transparent);
 }

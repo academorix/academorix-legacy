@@ -10,6 +10,7 @@ import {
   officeReach,
 } from "./auth-test-kit";
 import { WITHHELD_CALLS } from "./core/withheld";
+import { collectMembers } from "./fixture/access";
 import {
   isApiError,
   OVERSIGHT_METHOD_DOMAINS,
@@ -96,16 +97,14 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     expect(["saml", "oidc"]).toContain(c.protocol);
     expect(c.label).toBeTruthy();
     // SAML shows its certificate by fingerprint ending, end date and days left; OIDC its secret as a flag.
-    if (c.protocol === "saml") {
-      expect(c.oidc).toBeNull();
-      expect(c.saml!.certificate).toMatchObject({
-        fingerprintEnding: expect.stringMatching(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/),
-      });
-      expect(c.saml!.certificate.daysLeft).toBeGreaterThan(0);
-    } else {
-      expect(c.saml).toBeNull();
-      expect(c.oidc!.clientSecretSet).toBe(true);
-    }
+    expect(c.protocol === "saml" ? c.oidc : c.saml).toBeNull();
+    const certificate = c.saml?.certificate;
+    const expectedDetail = {
+      saml: { fingerprintEnding: expect.stringMatching(/^[0-9A-F]{2}(:[0-9A-F]{2})+$/) },
+      oidc: { clientSecretSet: true },
+    };
+    expect(c.protocol === "saml" ? certificate : c.oidc).toMatchObject(expectedDetail[c.protocol]);
+    expect(c.protocol === "saml" ? (certificate?.daysLeft ?? 0) : 1).toBeGreaterThan(0);
     expect(c.serviceProvider.acsUrl).toMatch(/^https:\/\//);
     expect(c.serviceProvider.metadataUrl).toMatch(/^https:\/\//);
     expect(Object.keys(c.attributeMap).sort()).toEqual(["email", "groups", "name"]);
@@ -155,23 +154,47 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     );
   });
 
+  it("keeps the saved SAML certificate when the new save leaves it out, and asks for one when none is saved", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    // Switch to OpenID Connect first, so no certificate is on file: a SAML save without one is refused.
+    const asOidc = await t.api.saveDirectoryConnection(oidc(await t.api.getDirectoryConnection()));
+    const noCertificate = (
+      c: DirectoryConnection,
+      over: Partial<SaveDirectoryConnectionInput> = {},
+    ) => save(c, { saml: { ...save(c).saml!, certificate: undefined }, ...over });
+    const refused = await failure(() => t.api.saveDirectoryConnection(noCertificate(asOidc)));
+    expect(isApiError(refused, "invalid_argument")).toBe(true);
+    expect((refused as { details: { field: string }[] }).details.map((d) => d.field)).toContain(
+      "saml.certificate",
+    );
+    // A first certificate, then a save that leaves it out keeps that one.
+    const first = await t.api.saveDirectoryConnection(save(asOidc));
+    const again = await t.api.saveDirectoryConnection(noCertificate(first, { label: "Renamed" }));
+    expect(again.label).toBe("Renamed");
+    expect(again.saml!.certificate.fingerprintEnding).toBe(
+      first.saml!.certificate.fingerprintEnding,
+    );
+  });
+
   it("keeps an OIDC client secret write-only: asked the first time, never read back, kept when left out", async () => {
     const t = makeAuth(authorityId);
     await t.signInAs("head_of_licensing");
     const start = await t.api.getDirectoryConnection();
     // A connection that is OIDC with no secret on file needs one; the sample SAML one has none to keep.
-    if (start.protocol === "saml") {
-      const e = await failure(() =>
-        t.api.saveDirectoryConnection(
-          oidc(start, {
-            oidc: { issuer: "https://login.example-directory.test", clientId: "oversight" },
-          }),
-        ),
-      );
-      expect((e as { details: { field: string }[] }).details.map((d) => d.field)).toContain(
-        "oidc.clientSecret",
-      );
-    }
+    const refusedFields =
+      start.protocol === "saml"
+        ? (
+            (await failure(() =>
+              t.api.saveDirectoryConnection(
+                oidc(start, {
+                  oidc: { issuer: "https://login.example-directory.test", clientId: "oversight" },
+                }),
+              ),
+            )) as { details: { field: string }[] }
+          ).details.map((d) => d.field)
+        : ["oidc.clientSecret"];
+    expect(refusedFields).toContain("oidc.clientSecret");
     const saved = await t.api.saveDirectoryConnection(oidc(start));
     expect(saved).toMatchObject({ protocol: "oidc", saml: null });
     expect(saved.oidc).toEqual({
@@ -517,7 +540,7 @@ describe.each(AUTHORITIES)("the directory connection (%s)", (authorityId) => {
     const t = makeAuth(authorityId);
     const me = await t.signInAs("head_of_licensing");
     const peopleOf = async () =>
-      (await t.api.getAccess()).officials.map((o) => ({
+      (await collectMembers(t.api)).map((o) => ({
         id: o.official.id,
         role: o.role,
         admin: o.admin,
@@ -623,6 +646,134 @@ describe.each(AUTHORITIES)("the states of an added connection (%s)", (authorityI
       isApiError(
         await failure(() => t.api.testConnection({ id: "con_nope", idempotencyKey: key() })),
         "not_found",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe.each(AUTHORITIES)("renewing an expired connection (%s)", (authorityId) => {
+  const add = (t: ReturnType<typeof makeAuth>, name: string) =>
+    t.api.addConnection({
+      name,
+      purpose: "Checks that a pool is inspected each year",
+      mode: "check",
+      idempotencyKey: key(),
+    });
+  const states = async (t: ReturnType<typeof makeAuth>) =>
+    Object.fromEntries(
+      (await t.api.listCustomConnections()).connections.map((c) => [c.id, c.status]),
+    );
+
+  it("is in the registry as a write of the settings", () => {
+    expect(OVERSIGHT_METHOD_DOMAINS.reconnectConnection).toBe("settings");
+    expect(OVERSIGHT_WRITES).toContain("reconnectConnection");
+    expect(OVERSIGHT_METHOD_DOMAINS.disconnectConnection).toBe("settings");
+    expect(OVERSIGHT_WRITES).toContain("disconnectConnection");
+  });
+
+  it("asks again, is answered by the other system's clock, and is audited", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const expired = await add(t, "Expired federation feed");
+    t.advance(21 * SECOND);
+    expect((await states(t))[expired.id]).toBe("expired");
+    const asked = await t.api.reconnectConnection({ id: expired.id, idempotencyKey: key() });
+    expect(asked.status).toBe("asked");
+    expect(asked.answerDue).toBeDefined();
+    expect((await t.api.listCustomConnections()).retryAfterSeconds).toBeGreaterThan(0);
+    t.advance(21 * SECOND);
+    expect((await states(t))[expired.id]).toBe("connected");
+    await t.signInAs("auditor");
+    expect((await t.api.listAuditEntries({ limit: 3 })).items.map((i) => i.what.key)).toContain(
+      "reconnected_connection",
+    );
+  });
+
+  it("refuses a connection that is not expired, an unknown id, and a replay answers the first", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const fine = await add(t, "Municipal pools registry");
+    t.advance(21 * SECOND);
+    expect(
+      reasonOf(
+        await failure(() => t.api.reconnectConnection({ id: fine.id, idempotencyKey: key() })),
+      ),
+    ).toBe("not_expired");
+    expect(
+      isApiError(
+        await failure(() => t.api.reconnectConnection({ id: "con_nope", idempotencyKey: key() })),
+        "not_found",
+      ),
+    ).toBe(true);
+    const expired = await add(t, "Expired lifeguard feed");
+    t.advance(21 * SECOND);
+    const k = key();
+    const first = await t.api.reconnectConnection({ id: expired.id, idempotencyKey: k });
+    expect(await t.api.reconnectConnection({ id: expired.id, idempotencyKey: k })).toEqual(first);
+    // Only an official who manages settings may ask.
+    await t.signInAs("analyst");
+    expect(
+      isApiError(
+        await failure(() => t.api.reconnectConnection({ id: expired.id, idempotencyKey: key() })),
+        "permission_denied",
+      ),
+    ).toBe(true);
+  });
+});
+
+describe.each(AUTHORITIES)("disconnecting an added connection (%s)", (authorityId) => {
+  const add = (t: ReturnType<typeof makeAuth>, name: string) =>
+    t.api.addConnection({
+      name,
+      purpose: "Checks that a pool is inspected each year",
+      mode: "check",
+      idempotencyKey: key(),
+    });
+
+  it("forgets it in any state, frees the place, is audited, and the next one gets a new id", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const first = await add(t, "Municipal pools registry");
+    const second = await add(t, "Failing coach registry");
+    t.advance(21 * SECOND);
+    const k = key();
+    expect(await t.api.disconnectConnection({ id: first.id, idempotencyKey: k })).toEqual({
+      id: first.id,
+    });
+    // A replay on the same key answers the first answer.
+    expect(await t.api.disconnectConnection({ id: first.id, idempotencyKey: k })).toEqual({
+      id: first.id,
+    });
+    const left = (await t.api.listCustomConnections()).connections.map((c) => c.id);
+    expect(left).toEqual([second.id]);
+    const third = await add(t, "Another pools registry");
+    expect([second.id]).not.toContain(third.id);
+    expect(new Set((await t.api.listCustomConnections()).connections.map((c) => c.id)).size).toBe(
+      2,
+    );
+    // A failing one goes too, and a second disconnect of the same id is not found.
+    await t.api.disconnectConnection({ id: second.id, idempotencyKey: key() });
+    expect(
+      isApiError(
+        await failure(() => t.api.disconnectConnection({ id: second.id, idempotencyKey: key() })),
+        "not_found",
+      ),
+    ).toBe(true);
+    await t.signInAs("auditor");
+    expect((await t.api.listAuditEntries({ limit: 5 })).items.map((i) => i.what.key)).toContain(
+      "disconnected_connection",
+    );
+  });
+
+  it("is for an official who manages settings", async () => {
+    const t = makeAuth(authorityId);
+    await t.signInAs("head_of_licensing");
+    const added = await add(t, "Municipal pools registry");
+    await t.signInAs("analyst");
+    expect(
+      isApiError(
+        await failure(() => t.api.disconnectConnection({ id: added.id, idempotencyKey: key() })),
+        "permission_denied",
       ),
     ).toBe(true);
   });

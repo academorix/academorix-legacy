@@ -1,9 +1,13 @@
 # infra-gcp — Terraform for Academorix on Google Cloud (ACA-2103). Runbook: docs/runbooks/gcp-infra.md.
-# Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod). infra/gcp-ops joins
-# later as one more `root` in the matrices below and its own apply jobs. Shared modules:
-# infra/gcp-modules. Nobody applies by hand; the owner's only manual step is the one-time
-# infra/gcp-bootstrap.sh per project, and the only human click per release is the production
-# approval (`approve-production`).
+# Roots: infra/gcp-app (the app projects academorix-staging / academorix-prod) and infra/figentra-ops (the ops
+# tools as Figentra company-wide services: Figentra Errors (GlitchTip), Figentra Desk (Chatwoot) and Figentra
+# CRM (Twenty) in their OWN project figentra-ops, organization 289941899649, me-central1; PRODUCTION ONLY,
+# owner decision 27 Nov: no staging ops infra; the project is the IAM boundary, CTO ruling 27 Nov; ACA-2121,
+# ACA-2119, ACA-2122). Each root is one `root` in the test, plan and drift matrices (figentra-ops: production
+# only) and has its own apply jobs. Shared modules: infra/gcp-modules. Nobody applies by hand; the owner's
+# only manual step is the one-time infra/gcp-bootstrap.sh per project and root (plus, for figentra-ops, the
+# FIGENTRA_OPS_APPLY switch after the cost yes), and the only human click per release is the production approval
+# (`approve-production` for gcp-app, `approve-ops-production` for figentra-ops).
 #
 #   pull_request       → test (fmt, validate, image unit tests, image build + smoke; no cloud)
 #                        → plan (same-repo PRs): `terraform plan` per root and environment with the
@@ -13,6 +17,13 @@
 #                        → approve-production (reusable approve-production.yml, one 60-minute leg)
 #                        → apply production (Environment `production`): build + push to
 #                          academorix-prod's registry only now, then `terraform apply`
+#                      figentra-ops, side by side, production only, ONLY while the repository variable
+#                          FIGENTRA_OPS_APPLY is 'true' (the owner sets it after the cost yes; runbook §13.3):
+#                          approve-ops-production → apply-ops-production (Environment `production`;
+#                          the ready step repeats the switch; mirror the images.json pins into
+#                          figentra-ops's registry, same digests, then `terraform apply`)
+#                      FIGENTRA_OPS_APPLY unset or anything else: those two are skipped and ops-apply-off
+#                          runs instead: a read-only production plan and the reason in the summary
 #   schedule (nightly) → drift: `terraform plan -detailed-exitcode` per environment; a difference
 #                          (drift, or a change on main not yet applied) opens / updates an issue
 #                          labelled infra-drift and fails the job
@@ -20,11 +31,13 @@
 #
 # Google Cloud access is Workload Identity Federation only (google-github-actions/auth with
 # workload_identity_provider + service_account; no JSON keys). Per project the pool accepts only
-# this repository; tf-deploy is impersonable only by a job of THIS file on main that runs in the
-# matching GitHub Environment (attribute.gate = apply-<environment>); tf-plan (read-only) by any job
-# of the repository. Repository VARIABLES (not secrets), printed by the bootstrap:
-#   GCP_STAGING_WIF_PROVIDER, GCP_STAGING_DEPLOY_SA, GCP_STAGING_PLAN_SA
+# this repository; tf-deploy / tf-ops-deploy are impersonable only by a job of THIS file on main that runs
+# in the matching GitHub Environment (attribute.gate = apply-<environment>); tf-plan / tf-ops-plan
+# (read-only) by any job of the repository. Repository VARIABLES (not secrets), printed by the bootstrap:
+#   GCP_STAGING_WIF_PROVIDER, GCP_STAGING_DEPLOY_SA, GCP_STAGING_PLAN_SA                 (gcp-app)
 #   GCP_PRODUCTION_WIF_PROVIDER, GCP_PRODUCTION_DEPLOY_SA, GCP_PRODUCTION_PLAN_SA
+#   FIGENTRA_OPS_PRODUCTION_WIF_PROVIDER, FIGENTRA_OPS_PRODUCTION_DEPLOY_SA, FIGENTRA_OPS_PRODUCTION_PLAN_SA (figentra-ops)
+# The plan and drift matrices read `vars[GCP_<OPS_?><ENV>_*]` by root and environment.
 # Until an environment is bootstrapped (variables unset) or its envs/<env>.tfvars lacks a required
 # value, its plan / apply / drift steps are skipped with a notice instead of failing.
 #
@@ -39,12 +52,14 @@ on:
     paths:
       - infra/gcp-*
       - infra/gcp-*/**
+      - infra/figentra-ops/**
       - .github/workflows/infra-gcp.yml
   push:
     branches: [main]
     paths:
       - infra/gcp-*
       - infra/gcp-*/**
+      - infra/figentra-ops/**
       - .github/workflows/infra-gcp.yml
   schedule:
     - cron: "47 1 * * *" # 05:47 UAE
@@ -77,7 +92,7 @@ jobs:
     timeout-minutes: 25
     strategy:
       matrix:
-        root: [gcp-app]
+        root: [gcp-app, figentra-ops]
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -94,12 +109,17 @@ jobs:
       - name: terraform validate (no backend, no cloud)
         working-directory: infra/${{ matrix.root }}
         run: terraform init -backend=false -input=false && terraform validate
+      - name: terraform test (mocked provider, no cloud)
+        if: matrix.root == 'figentra-ops'
+        working-directory: infra/${{ matrix.root }}
+        run: terraform test -var-file=envs/production.tfvars
       - name: shellcheck
-        run: shellcheck infra/gcp-bootstrap.sh infra/gcp-app/scripts/ci.sh infra/gcp-app/scan/image/entrypoint.sh
+        run: shellcheck infra/gcp-bootstrap.sh infra/gcp-app/scripts/ci.sh infra/figentra-ops/scripts/ci.sh infra/gcp-app/scan/image/entrypoint.sh
       - name: bootstrap dry run (prints the commands only)
         run: |
           infra/gcp-bootstrap.sh --env staging --dry-run > /dev/null
           infra/gcp-bootstrap.sh --env production --care-files-bucket example-bucket --dry-run > /dev/null
+          infra/gcp-bootstrap.sh --root figentra-ops --env production --dry-run > /dev/null
       - name: scanner unit tests (GCS and clamd stubbed)
         if: matrix.root == 'gcp-app'
         run: node --test infra/gcp-app/scan/image/test/lib.test.mjs
@@ -118,15 +138,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        root: [gcp-app]
+        root: [gcp-app, figentra-ops]
         env: [staging, production]
+        exclude: # figentra-ops is production only (owner decision 27 Nov): no staging ops infra
+          - root: figentra-ops
+            env: staging
     permissions:
       contents: read
       id-token: write # Workload Identity Federation → tf-plan (read-only)
       pull-requests: write # the sticky plan comment
     env:
-      WIF_PROVIDER: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_WIF_PROVIDER || vars.GCP_STAGING_WIF_PROVIDER }}
-      PLAN_SA: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_PLAN_SA || vars.GCP_STAGING_PLAN_SA }}
+      # GCP_<ENV>_* for gcp-app, FIGENTRA_OPS_<ENV>_* for figentra-ops (never the other root's identity)
+      WIF_PROVIDER: ${{ vars[format('{0}_{1}_WIF_PROVIDER', matrix.root == 'figentra-ops' && 'FIGENTRA_OPS' || 'GCP', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+      PLAN_SA: ${{ vars[format('{0}_{1}_PLAN_SA', matrix.root == 'figentra-ops' && 'FIGENTRA_OPS' || 'GCP', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -136,7 +160,7 @@ jobs:
         run: |
           set -euo pipefail
           if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
-            echo "why=not bootstrapped (repository variables GCP_*_WIF_PROVIDER / GCP_*_PLAN_SA unset)" >> "$GITHUB_OUTPUT"
+            echo "why=not bootstrapped (repository variables for ${{ matrix.root }} / ${{ matrix.env }} unset: WIF_PROVIDER / PLAN_SA)" >> "$GITHUB_OUTPUT"
             echo "ready=false" >> "$GITHUB_OUTPUT"
           elif ! why="$(infra/${{ matrix.root }}/scripts/ci.sh ready "${{ matrix.env }}")"; then
             echo "why=$why" >> "$GITHUB_OUTPUT"
@@ -302,6 +326,8 @@ jobs:
     env:
       WIF_PROVIDER: ${{ vars.GCP_PRODUCTION_WIF_PROVIDER }}
       DEPLOY_SA: ${{ vars.GCP_PRODUCTION_DEPLOY_SA }}
+      # The owner's hold switch (ACA-2149): unset or anything but "true" refuses the apply in the ready step.
+      GCP_PRODUCTION_SCAN_APPLY_OK: ${{ vars.GCP_PRODUCTION_SCAN_APPLY_OK }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -313,8 +339,8 @@ jobs:
           if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
             echo "::error::production not bootstrapped (GCP_PRODUCTION_* variables unset)"; exit 1
           fi
-          if ! why="$(infra/gcp-app/scripts/ci.sh ready production)"; then
-            echo "::error::production: $why"; exit 1
+          if ! why="$(infra/gcp-app/scripts/ci.sh ready-apply production)"; then
+            echo "::error::production apply refused:"; echo "$why"; exit 1
           fi
       - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
@@ -345,6 +371,149 @@ jobs:
           url="$(cd infra/gcp-app && terraform output -raw scan_url)"
           echo "production scan_url: $url (goes into GCP_SCANNER_BY_ENV_NAME; runbook §6)" >> "$GITHUB_STEP_SUMMARY"
 
+  # --- figentra-ops (ACA-2121, ACA-2119, ACA-2122): the ops tools, side by side with gcp-app ------------------
+  # PRODUCTION ONLY (owner decision 27 Nov): no staging ops infra, so no staging apply. The apply switch:
+  # approve-ops-production and apply-ops-production run only while the repository variable FIGENTRA_OPS_APPLY is
+  # 'true', which the owner sets after the cost yes (runbook §13.3); the apply also needs the owner's
+  # production approval and runs in Environment `production`. Unset or anything else, they show as skipped
+  # and ops-apply-off (below) plans instead and says why. A first apply creates Cloud SQL, which is billed
+  # from that minute (figentra-ops-cost.md §3).
+  # The owner's explicit yes for the ops project, its own approval history (track figentra-ops).
+  approve-ops-production:
+    needs: [test]
+    if: >-
+      vars.FIGENTRA_OPS_APPLY == 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))
+    uses: ./.github/workflows/approve-production.yml
+    permissions:
+      contents: read
+      issues: write
+    with:
+      what: infra-gcp figentra-ops → Google Cloud production (figentra-ops, me-central1)
+      track: figentra-ops
+
+  apply-ops-production:
+    name: apply production (figentra-ops)
+    needs: [approve-ops-production]
+    # The switch only, no always(): a refused or expired approval still stops it.
+    if: vars.FIGENTRA_OPS_APPLY == 'true'
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+    environment: production
+    concurrency:
+      group: infra-gcp-apply-ops-production
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-ops-deploy@figentra-ops
+    env:
+      WIF_PROVIDER: ${{ vars.FIGENTRA_OPS_PRODUCTION_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.FIGENTRA_OPS_PRODUCTION_DEPLOY_SA }}
+      # The owner's apply switch, repeated inside the job by `ci.sh ready-apply` (docs/runbooks/figentra-ops-cost.md).
+      FIGENTRA_OPS_APPLY: ${{ vars.FIGENTRA_OPS_APPLY }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::error::figentra-ops production not bootstrapped (FIGENTRA_OPS_PRODUCTION_* variables unset)"; exit 1
+          fi
+          if ! why="$(infra/figentra-ops/scripts/ci.sh ready-apply production)"; then
+            echo "::error::figentra-ops production apply refused:"; echo "$why"; exit 1
+          fi
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+          token_format: access_token # for the image mirror only
+      - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: Mirror the pinned images (production registry, after the approval)
+        env:
+          TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          registry="$(infra/figentra-ops/scripts/ci.sh registry production)"
+          printf '%s' "$TOKEN" | skopeo login -u oauth2accesstoken --password-stdin "$registry"
+          infra/figentra-ops/scripts/ci.sh mirror production
+      - name: terraform apply (production)
+        run: |
+          set -euo pipefail
+          infra/figentra-ops/scripts/ci.sh init production
+          infra/figentra-ops/scripts/ci.sh apply production
+
+  # The other side of the switch: where the ops apply jobs would run but FIGENTRA_OPS_APPLY is not 'true', a
+  # read-only plan of figentra-ops production (tf-ops-plan, no Environment, no lock) and the reason in the
+  # job summary, so the run shows what an apply would do and why it did not.
+  ops-apply-off:
+    name: apply off (figentra-ops, production; plan only)
+    needs: [test]
+    if: >-
+      vars.FIGENTRA_OPS_APPLY != 'true' &&
+      github.ref == 'refs/heads/main' &&
+      (github.event_name == 'push' || (github.event_name == 'workflow_dispatch' && inputs.action == 'apply'))
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-ops-plan (read-only)
+    env:
+      WIF_PROVIDER: ${{ vars.FIGENTRA_OPS_PRODUCTION_WIF_PROVIDER }}
+      PLAN_SA: ${{ vars.FIGENTRA_OPS_PRODUCTION_PLAN_SA }}
+    steps:
+      - name: Why nothing is applied
+        run: |
+          set -euo pipefail
+          line="figentra-ops apply is off: FIGENTRA_OPS_APPLY is not 'true' (the owner sets it after the cost yes; see docs/runbooks/gcp-infra.md)"
+          echo "$line" >> "$GITHUB_STEP_SUMMARY"
+          echo "::notice::$line"
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - id: ready
+        name: Bootstrapped and configured?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$PLAN_SA" ]; then
+            echo "::notice::figentra-ops production not bootstrapped (FIGENTRA_OPS_PRODUCTION_* variables unset); no plan"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          elif ! why="$(infra/figentra-ops/scripts/ci.sh ready production)"; then
+            echo "::notice::figentra-ops production: $why; no plan"
+            echo "ready=false" >> "$GITHUB_OUTPUT"
+          else
+            echo "ready=true" >> "$GITHUB_OUTPUT"
+          fi
+      - if: steps.ready.outputs.ready == 'true'
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.PLAN_SA }}
+      - if: steps.ready.outputs.ready == 'true'
+        uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
+        with:
+          terraform_version: ${{ env.TF_VERSION }}
+          terraform_wrapper: false
+      - name: terraform plan (read-only, no lock; nothing is applied)
+        if: steps.ready.outputs.ready == 'true'
+        run: |
+          set -euo pipefail
+          s="infra/figentra-ops/scripts/ci.sh"
+          "$s" init production > /dev/null
+          set +e
+          "$s" plan production -lock=false > plan.txt 2>&1
+          code=$?
+          set -e
+          { echo; echo '```'; tail -c 30000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
+          if [ "$code" != 0 ]; then echo "::error::terraform plan failed"; exit 1; fi
+
   drift:
     name: drift (${{ matrix.root }}, ${{ matrix.env }})
     if: github.event_name == 'schedule' || (github.event_name == 'workflow_dispatch' && inputs.action == 'drift')
@@ -353,15 +522,19 @@ jobs:
     strategy:
       fail-fast: false
       matrix:
-        root: [gcp-app]
+        root: [gcp-app, figentra-ops]
         env: [staging, production]
+        exclude: # figentra-ops is production only (owner decision 27 Nov): no staging ops infra
+          - root: figentra-ops
+            env: staging
     permissions:
       contents: read
       id-token: write # Workload Identity Federation → tf-plan (read-only)
       issues: write # open / comment on the infra-drift issue
     env:
-      WIF_PROVIDER: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_WIF_PROVIDER || vars.GCP_STAGING_WIF_PROVIDER }}
-      PLAN_SA: ${{ matrix.env == 'production' && vars.GCP_PRODUCTION_PLAN_SA || vars.GCP_STAGING_PLAN_SA }}
+      # GCP_<ENV>_* for gcp-app, FIGENTRA_OPS_<ENV>_* for figentra-ops (never the other root's identity)
+      WIF_PROVIDER: ${{ vars[format('{0}_{1}_WIF_PROVIDER', matrix.root == 'figentra-ops' && 'FIGENTRA_OPS' || 'GCP', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
+      PLAN_SA: ${{ vars[format('{0}_{1}_PLAN_SA', matrix.root == 'figentra-ops' && 'FIGENTRA_OPS' || 'GCP', matrix.env == 'production' && 'PRODUCTION' || 'STAGING')] }}
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:

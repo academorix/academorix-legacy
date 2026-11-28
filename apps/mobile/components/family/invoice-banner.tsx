@@ -1,11 +1,11 @@
 import type { Invoice } from "@academorix/domain";
 import { router } from "expo-router";
-import { PressableFeedback } from "heroui-native";
 import { AlertTriangle, ChevronRight } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { Pictogram } from "@/components/brand/pictogram";
 import { Icon } from "@/components/ui/icon";
+import { PressableScale } from "@/components/ui/press";
 import { DisplayNum, Eyebrow } from "@/components/ui/typography";
 import { shortDate } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -24,7 +24,8 @@ export function InvoiceBanner({ invoices }: { invoices: readonly Invoice[] }) {
     ? t("mobile.family.invoiceBanner.overdue")
     : t("mobile.family.invoiceBanner.nextDue", { date: shortDate(first.dueOn) });
   return (
-    <PressableFeedback
+    <PressableScale
+      testID="home.invoice"
       accessibilityRole="button"
       accessibilityLabel={t("mobile.family.invoiceBanner.a11y", { label, total, due })}
       onPress={() =>
@@ -32,7 +33,7 @@ export function InvoiceBanner({ invoices }: { invoices: readonly Invoice[] }) {
           ? router.push({ pathname: "/invoices/[id]", params: { id: first.id } })
           : router.push("/family/payments")
       }
-      className={`flex-row items-center gap-3 rounded-md border p-4 ${overdue ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
+      className={`flex-row items-center gap-3 rounded-lg border p-4 ${overdue ? "border-danger bg-danger-soft" : "border-border bg-surface"}`}
     >
       <View
         className={`size-11 items-center justify-center rounded-md ${overdue ? "bg-danger" : "bg-surface-secondary"}`}
@@ -53,6 +54,6 @@ export function InvoiceBanner({ invoices }: { invoices: readonly Invoice[] }) {
         </Text>
       </View>
       <Icon as={ChevronRight} mirror size={20} color="muted" />
-    </PressableFeedback>
+    </PressableScale>
   );
 }

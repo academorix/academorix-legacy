@@ -1,7 +1,8 @@
 import type { PrivateCoachView } from "@academorix/api";
 import {
   availabilityProblems,
-  currencyExponent,
+  minorUnitsText,
+  parseMinorUnits,
   type Money,
   type WeeklyWindow,
 } from "@academorix/domain";
@@ -26,7 +27,7 @@ export function coachForm(coach: Pick<PrivateCoachView, "availability" | "hourly
     windows: coach.availability
       .map(({ weekday, from, to }) => ({ weekday, from, to }))
       .sort(byDayThenStart),
-    rate: String(amountMinor / 10 ** currencyExponent(currency)),
+    rate: minorUnitsText(amountMinor, currency),
   };
 }
 
@@ -43,10 +44,8 @@ export function nextWindow(windows: readonly WeeklyWindow[], weekday: number): W
 
 /** Rate in minor units, or null when it isn't a number ≥ 0. */
 export function rateMinor(rate: string, currency: string): number | null {
-  const n = Number(rate.trim());
-  if (rate.trim() === "" || !Number.isFinite(n) || n < 0) return null;
-  const minor = Math.round(n * 10 ** currencyExponent(currency));
-  return Number.isSafeInteger(minor) ? minor : null;
+  // Integer arithmetic in the currency's own decimals, never a float scaled by 100 (FS-4).
+  return parseMinorUnits(rate, currency);
 }
 
 export function coachFormProblems(form: CoachForm, currency: string) {

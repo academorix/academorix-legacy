@@ -17,7 +17,7 @@ import {
   type Id,
 } from "@academorix/domain";
 import { Button, Card } from "@heroui/react";
-import { ToolbarToggle } from "@/components/platform";
+import { SummaryTable, ToolbarToggle } from "@/components/platform";
 import { clsx } from "clsx";
 import { useMemo, useState } from "react";
 import { useNavigate } from "react-router";
@@ -27,14 +27,17 @@ import { errorMessage, ResourceTable, useResource, type ResourceColumn } from ".
 import { OverlaySheet } from "../drawer";
 import { DateNav, PageShell, ViewSwitcher } from "../layout";
 import { LazyVenueMap, type VenuePin } from "../map";
-import { SummaryTable } from "@/components/platform";
 import { notify } from "@/components/platform/notify";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { FacilityDrawer } from "./facility-drawer";
+import { HireQuotesPanel } from "./hire-quotes-view";
 import { minor, percentOf, useIamCan } from "./kit";
 import { useI18n, useT } from "@/lib/i18n";
 import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 import { useAllOfLevel } from "@academorix/tenancy";
+import { FillMeter } from "@/components/platform/fill-meter";
+import { Mark } from "@/components/platform/mark";
+import { useNow } from "@/lib/use-now";
 
 /*
  * /facilities — Facilities & resources (M11). Three views over the same spaces:
@@ -43,16 +46,19 @@ import { useAllOfLevel } from "@academorix/tenancy";
  *   Day          who is on which space, hour by hour (sessions, holds, hires, blocks)
  *   Utilisation  used ÷ open time per space for a range, hire revenue
  *   Map          branches on console-ux's shared VenueMap; a pin filters the other views
+ *   Quotes       hire, sponsorship and group-deal quotes: make, edit (replace) and send
+ *                (V20; `facilities.manage` only, see hire-quotes-view.tsx)
  * The same resources are the schedule's lanes — a sub-division shows there too.
  */
 
-type View = "spaces" | "day" | "utilisation" | "map";
+type View = "spaces" | "day" | "utilisation" | "map" | "3d" | "quotes";
 const DAY = 86_400_000;
 
 export function FacilitiesView() {
   const t = useT();
   const allOf = useAllOfLevel();
   const view = useIamCan("facilities.view");
+  const manage = useIamCan("facilities.manage");
   const [mode, setMode] = useState<View>("spaces");
   const [branch, setBranch] = useState<Id<"scope"> | "all">("all");
   const list = useFacilities(branch === "all" ? undefined : branch);
@@ -139,6 +145,10 @@ export function FacilitiesView() {
             { id: "day", label: t("console.rest.facilities.view.day") },
             { id: "utilisation", label: t("console.rest.facilities.view.utilisation") },
             { id: "map", label: t("console.rest.facilities.view.map") },
+            { id: "3d", label: t("console.rest.facilities.view.3d") },
+            ...(manage.can
+              ? [{ id: "quotes" as const, label: t("console.rest.facilities.view.quotes") }]
+              : []),
           ]}
           value={mode}
           onChange={setMode}
@@ -155,6 +165,15 @@ export function FacilitiesView() {
             setMode("spaces");
           }}
         />
+      ) : mode === "3d" ? (
+        // A 3D model of the spaces has no data today; the Venue lane builds the 3D venue.
+        <EmptyState
+          pictogram="venue"
+          title={t("console.rest.facilities.view3d.title")}
+          why={t("console.rest.facilities.view3d.why")}
+        />
+      ) : mode === "quotes" && manage.can ? (
+        <HireQuotesPanel />
       ) : mode === "day" ? (
         <DayBoard branch={branch === "all" ? undefined : branch} timeZone={tz} />
       ) : (
@@ -192,10 +211,11 @@ function SpacesTable({
   list: ReturnType<typeof useFacilities>;
   onOpen: (f: FacilityView) => void;
 }) {
+  const openedAt = useNow();
   const t = useT();
   const academyZone = useAcademyDefaults().timezone;
   const today = weekdayOf(
-    localDateOf(new Date().toISOString(), list.data?.branches[0]?.timeZone ?? academyZone),
+    localDateOf(new Date(openedAt).toISOString(), list.data?.branches[0]?.timeZone ?? academyZone),
   );
   const resource = useResource<FacilityView>({
     noun: "facility",
@@ -305,6 +325,7 @@ function SpacesTable({
       getRowId={(f) => f.resource.id}
       pageSize={100}
       resource={resource}
+      // Single-row only (ACA-1221): a facility only opens; there is nothing to do in bulk.
       rowActions={[{ id: "open", label: t("console.rest.facilities.open"), onAction: onOpen }]}
       searchPlaceholder={t("console.rest.facilities.search")}
       onView={onOpen}
@@ -363,7 +384,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
         <div className="type-small flex flex-wrap gap-3 text-muted" aria-hidden>
           {(["session", "hold", "hire", "maintenance", "blackout"] as const).map((k) => (
             <span key={k} className="flex items-center gap-1.5">
-              <span className={clsx("inline-block size-3 rounded-sm border", ITEM_TONE[k])} />
+              <Mark className={clsx("inline-block size-3 border", ITEM_TONE[k])} />
               {t(`console.rest.facilities.item.${k}`)}
             </span>
           ))}
@@ -423,7 +444,7 @@ function DayBoard({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string
                         <span
                           key={`${it.id}:${row.facility.resourceId}`}
                           className={clsx(
-                            "absolute inset-y-1 truncate rounded-sm border-s-[3px] px-1.5 text-[11px] leading-8",
+                            "absolute inset-y-1 truncate rounded-control border-s-[3px] px-1.5 text-[11px] leading-8",
                             ITEM_TONE[it.kind],
                             inherited && "opacity-50",
                           )}
@@ -460,15 +481,16 @@ const RANGES: readonly { id: RangeId; from: number; to: number }[] = [
 ];
 
 function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: string }) {
+  const openedAt = useNow();
   const t = useT();
   const [preset, setPreset] = useState<RangeId>("last30");
   const range = useMemo(() => {
-    const today = localDateOf(new Date().toISOString(), timeZone);
+    const today = localDateOf(new Date(openedAt).toISOString(), timeZone);
     const shift = (d: number) =>
       new Date(Date.parse(`${today}T12:00:00Z`) + d * DAY).toISOString().slice(0, 10);
     const p = RANGES.find((r) => r.id === preset)!;
     return { from: shift(p.from), to: shift(p.to) };
-  }, [preset, timeZone]);
+  }, [openedAt, preset, timeZone]);
   const u = useFacilityUtilisation({ ...range, ...(branch ? { branchScopeId: branch } : {}) });
   const rows = useMemo(
     () =>
@@ -554,15 +576,13 @@ function Utilisation({ branch, timeZone }: { branch?: Id<"scope">; timeZone: str
                 header: t("console.rest.facilities.col.used"),
                 cell: (r) => (
                   <div className="flex items-center gap-2">
-                    <div
-                      aria-hidden
-                      className="h-2 w-24 overflow-hidden rounded-full bg-surface-secondary"
-                    >
-                      <div
-                        className="h-full rounded-full bg-accent"
-                        style={{ width: `${Math.min(100, r.utilisation * 100)}%` }}
-                      />
-                    </div>
+                    <FillMeter
+                      className="w-24"
+                      label={t("console.rest.facilities.usedLabel", { space: r.name })}
+                      max={1}
+                      value={r.utilisation}
+                      valueText={percentOf(r.utilisation)}
+                    />
                     <span className="type-data tabular-nums">{percentOf(r.utilisation)}</span>
                   </div>
                 ),

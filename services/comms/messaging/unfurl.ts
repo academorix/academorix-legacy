@@ -18,6 +18,7 @@ import { files } from "~encore/clients";
 import { authAs } from "../../lib/synthetic-auth";
 import { unfurlCache, type UnfurlCacheEntry } from "./cache";
 import { EditRow, LinkRow, MemberRow, MessageRow } from "./entities";
+import { asAcademy, reachedMembers } from "./own-member";
 import { messagingUnfurl, type MessagingUnfurlV1 } from "./events";
 import { announceThreadEvent } from "./fanout";
 import { getOrm } from "./orm";
@@ -240,7 +241,8 @@ export async function unfurlMessage(
       sender: m.senderUserId as string,
       retainUntil: m.retainUntil,
       existing: existing.map((l) => ({ url: l.url, image: l.imageFileId as string | null })),
-      memberIds: members.map((x) => x.userId as string),
+      // G-1: a stored athlete login under 13 gets no preview image grant and no frame.
+      memberIds: await reachedMembers(members, asAcademy(job.tenantId)),
     };
   });
   if (!state) return { links: 0 };

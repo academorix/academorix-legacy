@@ -81,12 +81,19 @@ export function linkColors(hex: string): { light: string; dark: string } {
   };
 }
 
+/*
+ * The Academorix button (ACA-2432, CTO 26 Nov): the brand's dark ink with the brand kit's white
+ * label and a thin lime keyline. A lime fill with a dark label was washed out by clients that
+ * recolour mail themselves (light text on a darker lime, about 2.5:1 under the forced-dark model);
+ * ink and chalk are near-black and near-white, so a lightness flip keeps them apart (about 18:1),
+ * and the lime keyline carries the brand and outlines the button on a dark card.
+ */
 export const ACADEMORIX_BRAND: EmailBrand = {
   band: color.night,
   bandForeground: color.chalk,
-  accent: color.volt,
-  accentForeground: color.graphite,
-  accentBorder: color.graphite,
+  accent: color.ink,
+  accentForeground: color.chalk,
+  accentBorder: color.volt,
   // Volt-700 is a shade short of 4.5:1 inside the note box, so the link is that shade deeper.
   link: linkColors(color.volt700).light,
   soft: color.volt100,
@@ -94,8 +101,8 @@ export const ACADEMORIX_BRAND: EmailBrand = {
   dark: {
     band: color.night,
     bandForeground: color.chalk,
-    accent: color.volt,
-    accentForeground: color.graphite,
+    accent: color.ink,
+    accentForeground: color.chalk,
     accentBorder: color.volt,
     link: linkColors(color.volt).dark,
     soft: dark.accentSoft,
@@ -129,12 +136,13 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
   const pick = (v: string | undefined, fallback: string) =>
     v && HEX.test(v) ? v.toLowerCase() : fallback;
   const band = brandSurface(pick(palette.band, ACADEMORIX_BRAND.band));
-  const rawAccent = pick(palette.accent, ACADEMORIX_BRAND.accent);
-  // The Academorix volt keeps its own pair (graphite label and keyline): the brand kit's button.
-  const button =
-    rawAccent === ACADEMORIX_BRAND.accent
-      ? { ground: rawAccent, text: ACADEMORIX_BRAND.accentForeground }
-      : brandSurface(rawAccent);
+  // The colour the palette names for its button (Academorix volt when it names none usable).
+  const rawAccent = pick(palette.accent, color.volt);
+  // Academorix's own colour gets Academorix's button: ink, chalk label, lime keyline.
+  const academorix = rawAccent === color.volt || rawAccent === ACADEMORIX_BRAND.accent;
+  const button = academorix
+    ? { ground: ACADEMORIX_BRAND.accent, text: ACADEMORIX_BRAND.accentForeground }
+    : brandSurface(rawAccent);
   const { light: link, dark: darkLink } = linkColors(pick(palette.link, color.volt700));
   // The soft pair: the colour washed into the card, with a shade of it that reads on the wash.
   const soft = mix(rawAccent, color.surface, 0.88);
@@ -147,8 +155,11 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
   };
   return {
     ...shared,
-    accentBorder:
-      contrast(button.ground, color.surface) >= FILL_CONTRAST ? button.ground : button.text,
+    accentBorder: academorix
+      ? ACADEMORIX_BRAND.accentBorder
+      : contrast(button.ground, color.surface) >= FILL_CONTRAST
+        ? button.ground
+        : button.text,
     link,
     soft,
     softForeground: shade(
@@ -159,8 +170,11 @@ export function brandOf(palette: EmailPalette | null | undefined): EmailBrand {
     dark: {
       ...shared,
       // On the dark card a dark fill would vanish: outline it in the academy's light shade.
-      accentBorder:
-        contrast(button.ground, dark.surfaceSecondary) >= FILL_CONTRAST ? button.ground : darkLink,
+      accentBorder: academorix
+        ? ACADEMORIX_BRAND.dark.accentBorder
+        : contrast(button.ground, dark.surfaceSecondary) >= FILL_CONTRAST
+          ? button.ground
+          : darkLink,
       link: darkLink,
       soft: darkSoft,
       softForeground: shade(rawAccent, WHITE, (c) => contrast(c, darkSoft) >= TEXT_CONTRAST),
@@ -176,6 +190,8 @@ const ctx =
     : null;
 
 const rtlCtx = typeof React.createContext === "function" ? React.createContext(false) : null;
+/** Whether headings are upright (a script with no italic: Arabic, Urdu, Persian, Hindi, Bengali, Malayalam, Chinese). */
+const uprightCtx = typeof React.createContext === "function" ? React.createContext(false) : null;
 
 /**
  * Provides the sender's brand and the reading direction to the parts below; renders the children
@@ -184,17 +200,24 @@ const rtlCtx = typeof React.createContext === "function" ? React.createContext(f
 export function BrandProvider({
   value,
   rtl = false,
+  upright = rtl,
   children,
 }: {
   value: EmailBrand;
   rtl?: boolean;
+  /** Headings upright (default: when the language reads right to left). */
+  upright?: boolean;
   children: React.ReactNode;
 }) {
-  if (!ctx || !rtlCtx) return children;
+  if (!ctx || !rtlCtx || !uprightCtx) return children;
   return React.createElement(
     ctx.Provider,
     { value },
-    React.createElement(rtlCtx.Provider, { value: rtl }, children),
+    React.createElement(
+      rtlCtx.Provider,
+      { value: rtl },
+      React.createElement(uprightCtx.Provider, { value: upright }, children),
+    ),
   );
 }
 
@@ -202,8 +225,15 @@ function useFrameRtl(): boolean {
   return React.useContext(rtlCtx as React.Context<boolean>);
 }
 
-/** Whether the email reads right to left (Arabic). */
+/** Whether the email reads right to left (Arabic, Urdu, Persian). */
 export const useRtl: () => boolean = rtlCtx ? useFrameRtl : () => false;
+
+function useFrameUpright(): boolean {
+  return React.useContext(uprightCtx as React.Context<boolean>);
+}
+
+/** Whether headings are upright (no italic in the script). */
+export const useUpright: () => boolean = uprightCtx ? useFrameUpright : () => false;
 
 function useAcademyBrand(): EmailBrand {
   return React.useContext(ctx as React.Context<EmailBrand>);

@@ -1,14 +1,15 @@
 import { CloudOff } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Text } from "react-native";
 
-import { Icon } from "@/components/ui/icon";
+import { FeedbackAlert } from "@/components/ui/feedback-alert";
 import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useQueue } from "@/lib/queue-runtime";
 
 /**
- * Inline banner shown at the top of coach Today and the register screen when offline.
- * Renders nothing when online. Shows the offline status and the count of pending items.
+ * Inline banner shown at the top of coach Today and the register screen when offline: the family's
+ * warning `FeedbackAlert` (ui.md 5g.8). Renders nothing when online. Shows the offline status and the
+ * count of pending items; a screen reader hears it at once and again when the count changes.
  */
 export function OfflineBanner() {
   const online = useIsOnline();
@@ -20,26 +21,19 @@ export function OfflineBanner() {
   const count = pending.length;
 
   return (
-    <View
+    <FeedbackAlert
+      status="warning"
+      icon={CloudOff}
+      title={t("mobile.sync.offline.title")}
+      role="alert"
+      liveRegion="polite"
       testID="banner.offline"
-      accessible
-      accessibilityRole="alert"
-      accessibilityLiveRegion="polite"
       accessibilityLabel={`${t("mobile.sync.offline.title")}. ${t("mobile.sync.offline.body")}${count > 0 ? ` ${t("mobile.sync.waiting", { count })}` : ""}`}
-      className="flex-row items-center gap-3 rounded-md border border-warning bg-warning-soft p-4"
     >
-      <Icon as={CloudOff} size={20} color="warning-soft-foreground" />
-      <View className="flex-1 gap-1">
-        <Text className="font-body-bold text-base text-warning-soft-foreground">
-          {t("mobile.sync.offline.title")}
-        </Text>
-        <Text className="font-body text-sm text-foreground">{t("mobile.sync.offline.body")}</Text>
-        {count > 0 ? (
-          <Text className="font-body text-sm text-muted">
-            {t("mobile.sync.waiting", { count })}
-          </Text>
-        ) : null}
-      </View>
-    </View>
+      <Text className="font-body text-sm text-foreground">{t("mobile.sync.offline.body")}</Text>
+      {count > 0 ? (
+        <Text className="font-body text-sm text-muted">{t("mobile.sync.waiting", { count })}</Text>
+      ) : null}
+    </FeedbackAlert>
   );
 }

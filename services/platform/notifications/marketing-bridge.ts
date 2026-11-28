@@ -3,8 +3,9 @@ import {
   type MarketingChannel,
   type NotificationIntent,
 } from "@academorix/domain";
-import { renderEmail, type EmailLocale } from "@academorix/emails";
+import { emailLocale, renderEmail, type EmailLocale } from "@academorix/emails";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { api } from "encore.dev/api";
 import { people } from "~encore/clients";
 
@@ -18,14 +19,17 @@ import {
   deliverIntent,
   emailAcademy,
   emailRecipient,
+  marketingConsentOf,
   rememberTenant,
   smsCallbackUrl,
 } from "./core";
+import { linkContact } from "./contact-members";
 import { PushDeviceRow } from "./entities";
 import { getOrm } from "./orm";
 import { smsProvider } from "./providers/registry";
 import { ProviderError } from "./providers/sms";
 import { credentialsFor, loadSmsConfig } from "./sms-config";
+import { textSuppressed } from "./text-suppressions";
 
 /*
  * Internal endpoints marketing calls in its own flow (spec 048). The tenant is always the
@@ -34,6 +38,7 @@ import { credentialsFor, loadSmsConfig } from "./sms-config";
  *   syncMarketingConsent   keeps the second consent layer's read model (marketing_consents)
  *   deliverMarketing       hands recipient × channel intents (category `marketing`, one
  *                          dedupeKey per pair) to the pipeline and answers each decision
+ *   myMarketingConsentLayer  the CALLER's own channels opted in on this layer (in-app reads, R1-100)
  *   sendMarketingTest      a test send to the CALLER only — their own address, devices and
  *                          number, taken from their session, never from the request (2.4)
  */
@@ -76,6 +81,29 @@ export const syncMarketingConsent = api(
         }
       });
       return { applied };
+    }),
+);
+
+/**
+ * The caller's own opted-in channels on the second consent layer (marketing's in-app read checks
+ * both layers before it shows a banner or pop-up, R1-100). The user is the session's, never input.
+ */
+export const myMarketingConsentLayer = api(
+  {
+    expose: false,
+    auth: true,
+    method: "GET",
+    path: "/internal/notifications/marketing-consent/mine",
+  },
+  async (): Promise<{ optedIn: string[] }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const layer = await withTenant(await getOrm(), a, (em) => marketingConsentOf(em, a.userID));
+      return {
+        optedIn: Object.entries(layer)
+          .filter(([, on]) => on === true)
+          .map(([channel]) => channel),
+      };
     }),
 );
 
@@ -171,7 +199,7 @@ export const sendMarketingTest = api(
       const a = tenantCaller();
       const me = a.userID; // the caller — never a request field
       const academy = await academyOf(a.tenantID);
-      const locale: EmailLocale = req.locale === "ar" ? "ar" : req.locale === "ru" ? "ru" : "en";
+      const locale: EmailLocale = emailLocale(req.locale);
       const results: TestSendResultWire[] = [];
       for (const ch of req.channels) {
         if (!isMarketingChannel(ch)) continue;
@@ -269,6 +297,12 @@ export async function testOne(
     ).phones[0]?.phone;
     if (!phone)
       return { channel, status: "skipped" as const, note: "No mobile number on your profile" };
+    // No delivery row carries this number: the link lets the caller's erasure find a START /
+    // STOP row a reply to the test leaves (ACA-2211).
+    await linkContact(em, "sms", sha256Hex(phone), userId);
+    // Never to a number on the suppression list, a test included (ACA-2203).
+    if (await textSuppressed(em, "sms", phone))
+      return { channel, status: "skipped" as const, note: "This number replied STOP by SMS" };
     try {
       await smsProvider(cfg.provider).send(
         {

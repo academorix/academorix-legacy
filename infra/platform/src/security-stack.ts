@@ -14,16 +14,17 @@ import * as sns from "aws-cdk-lib/aws-sns";
 import * as subs from "aws-cdk-lib/aws-sns-subscriptions";
 import type { Construct } from "constructs";
 
-import { ALERTS_TOPIC_NAME, type PlatformConfig } from "./config.ts";
-import { logGroup, stackKey, tagAll } from "./constructs/common.ts";
+import { ALERTS_TOPIC_NAME, secretNames, type PlatformConfig } from "./config.ts";
+import { logGroup, ownerSecret, stackKey, tagAll } from "./constructs/common.ts";
 import { LogBucket, SecureBucket } from "./constructs/secure-bucket.ts";
 
 /*
  * The account's security baseline in the UAE region (ADR 0044 §4). Account-wide, one copy:
  *
- * - the alerts topic (`academorix-infra-alerts`, KMS-encrypted, the owner's email subscribed):
- *   every alarm and security event in me-central-1 lands here, including the upload-scan and
- *   ops stacks' (they address it by name);
+ * - the alerts topic (`academorix-infra-alerts`, KMS-encrypted): every alarm and security event in
+ *   me-central-1 lands here, including the upload-scan and ops stacks' (they address it by name).
+ *   It sends to Better Stack's Amazon CloudWatch integration once the owner filled its endpoint
+ *   (ACA-8), and to the alert email until then;
  * - CloudTrail: all regions, management events, log file validation, KMS-encrypted into a
  *   private bucket kept 400 days, mirrored to CloudWatch Logs for the CIS-style alarms below;
  * - IAM Access Analyzer (external access; free);
@@ -97,7 +98,26 @@ export class SecurityStack extends Stack {
       masterKey: key,
       enforceSSL: true,
     });
-    this.topic.addSubscription(new subs.EmailSubscription(c.alertEmail));
+    // AWS alarms reach the on-call through Better Stack's Amazon CloudWatch integration (CTO
+    // decision on ACA-8, 26 Nov): the topic subscribes the integration's HTTPS endpoint, which Better
+    // Stack confirms by itself, so no personal inbox has to confirm a subscription. The endpoint is
+    // an owner-filled secret (it carries the integration token); the template holds only a
+    // {{resolve:secretsmanager}} reference, never the value. Until the owner has filled it
+    // (ci-context.sh passes alerts.betterStack=true), the alert email stays subscribed, so an alarm
+    // never goes nowhere.
+    const betterStackEndpoint = ownerSecret(this, "BetterStackCloudWatchUrl", {
+      name: secretNames.alerts.betterStackCloudWatchUrl,
+      what: "the SNS endpoint URL of the Better Stack Amazon CloudWatch integration (https://…)",
+      key,
+      retain: true,
+    });
+    if (c.alerts.betterStack)
+      this.topic.addSubscription(
+        new subs.UrlSubscription(betterStackEndpoint.secretValue.unsafeUnwrap(), {
+          protocol: sns.SubscriptionProtocol.HTTPS,
+        }),
+      );
+    else this.topic.addSubscription(new subs.EmailSubscription(c.alertEmail));
     for (const service of ["events.amazonaws.com", "cloudwatch.amazonaws.com"])
       this.topic.addToResourcePolicy(
         new iam.PolicyStatement({
@@ -135,7 +155,7 @@ export class SecurityStack extends Stack {
         ],
       }).bucket;
       const trailLogs = logGroup(this, "TrailLogs", "/academorix/cloudtrail", 90, key, true);
-      new cloudtrail.Trail(this, "CloudTrail", {
+      void new cloudtrail.Trail(this, "CloudTrail", {
         trailName,
         bucket: trailBucket,
         encryptionKey: key,
@@ -182,11 +202,11 @@ export class SecurityStack extends Stack {
 
     // --- IAM Access Analyzer (one account analyzer per region; skipped when one already exists) ---
     if (c.security.accessAnalyzer)
-      new accessanalyzer.CfnAnalyzer(this, "AccessAnalyzer", {
+      void new accessanalyzer.CfnAnalyzer(this, "AccessAnalyzer", {
         analyzerName: "academorix-account",
         type: "ACCOUNT",
       });
-    new events.Rule(this, "AccessAnalyzerFindings", {
+    void new events.Rule(this, "AccessAnalyzerFindings", {
       description: "IAM Access Analyzer: a resource shared outside the account",
       eventPattern: {
         source: ["aws.access-analyzer"],
@@ -198,11 +218,11 @@ export class SecurityStack extends Stack {
 
     // --- GuardDuty threat detection -------------------------------------------------------------
     if (c.security.guardDutyDetector) {
-      new guardduty.CfnDetector(this, "GuardDuty", {
+      void new guardduty.CfnDetector(this, "GuardDuty", {
         enable: true,
         findingPublishingFrequency: "FIFTEEN_MINUTES",
       });
-      new events.Rule(this, "GuardDutyFindings", {
+      void new events.Rule(this, "GuardDutyFindings", {
         description: "GuardDuty findings, medium severity and up",
         eventPattern: {
           source: ["aws.guardduty"],
@@ -301,7 +321,7 @@ export class SecurityStack extends Stack {
         });
         rule.node.addDependency(recorder);
       }
-      new events.Rule(this, "ConfigNonCompliant", {
+      void new events.Rule(this, "ConfigNonCompliant", {
         description: "AWS Config: a resource turned NON_COMPLIANT",
         eventPattern: {
           source: ["aws.config"],

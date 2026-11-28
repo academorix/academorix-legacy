@@ -44,7 +44,6 @@
   .button:not(.button--icon-only) {
     height: 40px;
     font-size: 14px;
-    border-radius: var(--radius);
   }
   .button.button--sm:not(.button--icon-only) {
     height: 32px;
@@ -63,6 +62,45 @@
   .button.button--lg svg:not([data-slot="spinner"] svg, [data-slot="link-icon"] svg) {
     width: 18px;
     height: 18px;
+  }
+  /* phones AND touch screens: a touch target is 44 px (C9, ui 5g.10). It covers the library's buttons,
+     its tabs, its Pro segment and navbar items, its select triggers, the product bar's menu rows and its close buttons (the modal, drawer and alert dialog X and the stand-alone close
+     button), on a narrow screen and on a coarse pointer whatever the width (a tablet). The shared layer
+     carries no touch height yet; delete this block when it does. */
+  @media (max-width: 767px), (pointer: coarse) {
+    .button,
+    .tabs__tab,
+    .segment__item,
+    .navbar__item,
+    .select__trigger,
+    .lk-pbar-mi,
+    .close-button,
+    .modal__close-trigger,
+    .drawer__close-trigger,
+    .alert-dialog__close-trigger {
+      min-block-size: 44px;
+    }
+    .button.button--icon-only,
+    .close-button,
+    .modal__close-trigger,
+    .drawer__close-trigger,
+    .alert-dialog__close-trigger {
+      min-inline-size: 44px;
+    }
+  }
+}
+
+/* ── 2b · controls in one row share one height (L16, ui.md notice 18 Nov) ─────────────────────────────
+   The header's row (menu items 32, small buttons 32) and the footer's row (the theme switch group 32) are
+   small controls: the language and currency pickers beside them are 32 too, not the library's 36. On touch
+   the 44 px rule above takes over for all of them. */
+@layer components {
+  @media (min-width: 768px) and (pointer: fine) {
+    .ld-header-in .select__trigger,
+    footer .select__trigger {
+      height: 32px;
+      min-height: 0;
+    }
   }
 }
 
@@ -258,6 +296,11 @@ a:is(:hover, :focus-visible) .ld-more svg {
     0 8px 16px -4px color-mix(in oklch, var(--ink) 8%, transparent),
     0 24px 48px -12px color-mix(in oklch, var(--ink) 14%, transparent);
 }
+/* A captured lifted element (a generated screen whose root is itself a lk-lift) sits in the Lift
+   component, which already has the ring and the shadow: one border only (owner, 16 Nov, H4). */
+.lk-lift .axl .lk-lift {
+  box-shadow: none;
+}
 .lk-lift .ld-phoneframe .ld-phonebody {
   padding: 0;
   border-radius: inherit;
@@ -334,6 +377,16 @@ a:is(:hover, :focus-visible) .ld-more svg {
   border-start-start-radius: 0;
 }
 
+/* 6.6 a window inside the kit's browser frame carries no shadow of its own (ACA-1771). A captured window
+   drawn in the frame's screen (`.ld-screen`, kit/frames.tsx BrowserFrame / WindowFrame) is flush with it,
+   and the screen clips (`overflow: hidden`): the window's hairline ring and drop shadow were only ever
+   cut at the screen's edge. The frame outside carries the one edge and the one shadow. `!important`
+   because the generated sheets (live-shots.css, live-shots-box.css, frame-grounds.css after them) reach
+   the window through up to five classes and are never edited by hand (same reason as frame-edge.css). */
+.ld-screen .axl :is(.fr-window, .fr-browser) {
+  box-shadow: none !important;
+}
+
 /* ── 7 · anchors inside a live shot (kit/live-shot-html.ts) ─────────────────────────────────────────
    A shot's anchors are drawn as `<span data-a>` so a card that is one link can hold a screen without
    nesting anchors. These are the rules the console's CSS (live-shots.css, generated) has for `a`, at the
@@ -350,21 +403,7 @@ a:is(:hover, :focus-visible) .ld-more svg {
 .axl span.sp-sc:where([data-a]) {
   color: var(--foreground);
 }
-.axl
-  :is(.lr-index, .l6-sub)
-  span:where([data-a]):is(
-    .on,
-    .is-selected,
-    [aria-selected="true"],
-    [aria-current]:not([aria-current="false"]),
-    [aria-pressed="true"],
-    [aria-checked="true"]
-  ) {
-  background-color: var(--accent-soft);
-  color: var(--accent-soft-foreground);
-  font-weight: 600;
-  box-shadow: inset 3px 0 0 var(--mark);
-}
+/* The rail's current item (.lr-index, .l6-sub): the landing's one selected look, styles/land/selection.css (ACA-2286). */
 .axl
   .lr-anchors
   span:where([data-a]):is(
@@ -382,4 +421,48 @@ a:is(:hover, :focus-visible) .ld-more svg {
 .axl span:where([data-a]):is([disabled], [aria-disabled="true"], .is-off, .is-disabled) {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+/* A showcase band that bleeds off the page (`.mod-split-s.is-bleed`: the grey band with stacked cards,
+   or a dark captured stage) ends softly, never on a hard edge (owner via the CTO, 25 Nov: "any picture
+   shown cut must end softly"): its screen fades into the band's own ground over the last stretch at the
+   foot and at the page's inline end (the viewport edge it runs off; the left on a right-to-left page).
+   The same fade as land-clip's trays (`--ld-fade-to`, `--ld-fade-size`, the 62% stop), drawn inside the
+   screen's root so the ground token resolves in the screen's own theme, light and dark. A whole re-grab
+   replaces it; where nothing is cut the fade lies on the band and shows nothing. */
+.mod-split-s.is-bleed [data-ld-frame] > .axl::after {
+  --ld-fade-to: var(--surface-secondary);
+  --ld-fade-size: 12%;
+  content: "";
+  position: absolute;
+  inset: 0;
+  z-index: 60;
+  pointer-events: none;
+  --ld-fade-b: linear-gradient(
+    to top,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+  --ld-fade-r: linear-gradient(
+    to left,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+  background-image: var(--ld-fade-b, none), var(--ld-fade-r, none), var(--ld-fade-l, none);
+}
+/* the page runs right to left: the band runs off the left edge */
+[dir="rtl"] .mod-split-s.is-bleed [data-ld-frame] > .axl::after {
+  --ld-fade-r: none;
+  --ld-fade-l: linear-gradient(
+    to right,
+    var(--ld-fade-to),
+    color-mix(in oklab, var(--ld-fade-to) 62%, transparent) calc(var(--ld-fade-size) * 0.4),
+    transparent var(--ld-fade-size)
+  );
+}
+/* a stage captured dark has no grey band: its ground is the screen's own */
+.mod-split-s.is-bleed [data-ld-frame] > .axl.dark::after {
+  --ld-fade-to: var(--background);
 }

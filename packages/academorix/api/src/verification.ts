@@ -217,7 +217,196 @@ export interface VerificationUsageRow {
   sessions: number;
 }
 
+/*
+ * The academy requirement register (ACA-2444, board OpsRequirements): documents an academy sends for
+ * Stripe, the telecom regulator, its safety duty or Academorix, and the Ops reviewers' decisions.
+ * A reference (licence number …) is masked to its last 4 everywhere but the audited reveal; a
+ * document opens only through a 5-minute signed link, each opening audited.
+ */
+export const REQUIREMENT_DOCUMENT_KINDS = [
+  "trade_licence",
+  "proof_of_address",
+  "background_check",
+  "sms_sender_letter",
+] as const;
+export type RequirementDocumentKind = (typeof REQUIREMENT_DOCUMENT_KINDS)[number];
+
+export const REQUIREMENT_REQUESTERS = [
+  "stripe",
+  "telecom_regulator",
+  "safety",
+  "academorix",
+] as const;
+export type RequirementRequester = (typeof REQUIREMENT_REQUESTERS)[number];
+
+/** `asked`: Ops asked the academy for it and nothing was sent yet (not in the review queue). */
+export type RequirementReviewState =
+  | "asked"
+  | "submitted"
+  | "reupload_requested"
+  | "approved"
+  | "rejected"
+  | "escalated";
+
+/**
+ * What the academy sees: escalation is internal, so it reads `in_review`; `asked` is a document
+ * Academorix asked for that the academy has not sent yet.
+ */
+export type AcademyRequirementStatus =
+  | "asked"
+  | "in_review"
+  | "reupload_requested"
+  | "approved"
+  | "rejected";
+
+export const REQUIREMENT_DECISIONS = ["approve", "request_reupload", "reject", "escalate"] as const;
+export type RequirementDecisionAction = (typeof REQUIREMENT_DECISIONS)[number];
+
+/** One requirement as its academy's owners / admins see it. */
+export interface AcademyRequirement {
+  id: string;
+  kind: RequirementDocumentKind;
+  requester: RequirementRequester;
+  status: AcademyRequirementStatus;
+  /** The reviewer's reason for the academy, on `rejected` / `reupload_requested` only. */
+  reason: string | null;
+  /** Last 4 characters only. */
+  referenceMasked: string | null;
+  hasDocument: boolean;
+  sentAt: string | null;
+  decidedAt: string | null;
+  createdAt: string;
+}
+
+/** One row of the Ops requirement queue: ids, kinds, states and times. */
+export interface RequirementQueueItem {
+  id: string;
+  tenantId: string;
+  kind: RequirementDocumentKind;
+  requester: RequirementRequester;
+  state: RequirementReviewState;
+  referenceMasked: string | null;
+  hasDocument: boolean;
+  caseId: string | null;
+  sentAt: string | null;
+  createdAt: string;
+  updatedAt: string;
+  escalated: boolean;
+}
+
+export interface RequirementHistoryEntry {
+  id: string;
+  actorUserId: string;
+  actorKind: "reviewer" | "academy";
+  /** `ask`: a reviewer asked the academy for it; `submit`: the academy sent a document. */
+  action: "ask" | "submit" | RequirementDecisionAction;
+  /** Shown to the academy (reject / send again). */
+  academyReason: string | null;
+  /** The reviewer's typed reason: reviewers only. */
+  operatorReason: string | null;
+  stateBefore: RequirementReviewState | null;
+  stateAfter: RequirementReviewState;
+  decidedAt: string;
+}
+
+export interface RequirementReview extends RequirementQueueItem {
+  /** "What the academy sees", exactly as the academy's own read answers. */
+  academySees: { status: AcademyRequirementStatus; reason: string | null };
+  /** Oldest first: every submission and decision. */
+  history: RequirementHistoryEntry[];
+}
+
+/** One reviewer decision in the "Decided" view (ids and kinds only; no document). */
+export interface DecidedRequirement {
+  decisionId: string;
+  requirementId: string;
+  tenantId: string;
+  kind: RequirementDocumentKind;
+  requester: RequirementRequester;
+  action: "approve" | "request_reupload" | "reject";
+  actorUserId: string;
+  decidedAt: string;
+}
+
+export interface RequirementQueueFilter {
+  cursor?: string;
+  /** 1–100 (default 50). */
+  limit?: number;
+  /** Only escalated requirements (the senior reviewers' queue). */
+  escalated?: boolean;
+}
+
 export interface VerificationApi {
+  /** `GET /verification/requirements` — owner / admin: the academy's requirements, newest first. */
+  academyRequirements(): Promise<{ items: AcademyRequirement[] }>;
+  /**
+   * `POST /verification/requirements` — owner / admin send a `requirement_document` upload of
+   * their own for a kind (and requester; the kind's usual one when left out). It joins the
+   * requirement that was rejected or asked for again, or opens one.
+   */
+  submitRequirement(
+    input: Idempotent & {
+      kind: RequirementDocumentKind;
+      requester?: RequirementRequester;
+      fileId: string;
+      reference?: string;
+      caseId?: string;
+    },
+  ): Promise<AcademyRequirement>;
+  /** `GET /verification/review/requirements` — reviewer only (else `not_found`); oldest first. */
+  requirementQueue(
+    filter: RequirementQueueFilter,
+  ): Promise<{ items: RequirementQueueItem[]; nextCursor: string | null }>;
+  /** `GET /verification/review/requirements/:id` — reviewer only; every read is audited. */
+  requirementReview(id: string): Promise<RequirementReview>;
+  /**
+   * `POST /verification/review/requirements/:id/open` — a signed document link that expires
+   * within 5 minutes: a fresh second factor and a typed reason (never the reference); the opening
+   * is recorded in the academy's audit log and the operator trail (who, which, why). The answer is
+   * `no-store`: open it at once and never keep it.
+   */
+  openRequirementDocument(
+    input: Idempotent & { id: string; reason: string },
+  ): Promise<{ url: string; expiresAt: string; openingsToday: number }>;
+  /** `GET /verification/review/requirement-openings` — "Your openings today" (since 00:00 UTC). */
+  requirementOpenings(): Promise<{ count: number; since: string }>;
+  /**
+   * `POST /verification/review/requirements/:id/reveal` — the full reference, once: a fresh
+   * second factor and a typed reason; audited (who, when, why), never the value.
+   */
+  revealRequirementReference(
+    input: Idempotent & { id: string; reason: string },
+  ): Promise<{ reference: string }>;
+  /** `POST /verification/review/requirements/:id/decision` — step-up + reason; audited. */
+  decideRequirement(
+    input: Idempotent & {
+      id: string;
+      action: RequirementDecisionAction;
+      reason: string;
+      /** Required to reject or ask for a new upload: what the academy reads (10–500). */
+      academyReason?: string;
+    },
+  ): Promise<RequirementReview>;
+  /**
+   * `POST /verification/review/academies/:id/requirement-asks` — ask an academy for a document (reviewer only,
+   * step-up + reason; audited). The requirement opens as `asked`; its owners and admins get a
+   * notice naming the kind only. Refused while the same kind and requester is still open.
+   */
+  askRequirement(
+    input: Idempotent & {
+      /** The academy asked (in the path, as every Ops call on one academy). */
+      academyId: string;
+      kind: RequirementDocumentKind;
+      /** The kind's usual requester when left out. */
+      requester?: RequirementRequester;
+      reason: string;
+    },
+  ): Promise<RequirementReview>;
+  /** `GET /verification/review/requirement-decisions` — the "Decided" view, newest first. */
+  decidedRequirements(filter: {
+    cursor?: string;
+    limit?: number;
+  }): Promise<{ items: DecidedRequirement[]; nextCursor: string | null; total: number }>;
   /** `GET /verification/mine` — the caller's own checks in the active academy, newest first. */
   myVerificationChecks(): Promise<{ items: VerificationCaseSummary[] }>;
   /** `GET /verification/business` — owner / admin only. */

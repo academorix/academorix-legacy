@@ -155,6 +155,43 @@ describe("match video slot", () => {
     await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId });
   });
 
+  it("two uploads asked for one match at once leave one pending upload; the other's links fail (VD-4)", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("videoMatch");
+    const ask = () =>
+      files.requestVideoUpload({ ownerId, name: "m.mp4", mime: "video/mp4", sizeBytes: 10 }, as);
+    const ups = await Promise.all([ask(), ask(), ask()]);
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(FileRow, { ownerId }),
+    );
+    expect(rows).toHaveLength(1);
+    expect(rows[0]!.status).toBe("pending");
+    const kept = ups.find((u) => u.file.id === (rows[0]!.id as string))!;
+    for (const u of ups.filter((x) => x !== kept)) {
+      const token = u.parts[0]!.url.split("/").pop()!;
+      expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(404);
+    }
+    const token = kept.parts[0]!.url.split("/").pop()!;
+    expect((await storeUpload(token, "video/mp4", Buffer.alloc(10))).status).toBe(200);
+    await files.purgeMatchVideo({ tenantId: w.tenantId, ownerId });
+  });
+
+  it("two skill clips asked for one attempt at once leave one pending clip (VD-4)", async () => {
+    const as = { authData: w.headCoach };
+    const ownerId = newPublicId("skillAttempt");
+    const ask = () =>
+      files.requestSkillClipUpload(
+        { ownerId, name: "k.mp4", mime: "video/mp4", sizeBytes: 10 },
+        as,
+      );
+    await Promise.all([ask(), ask()]);
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.find(FileRow, { ownerId }),
+    );
+    expect(rows).toHaveLength(1);
+    await files.purgeSkillClip({ tenantId: w.tenantId, ownerId });
+  });
+
   it("a skill clip asked for again loses the parts of the pending one too", async () => {
     const ownerId = newPublicId("skillAttempt");
     const as = { authData: w.headCoach };
@@ -253,9 +290,13 @@ describe("match video slot", () => {
     ).toBe("invalid_argument");
   });
 
-  it("the real S3 seam refuses until the video DPIA is signed", () => {
-    expect(() => new S3MultipartVideoStorage().createUpload()).toThrow(
-      VIDEO_STORAGE_NOT_CONFIGURED,
-    );
+  it("the real S3 seam refuses until the video DPIA is signed (video-storage.test.ts has the full set)", async () => {
+    await expect(
+      new S3MultipartVideoStorage().createUpload({
+        objectKey: "k",
+        mime: "video/mp4",
+        sizeBytes: 10,
+      }),
+    ).rejects.toThrow(VIDEO_STORAGE_NOT_CONFIGURED);
   });
 });

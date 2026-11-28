@@ -15,7 +15,7 @@ import { Plus, TrashBin } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
@@ -39,12 +39,12 @@ function PropThumb({ prop }: { prop: StudioProp }) {
   return signed.data?.url ? (
     <img
       alt={t("console.studio.props.imageAlt", { name: prop.name })}
-      className="size-10 shrink-0 rounded-sm bg-surface-secondary object-contain"
+      className="size-10 shrink-0 rounded-control bg-surface-secondary object-contain"
       draggable={false}
       src={signed.data.url}
     />
   ) : (
-    <span aria-hidden className="size-10 shrink-0 rounded-sm bg-surface-secondary" />
+    <span aria-hidden className="size-10 shrink-0 rounded-control bg-surface-secondary" />
   );
 }
 

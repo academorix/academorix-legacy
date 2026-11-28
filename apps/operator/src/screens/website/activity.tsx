@@ -7,6 +7,7 @@ import type {
 } from "@academorix/api";
 import { useWebsiteActivity, useWebsiteFallbacks } from "@academorix/api/react";
 import { useDebounced } from "@academorix/logic/react";
+import { TagChip } from "@/components/tag-chip";
 import { OpsGrid } from "@/components/ops-grid";
 import {
   ArrowRotateRight,
@@ -267,10 +268,12 @@ function ActivityTabs({
           <Tabs.Tab id="fallback">
             {w("tabFallback")}
             {count > 0 ? (
-              <span className="ms-1 inline-flex items-center gap-1 rounded-full bg-warning-soft px-1.5 text-xs tabular-nums text-warning-soft-foreground">
-                <TriangleExclamation aria-hidden className="size-3" />
-                {count}
-              </span>
+              <ToneChip
+                className="ms-1"
+                icon={TriangleExclamation}
+                label={String(count)}
+                tone="warning"
+              />
             ) : null}
             <Tabs.Indicator />
           </Tabs.Tab>
@@ -365,49 +368,21 @@ function ChangesTab({
 
 type ActivityData = NonNullable<ReturnType<typeof useWebsiteActivity>["data"]>;
 
-function ChangesBody({
-  data,
-  filters,
-  cursor,
-  page,
-  isFetching,
-  onChange,
-  onClear,
-  onNext,
-  onPrevious,
-}: {
-  data: ActivityData;
-  filters: ActivityFilters;
-  cursor: string | null;
-  page: number;
-  isFetching: boolean;
-  onChange: (next: Partial<ActivityFilters>) => void;
-  onClear: () => void;
-  onNext: (cursor: string) => void;
-  onPrevious: () => void;
-}) {
-  const { w, when, names, who, text, formatLocale } = useActivityWords();
-  const [open, setOpen] = useState<WebsiteActivityEntry | null>(null);
+type ActivityWords = ReturnType<typeof useActivityWords>;
 
-  const actors = useMemo(() => {
-    const list = actorsIn(data.entries, names);
-    if (filters.actor && !list.some((a) => a.id === filters.actor)) {
-      list.push({ id: filters.actor, name: names[filters.actor] ?? filters.actor });
-    }
-    return list;
-  }, [data.entries, names, filters.actor]);
+interface ChangeColumnsInput extends Pick<ActivityWords, "w" | "when" | "who" | "text"> {
+  setOpen: (entry: WebsiteActivityEntry | null) => void;
+}
 
-  const exportCsv = () => {
-    const blob = new Blob([activityCsv(data.entries, names)], { type: "text/csv;charset=utf-8" });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement("a");
-    a.href = url;
-    a.download = "website-activity.csv";
-    a.click();
-    URL.revokeObjectURL(url);
-  };
-
-  const columns: DataGridColumn<WebsiteActivityEntry>[] = [
+/** The changes grid's columns. A module-level function, not a component's local: its cells are not components defined during render. */
+function changeColumns({
+  w,
+  when,
+  who,
+  text,
+  setOpen,
+}: ChangeColumnsInput): DataGridColumn<WebsiteActivityEntry>[] {
+  return [
     {
       id: "when",
       header: w("colWhen"),
@@ -424,11 +399,7 @@ function ChangesBody({
       id: "type",
       header: w("colType"),
       width: 120,
-      cell: (e) => (
-        <span className="rounded-control bg-surface-secondary px-1.5 py-0.5 text-xs font-medium">
-          {w(TYPE_KEY[e.type])}
-        </span>
-      ),
+      cell: (e) => <TagChip>{w(TYPE_KEY[e.type])}</TagChip>,
     },
     {
       id: "what",
@@ -483,6 +454,51 @@ function ChangesBody({
       ),
     },
   ];
+}
+
+function ChangesBody({
+  data,
+  filters,
+  cursor,
+  page,
+  isFetching,
+  onChange,
+  onClear,
+  onNext,
+  onPrevious,
+}: {
+  data: ActivityData;
+  filters: ActivityFilters;
+  cursor: string | null;
+  page: number;
+  isFetching: boolean;
+  onChange: (next: Partial<ActivityFilters>) => void;
+  onClear: () => void;
+  onNext: (cursor: string) => void;
+  onPrevious: () => void;
+}) {
+  const { w, when, names, who, text, formatLocale } = useActivityWords();
+  const [open, setOpen] = useState<WebsiteActivityEntry | null>(null);
+
+  const actors = useMemo(() => {
+    const list = actorsIn(data.entries, names);
+    if (filters.actor && !list.some((a) => a.id === filters.actor)) {
+      list.push({ id: filters.actor, name: names[filters.actor] ?? filters.actor });
+    }
+    return list;
+  }, [data.entries, names, filters.actor]);
+
+  const exportCsv = () => {
+    const blob = new Blob([activityCsv(data.entries, names)], { type: "text/csv;charset=utf-8" });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = url;
+    a.download = "website-activity.csv";
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const columns = changeColumns({ w, when, who, text, setOpen });
 
   const offset = cursorOffset(cursor);
   const range = rangeOf(offset, data.entries.length, data.matched);
@@ -689,47 +705,15 @@ function EntryDrawer({ entry, onClose }: { entry: WebsiteActivityEntry; onClose:
 /* Served from fallback                                                                       */
 /* ------------------------------------------------------------------------------------------ */
 
-function FallbackTab({
-  query,
-  tabs,
-}: {
-  query: ReturnType<typeof useWebsiteFallbacks>;
-  tabs: ReactNode;
-}) {
-  const { w, when } = useActivityWords();
-  const { langName } = useContentWords();
-
-  const items = useMemo(() => sortFallbacks(query.data?.items ?? []), [query.data]);
-
-  if (query.isPending)
-    return (
-      <div className="space-y-4">
-        <PageHeader title={w("title")} />
-        {tabs}
-        <Loading rows={5} />
-      </div>
-    );
-  if (query.isError && !query.data) {
-    return (
-      <div className="space-y-4">
-        <PageHeader title={w("title")} />
-        {tabs}
-        {isNoPermission(query.error) ? (
-          <NoAccess title={w("noAccessTitle")} />
-        ) : (
-          <ContentError
-            error={query.error}
-            what={w("fbTitle")}
-            onRetry={() => void query.refetch()}
-          />
-        )}
-      </div>
-    );
-  }
-  if (!query.data) return null;
-  const report = query.data;
-
-  const columns: DataGridColumn<WebsiteFallbackItem>[] = [
+/** The fallbacks grid's columns (module level, as `changeColumns`). */
+function fallbackColumns({
+  w,
+  when,
+  langName,
+}: Pick<ActivityWords, "w" | "when"> & {
+  langName: ReturnType<typeof useContentWords>["langName"];
+}): DataGridColumn<WebsiteFallbackItem>[] {
+  return [
     {
       id: "item",
       header: w("fbColItem"),
@@ -780,6 +764,49 @@ function FallbackTab({
       cell: (i) => <span className="tabular-nums">{i.hits}</span>,
     },
   ];
+}
+
+function FallbackTab({
+  query,
+  tabs,
+}: {
+  query: ReturnType<typeof useWebsiteFallbacks>;
+  tabs: ReactNode;
+}) {
+  const { w, when } = useActivityWords();
+  const { langName } = useContentWords();
+
+  const items = useMemo(() => sortFallbacks(query.data?.items ?? []), [query.data]);
+
+  if (query.isPending)
+    return (
+      <div className="space-y-4">
+        <PageHeader title={w("title")} />
+        {tabs}
+        <Loading rows={5} />
+      </div>
+    );
+  if (query.isError && !query.data) {
+    return (
+      <div className="space-y-4">
+        <PageHeader title={w("title")} />
+        {tabs}
+        {isNoPermission(query.error) ? (
+          <NoAccess title={w("noAccessTitle")} />
+        ) : (
+          <ContentError
+            error={query.error}
+            what={w("fbTitle")}
+            onRetry={() => void query.refetch()}
+          />
+        )}
+      </div>
+    );
+  }
+  if (!query.data) return null;
+  const report = query.data;
+
+  const columns = fallbackColumns({ w, when, langName });
 
   return (
     <div className="space-y-4">

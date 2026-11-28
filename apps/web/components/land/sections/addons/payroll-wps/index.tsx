@@ -3,16 +3,22 @@
  * LandAddOnDetailP1 / P2 and the three phone parts). Its own parts:
  *
  *   PayrollHero    paper stage with the brand tick rows; four payslips fan out of one pile and the
- *                  "WPS file ready" stamp presses in, 14 rolling up. Plays once, rests.
+ *                  "WPS file ready" stamp presses in, 14 rolling up. Loops while on screen, resting
+ *                  between plays (`LoopStage`; the number rolls once).
  *   PayrollRun     the lime stage, "One pay run, four moves": a pay run card rides a four-station
  *                  track (across on desktop, down on a phone), the track fills, each station turns on
  *                  as the card reaches it, the state chip changes, the audit card appears under
- *                  Exported. Plays once when it comes into view, rests on Paid.
+ *                  Exported. Loops while on screen (`LoopStage` on the flow, scoped to the section so
+ *                  the audit card plays with it), resting on Paid between plays.
  *   PayrollLedger  the November ledger with masked bank lines and the earlier runs. Does not move.
+ *                  A picture that answers a press (ui.md "Frames", `kit/example-picture`): a
+ *                  person's name opens their pay line in the picture's drawer, an earlier run opens
+ *                  its run; local state only, closed again after 20 s untouched.
  *
  * The shared parts (needs, price by plan, questions, related, the closing band) are in `../shared`.
  * All CSS is `styles/land/addons.css`, prefixed `.ao-pw-`; the motion rules there start from
- * `[data-in]` (the kit's runtime sets it once, when the section is in view) and only exist while
+ * `[data-in]` (the kit's runtime sets it once, when the section is in view; `LoopStage` replays the
+ * demos while they are on screen, ui.md 5g.11 "In view") and only exist while
  * `html[data-motion-ready]` is set, so reduced motion, no JavaScript and the first paint show the
  * settled end state. Read `../README.md` for the pattern.
  */
@@ -27,6 +33,9 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head, Status } from "../../../kit/base";
+import { ExampleRow } from "../../../kit/example-controls";
+import { ExamplePicture } from "../../../kit/example-picture";
+import { LoopStage } from "../../../kit/loop-stage";
 import { Roll } from "../../../kit/motion";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
@@ -42,7 +51,7 @@ export function PayrollHero({ section: s, site }: SectionProps<AoPayrollHeroSect
   const count = s.stamp.people;
   return (
     <AddOnHeroShell bg={<span className="ao-pw-ticks" />} section={s} site={site}>
-      <div aria-label={s.alt} className="ao-pw-fanbox" role="img">
+      <LoopStage aria-label={s.alt} className="ao-pw-fanbox" every={5500} role="img">
         <div aria-hidden="true" className="contents">
           {s.payslips.map((p, i) => (
             <div
@@ -92,7 +101,7 @@ export function PayrollHero({ section: s, site }: SectionProps<AoPayrollHeroSect
             </span>
           </div>
         </div>
-      </div>
+      </LoopStage>
     </AddOnHeroShell>
   );
 }
@@ -117,7 +126,7 @@ function RunFace({
       </span>
       <b className="ao-pw-t1">{run.title}</b>
       <span className="ao-pw-mu">
-        {run.people} {run.peopleWord} · {run.net} net
+        {run.people} {run.peopleWord} · {run.net} {run.netWord}
       </span>
       <span className="ao-pw-bk">
         <Lock aria-hidden="true" />
@@ -140,7 +149,7 @@ export function PayrollRun({ section: s }: SectionProps<AoPayrollRunSection>) {
     >
       <div className="ld-wrap">
         <Head eyebrow={s.label} id={id} mark={s.titleMark} title={s.title ?? ""} />
-        <div className="ao-pw-flow">
+        <LoopStage className="ao-pw-flow" every={7000} scope=".ao-pw-volt">
           <div aria-label={s.alt} className="ao-pw-rail" role="img">
             <div aria-hidden="true" className="contents">
               {/* The run at each station before it gets there: a dashed place for it. */}
@@ -167,7 +176,8 @@ export function PayrollRun({ section: s }: SectionProps<AoPayrollRunSection>) {
                 </span>
                 <b className="ao-pw-t1">{s.run.title}</b>
                 <span className="ao-pw-mu">
-                  <Roll value={String(s.run.people)} /> {s.run.peopleWord} · {s.run.net} net
+                  <Roll value={String(s.run.people)} /> {s.run.peopleWord} · {s.run.net}{" "}
+                  {s.run.netWord}
                 </span>
                 <span className="ao-pw-bk">
                   <Lock aria-hidden="true" />
@@ -196,7 +206,7 @@ export function PayrollRun({ section: s }: SectionProps<AoPayrollRunSection>) {
               </li>
             ))}
           </ol>
-        </div>
+        </LoopStage>
         <div aria-label={s.auditAlt} className="ao-pw-audit dark" role="group">
           <span className="ao-pw-au-l">
             <span className="ao-pw-au-hd">
@@ -239,89 +249,139 @@ export function PayrollLedger({ section: s }: SectionProps<AoPayrollLedgerSectio
             </ul>
           </div>
         </div>
-        <div className="ao-pw-ledger">
-          <table>
-            <caption className="sr-only">{s.alt}</caption>
-            <thead>
-              <tr>
-                <th scope="col">{c.person}</th>
-                <th className="r c-base" scope="col">
-                  {c.base}
-                </th>
-                <th className="r c-sess" scope="col">
-                  {c.session}
-                </th>
-                <th className="r c-ded" scope="col">
-                  {c.deductions}
-                </th>
-                <th className="r" scope="col">
-                  {c.net}
-                </th>
-                <th className="c-bank" scope="col">
-                  {c.bank}
-                </th>
-              </tr>
-            </thead>
-            <tbody>
-              {s.rows.map((r) => (
-                <tr key={r.name}>
-                  <th scope="row">
-                    <span className="who">
-                      <span aria-hidden="true" className="ao-pw-av">
-                        {r.initials}
-                      </span>
-                      <span>
-                        <b>{r.name}</b>
-                        <small>{r.role}</small>
-                      </span>
-                    </span>
+        <ExamplePicture className="rounded-(--radius-lg)" label={s.alt}>
+          <div className="ao-pw-ledger">
+            <table>
+              <caption className="sr-only">{s.alt}</caption>
+              <thead>
+                <tr>
+                  <th scope="col">{c.person}</th>
+                  <th className="r c-base" scope="col">
+                    {c.base}
                   </th>
-                  <td className="r c-base">{r.base}</td>
-                  <td className="r c-sess">
-                    {r.session}
-                    {r.sessionNote ? <small>{r.sessionNote}</small> : null}
-                  </td>
-                  <td className="r c-ded">{r.deductions}</td>
-                  <td className="r">
-                    <b>{r.net}</b>
-                  </td>
+                  <th className="r c-sess" scope="col">
+                    {c.session}
+                  </th>
+                  <th className="r c-ded" scope="col">
+                    {c.deductions}
+                  </th>
+                  <th className="r" scope="col">
+                    {c.net}
+                  </th>
+                  <th className="c-bank" scope="col">
+                    {c.bank}
+                  </th>
+                </tr>
+              </thead>
+              <tbody>
+                {s.rows.map((r) => (
+                  <tr key={r.name}>
+                    <th scope="row">
+                      <ExampleRow
+                        className="who rounded-(--radius)"
+                        detail={
+                          <>
+                            <p className="text-muted">{r.role}</p>
+                            <dl>
+                              <dt>{c.base}</dt>
+                              <dd>{r.base}</dd>
+                              <dt>{c.session}</dt>
+                              <dd>
+                                {r.session}
+                                {r.sessionNote ? <small>{r.sessionNote}</small> : null}
+                              </dd>
+                              <dt>{c.deductions}</dt>
+                              <dd>{r.deductions}</dd>
+                              <dt>{c.net}</dt>
+                              <dd>
+                                <b>{r.net}</b>
+                              </dd>
+                              <dt>{c.bank}</dt>
+                              <dd>
+                                <span className="font-mono">{r.bank}</span>
+                                <small className="block text-muted">{r.mol}</small>
+                              </dd>
+                            </dl>
+                          </>
+                        }
+                        style={{ margin: "-6px -8px", padding: "6px 8px" }}
+                        title={r.name}
+                      >
+                        <span aria-hidden="true" className="ao-pw-av">
+                          {r.initials}
+                        </span>
+                        <span>
+                          <b>{r.name}</b>
+                          <small>{r.role}</small>
+                        </span>
+                      </ExampleRow>
+                    </th>
+                    <td className="r c-base">{r.base}</td>
+                    <td className="r c-sess">
+                      {r.session}
+                      {r.sessionNote ? <small>{r.sessionNote}</small> : null}
+                    </td>
+                    <td className="r c-ded">{r.deductions}</td>
+                    <td className="r">
+                      <b>{r.net}</b>
+                    </td>
+                    <td className="c-bank">
+                      <span className="mono">{r.bank}</span>
+                      <small>{r.mol}</small>
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+              <tfoot>
+                <tr>
+                  <th scope="row">
+                    {s.total.label}
+                    <small>{s.total.note}</small>
+                  </th>
+                  <td className="c-base" />
+                  <td className="c-sess" />
+                  <td className="r c-ded">{s.total.deductions}</td>
+                  <td className="r">{s.total.net}</td>
                   <td className="c-bank">
-                    <span className="mono">{r.bank}</span>
-                    <small>{r.mol}</small>
+                    <small>{s.total.gross}</small>
                   </td>
                 </tr>
-              ))}
-            </tbody>
-            <tfoot>
-              <tr>
-                <th scope="row">
-                  {s.total.label}
-                  <small>{s.total.note}</small>
-                </th>
-                <td className="c-base" />
-                <td className="c-sess" />
-                <td className="r c-ded">{s.total.deductions}</td>
-                <td className="r">{s.total.net}</td>
-                <td className="c-bank">
-                  <small>{s.total.gross}</small>
-                </td>
-              </tr>
-            </tfoot>
-          </table>
-        </div>
-        <ul className="ao-pw-runs">
-          {s.runs.map((r) => (
-            <li key={r.id}>
-              <span className="a">
-                <span className="id">{r.id}</span>
-                <Status kind="ok">{r.paid}</Status>
-              </span>
-              <span className="n">{r.net}</span>
-              <small>{r.period}</small>
-              <small>{r.file}</small>
-            </li>
-          ))}
-        </ul>
+              </tfoot>
+            </table>
+          </div>
+          <ul className="ao-pw-runs">
+            {s.runs.map((r) => (
+              <li key={r.id}>
+                <ExampleRow
+                  className="flex flex-col gap-1 rounded-[inherit]"
+                  detail={
+                    <>
+                      <Status kind="ok">{r.paid}</Status>
+                      <dl>
+                        <dt>{c.net}</dt>
+                        <dd>
+                          <b>{r.net}</b>
+                        </dd>
+                      </dl>
+                      <p>{r.period}</p>
+                      <p className="font-mono">{r.file}</p>
+                    </>
+                  }
+                  style={{ margin: "-14px -18px", padding: "14px 18px" }}
+                  title={r.id}
+                >
+                  <span className="a">
+                    <span className="id">{r.id}</span>
+                    <Status kind="ok">{r.paid}</Status>
+                  </span>
+                  <span className="n">{r.net}</span>
+                  <small>{r.period}</small>
+                  <small>{r.file}</small>
+                </ExampleRow>
+              </li>
+            ))}
+          </ul>
+        </ExamplePicture>
       </div>
     </section>
   );

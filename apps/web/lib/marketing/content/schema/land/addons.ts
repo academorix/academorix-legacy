@@ -181,6 +181,7 @@ export interface AoPayrollRunSection extends AoPayrollBase {
     people: number;
     peopleWord: string;
     net: string;
+    netWord: string;
     bankLine: string;
     payslip: string;
   };

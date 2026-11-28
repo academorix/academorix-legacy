@@ -299,8 +299,8 @@ export const websiteFallbacks = api(
     }),
 );
 
-/** More distinct (kind, path) rows than this in one day count under `/other` (a flood cannot grow the table). */
-const MAX_PATHS_PER_DAY = 300;
+/** More distinct (path, locale) rows than this per kind in one day count under `/other` (a flood cannot grow the table; the unit is a row, so one path in two languages is two). */
+const MAX_ROWS_PER_DAY = 300;
 
 /**
  * The landing says it served something from a fallback (the code price book, the last known places left,
@@ -334,7 +334,7 @@ export const publicWebsiteFallbackReport = api(
           `SELECT count(*)::int AS n FROM website_content_counts WHERE kind = ? AND path = ? AND locale = ? AND day = current_date`,
           [kind, path, locale],
         );
-        const at = exists[0]!.n === 0 && known[0]!.n >= MAX_PATHS_PER_DAY ? "/other" : path;
+        const at = exists[0]!.n === 0 && known[0]!.n >= MAX_ROWS_PER_DAY ? "/other" : path;
         return em.execute<{ hits: number; day: string }[]>(
           `INSERT INTO website_content_counts (kind, path, locale, day, hits, first_at, last_at)
            VALUES (?, ?, ?, current_date, 1, now(), now())

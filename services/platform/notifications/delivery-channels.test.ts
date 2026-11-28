@@ -1,4 +1,5 @@
 import { newPublicId, withTenant } from "@academorix/db";
+import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { notifications, people } from "~encore/clients";
 
@@ -32,6 +33,7 @@ interface Call {
 }
 let calls: Call[] = [];
 let failNext: { code: number; status: number } | null = null;
+let wamidSeq = 0;
 function fakeMeta() {
   calls = [];
   setProviderFetchForTests(async (url, init) => {
@@ -41,7 +43,9 @@ function fakeMeta() {
       failNext = null;
       return new Response(JSON.stringify({ error: { code: f.code } }), { status: f.status });
     }
-    return new Response(JSON.stringify({ messages: [{ id: `wamid.${calls.length}` }] }), {
+    // Unique across tests: a status callback finds its delivery by this id, and two deliveries
+    // dispatched in different tests must not share one.
+    return new Response(JSON.stringify({ messages: [{ id: `wamid.test${++wamidSeq}` }] }), {
       status: 200,
     });
   });
@@ -81,11 +85,20 @@ const inbound = (from: string, text: string) =>
 
 let W: TestWorld;
 let guardian: string;
+/*
+ * This file's guardian has a number of its own. The `draft()` fixture number is every test world's
+ * guardian, and a WhatsApp STOP acts in every academy: on the shared number another suite's academy
+ * that messaged it would confirm too, and this file's STOP would stop that suite's sends.
+ */
+const GUARDIAN_PHONE = "+971 50 444 7001";
+const GUARDIAN_WA = "971504447001";
 
 beforeAll(async () => {
   W = await buildTestWorld("dlv");
-  guardian = (await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk }))
-    .guardians[0]!.userId;
+  const body = draft(W.teams.u10.id);
+  body.guardians = [{ ...body.guardians[0]!, phone: GUARDIAN_PHONE }];
+  guardian = (await people.createAthlete(body as never, { authData: W.frontDesk })).guardians[0]!
+    .userId;
   await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
     rememberTenant(em, W.tenantId),
   );
@@ -396,6 +409,97 @@ describe("WhatsApp Cloud API port (S.70)", () => {
     ).toBe(401);
   });
 
+  it("a STOP holds after the contact row was deleted (upsert, like the SMS STOP), also for a co-holder who was never messaged; START lifts it", async () => {
+    setWhatsAppForTests(WA);
+    fakeMeta();
+    const id = await seedDelivery("whatsapp");
+    await dispatchDue(W.tenantId, { deliveryId: id });
+    const { toHash } = await deliveryRow(id);
+    expect(toHash).toHaveLength(64);
+    const contact = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.execute<{ opted_out_at: Date | null; last_outbound_at: Date | null }[]>(
+          `SELECT opted_out_at, last_outbound_at FROM whatsapp_contacts
+            WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+          [toHash],
+        ),
+      );
+    expect(await contact()).toHaveLength(1);
+    // The row is gone (a purge, a restore, a manual clean-up): the delivery still names the number.
+    await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `DELETE FROM whatsapp_contacts
+          WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+        [toHash],
+      ),
+    );
+    expect(await contact()).toHaveLength(0);
+    const before = calls.length;
+    expect((await handleWhatsAppWebhook(inbound(GUARDIAN_WA, "STOP"))).status).toBe(200);
+    const [stopped] = await contact();
+    expect(stopped?.opted_out_at).not.toBeNull();
+    expect(calls.length).toBe(before + 1); // the one confirmation, in the academy's name
+    const again = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+      sendWhatsApp(em, {
+        to: `+${GUARDIAN_WA}`,
+        text: "Training at 6",
+        academyName: "Elite",
+        locale: "en",
+        callbackData: W.tenantId,
+      }),
+    );
+    expect(again.outcome.status).toBe("skipped");
+    expect(calls.length).toBe(before + 1);
+    await handleWhatsAppWebhook(inbound(GUARDIAN_WA, "START"));
+    expect((await contact())[0]?.opted_out_at).toBeNull();
+    // The number two guardians share: the one who was messaged is erased (no row, no delivery
+    // carries the hash any more) and the co-holder has not been messaged yet. The phone's STOP
+    // is still recorded, with no confirmation from an academy that no longer holds the number,
+    // and the send to the co-holder is refused until START.
+    const shared = "+971509990000";
+    const sharedHash = sha256Hex(shared);
+    const sharedRow = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        em.execute<{ opted_out_at: Date | null }[]>(
+          `SELECT opted_out_at FROM whatsapp_contacts
+            WHERE to_hash = ? AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid`,
+          [sharedHash],
+        ),
+      );
+    const toCoHolder = async () =>
+      withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
+        sendWhatsApp(em, {
+          to: shared,
+          text: "Training at 6",
+          academyName: "Elite",
+          locale: "en",
+          callbackData: W.tenantId,
+        }),
+      );
+    expect(await sharedRow()).toHaveLength(0);
+    const beforeShared = calls.length;
+    expect((await handleWhatsAppWebhook(inbound("971509990000", "STOP"))).status).toBe(200);
+    expect((await sharedRow())[0]?.opted_out_at).not.toBeNull();
+    expect(calls.length).toBe(beforeShared);
+    expect((await toCoHolder()).outcome.status).toBe("skipped");
+    expect(calls.length).toBe(beforeShared);
+    await handleWhatsAppWebhook(inbound("971509990000", "START"));
+    expect((await sharedRow())[0]?.opted_out_at).toBeNull();
+    // A second STOP: the row the first one wrote is not a message this academy sent.
+    expect((await handleWhatsAppWebhook(inbound("971509990000", "STOP"))).status).toBe(200);
+    expect((await sharedRow())[0]?.opted_out_at).not.toBeNull();
+    expect(calls.length).toBe(beforeShared);
+    expect((await toCoHolder()).outcome.status).toBe("skipped");
+    await handleWhatsAppWebhook(inbound("971509990000", "START"));
+    expect((await sharedRow())[0]?.opted_out_at).toBeNull();
+    expect((await toCoHolder()).outcome.status).toBe("sent");
+    // Now it has messaged the number: a STOP is confirmed once, in its name.
+    expect((await handleWhatsAppWebhook(inbound("971509990000", "STOP"))).status).toBe(200);
+    expect(calls.length).toBe(beforeShared + 2);
+    expect(calls.at(-1)!.body).toMatchObject({ type: "text", to: "971509990000" });
+    await handleWhatsAppWebhook(inbound("971509990000", "START"));
+  });
+
   it("delivers a queued WhatsApp notification and applies signed status callbacks", async () => {
     setWhatsAppForTests(WA);
     fakeMeta();
@@ -409,7 +513,7 @@ describe("WhatsApp Cloud API port (S.70)", () => {
     });
     expect(sent.toHash).toHaveLength(64);
     expect(calls[0]!.body).toMatchObject({
-      to: "971501112222",
+      to: GUARDIAN_WA,
       biz_opaque_callback_data: `${W.tenantId}:${id}`,
     });
     const status = (s: string) =>

@@ -2,14 +2,15 @@
  * computeTheme: Tenant Theme Input + Appearance Preference → Theme Output. Pure.
  *
  * Layer order (design): baseline → tenant (accent family, academy accent, tinted neutrals,
- * radius, font) → user preset (surfaces | fields | default | accent | focus | link only) →
+ * radius, font) → chart accent (the academy's accent, kept) → user preset (accent | focus | link
+ * only, ACA-2372) →
  * locked semantics → contrast gate. Mode is resolved by the renderer from the output's
  * `light` / `dark` maps and `mode`.
  */
 
-import { formatOklch, toOklch, type Oklch } from "./color";
+import { contrastRatio, formatOklch, toOklch, type Oklch } from "./color";
 import { adjustStatusColours } from "./status";
-import { gate } from "./contrast";
+import { autoAdjust, gate } from "./contrast";
 import { BASELINE_DECLARED } from "./baseline";
 import {
   accentFamily,
@@ -20,6 +21,7 @@ import {
   followFocusAndForeground,
   linkFor,
   separateFieldFill,
+  keepNeutral,
   tint,
   type AccentFamily,
 } from "./derive";
@@ -52,6 +54,9 @@ export interface ThemeOutput {
   dark: TokenMap;
   radius: { radius: string; fieldRadius: string };
   fonts: FontStacks;
+  /** The academy's vetted font id, or null (none chosen, or not on the vetted list). The run time
+   *  puts it on the root as `data-academy-font`; the stylesheet maps it to `fonts` (R1-38c). */
+  fontId: string | null;
   /** 0.9375 | 1 | 1.125 | 1.25 */
   textScale: number;
   /** The mode preference this member gets (academy lock applied). */
@@ -76,6 +81,12 @@ export interface ThemeDefinitions {
 
 const MODES: readonly ColorMode[] = ["light", "dark"];
 const LOCKED: ReadonlySet<TokenName> = new Set(SEMANTIC_TOKENS);
+/** Tokens in the neutral groups that carry the accent, so the neutral band leaves them alone. */
+const NOT_NEUTRAL: ReadonlySet<TokenName> = new Set<TokenName>([
+  "field-border-focus",
+  "segment",
+  "segment-foreground",
+]);
 
 /** The baseline token set for a mode: declared values + the derived ones the brand omits. */
 export function baselineTokens(mode: ColorMode): TokenMap {
@@ -95,6 +106,32 @@ function setFamily(t: TokenMap, prefix: "accent" | "academy-accent", f: AccentFa
   if (prefix === "accent") {
     t["accent-hover"] = formatOklch(f.hover);
     t["accent-soft-hover"] = formatOklch(f.softHover);
+  }
+}
+
+/**
+ * A Colour Preset is a pair of palettes drawn for a white page and a dark page; a person's preset
+ * recolours their accent surfaces only (ACA-2372): the academy's second colour (`academy-*`,
+ * `mark`, `keyline`), the chart accent and the status colours are never the preset's. Two repairs,
+ * before the gate:
+ * 1. dark mode: some presets (Cobalt) ship a dark accent no brighter than their light one, a 2.4:1
+ *    smudge on the dark ground (switches, buttons, rings); under 3:1 it is lifted like an academy
+ *    colour (`accentFamily`). In light the accent is a fill like Volt (ui.md 4 "Readable accent"):
+ *    text and edges use `mark` and `link`.
+ * 2. both modes: the text on the accent holds 4.5:1. When the preset's own text colour falls just
+ *    short (Indigo's white, 4.49:1), the accent moves the few steps needed, rather than the gate
+ *    putting back the baseline text (3.9:1).
+ */
+function fitPresetToGrounds(out: Record<ColorMode, TokenMap>): void {
+  const dark = out.dark;
+  if (contrastRatio(toOklch(dark.accent), toOklch(dark.background)) < 3)
+    setFamily(dark, "accent", accentFamily(toOklch(dark.accent), "dark"));
+  for (const mode of MODES) {
+    const t = out[mode];
+    const page = toOklch(t.background);
+    const text = toOklch(t["accent-foreground"]);
+    const fill = autoAdjust(toOklch(t.accent), text, 4.5, page);
+    if (fill.ok && fill.moved > 0) t.accent = formatOklch(fill.color);
   }
 }
 
@@ -154,6 +191,10 @@ export function computeTheme(
         t.focus = formatOklch(focusFor(fam, mode));
         for (const g of ["surfaces", "default", "fields"] as const)
           for (const n of TOKEN_GROUPS[g]) t[n] = tint(t[n], primary);
+        // The selected segment thumb is the academy's own accent-soft pair, set after the tint so
+        // the surfaces' chroma limit does not wash it out (derive.ts: "the academy's own pair").
+        t.segment = t["accent-soft"];
+        t["segment-foreground"] = t["accent-soft-foreground"];
       }
       if (accent) {
         const fam = accentFamily(accent, mode);
@@ -165,6 +206,9 @@ export function computeTheme(
     }
   }
 
+  // Chart series follow the academy's accent (or the baseline's), never a person's preset (ACA-2372).
+  for (const mode of MODES) out[mode]["chart-accent"] = out[mode].accent;
+
   // User preset: colours only, its own groups only (8.3); `academy` is the identity (8.4).
   const presetId = appearance?.preset ?? "academy";
   const preset = presetId === "academy" ? undefined : defs.presets.byId.get(presetId);
@@ -175,7 +219,17 @@ export function computeTheme(
           const v = preset[mode][n];
           if (v !== undefined) out[mode][n] = v;
         }
+    fitPresetToGrounds(out);
   }
+
+  // The neutral band: whatever an academy's tint or a preset put on the grounds, surfaces, edges and
+  // fields, none is red to pink and none is more than a whisper of chroma (derive.ts `keepNeutral`).
+  // Three tokens in those groups are not neutrals and keep their colour: the focus edge (the accent's
+  // ring) and the selected segment pair (ui.md "Selected / current", C2/C3: the accent-soft fill).
+  for (const mode of MODES)
+    for (const g of ["surfaces", "default", "fields"] as const)
+      for (const n of TOKEN_GROUPS[g])
+        if (!NOT_NEUTRAL.has(n)) out[mode][n] = keepNeutral(out[mode][n], BASELINE[mode][n]);
 
   // Locked semantics, always the baseline's (2.3), a distinct field fill and a real edge, then the gate
   // (3.1–3.3, 8.9).
@@ -186,13 +240,17 @@ export function computeTheme(
     separateFieldFill(out[mode], mode);
     for (const n of SEMANTIC_TOKENS) out[mode][n] = BASELINE[mode][n];
     Object.assign(out[mode], status.tokens[mode]);
+    // Amber text follows the warning colour when a brand pushes it to another hue.
+    out[mode]["warning-text"] =
+      mode === "light" ? out[mode]["warning-soft-foreground"] : out[mode].warning;
     findings.push(...gate(out[mode], BASELINE[mode], mode, LOCKED));
     // The gate may have moved `focus`: the edge on focus is the focus colour that came out.
     followFocusAndForeground(out[mode]);
   }
 
   const radius = { ...RADIUS_STEPS[input?.radius ?? "md"] };
-  const fonts = fontStacks(defs.fonts, input?.fontId ?? null);
+  const fontId = input?.fontId && defs.fonts.byId.has(input.fontId) ? input.fontId : null;
+  const fonts = fontStacks(defs.fonts, fontId);
   const textScale = TEXT_SCALE[appearance?.textSize ?? "md"];
   const logoLight = input?.logo.light ?? null;
   const logoDark = input?.logo.dark ?? null;
@@ -222,6 +280,7 @@ export function computeTheme(
       TOKEN_NAMES.map((n) => out.dark[n]),
       radius,
       fonts,
+      fontId,
       textScale,
       mode,
       isBaseline,
@@ -232,6 +291,7 @@ export function computeTheme(
     dark: out.dark,
     radius,
     fonts,
+    fontId,
     textScale,
     mode,
     logo,

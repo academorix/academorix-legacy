@@ -13,10 +13,22 @@
  * order (headings h2 → h3 → h4), so a screen reader or a search engine reads the whole story; only
  * the one being shown is visible. Each chapter has an address (`/ai#vision`) and a link in the rail.
  *
- * The pin sits under the stuck product bar (the header is not pinned on this page), so the scroll
+ * The pin sits under the stuck product bar (the header is the site's headroom header: it hides on
+ * scroll down and returns on any scroll up, as on every page), so the scroll
  * position is measured from the pin's own sticky offset. Reduced motion, short screens and high zoom
  * (where the pinned screen cannot hold a step's words) get a plain article instead (`ai.css`); the
- * scroll code stands down there. Without JavaScript only the section's opening words show.
+ * scroll code stands down there. So does a page without script (`scripting: none`): every word,
+ * every id on the same element, nothing moves.
+ *
+ * The stage's canvas follows the landing's one in-view rule (`useDemoInView`, ACA-2385): it is made
+ * the first time the stage is in view (25 % of it or 200 px; on an idle moment, at most
+ * `START.journeyIdleMs` later), never on mount, so a plain article (no stage) never makes it; it
+ * pauses when no part of the stage is on screen or the tab is hidden, and draws each picture at once
+ * under reduced motion. The scroll itself, not a timer, moves the bars.
+ *
+ * The stage's pieces sit in a `kit/example-picture` box (ui.md "Frames": every product picture
+ * answers a press), so its switches, segment and buttons answer and go back after 20 s untouched;
+ * the canvas and the scan are pictures only (`aria-hidden`), as are the pieces without a control.
  */
 import type { IllustrationShape } from "@academorix/brand/illustrations";
 import { cn } from "@heroui/styles";
@@ -25,10 +37,15 @@ import { Link, RouterProvider } from "react-aria-components";
 
 import type { AiSceneKey } from "@/lib/marketing/content/schema/land/ai";
 
+import { ExamplePicture } from "../../kit/example-picture";
+import { useExampleWords } from "../../kit/example-press";
+import { useDemoInView, useTabHidden } from "../../kit/in-view";
 import { Field, readPalette, type Formation } from "./field";
 import { formationsFor, type PhotoGrid } from "./formations";
+import { START } from "./motion";
 import { Scenes } from "./scenes";
 import { shapeFormation, swarm } from "./shapes";
+import { textIndexes } from "./text-index";
 
 export interface JourneyStepData {
   label: string;
@@ -115,10 +132,6 @@ function sampleGrid(img: HTMLImageElement): PhotoGrid | null {
   }
 }
 
-function prefersReduced() {
-  return window.matchMedia("(prefers-reduced-motion: reduce)").matches;
-}
-
 export function ScrollJourney({
   intro,
   chapters,
@@ -158,6 +171,23 @@ export function ScrollJourney({
   /** The match photo's brightness, once sampled: the vision chapter's frame forms from it. */
   const [photo, setPhoto] = useState<PhotoGrid | null>(null);
   const t = useMemo(() => (k: string) => stageText[k] ?? "", [stageText]);
+  const words = useExampleWords();
+  // The one in-view rule (no hold: the scroll is the person's own, a hover holds nothing here).
+  const demo = useDemoInView(stage, { hold: false });
+  const hidden = useTabHidden();
+  const { reduced, entered, inView } = demo;
+  const reducedNow = useRef(reduced);
+  useEffect(() => {
+    reducedNow.current = reduced;
+    field.current?.setStill(reduced);
+  }, [reduced]);
+  // Off screen or a hidden tab: the bars hold still (a move in progress settles when it comes back).
+  const showing = inView && !hidden;
+  const showingNow = useRef(showing);
+  useEffect(() => {
+    showingNow.current = showing;
+    field.current?.setVisible(showing);
+  }, [showing]);
 
   // The story as keyframes: what the bars show, which words are shown, how much scroll each takes.
   const keys = useMemo(() => {
@@ -198,11 +228,11 @@ export function ScrollJourney({
     });
   }, [keys, shapes, credits, bars, photo, rtl]);
 
-  // Start the Field once the page is idle; follow size, theme, visibility and reduced motion.
+  // Make the Field the first time the stage is in view (on an idle moment); follow size and theme.
   useEffect(() => {
     const el = stage.current;
     const cv = canvas.current;
-    if (!el || !cv) return;
+    if (!entered || !el || !cv) return;
     let cancelled = false;
     const cleanups: (() => void)[] = [];
     const start = () => {
@@ -212,29 +242,19 @@ export function ScrollJourney({
         f = new Field(cv, {
           count: el.clientWidth < 460 ? COUNT.small : COUNT.large,
           palette: readPalette(el),
-          still: prefersReduced(),
+          still: reducedNow.current,
         });
       } catch {
         return;
       }
       field.current = f;
       f.resize(el.clientWidth);
+      f.setVisible(showingNow.current);
       // The journey is a dark band in both themes (cinema), so the bars glow lime.
       f.setGlow(Boolean(el.closest(".dark")));
       setBars(f.count);
       const ro = new ResizeObserver(() => f.resize(el.clientWidth));
       ro.observe(el);
-      let onScreen = true;
-      const update = () => f.setVisible(onScreen && document.visibilityState === "visible");
-      const io = new IntersectionObserver(([e]) => {
-        onScreen = Boolean(e?.isIntersecting);
-        update();
-      });
-      io.observe(el);
-      document.addEventListener("visibilitychange", update);
-      const mq = window.matchMedia("(prefers-reduced-motion: reduce)");
-      const onMotion = () => f.setStill(mq.matches);
-      mq.addEventListener("change", onMotion);
       const mo = new MutationObserver(() => {
         f.setPalette(readPalette(el));
         f.setGlow(Boolean(el.closest(".dark")));
@@ -242,17 +262,14 @@ export function ScrollJourney({
       mo.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
       cleanups.push(() => {
         ro.disconnect();
-        io.disconnect();
-        document.removeEventListener("visibilitychange", update);
-        mq.removeEventListener("change", onMotion);
         mo.disconnect();
         f.destroy();
       });
     };
     const hasIdle = typeof window.requestIdleCallback === "function";
     const idle = hasIdle
-      ? window.requestIdleCallback(start, { timeout: 1500 })
-      : globalThis.setTimeout(start, 400);
+      ? window.requestIdleCallback(start, { timeout: START.journeyIdleMs })
+      : globalThis.setTimeout(start, START.journeyFallbackMs);
     return () => {
       cancelled = true;
       if (hasIdle) window.cancelIdleCallback(idle as number);
@@ -260,7 +277,7 @@ export function ScrollJourney({
       for (const c of cleanups) c();
       field.current = null;
     };
-  }, []);
+  }, [entered]);
 
   // The scroll drives everything: where we are between two keyframes, which words are shown.
   useEffect(() => {
@@ -284,7 +301,7 @@ export function ScrollJourney({
       const local = (s - starts[i]!) / keys[i]!.weight;
       // Hold the first half of each keyframe, move to the next in the second half.
       let tt = i < keys.length - 1 ? Math.max(0, (local - 0.5) / 0.5) : 0;
-      if (prefersReduced()) tt = tt < 0.5 ? 0 : 1;
+      if (reducedNow.current) tt = tt < 0.5 ? 0 : 1;
       const now = tt < 0.5 ? i : Math.min(keys.length - 1, i + 1);
       const f = field.current;
       const a = formations[i];
@@ -340,25 +357,25 @@ export function ScrollJourney({
     return () => window.removeEventListener("hashchange", land);
   }, []);
 
+  const textAt = useMemo(() => textIndexes(chapters.map((ch) => ch.steps.length)), [chapters]);
   const scene: AiSceneKey | null = activeKey.kind === "step" ? activeKey.scene : null;
   const activeChapter = "c" in activeKey ? activeKey.c : -1;
   // The product bar lights the chapter on the pinned stage (`data-chapter` on the root, read by the
   // bar's scroll-spy); it is told the moment the chapter changes, in step with this component.
   const chapterAnchor = chapters[activeChapter]?.anchor;
   useEffect(() => {
-    window.dispatchEvent(new Event("land:journey-chapter"));
+    window.dispatchEvent(new CustomEvent("land:journey-chapter", { detail: chapterAnchor }));
   }, [chapterAnchor]);
   const jump = (href: string) => {
     const id = href.replace(/^#/, "");
     const el = document.getElementById(id);
     if (!el) return;
-    el.scrollIntoView({ behavior: prefersReduced() ? "auto" : "smooth", block: "start" });
+    el.scrollIntoView({ behavior: reducedNow.current ? "auto" : "smooth", block: "start" });
     window.history.replaceState(window.history.state, "", `#${id}`);
     // Move the reading position too, so a screen reader carries on from the chapter's heading.
     document.getElementById(`${id}-title`)?.focus({ preventScroll: true });
   };
 
-  let text = 0;
   return (
     <div
       ref={track}
@@ -379,10 +396,7 @@ export function ScrollJourney({
       ))}
       <div className="sj-pin">
         <div className="sj-words">
-          <header
-            className="sj-block sj-intro"
-            data-on={activeKey.text === text++ ? "" : undefined}
-          >
+          <header className="sj-block sj-intro" data-on={activeKey.text === 0 ? "" : undefined}>
             {intro.eyebrow ? <p className="ld-eyebrow">{intro.eyebrow}</p> : null}
             {intro.title ? (
               <h2 className="ld-h2" id={`${intro.id}-heading`}>
@@ -391,9 +405,12 @@ export function ScrollJourney({
             ) : null}
             {intro.lede ? <p className="sj-lede">{intro.lede}</p> : null}
           </header>
-          {chapters.map((ch) => (
+          {chapters.map((ch, c) => (
             <section key={ch.anchor} aria-labelledby={`${ch.anchor}-title`} className="sj-chapter">
-              <div className="sj-block" data-on={activeKey.text === text++ ? "" : undefined}>
+              <div
+                className="sj-block"
+                data-on={activeKey.text === textAt.chapter[c] ? "" : undefined}
+              >
                 <p className="aj-meta">
                   <span className="sr-only">{chapterLabel} </span>
                   <span dir="ltr">{ch.number}</span>
@@ -409,7 +426,7 @@ export function ScrollJourney({
                 <article
                   key={st.scene}
                   className="sj-block sj-step"
-                  data-on={activeKey.text === text++ ? "" : undefined}
+                  data-on={activeKey.text === textAt.steps[c]?.[s] ? "" : undefined}
                 >
                   <p className="aj-meta">
                     <span className="sr-only">{stepLabel} </span>
@@ -435,24 +452,26 @@ export function ScrollJourney({
           ))}
         </div>
 
-        <div aria-hidden="true" className="sj-stage-wrap">
+        <div className="sj-stage-wrap">
           <div
             ref={stage}
             className="aj-stage sj-stage"
             data-ready={bars ? "" : undefined}
             data-scene={scene ?? "none"}
           >
-            <canvas ref={canvas} className="aj-canvas" />
-            <Scenes
-              photoSrc={photoOn ? photoSrc : ""}
-              scene={(scene ?? "none") as AiSceneKey}
-              t={t}
-              onPhoto={(img) => {
-                if (!photo) setPhoto(sampleGrid(img));
-              }}
-            />
+            <canvas ref={canvas} aria-hidden="true" className="aj-canvas" />
+            <ExamplePicture label={words.console} style={{ position: "absolute", inset: 0 }}>
+              <Scenes
+                photoSrc={photoOn ? photoSrc : ""}
+                scene={(scene ?? "none") as AiSceneKey}
+                t={t}
+                onPhoto={(img) => {
+                  if (!photo) setPhoto(sampleGrid(img));
+                }}
+              />
+            </ExamplePicture>
             {/* The AI scan: one sweep across the picture each time it changes. */}
-            <i key={active} className="sj-scan" />
+            <i key={active} aria-hidden="true" className="sj-scan" />
           </div>
         </div>
 

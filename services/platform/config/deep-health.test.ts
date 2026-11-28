@@ -4,7 +4,12 @@ import { cachedDeepCheck, jobsState, JOBS_FRESH_MS, runDeepCheck } from "./deep-
 
 const NOW = Date.parse("2026-11-10T12:00:00.000Z");
 const ago = (ms: number) => new Date(NOW - ms).toISOString();
-const up = { database: async () => {}, lastJobRun: async () => ago(60_000) };
+const up = {
+  database: async () => {},
+  lastJobRun: async () => ago(60_000),
+  signIn: async () => {},
+  payments: async () => {},
+};
 
 describe("jobsState", () => {
   it("is unknown when nothing ever ran, ok within 15 minutes, stale after", () => {
@@ -16,12 +21,47 @@ describe("jobsState", () => {
 });
 
 describe("runDeepCheck", () => {
-  it("is ok when both pass and carries only the three public fields", async () => {
+  it("is ok when every component passes and carries only the public fields", async () => {
     expect(await runDeepCheck(up, NOW)).toEqual({
       ok: true,
-      checks: { database: "ok", jobs: "ok" },
+      checks: { database: "ok", jobs: "ok", signIn: "ok", payments: "ok", notifications: "ok" },
       checkedAt: "2026-11-10T12:00:00.000Z",
     });
+  });
+
+  it("fails when sign-in or payments fails, naming the component and nothing else (row 0.15)", async () => {
+    const boom = async () => {
+      throw new Error('relation "session" does not exist on identity-db.internal');
+    };
+    const signIn = await runDeepCheck({ ...up, signIn: boom }, NOW);
+    expect(signIn.ok).toBe(false);
+    expect(signIn.checks).toMatchObject({ signIn: "fail", payments: "ok" });
+    const payments = await runDeepCheck({ ...up, payments: boom }, NOW);
+    expect(payments.ok).toBe(false);
+    expect(payments.checks).toMatchObject({ signIn: "ok", payments: "fail" });
+    expect(JSON.stringify(payments)).not.toContain("internal");
+  });
+
+  it("a probe that does not answer in time counts as failed, and the answer still comes", async () => {
+    const hang = () => new Promise<void>(() => {});
+    const started = Date.now();
+    const r = await runDeepCheck({ ...up, payments: hang }, NOW, 50);
+    expect(r.checks.payments).toBe("fail");
+    expect(r.checks.signIn).toBe("ok");
+    expect(Date.now() - started).toBeLessThan(2_000);
+  });
+
+  it("notifications fails when its heartbeat call does not answer", async () => {
+    const r = await runDeepCheck(
+      {
+        ...up,
+        lastJobRun: async () => {
+          throw new Error("down");
+        },
+      },
+      NOW,
+    );
+    expect(r.checks.notifications).toBe("fail");
   });
 
   it("stays ok on a fresh environment (jobs unknown)", async () => {
@@ -66,7 +106,7 @@ describe("cachedDeepCheck", () => {
   it("probes once per 15 seconds", async () => {
     let t = NOW;
     const database = vi.fn(async () => {});
-    const check = cachedDeepCheck({ database, lastJobRun: async () => null }, () => t);
+    const check = cachedDeepCheck({ ...up, database, lastJobRun: async () => null }, () => t);
     await Promise.all([check(), check()]);
     t += 14_000;
     await check();

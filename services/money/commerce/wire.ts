@@ -141,6 +141,27 @@ export interface CreditNoteWire {
   issuerEntityId: string | null;
 }
 
+/** N6-7: one way an invoice was paid and what it can still give back. */
+export interface RefundWayWire {
+  destination: "card" | "wallet" | "cash" | "bank_transfer" | "card_terminal";
+  left: Money;
+}
+
+/** N6-7: what can go back the way it was paid (`GET /commerce/admin/refunds/as-paid`). */
+export interface RefundRouteWire {
+  /** Paid on the invoice, less what a card dispute took back. */
+  paid: Money;
+  /** Paid less every refund that is not rejected or failed. */
+  refundable: Money;
+  ways: RefundWayWire[];
+  /** Where a full refund the way it was paid goes, or why it can't and what is allowed instead. */
+  fullRefund: {
+    destination: RefundWayWire["destination"] | null;
+    problem: string | null;
+    alternatives: RefundWayWire[];
+  };
+}
+
 export interface RefundWire {
   id: string;
   orderId: string | null;
@@ -246,6 +267,38 @@ export interface SavedPaymentMethodWire {
   providerRef: string;
   autopay: boolean;
   addedAt: string;
+}
+
+/**
+ * One of the payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry only,
+ * never the provider ref. `blocked` says why it can't be charged now (null: it can).
+ */
+export interface DeskSavedCardWire {
+  id: string;
+  brand: string;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+  blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null;
+}
+
+/** The saved cards of an order's payer and what a card-on-file charge would take. */
+export interface DeskSavedCardsWire {
+  orderId: string;
+  amountDue: Money;
+  cards: DeskSavedCardWire[];
+  /** Why no card can be charged for this order at all (card payments off, amount refused); null: fine. */
+  blocker: string | null;
+}
+
+/** A card-on-file charge started at the desk: the invoice settles when the provider confirms. */
+export interface DeskCardChargeWire {
+  amount: Money;
+  /** The provider's answer: `succeeded` or `processing` (settles on the webhook). */
+  status: string;
+  brand: string;
+  last4: string | null;
 }
 
 export interface PaymentResultWire {
@@ -406,6 +459,44 @@ export interface ProductWire {
   variants: string[];
   sessions: number | null;
   active: boolean;
+}
+
+/** A Shop collection as staff see it (ACA-774): its products by id, in the order they show. */
+export interface ShopCollectionWire {
+  id: string;
+  name: string;
+  slug: string;
+  description: string | null;
+  sortOrder: number;
+  published: boolean;
+  version: number;
+  productIds: string[];
+  createdAt: string;
+  updatedAt: string;
+}
+
+/** One product in the family's Shop: no stock, cost or internal flag. */
+export interface ShopCatalogueProductWire {
+  id: string;
+  kind: string;
+  name: string;
+  description: string | null;
+  /** The catalogue price as entered. */
+  price: Money;
+  /** The same price as the family sees it (VAT included or not), from the offers' pricer. */
+  familyPrice: FamilyPriceWire;
+  variants: string[];
+}
+
+/** `GET /commerce/shop/catalogue`: published collections with their active products, in order. */
+export interface ShopCatalogueWire {
+  collections: {
+    id: string;
+    name: string;
+    slug: string;
+    description: string | null;
+    products: ShopCatalogueProductWire[];
+  }[];
 }
 
 export interface MembershipWire {
@@ -631,6 +722,23 @@ export interface AdminInvoiceRowWire extends InvoiceWire {
   notes: string | null;
   voidReason: string | null;
   remindedAt: string | null;
+  /**
+   * The invoice is the academy's walk-in payer's (front-desk sales settled at the desk): the
+   * console shows it as a walk-in sale, never as a customer's invoice (backlog CN-21a).
+   */
+  walkIn: boolean;
+  /**
+   * The caller may decide on this invoice: void it, credit its balance or remind its payer
+   * (`finance.manage` at the invoice's scope, and billing not paused). The desk records payments
+   * but never decides. Each action keeps its own status rule (CN-21, ACA-673).
+   */
+  canDecide: boolean;
+  /**
+   * New billing is paused at this academy now (read-only or suspended): no reminder, void or
+   * credit goes out, and a one-off invoice only under `commerce.invoices.raiseWhilePaused`.
+   * Payments are still taken (CN-21, ACA-673).
+   */
+  billingPaused: boolean;
 }
 
 /** The commerce half of the family home (`GET /family` = people's half + this). */

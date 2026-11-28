@@ -5,6 +5,7 @@ import {
 import { planCapabilities } from "@academorix/api";
 import { withTenant } from "@academorix/db";
 import {
+  accentGateFindings,
   defineFonts,
   isBaselineInput,
   normaliseColor,
@@ -12,6 +13,7 @@ import {
   validateTenantTheme,
   type TenantThemeInput,
 } from "@academorix/theming";
+import { LockMode } from "@mikro-orm/core";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -24,6 +26,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import type { TenantThemeInputWire, TenantThemeWire } from "../../lib/contracts/tenancy";
 import { brandColorOf } from "./brand-color";
+import { TenantRow } from "./entities";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { tenantUpdated } from "./events";
@@ -138,6 +141,14 @@ async function attachLogos(
   return urls.get(logo) ?? null;
 }
 
+/** The public address of the theme's column logo if its file is clean now, else null (ACA-1081). */
+async function cleanLogoUrl(input: TenantThemeInput | null): Promise<string | null> {
+  const logo = input?.logo.light ?? input?.logo.dark ?? null;
+  if (!logo?.startsWith("fil_")) return null;
+  const { files: info } = await files.fileInfo({ fileIds: [logo] });
+  return info[0]?.url ?? null;
+}
+
 /** `GET /tenancy/theme` — the active academy's theme. */
 export const tenantTheme = api(
   { expose: true, auth: true, method: "GET", path: "/tenancy/theme" },
@@ -190,12 +201,20 @@ export function checkedTheme(theme: TenantThemeInputWire | null): TenantThemeInp
       throw refused("defaultMode is light | dark | system", [
         { code: "BRAND_TENANT_MODE_INVALID", subject: "defaultMode", expected: null },
       ]);
-    const errors = validateTenantTheme(read, { fonts: FONTS }).filter(
-      (f) => f.severity === "error",
-    );
+    // L22: an accent the contrast gate would have to move is refused here, with the reason, never moved.
+    const errors = [
+      ...validateTenantTheme(read, { fonts: FONTS }).filter((f) => f.severity === "error"),
+      ...accentGateFindings(read),
+    ];
     if (errors.length)
       throw refused(
-        `theme refused: ${errors.map((f) => f.code).join(", ")}`,
+        `theme refused: ${errors
+          .map((f) =>
+            f.expected
+              ? `${f.code} ${f.subject} ${f.mode ?? ""} ${f.expected} (is ${f.actual})`
+              : f.code,
+          )
+          .join("; ")}`,
         errors.map((f) => ({ code: f.code, subject: f.subject, expected: f.expected ?? null })),
       );
   }
@@ -228,12 +247,21 @@ export async function writeTheme(
   const logoUrl = await attachLogos(input, prev, a.tenantID);
   await writeStoredTheme(a.tenantID, input ? { version: 1, ...input } : null, a.userID);
   await withTenant(orm, a, async (em) => {
+    // ACA-1081: the row lock orders this save with files' brand-logo-ready handler (which takes
+    // it too), so neither overwrites the other's logo address.
+    await em.findOne(
+      TenantRow,
+      { id: a.tenantID as never },
+      { lockMode: LockMode.PESSIMISTIC_WRITE },
+    );
     const t = await tenantById(em, a.tenantID);
     // #18: the theme is the brand colour's source; keep the legacy column in step.
     if (input?.primary) t.brandColor = brandColorOf({ brandColor: t.brandColor, theme: input });
     // The legacy column now carries the logo's public address: emails and the
-    // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL).
-    t.logoUrl = logoUrl;
+    // signed-out screens read it (a theme `fil_…` ref needs a member's signed URL). A logo still
+    // being checked has none yet (ACA-1081); ask again under the lock in case its scan finished
+    // meanwhile, else brand-logo-ready stores it once clean.
+    t.logoUrl = logoUrl ?? (await cleanLogoUrl(input));
     await em.flush();
   });
   const before = prev;

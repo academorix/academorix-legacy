@@ -24,15 +24,15 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
 
 - **One frame** (`components/layout.tsx`): see "The design" below. It has a light and a dark
   scheme: see "Light and dark".
-  - **Academy mail** (`academy: { name, logoUrl }`): the academy's crest + name in the band; footer
-    = "Manage notifications" (or why the email is mandatory), the academy's contact line, then the
-    signature "Sent for <academy> by ACADEMORIX".
-  - **Academorix mail** (`academy: null` — account, security, plan): the Academorix wordmark in the
-    band; footer = why it was sent + the legal line (privacy link).
+  - **Academy mail** (`academy: { name, logoUrl }`): the academy's crest + name in the header;
+    footer = "Manage notifications" (or why the email is mandatory), the academy's contact line,
+    then the signature "Sent for <academy> by ACADEMORIX".
+  - **Academorix mail** (`academy: null` — account, security, plan): the Academorix app icon and
+    name in the header; footer = why it was sent + the legal line (privacy link).
 - **Academy branding (#65)**: every academy email takes its frame from tenancy's one branding
   read (`tenancy.brandingFor` → `emailFrameOf` / `emailAcademy`, never a request field): the logo
-  pair (always on a tile no client can recolour: white under the light-ground logo, night under the
-  dark-ground one, which is preferred when both exist), the academy palette on the band,
+  pair (always on a tile: white under the light-ground logo, night under the
+  dark-ground one, which is preferred when both exist), the academy colour on the header bars,
   **button, links and soft tint** (`components/brand.ts`: the palette names the colours, the text on them is
   picked by contrast there, for both schemes), the academy name in the account mails' subject and
   title ("Sign in to Kouta's"), and a footer with the academy's address, phone, contact email,
@@ -44,42 +44,63 @@ Every email is a React Email template in `packages/academorix/emails/src/emails/
   caller only).
 - **One set of body parts** (`components/parts.tsx`): `Title`, `Paragraph`, `Cta` (the one
   full-width button, in the sender's colour; danger tone only for a failed payment), `Small`,
-  `LinkFallback` (the link spelled out for clients that strip buttons), `Who`, `Steps`, `Facts`
+  `LinkFallback` (one small line under the button for clients that strip it: "Button not
+  working? Open" and the link's host and path, `shortLink`), `Who`, `Steps`, `Facts`
   (the summary block), `Note`, `InlineLink`.
 - **Tokens** from `@academorix/brand/tokens.css` as hex (`tokens.ts`, drift-tested). Fonts: Barlow
   with email-safe fallbacks; Arabic uses the Tajawal → Segoe UI → Tahoma stack.
 - **English + Arabic in every template** (`locale: "en" | "ar"`; Arabic is RTL, `lang`/`dir` set,
   `Facts` and tables align to the reading edge). Subjects, preheaders and frame copy are translated.
 - **Preheader** on every email (`preview`).
-- Brand images (absolute URLs, served by the landing from `apps/web/public/brand/email/`):
-  only `wordmark-en-dark-2x.png` is used now (the band of Academorix's own mail). The footer
-  signature is live text, so `wordmark-en-light-2x.png`, `wordmark-ar-light-2x.png` and
-  `wordmark-ar-dark-2x.png` (added 2026-11-11 from `brand/assets/logos/wordmark-ar-dark.svg`) are
-  no longer referenced by new mail; they stay for emails already sent. **Images show
-  once the landing is deployed** — until then clients show the alt text. No `@` in a file name:
+- Brand images (absolute URLs, served by the landing): only the app icon,
+  `https://academorix.com/apple-touch-icon.png` (180 px, opaque, shown at 40 px), in the header of
+  Academorix's own mail (since 26 Nov; `ACADEMORIX_ICON`). It is already live, and being an opaque
+  raster no client can recolour its ground. The wordmarks in `apps/web/public/brand/email/`
+  (`wordmark-en-dark-2x.png`, which the old night band carried, `wordmark-en-light-2x.png`,
+  `wordmark-ar-light-2x.png`, `wordmark-ar-dark-2x.png`) are no longer referenced by new mail;
+  they stay for emails already sent. No `@` in a file name:
   on Cloudflare Workers `@2x.png` answers 307 → `%402x.png`, which some email image proxies
   don't follow.
-  - The old `wordmark-*@2x.png` files stay as copies for one release so emails already sent keep
-    their logo — **remove the @2x copies after 2026-11-03**.
+  - The old `wordmark-*@2x.png` copies were removed on 2026-11-17 (the date set here, 2026-11-03,
+    had passed; each was byte-identical to its `-2x.png` twin).
 - Light and dark: both schemes, in every template. See "Light and dark" below.
 
 ### The design
 
-One design for every email (owner decision 2026-11-11, from the staff-invite concept). The
-academy leads in its own colour; Academorix is a small signature. Academorix's own mail uses the
-same frame in Academorix's colours (night band, volt bars and button).
+One design for every email (owner decision 2026-11-11, from the staff-invite concept; simplified
+2026-11-26, `docs/standards/ui.md` 5g.12 "Email"). The academy leads in its own colour; Academorix
+is a small signature. Academorix's own mail uses the same frame in Academorix's colours (the app
+icon, volt bars; the main button is chalk on ink with a lime keyline, so clients that recolour
+emails in dark mode keep it readable).
 
-- **Hero band** in the sender's colour: the academy crest on a tile, its name and, where the
-  caller has one, a short second line (`Academy.subtitle`, a city or a branch). At the end edge,
-  four slanted bars (the brand motif) as texture. Academorix's band carries the wordmark instead.
-- **Card** that rises into the band's lower edge and holds the message.
-- In the card, top to bottom, each a slot a template fills only where it has the content:
-  a pill **kicker** (`eyebrow`), a bold italic **heading** (`Title`), short copy, a **who** row
-  (`Who`: initials, name, one line), one full-width **button** (`Cta`) with small print under it
-  (`Small`, `LinkFallback`), numbered **steps** (`Steps`), a **summary block** for facts
-  (`Facts`), a quiet **note** (`Note`).
-- **Footer** on the same sheet: why the email was sent or how to turn it off, the academy's
+**One surface** holds the whole message, top to bottom:
+
+- **Header**, one compact row (about 56 px): the sender's mark (the academy crest on its tile, or
+  the Academorix app icon), the name and, where the caller has one, a short second line
+  (`Academy.subtitle`, a city or a branch). At the end edge, four slanted bars (the brand motif)
+  in the sender's colour. No band: the header sits on the same surface as the message.
+- **Message**, each a slot a template fills only where it has the content: a pill **kicker**
+  (`eyebrow`), a bold italic **heading** (`Title`), short copy, a **who** row (`Who`: initials,
+  name, one line), one full-width **button** (`Cta`) with small print under it (`Small`,
+  `LinkFallback`), numbered **steps** (`Steps`), a **summary block** for facts (`Facts`), a quiet
+  **note** (`Note`).
+- **Footer** under a hairline: why the email was sent or how to turn it off, the academy's
   contact line, then the signature **"Sent for <academy> by ACADEMORIX"** on one line.
+
+**Phone and desktop** (`components/frame.ts`):
+
+- **Below 600 px** (the inline styles, so every client gets it, media queries or not): the
+  surface runs edge to edge. No page gutter, no card, no inset box; rows padded 20 px; the heading
+  24 px.
+- **From 600 px** (a `min-width` media query): one centred card, at most 600 px, on the paper
+  page, with a hairline and 16 px corners; rows padded 32 px; the heading 28 px. A client that
+  ignores media queries shows the phone layout as a plain 600 px column.
+- **Until 26 Nov** the frame was a night (or academy-colour) band, a card rising into it and the
+  sheet around both, inside a gutter on the page: three nested frames. On a phone that cost about
+  a fifth of the width to margins and a screen of band before the message, and in Zoho's dark mode
+  (iPhone) the night band showed as a light-grey slab holding only the logo mark (owner report,
+  the "Sign in to Academorix Ops" email). The fallback line repeated the button's words
+  ("…use this link instead: Sign in to Ops"); it now shows the address's host and path.
 
 Which templates fill which slots today:
 
@@ -88,18 +109,22 @@ Which templates fill which slots today:
 | Steps | `staff-invite` (3), `family-invite` (3), `academy-invite` (2). Each step restates something the email already promised; none is new copy about the product. |
 | Who row | `staff-invite`, when the inviter's account has a real name (otherwise the sentence says "Someone at <academy>"). |
 | Summary block | every template with facts: `payment-due`, `payment-failed`, `payment-receipt`, `session-change`, `document-request`, `pickup-notice`, `new-sign-in`, `factor-changed`, `password-changed`, `data-export-ready`, `trial-reminder`, `report-digest`, `lead-received`, `lead-acknowledged` (the reference), `academy-invite` (the code). |
-| Second line in the band | none yet: no service passes `subtitle`. It needs a field the branding read does not have (a city or branch chosen by the academy). |
+| Second line in the header | none yet: no service passes `subtitle`. It needs a field the branding read does not have (a city or branch chosen by the academy). |
 
 How it holds up in mail clients:
 
-- **The overlap uses no negative margin** (Outlook and Gmail drop them). The band simply
-  continues down both sides of the card's top strip, in table cells, so every client draws the
+- **No negative margins and no overlap**: one surface in plain tables, so every client draws the
   same picture. Where rounded corners are not supported (Outlook for Windows) the card is square.
-- **The bars are CSS, not an image**: each is a translucent stripe drawn by a gradient
-  (`barStyle`), so nothing is fetched and nothing breaks when images are blocked. A client
-  without gradients (Outlook for Windows) shows the plain band. They lean forward in the reading
-  direction and mirror for Arabic. They are translucent and carry no text, so they do not break
+- **No dark block in the light scheme.** The grounds are the surface, the page and the quiet
+  boxes; only the button is dark. A client that recolours mail turns a dark ground light, which is
+  what made the old night band a grey slab.
+- **The bars are CSS, not an image**: each is a stripe drawn by a gradient (`barStyle`), in volt
+  for Academorix and the academy's link shade otherwise, so nothing is fetched and nothing breaks
+  when images are blocked. A client without gradients (Outlook for Windows) shows none. They lean
+  forward in the reading direction and mirror for Arabic, and carry no text, so they do not break
   the "text on a plain ground" rule below.
+- **The plain-text part starts with the message**: the header is branding and is left out of it
+  (a one-time code stays on the first line).
 - **No web font is needed.** The heading asks for the display font and falls back to the system's
   bold italic; Arabic headings are upright (Arabic has no italic) in the Arabic stack.
 - **Arabic** mirrors the whole frame: lockup at the right, bars at the left, steps and the who
@@ -110,7 +135,7 @@ How it holds up in mail clients:
 ### Send one to yourself (staging)
 
 After `fix/email-dark-light` is deployed to staging (`backend.yml`, and `frontends.yml` for the
-landing, which serves the band wordmark):
+landing, which serves the app icon in Academorix's own mail):
 
 1. **All three in the academy's brand, with sample content.** Sign in at
    `https://staging.console.academorix.com` as an owner or admin of the academy, open
@@ -153,9 +178,13 @@ have two schemes and are built to survive a client that recolours them anyway.
 3. **Text sits on a plain ground; images sit on a locked ground.** Text and its ground are both
    plain colours, so a client that recolours an email changes both or neither. An image cannot be
    recoloured, so its ground is locked with a same-colour gradient (`lockedGround`): the academy
-   logo's tile (white under a light-ground logo, night under a dark-ground one) and the Academorix
-   wordmark's night band. Never lock a ground under text. The band's bars are the one other
-   gradient: translucent texture with no text on it.
+   logo's tile (white under a light-ground logo, night under a dark-ground one). The Academorix
+   app icon is an opaque image and needs no ground. Never lock a ground under text. The header's
+   bars are the one other gradient: texture with no text on it.
+   **No dark block in the light scheme** (26 Nov): in Zoho's night mode the locked
+   night band showed as a light-grey slab (the owner's report; it looks as if Zoho drops the lock). The light scheme's
+   grounds are now the surface, the page and the quiet boxes; only the button is dark (and it is
+   held to 4.5:1 after the forced-dark model).
 4. **Text on a brand colour is picked from that colour.** `brandOf` takes the academy palette's
    band, button and link colours and chooses black or white text by contrast; it does not trust
    the palette's own foregrounds. Each pair reaches 4.5:1 in light and in dark, and keeps 3:1
@@ -163,10 +192,11 @@ have two schemes and are built to survive a client that recolours them anyway.
    lightness of every colour). A colour that cannot do that as given is shaded to the nearest
    darker or lighter one that can (the #7C3AED button becomes a deeper purple). Links are a
    darker shade of the academy colour in light and a lighter one in dark, 4.5:1 on the sheet,
-   the page ground and the note box.
+   the page ground and the note box. The header name, the copy and the footer are plain text on
+   the surface: 4.5:1 in both schemes, and 3:1 after the forced-dark model on every light ground.
 5. **Nothing depends on an image.** No text is baked into an image and no meaning is carried by a
-   background image. The "by ACADEMORIX" signature is live text; the bars are CSS. The only
-   images are the academy logo and, on Academorix's own band, the wordmark.
+   background image. The header name and the "by ACADEMORIX" signature are live text; the bars
+   are CSS. The only images are the academy logo and, in Academorix's own header, the app icon.
 6. **Chips.** In an academy's email the neutral and success kickers wear a soft tint of the
    academy's own colour (as do step numbers and initials), not Academorix's lime or green. Warning and danger keep amber and red; the label always says it in words.
 7. **A person's name is a name.** `personName()` (`src/names.ts`): a missing name, an address or
@@ -179,7 +209,7 @@ have two schemes and are built to survive a client that recolours them anyway.
 | --- | --- | --- |
 | Apple Mail (macOS), iOS Mail | honours `prefers-color-scheme` and the scheme metas | our dark scheme |
 | Outlook.com, Outlook for iOS / Android, new Outlook for Windows | recolours, marks what it changed with `data-ogsc` / `data-ogsb` | our dark scheme through those markers |
-| Outlook for Windows (classic, Word engine) | no media queries; recolours on its own | the light scheme, recoloured by Outlook; the dark-scheme wordmark stays hidden (`mso-hide`). The templates use no VML: the button is React Email's padded link |
+| Outlook for Windows (classic, Word engine) | no media queries; recolours on its own | the light scheme, recoloured by Outlook, in the phone layout as a plain column (no card corners). The templates use no VML: the button is React Email's padded link |
 | Gmail web | leaves the email light | the light scheme |
 | Gmail Android / iOS | partial or full recolouring, no `prefers-color-scheme` | the light scheme, recoloured by Gmail (rules 3 to 5 are for this) |
 | Yahoo Mail, AOL | recolours in its apps; drops some head styles | the light scheme, possibly recoloured |
@@ -194,15 +224,18 @@ a real client, and may differ from the table above:
 
 - whether Zoho Mail honours `prefers-color-scheme`, and whether its recolouring matches the model
   (the model reproduces the 2026-11-11 screenshot, nothing more);
-- Gmail's Android and iOS recolouring of the band, button and chips;
+- Gmail's Android and iOS recolouring of the button, bars and chips;
 - that Outlook.com and the Outlook apps apply the `[data-ogsc]` / `[data-ogsb]` rules as written
   (they rewrite class names and selectors);
-- classic Outlook for Windows in its dark theme (whether it keeps a `background-image`, and
-  whether it honours `mso-hide` on the hidden wordmark);
+- classic Outlook for Windows in its dark theme (whether it keeps a `background-image`);
 - Yahoo, AOL, Proton, Samsung Mail and Thunderbird in dark;
-- the new frame in any real client: the card's rounded corners and the bars in Gmail, Yahoo and
-  the Outlook apps (expected: square card and no bars in Outlook for Windows), the full-width
-  button in Outlook for Windows, and the mirrored Arabic frame.
+- the one-surface frame (26 Nov) in any real client: edge to edge on an iPhone in Zoho, Gmail and
+  iOS Mail; the desktop card (the `min-width` query) in Gmail web, Outlook.com and Apple Mail;
+  the bars in Gmail, Yahoo and the Outlook apps (expected: no bars in Outlook for Windows); the
+  full-width button in Outlook for Windows; and the mirrored Arabic frame;
+- an academy logo's locked tile in Zoho's night mode: if Zoho drops the lock (as the night band
+  suggests) it may recolour the tile too (a light-ground logo on a darkened tile). The only fix is an
+  opaque logo image, which the upload would have to produce.
 
 **Do a real-client pass before calling this done:** send `staff-invite`, `magic-link` (academy
 framed), `payment-failed` and `reset-password` (Academorix framed), in English and Arabic, for a
@@ -211,10 +244,11 @@ inboxes: Zoho web and app, Gmail web / Android / iOS, Apple Mail and iOS Mail, O
 Outlook for Windows, Outlook mobile, Yahoo, Proton. Look at each in light and in dark.
 
 **Review sheet:** `packages/academorix/emails/docs/generated/email-schemes.html` shows every
-template in light, in dark and under the forced-dark simulation, for two academy colours. It is
+template on a phone (375 px, light) and as the desktop card in light, in dark and under the
+forced-dark simulation, for two academy colours. It is
 generated by the test and checked for drift; after changing a template run
 `UPDATE_EMAIL_SHEET=1 pnpm --filter @academorix/emails exec vitest run src/schemes.test.tsx`.
-Open it from the repository (it reads the wordmarks from `apps/web/public/brand/email/`).
+Open it from the repository (it reads the app icon from `apps/web/public/`).
 
 ### Whose brand an email wears
 
@@ -261,7 +295,7 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 | `pickup-notice` | academy | `emailFor()` ← `safeguarding.pickup_notice` | child collected (mandatory) |
 | `incident-report` | academy | `emailFor()` ← `safeguarding.incident_reported` | incident awaiting sign-off — **no child name, no detail** (mandatory) |
 | `staff-notice` | academy | `emailFor()` ← `staff.registration_submitted` / `staff.incident_reported_staff` / `staff.approval_requested` / `staff.expense_submitted`; `safeguarding.emergency_alert` / `concern_raised` / `pickup_blocked` / `late_pickup` / `welfare_check` / `concern_update` | staff: a registration, an approval or an expense waits for review; an incident was reported for a session; a safeguarding notice (also to the guardians it concerns) — **kind only, no child name, no detail** (the incident and safeguarding notices are mandatory) |
-| `event-notice` | academy, or Academorix for account mail | `emailFor()` ← `account.trial_ended` / `subscription_payment_failed` / `operator_action` / `closure_update` / `role_changed` / `organization_member_changed`, `payments.dispute_opened` / `invoice_voided` / `plan_cancelled` / `membership_paused` (`eventNoticeOf` in `notifications/core.ts`); identity sends `account_deletion_requested` / `account_erased` directly (`identity/account-deletion-mail.ts`) | one plain notice (kicker, heading, body, optional one-line summary, one button) in en / ar / ru; **system values only** (plan key, date, amount, role key), never typed text or a child's name |
+| `event-notice` | academy, or Academorix for account mail | `emailFor()` ← `account.trial_ended` / `subscription_payment_failed` / `operator_action` / `closure_update` / `role_changed` / `organization_member_changed` / `requirement_requested`, `payments.dispute_opened` / `invoice_voided` / `plan_cancelled` / `membership_paused` (`eventNoticeOf` in `notifications/core.ts`); identity sends `account_deletion_requested` / `account_erased` directly (`identity/account-deletion-mail.ts`) | one plain notice (kicker, heading, body, optional one-line summary, one button) in en / ar / ru; **system values only** (plan key, date, amount, role key), never typed text or a child's name |
 | `registration-notice` | academy | `people/crm/registrations.ts` (transactional, best effort) | the guardian: request received (also from the public link, no account); declined when the guardian has no account — **no child name, no reason** |
 | `new-message` | academy | `emailFor()` ← `messages.message` / `messages.mention` | a member with no push device: "you have a new message" + link — **never the sender, subject, text or an attachment name**; at most one per thread per hour |
 | `membership-suspended` | academy | `emailFor()` ← `payments.membership_suspended` (commerce `suspension.ts`) | the payer: membership on hold for an unpaid invoice, sessions cancelled (mandatory, no child name) |
@@ -273,6 +307,9 @@ Account mail is academy-framed only for an academy entitled to email branding (`
 
 ### Language
 
+- **Every template is written in all fifteen languages** (en, ar, hi, ur, bn, ml, fil, fa, ru, zh-Hans, fr,
+  es, pt-BR, de, tr): each copy table is a `FullCopy`, so a missing language is a type error, never an
+  English fallback. ar, ur and fa render right to left (ACA-2072).
 - **Account mail** (identity mailer): the request's language (sign-up / reset form) → the account's
   saved `user.locale` (set at account creation from the sign-up's language) → English.
 - **Notification mail** (`emailRecipient()` in `notifications/core.ts`): the guardian's chosen

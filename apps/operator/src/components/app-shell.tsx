@@ -7,11 +7,16 @@ import {
   CreditCard,
   Cubes3,
   CircleDollar,
+  Compass,
   Envelope,
   Flag,
+  FileText,
+  Font,
+  Gear,
   House,
   Key,
   LayoutHeader,
+  LayoutHeaderCells,
   LayoutSideContentLeft,
   ListCheck,
   Lock,
@@ -30,9 +35,9 @@ import { useEffect, useState, type ComponentType, type ReactNode, type SVGProps 
 import { useLocation, useNavigate } from "react-router";
 
 import { AiMark } from "@/components/ai-mark";
-import { LanguageMenu, ThemeToggle } from "@/components/preferences";
+import { LanguageMenu, ThemeSegment } from "@/components/preferences";
 import { PageActionsSlot } from "@/components/page-actions";
-import { Wordmark } from "@/components/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/lib/i18n";
 import { crumbs, locate, titleKey, visibleSections, type NavIcon } from "@/lib/nav";
 import { NavGroup } from "@/screens/website/nav-group";
@@ -52,11 +57,18 @@ const ICONS: Record<NavIcon, Icon> = {
   dashboard: House,
   tenants: Cubes3,
   leads: ChartLine,
+  requirements: ListCheck,
+  path: Compass,
   invites: Envelope,
   subscriptions: CreditCard,
   prices: Tag,
   payments: CircleDollar,
   flags: Flag,
+  settings: Gear,
+  policies: FileText,
+  // the Website words and Starter templates boards (sites revamp)
+  words: Font,
+  templates: LayoutHeaderCells,
   releases: Rocket,
   announcements: Megaphone,
   health: Pulse,
@@ -216,7 +228,7 @@ function TopBar({ setSlot }: { setSlot: (el: HTMLElement | null) => void }) {
           ref={setSlot}
           className="flex shrink-0 flex-wrap items-center gap-2 max-sm:order-last max-sm:w-full max-sm:justify-end empty:max-sm:hidden"
         />
-        <ThemeToggle />
+        <ThemeSegment />
         <LanguageMenu />
       </div>
     </div>

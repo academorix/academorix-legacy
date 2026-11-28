@@ -30,7 +30,21 @@ export interface MySecurityWire {
   enrolmentDue: boolean;
   /** Factors that satisfy the requirement (both when nothing is required). */
   accepted: AcceptedFactor[];
+  /**
+   * The account has a password (a credential account with one set). False for passkey-only, SSO
+   * and magic-link accounts. Display only; the server decides. Two-factor runs with
+   * `allowPasswordless` (better-auth.ts), but only an account on the Ops roster, while the platform
+   * flag `identity.operatorSignIn` is on, manages two-step without a password (verdict SI-3,
+   * operator-sign-in.ts `passwordlessFactorAllowed`). Every other passwordless account is refused
+   * with `OPERATOR_PASSWORDLESS_ROSTER_ONLY` and sets a password first. So a client may offer
+   * "set a password first" to a member, never to an operator: it reacts to the server's refusal
+   * instead of predicting it from this flag (ACA-1450, ID-D12 follow-up 100).
+   */
+  hasPassword: boolean;
 }
+
+/** The factor part of the status; the endpoint adds `hasPassword`. */
+export type FactorStatusWire = Omit<MySecurityWire, "hasPassword">;
 
 export interface PolicyValues {
   requireFor: readonly string[];
@@ -45,7 +59,7 @@ export function securityStatusFrom(input: {
   factors: { passkeys: number; totp: boolean };
   backupCodesRemaining: number | null;
   now: Date;
-}): MySecurityWire {
+}): FactorStatusWire {
   const base = {
     passkeys: input.factors.passkeys,
     totp: input.factors.totp,

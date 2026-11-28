@@ -28,6 +28,7 @@ import { useTheme } from "@/lib/theme";
 
 import { OPEN_HELP_EVENT, openJobs } from "../events";
 import { IMPORT_LINKS, JOBS_LINK, SETTINGS_SUBPAGE_LINKS } from "./quick-links";
+import { clearRecents } from "./recents";
 import type { Command } from "./registry";
 import { SHORTCUTS } from "./shortcuts";
 import { AiMark } from "../ai-mark";
@@ -200,7 +201,11 @@ export function useBuiltInCommands({
       title: t("console.palette.cmd.signOut"),
       group: "action",
       icon: <ArrowRightFromSquare aria-hidden className={`${icon} rtl:-scale-x-100`} />,
-      run: () => void signOut().then(() => navigate("/signed-out", { replace: true })),
+      run: () =>
+        void signOut().then(() => {
+          clearRecents();
+          return navigate("/signed-out", { replace: true });
+        }),
     });
 
     out.push({

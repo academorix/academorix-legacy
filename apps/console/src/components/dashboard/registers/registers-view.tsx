@@ -1,24 +1,29 @@
-import { type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
+import { zoneDay, type EventSummary, type RegisterRow, type RegisterStatus } from "@academorix/api";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { useAttendanceRegisters } from "@academorix/api/react";
-import { CircleCheck, CircleInfo, Clock, TriangleExclamation } from "@gravity-ui/icons";
+import { CircleCheck, CircleInfo, Clock, Eye, TriangleExclamation } from "@gravity-ui/icons";
 import { useQueryClient } from "@tanstack/react-query";
 import { useMemo, useState } from "react";
 
+import { useActionRunner, useDeclareActions, type ActionDef } from "@/components/platform/actions";
 import { EmptyState } from "@/components/platform/empty-state";
 import { FocusModeButton, FocusModeShell, registerFocus } from "@/components/platform/focus-mode";
 import { useIsTeamScoped } from "@/lib/access";
 import { useT } from "@/lib/i18n";
+import { useAcademyDefaults } from "@/lib/use-academy-defaults";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { formatShortDate, formatTimeRange } from "../format";
 import { useUrlView, ViewSegment } from "../layout";
-import { AttendanceRegisterDrawer } from "../schedule/attendance-register-drawer";
 import { ToneChip, type ChipTone } from "../tone-chip";
 import { filterToggle, KpiStrip, KpiStripSkeleton, MetricKpi } from "../analytics";
 import { ALL } from "../filters";
 import { ErrorNote } from "../ui";
 import { useAllOfLevel } from "@academorix/tenancy";
+
+import { registerFigures } from "./registers-model";
+import { SessionRegisterSheet } from "./session-register";
+import { useNow } from "@/lib/use-now";
 
 /*
  * /attendance/registers — every session's register by date, team and status (open, late,
@@ -48,9 +53,8 @@ const STATUS_KEY = {
   confirmed: "console.registers.status.confirmed",
 } as const satisfies Record<RegisterStatus, AcademorixMessageKey>;
 
-const isoDay = (d: Date) => d.toISOString().slice(0, 10);
-
 export function RegistersView() {
+  const openedAt = useNow();
   const teamScoped = useIsTeamScoped();
   const t = useT();
   const allOf = useAllOfLevel();
@@ -61,10 +65,17 @@ export function RegistersView() {
     "week",
   );
   const days = RANGES.find((r) => r.id === range)?.days ?? 6;
+  // The academy's calendar days, not UTC's: late in the evening a UTC "today" is already
+  // yesterday for a Dubai academy and its sessions fell out of the window.
+  const { timezone: zone } = useAcademyDefaults();
   const query = useMemo(() => {
-    const to = new Date();
-    return { from: isoDay(new Date(to.getTime() - days * 86_400_000)), to: isoDay(to) };
-  }, [days]);
+    // Fixed at the moment the screen opened (useNow), in the academy's calendar days (ACA-2169).
+    return {
+      from: zoneDay(openedAt - days * 86_400_000, zone),
+      to: zoneDay(openedAt, zone),
+      zone,
+    };
+  }, [openedAt, days, zone]);
   const registers = useAttendanceRegisters(query);
   const [open, setOpen] = useState<EventSummary | null>(null);
   const [status, setStatus] = useState<string>(ALL);
@@ -85,7 +96,9 @@ export function RegistersView() {
     },
   });
 
-  const rows = registers.data ?? [];
+  // One array per answer, so the memos below run when the data changes, not on every render.
+  const rows = useMemo(() => registers.data ?? [], [registers.data]);
+  const figures = useMemo(() => registerFigures(rows), [rows]);
   const count = (s: RegisterStatus) => rows.filter((r) => r.status === s).length;
   const teams = useMemo(
     () =>
@@ -94,6 +107,21 @@ export function RegistersView() {
         .sort((a, b) => a.label.localeCompare(b.label)),
     [rows],
   );
+
+  // Opening a register changes nothing, so it costs nothing: declared once, shown in the row menu.
+  const runner = useActionRunner();
+  const actionDefs: ActionDef<RegisterRow>[] = [
+    {
+      id: "open",
+      label: t("console.registers.registers.openRegister"),
+      icon: <Eye aria-hidden className="size-4" />,
+      needs: "one",
+      cost: "free",
+      spots: ["row"],
+      run: ([r]) => setOpen(r!.session),
+    },
+  ];
+  useDeclareActions(t("console.actions.pageHeading"), actionDefs, runner);
 
   const columns = useMemo<ResourceColumn<RegisterRow>[]>(
     () => [
@@ -212,7 +240,7 @@ export function RegistersView() {
       {registers.isError ? (
         <ErrorNote error={registers.error} onRetry={() => void registers.refetch()} />
       ) : registers.isPending ? (
-        <KpiStripSkeleton count={4} label={t("console.analytics.list.registers")} />
+        <KpiStripSkeleton count={5} label={t("console.analytics.list.registers")} />
       ) : (
         <KpiStrip label={t("console.analytics.list.registers")}>
           <MetricKpi label={t(STATUS_KEY.open)} value={count("open")} {...toggle("open")} />
@@ -237,9 +265,16 @@ export function RegistersView() {
             value={count("confirmed")}
             {...toggle("confirmed")}
           />
+          <MetricKpi
+            detail={t("console.registers.kpi.turnoutDetail", { marked: figures.marked })}
+            kind="percent"
+            label={t("console.registers.kpi.turnout")}
+            value={figures.marked ? figures.present / figures.marked : null}
+          />
         </KpiStrip>
       )}
       <ResourceTable<RegisterRow>
+        actions={{ defs: actionDefs, runner }}
         ariaLabel={t("nav.item.registers")}
         columns={columns}
         csvFilename="registers"
@@ -276,13 +311,6 @@ export function RegistersView() {
         getRowId={(r) => r.session.event.id}
         initialSort={{ column: "when", direction: "descending" }}
         resource={resource}
-        rowActions={[
-          {
-            id: "open",
-            label: t("console.registers.registers.openRegister"),
-            onAction: (r) => setOpen(r.session),
-          },
-        ]}
         search={(r) => `${r.session.team.name} ${r.session.event.title} ${r.coachNames.join(" ")}`}
         searchPlaceholder={t("console.registers.registers.teamSessionOrCoach")}
         onView={(r) => setOpen(r.session)}
@@ -294,7 +322,7 @@ export function RegistersView() {
         updatedAt={registers.dataUpdatedAt}
         onClose={() => setFocus(false)}
       />
-      <AttendanceRegisterDrawer
+      <SessionRegisterSheet
         session={open}
         onClose={() => {
           setOpen(null);
@@ -319,8 +347,13 @@ function RegistersFocus({
   updatedAt: number;
   onClose: () => void;
 }) {
+  const openedAt = useNow();
   const t = useT();
-  const f = useMemo(() => registerFocus(rows, isoDay(new Date())), [rows]);
+  const { timezone: zone } = useAcademyDefaults();
+  const f = useMemo(
+    () => registerFocus(rows, zoneDay(openedAt, zone), (iso) => zoneDay(Date.parse(iso), zone)),
+    [openedAt, rows, zone],
+  );
   return (
     <FocusModeShell
       empty={

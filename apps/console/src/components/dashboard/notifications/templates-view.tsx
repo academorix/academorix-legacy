@@ -1,16 +1,18 @@
 import type { NotificationTemplate } from "@academorix/api";
 import { useAdminNotificationSettings } from "@academorix/api/react";
 import { NOTIFICATION_CATEGORIES, NOTIFICATION_CHANNELS } from "@academorix/domain";
-import { Envelope, Lock } from "@gravity-ui/icons";
+import { CircleCheck, Envelope, Lock, Pencil, TextAlignLeft } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
 import { useMemo, useState } from "react";
 import { Link } from "react-router";
 
+import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useT } from "@/lib/i18n";
 
 import { ResourcePageHeader, ResourceTable, useResource, type ResourceColumn } from "../crud";
 import { ALL } from "../filters";
 import { useCategoryOffered, useNotificationLabels } from "./labels";
+import { templateAudience } from "./r183-model";
 import { TemplateCopySheet } from "./template-copy-sheet";
 
 /*
@@ -20,6 +22,25 @@ import { TemplateCopySheet } from "./template-copy-sheet";
  * which channels are on by default stays in Settings → Notifications. A row opens the academy's
  * own wording for it (backlog 2.47).
  */
+/** The academy's own wording per template (spec 051 §52, ACA-379): live, a draft, or the standard text. */
+const COPY_CHIP: Record<
+  NotificationTemplate["copy"],
+  { tone: StatusTone; icon: typeof CircleCheck; label: string }
+> = {
+  published: {
+    tone: "success",
+    icon: CircleCheck,
+    label: "console.ops.notifications.templates.copy.published",
+  },
+  draft: { tone: "warning", icon: Pencil, label: "console.ops.notifications.templates.copy.draft" },
+  standard: {
+    tone: "default",
+    icon: TextAlignLeft,
+    label: "console.ops.notifications.templates.copy.standard",
+  },
+};
+const COPY_STATES = ["published", "draft", "standard"] as const;
+
 export function NotificationTemplatesView() {
   const t = useT();
   const labels = useNotificationLabels();
@@ -28,6 +49,7 @@ export function NotificationTemplatesView() {
   const [channel, setChannel] = useState<string>(ALL);
   const [category, setCategory] = useState<string>(ALL);
   const [kind, setKind] = useState<string>(ALL);
+  const [copy, setCopy] = useState<string>(ALL);
   const [editing, setEditing] = useState<NotificationTemplate | null>(null);
 
   const resource = useResource<NotificationTemplate>({
@@ -76,6 +98,16 @@ export function NotificationTemplatesView() {
         value: (r) => r.channels.map(labels.channel).join(", "),
       },
       {
+        id: "audience",
+        header: t("console.notify.r183.tpl.audience"),
+        card: "field",
+        value: (r) =>
+          t.dynamic(
+            `console.notify.r183.tpl.audience.${templateAudience(r.category)}`,
+            templateAudience(r.category),
+          ),
+      },
+      {
         id: "email",
         header: t("console.ops.notifications.templates.emailTemplate"),
         value: (r) => r.emailTemplate ?? "",
@@ -89,6 +121,20 @@ export function NotificationTemplatesView() {
             "—"
           ),
         defaultHidden: true,
+      },
+      {
+        id: "copy",
+        header: t("console.ops.notifications.templates.copy"),
+        sortable: true,
+        card: "field",
+        value: (r) => t.dynamic(COPY_CHIP[r.copy].label, r.copy),
+        cell: (r) => (
+          <StatusChip
+            icon={COPY_CHIP[r.copy].icon}
+            label={t.dynamic(COPY_CHIP[r.copy].label, r.copy)}
+            tone={COPY_CHIP[r.copy].tone}
+          />
+        ),
       },
       {
         id: "sent30d",
@@ -160,8 +206,18 @@ export function NotificationTemplatesView() {
             value: kind,
             onChange: setKind,
           },
+          {
+            id: "copy",
+            label: t("console.ops.notifications.templates.copy"),
+            allLabel: t("console.ops.notifications.templates.copy.any"),
+            options: COPY_STATES.map((c) => ({ id: c, label: t.dynamic(COPY_CHIP[c].label, c) })),
+            match: (r, v) => r.copy === v,
+            value: copy,
+            onChange: setCopy,
+          },
         ]}
         getRowId={(r) => r.key}
+        // Single-row only (ACA-1221): a template's wording is edited one at a time.
         rowActions={[
           {
             id: "wording",

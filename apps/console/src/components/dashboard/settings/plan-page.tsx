@@ -4,6 +4,7 @@ import {
   useAcademyBilling,
   useAcademyPlan,
   useChooseAcademyPlan,
+  useFlag,
   useSubscribeAcademyPlan,
 } from "@academorix/api/react";
 import {
@@ -27,6 +28,7 @@ import { useI18n } from "@/lib/i18n";
 import { landingUrl } from "@/lib/landing";
 import { firstChargeKind, heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
+import { PlanChangeFlow } from "../plan/plan-change-flow";
 import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
@@ -35,7 +37,8 @@ import { flowReturnUrl } from "@/lib/return-origin";
 
 /*
  * Settings → Plan: the academy's REAL Academorix plan (`GET /tenancy/plan`, the tenant's
- * `tenant_plans` row) — its status (15-day trial with days left, read-only after the trial,
+ * `tenant_plans` row) — its status (15-day trial with days left, or a founding academy's free months
+ * with their end, ACA-2135; read-only after the trial,
  * or active), its limits and what the academy uses today — and the plans to choose from, paid
  * monthly or yearly through Stripe Billing (`POST /tenancy/billing/subscribe`: Stripe Checkout
  * the first time, then an in-place change with proration; both work while read-only). Where the
@@ -78,6 +81,7 @@ export function PlanSettingsPage() {
 
 function PlanBody({ view }: { view: AcademyPlanView }) {
   const { t } = useI18n();
+  const v2 = useFlag("console.shell.v2");
   // One page: current plan -> usage -> choose -> AI credits -> invoices (launch feedback #38).
   return (
     <>
@@ -91,7 +95,13 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
       >
         <UsageRows />
       </SettingsCard>
-      {view.plan !== null ? <ChoosePlan view={view} /> : null}
+      {view.plan === null ? null : v2 ? (
+        <SettingsCard helper={t("console.plans.r171.helper")} title={t("console.plans.r171.title")}>
+          <PlanChangeFlow view={view} />
+        </SettingsCard>
+      ) : (
+        <ChoosePlan view={view} />
+      )}
       <SettingsCard
         flush
         helper={t("console.settings.billing.ai.helper")}
@@ -126,7 +136,9 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
     : view.status === "active"
       ? view.plan
       : null;
-  const pending = choose.isPending || subscribe.isPending;
+  // Until billing has answered `paid` is not known: a press then took the no-billing route, which
+  // a Stripe backend refuses ("Choose and pay for a plan in Settings → Billing"). Wait for it.
+  const pending = choose.isPending || subscribe.isPending || billing.isPending;
   const failed = (e: unknown) =>
     notify.danger(isApiError(e) ? e.message : t("console.plan.page.changeBody"));
   const pick = (plan: AcademyPlanId) => {
@@ -176,6 +188,9 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
   const priceOf = (id: AcademyPlanId) => {
     const figure = figureOf(id);
     if (figure === null) return "—";
+    // ACA-2135: a free founding offer reads "Free", never "AED 0.00 a month".
+    if (figure.source === "offer" && figure.amountMinor === 0)
+      return t("console.plan.page.offerFree");
     const price = formatMoney(money(figure.amountMinor, figure.currency), locale);
     return interval === "year"
       ? t("console.plan.page.perYear", { price })
@@ -232,7 +247,11 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
         <p className="type-small mb-3 text-muted">
           {
             {
-              trial: t("console.plan.page.firstChargeTrial"),
+              // ACA-2135: a founding academy's trial is its free months, not the 15-day trial.
+              trial:
+                view.trialKind === "founding"
+                  ? t("console.plan.page.firstChargeFounding")
+                  : t("console.plan.page.firstChargeTrial"),
               monthly: t("console.plan.page.firstChargeMonthly"),
               yearly: t("console.plan.page.firstChargeYearly"),
             }[firstChargeKind(view.status, view.daysLeft, interval)]
@@ -247,7 +266,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
           return (
             <li
               key={id}
-              className="flex flex-col gap-3 rounded-md border border-separator p-4 sm:flex-row sm:items-center"
+              className="flex flex-col gap-3 rounded-surface border border-separator p-4 sm:flex-row sm:items-center"
             >
               <div className="min-w-0 flex-1 space-y-1">
                 <p className="flex flex-wrap items-center gap-2 font-semibold">
@@ -278,7 +297,7 @@ function ChoosePlan({ view }: { view: AcademyPlanView }) {
             </li>
           );
         })}
-        <li className="flex flex-col gap-3 rounded-md border border-separator p-4 sm:flex-row sm:items-center">
+        <li className="flex flex-col gap-3 rounded-surface border border-separator p-4 sm:flex-row sm:items-center">
           <div className="min-w-0 flex-1 space-y-1">
             <p className="font-semibold">{ACADEMY_PLANS.enterprise.name}</p>
             <p className="type-small">

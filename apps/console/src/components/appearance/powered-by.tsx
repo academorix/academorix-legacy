@@ -3,7 +3,7 @@ import { isBaselineInput } from "@academorix/theming";
 import { clsx } from "clsx";
 import type { CSSProperties } from "react";
 
-import { Wordmark } from "@/components/dashboard/wordmark";
+import { Wordmark } from "@academorix/web-ui";
 import { useI18n } from "@/lib/i18n";
 import { lastAcademyIsBranded, useTheme } from "@/lib/theme";
 
@@ -35,7 +35,10 @@ export function PoweredBy({
   } as CSSProperties;
   return (
     <p
-      className={clsx("flex items-center gap-1.5 rounded-md px-2 py-1.5 type-caption", className)}
+      className={clsx(
+        "flex items-center gap-1.5 rounded-surface px-2 py-1.5 type-caption",
+        className,
+      )}
       data-testid="powered-by"
       style={style}
     >

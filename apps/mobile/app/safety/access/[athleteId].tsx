@@ -1,11 +1,10 @@
 import { useAccessLog } from "@academorix/api/react";
 import { avatarRoleFor, type AccessResource, type Id, type Role } from "@academorix/domain";
 import { Stack, useLocalSearchParams } from "expo-router";
-import { Eye } from "lucide-react-native";
 import { Text, View } from "react-native";
 
 import { splitName } from "@/components/safety/labels";
-import { StaffAvatar } from "@/components/ui/staff-avatar";
+import { Face } from "@/components/ui/staff-avatar";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -48,6 +47,7 @@ const RESOURCE_KEYS: Record<AccessResource, AcademorixMessageKey> = {
   incident: "mobile.safety.access.resource.incident",
   safeguarding_case: "mobile.safety.access.resource.safeguardingCase",
   ai_draft: "mobile.safety.access.resource.aiDraft",
+  video_match: "mobile.safety.access.resource.videoMatch",
 };
 
 /** "Who viewed my child's data": a summary by person, then every entry with its reason. */
@@ -58,11 +58,13 @@ export default function AccessLogScreen() {
   return (
     <>
       <Stack.Screen options={{ title: t("mobile.safety.access.title") }} />
-      <QueryState query={q}>
+      <QueryState query={q} title={t("mobile.queryState.title.access")}>
         {(d) =>
           d.entries.length === 0 ? (
             <Empty
-              icon={Eye}
+              calm
+              illustration="security"
+              testID="access.empty"
               title={t("mobile.safety.access.emptyTitle")}
               description={t("mobile.safety.access.emptyBody", { name: d.athleteName })}
             />
@@ -78,7 +80,8 @@ export default function AccessLogScreen() {
                     const { firstName, lastName } = splitName(s.actorName);
                     return (
                       <Card key={s.actorUserId} className="flex-row items-start gap-3">
-                        <StaffAvatar
+                        <Face
+                          kind="staff"
                           userId={s.actorUserId}
                           role={avatarRoleFor(s.actorRole)}
                           firstName={firstName}
@@ -103,7 +106,7 @@ export default function AccessLogScreen() {
                           </Text>
                           <View className="flex-row flex-wrap gap-1.5 pt-1">
                             {s.resources.map((r) => (
-                              <Pill key={r} label={t(RESOURCE_KEYS[r])} tone="neutral" />
+                              <Pill key={r} rowHeight label={t(RESOURCE_KEYS[r])} tone="neutral" />
                             ))}
                           </View>
                         </View>

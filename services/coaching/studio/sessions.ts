@@ -173,7 +173,8 @@ async function sessionStudioView(
       lineups.find((l) => l.id === s.event.lineupId) ?? lineups.find((l) => l.eventId === eventId);
     return {
       eventId,
-      plan: plan ? planSummary(plan, t) : null,
+      // The attached plan carries its session's start, as the plan list does (review of R1-89).
+      plan: plan ? planSummary(plan, t, s.event.startsAt) : null,
       lineup: lineup ? lineupSummary(lineup, t) : null,
       attachable: {
         plans: plans.filter((p) => !p.eventId).map((p) => planSummary(p, t)),
@@ -254,11 +255,11 @@ export const attachToSession = api(
               }))
                 if (other.id !== row.id) other.eventId = null;
             }
-            const from = row.eventId ?? null;
+            const fromInner = row.eventId ?? null;
             row.eventId = req.eventId;
             row.updatedAt = new Date();
             await em.flush();
-            return { from, teamId: t.id };
+            return { from: fromInner, teamId: t.id };
           });
           await linkEvent(kind, req.id, from, req.eventId, teamId);
           await recordAudit(a, a.tenantID, {

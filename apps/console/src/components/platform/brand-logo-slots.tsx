@@ -5,6 +5,7 @@ import { Button, Description, Input, Label, TextField } from "@heroui/react";
 import { useId, useState } from "react";
 
 import { FileDropzone } from "@/components/platform/files/file-dropzone";
+import { useLogoSlotBusy } from "@/components/platform/logo-slot-busy";
 import { useT } from "@/lib/i18n";
 import {
   analyseLogo,
@@ -45,7 +46,10 @@ export function BrandLogoSlots({
   invalid,
   notes,
   hint,
+  stacked,
 }: {
+  /** One slot under the other (a narrow column, the Website editor's Brand tab). Opt in. */
+  stacked?: boolean;
   /** The saved ids (`fil_…`) or https addresses: the slots always show what is stored. */
   value: BrandLogoValue;
   onChange: (next: BrandLogoValue) => void;
@@ -66,7 +70,6 @@ export function BrandLogoSlots({
 }) {
   const t = useT();
   const headingId = useId();
-  const [busy, setBusy] = useState<Record<LogoSlot, boolean>>({ light: false, dark: false });
   const [looks, setLooks] = useState<Record<LogoSlot, LogoLook | null>>({
     light: null,
     dark: null,
@@ -74,11 +77,8 @@ export function BrandLogoSlots({
   // The slot the first upload was placed in because of its pixels (so the note can say so).
   const [placed, setPlaced] = useState<LogoSlot | null>(null);
 
-  const setSlotBusy = (slot: LogoSlot, b: boolean) => {
-    const next = { ...busy, [slot]: b };
-    setBusy(next);
-    onBusyChange?.(next.light || next.dark);
-  };
+  // A dropzone's repeated report sets nothing (ACA-2468): see useLogoSlotBusy.
+  const setSlotBusy = useLogoSlotBusy(onBusyChange);
 
   function uploaded(slot: LogoSlot, id: string) {
     const first = !value.light && !value.dark;
@@ -105,7 +105,7 @@ export function BrandLogoSlots({
           {heading ?? t("console.onb.branding.logo")}
         </h2>
       )}
-      <div className="grid gap-4 sm:grid-cols-2">
+      <div className={stacked ? "grid gap-4" : "grid gap-4 sm:grid-cols-2"}>
         {SLOTS.map((slot) => (
           <LogoSlotCard
             key={slot}
@@ -199,7 +199,7 @@ function LogoSlotCard({
   const used = (tile: LogoSlot) => tile === slot || otherEmpty;
 
   return (
-    <div className="space-y-2 rounded-lg border border-separator p-3">
+    <div className="space-y-2 rounded-surface border border-separator p-3">
       <p className="type-label">{t(`console.onb.branding.logos.${slot}`)}</p>
       {hasImage ? (
         <>
@@ -208,7 +208,7 @@ function LogoSlotCard({
               <div key={tile} className="space-y-1">
                 <div
                   aria-label={t(`console.onb.branding.logos.on.${tile}`)}
-                  className={`${tile} flex h-16 items-center justify-center rounded-md border border-separator bg-background p-2`}
+                  className={`${tile} flex h-16 items-center justify-center rounded-surface border border-separator bg-background p-2`}
                   role="img"
                 >
                   {url ? (
@@ -346,7 +346,7 @@ export function BrandIconSlot({
   const checking = ref?.status === "scanning" || ref?.status === "pending";
   const showDrop = !isDisabled && (!hasImage || replacing);
   return (
-    <div className="space-y-2 rounded-lg border border-separator p-3">
+    <div className="space-y-2 rounded-surface border border-separator p-3">
       <p className="type-label">{t("theming.branding.favicon.title")}</p>
       {hasImage ? (
         <>
@@ -355,7 +355,7 @@ export function BrandIconSlot({
               <div key={tile} className="space-y-1">
                 <div
                   aria-label={t(`console.onb.branding.logos.on.${tile}`)}
-                  className={`${tile} flex h-12 items-center justify-center rounded-md border border-separator bg-background p-2`}
+                  className={`${tile} flex h-12 items-center justify-center rounded-surface border border-separator bg-background p-2`}
                   role="img"
                 >
                   {url ? <img alt="" className="size-8 object-contain" src={url} /> : null}

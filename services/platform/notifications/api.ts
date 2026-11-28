@@ -4,6 +4,9 @@ import {
   describeAudience,
   inFolder,
   isLockedCell,
+  NEEDS_YOU_KEYS,
+  needsYou,
+  needsYouDeadline,
   NOTIFICATION_CATEGORIES,
   NOTIFICATION_CATEGORY_MODULES,
   NOTIFICATION_CHANNELS,
@@ -41,10 +44,10 @@ import {
 import { recordAnnouncementReads } from "./engagement";
 import {
   academyOf,
+  academyZone,
   channelAvailability,
   defaultsFrom,
   FALLBACK_CHANNELS,
-  deliverIntent,
   dispatchDue,
   forEachTenant,
   isLostPlaceholder,
@@ -64,6 +67,7 @@ import {
   type DeliveryE,
   type NotificationE,
 } from "./entities";
+import { deliverIntents } from "./fanout";
 import { getOrm } from "./orm";
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../live/events";
@@ -124,6 +128,10 @@ export interface NotificationWire {
   deepLink: { mobile: string; console: string } | null;
   actions: { kind: string; label: string; navigates: boolean }[];
   actedWith: string | null;
+  /** Waits on the reader (R1-08 "Needs you"): derived from the kind (`NEEDS_YOU` in domain). */
+  needsYou: boolean;
+  /** The time limit of a needs-you notice whose kind has one (ISO time), else null. */
+  deadline: string | null;
   data: Record<string, string | number | boolean | null>;
   /**
    * "Let AI draft this" (plan ai-full-scope §5): present only while `ai.hints` is on and the
@@ -146,7 +154,11 @@ async function inboxHintsShown(): Promise<boolean> {
   }
 }
 
-const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
+/**
+ * A notice on the wire. `zone` is the academy's time zone: a deadline given as a bare day ends at
+ * the end of that day there, not in UTC (FU-NR04-1).
+ */
+const noteWire = (n: NotificationE, hints = false, zone = "UTC"): NotificationWire => ({
   id: n.id,
   recipientUserId: n.recipientUserId,
   category: n.category,
@@ -161,6 +173,8 @@ const noteWire = (n: NotificationE, hints = false): NotificationWire => ({
   deepLink: n.deepLink ?? null,
   actions: n.actions,
   actedWith: n.actedWith ?? null,
+  needsYou: needsYou(n.category, n.kind),
+  deadline: needsYouDeadline(n.category, n.kind, n.data, zone),
   data: n.data,
   ai: hints && n.ai ? n.ai : null,
 });
@@ -170,6 +184,11 @@ export interface NotificationCountsWire {
   read: number;
   archived: number;
   unreadByCategory: Record<string, number>;
+  /**
+   * Notices waiting on the caller in the active academy: a needs-you kind not yet archived and
+   * not yet answered by an inline action. The only count the console's Activity badge shows.
+   */
+  needsYou: number;
 }
 
 /**
@@ -189,6 +208,9 @@ const isSafetyNotice = (n: { category: string; kind: string }) =>
   n.category === "safeguarding" ||
   (n.category === "staff" && SUSPENDED_STAFF_KINDS.includes(n.kind));
 
+/** The console's Updates tab keeps news this long; it is never counted. */
+const UPDATES_KEPT_DAYS = 30;
+
 async function counts(
   em: EntityManager,
   userId: string,
@@ -196,17 +218,24 @@ async function counts(
   suspended = false,
 ): Promise<NotificationCountsWire> {
   const rows = await em.execute<
-    { category: string; unread: string; read: string; archived: string }[]
+    { category: string; unread: string; read: string; archived: string; needs_you: string }[]
   >(
     `SELECT category,
+            COUNT(*) FILTER (WHERE archived_at IS NULL AND acted_with IS NULL
+                               AND category || '.' || kind = ANY(?::text[]))::text AS needs_you,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NULL)::text AS unread,
             COUNT(*) FILTER (WHERE archived_at IS NULL AND read_at IS NOT NULL)::text AS read,
             COUNT(*) FILTER (WHERE archived_at IS NOT NULL)::text AS archived
        FROM notifications WHERE tenant_id = ?::uuid AND recipient_user_id = ? AND in_inbox
         ${suspended ? `AND ${SUSPENDED_SQL}` : ""} GROUP BY category`,
     suspended
-      ? [tenantUuid, fromPublicId("user", userId), `{${SUSPENDED_STAFF_KINDS.join(",")}}`]
-      : [tenantUuid, fromPublicId("user", userId)],
+      ? [
+          `{${NEEDS_YOU_KEYS.join(",")}}`,
+          tenantUuid,
+          fromPublicId("user", userId),
+          `{${SUSPENDED_STAFF_KINDS.join(",")}}`,
+        ]
+      : [`{${NEEDS_YOU_KEYS.join(",")}}`, tenantUuid, fromPublicId("user", userId)],
   );
   const by = Object.fromEntries(NOTIFICATION_CATEGORIES.map((c) => [c, 0])) as Record<
     string,
@@ -215,13 +244,15 @@ async function counts(
   let unread = 0;
   let readN = 0;
   let archived = 0;
+  let needs = 0;
   for (const r of rows) {
     by[r.category] = Number(r.unread);
     unread += Number(r.unread);
     readN += Number(r.read);
     archived += Number(r.archived);
+    needs += Number(r.needs_you);
   }
-  return { unread, read: readN, archived, unreadByCategory: by };
+  return { unread, read: readN, archived, unreadByCategory: by, needsYou: needs };
 }
 
 /** `GET /notifications` — the caller's inbox (All / Unread / Read / Archived), newest first. */
@@ -230,6 +261,8 @@ export const notifications = api(
   async (req: {
     folder?: Query<"folder">;
     category?: Query<"category">;
+    /** `needs-you`: waiting on the caller (unanswered); `updates`: everything else. */
+    tab?: Query<"tab">;
     athleteId?: Query<"athleteId">;
     cursor?: Query<"cursor">;
     limit?: Query<number, "limit">;
@@ -248,8 +281,34 @@ export const notifications = api(
         if (req.category) where.category = req.category;
         // Suspended: the child-safety notices only (see SUSPENDED_SQL).
         if (isSuspended(a)) Object.assign(where, suspendedFilter());
+        if (req.tab !== undefined && req.tab !== "needs-you" && req.tab !== "updates")
+          throw coded.invalidArgument(
+            "notifications_unknown_tab",
+            'tab must be "needs-you" or "updates"',
+          );
+        if (req.tab) {
+          const byCategory = new Map<string, string[]>();
+          for (const key of NEEDS_YOU_KEYS) {
+            const [c, k] = key.split(".") as [string, string];
+            byCategory.set(c, [...(byCategory.get(c) ?? []), k]);
+          }
+          const pending = {
+            $or: [...byCategory].map(([category, kinds]) => ({ category, kind: { $in: kinds } })),
+          };
+          const waiting = { $and: [pending, { actedWith: null }] };
+          if (req.tab === "needs-you") where.$and = waiting.$and;
+          else {
+            // Updates: everything not waiting on the caller, kept 30 days.
+            where.$not = waiting;
+            where.createdAt = { $gte: new Date(Date.now() - UPDATES_KEPT_DAYS * 86_400_000) };
+          }
+        }
         if (req.athleteId) where.athleteId = req.athleteId;
-        if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
+        if (req.cursor)
+          where.createdAt = {
+            ...(where.createdAt as object | undefined),
+            $lt: new Date(parseIsoDateTime(req.cursor, "cursor")),
+          };
         const rows = (
           await em.find(NotificationRow, where, {
             orderBy: { createdAt: "desc" },
@@ -266,8 +325,12 @@ export const notifications = api(
         );
         const page = rows.slice(0, limit);
         const hints = page.some((n) => !!n.ai) && (await inboxHintsShown());
+        // The academy's zone, read once, only when a notice on the page can carry a deadline.
+        const zone = page.some((n) => needsYou(n.category, n.kind))
+          ? await academyZone(a.tenantID)
+          : "UTC";
         return {
-          items: page.map((n) => noteWire(n, hints)),
+          items: page.map((n) => noteWire(n, hints, zone)),
           nextCursor: rows.length > limit ? page.at(-1)!.createdAt.toISOString() : null,
           counts: await counts(em, a.userID, tenantUuid, isSuspended(a)),
         };
@@ -379,6 +442,8 @@ export const actOnNotification = api(
         },
         () =>
           read(a, async (em) => {
+            // idem-sweep: checked. The read is the caller's own inbox (recipient = caller), which
+            // never changes hands; the not-found is the notification's existence there.
             fromPublicId("notification", req.id);
             const n = await em.findOne(NotificationRow, {
               id: req.id as never,
@@ -397,7 +462,7 @@ export const actOnNotification = api(
             n.actedWith = req.action;
             n.readAt ??= new Date();
             await em.flush();
-            return noteWire(n);
+            return noteWire(n, false, await academyZone(a.tenantID));
           }),
       );
     }),
@@ -541,7 +606,8 @@ function checkPatch(p: PreferencePatchWire) {
       }
   if (p.timezone)
     try {
-      new Intl.DateTimeFormat("en", { timeZone: p.timezone });
+      // Throws a RangeError for a zone the runtime does not know (constructing is the check).
+      Intl.DateTimeFormat("en", { timeZone: p.timezone });
     } catch {
       throw coded.invalidArgument("notifications_unknown_timezone", "Unknown timezone");
     }
@@ -724,7 +790,14 @@ export interface NotificationTemplateWire {
   mandatory: boolean;
   /** Deliveries of this kind in the last 30 days. */
   sent30d: number;
+  /**
+   * Spec 051 §52 (ACA-379): whether the academy sends its own wording for this template, in any
+   * language or channel: "published" (live), "draft" (saved, not live yet) or "standard".
+   */
+  copy: TemplateCopyState;
 }
+
+export type TemplateCopyState = "standard" | "draft" | "published";
 
 export interface AdminSettingsWire {
   templates: NotificationTemplateWire[];
@@ -740,6 +813,23 @@ export interface AdminSettingsWire {
   /** The WhatsApp template notifications send and Meta's approval status per language. */
   whatsappTemplate: { name: string; languages: TemplateReadiness[] };
   canEdit: boolean;
+}
+
+/** The academy's own copy per catalogue key: published wins over a draft (ACA-379). */
+async function copyByTemplate(
+  em: EntityManager,
+  tenantUuid: string,
+): Promise<Map<string, TemplateCopyState>> {
+  const rows = await em.execute<{ key: string; published: boolean; draft: boolean }[]>(
+    `SELECT key, bool_or(status = 'published') AS published, bool_or(status = 'draft') AS draft
+       FROM notification_template_overrides
+      WHERE tenant_id = ?::uuid
+      GROUP BY key`,
+    [tenantUuid],
+  );
+  return new Map(
+    rows.map((r) => [r.key, r.published ? "published" : r.draft ? "draft" : "standard"]),
+  );
 }
 
 /** Deliveries per `category.kind` in the last 30 days (the template list's "sent" column). */
@@ -758,6 +848,7 @@ const adminView = (
   d: AcademyDefaults,
   canEdit: boolean,
   sent: Map<string, number>,
+  copies: Map<string, TemplateCopyState>,
   avail: Partial<Record<string, boolean>>,
   whatsappTemplate: AdminSettingsWire["whatsappTemplate"],
   moduleOn: ModuleOn,
@@ -769,6 +860,7 @@ const adminView = (
       t.key === "payments.payment_failed" ||
       CATEGORY_INFO[t.category as NotificationCategory].mandatory,
     sent30d: sent.get(t.key) ?? 0,
+    copy: copies.get(t.key) ?? "standard",
   })),
   defaults: d.matrix as never,
   modes: d.mode as never,
@@ -796,6 +888,7 @@ export const adminNotificationSettings = api(
           await loadDefaults(em),
           can(a, "notifications.settings.edit", null),
           await sentByTemplate(em, tenantUuid),
+          await copyByTemplate(em, tenantUuid),
           await channelAvailability(em),
           await templateStatus(em),
           moduleOn,
@@ -847,6 +940,7 @@ export const updateNotificationDefaults = api(
             return {
               d,
               sent: await sentByTemplate(em, tenantUuid),
+              copies: await copyByTemplate(em, tenantUuid),
               avail: await channelAvailability(em),
               wa: await templateStatus(em),
             };
@@ -864,7 +958,15 @@ export const updateNotificationDefaults = api(
             ],
             idempotencyKey: req.idempotencyKey,
           });
-          return adminView(next.d, true, next.sent, next.avail, next.wa, await categoryModulesOn());
+          return adminView(
+            next.d,
+            true,
+            next.sent,
+            next.copies,
+            next.avail,
+            next.wa,
+            await categoryModulesOn(),
+          );
         },
       );
     }),
@@ -1311,6 +1413,11 @@ export const adminDeliveryLog = api(
     status?: Query<"status">;
     channel?: Query<"channel">;
     category?: Query<"category">;
+    /**
+     * One announcement's sends only (ACA-2134): the announcements list's "N couldn't be sent"
+     * link opens the log filtered to it. The totals then count that announcement's sends.
+     */
+    announcementId?: Query<"announcementId">;
     /** Recipient name or title contains (case-insensitive). */
     q?: Query<"q">;
     cursor?: Query<"cursor">;
@@ -1325,17 +1432,35 @@ export const adminDeliveryLog = api(
       requirePermission(a, "notifications.deliveries.retry", null);
       const limit = Math.max(1, Math.min(100, req.limit ?? 50));
       const q = req.q?.trim().toLowerCase() || null;
+      const announcementId = req.announcementId?.trim() || null;
+      if (announcementId) fromPublicId("announcement", announcementId);
       const out = await read(a, async (em) => {
         const tenantUuid = fromPublicId("tenant", a.tenantID);
         const where: Record<string, unknown> = {};
         if (req.status) where.status = req.status;
         if (req.channel) where.channel = req.channel;
         if (req.cursor) where.createdAt = { $lt: new Date(parseIsoDateTime(req.cursor, "cursor")) };
+        // An announcement's sends hang off its inbox rows (one per recipient, a lost recipient's
+        // placeholder included), each tagged with the announcement's id.
+        const announcementNotes = announcementId
+          ? (
+              await em.execute<{ id: string }[]>(
+                `SELECT id::text AS id FROM notifications
+                  WHERE tenant_id = ?::uuid AND category = 'announcements'
+                    AND data->>'announcementId' = ?`,
+                [tenantUuid, announcementId],
+              )
+            ).map((x) => toPublicId("notification", x.id))
+          : null;
+        if (announcementNotes) where.notificationId = { $in: announcementNotes };
         // A text search scans a bounded window (the latest 500) and filters it here.
-        let rows = await em.find(DeliveryRow, where, {
-          orderBy: { createdAt: "desc" },
-          limit: q || req.category ? 500 : limit + 1,
-        });
+        let rows =
+          announcementNotes && !announcementNotes.length
+            ? []
+            : await em.find(DeliveryRow, where, {
+                orderBy: { createdAt: "desc" },
+                limit: q || req.category ? 500 : limit + 1,
+              });
         const notes = new Map(
           (rows.length
             ? await em.find(NotificationRow, {
@@ -1346,9 +1471,18 @@ export const adminDeliveryLog = api(
         );
         if (req.category)
           rows = rows.filter((r) => notes.get(r.notificationId)?.category === req.category);
+        // Academy-wide counts, or the one announcement's when the log is filtered to it.
         const t = await em.execute<{ status: string; n: string }[]>(
-          `SELECT status, COUNT(*)::text AS n FROM deliveries WHERE tenant_id = ?::uuid GROUP BY status`,
-          [tenantUuid],
+          announcementId
+            ? `SELECT d.status, COUNT(*)::text AS n FROM deliveries d
+                WHERE d.tenant_id = ?::uuid
+                  AND d.notification_id IN (
+                    SELECT n.id FROM notifications n
+                     WHERE n.tenant_id = ?::uuid AND n.category = 'announcements'
+                       AND n.data->>'announcementId' = ?)
+                GROUP BY d.status`
+            : `SELECT status, COUNT(*)::text AS n FROM deliveries WHERE tenant_id = ?::uuid GROUP BY status`,
+          announcementId ? [tenantUuid, tenantUuid, announcementId] : [tenantUuid],
         );
         const totals: Record<string, number> = {
           queued: 0,
@@ -1398,6 +1532,7 @@ export const retryDelivery = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. Authorised above; the not-found is the delivery's own existence.
           const d0 = await read(a, (em) => em.findOne(DeliveryRow, { id: req.id as never }));
           if (!d0) throw coded.notFound("notifications_delivery_not_found", "delivery not found");
           if (d0.status !== "failed")
@@ -1450,8 +1585,11 @@ export interface IntentWire {
 /**
  * Internal: deliver intents emitted by another service's own flow (safety, identity). The tenant
  * is the caller's (AuthData), never a field of the intent. Every intent of the request is
- * delivered, one at a time (safety chunks its fan-outs into 500s; a longer request is processed in
- * full, never cut short with a 200 that hides the rest).
+ * delivered (safety chunks its fan-outs into 500s; a longer request is processed in full, never
+ * cut short with a 200 that hides the rest). The request is delivered per chunk, not per
+ * recipient: what is the same for every intent is read once, what belongs to a recipient is read
+ * once for the set, and the rows go in with multi-row inserts (`fanout.ts`); each recipient gets
+ * exactly the rows a lone `deliverIntent` writes.
  */
 export const emitIntents = api(
   {
@@ -1464,24 +1602,31 @@ export const emitIntents = api(
   async (req: { intents: IntentWire[] }): Promise<{ delivered: number; duplicates: number }> =>
     guard(async () => {
       const a = me();
-      let delivered = 0;
-      let duplicates = 0;
       // Every intent, however many: a request used to be cut at 500 with a 200 answer, so the
-      // rest went nowhere and a retry couldn't tell.
-      for (const i of req.intents) {
+      // rest went nowhere and a retry couldn't tell. Every category is checked before anything is
+      // written: a bad intent fails the whole call and the caller's retry (same dedupe keys)
+      // re-sends it all, rather than half of it.
+      for (const i of req.intents)
         if (!(NOTIFICATION_CATEGORIES as readonly string[]).includes(i.category))
           throw coded.invalidArgument(
             "notifications_unknown_category",
             `unknown category ${i.category}`,
           );
-        const r = await deliverIntent(a.tenantID, {
-          ...i,
-          createdAt: i.createdAt ?? new Date().toISOString(),
-        } as unknown as NotificationIntent);
-        if (r.duplicate) duplicates++;
-        else delivered++;
-      }
-      return { delivered, duplicates };
+      const now = new Date();
+      const results = await deliverIntents(
+        a.tenantID,
+        req.intents.map(
+          (i) =>
+            ({
+              ...i,
+              createdAt: i.createdAt ?? now.toISOString(),
+            }) as unknown as NotificationIntent,
+        ),
+        now,
+      );
+      let duplicates = 0;
+      for (const r of results) if (r.duplicate) duplicates++;
+      return { delivered: results.length - duplicates, duplicates };
     }),
 );
 
@@ -1509,16 +1654,16 @@ export const deliveredIntents = api(
 export const runDeliveries = api(
   { expose: false, method: "POST", path: "/internal/notifications/deliveries/run" },
   async (): Promise<{ attempted: number; announcements: number }> => {
-    let announcements = 0;
+    let released = 0;
     const attempted = await forEachTenant("deliveries", async (t) => {
       // Release, sweep, reap and dispatch are isolated: one failing never stops the others.
       const r = await runDeliveryCycle(t);
-      announcements += r.announcements;
+      released += r.announcements;
       return r.attempted;
     });
     // Heartbeat for GET /health/deep: best effort, never fails the run.
     await heartbeats.set({ name: "deliveries" }, Date.now()).catch(() => undefined);
-    return { attempted, announcements };
+    return { attempted, announcements: released };
   },
 );
 

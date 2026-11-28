@@ -285,21 +285,21 @@ export const saveStudioBoard = api(
                 );
             }
             if (req.id) {
-              const b = await em.findOne(BoardRow, { id: req.id as never, archivedAt: null });
+              const board = await em.findOne(BoardRow, { id: req.id as never, archivedAt: null });
               if (
-                !b ||
+                !board ||
                 !canReadItem(a, {
-                  teamId: b.teamId ?? null,
-                  scopePath: b.scopePath ?? null,
-                  ownerUserId: b.ownerUserId,
+                  teamId: board.teamId ?? null,
+                  scopePath: board.scopePath ?? null,
+                  ownerUserId: board.ownerUserId,
                 })
               )
                 throw coded.notFound("studio_board_not_found", "board not found");
               if (
                 !canEditItem(a, {
-                  teamId: b.teamId ?? null,
-                  scopePath: b.scopePath ?? null,
-                  ownerUserId: b.ownerUserId,
+                  teamId: board.teamId ?? null,
+                  scopePath: board.scopePath ?? null,
+                  ownerUserId: board.ownerUserId,
                 })
               )
                 throw coded.permissionDenied(
@@ -311,9 +311,9 @@ export const saveStudioBoard = api(
                   "studio_you_cannot_move_board",
                   "you can't move a board to that team",
                 );
-              checkVersion(b, req.version, "board");
-              const before = b.content as unknown as BoardContent;
-              Object.assign(b, {
+              checkVersion(board, req.version, "board");
+              const previous = board.content as unknown as BoardContent;
+              Object.assign(board, {
                 title,
                 sportKey: req.sportKey,
                 teamId: t?.id ?? null,
@@ -321,18 +321,18 @@ export const saveStudioBoard = api(
                 content,
                 athleteIds: boardAthletes(content),
                 sharedWithAthletes: req.sharedWithAthletes,
-                version: b.version + 1,
+                version: board.version + 1,
                 updatedAt: now,
               });
               await em.flush();
-              return { b, before };
+              return { b: board, before: previous };
             }
             if (t && !canEditTeam(a, t))
               throw coded.permissionDenied(
                 "studio_you_cannot_plan_for_this_team",
                 "you can't plan for this team",
               );
-            const b = em.create(BoardRow, {
+            const board = em.create(BoardRow, {
               id: newPublicId("board"),
               tenantId: a.tenantID as never,
               teamId: t?.id ?? null,
@@ -350,10 +350,10 @@ export const saveStudioBoard = api(
             });
             if (req.drillId) {
               const d = await em.findOneOrFail(DrillRow, { id: req.drillId as never });
-              d.boardId = b.id;
+              d.boardId = board.id;
             }
             await em.flush();
-            return { b, before: null as BoardContent | null };
+            return { b: board, before: null as BoardContent | null };
           });
           await recordAudit(a, a.tenantID, {
             action: "studio_board.saved",

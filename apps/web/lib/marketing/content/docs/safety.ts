@@ -82,7 +82,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, AI requests are processed outside the hosting region: by Anthropic's Claude API in the United States, or by Amazon Bedrock in the EU (Sweden) if Academorix switches to it. Enterprise customers can discuss other data locations with us.",
+      lede: "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.",
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {
@@ -169,12 +169,6 @@ const TRUST: PageDoc = {
           vendor: "Anthropic (Claude API)",
         },
         {
-          purpose: "Academorix AI (if Academorix switches to Amazon Bedrock)",
-          data: "The facts a request needs, with contact details removed",
-          region: "EU (Sweden)",
-          vendor: "Amazon Web Services (Amazon Bedrock)",
-        },
-        {
           purpose: "Status page",
           data: "Email address, if you subscribe to updates",
           region: "To be confirmed",
@@ -183,6 +177,14 @@ const TRUST: PageDoc = {
         {
           purpose: "Website hosting and delivery",
           data: "Website traffic, no academy data",
+          region: "Not stated in our DPA",
+          vendor: "Cloudflare",
+        },
+        {
+          // ACA-1059: opt-in residency exception (ADR 0021 amendment 2026-11-26).
+          purpose:
+            "Website form security check (only when an academy turns Cloudflare Turnstile on)",
+          data: "Visitor IP address and browser signals on the academy website’s form pages",
           region: "Not stated in our DPA",
           vendor: "Cloudflare",
         },

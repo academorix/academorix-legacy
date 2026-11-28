@@ -4,7 +4,7 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { test } from "node:test";
 
-import { activeDebt, allDebts, validateDebt } from "./temporary-debts.mjs";
+import { activeDebt, allDebts, debtReport, validateDebt } from "./temporary-debts.mjs";
 
 const good = {
   owner: "console-revamp",
@@ -54,6 +54,25 @@ test("an entry without its note, owner, reason, date, old value or allowance fai
 
 test("every committed entry is valid and ends by 15 Dec 2026", () => {
   const all = allDebts();
-  assert.ok(Object.keys(all).length >= 10);
+  // The file was read (an object). No floor on the count: paying a debt removes its entry, and an
+  // empty file is the goal.
+  assert.equal(typeof all, "object");
+  assert.ok(all !== null && !Array.isArray(all));
   for (const [id, d] of Object.entries(all)) assert.ok(d.restoreBy <= "2026-12-15", id);
+});
+
+test("the report lists every entry soonest first, with days left and negative once past", () => {
+  const f = file({
+    b: { ...good, restoreBy: "2026-12-15" },
+    a: { ...good, restoreBy: "2026-11-20", note: good.note.replace("2026-12-15", "2026-11-20") },
+  });
+  const rows = debtReport({ today: "2026-11-18", file: f });
+  assert.deepEqual(
+    rows.map((r) => [r.id, r.daysLeft]),
+    [
+      ["a", 2],
+      ["b", 27],
+    ],
+  );
+  assert.equal(debtReport({ today: "2026-11-22", file: f })[0].daysLeft, -2);
 });

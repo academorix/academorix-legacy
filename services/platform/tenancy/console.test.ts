@@ -283,7 +283,7 @@ describe("console structure", () => {
     // them asynchronously (and unordered), so moving the shared branch could relocate a grant
     // a later test gives at it.
     const st = await tenancy.adminStructure({ authData: A.owner });
-    const { scopeId: branchId } = await tenancy.upsertBranch(
+    const { scopeId: branchIdInner } = await tenancy.upsertBranch(
       {
         idempotencyKey: idem(),
         organizationScopeId: st.organizations[0]!.organization.scopeId,
@@ -302,7 +302,7 @@ describe("console structure", () => {
       { authData: A.owner },
     );
     const board = await tenancy.moveBranchToRegion(
-      { idempotencyKey: idem(), branchId, regionId: region.id },
+      { idempotencyKey: idem(), branchId: branchIdInner, regionId: region.id },
       { authData: A.owner },
     );
     expect(board.regions.find((r) => r.node.id === region.id)?.branchCount).toBe(1);
@@ -315,10 +315,10 @@ describe("console structure", () => {
       ),
     ).toBe("failed_precondition");
     const back = await tenancy.moveBranchToRegion(
-      { idempotencyKey: idem(), branchId, regionId: null },
+      { idempotencyKey: idem(), branchId: branchIdInner, regionId: null },
       { authData: A.owner },
     );
-    expect(back.unassigned.map((b) => b.scopeId)).toContain(branchId);
+    expect(back.unassigned.map((b) => b.scopeId)).toContain(branchIdInner);
     const archived = await tenancy.archiveRegion(
       { idempotencyKey: idem(), regionId: region.id },
       { authData: A.owner },
@@ -852,6 +852,38 @@ describe("vetting gate on team coaches (row 2.56)", () => {
     await clearStaff([fresh.staffId], as);
     const saved = await tenancy.upsertTeam({ idempotencyKey: idem(), ...team }, as);
     expect(saved.id).toBe(teamId);
+  });
+
+  it("the staff list carries credential status words only, for who may see the list", async () => {
+    const as = { authData: A.owner };
+    const fresh = await tenancy.saveStaff(
+      { userId: null, name: "Sami Status", title: "Coach", email: "sami@example.test" },
+      as,
+    );
+    const rowOf = async (authData: AuthData) =>
+      (await tenancy.adminStaff({ authData })).staff.find((s) => s.staff.id === fresh.staffId);
+    const words = (r?: { credentials?: { kind: string; status: string }[] }) =>
+      Object.fromEntries((r?.credentials ?? []).map((c) => [c.kind, c.status]));
+    expect(words(await rowOf(A.owner))).toEqual({
+      background_check: "missing",
+      licence: "missing",
+      first_aid: "missing",
+      safeguarding_training: "missing",
+    });
+    await clearStaff([fresh.staffId], as);
+    const row = await rowOf(A.owner);
+    expect(words(row)).toMatchObject({
+      background_check: "valid",
+      licence: "valid",
+      first_aid: "valid",
+      safeguarding_training: "missing",
+    });
+    // Nothing but kind + status per credential: no issuer, reference or date.
+    for (const c of row?.credentials ?? [])
+      expect(Object.keys(c).sort()).toEqual(["kind", "status"]);
+    // A coach (no list permission) is refused; another academy never sees this academy's staff.
+    expect(await code(tenancy.adminStaff({ authData: coach }))).toBe("permission_denied");
+    expect(await rowOf(B.owner)).toBeUndefined();
   });
 });
 

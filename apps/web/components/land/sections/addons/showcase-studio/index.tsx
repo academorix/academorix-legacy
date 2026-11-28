@@ -1,17 +1,22 @@
 /**
  * Showcase studio (`/pricing/add-ons/showcase-studio`, boards LandAddOnShowcaseP1 / P2 and the three
- * phone parts). A Coming add-on. Its own parts:
+ * phone parts). Live on day one. Its own parts:
  *
  *   ShowcaseHero     a night stage; a light beam, then one poster composes itself in layers (the
  *                    slab, the drawn character cut-out, the name plate, the crest, the ribbon) and
  *                    changes shape: vertical, square, landscape, vertical. The signature motion:
- *                    plays once when the hero is in view and rests on the vertical poster. The change
+ *                    loops while the hero is on screen (`LoopStage`, scoped to the hero so the pills
+ *                    change with it: pauses on hover, focus, a hidden tab; restarts on return),
+ *                    resting on the vertical poster between plays. The change
  *                    of shape moves only `clip-path` (a window onto the three posters) and `opacity`
  *                    (the poster that takes over), so nothing re-lays out. One slow loop: the beam
  *                    breathes, only while the stage is the live moment.
  *   ShowcaseFormats  the shelf of five formats (still), and where a piece can go. Same night stage.
  *   ShowcaseGate     the consent gate on paper: a photo meets a gate; a guardian's yes opens it, no
  *                    yes keeps it shut and a drawn character stands in. Drawn in CSS (no svg).
+ *
+ * The hero answers a press (ui.md "Frames"; `./shapes-client`): its three shape pills are a segment;
+ * a choice holds the poster in that shape and marks the pill, back to the loop after 20 s untouched.
  *
  * The shared parts (price capsule, What you need, Price by plan, Questions, Related) are in
  * `../shared`. CSS: `styles/land/addons-showcase-studio.css`, every class `.ao-ss-`. The start
@@ -30,9 +35,10 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head, Picto } from "../../../kit/base";
-import { LiveMoment } from "../../../kit/motion";
+import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AddOnHeroShell } from "../shared/hero";
+import { ShowcaseShapes } from "./shapes-client";
 
 type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
 
@@ -93,36 +99,35 @@ export function ShowcaseHero({ section: s, site }: SectionProps<AoShowcaseHeroSe
       section={s}
       site={site}
     >
-      <LiveMoment className="ao-ss-stage" duration={5000} label={s.alt}>
-        <div aria-hidden="true" className="contents">
-          <div className="ao-ss-pzw">
-            <div className="ao-ss-win">
-              <div className="ao-ss-var ao-ss-var-v">
-                <Poster plate={s.poster.plate} ribbon={s.poster.ribbon} shape="fv" />
-              </div>
-              <div className="ao-ss-var ao-ss-var-s">
-                <Poster plate={s.poster.plate} ribbon={s.poster.ribbon} shape="fs" />
-              </div>
-              <div className="ao-ss-var ao-ss-var-l">
-                <Poster plate={s.poster.plate} ribbon={s.poster.ribbon} shape="fl" />
+      <ShowcaseShapes pills={s.pills}>
+        {/* the kit's LiveMoment frame (data-motion="live", --live-dur) as a loop stage */}
+        <LoopStage
+          aria-label={s.alt}
+          className="ao-ss-stage"
+          data-motion="live"
+          every={12000}
+          role="img"
+          scope=".ao-ss-hero"
+          style={{ "--live-dur": "5000ms" } as CSSProperties}
+        >
+          <div aria-hidden="true" className="contents">
+            <div className="ao-ss-pzw">
+              <div className="ao-ss-win">
+                <div className="ao-ss-var ao-ss-var-v">
+                  <Poster plate={s.poster.plate} ribbon={s.poster.ribbon} shape="fv" />
+                </div>
+                <div className="ao-ss-var ao-ss-var-s">
+                  <Poster plate={s.poster.plate} ribbon={s.poster.ribbon} shape="fs" />
+                </div>
+                <div className="ao-ss-var ao-ss-var-l">
+                  <Poster plate={s.poster.plate} ribbon={s.poster.ribbon} shape="fl" />
+                </div>
               </div>
             </div>
+            <span className="ao-ss-floor" />
           </div>
-          <span className="ao-ss-floor" />
-        </div>
-      </LiveMoment>
-      <div aria-hidden="true" className="ao-ss-pills">
-        {s.pills.map((p, i) => (
-          <span className={cn("ao-ss-pill", ["v", "s", "l"][i])} key={p.label}>
-            <span>
-              {p.label} <i>{p.ratio}</i>
-            </span>
-            <span className="on">
-              {p.label} <i>{p.ratio}</i>
-            </span>
-          </span>
-        ))}
-      </div>
+        </LoopStage>
+      </ShowcaseShapes>
     </AddOnHeroShell>
   );
 }

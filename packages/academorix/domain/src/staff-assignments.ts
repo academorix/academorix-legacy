@@ -157,3 +157,40 @@ export function planStaffTransferCompletion(
     },
   };
 }
+
+// ───────────────────────── schedule clashes before approval (blueprint D3, ACA-448) ─────────────────────────
+
+/** One scheduled session the moving staff member coaches, as the clash check reads it. */
+export interface TransferClashSession {
+  id: string;
+  title: string;
+  start: Iso;
+  end: Iso;
+  /** The session belongs to the branch the staff member moves to. */
+  inTarget: boolean;
+}
+
+/** A session in the new branch that overlaps one they still coach elsewhere. */
+export interface TransferClash {
+  session: TransferClashSession;
+  other: TransferClashSession;
+}
+
+/**
+ * The D3 clash check a transfer runs before approval: from the effective date on, a coach can't
+ * be in two places, so every session of the new branch that overlaps a session they still coach
+ * in another branch is a clash (half-open ranges: one ending as the next starts is not). Pure;
+ * scheduling reads the sessions, tenancy refuses the approval with this list. Earliest first.
+ */
+export function staffTransferClashes(sessions: readonly TransferClashSession[]): TransferClash[] {
+  const target = sessions.filter((s) => s.inTarget);
+  const others = sessions.filter((s) => !s.inTarget);
+  const out: TransferClash[] = [];
+  for (const session of target)
+    for (const other of others)
+      if (session.start < other.end && other.start < session.end) out.push({ session, other });
+  return out.sort(
+    (a, b) =>
+      a.session.start.localeCompare(b.session.start) || a.other.start.localeCompare(b.other.start),
+  );
+}

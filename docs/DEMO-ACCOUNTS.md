@@ -18,25 +18,27 @@ put the password in a file, a test, a ticket or a chat — read it from Infisica
 ## Sign-in accounts
 
 Academies: **Elite Sports Academy** (`elite`, the full world: Dubai, organization → branches → teams) and **Ace
-Tennis Club** (`ace`, academy → squads, tree and people only). Console = `staging.console.academorix.com`; app =
+Tennis Club** (`ace`, academy → squads: its tree, its members and one adult athlete's record; no teams or sessions). Console = `staging.console.academorix.com`; app =
 the EAS preview build pointed at the staging API.
 
 | Persona | Email | Role (grants) | Academy | Surface | What to test |
 | --- | --- | --- | --- | --- | --- |
-| Owner | `reem@elite.academy` | owner at `elite`; owner at `ace`; on the DSL rota (`dsl`) | Elite, Ace | console | every module; billing / plan; tenant switch Elite ↔ Ace; safeguarding cases as a DSL; audit log with PII reveal (reason required) |
-| Admin | `farah@elite.academy` | admin at `elite` | Elite | console | structure, people, settings, staff invites; **cannot** read safeguarding cases or clinical notes |
-| Front desk | `hessa@elite.academy` | front_desk at `elite` | Elite | console | reception board, today's arrivals and check-in, visitors, day passes, desk payments; read-only on structure and seasons; no safeguarding |
-| Finance | `karim@elite.academy` | finance at `elite` | Elite | console | invoices (issued / paid / overdue / void), payments, refunds incl. the one pending approval, credit notes, disputes, expenses, vendors, pay profiles (bank details masked), the draft pay run, exports |
-| Medical staff | `noor@elite.academy` | medical at `elite` | Elite | console | medical profiles, clinical notes, clearances, injuries and return-to-play; every read lands in the family's access log |
-| Branch manager + DSL | `huda@elite.academy` | branch_manager at `elite.sport.downtown` (Downtown Sports Park); `dsl` at `elite` | Elite | console | the branch-scoped console (only Downtown's teams and people); the safeguarding cases inbox and case notes; message oversight |
-| Head coach + parent | `omar@elite.academy` | head_coach U10 Boys; coach U12 Girls (assistant); guardian of Yousef (11, tennis, membership past due) | Elite | app (coach + family), console (coach) | today's U10 register (submitted), RSVPs, messaging a parent; switching coach ↔ family persona; Yousef's overdue invoice |
-| Head coach | `lina@elite.academy` | head_coach Advanced Swim Squad | Elite | app, console (coach) | today's swim session (register saved as a draft), attendance, the medical card inside the on-duty window only |
-| Coach (two academies) | `daniel@elite.academy` | coach U12 Girls + Junior Tennis, assistant U10 at Elite; coach Mini tennis + head coach Performance squad at Ace | Elite, Ace | console (coach), app | the team-scoped console (no Finance: 403), session planning in Studio, tenant switch Elite ↔ Ace |
-| Guardian (two children, two academies) | `sara@elite.academy` | guardian of Adam (9, U10 football) and Layla (12, swim); parent at Ace | Elite, Ace | app (the console tells her to use the app) | sees only her own children; pays Adam's membership (Stripe test card 4242 4242 4242 4242); signs the photo-consent form; pickup people and codes; tenant switch |
-| Co-guardian | `khalid@elite.academy` | guardian of Adam and Layla (co-guardian); pays Layla's membership | Elite | app (Arabic, WhatsApp channel) | read-only on Adam's membership (Sara pays); withdrew transport consent for Layla (latest decision wins); shared custody note |
-| Athlete 13+ | `zain@student.elite.academy` | athlete (own login, 15, swim squad captain); guardian Nadia (no sign-in) | Elite | app | "sees own progress" autonomy: own schedule, player card, goals; guardians still RSVP |
-| Adult athlete | `maya@elite.academy` | athlete (own login, 19, Junior Tennis Group), no guardians, her own payer | Elite | app | signs her own forms, manages her own RSVP and invoices, sees her own medical profile (no clinical notes) |
-| Deletable parent | `rami@elite.academy` | family (no children yet) | Elite | app | the account-deletion journey deletes this account; nothing else depends on it — re-seed to restore |
+| Owner (Reem Aziz) | `reem@elite.academy` | owner at `elite`; owner at `ace`; on the DSL rota (`dsl`) | Elite, Ace | console | every module; billing / plan; tenant switch Elite ↔ Ace; safeguarding cases as a DSL; audit log with PII reveal (reason required) |
+| Admin (Farah Al Nuaimi) | `farah@elite.academy` | admin at `elite` | Elite | console | structure, people, settings, staff invites; **cannot** read safeguarding cases or clinical notes |
+| Front desk (Hessa Al Suwaidi) | `hessa@elite.academy` | front_desk at `elite` | Elite | console | reception board, today's arrivals and check-in, visitors, day passes, desk payments; read-only on structure and seasons; no safeguarding |
+| Finance (Karim Saleh) | `karim@elite.academy` | finance at `elite` | Elite | console | invoices (issued / paid / overdue / void), payments, refunds incl. the one pending approval, credit notes, disputes, expenses, vendors, pay profiles (bank details masked), the draft pay run, exports |
+| Medical staff (Dr Noor Khalil) | `noor@elite.academy` | medical at `elite` | Elite | console | medical profiles, clinical notes, clearances, injuries and return-to-play; every read lands in the family's access log |
+| Branch manager + DSL (Huda Saeed) | `huda@elite.academy` | branch_manager at `elite.sport.downtown` (Downtown Sports Park); `dsl` at `elite` | Elite | console | the branch-scoped console (only Downtown's teams and people); the safeguarding cases inbox and case notes; message oversight |
+| Head coach + parent (Omar Haddad) | `omar@elite.academy` | head_coach U10 Boys; coach U12 Girls (assistant); guardian of Yousef (11, tennis, membership past due) | Elite | app (coach + family), console (coach) | today's U10 register (submitted), RSVPs, messaging a parent; switching coach ↔ family persona; Yousef's overdue invoice |
+| Head coach (Lina Park) | `lina@elite.academy` | head_coach Advanced Swim Squad | Elite | app, console (coach) | today's swim session (register saved as a draft), attendance, the medical card inside the on-duty window only |
+| Coach, two academies (Daniel Costa) | `daniel@elite.academy` | coach U12 Girls + Junior Tennis, assistant U10 at Elite; coach Mini tennis + head coach Performance squad at Ace | Elite, Ace | console (coach), app | the team-scoped console (no Finance: 403), session planning in Studio, tenant switch Elite ↔ Ace |
+| Guardian, two children, two academies (Sara Al Mansoori) | `sara@elite.academy` | guardian of Adam (9, U10 football) and Layla (12, swim); parent at Ace | Elite, Ace | app (the console tells her to use the app) | sees only her own children; pays Adam's membership (Stripe test card 4242 4242 4242 4242); signs the photo-consent form; pickup people and codes; tenant switch |
+| Co-guardian (Khalid Al Mansoori) | `khalid@elite.academy` | guardian of Adam and Layla (co-guardian); pays Layla's membership | Elite | app (Arabic, WhatsApp channel) | read-only on Adam's membership (Sara pays); withdrew transport consent for Layla (latest decision wins); shared custody note |
+| Athlete 13+ (Zain Rahman) | `zain@student.elite.academy` | athlete (own login, 15, swim squad captain); guardian Nadia (no sign-in) | Elite | app | "sees own progress" autonomy: own schedule, player card, goals; guardians still RSVP |
+| Adult athlete (Maya Khoury) | `maya@elite.academy` | athlete (own login, 19, Junior Tennis Group), no guardians, her own payer | Elite | app | signs her own forms, manages her own RSVP and invoices, sees her own medical profile (no clinical notes) |
+| Deletable parent (Rami Saab) | `rami@elite.academy` | family (no children yet) | Elite | app | the account-deletion journey deletes this account; nothing else depends on it — re-seed to restore |
+| Admin, Ace only (Yasmin Farouk) | `yasmin@ace.elite.academy` | admin at `ace` | Ace | console | a one-level club ("Squads", no branches) from a single-academy account: structure, people, settings; no tenant switch |
+| Adult athlete, Ace (Sami Nassar) | `sami@ace.elite.academy` | athlete at `ace` (own login, 24, record at the club root, no squad), no guardians | Ace | app | the athlete app in a club with no teams or sessions yet; own profile and documents |
 
 **Staff mode (spec 054).** Reem, Farah, Hessa, Karim, Noor and Huda hold a staff mode role (owner, admin,
 front_desk, finance, medical, branch_manager), so `GET /identity/me` adds the derived `staff` persona for them
@@ -88,6 +90,10 @@ coverage test's `assertPopulated`):
 - **Portraits** — when generated portraits exist under `services/lib/seed/assets/portraits/{athletes,staff,guardians}/<slug>.jpg`
   (slugs: `services/lib/seed/portraits.ts`), athletes get card photos (with `-cutout.png`) and pickup people photos;
   missing files are skipped. Staff avatars have no write path yet.
+
+Services added after the demo world was first loaded (the Elite community, one analysed match, Academorix's website promotions) are filled
+by the **top-up**, `bash tools/scripts/seed-env.sh <env> --top-up` (`docs/staging.md`, "Top-up"): additive, idempotent, never wipes.
+Sign in as Reem to moderate the community and review the match, as Sara or Khalid to read and comment as a family.
 
 Reset to a clean demo world with `bash tools/scripts/seed-env.sh <env> --reset` — a FULL wipe of every app table
 in every service (real sign-ups included), then the demo world; you type the environment's name to confirm. Ids

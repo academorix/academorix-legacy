@@ -8,7 +8,11 @@ import type {
   TriageOverdue,
 } from "@academorix/oversight-api";
 import { isApiError } from "@academorix/oversight-api";
-import { useRequestSafeguardingLead, useSafeguarding } from "@academorix/oversight-api/react";
+import {
+  useIntentKey,
+  useRequestSafeguardingLead,
+  useSafeguarding,
+} from "@academorix/oversight-api/react";
 import { Check, CircleExclamation, Clock, Lock, Xmark } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useEffect, useRef, useState, type ReactNode } from "react";
@@ -29,10 +33,10 @@ import {
   QueryState,
   RateValue,
   SafetyValue,
-  ToneChip,
   usePrivacyText,
   useSafetyText,
 } from "@/components/kit";
+import { StatusChip } from "@/components/kit-console/status-chip";
 import { KpiTile, KpiTiles } from "@/components/kpi";
 import { ALL, ScopePicker } from "@/components/map-filters";
 import { Notice } from "@/components/notice";
@@ -166,7 +170,7 @@ function Overdue({
         <bdi>{detail}</bdi>
         <span className="mt-2 flex flex-wrap items-center gap-2">
           {item.leadContact ? (
-            <ToneChip
+            <StatusChip
               icon={Check}
               label={t("oversight.safeguarding.contact.contacted", {
                 time: item.leadContact.at,
@@ -197,11 +201,47 @@ function Overdue({
 
 type OfficeLine = SafeguardingFigures & { id: string; officeId: string | null; academies: number };
 
+function OfficeCell({ row: r }: { row: OfficeLine }) {
+  const { t } = useI18n();
+  const names = useNames();
+  return (
+    <span className="block space-y-0.5">
+      {r.officeId ? (
+        <EntityLink className="font-semibold" entity={{ kind: "office", id: r.officeId }}>
+          {names.office(r.officeId)}
+        </EntityLink>
+      ) : (
+        <span className="font-semibold">{t("oversight.safeguarding.allOffices")}</span>
+      )}
+      <span className="block text-xs font-normal text-muted">
+        {t("oversight.safeguarding.academies", { count: r.academies })}
+      </span>
+    </span>
+  );
+}
+const officeOf = (r: OfficeLine) => <OfficeCell row={r} />;
+const officeConcernsOf = (r: OfficeLine) => <SafetyValue value={r.concernsRaised30Days} />;
+
+function OfficeTriage({ row: r }: { row: OfficeLine }) {
+  const { t } = useI18n();
+  const safety = useSafetyText();
+  return r.triage ? (
+    <>
+      <RateValue value={r.triage.rate} />{" "}
+      <span className="text-xs text-muted">
+        {t("oversight.safeguarding.ofBase", { of: safety(r.triage.of) })}
+      </span>
+    </>
+  ) : null;
+}
+const officeTriageOf = (r: OfficeLine) => <OfficeTriage row={r} />;
+const officeOverdueOf = (r: OfficeLine) =>
+  r.triageOverdueNow ? <SafetyValue value={r.triageOverdueNow} /> : null;
+const officeReferralsOf = (r: OfficeLine) => <SafetyValue value={r.referrals30Days} />;
+
 function ByOffice({ view }: { view: SafeguardingView }) {
   const { t } = useI18n();
   const { n, pct } = useFmt();
-  const names = useNames();
-  const safety = useSafetyText();
   const rows: OfficeLine[] = view.byOffice.map((r) => ({ ...r, id: r.officeId }));
   // The line of everything in view is the head's own figures, never a sum made here.
   if (rows.length > 1)
@@ -211,54 +251,33 @@ function ByOffice({ view }: { view: SafeguardingView }) {
     {
       id: "office",
       header: t("oversight.safeguarding.col.office"),
-      cell: (r) => (
-        <span className="block space-y-0.5">
-          {r.officeId ? (
-            <EntityLink className="font-semibold" entity={{ kind: "office", id: r.officeId }}>
-              {names.office(r.officeId)}
-            </EntityLink>
-          ) : (
-            <span className="font-semibold">{t("oversight.safeguarding.allOffices")}</span>
-          )}
-          <span className="block text-xs font-normal text-muted">
-            {t("oversight.safeguarding.academies", { count: r.academies })}
-          </span>
-        </span>
-      ),
+      cell: officeOf,
     },
     {
       id: "concerns",
       header: t("oversight.safeguarding.col.concerns"),
       align: "end",
-      cell: (r) => <SafetyValue value={r.concernsRaised30Days} />,
+      cell: officeConcernsOf,
     },
     {
       id: "triage",
       triage: true,
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      cell: (r) =>
-        r.triage ? (
-          <>
-            <RateValue value={r.triage.rate} />{" "}
-            <span className="text-xs text-muted">
-              {t("oversight.safeguarding.ofBase", { of: safety(r.triage.of) })}
-            </span>
-          </>
-        ) : null,
+      cell: officeTriageOf,
     },
     {
       id: "overdue",
       triage: true,
       header: t("oversight.safeguarding.col.overdue"),
       align: "end",
-      cell: (r) => (r.triageOverdueNow ? <SafetyValue value={r.triageOverdueNow} /> : null),
+      cell: officeOverdueOf,
     },
     {
       id: "referrals",
       header: t("oversight.safeguarding.col.referrals"),
       align: "end",
-      cell: (r) => <SafetyValue value={r.referrals30Days} />,
+      cell: officeReferralsOf,
     },
     {
       id: "lead",
@@ -320,6 +339,86 @@ function Place({
   );
 }
 
+function AcademyCell({ row: r }: { row: SafeguardingAcademyRow }) {
+  const { t, text } = useI18n();
+  const privacy = usePrivacyText();
+  return (
+    <span className="block space-y-0.5">
+      <EntityLink className="font-semibold" entity={{ kind: "academy", id: r.academy.id }}>
+        {text(r.academy.name)}
+      </EntityLink>
+      <Place areaId={r.areaId} officeId={r.officeId}>
+        {r.athletes
+          ? ` · ${t("oversight.safeguarding.row.athletes", { count: privacy.count(r.athletes) })}`
+          : null}
+      </Place>
+    </span>
+  );
+}
+const academyOf = (r: SafeguardingAcademyRow) => <AcademyCell row={r} />;
+
+function AcademyTriage({ row: r }: { row: SafeguardingAcademyRow }) {
+  const { t } = useI18n();
+  const { n } = useFmt();
+  return !r.triage12Months ? null : r.triage12Months.of === 0 ? (
+    <span className="text-muted">{t("oversight.safeguarding.row.noBase")}</span>
+  ) : (
+    t("oversight.safeguarding.xOfY", {
+      x: n(r.triage12Months.onTime),
+      y: n(r.triage12Months.of),
+    })
+  );
+}
+const academyTriageOf = (r: SafeguardingAcademyRow) => <AcademyTriage row={r} />;
+
+function AcademyOverdue({ row: r }: { row: SafeguardingAcademyRow }) {
+  const { t } = useI18n();
+  const { n, time } = useFmt();
+  return r.overdueNow === null ? null : r.overdueNow > 0 ? (
+    <span className="flex flex-col items-start gap-1">
+      <StatusChip
+        icon={Clock}
+        label={t("oversight.safeguarding.row.overdue", { count: n(r.overdueNow) })}
+        tone="danger"
+      />
+      {r.overdue ? (
+        <span className="text-xs text-muted">
+          {t("oversight.safeguarding.row.overdueDetail", {
+            due: time(r.overdue.dueAt),
+            hours: r.overdue.hoursOver,
+          })}
+        </span>
+      ) : null}
+    </span>
+  ) : (
+    n(0)
+  );
+}
+const academyOverdueOf = (r: SafeguardingAcademyRow) => <AcademyOverdue row={r} />;
+
+function AcademyLead({ row: r }: { row: SafeguardingAcademyRow }) {
+  const { t } = useI18n();
+  return (
+    <StatusChip
+      icon={LEAD[r.lead].icon}
+      label={t(`oversight.safeguarding.lead.${r.lead}`)}
+      tone={LEAD[r.lead].tone}
+    />
+  );
+}
+const academyLeadOf = (r: SafeguardingAcademyRow) => <AcademyLead row={r} />;
+
+function AcademyTraining({ row: r }: { row: SafeguardingAcademyRow }) {
+  const { t } = useI18n();
+  const { pct } = useFmt();
+  return r.trainingPct === null ? (
+    <span className="text-muted">{t("oversight.safeguarding.noStaff")}</span>
+  ) : (
+    pct(r.trainingPct)
+  );
+}
+const academyTrainingOf = (r: SafeguardingAcademyRow) => <AcademyTraining row={r} />;
+
 function ByAcademyTable({
   scope,
   shared,
@@ -328,9 +427,8 @@ function ByAcademyTable({
   /** Triage times are part of the authority's links. */
   shared: boolean;
 }) {
-  const { t, text } = useI18n();
-  const { n, pct, time } = useFmt();
-  const privacy = usePrivacyText();
+  const { t } = useI18n();
+  const { n } = useFmt();
   const sorts = shared ? SORTS : SORTS.filter((s) => s !== "overdue");
   const [chosen, setSort] = useState<Sort | null>(null);
   // Without triage times the server's order is "most concerns first".
@@ -346,18 +444,7 @@ function ByAcademyTable({
     {
       id: "academy",
       header: t("oversight.safeguarding.col.academy"),
-      cell: (r) => (
-        <span className="block space-y-0.5">
-          <EntityLink className="font-semibold" entity={{ kind: "academy", id: r.academy.id }}>
-            {text(r.academy.name)}
-          </EntityLink>
-          <Place areaId={r.areaId} officeId={r.officeId}>
-            {r.athletes
-              ? ` · ${t("oversight.safeguarding.row.athletes", { count: privacy.count(r.athletes) })}`
-              : null}
-          </Place>
-        </span>
-      ),
+      cell: academyOf,
     },
     {
       id: "concerns",
@@ -370,40 +457,13 @@ function ByAcademyTable({
       triage: true,
       header: t("oversight.safeguarding.col.triage"),
       align: "end",
-      cell: (r) =>
-        !r.triage12Months ? null : r.triage12Months.of === 0 ? (
-          <span className="text-muted">{t("oversight.safeguarding.row.noBase")}</span>
-        ) : (
-          t("oversight.safeguarding.xOfY", {
-            x: n(r.triage12Months.onTime),
-            y: n(r.triage12Months.of),
-          })
-        ),
+      cell: academyTriageOf,
     },
     {
       id: "overdue",
       triage: true,
       header: t("oversight.safeguarding.col.overdue"),
-      cell: (r) =>
-        r.overdueNow === null ? null : r.overdueNow > 0 ? (
-          <span className="flex flex-col items-start gap-1">
-            <ToneChip
-              icon={Clock}
-              label={t("oversight.safeguarding.row.overdue", { count: n(r.overdueNow) })}
-              tone="danger"
-            />
-            {r.overdue ? (
-              <span className="text-xs text-muted">
-                {t("oversight.safeguarding.row.overdueDetail", {
-                  due: time(r.overdue.dueAt),
-                  hours: r.overdue.hoursOver,
-                })}
-              </span>
-            ) : null}
-          </span>
-        ) : (
-          n(0)
-        ),
+      cell: academyOverdueOf,
     },
     {
       id: "referrals",
@@ -414,24 +474,13 @@ function ByAcademyTable({
     {
       id: "lead",
       header: t("oversight.safeguarding.col.lead"),
-      cell: (r) => (
-        <ToneChip
-          icon={LEAD[r.lead].icon}
-          label={t(`oversight.safeguarding.lead.${r.lead}`)}
-          tone={LEAD[r.lead].tone}
-        />
-      ),
+      cell: academyLeadOf,
     },
     {
       id: "training",
       header: t("oversight.safeguarding.col.training"),
       align: "end",
-      cell: (r) =>
-        r.trainingPct === null ? (
-          <span className="text-muted">{t("oversight.safeguarding.noStaff")}</span>
-        ) : (
-          pct(r.trainingPct)
-        ),
+      cell: academyTrainingOf,
     },
   ];
   const columns: SummaryColumn<SafeguardingAcademyRow>[] = every.filter((c) => shared || !c.triage);
@@ -470,6 +519,9 @@ function WithoutLead({ view }: { view: SafeguardingView }) {
   const { t, text, band, inSentence } = useI18n();
   const { n, date, day } = useFmt();
   const ask = useRequestSafeguardingLead();
+  // One intent while the list is open (a success renews it): a retry after a lost answer replays
+  // the first ask instead of asking the academy twice.
+  const intent = useIntentKey();
   const [asking, setAsking] = useState<string | null>(null);
   const w = view.withoutLead;
 
@@ -478,6 +530,7 @@ function WithoutLead({ view }: { view: SafeguardingView }) {
     ask.mutate(
       { academyId: row.academy.id },
       {
+        intentKey: intent,
         onSuccess: () =>
           notify.success(t("oversight.safeguarding.ask.done", { academy: text(row.academy.name) })),
         onError: (error) => {
@@ -539,7 +592,7 @@ function WithoutLead({ view }: { view: SafeguardingView }) {
                 </div>
                 {row.asked ? (
                   <div className="flex flex-col items-end gap-1 text-end">
-                    <ToneChip
+                    <StatusChip
                       icon={Check}
                       label={t("oversight.safeguarding.withoutLead.asked")}
                       tone="success"
@@ -605,7 +658,7 @@ function TriageNotShared({ authority }: { authority: string }) {
   return (
     <Panel
       aside={
-        <ToneChip
+        <StatusChip
           icon={Lock}
           label={t("oversight.safeguarding.triageTimes.notShared", { authority })}
           tone="default"
@@ -753,7 +806,7 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
             <ScopePicker session={session} value={scope ?? ALL} onChange={setScope} />
             <ExportMenu
               build={exportSafeguarding}
-              fileName="safeguarding-counts"
+              filters={scope ? { scope } : undefined}
               session={session}
               surface="safeguarding"
             />
@@ -802,7 +855,11 @@ export function SafeguardingScreen({ session }: { session: OversightSession }) {
             </div>
             <Panel
               aside={
-                <ToneChip icon={Lock} label={t("oversight.safeguarding.roleOnly")} tone="default" />
+                <StatusChip
+                  icon={Lock}
+                  label={t("oversight.safeguarding.roleOnly")}
+                  tone="default"
+                />
               }
               title={t("oversight.safeguarding.byAcademy")}
             >

@@ -39,7 +39,7 @@ import { freezeFx, frozenFxOf, reportingCurrencyOf } from "./fx";
 import { invoicePayments, lockInvoice, post } from "./ledger";
 import { actorUserId, type Tx } from "./op";
 import { numberingAt, takeNumber } from "./numbering";
-import { salesPolicyAt } from "./tax-policy";
+import { salesPolicyAt, withEntry } from "./tax-policy";
 import { loadSettings, type Settings } from "./settings";
 import { stamp } from "./zatca/einvoice";
 import { confirmPaidPaygBooking } from "./entitlements/payg-confirm";
@@ -74,6 +74,10 @@ export interface IssueInput {
   currency?: string;
   /** A note for the payer (one-off invoices from the console). */
   notes?: string | null;
+  /** How the line prices were typed (`gross` = VAT included); absent = the academy's setting. */
+  taxEntry?: "gross" | "net";
+  /** The payer's display name for the snapshot when the payer id is the walk-in payer (a guest). */
+  payerName?: string | null;
   /**
    * A balance migrated from another system (2.29): no VAT (it was taxed there), no e-invoice,
    * and the other side of the posting is `opening_balances`, not revenue.
@@ -83,12 +87,12 @@ export interface IssueInput {
 
 async function snapshotAtIssue(input: IssueInput) {
   const [names, branches] = await Promise.all([
-    loadNames([], [input.payerUserId]).catch(() => null),
+    input.payerName ? null : loadNames([], [input.payerUserId]).catch(() => null),
     scopeNames().catch(() => null),
   ]);
   return buildSnapshot(
     input.issuer,
-    names?.payer(input.payerUserId).name ?? "",
+    input.payerName ?? names?.payer(input.payerUserId).name ?? "",
     branches?.get(input.scopeId) ?? null,
   );
 }
@@ -100,7 +104,7 @@ export async function issueInvoice(tx: Tx, input: IssueInput): Promise<Invoice> 
   if (!input.openingBalance) await assertCanIssueOrAlert(tx.tenantID, input.issuer, tx.today);
   const currency = input.currency ?? input.issuer.currency;
   const rate = input.openingBalance ? 0 : input.issuer.regime.rateBps;
-  const policy = await salesPolicyAt(tx.actor, input.scopeId);
+  const policy = withEntry(await salesPolicyAt(tx.actor, input.scopeId), input.taxEntry);
   const tax = computeTax(input.lines, rate, policy, currency);
   const id = newPublicId("invoice");
   // The academy's calendar day (its entity's country zone), not the UTC date (money audit D-L6).
@@ -233,6 +237,31 @@ export async function invoiceEvent(
     ...(payBy ? { payBy } : {}),
     reporting: await invoiceEventReporting(tx.em, inv),
     occurredAt: tx.now.toISOString(),
+  };
+}
+
+/**
+ * A payment's own mark on its invoice event: the amount that came in and its frozen amount in the
+ * reporting currency. Reports book the collection from these, so it is right and dated by the
+ * payment however late or out of order the event arrives (ACA-2010).
+ */
+async function withPayment(
+  em: EntityManager,
+  inv: Invoice,
+  event: Awaited<ReturnType<typeof invoiceEvent>>,
+  key: string,
+  amountMinor: number,
+) {
+  const own = event.reporting
+    ? (await frozenFxOf(em, inv.id)).payments.find(
+        (p) => p.subjectKey === key && p.currency === event.reporting?.currency,
+      )
+    : undefined;
+  return {
+    ...event,
+    paid: money(amountMinor, inv.currency),
+    reporting:
+      event.reporting && own ? { ...event.reporting, paidMinor: own.amountMinor } : event.reporting,
   };
 }
 
@@ -454,7 +483,31 @@ export async function applyPayment(
   if (left === 0) {
     inv.paidOn = tx.today;
     await settleDependents(tx, inv);
-    await tx.emit({ topic: "invoice-changed", message: await invoiceEvent(tx, inv, "paid", 0) });
+    const base = await invoiceEvent(tx, inv, "paid", 0);
+    await tx.emit({
+      topic: "invoice-changed",
+      message: r.created ? await withPayment(em, inv, base, key, amountMinor) : base,
+    });
+    // A GUEST invoice (an outside hirer, V21) also says so on its own topic, once, for its caller: its payer is the
+    // walk-in payer, so `invoice-changed` carries nothing the caller can use. Keyed by the order's externalRef.
+    const ref = inv.orderId
+      ? (await em.findOne(OrderRow, { id: inv.orderId as never }, { filters: { scope: false } }))
+          ?.externalRef
+      : null;
+    if (ref?.startsWith("hire-quote:"))
+      await tx.emit({
+        topic: "guest-invoice-paid",
+        message: {
+          version: 1,
+          dedupeKey: `guest-invoice-paid:${inv.id}`,
+          tenantId: tx.tenantID,
+          externalRef: ref,
+          invoiceId: inv.id,
+          amountMinor: inv.totalMinor,
+          currency: inv.currency,
+          paidAt: tx.now.toISOString(),
+        },
+      });
   } else if (r.created) {
     // A part payment is an event too (money audit J-L5): the finance dashboard's collections and the
     // payer's receipt follow every payment, not only the one that brings the amount due to zero.
@@ -469,7 +522,7 @@ export async function applyPayment(
     );
     await tx.emit({
       topic: "invoice-changed",
-      message: { ...base, paid: money(amountMinor, c) },
+      message: await withPayment(em, inv, base, key, amountMinor),
     });
   }
   if (r.created)

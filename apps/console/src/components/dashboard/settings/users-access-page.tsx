@@ -47,10 +47,16 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { useAllowed } from "../athletes/use-allowed";
 import { Bound } from "../commerce/kit";
-import { ResourceTable } from "../crud/resource-table";
-import { runBulk } from "../crud/run-bulk";
-import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
-import { useResource } from "../crud/use-resource";
+import {
+  type BulkAction,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  type ResourceColumn,
+  ResourceTable,
+  runBulk,
+  useResource,
+} from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { useConsoleList, type StaffRecord } from "../refine";
 import { StaffAvatar } from "../staff-avatar";
@@ -1142,7 +1148,7 @@ function ExplainDrawer({
           value={scopeId}
           onChange={(v) => setScopeId(typeof v === "string" ? v : null)}
         />
-        <div aria-live="polite" className="rounded-lg bg-surface-secondary p-3">
+        <div aria-live="polite" className="rounded-surface border border-separator bg-surface p-3">
           <p className="font-medium">
             {why.allowed ? t("console.settings.users.yes") : t("console.settings.users.no")}
           </p>

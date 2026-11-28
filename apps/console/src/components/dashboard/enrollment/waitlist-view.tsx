@@ -25,6 +25,7 @@ import {
 } from "../crud";
 import { formatDate } from "../format";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { useActionRunner, type ActionDef } from "@/components/platform/actions";
 import { Countdown, StatusChip, useEnrollmentLabels, WaitlistChip } from "./kit";
 /*
  * /enrollment/waitlist — one queue per team. Places are the team's capacity (further capped
@@ -216,6 +217,49 @@ function TeamQueue({
     module: "M4",
     list: { data: rows, isPending: false, isError: false, error: null, refetch: () => undefined },
   });
+  /*
+   * The action system (R1-11): offering a place or taking a child off the list reaches a family,
+   * so each asks in place by cost "people". Offering out of turn needs a reason, which its
+   * dialog collects. Only a manager sees any of them (the server's `can.manage`).
+   */
+  const runner = useActionRunner();
+  const live2 = (e: WaitlistEntryView) => e.status === "waiting" || e.status === "offered";
+  const noPlace = (): string | null =>
+    t.free === 0 ? tr("console.enrollment.waitlist.noFreePlace") : null;
+  const actionDefs: ActionDef<WaitlistEntryView>[] = manage
+    ? [
+        {
+          id: "offer",
+          label: tr("console.enrollment.waitlist.offerPlace"),
+          needs: "one",
+          cost: "people",
+          appliesTo: (e) => e.status === "waiting" && e.position === 1,
+          notNow: noPlace,
+          run: ([e]) => onOffer(e!),
+        },
+        {
+          id: "offerOutOfTurn",
+          label: tr("console.enrollment.waitlist.offerOutOfTurn"),
+          needs: "one",
+          cost: "people",
+          collects: true,
+          appliesTo: (e) => e.status === "waiting" && e.position !== 1,
+          notNow: noPlace,
+          run: ([e]) => onOffer(e!),
+        },
+        {
+          id: "remove",
+          label: tr("console.enrollment.waitlist.remove"),
+          needs: "many",
+          cost: "people",
+          tone: "danger",
+          collects: true,
+          appliesTo: live2,
+          audience: (picked) => picked.filter(live2).length,
+          run: (picked) => onRemove(picked),
+        },
+      ]
+    : [];
   const columns: readonly ResourceColumn<WaitlistEntryView>[] = [
     {
       id: "position",
@@ -280,44 +324,6 @@ function TeamQueue({
       cell: (e) =>
         e.offer ? <Countdown offer={e.offer} /> : <span className="text-muted">—</span>,
     },
-    ...(manage
-      ? [
-          {
-            id: "actions",
-            header: tr("console.enrollment.waitlist.actions"),
-            renamable: false,
-            hideable: false,
-            csv: false as const,
-            align: "end" as const,
-            cell: (e: WaitlistEntryView) => (
-              <span className="whitespace-nowrap">
-                {e.status === "waiting" ? (
-                  <Button
-                    isDisabled={t.free === 0}
-                    size="sm"
-                    variant="secondary"
-                    onPress={() => onOffer(e)}
-                  >
-                    {e.position === 1
-                      ? tr("console.enrollment.waitlist.offerPlace")
-                      : tr("console.enrollment.waitlist.offerOutOfTurn")}
-                  </Button>
-                ) : null}
-                {e.status === "waiting" || e.status === "offered" ? (
-                  <Button
-                    className="ms-1.5"
-                    size="sm"
-                    variant="ghost"
-                    onPress={() => onRemove([e])}
-                  >
-                    {tr("console.enrollment.waitlist.remove")}
-                  </Button>
-                ) : null}
-              </span>
-            ),
-          },
-        ]
-      : []),
   ];
   return (
     <Panel
@@ -350,18 +356,7 @@ function TeamQueue({
     >
       <ResourceTable
         ariaLabel={tr("console.enrollment.waitlist.caption", { team: t.team.name })}
-        bulkActions={
-          manage
-            ? [
-                {
-                  id: "remove",
-                  label: tr("console.enrollment.waitlist.remove"),
-                  tone: "danger",
-                  onAction: onRemove,
-                },
-              ]
-            : []
-        }
+        actions={manage ? { defs: actionDefs, runner } : undefined}
         columns={columns}
         csvFilename={`waitlist-${t.team.name}`}
         empty={{ title: tr("console.enrollment.waitlist.empty") }}

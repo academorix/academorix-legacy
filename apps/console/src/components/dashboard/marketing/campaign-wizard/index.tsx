@@ -17,6 +17,8 @@ import {
   sendTimes,
   validateContent,
   validateSchedule,
+  type AbTest,
+  type AbVariantKey,
   type AudienceFilters,
   type CampaignSchedule,
   type Id,
@@ -45,6 +47,7 @@ import {
   useMarketingPolicy,
   useTrackCampaign,
 } from "../shared";
+import { AbTestStep, abTestOk } from "./ab-test-step";
 import { CampaignResultsPanel } from "./results";
 import {
   AudienceStep,
@@ -76,6 +79,7 @@ type StepId =
   | "audience"
   | "channels"
   | "content"
+  | "abTest"
   | "validation"
   | "schedule"
   | "confirm"
@@ -90,6 +94,8 @@ interface Draft {
   templateId: string | null;
   content: MarketingContent;
   schedule: CampaignSchedule;
+  /** A/B test (bulk only, row 2.74); null = none. */
+  abTest: AbTest | null;
 }
 
 const EMPTY_CONTENT: MarketingContent = { default: {} };
@@ -170,6 +176,14 @@ function CampaignWizard({
     templateId: initial?.templateId ?? null,
     content: initial?.content ?? EMPTY_CONTENT,
     schedule: initial?.schedule ?? { kind: "now" },
+    abTest: initial?.abTest
+      ? {
+          variants: initial.abTest.variants,
+          testPercent: initial.abTest.testPercent,
+          metric: initial.abTest.metric,
+          waitHours: initial.abTest.waitHours,
+        }
+      : null,
   }));
   const set = <K extends keyof Draft>(k: K, v: Draft[K]) => setDraft((d) => ({ ...d, [k]: v }));
 
@@ -177,12 +191,22 @@ function CampaignWizard({
   const savedPayload = useRef<string | null>(null);
   const [testLocale, setTestLocale] = useState<MarketingLocale>(uiLocale === "ar" ? "ar" : "en");
   const [testResult, setTestResult] = useState<TestSendResult | null>(null);
+  const [testVariant, setTestVariant] = useState<AbVariantKey>("a");
   const [busy, setBusy] = useState(false);
 
   const steps: StepId[] =
     kind === "single"
       ? ["channels", "content", "validation", "schedule", "confirm", "results"]
-      : ["audience", "channels", "content", "validation", "schedule", "confirm", "results"];
+      : [
+          "audience",
+          "channels",
+          "content",
+          "abTest",
+          "validation",
+          "schedule",
+          "confirm",
+          "results",
+        ];
   const [index, setIndex] = useState(0);
   const step = steps[index]!;
 
@@ -211,6 +235,7 @@ function CampaignWizard({
       kind === "single" || (draft.audienceMode === "saved" ? Boolean(draft.audienceId) : true),
     channels: channelsOk,
     content: contentOk,
+    abTest: abTestOk(draft.abTest, draft.channels),
     validation: checksOk,
     schedule: scheduleOk,
     confirm: saved !== null && saved.state !== "draft",
@@ -227,6 +252,7 @@ function CampaignWizard({
     channels: draft.channels,
     templateId: draft.templateId,
     content: draft.content,
+    ...(kind === "bulk" ? { abTest: draft.abTest } : {}),
     ...(kind === "single"
       ? { audienceId: null, audience: singleFilters }
       : draft.audienceMode === "saved"
@@ -294,6 +320,7 @@ function CampaignWizard({
           campaignId: c.id,
           channels: draft.channels,
           locale: testLocale,
+          ...(draft.abTest ? { variant: testVariant } : {}),
         }),
       );
     });
@@ -419,11 +446,27 @@ function CampaignWizard({
               value={draft.content}
               onChange={(c) => set("content", c)}
             />
+          ) : step === "abTest" ? (
+            <AbTestStep
+              academyName={academy}
+              channels={draft.channels}
+              content={draft.content}
+              fields={templates.data?.fields ?? []}
+              value={draft.abTest}
+              onChange={(ab) =>
+                setDraft((d) => ({
+                  ...d,
+                  abTest: ab,
+                  // An A/B test is sent once: a weekly schedule falls back to "now".
+                  schedule: ab && d.schedule.kind === "weekly" ? { kind: "now" } : d.schedule,
+                }))
+              }
+            />
           ) : step === "validation" ? (
             <ValidationPanel checks={checks} />
           ) : step === "schedule" ? (
             <ScheduleStep
-              allowWeekly={kind !== "single"}
+              allowWeekly={kind !== "single" && !draft.abTest}
               policy={policy}
               value={draft.schedule}
               onChange={(s) => set("schedule", s)}
@@ -455,6 +498,19 @@ function CampaignWizard({
                       ? `${t(`marketing.schedule.kind.${draft.schedule.kind}`)} · ${when(firstSend)}`
                       : t(`marketing.schedule.kind.${draft.schedule.kind}`),
                   },
+                  ...(draft.abTest
+                    ? [
+                        {
+                          label: t("marketing.wizard.step.abTest"),
+                          value: t("marketing.ab.summary", {
+                            variants: draft.abTest.variants.length,
+                            share: draft.abTest.testPercent,
+                            metric: t(`marketing.ab.metricName.${draft.abTest.metric}`),
+                            hours: draft.abTest.waitHours,
+                          }),
+                        },
+                      ]
+                    : []),
                   {
                     label: t("marketing.wizard.template"),
                     value:
@@ -464,6 +520,18 @@ function CampaignWizard({
                 ]}
                 threshold={policy.approvalThreshold}
               />
+              {draft.abTest ? (
+                <EnumCombobox
+                  className="max-w-xs"
+                  label={t("marketing.ab.testVariant")}
+                  options={draft.abTest.variants.map((v) => ({
+                    id: v.key,
+                    label: t("marketing.ab.variant", { key: v.key.toUpperCase() }),
+                  }))}
+                  value={testVariant}
+                  onChange={(id) => id && setTestVariant(id as AbVariantKey)}
+                />
+              ) : null}
               <TestSendPanel
                 locale={testLocale}
                 pending={busy && testSend.isPending}
@@ -513,7 +581,14 @@ function CampaignWizard({
             {step === "confirm" ? (
               <Button
                 isDisabled={
-                  !(valid.audience && channelsOk && contentOk && checksOk && scheduleOk) || busy
+                  !(
+                    valid.audience &&
+                    channelsOk &&
+                    contentOk &&
+                    valid.abTest &&
+                    checksOk &&
+                    scheduleOk
+                  ) || busy
                 }
                 isPending={busy && schedule.isPending}
                 onPress={send}

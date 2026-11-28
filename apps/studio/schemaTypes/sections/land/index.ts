@@ -11,6 +11,7 @@ import { SECTIONS as ORGS } from "./orgs";
 import { SECTIONS as SPORTS } from "./sports";
 import { SECTIONS as SAFETY } from "./safety";
 import { SECTIONS as TRUST } from "./trust";
+import { SECTIONS as VERIFICATION } from "./verification";
 import { SECTIONS as AI } from "./ai";
 import { SECTIONS as WHITE_LABEL } from "./white-label";
 import { SECTIONS as COMPANY } from "./company";
@@ -39,6 +40,7 @@ export const LAND_AREA_SECTIONS = [
   ...SPORTS,
   ...SAFETY,
   ...TRUST,
+  ...VERIFICATION,
   ...AI,
   ...WHITE_LABEL,
   ...COMPANY,

@@ -1,7 +1,15 @@
 # Integrations and secrets — generate, configure, verify
 
-Status as of 2026-10-14. Values are never written here, in a file, a test, a log or a chat — only names.
+Values are never written here, in a file, a test, a log or a chat — only names.
 Setting or rotating a value is a human's job (`.agents/rules/secrets.md`).
+
+This runbook is the one document for **how to obtain, set and rotate** each value. It is not the complete list of
+names: new secrets are added in code, so the complete list is whatever
+`node tools/scripts/secrets/doctor.mjs` prints (every `secret("…")` declared under `services/`, with its files; names
+only). The service that reads each secret and when it is needed are in the tables below and in
+"Secrets read by one service" (verification, wallet, ad conversions, single sign-on and others). Lines that say a
+secret "is not set in staging" were written on 2026-10-14 and cannot be checked from the tree: run the doctor with
+`--type development --env staging` (see "Automated checks").
 
 ## How to set a secret
 
@@ -16,7 +24,7 @@ encore secret set --type local      <Name>   # only when you want the real thing
 ```
 
 Check names (never values): `encore secret list` or the Encore Cloud dashboard → Secrets.
-A new value only reaches running code after the next deploy (staging/prod were last deployed 2026-10-11).
+A new value only reaches running code after the next deploy.
 
 Base URLs used below: **staging** `https://staging.api.academorix.com`, **prod** `https://api.academorix.com`
 (written `{API}`). Console: `https://staging.console.academorix.com` / `https://console.academorix.com`.
@@ -39,18 +47,33 @@ openssl rand -base64 32 | encore secret set --type production <Name>
 | `FootbarTokenEncryptionKey` | encrypts Footbar OAuth tokens at rest | same |
 | `ProviderCredentialKey` | encrypts BYO SMS provider credentials (AES-256-GCM) | academies re-enter credentials |
 | `SettingsEnvelopeKey` | encrypts secret-type settings | re-encrypt or re-enter |
-| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | **not set in staging** — set it before ZATCA testing |
+| `ZatcaCredentialKey` | encrypts ZATCA (KSA e-invoicing) credentials | not set in staging on 2026-10-14 — set it before ZATCA testing (`REMAINING-TASKS.md` 18.15) |
+| `PhoneHashKey` | notifications: HMAC key of the SMS / WhatsApp suppression list (`text_suppressions`, ACA-2203). A keyring `<kid>:<value>[,…]`, each value 32+ random characters (`openssl rand -base64 32`); the first entry writes, every entry matches. Unset: a development key writes and always matches, so entries made before it was set keep holding | never remove an entry that wrote entries: a number listed under it would be texted again after STOP; add a new first entry instead |
 | `PickupCodePepper` | HMAC pepper for pickup codes | invalidates live codes |
 | `RecordQrSigningKey` | signs record QR codes | old printed QR codes stop verifying |
 | `LeadUnsubscribeSigningKey` | signs the one-click unsubscribe link in CRM marketing mail to leads (people service); unset outside local: the mail says "ask the academy" instead | links in mail already sent stop working |
 | `ShortLinkSigningKey` | signs marketing short-link codes (marketing service) | every issued short link and printed QR stops resolving |
 | `SitesRevalidateToken` | bearer token marketing sends to the academy-websites Worker (`apps/sites` `/api/revalidate`) when a site is published; the same value is the Worker secret `SITES_REVALIDATE_TOKEN` | unset: no purge, a publish shows within 60 s; rotate both places together |
+| `SitesFormsToken` | bearer the academy-websites Worker sends in `X-Sites-Forms-Token` on every public form request (trial booking, register, contact) so marketing trusts the visitor IP it forwards; the same value is the Worker secret `SITES_FORMS_TOKEN` (`bash tools/scripts/secrets/sync-sites-forms-token.sh <staging\|prod>` after `sync-to-encore.sh`) | 32+ random characters; unset outside local runs: the Worker is refused on every form call, so forms are unavailable; rotate API and Worker together |
+| `SitesFormSigningKey` | signs the per-render stamp that a form must send back (marketing `site-forms.ts`), so a form post is tied to a page the Worker rendered | 32+ random characters; unset outside local runs: no stamp can be made or checked, so forms are unavailable; a stamp signed with an old value stops verifying, so open forms ask the visitor to reload |
+| `TurnstileSiteKey` | the public Cloudflare Turnstile site key the forms page shows (returned by `GET /sites/forms/config`) | unset: the forms page shows no challenge, and the server (no `TurnstileSecretKey`) refuses every form outside local runs |
+| `TurnstileSecretKey` | the Turnstile secret key marketing uses to verify a visitor's challenge answer | unset outside local runs: no challenge answer passes, so every form is refused |
 | `EdgeWorkerSharedSecret` | proof our own Workers (landing `apps/web`, academy sites `apps/sites`, console custom-host) send in `X-Academorix-Edge-Proof` so the API trusts the visitor IP they forward in `X-Forwarded-For`; the same value is the Worker secret `EDGE_WORKER_SHARED_SECRET` on each of those Workers (`bash tools/scripts/secrets/sync-edge-secret.sh <staging\|prod>` after `sync-to-encore.sh`) | empty or 32+ random characters only (shorter counts as unset); unset (interim, safe): no forwarded IP is trusted; requests from any Worker share one per-IP counter at 50 times the normal allowance (`WORKER_EGRESS_FACTOR`), so real traffic is not refused while per-tenant, per-email and global limits stay; rotate API and all three Workers together |
+| `OpsBootstrapOperators` | the first Ops operators (ACA-2142): one to five email addresses, comma separated, of people who already have a VERIFIED Academorix account. The cron `ops-bootstrap` (`services/platform/support/ops-bootstrap.ts`) adds them once, only while the operator roster is empty and has never been used, with `roster` + `support` and a 7-day window to enrol a second factor; it replaces the old no-caller route. Set it in each environment with `encore secret set --type <env> OpsBootstrapOperators` (Infisical `/services/backend` first); never anywhere else. Leave it set or clear it afterwards: it can never apply again |
+| `OpsClaimSecret` | the key the Ops Worker (`apps/operator/worker`) signs `X-Academorix-Ops-Claim` with after it verified the Cloudflare Access token; the API grants operator authority only to a request with a valid claim for the session's own user (`services/platform/identity/ops-claim.ts`, ACA-2141). The Worker holds the same value as its secret `OPS_CLAIM_SECRET` (`tools/scripts/secrets/sync-to-worker.sh <env> <wrangler-env> operator`). One value, or two separated by a comma while one is rotated. Generate with `openssl rand -base64 32`; set in Infisical (`/services/backend` and `/apps/operator`) first. Staging and production only (a missing value there means nobody is an operator: fails closed) |
 | `FootbarWebhookPathToken` | secret path segment of the Footbar webhook URL | update the URL in Footbar too |
 | `SanityOpsToken` | the website service's content bridge (Ops > Website > Pages, Structure, Redirects) reads and publishes the site's pages in Sanity with it. An **Editor**-role API token for project `8h1qe8ww`, dataset `production`, named `Academorix Ops`: sanity.io/manage -> the project -> API -> Tokens -> Add API token. Put the value in Infisical first (`/services/backend`), then `bash tools/scripts/secrets/sync-to-encore.sh <infisical-env> <encore-types> SanityOpsToken`. Never set it directly with `encore secret set`; the value is set only by the owner, never in a file | unset: the Pages, Structure and Redirects screens answer "the content engine is not set up" (503 `website_content_unavailable`); the public site and the other Website screens are unaffected. Rotate: create a new token, update Infisical, sync, revoke the old one in Sanity |
 | `SeedKey` | guards the demo/seed endpoints | — |
 | `DemoAccountPassword` | password of the seeded demo accounts (also App Review demo login) | update the store review notes |
 | `BetterAuthApiKey` | internal API key for Better Auth admin calls | — |
+| `TurnstileSecretKey` | Cloudflare Turnstile secret key (ACA-2430): the server half of the sign-up and sign-in-link check. Cloudflare dashboard -> Turnstile -> the widget (managed mode; hostnames per environment) gives a site key (public: console build var `VITE_TURNSTILE_SITE_KEY`) and this secret. Put it in Infisical first, then sync with `sync-to-encore.sh`; a placeholder is enough to deploy. The check is off until the platform setting `security.turnstile.enforce` is turned on per environment | with the setting on and no secret, web sign-up and the web sign-in link are refused (fail closed); the mobile apps are not asked. Rotate: new secret in Cloudflare, Infisical, sync |
+
+**Needed outside local / test** (the service refuses to run, or uses a dev key only locally): `BetterAuthSecret`
+(identity), `CalendarTokenEncryptionKey` (calendar-sync), `FootbarTokenEncryptionKey` (wearables),
+`SettingsEnvelopeKey` (settings), `PickupCodePepper` (safety), and the keyrings `SsoSecretKeyring` (identity) and
+`WebhookSecretKeyring` (webhooks). Keyrings are `<kid>:<base64 32 bytes>[,…]`; the first entry encrypts.
+`ResendApiKey` is needed for real email (unset: email is skipped and links go to the local dev outbox); the SES pair
+only with `email.provider = ses`.
 
 ## Messaging
 
@@ -67,6 +90,11 @@ openssl rand -base64 32 | encore secret set --type production <Name>
    `{API}/notifications/webhooks/sms/twilio/<tenantId>` (the console shows the exact URL per academy).
 5. `encore secret set` all four names for staging and prod.
 6. Verify: console → Settings → Messaging → "Send test SMS" to your phone; check the delivery log.
+7. Phone sign-in on the mobile app uses a Twilio **Verify service** (`TwilioVerifyServiceSid`, in the identity
+   service). The Verify service's code length must be 6: the app's code step (`apps/mobile/app/phone-sign-in.tsx`)
+   is six fixed cells and its button stays off below six digits, so any other length would make sign-in impossible.
+   Check it in console.twilio.com → Verify → Services → your service → General settings → Code length, on the
+   service that staging and production use.
 
 ### Unifonic (SMS, KSA/GCC) — `UnifonicAppSid`, `UnifonicWebhookSecret`
 1. unifonic.com account → Sender ID registration (CITC approval in KSA, a few days).
@@ -245,7 +273,7 @@ portal.azure.com → Microsoft Entra ID → App registrations → New (accounts 
 `{API}/auth/callback/microsoft` → Certificates & secrets → New client secret (**expires — max 24 months**,
 reminder). A second registration (or the same app with Calendars.ReadWrite) for calendar sync, redirect
 `{API}/integrations/calendar/microsoft/callback`.
-**Gap: neither Microsoft secret is set in staging.**
+Neither Microsoft secret was set in staging on 2026-10-14 (check with the doctor).
 
 ### Google Calendar — `GoogleCalendarClientSecret`
 Same Google project → enable **Google Calendar API** → OAuth client (Web) with redirect
@@ -266,11 +294,40 @@ Google verification before going beyond 100 test users).
 | `ExpoAccessToken` | expo.dev → Account → Access tokens (robot user preferred) | — | server-side push via Expo |
 | `WebPushVapidPrivateKey` | generate locally: `npx web-push generate-vapid-keys` — the **private** key goes here; the **public** key goes in the console build as `VITE_WEB_PUSH_PUBLIC_KEY` (not secret; set it as a GitHub Environment secret of that name per environment, read by `frontends.yml`) | — | browser push to the console PWA (row 11.17); unset = web devices skipped, Expo unaffected. Rotating it invalidates every browser subscription |
 | `ScanAwsAccessKeyId` / `ScanAwsSecretAccessKey` | AWS IAM user with only the file-scanning permissions | — | staging + prod only; prefer short-lived credentials later |
+| `VideoBucketAwsAccessKeyId` / `VideoBucketAwsSecretAccessKey` | AWS IAM user limited to the private video bucket in me-central-1 (`docs/runbooks/video-storage.md`) | — | match video storage (`video.storage.provider` = `s3`); unset = the real video bucket refuses every call. Not read until the owner has signed the video privacy assessment and an operator set `video.privacy.assessmentSigned`; not deployed or set by any lane |
 | `OcrAwsAccessKeyId` / `OcrAwsSecretAccessKey` | AWS IAM user (eu-west-1) allowed only `textract:AnalyzeID`, `textract:AnalyzeExpense`, `textract:AnalyzeDocument` | — | document scanning (row 12.13, ADR 0024); unset = scans fail "not configured"; staging + prod only |
 | `ChatwootIdentityValidationToken` | Chatwoot (`support.academorix.com`) → Settings → Inboxes → website inbox → Configuration → Identity validation (HMAC token) | — | signs the Chatwoot `identifier_hash`; empty = no Chatwoot widget. Used only while `support.chat.provider` is `chatwoot` (`docs/runbooks/ops-integrations-uae.md`) |
 | `TwentyApiKey` / `TwentyBaseUrl` | Twenty (`crm.academorix.com`) → Settings → APIs & Webhooks → API key; the base URL is `https://crm.academorix.com` | — | website leads → Twenty (marketing `crm-twenty.ts`); either empty = nothing stored or sent. Also needs the flag `marketing.crm.twenty`. `--live` check reads one person |
 | `SentryDsn` | not read by any service (the backend has no error-reporting SDK) | — | the apps' DSNs are build values (`EXPO_PUBLIC_SENTRY_DSN`, `VITE_SENTRY_DSN`, `NEXT_PUBLIC_SENTRY_DSN`), pointed at GlitchTip by `docs/runbooks/glitchtip-errors.md` |
 | `CloudflareCustomHostnameToken` | Cloudflare → My Profile → API Tokens → custom token: Zone → **SSL and Certificates: Edit** + **Custom Hostnames: Edit** on the `academorix.com` zone only | — | **not set anywhere yet**; arrives with the settings lane (academy custom domains) |
+| `SHOPIFY_API_KEY` (Worker secret, **not** an Encore secret) | Shopify Partner dashboard → the app "Academorix" → Settings → Credentials → Client ID; store it in Infisical `/apps/shopify-app` (env `staging` or `prod`) | none | the Shopify embedded app Worker `academorix-shopify-app` (`integrations/shopify/academorix-app`) puts it in the page (`shopify-api-key`) and checks it as the session token's audience; `bash tools/scripts/secrets/sync-shopify-app.sh <staging\|prod>` copies it to the Worker; unset: the Worker answers 503 and names it |
+| `SHOPIFY_API_SECRET` (Worker secret, **not** an Encore secret) | same page → Client secret; Infisical `/apps/shopify-app`, same sync script | none | signs and verifies session tokens (HS256) and the privacy and `app/uninstalled` webhooks (HMAC SHA-256); never in the page, a log or a file; rotate in the Partner dashboard, then Infisical, then the sync script; unset: 503 |
+
+## Secrets read by one service
+
+Names the sections above do not cover. Each is declared by the service named; an unset value switches that feature
+off unless the row says otherwise. Values come from the provider named, are kept in Infisical (`/services/backend`)
+and reach Encore through `sync-to-encore.sh`, as for every secret here.
+
+| Name | Service | Needed | What it is, and what unset does |
+| --- | --- | --- | --- |
+| `DiditApiKey` | verification | before KYC goes live | Didit API key: creates verification sessions (row 17.4) |
+| `DiditWebhookSecret` | verification | before KYC goes live | verifies Didit's signed webhook; unset = every webhook answers 401 |
+| `DiditKycWorkflowId` | verification | before KYC goes live | the Didit workflow id (Didit Console → Workflows) that runs the KYC checks |
+| `DiditKybWorkflowId` | verification | before KYB goes live | the Didit Business Verification (KYB) workflow id |
+| `AppleWalletPassTypeId`, `AppleWalletTeamId` | wallet | optional (Apple Wallet) | the Pass Type ID (`pass.…`) and the Apple team that owns it (row 2.21) |
+| `AppleWalletCertificate`, `AppleWalletPrivateKey`, `AppleWalletWwdrCertificate` | wallet | optional (Apple Wallet) | PEMs that sign each .pkpass (the Pass Type ID certificate, its private key, Apple's WWDR intermediate); any of the five Apple names unset = no Apple pass offered |
+| `GoogleWalletIssuerId`, `GoogleWalletServiceAccountEmail`, `GoogleWalletPrivateKey` | wallet | optional (Google Wallet) | signs the "Add to Google Wallet" JWT; any unset = no Google link (the QR token still works at the desk) |
+| `SlackOpsWebhook` | support | optional (ops) | Slack incoming-webhook URL for tenant lifecycle posts (sign-up, plan change, suspension, dispute, failed payout; ids only, row 20.41); unset = no posts |
+| `AppStoreConnectApiKey` | support | optional (ops) | Ops → Releases "Live now" for iOS (ACA-2433): JSON `{ "issuerId", "keyId", "privateKey" }` of an App Store Connect team key (role Developer or narrower); read server-side only; unset = "not connected" |
+| `PlayServiceAccountKey` | support | optional (ops) | Ops → Releases "Live now" for Android (ACA-2433): the Google service account JSON key, invited in Play Console with "View app information" only; unset = "not connected" |
+| `CloudflareWorkersReadToken` | support | optional (ops) | Ops → Releases "Live now" for the web (ACA-2433): a Cloudflare token with Account → Workers Scripts → Read on the Academorix account; unset = "not connected". `ExpoAccessToken` (already set for push) also feeds the EAS Update block |
+| `TwilioVerifyServiceSid` | identity | optional (phone sign-in) | Twilio Verify service for phone sign-in and verification codes; it reuses `TwilioAccountSid` and `TwilioAuthToken`; any of the three empty = phone sign-in off |
+| `SsoSecretKeyring` | identity | outside local / test | keyring that seals an SSO connection's OIDC client secret (sign-in by realm); never returned or logged |
+| `WebhookSecretKeyring` | webhooks | outside local / test | keyring that seals each outgoing webhook endpoint's signing secret at rest |
+| `VideoWorkerCallbackSecret` | video-analysis | optional (`batch` runner) | 32 random bytes (`openssl rand -base64 32`); per-job worker keys are derived from it; empty = the `batch` runner is unavailable (fail closed); ADR 0045 |
+| `MetaConversionsApiToken`, `Ga4MeasurementProtocolSecret` | marketing | optional (ad conversions) | server-side sign-up conversions to Meta CAPI and GA4 (row 20.16); a missing one = that provider off |
+| `GoogleAdsDeveloperToken`, `GoogleAdsOAuthClientSecret`, `GoogleAdsRefreshToken` | marketing | optional (ad conversions) | Google Ads offline conversions; any missing = Google Ads off; ids are in `env-config` `adConversions` |
 
 ## Academorix AI providers — `AnthropicApiKey`, `BedrockApiKey`
 

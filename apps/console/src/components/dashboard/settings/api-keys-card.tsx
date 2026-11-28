@@ -23,10 +23,16 @@ import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { Bound } from "../commerce/kit";
-import { ResourceTable } from "../crud/resource-table";
-import { runBulk } from "../crud/run-bulk";
-import type { BulkAction, FieldValue, FormField, FormValues, ResourceColumn } from "../crud/types";
-import { useResource } from "../crud/use-resource";
+import {
+  type BulkAction,
+  type FieldValue,
+  type FormField,
+  type FormValues,
+  type ResourceColumn,
+  ResourceTable,
+  runBulk,
+  useResource,
+} from "../crud";
 import { OverlayForm, OverlaySheet, ResourceDrawer } from "../drawer";
 import { ErrorNote } from "../ui";
 
@@ -205,7 +211,7 @@ export function ApiKeysPanel() {
       </div>
 
       {created ? (
-        <div className="space-y-3 rounded-lg border border-separator p-4" role="status">
+        <div className="space-y-3 rounded-surface border border-separator p-4" role="status">
           <p className="flex items-start gap-2 type-small">
             <TriangleExclamation aria-hidden className="mt-0.5 size-4 shrink-0 text-warning" />
             <span>{t("console.settings.apiKeys.showOnce", { name: created.key.name })}</span>

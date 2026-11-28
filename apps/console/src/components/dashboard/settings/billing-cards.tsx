@@ -1,3 +1,4 @@
+import { ExternalLink } from "@/components/platform/external-link";
 import type { AcademyBillingInvoice, AiTopUpsView } from "@academorix/api";
 import {
   useAcademyBilling,
@@ -8,19 +9,20 @@ import {
 } from "@academorix/api/react";
 import { aiCreditAllowance, formatMoney, isAcademyPlanId, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation, CircleInfo } from "@gravity-ui/icons";
-import { Button, Label, Link, ProgressBar } from "@heroui/react";
+import { Button, Label, ProgressBar } from "@heroui/react";
 import { useLocation } from "react-router";
 
 import { OPEN_HELP_EVENT } from "@/components/platform/events";
 import { notify } from "@/components/platform/notify";
+import { PageState } from "@/components/platform/page-states";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 import { heldUntilLabel, planPrice, serverListPrice } from "@/lib/plan-price";
 
-import { useDaysLabel } from "../plan/plan-banner";
+import { trialCopy, trialStatusText } from "../plan/trial-copy";
 import { KpiStrip } from "../analytics/kpi-strip";
 import { MetricKpi } from "../analytics/metric-kpi";
-import { ErrorNote, RowsSkeleton } from "../ui";
+import { AiCapRows } from "./billing-usage-caps";
 import { SettingsRow, SettingsRows } from "./kit";
 import { useCheckoutReturn } from "./plan-shared";
 import { flowReturnUrl } from "@/lib/return-origin";
@@ -55,30 +57,39 @@ const SUB_TONE: Record<string, StatusTone> = {
 const SUB_STATES = new Set(Object.keys(SUB_TONE));
 
 export function SubscriptionRows() {
-  const { t, locale } = useI18n();
-  const days = useDaysLabel();
+  const { t } = useI18n();
   const plan = useAcademyPlan();
   const billing = useAcademyBilling();
+  useCheckoutReturn(() => {
+    void plan.refetch();
+    void billing.refetch();
+  });
+  return (
+    <PageState
+      error={plan.error ?? billing.error}
+      isPending={plan.isPending || billing.isPending || !plan.data || !billing.data}
+      label={t("console.settings.loading")}
+      onRetry={() => void (plan.isError ? plan.refetch() : billing.refetch())}
+      rows={3}
+    >
+      {plan.data && billing.data ? <SubscriptionBody b={billing.data} v={plan.data} /> : null}
+    </PageState>
+  );
+}
+
+function SubscriptionBody({
+  v,
+  b,
+}: {
+  v: NonNullable<ReturnType<typeof useAcademyPlan>["data"]>;
+  b: NonNullable<ReturnType<typeof useAcademyBilling>["data"]>;
+}) {
+  const { t, locale } = useI18n();
   const portal = useAcademyBillingPortal();
   // The Plan and Subscription rows open the plan page; on that page they are plain rows (no
   // chevron that goes nowhere).
   const onPlanPage = useLocation().pathname.startsWith("/settings/plan");
   const planLink = onPlanPage ? undefined : "/settings/plan";
-  useCheckoutReturn(() => {
-    void plan.refetch();
-    void billing.refetch();
-  });
-  if (plan.isPending || billing.isPending)
-    return (
-      <div className="p-4">
-        <RowsSkeleton label={t("console.settings.loading")} rows={3} />
-      </div>
-    );
-  if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
-  if (billing.isError)
-    return <ErrorNote error={billing.error} onRetry={() => void billing.refetch()} />;
-  const v = plan.data;
-  const b = billing.data;
   const sub = b.subscription;
   const date = (iso: string) =>
     new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(new Date(iso));
@@ -102,9 +113,11 @@ export function SubscriptionRows() {
       : heldDate
         ? t("console.plan.page.offerHeldUntil", { date: heldDate })
         : t("console.plan.page.offerHeld");
+  // ACA-2135: a founding academy's free months read as such, never as the 15-day trial.
+  const founding = trialCopy(v)?.kind === "founding";
   const status =
     v.status === "trialing"
-      ? t("console.plan.page.statusTrialing", { days: days(v.daysLeft ?? 0) })
+      ? (trialStatusText(v, (k, vals) => t.dynamic(k, k, vals), locale) ?? "")
       : v.status === "read_only"
         ? t("console.plan.page.statusReadOnly")
         : t("console.plan.page.statusActive");
@@ -134,9 +147,12 @@ export function SubscriptionRows() {
           description={held}
           label={t("console.settings.billing.price")}
           value={
-            interval === "year"
-              ? t("console.settings.billing.perYear", { price })
-              : t("console.settings.billing.perMonth", { price })
+            // ACA-2135: a free founding offer reads "Free", never "AED 0.00 a month".
+            figure?.source === "offer" && figure.amountMinor === 0
+              ? t("console.plan.page.offerFree")
+              : interval === "year"
+                ? t("console.settings.billing.perYear", { price })
+                : t("console.settings.billing.perMonth", { price })
           }
         />
       ) : null}
@@ -146,7 +162,9 @@ export function SubscriptionRows() {
           label={
             v.status === "read_only"
               ? t("console.plan.page.trialEnded")
-              : t("console.plan.page.trialEnds")
+              : founding
+                ? t("console.plan.page.foundingEnds")
+                : t("console.plan.page.trialEnds")
           }
           value={date(v.trialEndsAt)}
         />
@@ -299,14 +317,22 @@ function MeterRow({
 export function UsageRows() {
   const { t } = useI18n();
   const plan = useAcademyPlan();
-  if (plan.isPending)
-    return (
-      <div className="p-4">
-        <RowsSkeleton label={t("console.settings.loading")} rows={3} />
-      </div>
-    );
-  if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
-  const { usage, limits } = plan.data;
+  return (
+    <PageState
+      error={plan.error}
+      isPending={!plan.data}
+      label={t("console.settings.loading")}
+      onRetry={() => void plan.refetch()}
+      rows={3}
+    >
+      {plan.data ? <UsageBody v={plan.data} /> : null}
+    </PageState>
+  );
+}
+
+function UsageBody({ v }: { v: NonNullable<ReturnType<typeof useAcademyPlan>["data"]> }) {
+  const { t } = useI18n();
+  const { usage, limits } = v;
   // The HeroUI Pro KPI group (backlog E23): what is in use against the plan's limit.
   return (
     <KpiStrip className="rounded-none border-0 shadow-none" label={t("console.plan.page.usage")}>
@@ -364,26 +390,42 @@ function UsageKpi({
 
 /** This month's AI credits: the plan's allowance, what was used, and by which feature. */
 export function AiCreditRows() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const plan = useAcademyPlan();
   const ai = useAiSettings();
   const billing = useAcademyBilling();
-  if (plan.isPending || ai.isPending)
-    return (
-      <div className="p-4">
-        <RowsSkeleton label={t("console.settings.loading")} rows={2} />
-      </div>
-    );
-  if (plan.isError) return <ErrorNote error={plan.error} onRetry={() => void plan.refetch()} />;
-  if (ai.isError) return <ErrorNote error={ai.error} onRetry={() => void ai.refetch()} />;
-  const usage = ai.data.usage;
+  return (
+    <PageState
+      error={plan.error ?? ai.error}
+      isPending={plan.isPending || ai.isPending || !plan.data || !ai.data}
+      label={t("console.settings.loading")}
+      onRetry={() => void (plan.isError ? plan.refetch() : ai.refetch())}
+      rows={2}
+    >
+      {plan.data && ai.data ? (
+        <AiCreditBody ai={ai.data} billing={billing.data} v={plan.data} />
+      ) : null}
+    </PageState>
+  );
+}
+
+function AiCreditBody({
+  v,
+  ai,
+  billing,
+}: {
+  v: NonNullable<ReturnType<typeof useAcademyPlan>["data"]>;
+  ai: NonNullable<ReturnType<typeof useAiSettings>["data"]>;
+  billing: ReturnType<typeof useAcademyBilling>["data"];
+}) {
+  const { t, locale } = useI18n();
+  const usage = ai.usage;
   if (!usage)
     return <p className="type-small px-4 py-4 text-muted sm:px-5">{t("console.plan.ownerOnly")}</p>;
   // The allowance renews on the 1st of next month (UTC), like the server's month start.
   const renews = new Date(usage.since);
   renews.setUTCMonth(renews.getUTCMonth() + 1, 1);
   const resets = new Intl.DateTimeFormat(locale, { dateStyle: "long" }).format(renews);
-  const v = plan.data;
   return (
     <SettingsRows>
       <MeterRow
@@ -392,7 +434,7 @@ export function AiCreditRows() {
         used={usage.calls}
       />
       <SettingsRow
-        description={ai.data.enabled ? undefined : t("console.settings.billing.ai.offBody")}
+        description={ai.enabled ? undefined : t("console.settings.billing.ai.offBody")}
         label={t("console.settings.billing.ai.resets")}
         value={resets}
       />
@@ -403,10 +445,11 @@ export function AiCreditRows() {
           value={t("console.settings.billing.ai.calls", { count: c.calls })}
         />
       ))}
-      {billing.data ? (
+      <AiCapRows />
+      {billing ? (
         <AiTopUpRows
-          canBuy={billing.data.canManage && billing.data.configured && !!billing.data.subscription}
-          topUps={billing.data.aiTopUps}
+          canBuy={billing.canManage && billing.configured && !!billing.subscription}
+          topUps={billing.aiTopUps}
         />
       ) : null}
     </SettingsRows>
@@ -484,18 +527,25 @@ const INVOICE_TONE: Record<string, StatusTone> = {
 
 /** The invoices Stripe issued for the subscription, newest first. */
 export function InvoiceRows() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const billing = useAcademyBilling();
-  if (billing.isPending)
-    return (
-      <div className="p-4">
-        <RowsSkeleton label={t("console.settings.loading")} rows={2} />
-      </div>
-    );
-  if (billing.isError)
-    return <ErrorNote error={billing.error} onRetry={() => void billing.refetch()} />;
-  const list = billing.data.invoices;
-  if (!billing.data.canManage)
+  return (
+    <PageState
+      error={billing.error}
+      isPending={!billing.data}
+      label={t("console.settings.loading")}
+      onRetry={() => void billing.refetch()}
+      rows={2}
+    >
+      {billing.data ? <InvoiceBody b={billing.data} /> : null}
+    </PageState>
+  );
+}
+
+function InvoiceBody({ b }: { b: NonNullable<ReturnType<typeof useAcademyBilling>["data"]> }) {
+  const { t, locale } = useI18n();
+  const list = b.invoices;
+  if (!b.canManage)
     return <p className="type-small px-4 py-4 text-muted sm:px-5">{t("console.plan.ownerOnly")}</p>;
   if (!list.length)
     return (
@@ -536,26 +586,22 @@ function InvoiceRow({ invoice: i, locale }: { invoice: AcademyBillingInvoice; lo
             tone={INVOICE_TONE[i.status] ?? "default"}
           />
           {i.hostedUrl ? (
-            <Link
+            <ExternalLink
               aria-label={t("console.settings.billing.viewInvoice", { number: i.number ?? "" })}
               className="type-small"
               href={i.hostedUrl}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               {t("console.settings.billing.view")}
-            </Link>
+            </ExternalLink>
           ) : null}
           {i.pdfUrl ? (
-            <Link
+            <ExternalLink
               aria-label={t("console.settings.billing.downloadInvoice", { number: i.number ?? "" })}
               className="type-small"
               href={i.pdfUrl}
-              rel="noopener noreferrer"
-              target="_blank"
             >
               {t("console.settings.billing.pdf")}
-            </Link>
+            </ExternalLink>
           ) : null}
         </span>
       }

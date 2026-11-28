@@ -15,12 +15,13 @@ directly, and nobody force-pushes it. Nothing in CI below relies on the ruleset 
 
 | Event | encore tests (backend.yml) | verify (ci.yml) |
 | --- | --- | --- |
-| Pull request into `integrate/**` | the **affected** Encore tests, on as few shards as they need | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
+| Pull request into `development`, `staging`, `integrate/**` or `launch/**` | the **affected** Encore tests, one parallel job per service (more than 9 jobs: as few duration shards as they need) | affected workspaces (`turbo --affected`) when every change sits in a workspace tree, else everything |
 | Pull request into `main` | the **full** suite, 9 shards (nothing only when every changed file is a note, `*.md`) | everything |
 | Push to `integrate/**` | the **full** suite, every commit, never cancelled | everything |
+| Push to `development` (every merge) | not run on this push (backend.yml's push branches are `main` and `integrate/**`; box-green runs every suite on the pull request's head before it merges) | everything, every commit, never cancelled (ACA-2356 step 3) |
 | Push to `integrate/launch` | as above, then the **dev** deploy once both checks are green | everything |
 | Push to `main` | the **full** suite before the staging deploy. Only with `ENCORE_REUSE_PROOF=true` (off by default, §4): skipped when this exact tree already passed it | everything |
-| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod) | everything |
+| Manual run | full suite, or none for a deploy-only run (`skip-tests` / `sha`), then the chosen deploy (staging, staging-aws = the UAE rehearsal env alone, dev, prod); staging, staging-aws and prod run only when dispatched from `main`, dev only from `integrate/launch` (ACA-1798), otherwise the deploy job is skipped | everything |
 
 A pull request into `integrate/**` gets a fast, focused answer; everything that lands is still tested in full on the
 push that follows the merge, and a pull request into `main` runs the full suite (merging it only on green is the
@@ -35,6 +36,10 @@ backend.yml when anything an Encore test reads changes: `services/`, `packages/`
 the same commit. Production is a manual run with `env` = `prod` and waits for the owner ("Production approval"
 below); its Encore environment is `prod`, or `prod-aws` once the owner sets `PROD_ENCORE_ENV`.
 
+The Workers (landing, console, academy websites, ops console, help centre: `frontends.yml`) and the mobile release
+(`release.yml`) are not gates. `review-loop.md` section 3 shows which push updates which environment and section 1
+which URL shows what; their production runs are in "Production approval" below.
+
 The demo seed coverage job (`encore test (seed)`, hours, never gating) runs on pull requests into `main` only.
 
 ## 2. Which Encore tests a pull request into integrate runs
@@ -43,7 +48,7 @@ The `changes` job runs `node ci/scripts/encore-affected.mjs --github-output` on 
 set is `HEAD^1..HEAD`: exactly what the tested tree changes on its base. It is read with
 `git -c core.quotePath=false diff -z` (`ci/scripts/changed-files.mjs`), so a non-ASCII name is not turned into a
 quoted string that matches nothing; any path outside plain printable ASCII (or with a space, quote or backslash)
-runs the full suite. The same module chooses the local pre-push hook's nearest tests (`planEncoreTests`).
+runs the full suite. (`lefthook.yml` installs no pre-push hook, so nothing in CI or in a hook calls `planEncoreTests` any more.)
 
 **Full suite** when any of these changed (shared foundations every test stands on): `services/lib/**`,
 `services/scripts/**` (test runner, shard packing, weights), `services/platform/identity/auth.ts` (the one
@@ -88,6 +93,18 @@ endpoint marks all of its endpoints. Two calls cover a test → endpoint → end
 A break that only shows three calls away is caught by the full suite on the push to `integrate/**` (never
 cancelled) and again on the pull request into `main`.
 
+**One job per service (ACA-2356 step 3, CI speed).** An affected selection runs as one parallel job per service:
+the planner (`testMatrix` in `ci/scripts/encore-affected.mjs`) groups the selected files by the nearest folder holding an
+`encore.service.ts` (a file outside every service, such as `lib/…`, by its top folder), so a new service gets a job of
+its own with nothing to edit. A service past ~5 minutes of measured tests is split into parts (`part` = Vitest
+`--shard=k/m` over that service's files only). Services under a minute of measured tests (`MIN_SERVICE_MS`: the
+code-base scans in `ALWAYS` reach about ten services for a few seconds each on every backend change) share one
+`small services` row. Every row carries its own file list (`files`) and runs on `vars.CI_TEST_RUNNER` (our machines),
+heaviest first; jobs are named `encore test affected (n/N) <service>`. Every job pays one Encore start (about 5
+minutes, §6), so a change reaching more than `MAX_SERVICE_JOBS` (9, the duration planner's own maximum) rows runs on
+the duration shards below instead. The full suite is unchanged. Measured on this tree: a change in
+`academy/people` plans 5 rows (people in 4 parts of ~4 minutes, small services), one in `academy/attendance` 2.
+
 **Shards.** One shard per ~5 minutes of measured test time (`SHARD_TARGET_MS`, weights in
 `services/scripts/test-weights.json`; an unknown file counts as the median), at least one, at most 9 and the
 number of files. Every shard packs the same list by duration and takes its share (`services/vite.config.ts`
@@ -114,12 +131,13 @@ or cancelled shard, a planned shard that did not run, or a failed `changes` job 
 
 `ci.yml` checks out the merge commit with its first parent (`fetch-depth: 2`) and asks
 `node ci/scripts/changed-files.mjs verify-scope` whether it may narrow. It runs `turbo run lint typecheck build` and
-`turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request into `integrate/**` whose every
+`turbo run test` with `--affected` (`TURBO_SCM_BASE=HEAD^1`) only for a pull request (into `development`, `staging` or `integrate/**`) whose every
 non-note change sits under `apps/`, `packages/`, `services/` or `tests/`. Turbo maps anything else (`tools/**`, such
 as the backend lint's `guard-queries.mjs` and `event-versions.mjs`; `.github/**`; `ci/**`; root manifests; docs
 data) to no package and would verify nothing, so those, odd paths and every pull request into `main` verify
 everything. Turbo itself fails rather than narrows when it cannot read the base. Format, the `ci/scripts` tests and
-the illustration check always run in full. Pushes verify everything.
+the illustration check always run in full. Pushes verify everything, including every merge into `development`
+(ACA-2356 step 3: the narrowed pull request answers early, the push after the merge proves the whole tree).
 
 ### The i18n check, and the routine for a reviewer or check lane
 
@@ -291,6 +309,109 @@ listed fault is never re-run, and a second attempt is never re-run again. A job 
 the job, the fault, the result. No person re-runs anything. Adding or widening a fault in the list is a pull request
 the lead reads.
 
+## 8. The check scripts in `ci/scripts`
+
+Plain Node scripts (no workspace; their tests run in `ci.yml` "Repository checks" through `pnpm ci:scripts:test`).
+Each member's `lint` or `build` calls the ones it needs, so the gates above run them without a separate step.
+
+| Script | What it does and where it runs |
+| --- | --- |
+| `console-bundle-budget.mjs` (`pnpm budget:console`) | gzip budget for the console build: initial load, total tripwire, largest chunk; numbers and their history in `console-bundle-budget.json`. Chained onto the console `build` script, so the `verify` build fails when the initial load goes over. Owner decision 2026-10-18 (row 3.8): the initial budget is locked at the current size and ratchets down 5 % per console release: `pnpm version-packages` runs `--ratchet`, so the "Version Packages" pull request carries the lower budget; `--lock` after a build tightens it to the measured size and never raises it; `--report` prints sizes only. |
+| `oversight-bundle-budget.mjs` | the same budget for `apps/oversight` (`oversight-bundle-budget.json`; same flags, `--dist <dir>` measures another build). Chained onto the Oversight `build` script. |
+| `console-no-fixtures.mjs` | scans `apps/console/dist` for fixture and demo markers; chained onto the console `build` script, so every build fails on a hit. |
+| `check-query-keys.mjs` | ratchet against hand-written query keys (`queryKey: [...]`, `getQueryData([...])` / `setQueryData([...])`) and `newIdempotencyKey()` outside `generated/` (row 14.7). Today's sites are frozen in `query-keys-baseline.json`, which may only shrink (`--write` after moving a file onto generated hooks). Part of the `lint` of api, console, mobile, operator, oversight and oversight-api. |
+| `check-rtl.mjs` | fails on physical-direction classes and styles (`ml-4`, `left-0`, `text-left`, `margin-left` …) and on pointing icons that do not mirror; the escape hatch is an `rtl-physical:` comment (`docs/standards/console-conventions.md` "RTL rules"). Part of the `lint` of the console, operator, oversight and web apps and the shared packages (mobile uses `check-rtl-icons.mjs`). |
+| `check-illustrations.mjs` (`pnpm illustrations:check`) | fails when a file draws its own `<svg>` instead of using the brand illustration set, unless it is listed in `illustration-allowlist.json` (`docs/standards/ui.md` §4, "Illustrations only from the brand set"). Part of the `lint` of every app except studio and pitch; `ci.yml` also runs it over the shared packages. |
+| `check-ai-deps.mjs` (`pnpm ai-deps:check`) | fails when a `package.json` (or a Python manifest under `workers/`) names a dependency the AI and video infrastructure decisions rule out (agent frameworks, Kafka clients, graph databases, vLLM, AGPL detectors). Part of the backend `lint`. |
+| `check-migration-numbers.mjs` (`pnpm migrations:check`) | every `migrations` folder under `services/` has unique numbers (Encore refuses a duplicate for the whole app); in verify's repository checks. |
+| `check-migration-safety.mjs` (`pnpm repo:migration-safety [--base <ref>]`) | advisory: one line per risky statement (drop, rename, type change, NOT NULL without default, UPDATE / DELETE, constraint or plain index on an existing table) in the migrations added or changed since the base; exit 1 only for an un-allowed DROP or RENAME (`-- migration-safety: allow <reason>` on the line above); not in CI yet. |
+| `changed-files.mjs`, `encore-affected.mjs` | what a pull request changed and which tests and workspaces it reaches: sections 2 and 3. |
+| `production-approval.mjs` | the logic of the production gate: "Production approval" below. |
+
+**Where each check's config lives.** A file a tool also reads outside CI stays in the app: `wrangler.jsonc`,
+`open-next.config.ts` (the web apps) and `tests/e2e/playwright.config.ts`. The platform's `wrangler-config` check (listed under `checks.standard` in the console and web manifests) validates the wrangler file against the member's manifest; like the other manifest checks it runs only through `pnpm ci:gate`. There is no `lighthouserc.json` any more. What only CI reads lives in the member's
+`figentra.yaml` under `checks.config`: `size` (the console's total and largest-chunk budgets, brotli, size-limit;
+`apps/console/figentra.yaml`), `a11y` (package `@academorix/e2e`, the `a11y` and `a11y-rtl` Playwright projects over
+`/sign-in`, `/sign-up` and `/forgot-password`) and `lighthouse` (`apps/web/figentra.yaml`; its comment says it is not
+yet listed under `standard`, and the package script `lighthouse` does not exist). The initial-load budget is not
+there: it stays in the script, run by `build`. Because `ci.yml` stops the platform gate at `figentra validate`, the
+`size`, `a11y` and `lighthouse` checks of the manifests run only by hand through `pnpm ci:gate`.
+
+## 9. Landing a branch: `pnpm regen:landing`
+
+A branch's generated files go stale the moment another lane lands first, and merging a generated file by hand is
+how a stale or half-merged one reaches the base. **After you merge the base into a branch, and before its pull
+request, run one command:**
+
+```bash
+pnpm regen:landing                  # write every generated file, then run each generator's own check
+pnpm regen:landing --check-only     # write nothing: what CI would say
+pnpm regen:landing --list           # the generators, their write and check commands
+pnpm regen:landing --only ids,i18n --skip client --include theming --offline --no-install --no-heavy-wrap --json
+```
+
+What it does, in order: `pnpm install --frozen-lockfile` (verifies the lockfile; it never edits it: a stale lockfile
+is reported and fixed with a plain `pnpm install` on the branch), then each generator's write and its check, then
+the migration-number check (the PR 904 gate). It prints which files changed, per generator and in total. **It never
+commits or pushes:** read the list, then commit the files by path as `chore: regenerate for landing`.
+
+| Generator | Writes | Check it runs |
+| --- | --- | --- |
+| `ids` | domain `generated/id-types.ts` | `id-types.mjs --check` |
+| `client` | api `generated/encore-client.ts` (needs the Encore CLI; skipped where it is missing) | `gen-client.mjs --check` |
+| `contract`, `hooks` | api `generated/` (fixtures, hooks) | `gen:contract:check`, `gen:hooks:check` |
+| `settings` | api `generated/settings.ts` | `settings:gen:check` |
+| `inventory` | `tests/e2e/api/inventory.json` | `api-inventory.mjs --check` |
+| `actions`, `events`, `measures`, `addons`, `privacy` | `docs/api/*.json`, `docs/privacy/field-classes.json`, `backend-events.md` | each script's `--check` |
+| `guides` | domain `generated/guide-manifest.ts` | `guide-anchors-gen.mjs --check` |
+| `i18n` | `locales/oversight-coverage.json` | `@academorix/i18n check` (catalogue keys, ICU arguments, hard-coded strings) |
+| `help` | the assistant's `generated/help-corpus.ts` | `help-corpus:gen --check` |
+| `oversight` | `docs/specs/oversight-api.*` | `gen:spec:check` |
+| `mobile` | `docs/specs/050-mobile-e2e/inventory.generated.md` | route and tour inventory `--check` |
+| `theming` (only with `--include theming`: theme files, HIGH RISK) | `theming css/*.css` | the theming tests |
+
+The heavy generators (`client`, `contract`, `hooks`, `inventory`) run through `box-heavy` on the build box (it
+queues; `--no-heavy-wrap` turns that off). The authored locale files (`en.json`, `ar.json`, `ru.json`, the beta
+languages) are not generated: a conflict in them is resolved by a person, then `i18n` checks the result. The
+registry lives in `tools/scripts/regen-landing.mjs`; its test fails when a generator points at a script, a
+package script or a generated file that no longer exists, so add a new generator there when you add one to the repo.
+Exit code: 1 when a check fails or the lockfile is stale.
+
+## 10. The merge queue into development (Mergify)
+
+`.mergify.yml` at the repository root defines one queue, `development`. Mergify reads the file from the
+default branch, which is `development` (owner, 25 Nov). It never merges into `staging` or `main`: no rule
+names them. `staging` moves by the box's fast-forward and `main` by the owner's promotion.
+
+**Entering the queue.** A pull request into `development` is queued when all of these hold:
+
+- it carries the label `queue`;
+- it is not a draft and has no conflict;
+- its head SHA has a successful `box-green` commit status. The build box posts it after every suite passed on
+  box 1 within the known-red bars. This is the guard, the entry gate.
+
+No GitHub-hosted check is a condition (owner, 26 Nov: no hosted rerun), so nothing in the queue waits on a hosted
+runner. Mergify never approves, labels or retries on its own.
+
+**Batches.** Up to 10 queued pull requests go together, after at most 10 minutes of waiting, on one temporary
+draft pull request (`mergify/merge-queue/*`). The box tests that batch head and posts `box-green` on it, one
+box-green per batch. Mergify then merges each pull request with a merge commit. If no `box-green` arrives within 3
+hours, Mergify takes the batch out of the queue and nothing merges. A failing batch is split to find the pull
+request that broke it. The label `pilot-critical` moves a pull request to the front.
+
+**Taking a pull request out.** Remove the label `queue`, or comment `@mergifyio dequeue`.
+
+**Before it works (owner and build lane).**
+
+1. The owner installs the Mergify GitHub App on the `academorix` organization, for this repository only. Mergify
+   ignores the file until then.
+2. The owner checks that the plan covers us. Mergify's Free plan covers up to 5 active contributors on a private
+   repository. Check on the Mergify dashboard that batching (`batch_size`) and priorities are in the plan we are on.
+3. The build lane makes the box post the `box-green` commit status (context `box-green`, state `success` or
+   `failure`) on a pull request's head SHA and on each batch's draft pull request, through the GitHub App, as
+   `figentra bot`. Nothing posts it yet. Until it does, no pull request enters the queue, and box-green admin
+   merges go on as today.
+
 ## Production approval
 
 Production never changes without the owner's explicit yes. The repository is private and the plan has no
@@ -309,7 +430,7 @@ and `ci/scripts/production-approval.test.mjs`.
 | `release.yml` | Run workflow on `main` with `mobile` ticked (EAS Build + Submit, production profile) | `mobile-build` |
 | `desktop-release.yml` | Push a `desktop-v*` tag, or Run workflow with `channel` = `production` | `build`, `publish` |
 | `infra-platform.yml` (branch `feat/infra-platform`) | Push to `main` / `action=deploy` after staging | `deploy-production`, once adopted (below) |
-| `video-worker.yml` | Run workflow, env = prod | deploy-production |
+| ~~`video-worker.yml`~~ | RETIRED 27 Nov 2026 (Vision runs on GCP): the workflow is now `video-worker-tests`, pytest only, no production path; owner clean-up in `docs/runbooks/video-worker.md` | none |
 
 Staging runs never wait. Not covered, because it does not run in GitHub Actions: the EAS workflow
 `apps/mobile/.eas/workflows/production.yml` (started from the EAS CLI or dashboard by a human), the local
@@ -420,6 +541,9 @@ Writing to the dataset is a deploy, so it runs only through `.github/workflows/c
    stops unless the file is byte for byte the approved one (sha256), runs `sanity dataset import … --replace`, then
    fetches each id back and fails unless the dataset holds exactly the file's content. The GROQ webhook
    revalidates the pages.
+4. If the import job fails, do not use "Re-run failed jobs": a re-run would import on the earlier `/approve`, so the
+   import job stops on any run attempt after the first. Start a new content-import run (step 1); it plans again and
+   needs a fresh `/approve` (ACA-2150).
 
 `--replace` discards Studio edits made to those documents since the last import: compare the live document first
 if anyone edits content in the Studio. The token is the `production` environment secret `SANITY_WRITE_TOKEN`

@@ -2,7 +2,7 @@ import type { QueueDocument } from "@academorix/api";
 import { useAttachDocumentFile } from "@academorix/api/react";
 import * as Haptics from "@/lib/haptics";
 
-import { errorText } from "@/components/safety/labels";
+import { toastFailure } from "@/components/commerce/feedback";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -24,10 +24,8 @@ export function useUploadDocumentCopy(doc: QueueDocument) {
         description: t("mobile.documents.sentDesc"),
       });
     } catch (e) {
-      toast.show({
-        variant: "danger",
-        label: t("mobile.documents.notUploaded"),
-        description: errorText(t, e),
+      toastFailure(toast, t("mobile.documents.notUploaded"), e, {
+        fallback: t("mobile.labels.error.generic"),
       });
     }
   };

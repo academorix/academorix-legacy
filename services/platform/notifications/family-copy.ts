@@ -1,4 +1,5 @@
 import { formatMoney } from "@academorix/domain";
+import type { EmailCopy, EmailLocale } from "@academorix/emails";
 
 /*
  * Backlog U3: built-in en / ar / ru wording for the family notifications (invoices, payments,
@@ -18,10 +19,19 @@ import { formatMoney } from "@academorix/domain";
  * reason, a team name) is placed as is and never re-digited.
  */
 
-export type FamilyLocale = "en" | "ar" | "ru";
+/**
+ * One language's entry in a copy table, or English when the table has none for it (ACA-2072: email
+ * and notification languages are the fifteen, while these tables carry en / ar / ru). Never another
+ * language's copy, never empty.
+ */
+export const inLocale = <T>(table: EmailCopy<T>, locale: EmailLocale): T =>
+  table[locale] ?? table.en;
+
+/** The languages this catalogue is written in; any other recipient reads English (dates and plurals too). */
+const WRITTEN: EmailCopy<EmailLocale> = { en: "en", ar: "ar", ru: "ru" };
 
 export interface FamilyContext {
-  locale: FamilyLocale;
+  locale: EmailLocale;
   /** The academy's IANA time zone (a bad one falls back to `DEFAULT_TIME_ZONE`). */
   timeZone: string;
   /** The recipient's `appearance.digits`: Latin (default) or Arabic-Indic. */
@@ -31,7 +41,7 @@ export interface FamilyContext {
 /** The country default for the pilot region (tenancy `countryTimezone("AE")`), used when no zone is readable. */
 export const DEFAULT_TIME_ZONE = "Asia/Dubai";
 
-const TAG: Record<FamilyLocale, string> = {
+const TAG: EmailCopy<string> = {
   en: "en-GB",
   ar: "ar-u-ca-gregory-nu-latn",
   ru: "ru",
@@ -59,7 +69,7 @@ export function formatInstant(v: unknown, c: FamilyContext): string {
   const d = new Date(v);
   if (Number.isNaN(d.getTime())) return v;
   return digitsOf(
-    new Intl.DateTimeFormat(TAG[c.locale], {
+    new Intl.DateTimeFormat(inLocale(TAG, c.locale), {
       weekday: "short",
       day: "numeric",
       month: "short",
@@ -81,7 +91,7 @@ export function formatDayOnly(v: unknown, c: FamilyContext): string {
   const d = new Date(instant ? v : `${v}T12:00:00Z`);
   if (Number.isNaN(d.getTime())) return v;
   return digitsOf(
-    new Intl.DateTimeFormat(TAG[c.locale], {
+    new Intl.DateTimeFormat(inLocale(TAG, c.locale), {
       day: "numeric",
       month: "short",
       year: "numeric",
@@ -96,7 +106,7 @@ const money = (data: Record<string, unknown>, c: FamilyContext, key = "amountMin
   const currency = data.currency;
   if (typeof minor !== "number" || !Number.isFinite(minor) || typeof currency !== "string")
     return "";
-  return digitsOf(formatMoney({ amountMinor: minor, currency }, TAG[c.locale]), c.digits);
+  return digitsOf(formatMoney({ amountMinor: minor, currency }, inLocale(TAG, c.locale)), c.digits);
 };
 
 type Plural = Intl.LDMLPluralRule;
@@ -106,11 +116,11 @@ interface Words {
   title: Tpl;
   body: Tpl;
 }
-type Entry = Record<FamilyLocale, Words>;
+type Entry = EmailCopy<Words>;
 
 const SLOT = /\{\{\s*([A-Za-z][A-Za-z0-9_]*)\s*\}\}/g;
 
-function pick(t: Tpl, locale: FamilyLocale, count: number): string {
+function pick(t: Tpl, locale: EmailLocale, count: number): string {
   if (typeof t === "string") return t;
   const cat = new Intl.PluralRules(locale).select(count);
   return t[cat] ?? t.other;
@@ -124,6 +134,21 @@ const render = (t: string, slots: Record<string, string>) =>
 
 /** The catalogue: variant id → words. A kind may have several variants (see `choose`). */
 const COPY: Record<string, Entry> = {
+  // Sites revamp: fixed words, the ask's id only (never the quote, a name or a child).
+  "documents.quote_permission_asked": {
+    en: {
+      title: "May we quote you?",
+      body: "The academy asks to share your feedback on its website. Open the app to choose how you are named, or say no.",
+    },
+    ar: {
+      title: "هل يمكننا اقتباس كلماتك؟",
+      body: "تطلب الأكاديمية مشاركة ملاحظاتك على موقعها الإلكتروني. افتح التطبيق لتختار كيف يظهر اسمك، أو لترفض.",
+    },
+    ru: {
+      title: "Можно вас процитировать?",
+      body: "Академия просит разрешения разместить ваш отзыв на своём сайте. Откройте приложение, чтобы выбрать, как вас подписать, или отказаться.",
+    },
+  },
   "payments.invoice_issued": {
     en: { title: "Invoice {{number}}", body: "{{amount}} — due {{dueOn}}." },
     ar: { title: "الفاتورة {{number}}", body: "{{amount}} — تاريخ الاستحقاق {{dueOn}}." },
@@ -389,8 +414,8 @@ const positive = (v: unknown): number => (typeof v === "number" && v > 0 ? v : 0
 /** "in 3 days" / "tomorrow" for the units-expiring notice. */
 function whenWords(days: number, c: FamilyContext): string {
   const n = digitsOf(String(days), c.digits);
-  if (c.locale === "en") return days === 1 ? "tomorrow" : `in ${n} days`;
   if (c.locale === "ru") return days === 1 ? "завтра" : `через ${n} дн.`;
+  if (c.locale !== "ar") return days === 1 ? "tomorrow" : `in ${n} days`;
   if (days === 1) return "غدًا";
   if (days === 2) return "بعد يومين";
   return days >= 3 && days <= 10 ? `بعد ${n} أيام` : `بعد ${n} يومًا`;
@@ -522,6 +547,9 @@ function choose(key: string, d: Record<string, unknown>, c: FamilyContext): Chos
     case "attendance.marked_absent":
     case "attendance.marked_late":
       return { id: key, slots: {}, needs: [] };
+    case "documents.quote_permission_asked":
+      // Fixed words: the ask's id only, never the quote, a name or a child.
+      return { id: key, slots: {}, needs: [] };
     case "attendance.absence_streak": {
       // The coaches' copy (no audience mark) keeps the producer's text.
       if (d.audience !== "guardian") return null;
@@ -551,15 +579,18 @@ export function familyCopy(
   category: string,
   kind: string,
   data: unknown,
-  ctx: FamilyContext,
+  context: FamilyContext,
 ): { title: string; body: string } | null {
+  // A language this catalogue is not written in reads English throughout (words, dates, money, plurals).
+  const ctx: FamilyContext = { ...context, locale: inLocale(WRITTEN, context.locale) };
   const key = `${category}.${kind}`;
   if (!hasFamilyCopy(category, kind) || !data || typeof data !== "object") return null;
   const chosen = choose(key, data as Record<string, unknown>, ctx);
   if (!chosen) return null;
   if (chosen.needs.some((n) => !chosen.slots[n])) return null;
-  const words = COPY[chosen.id]?.[ctx.locale];
-  if (!words) return null;
+  const entry = COPY[chosen.id];
+  if (!entry) return null;
+  const words = inLocale(entry, ctx.locale);
   const count = chosen.count ?? 1;
   return {
     title: render(pick(words.title, ctx.locale, count), chosen.slots),

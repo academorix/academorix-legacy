@@ -3,6 +3,7 @@ import { Button, Checkbox } from "@heroui/react";
 import { useState } from "react";
 
 import { useI18n } from "@/lib/i18n";
+import { academyToday } from "../dashboard/datetime";
 
 /*
  * Backup codes, shown once (spec 044, Requirement 6.3): a grid, copy and download (.txt), and an
@@ -13,7 +14,7 @@ export function BackupCodes({ codes, onDone }: { codes: readonly string[]; onDon
   const { t } = useI18n();
   const [saved, setSaved] = useState(false);
   const [copied, setCopied] = useState(false);
-  const text = `Academorix backup codes\n${new Date().toISOString().slice(0, 10)}\n\n${codes.join("\n")}\n`;
+  const text = `Academorix backup codes\n${academyToday()}\n\n${codes.join("\n")}\n`;
 
   return (
     <div className="space-y-4" data-testid="backup-codes">
@@ -22,7 +23,7 @@ export function BackupCodes({ codes, onDone }: { codes: readonly string[]; onDon
         <p className="type-small text-muted">{t("auth.security.backupBody")}</p>
       </div>
       <ol
-        className="grid grid-cols-2 gap-2 rounded-md bg-surface-secondary p-4 font-mono type-small tracking-wider"
+        className="grid grid-cols-2 gap-2 rounded-surface bg-surface-secondary p-4 font-mono type-small tracking-wider"
         dir="ltr"
       >
         {codes.map((c) => (

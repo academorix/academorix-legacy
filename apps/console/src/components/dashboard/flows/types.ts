@@ -1,6 +1,6 @@
 import type { ReactNode } from "react";
 
-import type { FormField, FormValues } from "../crud/types";
+import type { FormField, FormValues } from "../crud";
 import type { FieldHelpRef } from "../help/registry";
 import type { ModuleId } from "../nav";
 
@@ -14,7 +14,7 @@ import type { ModuleId } from "../nav";
  *           notifications. URL-bound (`/people/athletes/new`); a hard refresh reopens it.
  *   drawer  RouteDrawer, single step (≈3–8 independent fields). Also openable as a
  *           StackedDrawer inside a focus flow ("Add guardian") without losing the parent.
- *   inline  popover / in-place edit (rename, status toggle, tag) — see InlineEdit.
+ *   inline  in-place edit (rename, status toggle, tag) on the record itself (EditableCell).
  *
  * Shared: the same field components, per-step validation on Continue, Back, the
  * unsaved-changes guard, a permission-aware footer (useCan), a Review step before any
@@ -63,6 +63,8 @@ export interface CreateFlowDefinition<V extends FlowValues = FlowValues, D = unk
   /** Refine resource (identifier) the create belongs to — drives `useCan({ action: "create" })`. */
   resource: string;
   tier: FlowTier;
+  /** Drawer tier: the width when the screen does not pass one (default md). */
+  size?: "sm" | "md" | "lg" | "xl";
   module: ModuleId;
   /** "New season", "Register athlete". */
   title: string;

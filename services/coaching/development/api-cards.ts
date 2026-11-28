@@ -13,6 +13,7 @@ import { api, type Header, type Query } from "encore.dev/api";
 
 import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
+import { ownLoginOf } from "../../lib/own-login";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coversPath } from "../../lib/relations";
@@ -50,7 +51,7 @@ import { getOrm } from "./orm";
 import { tellReviewers } from "./suggestion-hand-off";
 import type { NewSuggestion } from "./suggestion-notices";
 import { recordChanged } from "../../platform/live/events";
-import type { WearableSessionImportedV1 } from "../wearables/events";
+import type { WearableSessionImportedV1 } from "../wearables/src/modules/wearables/events/wearable-events.event";
 import { applyWearableSession, storeResults, supersedePending } from "./results";
 import type {
   AssessmentWire,
@@ -61,6 +62,7 @@ import type {
   RecordedPersonalBestWire,
   SaveAssessmentOutcomeWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 async function enrollmentOr404(em: Em, id: string) {
   const e = await em.findOne(DevEnrollmentRow, { id: id as never }, { filters: { scope: false } });
@@ -83,24 +85,21 @@ const assessmentWire = (x: Assessment, staff: boolean): AssessmentWire => ({
   assessedAt: x.assessedAt.toISOString(),
 });
 
-/** The player card of one placement: current values, suggested pre-fill, the rendered card. */
-export const playerCard = api(
-  { expose: true, auth: true, method: "GET", path: "/development/cards/:enrollmentId" },
-  async ({ enrollmentId }: { enrollmentId: string }): Promise<CardViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const e = await enrollmentOr404(em, enrollmentId);
-        const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, e.athleteId, [e]))
-          throw coded.notFound("development_enrollment_not_found", "enrollment not found");
-        const team = await teamOr404(em, e.teamId);
-        const athlete = await athleteOr404(em, e.athleteId);
-        return cardView(em, a, e, team, athlete, { staff: v.staff && canReadTeam(a, team) });
-      });
-    }),
-);
+/** The body of `playerCard`: the generated wrapper does the session, the permission, the transaction. */
+export async function playerCardHandler(
+  { a, em }: ActionContext,
+  req: { enrollmentId: string },
+): Promise<CardViewWire> {
+  const { enrollmentId } = req;
+
+  const e = await enrollmentOr404(em, enrollmentId);
+  const v = await loadViewer(em, a);
+  if (!canSeeAthlete(v, e.athleteId, [e]))
+    throw coded.notFound("development_enrollment_not_found", "enrollment not found");
+  const team = await teamOr404(em, e.teamId);
+  const athlete = await athleteOr404(em, e.athleteId);
+  return cardView(em, a, e, team, athlete, { staff: v.staff && canReadTeam(a, team) });
+}
 
 interface SaveAssessmentRequest {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -228,7 +227,7 @@ export const saveAssessment = api(
               appliedSuggestions: applied,
               scopePath: team.scopePath,
               label: `${athlete.firstName} ${athlete.lastName}`,
-              athleteUserId: (athlete.selfUserId as string | null | undefined) ?? null,
+              athleteUserId: ownLoginOf(athlete.selfUserId, athlete.dateOfBirth),
             };
           });
           await cardUpdated.publish({
@@ -287,158 +286,134 @@ export const saveAssessment = api(
     }),
 );
 
-/** Every saved assessment of an athlete, newest first (notes for staff only). */
-export const athleteAssessments = api(
-  { expose: true, auth: true, method: "GET", path: "/development/athletes/:athleteId/assessments" },
-  async ({ athleteId }: { athleteId: string }): Promise<{ assessments: AssessmentWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const athlete = await athleteOr404(em, athleteId);
-        const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, athlete.id, await activeEnrollments(em, [athlete.id])))
-          throw coded.notFound("development_athlete_not_found", "athlete not found");
-        const rows = await em.find(
-          AssessmentRow,
-          { athleteId: athlete.id as never },
-          { orderBy: { assessedAt: "desc" }, limit: 200 },
-        );
-        return { assessments: rows.map((x) => assessmentWire(x, v.staff)) };
-      });
-    }),
-);
+/** The body of `athleteAssessments`: the generated wrapper does the session, the permission, the transaction. */
+export async function athleteAssessmentsHandler(
+  { a, em }: ActionContext,
+  req: { athleteId: string },
+): Promise<{ assessments: AssessmentWire[] }> {
+  const { athleteId } = req;
 
-/**
- * Development › Overview (plan §27): skills per category across the athletes on teams the
- * caller covers, how many were assessed lately, and the latest assessments. Staff only; notes
- * never leave here.
- */
-export const developmentOverview = api(
-  { expose: true, auth: true, method: "GET", path: "/development/overview" },
-  async (): Promise<DevelopmentOverviewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      if (!isStaffView(a))
-        throw coded.permissionDenied(
-          "development_only_staff_see_development_overview",
-          "Only staff see the development overview",
-        );
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const ens = await em.find(
-          DevEnrollmentRow,
-          { endedOn: null },
-          { filters: { scope: false } },
-        );
-        const athletes = await athletesById(
-          em,
-          ens.filter((e) => coversPath(a, e.scopePath)).map((e) => e.athleteId),
-        );
-        const ids = [...athletes.values()]
-          .filter((x) => x.status !== "archived")
-          .map((x) => x.id as string);
-        // shortcut: the newest 5000 assessments; move to a per-category read model past that.
-        const rows = ids.length
-          ? await em.find(
-              AssessmentRow,
-              { athleteId: { $in: ids as never[] } },
-              { orderBy: { assessedAt: "desc" }, limit: 5000 },
-            )
-          : [];
-        const now = Date.now();
-        const byAthlete = new Map<string, Assessment[]>();
-        for (const x of rows)
-          byAthlete.set(x.athleteId, [...(byAthlete.get(x.athleteId) ?? []), x]);
-        // Each athlete counts once, in the sport of their latest assessment.
-        const profiles = [...byAthlete.values()].map((list) => {
-          const key = list[0]!.sportKey;
-          return skillProfile(
-            sport(key).attributeSet.attributes,
-            list
-              .filter((x) => x.sportKey === key)
-              .map((x) => ({
-                at: x.assessedAt.toISOString(),
-                values: x.values as AttributeValues,
-              })),
-          );
-        });
-        return {
-          athletes: ids.length,
-          assessedRecently: [...byAthlete.values()].filter(
-            (list) => now - list[0]!.assessedAt.getTime() <= 90 * DAY,
-          ).length,
-          assessmentsLast30Days: rows.filter((x) => now - x.assessedAt.getTime() <= 30 * DAY)
-            .length,
-          categories: skillSummary(profiles),
-          recent: rows.slice(0, 8).map((x) => {
-            const who = athletes.get(x.athleteId);
-            return {
-              id: x.id,
-              athleteId: x.athleteId,
-              athleteName: who ? nameOf(who) : "",
-              sportKey: x.sportKey,
-              assessedByName: x.assessedByName,
-              assessedAt: x.assessedAt.toISOString(),
-            };
-          }),
-        };
-      });
-    }),
-);
+  const athlete = await athleteOr404(em, athleteId);
+  const v = await loadViewer(em, a);
+  if (!canSeeAthlete(v, athlete.id, await activeEnrollments(em, [athlete.id])))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
+  const rows = await em.find(
+    AssessmentRow,
+    { athleteId: athlete.id as never },
+    { orderBy: { assessedAt: "desc" }, limit: 200 },
+  );
+  return { assessments: rows.map((x) => assessmentWire(x, v.staff)) };
+}
 
-/** One card per season for one sport (the last assessment of each season), oldest first. */
-export const cardHistoryOf = api(
-  {
-    expose: true,
-    auth: true,
-    method: "GET",
-    path: "/development/athletes/:athleteId/card-history",
-  },
-  async (req: {
+/** Input checks of `developmentOverview`: the generated wrapper runs them after the permission check. */
+export function prepareDevelopmentOverview(a: ActionContext["a"]) {
+  if (!isStaffView(a))
+    throw coded.permissionDenied(
+      "development_only_staff_see_development_overview",
+      "Only staff see the development overview",
+    );
+}
+
+/** The body of `developmentOverview`: the generated wrapper does the session, the permission, the transaction. */
+export async function developmentOverviewHandler(
+  { a, em }: ActionContext,
+  _prepared: ReturnType<typeof prepareDevelopmentOverview>,
+): Promise<DevelopmentOverviewWire> {
+  const ens = await em.find(DevEnrollmentRow, { endedOn: null }, { filters: { scope: false } });
+  const athletes = await athletesById(
+    em,
+    ens.filter((e) => coversPath(a, e.scopePath)).map((e) => e.athleteId),
+  );
+  const ids = [...athletes.values()]
+    .filter((x) => x.status !== "archived")
+    .map((x) => x.id as string);
+  // shortcut: the newest 5000 assessments; move to a per-category read model past that.
+  const rows = ids.length
+    ? await em.find(
+        AssessmentRow,
+        { athleteId: { $in: ids as never[] } },
+        { orderBy: { assessedAt: "desc" }, limit: 5000 },
+      )
+    : [];
+  const now = Date.now();
+  const byAthlete = new Map<string, Assessment[]>();
+  for (const x of rows) byAthlete.set(x.athleteId, [...(byAthlete.get(x.athleteId) ?? []), x]);
+  // Each athlete counts once, in the sport of their latest assessment.
+  const profiles = [...byAthlete.values()].map((list) => {
+    const key = list[0]!.sportKey;
+    return skillProfile(
+      sport(key).attributeSet.attributes,
+      list
+        .filter((x) => x.sportKey === key)
+        .map((x) => ({
+          at: x.assessedAt.toISOString(),
+          values: x.values as AttributeValues,
+        })),
+    );
+  });
+  return {
+    athletes: ids.length,
+    assessedRecently: [...byAthlete.values()].filter(
+      (list) => now - list[0]!.assessedAt.getTime() <= 90 * DAY,
+    ).length,
+    assessmentsLast30Days: rows.filter((x) => now - x.assessedAt.getTime() <= 30 * DAY).length,
+    categories: skillSummary(profiles),
+    recent: rows.slice(0, 8).map((x) => {
+      const who = athletes.get(x.athleteId);
+      return {
+        id: x.id,
+        athleteId: x.athleteId,
+        athleteName: who ? nameOf(who) : "",
+        sportKey: x.sportKey,
+        assessedByName: x.assessedByName,
+        assessedAt: x.assessedAt.toISOString(),
+      };
+    }),
+  };
+}
+
+/** The body of `cardHistoryOf`: the generated wrapper does the session, the permission, the transaction. */
+export async function cardHistoryOfHandler(
+  { a, em }: ActionContext,
+  req: {
     athleteId: string;
     sportKey?: Query<"sportKey">;
-  }): Promise<{ sportKey: string; history: CardHistoryEntryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const athlete = await athleteOr404(em, req.athleteId);
-        const ens = await activeEnrollments(em, [athlete.id]);
-        const v = await loadViewer(em, a);
-        if (!canSeeAthlete(v, athlete.id, ens))
-          throw coded.notFound("development_athlete_not_found", "athlete not found");
-        const rows = await em.find(
-          AssessmentRow,
-          { athleteId: athlete.id as never },
-          { orderBy: { assessedAt: "asc" } },
-        );
-        const sportKey = req.sportKey ?? ens[0]?.sportKey ?? rows.at(-1)?.sportKey ?? "generic";
-        const bySeason = new Map<string, Assessment>();
-        for (const x of rows.filter((r) => r.sportKey === sportKey))
-          bySeason.set(x.seasonId ?? "current", x);
-        const history = cardHistory(
-          sportKey,
-          { firstName: athlete.firstName, lastName: athlete.lastName },
-          [...bySeason.entries()].map(([seasonId, x]) => ({
-            seasonId,
-            seasonName: x.seasonName ?? "Current season",
-            startsOn: x.seasonStartsOn ?? x.assessedAt.toISOString().slice(0, 10),
-            values: x.values as AttributeValues,
-          })),
-        );
-        return {
-          sportKey,
-          history: history.map((h) => ({
-            seasonId: h.seasonId,
-            seasonName: h.seasonName,
-            card: h.card,
-            evolved: h.evolved ? { ...h.evolved } : null,
-          })),
-        };
-      });
-    }),
-);
+  },
+): Promise<{ sportKey: string; history: CardHistoryEntryWire[] }> {
+  const athlete = await athleteOr404(em, req.athleteId);
+  const ens = await activeEnrollments(em, [athlete.id]);
+  const v = await loadViewer(em, a);
+  if (!canSeeAthlete(v, athlete.id, ens))
+    throw coded.notFound("development_athlete_not_found", "athlete not found");
+  const rows = await em.find(
+    AssessmentRow,
+    { athleteId: athlete.id as never },
+    { orderBy: { assessedAt: "asc" } },
+  );
+  const sportKey = req.sportKey ?? ens[0]?.sportKey ?? rows.at(-1)?.sportKey ?? "generic";
+  const bySeason = new Map<string, Assessment>();
+  for (const x of rows.filter((r) => r.sportKey === sportKey))
+    bySeason.set(x.seasonId ?? "current", x);
+  const history = cardHistory(
+    sportKey,
+    { firstName: athlete.firstName, lastName: athlete.lastName },
+    [...bySeason.entries()].map(([seasonId, x]) => ({
+      seasonId,
+      seasonName: x.seasonName ?? "Current season",
+      startsOn: x.seasonStartsOn ?? x.assessedAt.toISOString().slice(0, 10),
+      values: x.values as AttributeValues,
+    })),
+  );
+  return {
+    sportKey,
+    history: history.map((h) => ({
+      seasonId: h.seasonId,
+      seasonName: h.seasonName,
+      card: h.card,
+      evolved: h.evolved ? { ...h.evolved } : null,
+    })),
+  };
+}
 
 // --- internal: other services feed the queue ----------------------------------------------------
 

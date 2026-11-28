@@ -101,7 +101,7 @@
     display: inline-flex;
     align-items: center;
     padding: 0.35em 0.7em;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     font-family: var(--font-sans);
     font-weight: 600;
     line-height: 1;
@@ -299,37 +299,6 @@
   .csl-hero-actions {
     justify-content: center;
   }
-  /* the sport switch above the stack */
-  .csl-sports {
-    display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
-    gap: 8px;
-    max-width: 1000px;
-    margin-inline: auto;
-  }
-  .csl-sp {
-    display: inline-flex;
-    align-items: center;
-    gap: 6px;
-    height: 38px;
-    padding: 0 16px;
-    border-radius: 9999px;
-    box-shadow: inset 0 0 0 1px var(--border);
-    font: 500 15px/1 var(--font-sans);
-    color: var(--muted);
-    white-space: nowrap;
-  }
-  .csl-sp svg {
-    width: 16px;
-    height: 16px;
-  }
-  .csl-sp[aria-checked="true"] {
-    background: var(--accent);
-    color: var(--accent-foreground);
-    box-shadow: none;
-    font-weight: 600;
-  }
   .csl-panes {
     margin-top: -16px;
   }
@@ -390,15 +359,6 @@
     .csl-hero-actions > * {
       flex: 1 1 0;
     }
-    .csl-sports {
-      gap: 6px;
-      justify-content: flex-start;
-    }
-    .csl-sp {
-      height: 34px;
-      padding: 0 12px;
-      font-size: 14px;
-    }
     .csl-panes {
       margin-top: 0;
     }
@@ -432,14 +392,35 @@
     justify-content: space-between;
     gap: 16px 48px;
   }
+  /* ACA-2295: Apart and Together are the page's picture of the layers, so they get a row of two at
+     half the width each (the stages scale to their column: every length in them is in cqw, the
+     inline cap at the board's 384px is lifted); the flat board follows as a wide row, its shot beside
+     its words. */
   .csl-states {
     display: grid;
-    grid-template-columns: repeat(3, minmax(0, 1fr));
-    gap: 24px;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 40px 24px;
     list-style: none;
     margin: 0;
     padding: 0;
     counter-reset: csl-state;
+  }
+  .csl-states .csl-stage {
+    max-width: none !important; /* the stage's inline cap at the board size */
+  }
+  .csl-states > li:nth-child(n + 3) {
+    grid-column: 1 / -1;
+  }
+  .csl-states > li:nth-child(n + 3) .csl-state {
+    flex-direction: row;
+    align-items: center;
+    justify-content: center;
+    gap: 48px;
+  }
+  .csl-states > li:nth-child(n + 3) .csl-flatfr {
+    flex: none;
+    inline-size: min(100%, 460px);
+    max-width: 460px;
   }
   .csl-states > li {
     counter-increment: csl-state;
@@ -474,7 +455,14 @@
       grid-template-columns: minmax(0, 1fr);
       gap: 32px;
     }
-    .csl-states .csl-stage,
+    .csl-states > li:nth-child(n + 3) .csl-state {
+      flex-direction: column;
+      align-items: stretch;
+      gap: 16px;
+    }
+    .csl-states .csl-stage {
+      max-width: 640px !important; /* beats the stage's inline cap */
+    }
     .csl-flatfr {
       max-width: 420px;
     }
@@ -538,19 +526,24 @@
   /* ── a lifted layer beside what it does ────────────────────────────────────────────────────────── */
   .csl-row {
     display: grid;
-    grid-template-columns: minmax(0, 600px) minmax(0, 1fr);
+    grid-template-columns: minmax(0, 680px) minmax(0, 1fr);
     grid-template-rows: 1fr auto auto 1fr;
     grid-template-areas: "stage ." "stage copy" "stage extra" "stage .";
     column-gap: 64px;
     row-gap: 24px;
   }
   .csl-row.csl-flip {
-    grid-template-columns: minmax(0, 1fr) minmax(0, 600px);
+    grid-template-columns: minmax(0, 1fr) minmax(0, 680px);
     grid-template-areas: ". stage" "copy stage" "extra stage" ". stage";
   }
   .csl-row .csl-stagecol {
     grid-area: stage;
     align-self: center;
+  }
+  /* ACA-2295: the stage keeps its aspect ratio and every length in it is in cqw, so it scales up to its
+     column (680px) instead of stopping at the board's 600px */
+  .csl-row .csl-stage {
+    max-width: none !important; /* the stage's inline cap at the board size */
   }
   .csl-copy {
     grid-area: copy;
@@ -603,7 +596,7 @@
     min-width: 34px;
     height: 24px;
     padding: 0 6px;
-    border-radius: var(--radius-sm);
+    border-radius: var(--radius-mark);
     background: var(--accent);
     color: var(--accent-foreground);
     transform: skewX(var(--lean));
@@ -1405,6 +1398,12 @@
     gap: 24px;
   }
 }
+/* before hydration the sport tabs have no pill yet (sport-switch.tsx draws it once ready): the
+   selected tab carries the pill's own look, so the hand-over to the pill changes nothing */
+.csl-switch:not([data-ready]) .tabs__tab[data-selected="true"] {
+  background-color: var(--segment);
+  box-shadow: var(--surface-shadow);
+}
 
 :root[data-motion-ready] .csl-drive[data-motion~="rise"]:not([data-in]) {
   --p: 1;
@@ -1579,5 +1578,25 @@
   }
   100% {
     clip-path: inset(-6px 100% -6px -6px);
+  }
+}
+
+/* ── the pieces beside a lifted layer answer a press (sections/coach-studio/parts-client.tsx): a chip
+   with a state is a toggle button, the step chips a segment, the card's buttons and the play button
+   show the example note. Their own look stays; the states come from .ld-ex-opt / .ld-ex-press. ── */
+@layer components {
+  .csl-chips button.csl-lchip,
+  .csl-tl .csl-step,
+  .csl-extra button.csl-mbtn,
+  .csl-extra button.csl-playb {
+    border: 0;
+    margin: 0;
+    cursor: var(--cursor-interactive, pointer);
+  }
+  .csl-chips button.csl-lchip.csl-off svg {
+    color: var(--muted);
+  }
+  .csl-tl .csl-stepchips {
+    flex-wrap: wrap;
   }
 }

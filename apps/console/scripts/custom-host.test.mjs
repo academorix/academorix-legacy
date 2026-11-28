@@ -26,7 +26,7 @@ test("only a host that isn't ours or local is a custom host", () => {
   assert.equal(isCustomHost("portal.example.com"), true);
   assert.equal(isCustomHost("Portal.EliteFC.ae."), true);
   for (const h of [
-    "app.academorix.com",
+    "console.academorix.com",
     "kouta.academorix.com",
     "academorix.com",
     "x.workers.dev",
@@ -37,7 +37,7 @@ test("only a host that isn't ours or local is a custom host", () => {
 });
 
 test("other hosts are left to the SPA", async () => {
-  assert.equal(await route("https://app.academorix.com/api/identity/me"), null);
+  assert.equal(await route("https://console.academorix.com/api/identity/me"), null);
   assert.equal(await route("https://portal.example.com/teams"), null);
 });
 
@@ -194,6 +194,18 @@ test("the API proxy sets x-real-ip from cf-connecting-ip and drops a visitor-sen
     headers: { "x-real-ip": "1.2.3.4" },
   });
   assert.equal(seen.get("x-real-ip"), null);
+});
+
+test("the API proxy names this host in x-academorix-custom-host, never a visitor-sent one", async () => {
+  let seen;
+  globalThis.fetch = async (url, init) => {
+    seen = new Headers(init.headers);
+    return new Response("{}");
+  };
+  await route("https://Portal.Example.com/api/facilities/map/imagery/style", {
+    headers: { "x-academorix-custom-host": "other-academy.example.com" },
+  });
+  assert.equal(seen.get("x-academorix-custom-host"), "portal.example.com");
 });
 
 test("the API proxy refuses a write from another origin", async () => {

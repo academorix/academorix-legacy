@@ -28,6 +28,14 @@ export const useReportScheduleOptions = (enabled = true) =>
 /** Schedules a report. The catalogue's scheduled list and its counts follow. */
 export const useScheduleReport = () => useOversightWrite("scheduleReport", ["reports"]);
 
+/** Changes a schedule's times, recipients, format and editions. The scheduled list follows. */
+export const useUpdateReportSchedule = () =>
+  useOversightWrite("updateReportSchedule", ["reports", "audit"]);
+
+/** Sends a schedule's report once now. The runs, the schedules and the audit log follow. */
+export const useSendReportNow = () =>
+  useOversightWrite("sendReportNow", ["reports", "access", "entities", "audit"]);
+
 /** Removes a schedule. The scheduled list and its counts follow. */
 export const useRemoveReportSchedule = () => useOversightWrite("removeReportSchedule", ["reports"]);
 

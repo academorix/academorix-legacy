@@ -1,7 +1,9 @@
 import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academorix/db";
 import type {
+  AbTest,
   AudienceFilters,
   CampaignSchedule,
+  InAppSpec,
   MarketingContent,
   SiteDocument,
 } from "@academorix/domain";
@@ -97,6 +99,9 @@ export const CampaignRow = defineEntity({
     createdAt: ts(),
     updatedAt: ts(),
     version: p.integer(),
+    abTest: p.json<AbTest>().nullable(),
+    /** In-app format and window (row R1-100, migration 47), or null. */
+    inApp: p.json<InAppSpec>().nullable(),
   },
 });
 
@@ -144,6 +149,10 @@ export const SendRow = defineEntity({
     unsubscribedAt: tsNull(),
     createdAt: ts(),
     updatedAt: ts(),
+    variant: p.text().nullable(),
+    /** In-app (R1-100): times the member's app showed it, and when they closed it. */
+    impressions: p.integer().default(0),
+    dismissedAt: tsNull(),
   },
 });
 
@@ -351,6 +360,10 @@ export const SiteDocumentRow = defineEntity({
     classicDraft: p.json<SiteDocument>().nullable(),
     /** Random per academy: public keys of chosen records are HMACs under it. */
     dataSalt: p.text().nullable(),
+    /** The template the draft was started from (migration 24); null when none. */
+    draftTemplate: p.text().nullable(),
+    /** Members who saved the draft since it last went live (migration 24; user uuids). */
+    draftEditors: p.array().columnType("text[]").defaultRaw("'{}'"),
   },
 });
 
@@ -375,6 +388,68 @@ export const SiteLiveDocumentRow = defineEntity({
   },
 });
 
+/** A CSV contact import (row 2.75): counts only, never a row's content. */
+export const ContactImportRow = defineEntity({
+  name: "ContactImportRow",
+  tableName: "contact_imports",
+  filters: tenantFilters(),
+  properties: {
+    id: publicIdPk("contactImport"),
+    ...tenantColumns(),
+    channels: p.array().columnType("text[]"),
+    evidence: p.text(),
+    textVersion: p.text(),
+    totalRows: p.integer(),
+    invalid: p.integer(),
+    unmatched: p.integer(),
+    notEligible: p.integer(),
+    already: p.integer(),
+    optedOut: p.integer(),
+    invited: p.integer(),
+    createdBy: publicIdRef("user"),
+    createdAt: ts(),
+  },
+});
+
+/** One imported person's double opt-in confirmation (token stored hashed). */
+export const ConsentConfirmationRow = defineEntity({
+  name: "ConsentConfirmationRow",
+  tableName: "consent_confirmations",
+  filters: tenantFilters(),
+  properties: {
+    // The key is (tenant_id, import_id, user_id), as migration 15 creates it.
+    tenantId: publicIdPk("tenant").fieldName("tenant_id"),
+    importId: publicIdPk("contactImport"),
+    userId: publicIdPk("user"),
+    channels: p.array().columnType("text[]"),
+    status: p.text(),
+    tokenHash: p.text().nullable(),
+    textVersion: p.text().nullable(),
+    expiresAt: tsNull(),
+    sentAt: tsNull(),
+    confirmedAt: tsNull(),
+    createdAt: ts(),
+  },
+});
+
+/**
+ * A website preview grant, stored (site-preview.ts, migration 44, ACA-2463): the source of truth
+ * for whether a preview token still works. The token's SHA-256 only; the cache entries carry the
+ * grant's fields between calls, but every check needs this row and an end deletes it.
+ */
+export const SitePreviewGrantRow = defineEntity({
+  name: "SitePreviewGrantRow",
+  tableName: "site_preview_grants",
+  filters: tenantFilters(),
+  properties: {
+    tokenHash: p.text().primary(),
+    ...tenantColumns(),
+    userId: publicIdRef("user"),
+    expiresAt: ts(),
+    createdAt: ts(),
+  },
+});
+
 export const ENTITIES = [
   AudienceRow,
   TemplateRow,
@@ -395,4 +470,7 @@ export const ENTITIES = [
   ShortLinkCodeRow,
   SiteDocumentRow,
   SiteLiveDocumentRow,
+  ContactImportRow,
+  ConsentConfirmationRow,
+  SitePreviewGrantRow,
 ];

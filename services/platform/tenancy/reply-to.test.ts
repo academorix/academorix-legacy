@@ -55,10 +55,16 @@ async function academy(tag: string) {
     const r = await syncReplyTo(t.tenantId);
     // The settings-changed subscription runs the same sync (encore test delivers Pub/Sub), and
     // whichever runs first issues the code; the other sees it and answers `unchanged`. So a code
-    // mailed by this save is read from what was actually mailed, not from who sent it.
+    // mailed by this save is read from what was actually mailed, not from who sent it. When the
+    // subscription won, `unchanged` means its code is issued and its mail under way: the dev store
+    // gets the code once that mail is handed over (mailCode), so wait for that step, never for
+    // Pub/Sub delivery. A save that issued nothing new keeps its own answer.
     if (r.kind === "unchanged") {
-      const now = await lastMailed();
-      if (now && now !== before) return { kind: "issued" as const, code: now };
+      for (let i = 0; i < 50; i += 1) {
+        const now = await lastMailed();
+        if (now && now !== before) return { kind: "issued" as const, code: now };
+        await new Promise((ok) => setTimeout(ok, 100));
+      }
     }
     return r;
   };

@@ -7,7 +7,7 @@ import {
   injuryStatus,
   injuryTimeline,
   cardForScope,
-  MEDICAL_SHARING_HELD,
+  hasEmergencyAlert,
   medicalProfileAccess,
   profileForScope,
   validateClearance,
@@ -31,11 +31,12 @@ import { warn } from "encore.dev/log";
 import { files, notifications, safety, scheduling } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sendIntents } from "../../lib/notify-intents";
 import { allowedOn } from "../../lib/relations";
+import { latestDayAnywhere } from "../../lib/latest-day";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -51,8 +52,10 @@ import {
   type InjuryEntryEntity,
 } from "./entities";
 import { markCardPrompt } from "./card-prompt";
+import { clearanceStandings } from "./clearance-standing";
 import { medicalAccessed, medicalStatusChanged } from "./events";
 import { getOrm } from "./orm";
+import { readReason } from "./read-reason";
 import {
   statusNotices,
   statusRecipients,
@@ -78,8 +81,13 @@ import type {
  *   - guardians (and an adult athlete) read the full profile, never clinical notes;
  *   - medical staff (restricted `medical.profile.read`) read everything; clinical notes sit
  *     behind a RESTRICTIVE RLS policy that only `withClinical` opens, after that check;
- *   - a coach of the athlete's team (`medical.card.read`, own-teams) reads the card + emergency
- *     plan only from 30 minutes before to 30 minutes after a session with the athlete;
+ *   - a coach ASSIGNED to a scheduled session with the athlete on its roster (its
+ *     `coachStaffIds`, ACA-2202) reads the card + emergency plan only from 30 minutes before to
+ *     30 minutes after that session. Assignment decides, never team membership: a coach of the
+ *     team who is not on the session is refused, and a cover coach from another team who is on
+ *     it (put there by `scheduling.assignSessionCoach`: events.manage, the vetting gate, audited)
+ *     is on duty. The caller must be staff who may hold `medical.card.read` at all
+ *     (`holdsAsStaff`: a coach's own-teams grant, never a family hold);
  *   - `medical.status.read` holders see the status words; owner / admin never hold a restricted
  *     key, so they never see a profile.
  * Every read is audited (`record.viewed`); non-guardian content reads reach the family's access
@@ -97,6 +105,8 @@ type Em = EntityManager;
 type Caller = AuthData & { tenantID: string };
 type CareAthlete = Awaited<ReturnType<typeof safety.careContext>>["athletes"][number];
 
+// The academy's today must never read as "in the future" (X11(a)): date checks use the latest
+// day anywhere; status reckoning (expiry, immunisations) keeps the UTC day.
 const today = () => new Date().toISOString().slice(0, 10);
 const iso = (d: Date | null | undefined) => (d ? new Date(d).toISOString() : null);
 
@@ -124,42 +134,65 @@ function canStatus(a: AuthData, x: CareAthlete): boolean {
   );
 }
 
+/**
+ * The medical decision, plus whether the caller is ASSIGNED to one of the athlete's sessions in
+ * the read window (now - 3 h to now + 7 days), in or out of its 30-minute window. That is a
+ * basis for being told "not now" rather than "not found" (the coach already knows the child).
+ */
+type Decision = MedicalProfileDecision & { assigned: boolean };
+
 /** What this caller may see of this athlete's medical record, right now. */
 async function decide(
   a: Caller,
   x: CareAthlete,
   q: { eventId?: string | null },
-): Promise<MedicalProfileDecision> {
-  const coached = x.teams.filter((t) => allowedOn(a, "medical.card.read", teamObj(t)));
+): Promise<Decision> {
   let sessions: DutySession[] = [];
-  if (coached.length && !can(a, "medical.profile.read", x.scopePath)) {
-    const from = new Date(Date.now() - 3 * 3_600_000);
-    const to = new Date(Date.now() + 7 * 86_400_000);
-    const teamIds = new Set(coached.map((t) => t.teamId));
-    // Only the coached teams' sessions: narrowed to avoid loading unrelated sessions (the internal
-    // read pages every match; the window itself stays as it is).
-    const r = await scheduling.sessionsBetween({
-      from: from.toISOString(),
-      to: to.toISOString(),
-      teamIds: [...teamIds],
-    });
-    sessions = r.sessions
-      .filter(
+  let assigned = false;
+  // On duty (ACA-2202, threat model F-06; the CTO's ruling: the safeguarding rule) means all of:
+  //   (a) the session is scheduled; (b) the athlete is on its roster; (c) the caller's staff id,
+  //   safety's own read of who they are (never the request), is one of its coaches; (d) now is
+  //   inside its window (`medicalProfileAccess`); (e) the caller is staff who may hold
+  //   `medical.card.read` at all (`holdsAsStaff`: a coach's own-teams grant or an unconditional
+  //   one, never a guardian's own-children). Team membership is NOT a condition: a cover coach of
+  //   another team who is on the session is on duty, a coach of the team who is not is refused.
+  if (
+    x.teams.length &&
+    !can(a, "medical.profile.read", x.scopePath) &&
+    holdsAsStaff(a, "medical.card.read")
+  ) {
+    const myStaffId = (await safety.relations()).staffId;
+    if (myStaffId !== null) {
+      const from = new Date(Date.now() - 3 * 3_600_000);
+      const to = new Date(Date.now() + 7 * 86_400_000);
+      // The ATHLETE's teams' sessions, all of them: narrowed to avoid loading unrelated sessions
+      // (the internal read pages every match; the window itself stays as it is).
+      const teamIds = new Set(x.teams.map((t) => t.teamId));
+      const r = await scheduling.sessionsBetween({
+        from: from.toISOString(),
+        to: to.toISOString(),
+        teamIds: [...teamIds],
+      });
+      const mine = r.sessions.filter(
         (s) =>
           s.event.status === "scheduled" &&
           teamIds.has(s.team.id) &&
-          s.roster.some((m) => m.athleteId === x.id) &&
-          (!q.eventId || s.event.id === q.eventId),
-      )
-      .map((s) => ({
-        eventId: s.event.id as never,
-        startsAt: s.event.startsAt,
-        endsAt: s.event.endsAt,
-        onDutyUserIds: [a.userID],
-        athleteIds: s.roster.map((m) => m.athleteId),
-      }));
+          s.coachStaffIds.includes(myStaffId) &&
+          s.roster.some((m) => m.athleteId === x.id),
+      );
+      assigned = mine.length > 0;
+      sessions = mine
+        .filter((s) => !q.eventId || s.event.id === q.eventId)
+        .map((s) => ({
+          eventId: s.event.id as never,
+          startsAt: s.event.startsAt,
+          endsAt: s.event.endsAt,
+          onDutyUserIds: [a.userID],
+          athleteIds: s.roster.map((m) => m.athleteId),
+        }));
+    }
   }
-  return medicalProfileAccess({
+  const decision = medicalProfileAccess({
     viewerUserId: a.userID,
     viewerRoles: [],
     isGuardian: x.guardianUserIds.includes(a.userID),
@@ -172,6 +205,7 @@ async function decide(
     // D6 (ACA-2107): the on-duty coach sees the whole card only with this consent (opt-in).
     medicalSharing: x.medicalSharing === true,
   });
+  return { ...decision, assigned };
 }
 
 /** Clinical notes answer only inside a transaction that opened them, after the permission check. */
@@ -226,11 +260,6 @@ const toEntry = (e: InjuryEntryEntity): InjuryEntry => ({
   recordedBy: e.recordedBy as never,
   recordedAt: iso(e.recordedAt)!,
 });
-
-const hasAlert = (c: Card | null) =>
-  !!c &&
-  (c.conditions.length > 0 ||
-    c.allergies.some((x) => x.severity === "severe" || x.severity === "anaphylaxis"));
 
 export interface Record_ {
   card: Card | null;
@@ -287,8 +316,10 @@ export async function publishStatus(
   cause: "clearance" | "injury" | "card" | "profile",
   day = today(),
 ) {
-  const r = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => load(em, [athleteId]));
-  const rec = r.get(athleteId)!;
+  const { rec, plan } = await withTenant(await getOrm(), { tenantID: tenantId }, async (em) => ({
+    rec: (await load(em, [athleteId])).get(athleteId)!,
+    plan: (await em.findOne(ProfileRow, { athleteId: athleteId as never }))?.emergencyPlan ?? null,
+  }));
   const s = statusOf(rec, day);
   await medicalStatusChanged.publish({
     version: 1,
@@ -299,7 +330,8 @@ export async function publishStatus(
     statusNote: s.status.note,
     clearance: s.clearance,
     clearanceExpiresOn: s.expiresOn,
-    hasAlert: hasAlert(rec.card),
+    // ACA-2151 (D6): emergency information only — never a condition or medication.
+    hasAlert: hasEmergencyAlert(rec.card, plan),
     cause,
     occurredAt: new Date().toISOString(),
   });
@@ -365,13 +397,14 @@ async function auditRead(
   target: "medical_profile" | "medical_card",
   reason: string | undefined,
 ): Promise<void> {
-  const why =
-    reason?.trim() ||
-    (access.basis === "on_duty"
+  const basis =
+    access.basis === "on_duty"
       ? "On duty for this session"
       : access.basis === "medical_staff"
         ? "Medical staff"
-        : access.reason);
+        : access.reason;
+  // F-11: the client's reason is a capped, marked note after the server's basis, never the reason.
+  const why = readReason(basis, reason);
   await recordAudit(a, a.tenantID, {
     action: "record.viewed",
     scopePath: x.scopePath,
@@ -400,6 +433,43 @@ async function auditRead(
     });
 }
 
+/**
+ * F-10: a list that carries clinical columns (the roster's allergy / immunisation columns, a
+ * diagnosis in the status words) is a read of each athlete's record, not of "the roster": one
+ * `record.viewed` per athlete on the chain, and each child's family access log. Medical staff are
+ * the only clinical readers; a reader who is the child's guardian (or the athlete) is not logged
+ * to their own family, as with the card.
+ */
+async function auditListRead(a: Caller, athletes: CareAthlete[], what: string): Promise<void> {
+  const reason = `Medical staff (${what})`;
+  const role = a.grants.find((g) => g.role)?.role ?? "staff";
+  const occurredAt = new Date().toISOString();
+  for (let i = 0; i < athletes.length; i += 50)
+    await Promise.all(
+      athletes.slice(i, i + 50).map(async (x) => {
+        await recordAudit(a, a.tenantID, {
+          action: "record.viewed",
+          scopePath: x.scopePath,
+          target: { type: "medical_profile", id: x.id, label: x.firstName, athleteId: x.id },
+          reason,
+        });
+        if (x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID) return;
+        await medicalAccessed.publish({
+          version: 1,
+          dedupeKey: newPublicId("event"),
+          tenantId: a.tenantID,
+          athleteId: x.id,
+          actorUserId: a.userID,
+          actorName: a.displayName,
+          actorRole: role,
+          reason,
+          eventId: null,
+          occurredAt,
+        });
+      }),
+    );
+}
+
 /** D6: how much of the card an answer holds (the client says "held back", never "none recorded"). */
 const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
   d.scope === "full" || d.scope === "emergency"
@@ -411,9 +481,8 @@ const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
 const accessWire = (d: MedicalProfileDecision) => ({
   allowed: d.allowed,
   basis: d.basis,
-  // D6: say why part of the card is held back.
-  reason:
-    d.allowed && d.cardScope === "emergency" ? `${d.reason}. ${MEDICAL_SHARING_HELD}` : d.reason,
+  // D6: what is held back is `cardScope` (the clients word it in the reader's language).
+  reason: d.reason,
   eventId: d.eventId,
   window: d.window ? { ...d.window } : null,
 });
@@ -438,10 +507,12 @@ export const medicalCard = api(
       const x = await athleteOr404(req.athleteId);
       const access = await decide(a, x, { eventId: req.eventId ?? null });
       const guardian = x.guardianUserIds.includes(a.userID);
-      // Nobody without any basis learns that the athlete exists here.
+      // Nobody without any basis learns that the athlete exists here. A basis: a coach of one of
+      // the athlete's teams, or a coach assigned to one of the athlete's sessions (ACA-2202).
       if (
         !guardian &&
         access.scope === "none" &&
+        !access.assigned &&
         !x.teams.some((t) => allowedOn(a, "medical.card.read", teamObj(t)))
       )
         throw coded.notFound("medical_athlete_not_found", "athlete not found");
@@ -658,7 +729,9 @@ async function profileView(
     const injuryEntries = injuryTimeline(entryRows.map(toEntry), access.clinical);
     const labels = new Map(rec.injuries.map((i) => [i.id as string, i.label]));
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
-    const s = statusOf(rec);
+    const day = today();
+    const s = statusOf(rec, day);
+    const standing = clearanceStandings(rec.clearances, day);
     return {
       athleteId: x.id,
       athleteName: nameOf(x),
@@ -685,12 +758,14 @@ async function profileView(
             reference: access.scope === "full" ? c.reference : null,
             issuedByName: names.get(c.id) ?? "",
             injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
+            ...standing.get(c.id)!,
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
       injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
+      clearanceExpiresOn: s.expiresOn,
     };
   });
 }
@@ -884,7 +959,7 @@ export const recordClearance = api(
             if (req.injuryId) fromPublicId("injury", req.injuryId);
             const why = validateClearance(
               req as never,
-              today(),
+              latestDayAnywhere(),
               open.map((i) => ({ id: i.id as never })),
             );
             if (why) throw coded.invalidArgument("medical_invalid_argument", why);
@@ -949,7 +1024,7 @@ export const recordInjury = api(
           "medical_missing_permission_medical_clearance_manage",
           "missing permission medical.clearance.manage",
         );
-      const why = validateInjury(req, today());
+      const why = validateInjury(req, latestDayAnywhere());
       if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const before = await statusSnapshot(a.tenantID, x.id);
       let recorded: string | null = null;
@@ -1024,7 +1099,7 @@ export const addInjuryEntry = api(
       );
       if (!injury) throw coded.notFound("medical_injury_not_found", "injury not found");
       const x = await athleteOr404(injury.athleteId);
-      const why = validateInjuryEntry(req, today(), injury);
+      const why = validateInjuryEntry(req, latestDayAnywhere(), injury);
       if (why) throw coded.invalidArgument("medical_invalid_argument", why);
       const clinical = INJURY_ENTRY_KINDS[req.kind as InjuryEntryKind].clinical;
       const perm = clinical ? "medical.profile.edit" : "medical.clearance.manage";
@@ -1147,21 +1222,13 @@ export const medicalRoster = api(
                     (y) => y.severity === "severe" || y.severity === "anaphylaxis",
                   ) ?? false)
                 : null,
+              canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
             };
           })
           .sort((x, y) => x.name.localeCompare(y.name));
       });
-      if (clinical)
-        await recordAudit(a, a.tenantID, {
-          action: "record.viewed",
-          scopePath: a.grantedPaths[0] ?? "",
-          target: {
-            type: "medical_profile",
-            id: "roster",
-            label: "Medical roster (clinical columns)",
-          },
-          reason: "Medical roster",
-        });
+      // F-10: the clinical columns are a read of every listed athlete's record.
+      if (clinical) await auditListRead(a, athletes, "medical roster");
       return {
         rows,
         counts: {
@@ -1199,25 +1266,34 @@ export const teamMedicalStatus = api(
       )
         throw coded.notFound("medical_team_not_found", "team not found");
       const clinical = can(a, "medical.profile.read", null);
-      return withTenant(await getOrm(), a, async (em) => {
+      const statuses = await withTenant(await getOrm(), a, async (em) => {
         const recs = await load(
           em,
           ctx.athletes.map((x) => x.id),
         );
-        return {
-          athletes: ctx.athletes
-            .map((x) => {
-              const s = statusOf(recs.get(x.id)!);
-              return {
-                athleteId: x.id,
-                name: nameOf(x),
-                status: listStatus(s.status, clinical),
-                clearance: s.clearance,
-              };
-            })
-            .sort((x, y) => x.name.localeCompare(y.name)),
-        };
+        return new Map(ctx.athletes.map((x) => [x.id, statusOf(recs.get(x.id)!)]));
       });
+      // F-10: a clinical reader sees the injury's diagnosis in the status words: that is a read
+      // of the injured athlete's record (the others carry status words only).
+      if (clinical)
+        await auditListRead(
+          a,
+          ctx.athletes.filter((x) => statuses.get(x.id)!.status.status === "injured"),
+          "team medical status",
+        );
+      return {
+        athletes: ctx.athletes
+          .map((x) => {
+            const s = statuses.get(x.id)!;
+            return {
+              athleteId: x.id,
+              name: nameOf(x),
+              status: listStatus(s.status, clinical),
+              clearance: s.clearance,
+            };
+          })
+          .sort((x, y) => x.name.localeCompare(y.name)),
+      };
     }),
 );
 

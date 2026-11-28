@@ -53,6 +53,8 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       email: address,
       method: "password",
       claim: expect.stringMatching(CLAIM),
+      // The nonce cookie only the signing-up browser holds (ACA-2430): httpOnly, never readable.
+      setCookie: expect.stringMatching(/^academorix-signup-nonce-[a-z0-9-]+=[\w-]{43}; .*HttpOnly/),
     });
     expect(await verified(address)).toBe(false);
 
@@ -116,6 +118,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       email: address,
       method: "password",
       claim: expect.stringMatching(CLAIM),
+      setCookie: expect.any(String), // always present (the nonce cookie, or an expired no-op)
     });
     const second = (await identity.signupOutbox({ email: address })).entry;
     expect(second?.kind).toBe("verify_email");
@@ -137,6 +140,7 @@ describe("POST /signup/account → verify → POST /signup/academy", () => {
       email: address,
       method: "password",
       claim: expect.stringMatching(CLAIM),
+      setCookie: expect.any(String), // always present (the nonce cookie, or an expired no-op)
     });
     // Nothing that verifies or signs in was sent: only an "account exists" notice.
     expect((await identity.signupOutbox({ email: address })).entry).toBeNull();

@@ -12,9 +12,9 @@ import {
   type StudioDraft,
 } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
-import { Button, Input, TextField } from "heroui-native";
+import { Button } from "heroui-native";
 import { Send, TriangleAlert, X } from "lucide-react-native";
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import { Text, View } from "react-native";
 
 import { AiResult, type AiRunState } from "@/components/ai/ai-result";
@@ -22,10 +22,14 @@ import { AiAction } from "@/components/ui/ai-action";
 import { AiDraftLabel } from "@/components/ui/ai-draft-label";
 import { AiMark } from "@/components/ui/ai-mark";
 import { AiThinking } from "@/components/ui/ai-thinking";
+import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { Card } from "@/components/ui/section";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
+import { memberText } from "@/lib/member-text";
 import { useToast } from "@/lib/toast";
+import { FormField } from "@/components/ui/form-field";
 
 /*
  * Academorix AI drafts on the phone (Coach Studio v2, ADR 0039; behind `studio.layout.v2`). The
@@ -69,6 +73,9 @@ export function StudioAiDrafts({
   const { toast } = useToast();
   const propose = useProposeStudioBoardChanges();
   const session = useDraftStudioSession();
+  const online = useIsOnline();
+  // The AI answered but proposed nothing: say so instead of leaving the card unchanged.
+  const [noOps, setNoOps] = useState(false);
   const [text, setText] = useState(initialInstruction?.trim().slice(0, 500) ?? "");
   const [state, setState] = useState<AiRunState>({ status: "idle" });
   const [drafts, setDrafts] = useState<readonly StudioDraft[]>([]);
@@ -76,15 +83,27 @@ export function StudioAiDrafts({
   const last = useRef<() => void>(() => undefined);
   const pending = propose.isPending || session.isPending;
 
-  useEffect(() => {
+  // A remote update marks the drafts it touches. Taken when the update's sequence number changes,
+  // while rendering (the drafts then show it at once), not from an effect.
+  const [seenSeq, setSeenSeq] = useState(remote?.seq);
+  if (remote?.seq !== seenSeq) {
+    setSeenSeq(remote?.seq);
     if (remote) setDrafts((cur) => markRemoteChanges(cur, remote.board, remote.byName));
-  }, [remote?.seq]);
+  }
 
   const open = drafts.filter((d) => d.status === "ready" || d.status === "changed");
-  const drafting = [...new Set(open.flatMap((d) => Object.keys(d.bases)))];
+  const openCount = open.length;
+  // The ids the open drafts touch: the same array until the set of ids changes.
+  const draftingKey = [...new Set(open.flatMap((d) => Object.keys(d.bases)))].join(",");
+  const drafting = useMemo(() => (draftingKey ? draftingKey.split(",") : []), [draftingKey]);
+  // The latest `onAgent`, so a new function from the parent does not re-run the effect below.
+  const agent = useRef(onAgent);
   useEffect(() => {
-    onAgent(pending ? "working" : open.length ? "idle" : "off", drafting);
-  }, [pending, open.length, drafting.join(",")]);
+    agent.current = onAgent;
+  });
+  useEffect(() => {
+    agent.current(pending ? "working" : openCount ? "idle" : "off", drafting);
+  }, [pending, openCount, drafting]);
 
   const fail = (e: unknown) => {
     setState({ status: "failed", failure: aiFailureOf(e) });
@@ -92,8 +111,9 @@ export function StudioAiDrafts({
   };
   const ask = () => {
     const instruction = text.trim();
-    if (!instruction || pending) return;
+    if (!instruction || pending || !online) return;
     last.current = ask;
+    setNoOps(false);
     setState({ status: "running" });
     onPreview(null);
     propose.mutate(
@@ -103,6 +123,7 @@ export function StudioAiDrafts({
           setState({ status: "idle" });
           setCredits((c) => c + 1);
           setText("");
+          setNoOps(p.ops.length === 0);
           if (p.ops.length)
             setDrafts((cur) => [
               ...cur,
@@ -115,8 +136,9 @@ export function StudioAiDrafts({
     );
   };
   const draftSession = () => {
-    if (!teamId || pending) return;
+    if (!teamId || pending || !online) return;
     last.current = draftSession;
+    setNoOps(false);
     setState({ status: "running" });
     onPreview(null);
     session.mutate(
@@ -125,6 +147,7 @@ export function StudioAiDrafts({
         onSuccess: (r) => {
           setState({ status: "idle" });
           setCredits((c) => c + 1);
+          setNoOps(!r.blocks.some((b) => b.proposal && b.proposal.ops.length));
           setDrafts((cur) => [
             ...cur.filter((d) => d.status === "kept"),
             ...r.blocks
@@ -180,6 +203,7 @@ export function StudioAiDrafts({
           isIconOnly
           size="sm"
           variant="ghost"
+          className="size-11"
           accessibilityLabel={t("mobile.studio.ai.close")}
           onPress={() => {
             stop();
@@ -192,12 +216,21 @@ export function StudioAiDrafts({
 
       {pending ? <AiThinking /> : <AiResult state={state} onRetry={() => last.current()} />}
 
+      {noOps && !pending && !open.length ? (
+        <Empty
+          compact
+          pictogram="session"
+          testID="studio.ai.noChanges"
+          title={t("mobile.studio.ai.empty")}
+        />
+      ) : null}
+
       {open.map((d) => {
         const changed = d.status === "changed";
         return (
           <View key={d.id} className="gap-1.5 rounded-xl border border-separator p-3">
             <Text className="font-body-semibold text-sm text-foreground">
-              {d.title || t("mobile.studio.ai.noSummary")}
+              {d.title ? memberText(d.title) : t("mobile.studio.ai.noSummary")}
             </Text>
             <Text className="font-body text-xs text-muted">
               {t("mobile.studio.ai.changes", { n: d.ops.length })}
@@ -215,6 +248,7 @@ export function StudioAiDrafts({
             <View className="flex-row flex-wrap gap-2">
               <Button
                 size="sm"
+                className="min-h-11"
                 isDisabled={!keepable(d)}
                 accessibilityLabel={t("mobile.studio.ai.v2.keepOne", { title: d.title })}
                 onPress={() => keep(d)}
@@ -227,6 +261,7 @@ export function StudioAiDrafts({
                 <Button
                   size="sm"
                   variant="secondary"
+                  className="min-h-11"
                   onPress={() => onPreview(createPreview(content, d))}
                 >
                   <Button.Label className="font-body-semibold">
@@ -237,6 +272,7 @@ export function StudioAiDrafts({
               <Button
                 size="sm"
                 variant="ghost"
+                className="min-h-11"
                 onPress={() => setDrafts((cur) => setDraftStatus(cur, [d.id], "discarded"))}
               >
                 <Button.Label className="font-body-semibold">
@@ -249,7 +285,7 @@ export function StudioAiDrafts({
       })}
 
       {open.length || pending ? (
-        <Button variant="secondary" onPress={stop}>
+        <Button variant="secondary" className="min-h-11" onPress={stop}>
           <Button.Label className="font-body-semibold">
             {t("mobile.studio.ai.v2.stop")}
           </Button.Label>
@@ -259,34 +295,40 @@ export function StudioAiDrafts({
       {sessionDraftOn && teamId ? (
         <AiAction
           action={t("mobile.studio.ai.v2.draftSession")}
-          isDisabled={pending}
+          isDisabled={pending || !online}
           working={session.isPending}
           onPress={draftSession}
         />
       ) : null}
 
       <View className="flex-row items-end gap-2">
-        <TextField className="flex-1">
-          <Input
-            value={text}
-            onChangeText={setText}
-            maxLength={500}
-            placeholder={t("mobile.studio.ai.placeholder")}
-            accessibilityLabel={t("mobile.studio.ai.input")}
-            returnKeyType="send"
-            onSubmitEditing={ask}
-            className="font-body"
-          />
-        </TextField>
+        <FormField
+          label={t("mobile.studio.ai.input")}
+          hideLabel
+          className="flex-1"
+          value={text}
+          onChangeText={setText}
+          placeholder={t("mobile.studio.ai.placeholder")}
+          inputClassName="font-body"
+          inputProps={{ maxLength: 500, returnKeyType: "send", onSubmitEditing: ask }}
+        />
         <Button
           isIconOnly
+          variant={open.length ? "secondary" : "primary"}
+          className="size-11"
           accessibilityLabel={t("mobile.studio.ai.send")}
-          isDisabled={!text.trim() || pending}
+          isDisabled={!text.trim() || pending || !online}
           onPress={ask}
         >
           <Icon as={Send} mirror size={18} />
         </Button>
       </View>
+
+      {!online ? (
+        <Text testID="studio.ai.offline" className="font-body text-sm text-muted">
+          {t("mobile.offline.needsConnection")}
+        </Text>
+      ) : null}
 
       {credits ? <AiDraftLabel credits={credits} /> : null}
     </Card>

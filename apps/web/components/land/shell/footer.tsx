@@ -1,15 +1,15 @@
-import { QA } from "country-flag-icons/react/3x2";
-
 import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
 import { ChevronDown } from "@gravity-ui/icons";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
 import type { NavItem, NavigationDoc, SiteSettingsDoc } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
+import { LEGAL_ENTITY } from "@/lib/marketing/site";
 
 import { Wordmark } from "../brand/wordmark";
+import { CountryFlag } from "../kit/country-flag";
 import { More, Status } from "../kit/base";
 import { TitleLine } from "../kit/link";
 import {
@@ -18,6 +18,7 @@ import {
   LanguageSwitch,
   PrivacyChoicesButton,
 } from "../util/preferences";
+import { FOOTER_LEGAL_ID } from "../sections/sticky-watch";
 import { isExternal } from "../util/smart-link";
 import { FooterFrame, FooterLink } from "./footer-link";
 import { statusKind } from "./mega-panel";
@@ -25,7 +26,7 @@ import { ThemeSwitch } from "./theme-switch";
 
 // Evaluated once per process; the footer is rendered on the server.
 const COPYRIGHT_YEAR = new Date().getFullYear();
-const COMPANY = "Figentra Technologies FZ-LLC";
+const COMPANY = LEGAL_ENTITY.legalName;
 
 /** The copyright line with the company name isolated: a Latin name inside Arabic keeps its order. */
 function Copyright({ text }: { text: string }) {
@@ -44,6 +45,32 @@ function Copyright({ text }: { text: string }) {
  * fourteen links stay one column (LandFooterMega). */
 const LONG = 16;
 
+/** The most links a phone footer group shows before its "All <group>" link (ACA-2360). */
+const PHONE_MAX = 6;
+
+type PhoneGroup = { key: string; heading: string; items: NavItem[]; all: NavItem | null };
+
+/**
+ * The phone footer's groups (ACA-2360): the navigation's four (Product, Solutions, Resources,
+ * Company), each capped at six links and closed by "All <group>" to the More page. A navigation
+ * without them (an old dataset, before the loader fills it) keeps its columns, capped the same way.
+ */
+function phoneGroups(nav: NavigationDoc): PhoneGroup[] {
+  if (nav.phoneFooter?.groups.length)
+    return nav.phoneFooter.groups.map((g) => ({
+      key: g.key,
+      heading: g.heading,
+      items: g.items.slice(0, PHONE_MAX),
+      all: g.all,
+    }));
+  return nav.footer.map((c) => ({
+    key: c.heading,
+    heading: c.heading,
+    items: [...c.items, ...(c.extra ?? [])].slice(0, PHONE_MAX),
+    all: null,
+  }));
+}
+
 /** "Personal data hosted in Doha, Qatar", with the flag (a country, so a flag is right here). */
 export function DataResidencyLine({
   settings,
@@ -55,20 +82,14 @@ export function DataResidencyLine({
   return (
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
-      <span className="lk-flag">
-        <QA
-          aria-label={hostingFlagLabel(settings.land, locale)}
-          className="block size-full"
-          role="img"
-        />
-      </span>
+      <CountryFlag code="QA" label={hostingFlagLabel(settings.land)} size="xs" />
       {settings.land.dataResidency}
     </Link>
   );
 }
 
 /** One footer link: words, its status chip, and the outward arrow when it leaves the site. */
-function FootItem({ item, settings }: { item: NavItem; settings: SiteSettingsDoc }) {
+export function FootItem({ item, settings }: { item: NavItem; settings: SiteSettingsDoc }) {
   const out = isExternal(item.href);
   return (
     <FooterLink
@@ -98,8 +119,11 @@ function FootItem({ item, settings }: { item: NavItem; settings: SiteSettingsDoc
  * The mega footer (board LandFooterMega; the kit's footer snippets): the brand row (wordmark, what
  * Academorix is, where personal data is stored, Book a demo), seven columns on eight tracks
  * (Product runs over two), then the legal row with privacy choices and the language, currency and
- * theme controls. On a phone every column is an accordion (native disclosure, closed at rest) whose
- * open state lists its links in two columns. Dark pages (Enterprise) get the same markup on night.
+ * theme controls. On a phone (ACA-2360) the columns fold into four groups, each an accordion (native
+ * disclosure, closed at rest, 48 px rows) whose open state lists at most six links in two columns and
+ * then "All <group>" to the More page; the legal links sit on one wrapping line with 44 px targets,
+ * and the legal row carries `FOOTER_LEGAL_ID`, where the phone's sticky bar steps aside. Dark pages
+ * (Enterprise) get the same markup on night.
  */
 export function LandFooter({
   nav,
@@ -179,21 +203,26 @@ export function LandFooter({
 
         <nav aria-label={chrome.footerNavLabel}>
           <div className="lk-foot-cols max-md:hidden">{tracks}</div>
-          {/* Phone: one accordion per column, closed at rest. */}
+          {/* Phone: four groups, one accordion each, closed at rest (ACA-2360). */}
           <div className="lk-foot-acc md:hidden">
-            {columns.map((col) => (
-              <details key={col.heading} className="lk-foot-d">
+            {phoneGroups(nav).map((g) => (
+              <details key={g.key} className="lk-foot-d">
                 {/* states: styled by `.lk-foot-q` in land.css (hover, pressed, focus, open) */}
                 <summary className="lk-foot-q">
-                  {col.heading}
+                  {g.heading}
                   <ChevronDown aria-hidden="true" />
                 </summary>
                 <ul className="lk-foot-sub">
-                  {[...col.items, ...(col.extra ?? [])].map((l) => (
+                  {g.items.map((l) => (
                     <li key={l.href + l.title}>
                       <FootItem item={l} settings={settings} />
                     </li>
                   ))}
+                  {g.all ? (
+                    <li className="lk-foot-all">
+                      <More href={g.all.href}>{g.all.title}</More>
+                    </li>
+                  ) : null}
                 </ul>
               </details>
             ))}
@@ -201,7 +230,7 @@ export function LandFooter({
         </nav>
 
         <div className="flex flex-col gap-3">
-          <div className="ld-legal lk-foot-legal">
+          <div className="ld-legal lk-foot-legal" id={FOOTER_LEGAL_ID}>
             <p className="max-md:order-last">
               <Copyright text={fill(footer.copyright, { year: COPYRIGHT_YEAR })} />
             </p>

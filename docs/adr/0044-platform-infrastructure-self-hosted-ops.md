@@ -1,6 +1,6 @@
 # 0044 — Platform infrastructure as code: self-hosted support, CRM and error tracking in the UAE, security baseline, upload scanning, status page and CI cache
 
-- Status: Proposed
+- Status: Proposed; support part superseded by ADR 0055
 - Superseded by: ADR 0055 (the support part), 2026-11-16
 - Date: 2026-11-13 (revised the same day after the #887 review and the owner's Lean decision)
 - Deciders: the owner (UAE residency, self-hosting, Infisical-only secrets, "everything automated, zero manual
@@ -74,7 +74,8 @@ log; KMS-encrypted, TLS forced, 14-day point-in-time recovery, deletion protecti
 production; AWS Backup adds daily (35 days) and monthly (1 year) recovery points in a KMS vault. **Cache:**
 ElastiCache Valkey (one logical database per app), TLS required, AUTH token, encrypted at rest. A container
 Redis was rejected: Sidekiq and BullMQ queues must survive a restart, and a hardened container with persistence
-costs about the same as a `cache.t4g.micro` while adding patching. **Files:** one private bucket per app.
+costs about the same as a `cache.t3.micro` (me-central-1 offers no `cache.t4g.*`; amended 2026-11-18, the
+default in `infra/platform/src/config.ts`) while adding patching. **Files:** one private bucket per app.
 
 **Lean is the production default (owner decision 2026-11-13):** single-AZ `db.t4g.medium` (PITR and AWS Backup
 kept; Multi-AZ is one flag, `ops.production.multiAz=true`), one Valkey node, GlitchTip `all_in_one` (worker inside
@@ -248,7 +249,7 @@ check with the AWS Pricing Calculator before relying on it):
 
 | Stack | Lean (default) | Enterprise | Main items (Lean) |
 | --- | --- | --- | --- |
-| Ops apps, production (data + apps) | **~260** | ~375 | Fargate ARM 3.75 vCPU / 7.5 GB ≈ 120; RDS db.t4g.medium single-AZ + 50 GB gp3 ≈ 67; NAT ≈ 42; Valkey 1× t4g.micro ≈ 12; logs, backups, KMS, secrets ≈ 20 |
+| Ops apps, production (data + apps) | **~260** | ~375 | Fargate ARM 3.75 vCPU / 7.5 GB ≈ 120; RDS db.t4g.medium single-AZ + 50 GB gp3 ≈ 67; NAT ≈ 42; Valkey 1× t3.micro ≈ 12 (priced as t4g.micro; t3.micro not re-priced with the CLI); logs, backups, KMS, secrets ≈ 20 |
 | Ops apps, staging (off unless `OPS_APPS_STAGING=true`) | ~200 when on | ~230 | db.t4g.small single-AZ, one Valkey node, same tasks, NAT |
 | Security | ~15–30 | ~15–30 | GuardDuty detector, Config items/evaluations, CloudTrail's CloudWatch copy, KMS |
 | Upload scan, production | ~5–20 | ~5–20 | GuardDuty Malware Protection per GB and per object (each upload scanned twice) |

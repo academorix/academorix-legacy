@@ -20,7 +20,7 @@ import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/d
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error, warn } from "encore.dev/log";
-import { settings, tenancy } from "~encore/clients";
+import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
@@ -51,7 +51,7 @@ import { getOrm } from "./orm";
 import { recordMembershipRedemption, registrationPromo } from "./orders";
 import { walkInPayerOf } from "./walk-in";
 import { knownTenants } from "./outbox";
-import { loadSettings, type Settings } from "./settings";
+import { loadSettings } from "./settings";
 import { moveTenantSettings } from "./settings-move";
 import { chargeAccount, chargeAccountRef } from "./api-connect";
 import { chargeIntent, createIntentRow, type ChargeParams } from "./intents";
@@ -60,7 +60,7 @@ import { planWire } from "./views";
 import { reconcileTenant } from "./reconcile";
 import { regionalPlanPrice } from "./region-price";
 import { loadNames } from "./names";
-import { familyInvoicesOn } from "./settings-read";
+import { familyInvoicesOn, autopayAllowedFor } from "./settings-read";
 import { expireCredit } from "./wallet";
 import { mayIssueNewInvoices } from "./billing-pause";
 import { releaseSuspendedReservations } from "./entitlements/suspension";
@@ -69,7 +69,6 @@ import { allowanceUnitsFor, grantAllowanceForCycle, priceInEffect } from "./enti
 import { submitDue } from "./zatca/einvoice";
 import type { MembershipWire } from "./wire";
 import { membershipWire } from "./api-family";
-import { autopayAllowedFor } from "./settings-read";
 
 /*
  * Internal endpoints (expose: false) — the finance service posts to the ONE ledger and reads it
@@ -426,15 +425,26 @@ export const startMembership = api(
 
 // --- crons -----------------------------------------------------------------------------------------
 
+/**
+ * The academies a cron visits: every academy commerce has written for, less the App Store review
+ * academy (tenants.is_demo is never billed, dunned or expired). `only` narrows a run to those
+ * academies (a demo seed, an operator's re-run, a test): still only ones commerce knows, never a
+ * demo academy. Without it a one-academy caller would sweep every academy on the platform.
+ */
+async function sweepTenants(only?: readonly string[]): Promise<string[]> {
+  const known = await withoutDemoTenants(await knownTenants(), () => tenancy.demoTenantRegistry());
+  if (only === undefined) return known;
+  const wanted = new Set(only);
+  return known.filter((t) => wanted.has(t));
+}
+
 async function forEachTenant(
   name: string,
   fn: (tenantId: string) => Promise<number>,
+  tenants?: readonly string[],
 ): Promise<number> {
   let n = 0;
-  // The App Store review academy (tenants.is_demo) is never billed, dunned or expired.
-  for (const t of await withoutDemoTenants(await knownTenants(), () =>
-    tenancy.demoTenantRegistry(),
-  ))
+  for (const t of tenants ?? (await sweepTenants()))
     try {
       n += await fn(t);
     } catch (e) {
@@ -855,27 +865,40 @@ async function dunningInvoiceStep(
   return { steps: n, charge };
 }
 
-/** Internal: run membership billing + dunning for every tenant (the daily cron's body). */
+/**
+ * Internal: run membership billing + dunning (the daily cron's body). Every academy commerce knows
+ * by default; `tenantIds` runs it for those academies only (a demo seed, an operator's re-run of
+ * one academy, a test), so a one-academy run never bills, dunns or charges anyone else.
+ */
 export const runDunning = api(
   { expose: false, method: "POST", path: "/internal/commerce/dunning/run" },
   async (req: {
     day?: string;
+    tenantIds?: string[];
   }): Promise<{ invoicesBilled: number; stepsTaken: number; lateFees: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
+    // One list for all four passes.
+    const tenants = await sweepTenants(req.tenantIds);
     // A suspended, read-only or unpaid academy is never stopped from RECEIVING money (reminders,
     // retries, payments, refunds go on); only NEW invoicing is paused: renewals and late fees.
-    const invoicesBilled = await forEachTenant("membership billing", async (t) => {
-      if (!(await mayIssueNewInvoices(t))) return 0;
-      // A blocked academy always gets its alert at least once a day, whether or not anything was due.
-      await alertBlockedIssuers(t, day);
-      return billMemberships(t, day);
-    });
-    const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day));
-    const lateFees = await forEachTenant("late fees", async (t) =>
-      (await mayIssueNewInvoices(t)) ? runLateFeesFor(t, day) : 0,
+    const invoicesBilled = await forEachTenant(
+      "membership billing",
+      async (t) => {
+        if (!(await mayIssueNewInvoices(t))) return 0;
+        // A blocked academy always gets its alert at least once a day, whether or not anything was due.
+        await alertBlockedIssuers(t, day);
+        return billMemberships(t, day);
+      },
+      tenants,
+    );
+    const stepsTaken = await forEachTenant("dunning", (t) => runDunningFor(t, day), tenants);
+    const lateFees = await forEachTenant(
+      "late fees",
+      async (t) => ((await mayIssueNewInvoices(t)) ? runLateFeesFor(t, day) : 0),
+      tenants,
     );
     // Spec 058 E.40: suspended memberships give up the sessions they had reserved.
-    await forEachTenant("suspension release", (t) => releaseSuspendedReservations(t, day));
+    await forEachTenant("suspension release", (t) => releaseSuspendedReservations(t, day), tenants);
     return { invoicesBilled, stepsTaken, lateFees };
   },
 );
@@ -1002,15 +1025,21 @@ export const _reconcile = new CronJob("commerce-reconcile", {
   endpoint: reconcileDaily,
 });
 
-/** Internal: convert movements with no frozen FX conversion, every tenant (row 2.48; the cron's body). */
+/**
+ * Internal: convert movements with no frozen FX conversion (row 2.48; the cron's body). Every
+ * academy commerce knows by default; `tenantIds` runs it for those academies only (an operator's
+ * re-run of one academy, a test), the same narrowing as `runDunning`: still only academies
+ * commerce knows, never a demo academy.
+ */
 export const runFxBackfill = api(
   { expose: false, method: "POST", path: "/internal/commerce/fx-backfill" },
-  async (req: { day?: string }): Promise<{ converted: number }> => {
+  async (req: { day?: string; tenantIds?: string[] }): Promise<{ converted: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
     return {
       converted: await forEachTenant(
         "fx backfill",
         async (t) => (await backfillFxFor(t, `${day}:${t}`)).converted,
+        await sweepTenants(req.tenantIds),
       ),
     };
   },

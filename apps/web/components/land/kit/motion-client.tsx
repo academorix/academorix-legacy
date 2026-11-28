@@ -6,6 +6,9 @@
  *
  * - `<html data-motion-ready>` once this runs (never under prefers-reduced-motion): only then do
  *   the hidden start states apply, so without JavaScript every primitive shows its end state.
+ * - First window: an element with an entrance token that is already on screen when this runs was
+ *   painted settled (server render); it gets `data-in` BEFORE `data-motion-ready` and its animations
+ *   land on their end state in the same task (`settleFirstView`), so it never hides and replays.
  * - `data-in` on an element with an entrance token (`wipe land mark roll rise runner stagger fan`)
  *   once it is in view; set once, never removed (an entrance plays once). An element already
  *   scrolled past gets it at once, so nothing stays hidden above the viewport.
@@ -33,7 +36,13 @@
  */
 import { useEffect } from "react";
 
-import { startEnter } from "./enter-client";
+import { copyLocale } from "@/lib/i18n/locale";
+import type { FrameWords } from "@/lib/marketing/live-frame-words";
+
+import { useSiteCopyOptional } from "../../site/site-copy";
+import { rectInFirstView, settleWhile, startEnter } from "./enter-client";
+import { IN_VIEW_STEPS, meetsInView } from "./in-view";
+import { startLiveFrames } from "./live-frame-client";
 
 const ENTRANCES = new Set([
   "wipe",
@@ -46,23 +55,35 @@ const ENTRANCES = new Set([
   "fan",
   "otp",
 ]);
-/** Part of a frame counted as "in view" (the lab's rule): 35 % of it, or 45 % of the window. */
-const IN_VIEW = 0.35;
 
 let users = 0;
 let stop: (() => void) | null = null;
+let stopFrames: (() => void) | null = null;
 
 export function MotionRuntime() {
+  // the words the working frames speak (`siteSettings.land.frames`; English until the group exists)
+  const copy = useSiteCopyOptional();
+  const land = copy?.settings.land as { frames?: Partial<FrameWords> } | undefined;
+  const frameWords = land?.frames;
+  const frameLocale = copyLocale(copy?.locale);
   useEffect(() => {
     users += 1;
-    if (users === 1) stop = start();
+    if (users === 1) {
+      stop = start();
+      // frames answer under reduced motion too: only their fades and self-playing stay off
+      stopFrames = startLiveFrames(frameWords, frameLocale);
+    }
     return () => {
       users -= 1;
-      if (users === 0 && stop) {
-        stop();
+      if (users === 0) {
+        stop?.();
         stop = null;
+        stopFrames?.();
+        stopFrames = null;
       }
     };
+    // started once per page with the words of the first render
+    // oxlint-disable-next-line react-hooks/exhaustive-deps
   }, []);
   return null;
 }
@@ -236,10 +257,10 @@ function start(): () => void {
       for (const entry of entries) {
         const el = entry.target;
         const list = tokens(el);
+        // the one in-view rule (./in-view, ui.md 5g.11): 25 % of the element or 200 px of it
         const visible =
           entry.isIntersecting &&
-          (entry.intersectionRatio >= IN_VIEW ||
-            entry.intersectionRect.height >= window.innerHeight * 0.45);
+          meetsInView(entry.intersectionRect.height, entry.boundingClientRect.height);
         const passed = !entry.isIntersecting && entry.boundingClientRect.bottom <= 0;
         if (!el.hasAttribute("data-in") && list.some((t) => ENTRANCES.has(t))) {
           if (visible || passed) {
@@ -265,7 +286,7 @@ function start(): () => void {
       }
       if (liveChanged) pickLive();
     },
-    { threshold: [0, 0.2, IN_VIEW, 0.5, 0.65, 0.8, 1] },
+    { threshold: [...IN_VIEW_STEPS] },
   );
 
   /* The marker sweep for every highlighted word: the runtime gives its heading the `mark` token. */
@@ -301,18 +322,62 @@ function start(): () => void {
     markHeadings();
     markCodes();
     for (const el of document.querySelectorAll("[data-motion], [data-otp]")) {
-      if (observed.has(el) || el.hasAttribute("data-in")) continue;
+      if (observed.has(el)) continue;
       const list = tokens(el);
-      if (list.includes("mark")) {
-        const marks = el.classList.contains("ld-hl") ? [el] : el.querySelectorAll(".ld-hl");
-        for (const hl of marks) {
-          if (!hl.hasAttribute("data-t")) hl.setAttribute("data-t", hl.textContent ?? "");
-        }
+      // an element that already entered (first window) is still watched for live and moment
+      if (el.hasAttribute("data-in") && !list.includes("live") && !list.includes("moment")) {
+        continue;
       }
+      prepMark(el, list);
       observed.add(el);
       io.observe(el);
     }
     pickLive();
+  };
+
+  /* A marker sweep copies its word into `data-t` (the ::after copy reads it). */
+  function prepMark(el: Element, list: string[]) {
+    if (!list.includes("mark")) return;
+    const marks = el.classList.contains("ld-hl") ? [el] : el.querySelectorAll(".ld-hl");
+    for (const hl of marks) {
+      if (!hl.hasAttribute("data-t")) hl.setAttribute("data-t", hl.textContent ?? "");
+    }
+  }
+
+  /* What is in the first window when the runtime starts was already painted in its settled state
+     (server render). Its entrance must not hide it and play: it is marked entered and the
+     animations that marking creates land on their end state in this same task, before the page is
+     painted again. A page's hero (`#hero`) is marked as a whole: its wipe, lines and rows are
+     already playing from first paint (motion.css, "first window"), and the marking only hands
+     them over. Everything below the fold keeps the hidden start state and plays once on arrival.
+     Reads first (every rect in one layout), then the writes, then one finish. */
+  const settleFirstView = () => {
+    markHeadings();
+    markCodes();
+    const entering = [...document.querySelectorAll("[data-motion], [data-otp]")].filter(
+      (el) => !el.hasAttribute("data-in") && tokens(el).some((t) => ENTRANCES.has(t)),
+    );
+    const moments = [...document.querySelectorAll('[data-motion~="moment"]:not([data-played])')];
+    const asked = [...document.querySelectorAll("[data-ld-enter]:not([data-ld-in])")];
+    const hero = (el: Element) => el.closest("#hero") !== null;
+    const enteringIn = entering.map(
+      (el) => hero(el) || rectInFirstView(el.getBoundingClientRect()),
+    );
+    const momentsIn = moments.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    const askedIn = asked.map((el) => rectInFirstView(el.getBoundingClientRect()));
+    settleWhile(() => {
+      entering.forEach((el, i) => {
+        if (!enteringIn[i]) return;
+        prepMark(el, tokens(el));
+        el.setAttribute("data-in", "");
+      });
+      moments.forEach((el, i) => {
+        if (momentsIn[i]) el.setAttribute("data-played", "");
+      });
+      asked.forEach((el, i) => {
+        if (askedIn[i]) el.setAttribute("data-ld-in", "");
+      });
+    });
   };
 
   let queued = 0;
@@ -384,6 +449,8 @@ function start(): () => void {
     html.removeAttribute("data-motion-ready");
   }
 
+  // before the flag, so no hidden start state is ever computed for what is already on screen
+  settleFirstView();
   html.setAttribute("data-motion-ready", "");
   // The generic enter runtime (frames, cards, numbers; ./enter-client): same rules, same flag.
   const stopEnter = startEnter();

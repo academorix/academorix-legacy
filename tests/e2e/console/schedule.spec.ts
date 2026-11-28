@@ -64,8 +64,14 @@ test.describe("schedule (owner)", () => {
     await flow.getByRole("button", { name: "Continue" }).click();
     await pickMany(page, picker(flow, /Coaches\*?$/), [/^Daniel Costa/]);
     await flow.getByRole("button", { name: "Continue" }).click();
-    await choose(page, flow.getByRole("button", { name: /Repeats/ }), "Doesn't repeat");
-    await choose(page, flow.getByRole("button", { name: /Starts/ }), "10:00");
+    // Every field carries a help button named "About <label>" beside its select: the select is the one whose name
+    // does not start with "About".
+    await choose(
+      page,
+      flow.getByRole("button", { name: /^(?!About ).*Repeats/ }),
+      "Doesn't repeat",
+    );
+    await choose(page, flow.getByRole("button", { name: /^(?!About ).*Starts/ }), "10:00");
     await flow.getByRole("button", { name: "Continue" }).click();
     await flow.getByRole("button", { name: "Continue" }).click(); // RSVP defaults
 
@@ -120,7 +126,9 @@ test.describe("schedule (owner)", () => {
     // The old → new pair is <FromTo>: an isolated pair with a mirroring arrow icon ("to").
     await expect(dialog.getByRole("img", { name: "to" })).toBeVisible();
     await expect(dialog).toContainText(new RegExp(`${dialogDay(3)} 8:00`));
-    await expect(dialog.getByRole("radio", { name: /This session/ })).toBeChecked();
+    // The seed's sessions are one-offs (no series), so there is no scope to choose: the "this /
+    // following / all" radios belong to a series occurrence only.
+    await expect(dialog.getByRole("radio")).toHaveCount(0);
     const commit = dialog.getByRole("button", { name: /^Move( anyway)?$/ });
     await expect(commit).toBeEnabled();
     await commit.click();

@@ -1,7 +1,14 @@
 import type { AssistantBlock } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
-import { blockRoute, groupBlocks, kpiChange, studioProposalRoute, toolKey } from "./blocks-model";
+import {
+  blockRoute,
+  groupBlocks,
+  hasSampleBlock,
+  kpiChange,
+  studioProposalRoute,
+  toolKey,
+} from "./blocks-model";
 
 describe("blockRoute", () => {
   it("opens the app's own screen for known record kinds", () => {
@@ -70,6 +77,24 @@ describe("groupBlocks", () => {
     ]);
     expect(sources).toEqual([]);
     expect(pages).toEqual([{ url: "https://www.theifab.com/laws", label: "Laws" }]);
+  });
+});
+
+describe("hasSampleBlock (G-15)", () => {
+  const answer: AssistantBlock[] = [
+    { kind: "sample" },
+    { kind: "kpi", label: "Top speed", value: 7.2 },
+    {
+      kind: "source",
+      items: [{ kind: "tool", id: "video_match_stats", label: "video_match_stats" }],
+    },
+  ];
+
+  it("shows the label only on the server's mark, and the mark is no block of its own", () => {
+    expect(hasSampleBlock(answer)).toBe(true);
+    expect(groupBlocks(answer).groups.map((g) => g.map((b) => b.kind))).toEqual([["kpi"]]);
+    expect(hasSampleBlock(answer.slice(1))).toBe(false);
+    expect(hasSampleBlock([])).toBe(false);
   });
 });
 

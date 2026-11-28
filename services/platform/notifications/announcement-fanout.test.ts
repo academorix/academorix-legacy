@@ -1,5 +1,5 @@
 import { notificationIntent } from "@academorix/domain";
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
@@ -16,7 +16,7 @@ import {
   sweepStuckAnnouncements,
 } from "./announcement-fanout";
 import { overrideEmailSender, type EmailInput } from "./channels";
-import { deliverIntent, dispatchDue, reapInterruptedDeliveries } from "./core";
+import { deliverIntent, dispatchDue, reapInterruptedDeliveries, sendingStuckMinutes } from "./core";
 import { AnnouncementRow, DeliveryRow } from "./entities";
 import { getOrm } from "./orm";
 
@@ -743,11 +743,23 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
 
   it("the row is sending during the provider call, a throw fails only that row, and two dispatchers send each row once", async () => {
     const notes = await queueThree();
-    let calls = 0;
+    // ACA-2186: dispatchDue sends every queued delivery of this test academy, so a row another
+    // test left queued is sent here too. Judge by delivery id (the sender's idempotency key),
+    // not by a global call count: each of OUR three rows is sent exactly once, and no row at all
+    // is sent twice by the two dispatchers.
+    const ours = new Set((await statuses(notes)).map((r) => r.id));
+    expect(ours.size).toBe(3);
+    /** Every delivery id the provider was called for, one entry per call. */
+    const sent: string[] = [];
+    let ourCalls = 0;
     const sendingAtCall: number[] = [];
-    overrideEmailSender(async () => {
-      calls++;
-      const mine = calls;
+    overrideEmailSender(async (input) => {
+      // A digest key is not a delivery id: it is never one of ours and is not recorded.
+      const id = tryFromPublicId("delivery", input.idempotencyKey);
+      if (id) sent.push(id);
+      if (!id || !ours.has(id)) return { status: "sent", providerRef: `other_${sent.length}` };
+      ourCalls++;
+      const mine = ourCalls;
       const [n] = await inTenant(W.tenantId, (em) =>
         em.execute<{ n: number }[]>(
           `SELECT count(*)::int AS n FROM deliveries WHERE status = 'sending' AND channel = 'email'`,
@@ -762,7 +774,10 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     } finally {
       overrideEmailSender(null);
     }
-    expect(calls).toBe(3); // each of the three rows was sent once, never twice
+    // Each of the three rows was sent once, never twice.
+    for (const id of ours) expect(sent.filter((k) => k === id)).toHaveLength(1);
+    expect(new Set(sent).size).toBe(sent.length);
+    expect(sendingAtCall).toHaveLength(3);
     for (const n of sendingAtCall) expect(n).toBeGreaterThanOrEqual(1);
     const rows = await statuses(notes);
     expect(rows.map((r) => r.status).sort()).toEqual(["failed", "sent", "sent"]);
@@ -786,6 +801,10 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     expect(row!.last_error).toMatch(/^interrupted/);
   }, 120_000);
 
+  it("the reaper's stuck time is the platform setting, 15 minutes by default", async () => {
+    expect(await sendingStuckMinutes()).toBe(15);
+  });
+
   it("a sending row under 15 minutes old is left alone by the reaper", async () => {
     const [note] = await queueThree();
     await inTenant(W.tenantId, (em) =>
@@ -798,5 +817,82 @@ describe("dispatchDue commits each row alone and marks it sending first (ACA-212
     expect(await reapInterruptedDeliveries(W.tenantId)).toBe(0);
     const [row] = await statuses([note!]);
     expect(row).toMatchObject({ status: "sending", last_error: null });
+  }, 120_000);
+
+  // ACA-2185: a reaped safeguarding delivery.
+  const makeSafeguarding = async (note: string) =>
+    inTenant(W.tenantId, (em) =>
+      em.execute(`UPDATE notifications SET category = 'safeguarding' WHERE id = ?::uuid`, [
+        fromPublicId("notification", note),
+      ]),
+    );
+  const crashAfterClaim = async (note: string, providerCalled: boolean) =>
+    inTenant(W.tenantId, (em) =>
+      em.execute(
+        `UPDATE deliveries SET status = 'sending', updated_at = now() - interval '20 minutes',
+                provider_call_at = ${providerCalled ? "now() - interval '20 minutes'" : "NULL"}
+          WHERE notification_id = ?::uuid AND channel = 'email'`,
+        [fromPublicId("notification", note)],
+      ),
+    );
+
+  it("a safeguarding delivery the provider was never called for goes back to queued and is sent once", async () => {
+    const [note] = await queueThree();
+    await makeSafeguarding(note!);
+    await crashAfterClaim(note!, false);
+    expect(await reapInterruptedDeliveries(W.tenantId)).toBe(1);
+    const [requeued] = await statuses([note!]);
+    expect(requeued).toMatchObject({ status: "queued", next_retry_at: null });
+    // queueThree queues three notifications and dispatchDue sends every queued one: count the
+    // provider calls for the ONE requeued delivery (the sender's idempotency key is the delivery id).
+    const keys: string[] = [];
+    overrideEmailSender(async (input) => {
+      keys.push(input.idempotencyKey);
+      return { status: "sent", providerRef: "sg_1" };
+    });
+    try {
+      await dispatchDue(W.tenantId);
+      await dispatchDue(W.tenantId);
+    } finally {
+      overrideEmailSender(null);
+    }
+    expect(keys.filter((k) => fromPublicId("delivery", k) === requeued!.id)).toHaveLength(1);
+    expect((await statuses([note!]))[0]).toMatchObject({ status: "sent" });
+  }, 120_000);
+
+  it("a safeguarding delivery the provider may have seen is failed for a person, not sent again", async () => {
+    const [note] = await queueThree();
+    await makeSafeguarding(note!);
+    await crashAfterClaim(note!, true);
+    expect(await reapInterruptedDeliveries(W.tenantId)).toBe(1);
+    const [row] = await statuses([note!]);
+    expect(row).toMatchObject({ status: "failed", next_retry_at: null });
+    expect(row!.last_error).toMatch(/^interrupted/);
+  }, 120_000);
+
+  it("a safeguarding send marks the provider call, committed, before the provider is called; others do not", async () => {
+    const [guard, other] = await queueThree();
+    await makeSafeguarding(guard!);
+    const marked: Record<string, boolean> = {};
+    overrideEmailSender(async (i) => {
+      // Read from another connection: the mark is visible only if it was committed already.
+      const rows = await inTenant(W.tenantId, (em) =>
+        em.execute<{ n: string; marked: boolean }[]>(
+          `SELECT n.id::text AS n, d.provider_call_at IS NOT NULL AS marked
+             FROM deliveries d JOIN notifications n ON n.id = d.notification_id
+            WHERE d.channel = 'email' AND d.status = 'sending'`,
+        ),
+      );
+      for (const r of rows) marked[r.n] = r.marked;
+      void i;
+      return { status: "sent", providerRef: "sg_2" };
+    });
+    try {
+      await dispatchDue(W.tenantId);
+    } finally {
+      overrideEmailSender(null);
+    }
+    expect(marked[fromPublicId("notification", guard!)]).toBe(true);
+    expect(marked[fromPublicId("notification", other!)]).toBe(false);
   }, 120_000);
 });

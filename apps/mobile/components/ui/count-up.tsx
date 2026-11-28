@@ -2,12 +2,12 @@ import { useEffect, useRef, useState } from "react";
 import { Text } from "react-native";
 import {
   Easing,
-  runOnJS,
   useAnimatedReaction,
   useSharedValue,
   withDelay,
   withTiming,
 } from "react-native-reanimated";
+import { scheduleOnRN } from "react-native-worklets";
 
 import { useReducedMotion } from "@/lib/motion";
 import { EASE, KIT_MS } from "@/lib/motion-tokens";
@@ -62,7 +62,7 @@ export function CountUp({
   useAnimatedReaction(
     () => Math.round(progress.get() * final),
     (now, before) => {
-      if (now !== before) runOnJS(setShown)(now);
+      if (now !== before) scheduleOnRN(setShown, now);
     },
     [final],
   );

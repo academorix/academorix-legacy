@@ -7,6 +7,7 @@
 #   journeys         the apps against the live backend (console dev server on :3200)
 #   console          tests/e2e/console incl. studio-*.spec.ts (built console preview on :4200)
 #   a11y, a11y-rtl   axe over the public console routes, English and Arabic
+#   console-mocked   the console against a mocked API and chat socket: the Assistant streams (a11y row)
 #   landing          apps/web built and served on :4100
 #   mobile-contract  the mobile app's API contract (request context, no browser)
 # Left out: api (api-e2e.yml, manual, ~45 min), preview (needs a PR's Encore preview environment),
@@ -42,11 +43,16 @@ name: e2e
 
 on:
   pull_request:
-    branches: [main, "integrate/**"]
+    # development and staging too (CTO, 25 Nov): a pull request into either base runs the same suites as one into
+    # integrate/**. ci/scripts/pr-trigger-branches.test.mjs pins the list.
+    branches: [main, development, staging, "integrate/**"]
   push:
     # Not integrate/train-*: a train always has an open pull request, whose run tests the same commit and reports
     # the required checks. A push run as well ran every suite twice per train commit (ACA-2029).
     branches: ["integrate/**", "!integrate/train-*"]
+  # The merge queue (needs Enterprise Cloud for a private repository; not on our plan yet): every job here runs the same on a merge
+  # group. The concurrency group is per ref (a queue ref is unique) and nothing cancels a merge group.
+  merge_group:
   workflow_dispatch:
 
 concurrency:
@@ -67,7 +73,7 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: "a11y", id: a11y, only: "", projects: "--project=a11y --project=a11y-rtl", shard: "1/1", console_port: 4210, landing_port: 4110 }
+          - { name: "a11y", id: a11y, only: "", projects: "--project=a11y --project=a11y-rtl --project=console-mocked", shard: "1/1", console_port: 4210, landing_port: 4110 }
           - { name: "landing (1/2)", id: landing-1, only: landing, projects: "--project=landing", shard: "1/2", console_port: 4211, landing_port: 4111 }
           - { name: "landing (2/2)", id: landing-2, only: landing, projects: "--project=landing", shard: "2/2", console_port: 4212, landing_port: 4112 }
     env:

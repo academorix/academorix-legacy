@@ -3,6 +3,7 @@ import {
   isIdentityError,
   isUaePassSop1Error,
   passkeyErrorName,
+  twoFactorEnrolStart,
   UAE_PASS,
   uaePassAuthorizationParams,
   type PasskeySummary,
@@ -36,25 +37,29 @@ import {
 import { UaePassButton } from "@/components/auth/uae-pass-button";
 import { notify } from "@/components/platform/notify";
 import { OtpField } from "@/components/auth/otp-field";
-import { ConfirmDialog } from "@/components/dashboard/crud/confirm-dialog";
+import { ConfirmDialog } from "@/components/dashboard/crud";
 import { DrawerFacts, OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { PageShell } from "@/components/dashboard/layout";
 import { MyVerificationChecks } from "@/components/dashboard/people/verification-checks";
+import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-then-retry";
 import { PasswordField } from "@/components/password-field";
-import { useConsoleSession } from "@/lib/console-session";
+import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
 import { StatusChip } from "@/components/platform/status";
-import { RowsSkeleton } from "@/components/dashboard/ui";
+import { currentFirst } from "@/components/dashboard/settings-r178/model";
+import { ErrorNote, RowsSkeleton } from "@/components/dashboard/ui";
 
 /*
  * "Sign-in & security" (/me/security) — the person's own factors (spec 044, Requirement 6):
  *
  *   Passkeys           list (name, date), add (the WebAuthn registration ceremony), remove (6.1)
- *   Two-step           turn on: password → QR code + setup key → first code → backup codes shown
- *                      once behind "I saved these codes" (6.2, 6.3); turn off; new backup codes
+ *   Two-step           turn on: password (only for an account that has one: identity allows a
+ *                      passwordless enrolment, ACA-2432) → QR code + setup key → first code →
+ *                      backup codes shown once behind "I saved these codes" (6.2, 6.3); turn
+ *                      off; new backup codes
  *   Signed-in devices  every session, sign one out, or every other one (6.8)
  *   UAE PASS           link / unlink the national digital identity (backlog 16.4, ADR 0011 §5)
  *
@@ -136,7 +141,9 @@ function Section({
   body,
   action,
   children,
+  id,
 }: {
+  id?: string;
   icon: React.ReactNode;
   title: string;
   body: string;
@@ -144,10 +151,10 @@ function Section({
   children?: React.ReactNode;
 }) {
   return (
-    <Card className="space-y-4 p-5">
+    <Card className="space-y-4 p-5" id={id}>
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div className="flex min-w-0 gap-3">
-          <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary">
+          <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary">
             {icon}
           </span>
           <div className="min-w-0">
@@ -160,6 +167,23 @@ function Section({
       {children}
     </Card>
   );
+}
+
+/** The passkeys card, which two-step points to when the account has no password. */
+const PASSKEYS_CARD = "security-passkeys";
+
+/**
+ * ACA-2437: sign out, then sign in again with a factor and come back to Security. The cards also
+ * render in onboarding, outside the console's session and router (ACA-2143), so no hook here
+ * requires either; the page reloads into sign-in.
+ */
+function useSignInAgain() {
+  const session = useOptionalConsoleSession();
+  return () => {
+    void (session ? session.signOut() : identity.signOut()).finally(() => {
+      window.location.assign(`/sign-in?next=${encodeURIComponent("/me/security")}`);
+    });
+  };
 }
 
 // Desktop app only: its words load with it.
@@ -184,35 +208,48 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
   const [confirming, setConfirming] = useState<PasskeySummary | null>(null);
   const [name, setName] = useState("");
   const [busy, setBusy] = useState(false);
+  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
+  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
+  const signInAgain = useSignInAgain();
+  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
   // The desktop app's window is not a web page, so a passkey can't be made in it (the prompt
   // fails with NotAllowedError): the action is not offered there, with a line saying where it is.
   const inApp = isDesktop();
 
-  async function add(e: FormEvent) {
-    e.preventDefault();
+  async function register(passkeyName: string): Promise<void> {
     setBusy(true);
     try {
-      await identity.registerPasskey(name.trim() ? { name: name.trim() } : undefined);
+      await retry.run(t("auth.security.addPasskey"), () =>
+        identity.registerPasskey(passkeyName ? { name: passkeyName } : undefined),
+      );
       notify.success(t("auth.security.passkeyAdded"));
       setAdding(false);
       setName("");
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
     } catch (err) {
-      // Say why, with the WebAuthn name (a wrong RP id shows as SecurityError).
-      notify.danger(t(`auth.passkey.error.${passkeyErrorName(err)}`));
+      // Say why: a refusal of the change itself, else the WebAuthn name (a wrong RP id shows as
+      // SecurityError).
+      const line = refusalLine(err, retry, t);
+      if (line !== "") notify.danger(line ?? t(`auth.passkey.error.${passkeyErrorName(err)}`));
     } finally {
       setBusy(false);
     }
   }
 
-  async function remove(p: PasskeySummary) {
+  async function add(e: FormEvent) {
+    e.preventDefault();
+    await register(name.trim());
+  }
+
+  async function remove(p: PasskeySummary): Promise<void> {
     setRemoving(p.id);
     try {
-      await identity.removePasskey(p.id);
+      await retry.run(t("auth.security.removePasskeyConfirm"), () => identity.removePasskey(p.id));
       notify.success(t("auth.security.passkeyRemoved"));
       await Promise.all([qc.invalidateQueries({ queryKey: KEYS.passkeys }), refreshStatus()]);
-    } catch {
-      notify.danger(t("auth.security.error"));
+    } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line !== "") notify.danger(line ?? t("auth.security.error"));
     } finally {
       setRemoving(null);
     }
@@ -220,9 +257,15 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
 
   return (
     <Section
+      id={PASSKEYS_CARD}
       action={
         inApp || adding || (once && (list.data?.length ?? 0) > 0) ? null : (
-          <Button size="sm" variant="secondary" onPress={() => setAdding(true)}>
+          <Button
+            id={`${PASSKEYS_CARD}-add`}
+            size="sm"
+            variant="secondary"
+            onPress={() => setAdding(true)}
+          >
             {t(
               (list.data?.length ?? 0) > 0
                 ? "auth.security.addAnotherPasskey"
@@ -301,8 +344,24 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
           if (!open) setConfirming(null);
         }}
       />
+      {retry.dialog}
     </Section>
   );
+}
+
+/**
+ * A factor change identity refused for this session (ACA-2432), as the line to show: "" when the
+ * person closed "Confirm it's you" (nothing to say), null when it is not such a refusal (the
+ * caller's own line). A refusal a code can answer opened the dialog already (`useConfirmThenRetry`).
+ */
+function refusalLine(
+  err: unknown,
+  retry: ReturnType<typeof useConfirmThenRetry>,
+  t: ReturnType<typeof useI18n>["t"],
+): string | null {
+  const key = retry.message(err);
+  if (key === "declined") return "";
+  return key ? t(key) : null;
 }
 
 type TwoFactorFlow =
@@ -326,6 +385,51 @@ export function TwoFactorCard() {
   const [code, setCode] = useState("");
   const [error, setError] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
+  // "Turn on" for an account with no password: it starts at once, its own wait on its own button.
+  const [starting, setStarting] = useState(false);
+  // Turn off / new codes for an account with no password: no password step, the wait on its button.
+  const [direct, setDirect] = useState<"disable" | "regenerate" | null>(null);
+  // An account with no password (or an operator) may need to confirm it's you first (ACA-2432);
+  // the dialog also offers signing in again with a factor, then coming back (ACA-2437).
+  const signInAgain = useSignInAgain();
+  const retry = useConfirmThenRetry({ onSignInAgain: signInAgain });
+  const noPassword = mine?.hasPassword === false;
+
+  const turnOff = (pw?: string) =>
+    retry.run(t("auth.security.turnOff"), () =>
+      identity.disableTwoFactor(pw ? { password: pw } : {}),
+    );
+  const newCodes = (pw?: string) =>
+    retry.run(t("auth.security.regenerate"), () =>
+      identity.regenerateBackupCodes(pw ? { password: pw } : {}),
+    );
+
+  /**
+   * Turn off / new backup codes for an account with no password: nothing to re-type, so they run
+   * at once (identity's own guard asks this session to have proved a factor; "Confirm it's you"
+   * answers that). An account with a password goes through the password step below.
+   */
+  async function withoutPassword(action: "disable" | "regenerate") {
+    if (direct) return;
+    setDirect(action);
+    setError(null);
+    try {
+      if (action === "disable") {
+        await turnOff();
+        notify.success(t("auth.security.twoFactorOff"));
+        reset();
+        await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
+      } else {
+        setFlow({ kind: "codes", codes: await newCodes() });
+        void refreshStatus();
+      }
+    } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line !== "") notify.danger(line ?? t("auth.security.error"));
+    } finally {
+      setDirect(null);
+    }
+  }
 
   useEffect(() => {
     if (flow.kind !== "scan" || flow.qr) return;
@@ -348,32 +452,66 @@ export function TwoFactorCard() {
   async function withPassword(e: FormEvent) {
     e.preventDefault();
     if (flow.kind !== "password") return;
+    await run(flow.action, password);
+  }
+
+  // oxlint-disable-next-line no-shadow -- the password passed in is the one being confirmed; the field state is left as it is (2FA: logic left as it is)
+  async function run(action: "enable" | "disable" | "regenerate", password: string): Promise<void> {
     setBusy(true);
     setError(null);
     try {
-      if (flow.action === "enable") {
+      if (action === "enable") {
         const r = await identity.enrollTwoFactor({ password });
         const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
         setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
-      } else if (flow.action === "disable") {
-        await identity.disableTwoFactor({ password });
+      } else if (action === "disable") {
+        await turnOff(password);
         notify.success(t("auth.security.twoFactorOff"));
         reset();
         await Promise.all([qc.invalidateQueries({ queryKey: KEYS.session }), refreshStatus()]);
       } else {
-        const codes = await identity.regenerateBackupCodes({ password });
+        const codes = await newCodes(password);
         setFlow({ kind: "codes", codes });
         void refreshStatus();
       }
       setPassword("");
     } catch (err) {
+      const line = refusalLine(err, retry, t);
+      if (line === "") return;
       setError(
         isIdentityError(err, "invalid_credentials")
           ? t("auth.security.wrongPassword")
-          : t("auth.security.error"),
+          : (line ?? t("auth.security.error")),
       );
     } finally {
       setBusy(false);
+    }
+  }
+
+  /**
+   * "Turn on". An account with no password (it signs in with a passkey, a link or a code) starts
+   * at once: identity's two-factor allows it (`twoFactorEnrolStart`, shared with Ops). An account
+   * with a password re-proves it first; so does one the server says has one after all.
+   */
+  async function turnOn() {
+    if (twoFactorEnrolStart(mine?.hasPassword) === "password")
+      return setFlow({ kind: "password", action: "enable" });
+    if (starting) return;
+    setStarting(true);
+    setError(null);
+    try {
+      const r = await retry.run(t("auth.security.turnOn"), () => identity.enrollTwoFactor({}));
+      const secret = new URL(r.totpURI).searchParams.get("secret") ?? "";
+      setFlow({ kind: "scan", uri: r.totpURI, secret, qr: null, codes: r.backupCodes });
+    } catch (err) {
+      if (isIdentityError(err, "invalid_credentials"))
+        setFlow({ kind: "password", action: "enable" });
+      else {
+        const line = refusalLine(err, retry, t);
+        if (line !== "") notify.danger(line ?? t("auth.security.error"));
+      }
+    } finally {
+      setStarting(false);
     }
   }
 
@@ -426,25 +564,38 @@ export function TwoFactorCard() {
             {on ? (
               <>
                 <Button
+                  isDisabled={direct === "disable"}
+                  isPending={direct === "regenerate"}
                   size="sm"
                   variant="secondary"
-                  onPress={() => setFlow({ kind: "password", action: "regenerate" })}
+                  onPress={() =>
+                    noPassword
+                      ? void withoutPassword("regenerate")
+                      : setFlow({ kind: "password", action: "regenerate" })
+                  }
                 >
                   {t("auth.security.regenerate")}
                 </Button>
                 <Button
+                  isDisabled={direct === "regenerate"}
+                  isPending={direct === "disable"}
                   size="sm"
                   variant="ghost"
-                  onPress={() => setFlow({ kind: "password", action: "disable" })}
+                  onPress={() =>
+                    noPassword
+                      ? void withoutPassword("disable")
+                      : setFlow({ kind: "password", action: "disable" })
+                  }
                 >
                   {t("auth.security.turnOff")}
                 </Button>
               </>
             ) : (
               <Button
+                isPending={starting}
                 size="sm"
                 variant={hasPasskey ? "secondary" : undefined}
-                onPress={() => setFlow({ kind: "password", action: "enable" })}
+                onPress={() => void turnOn()}
               >
                 {t("auth.security.turnOn")}
               </Button>
@@ -488,7 +639,7 @@ export function TwoFactorCard() {
             {flow.qr ? (
               <img
                 alt={t("auth.security.qrAlt")}
-                className="size-48 rounded-md bg-white p-2"
+                className="size-48 rounded-surface bg-white p-2"
                 src={flow.qr}
               />
             ) : (
@@ -523,6 +674,7 @@ export function TwoFactorCard() {
       ) : flow.kind === "codes" ? (
         <BackupCodes codes={flow.codes} onDone={reset} />
       ) : null}
+      {retry.dialog}
     </Section>
   );
 }
@@ -605,18 +757,20 @@ function SessionsCard() {
     >
       {list.isPending ? (
         <RowsSkeleton label={t("auth.security.sessions")} rows={3} />
+      ) : list.isError ? (
+        <ErrorNote error={list.error} onRetry={() => void list.refetch()} />
       ) : (
         <ul className="divide-y divide-separator">
-          {(list.data ?? []).map((s) => {
+          {currentFirst(list.data ?? []).map((s) => {
             const d = describeSession(s, t);
             return (
               <li key={s.sessionId} className="flex min-h-14 items-center gap-3 py-2">
                 <button
-                  className="flex min-w-0 flex-1 items-center gap-3 rounded-md text-start focus-visible:outline-2 focus-visible:outline-focus"
+                  className="flex min-w-0 flex-1 items-center gap-3 rounded-control text-start hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-focus"
                   type="button"
                   onClick={() => setSelected(s.sessionId)}
                 >
-                  <span className="grid size-10 shrink-0 place-items-center rounded-md bg-surface-secondary text-muted">
+                  <span className="grid size-10 shrink-0 place-items-center rounded-surface bg-surface-secondary text-muted">
                     <DeviceIcon kind={d.kind} />
                   </span>
                   <span className="min-w-0">

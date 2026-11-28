@@ -14,6 +14,7 @@ import {
 import { callCounter } from "./cache";
 import { DEFAULT_PROVIDER, PROVIDER_SECRET, providerConfigured } from "./config";
 import { engineFor, type EngineUsage } from "./engine";
+import { addPlatformSpend, assertMonthlyBudget, assertPublicDailyCap } from "./budget";
 import { AiPlatformUsageRow } from "./entities";
 import { capabilityOff } from "./ledger";
 import { getOrm } from "./orm";
@@ -23,7 +24,7 @@ import {
   platformRefusal,
   type PlatformBucket,
 } from "./platform-rule";
-import { costMicros } from "./prices";
+import { costMicros, meteredTokens } from "./prices";
 import { redactPii } from "./redact";
 import { tierOf } from "./routing";
 
@@ -32,7 +33,8 @@ import { tierOf } from "./routing";
  * public help chat (platform-rule.ts). The same engine guarantees as every call: the platform kill
  * switch (`ai.engine`) and the operator's per-capability switch first, the Claude API only (no
  * Bedrock), inference geography from the operator flag, PII redaction of everything sent, no
- * tools. The caller checks its own feature flag (`ai.operator.assist`, `ai.publicHelp`) and who
+ * tools, the platform's monthly spend ceiling and (public bucket) the daily cap (budget.ts). The
+ * caller checks its own feature flag (`ai.operator.assist`, `ai.publicHelp`) and who
  * may ask before calling. Metered in `ai_platform_usage` (counts only), never in an academy's
  * credits.
  */
@@ -65,6 +67,7 @@ async function meter(
 ): Promise<string> {
   const id = randomUUID();
   const em = (await getOrm()).em.fork();
+  const cost = costMicros(e.model, meteredTokens(usage), { provider: e.provider, geo }).costMicros;
   em.create(AiPlatformUsageRow, {
     id,
     bucket,
@@ -73,11 +76,12 @@ async function meter(
     model: e.model,
     inputTokens: usage.inputTokens,
     outputTokens: usage.outputTokens,
-    costMicros: costMicros(e.model, usage, { provider: e.provider, geo }).costMicros,
+    costMicros: cost,
     outcome,
     createdAt: new Date(),
   });
   await em.flush();
+  await addPlatformSpend(cost);
   return id;
 }
 
@@ -98,6 +102,9 @@ export const generatePlatform = api(
           "ai_provider_not_configured",
           `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
         );
+      // The platform's monthly spend ceiling, and the public chat's own daily cap (budget.ts).
+      await assertMonthlyBudget();
+      if (bucket === "public") await assertPublicDailyCap();
       await hit(
         callCounter,
         { bucket: `ai-platform-${bucket}`, max: PLATFORM_HOURLY[bucket], windowMs: 3_600_000 },

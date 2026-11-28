@@ -10,8 +10,12 @@ export const idempotencyStore = new StructKeyspace<IdempotencyKey, IdempotencyRe
   defaultExpiry: expireInHours(24),
 });
 
-/** A queued import's input until its worker claims it (row 20.14; `lib/queued-jobs.ts`). */
-export const jobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster, {
+/**
+ * ACA-2467: queued jobs' input lives in the database now (`job-inputs.ts`, table `job_inputs`).
+ * This old keyspace is read only as a fallback for a job queued by the release before; it is
+ * never written and is cleared with the stored input. Remove once no older release runs.
+ */
+export const legacyJobInputs = new StructKeyspace<JobInputKey, JobInputRecord>(cluster, {
   keyPattern: "people/job-input/:tenant/:job",
   defaultExpiry: expireInHours(24),
 });

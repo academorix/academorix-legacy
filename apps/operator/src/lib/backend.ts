@@ -26,9 +26,11 @@ export const api = createHttpClient({
     },
     onExpired: operatorSessionRefused,
   },
-  // `identity`: the public password-reset endpoints (forgot / reset); the page never calls anything
-  // else there, and the sign-in itself goes through the identity client below.
-  services: ["support", "verification", "identity", "website"],
+  // `settings`: Platform settings (`PUT /settings/values` at platform scope); the service checks the
+  // Operator Flag, the second factor and the roster's `platform_config` itself.
+  // `identity`: the account's security summary and step-up (`/identity/me/*`); the sign-in itself
+  // goes through the identity client below (Ops is passwordless: no reset here).
+  services: ["support", "verification", "identity", "website", "settings"],
 });
 
 export const identity = createWebIdentityClient({ baseURL: `${base}/auth`, apiBaseURL: base });

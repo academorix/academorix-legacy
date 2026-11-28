@@ -2,7 +2,7 @@
 
 Prices from 2026-11-15 (owner decisions D1–D29; Gulf currencies confirmed 2026-11-14). Source: price book version 4 (`price-books.ts`)
 and `ACADEMY_PLANS` in `@academorix/domain`, and the pricing page. VAT is not currently charged:
-Figentra Technologies LLC is not registered for VAT. If it registers, VAT will be added to fees
+Figentra Technologies FZ-LLC is not registered for VAT. If it registers, VAT will be added to fees
 where applicable. SAR uses the AED digits.
 
 **Rule for quoting:** quote only what an academy can get today (the first table). Everything under
@@ -66,10 +66,13 @@ published before each goes on sale.
 - **15-day free trial** of every Pro feature, no card. Own domains connect once a plan is chosen.
   After the trial the academy is read-only until a plan is chosen — nothing is deleted.
 - No setup fee on any plan. Monthly plans cancel any time.
-- **Founding Academy programme:** the first 10 academies get Pro at AED 249 a month for 12 months,
-  a named onboarding contact and a monthly founders' call.
-  The offer ends on **31 December 2026** or when the tenth place is taken, whichever comes first.
+- **Founding Academy programme** (pilot agreement v1.7, `docs/legal/pilot-agreement.md`): at most
+  10 academies, by invitation only. Each gets **12 months of Pro free** from its Start Date, with AI
+  in a monthly allowance at no charge; the first 90 days are the feedback period (a call every two
+  weeks), inside the 12 months. Then Pro continues at the list price on this page, with at least
+  30 days' written notice before the first charge, or the academy leaves and nothing is charged. No
+  read-only period: on leaving, the academy can ask for an export of its data within 30 days.
 - **Referral:** when an academy refers another that becomes a paying customer, both get one month
-  of their plan free after the referred academy's first paid month (pilot agreement clause 4.6).
+  of their plan free after the referred academy's first paid month (pilot agreement clause 4.7).
 
 Questions or a quote: hello@academorix.com

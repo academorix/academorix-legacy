@@ -6,7 +6,6 @@
  */
 import { ChevronDown, Clock, Envelope } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import type { ReactNode } from "react";
 
 import type {
   CertRoadmapSection,
@@ -14,46 +13,21 @@ import type {
   DisclosureSection,
   DpaRequestSection,
   SubProcessorsSection,
-  Tone,
   TrustAccessSection,
   TrustPracticesSection,
 } from "@/lib/marketing/content";
 
 import { Icon } from "../../brand/icon";
 import { Checks, Eyebrow, More, Picto, Section, Title } from "../../kit/base";
+import { Stagger } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
 import type { SectionProps } from "../types";
 import { DpaForm } from "./dpa-form";
-import { Flag, isFlagCode } from "./flag";
+import { CountryFlag as Flag, isCountryCode as isFlagCode } from "../../kit/country-flag";
 import { PlaceChip } from "./place-chip";
 import { resolvePlaces } from "./places";
 import { ResidencyMap } from "./residency-map";
 import { Where } from "./where";
-
-const TONE: Record<Tone, string> = { default: "", muted: "alt", night: "dark ld-band" };
-
-/** A section whose head sits beside its content (the 5 / 7 split of the boards). */
-function Band({
-  id,
-  tone,
-  tight,
-  children,
-}: {
-  id: string;
-  tone?: Tone;
-  tight?: boolean;
-  children: ReactNode;
-}) {
-  return (
-    <section
-      aria-labelledby={`${id}-heading`}
-      className={cn("ld-sec", tight && "tight", TONE[tone ?? "default"])}
-      id={id}
-    >
-      <div className="ld-wrap">{children}</div>
-    </section>
-  );
-}
 
 /** Eyebrow, title and lede of a band whose head sits beside its content. */
 function SideHead({
@@ -84,19 +58,36 @@ function SideHead({
 
 /* ------------------------------------------------------------------------------- practices */
 
-/** `trustPractices` — the security practices as cards. */
+/**
+ * `trustPractices` (ACA-2317) — the security practices as a ledger: the head on the start side
+ * (sticky from 1000 px), the practices in two columns of hairline rows on the end side, each with a
+ * picto tile that carries the lime lean. The rows rise once, 60 ms apart, at the kit's in-view rule
+ * (`Stagger`); without the script and under reduced motion they are simply there. Same words.
+ */
 export function TrustPractices({ section }: SectionProps<TrustPracticesSection>) {
+  const id = section.anchor ?? section._key;
   return (
-    <Section section={section}>
-      <ul className="ld-fgrid">
-        {section.items.map((it) => (
-          <li key={it.title} className="ld-feat">
-            <Picto icon={it.icon} />
-            <h3 className="ld-h3">{it.title}</h3>
-            <p className="ld-small text-muted">{it.body}</p>
-          </li>
-        ))}
-      </ul>
+    <Section ownHead head={false} section={section}>
+      <div className="tr-pr">
+        <div className="tr-pr-head">
+          <SideHead
+            eyebrow={section.eyebrow}
+            id={id}
+            lede={section.lede}
+            mark={section.titleMark}
+            title={section.title}
+          />
+        </div>
+        <Stagger as="ul" className="tr-pr-list">
+          {section.items.map((it) => (
+            <li key={it.title}>
+              <Picto className="tr-pr-tile" icon={it.icon} />
+              <h3 className="tr-pr-t">{it.title}</h3>
+              <p className="tr-pr-b">{it.body}</p>
+            </li>
+          ))}
+        </Stagger>
+      </div>
     </Section>
   );
 }
@@ -110,7 +101,7 @@ export function DataResidency({ section }: SectionProps<DataResidencySection>) {
   const map = section.map;
   const places = map ? resolvePlaces(map) : [];
   return (
-    <Band id={id} tone={section.tone ?? "night"}>
+    <Section bare head={false} id={id} labelledBy={`${id}-heading`} tone={section.tone ?? "night"}>
       <div className="mb-10 grid items-end gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,7fr)_minmax(0,5fr)]">
         <div className="flex min-w-0 flex-col items-start gap-4">
           <SideHead
@@ -207,7 +198,7 @@ export function DataResidency({ section }: SectionProps<DataResidencySection>) {
           <p className="ld-fine mt-4 text-muted">{section.note}</p>
         </>
       )}
-    </Band>
+    </Section>
   );
 }
 
@@ -336,7 +327,7 @@ export function SubProcessors({ section }: SectionProps<SubProcessorsSection>) {
 export function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band id={id} tight tone={section.tone}>
+    <Section bare head={false} id={id} labelledBy={`${id}-heading`} tight tone={section.tone}>
       <div className="grid items-center gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col items-start gap-4">
           <SideHead
@@ -370,7 +361,7 @@ export function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
           ))}
         </ul>
       </div>
-    </Band>
+    </Section>
   );
 }
 
@@ -380,7 +371,7 @@ export function CertRoadmap({ section }: SectionProps<CertRoadmapSection>) {
 export function DpaRequest({ section, site }: SectionProps<DpaRequestSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band id={id} tone={section.tone}>
+    <Section bare head={false} id={id} labelledBy={`${id}-heading`} tone={section.tone}>
       <div className="grid items-start gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col items-start gap-5">
           <SideHead
@@ -403,7 +394,7 @@ export function DpaRequest({ section, site }: SectionProps<DpaRequestSection>) {
         </div>
         <DpaForm copy={site.settings.forms} labelledBy={`${id}-heading`} note={section.formNote} />
       </div>
-    </Band>
+    </Section>
   );
 }
 
@@ -413,7 +404,7 @@ export function DpaRequest({ section, site }: SectionProps<DpaRequestSection>) {
 export function Disclosure({ section, site }: SectionProps<DisclosureSection>) {
   const id = section.anchor ?? section._key;
   return (
-    <Band id={id} tight tone={section.tone}>
+    <Section bare head={false} id={id} labelledBy={`${id}-heading`} tight tone={section.tone}>
       <div className="grid items-start gap-(--ld-col-gap) min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]">
         <div className="flex min-w-0 flex-col items-start gap-4">
           <SideHead
@@ -451,6 +442,6 @@ export function Disclosure({ section, site }: SectionProps<DisclosureSection>) {
           ) : null}
         </div>
       </div>
-    </Band>
+    </Section>
   );
 }

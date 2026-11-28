@@ -5,7 +5,7 @@ import { notifications } from "~encore/clients";
 import { makeWorld, type World } from "../../money/commerce/test-world";
 import { idem } from "../../lib/testing";
 import { getOrm } from "./orm";
-import { resolveShortLink, shorten } from "./short-links";
+import { countsScans, resolveShortLink, shorten } from "./short-links";
 
 const codeOf = (url: string) => url.split("/").pop()!;
 const TARGET = "http://localhost:3200/notifications";
@@ -83,5 +83,28 @@ describe("short links (row 20.21)", () => {
       status: 302,
       location: TARGET,
     });
+  });
+
+  it("ACA-2146: a message link or a secure code is never tracked; only a public QR counts", async () => {
+    expect(countsScans("abcdefghij", "qr")).toBe(true);
+    expect(countsScans("abcdefghij", "sms")).toBe(false);
+    expect(countsScans("abcdefghij", "whatsapp")).toBe(false);
+    expect(countsScans("abcdefghij", "push")).toBe(false);
+    expect(countsScans("abcdefghijklmnopqrstuv", "qr")).toBe(false);
+    const message = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      shorten(em, { target: TARGET, channel: "sms", expiresAt: null }),
+    );
+    const secure = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      shorten(em, { target: TARGET, channel: "qr", expiresAt: null, secure: true }),
+    );
+    for (const url of [message, secure]) {
+      expect((await resolveShortLink(codeOf(url), new Date())).status).toBe(302);
+      const rows = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ scans: number }[]>("SELECT scans FROM short_link_scans WHERE code = ?", [
+          codeOf(url),
+        ]),
+      );
+      expect(rows).toEqual([]);
+    }
   });
 });

@@ -1,20 +1,16 @@
 /*
  * The cells of a code field (components/code-field.tsx): a code is written with separators, the
- * field holds only its letters, digits and hidden marks.
+ * field holds only its letters, digits and hidden marks. The reading lives in the shared package
+ * (`@academorix/logic`, one copy for every app; it also takes Arabic-Indic and Persian digits).
  */
+export { codeCells, codeGroups, withSeparators } from "@academorix/logic";
 
-/** The groups of cells a format is made of: `["NYSA", "DEMO", "••••", "41K"]`. */
-export function codeGroups(format: string): string[] {
-  return format.split(/[^A-Za-z0-9•]+/).filter(Boolean);
-}
-
-/** The cells of a code written with its separators, as the field holds them. */
-export function codeCells(code: string): string {
-  return code.replace(/[^A-Za-z0-9•]/g, "").toUpperCase();
-}
-
-/** The cells put back with the separators the format is written with. */
-export function withSeparators(format: string, cells: string): string {
+/** The index of the first cell of each group: `[0, 4, 8, 12]` for `["NYSA", "DEMO", "••••", "41K"]`. */
+export function groupStarts(groups: readonly string[]): number[] {
   let at = 0;
-  return format.replace(/[A-Za-z0-9•]/g, () => cells[at++] ?? "").replace(/[\s\-–]+$/, "");
+  return groups.map((group) => {
+    const start = at;
+    at += group.length;
+    return start;
+  });
 }

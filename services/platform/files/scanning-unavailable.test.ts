@@ -15,6 +15,7 @@ import {
   scannerConfiguredFor,
   simulateNoScanner,
 } from "./scan";
+import { GCP_REGION_BY_ENV_NAME, GCP_SCANNER_BY_ENV_NAME, isScannerUrl } from "./scan-gcp";
 import { storeUpload } from "./upload";
 
 /*
@@ -149,11 +150,21 @@ describe("uploads without a scanner (ACA-2192)", () => {
     expect(out.errorCode).toBe("files_scanning_unavailable");
     expect(await careFiles.exists(row.objectKey)).toBe(false);
     expect(await queued(row.objectKey)).toBe(0);
+    // ACA-2224: the pending row goes too, so it no longer counts against the academy's storage.
+    const left = await withTenant(await getOrm(), w.guardian, (em) =>
+      em.count(FileRow, { id: r.file.id as never }),
+    );
+    expect(left).toBe(0);
   });
 
   it("knows which deployed environments have a scanner (fail-closed on unknown names)", () => {
-    expect(scannerConfiguredFor("production-gcp", "gcp")).toBe(false);
-    expect(scannerConfiguredFor("staging-gcp", "gcp")).toBe(false);
+    // Google Cloud: only once the owner's scan URL replaces the placeholder (scan-gcp.ts).
+    for (const name of ["production-gcp", "staging-gcp"]) {
+      const entry = GCP_SCANNER_BY_ENV_NAME[name] ?? null;
+      const real =
+        entry !== null && isScannerUrl(entry.url) && entry.region === GCP_REGION_BY_ENV_NAME[name];
+      expect(scannerConfiguredFor(name, "gcp")).toBe(real);
+    }
     expect(scannerConfiguredFor("some-new-env", "gcp")).toBe(false);
     // AWS environments need the scan-staging bucket and both secrets (none under encore test).
     expect(scannerConfiguredFor("prod", "aws")).toBe(false);
@@ -198,5 +209,43 @@ describe("files stuck in scanning (ACA-2192)", () => {
     // Nothing left: a second run lists none of this academy's files.
     const again = await refuseStuckScans({ dryRun: false, tenantId: w.guardian.tenantID! });
     expect(again.files.map((f) => f.fileId)).not.toContain(fileId);
+  });
+
+  it("queue rows whose file is gone or decided never hold the cleanup at its first page (ACA-2224)", async () => {
+    const { fileId } = await stuckUpload();
+    const tenant = fromPublicId("tenant", w.guardian.tenantID!);
+    const prefix = `${tenant}/gone-${Date.now()}-`;
+    // More rows than one batch, all older than the stuck file and none of them waiting a verdict.
+    await withGlobal(await getOrm(), (em) =>
+      em.execute(
+        `INSERT INTO scan_queue (object_key, tenant_id, file_id, queued_at)
+         SELECT ? || g::text, ?::uuid, gen_random_uuid(), now() - interval '1 day'
+           FROM generate_series(1, 250) g`,
+        [prefix, tenant],
+      ),
+    );
+    try {
+      simulateNoScanner(true);
+      const seen: string[] = [];
+      let after: string | undefined;
+      for (let call = 0; call < 5; call++) {
+        const page = await refuseStuckScans({ tenantId: w.guardian.tenantID!, after });
+        seen.push(...page.files.map((f) => f.fileId));
+        if (!page.more) {
+          expect(page.next).toBeNull();
+          break;
+        }
+        after = page.next!;
+      }
+      expect(seen).toContain(fileId);
+    } finally {
+      await withGlobal(await getOrm(), (em) =>
+        em.execute("DELETE FROM scan_queue WHERE object_key LIKE ?", [`${prefix}%`]),
+      );
+    }
+  });
+
+  it("refuses a cursor it didn't give", async () => {
+    await expect(refuseStuckScans({ after: "not-a-cursor" })).rejects.toThrow(/cursor/);
   });
 });

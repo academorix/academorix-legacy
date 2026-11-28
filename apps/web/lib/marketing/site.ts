@@ -1,4 +1,5 @@
 /** Site-wide constants for the marketing app. */
+import { COMPANY_FACTS, type CompanyFacts } from "@academorix/domain/company-facts";
 
 /** Public origin used for canonical URLs, the sitemap and JSON-LD. */
 export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "https://academorix.com").replace(
@@ -33,39 +34,65 @@ export const INDEXABLE = /^https:\/\/(www\.)?academorix\.com$/.test(SITE_URL);
 
 export const SITE_NAME = "Academorix";
 
-/** The registered company behind the brand: its legal name and its seat (ISO country code). */
+/**
+ * The registered company behind the brand: its legal name, the city of its seat (only while the
+ * registered address is known) and its country (ISO code).
+ */
 export interface LegalEntity {
   legalName: string;
-  addressLocality: string;
+  addressLocality?: string;
   addressCountry: string;
 }
 
 /**
- * The fallback for the registered company behind the brand, and the value `siteSettings.legalEntity`
- * is seeded with. Sanity is the source (`legalEntityOf`): this is what the site states while the
- * dataset has no `legalEntity` yet or a field of it is blank. The footer's legal notice and the
- * legal pages state the same name ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the
+ * The registered company behind the brand, read from the one company-facts source
+ * (`@academorix/domain` `COMPANY_FACTS`, ACA-2113). The name is never read from Sanity
+ * (`legalEntityOf`, ACA-2173); the country is the fallback of `siteSettings.legalEntity`. The footer's legal notice and the
+ * pages state the same name ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the
  * Organization JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat,
- * and the company is also named as its `parentOrganization`.
+ * and the company is also named as its `parentOrganization`. Until the new licence is issued the
+ * facts hold no registered address, so no city is stated.
  */
 export const LEGAL_ENTITY: LegalEntity = {
-  legalName: "Figentra Technologies FZ-LLC",
-  addressLocality: "Ras Al Khaimah",
-  addressCountry: "AE",
+  legalName: COMPANY_FACTS.legalName,
+  ...(COMPANY_FACTS.address ? { addressLocality: COMPANY_FACTS.address.addressLocality } : {}),
+  addressCountry: COMPANY_FACTS.countryCode,
 };
 
 /**
- * The legal entity to publish: each field of `siteSettings.legalEntity` when it holds text, else the
- * code value in `LEGAL_ENTITY` (an older dataset has no such object, GROQ answers `null`).
+ * The "Registered in" row of the company facts (About, Company): the registered city while the
+ * address is known, else no row at all, never a placeholder.
+ */
+export const REGISTERED_IN: readonly { label: string; value: string }[] = COMPANY_FACTS.address
+  ? [
+      {
+        label: "Registered in",
+        value: `${COMPANY_FACTS.address.addressLocality}, United Arab Emirates`,
+      },
+    ]
+  : [];
+
+/**
+ * The legal entity to publish. THE NAME COMES FROM THE COMPANY FACTS ONLY (ACA-2173): whatever
+ * `siteSettings.legalEntity.legalName` holds in Sanity, even a stale or hand-typed name, is
+ * ignored, so a dataset that was not re-imported can never put a former name into the JSON-LD,
+ * the parent organization or anything else built from this entity. The country is read from
+ * `siteSettings.legalEntity` when it holds text, else the code value (an older dataset has no such
+ * object, GROQ answers `null`). A city appears only while the company facts hold a registered
+ * address (ACA-2113): until then a city in Sanity (such as the former seat) is ignored, so no
+ * city stands next to the name.
  */
 export function legalEntityOf(
   fromSettings: Partial<Record<keyof LegalEntity, string | null>> | null | undefined,
+  facts: Pick<CompanyFacts, "address" | "legalName"> = COMPANY_FACTS,
 ): LegalEntity {
-  const pick = (key: keyof LegalEntity) => fromSettings?.[key]?.trim() || LEGAL_ENTITY[key];
+  const locality = facts.address
+    ? fromSettings?.addressLocality?.trim() || facts.address.addressLocality
+    : undefined;
   return {
-    legalName: pick("legalName"),
-    addressLocality: pick("addressLocality"),
-    addressCountry: pick("addressCountry"),
+    legalName: facts.legalName,
+    ...(locality ? { addressLocality: locality } : {}),
+    addressCountry: (fromSettings?.addressCountry?.trim() || LEGAL_ENTITY.addressCountry) as string,
   };
 }
 

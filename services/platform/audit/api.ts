@@ -26,6 +26,16 @@ import { chainStatus, verifyTenantChain } from "./chain";
 import { AuditEventRow } from "./entities";
 import { auditRecorded } from "./events";
 import { getOrm } from "./orm";
+import {
+  isSafeguardingEvent,
+  caseEventShown,
+  caseTarget,
+  caseVisibleSql,
+  notCaseKey,
+  notReporterSql,
+  redactSafeguardingView,
+  withholdReporter,
+} from "./safeguarding";
 import type {
   AuditChainStatusWire,
   AuditEventViewWire,
@@ -39,8 +49,14 @@ function revealGrant(a: AuthData): RevealGrant {
   return { pii: can(a, "audit.reveal_pii", null), special: can(a, "audit.reveal_special", null) };
 }
 
+/**
+ * The restricted key to a safeguarding case (the DSL rota; never implied by owner / admin). Its
+ * audit events are hidden from everyone else and redacted for the people who hold it (ACA-2200).
+ */
+const canReadCases = (a: AuthData): boolean => can(a, "safeguarding.cases.read", null);
+
 function view(e: AuditEvent, grant: RevealGrant): AuditEventViewWire {
-  return redactEvent(e, grant) as AuditEventViewWire;
+  return withholdReporter(redactSafeguardingView(redactEvent(e, grant) as AuditEventViewWire));
 }
 
 interface AuditLogRequest {
@@ -86,6 +102,7 @@ export const auditLog = api(
       if (req.cursor && before === null)
         throw coded.invalidArgument("invalid_cursor", "invalid cursor");
       const grant = revealGrant(a);
+      const cases = canReadCases(a);
       const orm = await getOrm();
       return withScope(orm, a, async (em, scope) => {
         const where: Record<string, unknown> = {};
@@ -106,6 +123,14 @@ export const auditLog = api(
         if (before !== null) where.seq = { $lt: before };
         const and: Record<string, unknown>[] = [];
         if (scopePath) and.push({ [raw((al) => `${al}.scope_path <@ ?::ltree`, [scopePath])]: [] });
+        // No safeguarding case event for a caller who may not read cases (ACA-2200), and none for
+        // anyone through a child (athleteId) or a non-case id: no query ties a child to a case.
+        // A reader of cases sees only the allow-listed case events.
+        const tiesChild = !!req.athleteId || (!!req.targetId && notCaseKey(req.targetId));
+        and.push({ [raw((al) => caseVisibleSql(al, cases && !tiesChild), [])]: [] });
+        // A filter by actor or by name never matches a reporter's event (it would name them).
+        if (req.actorUserId || req.q?.trim())
+          and.push({ [raw((al) => notReporterSql(al), [])]: [] });
         if (req.q?.trim()) {
           const like = `%${req.q.trim().replace(/[\\%_]/g, (c) => `\\${c}`)}%`;
           and.push({
@@ -124,15 +149,18 @@ export const auditLog = api(
         const page = rows.slice(0, limit);
         const pred = scope.sql("scope_path", 1);
         const tenantUuid = fromPublicId("tenant", a.tenantID);
+        // The filter lists never name the reporter or the scope of a hidden case event.
+        const visible = caseVisibleSql("audit_events", cases);
         const actors = await em.execute<{ userId: string; name: string }[]>(
           `SELECT DISTINCT actor_user_id AS "userId", event->'actor'->>'name' AS name
-             FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${pred.sql.replace(/\$\d+/g, "?")}
+             FROM audit_events WHERE tenant_id = ?::uuid AND actor_user_id IS NOT NULL AND ${visible}
+               AND ${notReporterSql("audit_events")} AND ${pred.sql.replace(/\$\d+/g, "?")}
              ORDER BY name LIMIT 200`,
           [tenantUuid, ...pred.params],
         );
         const scopes = await em.execute<{ path: string }[]>(
           `SELECT DISTINCT scope_path::text AS path FROM audit_events
-             WHERE tenant_id = ?::uuid AND ${pred.sql.replace(/\$\d+/g, "?")} ORDER BY path LIMIT 200`,
+             WHERE tenant_id = ?::uuid AND ${visible} AND ${pred.sql.replace(/\$\d+/g, "?")} ORDER BY path LIMIT 200`,
           [tenantUuid, ...pred.params],
         );
         return {
@@ -172,6 +200,7 @@ export const recordHistory = api(
           "targetId must be a record id such as ath_01…",
         );
       const grant = revealGrant(a);
+      const cases = canReadCases(a);
       const orm = await getOrm();
       return withScope(orm, a, async (em) => {
         const or: Record<string, unknown>[] = [
@@ -185,15 +214,24 @@ export const recordHistory = api(
           },
         ];
         if (req.targetType === "athlete") or.push({ athleteId: req.targetId });
-        const rows = await em.find(
-          AuditEventRow,
-          { $or: or },
-          { orderBy: { seq: "desc" }, limit: 500 },
-        );
+        // Filtered BEFORE the limit of 500: a hidden case event can never push a visible one out of
+        // the page, nor is the count of hidden events ever shown.
+        const where: Record<string, unknown> = { $or: or };
+        // ... and never through a child or a non-case id, even for a holder (ACA-2200).
+        const hideCases = !cases || req.targetType === "athlete" || notCaseKey(req.targetId);
+        where.$and = [{ [raw((al) => caseVisibleSql(al, !hideCases), [])]: [] }];
+        const rows = await em.find(AuditEventRow, where, {
+          orderBy: { seq: "desc" },
+          limit: 500,
+        });
         return {
           targetType: req.targetType,
           targetId: req.targetId,
-          items: rows.map((r) => view(r.event as AuditEvent, grant)),
+          // A safeguarding case event is part of the history only for a caller who may read cases
+          // (an athlete's history reaches the case through `athleteId`, a case's through its id).
+          items: rows
+            .filter((r) => caseEventShown(r.event as AuditEvent, !hideCases))
+            .map((r) => view(r.event as AuditEvent, grant)),
           canReveal: grant,
           chain: await chainStatus(em),
         };
@@ -220,16 +258,20 @@ export const revealAuditEvent = api(
       const reason = req.reason?.trim() ?? "";
       if (reason.length < 3)
         throw coded.invalidArgument("audit_reason_required", "a reason is required");
+      // Authorise before the helper (C-37): a replay never runs the callback.
+      const orm = await getOrm();
+      const e = await withScope(orm, a, async (em: EntityManager) => {
+        const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
+        if (!row) throw coded.notFound("audit_event_not_found", "audit event not found");
+        // Not even its existence is told to a caller who may not read cases (ACA-2200).
+        if (!caseEventShown(row.event as AuditEvent, canReadCases(a)))
+          throw coded.notFound("audit_event_not_found", "audit event not found");
+        return row.event as AuditEvent;
+      });
       return idempotent(
         idempotencyStore,
         { tenant: a.tenantID, actor: idempotencyActor(a), op: "reveal", key: req.idempotencyKey },
         async () => {
-          const orm = await getOrm();
-          const e = await withScope(orm, a, async (em: EntityManager) => {
-            const row = await em.findOne(AuditEventRow, { id: req.eventId as never });
-            if (!row) throw coded.notFound("audit_event_not_found", "audit event not found");
-            return row.event as AuditEvent;
-          });
           await auditRecorded.publish({
             version: 1,
             dedupeKey: `reveal:${req.idempotencyKey}`,
@@ -238,15 +280,19 @@ export const revealAuditEvent = api(
             actor: actorOf(a),
             action: "record.viewed",
             target: {
-              type: e.target.type,
-              id: e.target.id,
-              label: e.target.label,
-              athleteId: e.target.athleteId ?? null,
+              // A case event shows the case's id and reference only: an old case read carries the
+              // child's id and first name.
+              ...(isSafeguardingEvent(e)
+                ? caseTarget(e.target)
+                : { type: e.target.type, id: e.target.id, label: e.target.label }),
+              // A reveal of a case event never carries the child, even for an old event that does.
+              athleteId: isSafeguardingEvent(e) ? null : (e.target.athleteId ?? null),
               eventId: null,
               parent: null,
             },
             changes: [],
-            reason: `Audit reveal: ${reason}`,
+            // No free text on a case event's reveal: the reason is asked for, not written there.
+            reason: isSafeguardingEvent(e) ? "Audit reveal" : `Audit reveal: ${reason}`,
             requestId: newPublicId("event"),
             idempotencyKey: req.idempotencyKey,
             ipHash: null,
@@ -275,12 +321,17 @@ export const auditSummary = api(
       const day = new Date(now - DAY_MS);
       const week = new Date(now - 7 * DAY_MS);
       return withScope(await getOrm(), a, async (em, scope) => {
-        const since = (d: Date) => ({ occurredAt: { $gte: d } });
+        const cases = canReadCases(a);
+        const since = (d: Date) => ({
+          occurredAt: { $gte: d },
+          $and: [{ [raw((al) => caseVisibleSql(al, cases), [])]: [] }],
+        });
+        const visible = caseVisibleSql("audit_events", cases);
         const pred = scope.sql("scope_path", 1);
         const [actors] = await em.execute<{ n: string | number }[]>(
           `SELECT COUNT(DISTINCT actor_user_id) AS n FROM audit_events
              WHERE tenant_id = ?::uuid AND occurred_at >= ? AND actor_user_id IS NOT NULL
-               AND ${pred.sql.replace(/\$\d+/g, "?")}`,
+               AND ${visible} AND ${pred.sql.replace(/\$\d+/g, "?")}`,
           [fromPublicId("tenant", a.tenantID), week, ...pred.params],
         );
         return {

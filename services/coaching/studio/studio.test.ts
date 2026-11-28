@@ -100,7 +100,7 @@ describe("studio access", () => {
 describe("boards", () => {
   let id: string;
   it("saves a validated board and keeps optimistic locking", async () => {
-    const draft = {
+    const draftInner = {
       idempotencyKey: idem(),
       title: "Pressing shape",
       sportKey: "football",
@@ -108,9 +108,9 @@ describe("boards", () => {
       content: board([{ id: "t1", athleteId: w.u10.athletes[0]!, role: "CB", note: "Step up" }]),
       sharedWithAthletes: true,
     };
-    const b = await studio.saveStudioBoard(draft, { authData: w.headCoach });
+    const b = await studio.saveStudioBoard(draftInner, { authData: w.headCoach });
     // the same Idempotency-Key replays: no second board
-    expect((await studio.saveStudioBoard(draft, { authData: w.headCoach })).id).toBe(b.id);
+    expect((await studio.saveStudioBoard(draftInner, { authData: w.headCoach })).id).toBe(b.id);
     id = b.id;
     expect(b).toMatchObject({ version: 1, canEdit: true, teamId: w.u10.id });
     const v2 = await studio.saveStudioBoard(
@@ -307,6 +307,13 @@ describe("plans, lineups and sessions", () => {
     expect(info.event.sessionPlanId).toBe(p.id);
     const view = await studio.studioPlan({ id: p.id }, { authData: w.headCoach });
     expect(view.session?.minutes).toBe(60);
+    // The list answer carries the session's start and the plan's load (10 x 2 + 30 x 4).
+    const listed = (await studio.studioPlans({ teamId: w.u10.id }, { authData: w.headCoach }))
+      .plans;
+    expect(listed.find((x) => x.id === p.id)).toMatchObject({
+      startsAt: view.session?.startsAt,
+      load: 140,
+    });
     await studio.attachToSession(
       { idempotencyKey: idem(), kind: "plan", id: p.id, eventId: null },
       { authData: w.headCoach },
@@ -314,6 +321,9 @@ describe("plans, lineups and sessions", () => {
     expect(
       (await scheduling.sessionInfo({ eventId: event }, { authData: w.owner })).event.sessionPlanId,
     ).toBeNull();
+    const detached = (await studio.studioPlans({ teamId: w.u10.id }, { authData: w.headCoach }))
+      .plans;
+    expect(detached.find((x) => x.id === p.id)?.startsAt).toBeNull();
     // A plan must be valid.
     const base = {
       id: p.id,

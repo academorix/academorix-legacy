@@ -1,6 +1,6 @@
 /*
- * The Website editor's preview on the sites Worker (plan sites-builder-2026-11-12 §10, R1). Pure
- * and import-free: the Worker entry (custom-worker.mjs), the preview route and
+ * The Website editor's preview on the sites Worker (plan sites-builder-2026-11-12 §10, R1). Pure,
+ * importing only the language list (lib/locales.ts): the Worker entry (custom-worker.mjs), the preview route and
  * scripts/site-preview.test.mjs load this one file, so the path rule, the console-origin check and
  * the header exception are the same on both sides of the Worker boundary.
  *
@@ -12,8 +12,10 @@
  * origin the token was minted for; every other path and status keeps the site's own headers.
  */
 
+import { LOCALE_ALT } from "./locales.ts";
+
 /** The preview's public address (R1): `~preview/` right after the host or a language prefix. */
-export const PREVIEW_PATH = /^\/(?:(?:en|ar|ru)\/)?~preview\//;
+export const PREVIEW_PATH = new RegExp(`^/(?:(?:${LOCALE_ALT})/)?~preview/`);
 
 /** True for a request the preview route answers (and the only paths the R1 exception may touch). */
 export const isPreviewPath = (pathname: string): boolean => PREVIEW_PATH.test(pathname);
@@ -50,13 +52,23 @@ const WORKSPACE_SLUG = /^[a-z][a-z0-9-]{2,30}[a-z0-9]$/;
  * frame another site) and our own service hosts. The API's mint check is the authority; this is
  * the Worker's own second look, so a wrong answer can't open a frame to anything but a console.
  */
-const NOT_CONSOLE = new Set(["sites", "sites-staging", "api", "auth", "staging", "files", "email"]);
+const NOT_CONSOLE = new Set([
+  "sites",
+  "sites-staging",
+  "api",
+  "auth",
+  "staging",
+  "files",
+  "email",
+  // Retired 25 Nov: it 301s to console., never a workspace.
+  "app",
+]);
 
 /**
  * True when `origin` is exactly one of this environment's console origins (plan §10): production
- * `https://app.academorix.com`, `https://console.academorix.com` or a workspace host
- * `https://<slug>.academorix.com`; staging `https://staging.console.academorix.com`, and for
- * staging-aws the same map on `academorix.online` (`app.`, `console.`, `<slug>.`); development
+ * `https://console.academorix.com` or a workspace host `https://<slug>.academorix.com` (the
+ * retired `app.` only 301s to `console.`, so it frames nothing); staging
+ * `https://staging.console.academorix.com`; development
  * `http://localhost:<port>` (= previewConsoleOrigin in services/comms/marketing/site-preview.ts,
  * which is the authority). Never a wildcard, a path or a site host.
  */
@@ -77,11 +89,17 @@ export function isConsoleOrigin(
   if (env === "development")
     return url.protocol === "http:" && url.hostname === "localhost" && url.port !== "";
   if (url.protocol !== "https:" || url.port !== "") return false;
-  if (env === "staging" && url.hostname === "staging.console.academorix.com") return true;
-  const apex = env === "staging" ? "academorix.online" : "academorix.com";
-  if (url.hostname === `app.${apex}` || url.hostname === `console.${apex}`) return true;
+  // Staging has one console host. academorix.online holds the retiring staging academy sites (they
+  // redirect to `<slug>-sites-staging.academorix.com`, ACA-2171), so nothing under it may frame a
+  // preview (staging-aws is retired).
+  if (env === "staging") return url.hostname === "staging.console.academorix.com";
+  const apex = "academorix.com";
+  if (url.hostname === `console.${apex}`) return true;
   if (!url.hostname.endsWith(`.${apex}`)) return false;
   const label = url.hostname.slice(0, -(apex.length + 1));
+  // `<slug>-staging` is never a workspace (the domain reserves the whole family), and
+  // `<slug>-sites-staging` is a staging academy site (ACA-2171): neither frames a preview.
+  if (label.endsWith("-staging")) return false;
   return /^[a-z0-9-]+$/.test(label) && WORKSPACE_SLUG.test(label) && !NOT_CONSOLE.has(label);
 }
 

@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
 import type { AthleteAttendanceSession, AttendanceAnalytics } from "@academorix/api";
@@ -36,12 +37,31 @@ import {
   PrintStyles,
   ReportDataTable,
   ReportFilterFields,
-  SERIES_COLOR,
   filterCount,
   pct,
   useReportsCan,
 } from "./kit";
 import { EntityCombobox } from "../pickers";
+import { Mark } from "@/components/platform/mark";
+
+/*
+ * Chart colours of the approved boards (brand.css: --mark, --series-2, --series-3). The
+ * theme's own series tokens fall back to the chart ramp until they are defined, so a neutral
+ * accent can never turn a series black. Series 1 is the brand's readable mark.
+ */
+const SERIES_1 = "var(--mark)";
+const SERIES_2 = "var(--series-2, var(--chart-2))";
+const SERIES_3 = "var(--series-3, var(--chart-3))";
+
+/** Charts draw in place (no grow-in) for people who ask for reduced motion (ui.md 5g.11). */
+function useAnimate() {
+  const [animate] = useState(
+    () =>
+      typeof window === "undefined" ||
+      !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches,
+  );
+  return animate;
+}
 
 /*
  * /attendance/analytics (M5): attendance rate, trend, lateness, no-shows and RSVP vs
@@ -128,119 +148,125 @@ export function AttendanceAnalyticsView() {
           ) : null}
         </div>
 
-        {q.isError ? (
-          <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-        ) : !a || !s ? (
-          <RowsSkeleton label={t("console.common.loading.attendance")} rows={8} />
-        ) : (
-          <>
-            <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
-              <MetricKpi
-                kind="percent"
-                label={t("console.matches.col.attendance")}
-                previous={a.previous.rate}
-                value={s.rate}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.lateArrivals", { count: s.late })}
-                kind="percent"
-                label={t("console.athletes.attendance.late")}
-                value={s.lateRate}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.saidYes")}
-                label={t("console.reports.attendanceAnalytics.noShows")}
-                tone={s.noShows ? "warning" : undefined}
-                value={s.noShows}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.rsvpDetail", {
-                  kept: s.rsvpKept,
-                  confirmed: s.rsvpConfirmed,
-                })}
-                kind="percent"
-                label={t("console.reports.attendanceAnalytics.rsvpKept")}
-                value={s.rsvpAccuracy}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.cameWithoutYes")}
-                label={t("console.reports.attendanceAnalytics.walkIns")}
-                value={s.walkIns}
-              />
-              <MetricKpi
-                detail={t("console.reports.attendanceAnalytics.fourWeeks")}
-                label={t("console.reports.attendanceAnalytics.dropOutRisk")}
-                tone={a.risk.length ? "danger" : undefined}
-                value={a.risk.length}
-              />
-            </KpiStrip>
-
-            <div className="grid gap-4 lg:grid-cols-3">
-              <Panel
-                className="lg:col-span-2"
-                description={t("console.reports.attendanceAnalytics.weeklyRateConfirmedRegisters")}
-                title={t("console.reports.attendanceAnalytics.trend")}
-              >
-                <TrendChart a={a} />
-              </Panel>
-              <Panel
-                description={t("console.reports.attendanceAnalytics.everyMarkInThePeriod")}
-                title={t("console.reports.attendanceAnalytics.attendanceMix")}
-              >
-                <MixChart a={a} />
-              </Panel>
-            </div>
-
-            <Panel
-              action={
-                <div className="print:hidden">
-                  <ViewSwitcher
-                    ariaLabel={t("console.reports.attendanceAnalytics.breakDownBy")}
-                    options={ATTENDANCE_DIMENSIONS}
-                    value={groupBy}
-                    onChange={(v) => {
-                      params.set("by", v);
-                      setParams(params, { replace: true });
-                    }}
-                  />
-                </div>
-              }
-              description={t("console.reports.attendanceAnalytics.lowestAttendanceFirstTheRows")}
-              title={t("console.reports.attendanceAnalytics.breakdown")}
-            >
-              {a.groups.length === 0 ? (
-                <EmptyState
-                  illustration="attendance"
-                  title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
-                  why={t("console.reports.attendanceAnalytics.noConfirmedRegistersWhy")}
+        <PageState
+          error={q.error}
+          isPending={!a || !s}
+          label={t("console.common.loading.attendance")}
+          onRetry={() => void q.refetch()}
+          rows={8}
+        >
+          {a && s ? (
+            <>
+              <KpiStrip label={t("console.ops.reports.view.keyFigures")}>
+                <MetricKpi
+                  kind="percent"
+                  label={t("console.matches.col.attendance")}
+                  previous={a.previous.rate}
+                  value={s.rate}
                 />
-              ) : (
-                <>
-                  {groupBy !== "athlete" ? <GroupChart a={a} /> : null}
-                  <div className="mt-4">
-                    <ReportDataTable
-                      caption={t("console.reports.attendance.attendanceBy", { group: groupBy })}
-                      rowHref={
-                        groupBy === "athlete"
-                          ? (i) => `/attendance/analytics/athletes/${a.groups[i]!.key}`
-                          : undefined
-                      }
-                      rowKeys={a.groups.map((g) => g.key)}
-                      table={a.table}
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.lateArrivals", { count: s.late })}
+                  kind="percent"
+                  label={t("console.athletes.attendance.late")}
+                  value={s.lateRate}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.saidYes")}
+                  label={t("console.reports.attendanceAnalytics.noShows")}
+                  tone={s.noShows ? "warning" : undefined}
+                  value={s.noShows}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.rsvpDetail", {
+                    kept: s.rsvpKept,
+                    confirmed: s.rsvpConfirmed,
+                  })}
+                  kind="percent"
+                  label={t("console.reports.attendanceAnalytics.rsvpKept")}
+                  value={s.rsvpAccuracy}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.cameWithoutYes")}
+                  label={t("console.reports.attendanceAnalytics.walkIns")}
+                  value={s.walkIns}
+                />
+                <MetricKpi
+                  detail={t("console.reports.attendanceAnalytics.fourWeeks")}
+                  label={t("console.reports.attendanceAnalytics.dropOutRisk")}
+                  tone={a.risk.length ? "danger" : undefined}
+                  value={a.risk.length}
+                />
+              </KpiStrip>
+
+              <div className="grid gap-4 lg:grid-cols-3">
+                <Panel
+                  className="lg:col-span-2"
+                  description={t(
+                    "console.reports.attendanceAnalytics.weeklyRateConfirmedRegisters",
+                  )}
+                  title={t("console.reports.attendanceAnalytics.trend")}
+                >
+                  <TrendChart a={a} />
+                </Panel>
+                <Panel
+                  description={t("console.reports.attendanceAnalytics.everyMarkInThePeriod")}
+                  title={t("console.reports.attendanceAnalytics.attendanceMix")}
+                >
+                  <MixChart a={a} />
+                </Panel>
+              </div>
+
+              <Panel
+                action={
+                  <div className="print:hidden">
+                    <ViewSwitcher
+                      ariaLabel={t("console.reports.attendanceAnalytics.breakDownBy")}
+                      options={ATTENDANCE_DIMENSIONS}
+                      value={groupBy}
+                      onChange={(v) => {
+                        params.set("by", v);
+                        setParams(params, { replace: true });
+                      }}
                     />
                   </div>
-                </>
-              )}
-            </Panel>
+                }
+                description={t("console.reports.attendanceAnalytics.lowestAttendanceFirstTheRows")}
+                title={t("console.reports.attendanceAnalytics.breakdown")}
+              >
+                {a.groups.length === 0 ? (
+                  <EmptyState
+                    illustration="attendance"
+                    title={t("console.reports.attendanceAnalytics.noConfirmedRegistersForThese")}
+                    why={t("console.reports.attendanceAnalytics.noConfirmedRegistersWhy")}
+                  />
+                ) : (
+                  <>
+                    {groupBy !== "athlete" ? <GroupChart a={a} /> : null}
+                    <div className="mt-4">
+                      <ReportDataTable
+                        caption={t("console.reports.attendance.attendanceBy", { group: groupBy })}
+                        rowHref={
+                          groupBy === "athlete"
+                            ? (i) => `/attendance/analytics/athletes/${a.groups[i]!.key}`
+                            : undefined
+                        }
+                        rowKeys={a.groups.map((g) => g.key)}
+                        table={a.table}
+                      />
+                    </div>
+                  </>
+                )}
+              </Panel>
 
-            <Panel
-              description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
-              title={t("console.reports.attendanceAnalytics.dropOutRisk")}
-            >
-              <RiskList risk={a.risk} />
-            </Panel>
-          </>
-        )}
+              <Panel
+                description={t("console.reports.attendanceAnalytics.explainableSignalsOverTheLast")}
+                title={t("console.reports.attendanceAnalytics.dropOutRisk")}
+              >
+                <RiskList risk={a.risk} />
+              </Panel>
+            </>
+          ) : null}
+        </PageState>
       </div>
     </PageShell>
   );
@@ -248,6 +274,7 @@ export function AttendanceAnalyticsView() {
 
 function TrendChart({ a }: { a: AttendanceAnalytics }) {
   const t = useT();
+  const animate = useAnimate();
   const data = a.trend.map((p) => ({
     week: formatShortDate(p.weekStart),
     rate: p.rate === null ? null : Math.round(p.rate * 1000) / 10,
@@ -261,16 +288,17 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
           data={data}
           height={220}
         >
-          <AreaChart.Grid vertical={false} />
+          <AreaChart.Grid stroke="var(--separator)" vertical={false} />
           <AreaChart.XAxis dataKey="week" />
           <AreaChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={44} />
           <AreaChart.Area
             connectNulls={false}
             dataKey="rate"
-            fill="var(--chart-1)"
-            fillOpacity={0.12}
+            fill={SERIES_1}
+            fillOpacity={0.16}
+            isAnimationActive={animate}
             name={t("console.matches.col.attendance")}
-            stroke="var(--chart-1)"
+            stroke={SERIES_1}
             strokeWidth={2}
             type="monotone"
           />
@@ -294,14 +322,15 @@ function TrendChart({ a }: { a: AttendanceAnalytics }) {
 
 function MixChart({ a }: { a: AttendanceAnalytics }) {
   const t = useT();
+  const animate = useAnimate();
   const s = a.summary;
-  // Present / late on the chart ramp; absent is a state, so it wears the danger token (with
-  // its label in the legend); excused is neutral.
+  // The board's series: present = mark, late = series 2, excused = series 3. Absent is a
+  // state, so it keeps the danger token (worded in the legend, never colour alone).
   const parts = [
-    { name: t(STATUS_LABEL.present), value: s.present, color: SERIES_COLOR[0] },
-    { name: t(STATUS_LABEL.late), value: s.late, color: SERIES_COLOR[2] },
+    { name: t(STATUS_LABEL.present), value: s.present, color: SERIES_1 },
+    { name: t(STATUS_LABEL.late), value: s.late, color: SERIES_2 },
     { name: t(STATUS_LABEL.absent), value: s.absent, color: "var(--danger)" },
-    { name: t(STATUS_LABEL.excused), value: s.excused, color: SERIES_COLOR[3] },
+    { name: t(STATUS_LABEL.excused), value: s.excused, color: SERIES_3 },
   ];
   if (s.marks === 0)
     return (
@@ -314,15 +343,26 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
   return (
     <div>
       <PieChart aria-label={t("console.reports.attendanceAnalytics.attendanceMix")} height={180}>
+        {/* The track ring under the segments (board .arc.k0): a full ring in surface-tertiary. */}
+        <PieChart.Pie
+          data={[{ name: "track", value: 1 }]}
+          dataKey="value"
+          fill="var(--surface-tertiary)"
+          innerRadius="64%"
+          isAnimationActive={false}
+          outerRadius="90%"
+          stroke="none"
+          tooltipType="none"
+        />
+        {/* Flush arcs, ring thickness 14/120 of the diameter like the board's r 42, stroke 14. */}
         <PieChart.Pie
           data={parts}
           dataKey="value"
-          innerRadius={48}
+          innerRadius="64%"
+          isAnimationActive={animate}
           nameKey="name"
-          outerRadius={78}
-          paddingAngle={2}
-          stroke="var(--surface)"
-          strokeWidth={2}
+          outerRadius="90%"
+          stroke="none"
         >
           {parts.map((p) => (
             <PieChart.Cell key={p.name} fill={p.color} />
@@ -334,11 +374,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
         {parts.map((p) => (
           <li key={p.name} className="flex items-center justify-between gap-2">
             <span className="inline-flex items-center gap-1.5 text-muted">
-              <span
-                aria-hidden
-                className="inline-block size-2.5 rounded-sm"
-                style={{ background: p.color }}
-              />
+              <Mark className="inline-block size-2.5" style={{ background: p.color }} />
               {p.name}
             </span>
             <span className="type-data">
@@ -353,6 +389,7 @@ function MixChart({ a }: { a: AttendanceAnalytics }) {
 
 function GroupChart({ a }: { a: AttendanceAnalytics }) {
   const t = useT();
+  const animate = useAnimate();
   const rows = a.groups.slice(0, 14).map((g) => ({
     name: g.label,
     rate: g.summary.rate === null ? 0 : Math.round(g.summary.rate * 1000) / 10,
@@ -365,20 +402,24 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
         data={rows}
         height={240}
       >
-        <BarChart.Grid vertical={false} />
+        <BarChart.Grid stroke="var(--separator)" vertical={false} />
         <BarChart.XAxis dataKey="name" interval={0} tick={{ fontSize: 11 }} />
         <BarChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={44} />
         <BarChart.Bar
+          barSize={16}
           dataKey="rate"
-          fill={SERIES_COLOR[0]}
+          fill={SERIES_1}
+          isAnimationActive={animate}
           name={t("console.matches.col.attendance")}
-          radius={[4, 4, 0, 0]}
+          radius={0}
         />
         <BarChart.Bar
+          barSize={16}
           dataKey="noShow"
-          fill={SERIES_COLOR[2]}
+          fill={SERIES_2}
+          isAnimationActive={animate}
           name={t("console.reports.attendanceAnalytics.noShowRateOfConfirmed")}
-          radius={[4, 4, 0, 0]}
+          radius={0}
         />
         <BarChart.Tooltip
           content={<BarChart.TooltipContent valueFormatter={(v: number | string) => `${v}%`} />}
@@ -386,10 +427,10 @@ function GroupChart({ a }: { a: AttendanceAnalytics }) {
       </BarChart>
       <Legend
         items={[
-          { label: t("console.matches.col.attendance"), color: SERIES_COLOR[0] },
+          { label: t("console.matches.col.attendance"), color: SERIES_1 },
           {
             label: t("console.reports.attendanceAnalytics.noShowRateOfConfirmed"),
-            color: SERIES_COLOR[2],
+            color: SERIES_2,
           },
         ]}
       />
@@ -476,6 +517,7 @@ export function AthleteAttendanceRoute() {
   const { id } = useParams();
   return (
     <RouteDrawer
+      kind="athlete-attendance"
       ariaLabel={t("console.reports.attendanceAnalytics.athleteAttendance")}
       prev="/attendance/analytics"
       size="lg"
@@ -487,6 +529,7 @@ export function AthleteAttendanceRoute() {
 
 function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
   const t = useT();
+  const animate = useAnimate();
   const [period, setPeriod] = useState<ReportFilters["period"]>("12w");
   const q = useAthleteAttendance(id, { period });
   if (q.isPending)
@@ -569,15 +612,16 @@ function AthleteAttendanceDrawer({ id }: { id: Id<"athlete"> }) {
             }))}
             height={160}
           >
-            <AreaChart.Grid vertical={false} />
+            <AreaChart.Grid stroke="var(--separator)" vertical={false} />
             <AreaChart.XAxis dataKey="week" />
             <AreaChart.YAxis domain={[0, 100]} tickFormatter={(v: number) => `${v}%`} width={40} />
             <AreaChart.Area
               dataKey="rate"
-              fill="var(--chart-1)"
-              fillOpacity={0.12}
+              fill={SERIES_1}
+              fillOpacity={0.16}
+              isAnimationActive={animate}
               name={t("console.matches.col.attendance")}
-              stroke="var(--chart-1)"
+              stroke={SERIES_1}
               strokeWidth={2}
               type="monotone"
             />

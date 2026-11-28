@@ -1,4 +1,5 @@
 import type {
+  Cadence,
   DeskPaymentMethod,
   ImportJobFields,
   BusinessEntity,
@@ -30,6 +31,7 @@ import type {
   LedgerTxnKind,
   ManualPaymentMethod,
   Membership,
+  MembershipPlan,
   Money,
   Order,
   OrderId,
@@ -223,6 +225,12 @@ export interface OrderView extends Omit<Order, "lines"> {
   issuer: IssuerView | null;
   /** Still refundable (paid − refunds that aren't rejected). */
   refundable: Money;
+  /**
+   * Only on the answer to `recordDeskPayment`: what the till recorded for THIS desk payment, cash
+   * rounding included (integer minor units). The desk receipt shows it and nothing else; the order's
+   * `paidAtDesk` is the invoice's cumulative desk credit and leaves the rounding out.
+   */
+  deskTaken?: Money;
   can: {
     pay: boolean;
     requestRefund: boolean;
@@ -362,6 +370,37 @@ export interface PaymentResult {
  * `provider: "fake"` on a local backend without a Stripe key.
  */
 /** A hosted invoice pay link (the URL carries its one-time token; never stored server-side). */
+/**
+ * One of an order's payer's saved cards as the desk sees it (ACA-2442): brand, last 4 and expiry
+ * only. `blocked` says why it can't be charged now (null: it can).
+ */
+export interface DeskSavedCard {
+  id: string;
+  brand: string;
+  last4: string | null;
+  expMonth: number | null;
+  expYear: number | null;
+  isDefault: boolean;
+  blocked: "expired" | "saved_elsewhere" | "card_payments_off" | null;
+}
+
+export interface DeskSavedCards {
+  orderId: string;
+  amountDue: Money;
+  cards: readonly DeskSavedCard[];
+  /** Why no card can be charged for this order at all (null: pick one). */
+  blocker: string | null;
+}
+
+/** A card-on-file charge started at the desk: the invoice is marked paid when the provider confirms. */
+export interface DeskCardCharge {
+  amount: Money;
+  /** `succeeded` or `processing`. */
+  status: string;
+  brand: string;
+  last4: string | null;
+}
+
 export interface PayLink {
   url: string;
   expiresAt: string;
@@ -405,7 +444,64 @@ export interface ConnectStatus {
   cardsAvailable?: boolean;
   /** Countries where Connect is offered (ISO alpha-2). */
   connectCountries?: readonly string[];
+  /**
+   * The payout bank account: last 4 and bank name, read from Stripe for this response only (never
+   * stored). Null: not connected, no bank yet, or Stripe not read. Shown to `finance.manage` only.
+   */
+  payoutBank?: { last4: string; bankName: string | null } | null;
+  /** The payout schedule, read only (changed on Stripe). Null as for `payoutBank`. */
+  payoutSchedule?: PayoutSchedule | null;
+  /** One payout bank per currency (last 4 and bank name), read as `payoutBank`; empty otherwise. */
+  payoutBanks: readonly PayoutBank[];
+  /**
+   * Why `payoutBank` is what it is (CN-17), so a failed read never reads as "no bank":
+   * `read` Stripe answered (a null bank then really means none is attached), `failed` Stripe
+   * could not be read, `withheld` the caller may not see it (no second factor, or a support
+   * session), `not_read` this response does not read it (or the academy is not connected).
+   */
+  payoutRead: PayoutRead;
 }
+
+/** Why a status carries the payout bank it does (CN-17). */
+export type PayoutRead = "read" | "failed" | "withheld" | "not_read";
+
+/** One payout bank of the connected account, per currency. */
+export interface PayoutBank {
+  /** ISO 4217, lower case as Stripe sends it. */
+  currency: string;
+  last4: string;
+  bankName: string | null;
+}
+
+/** The connected account's payout schedule from Stripe. */
+export interface PayoutSchedule {
+  interval: "manual" | "daily" | "weekly" | "monthly";
+  /** Working days between a payment and its payout; null when manual. */
+  delayDays: number | null;
+  /** `monday` … `friday`, for a weekly schedule. */
+  weeklyAnchor: string | null;
+  /** 1 to 31, for a monthly schedule. */
+  monthlyAnchor: number | null;
+}
+
+/** Stripe's payout failure reason as a fixed set the console words; a new Stripe code is `other`. */
+export type PayoutFailureCode =
+  | "account_closed"
+  | "account_frozen"
+  | "bank_account_restricted"
+  | "bank_ownership_changed"
+  | "could_not_process"
+  | "debit_not_authorized"
+  | "declined"
+  | "incorrect_account_holder_address"
+  | "incorrect_account_holder_name"
+  | "incorrect_account_holder_tax_id"
+  | "insufficient_funds"
+  | "invalid_account_number"
+  | "invalid_currency"
+  | "no_account"
+  | "unsupported_card"
+  | "other";
 
 /** `GET /commerce/admin/vat-status` — the academy's VAT answer and the two reminders (finance.manage). */
 export interface EntityVatStatus {
@@ -433,7 +529,9 @@ export type FinanceAlertKind =
   /** A cancelled part-paid pay-as-you-go invoice on a ZATCA issuer: credit its balance with a refund. */
   | "payg_balance_open"
   /** A walk-in visitor's cancelled pay-as-you-go session: approve the held refund and pay them back. */
-  | "walk_in_refund_due";
+  | "walk_in_refund_due"
+  /** A card payment in another currency than its invoice's: not applied; refund or book it by hand. */
+  | "currency_mismatch";
 
 /** A money fact staff must see (finance.manage): ids, integer minor units and one sentence. */
 export interface FinanceAlert {
@@ -476,7 +574,44 @@ export interface ConnectPayout {
   status: string;
   arrivalDate: IsoDate;
   createdAt: Iso;
+  /** Why a failed payout failed; null when it did not fail. Absent on older servers. */
+  failureCode?: PayoutFailureCode | null;
+  /**
+   * The payout bank for this payout's own currency (last 4, bank name; CN-17), read with the list
+   * for this response only. Null when Stripe holds no bank in that currency or the bank read
+   * failed (`status.payoutRead` tells which).
+   */
+  bank: { last4: string; bankName: string | null } | null;
+  /**
+   * The bank's own reference for the payout (Stripe's trace id), only where the bank returned
+   * one; null while pending or where the bank gives none. Absent on older servers.
+   */
+  bankReference?: string | null;
 }
+
+/** This month's (UTC) statement for one currency, from the ledger; minor units. */
+export interface MerchantStatement {
+  /** First day of the month, `YYYY-MM-DD`. */
+  periodStart: IsoDate;
+  /** First day of the next month: the period is `[start, end)`. */
+  periodEnd: IsoDate;
+  /** Carried over from before the month. */
+  openingMinor: number;
+  collectedMinor: number;
+  feesMinor: number;
+  stripeFeesMinor: number;
+  refundedMinor: number;
+  /** Open disputes now. */
+  heldMinor: number;
+  paidOutMinor: number;
+  /** Dispute funds, reversals and other movements. */
+  otherMinor: number;
+  /** opening + collected − fees − Stripe fees − refunded − paid out + other. */
+  closingMinor: number;
+}
+
+/** `ok`; `unavailable`: a Stripe read failed (Stripe figures are null); `not_connected`. */
+export type StripeReadState = "ok" | "unavailable" | "not_connected";
 
 /** Academorix Pay merchant wallet (D6): the academy's Stripe balance derived from the ledger. */
 export interface MerchantBalance {
@@ -495,6 +630,15 @@ export interface MerchantBalance {
   lastReconciledAt?: Iso | null;
   /** Stripe's balance minus the ledger's at that run; 0 = reconciled. */
   driftMinor?: number | null;
+  /** Stripe's balance that can be paid out now; null: Stripe not read. Absent on older servers. */
+  availableMinor?: number | null;
+  /** Stripe's pending balance, on the way to the bank; null: Stripe not read. */
+  onTheWayMinor?: number | null;
+  /** Open card disputes summed (needs response or under review). */
+  heldMinor?: number;
+  /** The earliest payout not yet paid; null: none, or Stripe not read. */
+  nextPayout?: { amountMinor: number; arrivalDate: IsoDate; status: string } | null;
+  statement?: MerchantStatement;
 }
 
 /** Finance › Invoices: a one-off charge (tax is added by the branch's regime). */
@@ -974,6 +1118,27 @@ export interface SessionFundingRow {
   promotionMinor: number;
 }
 
+/** The payouts CSV file the server builds (money in minor units beside the currency; CRLF). */
+export interface ConnectPayoutsCsv {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+}
+
+/** Which part of the session report the CSV holds (spec 058 E.41). */
+export type SessionReportCsvPart = "utilisation" | "rollforward" | "sessions";
+
+/** The CSV file the server builds (money in `…(minor units)` columns; CRLF; no names). */
+export interface SessionReportCsv {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+  /** True when the sessions part was cut at 5,000 rows. */
+  truncated: boolean;
+}
+
 export interface SessionReport {
   from: IsoDate;
   to: IsoDate;
@@ -1095,6 +1260,12 @@ export interface ZatcaPreview {
 }
 
 export type DiscountDraft = Omit<Discount, "id" | "redemptions" | "createdAt">;
+
+/** A membership (fee) plan as the console manages it: the plan plus whether it can be chosen. */
+export type FeePlan = MembershipPlan & { active: boolean };
+
+/** What the fee plans form sends. The price is whole minor units in the plan's currency. */
+export type FeePlanDraft = Omit<FeePlan, "id">;
 
 export interface CommerceBulkResult {
   ok: readonly string[];
@@ -1229,8 +1400,15 @@ export interface CommerceApi {
   startConnectOAuth(input: { redirectUri: string }): Promise<{ url: string }>;
   completeConnectOAuth(input: Idempotent & { code: string; state: string }): Promise<ConnectStatus>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
+  /** Spec 058 E.41: the recent payouts as a CSV (`finance.manage` + `reports.export`, audited). */
+  connectPayoutsCsv(): Promise<ConnectPayoutsCsv>;
   /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
-  connectBalance(): Promise<{ balances: readonly MerchantBalance[]; feeBps: number }>;
+  connectBalance(): Promise<{
+    balances: readonly MerchantBalance[];
+    feeBps: number;
+    /** Absent on older servers (= `ok`). */
+    stripe?: StripeReadState;
+  }>;
 
   // console: orders
   adminOrders(query?: {
@@ -1239,8 +1417,37 @@ export interface CommerceApi {
     payerUserId?: Id<"user">;
   }): Promise<readonly AdminOrderRow[]>;
   adminProducts(): Promise<readonly Product[]>;
-  /** `q` matches payer name, email or a child's name; `limit` at most 500. */
-  adminPayers(query?: { q?: string; limit?: number }): Promise<readonly PayerOption[]>;
+  /** A new membership plan on the academy's price list (discounts.manage); prices change by version. */
+  createMembershipPlan(
+    input: Idempotent & {
+      name: string;
+      cadence: Cadence;
+      priceMinor: number;
+      currency: string;
+      description: string;
+      active: boolean;
+    },
+  ): Promise<MembershipPlan>;
+  /** A new session pack: a catalogue product of kind `session_pack` with its credits (discounts.manage). */
+  createSessionPack(
+    input: Idempotent & {
+      name: string;
+      description: string;
+      priceMinor: number;
+      currency: string;
+      sessions: number;
+      active: boolean;
+    },
+  ): Promise<Product>;
+  /**
+   * `q` matches payer name, email or a child's name; `limit` at most 500; `ids` (user ids, at most 100) returns only
+   * those payers, so a screen that holds a few ids asks for exactly them.
+   */
+  adminPayers(query?: {
+    q?: string;
+    limit?: number;
+    ids?: readonly string[];
+  }): Promise<readonly PayerOption[]>;
   quoteOrder(draft: OrderDraft): Promise<OrderQuote>;
   /** `submit: true` issues the invoice and moves it to pending_payment; otherwise a draft. */
   createOrder(input: Idempotent & OrderDraft & { submit: boolean }): Promise<OrderView>;
@@ -1256,6 +1463,22 @@ export interface CommerceApi {
   recordDeskPayment(
     input: Idempotent & { orderId: OrderId; method: DeskPaymentMethod; reference: string },
   ): Promise<OrderView>;
+  /**
+   * The saved cards of an order's payer for "Card on file" at the desk (`payments.record_desk`):
+   * brand, last 4, expiry and whether each can be charged now; another academy's order is
+   * not_found.
+   */
+  deskSavedCards(orderId: OrderId): Promise<DeskSavedCards>;
+  /**
+   * Charge the order's payer's saved card for the whole amount due, at the desk without a till
+   * (on an open till use `takeTillPayment` with `card_on_file`). Needs `payments.record_desk` and
+   * the payer's consent (`payerConsented: true`, recorded on the audit entry); off-session on the
+   * academy's account. A decline is `failed_precondition` and nothing is taken; the invoice is
+   * marked paid when the provider confirms.
+   */
+  chargeDeskCardOnFile(
+    input: Idempotent & { orderId: OrderId; paymentMethodId: string; payerConsented: boolean },
+  ): Promise<{ order: OrderView; cardCharge: DeskCardCharge }>;
   /**
    * A hosted pay link for one open invoice (`finance.manage` or `payments.record_desk`): shown at
    * the desk as a QR to scan, or sent. A newer link revokes the older one; it expires in 14 days.
@@ -1394,6 +1617,10 @@ export interface CommerceApi {
   // console: discounts & promo codes
   adminDiscounts(): Promise<readonly Discount[]>;
   upsertDiscount(input: Idempotent & DiscountDraft & { id?: DiscountId }): Promise<Discount>;
+
+  // console: fee (membership) plans — `POST /commerce/admin/plans` (discounts.manage). The list is
+  // `adminPlans` (it answers every plan, active or not, to staff who manage them).
+  upsertPlan(input: Idempotent & FeePlanDraft & { id?: Id<"plan"> }): Promise<FeePlan>;
   setDiscountsActive(
     input: Idempotent & { ids: readonly DiscountId[]; active: boolean },
   ): Promise<CommerceBulkResult>;
@@ -1478,14 +1705,26 @@ export interface CommerceApi {
       reason: string;
     },
   ): Promise<MembershipPauseResult>;
-  /** Spec 058 E.37: suggest an injury pause (from the medical status word only). */
-  membershipPauseSuggestion(membershipId: string): Promise<{ suggestInjuryPause: boolean }>;
+  /**
+   * Spec 058 E.37: suggest an injury pause (from the medical status word only), and the freeze
+   * days the membership already used in `year` (injury pauses not counted; ACA-671).
+   */
+  membershipPauseSuggestion(
+    membershipId: string,
+  ): Promise<{ suggestInjuryPause: boolean; year: number; daysUsedThisYear: number }>;
   /** Spec 058 E.41: utilisation, earned revenue, unit roll-forward and per-session rows. */
   sessionReport(query: {
     from: IsoDate;
     to: IsoDate;
     by?: SessionReportGroup;
   }): Promise<SessionReport>;
+  /** Spec 058 E.41: the report as a CSV (`reports.export`, audited as `report.exported`). */
+  sessionReportCsv(query: {
+    from: IsoDate;
+    to: IsoDate;
+    by?: SessionReportGroup;
+    part?: SessionReportCsvPart;
+  }): Promise<SessionReportCsv>;
   /** Row 2.48: entered exchange rates + unconverted movements (finance.manage). */
   fxRates(): Promise<FxRatesView>;
   /** Enter a rate into the reporting currency; converts the movements it now covers. */

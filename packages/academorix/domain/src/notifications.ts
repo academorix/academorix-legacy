@@ -497,6 +497,12 @@ export interface NotificationPayloads {
       athleteFirstName?: string;
       documentLabel?: string;
     };
+    /**
+     * Sites revamp (board QuotePermission): the academy asks a guardian whether it may quote their
+     * own words on its website. The ask's id only: no quote, no name, never a child's name; the
+     * guardian reads the words in the app and chooses how to be named, or says no.
+     */
+    quote_permission_asked: { askId: string };
     /** A waiver / consent form is waiting for the guardian's signature. */
     signature_requested: {
       requestId: string;
@@ -563,6 +569,32 @@ export interface NotificationPayloads {
      * `reportId` is the reported message's id; `reports` how many reports it has.
      */
     message_reported: { reportId: string; threadId?: string; reports?: number };
+    /**
+     * Sites revamp (board CoachConsent, "Ask more staff"): the academy asks a staff member to say
+     * whether their profile may be shown on its website. Ids only; the member answers in the app
+     * (My profile, Website profile), and only they can say yes.
+     */
+    website_profile_asked: { askId: string };
+    /**
+     * Sites revamp (board QuotePermission): a guardian answered the academy's request to quote
+     * them, or took their yes back. To the member who asked; ids and the answer word only.
+     */
+    website_quote_answered: { askId: string; answer: "yes" | "no" | "withdrawn" };
+    /**
+     * Video analysis settled for the coach who started it: ready for review, or could not finish.
+     * Ids only; the copy names no child, team, opponent or error.
+     */
+    video_analysis_ready: { matchId: string; fixtureId: string };
+    video_analysis_failed: { matchId: string; fixtureId: string };
+    /**
+     * Staff official photos (ACA-1470): a photo waits for review (to every `staff.photos.review`
+     * holder but the person who added it), or the person's own photo was approved or not. Ids
+     * only: never the image, a file id, a link or another person's name; the reason for a "not
+     * approved" is read on the person's own profile, never in the notice.
+     */
+    staff_photo_waiting: { staffId: string };
+    staff_photo_approved: { staffId: string };
+    staff_photo_rejected: { staffId: string };
   };
   safeguarding: {
     pickup_notice: {
@@ -593,8 +625,11 @@ export interface NotificationPayloads {
     new_sign_in: { device: string; at: Iso };
     password_changed: { at: Iso };
     access_changed: { summary: string };
-    /** The academy's 15-day trial reached day 10 or 14 (to `settings.billing.manage` holders). */
-    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso };
+    /**
+     * The academy's trial (`trialDays` long, 15 by default) reached day 10 or 14 (to
+     * `settings.billing.manage` holders).
+     */
+    trial_reminder: { day: number; daysLeft: number; trialEndsAt: Iso; trialDays: number };
     /**
      * The Academorix subscription stayed unpaid: the academy turned read-only for staff, or was
      * suspended (row 2.71, D-10; to `settings.billing.manage` holders). Paying restores it.
@@ -602,8 +637,16 @@ export interface NotificationPayloads {
     subscription_unpaid: { stage: "read_only" | "suspended"; unpaidSince: Iso };
     /** A BYO messaging provider refused the academy's credentials; the channel is paused (048 7.7). */
     provider_paused: { channel: string; provider: string };
-    /** An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62). */
-    file_quarantined: { fileId: string; purpose: string; verdict: "infected" | "unscannable" };
+    /**
+     * An upload failed the virus scan (or couldn't be scanned) and was quarantined (S.62).
+     * `reason: "no_scanner"`: it waited where no scanner is configured and was refused (ACA-2222).
+     */
+    file_quarantined: {
+      fileId: string;
+      purpose: string;
+      verdict: "infected" | "unscannable";
+      reason?: "no_scanner";
+    };
     /** An Academorix operator replied to the member's support request (row 2.50); no body. */
     support_ticket_replied: { ticketId: string };
     /** The 15-day trial ended without a plan: the academy is read-only until one is chosen. */
@@ -612,7 +655,18 @@ export interface NotificationPayloads {
     subscription_payment_failed: { failedAt: Iso };
     /** An Academorix operator changed the academy's account (trial, plan, credit, go-live). */
     operator_action: {
-      action: "trial_extended" | "plan_changed" | "credit_applied" | "went_live";
+      action:
+        | "trial_extended"
+        | "plan_changed"
+        | "credit_applied"
+        | "went_live"
+        // ACA-2165: a person at Academorix decided a requirement (approved / asked for changes).
+        | "requirement_approved"
+        | "requirement_changes"
+        // ACA-2135: a founding academy's free months end; `trialEndsAt` is the first charge.
+        | "founding_first_charge";
+      /** The requirement key (`trade_licence` …) for the two requirement actions; never the reviewer's reason. */
+      requirement?: string;
       plan?: string;
       trialEndsAt?: Iso;
       amountMinor?: number;
@@ -628,6 +682,12 @@ export interface NotificationPayloads {
     invite_expiring: { role: string; expiresAt: Iso };
     /** Someone was added to or removed from the organization. */
     organization_member_changed: { change: "added" | "removed"; role?: string };
+    /**
+     * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
+     * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
+     * reason.
+     */
+    requirement_requested: { requirementId: string; kind: string };
     /**
      * Academorix AI (ADR 0038, `ai.credits.tokenPriced`): the academy used 80% of this month's AI
      * credits. To owners / admins who can edit academy settings or billing; in-app and email,
@@ -811,6 +871,34 @@ export const STAFF_PUSH_COPY: Record<StaffNotificationKind, { title: string; bod
     body: "A player card has a suggestion to review.",
   },
   message_reported: { title: "Message reported", body: "A message was reported for review." },
+  website_profile_asked: {
+    title: "Website profile",
+    body: "The academy asks whether your profile can be shown on its website.",
+  },
+  website_quote_answered: {
+    title: "Website quote",
+    body: "A guardian answered your request to quote them on the website.",
+  },
+  video_analysis_ready: {
+    title: "Video analysis ready",
+    body: "A match analysis is ready for your review.",
+  },
+  video_analysis_failed: {
+    title: "Video analysis not finished",
+    body: "The analysis could not finish. Open the match to try again.",
+  },
+  staff_photo_waiting: {
+    title: "Staff photo to review",
+    body: "A staff photo is waiting for your review.",
+  },
+  staff_photo_approved: {
+    title: "Staff photo approved",
+    body: "Your official staff photo was approved.",
+  },
+  staff_photo_rejected: {
+    title: "Staff photo not approved",
+    body: "Your official staff photo was not approved. Open your profile to see why and add another.",
+  },
 };
 
 /** One staff push per recipient (recipients resolved server-side from grants in the record's scope). */
@@ -1274,6 +1362,10 @@ export interface Notification {
   data: Record<string, string | number | boolean | null | undefined>;
   /** "Let AI draft this" (in-app only; present only while the server allows it). */
   ai?: AiHint | null;
+  /** The kind asks this person to act (`NEEDS_YOU`, R1-08); set by the server on every item. */
+  needsYou?: boolean;
+  /** When the kind has one: the time by which to act (a date-only field is the end of that day, UTC). */
+  deadline?: Iso | null;
 }
 
 export type InboxFolder = "unread" | "read" | "archived" | "all";
@@ -1489,6 +1581,14 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: "/notifications",
     console: "/development/performance",
   }),
+  "staff.video_analysis_ready": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
+  "staff.video_analysis_failed": (d) => ({
+    mobile: `/match/${s(d.fixtureId)}/video-results`,
+    console: `/competition/video/${s(d.fixtureId)}`,
+  }),
   "announcements.announcement": () => ({ mobile: "/announcements", console: "/announcements" }),
   "messages.message": (d) => ({
     mobile: `/messages/${s(d.threadId)}`,
@@ -1544,6 +1644,10 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
   "account.job_finished": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.job_failed": (d) => ({ mobile: "/notifications", console: jobLink(d.link) }),
   "account.file_quarantined": () => ({ mobile: "/notifications", console: "/settings/audit" }),
+  "account.requirement_requested": () => ({
+    mobile: "/notifications",
+    console: "/settings/requirements",
+  }),
   // Marketing (048): the preference link every promotional push / in-app message carries (6.2).
   "marketing.promotion": () => ({
     mobile: "/notifications/preferences",
@@ -1572,12 +1676,45 @@ export const DEEP_LINKS: Partial<Record<`${NotificationCategory}.${string}`, Lin
     mobile: `/staff/incident/${s(d.incidentId)}`,
     console: "/health/incidents",
   }),
+  // Sites revamp: the staff member's own Website profile answers the ask. The app's root route
+  // (not under /staff), so a coach who holds no staff persona opens it too; the console's own
+  // profile page holds the same switch.
+  "staff.website_profile_asked": () => ({
+    mobile: "/website-profile",
+    console: "/settings/profile",
+  }),
+  // The editor's quotes section shows each quote's permission; the inbox is enough on a phone.
+  "staff.website_quote_answered": () => ({ mobile: "/notifications", console: "/website" }),
+  // Staff official photos (ACA-1470): reviewers open the Photos queue in the console; the person
+  // whose photo was decided opens their own official-photo screen (a root route, any persona).
+  "staff.staff_photo_waiting": () => ({
+    mobile: "/notifications",
+    console: "/settings/users?tab=photos",
+  }),
+  "staff.staff_photo_approved": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  "staff.staff_photo_rejected": () => ({ mobile: "/official-photo", console: "/settings/profile" }),
+  // The guardian answers the ask in the app (yes with a name choice, or no).
+  "documents.quote_permission_asked": (d) => ({
+    mobile: `/website-quote/${s(d.askId)}`,
+    console: "/notifications",
+  }),
 };
 
 /** The persona whose screens a notification's mobile link opens; null = any persona. */
-export function notificationPersona(category: NotificationCategory): "staff" | null {
+export function notificationPersona(category: NotificationCategory, kind?: string): "staff" | null {
+  // A video analysis notice goes to the coach who started it, who may hold no staff persona: the
+  // route is a top-level screen, so the tap stays in the persona the person is in.
+  if (kind !== undefined && PERSONA_FREE_STAFF_KINDS.includes(kind)) return null;
   return category === "staff" ? "staff" : null;
 }
+
+const PERSONA_FREE_STAFF_KINDS: readonly string[] = [
+  "video_analysis_ready",
+  "video_analysis_failed",
+  // The person's own photo screen is a root route: any persona opens it.
+  "staff_photo_approved",
+  "staff_photo_rejected",
+];
 
 export function deepLinkFor(n: {
   category: NotificationCategory;
@@ -1613,6 +1750,246 @@ export function inlineActionsFor(n: {
   }
   return [];
 }
+
+// ───────────────────────────── "needs you" (console Activity, R1-08) ─────────────────────────────
+
+/**
+ * Does a notice of this kind wait on the person? `true`: it asks them to act (an answer, a
+ * decision, a document, a fix). `{ deadline }`: the same, and `data[deadline]` (an ISO time or a
+ * `YYYY-MM-DD` day) is the time limit. `false`: news only (the console's Updates tab, never
+ * counted). Reviewed table: a new kind in `NotificationPayloads` fails the typecheck until it
+ * chooses. Nothing here is acted on from the list by a swipe or a key: acting opens the item.
+ */
+export type NeedsYouRule = boolean | { deadline: string };
+
+export const NEEDS_YOU: {
+  [C in NotificationCategory]: Record<keyof NotificationPayloads[C] & string, NeedsYouRule>;
+} = {
+  schedule: {
+    session_created: false,
+    session_changed: true, // the family answers Going / Can't go
+    session_cancelled: false,
+    fixture_result: false,
+    coach_session_reminder: false,
+    session_waitlist_offer: { deadline: "offerExpiresAt" },
+    booking_changed: false,
+    fixture_moved: false,
+    private_session_update: false,
+    booking_confirmed: false,
+    booking_cancelled: false,
+    ai_brief_ready: true, // an Assistant draft waits for review
+    ai_weekly_ready: true,
+    ai_term_drafts_ready: true,
+    match_goal: false,
+    match_goal_own_child: false,
+    match_full_time: false,
+  },
+  rsvp: { rsvp_reminder: { deadline: "respondBy" }, rsvp_summary: false },
+  attendance: {
+    marked_absent: false,
+    marked_late: false,
+    checked_in: false,
+    register_rejected: true,
+    absence_streak: false,
+    session_update: false,
+  },
+  progress: {
+    match_injury_flag: false,
+    match_report_ready: false,
+    story_posted: false,
+    assessment_published: false,
+    goal_updated: false,
+    note_shared: false,
+    highlight_reel_ready: false,
+    report_ready: false,
+    award_issued: false,
+    wearable_reconnect: true,
+    return_to_play_update: false,
+    injury_status: false,
+  },
+  payments: {
+    invoice_issued: { deadline: "dueOn" },
+    payment_due: { deadline: "dueOn" },
+    payment_failed: true,
+    payment_received: false,
+    refund_issued: false,
+    refund_requested: true, // the academy decides
+    refund_decided: false,
+    refund_failed: true,
+    wallet_credit_added: false,
+    session_units_expiring: false,
+    session_units_low: false,
+    session_allowance_renewed: false,
+    extra_session_approval: true,
+    extra_session_charged: false,
+    order_updated: false,
+    return_updated: false,
+    case_updated: false,
+    dispute_opened: { deadline: "dueBy" },
+    invoice_voided: false,
+    plan_cancelled: false,
+    membership_paused: false,
+    membership_suspended: true,
+  },
+  announcements: {
+    announcement: false,
+    place_offer: { deadline: "expiresAt" },
+    registration_decided: false,
+    transfer_update: false,
+    family_invite: false,
+  },
+  documents: {
+    document_expiring: { deadline: "expiresOn" },
+    clearance_expiring: { deadline: "expiresOn" },
+    document_rejected: true,
+    signature_requested: { deadline: "dueOn" },
+    document_update: false,
+    quote_permission_asked: true, // the academy asks: say yes, choose the name, or say no
+  },
+  messages: { message: false, mention: false },
+  community: {
+    post_published: false,
+    story_published: false,
+    live_started: false,
+    comment_on_post: false,
+    reply_to_comment: false,
+    post_held: true,
+    post_approved: false,
+    post_removed: false,
+    consent_withdrawn: true,
+    moderation_needed: true,
+    safety_review: true,
+    readiness_missing: true,
+    external_consent_withdrawn: true,
+    external_take_down: true,
+  },
+  staff: {
+    approval_requested: true,
+    expense_submitted: true,
+    registration_submitted: true,
+    clearance_due: true,
+    incident_reported_staff: true,
+    approval_decided: false,
+    expense_decided: false,
+    expense_paid: false,
+    card_suggestion_proposed: true,
+    message_reported: true,
+    website_profile_asked: true, // the academy asks the member to show their profile
+    website_quote_answered: false,
+    video_analysis_ready: false,
+    video_analysis_failed: true, // Retry or delete the upload
+    staff_photo_waiting: true, // Approve or reject
+    staff_photo_approved: false,
+    staff_photo_rejected: true, // Add another photo
+  },
+  safeguarding: {
+    pickup_notice: true, // Acknowledge
+    incident_reported: true,
+    concern_update: false,
+    welfare_check: true,
+    pickup_blocked: true,
+    late_pickup: true,
+    emergency_alert: true,
+    concern_raised: true,
+  },
+  account: {
+    new_sign_in: false,
+    password_changed: false,
+    access_changed: true, // a credential lapses: renew it
+    trial_reminder: { deadline: "trialEndsAt" },
+    subscription_unpaid: true,
+    provider_paused: true,
+    file_quarantined: true,
+    support_ticket_replied: false,
+    trial_ended: true,
+    subscription_payment_failed: true,
+    operator_action: false,
+    closure_update: false,
+    role_changed: false,
+    invite_accepted: false,
+    invite_expiring: { deadline: "expiresAt" },
+    organization_member_changed: false,
+    requirement_requested: true, // send the document the academy was asked for
+    ai_credits_low: false,
+    ai_credits_used_up: false,
+    ai_video_low: false,
+    ai_video_used_up: false,
+    no_safeguarding_lead: true,
+  },
+  marketing: { promotion: false },
+};
+
+/** The rule for a stored notice; a kind outside the typed table (digest, legacy) is news. */
+export function needsYouRule(category: string, kind: string): NeedsYouRule {
+  const rules = (NEEDS_YOU as Record<string, Record<string, NeedsYouRule> | undefined>)[category];
+  return rules?.[kind] ?? false;
+}
+
+/** Whether a stored notice waits on the person. */
+export const needsYou = (category: string, kind: string): boolean =>
+  needsYouRule(category, kind) !== false;
+
+/** How far `timeZone` is ahead of UTC at the instant `ms`, in minutes (0 for an unknown zone). */
+function zoneOffsetMinutes(ms: number, timeZone: string): number {
+  try {
+    const parts = new Intl.DateTimeFormat("en-US", {
+      timeZone,
+      hourCycle: "h23",
+      year: "numeric",
+      month: "2-digit",
+      day: "2-digit",
+      hour: "2-digit",
+      minute: "2-digit",
+      second: "2-digit",
+    }).formatToParts(new Date(ms));
+    const n = (t: string) => Number(parts.find((p) => p.type === t)?.value ?? 0);
+    const asUtc = Date.UTC(
+      n("year"),
+      n("month") - 1,
+      n("day"),
+      n("hour"),
+      n("minute"),
+      n("second"),
+    );
+    return Math.round((asUtc - Math.floor(ms / 1000) * 1000) / 60_000);
+  } catch {
+    return 0;
+  }
+}
+
+/** The last millisecond of `day` (YYYY-MM-DD) in `timeZone`, as epoch ms. */
+export function endOfDayIn(day: string, timeZone: string): number {
+  const utcEnd = Date.parse(`${day}T23:59:59.999Z`);
+  // The zone's offset at that wall time; a second pass settles a day that changes offset (DST).
+  const first = utcEnd - zoneOffsetMinutes(utcEnd, timeZone) * 60_000;
+  return utcEnd - zoneOffsetMinutes(first, timeZone) * 60_000;
+}
+
+/**
+ * The notice's time limit as an ISO time, or null. A bare day means the end of that day in the
+ * ACADEMY's time zone (`timeZone`; UTC when none is known), not in UTC: a deadline "on the 21st"
+ * in Dubai ends at 23:59 Dubai time.
+ */
+export function needsYouDeadline(
+  category: string,
+  kind: string,
+  data: Record<string, unknown>,
+  timeZone = "UTC",
+): string | null {
+  const rule = needsYouRule(category, kind);
+  if (typeof rule !== "object") return null;
+  const v = data[rule.deadline];
+  if (typeof v !== "string" || v === "") return null;
+  const t = /^\d{4}-\d{2}-\d{2}$/.test(v) ? endOfDayIn(v, timeZone) : Date.parse(v);
+  return Number.isNaN(t) ? null : new Date(t).toISOString();
+}
+
+/** Every `category.kind` that needs the person (for the server's count query). */
+export const NEEDS_YOU_KEYS: readonly string[] = Object.entries(NEEDS_YOU).flatMap(([c, kinds]) =>
+  Object.entries(kinds as Record<string, NeedsYouRule>)
+    .filter(([, rule]) => rule !== false)
+    .map(([k]) => `${c}.${k}`),
+);
 
 /** Materialise the inbox row for an intent (in-app is the record of truth). */
 export function toNotification(intent: NotificationIntent, id: string): Notification {

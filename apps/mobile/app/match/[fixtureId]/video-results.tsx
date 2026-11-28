@@ -13,6 +13,7 @@ import { Text, View } from "react-native";
 import { AiMark } from "@/components/ui/ai-mark";
 import { IdentityReview } from "@/components/video/identity-review";
 import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
 import { QueryState, Screen } from "@/components/ui/screen";
@@ -60,7 +61,7 @@ export default function VideoResultsScreen() {
       </Screen>
     );
   return (
-    <QueryState query={matches}>
+    <QueryState query={matches} title={t("mobile.queryState.title.videoStats")}>
       {(list) => {
         const m = list[0];
         if (!m || (m.status !== "review" && m.status !== "approved"))
@@ -116,7 +117,7 @@ function Results({
   const statsFlag = useFlag("video.analysis.playerStats") === true;
   const momentOnly = momentFlag && !statsFlag;
   return (
-    <QueryState query={q}>
+    <QueryState query={q} title={t("mobile.queryState.title.videoStats")}>
       {(d) => {
         const ours = d.identities.filter((x) => x.ours && x.role !== "referee");
         return (
@@ -133,6 +134,8 @@ function Results({
               }}
             />
             <MatchHeader fixtureId={fixtureId} />
+            {/* Every number and moment on this screen comes from the run the server marked. */}
+            <SampleResultNotice sample={d.sample} />
             {reviewing ? (
               <IdentityReview
                 fixtureId={fixtureId}

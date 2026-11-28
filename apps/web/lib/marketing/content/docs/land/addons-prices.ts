@@ -20,7 +20,7 @@ import {
   VIDEO_PACKS,
   type AcademyPlanId,
   type AddOnId,
-} from "@academorix/domain";
+} from "../../../plan-facts";
 
 import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
@@ -137,9 +137,9 @@ function needsLine(id: AddOnId | null, fallback: string): string {
  * Add-ons the owner said are Live (2026-11-16: "every add-on is day one": own domain, white label,
  * own email sender, own WhatsApp number, SMS sender, branded store app, video analysis, payroll and
  * WPS, e-signatures, developer API, live streaming, ads connector, background check, Showcase
- * studio, Shop and Workforce). The price book (`launchState` "soon") is the build lane's and is not
- * edited here, so the site's own status record carries the decision: this list is its build-time
- * copy, and the Ops status chips `/pricing/add-ons/<slug>` (seeded Live by
+ * studio, Shop and Workforce). The price book now says `live` for every add-on it holds (ACA-1542);
+ * video analysis, Showcase studio, Shop and Workforce are not in it, so this list stays their
+ * build-time copy, and the Ops status chips `/pricing/add-ons/<slug>` (seeded Live by
  * `services/platform/website/migrations/5_*`) are the same record read at run time
  * (`lib/website/status.ts`, `applyAddOnStatuses`). Delete a slug here once the price book says
  * `live` for it: the two then agree on their own.

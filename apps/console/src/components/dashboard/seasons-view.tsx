@@ -1,3 +1,4 @@
+import { PageState } from "@/components/platform/page-states";
 import type { SeasonStatus } from "@academorix/domain";
 import { useUpdate, type HttpError } from "@refinedev/core";
 import { useMemo } from "react";
@@ -18,7 +19,7 @@ import {
 import { formatDate } from "./format";
 import { useSeasonList } from "./refine";
 import { RegistrationChip, SeasonChip, ViewOnlyNote } from "./structure-kit";
-import { ErrorNote, RowsSkeleton } from "./ui";
+import { SeasonTimeline } from "./settings-r178/season-timeline";
 
 type SeasonRow = NonNullable<ReturnType<typeof useSeasonList>["data"]>["seasons"][number];
 
@@ -165,56 +166,70 @@ export function SeasonsView() {
         status="live"
         title={t("console.seasons.title")}
       />
-      {q.isError ? (
-        <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
-      ) : !data ? (
-        <RowsSkeleton label={t("console.common.loading.seasons")} rows={5} />
-      ) : (
-        <>
-          <ResourceKpis
-            items={[
-              { id: "total", label: t("console.seasons.kpi.total"), value: (r) => r.length },
-              {
-                id: "active",
-                label: t("console.seasons.kpi.active"),
-                value: (r) => r.filter((x) => x.season.status === "active").length,
-              },
-              {
-                id: "upcoming",
-                label: t("console.seasons.kpi.upcoming"),
-                value: (r) => r.filter((x) => x.season.status === "upcoming").length,
-              },
-              {
-                id: "open",
-                label: t("console.seasons.kpi.registrationOpen"),
-                value: (r) => r.filter((x) => x.registration === "open").length,
-              },
-              {
-                id: "full",
-                label: t("console.seasons.kpi.registrationFull"),
-                warn: "warning",
-                value: (r) => r.filter((x) => x.registration === "full").length,
-              },
-            ]}
-            label={t("console.seasons.kpi.label")}
-            rows={resource.rows}
-          />
-          <ResourceTable
-            ariaLabel={t("console.seasons.title")}
-            bulkActions={bulkActions}
-            columns={columns}
-            csvFilename="seasons"
-            empty={{
-              title: t("console.seasons.noSeasonsYet"),
-              description: t("console.seasons.createTheFirstSeasonTo"),
-            }}
-            displayId={(r) => r.season.id}
-            getRowId={(r) => r.season.id}
-            resource={resource}
-            onView={(r) => void navigate(`/academy/seasons/${r.season.id}`)}
-          />
-        </>
-      )}
+      <PageState
+        error={q.error}
+        isPending={!data}
+        label={t("console.common.loading.seasons")}
+        onRetry={() => void q.refetch()}
+        rows={5}
+      >
+        {data ? (
+          <>
+            <ResourceKpis
+              items={[
+                { id: "total", label: t("console.seasons.kpi.total"), value: (r) => r.length },
+                {
+                  id: "active",
+                  label: t("console.seasons.kpi.active"),
+                  value: (r) => r.filter((x) => x.season.status === "active").length,
+                },
+                {
+                  id: "upcoming",
+                  label: t("console.seasons.kpi.upcoming"),
+                  value: (r) => r.filter((x) => x.season.status === "upcoming").length,
+                },
+                {
+                  id: "open",
+                  label: t("console.seasons.kpi.registrationOpen"),
+                  value: (r) => r.filter((x) => x.registration === "open").length,
+                },
+                {
+                  id: "full",
+                  label: t("console.seasons.kpi.registrationFull"),
+                  warn: "warning",
+                  value: (r) => r.filter((x) => x.registration === "full").length,
+                },
+              ]}
+              label={t("console.seasons.kpi.label")}
+              rows={resource.rows}
+            />
+            <SeasonTimeline
+              rows={data.seasons.map((r) => ({
+                id: r.season.id,
+                name: r.season.name,
+                status: r.season.status,
+                startsOn: r.season.startsOn,
+                endsOn: r.season.endsOn,
+                organizationName: r.organizationName,
+              }))}
+            />
+            <ResourceTable
+              ariaLabel={t("console.seasons.title")}
+              bulkActions={bulkActions}
+              columns={columns}
+              csvFilename="seasons"
+              empty={{
+                title: t("console.seasons.noSeasonsYet"),
+                description: t("console.seasons.createTheFirstSeasonTo"),
+              }}
+              displayId={(r) => r.season.id}
+              getRowId={(r) => r.season.id}
+              resource={resource}
+              onView={(r) => void navigate(`/academy/seasons/${r.season.id}`)}
+            />
+          </>
+        ) : null}
+      </PageState>
     </div>
   );
 }

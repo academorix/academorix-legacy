@@ -162,7 +162,7 @@ export function organizationLd(o: {
   id?: string;
   /** The registered company behind the brand. */
   legalName?: string;
-  address?: { addressLocality: string; addressCountry: string };
+  address?: { addressLocality?: string; addressCountry: string };
   /** ISO 3166-1 alpha-2 countries the product is sold in. */
   areaServed?: readonly string[];
   /**

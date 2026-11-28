@@ -225,6 +225,12 @@ export const STRINGS: Record<string, string> = {
   "Billing period": "Период оплаты",
   Currency: "Валюта",
   Language: "Язык",
+  "Language: {language}": "Язык: {language}",
+  "Search languages": "Найти язык",
+  "No matches": "Ничего не найдено",
+  Suggested: "Рекомендуемые",
+  "All languages": "Все языки",
+  selected: "выбрано",
   "US dollar": "Доллар США",
   "Saudi riyal": "Саудовский риял",
   "UAE dirham": "Дирхам ОАЭ",
@@ -419,6 +425,8 @@ export const STRINGS: Record<string, string> = {
   Results: "Результаты",
   "More in {hub}": "Ещё в разделе «{hub}»",
   "(opens in a new tab)": "(откроется в новой вкладке)",
+  "© {year} Figentra Technologies FZ-LLC. All rights reserved.":
+    "© {year} Figentra Technologies FZ-LLC. Все права защищены.",
   "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
     "Academorix — бренд компании Figentra Technologies FZ-LLC, ОАЭ.",
   "Your devices": "Ваши устройства",

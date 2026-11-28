@@ -1,4 +1,5 @@
 import { notify } from "@/components/platform/notify";
+import { RichTextEditor } from "@/components/platform/rich-text";
 import type { AudienceOptions } from "@academorix/api";
 import {
   useAdminAudienceOptions,
@@ -15,7 +16,9 @@ import { Persons } from "@gravity-ui/icons";
 import type { Translate } from "@academorix/i18n";
 import type { AcademorixMessageKey } from "@academorix/i18n/definitions";
 import { Chip } from "@heroui/react";
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
+
+import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 
 import { useT } from "@/lib/i18n";
 
@@ -24,16 +27,24 @@ import type { StepRenderProps } from "../flows/types";
 import { fieldHelp } from "../help/registry";
 import {
   cleanTranslations,
-  includedLocales,
   translationStatus,
   type TranslationDraft,
 } from "./announcement-translations";
+import {
+  clearAnnouncementHandOff,
+  peekAnnouncementHandOff,
+  type AnnouncementPrefill,
+} from "./announcement-handoff";
 
 /*
  * /announcements/new — "Send announcement", a focus CreateFlow:
  *   Audience (scope / team / persona, live recipient count) → Channels → Content →
  *   Schedule → Review. Recipients' own preferences and quiet hours still apply per person;
  *   in-app is always included.
+ * "Use" under an assistant message draft (ACA-2434) opens it prefilled from the hand-off
+ * (announcement-handoff.ts): the title, body, audience and channels the AI suggested, labelled
+ * as an AI draft until the person changes the text. It never restores an older local draft over
+ * it, and nothing is sent until the person presses Send.
  */
 
 export interface AnnouncementFlowValues extends FlowValues {
@@ -60,6 +71,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
   const t = useT();
   const audience = useMemo(
     () => audienceOf(values),
+    // oxlint-disable-next-line react-hooks/exhaustive-deps, react/memo-dependencies -- only the three audience fields matter: an edit to the message keeps the same audience (and its count query)
     [values.personas, values.scopeIds, values.teamIds],
   ); // eslint-disable-line react-hooks/exhaustive-deps
   const q = useAudiencePreview(audience);
@@ -67,7 +79,7 @@ function AudienceCount({ values }: { values: AnnouncementFlowValues }) {
   return (
     <div
       aria-live="polite"
-      className="mt-4 flex items-start gap-3 rounded-md border border-separator bg-surface-secondary p-3"
+      className="mt-4 flex items-start gap-3 rounded-surface border border-separator bg-surface p-3"
     >
       <Persons aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
       <div className="min-w-0 type-small">
@@ -126,10 +138,16 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
   return (
     <div>
       {/* Tab selector */}
-      <div className="mb-4 flex gap-2">
+      <div
+        aria-label={t("console.ops.notifications.announce.translation.hint")}
+        className="mb-4 flex gap-2"
+        role="tablist"
+      >
         <button
+          aria-selected={tab === "default"}
+          role="tab"
           type="button"
-          className={`rounded-toolbar px-3 py-2 type-small font-medium transition-colors ${
+          className={`rounded-control px-3 py-2 type-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus active:opacity-80 ${
             tab === "default"
               ? "bg-accent text-on-accent"
               : "bg-surface-secondary text-muted hover:bg-surface"
@@ -143,8 +161,10 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
           return (
             <button
               key={locale}
+              aria-selected={tab === locale}
+              role="tab"
               type="button"
-              className={`flex items-center gap-2 rounded-toolbar px-3 py-2 type-small font-medium transition-colors ${
+              className={`flex items-center gap-2 rounded-control px-3 py-2 type-small font-medium transition-colors focus-visible:outline-2 focus-visible:outline-focus active:opacity-80 ${
                 tab === locale
                   ? "bg-accent text-on-accent"
                   : "bg-surface-secondary text-muted hover:bg-surface"
@@ -177,7 +197,7 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             </label>
             <input
               type="text"
-              className="w-full rounded-md border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
+              className="w-full rounded-control border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
               value={values.translations[tab].title}
               onChange={(e) => set(`translations.${tab}.title` as const, e.target.value)}
               placeholder={tab === "ar" ? "العنوان بالعربية" : "Заголовок на русском"}
@@ -185,19 +205,17 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
             />
           </div>
           {/* Body field */}
-          <div>
-            <label className="mb-2 block type-small font-medium">
-              {t("console.ops.notifications.announce.message")}
-            </label>
-            <textarea
-              className="w-full rounded-md border border-separator bg-surface px-3 py-2 type-small focus:border-mark focus:outline-none"
-              rows={5}
-              value={values.translations[tab].body}
-              onChange={(e) => set(`translations.${tab}.body` as const, e.target.value)}
-              placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
-              maxLength={4000}
-            />
-          </div>
+          <RichTextEditor
+            capabilities={{ tokens: false, mentions: false }}
+            dir={tab === "ar" ? "rtl" : "ltr"}
+            label={t("console.ops.notifications.announce.message")}
+            lang={tab}
+            limit={{ kind: "characters", max: 4000, hard: true }}
+            placeholder={tab === "ar" ? "الرسالة بالعربية" : "Сообщение на русском"}
+            rows={5}
+            value={values.translations[tab].body}
+            onChange={(v) => set(`translations.${tab}.body` as const, v)}
+          />
           {/* Hint */}
           <p className="type-small text-muted">
             {t("console.ops.notifications.announce.translation.hint")}
@@ -208,7 +226,10 @@ function TranslationsStep({ values, set }: StepRenderProps<AnnouncementFlowValue
   );
 }
 
-export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
+export const buildAnnouncementSendFlow = (
+  t: Translate<AcademorixMessageKey>,
+  prefill: AnnouncementPrefill | null = null,
+) =>
   defineCreateFlow<AnnouncementFlowValues, AudienceOptions>({
     id: "m10.announcement.send",
     resource: "announcements",
@@ -218,14 +239,16 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
     description: t("console.ops.notifications.announce.description"),
     submitLabel: t("console.ops.notifications.announce.title"),
     review: true,
+    // An AI draft starts the composer afresh: no older local draft is restored over it.
+    ...(prefill ? { draft: false } : {}),
     initialValues: () => ({
-      personas: ["guardian"],
+      personas: prefill?.personas ?? ["guardian"],
       scopeIds: [],
       teamIds: [],
-      push: true,
-      email: true,
-      title: "",
-      body: "",
+      push: prefill?.push ?? true,
+      email: prefill?.email ?? true,
+      title: prefill?.title ?? "",
+      body: prefill?.body ?? "",
       pinned: false,
       when: "now",
       sendAt: localInputValue(new Date(Date.now() + 60 * 60_000)),
@@ -330,7 +353,15 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
           }
           return errors;
         },
-        render: (p) => <TranslationsStep {...p} />,
+        render: (p) => (
+          <>
+            {/* The AI draft label stays until the person changes the text (ui.md, AI point 6). */}
+            {prefill && p.values.title === prefill.title && p.values.body === prefill.body ? (
+              <AiDraftLabel className="mb-3" />
+            ) : null}
+            <TranslationsStep {...p} />
+          </>
+        ),
       },
       {
         id: "schedule",
@@ -364,7 +395,10 @@ export const buildAnnouncementSendFlow = (t: Translate<AcademorixMessageKey>) =>
 
 export function SendAnnouncementRoute() {
   const t = useT();
-  const flow = useMemo(() => buildAnnouncementSendFlow(t), [t]);
+  // The assistant's draft, read once when the composer opens (then forgotten).
+  const [prefill] = useState(() => peekAnnouncementHandOff());
+  useEffect(() => clearAnnouncementHandOff(), []);
+  const flow = useMemo(() => buildAnnouncementSendFlow(t, prefill), [t, prefill]);
   const options = useAdminAudienceOptions();
   const send = useSendAnnouncement();
   return (

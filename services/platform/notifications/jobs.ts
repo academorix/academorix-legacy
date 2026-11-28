@@ -49,6 +49,8 @@ import { workflows } from "./workflows";
  *                                         day — the notification centre's "Running" group and the
  *                                         jobs centre
  *   POST /notifications/jobs/:id/retry    run a failed queued job again from its checkpoint (V2)
+ *   POST /notifications/jobs/:id/discard  delete a failed queued job's stored input now (ACA-2467):
+ *                                         the job can no longer be retried; same rule as retry
  *   startBackgroundJob   (internal)       a service queued long work for the calling member; with
  *                                         a `dedupeKey` / `lockKey` it is refused while a job with
  *                                         the same key runs (V3) and answers that job instead
@@ -218,12 +220,22 @@ interface StartJobRequest {
   dedupeKey?: string | null;
   /** V3: the scope this job holds exclusively while it runs (same-kind jobs on one scope). */
   lockKey?: string | null;
+  /**
+   * The caller's idempotency key (a hash, see `jobIdempotencyKey`): the same key in an academy
+   * and kind answers the job it opened the first time, running or finished, and opens nothing.
+   * The key is matched WITHOUT the member: the sender must already have bound it to the caller
+   * (`jobIdempotencyKey` in lib/queued-jobs.ts hashes the user in); a raw key from two members of
+   * one academy would be one job.
+   */
+  idempotencyKey?: string | null;
 }
 
 interface StartJobResponse {
   /** The new job; on a conflict, the running job that holds the key (nothing new was opened). */
   jobId: string;
   conflict?: JobConflict;
+  /** True when `idempotencyKey` was seen before: `jobId` is the first job, nothing new was opened. */
+  replayed?: boolean;
 }
 
 export const startBackgroundJob = api(
@@ -241,11 +253,32 @@ export const startBackgroundJob = api(
         throw coded.invalidArgument("notifications_unknown_job_kind", "unknown job kind");
       const service = req.service ? jobKey(req.service) : null;
       const keys = { dedupeKey: jobKey(req.dedupeKey), lockKey: jobKey(req.lockKey) };
+      const idempotencyKey = jobKey(req.idempotencyKey);
       const now = new Date();
       const id = newPublicId("backgroundJob");
       const out = await withTenant(await getOrm(), a, async (em) => {
+        if (idempotencyKey) {
+          // Serialised per key, so two replays at once see one another's row (the unique index
+          // on (tenant, kind, idempotency key) is the backstop).
+          await em.execute("select pg_advisory_xact_lock(hashtextextended(?, 0))", [
+            `bgj:${a.tenantID}:i:${req.kind}:${idempotencyKey}`,
+          ]);
+          const first = await em.findOne(BackgroundJobRow, {
+            kind: req.kind,
+            idempotencyKey,
+          });
+          if (first) {
+            // The same key for a different request (another file) is a mistake, not a replay.
+            if (keys.dedupeKey && first.dedupeKey && first.dedupeKey !== keys.dedupeKey)
+              throw coded.failedPrecondition(
+                "notifications_idempotency_key_reused",
+                "this key was already used for a different request",
+              );
+            return { conflict: null, closed: [], row: first, replayed: true };
+          }
+        }
         const { holder, closed } = await holderOf(em, a.tenantID, keys, now);
-        if (holder) return { conflict: holder, closed, row: null };
+        if (holder) return { conflict: holder, closed, row: null, replayed: false };
         const row = em.create(BackgroundJobRow, {
           id,
           tenantId: a.tenantID,
@@ -267,9 +300,10 @@ export const startBackgroundJob = api(
           attempts: 1,
           dedupeKey: keys.dedupeKey,
           lockKey: keys.lockKey,
+          idempotencyKey,
         });
         await em.flush();
-        return { conflict: null, closed, row };
+        return { conflict: null, closed, row, replayed: false };
       });
       for (const r of out.closed) {
         await notifyFinished(a.tenantID, r, now);
@@ -282,8 +316,50 @@ export const startBackgroundJob = api(
           conflict: { reason: out.conflict.reason, jobId: r.id, own: r.userId === a.userID },
         };
       }
+      if (out.replayed) return { jobId: out.row!.id, replayed: true };
       await announceJob(a.tenantID, out.row!, "create");
       return { jobId: id };
+    }),
+);
+
+/**
+ * The job a caller's idempotency key opened, if any (a replay asks before it does any work).
+ * Read as the caller: another member's key, or another academy's, finds nothing.
+ */
+export const findJobByIdempotencyKey = api(
+  {
+    expose: false,
+    auth: true,
+    method: "POST",
+    path: "/internal/notifications/jobs/by-key",
+    tags: ["reads-as-caller"],
+  },
+  async (req: {
+    kind: BackgroundJobKind;
+    idempotencyKey: string;
+    /** The request's content key: a job that holds the same idempotency key for a different one is a conflict. */
+    dedupeKey?: string | null;
+  }): Promise<{
+    jobId: string | null;
+  }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      const key = jobKey(req.idempotencyKey);
+      if (!key || !isBackgroundJobKind(req.kind)) return { jobId: null };
+      const row = await withTenant(await getOrm(), a, (em) =>
+        em.findOne(BackgroundJobRow, {
+          kind: req.kind,
+          idempotencyKey: key,
+          userId: a.userID as never,
+        }),
+      );
+      const dedupe = jobKey(req.dedupeKey);
+      if (row && dedupe && row.dedupeKey && row.dedupeKey !== dedupe)
+        throw coded.failedPrecondition(
+          "notifications_idempotency_key_reused",
+          "this key was already used for a different request",
+        );
+      return { jobId: row?.id ?? null };
     }),
 );
 
@@ -305,6 +381,13 @@ interface UpdateJobRequest {
   attempt?: number;
   /** V2: false once the producer no longer keeps the input (a retry could not run). */
   resumable?: boolean;
+  /**
+   * Let go of the job's idempotency key (a job that could not even be queued, so the client's retry
+   * with the same key opens a new job instead of being answered with the dead one). Honoured only on
+   * the update that closes a running job as failed; on any other update it is ignored, so a live
+   * job's key can never be let go and a retry can never start a duplicate.
+   */
+  releaseIdempotencyKey?: boolean;
 }
 
 export const updateBackgroundJob = api(
@@ -352,6 +435,8 @@ export const updateBackgroundJob = api(
         if (running && req.link !== undefined) job.link = req.link?.slice(0, 300) ?? null;
         if (running && req.fileId !== undefined) job.fileId = req.fileId;
         if (req.resumable === false) job.resumable = false;
+        if (req.releaseIdempotencyKey === true && running && next.status === "failed")
+          job.idempotencyKey = null;
         // A heartbeat (no fields) only says the worker is alive.
         if (running) job.updatedAt = now;
         if (next.finished) job.finishedAt = now;
@@ -396,6 +481,8 @@ export const retryBackgroundJob = api(
           key: req.idempotencyKey,
         },
         async () => {
+          // idem-sweep: checked. The job is the caller's own (userId = caller), which never changes
+          // hands; the not-found is its existence.
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
             const job = await em.findOne(
@@ -457,6 +544,84 @@ export const retryBackgroundJob = api(
           });
           await announceJob(a.tenantID, out.job, "update");
           return toWire(out.job, now);
+        },
+      );
+    }),
+);
+
+interface DiscardJobRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+}
+
+/**
+ * Discard a failed queued job (ACA-2467): its service deletes the input and checkpoint it kept for
+ * "Try again" (an import's rows may hold athletes' and guardians' personal data), and the job
+ * can no longer be retried. The same rule as retry: only the member who started it, only while
+ * "Try again" is offered. The service is told through `background-job-resume` with `discard`
+ * (each producer already subscribes); the audit line carries the job id only.
+ */
+export const discardBackgroundJob = api(
+  { expose: true, auth: true, method: "POST", path: "/notifications/jobs/:id/discard" },
+  async (req: DiscardJobRequest): Promise<BackgroundJob> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("backgroundJob", req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "discardBackgroundJob",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          // idem-sweep: checked. The job is the caller's own (userId = caller), which never changes
+          // hands; the not-found is its existence.
+          const now = new Date();
+          const job = await withTenant(await getOrm(), a, async (em) => {
+            const row = await em.findOne(
+              BackgroundJobRow,
+              { id: req.id as never, userId: a.userID as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
+            if (!row) throw coded.notFound("notifications_job_not_found", "job not found");
+            const retryable = isRetryableJob(
+              {
+                status: row.status,
+                resumable: row.resumable,
+                attempts: row.attempts,
+                finishedAt: row.finishedAt ?? null,
+              },
+              now,
+            );
+            if (!retryable || !row.service)
+              throw coded.failedPrecondition(
+                "notifications_job_not_discardable",
+                "There is nothing kept for this job to discard.",
+              );
+            row.resumable = false;
+            row.updatedAt = now;
+            await em.flush();
+            return row;
+          });
+          await backgroundJobResume.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            jobId: job.id,
+            service: job.service!,
+            attempt: job.attempts,
+            discard: true,
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "background_job.discarded",
+            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "unknown",
+            target: { type: "background_job", id: job.id },
+            changes: [{ field: "resumable", before: true, after: false, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await announceJob(a.tenantID, job, "update");
+          return toWire(job, now);
         },
       );
     }),

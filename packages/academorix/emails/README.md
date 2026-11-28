@@ -31,14 +31,15 @@ open items) is `docs/EMAILS.md`; it also has the "how to add an email" steps.
 | `report-digest`    | academy    | scheduled report                                         | no        |
 | `lead-message`     | academy    | CRM message to a lead                                    | yes       |
 
-**Frame (brand kit, 2026-09-29):** paper page, night header band with a volt rule, a white sheet
-with a keyline, a ruled facts table, the volt button with the graphite keyline, and a footer on
-the paper ground. Academy mail carries the academy's crest (`academy.logoUrl`) and name in the band
-and ends "Powered by" + the Academorix wordmark; Academorix's own mail (`academy: null`) carries
-the wordmark in the band and the legal line in the footer. The wordmark PNGs are served by the
-marketing site from `apps/web/public/brand/email/` (`BRAND_EMAIL_ASSETS` in
-`components/layout.tsx`); they appear once that site is deployed. With no crest the band shows the
-name alone — the kit's labelled crest slot is never sent.
+**Frame (owner, 26 Nov 2026; `docs/EMAILS.md` "The design"):** one surface. On a phone it runs
+edge to edge (the inline default); from 600 px it is one centred card on the paper page
+(`components/frame.ts`). A compact header holds the sender's mark and name in one row with the
+slanted bars at the end edge, then the message, then a footer under a hairline. Academy mail
+carries the academy's crest (`academy.logoUrl`) and name and ends "Sent for <academy> by
+ACADEMORIX"; Academorix's own mail (`academy: null`) carries the app icon
+(`https://academorix.com/apple-touch-icon.png`, `ACADEMORIX_ICON` in `components/layout.tsx`)
+and "Academorix", and the legal line in the footer. With no crest the header shows the name
+alone; the kit's labelled crest slot is never sent.
 
 Mandatory templates replace "Manage notifications" with the reason they can't be turned off.
 Props are pre-formatted strings (money via `formatMoney`, times in the recipient's zone). Pass

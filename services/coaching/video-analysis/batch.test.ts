@@ -176,6 +176,8 @@ describe("runner flag left at fake (the default)", () => {
   it("never touches Batch", async () => {
     const { matchId, view } = await uploadedMatch(w.fixture2Id);
     expect(view.job).toMatchObject({ runner: "fake", status: "succeeded" });
+    // The demo engine's result is marked by the server (G-15): the apps label it "Sample result".
+    expect(view.sample).toBe(true);
     expect(fake.submitted).toHaveLength(0);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
   });
@@ -312,6 +314,10 @@ describe("batch runner", () => {
     expect(j.credits).toBe(0);
     const m = await video_analysis.videoMatch({ id: matchId }, as());
     expect(m.status).toBe("review");
+    // A real runner's result is not a sample, on every read of its output (G-15).
+    expect(m.sample).toBe(false);
+    expect((await video_analysis.matchIdentities({ id: matchId }, as())).sample).toBe(false);
+    expect((await video_analysis.videoEvents({ id: matchId }, as())).sample).toBe(false);
     const ids = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.count(VideoTrackIdentityRow, { matchId: matchId as never }),
     );

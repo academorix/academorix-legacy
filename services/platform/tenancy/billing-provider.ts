@@ -33,6 +33,15 @@ import { coded } from "../../lib/errors";
 const stripeSecretKey = secret("StripeSecretKey");
 const billingWebhookSecretValue = secret("StripeBillingWebhookSecret");
 
+/**
+ * ACA-2161: the one Idempotency-Key for an academy's Stripe Customer, whichever path creates it
+ * first (a checkout, or an Ops coupon on an academy that has never been to checkout): the same key
+ * returns the same Customer, so a retry or a race never leaves two.
+ */
+export function customerIdempotencyKey(tenantId: string): string {
+  return `billing-customer:${tenantId}`;
+}
+
 export interface ProviderSubscription {
   id: string;
   status: string;
@@ -77,12 +86,17 @@ export interface BillingProvider {
     amountMinor: number;
     currency: string;
   }): Promise<string>;
-  /** A Stripe Customer for the academy (academy name + our tenant id; no person's data). */
+  /**
+   * A Stripe Customer for the academy (academy name + our tenant id; no person's data). ACA-2161:
+   * the Idempotency-Key is the caller's (`customerIdempotencyKey`), so a retried checkout or Ops
+   * coupon returns the same Customer instead of creating a second one.
+   */
   createCustomer(p: {
     tenantId: string;
     name: string;
     priceBook: string;
     billingCountry: string | null;
+    idempotencyKey: string;
   }): Promise<string>;
   /** A hosted Checkout page that starts the subscription and collects the card. */
   checkout(p: {
@@ -107,6 +121,8 @@ export interface BillingProvider {
      * plan starts on the day it is bought and renews a year later (review, 2026-11-14).
      */
     anchorOnFirst?: boolean;
+    /** ACA-2135: an operator's coupon (`coupon()`) waiting for the first subscription; applied by Checkout. */
+    couponRef?: string | null;
     successUrl: string;
     cancelUrl: string;
     idempotencyKey: string;
@@ -148,6 +164,24 @@ export interface BillingProvider {
     description: string;
     idempotencyKey: string;
   }): Promise<string>;
+  /**
+   * ACA-2135: an operator's coupon (ops console, audited): `percentOff` off the subscription for
+   * `months` months (Stripe `duration: repeating`). Returns the coupon id; the same idempotency key
+   * returns the same coupon.
+   */
+  coupon(p: {
+    percentOff: number;
+    months: number;
+    name: string;
+    tenantId: string;
+    idempotencyKey: string;
+  }): Promise<string>;
+  /** ACA-2135: put a coupon on a running subscription (it replaces any discount it had). */
+  applyCoupon(p: {
+    subscriptionRef: string;
+    couponRef: string;
+    idempotencyKey: string;
+  }): Promise<void>;
   /**
    * A one-time Checkout payment for an AI top-up pack (row 20.32). `paid` is true when the
    * provider settled it at once (the fake); Stripe reports it by `checkout.session.completed`.
@@ -236,6 +270,10 @@ export const fakeBillingProvider: BillingProvider = {
   async credit(p) {
     return fakeId("cbtxn", p.idempotencyKey);
   },
+  async coupon(p) {
+    return fakeId("coupon", p.idempotencyKey);
+  },
+  async applyCoupon() {},
   async topUpCheckout(p) {
     return { url: p.successUrl, sessionRef: fakeId("cs", p.idempotencyKey), paid: true };
   },
@@ -336,6 +374,8 @@ export function checkoutSessionForm(p: CheckoutInput): Record<string, string | n
     "subscription_data[trial_end]": p.trialEnd
       ? Math.floor(p.trialEnd.getTime() / 1000)
       : undefined,
+    // ACA-2135: an operator's coupon waiting for the first subscription.
+    "discounts[0][coupon]": p.couponRef ?? undefined,
     // Monthly plans without a trial only. No note above the pay button: Checkout's `custom_text`
     // is one fixed string, while the page picks its language from the browser, so the console
     // says it in the academy's language before Checkout opens (`console.plan.page.firstCharge*`).
@@ -449,7 +489,7 @@ function stripeBilling(key: string): BillingProvider {
           "metadata[price_book]": p.priceBook,
           "metadata[billing_country]": p.billingCountry ?? undefined,
         },
-        `billing-customer:${p.tenantId}`,
+        p.idempotencyKey,
       );
       return c.id;
     },
@@ -556,6 +596,30 @@ function stripeBilling(key: string): BillingProvider {
         p.idempotencyKey,
       );
       return t.id;
+    },
+    async coupon(p) {
+      const c = await req<{ id: string }>(
+        "POST",
+        "coupons",
+        {
+          percent_off: p.percentOff,
+          duration: "repeating",
+          duration_in_months: p.months,
+          name: p.name.slice(0, 40),
+          "metadata[tenant_id]": p.tenantId,
+          "metadata[source]": "ops",
+        },
+        p.idempotencyKey,
+      );
+      return c.id;
+    },
+    async applyCoupon(p) {
+      await req<StripeSub>(
+        "POST",
+        `subscriptions/${encodeURIComponent(p.subscriptionRef)}`,
+        { "discounts[0][coupon]": p.couponRef },
+        p.idempotencyKey,
+      );
     },
     async topUpCheckout(p) {
       const s = await req<{ id: string; url: string }>(

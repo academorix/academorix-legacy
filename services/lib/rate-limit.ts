@@ -8,12 +8,19 @@ import { warn } from "encore.dev/log";
 import type { IntKeyspace } from "encore.dev/storage/cache";
 
 import { withCode } from "./errors";
+import { assertFakesAllowed } from "./provider-mode";
+import { decideWindow, secondsToWindowEnd, windowSpent } from "./rate-window";
 
 /*
- * Fixed-window rate limits for public (no sign-in) endpoints, over a service's own IntKeyspace
+ * Window rate limits for public (no sign-in) endpoints, over a service's own IntKeyspace
  * (declared in that service's cache.ts, key pattern `…/:bucket/:key/:window`). The raw IP or
  * email is never stored: only a salted SHA-256 of it. Best effort: when the cache is down the
  * request goes through.
+ *
+ * Fixed windows by default, which admit up to 2 × max across a window boundary; a rule with
+ * `sliding: true` also weighs the previous window in (two-window check, `rate-window.ts`), so no
+ * span of `windowMs` admits that burst (ACA-2136). The keyspace's expiry must then outlive two
+ * windows, so the previous window's count is still there to read.
  */
 
 export interface RateLimitKey {
@@ -27,6 +34,11 @@ export interface RateLimitRule {
   bucket: string;
   max: number;
   windowMs: number;
+  /**
+   * Count the previous window too, weighted by how much of it is still inside the last `windowMs`
+   * (`rate-window.ts`): no burst of 2 × max across a boundary. Only admitted hits are counted.
+   */
+  sliding?: boolean;
 }
 
 /** The one message every public limit answers with (clients key their copy off the code). */
@@ -71,6 +83,28 @@ function normaliseIpv6(raw: string): string | null {
 }
 
 const EGRESS_NORMALISED = normaliseIpv6(WORKER_SUBREQUEST_IP);
+
+/**
+ * The network a limit counts a caller by: an IPv4-mapped IPv6 address (`::ffff:203.0.113.9`) is the IPv4 address it
+ * wraps, and any other IPv6 address is its /64 (a client holds a whole /64 and rotates inside it, so counting the
+ * full address would give it a fresh allowance per request). The Workers' egress address stays whole (its own
+ * allowance rule above compares it whole); an IPv4 address or anything else is returned as given.
+ */
+export function limitNetworkOf(ip: string): string {
+  const raw = ip.trim().toLowerCase();
+  const dotted = /^::ffff:(\d{1,3}(?:\.\d{1,3}){3})$/.exec(raw);
+  if (dotted) return dotted[1]!;
+  const n = normaliseIpv6(raw);
+  if (!n) return ip;
+  const g = n.split(":");
+  if (g.slice(0, 5).every((x) => x === "0") && g[5] === "ffff") {
+    const hi = parseInt(g[6]!, 16);
+    const lo = parseInt(g[7]!, 16);
+    return `${hi >> 8}.${hi & 255}.${lo >> 8}.${lo & 255}`;
+  }
+  if (n === EGRESS_NORMALISED) return n;
+  return `${g.slice(0, 4).join(":")}::/64`;
+}
 
 /**
  * Whether a counter value IS the Worker egress address: the address alone, `<tenant>:<address>`,
@@ -181,6 +215,19 @@ export function edgeClientFrom(
   return { ip: cf || "unknown", trusted };
 }
 
+/**
+ * Whether the edge's own per-visitor headers (`CF-IPCountry`) describe the VISITOR, by the same
+ * trust rule as `clientIpFrom`: only a connecting address that Cloudflare set (`CF-Connecting-IP`;
+ * none in `encore run` and tests = no) that is not the shared Worker egress address (a Worker's
+ * subrequest carries the Worker's own country, ours or a stranger's, never the visitor's, with or
+ * without the edge proof). A forwarded `X-Forwarded-For` is never a reason to trust a country.
+ */
+export function edgeVisitorHeadersTrusted(headers: HeaderBag): boolean {
+  const v = headers["cf-connecting-ip"] ?? headers["CF-Connecting-IP"];
+  const cf = (Array.isArray(v) ? v[0] : v)?.trim();
+  return !!cf && !isWorkerEgress(cf);
+}
+
 /** The caller's IP (`clientIpFrom`'s order), or "unknown". */
 export function clientIp(): string {
   return edgeClient().ip;
@@ -202,6 +249,22 @@ export const skipIp = (ip: string) => ip === "unknown" && appMeta().environment.
 export const hashed = (bucket: string, value: string) =>
   createHash("sha256").update(`${bucket}:${value}`).digest("hex").slice(0, 32);
 
+let clockOverride: (() => number) | null = null;
+
+/** The time a rate-limit window is counted at: the real clock, or the one a test set. */
+export const rateLimitNow = (): number => (clockOverride ? clockOverride() : Date.now());
+
+/**
+ * Tests only (`encore test`, previews): count windows at `now()`; null restores the real clock.
+ * Refused anywhere else, so no running environment's limits can be moved. A fixed-window limit
+ * read from the wall clock is flaky by construction when a test's calls straddle a boundary
+ * (ACA-2172), and mocking `Date` does not reliably reach a handler: the test pins this instead.
+ */
+export function overrideRateLimitClock(now: (() => number) | null): void {
+  if (now) assertFakesAllowed("overrideRateLimitClock");
+  clockOverride = now;
+}
+
 /** The counter key `value` is counted under for `rule` at `now` (exported for tests). */
 export function rateLimitKey(rule: RateLimitRule, value: string, now = Date.now()): RateLimitKey {
   return {
@@ -220,7 +283,8 @@ export interface RateLimitDecision {
 /**
  * Count one hit on `value` under `rule` and decide. Fails open when the cache errors (a Redis
  * outage must not lock everyone out of sign-up), but says so in the log: a silently skipped
- * hit is otherwise indistinguishable from "under the limit".
+ * hit is otherwise indistinguishable from "under the limit". A sliding rule also reads the
+ * previous window's count, and takes a refused hit back off (it counts admitted hits only).
  */
 export async function consume(
   counter: IntKeyspace<RateLimitKey>,
@@ -231,9 +295,13 @@ export async function consume(
   failClosed = false,
 ): Promise<RateLimitDecision> {
   const limit = effectiveRule(rule, value);
+  const key = rateLimitKey(rule, value, now);
   let n: number;
+  let previous = 0;
   try {
-    n = await counter.increment(rateLimitKey(rule, value, now), 1);
+    n = await counter.increment(key, 1);
+    if (rule.sliding)
+      previous = (await counter.get(rateLimitKey(rule, value, now - rule.windowMs))) ?? 0;
   } catch (err) {
     warn(`rate limit: cache unavailable, request ${failClosed ? "refused" : "let through"}`, {
       bucket: rule.bucket,
@@ -243,14 +311,20 @@ export async function consume(
       ? { allowed: false, retryAfter: secondsLeft(rule, now) }
       : { allowed: true, retryAfter: 0 };
   }
-  if (n <= limit.max) return { allowed: true, retryAfter: 0 };
-  return { allowed: false, retryAfter: secondsLeft(rule, now) };
+  const decision = decideWindow(limit, n, previous, now);
+  if (!decision.allowed && rule.sliding) {
+    try {
+      await counter.decrement(key, 1);
+    } catch {
+      // Left counted: the limit is then a little stricter, never looser.
+    }
+  }
+  return decision;
 }
 
 /** Seconds until `rule`'s current window ends (at least 1). */
 export function secondsLeft(rule: RateLimitRule, now = Date.now()): number {
-  const windowEnd = (Math.floor(now / rule.windowMs) + 1) * rule.windowMs;
-  return Math.max(1, Math.ceil((windowEnd - now) / 1000));
+  return secondsToWindowEnd(now, rule.windowMs);
 }
 
 /**
@@ -360,9 +434,11 @@ export async function spent(
   now = Date.now(),
 ): Promise<boolean> {
   try {
-    return (
-      ((await counter.get(rateLimitKey(rule, value, now))) ?? 0) >= effectiveRule(rule, value).max
-    );
+    const current = (await counter.get(rateLimitKey(rule, value, now))) ?? 0;
+    const previous = rule.sliding
+      ? ((await counter.get(rateLimitKey(rule, value, now - rule.windowMs))) ?? 0)
+      : 0;
+    return windowSpent(effectiveRule(rule, value), current, previous, now);
   } catch {
     return false;
   }

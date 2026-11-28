@@ -1,14 +1,11 @@
 import { useLabel, useT } from "@/lib/i18n";
 import { MODULE_FLAGS } from "@academorix/api";
-import { roleMayHave } from "@academorix/iam";
 import { CircleInfo, ShieldExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
 import { Link, useLocation } from "react-router";
 
 import { areaKey, areaWhat, useRoleCanOpen } from "@/lib/access";
-import { moduleOn } from "@/lib/config";
-import { useConsoleSession } from "@/lib/console-session";
 import { isKioskPath } from "@/lib/desktop-env";
 import { canonicalPath } from "@/lib/legacy-routes";
 import { moduleForPath, pathEnabled } from "@/lib/modules";
@@ -16,6 +13,7 @@ import { moduleForPath, pathEnabled } from "@/lib/modules";
 import { StationRefusal } from "./front-desk/kiosk/station-refusal";
 import { currentNavItem } from "./nav";
 import { RaiseConcernDrawer } from "./safety/raise-concern-drawer";
+import { useShowRaiseConcern } from "./safety/use-raise-concern";
 import { PageHeader } from "./ui";
 
 /*
@@ -35,13 +33,13 @@ export function RouteGate({ children }: { children: ReactNode }) {
   const { pathname } = useLocation();
   const canOpen = useRoleCanOpen();
   // A pre-§88 URL only redirects; its canonical URL is gated on arrival.
-  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return <>{children}</>;
+  if (isSupportPath(pathname) || canonicalPath(pathname) !== null) return children;
   // The check-in station refuses with its own page: one way out (sign out), no link into the console.
   const onStation = isKioskPath(pathname);
   // A module switched off for this academy is off for everyone, whatever the role.
   if (!pathEnabled(pathname))
     return onStation ? <StationRefusal moduleOff /> : <ModuleOffPage pathname={pathname} />;
-  if (canOpen(pathname)) return <>{children}</>;
+  if (canOpen(pathname)) return children;
   return onStation ? <StationRefusal moduleOff={false} /> : <NoAccessPage pathname={pathname} />;
 }
 
@@ -60,7 +58,7 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
     <div className="mx-auto max-w-2xl space-y-6" data-testid="module-off">
       <title>{t("console.routeTitle.withApp", { page: name })}</title>
       <PageHeader title={name} />
-      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
         <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>{t("console.routeGate.moduleOff", { name })}</span>
@@ -78,7 +76,6 @@ function ModuleOffPage({ pathname }: { pathname: string }) {
 
 function NoAccessPage({ pathname }: { pathname: string }) {
   const t = useT();
-  const role = useConsoleSession().me?.consoleRole ?? null;
   const [raising, setRaising] = useState(false);
   const nav = currentNavItem(pathname);
   const label = useLabel();
@@ -95,13 +92,14 @@ function NoAccessPage({ pathname }: { pathname: string }) {
       ? t.dynamic(`console.area.${areaId}`, areaWhat(pathname))
       : t("console.routeGate.thisPage").toLowerCase();
   const safeguarding = pathname.startsWith("/health/safeguarding");
-  const canRaise =
-    safeguarding && moduleOn("raiseConcern") && roleMayHave(role, "safeguarding.concern.raise");
+  // The server's answer (the caller's grants), not a role table in the console.
+  const mayRaise = useShowRaiseConcern();
+  const canRaise = safeguarding && mayRaise;
   return (
     <div className="mx-auto max-w-2xl space-y-6" data-testid="no-access">
       <title>{t("console.routeTitle.withApp", { page: title })}</title>
       <PageHeader title={title} />
-      <div className="space-y-3 rounded-lg border border-separator px-4 py-4">
+      <div className="space-y-3 rounded-surface border border-separator px-4 py-4">
         <p className="flex items-start gap-2 type-small">
           <CircleInfo aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
           <span>

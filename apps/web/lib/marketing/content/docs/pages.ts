@@ -2,14 +2,15 @@
  * Core `page` documents: home, the sports index, hubs (resources, legal) and company pages.
  * Area pages (safety, trust, AI, pricing) live in their own files.
  */
-import { ACADEMY_PLANS, REGISTRY_SPORTS, TRIAL_DAYS, TRIAL_PLAN } from "@academorix/domain";
+import { ACADEMY_PLANS, TRIAL_DAYS, TRIAL_PLAN } from "../../plan-facts";
+import { REGISTRY_SPORTS } from "@academorix/domain";
 
 import { DEMO_HREF, START_TRIAL_HREF, STATUS_URL } from "../../site";
 import type { PageDoc } from "../schema";
 import { SPORTS_FAQ_ANSWER } from "../sport-counts";
 import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
-import { LEGAL } from "./legal";
+import { LEGAL, legalCardSummary, legalHubIntro } from "./legal";
 import { RESOURCES, RESOURCE_ICONS } from "./resources";
 import { SAFETY_HOME_SECTION } from "./safety";
 import { SPORT_DOCS } from "./sports";
@@ -450,7 +451,7 @@ const LEGAL_HUB: PageDoc = {
       tone: "default",
       eyebrow: "Company",
       title: "Legal",
-      body: "Terms, privacy, data processing and cookies from Figentra Technologies FZ-LLC, which operates Academorix. The terms, privacy policy and data processing agreement are version 1.0, effective 1 December 2026; a document marked Draft is still awaiting legal review. If a translation differs from the English version, the English version prevails.",
+      body: legalHubIntro(),
       visual: "none",
     },
     {
@@ -460,11 +461,9 @@ const LEGAL_HUB: PageDoc = {
       items: [
         ...LEGAL.map((l) => ({
           title: l.title,
-          body: l.summary,
+          body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
-          // v1.0 (terms, privacy, DPA) is approved: only a document still in review says Draft.
-          ...(l.translationFinal ? {} : { badge: "Draft" }),
         })),
         {
           title: "Trust center",

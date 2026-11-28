@@ -1,7 +1,7 @@
 import { asArray, asString, dig, expectOk, apiAs, type LiveApi } from "../support/live/api";
 import { ELITE, staff } from "../support/live/personas";
 import { expect, test } from "../support/live/test";
-import { commitFlow, fillDate, openConsole, pick, toastWith } from "../support/live/ui";
+import { commitFlow, fillDate, kpiFigure, openConsole, pick, toastWith } from "../support/live/ui";
 
 /*
  * J2 — the owner bills a family and records the cash: issue a one-off invoice, record a cash
@@ -21,18 +21,22 @@ async function invoiceByDescription(api: LiveApi, description: string) {
 test("issue an invoice → record a cash payment → it shows in Finance and on the dashboard", async ({
   page,
 }) => {
+  // Five steps, four full page loads on a console dev server that compiles on first visit, a form
+  // flow and ledger reads: on the CI runner that took longer than the default 90 s (train 20n2:
+  // every attempt ended in "Test timeout of 90000ms exceeded" while only waiting for the Invoices
+  // row, INV-00058 and INV-00060, which existed). The other long journeys set 180 to 240 s too.
+  test.setTimeout(240_000);
   const owner = await apiAs(staff.owner.email, ELITE); // an independent read of the ledger
   try {
     const description = `E2E private session pack ${Date.now().toString(36)}`;
     const due = new Date(Date.now() + 30 * 86_400_000);
 
     await openConsole(page, "/");
-    const collected = page
-      .getByRole("group", { name: "Academy KPIs" })
-      .getByRole("link", { name: /Collected this month/ });
-    await expect(collected).toBeVisible();
-    const flat = (t: string): string => t.replace(/\s+/g, " ").trim();
-    const collectedBefore = flat(await collected.innerText());
+    // The tile's link is an empty overlay: its innerText is always "", so a poll on it could never
+    // move (CM-5b; ACA-1917). The figure is in its accessible name (kpiFigure).
+    const kpis = page.getByRole("group", { name: "Academy KPIs" });
+    const collectedBefore = await kpiFigure(kpis, "Collected this month");
+    expect(collectedBefore, "the tile names a figure, not a dash").toMatch(/\d/);
 
     await test.step("issue: New invoice → review → issued", async () => {
       await openConsole(page, "/finance/invoices");
@@ -85,11 +89,8 @@ test("issue an invoice → record a cash payment → it shows in Finance and on 
     });
 
     await test.step("the dashboard's collected figure moved", async () => {
-      await openConsole(page, "/");
-      const tile = page
-        .getByRole("group", { name: "Academy KPIs" })
-        .getByRole("link", { name: /Collected this month/ });
-      await expect.poll(async () => flat(await tile.innerText())).not.toBe(collectedBefore);
+      await openConsole(page, "/"); // a locator is lazy: `kpis` finds the reloaded strip
+      await expect.poll(() => kpiFigure(kpis, "Collected this month")).not.toBe(collectedBefore);
     });
   } finally {
     await owner.dispose();

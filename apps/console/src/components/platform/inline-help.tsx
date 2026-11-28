@@ -6,6 +6,8 @@ import { useState, type ReactNode } from "react";
 import { Pictogram } from "@/components/dashboard/pictogram";
 import { useI18n } from "@/lib/i18n";
 
+import { helpButtonNames } from "./inline-help-model";
+
 /*
  * InlineHelp — the one "label + help" primitive (docs/standards/ui.md "Inline help"). A 16px
  * muted ⓘ button that sits right after the label text of the field or section it explains
@@ -28,8 +30,61 @@ export interface InlineHelpContent {
   extra?: ReactNode;
 }
 
+/**
+ * The one "i" button (the only place the info icon is drawn): the trigger of InlineHelp and of
+ * the page info card. Put it straight inside a Popover; the popover opens from it.
+ */
+export function InfoButton({
+  label,
+  name,
+  description,
+  className,
+  testId,
+  cue,
+  cueLabel,
+}: {
+  /** What the help is about: names the button ("About <label>"). */
+  label: string;
+  /** A name that replaces "About <label>" (ACA-2000: see `InlineHelp`'s `buttonName`). */
+  name?: string;
+  /** Announced after the name; carries the label when `name` replaces it. */
+  description?: string;
+  className?: string;
+  testId?: string;
+  /** Something new waits in the card (page tips): a `mark` dot, and `cueLabel` joins the name. */
+  cue?: boolean;
+  cueLabel?: string;
+}) {
+  const { t } = useI18n();
+  const base = name ?? t("platform.help.about", { label });
+  return (
+    <Button
+      isIconOnly
+      aria-description={description}
+      aria-label={cue && cueLabel ? `${base}, ${cueLabel}` : base}
+      className={clsx(
+        "relative inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
+        className,
+      )}
+      data-testid={testId}
+      size="sm"
+      variant="ghost"
+    >
+      <CircleInfo aria-hidden className="size-4" />
+      {cue ? (
+        <span
+          aria-hidden
+          className="absolute -end-0.5 -top-0.5 size-2 rounded-full bg-mark"
+          data-testid="info-button-cue"
+        />
+      ) : null}
+    </Button>
+  );
+}
+
 export function InlineHelp({
   label,
+  buttonName,
   className,
   testId = "inline-help-button",
   whatItIs,
@@ -37,29 +92,48 @@ export function InlineHelp({
   example,
   learnMore,
   extra,
+  cue,
+  cueLabel,
+  onOpen,
 }: InlineHelpContent & {
+  /** A dot on the button and words in its name: something new waits in the card. */
+  cue?: boolean;
+  cueLabel?: string;
+  /** Called each time the card opens. */
+  onOpen?: () => void;
   /** The field's or section's visible label — names the button and titles the card. */
   label: string;
+  /**
+   * A name for the button that does not repeat the label. A field's ⓘ sits next to the field's own
+   * control, and a name that carries the label ("About Repeats") also matches a query for the
+   * control ("Repeats"), so two buttons answered to one name (ACA-2000). With it the button is
+   * named by this text and the label goes in its description, so it is still announced as
+   * belonging to the field.
+   */
+  buttonName?: string;
   className?: string;
   testId?: string;
 }) {
   const { t } = useI18n();
   const [isOpen, setOpen] = useState(false);
+  const names = helpButtonNames({ label, about: t("platform.help.about", { label }), buttonName });
   return (
-    <Popover isOpen={isOpen} onOpenChange={setOpen}>
-      <Button
-        isIconOnly
-        aria-label={t("platform.help.about", { label })}
-        className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
-          className,
-        )}
-        data-testid={testId}
-        size="sm"
-        variant="ghost"
-      >
-        <CircleInfo aria-hidden className="size-4" />
-      </Button>
+    <Popover
+      isOpen={isOpen}
+      onOpenChange={(next) => {
+        setOpen(next);
+        if (next) onOpen?.();
+      }}
+    >
+      <InfoButton
+        className={className}
+        cue={cue}
+        cueLabel={cueLabel}
+        description={names.description}
+        label={label}
+        name={names.name}
+        testId={testId}
+      />
       <Popover.Content
         className="w-80 max-w-[calc(100vw-2rem)] overflow-hidden p-0"
         placement="top"
@@ -70,14 +144,12 @@ export function InlineHelp({
             <div className="flex items-center gap-2">
               <span
                 aria-hidden
-                className="grid size-7 shrink-0 place-items-center rounded-md bg-accent-soft text-accent-soft-foreground"
+                className="grid size-7 shrink-0 place-items-center rounded-surface bg-accent-soft text-accent-soft-foreground"
                 data-testid="inline-help-pictogram"
               >
                 <Pictogram name="ui-info" size={16} />
               </span>
-              <Popover.Heading className="type-title min-w-0 text-base leading-tight">
-                {label}
-              </Popover.Heading>
+              <Popover.Heading className="type-h3 min-w-0 leading-tight">{label}</Popover.Heading>
             </div>
             {whatItIs ? <p className="type-small">{whatItIs}</p> : null}
             {whatItChanges ? (
@@ -154,7 +226,7 @@ export function LockedReason({
         isIconOnly
         aria-label={t("platform.help.lockedWhy", { label })}
         className={clsx(
-          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-full p-0 align-middle text-muted",
+          "inline-flex size-5 min-h-0 min-w-5 shrink-0 rounded-control p-0 align-middle text-muted",
           className,
         )}
         data-testid={testId}

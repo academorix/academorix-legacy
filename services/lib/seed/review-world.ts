@@ -196,6 +196,7 @@ export function buildReviewWorld(now: Date = new Date()): DemoWorld {
     tenancy: {
       accounts: [{ id: "acc_review", name: REVIEW_TENANT.accountName, tenantIds: [tenant.id] }],
       tenants: [tenant],
+      people: [],
       trees: new Map([[tenant.id, scopes]]),
       scopeConfigs: new Map([[tenant.id, scopeConfig]]),
       memberships: [],

@@ -10,7 +10,6 @@ import {
 } from "@academorix/api/react";
 import {
   ArrowRightArrowLeft,
-  ArrowUpRightFromSquare,
   Box,
   ChevronRight,
   CircleCheck,
@@ -24,11 +23,12 @@ import {
   Tag,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Popover, Skeleton } from "@heroui/react";
+import { Button, buttonVariants, Popover, Skeleton } from "@heroui/react";
 import type { UseQueryResult } from "@tanstack/react-query";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 import { Link } from "react-router";
 
+import { Panel } from "@/components/panel";
 import { ToneChip } from "@/components/tone-chip";
 import { useI18n } from "@/lib/i18n";
 import { useWebsiteT } from "@/lib/website/i18n";
@@ -53,11 +53,12 @@ import {
   Address,
   BetaMark,
   ContentError,
+  ExternalLink,
   NoAccess,
   safeHref,
   useContentWords,
 } from "./content-parts";
-import { FrameEmpty, isNoPermission, NewTabNote, ReadOnlyNote } from "./ui";
+import { FrameEmpty, isNoPermission, ReadOnlyNote } from "./ui";
 import { SpotIllustration } from "@/components/spot-illustration";
 
 /*
@@ -117,20 +118,12 @@ export function WebsiteOverviewScreen() {
         actions={
           <>
             <RefreshAction isPending={overview.isFetching} onRefresh={refresh} />
-            {siteUrl ? (
-              <a
-                className="button button--secondary button--sm"
-                href={siteUrl}
-                rel="noopener noreferrer"
-                target="_blank"
-              >
-                {w("viewSite")}
-                <ArrowUpRightFromSquare aria-hidden className="size-4 rtl:-scale-x-100" />
-                <NewTabNote />
-              </a>
-            ) : null}
+            <ExternalLink href={siteUrl}>{w("viewSite")}</ExternalLink>
             {canEdit ? (
-              <Link className="button button--primary button--sm" to="/website/promotions/new">
+              <Link
+                className={buttonVariants({ variant: "primary", size: "sm" })}
+                to="/website/promotions/new"
+              >
                 {w("newPromotion")}
               </Link>
             ) : null}
@@ -256,10 +249,7 @@ function Card({
 }) {
   const w = useWebsiteT(overviewStrings);
   return (
-    <section
-      aria-label={title}
-      className="flex min-h-48 flex-col gap-3 rounded-surface border border-separator bg-surface p-4"
-    >
+    <Panel aria-label={title} className="flex min-h-48 flex-col gap-3">
       <div className="flex items-center justify-between gap-2">
         <h2 className="flex items-center gap-2 text-sm font-semibold">
           <Icon aria-hidden className="size-4 text-muted" />
@@ -298,7 +288,7 @@ function Card({
       ) : (
         children
       )}
-    </section>
+    </Panel>
   );
 }
 

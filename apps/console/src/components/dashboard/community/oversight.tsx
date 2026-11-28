@@ -111,6 +111,7 @@ export function OversightTab() {
         ]}
         getRowId={(p) => p.id}
         resource={resource}
+        // No selection (ACA-1221): oversight is a safeguarding read, one post at a time.
         selectable={false}
         onView={(p) => setOpenId(p.id)}
       />
@@ -191,7 +192,7 @@ function OversightBody({ id }: { id: CommunityPostView["id"] }) {
               ) : (
                 <ol className="space-y-2">
                   {q.data.actions.map((a, i) => (
-                    <li key={i} className="rounded-md border border-separator p-3">
+                    <li key={i} className="rounded-surface border border-separator p-3">
                       <p className="font-medium">
                         {t.dynamic(`console.community.moderation.action.${a.action}`, a.action)}
                         <span className="text-muted">

@@ -3,19 +3,19 @@ import type { AdminStructure, CapabilityKey, SettingsValues } from "@academorix/
 import { BUSINESS_TYPES, type BusinessType } from "@academorix/domain";
 import type { ReactNode } from "react";
 
-import type { FormField, FormValues } from "../crud/types";
+import type { FormField, FormValues } from "../crud";
 import { moduleOn } from "@/lib/config";
 import type { useT } from "@/lib/i18n";
 
 import type { SettingsScope } from "./scope";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
-import { MerchantWalletRows, PayoutRows, StripeConnectRows } from "./connect-card";
+import { BalanceAndPayoutsEntry, StripeConnectRows } from "./connect-card";
 import { PayEntryRows } from "./pay-parts";
 import { BusinessVerificationRows } from "../people/verification-checks";
 import { CustomDomainsBody } from "./domains-card";
 import { WorkspaceAddressBody } from "./workspace-address-card";
-import { WebsiteEditorBody } from "./website-editor";
-import { SandboxBody } from "./sandbox-card";
+import { WebsiteEditorLink } from "./website-link";
+import { PracticeAcademyPanel } from "@/components/dashboard/sandbox/practice-academy-panel";
 import { CloseAcademyBody, DataExportBody, DataRegionRows, RetentionRows } from "./privacy-cards";
 
 /*
@@ -185,7 +185,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           title: t("console.sandbox.title"),
           helper: t("console.sandbox.cardHelper"),
           flush: true,
-          render: () => <SandboxBody />,
+          render: () => <PracticeAcademyPanel />,
         },
       ],
     },
@@ -360,17 +360,11 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           render: () => <StripeConnectRows />,
         },
         {
-          id: "wallet",
-          title: t("console.settings.connect.walletTitle"),
-          helper: t("console.settings.connect.walletHelper"),
+          id: "balance",
+          title: t("console.money.r117.title"),
+          helper: t("console.money.r117.description"),
           flush: true,
-          render: () => <MerchantWalletRows />,
-        },
-        {
-          id: "payouts",
-          title: t("console.settings.connect.payoutsTitle"),
-          flush: true,
-          render: () => <PayoutRows />,
+          render: () => <BalanceAndPayoutsEntry />,
         },
       ],
     },
@@ -674,8 +668,7 @@ export function settingsSpecs(t: Translate): Readonly<Record<string, PageSpec>> 
           id: "site",
           title: t("console.settings.specs.website.siteTitle"),
           helper: t("console.settings.specs.website.siteHelper"),
-          flush: true,
-          render: () => <WebsiteEditorBody />,
+          render: () => <WebsiteEditorLink />,
         },
       ],
     },

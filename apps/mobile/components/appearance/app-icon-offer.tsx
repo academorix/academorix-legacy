@@ -6,7 +6,7 @@ import * as Haptics from "@/lib/haptics";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useEffect, useRef } from "react";
-import { Text, View } from "react-native";
+import { AppState, Platform, Text, View } from "react-native";
 
 import { Title } from "@/components/ui/typography";
 import {
@@ -14,7 +14,8 @@ import {
   appIconOffer,
   applyAppIcon,
   dismissAppIconOffer,
-  readAppliedIcon,
+  flushPendingAppIcon,
+  readCurrentIcon,
   readDismissedOffers,
 } from "@/lib/app-icon";
 import { secureKV } from "@/lib/appearance";
@@ -25,18 +26,41 @@ import { useI18n } from "@/lib/i18n";
  * and differs from the one on the home screen, the app asks in a form sheet; nothing changes
  * without a tap, so the iOS alert always follows a deliberate action. A dismissed offer is not
  * shown again for that variant. The settings query refetches on foreground and on an academy
- * switch, which re-runs the check.
+ * switch, which re-runs the check: this watcher asks for it on every return to the foreground
+ * and when the active academy changes. A choice waiting for the background (Android) is applied
+ * when the app leaves the foreground.
  */
 export function AppIconOfferWatcher() {
   const settings = useEffectiveSettings("user");
+  const { tenant } = useTenant();
+  const tenantId = tenant?.id;
+  const refetch = settings.refetch;
   const entry = settings.data?.entries.find((e) => e.key === "appearance.appIcon");
   const offered = useRef<AppIconVariant | null>(null);
   const offer = appIconOffer(
     entry,
-    readAppliedIcon(secureKV),
+    readCurrentIcon(secureKV),
     readDismissedOffers(secureKV),
     appIconNative.supported,
   );
+
+  // Foreground: the academy may have changed its default while the app was away.
+  useEffect(() => {
+    const sub = AppState.addEventListener("change", (state) => {
+      if (state === "active") void refetch();
+      else if (Platform.OS === "android") void flushPendingAppIcon(secureKV).catch(() => undefined);
+    });
+    return () => sub.remove();
+  }, [refetch]);
+
+  // Academy switch: the new academy's default is offered with the same sheet.
+  // (Not on first mount: the settings read that mounted this already runs.)
+  const lastTenant = useRef(tenantId);
+  useEffect(() => {
+    if (lastTenant.current === tenantId) return;
+    lastTenant.current = tenantId;
+    if (tenantId) void refetch();
+  }, [tenantId, refetch]);
 
   useEffect(() => {
     // Once per variant per launch; a dismissal is remembered on the device.
@@ -61,7 +85,7 @@ export function AppIconOffer({ variant }: { variant: string | undefined }) {
   const academy = branding?.name ?? t("mobile.appIcon.offerAcademyFallback");
 
   const accept = async () => {
-    await applyAppIcon(secureKV, variant);
+    await applyAppIcon(secureKV, variant, undefined, Platform.OS === "android");
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
     track("app_icon_changed", { variant, source: "academy_offer" });
     router.back();

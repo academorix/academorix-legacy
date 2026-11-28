@@ -38,15 +38,15 @@ export async function runExportJob(
   const tenantID = actor.tenantID;
   if (!tenantID) throw new Error("runExportJob needs a caller inside an academy");
   const a = { ...actor, tenantID };
-  let finished = false;
+  const state = { finished: false };
   const running = run().finally(() => {
-    finished = true;
+    state.finished = true;
   });
   const orm = await getOrm();
   const find = () =>
     withTenant(orm, a, (em) => em.findOne(FileRow, { ownerId: jobId, purpose: EXPORT_PURPOSE }));
   let file = await find();
-  while (!file && !finished) {
+  while (!file && !state.finished) {
     await sleep(50);
     file = await find();
   }

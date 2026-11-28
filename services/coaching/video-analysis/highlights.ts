@@ -20,6 +20,8 @@ import {
   coachedFixture,
   consentedAthletes,
   familyAthletes,
+  fixtureCoachedBy,
+  onCoachPath,
   runnerValue,
   NOT_FOUND,
   type CoachedFixture,
@@ -42,6 +44,8 @@ import type {
   HighlightStoryCandidateWire,
 } from "./highlight-wire";
 import { getOrm } from "./orm";
+import { matchSample } from "./pipeline";
+import { isSampleResult } from "./sample-result";
 
 /*
  * Player highlight reels (AI scope wave 2, `video.highlights`, off everywhere). The rules:
@@ -100,6 +104,8 @@ async function reelWire(
 ): Promise<HighlightReelWire> {
   const clips = await em.find(HighlightClipRow, { reelId: r.id }, { orderBy: { ord: "asc" } });
   const people = await em.count(HighlightPersonRow, { reelId: r.id, role: "visible" });
+  // Sample when the clip step was the demo engine or its moments came from a sample analysis.
+  const sample = isSampleResult(r.runner) || (await matchSample(em, m.id));
   return {
     id: r.id,
     matchId: r.matchId,
@@ -127,6 +133,7 @@ async function reelWire(
       untrackedBlurred: c.untrackedBlurred,
       wholeBlurs: c.wholeBlurs,
     })),
+    sample,
   };
 }
 
@@ -159,7 +166,7 @@ export async function cutReels(
     ids: await em.find(VideoTrackIdentityRow, { matchId: matchId as never }),
     events: await em.find(
       VideoEventRow,
-      { matchId: matchId as never },
+      { matchId: matchId as never, removedAt: null },
       { orderBy: { tMs: "asc" } },
     ),
     live: await em.find(HighlightReelRow, {
@@ -418,6 +425,14 @@ async function failReels(tenantId: string, reelIds: readonly string[], code: str
 
 /** A reel the caller coaches (the coach of its match's fixture team), else not_found. */
 export async function coachedReel(a: Caller, reelId: string) {
+  const found = await reelWithMatch(a, reelId);
+  const fixture = await coachedFixture(a, found.m.fixtureId);
+  if (fixture.teamId !== found.m.teamId) throw APIError.notFound(NOT_FOUND);
+  return { ...found, fixture };
+}
+
+/** The reel and its match in the caller's tenant, else not_found (no access decided here). */
+async function reelWithMatch(a: Caller, reelId: string) {
   if (!reelId?.startsWith("vhr_")) throw APIError.notFound(NOT_FOUND);
   const found = await inTenant(a.tenantID, async (em) => {
     const r = await em.findOne(HighlightReelRow, { id: reelId as never });
@@ -426,9 +441,7 @@ export async function coachedReel(a: Caller, reelId: string) {
     return m ? { r, m } : null;
   });
   if (!found) throw APIError.notFound(NOT_FOUND);
-  const fixture = await coachedFixture(a, found.m.fixtureId);
-  if (fixture.teamId !== found.m.teamId) throw APIError.notFound(NOT_FOUND);
-  return { ...found, fixture };
+  return found;
 }
 
 const rosterName = (fixture: CoachedFixture, athleteId: string) =>
@@ -707,32 +720,22 @@ export async function fixtureHighlights(
 }
 
 /**
- * A five-minute signed link to the reel. The team's coach for a reel waiting for approval or
- * approved; a family only for their own child's approved, still-consented reel. Anyone else (an
- * other family included) gets not_found.
+ * A five-minute signed link to the reel, through one of two explicit paths (`playPath`): the
+ * family path (their own child's approved, still-consented reel) or the coach path (the team's
+ * coach, for a reel waiting for approval or approved). Anyone else (an other family included)
+ * gets not_found.
  */
 export async function playReel(
   a: Caller,
   reelId: string,
 ): Promise<{ url: string; expiresAt: string }> {
-  if (!reelId?.startsWith("vhr_")) throw APIError.notFound(NOT_FOUND);
-  const r = await inTenant(a.tenantID, (em) =>
-    em.findOne(HighlightReelRow, { id: reelId as never }),
-  );
-  if (!r || !r.reelFileId) throw APIError.notFound(NOT_FOUND);
-  const coached = await coachedReel(a, reelId).catch(() => null);
-  let allowed = false;
-  if (coached) allowed = r.status === "pending_approval" || r.status === "approved";
-  else if (r.status === "approved") {
-    const m = await inTenant(a.tenantID, (em) =>
-      em.findOneOrFail(VideoMatchRow, { id: r.matchId as never }),
-    );
-    allowed = (await visibleReels(a, m.fixtureId)).some((v) => v.r.id === r.id);
-  }
-  if (!allowed) throw APIError.notFound(NOT_FOUND);
+  const { r, m } = await reelWithMatch(a, reelId);
+  const fileId = r.reelFileId;
+  if (!fileId) throw APIError.notFound(NOT_FOUND);
+  if (!(await playPath(a, r, m))) throw APIError.notFound(NOT_FOUND);
   try {
     return await files.ownedFileUrl(
-      { fileId: r.reelFileId, ownerId: r.id, purpose: "highlight_reel" },
+      { fileId, ownerId: r.id, purpose: "highlight_reel" },
       { authData: a },
     );
   } catch (e) {
@@ -740,6 +743,47 @@ export async function playReel(
       throw APIError.failedPrecondition("The reel is still being prepared: try again in a minute");
     throw e;
   }
+}
+
+/**
+ * Which path admits the caller to play this reel; null when neither does. Chosen in the open,
+ * with no refusal swallowed:
+ *
+ * - "family" (own): the featured player is the caller's own child, or the caller themself as an
+ *   adult athlete (`familyAthletes`), the reel is approved, and the featured player and everyone
+ *   left visible still consent. No staff permission: the subject is the caller's own.
+ * - "coach": the caller holds the coach key as staff (`onCoachPath`) and competition, asked as the
+ *   caller, answers that they coach the reel's team (`fixtureCoachedBy`; its refusal is not_found
+ *   and ends the request); the reel is waiting for approval or approved. An owner's or admin's view
+ *   follows the academy's video policy and is logged there.
+ *
+ * The family path is tried first, so a coach of another team who is the featured child's guardian
+ * still watches their own child's approved reel.
+ */
+async function playPath(
+  a: Caller,
+  r: HighlightReel,
+  m: VideoMatch,
+): Promise<"family" | "coach" | null> {
+  if (await familyMayPlay(a, r)) return "family";
+  if (!onCoachPath(a)) return null;
+  const fixture = await fixtureCoachedBy(a, m.fixtureId);
+  if (fixture.teamId !== m.teamId) return null;
+  return r.status === "pending_approval" || r.status === "approved" ? "coach" : null;
+}
+
+/** The family path of `playPath`: their own child's approved reel, everyone in it consenting. */
+async function familyMayPlay(a: Caller, r: HighlightReel): Promise<boolean> {
+  if (r.status !== "approved") return false;
+  const family = await familyAthletes(a);
+  if (!family.has(r.athleteId)) return false;
+  const people = await inTenant(a.tenantID, (em) => em.find(HighlightPersonRow, { reelId: r.id }));
+  const visible = people.map((p) => ({ athleteId: String(p.athleteId) }));
+  const consented = await consentedAthletes(
+    a,
+    visible.map((p) => p.athleteId),
+  );
+  return highlightDeliverable(visible, r.athleteId, consented);
 }
 
 /** The stories contract: approved reels of a fixture the caller coaches (ids, no names). */

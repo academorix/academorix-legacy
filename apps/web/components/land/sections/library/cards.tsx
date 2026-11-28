@@ -5,7 +5,7 @@
  */
 import { FileText } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import Link from "next/link";
+import Link from "@/components/land/kit/page-link";
 import type { ReactNode } from "react";
 
 import { localePath, type Locale } from "@/lib/i18n/locale";
@@ -19,7 +19,7 @@ import {
 } from "@/lib/marketing/content";
 import { fill } from "@/lib/marketing/copy";
 
-import { Art, Cover, CutShot, Picture } from "./cover";
+import { Art, Cover, FitShot, Picture } from "./cover";
 import { coverOf, kindOf, pagesLabel, taskCount } from "./data";
 import { formatDate } from "./format";
 
@@ -60,12 +60,12 @@ export function cardMeta(
   kit: LibraryKitSection,
   labels: Labels,
   locale: Locale,
-  style: "byline" | "kind",
+  look: "byline" | "kind",
 ): ReactNode[] {
   const w = kit.words;
   if (doc._type === "template") {
     const pages = kit.templates.find((t) => t.slug === doc.slug)?.pages;
-    return style === "kind"
+    return look === "kind"
       ? [w.template, pages ? pagesLabel(kit, pages) : null, w.formats.join(", ")]
       : [w.template, pages ? pagesLabel(kit, pages) : null];
   }
@@ -73,12 +73,12 @@ export function cardMeta(
   if (doc.kind === "guide") {
     const steps = doc.body.filter((b) => b.style === "h2").length;
     const tasks = fill(w.tasks, { count: taskCount(doc) });
-    return style === "kind"
+    return look === "kind"
       ? [w.playbook, fill(w.steps, { count: steps }), tasks]
       : [doc.author, fill(w.steps, { count: steps }), tasks];
   }
   const read = fill(labels.readingTime, { minutes: doc.readingMinutes });
-  return style === "kind"
+  return look === "kind"
     ? [w.article, read]
     : [
         doc.author,
@@ -97,7 +97,7 @@ export function DocCard({
   locale,
   height,
   horizontal,
-  style = "byline",
+  look = "byline",
   summary = true,
   heading: H = "h3",
 }: {
@@ -107,7 +107,7 @@ export function DocCard({
   locale: Locale;
   height?: number;
   horizontal?: boolean;
-  style?: "byline" | "kind";
+  look?: "byline" | "kind";
   summary?: boolean;
   heading?: "h2" | "h3";
 }) {
@@ -127,7 +127,7 @@ export function DocCard({
         <Cover cover={cover} height={height} />
       )}
       <span className="rs-cb">
-        <DotLine items={cardMeta(doc, kit, labels, locale, style)} />
+        <DotLine items={cardMeta(doc, kit, labels, locale, look)} />
         <H className="text-balance">{doc.title}</H>
         {summary ? <p>{doc.summary}</p> : null}
       </span>
@@ -174,18 +174,19 @@ export function ChangeChip({ entry, labels }: { entry: ChangelogEntryDoc; labels
   );
 }
 
-/** A release's screen (cut by its box) or, without one, its illustration on the tray. */
+/**
+ * A release's screen, whole at its own proportions on a pad that fits it (ACA-2346), or, without
+ * one, its illustration on the tray.
+ */
 export function ReleaseVisual({
   entry,
   kit,
-  width = 540,
 }: {
   entry: ChangelogEntryDoc;
   kit: LibraryKitSection;
-  width?: number;
 }) {
   const extra = kit.releases.find((r) => r.slug === entry.slug);
-  if (extra?.shot) return <CutShot shot={extra.shot} width={width} />;
+  if (extra?.shot) return <FitShot shot={extra.shot} />;
   return (
     <div aria-hidden="true" className="rs-cov rs-tray">
       <Art name={extra?.art ?? "news-feed"} />

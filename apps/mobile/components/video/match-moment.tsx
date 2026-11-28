@@ -15,10 +15,12 @@ import { Text, View } from "react-native";
 import { useAssistant } from "@/components/ai/assistant";
 import { toastFailure, toastSuccess } from "@/components/commerce/feedback";
 import { AiAction } from "@/components/ui/ai-action";
+import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { Icon } from "@/components/ui/icon";
 import { Pill } from "@/components/ui/pill";
 import { Card, Section } from "@/components/ui/section";
 import { DataNum } from "@/components/ui/typography";
+import { useIsOnline } from "@/lib/connectivity";
 import { useI18n } from "@/lib/i18n";
 import { useToast } from "@/lib/toast";
 
@@ -28,9 +30,13 @@ import { useToast } from "@/lib/toast";
  * - "Open a moment in Coach Studio" (`video.studioMoment`): the raw video never comes to the
  *   phone, so the coach steps to a time (5 s at a time) or a shot, sees how many of ours and theirs
  *   were seen, and opens it as a new Coach Studio board for the team (with a success haptic). No
- *   model. The server decides who may and which names a token carries.
+ *   model. The server decides who may and which names a token carries. A sample result (the
+ *   server's `sample` mark; the screen shows the "Sample result" notice) previews but never opens:
+ *   the button is off and one line says why (the server refuses it too).
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match.
- *   Shown only when the server's availability answer says so (the flag and the US-region rule).
+ *   Shown only when the server's availability answer says so (`videoAsk`: the flag, the platform
+ *   AI gate and the caller's grants). AI is on for every academy, UAE included (owner decision
+ *   2026-11-12, dpia-ai-agent-addendum §1a); this screen never decides by region itself.
  */
 
 const STEP_MS = 5000;
@@ -53,6 +59,7 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
   const [tMs, setTMs] = useState(0);
   const q = useMatchMoment(matchId, tMs);
   const open = useOpenMomentInStudio();
+  const online = useIsOnline();
   const end = durationS * 1000;
   const go = (ms: number) => setTMs(Math.min(end, Math.max(0, Math.round(ms))));
   const time = videoClock(tMs);
@@ -81,10 +88,12 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
         <Text className="font-body text-sm text-muted">{t("mobile.video.moment.help")}</Text>
         <View className="flex-row items-center justify-between gap-2">
           <Button
+            testID="video.moment.back"
             accessibilityLabel={t("mobile.video.moment.back")}
             isIconOnly
             size="sm"
-            variant="tertiary"
+            variant="secondary"
+            className="size-11"
             onPress={() => go(tMs - STEP_MS)}
           >
             <Icon as={ChevronLeft} mirror size={18} color="muted" />
@@ -93,10 +102,12 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
             {t("mobile.video.moment.at", { time })}
           </DataNum>
           <Button
+            testID="video.moment.forward"
             accessibilityLabel={t("mobile.video.moment.forward")}
             isIconOnly
             size="sm"
-            variant="tertiary"
+            variant="secondary"
+            className="size-11"
             onPress={() => go(tMs + STEP_MS)}
           >
             <Icon as={ChevronRight} mirror size={18} color="muted" />
@@ -111,11 +122,13 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
               {d.keyMoments.map((k) => (
                 <Button
                   key={k.tMs}
+                  testID={`video.moment.key.${k.tMs}`}
                   accessibilityLabel={t("mobile.video.moment.keyMoment", {
                     time: videoClock(k.tMs),
                   })}
                   size="sm"
-                  variant="tertiary"
+                  variant="secondary"
+                  className="min-h-11"
                   onPress={() => go(k.tMs)}
                 >
                   <Button.Label>{videoClock(k.tMs)}</Button.Label>
@@ -156,13 +169,34 @@ function Moment({ matchId, durationS }: { matchId: Id<"videoMatch">; durationS: 
           </Text>
         ) : null}
         <Button
+          testID="video.moment.open"
           accessibilityLabel={t("mobile.video.moment.openA11y", { time })}
-          isDisabled={!d || !d.surfaceId || open.isPending}
+          isDisabled={!d || !d.surfaceId || d.sample || open.isPending || !online}
           variant="secondary"
+          className="min-h-11"
           onPress={() => void submit()}
         >
+          {open.isPending ? <ButtonSpinner /> : null}
           <Button.Label>{t("mobile.video.moment.open")}</Button.Label>
         </Button>
+        {d?.sample ? (
+          <Text
+            testID="video.moment.sampleRefused"
+            accessibilityLiveRegion="polite"
+            className="font-body text-xs text-muted"
+          >
+            {t("mobile.video.moment.sampleRefused")}
+          </Text>
+        ) : null}
+        {!online ? (
+          <Text
+            testID="video.moment.offline"
+            accessibilityLiveRegion="polite"
+            className="font-body text-xs text-muted"
+          >
+            {t("mobile.offline.needsConnection")}
+          </Text>
+        ) : null}
       </Card>
     </Section>
   );

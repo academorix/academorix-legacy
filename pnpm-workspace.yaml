@@ -2,6 +2,10 @@ packages:
   - "apps/*"
   - "packages/figentra/*"
   - "packages/academorix/*"
+  # Product packages (product boundaries, ACA-1197): empty until a product's code moves in.
+  - "packages/oversight/*"
+  - "packages/vision/*"
+  - "packages/venue/*"
   - "services"
   - "tests/*"
   - "infra/*"
@@ -23,10 +27,26 @@ catalog:
   "@expo-google-fonts/barlow": 0.4.1
   "@expo-google-fonts/barlow-condensed": 0.4.1
   "@expo-google-fonts/changa": 0.4.2
+  # The phone's self-hosted faces for Bengali, Devanagari (hi) and Malayalam (ACA-2070): loaded only when the
+  # language in that script is chosen (lib/typography.ts), so other members never load them.
+  "@expo-google-fonts/noto-sans-bengali": 0.4.4
+  "@expo-google-fonts/noto-sans-devanagari": 0.4.2
+  "@expo-google-fonts/noto-sans-malayalam": 0.4.2
   "@expo-google-fonts/roboto": 0.4.3
   "@expo-google-fonts/roboto-condensed": 0.4.2
   "@expo-google-fonts/tajawal": 0.4.1
   "@expo/metro-runtime": 58.0.17
+  # Stack.Toolbar on Android renders through @expo/ui Jetpack Compose (expo-router optional peer); without it the
+  # Android app dies on open (ACA-2387). Version = what `npx expo install @expo/ui` picks on SDK 58 (~58.0.28).
+  "@expo/ui": 58.0.29
+  # Self-hosted faces for the scripts of the twelve newer languages (ur, fa, hi, bn, ml, zh-Hans; ACA-2064,
+  # ACA-2066): variable, split per subset with unicode-range, so a page only fetches the glyphs it shows.
+  "@fontsource-variable/noto-sans-arabic": 5.3.0
+  "@fontsource-variable/noto-sans-bengali": 5.3.0
+  "@fontsource-variable/noto-sans-devanagari": 5.3.0
+  "@fontsource-variable/noto-sans-malayalam": 5.3.0
+  "@fontsource-variable/noto-sans-sc": 5.3.1
+  "@fontsource-variable/vazirmatn": 5.3.0
   "@fontsource/barlow": 5.3.0
   "@fontsource/barlow-condensed": 5.3.0
   "@fontsource/changa": 5.3.0
@@ -43,15 +63,16 @@ catalog:
   # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
   # Follow-up: port Sheet to beta.11, after the pilot.
   "@heroui-pro/react": 1.0.0-beta.10
-  # Held at 3.2.6 (react and styles move together): 3.2.7's stylesheet has corner selectors the theming radius map
-  # (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) was never written for.
-  # Undoes the part of the 16 Nov upgrade (70d0e4e22) the code was never ported to.
-  # Follow-up: port the radius map to 3.2.7, after the pilot.
-  "@heroui/react": 3.2.6
-  "@heroui/styles": 3.2.6
+  # 3.2.8 (react and styles move together), the version @stackra/ui 0.33.1 is built on (ACA-2378). The theming
+  # radius map (packages/figentra/theming/src/build/radius-role-map.ts, a design role per corner) is ported to
+  # 3.2.8's corner selectors in the same change; its test reads the installed stylesheet.
+  "@heroui/react": 3.2.8
+  "@heroui/styles": 3.2.8
   "@intercom/intercom-react-native": 10.10.0
   "@internationalized/date": 3.12.4
   "@internationalized/number": 3.6.9
+  # The Oversight mobile app map (OM-M4, ACA-1344): native MapLibre, the same open styles as the web map.
+  "@maplibre/maplibre-react-native": 11.5.1
   "@mikro-orm/core": 7.2.10
   "@mikro-orm/postgresql": 7.2.10
   "@node-saml/node-saml": 5.2.0
@@ -77,12 +98,25 @@ catalog:
   "@shopify/flash-list": 2.3.3
   "@shopify/react-native-skia": 2.14.0
   "@size-limit/file": 14.3.0
-  "@stripe/stripe-react-native": 0.85.1
+  # Held on 0.77.0, the last release that installs the Stripe iOS SDK through CocoaPods. From 0.78.0 the
+  # podspec resolves stripe-ios through Swift Package Manager whenever React Native defines spm_dependency,
+  # and that needs dynamic frameworks (use_frameworks!). Our pods link statically, so pod install fails;
+  # 0.85 also drops the $StripeDisableSPM opt-out. Lift it only together with a move to dynamic frameworks.
+  # Android needs patches/@stripe__stripe-react-native@0.77.0.patch (see patchedDependencies below).
+  "@stripe/stripe-react-native": 0.77.0
   "@tailwindcss/postcss": 4.3.5
   "@tailwindcss/vite": 4.3.5
   "@tanstack/react-query": 5.107.1
   "@tauri-apps/api": 2.12.5
   "@tauri-apps/cli": 2.12.5
+  "@tiptap/core": 3.34.0
+  "@tiptap/extension-link": 3.34.0
+  "@tiptap/extension-underline": 3.34.0
+  "@tiptap/extensions": 3.34.0
+  "@tiptap/pm": 3.34.0
+  "@tiptap/react": 3.34.0
+  "@tiptap/starter-kit": 3.34.0
+  "@tiptap/suggestion": 3.34.0
   "@types/geojson": 7946.0.16
   "@types/jsonwebtoken": 9.0.10
   "@types/mdx": 2.0.14
@@ -130,6 +164,8 @@ catalog:
   expo-linking: 58.0.17
   expo-local-authentication: 58.0.3
   expo-localization: 58.0.5
+  expo-location: 58.0.22
+  expo-network: 58.0.5
   expo-notifications: 58.1.9
   expo-router: 58.0.31
   expo-secure-store: 58.0.3
@@ -203,13 +239,20 @@ catalog:
   size-limit: 14.3.0
   styled-components: 6.6.0
   tailwind-merge: 3.7.0
-  tailwind-variants: 4.0.2
+  # Held at 3.x for the whole workspace (ACA-1995, ACA-2379). heroui-native (peer ^3.2.2) and @heroui-pro/react
+  # (peer >=3.3.1) pass a custom twMergeConfig at import; 4.x throws on that outside its tailwind-variants/config
+  # entry, which crashed iOS 1.1.0 at launch and kept the console Assistant from opening. 70d0e4e22 (16 Nov) moved it
+  # to 4.0.2. pnpm tailwind-variants:check fails if any HeroUI or Stackra user resolves a copy that breaks again.
+  tailwind-variants: 3.3.1
   tailwindcss: 4.3.5
   three: 0.187.0
   tsdown: 0.23.7
   typescript: 6.0.3
   uniwind: npm:uniwind-pro@1.7.0
-  victory-native: 43.1.0
+  # Held on 41.x: heroui-native-pro peers on victory-native ^41.20.2 and imports @shopify/react-native-skia.
+  # victory-native 42+ moves to the renamed unscoped react-native-skia, which links a second Skia module
+  # (Android manifest merge fails on the duplicate com.reactnative.skia namespace). Move both together.
+  victory-native: 41.26.0
   vite: 8.3.8
   vite-plugin-pwa: 2.0.0
   vitest: 5.1.0
@@ -335,15 +378,21 @@ minimumReleaseAgeExclude:
   - oxlint@1.94.0
   - react-native-keyboard-controller@1.23.1
   - react-native-pager-view@10.0.3
-  - victory-native@43.1.0
   - workerd@1.20261116.1
   - wrangler@4.163.0
 catalogs:
+  # heroui-native 1.0.11 peers tailwind-variants ^3.2.2; 4.x throws on its twMergeConfig at import
+  # (iOS 1.1.0 (40) crashed on launch, 25 Nov). Mobile only; web and console keep the default 4.x.
+  heroui-native:
+    tailwind-variants: 3.3.1
   stackra:
     "@stackra/commitlint-config": 0.33.0
     "@stackra/cli": 0.33.1
     "@stackra/oxlint-config": 0.33.0
     "@stackra/typescript-config": 0.33.0
+    # The console's base components (ACA-2378, docs/standards/ui.md "Base components"): exact pins, moved together.
+    "@stackra/tokens": 0.33.1
+    "@stackra/ui": 0.33.1
   quality:
     oxfmt: 0.79.0
     oxlint: 1.94.0
@@ -374,3 +423,31 @@ allowBuilds:
   "@heroui-pro/react": false
   heroui-native-pro: false
   uniwind-pro: false
+# Two upstream stripe-react-native Android fixes, backported to the held 0.77.0: 0.82.0 excludes Google's
+# private play-services-tapandpay from the compileOnly push-provisioning dependency, which AGP 9 resolves
+# for release lint (lintVitalAnalyzeRelease); 0.78.0 adds `-dontwarn com.stripe.android.pushProvisioning.**`
+# so R8 accepts that absent compileOnly SDK (minifyReleaseWithR8). Drop the patch when the pin is lifted.
+patchedDependencies:
+  '@stripe/stripe-react-native@0.77.0': patches/@stripe__stripe-react-native@0.77.0.patch
+
+# @refinedev/react-router 2.0.4 (the newest release) asks for react-router ^7, the console runs the catalog's 8
+# (ACA-2381). The binding uses only Navigate, UNSAFE_NavigationContext, useNavigate, useLocation, useParams,
+# matchPath and Link, all unchanged in 8; apps/console/src/components/dashboard/refine/router-binding.test.ts
+# pins that surface (imports, parse with params and the matchPath fallback, Link, go / back), so a router or
+# Refine upgrade that breaks it fails there. Drop this rule once Refine publishes a binding that accepts 8.
+peerDependencyRules:
+  allowedVersions:
+    "@refinedev/react-router>react-router": "8"
+
+# The licensed HeroUI packages import tailwind-variants (Pro's text-shimmer passes a custom twMergeConfig at
+# module load), but the registry stubs pnpm resolves declare no peer for it: the real payload arrives later
+# (tools/scripts/heroui-pro-install.mjs). Without a peer they reached whatever copy pnpm hoisted into
+# node_modules/.pnpm/node_modules, which was 4.0.2 and broke the console Assistant (ACA-1995, ACA-2379). This
+# links the app's catalog copy next to them. pnpm tailwind-variants:check fails if either entry goes.
+packageExtensions:
+  "@heroui-pro/react":
+    peerDependencies:
+      tailwind-variants: ^3.3.1
+  heroui-native-pro:
+    peerDependencies:
+      tailwind-variants: ^3.3.1

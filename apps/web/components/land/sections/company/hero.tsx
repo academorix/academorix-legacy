@@ -5,24 +5,25 @@
  *
  * - `mission` (About): the line in display type and the team by role, with two tags;
  * - `values` (Careers): what we value, four rows;
- * - `contact` (Contact): the form (a client island) and where we are, with a small map;
- * - `kit` (Press): the kit's preview, the wordmark on its grounds and the files inside.
+ * - `kit` (Press): the stage, the wordmark on paper and night on the slash field.
  *
  * Server component; every word is content.
  */
-import { ArrowDownToLine, Envelope, MapPin } from "@gravity-ui/icons";
-import { buttonVariants, cn } from "@heroui/styles";
+import { ArrowDownToLine, Envelope } from "@gravity-ui/icons";
+import { cn } from "@heroui/styles";
 import type { ComponentType, SVGProps } from "react";
 
 import type { Locale } from "@/lib/i18n/locale";
 import type { CompanyHeroAction, CompanyHeroSection } from "@/lib/marketing/content";
+import { fill } from "@/lib/marketing/copy";
+import { pressValues } from "@/lib/marketing/press-kit";
 
 import { Wordmark } from "../../brand/wordmark";
-import { Eyebrow, More, Status, Title } from "../../kit/base";
+import { Bars, Eyebrow, More, Title } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
+import { Wipe } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 import type { SectionProps } from "../types";
-import { ContactForm } from "./contact-form";
 import { CompanyIcon, CompanyPicto } from "./parts";
 
 const ACTION_ICON: Record<string, ComponentType<SVGProps<SVGSVGElement>>> = {
@@ -48,22 +49,53 @@ function HeroAction({ action }: { action: CompanyHeroAction }) {
   if (action.download) {
     // A file to save: the same look as the kit's secondary button, with the download attribute.
     return (
-      <a
-        className={cn(
-          buttonVariants({ variant: "secondary", size: "lg" }),
-          "h-12 gap-2 rounded-(--radius) px-5 text-base whitespace-nowrap focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
-        )}
-        download
-        href={action.href}
-      >
+      <Cta download href={action.href} size="lg" variant="secondary">
         {label}
-      </a>
+      </Cta>
     );
   }
   return (
     <Cta className="gap-2" href={action.href} size="lg" variant={variant}>
       {label}
     </Cta>
+  );
+}
+
+/**
+ * The About story's mission card (ACA-2336): the line and the page's chapters as numbered anchor
+ * links (a `nav` named by `label`), with the two tags.
+ */
+function MissionIndex({
+  mission,
+  index,
+}: {
+  mission: NonNullable<CompanyHeroSection["mission"]>;
+  index: NonNullable<NonNullable<CompanyHeroSection["mission"]>["index"]>;
+}) {
+  return (
+    <nav aria-label={mission.label} className="co-hx-card co-hx-pad relative flex flex-col gap-5">
+      <Bars className="co-ab-hero-bars max-[639px]:hidden" />
+      <Eyebrow>{mission.eyebrow}</Eyebrow>
+      <b className="co-hx-quote">{mission.quote}</b>
+      <ol className="co-ab-index">
+        {index.map((c, n) => (
+          <li key={c.href}>
+            <a className="co-ab-link" href={c.href}>
+              <b aria-hidden="true">{String(n + 1).padStart(2, "0")}</b>
+              <span className="min-w-0 flex-1">{c.label}</span>
+              {c.icon ? <CompanyIcon name={c.icon} /> : null}
+            </a>
+          </li>
+        ))}
+      </ol>
+      <span className="flex flex-wrap gap-2">
+        {mission.tags.map((t) => (
+          <span key={t} className="co-hx-tag">
+            {t}
+          </span>
+        ))}
+      </span>
+    </nav>
   );
 }
 
@@ -74,12 +106,13 @@ function MissionCard({
   mission: NonNullable<CompanyHeroSection["mission"]>;
   locale: Locale;
 }) {
+  if (mission.index?.length) return <MissionIndex index={mission.index} mission={mission} />;
   return (
     <div aria-label={mission.label} className="co-hx-card co-hx-pad flex flex-col gap-5" role="img">
       <Eyebrow>{mission.eyebrow}</Eyebrow>
       <b className="co-hx-quote">{mission.quote}</b>
       <ul className="co-hx-faces">
-        {mission.people.map((p) => (
+        {(mission.people ?? []).map((p) => (
           <li key={p.role} className="flex min-w-0 flex-col items-start gap-2">
             {p.photo ? (
               <Photo
@@ -126,72 +159,43 @@ function ValuesCard({ values }: { values: NonNullable<CompanyHeroSection["values
   );
 }
 
-function KitCard({
+/**
+ * The press kit's stage: the wordmark on paper and on night side by side, the slash field faded
+ * behind it (a stage: the one place the slash field belongs), each ground named in its corner.
+ * The speed bars wipe across it once when it comes into view; reduced motion shows it still.
+ */
+function KitStage({
   kit,
   locale,
-  coming,
 }: {
   kit: NonNullable<CompanyHeroSection["kit"]>;
   locale: Locale;
-  coming: string;
 }) {
   return (
-    <div aria-label={kit.label} className="co-hx-card co-hx-pad flex flex-col gap-4" role="img">
-      <span className="flex flex-wrap items-center justify-between gap-2">
-        <b className="text-base font-semibold">{kit.title}</b>
-        <Status kind="ok">{kit.updated}</Status>
-      </span>
-      <span className="co-hx-tiles" aria-hidden="true">
+    <Wipe bg="var(--background)" className="co-kit">
+      <div aria-label={kit.label} className="co-kit-grounds" role="img">
         {kit.grounds.map((g) => (
-          <span
-            key={g}
-            className={cn(
-              "co-hx-tile text-foreground",
-              g === "dark" ? "dark bg-background" : "light bg-background",
-            )}
-          >
-            <Wordmark className="h-auto w-[70%] max-w-[150px]" locale={locale} />
+          <span key={g.ground} className={cn("co-kit-ground", g.ground)} data-theme={g.ground}>
+            <span aria-hidden="true" className="co-kit-field brand-pattern-slash-field" />
+            <Wordmark className="co-kit-mark" locale={locale} />
+            <span aria-hidden="true" className="co-kit-cap">
+              {g.caption}
+            </span>
           </span>
         ))}
-      </span>
-      <span className="flex flex-col">
-        {kit.files.map((f) => (
-          <span key={f.label} className="co-hx-file">
-            <CompanyPicto className="size-8! [&_svg]:size-4.5!" icon={f.icon} />
-            <span className="min-w-0 flex-1">{f.label}</span>
-            {f.status === "coming" ? <Status kind="coming">{coming}</Status> : null}
-            <small>{f.format}</small>
-          </span>
-        ))}
-      </span>
-    </div>
+      </div>
+    </Wipe>
   );
 }
 
 export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>) {
   const id = section.anchor ?? section._key;
-  const coming = site.settings.land.status.coming;
   const art = section.mission ? (
     <MissionCard locale={site.locale} mission={section.mission} />
   ) : section.values ? (
     <ValuesCard values={section.values} />
-  ) : section.contact ? (
-    <>
-      <div className="co-hx-card co-hx-pad">
-        <ContactForm common={site.settings.forms.common} copy={section.contact.form} />
-      </div>
-      <div className="co-hx-card flex items-center gap-4 p-4">
-        <span aria-hidden="true" className="co-hx-map">
-          <MapPin className="co-hx-pin" />
-        </span>
-        <span className="flex min-w-0 flex-col gap-0.5">
-          <b className="text-base leading-snug font-semibold">{section.contact.place.title}</b>
-          <span className="ld-small text-muted">{section.contact.place.body}</span>
-        </span>
-      </div>
-    </>
   ) : section.kit ? (
-    <KitCard coming={coming} kit={section.kit} locale={site.locale} />
+    <KitStage kit={section.kit} locale={site.locale} />
   ) : null;
   return (
     <section
@@ -217,7 +221,11 @@ export function CompanyHero({ section, site }: SectionProps<CompanyHeroSection>)
               ))}
             </Actions>
           ) : null}
-          {section.note ? <p className="ld-fine">{section.note}</p> : null}
+          {section.note ? (
+            <p className="ld-fine">
+              {fill(section.note, pressValues(site.locale, section.noteFile))}
+            </p>
+          ) : null}
         </div>
         {art ? <div className="co-hx-art">{art}</div> : null}
       </div>

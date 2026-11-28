@@ -29,6 +29,15 @@ describe("the Ads connector is off sale until it connects something (CTO 28 Nov)
   it("does not work today: none of its connectors is a registered integration", () => {
     expect(addOnWorks("ads_connector")).toBe(false);
   });
+
+  it("is delivered by outside connectors, so the guard reads its integrations (pinned: no other delivery)", () => {
+    // Pinned so the guard cannot be lifted by declaring the Ads connector delivered by Academorix
+    // or by people: it works only through a registered ad-platform connector.
+    expect(ADD_ON_DELIVERY.ads_connector).toEqual({
+      by: "connector",
+      integrations: ["meta_ads", "google_ads", "snapchat_ads", "tiktok_ads"],
+    });
+  });
 });
 
 describe("guard: every add-on on sale works, or is marked Coming", () => {

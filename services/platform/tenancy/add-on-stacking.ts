@@ -15,6 +15,7 @@ import { api, type Query } from "encore.dev/api";
 
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
+import { quotedAdding } from "./add-on-sale-rule";
 import { academyAddOnList } from "./add-ons";
 import { billingCatalogue } from "./billing-catalogue";
 import { getOrm } from "./orm";
@@ -118,14 +119,18 @@ export async function stackingOf(
   };
 }
 
-/** The running add-ons of one academy plus `adding` (each checked against the catalogue). */
+/**
+ * The running add-ons of one academy plus `adding` (each checked against the catalogue). An add-on
+ * in `adding` that is Coming (the Ads connector, off sale since 28 Nov) cannot be bought, so it is
+ * not quoted at checkout (`quotedAdding`); one the academy already runs is still counted.
+ */
 async function heldPlus(tenantId: string, adding: readonly string[]): Promise<string[]> {
   const list = await academyAddOnList(tenantId);
   const known = new Set<string>(list.map((x) => x.id));
   for (const id of adding)
     if (!known.has(id))
       throw coded.invalidArgument("tenancy_unknown_add_on", "not an add-on of the catalogue");
-  return [...list.filter((x) => x.active).map((x) => x.id), ...adding];
+  return [...list.filter((x) => x.active).map((x) => x.id), ...quotedAdding(adding)];
 }
 
 /** At most this many add-ons may be named in one `adding` (the catalogue has fewer). */

@@ -2,7 +2,7 @@ import { ADD_ONS, ADD_ON_IDS, isAddOnComing, type AvailabilityBook } from "@acad
 import { describe, expect, it } from "vitest";
 
 import { trialRefusal } from "./add-on-trial-rule";
-import { startRefusal, startRefusalMessage } from "./add-on-sale-rule";
+import { quotedAdding, startRefusal, startRefusalMessage } from "./add-on-sale-rule";
 
 /*
  * The start rule for an add-on that is off sale (CTO 28 Nov), pure: no new stretch of a Coming
@@ -47,5 +47,25 @@ describe("starting a Coming add-on", () => {
         expect(trialRefusal({ app: "ads_connector", plan, running: false, everTried })).toBe(
           "not_launched",
         );
+  });
+});
+
+describe("checkout's stacking line never quotes a Coming add-on", () => {
+  it("drops the Ads connector from what is about to be bought, and keeps every add-on on sale", () => {
+    expect(quotedAdding(["ads_connector"])).toEqual([]);
+    expect(quotedAdding(["white_label", "ads_connector", "own_domain"])).toEqual([
+      "white_label",
+      "own_domain",
+    ]);
+    const onSale = ADD_ON_IDS.filter((id) => !isAddOnComing(id));
+    expect(quotedAdding(onSale)).toEqual([...onSale]);
+  });
+
+  it("follows the catalogue: the day the Ads connector is on sale it is quoted", () => {
+    expect(quotedAdding(["ads_connector"], liveAds)).toEqual(["ads_connector"]);
+  });
+
+  it("an id the catalogue does not know is left for the endpoint to refuse", () => {
+    expect(quotedAdding(["no_such_add_on"])).toEqual(["no_such_add_on"]);
   });
 });

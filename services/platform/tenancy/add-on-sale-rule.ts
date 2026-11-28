@@ -1,4 +1,10 @@
-import { ADD_ONS, isAddOnComing, type AddOnId, type AvailabilityBook } from "@academorix/domain";
+import {
+  ADD_ONS,
+  ADD_ON_IDS,
+  isAddOnComing,
+  type AddOnId,
+  type AvailabilityBook,
+} from "@academorix/domain";
 
 /*
  * Starting an add-on for an academy, the pure part (CTO 28 Nov: the Ads connector is off sale until
@@ -25,3 +31,12 @@ export function startRefusal(input: {
 /** The refusal's sentence: the add-on's name and that it is not on sale yet. */
 export const startRefusalMessage = (addOn: AddOnId): string =>
   `${ADD_ONS[addOn].name} is not on sale yet (Coming); an academy that already has it keeps it`;
+
+/**
+ * The add-ons named as about to be bought (checkout's `adding`) that are quoted: an add-on that is
+ * Coming cannot be bought, so it is never quoted "at checkout" (checkout shows it Coming instead).
+ * The add-ons an academy already runs are not filtered here: a holder keeps it, and pays for it.
+ */
+export function quotedAdding(adding: readonly string[], addOns?: AvailabilityBook): string[] {
+  return adding.filter((id) => !ADD_ON_IDS.some((a) => a === id && isAddOnComing(a, addOns)));
+}

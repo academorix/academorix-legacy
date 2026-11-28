@@ -9,8 +9,9 @@ import { CLOUDRUN_GPU, isCloudRunRunner } from "./runner-choice";
 
 /*
  * Switching off stops work that is already running, not only new work. Every signed worker call
- * that moves a job on (`start`, the `input` refresh, `outputs`, a succeeded `complete`) and every
- * release of a held GPU job reads the switches again, on the server, from the flag store:
+ * that moves a job on (`start`, the `input` refresh, `outputs`, a succeeded `complete`), the poll
+ * before it loads a finished job's stored result, and every release of a held GPU job reads the
+ * switches again, on the server, from the flag store:
  *
  * | job                             | academy switch(es)                    | global                |
  * | ------------------------------- | ------------------------------------- | --------------------- |
@@ -76,6 +77,15 @@ export interface SwitchState {
   assessmentSigned: boolean;
   /** `video.privacy.gpuTransferAssessed`, from the store (global only, never per academy). */
   gpuTransferAssessed: boolean;
+}
+
+/**
+ * A global switch as the flag store answered it: its value when read from the store; null when
+ * only the catalogue default was served (`source: "defaults"`, the store unreadable), which
+ * decides nothing: the worker's call answers 503 and is retried, never a stop on a guess.
+ */
+export function globalSwitchAnswer(f: { on: boolean; source: string }): boolean | null {
+  return f.source === "store" ? f.on : null;
 }
 
 /** Why this job must stop now, or null while every switch it answers to is on. */

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves a video consent withdrawal (ACA-2506 pilot blocker) removes at once every face-blurred copy and job output in derived/ of the matches that can show the athlete, never on the 2-day backstop: the listing of the job outputs holds nothing of them afterwards, the running GPU job is cancelled with its own runtime and its videos given back, a match that can't show the athlete keeps its copy, and the purge is audited with ids and counts only (once; a redelivery removes nothing more).
+// Purpose: proves a video consent withdrawal (ACA-2506 pilot blocker) removes at once every face-blurred copy and job output in derived/ of the matches that can show the athlete, never on the 2-day backstop: the listing of the job outputs holds nothing of them afterwards, the running GPU job is cancelled with its own runtime and its videos given back, a late upload into the cancelled job's prefix is swept once its link has expired, a match that can't show the athlete keeps its copy, an athlete who never consented and was never tracked is found through the match team's squad after the job settled, a trialist's withdrawal reaches their trial sessions' blurred copies and open jobs, and each purge is audited with ids and counts only (once; a redelivery removes nothing more).
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes, synthetic); the Encore runtime, the test database, the local fake storage and fake Cloud Run clients only.
 // Runtime: encore test (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B), docs/runbooks/vision-pilot.md
@@ -12,12 +12,14 @@ import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
+import type { TrialVideoConsentChangedV1 } from "../../academy/people/events";
 import type { ConsentChangedV1 } from "../../care/safety/events";
 import { auditRecorded } from "../../platform/audit/events";
 import { careFiles } from "../../platform/files/bucket";
 import { storeUpload } from "../../platform/files/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance";
-import { handleWorkerCall } from "./batch-runner";
+import { handleWorkerCall, sweepJobOutputs } from "./batch-runner";
+import { purgeBlursOf } from "./blur";
 import { VideoBlurRow } from "./blur-entities";
 import { BLUR_TTL_MS, BLUR_VERSION, CURRENT_BLUR_PARAMS_SHA256 } from "./blur-rules";
 import { FAKE_CLOUD_RUN_TARGET, FAKE_GPU_EU_TARGET, FakeCloudRunClient } from "./cloudrun-client";
@@ -28,12 +30,14 @@ import {
   type CloudRunRuntime,
 } from "./cloudrun-config";
 import { CONSENT_PURGE_ACTION } from "./consent-purge-rules";
-import { VideoJobRow } from "./entities";
+import { VideoJobRow, VideoMatchRow } from "./entities";
 import { onConsentChanged } from "./internal";
 // Registers the kinds' loaders (the blur's among them) as the worker endpoint does.
 import "./kind-loaders";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { onTrialVideoConsentChanged } from "./trial-day-api";
+import { TrialVideoSessionRow } from "./trial-entities";
 import { signWorkerCall } from "./worker-auth";
 
 const SECRET = "test-video-callback-secret-consent-purge";
@@ -153,14 +157,17 @@ async function blurWrote(blurJobId: string) {
 }
 
 /**
- * A match whose only job recorded P4 alone (P3 neither in its consent snapshot nor in a roster),
- * with a live blurred copy: P3's withdrawal must leave it.
+ * A match played before P3 joined the team (the world's placements start on 1 Sep 2025), whose
+ * only job recorded P4 alone (P3 neither in its consent snapshot nor in a roster), with a live
+ * blurred copy: P3's withdrawal must leave it.
  */
 async function matchNotShowingP3(fixtureId: string) {
   const m = await video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId }, as());
   const blurJobId = newPublicId("videoJob");
   const blurId = newPublicId("videoBlur");
   await inW(async (em) => {
+    const row = await em.findOneOrFail(VideoMatchRow, { id: m.id });
+    row.startsAt = new Date("2025-06-01T15:00:00Z");
     em.create(VideoJobRow, {
       id: newPublicId("videoJob"),
       tenantId: w.tenantId,
@@ -228,6 +235,191 @@ const withdrawal = (athleteId: string, at: string): ConsentChangedV1 => ({
   occurredAt: at,
 });
 
+/**
+ * A match of our team whose GPU job settled an hour ago (its roster snapshot cleared, its consent
+ * snapshot naming P3 alone), with a live blurred copy and a leftover output: nothing on it records
+ * P0, who never consented and was never tracked.
+ */
+async function settledMatchWithoutP0Records(fixtureId: string) {
+  const m = await video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId }, as());
+  const jobId = newPublicId("videoJob");
+  const blurJobId = newPublicId("videoJob");
+  const blurId = newPublicId("videoBlur");
+  const hourAgo = new Date(Date.now() - 3_600_000);
+  await inW(async (em) => {
+    em.create(VideoJobRow, {
+      id: jobId,
+      tenantId: w.tenantId,
+      matchId: m.id,
+      kind: "match",
+      ownerId: m.id,
+      stage: "metrics",
+      status: "succeeded",
+      attempts: 1,
+      runner: "cloudrun-gpu",
+      gpuSeconds: 60,
+      credits: 0,
+      footageSeconds: 60,
+      footageMinutes: 1,
+      errorCode: null,
+      createdAt: hourAgo,
+      startedAt: hourAgo,
+      finishedAt: hourAgo,
+      externalId: null,
+      startedBy: w.coach.userID,
+      deadlineAt: null,
+      workerSpec: {},
+      rosterSnapshot: null,
+      outputsClearedAt: null,
+      blurId,
+      blurVersion: BLUR_VERSION,
+      consentRecord: {
+        v: 1,
+        basis: "roster",
+        identified: [w.p[3] ?? ""],
+        numbers: [4],
+        anonymous: 4,
+      },
+      consentReadAt: hourAgo,
+    });
+    em.create(VideoBlurRow, {
+      id: blurId,
+      tenantId: w.tenantId,
+      ownerId: m.id,
+      fileId: newPublicId("file"),
+      blurVersion: BLUR_VERSION,
+      paramsSha256: CURRENT_BLUR_PARAMS_SHA256,
+      status: "succeeded",
+      jobId: blurJobId,
+      jobAttempt: 1,
+      createdAt: hourAgo,
+      finishedAt: hourAgo,
+      expiresAt: new Date(Date.now() + BLUR_TTL_MS),
+    });
+    await em.flush();
+  });
+  await careFiles.upload(outputKey(blurJobId, "blurred.mp4"), Buffer.alloc(64, 5), {
+    contentType: "video/mp4",
+  });
+  await careFiles.upload(outputKey(jobId, "result.json"), Buffer.from("{}"), {
+    contentType: "application/json",
+  });
+  return { matchId: m.id, jobId, blurJobId };
+}
+
+/**
+ * A trial session of `slotId` with its face-blurred copy (blur owner vts_, made by a settled Doha
+ * blur job) and a running GPU trial analysis that has written part of its output.
+ */
+async function trialSessionWithCopies(slotId: string) {
+  const sessionId = newPublicId("videoTrialSession");
+  const blurId = newPublicId("videoBlur");
+  const blurJobId = newPublicId("videoJob");
+  const analysisJobId = newPublicId("videoJob");
+  const { execution } = await gpu.runJob({ env: [], timeoutSeconds: 900 });
+  gpu.setState(execution, "running");
+  const now = new Date();
+  const jobBase = {
+    tenantId: w.tenantId,
+    matchId: null,
+    stage: "frames",
+    attempts: 1,
+    gpuSeconds: 0,
+    credits: 0,
+    footageSeconds: 60,
+    footageMinutes: 1,
+    errorCode: null,
+    createdAt: now,
+    startedAt: now,
+    startedBy: w.coach.userID,
+    deadlineAt: null,
+    workerSpec: {},
+    rosterSnapshot: null,
+    outputsClearedAt: null,
+    consentRecord: null,
+    consentReadAt: null,
+  };
+  await inW(async (em) => {
+    em.create(TrialVideoSessionRow, {
+      id: sessionId,
+      tenantId: w.tenantId,
+      slotId,
+      teamId: w.u10.id,
+      sportKey: "football",
+      startsAt: now,
+      status: "analysing",
+      videoState: "stored",
+      fileId: newPublicId("file"),
+      objectKey: null,
+      durationS: 60,
+      runner: "cloudrun-gpu",
+      gpuSeconds: 0,
+      credits: 0,
+      errorCode: null,
+      moments: [],
+      uploadedAt: now,
+      retentionUntil: new Date(now.getTime() + 30 * 86_400_000),
+      createdBy: w.coach.userID,
+      createdAt: now,
+    });
+    em.create(VideoBlurRow, {
+      id: blurId,
+      tenantId: w.tenantId,
+      ownerId: sessionId,
+      fileId: newPublicId("file"),
+      blurVersion: BLUR_VERSION,
+      paramsSha256: CURRENT_BLUR_PARAMS_SHA256,
+      status: "succeeded",
+      jobId: blurJobId,
+      jobAttempt: 1,
+      createdAt: now,
+      finishedAt: now,
+      expiresAt: new Date(now.getTime() + BLUR_TTL_MS),
+    });
+    em.create(VideoJobRow, {
+      ...jobBase,
+      id: blurJobId,
+      kind: "blur",
+      ownerId: blurId,
+      status: "succeeded",
+      runner: "cloudrun",
+      finishedAt: now,
+      externalId: null,
+      blurId: null,
+      blurVersion: null,
+    });
+    em.create(VideoJobRow, {
+      ...jobBase,
+      id: analysisJobId,
+      kind: "trial_analysis",
+      ownerId: sessionId,
+      status: "running",
+      runner: "cloudrun-gpu",
+      finishedAt: null,
+      externalId: execution,
+      blurId,
+      blurVersion: BLUR_VERSION,
+    });
+    await em.flush();
+  });
+  await careFiles.upload(outputKey(blurJobId, "blurred.mp4"), Buffer.alloc(64, 3), {
+    contentType: "video/mp4",
+  });
+  await careFiles.upload(outputKey(analysisJobId, "result.json"), Buffer.from("{}"), {
+    contentType: "application/json",
+  });
+  return { sessionId, blurJobId, analysisJobId, execution };
+}
+
+const trialWithdrawal = (candidateId: string, slotId: string): TrialVideoConsentChangedV1 => ({
+  version: 1,
+  tenantId: w.tenantId,
+  candidateId,
+  slotId,
+  granted: false,
+  occurredAt: new Date().toISOString(),
+});
+
 beforeAll(async () => {
   w = await videoWorld("vcpg");
   await setTenantFlag(w.tenantId, "video.analysis", true);
@@ -252,12 +444,12 @@ afterAll(async () => {
   await setTenantFlag(w.tenantId, "video.analysis", null);
 });
 
-/** The audit entries published while `fn` runs (the bus is not reached), and its answer. */
-async function audited<T>(fn: () => Promise<T>) {
+/** The audit entries of `action` published while `fn` runs (the bus is not reached), and its answer. */
+async function audited<T>(fn: () => Promise<T>, action: string = CONSENT_PURGE_ACTION) {
   const spy = vi.spyOn(auditRecorded, "publish").mockResolvedValue("msg");
   try {
     const out = await fn();
-    const purges = spy.mock.calls.map((c) => c[0]).filter((m) => m.action === CONSENT_PURGE_ACTION);
+    const purges = spy.mock.calls.map((c) => c[0]).filter((m) => m.action === action);
     return { out, purges };
   } finally {
     spy.mockRestore();
@@ -341,8 +533,124 @@ describe("a consent withdrawal purges every derived copy that can show the athle
       outputsRemoved: 0,
     });
     expect(again.purges).toEqual([]);
+
+    // A PUT link the cancelled GPU job was handed before the withdrawal is used after it: the job
+    // is not recorded cleared yet, so the poll's sweep removes the late upload once the link has
+    // expired (20 minutes), never the bucket's 2-day lifecycle.
+    expect((await job(r.jobId)).outputsClearedAt).toBeNull();
+    await careFiles.upload(outputKey(r.jobId, "result.json"), Buffer.from("{}"), {
+      contentType: "application/json",
+    });
+    expect(await listedOf(r.jobId)).toEqual([outputKey(r.jobId, "result.json")]);
+    await sweepJobOutputs(w.tenantId, new Date(Date.now() + 21 * 60_000));
+    expect(await listedOf(r.jobId)).toEqual([]);
+    expect((await job(r.jobId)).outputsClearedAt).not.toBeNull();
     for (const id of [r.matchId, other.matchId])
       await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id }, as());
+  });
+
+  it("an athlete who never consented and was never tracked is found through the match team's squad after the job settled", async () => {
+    const [fx] = w.fixtureIds.filter((id) => id !== w.fixtureId && id !== w.fixture2Id);
+    if (!fx) throw new Error("test world: expected a third fixture");
+    const s = await settledMatchWithoutP0Records(fx);
+    expect(await listedOf(s.blurJobId, s.jobId)).toEqual([
+      outputKey(s.blurJobId, "blurred.mp4"),
+      outputKey(s.jobId, "result.json"),
+    ]);
+
+    // P0 is in U10 Boys' squad (placed since 1 Sep 2025) on the match day; nothing else names them.
+    const { out, purges } = await audited(() =>
+      onConsentChanged(withdrawal(w.p[0] ?? "", new Date().toISOString())),
+    );
+
+    expect(await listedOf(s.blurJobId, s.jobId)).toEqual([]);
+    expect(await inW((em) => em.count(VideoBlurRow, { ownerId: s.matchId }))).toBe(0);
+    expect(out.purged).toEqual({
+      matchIds: [s.matchId],
+      jobsCancelled: 0,
+      blursRemoved: 1,
+      // The blur job's copy and the settled job's leftover output.
+      outputsRemoved: 2,
+    });
+    // Settled an hour ago: its last link has expired, so it is recorded cleared now.
+    expect((await job(s.jobId)).outputsClearedAt).not.toBeNull();
+    const [entry, ...more] = purges;
+    expect(more).toEqual([]);
+    expect(entry?.target).toMatchObject({ id: w.p[0], athleteId: w.p[0] });
+    for (const leak of ["video-jobs", "blurred", ".mp4", s.matchId, s.blurJobId])
+      expect(JSON.stringify(entry)).not.toContain(leak);
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: s.matchId }, as());
+  });
+
+  it("a trialist's withdrawal removes the blurred copies of their slot's sessions and cancels the open trial jobs, audited with counts", async () => {
+    const candidateId = newPublicId("trialCandidate");
+    const slotId = newPublicId("trialSlot");
+    const t = await trialSessionWithCopies(slotId);
+    // Another slot's session: the trialist was never in it, its copy stays.
+    const other = await trialSessionWithCopies(newPublicId("trialSlot"));
+    expect(await listedOf(t.blurJobId, t.analysisJobId)).toEqual([
+      outputKey(t.blurJobId, "blurred.mp4"),
+      outputKey(t.analysisJobId, "result.json"),
+    ]);
+
+    const { out, purges } = await audited(
+      () => onTrialVideoConsentChanged(trialWithdrawal(candidateId, slotId)),
+      "video_trial.consent_withdrawn",
+    );
+
+    expect(await listedOf(t.blurJobId, t.analysisJobId)).toEqual([]);
+    expect(await inW((em) => em.count(VideoBlurRow, { ownerId: t.sessionId }))).toBe(0);
+    expect(await listedOf(other.blurJobId, other.analysisJobId)).toEqual([
+      outputKey(other.blurJobId, "blurred.mp4"),
+      outputKey(other.analysisJobId, "result.json"),
+    ]);
+    expect(await inW((em) => em.count(VideoBlurRow, { ownerId: other.sessionId }))).toBe(1);
+    // The running GPU trial analysis was cancelled with its own runtime, its videos given back.
+    expect(await job(t.analysisJobId)).toMatchObject({ status: "failed", errorCode: "cancelled" });
+    expect(gpu.cancelled).toContain(t.execution);
+    expect(gpu.cancelled).not.toContain(other.execution);
+    expect(allowance).toContainEqual({ op: "release", refId: t.analysisJobId, extra: "cancelled" });
+    expect(out).toEqual({
+      assessments: 0,
+      tracks: 0,
+      sessions: 1,
+      jobsCancelled: 1,
+      blursRemoved: 1,
+      // The blur job's copy and the cancelled analysis' output.
+      outputsRemoved: 2,
+    });
+    // One audit entry: the trialist's id and counts only.
+    const [entry, ...more] = purges;
+    expect(more).toEqual([]);
+    expect(entry?.target).toMatchObject({ type: "video_trial", id: candidateId });
+    expect(entry?.changes.map((c) => [c.field, c.after])).toEqual([
+      ["assessments", 0],
+      ["tracks", 0],
+      ["sessions", 1],
+      ["jobsCancelled", 1],
+      ["blursRemoved", 1],
+      ["outputsRemoved", 2],
+    ]);
+    const text = JSON.stringify(entry);
+    for (const leak of ["video-jobs", "blurred", ".mp4", t.sessionId, t.blurJobId, slotId])
+      expect(text).not.toContain(leak);
+
+    // A redelivery finds nothing more and writes no second entry.
+    const again = await audited(
+      () => onTrialVideoConsentChanged(trialWithdrawal(candidateId, slotId)),
+      "video_trial.consent_withdrawn",
+    );
+    expect(again.out).toEqual({
+      assessments: 0,
+      tracks: 0,
+      sessions: 0,
+      jobsCancelled: 0,
+      blursRemoved: 0,
+      outputsRemoved: 0,
+    });
+    expect(again.purges).toEqual([]);
+    // The other session's copy goes with its own purge (nothing of this suite left behind).
+    await purgeBlursOf(w.tenantId, other.sessionId);
   });
 
   it("a grant, or another kind of consent, purges nothing", async () => {

@@ -35,6 +35,8 @@ import { supersedePending } from "./results";
  *   nothing reaches them before the coach approved the match.
  * - `forgetVideoMeasurements`: a `video_analysis` consent withdrawal deletes the athlete's video
  *   readings and their pending video suggestions.
+ * - `videoPurgePlacements`: the same withdrawal asks which teams the athlete was placed on and
+ *   when (ids and dates only), so video-analysis finds every match whose squad held them.
  *
  * No migration: metric_readings.source and card_suggestions.source are unconstrained text.
  */
@@ -254,5 +256,45 @@ export const forgetVideoMeasurements = api(
           status: "pending",
         }),
       }));
+    }),
+);
+
+/** The most placements one withdrawal reads (an athlete has a handful; a bound, not a page). */
+const PLACEMENTS_MAX = 500;
+
+/**
+ * A video consent withdrawal (video-analysis' consent-changed subscriber, no caller): every team
+ * the athlete was placed on, with the placement's dates, ended placements included, so the purge
+ * finds every match whose squad held them on the match day (even an athlete who never consented
+ * and was never tracked). Ids and dates only; the tenant comes from the safety event, never from a
+ * client.
+ */
+export const videoPurgePlacements = api(
+  {
+    expose: false,
+    method: "POST",
+    path: "/internal/development/video-measurements/placements",
+  },
+  async (req: {
+    tenantId: string;
+    athleteId: string;
+  }): Promise<{ placements: { teamId: string; startedOn: string; endedOn: string | null }[] }> =>
+    guard(async () => {
+      fromPublicId("tenant", req.tenantId);
+      fromPublicId("athlete", req.athleteId);
+      return withTenant(await getOrm(), { tenantID: req.tenantId }, async (em) => {
+        const rows = await em.find(
+          DevEnrollmentRow,
+          { athleteId: req.athleteId },
+          { filters: { scope: false }, orderBy: { startedOn: "asc" }, limit: PLACEMENTS_MAX },
+        );
+        return {
+          placements: rows.map((e) => ({
+            teamId: String(e.teamId),
+            startedOn: e.startedOn,
+            endedOn: e.endedOn ?? null,
+          })),
+        };
+      });
     }),
 );

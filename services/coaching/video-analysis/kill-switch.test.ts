@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the kill switches stop work that is already running on the Doha CPU job (ACA-2506): with the academy's video.analysis switched off, or the global signed assessment withdrawn, the worker's signed input refresh, outputs and succeeded complete are answered a typed stop, the execution is cancelled, the job fails switched_off with its outputs removed and its videos given back, and a stored result is never loaded; a job whose switches stay on runs on.
+// Purpose: proves the kill switches stop work that is already running on the Doha CPU job (ACA-2506): with the academy's video.analysis switched off, or the global signed assessment withdrawn, the worker's signed input refresh, outputs and succeeded complete are answered a typed stop, the execution is cancelled, the job fails switched_off with its outputs removed and its videos given back, and a stored result is never loaded, not by the poll either when the complete call was lost; a job whose switches stay on runs on.
 // Boundary: synthetic zero bytes only (no person, no frame, no real footage); the Encore runtime, the test database, the local fake storage and a fake Cloud Run client; no network, no provider.
 // Runtime: encore test (video-analysis)
 // Governing contract: docs/runbooks/vision-pilot.md (kill switch), docs/adr/0073-video-analysis-cpu-doha.md
@@ -17,6 +17,7 @@ import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance"
 import { handleWorkerCall } from "./batch-runner";
 import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
 import { setCloudRunRuntimeForTests, type CloudRunRuntime } from "./cloudrun-config";
+import { pollCloudRunTenant } from "./cloudrun-runner";
 import { VideoJobRow, VideoMatchRow } from "./entities";
 import { SWITCHED_OFF } from "./kill-switch-rules";
 import { getOrm } from "./orm";
@@ -190,6 +191,32 @@ describe("the kill switches stop a job that is already running", () => {
     try {
       expect(await call(jobId, "complete", { status: "succeeded", gpuSeconds: 60 })).toEqual(STOP);
       await expectStopped(matchId, jobId);
+    } finally {
+      await setFlag("tenant", "video.analysis", true);
+    }
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
+  });
+
+  it("switched off, then the execution succeeds with no complete call: the poll never loads the stored result", async () => {
+    const { matchId, jobId } = await runningJob(w.fixtureId);
+    expect((await call(jobId, "outputs", { outputs: [{ name: "result.json" }] })).status).toBe(200);
+    await putResult(jobId);
+    await setFlag("tenant", "video.analysis", false);
+    try {
+      // The worker finished and wrote its result, but its complete call was lost.
+      const execution = (await job(jobId)).externalId ?? "";
+      cpu.setState(execution, "succeeded");
+      expect(await pollCloudRunTenant(w.tenantId, rt)).toMatchObject({ failed: 1, loaded: 0 });
+      const j = await job(jobId);
+      expect(j).toMatchObject({ status: "failed", errorCode: SWITCHED_OFF });
+      expect(allowance).toContainEqual({ op: "release", refId: jobId, extra: "cancelled" });
+      expect(allowance).not.toContainEqual({ op: "settle", refId: jobId });
+      expect(await careFiles.exists(outputKey(jobId, "result.json"))).toBe(false);
+      // Nothing was loaded: the match never reached the coach's review.
+      const m = await inW((em) => em.findOneOrFail(VideoMatchRow, { id: matchId }));
+      expect(m.status).toBe("failed");
+      // The next round finds the job settled and loads nothing either.
+      expect(await pollCloudRunTenant(w.tenantId, rt)).toMatchObject({ checked: 0, loaded: 0 });
     } finally {
       await setFlag("tenant", "video.analysis", true);
     }

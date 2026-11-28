@@ -26,6 +26,8 @@ import { runnerChoice, NOT_FOUND } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { workerSpecOf } from "./batch-plan";
 import { purgeBlursOf } from "./blur";
+import { purgeTrialSessionsShowing } from "./consent-purge";
+import { trialPurgeChanges } from "./consent-purge-rules";
 import { trialAnalysisRefusal, trialConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow } from "./entities";
 import { clipRunnerFor } from "./highlight-runner";
@@ -79,12 +81,15 @@ import type {
  * 4. Retention: the raw video is purged 30 days after upload; a trialist's clips and stats are
  *    deleted when the trial closes without joining plus the academy's retention (default 30
  *    days), 90 days after the session when nobody decided, a year after when they joined
- *    (`trialVideoPurgeAt`); at once on a consent refusal or withdrawal. A consent asked again
+ *    (`trialVideoPurgeAt`); at once on a consent refusal or withdrawal, which also removes the
+ *    face-blurred copies of every session that can show the trialist and cancels its open trial
+ *    jobs (consent-purge.ts `purgeTrialSessionsShowing`). A consent asked again
  *    (an older consent text, ACA-2125) blurs and unlinks in every view but deletes nothing: only
  *    an explicit refusal or withdrawal, or the retention date, deletes. A session with nothing
  *    left is deleted.
- * 5. Only open models on our own GPUs (the local fake before the DPIA is signed); no outside AI
- *    provider sees the footage; no Claude step here.
+ * 5. Only open models in our own jobs: the CPU job in Doha on the footage, a GPU job in the EU
+ *    only on a copy face-blurred in Doha first (the local fake before the DPIA is signed); no
+ *    outside AI provider sees the footage; no Claude step here.
  */
 
 export const TRIAL_DAY_FLAG = "video.trialDay";
@@ -1321,16 +1326,42 @@ async function removeAssessments(
   return rows.length;
 }
 
+/** What one trialist's purge removed (counts only). */
+export interface TrialistPurge {
+  assessments: number;
+  tracks: number;
+  /** Trial sessions whose derived copies or jobs went (a consent withdrawal only). */
+  sessions: number;
+  jobsCancelled: number;
+  blursRemoved: number;
+  outputsRemoved: number;
+}
+
 /**
  * Everything of one trialist in every trial session of the academy: clips (files first), the
- * assessments, the stats of their linked track, and the link itself. Returns what went.
+ * assessments, the stats of their linked track, and the link itself. With `withdrawal` (people's
+ * consent event, which names the trialist's slot) it first reaches every derived copy of each
+ * session that can show them (consent-purge.ts): the face-blurred copies removed now, the open
+ * trial analysis, clip and blur jobs cancelled, leftover outputs cleared. Not from a job's own
+ * load (that job would be cancelled under itself): the event has already purged by then. Audited
+ * with ids and counts only. Returns what went.
  */
 export async function purgeTrialist(
   tenantId: string,
   candidateId: string,
   reason: "consent" | "retention",
-): Promise<{ assessments: number; tracks: number }> {
+  withdrawal: { slotId: string | null } | null = null,
+): Promise<TrialistPurge> {
   const system = authAs({ tenantID: tenantId, name: SYSTEM });
+  // Before the assessments and links go: they are among the ways a session is known to show them.
+  const derived =
+    reason === "consent" && withdrawal
+      ? await purgeTrialSessionsShowing(tenantId, candidateId, withdrawal.slotId)
+      : null;
+  const sessions = derived?.sessionIds.length ?? 0;
+  const jobsCancelled = derived?.jobsCancelled ?? 0;
+  const blursRemoved = derived?.blursRemoved ?? 0;
+  const outputsRemoved = derived?.outputsRemoved ?? 0;
   const assessments = await removeAssessments(tenantId, { candidateId }, system);
   const tracks = await inTenant(tenantId, async (em) => {
     const linked = await em.find(TrialVideoTrackRow, { candidateId: candidateId as never });
@@ -1346,7 +1377,8 @@ export async function purgeTrialist(
     await em.flush();
     return linked.length;
   });
-  if (assessments || tracks)
+  const counts = `${assessments}:${tracks}:${sessions}:${jobsCancelled}:${blursRemoved}:${outputsRemoved}`;
+  if (assessments || tracks || sessions)
     await recordSystemAudit(tenantId, "video-analysis", {
       action:
         reason === "consent" ? "video_trial.consent_withdrawn" : "video_trial.retention_deleted",
@@ -1355,10 +1387,11 @@ export async function purgeTrialist(
       changes: [
         { field: "assessments", after: assessments, class: "internal" },
         { field: "tracks", after: tracks, class: "internal" },
+        ...(derived ? trialPurgeChanges(derived) : []),
       ],
-      dedupeKey: `trial-video-${reason}:${tenantId}:${candidateId}:${assessments}:${tracks}`,
+      dedupeKey: `trial-video-${reason}:${tenantId}:${candidateId}:${counts}`,
     });
-  return { assessments, tracks };
+  return { assessments, tracks, sessions, jobsCancelled, blursRemoved, outputsRemoved };
 }
 
 /** Delete the session: clips, the raw video, and every row (cascade). */

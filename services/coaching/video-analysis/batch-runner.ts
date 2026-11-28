@@ -29,6 +29,7 @@ import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
 import { kindLoader } from "./kind-registry";
 import {
   academySwitchesFor,
+  globalSwitchAnswer,
   killSwitchReason,
   SWITCHED_OFF,
   type KillSwitchReason,
@@ -97,13 +98,16 @@ import {
  *             `complete` hands the result to the kind's loader (kind-loaders.ts); a failure fails
  *             the kind's own records. Only a match moves a match's status or tells its coach.
  *   poll      cron every 10 minutes: past its deadline → TerminateJob, failed `timeout`, released;
- *             Batch FAILED → failed, released; Batch SUCCEEDED but no complete → loaded from the
- *             stored result if there is one, else failed `no_result`.
+ *             Batch FAILED → failed, released; Batch SUCCEEDED but no complete → the kill switches
+ *             are read again first (as `complete` does: off → failed `switched_off`, nothing loaded;
+ *             unreadable → left for the next round), then loaded from the stored result if there
+ *             is one, else failed `no_result`.
  *   outputs   whatever the job wrote under `<tenant>/video-jobs/<job>/` (no files row) is removed
  *   cleanup   when the job settles, whatever the outcome; the poll's sweep removes it again once the
  *             job's last PUT URL has expired (a late upload) and records `outputs_cleared_at`;
- *             deleting the match removes every job's outputs first; tenant erasure removes the
- *             academy's whole prefix (platform/files erasure.ts).
+ *             a consent withdrawal removes it at once but leaves the record to the sweep while a
+ *             PUT URL may still be live; deleting the match removes every job's outputs first;
+ *             tenant erasure removes the academy's whole prefix (platform/files erasure.ts).
  */
 
 /** The most GPU seconds one job is metered for (the worker's own cap, worker/batch.py). */
@@ -331,13 +335,16 @@ async function loadKindJob(
 
 // --- the kill switches -------------------------------------------------------------------------
 
-/** A global switch from the store: on only when an operator set it there; null when unreadable. */
+/**
+ * A global switch from the store: on only when an operator set it there; null when it can't be
+ * read (the call failed, or only the catalogue default was served): the caller answers 503 and the
+ * worker retries, never a stop decided on a guess (kill-switch-rules.ts `globalSwitchAnswer`).
+ */
 async function globalSwitch(
   key: "video.privacy.assessmentSigned" | "video.privacy.gpuTransferAssessed",
 ): Promise<boolean | null> {
   try {
-    const f = await config.platformCapabilityFlag({ key });
-    return f.on && f.source === "store";
+    return globalSwitchAnswer(await config.platformCapabilityFlag({ key }));
   } catch {
     return null;
   }
@@ -402,6 +409,25 @@ async function killSwitchStop(
       .catch((e) => warn("video: terminate failed", { job: job.id, error: String(e) }));
   await failBatchJob(tenantId, job.id, SWITCHED_OFF, "cancelled");
   return reply(409, { error: "stopped", code: SWITCHED_OFF });
+}
+
+/**
+ * The poll's read of the kill switches before it loads a finished job's stored result (the
+ * worker's `complete` was lost), the same read `complete` makes: off → the job fails
+ * `switched_off` (its outputs removed, its videos given back, the result never loaded) and
+ * "stopped"; unreadable → "wait" (left for the next round, nothing decided on a guess); every
+ * switch on → "load".
+ */
+export async function pollSwitchGate(
+  tenantId: string,
+  job: VideoJob,
+): Promise<"load" | "stopped" | "wait"> {
+  const why = await jobSwitches(tenantId, job);
+  if (why === "unknown") return "wait";
+  if (why === null) return "load";
+  warn("video: finished job stopped by a kill switch at the poll", { job: job.id, reason: why });
+  await failBatchJob(tenantId, job.id, SWITCHED_OFF, "cancelled");
+  return "stopped";
 }
 
 // --- the worker's signed calls ----------------------------------------------------------------
@@ -757,6 +783,13 @@ export async function pollTenant(
       await failBatchJob(tenantId, j.id, timeout ? "timeout" : "worker_failed");
       out.failed++;
     } else if (v.status === "SUCCEEDED" && j.status === "running") {
+      // Switched off since: the stored result is never loaded (unreadable: the next round).
+      const gate = await pollSwitchGate(tenantId, j);
+      if (gate === "wait") continue;
+      if (gate === "stopped") {
+        out.failed++;
+        continue;
+      }
       try {
         if (await loadBatchResult(tenantId, j)) out.loaded++;
         else {
@@ -822,24 +855,25 @@ export async function cancelOpenBatchJobs(tenantId: string, matchId: string): Pr
       status: { $in: ["queued", "running"] },
     }),
   );
-  return cancelOpenJobs(
+  const stopped = await cancelOpenJobs(
     tenantId,
     open.map((j) => j.id),
     "Academorix: analysis deleted",
   );
+  return stopped.length;
 }
 
 /**
  * Stop these remote jobs if they are still open (read again here, so a job that settled meanwhile
  * is left alone): terminate or cancel each one's execution with its own runtime, fail it
- * `cancelled` (its outputs go, its videos are given back). Returns how many were stopped.
+ * `cancelled` (its outputs go, its videos are given back). Returns the ids of those it stopped.
  */
 export async function cancelOpenJobs(
   tenantId: string,
   jobIds: readonly string[],
   note: string,
-): Promise<number> {
-  if (!jobIds.length) return 0;
+): Promise<string[]> {
+  if (!jobIds.length) return [];
   const open = await inTenant(tenantId, (em) =>
     em.find(VideoJobRow, {
       id: { $in: [...jobIds] },
@@ -847,7 +881,7 @@ export async function cancelOpenJobs(
       status: { $in: ["queued", "running"] },
     }),
   );
-  if (!open.length) return 0;
+  if (!open.length) return [];
   const rt = batchRuntime();
   // Each execution goes to its own job's client (the CPU job, the EU or the US GPU job).
   const cr = cloudRunExecutions();
@@ -862,19 +896,23 @@ export async function cancelOpenJobs(
         .catch((e) => warn("video: cloud run cancel failed", { job: j.id, error: String(e) }));
     await failBatchJob(tenantId, j.id, "cancelled", "cancelled");
   }
-  return open.length;
+  return open.map((j) => j.id);
 }
 
 /**
- * Settled remote jobs whose outputs are not confirmed gone yet (the sweep waits 20 minutes for a
- * late upload): remove them now and record it. A consent withdrawal never waits for the sweep.
+ * Settled remote jobs whose outputs are not confirmed gone yet: remove them now (a consent
+ * withdrawal never waits for the sweep). Only a job whose last PUT URL has expired (settled at
+ * least OUTPUTS_SWEEP_GRACE_MS ago) is recorded cleared; a job that settled more recently (one
+ * this withdrawal just cancelled) keeps `outputs_cleared_at` empty, so the poll's sweep removes a
+ * late upload into its prefix once the URL has expired, instead of the bucket's 2-day lifecycle.
+ * Returns the ids of the jobs whose outputs it removed something of, or recorded cleared.
  */
 export async function clearJobOutputsNow(
   tenantId: string,
   jobIds: readonly string[],
   now = new Date(),
-): Promise<number> {
-  if (!jobIds.length) return 0;
+): Promise<string[]> {
+  if (!jobIds.length) return [];
   const due = await inTenant(tenantId, (em) =>
     em.find(VideoJobRow, {
       id: { $in: [...jobIds] },
@@ -883,11 +921,16 @@ export async function clearJobOutputsNow(
       outputsClearedAt: null,
     }),
   );
+  const expiredBefore = now.getTime() - OUTPUTS_SWEEP_GRACE_MS;
+  const cleared: string[] = [];
   for (const j of due) {
-    await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
-    await inTenant(tenantId, (em) =>
-      em.nativeUpdate(VideoJobRow, { id: j.id }, { outputsClearedAt: now }),
-    );
+    const { removed } = await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
+    const urlsExpired = !!j.finishedAt && j.finishedAt.getTime() <= expiredBefore;
+    if (urlsExpired)
+      await inTenant(tenantId, (em) =>
+        em.nativeUpdate(VideoJobRow, { id: j.id }, { outputsClearedAt: now }),
+      );
+    if (removed > 0 || urlsExpired) cleared.push(j.id);
   }
-  return due.length;
+  return cleared;
 }

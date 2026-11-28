@@ -411,7 +411,14 @@ describe("with video.trialDay on", () => {
         granted: false,
         occurredAt: new Date().toISOString(),
       }),
-    ).toEqual({ assessments: 0, tracks: 0 });
+    ).toEqual({
+      assessments: 0,
+      tracks: 0,
+      sessions: 0,
+      jobsCancelled: 0,
+      blursRemoved: 0,
+      outputsRemoved: 0,
+    });
   });
 
   it("a trial closed without joining is purged after the academy's retention", async () => {

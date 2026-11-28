@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pins the kill switches a running video job answers to (ACA-2506): the academy switch of each kind (video.analysis for a match and its blur, both video switches for a highlight cut, skills and trial day their own; an unknown blur owner fails closed), the global signed assessment for every Cloud Run job, and the global GPU transfer assessment for a GPU job only.
+// Purpose: pins the kill switches a running video job answers to (ACA-2506): the academy switch of each kind (video.analysis for a match and its blur, both video switches for a highlight cut, skills and trial day their own; an unknown blur owner fails closed), the global signed assessment for every Cloud Run job, the global GPU transfer assessment for a GPU job only, and a global switch the store couldn't answer is unknown (the worker retries), never off.
 // Boundary: pure functions only; runs without Encore or a database.
 // Runtime: vitest
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
@@ -7,7 +7,12 @@
 import { describe, expect, it } from "vitest";
 
 import { VIDEO_JOB_KINDS } from "./kind-jobs-rules";
-import { academySwitchesFor, killSwitchReason, SWITCHED_OFF } from "./kill-switch-rules";
+import {
+  academySwitchesFor,
+  globalSwitchAnswer,
+  killSwitchReason,
+  SWITCHED_OFF,
+} from "./kill-switch-rules";
 
 const ALL_ON = { academyOn: true, assessmentSigned: true, gpuTransferAssessed: true };
 
@@ -59,5 +64,17 @@ describe("why a running job stops", () => {
     for (const runner of ["cloudrun", "cloudrun-gpu"])
       expect(killSwitchReason(runner, ALL_ON), runner).toBeNull();
     expect(SWITCHED_OFF).toBe("switched_off");
+  });
+});
+
+describe("a global switch as the flag store answered it", () => {
+  it("read from the store: its value, on or off", () => {
+    expect(globalSwitchAnswer({ on: true, source: "store" })).toBe(true);
+    expect(globalSwitchAnswer({ on: false, source: "store" })).toBe(false);
+  });
+
+  it("only the catalogue default served (the store unreadable): unknown, never off or on", () => {
+    expect(globalSwitchAnswer({ on: false, source: "defaults" })).toBeNull();
+    expect(globalSwitchAnswer({ on: true, source: "defaults" })).toBeNull();
   });
 });

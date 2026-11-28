@@ -1,13 +1,15 @@
 import {
   useApi,
+  useMe,
   useAcceptStaffInvite,
   useExchangeStaffInvite,
   usePendingStaffInvite,
   useSignupAvailability,
   useSwitchTenant,
 } from "@academorix/api/react";
+import type { IdentitySession } from "@academorix/identity";
 import { ArrowRight, Check, Clock } from "@gravity-ui/icons";
-import { Button, Card, Spinner } from "@heroui/react";
+import { Button, Card, Chip, Link, ProgressBar, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
 import { Navigate, useNavigate, useParams, useSearchParams } from "react-router";
@@ -16,7 +18,8 @@ import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { useAuthRealm } from "@/lib/auth-realm";
-import { expiredSessionEmail, safeNext } from "@/lib/console-session";
+import { expiredSessionEmail, safeNext, useConsoleSession } from "@/lib/console-session";
+import { formatDateTime, formatTime } from "@/components/dashboard/datetime";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { readHandoff } from "@/lib/console-handoff";
@@ -403,6 +406,155 @@ export function CustomHostPage() {
             </p>
           </div>
         )}
+      </Card>
+    </AuthFrame>
+  );
+}
+
+/** How long the return page stays before it opens the academy: long enough to read who is in. */
+const RETURN_HOLD_MS = 1600;
+
+/** "Today at 08:42", or the date and time for an older sign-in. */
+function signedInAtWords(iso: string, t: ReturnType<typeof useI18n>["t"]): string {
+  const at = new Date(iso);
+  return at.toDateString() === new Date().toDateString()
+    ? t("auth.realm.return.todayAt", { time: formatTime(iso) })
+    : formatDateTime(iso);
+}
+
+/*
+ * Board AuthRealmStates C — `/auth/return` on an academy's custom domain. The hand-off is done
+ * (worker/custom-host.ts set this host's own session): the page says who is signed in, how, and
+ * that the session lives on this address only, then opens `next`. "Not you? Sign out" ends this
+ * host's session before anything opens. Nothing here decides access: the academy's own pages ask
+ * the server, as always.
+ */
+export function AuthReturnPage() {
+  const { t } = useI18n();
+  const [params] = useSearchParams();
+  const next = safeNext(params.get("next"));
+  const me = useMe();
+  const { signOut } = useConsoleSession();
+  const { realm } = useAuthRealm();
+  // This host's session, as identity reads it (how and when it was made); undefined while asked.
+  const [session, setSession] = useState<IdentitySession | null | undefined>(undefined);
+  useEffect(() => {
+    let live = true;
+    void identity.session().then(
+      (s) => live && setSession(s),
+      () => live && setSession(null),
+    );
+    return () => {
+      live = false;
+    };
+  }, []);
+  const [leaving, setLeaving] = useState(false);
+  const host = typeof window === "undefined" ? "" : window.location.host;
+  const active = me.data?.memberships.find((m) => m.tenant.id === me.data?.activeTenantId);
+  const academy = active?.tenant.name ?? (realm.status === "found" ? realm.name : "");
+  const platformHost = active && CONSOLE_APEX ? `${active.tenant.slug}.${CONSOLE_APEX}` : null;
+  const firstName = me.data?.user.firstName?.trim() ?? "";
+  const method = session?.signInMethod ?? null;
+  const signedInAt = session?.signedInAt ?? null;
+  const ready = !me.isPending && session !== undefined;
+
+  // Open the academy once the page has said who is in (and straight away when nobody is).
+  useEffect(() => {
+    if (!ready || leaving) return;
+    const go = () => window.location.replace(next);
+    if (!me.data) return go();
+    const timer = window.setTimeout(go, RETURN_HOLD_MS);
+    return () => window.clearTimeout(timer);
+  }, [ready, leaving, me.data, next]);
+
+  const rows = [
+    { key: "address", label: t("auth.realm.return.address"), value: host, ltr: true },
+    ...(method
+      ? [
+          {
+            key: "method",
+            label: t("auth.realm.return.method"),
+            value: t.dynamic(`setting.option.signInMethod.${method}`, method),
+            ltr: false,
+          },
+        ]
+      : []),
+    ...(signedInAt
+      ? [
+          {
+            key: "when",
+            label: t("auth.realm.return.when"),
+            value: signedInAtWords(signedInAt, t),
+            ltr: false,
+          },
+        ]
+      : []),
+  ];
+
+  return (
+    <AuthFrame context="signin" docTitle={t("auth.realm.return.docTitle")}>
+      <Card className="space-y-5 p-5" data-testid="auth-return">
+        <div className="space-y-2">
+          <Chip color="success" size="sm" variant="soft">
+            <Check aria-hidden className="size-3.5" />
+            <Chip.Label>{t("auth.realm.return.signedIn")}</Chip.Label>
+          </Chip>
+          <h1 className="type-h3">
+            {firstName
+              ? t("auth.realm.return.title", { name: firstName })
+              : t("auth.realm.return.titleNoName")}
+          </h1>
+          {academy ? (
+            <p className="type-small text-muted" role="status">
+              {t("auth.realm.return.opening", { name: academy })}
+            </p>
+          ) : null}
+        </div>
+        <ProgressBar
+          aria-label={
+            academy
+              ? t("auth.realm.return.opening", { name: academy })
+              : t("auth.customHost.opening")
+          }
+          isIndeterminate
+          size="sm"
+        >
+          <ProgressBar.Track>
+            <ProgressBar.Fill />
+          </ProgressBar.Track>
+        </ProgressBar>
+        <dl className="grid grid-cols-[auto_minmax(0,1fr)] gap-x-6 gap-y-2 type-small">
+          {rows.map((row) => (
+            <div className="contents" key={row.key}>
+              <dt className="text-muted">{row.label}</dt>
+              <dd className="min-w-0 break-words">
+                {row.ltr ? (
+                  <bdi className="font-mono" dir="ltr">
+                    {row.value}
+                  </bdi>
+                ) : (
+                  row.value
+                )}
+              </dd>
+            </div>
+          ))}
+        </dl>
+        <p className="type-caption text-muted">
+          {platformHost
+            ? t("auth.realm.return.note", { host: platformHost })
+            : t("auth.realm.return.noteNoHost")}
+        </p>
+        <p>
+          <Link
+            className="type-small"
+            onPress={() => {
+              setLeaving(true);
+              void signOut();
+            }}
+          >
+            {t("auth.realm.return.notYou")}
+          </Link>
+        </p>
       </Card>
     </AuthFrame>
   );

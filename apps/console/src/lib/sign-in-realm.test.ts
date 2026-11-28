@@ -8,6 +8,7 @@ import {
   decodeSsoNote,
   encodeSsoNote,
   narrowLookup,
+  orgSsoRefusal,
   readSsoAnswer,
   realmHostOf,
   realmView,
@@ -269,6 +270,56 @@ describe("realmWays: officials never get a password", () => {
     const platform = realmWays({ status: "platform" });
     assert.equal(platform.password, true);
     assert.deepEqual(platform.providers, ["google", "apple", "uaepass"]);
+  });
+
+  it("an organization that requires its single sign-on keeps only the owners' break-glass passkey", () => {
+    const w = realmWays(
+      view(
+        found("organization", {
+          methods: {
+            allowed: ["email_link", "password", "passkey", "google", "sso"],
+            required: ["sso"],
+            sso: [{ key: "sso_1", label: "Microsoft Entra ID", protocol: "saml" }],
+          },
+        }),
+      ),
+    );
+    assert.equal(w.ssoOnly, true);
+    assert.equal(w.passkey, true);
+    assert.equal(w.password, false);
+    assert.equal(w.emailLink, false);
+    assert.deepEqual(w.providers, []);
+  });
+
+  it("names the organization and its sign-in in a refusal, and says less when it can't", () => {
+    assert.deepEqual(orgSsoRefusal({ name: "Elite Sports Group", sso: "Microsoft Entra ID" }), {
+      key: "auth.realm.orgSso.refused",
+      values: { name: "Elite Sports Group", label: "Microsoft Entra ID" },
+    });
+    assert.deepEqual(orgSsoRefusal({ name: "Elite Sports Group", sso: " " }), {
+      key: "auth.realm.orgSso.refusedNoLabel",
+      values: { name: "Elite Sports Group" },
+    });
+    assert.deepEqual(orgSsoRefusal({ name: "", sso: "Microsoft Entra ID" }), {
+      key: "auth.realm.orgSso.refusedNoName",
+      values: {},
+    });
+  });
+
+  it("lists an organization's academies on its view, and nobody else's", () => {
+    const academies = [
+      { name: "Elite Sports Academy", country: "AE", logoUrl: "https://cdn.example/a.png" },
+      { name: "Elite Sports Riyadh", country: "SA", logoUrl: null },
+    ];
+    const org = view(found("organization", { academies }));
+    assert.equal(org.status, "found");
+    if (org.status !== "found") return;
+    assert.deepEqual(org.academies, [
+      { name: "Elite Sports Academy", country: "AE", logo: "https://cdn.example/a.png" },
+      { name: "Elite Sports Riyadh", country: "SA", logo: null },
+    ]);
+    const own = view(found("academy", { academies }));
+    assert.deepEqual(own.status === "found" ? own.academies : null, []);
   });
 
   it("a realm loading, unreadable or unknown offers no way in at all", () => {

@@ -144,7 +144,16 @@ export type RealmView =
       /** Email-first home-realm discovery runs after the email. */
       discovery: boolean;
       legal: { privacyUrl: string | null; termsUrl: string | null };
+      /** An organization's live academies (board AuthRealmSignIn B); empty for any other realm. */
+      academies: readonly RealmAcademy[];
     };
+
+/** One academy on an organization's panel: name, country (ISO alpha-2) and logo, presentation only. */
+export interface RealmAcademy {
+  name: string;
+  country: string | null;
+  logo: string | null;
+}
 
 const HEX = /^#[0-9a-f]{6}$/i;
 const https = (v: string | null | undefined): string | null =>
@@ -173,6 +182,7 @@ function fromAcademy(a: FallbackAcademy, host: string | null): RealmView {
     sso: [],
     discovery: false,
     legal: { privacyUrl: null, termsUrl: null },
+    academies: [],
   };
 }
 
@@ -223,6 +233,14 @@ export function realmView(input: {
     sso: answer.methods.sso,
     discovery: answer.discovery,
     legal: answer.legal,
+    academies:
+      kind === "organization"
+        ? (answer.academies ?? []).map((a) => ({
+            name: a.name,
+            country: a.country,
+            logo: https(a.logoUrl),
+          }))
+        : [],
   };
 }
 
@@ -291,11 +309,15 @@ export function realmWays(view: RealmView): RealmWays {
       ssoOnly,
     };
   }
+  // An organization that requires its single sign-on keeps the passkey on its page: its owners'
+  // one break-glass way in (CTO ruling, 28 Nov 2026). The server refuses it to everyone else
+  // (identity org-sso-sign-in.ts), so offering it discloses nothing.
+  const breakGlass = view.kind === "organization" && ssoOnly;
   return {
     console: true,
     password: !ssoOnly && allowed.includes("password"),
     emailLink: !ssoOnly && (allowed.includes("email_link") || allowed.includes("email_code")),
-    passkey: !ssoOnly && allowed.includes("passkey"),
+    passkey: (!ssoOnly || breakGlass) && allowed.includes("passkey"),
     providers: ssoOnly
       ? []
       : allowed.flatMap((m) => {
@@ -305,6 +327,25 @@ export function realmWays(view: RealmView): RealmWays {
     sso: allowed.includes("sso") ? view.sso : [],
     ssoOnly,
   };
+}
+
+/**
+ * The words for a sign-in the server refused because the account's organization signs in only
+ * through its single sign-on (identity `ORGANIZATION_SSO_REQUIRED`): its name and its sign-in's
+ * label when the answer carried them, the plainest sentence when it didn't.
+ */
+export function orgSsoRefusal(realm: {
+  name: string;
+  sso: string | null;
+}):
+  | { key: "auth.realm.orgSso.refused"; values: { name: string; label: string } }
+  | { key: "auth.realm.orgSso.refusedNoLabel"; values: { name: string } }
+  | { key: "auth.realm.orgSso.refusedNoName"; values: Record<string, never> } {
+  const name = realm.name.trim();
+  const label = realm.sso?.trim() ?? "";
+  if (!name) return { key: "auth.realm.orgSso.refusedNoName", values: {} };
+  if (!label) return { key: "auth.realm.orgSso.refusedNoLabel", values: { name } };
+  return { key: "auth.realm.orgSso.refused", values: { name, label } };
 }
 
 /** The lookup's methods and providers, narrowed to what the realm allows. */

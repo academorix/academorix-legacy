@@ -2150,6 +2150,21 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   the person returns, the checks (where the sign-in was opened from; that Academorix knows the address, only when the
   server answered for it; who is being signed in, when known), that nothing is asked here, and "Cancel and go back",
   which leads only to a host `safeReturnOrigin` accepts.
+- **The return** (board `AuthRealmStates` C). Back on a custom domain after the hand-off (`/auth/return`): a "Signed
+  in" chip (icon and word), "Welcome back, <first name>", "Opening <academy>." with an indeterminate bar, then the
+  address, how the person signed in and when, and "Your session lives on this address only. It does not carry over to
+  <slug>.<apex>." "Not you? Sign out" ends this host's session before anything opens; otherwise the academy opens
+  after a short hold. **MUST** No place or IP is shown or stored: the time stands where the board draws a city.
+- **An organization's academies** (board `AuthRealmSignIn` B). The panel lists the organization's live academies
+  (at most 12: crest or initial, name, the country's flag beside its name in the reader's language, never a flag
+  alone) and its lock-up says "Organization · 3 academies". Academies in set-up, sandboxes and closing ones are never
+  named. Presentation only: signing in still checks every membership.
+- **Single sign-on only** (CTO ruling, 28 Nov, board D). **MUST** When an organization requires its single sign-on the
+  server refuses every other way in for its members (`ORGANIZATION_SSO_REQUIRED`, identity `org-sso-sign-in.ts`); the
+  page says, in the person's language, "<organization> signs in with <label> only. Continue with its single sign-on
+  instead." Its page still offers a passkey, with "Owners keep a passkey for when single sign-on is down." under it:
+  the owners' one break-glass way in, audited and alerted to the organization's admins. Hiding a way in is never the
+  enforcement.
 
 ### Settings, split in two
 
@@ -3260,6 +3275,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Sign-in by realm, round 4: the custom domain's return page, an organization's academies on its panel, and single sign-on only for an organization's members with the owners' break-glass passkey (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 3: the band's share is computed by `@academorix/theming` (at most 36 / 45 %, the largest that keeps foreground and muted text at 4.5:1), the top bar says "<name> members" or the authority's host, "Powered by Academorix Oversight" for an authority, the passkey hint sits under the passkey button, "Try again" shows it is busy and "Change" is named "Change email" (5e "Sign-in by realm") |
 | 28 Nov 2026 | Sign-in by realm, round 2: an unreadable context is "try again" with no way in (never the platform's page), no kind named while the realm loads, the organization and authority band in the realm's colour, the authority lock-up (short name over full name, endorse face), the single sign-on step's read-only address with "Change", the organization's two hints, "Get the desktop app" and the hand-off's checks (5e "Sign-in by realm") |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |

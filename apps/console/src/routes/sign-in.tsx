@@ -68,7 +68,13 @@ import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 import { isNetworkFailure } from "@/lib/network-error";
 import { pendingInvite } from "@/lib/invite-flow";
 import { markUaePassSession } from "@/lib/uae-pass-session";
-import { encodeSsoNote, helpCentreUrl, narrowLookup, SSO_NOTE_KEY } from "@/lib/sign-in-realm";
+import {
+  encodeSsoNote,
+  helpCentreUrl,
+  narrowLookup,
+  orgSsoRefusal,
+  SSO_NOTE_KEY,
+} from "@/lib/sign-in-realm";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
 import {
   afterSignInUrl,
@@ -288,6 +294,16 @@ function WebSignInPage() {
     setStep(to);
   };
 
+  /**
+   * The server refused the sign-in: the account's organization signs in only through its single
+   * sign-on (identity `ORGANIZATION_SSO_REQUIRED`). Its words, or null for any other failure.
+   */
+  const ssoRefused = (e: unknown): string | null => {
+    if (!isIdentityError(e, "sso_required")) return null;
+    const m = orgSsoRefusal(e.realm ?? { name: "", sso: null });
+    return t(m.key, m.values);
+  };
+
   async function identify(address: string, { discovery = true }: { discovery?: boolean } = {}) {
     setBusy("identify");
     setError(null);
@@ -409,8 +425,10 @@ function WebSignInPage() {
       window.location.assign(next);
     } catch (e) {
       step$("method", "passkey", "failure");
+      const refused = ssoRefused(e);
       const name = passkeyErrorName(e);
-      if (isPasskeyCancel(name)) setNotice(t("auth.realm.authority.passkeyNotUsed"));
+      if (refused) setError(refused);
+      else if (isPasskeyCancel(name)) setNotice(t("auth.realm.authority.passkeyNotUsed"));
       else if (isNetworkFailure(e)) setError(t("auth.error.network"));
       else setError(t(`auth.passkey.error.${name}`));
     } finally {
@@ -511,6 +529,7 @@ function WebSignInPage() {
         setStep({ kind: back.step });
         setNotice(t(back.notice));
       } else if (r.reason === "network") setError(t("auth.error.network"));
+      else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
       else if (r.reason === "no_console") {
         // After a successful sign-in only. A passkey from the email step has no method step.
         if (step.kind === "identify") setError(t("auth.signIn.useMobile", { name: r.name }));
@@ -546,6 +565,11 @@ function WebSignInPage() {
         setStep(target.email ? { kind: "method", ...target } : { kind: "identify" });
         return;
       }
+      if (r.reason === "sso_required") {
+        setCodeStatus("idle");
+        setError(t(r.words.key, r.words.values));
+        return;
+      }
       setCodeStatus(r.reason === "network" || r.reason === "error" ? "idle" : "invalid");
       setError(
         r.reason === "rate_limited"
@@ -578,15 +602,17 @@ function WebSignInPage() {
     } catch (e) {
       step$(screen, factor, "failure");
       const network = isNetworkFailure(e);
-      setCodeStatus(network ? "idle" : "invalid");
+      const refused = ssoRefused(e);
+      setCodeStatus(network || refused ? "idle" : "invalid");
       setError(
-        isIdentityError(e, "rate_limited")
-          ? t("auth.twoFactor.rateLimited")
-          : isIdentityError(e, "invalid_code") || isIdentityError(e, "invalid_credentials")
-            ? t("auth.twoFactor.invalid")
-            : network
-              ? t("auth.error.network")
-              : t("auth.signIn.error.generic"),
+        refused ??
+          (isIdentityError(e, "rate_limited")
+            ? t("auth.twoFactor.rateLimited")
+            : isIdentityError(e, "invalid_code") || isIdentityError(e, "invalid_credentials")
+              ? t("auth.twoFactor.invalid")
+              : network
+                ? t("auth.error.network")
+                : t("auth.signIn.error.generic")),
       );
     } finally {
       setBusy(null);
@@ -646,6 +672,13 @@ function WebSignInPage() {
       await identity.signInWithEmailCode({ email: target.email, code: value });
     } catch (e) {
       step$("magic_sent", "magic_link", "failure");
+      const refused = ssoRefused(e);
+      if (refused) {
+        setCodeStatus("idle");
+        setError(refused);
+        setBusy(null);
+        return;
+      }
       const kind = codeFailure({
         rateLimited: isIdentityError(e, "rate_limited"),
         network: isNetworkFailure(e),
@@ -750,6 +783,7 @@ function WebSignInPage() {
         else if (r.reason === "two_factor")
           setStep({ kind: "two-factor", factor: "totp", ...anonymous });
         else if (r.reason === "no_console") setError(t("auth.signIn.useMobile", { name: r.name }));
+        else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
         else setError(t("auth.signIn.error.social"));
       })();
     },
@@ -774,7 +808,9 @@ function WebSignInPage() {
       if (r.ok) await enter(anonymous);
       else if (r.reason === "two_factor")
         setStep({ kind: "two-factor", factor: "totp", ...anonymous });
-      // Any other end (dismissed, superseded by the button, no passkey) is quiet by design.
+      // The server's refusal is said; any other end (dismissed, superseded by the button, no
+      // passkey) is quiet by design.
+      else if (r.reason === "sso_required") setError(t(r.words.key, r.words.values));
     })();
     return () => {
       live = false;
@@ -1105,7 +1141,10 @@ function WebSignInPage() {
       }
       passkeyHint={
         realm.status === "found" && realm.kind === "organization"
-          ? t("auth.realm.organization.passkeyFor", { name: named })
+          ? // Single sign-on only: the passkey is its owners' break-glass (CTO ruling, 28 Nov).
+            ways.ssoOnly
+            ? t("auth.realm.organization.breakGlass")
+            : t("auth.realm.organization.passkeyFor", { name: named })
           : null
       }
       showSignUp={realm.status !== "found" || realm.kind === "academy"}

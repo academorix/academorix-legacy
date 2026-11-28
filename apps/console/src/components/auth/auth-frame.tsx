@@ -15,6 +15,7 @@ import { useTheme } from "@/lib/theme";
 import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
 
 import { Carousel } from "./carousel";
+import { RealmAcademies } from "./realm-academies";
 import { useSignInSlides, type AuthContextKind } from "./slides";
 import { TipLine } from "./tip-line";
 
@@ -326,7 +327,16 @@ function RealmPanel({ realm }: { realm: Realm }) {
   // An authority's lock-up is its short name over its full name (board D, "NYSA / National Youth
   // Sport Authority"); without a short name, its name over "Officials".
   const lockName = realm.kind === "authority" && realm.shortName ? realm.shortName : realm.name;
-  const lockLine = realm.kind === "authority" && realm.shortName ? realm.name : kind;
+  // An organization's lock-up counts its academies ("Organization · 3 academies", board B).
+  const lockLine =
+    realm.kind === "authority" && realm.shortName
+      ? realm.name
+      : realm.kind === "organization" && realm.academies.length > 0
+        ? t("auth.realm.organization.lockLine", {
+            kind: kind ?? "",
+            count: realm.academies.length,
+          })
+        : kind;
   return (
     <div
       className="flex h-full w-full flex-col justify-between gap-8"
@@ -360,6 +370,11 @@ function RealmPanel({ realm }: { realm: Realm }) {
         <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
           {welcome}
         </p>
+        {realm.kind === "organization" ? (
+          <div className="pt-2">
+            <RealmAcademies academies={realm.academies} organization={realm.name} />
+          </div>
+        ) : null}
       </div>
       {realm.kind === "authority" && realm.host ? (
         <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">

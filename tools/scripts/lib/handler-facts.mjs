@@ -168,15 +168,57 @@ export function createFactsReader(ts, { read } = {}) {
     }
   }
 
-  function collect(file, node, out, depth, seen, bindings = new Map()) {
+  /**
+   * Whether `call` is `<promise>.catch(handler)` with a handler that lets a refusal go: one that
+   * never throws (`() => null`, `() => undefined`, `(e) => { log(e); }`), or one that cannot be
+   * read here. A refusal inside the promise then ends as a value, so a check in it is no gate.
+   */
+  function swallowsRefusal(file, call) {
+    const callee = call.expression;
+    if (!ts.isPropertyAccessExpression(callee) || callee.name.text !== "catch") return false;
+    const handler = unwrap(call.arguments[0]);
+    if (!handler) return false;
+    let fn = handler;
+    if (ts.isIdentifier(handler)) fn = load(file)?.functions.get(handler.text);
+    if (
+      !fn ||
+      !(ts.isArrowFunction(fn) || ts.isFunctionExpression(fn) || ts.isFunctionDeclaration(fn))
+    )
+      return true;
+    let throws = false;
+    const find = (n) => {
+      if (throws) return;
+      if (ts.isThrowStatement(n)) throws = true;
+      else if (n === fn || !ts.isFunctionLike(n)) ts.forEachChild(n, find);
+    };
+    find(fn);
+    return !throws;
+  }
+
+  /**
+   * Walk `node` for the facts. `swallowed` is set below a `.catch(…)` that lets a refusal go
+   * (`swallowsRefusal`): there a permission is only a check (a fallback runs when it is refused) and
+   * a require/assert helper is no guard.
+   */
+  function collect(file, node, out, depth, seen, bindings = new Map(), swallowed = false) {
     const entry = load(file);
     if (!entry || !node) return;
+    const gateOrCheck = (key) =>
+      swallowed
+        ? out.checks.add(key)
+        : (depth === 0 ? out.required : out.requiredViaHelper).add(key);
     const walk = (n) => {
+      if (ts.isCallExpression(n) && swallowsRefusal(file, n)) {
+        // `x(…).catch(() => null)`: the receiver is walked as swallowed, the handler as it is.
+        collect(file, n.expression.expression, out, depth, seen, bindings, true);
+        for (const arg of n.arguments) walk(arg);
+        return;
+      }
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const name = n.expression.text;
         if (name === "requirePermission") {
           const keys = literalsOf(file, n.arguments[1], bindings);
-          for (const key of keys) (depth === 0 ? out.required : out.requiredViaHelper).add(key);
+          for (const key of keys) gateOrCheck(key);
           if (!keys.length) out.dynamicPermission = true;
         } else if (name === "can" || name === "holdsAsStaff") {
           // `if (!can(a, "x")) throw …` is a gate; a bare `can(…)` only fills a flag. The same for
@@ -186,7 +228,7 @@ export function createFactsReader(ts, { read } = {}) {
             ts.isPrefixUnaryExpression(n.parent) &&
             n.parent.operator === ts.SyntaxKind.ExclamationToken;
           for (const key of literalsOf(file, n.arguments[1], bindings)) {
-            if (gate) (depth === 0 ? out.required : out.requiredViaHelper).add(key);
+            if (gate) gateOrCheck(key);
             else out.checks.add(key);
           }
         } else if (name === "recordAudit" || name === "recordSystemAudit") {
@@ -202,7 +244,7 @@ export function createFactsReader(ts, { read } = {}) {
           for (const key of literalsOf(file, n.arguments.at(-1), bindings))
             out.planFeatures.add(key);
         } else {
-          if (/^(require|assert)[A-Z]/.test(name)) out.guards.add(name);
+          if (/^(require|assert)[A-Z]/.test(name) && !swallowed) out.guards.add(name);
           if (depth < MAX_DEPTH) {
             const local = entry.functions.get(name);
             const imported = entry.imports.get(name);
@@ -210,10 +252,10 @@ export function createFactsReader(ts, { read } = {}) {
             const target = local ?? (imported && load(imported.file)?.functions.get(imported.name));
             if (target) {
               const next = bind(file, target, n, bindings);
-              const id = `${targetFile}:${target.pos}:${bindingKey(next)}`;
+              const id = `${targetFile}:${target.pos}:${bindingKey(next)}:${swallowed}`;
               if (!seen.has(id)) {
                 seen.add(id);
-                collect(targetFile, target, out, depth + 1, seen, next);
+                collect(targetFile, target, out, depth + 1, seen, next, swallowed);
               }
             }
           }

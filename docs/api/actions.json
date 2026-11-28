@@ -6,19 +6,19 @@
   "exposed": 1636,
   "exposedWrites": 937,
   "exposedWritesByPermissionSource": {
-   "check": 96,
+   "check": 97,
    "declared": 35,
    "dynamic": 3,
-   "helper": 245,
+   "helper": 244,
    "literal": 221,
    "none": 331,
    "org": 6
   },
-  "exposedWritesWithPermission": 484,
+  "exposedWritesWithPermission": 483,
   "exposedWritesWithGuardOnly": 202,
   "exposedWritesWithAudit": 479,
   "exposedWritesIdempotent": 812,
-  "withRisk": 831,
+  "withRisk": 827,
   "withResource": 330,
   "withApp": 20,
   "live": 240,
@@ -98420,13 +98420,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "check",
+   "permissionChecks": [
     "competitions.results.enter"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98466,13 +98466,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "check",
+   "permissionChecks": [
     "competitions.results.enter"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98699,16 +98699,16 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "check",
+   "permissionChecks": [
     "competitions.results.enter"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireHighlightsOn",
     "requireVideoOn"
    ],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -98978,13 +98978,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "check",
+   "permissionChecks": [
     "competitions.results.enter"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"

@@ -711,7 +711,7 @@ export async function recordHeld(
   roster: RosterSnapshot,
 ): Promise<void> {
   await inTenant(tenantId, async (em) => {
-    const j = await em.findOneOrFail(VideoJobRow, { id: jobId as never });
+    const j = await em.findOneOrFail(VideoJobRow, { id: jobId });
     j.workerSpec = workerSpecOf(spec);
     j.rosterSnapshot = roster;
     await em.flush();

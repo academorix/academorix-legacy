@@ -955,6 +955,81 @@ describe("the Doha bucket through the files endpoints", () => {
     expect(await rowsOf(ownerId)).toBe(0);
   });
 
+  it("job outputs with the Doha store: create-only signed PUTs in derived/ per attempt, read back bounded, swept but a live blurred copy", async () => {
+    const gcs = new FakeGcs(GCS_BUCKET);
+    setVideoStorageForTests(gcsOver(gcs));
+    const jobId = newPublicId("videoJob");
+    const t = fromPublicId("tenant", w.tenantId);
+    const j = fromPublicId("videoJob", jobId);
+    // Without the job's attempt there is no Doha output URL.
+    expect(
+      await code(files.videoJobOutputUrls({ tenantId: w.tenantId, jobId, names: ["result.json"] })),
+    ).toBe("invalid_argument");
+    const out = await files.videoJobOutputUrls({
+      tenantId: w.tenantId,
+      jobId,
+      names: ["result.json", "blurred.mp4"],
+      blur: true,
+      attempt: 2,
+    });
+    const byName = new Map(out.urls.map((u) => [u.name, u]));
+    const put = byName.get("result.json")!;
+    expect(decodeURIComponent(new URL(put.url).pathname)).toBe(
+      `/${GCS_BUCKET}/derived/${t}/${j}/2/result.json`,
+    );
+    expect(put.headers).toEqual({
+      "content-type": "application/json",
+      "x-goog-if-generation-match": "0",
+    });
+    expect(byName.get("blurred.mp4")!.headers?.["content-type"]).toBe("video/mp4");
+    // A blur job writes its result and copy only; another name is refused.
+    expect(
+      await code(
+        files.videoJobOutputUrls({
+          tenantId: w.tenantId,
+          jobId,
+          names: ["hlc_AbCdEfGh12.mp4"],
+          blur: true,
+          attempt: 2,
+        }),
+      ),
+    ).toBe("invalid_argument");
+    // The worker's side: create once, never overwrite.
+    const body = new TextEncoder().encode('{"schemaVersion":1}');
+    expect(gcs.put(put.url, put.headers!, body, new Date())).toBe(200);
+    expect(gcs.put(put.url, put.headers!, body, new Date())).toBe(412);
+    const blurred = byName.get("blurred.mp4")!;
+    expect(gcs.put(blurred.url, blurred.headers!, new Uint8Array(42), new Date())).toBe(200);
+    expect(
+      (await files.readVideoJobResult({ tenantId: w.tenantId, jobId, attempt: 2 })).result,
+    ).toEqual({ schemaVersion: 1 });
+    expect(
+      (await files.readVideoJobResult({ tenantId: w.tenantId, jobId, attempt: 1 })).result,
+    ).toBeNull();
+    // The GPU job's input: one signed GET of the blurred copy in derived/, never raw/.
+    const input = await files.videoJobDerivedInputUrl({
+      tenantId: w.tenantId,
+      jobId,
+      attempt: 2,
+      ttlSeconds: 900,
+    });
+    expect(input.parts).toHaveLength(1);
+    expect(input.parts[0]!.sizeBytes).toBe(42);
+    const path = decodeURIComponent(new URL(input.parts[0]!.url).pathname);
+    expect(path).toBe(`/${GCS_BUCKET}/derived/${t}/${j}/2/blurred.mp4`);
+    expect(new URL(input.parts[0]!.url).searchParams.get("X-Goog-Expires")).toBe("900");
+    expect(
+      await code(
+        files.videoJobDerivedInputUrl({ tenantId: w.tenantId, jobId, attempt: 1, ttlSeconds: 900 }),
+      ),
+    ).toBe("not_found");
+    // Settling keeps a live blurred copy; the blur's expiry removes it.
+    await files.removeVideoJobOutputs({ tenantId: w.tenantId, jobId, keepBlurred: true });
+    expect([...gcs.objects.keys()]).toEqual([`derived/${t}/${j}/2/blurred.mp4`]);
+    await files.removeVideoJobOutputs({ tenantId: w.tenantId, jobId });
+    expect(gcs.objects.size).toBe(0);
+  });
+
   it("tenant erasure sweeps the academy's prefixes in the Doha bucket, switch off too, and nothing of another academy", async () => {
     const t = newPublicId("tenant");
     const uuid = fromPublicId("tenant", t);

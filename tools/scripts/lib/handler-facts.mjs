@@ -373,17 +373,37 @@ export function createFactsReader(ts, { read } = {}) {
   }
 
   /**
+   * The property keys on the way down a destructuring pattern to the element that binds `name`:
+   * `["grants", "role"]` for `r` in `{ grants: [{ role: r }] }`, `["grants"]` for `first` in
+   * `{ grants: [first] }`; empty for a plain identifier or an unknown name.
+   */
+  function bindingPath(pattern, name) {
+    const keys = [];
+    for (let p = elementBinding(pattern, name); p && p !== pattern; p = p.parent) {
+      if (!ts.isBindingElement(p)) continue;
+      const key = p.propertyName ?? (ts.isObjectBindingPattern(p.parent) ? p.name : undefined);
+      if (key && (ts.isIdentifier(key) || ts.isStringLiteralLike(key))) keys.push(key.text);
+    }
+    return keys;
+  }
+
+  /**
    * Whether an expression is the caller's grants or comes from them: its text names `grants`
    * (`a.grants`, `a.grants.find(…)`, `a.grants[0]`), or it starts from a local bound from such an
-   * expression (`const g = a.grants.at(0)`, `const [g] = a.grants`, `for (const g of a.grants)`).
+   * expression (`const g = a.grants.at(0)`, `const [g] = a.grants`, `for (const g of a.grants)`),
+   * or a local destructured from under a `grants` key, at any depth and renamed or not
+   * (`const { grants: [{ role: r }] } = a`, `const { grants: gs } = a; const [g] = gs`,
+   * `for (const { grants: [first] } of [a])`, `({ grants: [{ role }] }) => …`).
    */
   function fromGrants(node, depth = 0) {
     const n = unwrap(node);
     if (!n || depth > 3) return false;
     if (/\bgrants\b/.test(n.getText())) return true;
     const base = baseIdentifier(n);
-    const init = base && boundFrom(base.text, base);
-    return Boolean(init && fromGrants(init, depth + 1));
+    const site = base && bindingSite(base.text, base);
+    if (!site) return false;
+    if (bindingPath(site.name, base.text).includes("grants")) return true;
+    return Boolean(site.from && fromGrants(site.from, depth + 1));
   }
 
   /** A function a call or a reference reaches: a local, a named import or `ns.fn` of `import * as ns`. */

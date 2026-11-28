@@ -219,6 +219,43 @@ export const renamedParam = api({ expose: true, auth: true, method: "POST", path
   if (!a.grants.some(({ role: r }) => r === "owner")) throw new Error("only the owner");
   return {};
 });
+// (b3) a role nested under the caller's grants key, destructured in one go or through a local
+// (b22 r4 verifier): the path to the binding, not the initializer, names grants
+export const nestedRename = api({ expose: true, auth: true, method: "POST", path: "/x/nested-rename" }, async () => {
+  const a = tenantCaller();
+  const { grants: [{ role: r }] } = a;
+  if (r !== "owner") throw new Error("only the owner");
+  return {};
+});
+export const nestedFromCaller = api({ expose: true, auth: true, method: "POST", path: "/x/nested-caller" }, async () => {
+  const { grants: [{ role: r }] } = tenantCaller();
+  if (r !== "admin") throw new Error("only an admin");
+  return {};
+});
+export const nestedPlain = api({ expose: true, auth: true, method: "POST", path: "/x/nested-plain" }, async () => {
+  const a = tenantCaller();
+  const { grants: [{ role }] } = a;
+  if (role !== "owner") throw new Error("only the owner");
+  return {};
+});
+export const nestedFirst = api({ expose: true, auth: true, method: "POST", path: "/x/nested-first" }, async () => {
+  const a = tenantCaller();
+  const { grants: [first] } = a;
+  if (first.role !== "admin") throw new Error("only an admin");
+  return {};
+});
+export const nestedForOf = api({ expose: true, auth: true, method: "POST", path: "/x/nested-for-of" }, async () => {
+  const a = tenantCaller();
+  for (const { grants: [{ role: r }] } of [a]) if (r !== "owner") throw new Error("only the owner");
+  return {};
+});
+export const nestedViaLocal = api({ expose: true, auth: true, method: "POST", path: "/x/nested-local" }, async () => {
+  const a = tenantCaller();
+  const { grants: gs } = a;
+  const [{ role: r }] = gs;
+  if (r !== "admin") throw new Error("only an admin");
+  return {};
+});
 
 // (c) the mapped role names asked with .includes / .has
 export const mappedIncludes = api({ expose: true, auth: true, method: "POST", path: "/x/includes" }, async () => {
@@ -312,6 +349,12 @@ const MUST_FAIL = [
   "renamedArray",
   "renamedForOf",
   "renamedParam",
+  "nestedRename",
+  "nestedFromCaller",
+  "nestedPlain",
+  "nestedFirst",
+  "nestedForOf",
+  "nestedViaLocal",
   "mappedIncludes",
   "mappedHas",
   "namespaceHelper",
@@ -363,6 +406,16 @@ test("must-fail shapes: every hidden role check fails; a conjunction or a real g
   assert.deepEqual(by["/x/namespace"].roleGates, ["holdsRole", "role ==="]);
   assert.ok(by["/x/callback"].roleGates.includes("seesAcademyGrants"));
   assert.ok(by["/x/role-or-allowed"].roleGates.includes("isAcademyOwner"));
+  // A role nested under the caller's grants key is a raw role comparison, however it is reached.
+  for (const path of [
+    "/x/nested-rename",
+    "/x/nested-caller",
+    "/x/nested-plain",
+    "/x/nested-first",
+    "/x/nested-for-of",
+    "/x/nested-local",
+  ])
+    assert.deepEqual(by[path].roleGates, ["role ==="], path);
   // A permission beside a role in one condition, skipped by the role, a flag or swallowed: no gate.
   for (const path of [
     "/x/role-or-can",

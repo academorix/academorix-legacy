@@ -15,14 +15,16 @@ widget and the API" (ruling 1).
 CTO, 27 Nov (private setup steps): there is **no second ingress and no `gcloud run services proxy`**. Chatwoot's
 super-admin surface (`desk.figentra.com/super_admin`) and Twenty's first-run setup go through the same load
 balancer as everything else, behind their **own** Access applications with a stricter policy than the host's:
-**named admins only, session 1h, MFA required** (sections 1 to 3). Twenty's sign-up stays closed once the first
+**named admins only, session 1h, signed in through the Zoho identity provider with two-factor sign-in enforced** (sections 1 to 3; the one-time PIN is not offered on these applications). Twenty's sign-up stays closed once the first
 workspace exists (`gcp-twenty.md` §2).
 
 **Who does it.** The CTO (Idris) creates the policies, the applications and the DNS records himself, in the
 Figentra account, through the Cloudflare API with the bodies below, after the first ops apply. Agents never call Cloudflare. The repository
 does not manage Access in code (no `cloudflare_zero_trust_access_application` anywhere), as for the Ops hosts
-(`docs/runbooks/ops-access.md`). The identity providers are the ones that page sets up (Zoho, one-time PIN);
-the bodies leave `allowed_idps` out, so every login method of the account is offered.
+(`docs/runbooks/ops-access.md`). The identity providers are the ones that page sets up (Zoho, one-time PIN).
+The staff applications leave `allowed_idps` out, so every login method of the account is offered; the two
+admin applications (`Figentra Desk (super admin)`, `Figentra CRM (setup)`) name the Zoho provider only
+(`ZOHO_IDP_ID`) and never offer the one-time PIN (CTO, 28 Nov).
 
 **How Access picks an application.** The application with the most specific matching path wins, so an Allow
 application on the whole host and a Bypass application on a few paths of it work together. A path covers its
@@ -45,7 +47,8 @@ The two path-scoped applications are the most specific match on their paths, so 
 Allow: a staff member who is not a named admin gets Access's block page on `/super_admin`, not Chatwoot's
 sign-in. Chatwoot's `/installation` (the onboarding screen that makes the first super admin to whoever opens
 it) and Sidekiq's `/monitoring/sidekiq` (a super-admin-only view) are in the same application: they are the
-same kind of surface (to confirm with the CTO: the ruling named `/super_admin` only).
+same kind of surface (confirmed by the CTO on 28 Nov: the first ruling named `/super_admin` only, and
+`/installation` and `/monitoring/sidekiq` belong in this application too).
 
 There are **no staging applications and no staging hosts** (owner decision 27 Nov: the ops tools run in
 production only). Staging apps use the production hosts: they send errors to GlitchTip's staging project's DSN,
@@ -88,14 +91,16 @@ is those named people and nobody else, and changing it is a CTO decision:
 }
 ```
 
-**MFA, to confirm before first use.** The `auth_method` = `mfa` rule passes only when the identity provider
-reports a second factor (the `amr` claim of an OIDC or SAML login). The one-time PIN login reports none, so
-these two applications must be reached through an identity provider that does (Zoho with its own two-factor
-sign-in on, `docs/runbooks/ops-access.md`). Idris checks this with a named admin before the first serve: an
-admin who signs in with a one-time PIN only must be refused. If the provider does not report it, the
-fallback is Cloudflare's own per-policy MFA setting (allowed authenticators: authenticator app, security
-key) on this same policy, with the session still `1h`; the body above is then adjusted in this runbook in
-the same pull request.
+**MFA: Zoho with two-factor sign-in enforced, no one-time PIN (CTO, 28 Nov).** The two admin applications
+(`Figentra Desk (super admin)` and `Figentra CRM (setup)`, section 3) are reached only through the Zoho
+identity provider, whose own two-factor sign-in is enforced for every named admin
+(`docs/runbooks/ops-access.md`). Each application body names it in `allowed_idps` (`ZOHO_IDP_ID`, replaced by
+Idris with the provider's id from the Cloudflare account), so the one-time PIN is not offered on them, and the
+policy above also requires the `mfa` method, which passes only when the provider reports a second factor (the
+`amr` claim of the login). There is **no one-time PIN option and no per-policy MFA fallback** (no Cloudflare
+authenticator-app or security-key setting on this policy) for these two applications: an admin whose Zoho
+account has no two-factor sign-in is refused, and a break-glass route does not exist here. Idris checks this
+with a named admin before the first serve (section 6).
 
 `BYPASS_POLICY_ID`:
 
@@ -179,6 +184,7 @@ admin is made through it (`gcp-chatwoot.md` §2) and every later super-admin vis
     { "type": "public", "uri": "desk.figentra.com/installation" },
     { "type": "public", "uri": "desk.figentra.com/monitoring/sidekiq" }
   ],
+  "allowed_idps": ["ZOHO_IDP_ID"],
   "session_duration": "1h",
   "app_launcher_visible": false,
   "policies": [{ "id": "ADMIN_POLICY_ID", "precedence": 1 }]
@@ -205,11 +211,12 @@ Twenty's first-run routes: the sign-in / sign-up page (`/welcome`), the workspac
 (`/create/workspace`, `/create/profile`; `/create` covers both), the invite step (`/invite-team`), and the
 GraphQL endpoint the sign-up mutation is sent to (`/graphql`).
 
-**To confirm, not read from the pinned source.** Twenty's documentation is not cited anywhere in this
-repository for these routes, and they are named here from Twenty's front-end route names and its GraphQL
-sign-up call, not read at v2.57.1. Idris confirms them on the first run, **before** `twenty_setup_window =
-true` (open the app on a throwaway window in a browser's network panel, or read `AppPath` in the
-`twenty-front` source at tag `v2.57.1`) and corrects this list in the same pull request. Because `/graphql`
+**Verify against the deployed Twenty version at build.** These routes are named here from Twenty's front-end
+route names and its GraphQL sign-up call, and are kept as listed (CTO, 28 Nov). They are not read from the
+pinned source: Idris checks them against the deployed Twenty version (`v2.57.1` at the time of writing) at
+build, **before** `twenty_setup_window = true` (open the app on a throwaway window in a browser's network
+panel, or read `AppPath` in the `twenty-front` source at the deployed tag), and corrects this list in the same
+pull request if a route differs. Because `/graphql`
 also carries signed-in traffic, this application makes the whole CRM admin-only while it exists: nobody else
 has an account then, so nothing is lost, and the application is **deleted** as soon as the window closes
 (`gcp-twenty.md` §2, step 5).
@@ -225,6 +232,7 @@ has an account then, so nothing is lost, and the application is **deleted** as s
     { "type": "public", "uri": "crm.figentra.com/invite-team" },
     { "type": "public", "uri": "crm.figentra.com/graphql" }
   ],
+  "allowed_idps": ["ZOHO_IDP_ID"],
   "session_duration": "1h",
   "app_launcher_visible": false,
   "policies": [{ "id": "ADMIN_POLICY_ID", "precedence": 1 }]
@@ -342,8 +350,8 @@ non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check agai
   (`gcp-chatwoot.md` §2, `gcp-twenty.md` §2) therefore go through `desk.figentra.com` and `crm.figentra.com`
   like everything else: the app is public to Cloud Run (`*_public_access = true`, which needs
   `*_behind_cloudflare_access = true`) and Cloudflare Access is the only way to it. The first-run paths sit in
-  `Figentra Desk (super admin)` and `Figentra CRM (setup)` (section 3), whose policy is the named admins with
-  MFA and a one-hour session, stricter than the staff policy of the rest of the host. Both applications and
+  `Figentra Desk (super admin)` and `Figentra CRM (setup)` (section 3), whose policy is the named admins signed in
+  through Zoho with two-factor enforced (no one-time PIN) and a one-hour session, stricter than the staff policy of the rest of the host. Both applications and
   the DNS records exist **before** the app first serves. GlitchTip needs no such step.
 
 ## 6. Checks (anonymous, after the DNS records exist)
@@ -356,7 +364,8 @@ non-empty Cloudflare list), and `terraform_data.lb_guard` repeats the check agai
 - `https://desk.figentra.com/super_admin`, `/super_admin/settings`, `/installation/onboarding` and
   `/monitoring/sidekiq` → `302` to the Access sign-in, and a signed-in **staff** member who is not a named
   admin is refused there (Access's block page, not Chatwoot's), while `/app` still opens for them. A named
-  admin who signs in without a second factor (one-time PIN only) is refused too.
+  admin whose Zoho sign-in has no second factor is refused too, and the one-time PIN is not offered on these
+  pages at all.
 - `https://crm.figentra.com/` → `302`. While `Figentra CRM (setup)` exists, `/welcome`, `/create/workspace`
   and `/graphql` → `302` and refuse a non-admin staff member; after it is deleted, `/welcome` is behind the
   staff policy only, and Twenty answers a sign-up attempt with "sign-up disabled" (`gcp-twenty.md` §2).

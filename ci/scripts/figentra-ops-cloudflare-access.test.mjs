@@ -104,6 +104,20 @@ test("admin policy: named admins only (no domain, no everyone), MFA required, on
   assert.match(runbook, /ADMIN_POLICY_ID/);
 });
 
+// CTO, 28 Nov: the admin applications require the Zoho identity provider with two-factor sign-in enforced.
+// The one-time PIN is not offered on them and there is no per-policy MFA fallback.
+test("admin applications: Zoho identity provider only, no one-time PIN, no per-policy MFA fallback", () => {
+  for (const name of ["Figentra Desk (super admin)", "Figentra CRM (setup)"])
+    assert.deepEqual(app(name).allowed_idps, ["ZOHO_IDP_ID"], name);
+  const mfa = runbook.slice(
+    runbook.indexOf("**MFA: Zoho with two-factor sign-in enforced"),
+    runbook.indexOf("`BYPASS_POLICY_ID`:"),
+  );
+  assert.match(mfa, /no one-time PIN option and no per-policy MFA fallback/);
+  assert.doesNotMatch(runbook, /MFA, to confirm before first use/);
+  assert.doesNotMatch(runbook, /to confirm with the CTO/);
+});
+
 test("super-admin and setup applications: path-scoped, the admin policy, one hour, the staff Allow untouched", () => {
   const adminOnly = (b) => {
     assert.equal(b.type, "self_hosted", b.name);
@@ -146,7 +160,7 @@ test("super-admin and setup applications: path-scoped, the admin policy, one hou
     assert.deepEqual(app(name).policies, [{ id: "STAFF_POLICY_ID", precedence: 1 }], name);
 });
 
-test("no proxy path anywhere in the ops runbooks, and the Twenty routes are flagged to confirm", () => {
+test("no proxy path anywhere in the ops runbooks, and the Twenty routes are flagged to verify at build", () => {
   for (const f of [
     "docs/runbooks/figentra-ops-cloudflare-access.md",
     "docs/runbooks/gcp-chatwoot.md",
@@ -164,7 +178,7 @@ test("no proxy path anywhere in the ops runbooks, and the Twenty routes are flag
   }
   assert.match(
     section(runbook, "### Figentra CRM setup"),
-    /\*\*To confirm, not read from the pinned source\.\*\*/,
+    /\*\*Verify against the deployed Twenty version at build\.\*\*/,
   );
   assert.match(section(runbook, "## 5. DNS records"), /no second ingress/i);
 });

@@ -815,6 +815,16 @@ export async function emailRecipient(
   };
 }
 
+/**
+ * True only when this request's batch read the recipient's contacts and they have no address in
+ * this academy: exactly `emailRecipient`'s null, without a read (ACA-2249). Outside a batch, or
+ * for anyone the batch did not read, false (the send reads as always).
+ */
+function knownWithoutAddress(tenantId: string, userId: string): boolean {
+  const contacts = batchScope(tenantId)?.contacts;
+  return Boolean(contacts?.has(userId) && !contacts.get(userId));
+}
+
 /** The language for one user of this academy, by the same order as `emailRecipient`. */
 export async function recipientLocale(
   tenantId: string,
@@ -2280,12 +2290,16 @@ export const errLabel = (e: unknown) =>
 export const isLostPlaceholder = (n: Pick<NotificationE, "category" | "kind">) =>
   n.category === "announcements" && n.kind === "announcement_lost";
 
-/** A delivery the claim took: its id, the status it was claimed from, its channel and priority. */
+/**
+ * A delivery the claim took: its id, the status it was claimed from, its channel, priority and
+ * recipient (an email's address check before its provider token, ACA-2249).
+ */
 interface Claimed {
   id: string;
   prior: "queued" | "failed";
   channel: string;
   priority: number;
+  recipientUserId: string;
 }
 
 /**
@@ -2317,6 +2331,7 @@ async function claimDue(
     notificationIds?: readonly string[];
     deliveryId?: string;
     lane?: DispatchLane;
+    maxPriority?: number;
   },
   now: Date,
   seen: readonly string[],
@@ -2350,6 +2365,10 @@ async function claimDue(
     due += " AND priority <= ?";
     params.push(URGENT_MAX_PRIORITY);
   }
+  if (opts.maxPriority !== undefined) {
+    due += " AND priority <= ?";
+    params.push(opts.maxPriority);
+  }
   params.push(limit, String(CLAIM_LEASE_MS));
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<
@@ -2360,6 +2379,7 @@ async function claimDue(
         send_at: Date;
         notification_id: string;
         channel: string;
+        recipient_user_id: string;
       }[]
     >(
       `WITH due AS (
@@ -2373,7 +2393,7 @@ async function claimDue(
          FROM due WHERE d.id = due.id
        RETURNING d.id::text AS id, due.status AS prior, due.priority AS priority,
                  due.send_at AS send_at, d.notification_id::text AS notification_id,
-                 d.channel AS channel`,
+                 d.channel AS channel, d.recipient_user_id::text AS recipient_user_id`,
       params,
     ),
   );
@@ -2397,6 +2417,7 @@ async function claimDue(
       prior: r.prior as Claimed["prior"],
       channel: r.channel,
       priority: r.priority,
+      recipientUserId: toPublicId("user", r.recipient_user_id),
     }));
 }
 
@@ -2432,9 +2453,17 @@ export interface DispatchOptions {
   deliveryId?: string;
   /** The urgent lane takes only safeguarding rows; otherwise every due row, priority first. */
   lane?: DispatchLane;
+  /**
+   * Only rows of this priority or more urgent (a lower number; ACA-2249): the emergency fan-out
+   * sends a request's emergency pushes (priority 0) before any of its other rows.
+   */
+  maxPriority?: number;
   /** Rows per claim (unscoped runs; default 1, the cron's backstop pace). */
   batch?: number;
-  /** Sends at once within a claim (default 1; the lanes use the operator's setting). */
+  /**
+   * Sends at once within a claim (default 1; the lanes and the emergency fan-out's groups use the
+   * operator's setting, ACA-2249). One notification or one delivery is always sent in turn.
+   */
   concurrency?: number;
   /** Stop after this many sends (default 100). */
   maxRows?: number;
@@ -2468,7 +2497,11 @@ export async function dispatchDue(tenantId: string, opts: DispatchOptions = {}):
   if (group && !group.length) return 0; // an empty group is nothing to send, never the cron's run
   const scoped = Boolean(opts.deliveryId || opts.notificationId || group);
   const maxRows = opts.deliveryId ? 1 : (opts.maxRows ?? 100);
-  const concurrency = scoped ? 1 : Math.max(1, opts.concurrency ?? 1);
+  // One notification (or one delivery) is a channel or two, sent in turn. A group (the emergency
+  // fan-out) and an unscoped run send up to `concurrency` at once (ACA-2249), every send still in
+  // its own send slot (`withSendSlot`, bounded by the pool) and its own transactions.
+  const concurrency =
+    opts.deliveryId || opts.notificationId ? 1 : Math.max(1, opts.concurrency ?? 1);
   const seen: string[] = [];
   let n = 0;
   if (!scoped)
@@ -2575,7 +2608,7 @@ async function sendPaceKey(tenantId: string, channel: string): Promise<ProviderK
 /** Send one claimed row and commit its outcome; true when it was attempted. */
 async function sendClaimed(
   tenantId: string,
-  { id, prior, priority, channel }: Claimed,
+  { id, prior, priority, channel, recipientUserId }: Claimed,
   now: Date,
   fallbacks: string[],
 ): Promise<boolean> {
@@ -2588,7 +2621,14 @@ async function sendClaimed(
     await dispatchHooks.beforeSend(id);
     // The provider's token first, holding no slot and no connection (ACA-2242 read-6): a provider
     // paused for 30 s keeps only its own sends waiting here. The call inside uses this token.
-    const pace = await sendPaceKey(tenantId, channel).catch(() => null);
+    // An email to a recipient this request's batch already knows has no address here never
+    // reaches the provider (it ends "no email address"), so it takes no token (ACA-2249): a
+    // thousand address-less emails no longer queue behind a 10 / s email rate, in front of the
+    // next pushes. Should it reach the provider after all, the call takes its own token.
+    const pace =
+      channel === "email" && knownWithoutAddress(tenantId, recipientUserId)
+        ? null
+        : await sendPaceKey(tenantId, channel).catch(() => null);
     if (pace) await takeToken(pace, paceFor(pace, await dispatchPaceEntries()));
     const sent = await withPrepaidToken(pace, () =>
       withSendSlot(priority <= URGENT_MAX_PRIORITY, async () => {

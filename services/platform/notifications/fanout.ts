@@ -20,6 +20,7 @@ import {
   deliverIntent,
   deliveryPriority,
   dispatchDue,
+  dispatchPaceEntries,
   familyWords,
   loadDefaults,
   mergePreference,
@@ -31,7 +32,7 @@ import {
   type DeliverResult,
 } from "./core";
 import { requestDispatch, type DispatchLane } from "./dispatch-request";
-import { anyProviderPaused } from "./rate-limits";
+import { anyProviderPaused, concurrencyFrom } from "./rate-limits";
 import { DeliveryRow } from "./entities";
 import { hasFamilyCopy } from "./family-copy";
 import { getOrm } from "./orm";
@@ -65,9 +66,34 @@ export const ROWS_PER_TRANSACTION = 100;
  * dispatch does (ACA-2120). A failed outcome leaves its row `sending` for the reaper, never
  * `queued`, so the group size is a speed choice only: it sets how many claims a request takes.
  * Ten, not three: with three, 500 alerts took about 167 dispatch rounds and missed the 15 s target
- * (17.4 s, docs/plans/emergency-fanout-option-b-2026-11-17.md, run 2).
+ * (17.4 s, docs/plans/emergency-fanout-option-b-2026-11-17.md, run 2). Fifty since a group sends
+ * up to the operator's concurrency at once (ACA-2249): a claim of ten pushes would leave most send
+ * slots idle.
  */
-const DISPATCH_GROUP = 10;
+const DISPATCH_GROUP = 50;
+
+/** An emergency push (safeguarding, push): the fan-out sends these before any other row (ACA-2249). */
+const EMERGENCY_PUSH = deliveryPriority("safeguarding", "push");
+
+/**
+ * Dispatch these notifications `DISPATCH_GROUP` at a time: one claim per group (only rows of
+ * `maxPriority` or more urgent, when given), then up to `concurrency` sends at once.
+ */
+async function dispatchGroups(
+  tenantId: string,
+  ids: readonly string[],
+  now: Date,
+  concurrency: number,
+  maxPriority?: number,
+): Promise<void> {
+  for (let g = 0; g < ids.length; g += DISPATCH_GROUP)
+    await dispatchDue(tenantId, {
+      notificationIds: ids.slice(g, g + DISPATCH_GROUP),
+      now,
+      concurrency,
+      ...(maxPriority === undefined ? {} : { maxPriority }),
+    });
+}
 interface Created {
   notificationId: string;
   recipientUserId: string;
@@ -384,8 +410,10 @@ async function recordChunk(
  * `lanes` (a bulk sender: announcements, marketing; ACA-2242): the rows are recorded the same way,
  * but nothing is sent inside the call; the dispatch lanes are woken instead (urgent first), and the
  * one-minute deliveries cron sends anything a lost wake-up left. Without it (`emitIntents`, the
- * emergency fan-out) each chunk is dispatched here, in groups, as before, unless a provider is
- * paused at that moment: then that chunk goes to the lanes too.
+ * emergency fan-out) the rows are dispatched here, in groups, several sends at once: each chunk's
+ * emergency pushes as soon as the chunk is written, then every chunk's other rows once all the
+ * pushes are out (ACA-2249), unless a provider is paused at that moment: then those rows go to
+ * the lanes too. Rows a failed call never dispatched stay `queued` for the deliveries cron.
  */
 export async function deliverIntents(
   tenantId: string,
@@ -404,6 +432,11 @@ export async function deliverIntents(
   const out = await withBatchScope(tenantId, async () => {
     const batched: number[] = [];
     const perRecipient: number[] = [];
+    // Dispatched after every chunk's emergency pushes (ACA-2249): notification ids, in order.
+    const rest: string[] = [];
+    let restUrgent = false;
+    let concurrency: number | undefined;
+    const sendsAtOnce = async () => (concurrency ??= concurrencyFrom(await dispatchPaceEntries()));
     intents.forEach((i, index) => (i.category === "messages" ? perRecipient : batched).push(index));
 
     for (let at = 0; at < batched.length; at += ROWS_PER_TRANSACTION) {
@@ -467,13 +500,24 @@ export async function deliverIntents(
         if (retried.length) lanes.add("bulk");
         continue;
       }
+      // Emergency pushes first (ACA-2249): this chunk's priority-0 rows go out now, several at once.
+      // Everything else (its emails and texts, a retry's earlier rows) waits until every chunk's
+      // pushes are out, so 1,200 emails paced at the email provider's rate never hold back a push.
+      const urgent = created.filter((c) => c.due && c.urgent).map((c) => c.notificationId);
+      if (urgent.length)
+        await dispatchGroups(tenantId, urgent, now, await sendsAtOnce(), EMERGENCY_PUSH);
       // This chunk's new notifications, then a retry's earlier ones that still have a delivery due.
-      const toDispatch = [...created.filter((c) => c.due).map((c) => c.notificationId), ...retried];
-      for (let g = 0; g < toDispatch.length; g += DISPATCH_GROUP)
-        await dispatchDue(tenantId, {
-          notificationIds: toDispatch.slice(g, g + DISPATCH_GROUP),
-          now,
-        });
+      rest.push(...created.filter((c) => c.due).map((c) => c.notificationId), ...retried);
+      restUrgent ||= urgent.length > 0;
+    }
+
+    // The rest of every chunk: the same groups, every due row of each. Should a provider have paused
+    // meanwhile (a 429 / throttle), the lanes take them instead of the request waiting, as above.
+    if (rest.length) {
+      if (anyProviderPaused()) {
+        lanes.add("bulk");
+        if (restUrgent) lanes.add("urgent");
+      } else await dispatchGroups(tenantId, rest, now, await sendsAtOnce());
     }
 
     // Messages: their per-thread hourly email limit stays on the per-recipient path.

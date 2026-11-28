@@ -1,9 +1,9 @@
 import type { DocumentReviewState, Id, SignatureRequestStatus } from "@academorix/domain";
-import { keepPreviousData, useMutation, useQuery, useQueryClient } from "@tanstack/react-query";
+import { keepPreviousData, useQuery } from "@tanstack/react-query";
 
 import type { AcademorixClient } from "../client";
-import { newIdempotencyKey } from "../idempotency";
 import { useApi } from "./api-context";
+import { useIdempotentWrite } from "./idempotent-write";
 
 /*
  * Documents & e-signature hooks. Reads sit under "documents"; a write refreshes documents
@@ -25,35 +25,9 @@ export const documentsKeys = {
   request: (id: string) => ["documents", "request", id] as const,
 };
 
-type Arg<K extends keyof AcademorixClient> = AcademorixClient[K] extends (
-  a: infer A,
-  ...r: never[]
-) => unknown
-  ? A
-  : never;
-type WithoutKey<T> = Omit<T, "idempotencyKey"> & { idempotencyKey?: string };
-
 function useDocumentsWrite<K extends keyof AcademorixClient>(method: K) {
-  const api = useApi();
-  const qc = useQueryClient();
-  return useMutation({
-    mutationFn: (input: WithoutKey<Arg<K>>) => {
-      const full = {
-        ...input,
-        idempotencyKey: input.idempotencyKey ?? newIdempotencyKey(),
-      } as Arg<K>;
-      return (
-        api[method] as (
-          a: Arg<K>,
-        ) => Promise<Awaited<ReturnType<Extract<AcademorixClient[K], (...a: never[]) => unknown>>>>
-      )(full);
-    },
-    onSettled: () =>
-      Promise.all(
-        ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"].map(
-          (r) => qc.invalidateQueries({ queryKey: [r] }),
-        ),
-      ),
+  return useIdempotentWrite(method, {
+    roots: ["documents", "athlete", "admin", "frontDesk", "family", "audit", "notifications"],
   });
 }
 

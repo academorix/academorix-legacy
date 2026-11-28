@@ -18,6 +18,7 @@ import { FormationRow, type FormationEntity, type FormationShape } from "./entit
 import { getOrm } from "./orm";
 import { checkVersion, isAcademyEditor, requireStaff } from "./shared";
 import type { FormationSlotWire, StudioFormationWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Academy formations (row 2.67): a tenant's own shapes beside the built-in library.
@@ -101,23 +102,26 @@ function validDraft(sportKey: string, format: string, req: FormationFields): For
   return d;
 }
 
-/** The academy's formations for a sport (all sports when omitted). */
-export const studioFormations = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/formations" },
-  async (q: { sportKey?: Query<"sportKey"> }): Promise<{ formations: StudioFormationWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(FormationRow, q.sportKey ? { sportKey: q.sportKey } : {}, {
-          orderBy: { name: "asc" },
-          limit: 200,
-        });
-        return { formations: rows.map((f) => formationWire(a, f)!) };
-      });
-    }),
-);
+/** Input checks of `studioFormations`: the generated wrapper runs them after the permission check. */
+export function prepareStudioFormations(
+  a: ActionContext["a"],
+  _q: { sportKey?: Query<"sportKey"> },
+) {
+  requireStaff(a);
+}
+
+/** The body of `studioFormations`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioFormationsHandler(
+  { a, em }: ActionContext,
+  q: { sportKey?: Query<"sportKey"> },
+  _prepared: ReturnType<typeof prepareStudioFormations>,
+): Promise<{ formations: StudioFormationWire[] }> {
+  const rows = await em.find(FormationRow, q.sportKey ? { sportKey: q.sportKey } : {}, {
+    orderBy: { name: "asc" },
+    limit: 200,
+  });
+  return { formations: rows.map((f) => formationWire(a, f)!) };
+}
 
 interface CreateFormationRequest extends FormationFields {
   idempotencyKey: Header<"Idempotency-Key">;

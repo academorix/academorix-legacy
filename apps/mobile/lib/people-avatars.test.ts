@@ -77,7 +77,9 @@ describe("people lists draw PersonAvatar, never the initials tile", () => {
  * verifier's G1): a name's first letter(s) however they are taken (`charAt(0)` / `?.charAt(0)`,
  * `[0]` / `?.[0]`, `.at(0)`, `slice` / `substring` / `substr` to 1-3 letters), straight on the
  * name or after `.trim()`, a `?? ""` default or a `)` (`(p.name ?? "").charAt(0)`,
- * `String(name)[0]`), `[...name][0]` and `Array.from(name)[0]`, the classic initials builder
+ * `String(name)[0]`), after a name-like function's call (`nameOf(p).charAt(0)`, `fullName(p)[0]`),
+ * on a chain the formatter wraps onto new lines, or by `codePointAt(0)` / `split("")[0]`;
+ * `[...name][0]` and `Array.from(name)[0]`, the classic initials builder
  * (words split, then each word's first letter), a stored `initials` field drawn as text, and the
  * shared letters helper (`initialsOf` / `initialOf`)
  * anywhere it is not listed below as a mark for something that is not one person. Comments are not
@@ -87,8 +89,10 @@ describe("people lists draw PersonAvatar, never the initials tile", () => {
 const NAMEISH = String.raw`[\w.?]*(?:name|Name|first|First|last|Last|label|Label|who|Who|person|Person|coach|Coach|guardian|Guardian|author|Author|member|Member|staff|Staff|owner|Owner|athlete|Athlete|player|Player|user|User|family|Family)\w*`;
 /** A name or label held as one text (`p.name`, `user?.displayName`, `nameAr`; never `names` or `pathname`). */
 const TEXT_NAME = String.raw`\b(?:[\w?]+\.)*(?:name|label|who|\w*(?:Name|Label|Who))(?:[A-Z_]\w*)?\b`;
-/** A method that keeps text text: `.trim()`, `?.toUpperCase()`, `.normalize("NFC")` … */
-const TEXT_METHOD = String.raw`\??\.(?:trim|trimStart|trimEnd|to(?:Locale)?(?:Upper|Lower)Case|normalize|toString)\([^()]*\)`;
+/** A call on a name-like function itself (`nameOf(p)`, `displayName?.(p)`), if any: its result is the name. */
+const CALL = String.raw`(?:(?:\?\.)?\((?:[^()]|\([^()]*\))*\))?`;
+/** A method that keeps text text: `.trim()`, `?.toUpperCase()`, `.normalize("NFC")` … (wrapped too). */
+const TEXT_METHOD = String.raw`\s*\??\.(?:trim|trimStart|trimEnd|to(?:Locale)?(?:Upper|Lower)Case|normalize|toString)\([^()]*\)`;
 /** A default that is text (`?? ""`, `|| "?"`), or any default (`?? other`). */
 const TEXT_DEFAULT = String.raw`\s*(?:\?\?|\|\|)\s*(?:"[^"\n]*"|'[^'\n]*'|\x60[^\x60\n]*\x60)`;
 const ANY_DEFAULT = String.raw`${TEXT_DEFAULT}|\s*(?:\?\?|\|\|)\s*[\w.?]+`;
@@ -97,26 +101,32 @@ const THEN = String.raw`(?:${TEXT_METHOD}|(?:${ANY_DEFAULT})\s*\)|\s*\))*`;
 /** The same without a bare ")", which could close a call the name is handed to. */
 const THEN_NO_CALL = String.raw`(?:${TEXT_METHOD}|(?:${ANY_DEFAULT})\s*\))*`;
 const IN_BRACKETS = String.raw`(?:${TEXT_METHOD}|${ANY_DEFAULT})*`;
-/** A first letter by a method only text has (`?.` too): charAt, substring / substr / slice to 1-3. */
-const TEXT_TAKE = String.raw`\??\.(?:charAt\(\s*(?:0\s*)?\)|substring\(\s*0\s*,\s*[1-3]\s*\)|substr\(\s*0\s*,\s*[1-3]\s*\)|slice\(\s*0\s*,\s*[12]\s*\))`;
+/**
+ * A first letter by a method only text has (`?.` and `?.(` too, a wrapped chain too): charAt,
+ * substring / substr to 1-3, slice to 1-2 (a text name's slice to 3 is ANY_TAKE), split("")[0].
+ */
+const TEXT_TAKE = String.raw`\s*\??\.(?:charAt(?:\?\.)?\(\s*(?:0\s*)?\)|(?:substring|substr)(?:\?\.)?\(\s*0\s*,\s*[1-3]\s*\)|slice(?:\?\.)?\(\s*0\s*,\s*[12]\s*\)|split(?:\?\.)?\(\s*(?:""|''|\x60\x60)\s*\)(?:\?\.)?\[\s*0\s*\])`;
+/** The first letter's code (`name.codePointAt(0)`), read only on a name: a character list maps to codes too. */
+const FIRST_CODE = String.raw`\s*\??\.codePointAt(?:\?\.)?\(\s*(?:0\s*)?\)`;
 /** A first letter by a way a list has too: [0], ?.[0], .at(0), .slice(0, 1-3). */
-const ANY_TAKE = String.raw`(?:\?\.)?\[\s*0\s*\]|\??\.at\(\s*0\s*\)|\??\.slice\(\s*0\s*,\s*[1-3]\s*\)|${TEXT_TAKE}`;
+const ANY_TAKE = String.raw`(?:\?\.)?\[\s*0\s*\]|\s*\??\.at(?:\?\.)?\(\s*0\s*\)|\s*\??\.slice(?:\?\.)?\(\s*0\s*,\s*[1-3]\s*\)|${TEXT_TAKE}`;
 const FIRST_LETTERS = [
-  // A text-only method on a name, a person or a label, after any text methods, defaults or ")".
-  new RegExp(String.raw`\b${NAMEISH}${THEN}(?:${TEXT_TAKE})`),
-  // [0], .at(0), .slice(0, N) on a name held as text.
-  new RegExp(String.raw`${TEXT_NAME}${THEN_NO_CALL}(?:${ANY_TAKE})`),
+  // A text-only method on a name, a person or a label (or a call of one), after text methods,
+  // defaults or ")".
+  new RegExp(String.raw`\b${NAMEISH}${CALL}${THEN}(?:${TEXT_TAKE}|${FIRST_CODE})`),
+  // [0], .at(0), .slice(0, N) on a name held as text, or on what a name-like function returns.
+  new RegExp(String.raw`${TEXT_NAME}${CALL}${THEN_NO_CALL}(?:${ANY_TAKE})`),
   // The same on anything person-ish once it is plainly text (a text method or a text default).
   new RegExp(
-    String.raw`\b${NAMEISH}${THEN}(?:${TEXT_METHOD}|(?:${TEXT_DEFAULT})\s*\))${THEN}(?:${ANY_TAKE})`,
+    String.raw`\b${NAMEISH}${CALL}${THEN}(?:${TEXT_METHOD}|(?:${TEXT_DEFAULT})\s*\))${THEN}(?:${ANY_TAKE})`,
   ),
   // The name spread, Array.from'd or String()'d, then its first.
   new RegExp(
-    String.raw`(?:\[\.\.\.|\bArray\.from\(|\bString\()\s*\(?\s*${NAMEISH}${IN_BRACKETS}\s*\)?\s*[\])]${THEN_NO_CALL}(?:${ANY_TAKE})`,
+    String.raw`(?:\[\.\.\.|\bArray\.from\(|\bString\()\s*\(?\s*${NAMEISH}${CALL}${IN_BRACKETS}\s*\)?\s*[\])]${THEN_NO_CALL}(?:${ANY_TAKE})`,
   ),
   // A name in brackets of its own (not a call's arguments), then its first.
   new RegExp(
-    String.raw`(?<![\w$)\]])\(\s*${TEXT_NAME}${IN_BRACKETS}\s*\)${THEN_NO_CALL}(?:${ANY_TAKE})`,
+    String.raw`(?<![\w$)\]])\(\s*${TEXT_NAME}${CALL}${IN_BRACKETS}\s*\)${THEN_NO_CALL}(?:${ANY_TAKE})`,
   ),
   // The classic initials builder: words split, then each word's first letter.
   new RegExp(
@@ -220,6 +230,22 @@ describe("no screen draws a person's letters, in any spelling", () => {
       'name.split(" ").map((w) => w.slice(0, 1)).join("")',
       'name.split(" ").map((w) => w.substr(0, 1)).join("")',
       "words.map((w) => w?.charAt(0))",
+      "{nameOf(p).charAt(0)}",
+      "{displayName(p)[0]}",
+      "{fullName(p).at(0)}",
+      "{getLabel(x).slice(0, 1)}",
+      "{nameOf?.(p).charAt(0)}",
+      '{labelFor(guardian, t("role")).charAt(0)}',
+      "{memberOf(x).trim()[0]}",
+      "{[...displayName(p)][0]}",
+      "{(fullName(p)).at(0)}",
+      "{p.name\n  .trim()\n  .charAt(0)}",
+      "{guardian.displayName\n  ?.charAt(0)}",
+      "{fullName(p)\n  .at(0)}",
+      "{user.name\n  .slice(0, 2)}",
+      "{p.name?.charAt?.(0)}",
+      '{name.split("")[0]}',
+      "{String.fromCodePoint(p.name.codePointAt(0) ?? 63)}",
     ])
       expect(personLetters(bad), bad).not.toEqual([]);
   });
@@ -238,6 +264,16 @@ describe("no screen draws a person's letters, in any spelling", () => {
       "last?.[0]",
       "first.slice(0, 64)",
       'const firstWord = name.split(" ")[0];',
+      "rows(0)[0]",
+      "items().slice(0, 3)",
+      "getDate().slice(0, 10)",
+      "getLabels()[0]",
+      "names(team)[0]",
+      "nameOf(p).slice(0, 40)",
+      "useState(name)[0]",
+      "team.members\n  .slice(0, 3)",
+      "users.map((u) => u.id)\n  .slice(0, 10)",
+      "[...word].map((ch) => ch.codePointAt(0))",
     ])
       expect(personLetters(ok), ok).toEqual([]);
   });

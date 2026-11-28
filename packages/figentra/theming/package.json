@@ -38,6 +38,7 @@
     "./controls.css": "./css/controls.css",
     "./controls-rows.css": "./css/controls-rows.css",
     "./surfaces.css": "./css/surfaces.css",
+    "./site/*": "./css/site/*",
     "./swatches/*": "./assets/swatches/*"
   },
   "scripts": {

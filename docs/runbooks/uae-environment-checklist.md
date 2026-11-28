@@ -392,7 +392,8 @@ step 3). It is safe to run again and prints no secret.
 - `== roles named Academorix* / academorix-* without the boundary` followed by `none`.
 - `== account-wide services that already exist`: nothing, or a line per GuardDuty detector, Access Analyzer,
   Config recorder or multi-region trail that already existed (the security stack will not create a second).
-- Possibly `== reusing the existing GitHub OIDC provider …` (the video worker made one).
+- Possibly `== reusing the existing GitHub OIDC provider …` (the video worker made one; its stack is RETIRED 27 Nov 2026,
+  Vision runs on GCP, clean-up in `docs/runbooks/video-worker.md`).
 - `== OIDC subject includes job_workflow_ref: ok` (the repository's subject is already customised).
 - `== deploy AcademorixInfraCi`: CDK lists the IAM changes and asks for `y`. Read them (three roles named
   `academorix-infra-*`, all with the boundary; among their reads, `DockerHubCredentialMetadata` with `DescribeSecret` and `ListSecretVersionIds` on
@@ -404,8 +405,9 @@ step 3). It is safe to run again and prints no secret.
 
 - `These credentials are for account …`: the wrong profile; back to step 1.
 - `Enable me-central-1 first`: step 1, region.
-- `!! … role(s) above use our name prefixes without the boundary`: another CDK app's roles (today the video
-  worker, `infra/video-analysis`). It does not stop this setup, but that app must set
+- `!! … role(s) above use our name prefixes without the boundary`: another CDK app's roles (until 27 Nov 2026 the
+  video worker, `infra/video-analysis`, now RETIRED: Vision runs on GCP; if its roles still exist, the owner's
+  clean-up in `docs/runbooks/video-worker.md` removes them). It does not stop this setup, but that app must set
   `"@aws-cdk/core:permissionsBoundary": { "name": "academorix-cdk-boundary" }` and redeploy
   (`infra-platform.md` §2). Ask for that change; don't edit the roles by hand.
 - `!! The repository's OIDC subject does not include job_workflow_ref yet`: the setting was changed back; step 3.
@@ -429,8 +431,10 @@ The repository's OIDC subject is **already customised**: `use_default` false, th
    `repo:academorix@298895523/academorix-legacy@1394036842:*`, or a bound claim
    (`repository` = `academorix/academorix-legacy`). If it is an exact old-style subject such as
    `…:ref:refs/heads/main`, **Edit** → set the pattern → **Save**.
-4. Any other AWS role trusting this repository (the video worker's `academorix-video-ci-*`) must also use the
-   immutable prefix and pin its own workflow (`infra-platform.md` §3, item 2). Ask for that change now.
+4. Any other AWS role trusting this repository must also use the immutable prefix and pin its own workflow
+   (`infra-platform.md` §3, item 2). Ask for that change now. (The video worker's `academorix-video-ci-*` roles are
+   RETIRED 27 Nov 2026 with `infra/video-analysis`, Vision runs on GCP: delete them with the clean-up in
+   `docs/runbooks/video-worker.md` rather than change them.)
 
 ```bash
 gh api repos/academorix/academorix-legacy/actions/oidc/customization/sub
@@ -579,7 +583,7 @@ AWS_PROFILE=ks-admin AWS_STS_REGIONAL_ENDPOINTS=legacy aws budgets describe-budg
 
 **What you should see** (the defaults in `infra/platform/src/config.ts`, US$ a month):
 `academorix-account 1500`, `academorix-ops-apps 600`, `academorix-security 60`, `academorix-upload-scan 40`,
-`academorix-status 40`, `academorix-ci-cache 40`, `academorix-video-worker 150`, `academorix-bedrock 200`.
+`academorix-status 40`, `academorix-ci-cache 40`, `academorix-bedrock 200`.
 Each emails the alert address at 50, 80 and 100% of actual spend and at 100% of the forecast. Summary line (i)
 (about US$590) sits well under the account budget. Encore's default sizes (iii), about US$1,382 with the tools
 running, are under the US$1,500 budget but above its 80% alert (US$1,200), with about US$118 of room: any

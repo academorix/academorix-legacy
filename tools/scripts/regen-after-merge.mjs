@@ -25,7 +25,14 @@ export const STEPS = [
   { id: "catalog", pkg: null, gen: "catalog:fix", check: "catalog:check" },
   // The public id kinds (id-types.ts) before the generators that read the packages that import them.
   { id: "id-types", pkg: null, gen: "ids:types", check: "ids:types:check" },
+  // The platform tours' seed (services/insights/assistant/generated/platform-tours-seed.ts) is compiled from the
+  // console and mobile story catalogues and the i18n words; the assistant service imports it, so it comes before
+  // the Encore client (Encore parses the service). ACA-1540.
+  { id: "tours-seed", pkg: null, gen: "tours:seed:gen", check: "tours:seed:gen:check" },
   { id: "settings", pkg: null, gen: "settings:gen", check: "settings:gen:check" },
+  // The services' generated files from each service.declaration.ts, before the Encore client and the inventory
+  // that read their endpoints (ACA-2464).
+  { id: "service-declarations", pkg: null, gen: "gen:service", check: "gen:service:check" },
   { id: "encore-client", pkg: null, gen: "gen:client", check: "gen:client:check" },
   { id: "contract-client", pkg: null, gen: "gen:contract", check: "gen:contract:check" },
   { id: "contract-parts", pkg: null, gen: "gen:contract-part", check: "gen:contract-part:check" },

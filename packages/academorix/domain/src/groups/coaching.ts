@@ -7,6 +7,7 @@ export * from "../belts";
 export * from "../card-config";
 export * from "../player-card";
 export * from "../avatars";
+export * from "../mediaday";
 export * from "../avatar-config";
 export * from "../avatar-seasons";
 export * from "../avatar-builder";

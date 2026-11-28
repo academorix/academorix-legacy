@@ -1,5 +1,7 @@
 # Legal review pack: the five documents on /legal (ACA-2326)
 
+**Status, 27 November 2026:** the owner approved the legal documents (FIG-88, ACA-2326). The cookie policy, the delete-account page and the child safety standards no longer carry the Draft badge or the review notice, and the table below describes the site before that approval.
+
 Prepared on 27 November 2026 for Qossai, on the CTO's ruling of 26 November 2026 (owner: "apply all
 recommendations"). This is a working paper for one reader. It is not legal advice, sends nothing and
 changes nothing on the site.

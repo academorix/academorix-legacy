@@ -225,9 +225,9 @@ function SessionRegister({ session }: { session: EventSummary }) {
     const count = unmarkedCount(ids, marks);
     setMarks(markRest(ids, marks, "present"));
     notify.success(t("console.registers.session.restMarked", { count }), {
-      action: {
-        label: t("console.registers.session.undoRest"),
-        onPress: () => setMarks(before),
+      undo: {
+        label: t("console.registers.session.undoA11y"),
+        onUndo: () => setMarks(before),
       },
     });
   };
@@ -515,7 +515,7 @@ function RosterList({
             </span>
             <Segment
               aria-label={t("console.ops.schedule.attendance.for", { name })}
-              className="max-sm:w-full [--segment-foreground:var(--foreground)] [--segment:var(--accent-soft)] border border-separator [&_.segment__indicator]:shadow-[inset_0_0_0_1px_var(--mark)]"
+              className="max-sm:w-full [--segment-foreground:var(--foreground)] [--segment:var(--accent-soft)] border border-separator"
               selectedKey={mark ?? ""}
               onSelectionChange={(k) => onMark(id, String(k) as AttendanceStatus)}
             >
@@ -527,8 +527,7 @@ function RosterList({
                     key={s.id}
                     aria-label={`${t(s.label)}: ${name}`}
                     className={clsx(
-                      "h-9 px-3 type-small max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1",
-                      on && "font-semibold",
+                      "h-9 px-3 type-small max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1 data-[selected=true]:font-semibold",
                     )}
                     id={s.id}
                     isDisabled={!canEdit}

@@ -201,6 +201,15 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["coaching", "assignments"],
       },
       {
+        id: "staff-transfers",
+        label: "Staff transfers", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/people/staff-transfers`,
+        pictogram: "coach",
+        module: "M8",
+        status: "live",
+        keywords: ["transfer", "move", "approvals", "inbox", "branch move"],
+      },
+      {
         id: "global-ids",
         label: "Global ID links", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/people/global-id`,
@@ -1016,6 +1025,16 @@ export const NAV: readonly NavEntry[] = [
         keywords: ["feed", "posts", "stories", "live", "moderation", "photos", "comments"],
       },
       {
+        // ACA-893: consented photos the academy holds; owners and admins (media.manage).
+        id: "media-library",
+        label: "Media library", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/communication/media`,
+        pictogram: "message",
+        module: "M10",
+        status: "live",
+        keywords: ["photos", "images", "media", "gallery", "consent", "take down"],
+      },
+      {
         id: "templates",
         label: "Notification settings", // i18n-ignore: English fallback, catalog key by id
         href: `${D}/settings/notifications`,
@@ -1133,6 +1152,15 @@ export const NAV: readonly NavEntry[] = [
         module: "M10",
         status: "live",
         keywords: ["short link", "qr", "qr code", "poster", "utm", "scans"],
+      },
+      {
+        id: "marketing-in-app",
+        label: "In-app messages", // i18n-ignore: English fallback, catalog key by id
+        href: `${D}/marketing/in-app`,
+        pictogram: "report",
+        module: "M10",
+        status: "live",
+        keywords: ["in-app", "banner", "pop-up", "popup", "inbox card", "website bar"],
       },
       {
         id: "marketing-settings",
@@ -1400,7 +1428,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
     pages: [
       { id: "athletes", tabs: ["global-ids"] },
       { id: "families" },
-      { id: "staff", tabs: ["coaches", "background-checks"] },
+      { id: "staff", tabs: ["coaches", "staff-transfers", "background-checks"] },
       { id: "documents" },
       { id: "medical", tabs: ["injuries"] },
       { id: "consents", tabs: ["access-log"] },
@@ -1491,6 +1519,7 @@ export const NAV_SECTIONS: readonly NavSection[] = [
           "marketing-referrals",
           "marketing-consent",
           "marketing-short-links",
+          "marketing-in-app",
           "marketing-reports",
         ],
       },

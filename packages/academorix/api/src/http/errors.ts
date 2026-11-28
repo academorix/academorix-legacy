@@ -8,7 +8,8 @@ import {
 // The by-shape helpers only: the catalogue (`ERROR_CODES`, `errorCodeOf`) would put every code in a
 // client's first load.
 import { ERROR_CODE_FIELD, hasErrorCodeShape, stableCodeIn } from "@academorix/domain";
-import { APIError as EncoreAPIError } from "../generated/encore-client";
+// From the split client's shared part: the barrel (`encore-client`) would pull in every service.
+import { APIError as EncoreAPIError } from "../generated/encore/base";
 
 /*
  * Encore → contract error mapping. Screens handle one error type (`ApiError`) whether the

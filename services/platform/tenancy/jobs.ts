@@ -15,11 +15,13 @@ import {
 } from "../../lib/workflow-runs";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { domainHealthSweep } from "./domain-health";
 import { sweepCustomDomains } from "./domains";
 import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
 import { foundingNoticeSweep } from "./founding-notice";
 import { erasureSweep } from "./erasure";
+import { erasureTombstoneSweep } from "./erasure-tombstones";
 import { erasureCertificateSweep } from "./erasure-certificate";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
@@ -62,6 +64,13 @@ export const _erasureSweep = new CronJob("tenancy-erasure-sweep", {
   endpoint: erasureSweep,
 });
 
+/** T09: an academy a restored backup brought back is erased again; old tombstones are removed. */
+export const _erasureTombstoneSweep = new CronJob("tenancy-erasure-tombstone-sweep", {
+  title: "Replay erasure for academies a restored backup brought back; drop expired tombstones",
+  every: "24h",
+  endpoint: erasureTombstoneSweep,
+});
+
 /** Certificates of erasure (ACA-854): issue a missed one; delete each after retention.audit.years. */
 export const _erasureCertificateSweep = new CronJob("tenancy-erasure-certificate-sweep", {
   title: "Issue missed certificates of erasure and delete those past their audit retention",
@@ -69,11 +78,18 @@ export const _erasureCertificateSweep = new CronJob("tenancy-erasure-certificate
   endpoint: erasureCertificateSweep,
 });
 
-/** Custom domains not live yet: DNS + certificate re-check for their first 72 h (ADR 0014 §7). */
+/** Custom domains not live yet: DNS + certificate re-check every 5 min for 14 days (ADR 0014 §7). */
 export const _customDomainSweep = new CronJob("tenancy-custom-domain-sweep", {
   title: "Re-check custom domains that aren't live yet",
-  every: "10m",
+  every: "5m",
   endpoint: sweepCustomDomains,
+});
+
+/** A live custom domain's daily health: DNS and certificate (domain-health.ts), 06:00 in Dubai. */
+export const _customDomainHealth = new CronJob("tenancy-custom-domain-health", {
+  title: "Check that live custom domains still have their records and certificate",
+  schedule: "0 2 * * *",
+  endpoint: domainHealthSweep,
 });
 
 /** Approved staff transfers whose effective date has come (row 2.13). */

@@ -49,6 +49,8 @@ import { workflows } from "./workflows";
  *                                         day — the notification centre's "Running" group and the
  *                                         jobs centre
  *   POST /notifications/jobs/:id/retry    run a failed queued job again from its checkpoint (V2)
+ *   POST /notifications/jobs/:id/discard  delete a failed queued job's stored input now (ACA-2467):
+ *                                         the job can no longer be retried; same rule as retry
  *   startBackgroundJob   (internal)       a service queued long work for the calling member; with
  *                                         a `dedupeKey` / `lockKey` it is refused while a job with
  *                                         the same key runs (V3) and answers that job instead
@@ -381,7 +383,9 @@ interface UpdateJobRequest {
   resumable?: boolean;
   /**
    * Let go of the job's idempotency key (a job that could not even be queued, so the client's retry
-   * with the same key opens a new job instead of being answered with the dead one).
+   * with the same key opens a new job instead of being answered with the dead one). Honoured only on
+   * the update that closes a running job as failed; on any other update it is ignored, so a live
+   * job's key can never be let go and a retry can never start a duplicate.
    */
   releaseIdempotencyKey?: boolean;
 }
@@ -431,7 +435,8 @@ export const updateBackgroundJob = api(
         if (running && req.link !== undefined) job.link = req.link?.slice(0, 300) ?? null;
         if (running && req.fileId !== undefined) job.fileId = req.fileId;
         if (req.resumable === false) job.resumable = false;
-        if (req.releaseIdempotencyKey === true) job.idempotencyKey = null;
+        if (req.releaseIdempotencyKey === true && running && next.status === "failed")
+          job.idempotencyKey = null;
         // A heartbeat (no fields) only says the worker is alive.
         if (running) job.updatedAt = now;
         if (next.finished) job.finishedAt = now;
@@ -539,6 +544,84 @@ export const retryBackgroundJob = api(
           });
           await announceJob(a.tenantID, out.job, "update");
           return toWire(out.job, now);
+        },
+      );
+    }),
+);
+
+interface DiscardJobRequest {
+  idempotencyKey: Header<"Idempotency-Key">;
+  id: string;
+}
+
+/**
+ * Discard a failed queued job (ACA-2467): its service deletes the input and checkpoint it kept for
+ * "Try again" (an import's rows may hold athletes' and guardians' personal data), and the job
+ * can no longer be retried. The same rule as retry: only the member who started it, only while
+ * "Try again" is offered. The service is told through `background-job-resume` with `discard`
+ * (each producer already subscribes); the audit line carries the job id only.
+ */
+export const discardBackgroundJob = api(
+  { expose: true, auth: true, method: "POST", path: "/notifications/jobs/:id/discard" },
+  async (req: DiscardJobRequest): Promise<BackgroundJob> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("backgroundJob", req.id);
+      return idempotent(
+        idempotencyStore,
+        {
+          tenant: a.tenantID,
+          actor: idempotencyActor(a),
+          op: "discardBackgroundJob",
+          key: req.idempotencyKey,
+        },
+        async () => {
+          // idem-sweep: checked. The job is the caller's own (userId = caller), which never changes
+          // hands; the not-found is its existence.
+          const now = new Date();
+          const job = await withTenant(await getOrm(), a, async (em) => {
+            const row = await em.findOne(
+              BackgroundJobRow,
+              { id: req.id as never, userId: a.userID as never },
+              { lockMode: LockMode.PESSIMISTIC_WRITE },
+            );
+            if (!row) throw coded.notFound("notifications_job_not_found", "job not found");
+            const retryable = isRetryableJob(
+              {
+                status: row.status,
+                resumable: row.resumable,
+                attempts: row.attempts,
+                finishedAt: row.finishedAt ?? null,
+              },
+              now,
+            );
+            if (!retryable || !row.service)
+              throw coded.failedPrecondition(
+                "notifications_job_not_discardable",
+                "There is nothing kept for this job to discard.",
+              );
+            row.resumable = false;
+            row.updatedAt = now;
+            await em.flush();
+            return row;
+          });
+          await backgroundJobResume.publish({
+            version: 1,
+            tenantId: a.tenantID,
+            jobId: job.id,
+            service: job.service!,
+            attempt: job.attempts,
+            discard: true,
+          });
+          await recordAudit(a, a.tenantID, {
+            action: "background_job.discarded",
+            scopePath: a.grantedPaths[0]?.split(".")[0] ?? "unknown",
+            target: { type: "background_job", id: job.id },
+            changes: [{ field: "resumable", before: true, after: false, class: "internal" }],
+            idempotencyKey: req.idempotencyKey,
+          });
+          await announceJob(a.tenantID, job, "update");
+          return toWire(job, now);
         },
       );
     }),

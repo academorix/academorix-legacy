@@ -25,25 +25,52 @@ import {
   verticalListSortingStrategy,
 } from "@dnd-kit/sortable";
 import { CSS } from "@dnd-kit/utilities";
-import { ArrowRotateLeft, Bars, LayoutCellsLarge, Display } from "@gravity-ui/icons";
-import { Button, Checkbox } from "@heroui/react";
+import {
+  ArrowRight,
+  ArrowRotateLeft,
+  Bars,
+  Display,
+  Ellipsis,
+  Eye,
+  LayoutCellsLarge,
+} from "@gravity-ui/icons";
+import { Button, Checkbox, Dropdown, Label } from "@heroui/react";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
-import { useMemo, useState, type ReactNode } from "react";
+import { Fragment, useMemo, useState, type ReactNode } from "react";
+import { useNavigate } from "react-router";
 
 import { OverlaySheet, ResourceDrawer } from "@/components/dashboard/drawer";
 import { ViewSegment } from "@/components/dashboard/layout";
 import { notify } from "@/components/platform/notify";
+import { SheetMenu, useSheetOverlays } from "@/components/platform/responsive-menu";
+import { PhoneSheet } from "@/components/platform/shell/phone-sheet";
 import { useHolds } from "@/lib/access";
 import { useT } from "@/lib/i18n";
 
 import { RowsSkeleton } from "../ui";
 import { EmptyState } from "@/components/platform/empty-state";
-import { BackToMyHome, RoleHomeBand, RolePicker, WidgetNoAccess, useRoleHome } from "./role-home";
+import {
+  BackToMyHome,
+  RoleHomeBand,
+  RolePicker,
+  WidgetNoAccess,
+  useFirstRunDecision,
+  useRoleHome,
+} from "./role-home";
 import { DashboardKiosk } from "./dashboard-kiosk";
-import { ShareDashboardButton } from "./dashboard-share";
+import { ShareDashboardDialog } from "./dashboard-share";
+import {
+  studioMenuItem,
+  studioMenuItems,
+  type DashboardLink,
+  type StudioMenuItem,
+} from "./header-menu-model";
+import type { FirstRunCard } from "./first-run-model";
 import { kioskLayout } from "./kiosk-model";
 import { widgetsWithoutAccess } from "./role-home-model";
+
+export type { DashboardLink } from "./header-menu-model";
 
 /*
  * Dashboard Studio (spec 051 §7, row 12.27): one framework for every dashboard — a registry
@@ -91,23 +118,34 @@ export function DashboardStudio({
   widgets,
   defaults,
   header,
-  children,
+  links = [],
+  firstRun = [],
 }: {
   dashboardId: string;
   /** Only the widgets this caller may see. */
   widgets: readonly DashboardWidget[];
   defaults: readonly DashboardWidgetInstance[];
-  /** The page header, given the "Customize" control to place in its actions. */
+  /**
+   * The page header, given the dashboard's controls to place at the end of its actions: the role
+   * picker, "Back to my home", "Customise dashboard" and the `•••` menu holding the rest.
+   */
   header: (customize: ReactNode) => ReactNode;
-  /** Fixed content between the header and the grid (first-run cards). */
-  children?: ReactNode;
+  /** Pages this dashboard leads to (its own page, Reports & exports): rows of the `•••` menu, never bare text links among the buttons. */
+  links?: readonly DashboardLink[];
+  /**
+   * First-run cards between the band and the grid, in order. Each is decided once, when the body
+   * first paints (`first-run-model.ts`): their reads are waited for with the role home's boot.
+   */
+  firstRun?: readonly FirstRunCard[];
 }) {
   const t = useT();
   const home = useRoleHome();
   const holds = useHolds();
   const user = useEffectiveSettings("user");
+  const navigate = useNavigate();
   const [open, setOpen] = useState(false);
   const [kiosk, setKiosk] = useState(false);
+  const [share, setShare] = useState(false);
   const entry = user.data?.entries.find((e) => e.key === KEY);
   const byId = useMemo(() => new Map(widgets.map((w) => [w.id, w])), [widgets]);
   // Another role's starting layout: the academy default, else the built-in one. Never this
@@ -155,28 +193,34 @@ export function DashboardStudio({
     </div>
   );
 
+  const menu = studioMenuItems({
+    links,
+    canShare: !!home?.canPick,
+    canReset: !!home && hasOwnLayout,
+  });
+  const runMenu = (item: StudioMenuItem) => {
+    if (item.type === "link") void navigate(item.link.to);
+    else if (item.action === "share") setShare(true);
+    else if (item.action === "kiosk") setKiosk(true);
+    else if (!resetOwn.isPending) resetOwn.run();
+  };
+
   const customize = (
     <>
       <RolePicker />
       <BackToMyHome />
-      {home && hasOwnLayout ? (
-        <Button
-          isPending={resetOwn.isPending}
-          size="sm"
-          variant="secondary"
-          onPress={() => resetOwn.run()}
-        >
-          <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />
-          {t("console.home.reset")}
-        </Button>
-      ) : null}
-      {home?.canPick ? (
-        <ShareDashboardButton dashboardTitle={t("console.studio.kiosk.title")} />
-      ) : null}
-      <Button size="sm" variant="secondary" onPress={() => setKiosk(true)}>
-        <Display aria-hidden className="size-4" />
-        {t("console.studio.kiosk.open")}
+      <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
+        <LayoutCellsLarge aria-hidden className="size-4" />
+        {t("console.studio.customize")}
       </Button>
+      <StudioMoreMenu items={menu} onAction={runMenu} />
+      {home?.canPick ? (
+        <ShareDashboardDialog
+          dashboardTitle={t("console.studio.kiosk.title")}
+          isOpen={share}
+          onOpenChange={setShare}
+        />
+      ) : null}
       <DashboardKiosk
         isOpen={kiosk}
         title={t("console.studio.kiosk.title")}
@@ -184,10 +228,6 @@ export function DashboardStudio({
       >
         {renderGrid(kioskLayout(shown, widgets, (p) => holds(p as never)))}
       </DashboardKiosk>
-      <Button size="sm" variant="secondary" onPress={() => setOpen(true)}>
-        <LayoutCellsLarge aria-hidden className="size-4" />
-        {t("console.studio.customize")}
-      </Button>
       <OverlaySheet
         ariaLabel={t("console.studio.customize")}
         isOpen={open}
@@ -209,11 +249,28 @@ export function DashboardStudio({
     </>
   );
 
+  // The body waits (briefly) for what decides its shape: set-up mode and the Today card (the role
+  // home's boot), the first-run cards and the person's layout, all within the one boot wait. The
+  // cards are decided at that moment and kept, so nothing painted moves after.
+  const cards = useFirstRunDecision(firstRun, !user.isPending);
+  if (!cards)
+    return (
+      <div className="space-y-6">
+        {header(customize)}
+        <RowsSkeleton rows={4} />
+      </div>
+    );
   return (
     <div className="space-y-6">
       {header(customize)}
       <RoleHomeBand />
-      {children}
+      {firstRun
+        .filter((c) => cards[c.id])
+        .map((c) => (
+          <Fragment key={c.id}>{c.render()}</Fragment>
+        ))}
+      {/* Only when the wait ran out before the person's layout answered: the grid is the last
+          thing on the page, so its skeleton giving way moves nothing painted. */}
       {user.isPending ? (
         <RowsSkeleton rows={4} />
       ) : shown.length ? (
@@ -239,9 +296,9 @@ function useLayoutReset(dashboardId: string, userValue: unknown, userVersion: nu
   const reset = useResetSetting();
   const done = (onDone?: () => void) => (saved: { overridden: boolean; rowVersion: number }) => {
     notify.success(t("console.home.resetDone"), {
-      action: {
-        label: t("console.home.undo"),
-        onPress: () =>
+      undo: {
+        label: t("console.home.undoA11y"),
+        onUndo: () =>
           save.mutate(
             {
               scope: "user",
@@ -527,4 +584,102 @@ function Row({
       ) : null}
     </li>
   );
+}
+
+/**
+ * The dashboard header's `•••` menu (ui.md 5g.4): the pages the dashboard leads to, Share by role,
+ * Kiosk and Reset to my role's layout, so the header keeps one row of like buttons. A phone gets
+ * the same rows as a sheet (R1-15). The trigger is an icon button with its accessible name.
+ */
+function StudioMoreMenu({
+  items,
+  onAction,
+}: {
+  items: readonly StudioMenuItem[];
+  onAction: (item: StudioMenuItem) => void;
+}) {
+  const t = useT();
+  const sheet = useSheetOverlays();
+  const [open, setOpen] = useState(false);
+  const label = t("console.studio.moreActions");
+  const rows = items.map((item) => ({ id: item.id, ...studioMenuRow(item, t) }));
+  const run = (key: string) => {
+    const item = studioMenuItem(items, key);
+    if (item) onAction(item);
+  };
+  if (items.length === 0) return null;
+  const trigger = (onPress?: () => void) => (
+    <Button
+      isIconOnly
+      aria-label={label}
+      className="min-h-11 min-w-11 sm:min-h-9 sm:min-w-9"
+      size="sm"
+      variant="secondary"
+      onPress={onPress}
+    >
+      <Ellipsis aria-hidden className="size-4" />
+    </Button>
+  );
+  if (sheet)
+    return (
+      <>
+        {trigger(() => setOpen(true))}
+        <PhoneSheet
+          ariaLabel={label}
+          isOpen={open}
+          testId="studio-more-sheet"
+          onOpenChange={setOpen}
+        >
+          <SheetMenu
+            items={rows}
+            label={label}
+            onAction={(id) => {
+              setOpen(false);
+              run(id);
+            }}
+          />
+        </PhoneSheet>
+      </>
+    );
+  return (
+    <Dropdown>
+      {trigger()}
+      <Dropdown.Popover className="min-w-[220px]" placement="bottom end">
+        <Dropdown.Menu aria-label={label} onAction={(key) => run(String(key))}>
+          {rows.map((r) => (
+            <Dropdown.Item key={r.id} id={r.id} textValue={r.label}>
+              <span className="flex size-4 shrink-0 items-center">{r.icon}</span>
+              <Label>{r.label}</Label>
+            </Dropdown.Item>
+          ))}
+        </Dropdown.Menu>
+      </Dropdown.Popover>
+    </Dropdown>
+  );
+}
+
+/** A menu row's words and icon; a row that navigates carries the arrow (ui.md "Action links"). */
+function studioMenuRow(
+  item: StudioMenuItem,
+  t: ReturnType<typeof useT>,
+): { label: string; icon: ReactNode } {
+  if (item.type === "link")
+    return {
+      label: item.link.label,
+      icon: <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />,
+    };
+  if (item.action === "share")
+    return {
+      label: t("console.studio.shareRole.open"),
+      icon: <Eye aria-hidden className="size-4" />,
+    };
+  if (item.action === "kiosk")
+    return {
+      label: t("console.studio.kiosk.open"),
+      icon: <Display aria-hidden className="size-4" />,
+    };
+  return {
+    label: t("console.home.reset"),
+    icon: <ArrowRotateLeft aria-hidden className="size-4 rtl:-scale-x-100" />,
+  };
 }

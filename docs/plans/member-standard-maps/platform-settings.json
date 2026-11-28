@@ -138,6 +138,18 @@
       "from": "settings.test.ts",
       "to": "src/__tests__/settings.test.ts",
       "purpose": "Tests the settings framework end to end: resolution, locks, versions, ETag, history."
+    },
+    {
+      "from": "member-answers.test.ts",
+      "to": "src/__tests__/member-answers.test.ts"
+    },
+    {
+      "from": "own-login-floor.test.ts",
+      "to": "src/__tests__/own-login-floor.test.ts"
+    },
+    {
+      "from": "product-registration.test.ts",
+      "to": "src/__tests__/product-registration.test.ts"
     }
   ],
   "keep": [
@@ -152,5 +164,15 @@
     "migrations/3_platform_history_reason.up.sql",
     "secrets.test.ts",
     "isolation.test.ts"
-  ]
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "member-answers.test.ts -> src/__tests__/member-answers.test.ts",
+      "own-login-floor.test.ts -> src/__tests__/own-login-floor.test.ts",
+      "product-registration.test.ts -> src/__tests__/product-registration.test.ts"
+    ]
+  }
 }

@@ -197,6 +197,26 @@
       "from": "payroll-sessions-read.test.ts",
       "to": "src/__tests__/payroll-sessions-read.test.ts",
       "purpose": "Tests that a payroll preview over scheduling's ceiling or an unreadable schedule is refused with a clear message instead of paying no sessions."
+    },
+    {
+      "from": "claim-payees.ts",
+      "to": "src/modules/finance/functions/claim-payees.function.ts"
+    },
+    {
+      "from": "gate.ts",
+      "to": "src/modules/finance/functions/gate.function.ts"
+    },
+    {
+      "from": "job-inputs.ts",
+      "to": "src/modules/reporting/actions/job-inputs.action.ts"
+    },
+    {
+      "from": "expenses-gate.test.ts",
+      "to": "src/__tests__/expenses-gate.test.ts"
+    },
+    {
+      "from": "vendor-claims-setting.test.ts",
+      "to": "src/__tests__/vendor-claims-setting.test.ts"
     }
   ],
   "keep": [
@@ -212,7 +232,21 @@
     "migrations/3_staff_file.up.sql",
     "migrations/4_budgets.up.sql",
     "migrations/5_finance_documents.up.sql",
-    "migrations/6_event_outbox.up.sql"
+    "migrations/6_event_outbox.up.sql",
+    "migrations/7_job_inputs.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/7_job_inputs.up.sql kept (migration)",
+      "claim-payees.ts -> src/modules/finance/functions/claim-payees.function.ts",
+      "gate.ts -> src/modules/finance/functions/gate.function.ts",
+      "job-inputs.ts -> src/modules/reporting/actions/job-inputs.action.ts",
+      "expenses-gate.test.ts -> src/__tests__/expenses-gate.test.ts",
+      "vendor-claims-setting.test.ts -> src/__tests__/vendor-claims-setting.test.ts"
+    ]
+  }
 }

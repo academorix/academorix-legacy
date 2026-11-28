@@ -1062,11 +1062,17 @@
   .sidebar .rail-grouped .sidebar__menu-section:not(:first-child):has(.sidebar__menu-header) {
     margin-top: 0;
   }
-  /* The current page is lit: the accent tint, its own foreground, weight 600 (above). No bar beside it
-     (ui.md: the tint with the strong weight is the mark; the keyboard ring stays Pro's). */
+  /* The current page is lit: the accent tint with its 1 px inset ring in the tint (--lit-edge), its own
+     foreground, weight 600 (above). No bar beside it (ui.md "Selected / current"). The ring would hide
+     Pro's keyboard ring (a box-shadow too), so a focused current item draws both (K1). */
   .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
     background-color: var(--accent-soft);
     color: var(--accent-soft-foreground);
+    box-shadow: inset 0 0 0 1px var(--lit-edge);
+  }
+  .sidebar .sidebar__menu-item[data-current="true"][data-focus-visible="true"] .sidebar__menu-item-content,
+  .sidebar .sidebar__menu-item[data-current="true"]:focus-visible .sidebar__menu-item-content {
+    box-shadow: inset 0 0 0 1px var(--lit-edge), 0 0 0 2px var(--focus);
   }
   .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label {
     color: var(--accent-soft-foreground);
@@ -1164,14 +1170,14 @@
       min-height: calc(var(--spacing) * 7);
     }
   }
-  /* Folded: the current section's icon is lit with a fill and a 1px ring, no bar. */
+  /* Folded: the current section's icon is lit with a fill and a 1px ring in the tint, no bar. */
   .sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"]) .sidebar__menu-item-content {
     background-color: var(--accent-soft);
-    box-shadow: inset 0 0 0 1px var(--mark);
+    box-shadow: inset 0 0 0 1px var(--lit-edge);
   }
   .sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"])[data-focus-visible="true"] .sidebar__menu-item-content,
   .sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"]):focus-visible .sidebar__menu-item-content {
-    box-shadow: inset 0 0 0 1px var(--mark), 0 0 0 2px var(--focus);
+    box-shadow: inset 0 0 0 1px var(--lit-edge), 0 0 0 2px var(--focus);
   }
   /* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
   .sidebar .sidebar__content {
@@ -1225,11 +1231,12 @@
     color: var(--foreground);
   }
 
-  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon). */
+  /* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
+     unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
   .button[data-pending] {
     cursor: progress;
   }
-  .button[data-pending]::before {
+  .button[data-pending]:not(:has(.spinner))::before {
     content: "";
     flex: none;
     width: 1em;
@@ -1239,11 +1246,11 @@
     border-radius: var(--radius-pill);
     animation: button-pending-spin 0.7s linear infinite;
   }
-  .button--icon-only[data-pending] > * {
+  .button--icon-only[data-pending] > :not(.spinner) {
     display: none;
   }
   @media (prefers-reduced-motion: reduce) {
-    .button[data-pending]::before {
+    .button[data-pending]:not(:has(.spinner))::before {
       animation-duration: 2s;
     }
   }
@@ -1476,4 +1483,36 @@
 :root[data-academy-font="ibm-plex-sans-arabic"]:lang(ar) {
   --font-sans: "IBM Plex Sans Arabic", "Tajawal", "Barlow", system-ui, "Segoe UI", "Tahoma", sans-serif;
   --font-display: "IBM Plex Sans Arabic", "Changa", "Tajawal", system-ui, "Segoe UI", "Tahoma", sans-serif;
+}
+
+/* The other scripts of LANGUAGES-15.md: their own faces, after the academy fonts. */
+
+:root:lang(ur) {
+  --font-sans: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Noto Nastaliq Urdu", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Arabic Variable", "Noto Sans Arabic", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(fa) {
+  --font-sans: "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Vazirmatn Variable", "Vazirmatn", "Noto Sans Arabic Variable", "Tajawal", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(hi) {
+  --font-sans: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Devanagari Variable", "Noto Sans Devanagari", "Kohinoor Devanagari", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(bn) {
+  --font-sans: "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Bengali Variable", "Noto Sans Bengali", "Kohinoor Bangla", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(ml) {
+  --font-sans: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans Malayalam Variable", "Noto Sans Malayalam", "Malayalam Sangam MN", "Nirmala UI", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
+}
+
+:root:lang(zh) {
+  --font-sans: "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow", ui-sans-serif, system-ui, sans-serif;
+  --font-display: "Noto Sans SC Variable", "Noto Sans SC", "PingFang SC", "Microsoft YaHei", "Barlow Condensed", ui-sans-serif, system-ui, sans-serif;
 }

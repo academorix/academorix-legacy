@@ -219,7 +219,7 @@ describe("plans (§3.1, D1, D2, D3, D23, D24)", () => {
 describe("included add-ons by plan (§3.1, D13–D16, D26)", () => {
   it.each([
     ["starter", ["basic_look", "e_signatures"]],
-    ["pro", ["basic_look", "e_signatures", "own_domain"]],
+    ["pro", ["basic_look", "e_signatures"]],
     [
       "business",
       [
@@ -282,7 +282,7 @@ describe("add-on prices by plan (table 2.4)", () => {
     AcademyPlanId | null,
     number | null,
   ][] = [
-    ["own_domain", 2_900, "incl", "incl", "incl", 900, "starter", null],
+    ["own_domain", 2_900, 2_900, "incl", "incl", 900, "starter", null],
     ["white_label", "—", 29_900, "incl", "incl", 8_400, "pro", null],
     ["email_sender", 14_900, 14_900, "incl", "incl", 4_200, "starter", null],
     ["whatsapp_number", 14_900, 9_900, "incl", "incl", 2_800, "starter", 39_900],
@@ -529,12 +529,12 @@ describe("worked bills (§3.3)", () => {
 
   it.each([
     ["A", A, "starter", 27_800, 27_800],
-    ["A", A, "pro", 44_900, 44_900],
+    ["A", A, "pro", 47_800, 47_800],
     ["A", A, "business", 109_900, 109_900],
     ["A2", A2, "starter", 67_500, 67_500],
-    ["A2", A2, "pro", 69_700, 69_700],
-    ["B", B, "starter", 122_720, 68_470],
-    ["B", B, "pro", 68_470, 68_470],
+    ["A2", A2, "pro", 72_600, 72_600],
+    ["B", B, "starter", 122_720, 71_370],
+    ["B", B, "pro", 71_370, 71_370],
     ["B", B, "business", 109_900, 109_900],
     ["C", C, "pro", 249_090, 150_190],
     ["C", C, "business", 150_190, 150_190],
@@ -567,7 +567,7 @@ describe("worked bills (§3.3)", () => {
       "meter:sms.segments.ae": 2_870,
       "meter:whatsapp.utility.ae": 7_200,
       "meter:email.bulk": 1_950,
-      best_price_adjustment: 68_470 - 122_720,
+      best_price_adjustment: 71_370 - 122_720,
     });
   });
 

@@ -334,6 +334,8 @@ export const LeadRow = defineEntity({
       lastName: string;
       email: string | null;
       phone: string | null;
+      /** The contacts a website family did not prove with the code (SI20); absent = nothing recorded. */
+      unverified?: ("email" | "phone")[];
     }>(),
     child: p.json<{ firstName: string; dateOfBirth: string | null }>().nullable(),
     sportKey: p.text().nullable(),
@@ -341,6 +343,10 @@ export const LeadRow = defineEntity({
     ownerUserId: publicIdRef("user").nullable(),
     ownerName: p.text().nullable(),
     consent: p.json<{ marketing: boolean; recordedAt: string | null; via: string | null }>(),
+    /** What the family answered on the website's registration form (SI20 e); moves to the registration. */
+    websiteAnswers: p
+      .json<{ key: string | null; version: number | null; answers: Record<string, unknown> }>()
+      .nullable(),
     followUpOn: p.date().nullable(),
     lostReason: p.text().nullable(),
     trialBookingId: publicIdRef("trialBooking").nullable(),

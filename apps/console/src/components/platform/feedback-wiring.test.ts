@@ -1,6 +1,8 @@
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
+
+import type { NotifyOptions } from "./notify";
 
 const read = (path: string) => readFileSync(new URL(path, import.meta.url), "utf8");
 
@@ -69,4 +71,32 @@ test("Notice is a HeroUI Alert with the six feedback statuses and no hand-styled
   // Only danger interrupts a screen reader.
   // (noticeRole in feedback-rules.ts: danger is "alert", every other kind "status".)
   assert.match(notice, /role=\{role \?\? noticeRole\(kind\)\}/);
+});
+
+// ACA-2470: every Undo says what it undoes. The console's `notify` takes `undo: { label, onUndo }` with the
+// name required by type (the line below fails to compile if it ever becomes optional), and no toast
+// smuggles an Undo in through a plain `action`.
+export function undoNameIsRequiredInTheConsole(onUndo: () => void): NotifyOptions[] {
+  // @ts-expect-error an Undo without the name of what it undoes does not compile
+  const unnamed: NotifyOptions = { undo: { onUndo } };
+  const named: NotifyOptions = { undo: { label: "Undo cell change", onUndo } };
+  return [unnamed, named];
+}
+
+test("no toast offers Undo through a plain action: each one is an `undo` with its own name", () => {
+  const src = new URL("../../", import.meta.url);
+  const files = readdirSync(src, { recursive: true, encoding: "utf8" }).filter(
+    (f) => /\.(ts|tsx)$/.test(f) && !/\.test\.(ts|tsx)$/.test(f),
+  );
+  const offenders: string[] = [];
+  for (const file of files) {
+    const text = readFileSync(new URL(file, src), "utf8");
+    // `action: { label: <an undo word> ...` inside a notify call.
+    if (/action:\s*\{\s*label:\s*[^,}]*\bundo/i.test(text)) offenders.push(file);
+  }
+  assert.deepEqual(offenders, []);
+  // The You-page helper names its Undo from the leaf's setting, never a word of its own.
+  const helper = read("./settings-window/undoable-save.ts");
+  assert.match(helper, /undo: \{ label: copy\.undoName, onUndo:/);
+  assert.doesNotMatch(helper, /console\.prefs\.undo"/);
 });

@@ -29,7 +29,6 @@ import {
   AVATAR_BACKGROUNDS,
   AVATAR_BEARDS,
   AVATAR_BELTS,
-  AVATAR_COLOURWAYS,
   AVATAR_EXPRESSIONS,
   AVATAR_FACE_SHADING,
   AVATAR_FIXED_TONES,
@@ -43,8 +42,12 @@ import {
   AVATAR_ROLE_OUTFITS,
   AVATAR_SKINS,
   C,
+  avatarClubPalette,
   avatarKitPalette,
+  colourwayColours,
+  isAvatarHex,
   type AvatarBackground,
+  type AvatarClubTheme,
   type AvatarBeard,
   type AvatarBelt,
   type AvatarColourway,
@@ -136,6 +139,11 @@ export interface AvatarDrawOptions {
   gradients: "page" | string;
   /** The academy's brand colour: the kit's colour. Not a hex colour = the default green. */
   kitColour?: string | null;
+  /**
+   * The academy's theme colours for the `club` colourway (`colourwayColours`). Absent, off, not
+   * hex or too low in contrast: a club kit is drawn as the home kit.
+   */
+  club?: AvatarClubTheme | null;
   /** `auto` emits both forms and lets `avatars.css` pick by the rendered width. */
   detail: "full" | "small" | "auto";
   mask?: AvatarMask;
@@ -183,10 +191,18 @@ const SHADOW: GradientDef = { key: "shadow", kind: "shadow", tone: AVATAR_FIXED_
 
 /**
  * Every gradient an avatar can point at, for a page to define once (inside one hidden
- * `<svg><defs>`; console: `AvatarDefs`). `kitColour` is the academy's brand colour.
+ * `<svg><defs>`; console: `AvatarDefs`). `kitColour` is the academy's brand colour; `club` its
+ * theme colours (the `club` colourway's gradients are defined only when both are hex).
  */
-export function avatarPageDefs(kitColour?: string | null): readonly AvatarNode[] {
+export function avatarPageDefs(
+  kitColour?: string | null,
+  club?: AvatarClubTheme | null,
+): readonly AvatarNode[] {
   const kit = avatarKitPalette(kitColour);
+  const clubKit =
+    club && isAvatarHex(club.primary) && isAvatarHex(club.accent)
+      ? avatarClubPalette(club.primary, club.accent)
+      : null;
   const form = (key: string, tone: AvatarTone): GradientDef => ({ key, kind: "form", tone });
   const all: GradientDef[] = [
     SHADOW,
@@ -196,6 +212,7 @@ export function avatarPageDefs(kitColour?: string | null): readonly AvatarNode[]
     ...Object.entries(AVATAR_FIXED_TONES).map(([k, t]) => form(k, t)),
     form("kit", kit.kit),
     form("trim", kit.trim),
+    ...(clubKit ? [form("club", clubKit.kit), form("clubTrim", clubKit.trim)] : []),
     ...Object.entries(AVATAR_BACKGROUNDS).map(([k, tone]): GradientDef => ({
       key: `bg-${k}`,
       kind: "bg",
@@ -217,12 +234,17 @@ export function avatarDrawing(c: AvatarCharacter, o: AvatarDrawOptions): AvatarD
   const skin = AVATAR_SKINS[c.skin];
   const hairTone = AVATAR_HAIR_TONES[c.tone];
   const season = o.season ? AVATAR_SEASONS[o.season] : null;
+  const ground = season?.bg ?? AVATAR_BACKGROUNDS[c.background];
+  const wear = isKit(c.outfit) ? colourwayColours(c.colourway, o.club, ground.base) : null;
+  const club = wear?.colours ? avatarClubPalette(...wear.colours) : kit;
   const families: Record<AvatarFamily, { key: string; tone: AvatarTone }> = {
     skin: { key: `skin-${c.skin}`, tone: skin },
     hair: { key: `hair-${c.tone}`, tone: hairTone },
     belt: { key: `belt-${c.belt ?? "white"}`, tone: AVATAR_BELTS[c.belt ?? "white"] },
     kit: { key: "kit", tone: kit.kit },
     trim: { key: "trim", tone: kit.trim },
+    club: { key: "club", tone: club.kit },
+    clubTrim: { key: "clubTrim", tone: club.trim },
     bg: season?.bg
       ? { key: `season-${o.season}`, tone: season.bg }
       : { key: `bg-${c.background}`, tone: AVATAR_BACKGROUNDS[c.background] },
@@ -275,7 +297,7 @@ export function avatarDrawing(c: AvatarCharacter, o: AvatarDrawOptions): AvatarD
   const head = AVATAR_HEADS[c.head];
   const hair = AVATAR_HAIR[c.hair];
   const outfit = isKit(c.outfit)
-    ? AVATAR_KITS[c.outfit](...AVATAR_COLOURWAYS[c.colourway ?? "home"])
+    ? AVATAR_KITS[c.outfit](...(wear ?? colourwayColours("home")).parts)
     : AVATAR_ROLE_OUTFITS[c.outfit];
   const bust: AvatarSpec[] = [
     ...outfit.base,
@@ -444,6 +466,8 @@ export interface AvatarSvgOptions {
   /** Overrides the detail picked from `size`. */
   detail?: "full" | "small";
   kitColour?: string | null;
+  /** The academy's theme colours for the `club` colourway (see `AvatarDrawOptions.club`). */
+  club?: AvatarClubTheme | null;
   season?: AvatarSeason | null;
   badge?: AvatarBadge | null;
   /** Draws the hairline in this colour. */
@@ -465,6 +489,7 @@ export function avatarSvg(c: AvatarCharacter, o: AvatarSvgOptions = {}): string 
   const d = avatarDrawing(c, {
     gradients: id,
     kitColour: o.kitColour,
+    club: o.club,
     detail,
     mask,
     season: o.season,

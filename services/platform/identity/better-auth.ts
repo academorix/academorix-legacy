@@ -32,6 +32,7 @@ import {
   verifiedAccountExists,
 } from "./signup-gate";
 import { db } from "./db";
+import { failureCode, raceToFloor } from "./equal-timing";
 import { activatePendingMemberships } from "./membership-store";
 import {
   bindLinkToBrowser,
@@ -74,6 +75,7 @@ import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
+import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
 import { takeNativeMagicLinkSlot, turnstilePlugin, turnstilePolicy } from "./turnstile";
@@ -531,6 +533,8 @@ function create(
       }),
       ssoRedeemPlugin(),
       securityHooksPlugin(),
+      // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
+      sessionLockPlugin(),
       // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
       turnstilePlugin({ hostAllowed: isTrustedHostname }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
@@ -571,6 +575,7 @@ function create(
         sendMagicLink: async ({ email, url, token }, ctx) => {
           // Delivered by notifications (Resend); never logged — the link and the code are
           // credentials. A magic link for a new address also creates the account, already verified.
+          const started = Date.now();
           info("magic link requested", { emailDomain: email.split("@")[1] ?? "" });
           // F46 (ACA-2246): a browser's request (it has an Origin; the native app sends none and
           // has no code step) gets its cookie, set for every address before anything is decided,
@@ -581,48 +586,64 @@ function create(
           // mailed below works only where it was asked for (identity/one-time-link-browser.ts).
           const linkBrowser =
             ctx?.request && ctx.headers?.get("origin") ? markLinkBrowser(ctx) : null;
-          // One lookup for both rules below, whatever the answer.
-          const exists = await accountExists(email);
-          // Only while sign-up is closed (invite-only: the Ops setting `signup.inviteOnly`):
-          // an unknown address gets no link (and no account); the caller still sees the neutral
-          // "sent" answer, so nothing says whether the address has an account.
-          if (!(await signupAllowed()) && !exists) return;
-          // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
-          // enforcement is on, a link to an address with no VERIFIED account counts against the
-          // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
-          // same "sent", so nothing says whether the address is known). A verified account is
-          // never counted or shut out. The per-address and per-network limits ran before this.
-          if (ctx?.request && !ctx.headers?.get("origin")) {
-            const policy = await turnstilePolicy({ whenUnknown: "default" });
-            if (policy.enforce && !(await verifiedAccountExists(email)))
-              if (!(await takeNativeMagicLinkSlot(policy))) return;
-          }
-          // The typed code (identity/sign-in-code.ts, ACA-2246) rides in the SAME email, for an
-          // existing account only and only for a browser request (it works only in the browser
-          // that asked): the code signs in, it never creates an account. Any earlier code of the
-          // address is replaced. If the code can't be stored the link still goes out alone.
-          let code: string | undefined;
-          if (exists && ctx && browser) {
-            try {
-              const issued = await issueSignInCode(ctx.context.internalAdapter, email);
-              await bindCodeToBrowser(ctx.context.internalAdapter, email, browser);
-              code = issued;
-            } catch (e) {
-              warn("sign-in code not issued", {
-                emailDomain: email.split("@")[1] ?? "",
-                error: e instanceof Error ? e.name : "unknown",
-              });
+          // ACA-1042 (CN-10): everything below does more for an address with an account (a code,
+          // a binding, an email) than for one without, so it runs as one piece of work raced
+          // against the shared floor (equal-timing.ts): every address answers at the same time
+          // and with the same body. The cookies above are set first, for every address alike.
+          const work = (async () => {
+            // One lookup for both rules below, whatever the answer.
+            const exists = await accountExists(email);
+            // Only while sign-up is closed (invite-only: the Ops setting `signup.inviteOnly`):
+            // an unknown address gets no link (and no account); the caller still sees the neutral
+            // "sent" answer, so nothing says whether the address has an account.
+            if (!(await signupAllowed()) && !exists) return;
+            // ACA-2430: a request with no Origin is the native app (no Turnstile token): while
+            // enforcement is on, a link to an address with no VERIFIED account counts against the
+            // platform-wide hourly ceiling, and once it is spent no link is sent (the answer is the
+            // same "sent", so nothing says whether the address is known). A verified account is
+            // never counted or shut out. The per-address and per-network limits ran before this.
+            if (ctx?.request && !ctx.headers?.get("origin")) {
+              const policy = await turnstilePolicy({ whenUnknown: "default" });
+              if (policy.enforce && !(await verifiedAccountExists(email)))
+                if (!(await takeNativeMagicLinkSlot(policy))) return;
             }
-          }
-          // Bound before it is mailed; if the binding can't be stored, no link goes out (fail closed).
-          if (ctx && linkBrowser)
-            await bindLinkToBrowser(ctx.context.internalAdapter, token, linkBrowser);
-          await sendAuthEmail({
-            to: email,
-            kind: "magic_link",
-            url: magicLinkURL({ url, token }, envConfig().siteUrl),
-            ...(code ? { code } : {}),
+            // The typed code (identity/sign-in-code.ts, ACA-2246) rides in the SAME email, for an
+            // existing account only and only for a browser request (it works only in the browser
+            // that asked): the code signs in, it never creates an account. Any earlier code of the
+            // address is replaced. If the code can't be stored the link still goes out alone.
+            let code: string | undefined;
+            if (exists && ctx && browser) {
+              try {
+                const issued = await issueSignInCode(ctx.context.internalAdapter, email);
+                await bindCodeToBrowser(ctx.context.internalAdapter, email, browser);
+                code = issued;
+              } catch (e) {
+                warn("sign-in code not issued", {
+                  emailDomain: email.split("@")[1] ?? "",
+                  error: e instanceof Error ? e.name : "unknown",
+                });
+              }
+            }
+            // Bound before it is mailed; if the binding can't be stored, no link goes out (fail closed).
+            if (ctx && linkBrowser)
+              await bindLinkToBrowser(ctx.context.internalAdapter, token, linkBrowser);
+            await sendAuthEmail({
+              to: email,
+              kind: "magic_link",
+              url: magicLinkURL({ url, token }, envConfig().siteUrl),
+              ...(code ? { code } : {}),
+            });
+          })().catch((e: unknown) => {
+            // A value-free code only: a mail provider's error text can carry the address.
+            warn("magic link: not sent", {
+              emailDomain: email.split("@")[1] ?? "",
+              code: failureCode(e),
+            });
           });
+          // The same answer after the same time for every address: an email for an account is not
+          // waited for past the floor, and an address with no account (which sends nothing) waits
+          // for it (equal-timing.ts).
+          await raceToFloor(work, started);
         },
       }),
       // Sign-in by the code that same email carries (the plugin and its rules: sign-in-code.ts).

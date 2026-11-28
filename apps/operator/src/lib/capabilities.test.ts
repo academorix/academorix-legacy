@@ -18,6 +18,7 @@ const SUPPORT: OpsAction[] = [
   "live",
   "suspend",
   "reinstate",
+  "erasure",
   "note",
 ];
 
@@ -33,6 +34,14 @@ test("each new capability offers exactly its own actions", () => {
   for (const a of [...BILLING, ...SUPPORT]) assert.equal(canDo(["platform_config"], a), false, a);
   assert.equal(canDo(["billing", "platform_config"], "plan"), true);
   assert.equal(canDo(["billing", "platform_config"], "flags"), true);
+});
+
+test("the website content capability offers the website pages and nothing else", () => {
+  assert.equal(capabilityFor("website"), "website_content");
+  assert.equal(canDo(["website_content"], "website"), true);
+  for (const a of [...BILLING, ...CONFIG, ...SUPPORT])
+    assert.equal(canDo(["website_content"], a), false, a);
+  assert.equal(canDo(["support", "platform_config", "billing", "roster"], "website"), false);
 });
 
 test("no capabilities, or none read yet, offers nothing", () => {

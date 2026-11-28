@@ -1,18 +1,24 @@
 /** Row 11.4: the academy site's JSON-LD (organization, location, breadcrumbs, events); SEO-T16: programmes, trials. */
 import assert from "node:assert/strict";
+import { readdirSync, readFileSync } from "node:fs";
+import { dirname, join } from "node:path";
 import { test } from "node:test";
+import { fileURLToPath } from "node:url";
 
 import {
+  academyFacts,
   academyLd,
   breadcrumbLd,
+  coursesLd,
   eventsLd,
+  eventsWithFacts,
   ldJson,
   ldPrice,
   pageTrail,
-  programmesLd,
-  trialsLd,
-  zonedDateTime,
+  trialEventsLd,
+  typicalAgeRange,
 } from "../lib/ld.ts";
+import { faqLd as v2FaqLd, placesLd as v2PlacesLd } from "../lib/v2-view.ts";
 
 const site = (sections, pages = []) => ({
   defaultLocale: "en",
@@ -253,12 +259,17 @@ const REQUIRED = {
     "organizer",
   ],
   Place: ["name", "address"],
-  Offer: ["url", "price", "priceCurrency"],
-  Course: ["name", "description", "provider"],
-  CourseInstance: ["courseMode", "courseSchedule"],
-  Schedule: ["repeatFrequency", "byDay", "startTime", "endTime", "duration"],
+  Course: ["name", "provider"],
+  CourseInstance: ["courseMode"],
+  Schedule: ["repeatFrequency", "byDay", "startTime", "endTime"],
   PeopleAudience: [],
+  GeoCoordinates: ["latitude", "longitude"],
+  Offer: ["url", "price", "priceCurrency"],
   UnitPriceSpecification: ["price", "priceCurrency"],
+  // The v2 theme's own nodes (lib/v2-view.ts): the FAQ block; a branch pin is GeoCoordinates above.
+  FAQPage: ["mainEntity"],
+  Question: ["name", "acceptedAnswer"],
+  Answer: ["text"],
 };
 
 /** Every problem in a JSON-LD tree: unknown types, missing or empty required properties. */
@@ -304,180 +315,626 @@ test("the validator catches a missing required property and an unlisted type", (
   assert.deepEqual(schemaErrors({ "@type": "Event", name: "x" }), ["$: unvalidated @type Event"]);
 });
 
-// --- SEO-T16: programmes as Course, trials as SportsEvent, from the public live payload --------
-
-const PROGRAMME = {
-  key: "k1",
-  label: { en: "Minis", ar: "الصغار" },
-  description: { en: "Ball mastery for beginners" },
-  place: null,
-  address: null,
-  minAge: 5,
-  maxAge: 7,
-  slots: [
-    { weekday: 0, start: "17:00", end: "18:30" },
-    { weekday: 2, start: "17:00", end: "18:30" },
-    { weekday: 5, start: "09:00", end: "10:00" },
-    { weekday: 9, start: "09:00", end: "10:00" },
-    { weekday: 3, start: "18:00", end: "17:00" },
+const LIVE = {
+  timeZone: "Asia/Dubai",
+  sections: [
+    {
+      sectionId: "b1",
+      kind: "branches",
+      items: [
+        {
+          key: "brAAAA",
+          label: { en: "Al Wasl" },
+          location: { lat: 25.2048, lng: 55.2708 },
+          address: { en: "12 Al Wasl Road" },
+          sports: ["football"],
+        },
+      ],
+    },
+    {
+      sectionId: "p1",
+      kind: "programmes",
+      items: [
+        { key: "pgA", minAge: 6, maxAge: 9, sports: ["football", "track_and_field"] },
+        { key: "pgB", minAge: 10, maxAge: 14, sports: ["football"] },
+      ],
+    },
+    // Coaches and trials never feed the academy's facts.
+    { sectionId: "c1", kind: "coaches", items: [{ key: "stfA", sports: ["tennis"] }] },
   ],
-  fee: { amountMinor: 45000, currency: "AED", cadence: "monthly" },
-  availability: "few",
 };
 
-const programmes = (items, extra = {}) =>
-  programmesLd({
-    items,
-    timeZone: "Asia/Dubai",
-    provider: { name: "Falcons FC", origin: ORIGIN, url: `${ORIGIN}/` },
-    pageUrl: `${ORIGIN}/programmes`,
-    register: "/register",
-    abs,
-    locale: "ar",
+const programmes = (...items) => ({
+  sections: [{ sectionId: "p1", kind: "programmes", items }],
+});
+
+test("a sport key the registry doesn't know stays out of the JSON-LD, as it stays off the page", () => {
+  const known = new Set(["football", "track_and_field"]);
+  const live = {
+    sections: [
+      {
+        sectionId: "b1",
+        kind: "branches",
+        items: [{ key: "brA", label: { en: "A" }, sports: ["football", "curling"] }],
+      },
+      {
+        sectionId: "p1",
+        kind: "programmes",
+        items: [{ key: "pgA", sports: ["curling", "track_and_field"] }],
+      },
+    ],
+  };
+  assert.deepEqual(academyFacts(live, (k) => known.has(k)).sports, ["football", "track and field"]);
+  // The page passes the sport registry's own list (lib/registry-sport.ts).
+  const sites = join(dirname(fileURLToPath(import.meta.url)), "..");
+  const page = readFileSync(join(sites, "app", "[locale]", "[[...path]]", "page.tsx"), "utf8");
+  assert.match(page, /import \{ isRegistrySport \} from "@\/lib\/registry-sport";/);
+  assert.match(page, /academyFacts\(live, isRegistrySport\)/);
+  assert.match(
+    readFileSync(join(sites, "lib", "registry-sport.ts"), "utf8"),
+    /isRegistrySport = \(key: string\): boolean =>\s*\(REGISTRY_SPORTS as readonly string\[\]\)\.includes\(key\)/,
+  );
+});
+
+test("the live data's sports, ages and pin, the pin from one branch only (A1)", () => {
+  const facts = academyFacts(LIVE);
+  assert.deepEqual(facts.sports, ["football", "track and field"]);
+  assert.deepEqual(facts.ages, { min: 6, max: 14 });
+  assert.deepEqual(facts.geo, { lat: 25.2048, lng: 55.2708 });
+  // Two branches: no single pin to put on the academy's one location.
+  const two = academyFacts({
+    sections: [
+      {
+        sectionId: "b1",
+        kind: "branches",
+        items: [
+          { key: "a", location: { lat: 25.2, lng: 55.3 } },
+          { key: "b", location: { lat: 25.1, lng: 55.4 } },
+        ],
+      },
+    ],
+  });
+  assert.equal(two.geo, null);
+  assert.deepEqual(academyFacts(null), { sports: [], ages: null, geo: null });
+});
+
+test("an open-ended programme leaves the age range open on that side (A1)", () => {
+  // From 18 with no top, next to programmes capped at 12: 6 to 12 would leave the adults out.
+  assert.deepEqual(
+    academyFacts(
+      programmes(
+        { key: "a", minAge: 6, maxAge: 9 },
+        { key: "b", minAge: 10, maxAge: 12 },
+        { key: "c", minAge: 18 },
+      ),
+    ).ages,
+    { min: 6, max: null },
+  );
+  // Up to 12 with no bottom: no lower limit is claimed.
+  assert.deepEqual(
+    academyFacts(programmes({ key: "a", minAge: 6, maxAge: 9 }, { key: "b", maxAge: 12 })).ages,
+    { min: null, max: 12 },
+  );
+  // Open on both sides, or no ages at all: no range.
+  assert.equal(
+    academyFacts(programmes({ key: "a", minAge: 18 }, { key: "b", maxAge: 12 })).ages,
+    null,
+  );
+  assert.equal(academyFacts(programmes({ key: "a" })).ages, null);
+  // A programme that names no age says nothing, so it does not widen or narrow the range.
+  assert.deepEqual(
+    academyFacts(programmes({ key: "a", minAge: 6, maxAge: 9 }, { key: "b" })).ages,
+    {
+      min: 6,
+      max: 9,
+    },
+  );
+});
+
+test("no opening hours are emitted: the live data has none, a programme's slots are its schedule (A1)", () => {
+  const withSlots = {
+    sections: [
+      {
+        sectionId: "b1",
+        kind: "branches",
+        items: [
+          {
+            key: "a",
+            location: { lat: 25.2, lng: 55.3 },
+            slots: [{ weekday: 1, start: "16:00", end: "20:00" }],
+          },
+        ],
+      },
+    ],
+  };
+  assert.equal("hours" in academyFacts(withSlots), false);
+  const [, location] = academyLd({
+    name: "Falcons FC",
+    logo: null,
+    origin: ORIGIN,
+    url: `${ORIGIN}/`,
+    locale: "en",
+    site: site([CONTACT]),
+    facts: academyFacts(withSlots),
+  });
+  assert.equal("openingHoursSpecification" in location, false);
+});
+
+test("the organization carries sports and ages, the location its pin (A1)", () => {
+  const [org, location] = academyLd({
+    name: "Falcons FC",
+    logo: null,
+    origin: ORIGIN,
+    url: `${ORIGIN}/`,
+    locale: "en",
+    site: site([CONTACT]),
+    facts: academyFacts(LIVE),
+  });
+  assert.deepEqual(org.sport, ["football", "track and field"]);
+  assert.deepEqual(org.audience, {
+    "@type": "PeopleAudience",
+    suggestedMinAge: 6,
+    suggestedMaxAge: 14,
+  });
+  assert.deepEqual(location.geo, {
+    "@type": "GeoCoordinates",
+    latitude: 25.2048,
+    longitude: 55.2708,
+  });
+  assert.equal("geo" in org, false);
+  // An open-ended range carries one bound only.
+  const [open] = academyLd({
+    name: "Falcons FC",
+    logo: null,
+    origin: ORIGIN,
+    url: `${ORIGIN}/`,
+    locale: "en",
+    site: site([CONTACT]),
+    facts: { sports: [], ages: { min: 6, max: null }, geo: null },
+  });
+  assert.deepEqual(open.audience, { "@type": "PeopleAudience", suggestedMinAge: 6 });
+});
+
+test("the pin stays off when the branch and the contact name different places (A1)", () => {
+  const facts = (address) => ({
+    sports: [],
+    ages: null,
+    geo: { lat: 25.2048, lng: 55.2708 },
+    geoAddress: address,
+  });
+  const ld = (f) =>
+    academyLd({
+      name: "Falcons FC",
+      logo: null,
+      origin: ORIGIN,
+      url: `${ORIGIN}/`,
+      locale: "en",
+      site: site([CONTACT]),
+      facts: f,
+    })[1];
+  assert.equal("geo" in ld(facts({ en: "Somewhere Else Road 9" })), false);
+  // The same address (case and spacing aside), or a branch with none stated: the pin stays.
+  assert.equal("geo" in ld(facts({ en: CONTACT.address.en.toUpperCase() + " " })), true);
+  assert.equal("geo" in ld(facts(null)), true);
+  // A programme that names no age is not counted: the range is the ones that publish one.
+  assert.deepEqual(
+    academyFacts(programmes({ key: "a", minAge: 6, maxAge: 9 }, { key: "b" })).ages,
+    { min: 6, max: 9 },
+  );
+});
+
+test("without facts nothing is invented; without an address the pin has no home (A1)", () => {
+  const [org, location] = academy([CONTACT]);
+  for (const key of ["sport", "audience"]) assert.equal(key in org, false, key);
+  assert.equal("geo" in location, false);
+  const [only, ...rest] = academyLd({
+    name: "A",
+    logo: null,
+    origin: "https://a.example",
+    url: "https://a.example/",
+    locale: "en",
+    site: site([{ kind: "contact", email: "a@a.example" }]),
+    facts: academyFacts(LIVE),
+  });
+  assert.equal(rest.length, 0);
+  assert.equal("geo" in only, false);
+  assert.deepEqual(only.sport, ["football", "track and field"]);
+  // A bad pin is left out, never repaired.
+  const [, bad] = academyLd({
+    name: "A",
+    logo: null,
+    origin: ORIGIN,
+    url: `${ORIGIN}/`,
+    locale: "en",
+    site: site([CONTACT]),
+    facts: { sports: [], ages: null, geo: { lat: 0, lng: 0 } },
+  });
+  assert.equal("geo" in bad, false);
+});
+
+test("events take the pin and ages the live data carries, matched exactly (A1)", () => {
+  const live = {
+    sections: [
+      ...LIVE.sections,
+      {
+        sectionId: "t1",
+        kind: "trials",
+        items: [
+          {
+            key: "t",
+            startsAt: "2026-11-20T17:00",
+            endsAt: "2026-11-20T18:30",
+            minAge: 8,
+            maxAge: 12,
+          },
+        ],
+      },
+    ],
+  };
+  const [trial, session, elsewhere] = eventsWithFacts(
+    [
+      EVENT,
+      { ...EVENT, type: "session", address: { en: "  12 AL WASL road " } },
+      { ...EVENT, type: "camp", startsAt: "2026-11-21T09:00", address: { en: "Elsewhere 1" } },
+    ],
+    live,
+  );
+  assert.deepEqual(trial.geo, { lat: 25.2048, lng: 55.2708 });
+  assert.deepEqual(trial.ages, { min: 8, max: 12 });
+  // The address matches however it is cased or spaced; a session never takes a trial's ages.
+  assert.deepEqual(session.geo, { lat: 25.2048, lng: 55.2708 });
+  assert.equal("ages" in session, false);
+  // No branch with that address and no trial at that time: nothing is added.
+  assert.equal("geo" in elsewhere, false);
+  assert.equal("ages" in elsewhere, false);
+  // Two branches at one address: ambiguous, so no pin.
+  const twin = {
+    sections: [
+      {
+        kind: "branches",
+        items: [
+          { key: "a", address: { en: "12 Al Wasl Road" }, location: { lat: 25.2, lng: 55.3 } },
+          { key: "b", address: { en: "12 Al Wasl Road" }, location: { lat: 25.1, lng: 55.4 } },
+        ],
+      },
+    ],
+  };
+  assert.equal("geo" in eventsWithFacts([EVENT], twin)[0], false);
+  assert.deepEqual(eventsWithFacts([EVENT], null), [EVENT]);
+  const [ld] = events(eventsWithFacts([EVENT], live));
+  assert.equal(ld.typicalAgeRange, "8-12");
+  assert.equal(ld.location.geo.latitude, 25.2048);
+});
+
+test("a SportsEvent's venue carries its pin and the event its ages when the caller has them (A1)", () => {
+  const [ld] = events([
+    { ...EVENT, geo: { lat: 25.2048, lng: 55.2708 }, ages: { min: 8, max: 12 } },
+  ]);
+  assert.deepEqual(ld.location.geo, {
+    "@type": "GeoCoordinates",
+    latitude: 25.2048,
+    longitude: 55.2708,
+  });
+  assert.equal(ld.typicalAgeRange, "8-12");
+  const [plain] = events([EVENT]);
+  assert.equal("geo" in plain.location, false);
+  assert.equal("typicalAgeRange" in plain, false);
+  const [outOfRange] = events([{ ...EVENT, geo: { lat: 125, lng: 55 } }]);
+  assert.equal("geo" in outOfRange.location, false);
+});
+
+test("age ranges are written as schema.org does", () => {
+  assert.equal(typicalAgeRange({ min: 5, max: 12 }), "5-12");
+  assert.equal(typicalAgeRange({ min: 5 }), "5-");
+  assert.equal(typicalAgeRange({ max: 12 }), "-12");
+  assert.equal(typicalAgeRange({ min: -1, max: 1.5 }), null);
+  assert.equal(typicalAgeRange(null), null);
+});
+
+// ---- Courses and trial events from the live programme data (SEO-T16) ----
+
+const BRANCH = {
+  key: "brAAAA",
+  label: { en: "Al Wasl" },
+  place: { en: "Al Wasl Sports Club" },
+  address: { en: "12 Al Wasl Road" },
+  location: { lat: 25.2048, lng: 55.2708 },
+};
+const PROVIDER = { name: "Falcons FC", origin: ORIGIN, url: `${ORIGIN}/` };
+const PROGRAMME = {
+  key: "pgA",
+  label: { en: "Junior Football" },
+  description: { en: "<p>Skills &amp; games</p>\n  for  <b>beginners</b>." },
+  minAge: 6,
+  maxAge: 9,
+  branch: "brAAAA",
+  fee: { amountMinor: 45000, currency: "AED", cadence: "month" },
+  slots: [
+    { weekday: 2, start: "17:00", end: "18:00" },
+    { weekday: 0, start: "17:00", end: "18:00" },
+    { weekday: 4, start: "09:30", end: "10:30" },
+  ],
+};
+const courses = (items, extra = {}) =>
+  coursesLd({
+    open: true,
+    programmes: items,
+    branches: [BRANCH],
+    contact: CONTACT,
+    provider: PROVIDER,
+    locale: "en",
     fallback: "en",
     ...extra,
   });
 
+test("a Course per live programme: provider, ages, onsite weekly schedule, branch place (T16)", () => {
+  const [c, ...rest] = courses([PROGRAMME]);
+  assert.equal(rest.length, 0);
+  assert.equal(c["@context"], "https://schema.org");
+  assert.equal(c["@type"], "Course");
+  assert.equal(c.name, "Junior Football");
+  assert.equal(c.description, "Skills & games for beginners.");
+  assert.deepEqual(c.provider, {
+    "@type": "SportsOrganization",
+    "@id": `${ORIGIN}/#organization`,
+    name: "Falcons FC",
+    url: `${ORIGIN}/`,
+  });
+  assert.equal(c.typicalAgeRange, "6-9");
+  assert.deepEqual(c.audience, {
+    "@type": "PeopleAudience",
+    suggestedMinAge: 6,
+    suggestedMaxAge: 9,
+  });
+  const i = c.hasCourseInstance;
+  assert.equal(i["@type"], "CourseInstance");
+  assert.equal(i.courseMode, "onsite");
+  assert.equal(i.location["@type"], "Place");
+  assert.equal(i.location.name, "Al Wasl");
+  assert.equal(i.location.address.streetAddress, "12 Al Wasl Road");
+  // The contact section names the same street, so the city and country come with it.
+  assert.equal(i.location.address.addressLocality, "Dubai");
+  assert.equal(i.location.address.addressCountry, "AE");
+  assert.equal(i.location.geo.latitude, 25.2048);
+  assert.deepEqual(schemaErrors(courses([PROGRAMME])), []);
+});
+
+test("the weekly slots become Schedules: days as schema.org DayOfWeek, times as HH:MM (T16)", () => {
+  const [c] = courses([PROGRAMME]);
+  assert.deepEqual(c.hasCourseInstance.courseSchedule, [
+    {
+      "@type": "Schedule",
+      repeatFrequency: "P1W",
+      byDay: ["https://schema.org/Thursday"],
+      startTime: "09:30",
+      endTime: "10:30",
+    },
+    {
+      "@type": "Schedule",
+      repeatFrequency: "P1W",
+      byDay: ["https://schema.org/Sunday", "https://schema.org/Tuesday"],
+      startTime: "17:00",
+      endTime: "18:00",
+    },
+  ]);
+  const [bad] = courses([
+    {
+      ...PROGRAMME,
+      slots: [
+        { weekday: 7, start: "17:00", end: "18:00" },
+        { weekday: 1, start: "5pm", end: "18:00" },
+        { weekday: 6, start: "08:00", end: "09:00" },
+      ],
+    },
+  ]);
+  assert.deepEqual(
+    bad.hasCourseInstance.courseSchedule.map((s) => s.byDay),
+    [["https://schema.org/Saturday"]],
+  );
+});
+
+test("an open-ended age range stays open; ages without slots still make a Course (T16)", () => {
+  const [from] = courses([{ key: "pgB", label: { en: "Adults" }, minAge: 18 }]);
+  assert.equal(from.typicalAgeRange, "18-");
+  assert.deepEqual(from.audience, { "@type": "PeopleAudience", suggestedMinAge: 18 });
+  assert.equal("hasCourseInstance" in from, false);
+  assert.equal("description" in from, false);
+  const [upTo] = courses([{ key: "pgC", label: { en: "Minis" }, maxAge: 5 }]);
+  assert.equal(upTo.typicalAgeRange, "-5");
+});
+
+test("a programme with no title, or with neither slots nor ages, is skipped; keys are not repeated (T16)", () => {
+  assert.deepEqual(courses([{ key: "x", label: {}, minAge: 5 }]), []);
+  assert.deepEqual(courses([{ key: "y", label: { en: "Open play" }, slots: [] }]), []);
+  assert.deepEqual(
+    courses([
+      { key: "y", label: { en: "Bad times" }, slots: [{ weekday: 1, start: "x", end: "y" }] },
+    ]),
+    [],
+  );
+  assert.equal(courses([PROGRAMME, PROGRAMME, { ...PROGRAMME, key: "pgZ" }]).length, 2);
+});
+
+test("a programme names its place only through a branch the site shows (T16)", () => {
+  const [none] = courses([{ ...PROGRAMME, branch: null }]);
+  assert.equal("location" in none.hasCourseInstance, false);
+  const [unknown] = courses([{ ...PROGRAMME, branch: "brOther" }]);
+  assert.equal("location" in unknown.hasCourseInstance, false);
+  // A branch with its own different street gets no city from the contact; with no pin, no geo.
+  const [other] = courses([PROGRAMME], {
+    branches: [{ ...BRANCH, address: { en: "9 Other Street" }, location: null }],
+  });
+  const place = other.hasCourseInstance.location;
+  assert.deepEqual(place.address, { "@type": "PostalAddress", streetAddress: "9 Other Street" });
+  assert.equal("geo" in place, false);
+  // A branch with no street address is no place.
+  const [noStreet] = courses([PROGRAMME], { branches: [{ ...BRANCH, address: null }] });
+  assert.equal("location" in noStreet.hasCourseInstance, false);
+});
+
+test("Courses carry no price and no person; long descriptions are shortened (T16)", () => {
+  const [c] = courses([
+    { ...PROGRAMME, description: { en: `${"word ".repeat(120)}<script>alert(1)</script>` } },
+  ]);
+  const json = JSON.stringify(c);
+  assert.equal(/offers|price|fee|coach|person|Person|amountMinor|AED/.test(json), false);
+  assert.ok(c.description.length <= 300);
+  assert.ok(c.description.endsWith("…"));
+  assert.equal(/[<>]/.test(c.description), false);
+});
+
+test("a closed site emits no Courses and no trial Events (T16)", () => {
+  assert.deepEqual(courses([PROGRAMME], { open: false }), []);
+  assert.deepEqual(trials([TRIAL], { open: false }), []);
+});
+
 const TRIAL = {
-  key: "k2",
-  label: { en: "Under-12 trial day" },
-  description: { en: "Bring boots and water." },
-  place: { en: "Al Wasl Sports Club, 12 Al Wasl Road" },
-  address: null,
-  startsAt: "2026-12-05T17:00",
-  endsAt: "2026-12-05T18:30",
+  key: "trA",
+  label: { en: "Under-12 trial" },
+  description: { en: "Bring boots." },
+  place: { en: "Al Wasl Sports Club" },
+  address: { en: "12 Al Wasl Road" },
+  branch: "brAAAA",
+  minAge: 8,
+  maxAge: 12,
+  startsAt: "2026-11-20T17:00",
+  endsAt: "2026-11-20T18:30",
   bookable: true,
 };
-
-const NOW = new Date("2026-11-26T08:00:00Z");
-
 const trials = (items, extra = {}) =>
-  trialsLd({
-    items,
-    timeZone: "Asia/Dubai",
-    organizer: { name: "Falcons FC", origin: ORIGIN, url: `${ORIGIN}/` },
+  trialEventsLd({
+    open: true,
+    now: new Date("2026-11-19T10:00:00Z"),
+    trials: items,
+    branches: [BRANCH],
+    contact: CONTACT,
+    organizer: PROVIDER,
     pageUrl: `${ORIGIN}/trials`,
-    booking: "/book",
     abs,
     locale: "en",
     fallback: "en",
-    now: NOW,
     ...extra,
   });
 
-test("a programme is a Course with its ages, weekly sessions and fee", () => {
-  const [course] = programmes([PROGRAMME]);
-  assert.equal(course["@type"], "Course");
-  assert.equal(course.name, "الصغار");
-  assert.equal(course.description, "Ball mastery for beginners");
-  assert.equal(course.provider["@id"], `${ORIGIN}/#organization`);
-  assert.deepEqual(course.audience, {
-    "@type": "PeopleAudience",
-    suggestedMinAge: 5,
-    suggestedMaxAge: 7,
-  });
-  // One instance per session time; bad weekdays and backwards times are dropped.
+test("a dated trial session is a SportsEvent with place, pin, ages and the academy as organizer (T16)", () => {
+  const [e, ...rest] = trials([TRIAL]);
+  assert.equal(rest.length, 0);
+  assert.equal(e["@type"], "SportsEvent");
+  assert.equal(e.name, "Under-12 trial");
+  assert.equal(e.startDate, "2026-11-20T17:00");
+  assert.equal(e.endDate, "2026-11-20T18:30");
+  assert.equal(e.typicalAgeRange, "8-12");
+  assert.equal(e.eventAttendanceMode, "https://schema.org/OfflineEventAttendanceMode");
+  assert.equal(e.location.name, "Al Wasl Sports Club");
+  assert.equal(e.location.address.addressLocality, "Dubai");
+  assert.equal(e.location.geo.latitude, 25.2048);
+  assert.equal(e.organizer["@id"], `${ORIGIN}/#organization`);
+  assert.equal(e.url, `${ORIGIN}/trials`);
+  // Not priced and never claimed free.
+  assert.equal("offers" in e, false);
+  assert.equal("isAccessibleForFree" in e, false);
+  assert.deepEqual(schemaErrors(trials([TRIAL])), []);
+});
+
+test("a trial held at another address than its branch gets no pin; markup in its words is dropped; a date that does not exist is no event (T16)", () => {
+  const [other] = trials([{ ...TRIAL, address: { en: "5 Another Street" } }]);
+  assert.equal(other.location.geo, undefined);
+  const [same] = trials([TRIAL]);
+  assert.ok(same.location.geo, "a trial at its branch's own address keeps the pin");
+  const [marked] = trials([{ ...TRIAL, description: { en: "<b>Come</b> &amp; try" } }]);
+  assert.equal(marked.description, "Come & try");
   assert.deepEqual(
-    course.hasCourseInstance.map((i) => [
-      i.courseSchedule.byDay,
-      i.courseSchedule.startTime,
-      i.courseSchedule.duration,
-    ]),
-    [
-      [["https://schema.org/Friday"], "09:00", "PT1H"],
-      [["https://schema.org/Sunday", "https://schema.org/Tuesday"], "17:00", "PT1H30M"],
-    ],
-  );
-  for (const i of course.hasCourseInstance) {
-    assert.equal(i.courseMode, "Onsite");
-    assert.equal(i.courseSchedule.repeatFrequency, "P1W");
-    assert.equal(i.courseSchedule.scheduleTimezone, "Asia/Dubai");
-  }
-  assert.deepEqual(course.offers, {
-    "@type": "Offer",
-    category: "Paid",
-    url: `${ORIGIN}/register`,
-    price: "450",
-    priceCurrency: "AED",
-    availability: "https://schema.org/LimitedAvailability",
-    priceSpecification: {
-      "@type": "UnitPriceSpecification",
-      price: "450",
-      priceCurrency: "AED",
-      billingDuration: "P1M",
-    },
-  });
-});
-
-test("a programme says only what the payload holds", () => {
-  const [bare] = programmes(
-    [{ ...PROGRAMME, minAge: null, maxAge: null, slots: [], fee: null, availability: null }],
-    { register: null },
-  );
-  for (const key of ["audience", "hasCourseInstance", "offers"]) assert.equal(key in bare, false);
-  const [termly] = programmes([
-    {
-      ...PROGRAMME,
-      availability: null,
-      fee: { amountMinor: 0, currency: "AED", cadence: "termly" },
-    },
-  ]);
-  assert.equal(termly.offers.category, "Free");
-  assert.equal("priceSpecification" in termly.offers, false);
-  assert.equal("availability" in termly.offers, false);
-  const [unsafe] = programmes([PROGRAMME], { register: "javascript:alert(1)" });
-  assert.equal(unsafe.offers.url, `${ORIGIN}/programmes`);
-  // No description: thin, no node.
-  assert.deepEqual(programmes([{ ...PROGRAMME, description: null }]), []);
-  assert.deepEqual(programmes([{ ...PROGRAMME, label: {} }]), []);
-});
-
-test("a trial is a SportsEvent with the zone's offset, booked while it can be", () => {
-  const [ev] = trials([TRIAL]);
-  assert.equal(ev["@type"], "SportsEvent");
-  assert.equal(ev.startDate, "2026-12-05T17:00:00+04:00");
-  assert.equal(ev.endDate, "2026-12-05T18:30:00+04:00");
-  assert.equal(ev.location.name, "Al Wasl Sports Club, 12 Al Wasl Road");
-  assert.equal(ev.url, `${ORIGIN}/book`);
-  assert.equal("offers" in ev, false);
-  const [closed] = trials([{ ...TRIAL, bookable: false }]);
-  assert.equal(closed.url, `${ORIGIN}/trials`);
-  const [external] = trials([TRIAL], { booking: "https://book.example/t" });
-  assert.equal(external.url, "https://book.example/t");
-});
-
-test("trial times follow daylight saving in the academy's zone", () => {
-  const [winter] = trials(
-    [{ ...TRIAL, startsAt: "2026-12-05T10:00", endsAt: "2026-12-05T11:00" }],
-    {
-      timeZone: "Europe/London",
-    },
-  );
-  assert.equal(winter.startDate, "2026-12-05T10:00:00+00:00");
-  const [summer] = trials(
-    [{ ...TRIAL, startsAt: "2027-07-03T10:00", endsAt: "2027-07-03T11:00" }],
-    {
-      timeZone: "Europe/London",
-    },
-  );
-  assert.equal(summer.startDate, "2027-07-03T10:00:00+01:00");
-  assert.equal(zonedDateTime("2026-12-05T17:00", "Not/AZone"), null);
-  assert.equal(zonedDateTime("5 Dec", "Asia/Dubai"), null);
-});
-
-test("a past, unplaced or unnamed trial emits nothing", () => {
-  assert.deepEqual(
-    trials([{ ...TRIAL, startsAt: "2026-11-20T17:00", endsAt: "2026-11-20T18:00" }]),
+    trials([{ ...TRIAL, startsAt: "2026-02-31T10:00", endsAt: "2026-02-31T11:00" }]),
     [],
   );
-  assert.deepEqual(trials([{ ...TRIAL, place: null }]), []);
-  assert.deepEqual(trials([{ ...TRIAL, label: {} }]), []);
-  assert.deepEqual(trials([{ ...TRIAL, endsAt: TRIAL.startsAt }]), []);
-  assert.deepEqual(trials([TRIAL], { timeZone: "Not/AZone" }), []);
 });
 
-test("programme and trial nodes carry every required property", () => {
-  const nodes = [...programmes([PROGRAMME]), ...trials([TRIAL])];
-  assert.equal(nodes.length, 2);
+test("trials are not fabricated: no dates, no node; weekly slots never become dates (T16)", () => {
+  assert.deepEqual(trials([{ ...TRIAL, startsAt: undefined, endsAt: undefined }]), []);
+  assert.deepEqual(
+    trials([{ ...TRIAL, startsAt: undefined, endsAt: undefined, slots: PROGRAMME.slots }]),
+    [],
+  );
+  assert.deepEqual(trials([{ ...TRIAL, startsAt: "20 Nov", endsAt: "2026-11-20T18:30" }]), []);
+  assert.deepEqual(trials([{ ...TRIAL, endsAt: "2026-11-20T16:00" }]), []);
+  // No place or street: nothing.
+  assert.deepEqual(trials([{ ...TRIAL, place: null, branch: null }]), []);
+  assert.deepEqual(trials([{ ...TRIAL, address: null, branch: null }]), []);
+});
+
+test("past trials and sessions the events section already lists are left out (T16)", () => {
+  assert.deepEqual(
+    trials([{ ...TRIAL, startsAt: "2026-10-01T17:00", endsAt: "2026-10-01T18:00" }]),
+    [],
+  );
+  assert.deepEqual(trials([TRIAL], { listed: [EVENT] }).length, 0);
+  assert.equal(
+    trials([
+      TRIAL,
+      TRIAL,
+      { ...TRIAL, key: "trB", startsAt: "2026-11-22T17:00", endsAt: "2026-11-22T18:00" },
+    ]).length,
+    2,
+  );
+});
+
+test("the v2 theme's FAQ and branch nodes carry every required property", () => {
+  const org = { id: "https://falcons.example/#organization" };
+  const nodes = [
+    ...v2FaqLd([{ question: "What age?", answer: "From 5." }]),
+    ...v2PlacesLd(
+      [
+        { name: "North pitch", address: "1 Park Road", location: { lat: 25.2, lng: 55.27 } },
+        { name: "South pitch", address: "2 Park Road", location: null },
+      ],
+      org,
+    ),
+  ];
+  assert.equal(nodes.length, 3);
+  assert.equal(nodes[1].geo["@type"], "GeoCoordinates");
+  assert.equal("geo" in nodes[2], false);
   assert.deepEqual(schemaErrors(nodes), []);
+});
+
+/**
+ * Every `@type` a source file of the academy site writes (lib, app) is a type the table above
+ * validates (SEO-T01): a new node type cannot reach a site before its required properties are
+ * listed. A `"@type": x ?? "Fallback"` counts its literal fallback. Tests are skipped.
+ */
+function emittedTypes(roots, base) {
+  const found = new Map();
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(new URL(`${dir}/`, base), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const path = `${dir}/${e.name}`;
+      if (e.isDirectory()) {
+        if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path);
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) {
+        const src = readFileSync(new URL(path, base), "utf8");
+        for (const m of src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g))
+          found.set(m[1], path);
+      }
+    }
+  };
+  for (const r of roots) walk(r);
+  return found;
+}
+
+test("every JSON-LD @type the academy site emits has its required properties validated", () => {
+  const found = emittedTypes(["../lib", "../app"], import.meta.url);
+  for (const t of ["SportsOrganization", "Course", "SportsEvent", "GeoCoordinates", "FAQPage"])
+    assert.ok(found.has(t), `the scan sees ${t}`);
+  const missing = [...found].filter(([t]) => !(t in REQUIRED)).map(([t, f]) => `${t} (${f})`);
+  assert.deepEqual(missing, [], "add each type to REQUIRED with its required properties");
+});
+
+test("the type scan reads a typed fallback and skips nothing it should see", () => {
+  const src = '{ "@type": o.kind ?? "WebPage", x: { "@type": "Place" } }';
+  const types = [...src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g)].map((m) => m[1]);
+  assert.deepEqual(types, ["WebPage", "Place"]);
 });

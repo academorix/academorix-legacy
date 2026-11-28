@@ -1,6 +1,12 @@
 import { isApiError } from "@academorix/api";
-import { ApiProvider, useSupportSession } from "@academorix/api/react";
+import { ApiProvider, useLockOperatorSession, useSupportSession } from "@academorix/api/react";
 import { notify, NotifyRegion } from "@academorix/ui/web";
+import {
+  LockGate,
+  useClearSensitiveOnLock,
+  useLocked,
+  useLockShortcut,
+} from "@academorix/web-ui/lock";
 import { QueryClient, QueryClientProvider, useQuery, useQueryClient } from "@tanstack/react-query";
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react";
 import {
@@ -16,19 +22,21 @@ import { AppShell } from "./components/app-shell";
 import { ReasonRuleProvider } from "./components/reason-rule";
 import { AuthFrame } from "./components/auth-frame";
 import { BootSplash } from "./components/boot-splash";
-import { FeedbackSettingsBridge } from "./components/feedback-settings";
+import { FeedbackSettingsBridge, NotifyLabelsBridge } from "./components/feedback-settings";
 import { IdleLock } from "./components/idle-lock";
 import { StepUpDialog } from "./components/step-up-dialog";
 import { accessOf, sessionEnd, type SessionEnd } from "./lib/access";
-import { api, identity } from "./lib/backend";
+import { api, identity, sessionLock } from "./lib/backend";
 import { OpsI18n, useI18n } from "./lib/i18n";
 import { NAV_ITEMS } from "./lib/nav";
 import { isLinkPath, LINK_PATH, SIGN_IN_PATH, takeLinkFragment } from "./lib/passwordless";
 import { endSession, SESSION_KEY } from "./lib/session";
 import { onOperatorSessionRefused } from "./lib/step-up";
 import { AccessScreen } from "./screens/access";
+import { OpsLockScreen } from "./screens/lock";
 import { AiFeedbackScreen } from "./screens/ai-feedback";
 import { AiSpendScreen } from "./screens/ai-spend";
+import { VideoRunsScreen } from "./screens/video-runs";
 import { AnnouncementsScreen } from "./screens/announcements";
 import { AssistantScreen } from "./screens/assistant";
 import { CalculatorScreen } from "./screens/calculator";
@@ -46,15 +54,22 @@ import { PlatformSettingsScreen } from "./screens/platform-settings";
 import { StarterPoliciesScreen } from "./screens/starter-policies";
 import { PricesScreen } from "./screens/prices";
 import { ReleasesScreen } from "./screens/releases";
+import { SalesPathScreen } from "./screens/sales-path";
 import { SignIn } from "./screens/sign-in";
 import { SignInLink } from "./screens/sign-in-link";
 import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
+import { ErasureScreen } from "./screens/erasure";
 import { TenantsScreen } from "./screens/tenants";
+import { TourEditorScreen } from "./screens/tour-editor";
+import { ToursScreen } from "./screens/tours";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
+import { PoliciesScreen } from "./screens/website-policies";
+import { TemplatesScreen } from "./screens/website-templates";
+import { WordsScreen } from "./screens/website-words";
 import { LoadError } from "./ui";
 
 /*
@@ -74,6 +89,7 @@ const SCREENS: Record<string, ReactNode> = {
   tenants: <TenantsScreen />,
   leads: <LeadsScreen />,
   requirements: <RequirementsScreen />,
+  salesPath: <SalesPathScreen />,
   invites: <InvitesScreen />,
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
@@ -84,6 +100,7 @@ const SCREENS: Record<string, ReactNode> = {
   starterPolicies: <StarterPoliciesScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
+  tours: <ToursScreen />,
   health: <HealthScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
@@ -91,9 +108,13 @@ const SCREENS: Record<string, ReactNode> = {
   verification: <VerificationScreen />,
   operators: <OperatorsScreen />,
   history: <HistoryScreen />,
+  words: <WordsScreen />,
+  templates: <TemplatesScreen />,
+  policies: <PoliciesScreen />,
   aiAssistant: <AssistantScreen />,
   aiSpend: <AiSpendScreen />,
   aiFeedback: <AiFeedbackScreen />,
+  videoRuns: <VideoRunsScreen />,
 };
 
 /*
@@ -173,8 +194,8 @@ const WEBSITE_ROUTES = [
       Component: (await import("./screens/website/redirects")).WebsiteRedirectsScreen,
     }),
   },
-  // Words and Templates (academy-sites lane) are not routed until that lane delivers them; the
-  // stubs `screens/website/words.tsx` and `templates.tsx` stay, and `lib/nav.ts` says the same.
+  // Words, Templates and Policies (academy-sites lane) are routed by their nav items through `SCREENS`
+  // (`screens/website-words.tsx`, `website-templates.tsx`, `website-policies.tsx`).
   {
     path: "/website/activity",
     lazy: async () => ({
@@ -200,6 +221,8 @@ const router = createBrowserRouter([
       ...WEBSITE_ROUTES,
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
+      { path: "/tenants/:id/erasure", element: <ErasureScreen /> },
+      { path: "/tours/:id", element: <TourEditorScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
@@ -219,6 +242,7 @@ export function App() {
         <OpsI18n>
           <RouterProvider router={router} />
           <StepUpDialog />
+          <NotifyLabelsBridge />
           <NotifyRegion />
         </OpsI18n>
       </ApiProvider>
@@ -241,6 +265,7 @@ function Shell() {
   useEffect(() => {
     if (signedIn) {
       wasSignedIn.current = true;
+      // oxlint-disable-next-line react/set-state-in-effect -- the session answer decides how the last session ended; signing in again clears it (auth: logic left as it is)
       setEnd(null);
     } else if (!session.isPending && wasSignedIn.current) {
       setEnd(
@@ -308,6 +333,17 @@ function OperatorGate({
 
   // A request was refused as locked or expired before the session poll noticed: re-read now.
   useEffect(() => onOperatorSessionRefused(reread), [reread]);
+  // The session lock (ui.md "Lock screen"): this tab, another Ops tab, or the server says so. The
+  // moment it locks, sensitive caches go; a lock or unlock in another tab re-reads the session.
+  const locked = useLocked(sessionLock);
+  useClearSensitiveOnLock(sessionLock, qc);
+  useEffect(() => sessionLock.subscribe(reread), [reread]);
+  // A lock made in this tab tells the server (operator authority and the session, one call).
+  const { mutateAsync: lockOnServer } = useLockOperatorSession();
+  useEffect(() => {
+    sessionLock.bindServer((reason) => lockOnServer(reason));
+    return () => sessionLock.bindServer(null);
+  }, [lockOnServer]);
 
   const access = support.data ? accessOf(support.data) : null;
   // Past the operator maximum age the server refuses every operator route: end the session here
@@ -326,6 +362,14 @@ function OperatorGate({
     if (unauthenticated) void qc.invalidateQueries({ queryKey: SESSION_KEY });
   }, [unauthenticated, qc]);
 
+  // The server says locked (idle past the operator policy, or a lock from elsewhere): every tab
+  // shows the lock screen. ⌘L / Ctrl+L locks while Ops is open.
+  const serverLocked = access === "locked";
+  useEffect(() => {
+    if (serverLocked) sessionLock.markLocked();
+  }, [serverLocked]);
+  useLockShortcut(sessionLock, access === "ready" && !locked);
+
   if (support.isPending || unauthenticated) return <BootSplash label={t("ops.state.loading")} />;
   if (support.isError)
     return (
@@ -334,21 +378,26 @@ function OperatorGate({
       </AuthFrame>
     );
   if (access === "expired" || access === null) return <BootSplash label={t("ops.state.loading")} />;
+  // Nothing of Ops is mounted behind the lock screen: the shell and its routes unmount (below, the
+  // gate does the same the moment this tab or another one locks, before the server is re-read).
+  if (access === "locked") return <OpsLockScreen onSignOut={onSignOut} />;
   if (access !== "ready") return <AccessScreen access={access} onSignOut={onSignOut} />;
   const policy = support.data.operatorSession ?? null;
   return (
-    <ReasonRuleProvider>
-      <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
-        {policy ? (
-          <IdleLock
-            expiresAt={policy.expiresAt}
-            idleMinutes={policy.idleMinutes}
-            onExpiry={reread}
-          />
-        ) : null}
-        <FeedbackSettingsBridge />
-        <Outlet />
-      </AppShell>
-    </ReasonRuleProvider>
+    <LockGate lockScreen={<OpsLockScreen onSignOut={onSignOut} />} store={sessionLock}>
+      <ReasonRuleProvider>
+        <AppShell caps={support.data.capabilities} onSignOut={onSignOut}>
+          {policy ? (
+            <IdleLock
+              expiresAt={policy.expiresAt}
+              idleMinutes={policy.idleMinutes}
+              onExpiry={reread}
+            />
+          ) : null}
+          <FeedbackSettingsBridge />
+          <Outlet />
+        </AppShell>
+      </ReasonRuleProvider>
+    </LockGate>
   );
 }

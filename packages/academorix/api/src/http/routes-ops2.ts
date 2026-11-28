@@ -331,7 +331,10 @@ export const OPS2_ROUTES: HttpRoutes = {
     endpoint: "PUT /private-sessions/bookings/:id/accept",
     impl: (c) => (i) =>
       wire(
-        c.enc.scheduling.acceptPrivateSession(i.bookingId, { idempotencyKey: i.idempotencyKey }),
+        c.enc.scheduling.acceptPrivateSession(i.bookingId, {
+          idempotencyKey: i.idempotencyKey,
+          priceSeen: i.priceSeen,
+        }),
       ),
   },
   savePrivateCoach: {

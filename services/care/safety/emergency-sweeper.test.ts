@@ -6,7 +6,13 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { soonSession } from "../../academy/scheduling/test-world";
 import { getOrm as notificationsOrm } from "../../platform/notifications/orm";
 import { emitIntentsOrThrow, intentsPort } from "./core";
-import { HANDOFF_CHUNK, handoffHooks, runHandOff } from "./emergency-handoff";
+import {
+  chunksFor,
+  HANDOFF_CHUNK,
+  handedOffAfter,
+  handoffHooks,
+  runHandOff,
+} from "./emergency-handoff";
 import { sweepTenant } from "./emergency-sweeper";
 import { emergencyHandoff } from "./events";
 import { RecipientRow } from "./entities";
@@ -106,7 +112,8 @@ async function crashedMidway(
   expect(half).toMatchObject({ first: true, complete: false });
   const rs = await recipientsOf(w, b.id);
   const reached = rs.filter((r) => r.notifiedAt);
-  expect(reached).toHaveLength(confirmedChunks * HANDOFF_CHUNK);
+  // The first chunk of a fresh alert is the platform's (default 50), the rest HANDOFF_CHUNK.
+  expect(reached).toHaveLength(handedOffAfter(confirmedChunks));
   // The next chunk went out and the process died before confirming it.
   const next = rs.filter((r) => !r.notifiedAt).slice(0, HANDOFF_CHUNK);
   await emitIntentsOrThrow(
@@ -171,7 +178,7 @@ describe.each([
         expect(await seen(last)).not.toContain(b.id);
         const mid = await safety.emergencyBroadcast({ id: b.id }, { authData: w.owner });
         expect(mid.notifiedAt).not.toBeNull();
-        expect(mid.handedOff).toBe(chunks * HANDOFF_CHUNK);
+        expect(mid.handedOff).toBe(handedOffAfter(chunks));
         expect(mid.handoffCompletedAt).toBeNull();
 
         // The lease is old and the alert idle: the sweeper stages the job again; nobody does anything else.
@@ -243,7 +250,7 @@ describe("a re-send never notifies a family twice", () => {
       const done = await settled(w, b.id);
       expect(await delivered(w, b.id)).toEqual({ alerts: n, people: n });
       // One emit per chunk, no chunk twice: the later attempts never sent anything.
-      expect(emitted).toHaveLength(Math.ceil(n / HANDOFF_CHUNK));
+      expect(emitted).toHaveLength(chunksFor(n));
       expect(emitted.reduce((a, c) => a + c, 0)).toBe(done.recipients.length);
     } finally {
       release();

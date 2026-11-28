@@ -529,6 +529,38 @@
       "from": "wiring.test.ts",
       "to": "src/__tests__/wiring.test.ts",
       "purpose": "Tests people's subscriptions to other services and the public registration rate limit."
+    },
+    {
+      "from": "crm/website-lead.ts",
+      "to": "src/modules/crm/actions/website-lead.action.ts"
+    },
+    {
+      "from": "job-inputs.ts",
+      "to": "src/modules/athletes/actions/job-inputs.action.ts"
+    },
+    {
+      "from": "platform-settings.ts",
+      "to": "src/modules/crm/functions/platform-settings.function.ts"
+    },
+    {
+      "from": "crm/lead-unsubscribe-link.test.ts",
+      "to": "src/__tests__/lead-unsubscribe-link.test.ts"
+    },
+    {
+      "from": "crm/registrations.test.ts",
+      "to": "src/modules/crm/actions/__tests__/registrations.action.test.ts"
+    },
+    {
+      "from": "crm/website-lead.test.ts",
+      "to": "src/modules/crm/actions/__tests__/website-lead.action.test.ts"
+    },
+    {
+      "from": "guardian-save-race.test.ts",
+      "to": "src/__tests__/guardian-save-race.test.ts"
+    },
+    {
+      "from": "job-inputs-deletion.test.ts",
+      "to": "src/__tests__/job-inputs-deletion.test.ts"
     }
   ],
   "keep": [
@@ -559,6 +591,25 @@
     "orm.ts",
     "support-recorder.ts",
     "entities.ts",
-    "migrations.test.ts"
-  ]
+    "migrations.test.ts",
+    "migrations/20_lead_website_answers.up.sql",
+    "migrations/21_job_inputs.up.sql"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/20_lead_website_answers.up.sql kept (migration)",
+      "migrations/21_job_inputs.up.sql kept (migration)",
+      "crm/website-lead.ts -> src/modules/crm/actions/website-lead.action.ts",
+      "job-inputs.ts -> src/modules/athletes/actions/job-inputs.action.ts",
+      "platform-settings.ts -> src/modules/crm/functions/platform-settings.function.ts",
+      "crm/lead-unsubscribe-link.test.ts -> src/__tests__/lead-unsubscribe-link.test.ts",
+      "crm/registrations.test.ts -> src/modules/crm/actions/__tests__/registrations.action.test.ts",
+      "crm/website-lead.test.ts -> src/modules/crm/actions/__tests__/website-lead.action.test.ts",
+      "guardian-save-race.test.ts -> src/__tests__/guardian-save-race.test.ts",
+      "job-inputs-deletion.test.ts -> src/__tests__/job-inputs-deletion.test.ts"
+    ]
+  }
 }

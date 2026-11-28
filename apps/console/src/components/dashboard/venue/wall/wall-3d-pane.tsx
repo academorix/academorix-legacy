@@ -89,6 +89,7 @@ export default function Wall3DPane(p: Wall3DPaneProps) {
       map.clear();
       if (box) box.textContent = "";
     };
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the 3D view is made once per mount; it reads the latest props through `latest`
   }, []);
 
   // the shape: rebuild the scene, put the sun over the real place, show what is on, turn wall mode on
@@ -105,12 +106,15 @@ export default function Wall3DPane(p: Wall3DPaneProps) {
     v.setWall(false);
     v.setWall(true); // a new shape flies to the wall's pose again
     buildChips(true);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- a new model is the trigger for a rebuild; the chip builder reads the latest props
   }, [p.model]);
 
   // the place and the date shown: the sun follows
   useEffect(() => {
     const v = view.current;
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- the sun moves only when the date or offset changes, not on every new place object
     if (v && p.place) v.setPlace({ pin: p.model.plot.pin, ...p.place });
+    // oxlint-disable-next-line react-hooks/exhaustive-deps -- the sun moves only when the date or offset changes, not on every new place object
   }, [p.place?.date, p.place?.utcOffset, p.model]);
 
   // what is on: only a poll that changed something touches the view or the labels
@@ -122,6 +126,7 @@ export default function Wall3DPane(p: Wall3DPaneProps) {
       last.current.live = sig;
       v.setLive(p.live);
     }
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `detailOf` and `labelOf` are triggers: new words rebuild the chips; the builder reads the latest props
     buildChips(false);
   }, [p.live, p.detailOf, p.labelOf]);
 
@@ -129,6 +134,7 @@ export default function Wall3DPane(p: Wall3DPaneProps) {
   useEffect(() => view.current?.setQuality(p.quality), [p.quality]);
   // a new screen size changes the label font: measure the labels again
   useEffect(() => {
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `fontPx` is the trigger: a new label font size measures the labels again
     measureChips();
   }, [fontPx]);
 

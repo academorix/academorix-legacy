@@ -32,8 +32,8 @@ describe("kit adoption (FS-3)", () => {
 });
 
 // FS-3, second half: stop adding new copies. Outside the kit, a screen or component that draws
-// HeroUI's raw `TextField` or `Switch` is a hand-built copy of `FormField` / `SwitchRow`. The
-// files below are the copies left today (each with its reason); the list may only shrink.
+// HeroUI's raw `TextField` or `Switch` is a hand-built copy of `FormField` / `DateField` /
+// `SwitchRow`. No copy is left (ACA-1181); a new one is a failure, not a new allow-list entry.
 describe("no new copies of the kit's field and toggle rows (FS-3)", () => {
   const ROOT = fileURLToPath(new URL("../../", import.meta.url));
   const walk = (dir: string): string[] =>
@@ -47,18 +47,21 @@ describe("no new copies of the kit's field and toggle rows (FS-3)", () => {
     .filter((p) => !p.startsWith("components/ui/"));
   const src = (p: string) => readFileSync(join(ROOT, p), "utf8");
 
-  const TEXT_FIELD_ALLOWED = new Set([
-    // The date field wraps a picker, not a text input: FormField has no picker slot.
-    "components/shared/native-date-field.tsx",
-  ]);
-  const SWITCH_ALLOWED = new Set([
-    // A pressable tag row inside a list card (the whole row toggles).
-    "app/community/compose.tsx",
-    // A day row whose children are time windows and an add button, inside a ListGroup.
-    "components/onboarding/coach-availability.tsx",
-    // A row with a leading tile and capped font scaling.
-    "components/staff/me-photo-where.tsx",
-  ]);
+  // ACA-1181: the last copies moved onto the kit (DateField's picker slot, SwitchRow's whole-row
+  // press, children and leading slots). Both lists are empty and stay empty.
+  const TEXT_FIELD_ALLOWED = new Set<string>([]);
+  const SWITCH_ALLOWED = new Set<string>([]);
+
+  it("the last copies use the kit's pieces (ACA-1181)", () => {
+    expect(src("components/shared/native-date-field.tsx")).toContain("<DateField");
+    for (const f of [
+      "app/community/compose.tsx",
+      "components/onboarding/coach-availability.tsx",
+      "components/staff/me-photo-where.tsx",
+    ]) {
+      expect(src(f), f).toContain("<SwitchRow");
+    }
+  });
 
   it("raw TextField appears only in the listed files", () => {
     const users = files.filter((f) => /<TextField\b/.test(src(f)));
@@ -70,9 +73,9 @@ describe("no new copies of the kit's field and toggle rows (FS-3)", () => {
     expect(users.filter((f) => !SWITCH_ALLOWED.has(f))).toEqual([]);
   });
 
-  it("the allow-lists hold no file that has already moved to the kit", () => {
-    for (const f of TEXT_FIELD_ALLOWED) expect(src(f), f).toMatch(/<TextField\b/);
-    for (const f of SWITCH_ALLOWED) expect(src(f), f).toMatch(/<Switch\b/);
+  it("the allow-lists are empty", () => {
+    expect([...TEXT_FIELD_ALLOWED]).toEqual([]);
+    expect([...SWITCH_ALLOWED]).toEqual([]);
   });
 });
 
@@ -146,16 +149,35 @@ describe("designed empties, not bare text (4.24, audit #27)", () => {
     "../../app/studio/lineup/[id].tsx": "mobile.studio.lineup.noSubs",
     "../../app/private-sessions/availability.tsx": "mobile.availability.none",
     "../../app/studio/event-map/[eventId].tsx": "console.studio.eventMap.noAthletes",
+    // Third pass (ACA-314): the inline empties left in other groups' screens.
+    "../../app/development/skills/[challengeId].tsx": "mobile.skills.boardEmpty",
+    "../goals/goals-list.tsx": "mobile.goals.noCurrent",
+    "../settings/coach-exceptions.tsx": "mobile.availability.exceptions.empty",
+    "../shop/loyalty-panel.tsx": "mobile.loyalty.empty.title",
+    "../studio/studio-ai.tsx": "mobile.studio.ai.empty",
+    "../studio/studio-ai-drafts.tsx": "mobile.studio.ai.empty",
+    "../coach/trial-sessions.tsx": "mobile.coach.today.trialsNone",
+    "../staff/today-academy.tsx": "mobile.staff.today.academy.noSessions",
+    "../../app/facilities/index.tsx": "mobile.facilities.nothingFree",
+    "./language-switcher.tsx": "mobile.picker.noMatches",
   };
+  // A file with more than one designed empty lists its other keys here.
+  const MORE: Record<string, string[]> = {
+    "../goals/goal-detail.tsx": ["mobile.goals.detail.noCheckIns", "mobile.goals.detail.noCheers"],
+  };
+  const pairs = [
+    ...Object.entries(EMPTIES),
+    ...Object.entries(MORE).flatMap(([f, keys]) => keys.map((k) => [f, k] as const)),
+  ];
   it("each listed empty message is drawn by <Empty compact>", () => {
-    for (const [f, key] of Object.entries(EMPTIES)) {
+    for (const [f, key] of pairs) {
       const s = read(f);
-      expect(s, f).toMatch(
-        new RegExp(`<Empty compact[^>]*title=\\{t\\("${key.replace(/\./g, "\\.")}"\\)\\}`),
+      const k = key.replace(/\./g, "\\.");
+      // Props may sit on one line or one per line (oxfmt wraps a long element).
+      expect(s, `${f} ${key}`).toMatch(
+        new RegExp(`<Empty\\s+compact\\b[^>]*title=\\{t\\("${k}"\\)\\}`),
       );
-      expect(s, f).not.toMatch(
-        new RegExp(`<Text[^>]*>\\{t\\("${key.replace(/\./g, "\\.")}"\\)\\}`),
-      );
+      expect(s, `${f} ${key}`).not.toMatch(new RegExp(`<Text[^>]*>\\s*\\{t\\("${k}"\\)\\}`));
     }
   });
 

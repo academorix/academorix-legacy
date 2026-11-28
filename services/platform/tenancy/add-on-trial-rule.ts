@@ -1,4 +1,6 @@
-import { ADD_ONS, isAcademyPlanId, type AddOnId } from "@academorix/domain";
+import { ADD_ONS, isAcademyPlanId, type AcademyPlanId, type AddOnId } from "@academorix/domain";
+
+import type { PlanAppKind } from "./plan-app-table-rule";
 
 /*
  * An academy's own trial of an add-on (P21, ACA-764), the pure rules. The academy owner (whoever
@@ -34,18 +36,20 @@ export const trialDaysError = (v: unknown): string | null =>
 
 /**
  * Why this academy may not start a trial of `app` now, or null. `plan` is its plan id (null = no
- * plan record, provisioned by sales: no self-serve trial, sales gives the app).
+ * plan record, provisioned by sales: no self-serve trial, sales gives the app). `kindOn` is the
+ * plan-to-app table in force (plan-app-table-rule.ts, PL-5c); without it the code's table decides.
  */
 export function trialRefusal(input: {
   app: AddOnId;
   plan: string | null;
   running: boolean;
   everTried: boolean;
+  kindOn?: (app: AddOnId, plan: AcademyPlanId) => PlanAppKind;
 }): TrialRefusal | null {
   const def = ADD_ONS[input.app];
   if (def.launchState !== "live" || def.needsDpia === true) return "not_launched";
   if (input.plan === null || !isAcademyPlanId(input.plan)) return "no_plan";
-  const kind = def.perPlan[input.plan].kind;
+  const kind = input.kindOn?.(input.app, input.plan) ?? def.perPlan[input.plan].kind;
   if (kind === "included") return "included";
   if (kind !== "price") return "not_sold";
   if (input.running) return "already_running";

@@ -27,6 +27,8 @@ import { isDesktop } from "@/lib/desktop-env";
 import { useI18n } from "@/lib/i18n";
 import { desktopDownloadUrl, phoneAppUrl } from "@/lib/landing";
 
+import { getAppsRead, type FirstRunCard } from "../studio/first-run-model";
+
 /*
  * "Get the apps" (owner decision 2026-11-11): the phone app from the stores and the desktop app
  * as a direct download. One block, `AppLinks`, is shown in the help panel (also opened from the
@@ -148,14 +150,31 @@ const CARD_ID = "promo:get-apps";
  * show no native-app sign-in. Never in the desktop app (they have it) or on a phone (the banner
  * speaks there). Dismissed, it stays closed for the person on every device (`ui.dismissals`).
  * A desktop-app sign-in can't be told from a browser one, so the card shows until dismissed.
+ *
+ * A first-run card (`first-run-model.ts`): whether it is there is decided once, from answered
+ * reads, before the dashboard's body paints; it never pops in after (a slow answer shows on the
+ * next visit). Once painted it leaves only when the person dismisses it.
  */
-export function GetAppsCard(): ReactNode {
-  const { t } = useI18n();
+export function useGetAppsCard(): FirstRunCard {
   const dismissals = useDismissals();
   const history = useMySignInHistory();
-  if (isDesktop() || isPhoneBrowser()) return null;
-  if (!dismissals.ready || dismissals.isDismissed(CARD_ID) || history.isPending) return null;
-  if (signedInOnApp(history.data?.pages.flatMap((p) => p.items) ?? [])) return null;
+  return {
+    id: "get-apps",
+    read: getAppsRead({
+      elsewhere: isDesktop() || isPhoneBrowser(),
+      dismissalsReady: dismissals.ready,
+      dismissed: dismissals.isDismissed(CARD_ID),
+      historyPending: history.isPending,
+      signedInOnApp: signedInOnApp(history.data?.pages.flatMap((p) => p.items) ?? []),
+    }),
+    render: () => <GetAppsCard />,
+  };
+}
+
+function GetAppsCard(): ReactNode {
+  const { t } = useI18n();
+  const dismissals = useDismissals();
+  if (dismissals.isDismissed(CARD_ID)) return null;
   return (
     <Card aria-label={t("console.apps.card.label")} className="mb-4" data-testid="get-apps-card">
       <Card.Header className="flex-row items-start justify-between gap-2">

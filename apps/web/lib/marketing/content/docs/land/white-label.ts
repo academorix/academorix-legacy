@@ -247,7 +247,7 @@ const WHITE_LABEL: PageDoc = {
             width: 1600,
             height: 961,
             theme: "light",
-            url: "app.academorix.com",
+            url: "console.academorix.com",
             bar: "none",
             tray: true,
             flush: ["r", "b"],

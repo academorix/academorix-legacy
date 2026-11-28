@@ -377,6 +377,16 @@ a:is(:hover, :focus-visible) .ld-more svg {
   border-start-start-radius: 0;
 }
 
+/* 6.6 a window inside the kit's browser frame carries no shadow of its own (ACA-1771). A captured window
+   drawn in the frame's screen (`.ld-screen`, kit/frames.tsx BrowserFrame / WindowFrame) is flush with it,
+   and the screen clips (`overflow: hidden`): the window's hairline ring and drop shadow were only ever
+   cut at the screen's edge. The frame outside carries the one edge and the one shadow. `!important`
+   because the generated sheets (live-shots.css, live-shots-box.css, frame-grounds.css after them) reach
+   the window through up to five classes and are never edited by hand (same reason as frame-edge.css). */
+.ld-screen .axl :is(.fr-window, .fr-browser) {
+  box-shadow: none !important;
+}
+
 /* ── 7 · anchors inside a live shot (kit/live-shot-html.ts) ─────────────────────────────────────────
    A shot's anchors are drawn as `<span data-a>` so a card that is one link can hold a screen without
    nesting anchors. These are the rules the console's CSS (live-shots.css, generated) has for `a`, at the

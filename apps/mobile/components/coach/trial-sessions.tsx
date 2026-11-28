@@ -5,6 +5,7 @@ import { Button } from "heroui-native";
 import { Check, X } from "lucide-react-native";
 import { Text, View } from "react-native";
 
+import { Empty } from "@/components/ui/empty";
 import { ERROR_COPY, errorKind } from "@/components/ui/error-kind";
 import { Icon } from "@/components/ui/icon";
 import { Notice } from "@/components/ui/notice";
@@ -101,7 +102,12 @@ function SlotCard({
       {candidates.length ? (
         candidates.map((c) => <CandidateRow key={c.id} c={c} />)
       ) : (
-        <Text className="font-body text-sm text-muted">{t("mobile.coach.today.trialsNone")}</Text>
+        <Empty
+          compact
+          pictogram="athlete"
+          testID="coach.trials.empty"
+          title={t("mobile.coach.today.trialsNone")}
+        />
       )}
     </Card>
   );

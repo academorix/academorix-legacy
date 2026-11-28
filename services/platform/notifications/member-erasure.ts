@@ -21,20 +21,26 @@ import { getOrm } from "./orm";
  *   DELETED  their push device tokens (`push_devices`: Expo tokens and browser subscriptions),
  *            the read-model copy of their marketing consents (`marketing_consents`; the ledger of
  *            decisions is marketing's own append-only record and stays);
- *            the per-number contact rows of the numbers they were texted at (`sms_contacts`
- *            after a START; `whatsapp_contacts`: the 24-hour window), found through their
- *            deliveries' `to_hash` and their `contact_members` links (a WhatsApp send that fell
- *            back to email, a test send to themself) before both go, on either channel, unless
- *            the row carries a STOP or the hash is also another member's (their delivery or
- *            link) in that academy: a shared number's window belongs to that member as well;
+ *            the per-number contact rows of the numbers they were texted at (`sms_contacts`;
+ *            `whatsapp_contacts`: the 24-hour window), found through their deliveries' `to_hash`
+ *            and their `contact_members` links (a WhatsApp send that fell back to email, a test
+ *            send to themself) before both go, on either channel, unless the hash is also another
+ *            member's (their delivery or link) in that academy (a shared number's row belongs to
+ *            that member as well) or the row carries a STOP that is not on the suppression list;
+ *            a STOP row that is listed goes too: the list holds the STOP (ACA-2203);
  *            their `contact_members` links;
- *   KEPT     every STOP (`opted_out_at` set, SMS or WhatsApp) and every email suppression
- *            (`email_suppressions.to_hash`, a hard bounce or complaint): a suppression is the
- *            record that the number or address must not be messaged, a number can be shared with
- *            a member the delivery log doesn't show, and dropping it would message someone who
- *            said STOP (ACA-1681). Whether erasure may ever drop one waits for the privacy
- *            ruling (ACA-2203); and the inbox and the delivery log rows (titles may name a child;
- *            the delivery log is the academy's record): reported for a decision, not changed here;
+ *   KEPT     the suppression list (`text_suppressions`, ACA-2203): per academy and channel, an
+ *            HMAC of the number and the opt-out time, with no member link, so it is not the
+ *            member's data to find and it is never changed by an erasure; only a START from the
+ *            number removes an entry. A STOP recorded before the list existed (not listed: its
+ *            number was never kept, so no HMAC can be made) stays on its contact row with its
+ *            WhatsApp window cleared (`stopWindowsCleared`), until START; a number can be shared
+ *            with a member the delivery log doesn't show, and dropping a STOP would message
+ *            someone who said STOP (ACA-1681). Every email suppression
+ *            (`email_suppressions.to_hash`, a hard bounce or complaint) stays: it is the record
+ *            that the address must not be emailed. And the inbox and the delivery log rows
+ *            (titles may name a child; the delivery log is the academy's record): reported for a
+ *            decision, not changed here;
  *   CLEARED  on their deliveries, the SHA-256 of the number or address a message went to
  *            (`to_hash`) and the provider's message id (`provider_ref`, outside the inbox; it
  *            finds the number or address at the provider) — the delivery rows themselves stay.
@@ -53,6 +59,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
   consents: number;
   smsContacts: number;
   whatsappContacts: number;
+  stopWindowsCleared: number;
   contactLinks: number;
 }> {
   const out = {
@@ -63,6 +70,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
     consents: 0,
     smsContacts: 0,
     whatsappContacts: 0,
+    stopWindowsCleared: 0,
     contactLinks: 0,
   };
   if (msg.version !== 1) return out;
@@ -107,11 +115,8 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
           `DELETE FROM marketing_consents WHERE tenant_id = ?::uuid AND user_id = ?::uuid`,
         );
         // Before the hashes and links go: they are the only way from the member to these rows.
-        const contacts = (table: "sms_contacts" | "whatsapp_contacts") =>
-          n(
-            `DELETE FROM ${table} c
-              WHERE c.tenant_id = ?::uuid
-                AND c.opted_out_at IS NULL
+        // The member's own numbers, not shared with another member in this academy.
+        const mine = `c.tenant_id = ?::uuid
                 AND c.to_hash IN (
                   SELECT d.to_hash FROM deliveries d
                    WHERE d.tenant_id = c.tenant_id AND d.recipient_user_id = ?::uuid
@@ -126,9 +131,22 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
                 AND NOT EXISTS (
                   SELECT 1 FROM contact_members o
                    WHERE o.tenant_id = c.tenant_id AND o.to_hash = c.to_hash
-                     AND o.user_id <> ?::uuid)`,
+                     AND o.user_id <> ?::uuid)`;
+        // A STOP row goes only when the STOP is on the suppression list (ACA-2203).
+        const contacts = (table: "sms_contacts" | "whatsapp_contacts") =>
+          n(
+            `DELETE FROM ${table} c
+              WHERE (c.opted_out_at IS NULL OR c.suppression_listed) AND ${mine}`,
             [t, u, u, u, u],
           );
+        // An unlisted STOP (recorded before the list) stays; its window is the member's activity.
+        const stopWindowsCleared = await n(
+          `UPDATE whatsapp_contacts c SET last_inbound_at = NULL, last_outbound_at = NULL
+            WHERE c.opted_out_at IS NOT NULL AND NOT c.suppression_listed
+              AND (c.last_inbound_at IS NOT NULL OR c.last_outbound_at IS NOT NULL)
+              AND ${mine}`,
+          [t, u, u, u, u],
+        );
         const smsContacts = await contacts("sms_contacts");
         const whatsappContacts = await contacts("whatsapp_contacts");
         const contactLinks = await n(
@@ -160,6 +178,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
         out.cancelled += cancelled;
         out.smsContacts += smsContacts;
         out.whatsappContacts += whatsappContacts;
+        out.stopWindowsCleared += stopWindowsCleared;
         out.contactLinks += contactLinks;
         out.hashes += hashes;
         out.providerRefs += providerRefs;
@@ -171,6 +190,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
           providerRefs +
           smsContacts +
           whatsappContacts +
+          stopWindowsCleared +
           contactLinks;
         if (changed > 0)
           await recordSystemAudit(tenantID, "Account erasure", {
@@ -183,6 +203,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
               { field: "deliveryHashesCleared", after: hashes, class: "internal" },
               { field: "smsContactsDeleted", after: smsContacts, class: "internal" },
               { field: "whatsappContactsDeleted", after: whatsappContacts, class: "internal" },
+              { field: "stopWindowsCleared", after: stopWindowsCleared, class: "internal" },
               { field: "deliveryProviderRefsCleared", after: providerRefs, class: "internal" },
               { field: "deliveriesCancelled", after: cancelled, class: "internal" },
               { field: "contactLinksDeleted", after: contactLinks, class: "internal" },

@@ -62,9 +62,13 @@ export interface TrialistVideo {
     blurredTracks: number;
     /** When these clips and stats are deleted (the trial's retention). */
     purgeAt: Iso;
+    /** Server-set: cut by the demo engine or from a sample session. */
+    sample: boolean;
   } | null;
   stats: readonly TrialVideoStat[];
   clips: readonly TrialClipView[];
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface TrialVideoTrack {
@@ -89,6 +93,8 @@ export interface TrialVideoSession {
   credits: number;
   errorCode: string | null;
   createdAt: Iso;
+  /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
+  sample: boolean;
 }
 
 export interface TrialVideoSlot {

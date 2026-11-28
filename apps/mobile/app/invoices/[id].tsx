@@ -1,11 +1,11 @@
-import { useFamily, useInvoice } from "@academorix/api/react";
+import { useFamily, useInvoice, useLoadedMemberConfig } from "@academorix/api/react";
 import type { Id } from "@academorix/domain";
 import { formatMoney } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
 import { Button } from "heroui-native";
 import { Wallet } from "lucide-react-native";
 import { Fragment } from "react";
-import { Text, View } from "react-native";
+import { ActivityIndicator, Text, View } from "react-native";
 
 import { InvoicePdfButton } from "@/components/commerce/invoice-pdf-button";
 import { PayLinkButton } from "@/components/commerce/pay-link-button";
@@ -50,6 +50,8 @@ export default function InvoiceDetail() {
   const cards = useCardPayments();
   const cardsReady = cards.state === "ready";
   const payInBrowser = !cardsReady && cards.academyTakesCards;
+  // The academy's Payment Config not loaded yet: how to pay is unknown, never "pay directly" (ACA-676).
+  const cardsUnknown = useLoadedMemberConfig() === undefined && !cardsReady;
 
   return (
     <>
@@ -213,6 +215,19 @@ export default function InvoiceDetail() {
                             {t("mobile.invoice.pay", { amount: formatMoney(inv.amountDue) })}
                           </Button.Label>
                         </Button>
+                      ) : cardsUnknown ? (
+                        <View
+                          testID="invoice.checkingCards"
+                          className="flex-row items-center gap-2 px-1"
+                          accessible
+                          accessibilityRole="progressbar"
+                          accessibilityLabel={t("mobile.pay.split.checkingCards")}
+                        >
+                          <ActivityIndicator />
+                          <Text className="font-body text-sm text-muted">
+                            {t("mobile.pay.split.checkingCards")}
+                          </Text>
+                        </View>
                       ) : payInBrowser ? (
                         <PayLinkButton
                           amount={inv.amountDue}

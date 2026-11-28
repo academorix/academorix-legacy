@@ -1,4 +1,5 @@
 import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
 import {
@@ -13,6 +14,7 @@ import {
   offerSentence,
   policySentences,
   priceChange,
+  usedInFreezeYear,
   type DiscountLike,
   type PolicyLike,
 } from "./finance-r163-model";
@@ -64,6 +66,27 @@ describe("freezeIssues", () => {
   });
   it("says nothing without rules", () => {
     assert.deepEqual(freezeIssues(null, { from: "a", until: "b", today }), []);
+  });
+  it("counts the days already used this year against the yearly limit (ACA-671)", () => {
+    // 11 days fits the 60-day year on its own; with 55 used, 5 are left.
+    const pick = { from: "2026-11-25", until: "2026-12-05", today };
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 55 }), [
+      { key: "console.finance.r163.freeze.issue.yearLeft", params: { left: 5, days: 60 } },
+    ]);
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 49 }), []);
+    // More used than allowed: nothing left, never a negative number.
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 70 })[0]?.params, {
+      left: 0,
+      days: 60,
+    });
+  });
+  it("only uses the days counted for the year the freeze starts in", () => {
+    const pick = { from: "2027-01-10", until: "2027-01-20", today };
+    assert.deepEqual(freezeIssues(rules, pick, { year: 2026, days: 55 }), []);
+    assert.equal(usedInFreezeYear("2027-01-10", { year: 2026, days: 55 }), null);
+    assert.equal(usedInFreezeYear("2026-12-10", { year: 2026, days: 55 }), 55);
+    assert.equal(usedInFreezeYear("2026-12-10", null), null);
+    assert.equal(usedInFreezeYear("", { year: 2026, days: 1 }), null);
   });
 });
 
@@ -118,10 +141,39 @@ describe("policySentences", () => {
     assert.equal(s[1]?.key, "console.finance.r163.policy.late.forfeit");
     assert.equal(s[5]?.key, "console.finance.r163.policy.academy.make_up");
   });
-  it("says a pay-as-you-go payment always comes back on an academy cancellation (CN-22a)", () => {
+  it("says what an academy cancel does to pay-as-you-go money once, whatever the option (CN-22a)", () => {
     for (const academyCancel of ["release", "make_up", "refund"] as const) {
       const s = policySentences({ ...policy, academyCancel });
       assert.equal(s[6]?.key, "console.finance.r163.policy.academy.payg");
+      assert.equal(s.filter((l) => l.key === "console.finance.r163.policy.academy.payg").length, 1);
+    }
+  });
+  it("never claims more than the server does: no 'always', the wallet named (ACA-1102)", () => {
+    // settlePaygOnCancel: only a booking still live; paid money to the wallet, an unpaid invoice
+    // cancelled; a ZATCA invoice's open balance is a finance alert staff settle.
+    const en = JSON.parse(
+      readFileSync(
+        new URL("../../../../../../packages/figentra/i18n/locales/en.json", import.meta.url),
+        "utf8",
+      ),
+    ) as Record<string, string>;
+    for (const k of [
+      "console.finance.r163.policy.academy.payg",
+      "console.policies.field.academyCancelHint",
+    ]) {
+      assert.doesNotMatch(en[k] ?? "", /always/i, k);
+      assert.match(en[k] ?? "", /wallet/, k);
+      assert.match(en[k] ?? "", /still live/, k);
+    }
+    assert.match(en["console.policies.field.academyCancelHint"] ?? "", /ZATCA/);
+    for (const lang of ["ar", "ru"]) {
+      const c = JSON.parse(
+        readFileSync(
+          new URL(`../../../../../../packages/figentra/i18n/locales/${lang}.json`, import.meta.url),
+          "utf8",
+        ),
+      ) as Record<string, string>;
+      assert.ok(c["console.policies.field.academyCancelHint"]?.trim(), lang);
     }
   });
   it("treats a zero window as cancel any time", () => {

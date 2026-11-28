@@ -35,3 +35,40 @@ test("the journey's duration is read in the completion handler", () => {
     ),
   );
 });
+
+// ACA-1007: the console's auth files keep their session, token and redirect logic as it was; the
+// React lint exceptions there name their reason, and the logic they guard is pinned here.
+test("the auth files' lint exceptions name their reason and leave the logic as it was", () => {
+  const auth = [
+    "components/dashboard/refine/refine-provider.tsx",
+    "components/auth/auth-frame.tsx",
+    "components/auth/google-one-tap.ts",
+    "components/signup/turnstile-field.tsx",
+    "routes/auth-status.tsx",
+    "routes/me-security.tsx",
+  ];
+  for (const file of auth) {
+    const found = [...read(file).matchAll(/oxlint-disable(?:-next-line)? ([^\n*]+)/g)];
+    assert.ok(found.length > 0, file);
+    for (const m of found) assert.match(m[1], / -- \S.+logic left as it is\)/, `${file}: ${m[1]}`);
+  }
+
+  const refine = read("components/dashboard/refine/refine-provider.tsx");
+  // The providers are made once per client and read the live session through the ref.
+  assert.match(refine, /\n\s+live\.current = session;\n/);
+  assert.match(refine, /auth: createAuthProvider\(\(\) => live\.current\),/);
+  assert.match(refine, /access: createAccessControlProvider\(\(\) => live\.current\.me\),/);
+  assert.match(refine, /\n\s+\[api\],\n\s+\);/);
+  // A role change still drops the cached can() answers.
+  assert.match(refine, /\n\s+\}, \[qc, role\]\);/);
+
+  assert.match(read("components/auth/google-one-tap.ts"), /\n\s+cb\.current = onCredential;\n/);
+  assert.match(
+    read("routes/auth-status.tsx"),
+    /if \(safeNext\(back\) !== back\) return setFailed\(true\);/,
+  );
+  assert.match(
+    read("components/signup/turnstile-field.tsx"),
+    /\}, \[mode, action, locale, attempt\]\);/,
+  );
+});

@@ -191,6 +191,34 @@ describe("Sidekick packs (billing.packs.sidekick + ai.credits.tokenPriced)", () 
       await tenancy.consumeAiTopUp({ count: 10, tokenPriced: true }, { authData: S.coach }),
     ).toEqual({ consumed: true, spent: 10 });
   });
+
+  it("a Sidekick pack on Stripe is granted only by the signed webhook for a PAID session, once (day 1)", async () => {
+    const K = await academy("apsk");
+    await flag(K.tenantId, "ai.credits.tokenPriced", true);
+    await flag(K.tenantId, "billing.packs.sidekick", true);
+    const left = async () =>
+      (await tenancy.aiTopUpBalance({ tokenPriced: true }, { authData: K.owner })).remaining;
+    const session = {
+      id: `cs_test_${randomBytes(8).toString("hex")}`,
+      customer: await customerOf(K.tenantId),
+      payment_status: "unpaid",
+      amount_total: 16_900,
+      currency: "aed",
+      metadata: { tenant_id: K.tenantId, kind: "ai_top_up", pack: "sidekick_2000" },
+    };
+    // Checkout finished but not paid (a delayed method): nothing is granted.
+    expect(await sessionEvent(session)).toMatchObject({ status: 200, outcome: "ignored" });
+    expect(await left()).toBe(0);
+    // Paid: granted once; Stripe's retry of the same session grants nothing more.
+    const paid = { ...session, payment_status: "paid" };
+    expect(await sessionEvent(paid)).toMatchObject({ status: 200, outcome: "applied" });
+    expect(await sessionEvent(paid)).toMatchObject({ status: 200, outcome: "ignored" });
+    expect(await left()).toBe(2_000);
+    // A bad signature is refused before anything is read.
+    const body = JSON.stringify({ id: "evt_x", type: "checkout.session.completed", data: {} });
+    expect(await handleBillingWebhook(body, "t=1,v1=bad", SECRET)).toMatchObject({ status: 400 });
+    expect(await left()).toBe(2_000);
+  });
 });
 
 describe("token pricing switched off again after a conversion (a pilot rolled back)", () => {

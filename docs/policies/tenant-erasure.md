@@ -9,11 +9,47 @@ An academy (tenant) is the isolation boundary. Closing it removes its data in a 
 | Initiator | Requirement |
 | --- | --- |
 | Academy owner | `settings.ownership.transfer` (owner only), a fresh second factor (proved in the last 10 minutes: a sign-in with TOTP, a backup code or a passkey, or `POST /identity/me/step-up` with an authenticator or backup code; `services/lib/step-up.ts`), and the academy name typed exactly. The code emailed to the member's own address (`POST /identity/me/step-up/code`, board EditorStepUp) is NOT accepted for closing the academy (recorded 17 Nov 2026, check finding): it confirms only the site editor's steps (take the site offline, back to the classic site, revoke a widget key). Closing needs a factor from an authenticator app, a backup code or a passkey; a member with none is refused with `step_up_authenticator_required` ("turn on an authenticator app or a passkey first"). An operator never confirms by email either. No ownership-transfer endpoint exists yet: when one is built it must call `requireFreshStrongSecondFactor` as closing does. |
-| Platform operator | On the support roster with the `support` capability, a fresh second factor, a written reason and the academy name typed exactly (`POST /support/operator/tenants/:id/erasure`, `services/platform/support/erasure-ops.ts`); written to the operator trail and audited as `tenant.closure_requested`. `GET` on the same path shows the state, the dates and which services have reported. |
+| Platform operator | On the support roster with the `support` capability, a fresh second factor, a written reason and the academy name typed exactly (`POST /support/operator/tenants/:id/erasure`, `services/platform/support/erasure-ops.ts`); written to the operator trail and audited as `tenant.closure_requested`. `GET` on the same path shows the state, the dates and which services have reported. An operator-started closure can be taken back by an operator only before `erase_after` (`POST …/erasure/cancel`: the `support` capability, a fresh second factor and a reason; on the trail and audited as `tenant.closure_cancelled`; after `erase_after`, or for the owner's own closure, `failed_precondition`). Once the academy is `erased`, `GET …/erasure/confirmation` gives the operator a five-minute link to the certificate of erasure below, the written deletion confirmation an academy may ask for (on the trail as `erasure_certificate.downloaded`). The Ops screen is `/tenants/:id/erasure` (ACA-2110). |
 
 ### Exit at the end of an agreement (pilot agreement v1.3 clause 9.3, ACA-2110)
 
 When an academy's agreement ends and it does not continue, the operator starts erasure with `endedAt`, the day the agreement ended. Clause 9.3 promises deletion, backups included, within 90 days of that day. Tenancy then brings `erase_after` forward to at most 60 days after `endedAt` (`exitEraseAfter`), leaving 30 days for every service's run and for backups to roll off (14-day point-in-time recovery), never later than the usual 30-day grace and never sooner than one day from the request (the owner can still cancel a mistaken one). The answer shows the 90-day deadline. Files' objects (private and public buckets, derived variants, video-job outputs) are removed first by `services/platform/files/erasure.ts`, as for any erasure.
+
+### After a trial expires (Legal v2.2 T09 and T11)
+
+The approved Legal & Compliance Framework v2.2 sets the end of service after termination or trial
+expiry: days 1–30 restricted read-only access and export; days 31–90 restricted archive; active data
+deleted by the end of day 90; an earlier deletion request honoured; restored backups respect the
+deletion. For an expired trial the trial sweep runs it (`@academorix/domain` end-of-service.ts,
+`services/platform/tenancy/plans.ts` `trialSweep`), from the day an operator sets
+`legal.endOfService.from` (the v2.2 effective date; empty by default, and nothing is deleted while
+it is): an academy whose trial ended earlier counts from that day.
+
+| When (from the trial's end) | What happens |
+| --- | --- |
+| −7 days, −1 day | Notice: the trial ends in N days; no charge without a chosen plan |
+| Day 0 | Plan written `read_only` (never a paid plan); notice: read-only, export until day 30, deletion date |
+| Day 30 | Archived: a `trial_expiry` closure (`closing`, read-only, not cancellable; choosing a plan restores it); notice |
+| Days 60, 83, 89 | Notice: the data is deleted on the date, N days left |
+| End of day 90 less 12 h | `erase_after`: the erasure sweep starts erasure below; done inside day 90 |
+| Completion | The certificate of erasure is mailed to the owner recorded at closing |
+
+The owner closing an archived academy (Settings → Close academy) is an earlier deletion request:
+`erase_after` moves to a day later. An owner's own closure of a live academy keeps the 30-day grace
+below (export stays available, then erasure: an earlier deletion than day 90, at the owner's
+request); an operator's exit closure keeps the clause 9.3 deadline.
+
+### Restored backups (T09)
+
+When `due` is published, tenancy first writes a tombstone for the academy to the private
+`care-files` bucket, outside every academy's prefix (`erasure-tombstones/<tenant uuid>.json`: the
+tenant id, the closing and erasure-start times, the source; no name or person;
+`services/platform/files/erasure-tombstones.ts`). A database restored from a backup taken before
+the erasure does not roll it back. The daily `tenancy-erasure-tombstone-sweep` compares each
+tombstone with the academy's row: a row that is live again goes straight back to `erasing`, `due`
+is published again under its own key and every service erases what the restore brought back
+(audited `tenant.erasure_replayed`). A tombstone is removed 120 days after the academy was erased,
+when no backup older than the erasure can remain (`services/lib/erasure-tombstones.ts`).
 
 ## Lifecycle
 

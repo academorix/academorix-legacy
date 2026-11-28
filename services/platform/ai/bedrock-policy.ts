@@ -5,18 +5,20 @@
  * decision of 2026-11-12.
  *
  * `BEDROCK_OFFERS` is the allow-list: each entry is one model in one Region, with the area that
- * Region belongs to (EU, US or the UAE). A model runs only in a Region where it has an offer, and
- * only while the price table in force prices it there (prices.ts `regional`; prices.test.ts proves
- * every offer is priced). The Region setting (`ai.bedrock.region`) accepts any Region that holds
- * at least one offer, so it widens to EU, US and UAE Regions as offers are added there; a Region
- * we know of but where nothing is offered is refused.
+ * Region belongs to (EU, US or the UAE). It lives in @academorix/api (bedrock-offers.ts), the ONE
+ * source the operator flags' formats are derived from too (`ai.bedrock.region` enum,
+ * `BEDROCK_MODEL_ID` pattern), so the door and the server can never disagree. A model runs only in
+ * a Region where it has an offer, and only while the price table in force prices it there
+ * (prices.ts `regional`; prices.test.ts proves every offer is priced). The Region setting
+ * (`ai.bedrock.region`) accepts any Region that holds at least one offer; a Region we know of but
+ * where nothing is offered is refused.
  *
- * Today's offers: Z.ai GLM-5 (`zai.glm-5`) In-Region in eu-north-1 (Stockholm), its only Region on
- * both endpoints (no geo or global inference profile; the AWS model card,
- * https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html, read
- * 2026-11-12). Adding an offer means: confirm the model is In-Region there in the AWS model card,
- * add its regional price to a NEW price table, add the entry below, and widen the capability
- * matrix (provider-features.ts) only on purpose.
+ * Today's offers: Z.ai GLM-5 (`zai.glm-5`) In-Region in eu-north-1 (the default), us-east-1,
+ * us-east-2 and us-west-2 (AWS model card and AWS Price List read 2026-11-27; see
+ * bedrock-offers.ts). Adding an offer means: confirm the model is In-Region there in the AWS model
+ * card and priced in the AWS Price List, add its regional price to a NEW price table, add the
+ * entry in bedrock-offers.ts, and widen the capability matrix (provider-features.ts) only on
+ * purpose.
  *
  * The operator flags `ai.bedrock.model`, `ai.bedrock.smallModel` and `ai.bedrock.region` stay
  * readable per call, but only allowed values pass: an empty value means the default (GLM-5 in
@@ -24,44 +26,27 @@
  * is contacted), never silently replaced. Pure.
  */
 
-/** Where a Bedrock Region is: the areas an academy's data may be processed in. */
-export const BEDROCK_AREAS = ["eu", "us", "uae"] as const;
-export type BedrockArea = (typeof BEDROCK_AREAS)[number];
+import {
+  BEDROCK_MODEL,
+  BEDROCK_MODELS,
+  BEDROCK_OFFERS,
+  BEDROCK_REGION,
+  BEDROCK_REGION_AREA,
+  BEDROCK_REGIONS,
+  type BedrockArea,
+} from "@academorix/api";
 
-/** The Regions Academorix may point Bedrock at, by area (an offer is still needed to run there). */
-export const BEDROCK_REGION_AREA: Readonly<Record<string, BedrockArea>> = {
-  "eu-north-1": "eu",
-  "eu-central-1": "eu",
-  "eu-west-1": "eu",
-  "eu-west-3": "eu",
-  "us-east-1": "us",
-  "us-east-2": "us",
-  "us-west-2": "us",
-  "me-central-1": "uae",
-};
-
-export interface BedrockOffer {
-  /** The Bedrock model id, exactly as the Mantle endpoint takes it. */
-  model: string;
-  /** The Region the request is sent to and processed in (In-Region only, no profiles). */
-  region: string;
-}
-
-/** The allow-list: one entry per model per Region. */
-export const BEDROCK_OFFERS: readonly BedrockOffer[] = [
-  { model: "zai.glm-5", region: "eu-north-1" },
-];
-
-/** The default model and Region (what an empty flag means). */
-export const BEDROCK_MODEL = "zai.glm-5";
-export const BEDROCK_REGION = "eu-north-1";
-
-/** Every model with at least one offer. */
-export const BEDROCK_MODELS: readonly string[] = [...new Set(BEDROCK_OFFERS.map((o) => o.model))];
-/** Every Region with at least one offer (and a known area). */
-export const BEDROCK_REGIONS: readonly string[] = [
-  ...new Set(BEDROCK_OFFERS.map((o) => o.region).filter((r) => r in BEDROCK_REGION_AREA)),
-];
+export {
+  BEDROCK_AREAS,
+  BEDROCK_MODEL,
+  BEDROCK_MODELS,
+  BEDROCK_OFFERS,
+  BEDROCK_REGION,
+  BEDROCK_REGION_AREA,
+  BEDROCK_REGIONS,
+  type BedrockArea,
+  type BedrockOffer,
+} from "@academorix/api";
 
 /** The area a Region is in, or null when it is not one Academorix may use. */
 export const bedrockAreaOf = (region: string): BedrockArea | null =>

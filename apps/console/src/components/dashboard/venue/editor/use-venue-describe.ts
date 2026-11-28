@@ -76,7 +76,7 @@ export function useVenueDescribe(
     setApplied(true);
     onApplied();
     notify.success(t("console.venueEditor.describe.applied"), {
-      action: { label: t("console.venueEditor.undo"), onPress: undo },
+      undo: { label: t("console.venueEditor.describe.undoA11y"), onUndo: undo },
     });
   }, [result, model, commit, onApplied, undo, t]);
 

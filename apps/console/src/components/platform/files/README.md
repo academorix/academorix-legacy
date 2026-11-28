@@ -58,6 +58,17 @@ file can still be `scanning` when the form is saved. The owning service accepts 
 can't be downloaded until it is clean. All strings are `files.*` keys (en / ar / ru). The
 layout uses logical properties only, and the file names are wrapped in `<bdi>`.
 
+## `<MediaPicker>` (ACA-893)
+
+Every `<FileDropzone>` also renders the shared **`<MediaPicker>`** (`media-picker.tsx`). It shows
+a "Choose from the media library" button only where the slot may take a library photo
+(`MEDIA_USE_TARGETS`: `community_media`, `activity_attachment`), only when the slot accepts
+WebP, and only for members with `media.manage` (owners and admins). Picking a photo calls
+`useCopyLibraryMedia`: the server re-checks the owner service's consent, copies the photo's
+EXIF-free WebP into a new file of the slot's purpose and hands back a clean `FileRef`, which the
+dropzone keeps like an upload. The library page itself is `/communication/media`
+(`dashboard/media/media-library-view.tsx`). Never build another library picker.
+
 ## `useFileUpload({ purpose })`
 
 For custom UIs. It returns `{ purpose, limits, upload(file, { onProgress, signal, idempotencyKey }),

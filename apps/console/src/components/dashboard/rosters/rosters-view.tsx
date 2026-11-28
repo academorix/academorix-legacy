@@ -44,6 +44,7 @@ import { ToneChip, type ChipTone } from "../tone-chip";
 import { ErrorNote } from "../ui";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { FillMeter } from "@/components/platform/fill-meter";
+import { SelectedMark } from "@/components/platform/selected-mark";
 
 /*
  * /teams/rosters — the roster of every team the caller can see, per season: players with shirt
@@ -415,7 +416,7 @@ function TeamStrip({
               aria-pressed={on}
               className={clsx(
                 "flex min-h-11 w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
-                on ? "border-accent" : "border-separator",
+                on ? "border-(--lit-edge) aria-pressed:bg-accent-soft" : "border-separator",
               )}
               type="button"
               onClick={() => onSelect(on ? null : t.teamId)}
@@ -427,8 +428,11 @@ function TeamStrip({
                     {t.branchName} · {tr(LEVEL_KEY[t.level])}
                   </span>
                 </span>
-                <span className="type-data shrink-0 type-data tabular-nums">
-                  {t.players.length}/{t.capacity}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="type-data tabular-nums">
+                    {t.players.length}/{t.capacity}
+                  </span>
+                  <SelectedMark shown={on} />
                 </span>
               </span>
               <FillMeter

@@ -38,26 +38,6 @@
       "purpose": "Chooses the extraction engine: reads the documents.ocr.textract residency flag from the flag store and the two Textract secrets, and builds an engine only when the flag is on and both secrets are set."
     },
     {
-      "from": "scans.ts",
-      "to": "src/modules/ocr/services/ocr-job-handlers.service.ts",
-      "purpose": "Holds the ORM helpers that load a job, list its fields and build the wire shape, plus the handler bodies the generated getJob, editField and discardJob endpoints call."
-    },
-    {
-      "from": "submit.ts",
-      "to": "src/modules/ocr/actions/submit-job.action.ts",
-      "purpose": "Hand-written POST /ocr/jobs endpoint: residency gate, file check through platform/files inside the replay, job row, queue event and audit line."
-    },
-    {
-      "from": "review.ts",
-      "to": "src/modules/ocr/actions/review-job.action.ts",
-      "purpose": "Hand-written confirmJob and retryJob endpoints, each publishing its event between the commit and the audit line."
-    },
-    {
-      "from": "internal.ts",
-      "to": "src/modules/ocr/actions/confirmed-fields.action.ts",
-      "purpose": "Internal POST /internal/ocr/jobs/confirmed endpoint that hands a confirmed job's field values to the owning service, never a draft."
-    },
-    {
       "from": "retention.ts",
       "to": "src/modules/ocr/actions/ocr-sweep.action.ts",
       "purpose": "Daily sweep: expires reviews left open past their window and deletes extracted values past retention, in one cross-academy transaction each, behind the internal /internal/ocr/sweep endpoint."
@@ -88,9 +68,20 @@
       "purpose": "End to end checks of submitting, extracting, reviewing, confirming, discarding, retrying and sweeping jobs, including tenant isolation and the residency gate."
     },
     {
-      "from": "order.test.ts",
-      "to": "src/__tests__/order.test.ts",
-      "purpose": "Pins the order of checks, replay, events and audit lines in every ocr write endpoint."
+      "from": "endpoints.ts",
+      "to": "src/modules/ocr/actions/endpoints.action.ts"
+    },
+    {
+      "from": "queries/get-job.query.ts",
+      "to": "src/modules/ocr/queries/get-job.query.ts"
+    },
+    {
+      "from": "retention-window.ts",
+      "to": "src/modules/ocr/services/retention-window.service.ts"
+    },
+    {
+      "from": "declaration-order.test.ts",
+      "to": "src/__tests__/declaration-order.test.ts"
     }
   ],
   "keep": [
@@ -107,5 +98,17 @@
     "migrations/1_ocr.up.sql"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["wire.ts"]
+  "keptAtRootForTheClient": ["wire.ts"],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "endpoints.ts -> src/modules/ocr/actions/endpoints.action.ts",
+      "queries/get-job.query.ts -> src/modules/ocr/queries/get-job.query.ts",
+      "retention-window.ts -> src/modules/ocr/services/retention-window.service.ts",
+      "declaration-order.test.ts -> src/__tests__/declaration-order.test.ts"
+    ],
+    "dropped": ["scans.ts", "submit.ts", "review.ts", "internal.ts", "order.test.ts"]
+  }
 }

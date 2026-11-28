@@ -81,11 +81,13 @@ export function loadTurnstile(timeoutMs = 15_000): Promise<TurnstileApi> {
       reject(new Error("turnstile script unavailable"));
     };
     const timer = window.setTimeout(fail, timeoutMs);
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one load handler on a script element this function made
     script.onload = () => {
       window.clearTimeout(timer);
       if (window.turnstile) resolve(window.turnstile);
       else fail();
     };
+    // oxlint-disable-next-line unicorn/prefer-add-event-listener -- one error handler on a script element this function made
     script.onerror = () => {
       window.clearTimeout(timer);
       fail();

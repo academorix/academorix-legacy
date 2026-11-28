@@ -4,7 +4,13 @@ import { fileURLToPath, URL } from "node:url";
 
 import tailwindcss from "@tailwindcss/vite";
 import react from "@vitejs/plugin-react";
-import { defaultClientConditions, defineConfig, loadEnv, type Plugin } from "vite";
+import {
+  defaultClientConditions,
+  defineConfig,
+  loadEnv,
+  transformWithOxc,
+  type Plugin,
+} from "vite";
 import { VitePWA } from "vite-plugin-pwa";
 
 import {
@@ -25,8 +31,15 @@ import {
   withoutDeferred,
   type DeferredNamespace,
 } from "./build/catalog-prune.ts";
+import { bundleMeta } from "./build/bundle-meta.ts";
 import { devToolsBuild, withoutDevTools } from "./build/dev-tools.ts";
 import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
+import { heroUiProCss } from "./build/heroui-pro-css.ts";
+import {
+  isMaplibreSource,
+  MAPLIBRE_WORKER_CHUNK,
+  maplibreBundleProblems,
+} from "./build/maplibre-core.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
 
 /*
@@ -35,7 +48,7 @@ import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts"
  */
 /**
  * The shared catalogues (en and the fourteen translations) without the mobile and operator strings console code can't
- * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and en loads with the first page.
+ * reach (`build/catalog-prune.mjs`): ~20% of every catalogue, and every member loads en.
  */
 const CATALOG_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${LANGUAGE_ALT})\\.json$`);
 const TRANSLATION_FILE = new RegExp(`[\\\\/]i18n[\\\\/]locales[\\\\/](${TRANSLATED_ALT})\\.json$`);
@@ -102,7 +115,7 @@ function consoleCatalogs(devTools: boolean): Plugin {
 /**
  * The translated catalogues as values in the English key order (build only; `build/catalog-index.ts`):
  * the keys were over a third of each file (~110 KiB gzip apiece). An import of `ar.json` /
- * `ru.json` resolves to a module that imports the English catalogue the entry already loaded and
+ * `ru.json` resolves to a module that imports the English catalogue (loaded with every language) and
  * rebuilds the same object the plugins above would have produced. buildEnd checks that the English
  * module really has the keys, in the order, the values were laid out against.
  */
@@ -195,33 +208,86 @@ function ariaLocales(): Plugin {
 
 /**
  * MapLibre's worker as a chunk of the main build (row 57 / bundle total). MapLibre 6 ships ESM
- * only: the map and its worker both import `maplibre-gl-shared.mjs` (~500 KB raw). Built with
- * `?worker&url`, the worker is a separate bundle with its own copy of that shared code (~140 KiB
- * gzip twice). Emitted here as a chunk, it imports the same `maplibre-shared` chunk the map uses
- * (see `output.codeSplitting`), and MapLibre starts it as a module worker. Dev keeps Vite's `?worker&url`.
+ * only, and since 6.13 its dist/ map and worker bundles each carry the whole core (~140 KiB gzip
+ * twice; `maplibre-gl-shared.mjs` is an empty placeholder). The build therefore bundles MapLibre's
+ * sources (the package ships src/ with its codegen committed): `maplibre-gl` resolves to
+ * src/index.ts and the worker chunk is emitted from src/source/worker.ts, so the modules both use
+ * land in shared chunks once, and MapLibre starts the worker as a module worker. The sources are
+ * compiled with MapLibre's own TypeScript settings (`MAPLIBRE_TSCONFIG`), as its dist/ is.
+ * `maplibreBundleProblems` (build/maplibre-core.ts) fails the build if the core is ever emitted
+ * twice again or the worker would load app code. Dev keeps dist/ and Vite's `?worker&url`.
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
   let build = false;
+  let root: string | null = null;
   return {
     name: "academorix:maplibre-worker",
+    // Before Vite's resolver: the bare `maplibre-gl` import must reach the sources, not dist/.
+    enforce: "pre",
     configResolved(c) {
       build = c.command === "build";
     },
-    resolveId(id) {
-      return id === ID ? `\0${ID}` : null;
+    async resolveId(id, importer) {
+      if (id === ID) return `\0${ID}`;
+      if (!build || id !== "maplibre-gl") return null;
+      root ??= await maplibreRoot(this, importer);
+      return join(root, "src", "index.ts");
+    },
+    // MapLibre's classes declare fields their base constructors set (StructArray's views): under
+    // the console's class-field semantics those declarations would reset them to undefined.
+    async transform(code, id) {
+      if (!build || !isMaplibreSource(id)) return null;
+      const out = await transformWithOxc(code, id, {
+        lang: "ts",
+        sourcemap: true,
+        tsconfig: MAPLIBRE_TSCONFIG,
+      });
+      return { code: out.code, map: out.map, moduleType: "js" };
     },
     async load(id) {
       if (id !== `\0${ID}`) return null;
       if (!build)
         return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
-      const worker = await this.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs");
-      if (!worker) throw new Error("maplibre-gl-worker.mjs not found");
-      const ref = this.emitFile({ type: "chunk", id: worker.id, name: "maplibre-gl-worker" });
+      root ??= await maplibreRoot(this);
+      const worker = join(root, "src", "source", "worker.ts");
+      const ref = this.emitFile({ type: "chunk", id: worker, name: MAPLIBRE_WORKER_CHUNK });
       return `export default import.meta.ROLLUP_FILE_URL_${ref};`;
+    },
+    generateBundle(_options, bundle) {
+      const problems = maplibreBundleProblems(bundle);
+      if (problems.length)
+        this.error(
+          `MapLibre core is not emitted once (vite.config.ts maplibreWorker):\n  - ${problems.join("\n  - ")}`,
+        );
     },
   };
 }
+
+/** The maplibre-gl package folder (the one the console's catalog version installs). */
+async function maplibreRoot(
+  ctx: {
+    resolve: (
+      id: string,
+      importer?: string,
+      o?: { skipSelf?: boolean },
+    ) => Promise<{ id: string } | null>;
+  },
+  importer?: string,
+): Promise<string> {
+  const worker = await ctx.resolve("maplibre-gl/dist/maplibre-gl-worker.mjs", importer, {
+    skipSelf: true,
+  });
+  const root = worker?.id.replace(/[\\/]dist[\\/]maplibre-gl-worker\.mjs(?:\?.*)?$/, "");
+  if (!root || root === worker?.id || !existsSync(join(root, "src", "source", "worker.ts")))
+    throw new Error("maplibre-gl sources (src/index.ts, src/source/worker.ts) not found");
+  return root;
+}
+
+/** MapLibre's TypeScript settings for its sources (its repo's tsconfig.json at the installed tag). */
+const MAPLIBRE_TSCONFIG = {
+  compilerOptions: { target: "es2022", useDefineForClassFields: false },
+};
 
 /**
  * staging / production builds need their API origin (`VITE_API_URL`): this file refuses to
@@ -262,8 +328,8 @@ function sharedTailwindVariants(): string | undefined {
  * group of `output.codeSplitting`; it was `manualChunks` until the route sections joined it).
  */
 function vendorChunk(id: string): string | undefined {
-  // The English catalogue (≈1 MB, the fallback for every key) is statically imported by the
-  // entry: its own chunk keeps the entry small; it still loads with the first page.
+  // The English catalogue (≈1 MB, the fallback for every key) loads on demand like every language
+  // (lib/i18n.tsx), and every translation's chunk imports it (indexedCatalogs): one shared chunk.
   if (/[\\/]i18n[\\/]locales[\\/]en\.json$/.test(id)) return "catalog-en";
   if (!id.includes("node_modules")) return undefined;
   // Match on the package path after the LAST node_modules/ — pnpm's store directory
@@ -283,9 +349,8 @@ function vendorChunk(id: string): string | undefined {
   // react-aria imports react-stately, so they share a chunk (else a chunk cycle).
   if (pkg.startsWith("react-aria-components/")) return "aria-components";
   if (/^react-aria\/|^@react-aria\/|^react-stately\/|^@react-stately\//.test(pkg)) return "aria";
-  // MapLibre's shared core: one chunk imported by both the map and its worker (see
-  // maplibreWorker). It must import nothing else, or the worker would load app code.
-  if (pkg.startsWith("maplibre-gl/dist/maplibre-gl-shared")) return "maplibre-shared";
+  // MapLibre gets no named chunk: the bundler's own split puts the modules the map and its worker
+  // share in chunks both import, and nothing else (maplibreWorker, maplibreBundleProblems).
   if (pkg.startsWith("@internationalized/")) return "intl";
   if (/^@refinedev\/|^@tanstack\/|^lodash|^papaparse\/|^pluralize\/|^qs\//.test(pkg))
     return "refine";
@@ -325,6 +390,21 @@ export default defineConfig(({ mode }) => {
       catalogParts(fileURLToPath(new URL("../../packages/figentra/i18n/locales", import.meta.url))),
       // After catalogParts: it reads the English module as catalogParts leaves it.
       indexedCatalogs(devTools),
+      // Which chunks are one language's strings, for ci/scripts/console-bundle-budget.mjs (never deployed).
+      bundleMeta(
+        fileURLToPath(new URL("./node_modules/.cache/console-bundle/chunks.json", import.meta.url)),
+      ),
+      // HeroUI Pro's CSS for the components the console uses only (build/heroui-pro-css.json, generated
+      // and checked by scripts/heroui-pro-css.mjs): `@heroui-pro/react/css` in src/styles.css resolves
+      // to that subset of Pro's compiled sheet. Fails the build when the list is out of date.
+      heroUiProCss({
+        consoleDir: fileURLToPath(new URL(".", import.meta.url)),
+        repoRoot: fileURLToPath(new URL("../..", import.meta.url)),
+        listFile: fileURLToPath(new URL("./build/heroui-pro-css.json", import.meta.url)),
+        outFile: fileURLToPath(
+          new URL("./node_modules/.cache/heroui-pro-css/heroui-pro.css", import.meta.url),
+        ),
+      }),
       tailwindcss(),
       VitePWA({
         registerType: "autoUpdate",
@@ -432,11 +512,22 @@ export default defineConfig(({ mode }) => {
         /\.(png|jpe?g|webp|avif|gif|woff2?)$/i.test(file) ? false : undefined,
       rollupOptions: {
         output: {
-          // Two groups, in order: the vendor chunks above, then the small lazy route modules by
-          // section (build/route-sections.ts). `codeSplitting` replaces `manualChunks`.
+          // Three groups, in order: the vendor chunks above, the shared icons, then the small
+          // lazy route modules by section (build/route-sections.ts). `codeSplitting` replaces
+          // `manualChunks`.
           codeSplitting: {
             groups: [
               { name: (id: string) => vendorChunk(id) ?? null, debugName: "vendor" },
+              // The icons two or more chunks share, in one chunk (27 Nov: 57 files of a few
+              // hundred bytes each became one; the total fell ~42 KiB gzip, the first load ~13).
+              // An icon one chunk uses stays in that chunk. Only icon modules move (no React).
+              {
+                name: "icons",
+                test: /[\\/]node_modules[\\/]@gravity-ui[\\/]icons[\\/]/,
+                minShareCount: 2,
+                includeDependenciesRecursively: false,
+                debugName: "shared-icons",
+              },
               {
                 name: (id: string, ctx: { getModuleInfo: ModuleGraph }) =>
                   sectionChunk(id, (other) => ctx.getModuleInfo(other)),

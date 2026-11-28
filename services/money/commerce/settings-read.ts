@@ -108,6 +108,44 @@ export async function lowUnitsAt(tenantId: string): Promise<number> {
   }
 }
 
+/** Default and range of `commerce.guestPayLinkDays` (also the Registry entry's bounds). */
+export const DEFAULT_GUEST_PAY_LINK_DAYS = 14;
+
+/**
+ * `commerce.guestPayLinkDays`: how many days a guest pay link (an outside hirer with no account) stays valid. A policy
+ * setting, never a constant; a value that is not a whole number from 1 to 90 reads as the default.
+ */
+export async function guestPayLinkDays(tenantId: string): Promise<number> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "commerce." });
+    const v = entries.find((e) => e.key === "commerce.guestPayLinkDays")?.value;
+    return typeof v === "number" && Number.isSafeInteger(v) && v >= 1 && v <= 90
+      ? v
+      : DEFAULT_GUEST_PAY_LINK_DAYS;
+  } catch {
+    return DEFAULT_GUEST_PAY_LINK_DAYS;
+  }
+}
+
+/** Default of `commerce.guestContactRetentionDays`. */
+export const DEFAULT_GUEST_CONTACT_RETENTION_DAYS = 90;
+
+/**
+ * `commerce.guestContactRetentionDays`: how many days a guest invoice's contact address (for the receipt) is kept
+ * after it was written; a value that is not a whole number from 1 to 1095 reads as the default.
+ */
+export async function guestContactRetentionDays(tenantId: string): Promise<number> {
+  try {
+    const { entries } = await settings.tenantValuesInternal({ tenantId, prefix: "commerce." });
+    const v = entries.find((e) => e.key === "commerce.guestContactRetentionDays")?.value;
+    return typeof v === "number" && Number.isSafeInteger(v) && v >= 1 && v <= 1095
+      ? v
+      : DEFAULT_GUEST_CONTACT_RETENTION_DAYS;
+  } catch {
+    return DEFAULT_GUEST_CONTACT_RETENTION_DAYS;
+  }
+}
+
 /** `pricing.sibling.payg` (spec 058 E.35): the sibling discount also prices pay-as-you-go sessions. */
 export async function siblingOnPayg(tenantId: string): Promise<boolean> {
   return (await (await getClient()).value(tenantId, "pricing.sibling.payg")) === true;

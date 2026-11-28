@@ -15,6 +15,8 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 
+import type { AssistantHandoff } from "./handoff-model";
+
 /*
  * The Academorix Assistant's plumbing: one context registry for the console (pages say what
  * they show — `useAssistantContext({ kind: "athlete", recordId, label })`), and the open
@@ -47,6 +49,11 @@ export interface OpenAssistantOptions {
   prompt?: string;
   /** Send the prompt straight away (the chip's own prompt). */
   send?: boolean;
+  /**
+   * A page handed this work over ("Hand to the Assistant", R1-29): the panel names it in its
+   * "Working on" strip and follows the turn it starts until the draft is handed back.
+   */
+  handoff?: AssistantHandoff;
 }
 
 interface AssistantState {

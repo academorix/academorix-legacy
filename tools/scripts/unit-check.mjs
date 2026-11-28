@@ -49,6 +49,12 @@ const SKIP = new Set([
 /** Units another lane owns: listed, never scored. */
 export const OWNED = { "apps/console": "console-revamp" };
 
+/** Units with no modules by decision: a static content app has no feature code to organise. */
+export const NOT_MODULAR = {
+  "apps/pitch":
+    "static content app: the deck is built outside this repo; its one build script is wired into the package scripts, build-decks.sh and the generated pages",
+};
+
 /** Differences from the Stackra shape that are declared on purpose (root AGENTS.md, "Declared differences"). */
 export const DECLARED = [
   [
@@ -270,6 +276,7 @@ export const RULES = [
     id: "src-modules",
     kinds: ["service", "app"],
     run(u, f) {
+      if (NOT_MODULAR[u.key]) return na(NOT_MODULAR[u.key]);
       const mods = new Set(
         f.files.filter((p) => /^src\/modules\/[^/]+\//.test(p)).map((p) => p.split("/")[2]),
       );

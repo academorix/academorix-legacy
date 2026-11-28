@@ -20,7 +20,7 @@ const E = endpointSpecs.medical;
 export const useAddInjuryEntryMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.addInjuryEntry, (api, input: In<"addInjuryEntry">) => api.addInjuryEntry(input), options);
 
-/** `GET /medical/roster` (medical.medicalRoster). Idle while `enabled` is false. */
+/** `GET /medical/roster` (medical.medicalRoster). Never cached (gcTime 0). Idle while `enabled` is false. */
 export const useMedicalRoster = (params?: In<"medicalRoster">, enabled = true) =>
   useEndpointQuery<NonNullable<In<"medicalRoster">>, Out<"medicalRoster">>(E.medicalRoster, params ?? {}, (api, p) => api.medicalRoster(p), { enabled, keepPrevious: true });
 
@@ -32,7 +32,7 @@ export const useRecordClearanceMutation = (options?: EndpointMutationOptions) =>
 export const useRecordInjuryMutation = (options?: EndpointMutationOptions) =>
   useEndpointMutation(E.recordInjury, (api, input: In<"recordInjury">) => api.recordInjury(input), options);
 
-/** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus). Pass null (or undefined) until ready. */
+/** `GET /medical/teams/:teamId/status` (medical.teamMedicalStatus). Never cached (gcTime 0). Pass null (or undefined) until ready. */
 export const useTeamMedicalStatus = (teamId: In<"teamMedicalStatus"> | null | undefined) =>
   useEndpointQuery(E.teamMedicalStatus, { teamId }, (api) => api.teamMedicalStatus(teamId as In<"teamMedicalStatus">), { enabled: teamId != null });
 

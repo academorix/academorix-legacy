@@ -5,6 +5,9 @@ import type {
   CampaignResultsView,
   CampaignSummary,
   ContactImport,
+  InAppCampaigns,
+  InAppResults,
+  MyInAppMessage,
   MarketingAudienceOptions,
   MarketingAudiencePreview,
   MarketingOverview,
@@ -28,7 +31,10 @@ import type {
   CampaignDetailWire,
   CampaignResultsViewWire,
   CampaignSummaryWire,
+  InAppCampaignsWire,
+  InAppResultsWire,
   MyConsentWire,
+  MyInAppMessageWire,
   MyReferralWire,
   OverviewWire,
   PersonConsentViewWire,
@@ -80,6 +86,9 @@ describe("marketing wire types cover the client contract", () => {
       fits<Fits<ReferralPage, ReferralListWire>>(true),
       fits<Fits<MyReferral, MyReferralWire>>(true),
       fits<Fits<ContactImport, ContactImportWire>>(true),
-    ]).toHaveLength(18);
+      fits<Fits<InAppCampaigns, InAppCampaignsWire>>(true),
+      fits<Fits<InAppResults, InAppResultsWire>>(true),
+      fits<Fits<MyInAppMessage, MyInAppMessageWire>>(true),
+    ]).toHaveLength(21);
   });
 });

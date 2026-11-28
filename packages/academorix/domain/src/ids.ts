@@ -349,6 +349,8 @@ export const ID_PREFIX = {
   supportTicket: "stk",
   /** Support: one message in a ticket's thread (member or operator). */
   supportTicketMessage: "stm",
+  /** Support: a file an operator asked for inside a ticket (ACA-949). */
+  supportFileRequest: "sfq",
   // --- website control (Ops > Website) ---
   /** Website: one revision of a promotion (announcement bar, callout, banner). */
   websitePromotion: "wpr",
@@ -369,6 +371,10 @@ export const ID_PREFIX = {
   verificationReview: "vrv",
   /** Verification: a person linked to a business (KYB) case — representative, director, UBO … */
   verificationParty: "vpt",
+  /** Verification: a document an academy sends for a provider, the law or Academorix (ACA-2444). */
+  requirement: "vrq",
+  /** Verification: one submission or reviewer decision on a requirement (append-only). */
+  requirementDecision: "vrd",
   // --- self-service requirements (ACA-2165; services/platform/tenancy) ---
   /** Requirements: one in-app acceptance of the Terms, DPA, privacy notice or founding agreement (append-only). */
   agreementAcceptance: "agc",
@@ -502,6 +508,11 @@ export const ID_PREFIX = {
   workforceLeaveBalance: "wlb",
   /** Workforce: one clock-in or clock-out event (append-only). */
   workforceClockEvent: "wck",
+  // --- Media day: AI studio portraits (services/coaching/mediaday; module flag `mediaday`) ---
+  /** Media day: one portrait job (a reference photo and kit photos in, a portrait file out). */
+  mediadayPortrait: "mdp",
+  /** Media day: one status change of a portrait job (append-only trail). */
+  mediadayPortraitEvent: "mde",
 } as const;
 
 export type IdKind = keyof typeof ID_PREFIX;

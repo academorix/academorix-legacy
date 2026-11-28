@@ -13,7 +13,7 @@
      "name": "community",
      "dir": "services/comms/community",
      "sharedService": true,
-     "actions": 43,
+     "actions": 44,
      "permissions": [
       "community.live",
       "community.moderate",
@@ -107,7 +107,7 @@
      "name": "finance",
      "dir": "services/money/finance",
      "sharedService": true,
-     "actions": 43,
+     "actions": 44,
      "permissions": [
       "expenses.approve",
       "expenses.approve_large",
@@ -160,6 +160,7 @@
       "expenses",
       "finance_settings",
       "financial_idempotency",
+      "job_inputs",
       "known_tenants",
       "ledger_postings",
       "outbox",
@@ -195,7 +196,7 @@
      "name": "wearables",
      "dir": "services/coaching/wearables",
      "sharedService": false,
-     "actions": 19,
+     "actions": 20,
      "permissions": [
       "settings.tenant.view",
       "wearables.connect",

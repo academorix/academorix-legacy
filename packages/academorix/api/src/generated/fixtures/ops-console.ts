@@ -168,6 +168,16 @@ export const operatorTicketFixture: Res<support.ServiceClient, "operatorTicket">
       createdAt: "createdAt",
     },
   ],
+  fileRequests: [
+    {
+      id: "id",
+      messageId: "messageId",
+      status: "open",
+      fileId: null,
+      createdAt: "createdAt",
+      sentAt: null,
+    },
+  ],
 };
 
 /** `GET /support/operator/tickets` (support.operatorTickets) */

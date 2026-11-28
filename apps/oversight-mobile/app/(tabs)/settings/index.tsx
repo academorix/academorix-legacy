@@ -3,30 +3,42 @@ import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Button, ListGroup, useThemeColor, useToast } from "heroui-native";
 import { Globe } from "lucide-react-native";
-import { Text, View } from "react-native";
+import { Alert, Text, View } from "react-native";
 
 import { ForwardChevron } from "@/components/icons";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Screen, SectionLabel } from "@/components/screen";
+import { useSignOutAndForget } from "@/lib/data/provider";
 import { useI18n } from "@/lib/i18n";
 import { LOCALE_INFO } from "@/lib/locales";
 import { MAP_ATTRIBUTION } from "@/lib/map-view";
 
 /*
  * Settings: who is signed in, the language (the one switcher, as a sheet), what the map is drawn
- * from, and signing out. The appearance follows the phone (light and dark).
+ * from, and signing out. The appearance follows the phone (light and dark). Signing out is held
+ * while the outbox holds anything, then deletes everything the phone kept (`lib/data/layer.ts`).
  */
 export default function Settings() {
   const { t, td, text, locale } = useI18n();
   const session = useSession().data;
   const { signOut, isPending } = useSignOut();
+  const signOutAndForget = useSignOutAndForget();
   const router = useRouter();
   const { toast } = useToast();
   const muted = useThemeColor("muted");
 
   const leave = async () => {
     try {
-      await signOut();
+      const result = await signOutAndForget(() => signOut());
+      if (!result.done) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+        Alert.alert(
+          t("oversight.mobile.settings.signOutHeldTitle"),
+          t("oversight.mobile.settings.signOutHeldBody", { count: result.held }),
+          [{ text: t("oversight.mobile.settings.signOutHeldOk") }],
+        );
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       router.replace("/sign-in");
     } catch {

@@ -142,6 +142,8 @@ redelivery deletes zero rows.`,
       { export: "exportTermReview", file: "./term-review" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "runWeeklyDigestsNow", file: "./weekly-digest" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "sweepReportsJobInputs", file: "./job-inputs" },
     ],
   },
 });

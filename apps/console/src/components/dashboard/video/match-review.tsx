@@ -4,6 +4,7 @@ import {
   planVsActual,
   sidePlayers,
   VIDEO_STAGES,
+  VIDEO_MAX_UPLOAD_BYTES,
   VIDEO_UPLOAD_MIMES,
   videoMetricDisplay,
   type Id,
@@ -11,10 +12,13 @@ import {
 } from "@academorix/domain";
 import {
   isApiError,
+  isVideoUploadRefusal,
+  savedIdempotencyKey,
   type VideoIdentities,
   type VideoIdentityView,
   type VideoMatchView,
   type VideoMetricView,
+  type VideoUploadStatus,
 } from "@academorix/api";
 import {
   useApproveMatch,
@@ -41,8 +45,11 @@ import { formatDate, formatNumber } from "../format";
 import { SelectField } from "../pickers";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
 import { CalibrationPanel } from "./calibration";
+import { EventsTimelinePanel } from "./events-timeline";
+import { AnalysingPanel, FailedRetryPanel } from "./failed-retry";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
+import { SampleResultNotice } from "./sample-result-notice";
 
 /*
  * /competition/video/:fixtureId — the coach's match video review (phase 5a, ADR 0041; artboard
@@ -137,6 +144,9 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
           )
         }
       />
+      {/* A page notice: every result on this page (identities, stats, plan against actual, the
+          events timeline, moments) comes from the same run, which the server marked. */}
+      {m ? <SampleResultNotice sample={m.sample} /> : null}
       {!m ? (
         <Panel title={t("console.video.howTitle")}>
           <p className="type-small text-muted">{t("console.video.howBody")}</p>
@@ -145,8 +155,11 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
         <>
           <CalibrationPanel match={m} />
           {m.status === "awaiting_upload" ? <UploadPanel match={m} /> : null}
+          {m.status === "failed" ? <FailedRetryPanel match={m} /> : null}
+          {m.status === "processing" ? <AnalysingPanel match={m} /> : null}
           <StagesPanel match={m} />
           {m.status === "review" || m.status === "approved" ? <ReviewPanels match={m} /> : null}
+          <EventsTimelinePanel match={m} />
           <StudioMomentPanel match={m} />
         </>
       )}
@@ -154,23 +167,89 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
   );
 }
 
+/** "3.2 GB" / "850 MB", in the member's number format. */
+const sizeWords = (bytes: number) =>
+  bytes >= 1024 ** 3
+    ? formatNumber(bytes / 1024 ** 3, { style: "unit", unit: "gigabyte", maximumFractionDigits: 1 })
+    : formatNumber(bytes / 1024 ** 2, {
+        style: "unit",
+        unit: "megabyte",
+        maximumFractionDigits: 0,
+      });
+
+/*
+ * The idempotency key of an upload stays in this browser per match and file (size and date, never
+ * the name, which a coach may have given players' names), so
+ * reloading the page and choosing the same file again resumes it: the server replays the request
+ * and signs links for the missing parts only. Wrapped in try/catch: storage can be blocked.
+ */
+const uploadKeyName = (matchId: string, f: File) =>
+  `academorix:video-upload:${matchId}:${f.size}:${f.lastModified}`;
+const savedUploadKey = (matchId: string, f: File): string =>
+  savedIdempotencyKey(uploadKeyName(matchId, f));
+function forgetUploadKey(matchId: string, f: File): void {
+  try {
+    globalThis.localStorage?.removeItem(uploadKeyName(matchId, f));
+  } catch {
+    // nothing to forget
+  }
+}
+
 function UploadPanel({ match: m }: { match: VideoMatchView }) {
   const t = useT();
   const upload = useUploadMatchVideo();
   const input = useRef<HTMLInputElement>(null);
+  // One key per file selection: "Try again" resumes the same upload instead of starting over.
+  const [attempt, setAttempt] = useState<{ file: File; key: string } | null>(null);
   const [progress, setProgress] = useState<number | null>(null);
-  const pick = async (file: File | undefined) => {
-    if (!file) return;
+  const [status, setStatus] = useState<VideoUploadStatus | null>(null);
+  const [failed, setFailed] = useState(false);
+  const run = async (file: File, key: string) => {
+    setAttempt({ file, key });
+    setFailed(false);
     setProgress(0);
     try {
-      await upload.mutateAsync({ id: m.id, file, onProgress: setProgress });
+      await upload.mutateAsync({
+        id: m.id,
+        file,
+        idempotencyKey: key,
+        onProgress: setProgress,
+        onStatus: setStatus,
+      });
+      forgetUploadKey(m.id, file);
+      setAttempt(null);
       notify.success(t("console.video.uploaded"));
     } catch (e) {
-      notify.danger(isApiError(e) ? e.message : t("console.video.uploadFailed"));
+      if (isVideoUploadRefusal(e)) {
+        forgetUploadKey(m.id, file);
+        setAttempt(null);
+        notify.danger(
+          t(`console.video.upload.refused.${e.reason}`, {
+            limit: sizeWords(VIDEO_MAX_UPLOAD_BYTES),
+          }),
+        );
+      } else {
+        // A server answer that resuming cannot fix (the match already has its video, the pending
+        // upload was replaced elsewhere) must not keep a key that would replay it for a day; only a
+        // lapse of the connection keeps the key.
+        if (!isApiError(e) || e.code !== "unavailable") forgetUploadKey(m.id, file);
+        setFailed(true);
+        notify.danger(isApiError(e) ? e.message : t("console.video.uploadFailed"));
+      }
     } finally {
       setProgress(null);
+      setStatus(null);
     }
   };
+  const pick = (file: File | undefined) => {
+    if (!file) return;
+    void run(file, savedUploadKey(m.id, file));
+  };
+  const again = () => {
+    if (attempt) void run(attempt.file, attempt.key);
+  };
+  const file = attempt?.file;
+  const busy = upload.isPending;
   return (
     <Panel description={t("console.video.uploadHelp")} title={t("console.video.uploadTitle")}>
       <input
@@ -179,16 +258,20 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
         aria-label={t("console.video.uploadPick")}
         className="sr-only"
         type="file"
-        onChange={(e) => void pick(e.target.files?.[0])}
+        onChange={(e) => {
+          pick(e.target.files?.[0]);
+          e.target.value = "";
+        }}
       />
       <div className="flex flex-wrap items-center gap-3">
-        <Button
-          isPending={upload.isPending}
-          variant="secondary"
-          onPress={() => input.current?.click()}
-        >
+        <Button isDisabled={busy} variant="secondary" onPress={() => input.current?.click()}>
           {t("console.video.uploadPick")}
         </Button>
+        {failed && file ? (
+          <Button isDisabled={busy} variant="primary" onPress={again}>
+            {t("console.video.upload.resume")}
+          </Button>
+        ) : null}
         {progress !== null ? (
           <ProgressBar
             aria-label={t("console.video.uploadProgress")}
@@ -201,6 +284,23 @@ function UploadPanel({ match: m }: { match: VideoMatchView }) {
           </ProgressBar>
         ) : null}
       </div>
+      {file && (busy || failed) ? (
+        <p aria-live="polite" className="type-small mt-3 text-muted">
+          {failed
+            ? t("console.video.upload.stopped", { name: file.name })
+            : status?.renewing
+              ? t("console.video.upload.renewing")
+              : status?.retrying
+                ? t("console.video.upload.retrying")
+                : t("console.video.upload.parts", {
+                    name: file.name,
+                    size: sizeWords(file.size),
+                    done: status?.partsDone ?? 0,
+                    total: status?.partsTotal ?? 0,
+                    percent: Math.round((progress ?? 0) * 100),
+                  })}
+        </p>
+      ) : null}
       <p className="type-small mt-3 flex items-center gap-1.5 text-muted">
         <ShieldCheck aria-hidden className="size-3.5" />
         {t("console.video.privacyNote")}
@@ -281,8 +381,9 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
   const toConfirm = ours.filter((x) => !x.confirmed && x.shirtNumber !== null);
   const share = async () => {
     try {
-      await approve.mutateAsync({ id: m.id });
-      notify.success(t("console.video.shared"));
+      const done = await approve.mutateAsync({ id: m.id });
+      // A sample (the server's mark) is shared labelled and never added to progress: say so.
+      notify.success(done.sample ? t("console.video.sharedSample") : t("console.video.shared"));
     } catch (e) {
       notify.danger(isApiError(e) ? e.message : t("console.video.shareFailed"));
     }
@@ -329,6 +430,11 @@ function ReviewPanels({ match: m }: { match: VideoMatchView }) {
         title={t("console.video.shareTitle")}
       >
         <p className="type-small text-muted">{t("console.video.shareBody")}</p>
+        {m.sample ? (
+          <p className="type-small mt-2 text-muted" data-testid="video.sampleNotOnProgress">
+            {t("console.video.sampleNotOnProgress")}
+          </p>
+        ) : null}
       </Panel>
     </>
   );

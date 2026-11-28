@@ -47,11 +47,18 @@ import { assistant, commerce, iam, identity, people, settings, tenancy } from "~
 import { consoleRoleOf } from "../../lib/audit";
 import { envConfig } from "../../lib/env-config";
 import { authAs } from "../../lib/synthetic-auth";
+import type { DispatchLane } from "./dispatch-request";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
 import { sendEmail, sendPush, type SendOutcome } from "./channels";
 import { emailHash, emailSuppressed } from "./suppressions";
+import { textSuppressed } from "./text-suppressions";
 import { ERASED, linkContact, recipientErased } from "./contact-members";
-import { deliveryUpdated, type DeliveryUpdatedV1 } from "./events";
+import {
+  deliveryUpdated,
+  emergencyDeliveryFailed,
+  type DeliveryUpdatedV1,
+  type EmergencyDeliveryFailedV1,
+} from "./events";
 import { ProviderError } from "./providers/sms";
 import { smsProvider } from "./providers/registry";
 import { credentialsFor, loadSmsConfig, setSmsStatus } from "./sms-config";
@@ -78,9 +85,20 @@ import {
   type NotificationE,
 } from "./entities";
 import { announce, memberChange } from "../../lib/realtime/changes";
-import { batchScope } from "./batch-reads";
+import { batchScope, mapLimit } from "./batch-reads";
 import { recordChanged } from "../live/events";
-import { getOrm } from "./orm";
+import { getOrm, ORM_POOL_MAX } from "./orm";
+import {
+  DISPATCH_CONCURRENCY_KEY,
+  noteAnswer,
+  paceFor,
+  PROVIDER_RATE_DEFAULTS,
+  providerRateKey,
+  takeSendToken,
+  takeToken,
+  withPrepaidToken,
+  type ProviderKey,
+} from "./rate-limits";
 import { driveFallbacks, startFallbackIn, registerFallbackHops } from "./workflows";
 
 /*
@@ -462,6 +480,7 @@ export async function deliverIntent(
         lastError: null,
         createdAt: now,
         updatedAt: now,
+        priority: deliveryPriority(n.category, d.channel),
       });
     }
     await em.flush();
@@ -479,6 +498,21 @@ export async function deliverIntent(
     await dispatchDue(tenantId, { notificationId: r.notificationId, now });
   return { notificationId: r.notificationId, duplicate: r.duplicate, decisions: r.decisions };
 }
+
+/**
+ * The order a dispatcher takes a delivery in, lowest first (ACA-2242, migration 25). A safeguarding
+ * notice (an emergency alert, a concern, a pickup alarm) is urgent: its push first (0), then its
+ * email / SMS / WhatsApp (1); the urgent lane takes only these. Bulk (announcements, marketing) is
+ * last. Every delivery row is written with it (`deliverIntent`, fanout.ts `recordChunk`).
+ */
+export function deliveryPriority(category: string, channel: string): number {
+  if (category === "safeguarding") return channel === "push" ? 0 : 1;
+  if (category === "announcements" || category === "marketing") return 8;
+  return 5;
+}
+
+/** Highest priority the urgent lane takes. */
+export const URGENT_MAX_PRIORITY = 1;
 
 /**
  * Channel availability for this academy (inside withTenant) — every reader uses this, never the
@@ -801,6 +835,104 @@ function money(data: Record<string, unknown>, digits: Digits = "latn") {
 
 const str = (v: unknown): string | null => (typeof v === "string" && v ? v : null);
 
+/** A requirement kind in the reader's language (ACA-2444): a system value, never typed text. */
+const REQUIREMENT_WORDS: Record<EmailLocale, Readonly<Record<string, string>>> = {
+  en: {
+    trade_licence: "Trade licence",
+    proof_of_address: "Proof of address",
+    background_check: "Background check",
+    sms_sender_letter: "Sender name letter",
+  },
+  ar: {
+    trade_licence: "الرخصة التجارية",
+    proof_of_address: "إثبات العنوان",
+    background_check: "فحص السجل",
+    sms_sender_letter: "خطاب اسم المرسل",
+  },
+  ru: {
+    trade_licence: "Торговая лицензия",
+    proof_of_address: "Подтверждение адреса",
+    background_check: "Проверка биографии",
+    sms_sender_letter: "Письмо об имени отправителя",
+  },
+  hi: {
+    trade_licence: "ट्रेड लाइसेंस",
+    proof_of_address: "पते का प्रमाण",
+    background_check: "पृष्ठभूमि जाँच",
+    sms_sender_letter: "प्रेषक नाम पत्र",
+  },
+  ur: {
+    trade_licence: "تجارتی لائسنس",
+    proof_of_address: "پتے کا ثبوت",
+    background_check: "پس منظر کی جانچ",
+    sms_sender_letter: "بھیجنے والے کے نام کا خط",
+  },
+  bn: {
+    trade_licence: "ট্রেড লাইসেন্স",
+    proof_of_address: "ঠিকানার প্রমাণ",
+    background_check: "পটভূমি যাচাই",
+    sms_sender_letter: "প্রেরকের নামের চিঠি",
+  },
+  ml: {
+    trade_licence: "ട്രേഡ് ലൈസൻസ്",
+    proof_of_address: "വിലാസത്തിന്റെ തെളിവ്",
+    background_check: "പശ്ചാത്തല പരിശോധന",
+    sms_sender_letter: "അയയ്ക്കുന്നയാളുടെ പേരിനുള്ള കത്ത്",
+  },
+  fil: {
+    trade_licence: "Trade license",
+    proof_of_address: "Patunay ng address",
+    background_check: "Background check",
+    sms_sender_letter: "Sulat para sa sender name",
+  },
+  fa: {
+    trade_licence: "مجوز تجاری",
+    proof_of_address: "مدرک نشانی",
+    background_check: "بررسی سوابق",
+    sms_sender_letter: "نامه نام فرستنده",
+  },
+  "zh-Hans": {
+    trade_licence: "营业执照",
+    proof_of_address: "地址证明",
+    background_check: "背景调查",
+    sms_sender_letter: "发件人名称函",
+  },
+  fr: {
+    trade_licence: "Licence commerciale",
+    proof_of_address: "Justificatif de domicile",
+    background_check: "Vérification des antécédents",
+    sms_sender_letter: "Lettre de nom d'expéditeur",
+  },
+  es: {
+    trade_licence: "Licencia comercial",
+    proof_of_address: "Comprobante de domicilio",
+    background_check: "Verificación de antecedentes",
+    sms_sender_letter: "Carta de nombre de remitente",
+  },
+  "pt-BR": {
+    trade_licence: "Licença comercial",
+    proof_of_address: "Comprovante de endereço",
+    background_check: "Verificação de antecedentes",
+    sms_sender_letter: "Carta de nome do remetente",
+  },
+  de: {
+    trade_licence: "Gewerbelizenz",
+    proof_of_address: "Adressnachweis",
+    background_check: "Hintergrundprüfung",
+    sms_sender_letter: "Schreiben zum Absendernamen",
+  },
+  tr: {
+    trade_licence: "Ticari lisans",
+    proof_of_address: "Adres belgesi",
+    background_check: "Geçmiş taraması",
+    sms_sender_letter: "Gönderici adı yazısı",
+  },
+};
+const requirementWord = (v: unknown, locale: EmailLocale): string | null => {
+  const kind = str(v);
+  return kind ? (REQUIREMENT_WORDS[locale][kind] ?? REQUIREMENT_WORDS.en[kind] ?? null) : null;
+};
+
 /** A date-only ISO string as "8 Oct 2026" / "٨ أكتوبر ٢٠٢٦"; anything else unchanged. */
 function day(v: unknown, locale: EmailLocale, digits: Digits = "latn"): string {
   const s = str(v);
@@ -947,6 +1079,7 @@ export const NO_EMAIL_OVERRIDE: ReadonlySet<string> = new Set([
   "account.closure_update",
   "account.role_changed",
   "account.organization_member_changed",
+  "account.requirement_requested",
   "payments.dispute_opened",
   "payments.invoice_voided",
   "payments.plan_cancelled",
@@ -1042,6 +1175,14 @@ export function eventNoticeOf(
       return d.change === "removed"
         ? { kind: "organization_removed", detail: null, path: "/", mandatory: true }
         : { kind: "organization_added", detail: role, path: "/", mandatory: true };
+    case "account.requirement_requested":
+      // The kind of document asked for (a system value), never the reviewer's reason.
+      return {
+        kind: "requirement_requested",
+        detail: requirementWord(d.kind, locale),
+        path: "/settings/requirements",
+        mandatory: false,
+      };
     case "payments.dispute_opened":
       return {
         kind: "dispute_opened",
@@ -1273,6 +1414,7 @@ export async function emailFor(
     case "account.closure_update":
     case "account.role_changed":
     case "account.organization_member_changed":
+    case "account.requirement_requested":
     case "payments.dispute_opened":
     case "payments.invoice_voided":
     case "payments.plan_cancelled":
@@ -1334,6 +1476,12 @@ export async function emailFor(
         endsOn: day(d.trialEndsAt, locale, digits),
         trialDays: Number(d.trialDays ?? TRIAL_DAYS),
         choosePlanUrl: `${APP_URL}/settings/billing`,
+        // Legal v2.2 T11: the notices after the end name the export window and the deletion day.
+        ...(d.stage === "ended" || d.stage === "archived" || d.stage === "deleting"
+          ? { stage: d.stage }
+          : {}),
+        ...(str(d.exportUntil) ? { exportUntil: day(d.exportUntil, locale, digits) } : {}),
+        ...(str(d.deletesOn) ? { deletesOn: day(d.deletesOn, locale, digits) } : {}),
       });
     case "account.new_sign_in":
       // Normally sent by identity directly (sign-in-alert.ts); here if an intent ever carries it.
@@ -1478,18 +1626,19 @@ export async function channelText(
  * A push's `data` (spec 050 16.4, spec 054 B5): ids only, never a name. The app opens
  * `deepLink`; `tenantId` is the academy it came from (the app switches to it only when the
  * member belongs there, checked against `/identity/me` and again by `identity.switchTenant`) and
- * `persona` the experience that owns the screen (`staff` for a staff kind).
+ * `persona` the experience that owns the screen (`staff` for a staff kind, none for a video
+ * analysis notice: a coach opens it in the persona they are in).
  */
 export function pushData(
   tenantId: string,
-  n: Pick<NotificationE, "id" | "category" | "deepLink">,
+  n: Pick<NotificationE, "id" | "category" | "kind" | "deepLink">,
 ): Record<string, string | null> {
   return {
     notificationId: n.id,
     deepLink: n.deepLink?.mobile ?? null,
     consoleLink: n.deepLink?.console ?? null,
     tenantId,
-    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0]),
+    persona: notificationPersona(n.category as Parameters<typeof notificationPersona>[0], n.kind),
   };
 }
 registerFallbackHops(fallbackAfterAsyncFailure, (em) => takeAfterSend(em));
@@ -1527,6 +1676,28 @@ export function fallbackHopsFor(
   return order.filter((c) => c !== "sms" || sms !== "never");
 }
 
+/** The email provider this environment sends through (envConfig), as a rate-limit key. */
+const emailProviderKey = (): ProviderKey =>
+  envConfig().email.provider === "ses" ? "ses" : "resend";
+
+/** An SMS provider's rate-limit key (null: not paced). */
+const smsProviderKey = (p: string): ProviderKey | null =>
+  p === "twilio" || p === "unifonic" ? p : null;
+
+/**
+ * One provider call inside the provider's limit (rate-limits.ts): wait for its token, send, and
+ * let a "too many requests" / server-error answer pause the provider for the sends after it.
+ */
+async function limited<T extends { status: string; error?: string }>(
+  p: ProviderKey,
+  send: () => Promise<T>,
+): Promise<T> {
+  await takeSendToken(p, paceFor(p, await dispatchPaceEntries()));
+  const out = await send();
+  noteAnswer(p, out);
+  return out;
+}
+
 async function attemptOn(
   channel: string,
   em: EntityManager,
@@ -1552,14 +1723,19 @@ async function attemptOn(
       revokedAt: null,
     });
     const copy = await channelText(em, n, "push", context);
-    const out = await sendPush({
-      tokens: devices.map((x) => x.token),
-      title: copy.title,
-      academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
-      platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
-      body: copy.body,
-      data: pushData(tenantId, n),
-      inbox: { tenantId, userId: dl.recipientUserId as string },
+    const out = await limited("expo", async () => {
+      if (devices.length) dispatchHooks.providerCall(dl.id, "push", dl.id);
+      return sendPush({
+        // One key per recipient × channel: the delivery id (the same on a re-send, ACA-2242).
+        idempotencyKey: dl.id,
+        tokens: devices.map((x) => x.token),
+        title: copy.title,
+        academyLabel: devices.length ? await pushLabel(tenantId, dl.recipientUserId) : null,
+        platforms: Object.fromEntries(devices.map((x) => [x.token, x.platform])),
+        body: copy.body,
+        data: pushData(tenantId, n),
+        inbox: { tenantId, userId: dl.recipientUserId as string },
+      });
     });
     for (const x of devices) if (out.deadTokens.includes(x.token)) x.revokedAt = now;
     return out;
@@ -1606,45 +1782,48 @@ async function attemptOn(
     const fin = await tenantSettingEntries(tenantId)
       .then((entries) => financeEmailPolicyFrom(entries, n, c.email))
       .catch(() => financeEmailPolicyFrom([], n, c.email));
-    return sendEmail({
-      to: c.email,
-      bcc: fin.bcc,
-      ...mail,
-      idempotencyKey: dl.id,
-      attachments: [
-        sessionIcs(n, now),
-        fin.attachPdf ? await invoicePdfAttachment(tenantId, n, c.locale) : null,
-      ].flatMap((a) => (a ? [a] : [])),
-      // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
-      // billing the academy, so it stays Academorix-framed.
-      fromName:
-        n.category === "marketing"
-          ? (str(d.fromName) ?? academy.name)
-          : `${n.category}.${n.kind}` === "account.trial_reminder"
-            ? null
-            : (academy.fromName ?? null),
-      // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
-      // `account` notices (trial, subscription, operator) stay on the root domain.
-      sender: n.category === "account" ? "account" : "academy",
-      // The academy's verified reply-to (spec 057). Marketing may name its own, but only the
-      // address the academy proved by code is used (ACA-2179, `marketingReplyTo`). None: the
-      // sender class falls back to notifications@<root> (providers/email.ts `replyToFor`).
-      replyTo:
-        n.category === "marketing"
-          ? marketingReplyTo(str(d.replyTo), academy.replyTo ?? null)
-          : n.category === "account"
-            ? null
-            : (academy.replyTo ?? null),
-      // RFC 8058 one-click unsubscribe on every marketing email (6.2).
-      headers: unsubscribe
-        ? {
-            "List-Unsubscribe": `<${unsubscribe}>`,
-            "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
-          }
-        : undefined,
-      // Resend and SES echo these on their webhooks (email-webhooks.ts, ses-webhook.ts).
-      tags: { tenant: tenantId, delivery: dl.id },
-    });
+    dispatchHooks.providerCall(dl.id, "email", dl.id);
+    return limited(emailProviderKey(), async () =>
+      sendEmail({
+        to: c.email,
+        bcc: fin.bcc,
+        ...mail,
+        idempotencyKey: dl.id,
+        attachments: [
+          sessionIcs(n, now),
+          fin.attachPdf ? await invoicePdfAttachment(tenantId, n, c.locale) : null,
+        ].flatMap((a) => (a ? [a] : [])),
+        // Academy mail carries the academy's From name (V.13); the trial reminder is Academorix
+        // billing the academy, so it stays Academorix-framed.
+        fromName:
+          n.category === "marketing"
+            ? (str(d.fromName) ?? academy.name)
+            : `${n.category}.${n.kind}` === "account.trial_reminder"
+              ? null
+              : (academy.fromName ?? null),
+        // Sender class (ACA-2163): academy mail leaves from the sending subdomain; Academorix's own
+        // `account` notices (trial, subscription, operator) stay on the root domain.
+        sender: n.category === "account" ? "account" : "academy",
+        // The academy's verified reply-to (spec 057). Marketing may name its own, but only the
+        // address the academy proved by code is used (ACA-2179, `marketingReplyTo`). None: the
+        // sender class falls back to notifications@<root> (providers/email.ts `replyToFor`).
+        replyTo:
+          n.category === "marketing"
+            ? marketingReplyTo(str(d.replyTo), academy.replyTo ?? null)
+            : n.category === "account"
+              ? null
+              : (academy.replyTo ?? null),
+        // RFC 8058 one-click unsubscribe on every marketing email (6.2).
+        headers: unsubscribe
+          ? {
+              "List-Unsubscribe": `<${unsubscribe}>`,
+              "List-Unsubscribe-Post": "List-Unsubscribe=One-Click",
+            }
+          : undefined,
+        // Resend and SES echo these on their webhooks (email-webhooks.ts, ses-webhook.ts).
+        tags: { tenant: tenantId, delivery: dl.id },
+      }),
+    );
   }
   // Lazy: the academy's copy and the short link are made only once a send is really going out.
   if (channel === "sms")
@@ -1745,6 +1924,9 @@ export async function phoneOf(tenantId: string, userId: string): Promise<string 
     .then((r) => r.phones.find((p) => p.userId === userId)?.phone ?? null)
     .catch(() => null);
   if (entered) return entered;
+  // Inside one request's batch identity's contacts were read in one call (fanout.ts).
+  const scope = batchScope(tenantId);
+  if (scope?.contacts?.has(userId)) return scope.contacts.get(userId)?.verifiedPhone ?? null;
   return identity
     .contacts({ userIds: [userId] }, as)
     .then((r) => r.contacts.find((c) => c.userId === userId)?.verifiedPhone ?? null)
@@ -1800,26 +1982,38 @@ async function attemptSms(
   dl.toHash = sha256Hex(to);
   // The member ↔ number link outlives a fallback hop that replaces this hash (ACA-2211).
   await linkContact(em, "sms", dl.toHash, dl.recipientUserId);
-  if (await smsStopped(em, dl.toHash))
+  // The suppression list (ACA-2203: kept through any member's erasure), then the contact row's STOP
+  // (one recorded before the list existed).
+  if ((await textSuppressed(em, "sms", to)) || (await smsStopped(em, dl.toHash)))
     return { status: "skipped", error: "recipient replied STOP by SMS" };
   const provider = smsProvider(cfg.provider);
   dl.provider = cfg.provider;
   dl.accountModel = cfg.accountModel;
+  const text = await textOf(body);
+  const pace = smsProviderKey(cfg.provider);
+  if (pace) await takeSendToken(pace, paceFor(pace, await dispatchPaceEntries()));
+  dispatchHooks.providerCall(dl.id, "sms", idempotencyKey);
   try {
     const r = await provider.send(
       {
         to,
         from: cfg.sender,
-        body: await textOf(body),
+        body: text,
         idempotencyKey,
         statusCallbackUrl: smsCallbackUrl(cfg.provider, tenantId),
       },
       creds,
     );
     dl.units = r.units;
+    if (pace) noteAnswer(pace, { status: "sent" });
     return { status: "sent", providerRef: r.providerMessageId };
   } catch (e) {
     if (!(e instanceof ProviderError)) return { status: "failed", error: `${cfg.provider}:error` };
+    if (pace)
+      noteAnswer(pace, {
+        status: "failed",
+        error: e.code === "RATE_LIMIT" ? "429" : e.providerCode,
+      });
     if (e.code === "AUTH" && cfg.accountModel === "byo") {
       await setSmsStatus(em, "paused", e.providerCode);
       const { updatedBy, provider: name } = cfg;
@@ -1849,13 +2043,16 @@ async function attemptWhatsApp(
   if (!to)
     return { status: "bounced", error: "no mobile number for the recipient in this academy" };
   const academy = await academyOf(tenantId);
+  const body = await textOf(text);
+  await takeSendToken("whatsapp", paceFor("whatsapp", await dispatchPaceEntries()));
   const r = await sendWhatsApp(em, {
     to,
-    text: await textOf(text),
+    text: body,
     academyName: academy.name,
     locale: academy.defaultLocale,
     callbackData: callbackDataFor(tenantId, dl.id),
   });
+  noteAnswer("whatsapp", r.outcome);
   dl.provider = "whatsapp_cloud";
   dl.accountModel = "managed";
   dl.toHash = r.toHash;
@@ -2005,28 +2202,44 @@ export const errLabel = (e: unknown) =>
 export const isLostPlaceholder = (n: Pick<NotificationE, "category" | "kind">) =>
   n.category === "announcements" && n.kind === "announcement_lost";
 
-/** A delivery the claim took: its id and the status it was claimed from. */
+/** A delivery the claim took: its id, the status it was claimed from, its channel and priority. */
 interface Claimed {
   id: string;
   prior: "queued" | "failed";
+  channel: string;
+  priority: number;
 }
 
 /**
+ * A claim holds its rows this long (ACA-2242). A row still `sending` after it with no
+ * `provider_call_at` (the process died between the claim and the provider call) goes back to
+ * `queued` (`releaseInterruptedClaims`) and the next run sends it, once.
+ */
+export const CLAIM_LEASE_MS = 2 * 60_000;
+
+/**
  * The claim: ONE statement in one short transaction takes up to `limit` due rows
- * (FOR UPDATE SKIP LOCKED, oldest first) and marks them `sending`, so no other dispatcher can
- * take them, and returns what it took. A row another dispatcher holds is skipped, never waited
- * for. `deliveryId` names one row to retry whatever its schedule; otherwise a row is due when it
- * is queued (not a digest) and its time has come, or failed and its retry is due.
+ * (FOR UPDATE SKIP LOCKED, priority first, then oldest) and marks them `sending` with a lease and
+ * no provider mark, so no other dispatcher can take them, and returns what it took. A row another
+ * dispatcher holds is skipped, never waited for. `deliveryId` names one row to retry whatever its
+ * schedule; otherwise a row is due when it is queued (not a digest) and its time has come, or
+ * failed and its retry is due. The urgent lane takes only urgent rows (`URGENT_MAX_PRIORITY`:
+ * safeguarding).
  *
- * The claim time is the database's clock, the same clock the reaper's cutoff is taken on, so a
- * dispatcher whose clock runs behind never makes a fresh claim look interrupted (ACA-1157). It is
- * `clock_timestamp()`, the moment the row is taken, not `now()` (the transaction's start) nor the
- * run's start time, so the reaper's stuck window counts from the claim itself (ACA-2187). `now`
- * only decides what is due.
+ * The claim time and its lease are the database's clock, the same clock the reaper's cutoff is
+ * taken on, so a dispatcher whose clock runs behind never makes a fresh claim look interrupted
+ * (ACA-1157). It is `clock_timestamp()`, the moment the row is taken, not `now()` (the
+ * transaction's start) nor the run's start time, so the reaper's stuck window counts from the
+ * claim itself (ACA-2187). `now` only decides what is due.
  */
 async function claimDue(
   tenantId: string,
-  opts: { notificationId?: string; notificationIds?: readonly string[]; deliveryId?: string },
+  opts: {
+    notificationId?: string;
+    notificationIds?: readonly string[];
+    deliveryId?: string;
+    lane?: DispatchLane;
+  },
   now: Date,
   seen: readonly string[],
   limit: number,
@@ -2055,21 +2268,39 @@ async function claimDue(
       `{${opts.notificationIds.map((id) => fromPublicId("notification", id)).join(",")}}`,
     );
   }
-  params.push(limit);
+  if (opts.lane === "urgent") {
+    due += " AND priority <= ?";
+    params.push(URGENT_MAX_PRIORITY);
+  }
+  params.push(limit, String(CLAIM_LEASE_MS));
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
-    em.execute<{ id: string; prior: string; send_at: Date; notification_id: string }[]>(
+    em.execute<
+      {
+        id: string;
+        prior: string;
+        priority: number;
+        send_at: Date;
+        notification_id: string;
+        channel: string;
+      }[]
+    >(
       `WITH due AS (
-         SELECT id, status, send_at FROM deliveries
+         SELECT id, status, priority, send_at FROM deliveries
           WHERE tenant_id = ?::uuid AND ${due}
-          ORDER BY send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
-       UPDATE deliveries d SET status = 'sending', updated_at = clock_timestamp(), provider_call_at = NULL
+          ORDER BY priority ASC, send_at ASC LIMIT ? FOR UPDATE SKIP LOCKED)
+       UPDATE deliveries d
+          SET status = 'sending', updated_at = clock_timestamp(),
+              claimed_until = clock_timestamp() + (? || ' milliseconds')::interval,
+              provider_call_at = NULL
          FROM due WHERE d.id = due.id
-       RETURNING d.id::text AS id, due.status AS prior, due.send_at AS send_at,
-                 d.notification_id::text AS notification_id`,
+       RETURNING d.id::text AS id, due.status AS prior, due.priority AS priority,
+                 due.send_at AS send_at, d.notification_id::text AS notification_id,
+                 d.channel AS channel`,
       params,
     ),
   );
-  // A group is sent in the order of its list (the fan-out's recipient order), then by time.
+  // Urgent rows first (an emergency's pushes before its emails); a group is then sent in the order
+  // of its list (the fan-out's recipient order), then by time.
   const place = new Map(
     (opts.notificationId ? [] : (opts.notificationIds ?? [])).map((id, i) => [
       fromPublicId("notification", id),
@@ -2079,10 +2310,56 @@ async function claimDue(
   return rows
     .sort(
       (x, y) =>
+        x.priority - y.priority ||
         (place.get(x.notification_id) ?? 0) - (place.get(y.notification_id) ?? 0) ||
         new Date(x.send_at).getTime() - new Date(y.send_at).getTime(),
     )
-    .map((r) => ({ id: toPublicId("delivery", r.id), prior: r.prior as Claimed["prior"] }));
+    .map((r) => ({
+      id: toPublicId("delivery", r.id),
+      prior: r.prior as Claimed["prior"],
+      channel: r.channel,
+      priority: r.priority,
+    }));
+}
+
+/**
+ * Claims whose lease ran out before their provider call (the dispatcher died, or was stopped,
+ * between the claim and the call) go back to `queued`: nothing reached a provider, so the next run
+ * sends them, once (ACA-2242). A row with `provider_call_at` set is never released: it may have
+ * gone out, and the reaper decides. The database's clock, as the claim's (ACA-1157). Returns how
+ * many.
+ */
+export async function releaseInterruptedClaims(tenantId: string): Promise<number> {
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string }[]>(
+      `UPDATE deliveries SET status = 'queued', claimed_until = NULL, updated_at = clock_timestamp()
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND provider_call_at IS NULL
+          AND claimed_until IS NOT NULL AND claimed_until < clock_timestamp()
+        RETURNING id::text AS id`,
+      [fromPublicId("tenant", tenantId)],
+    ),
+  );
+  return rows.length;
+}
+
+export interface DispatchOptions {
+  notificationId?: string;
+  /**
+   * Several notifications of one request in ONE claim (fanout.ts): the same deliveries as one
+   * call per id, sent in the order of this list (urgent rows first), each outcome still committed
+   * on its own.
+   */
+  notificationIds?: readonly string[];
+  now?: Date;
+  deliveryId?: string;
+  /** The urgent lane takes only safeguarding rows; otherwise every due row, priority first. */
+  lane?: DispatchLane;
+  /** Rows per claim (unscoped runs; default 1, the cron's backstop pace). */
+  batch?: number;
+  /** Sends at once within a claim (default 1; the lanes use the operator's setting). */
+  concurrency?: number;
+  /** Stop after this many sends (default 100). */
+  maxRows?: number;
 }
 
 /**
@@ -2090,60 +2367,163 @@ async function claimDue(
  * failed ones whose retry is due (failed → queued → attempt). Digest rows are left to the digest cron.
  *
  * Claim, then send, each in its own short transaction (ACA-2120): the claim takes rows with
- * FOR UPDATE SKIP LOCKED and marks them `sending` before the provider is called, and each row's
- * outcome is committed on its own. A row another dispatcher holds is left to it, and a failure
- * after a successful send can only leave the row `sending` (never back to `queued`, which would
- * send it twice); `reapInterruptedDeliveries` turns those into `failed` for a person to retry.
+ * FOR UPDATE SKIP LOCKED and marks them `sending` (with a lease) before the provider is called,
+ * `provider_call_at` is committed just before each provider call (ACA-2185, every row since
+ * ACA-2242), and each row's outcome is committed on its own. A row another dispatcher holds is
+ * left to it. A run that dies after a claim but before a provider call leaves rows the next run
+ * releases and sends; one that dies after the call can only leave the row `sending` (never back to
+ * `queued`, which would send it twice), and `reapInterruptedDeliveries` decides (an emergency push
+ * is sent once more, anything else is `failed` for a person to retry).
  *
  * Scoped to one notification or one delivery, the claim takes every due row of it at once (one
  * per channel) and that is all there is to look for, so a send is two transactions, not one claim
  * and one probe per row. A group of notifications (the emergency fan-out, `fanout.ts`) is scoped
  * the same way: one claim for the group's due rows, then each row's own outcome transaction. An
- * unscoped run (the cron) claims one row at a time so a slow provider never holds a batch of rows
- * hostage.
+ * unscoped run claims `batch` rows at a time (priority first; the cron one) and sends up to
+ * `concurrency` of them at once, each within the provider's rate (rate-limits.ts).
  */
-export async function dispatchDue(
-  tenantId: string,
-  opts: {
-    notificationId?: string;
-    /**
-     * Several notifications of one request in ONE claim (fanout.ts): the same deliveries as one
-     * call per id, sent in the order of this list, each outcome still committed on its own.
-     */
-    notificationIds?: readonly string[];
-    now?: Date;
-    deliveryId?: string;
-  } = {},
-): Promise<number> {
+export async function dispatchDue(tenantId: string, opts: DispatchOptions = {}): Promise<number> {
   const now = opts.now ?? new Date();
-  const orm = await getOrm();
   const fallbacks: string[] = [];
   // A group (fanout.ts) is scoped like one notification: one claim for all of its due rows.
   const group = opts.notificationId ? undefined : opts.notificationIds;
   if (group && !group.length) return 0; // an empty group is nothing to send, never the cron's run
   const scoped = Boolean(opts.deliveryId || opts.notificationId || group);
+  const maxRows = opts.deliveryId ? 1 : (opts.maxRows ?? 100);
+  const concurrency = scoped ? 1 : Math.max(1, opts.concurrency ?? 1);
   const seen: string[] = [];
   let n = 0;
-  for (let i = 0; i < (scoped ? 1 : 200) && n < (opts.deliveryId ? 1 : 100); i++) {
+  if (!scoped)
+    await releaseInterruptedClaims(tenantId).catch((e: unknown) =>
+      warn("interrupted claims not released", { error: errName(e) }),
+    );
+  for (let i = 0; i < (scoped ? 1 : 200) && n < maxRows; i++) {
     // A notification has at most one delivery per channel (and a few fallback hops): room for all.
-    const limit = group ? group.length * 10 : scoped ? 50 : 1;
+    const limit = group
+      ? group.length * 10
+      : scoped
+        ? 50
+        : Math.min(Math.max(1, opts.batch ?? 1), maxRows - n);
     const claimed = await claimDue(tenantId, { ...opts, notificationIds: group }, now, seen, limit);
     if (!claimed.length) break;
-    for (const { id, prior } of claimed) {
-      seen.push(id);
-      // Set right before the send is attempted: until then a failure of this row's transaction
-      // means nothing could have reached a provider, so the claim is handed back (ACA-1157).
-      let reached = false;
-      // A safeguarding notice marks "the provider is about to be called" in its own committed
-      // transaction first: if this process dies from here on, the reaper knows whether the
-      // provider could have seen it (ACA-2185). It is marked before the send's transaction locks
-      // the row (ACA-2211): marked inside it, the mark's own update would wait for that lock, held
-      // by the transaction that waits for the mark, and the send would hang with the row locked.
-      let marked = false;
-      let afterCommit = null as (() => Promise<void>) | null;
-      try {
+    for (const c of claimed) seen.push(c.id);
+    const sent = await mapLimit(claimed, concurrency, (c) =>
+      sendClaimed(tenantId, c, now, fallbacks),
+    );
+    n += sent.filter(Boolean).length;
+  }
+  // Park each new run on its receipt now, so the 10 minutes count from the send.
+  if (fallbacks.length) await driveFallbacks(fallbacks);
+  return n;
+}
+
+/**
+ * Test hooks (ACA-2242): `beforeSend` runs after the claim and before the provider call is marked
+ * (a test stops a run there to stand for a dispatcher killed between claim and send);
+ * `afterAttempt` sees every provider attempt (a test counts sends per delivery).
+ */
+export const dispatchHooks = {
+  beforeSend: async (_deliveryId: string): Promise<void> => {},
+  afterAttempt: (_deliveryId: string, _status: string): void => {},
+  /** Every provider call (push, email, SMS) with the idempotency key it carries. */
+  providerCall: (_deliveryId: string, _channel: string, _idempotencyKey: string): void => {},
+  /** A test stands in for the provider's answer (identity outside tests). */
+  outcome: (_deliveryId: string, out: SendOutcome): SendOutcome => out,
+};
+
+/**
+ * Sends in flight per instance, across every dispatcher run (ACA-2242): half the connection pool.
+ * A send holds one connection for its transaction and may take one more inside it (the preview's
+ * recorded inbox), so with at most half the pool holding, a second connection is always free and
+ * the pool can never run dry. A lane's own concurrency is bounded by this too.
+ */
+const SEND_SLOTS = Math.max(1, Math.floor(ORM_POOL_MAX / 2));
+
+/**
+ * Slots only an urgent (safeguarding) send may take (ACA-2242, read-6): bulk sends never hold every
+ * slot, so an emergency push always finds one free or about to be. Together with the provider token
+ * taken outside the slot (`sendClaimed`), a slow or paused bulk provider can't hold an emergency back.
+ */
+const URGENT_RESERVED_SLOTS = Math.min(2, SEND_SLOTS - 1);
+let sendsInFlight = 0;
+let bulkInFlight = 0;
+const urgentWaiters: (() => void)[] = [];
+const bulkWaiters: (() => void)[] = [];
+
+const slotFree = (urgent: boolean) =>
+  sendsInFlight < SEND_SLOTS && (urgent || bulkInFlight < SEND_SLOTS - URGENT_RESERVED_SLOTS);
+
+function takeSlot(urgent: boolean): void {
+  sendsInFlight += 1;
+  if (!urgent) bulkInFlight += 1;
+}
+
+/** Hand freed slots to the waiters: urgent first, then bulk within its share. */
+function passSlots(): void {
+  while (urgentWaiters.length && slotFree(true)) {
+    takeSlot(true);
+    urgentWaiters.shift()!();
+  }
+  while (bulkWaiters.length && slotFree(false)) {
+    takeSlot(false);
+    bulkWaiters.shift()!();
+  }
+}
+
+/** Run `fn` in a send slot; an urgent (safeguarding) send waits ahead of every other. */
+async function withSendSlot<T>(urgent: boolean, fn: () => Promise<T>): Promise<T> {
+  if (slotFree(urgent) && (urgent || !urgentWaiters.length)) takeSlot(urgent);
+  // The waiter is woken holding its slot (`passSlots` took it).
+  else await new Promise<void>((r) => (urgent ? urgentWaiters : bulkWaiters).push(r));
+  try {
+    return await fn();
+  } finally {
+    sendsInFlight -= 1;
+    if (!urgent) bulkInFlight -= 1;
+    passSlots();
+  }
+}
+
+/** The provider a claimed row's send is paced by (null: not paced, or no SMS provider set up). */
+async function sendPaceKey(tenantId: string, channel: string): Promise<ProviderKey | null> {
+  if (channel === "push") return "expo";
+  if (channel === "email") return emailProviderKey();
+  if (channel === "whatsapp") return "whatsapp";
+  if (channel !== "sms") return null;
+  const cfg = await withTenant(await getOrm(), { tenantID: tenantId }, (em) => loadSmsConfig(em));
+  return cfg ? smsProviderKey(cfg.provider) : null;
+}
+
+/** Send one claimed row and commit its outcome; true when it was attempted. */
+async function sendClaimed(
+  tenantId: string,
+  { id, prior, priority, channel }: Claimed,
+  now: Date,
+  fallbacks: string[],
+): Promise<boolean> {
+  // Set right before the send is attempted: until then a failure of this row's transaction means
+  // nothing could have reached a provider, so the claim is handed back (ACA-1157).
+  let reached = false;
+  let marked = false;
+  let afterCommit = null as (() => Promise<void>) | null;
+  try {
+    await dispatchHooks.beforeSend(id);
+    // The provider's token first, holding no slot and no connection (ACA-2242 read-6): a provider
+    // paused for 30 s keeps only its own sends waiting here. The call inside uses this token.
+    const pace = await sendPaceKey(tenantId, channel).catch(() => null);
+    if (pace) await takeToken(pace, paceFor(pace, await dispatchPaceEntries()));
+    const sent = await withPrepaidToken(pace, () =>
+      withSendSlot(priority <= URGENT_MAX_PRIORITY, async () => {
+        // "The provider is about to be called", committed in its own transaction BEFORE the send's
+        // transaction opens and locks the row: if this process dies from here on, the reaper knows
+        // the provider could have seen it (ACA-2185; every row since ACA-2242). Marked inside the
+        // send's transaction, the mark's own update would wait for that lock, held by the
+        // transaction that waits for the mark (ACA-2211), and one send would hold one connection
+        // while waiting for another. A row taken back since the claim (its lease ran out) is not
+        // marked and not sent.
         marked = await markProviderCall(tenantId, id, now);
-        const sent = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+        if (!marked) return false;
+        return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
           // Locked for the send (ACA-2211): a member erasure waits for it, then clears what it
           // wrote; one that ran first left the row no longer `sending`, or the member erased.
           const dl = await em.findOne(
@@ -2154,30 +2534,38 @@ export async function dispatchDue(
           if (!dl || dl.status !== "sending") return false;
           if (await recipientErased(em, dl.recipientUserId)) {
             applyOutcome(dl, { status: "skipped", error: ERASED }, now);
-            if (marked) dl.providerCallAt = null; // the provider is not called
+            dl.claimedUntil = null;
+            dl.providerCallAt = null; // the provider is not called
             await em.flush();
             return false;
           }
           const note = await em.findOne(NotificationRow, { id: dl.notificationId as never });
           if (!note || isLostPlaceholder(note)) {
-            // Nothing to send (or a lost-recipient placeholder, whose empty body must never go
-            // out on any channel): give the row back unchanged.
+            // Nothing to send (or a lost-recipient placeholder, whose empty body must never go out
+            // on any channel): give the row back unchanged, mark cleared (nothing was called).
             dl.status = prior;
-            if (marked) dl.providerCallAt = null; // the provider is not called
+            dl.claimedUntil = null;
+            dl.providerCallAt = null;
             await em.flush();
             return false;
           }
           let out: SendOutcome; // `sending` → the outcome is the domain's transition
           reached = true;
           try {
-            out = await attempt(em, tenantId, dl, note, now);
+            out = dispatchHooks.outcome(id, await attempt(em, tenantId, dl, note, now));
           } catch (e) {
             out = { status: "failed", error: errName(e) };
           }
+          dispatchHooks.afterAttempt(id, out.status);
           applyOutcome(dl, out, now);
-          // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run
-          // (10 min; SMS / email only on a `failed` receipt) — started in this transaction, so
-          // it exists iff the send is recorded.
+          dl.claimedUntil = null;
+          // An emergency push already re-sent once by the reaper gets no further automatic retry: a
+          // failed re-send is final, reported to safety's roll-call (`reportUndeliveredEmergencies`).
+          // (`applyOutcome` moved the status on from `sending`.)
+          if (dl.resentAt && (dl.status as string) === "failed") dl.nextRetryAt = null;
+          // BL 14.15: a transactional WhatsApp send waits for its receipt in a durable run (10 min;
+          // SMS / email only on a `failed` receipt) — started in this transaction, so it exists iff
+          // the send is recorded.
           if (out.status === "sent" && dl.channel === "whatsapp" && note.category !== "marketing") {
             await startFallbackIn(em, tenantId, dl.id);
             fallbacks.push(dl.id);
@@ -2194,31 +2582,25 @@ export async function dispatchDue(
           afterCommit = takeAfterSend(em);
           return true;
         });
-        if (sent) n++;
-        // Committed and the connection given back: now the notices the send handed on (ACA-2272).
-        if (afterCommit) await afterCommit();
-      } catch (e) {
-        if (!reached) {
-          // Nothing was attempted (the row or its notice could not be read, or the safeguarding
-          // mark failed): hand the claim back to the status it was claimed from, so the next
-          // cycle sends it instead of the reaper failing it. A mark this process made is cleared
-          // with it: the provider was not called.
-          await releaseClaim(tenantId, id, prior, marked);
-          warn("delivery claim released before the send", { deliveryId: id, error: errName(e) });
-        } else {
-          // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
-          // hands it to a person. Never the message text (it can echo SQL).
-          warn("delivery outcome not recorded; left sending", {
-            deliveryId: id,
-            error: errName(e),
-          });
-        }
-      }
+      }),
+    );
+    // Committed and the connection given back: now the notices the send handed on (ACA-2272).
+    if (afterCommit) await afterCommit();
+    return sent;
+  } catch (e) {
+    if (!reached) {
+      // Nothing was attempted (the row or its notice could not be read, or the mark failed): hand
+      // the claim back to the status it was claimed from, so the next cycle sends it instead of the
+      // reaper failing it. A mark this process made is cleared with it: the provider was not called.
+      await releaseClaim(tenantId, id, prior, marked);
+      warn("delivery claim released before the send", { deliveryId: id, error: errName(e) });
+    } else {
+      // The outcome could not be committed: the row stays `sending` (not re-sent); the reaper
+      // decides. Never the message text (it can echo SQL).
+      warn("delivery outcome not recorded; left sending", { deliveryId: id, error: errName(e) });
     }
+    return false;
   }
-  // Park each new run on its receipt now, so the 10 minutes count from the send.
-  if (fallbacks.length) await driveFallbacks(fallbacks);
-  return n;
 }
 
 /**
@@ -2236,7 +2618,8 @@ async function releaseClaim(
   try {
     await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
       em.execute(
-        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp(), provider_call_at = NULL
+        `UPDATE deliveries SET status = ?, updated_at = clock_timestamp(), provider_call_at = NULL,
+                claimed_until = NULL
           WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
             AND (provider_call_at IS NULL OR ?::boolean)`,
         [prior, fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId), unmark],
@@ -2289,17 +2672,51 @@ export function resetSendingStuckMinutesCache(): void {
   stuckMinutesCache = null;
 }
 
+/** The operator's dispatch pace: each provider's sends per second and the lanes' concurrency. */
+const PACE_KEYS = [
+  ...(Object.keys(PROVIDER_RATE_DEFAULTS) as ProviderKey[]).map(providerRateKey),
+  DISPATCH_CONCURRENCY_KEY,
+];
+const PACE_TTL_MS = 60_000;
+let paceCache: { at: number; entries: { key: string; value: unknown }[] } | null = null;
+
 /**
- * Commit "the provider is about to be called" for one claimed delivery of a safeguarding notice,
- * in its own transaction, before the send's transaction locks the row. Returns whether it marked
- * (a row of any other category is left unmarked).
+ * The dispatch pace settings (ACA-2242: `notifications.dispatch.*`, platform scope, Ops only) as
+ * entries for `paceFor` / `concurrencyFrom`, read through the tenant-free platform read and kept for
+ * a minute, so a send never asks Settings itself. None (each provider's default) when Settings
+ * can't answer; not kept then, so the next send asks again.
+ */
+export async function dispatchPaceEntries(): Promise<{ key: string; value: unknown }[]> {
+  const now = Date.now();
+  if (paceCache && now - paceCache.at < PACE_TTL_MS) return paceCache.entries;
+  try {
+    const { values } = await settings.platformValues({ keys: PACE_KEYS });
+    const entries = Object.entries(values).map(([key, value]) => ({ key, value }));
+    paceCache = { at: now, entries };
+    return entries;
+  } catch (e) {
+    warn("dispatch pace not read; using the provider defaults", { error: errName(e) });
+    return [];
+  }
+}
+
+/** Forget the cached dispatch pace (tests that change the platform values). */
+export function resetDispatchPaceCache(): void {
+  paceCache = null;
+}
+
+/**
+ * Commit "the provider is about to be called" for one claimed delivery, in its own transaction,
+ * before the send's transaction locks the row (ACA-2185's `provider_call_at`; since ACA-2242 for
+ * every channel and category). Only a row still `sending` with no mark (this claim's) is marked;
+ * false = it was taken back (its lease ran out and another run released or re-claimed it), so this
+ * run must not send it.
  */
 async function markProviderCall(tenantId: string, deliveryId: string, now: Date): Promise<boolean> {
   const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
     em.execute<{ id: string }[]>(
       `UPDATE deliveries SET provider_call_at = ?::timestamptz
-        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending'
-          AND notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')
+        WHERE tenant_id = ?::uuid AND id = ?::uuid AND status = 'sending' AND provider_call_at IS NULL
         RETURNING id::text AS id`,
       [now.toISOString(), fromPublicId("tenant", tenantId), fromPublicId("delivery", deliveryId)],
     ),
@@ -2311,38 +2728,56 @@ async function markProviderCall(tenantId: string, deliveryId: string, now: Date)
  * `sending` rows older than the platform's stuck time (`notifications.sending.stuckMinutes`,
  * default 15 minutes; the process died between the claim and the outcome):
  *
- *   - a safeguarding notice the provider was never called for (`provider_call_at` is null) goes
- *     back to `queued` and is sent by the next cycle: an emergency alert must not wait for a
- *     person when nothing was ever attempted (ACA-2185);
+ *   - a row the provider was never called for (`provider_call_at` is null) goes back to `queued`
+ *     and is sent by the next cycle, when it is a safeguarding notice (an emergency alert must not
+ *     wait for a person when nothing was ever attempted, ACA-2185) or was claimed under a lease
+ *     (ACA-2242: every leased send marks its provider call first, so no mark = never sent);
+ *   - an emergency push (priority 0) the provider may have seen (marked, no outcome) and not yet
+ *     re-sent goes back to `queued` ONCE, `resent_at` set (CTO ruling, 25 Nov): an emergency must
+ *     not wait for a person, and the re-send carries the same delivery id as the provider's
+ *     idempotency key. Found unfinished again (`resent_at` set), it becomes `failed` for good and is
+ *     reported to safety (`reportUndeliveredEmergencies`);
  *   - every other row becomes `failed`, without an automatic retry: the provider may have sent it,
  *     so a person checks the delivery log and retries (one retry, through the claim, is one send).
  *
- * A safeguarding row touched here (put back or failed) is reported once, as an error-level log of
- * the academy, the delivery ids and the counts only (never a recipient, a child or any text), so
- * whoever is on call is paged by the log alert. Returns how many rows were touched.
+ * Expired leases are released first (`releaseInterruptedClaims`). A safeguarding row touched here
+ * (put back, re-sent or failed) is reported once, as an error-level log of the academy, the
+ * delivery ids and the counts only (never a recipient, a child or any text), so whoever is on call
+ * is paged by the log alert. Returns how many rows were touched.
  */
 export async function reapInterruptedDeliveries(tenantId: string): Promise<number> {
+  await releaseInterruptedClaims(tenantId);
   // Both the claim time and this cutoff are the database's clock (ACA-1157); the claim stamps
   // clock_timestamp(), so a cutoff taken later never sees a fresh claim as stale (ACA-2187).
   const minutes = await sendingStuckMinutes();
   const tenant = fromPublicId("tenant", tenantId);
   const stale = `updated_at < now() - make_interval(mins => ?::int)`;
   const safeguarding = `notification_id IN (SELECT id FROM notifications WHERE category = 'safeguarding')`;
-  const { requeued, failed } = await withTenant(
+  const { requeued, resent, failed } = await withTenant(
     await getOrm(),
     { tenantID: tenantId },
     async (em) => ({
-      requeued: await em.execute<{ id: string }[]>(
+      requeued: await em.execute<{ id: string; safeguarding: boolean }[]>(
         `UPDATE deliveries
-          SET status = 'queued', next_retry_at = NULL, updated_at = now()
+          SET status = 'queued', next_retry_at = NULL, claimed_until = NULL, updated_at = now()
         WHERE tenant_id = ?::uuid AND status = 'sending' AND ${stale}
-          AND provider_call_at IS NULL AND ${safeguarding}
+          AND provider_call_at IS NULL AND (${safeguarding} OR claimed_until IS NOT NULL)
+        RETURNING id::text AS id, (${safeguarding}) AS safeguarding`,
+        [tenant, minutes],
+      ),
+      // An emergency push the provider may have seen: sent once more (the claim clears the mark).
+      resent: await em.execute<{ id: string }[]>(
+        `UPDATE deliveries
+          SET status = 'queued', next_retry_at = NULL, claimed_until = NULL, resent_at = now(),
+              updated_at = now()
+        WHERE tenant_id = ?::uuid AND status = 'sending' AND ${stale}
+          AND priority = 0 AND provider_call_at IS NOT NULL AND resent_at IS NULL
         RETURNING id::text AS id`,
         [tenant, minutes],
       ),
       failed: await em.execute<{ id: string; safeguarding: boolean }[]>(
         `UPDATE deliveries
-          SET status = 'failed', next_retry_at = NULL, updated_at = now(),
+          SET status = 'failed', next_retry_at = NULL, claimed_until = NULL, updated_at = now(),
               last_error = 'interrupted: not retried automatically; check the provider, then retry'
         WHERE tenant_id = ?::uuid AND status = 'sending' AND ${stale}
         RETURNING id::text AS id, (${safeguarding}) AS safeguarding`,
@@ -2351,15 +2786,92 @@ export async function reapInterruptedDeliveries(tenantId: string): Promise<numbe
     }),
   );
   const heldBack = failed.filter((r) => r.safeguarding).map((r) => toPublicId("delivery", r.id));
-  const putBack = requeued.map((r) => toPublicId("delivery", r.id));
-  if (heldBack.length || putBack.length)
+  const putBack = requeued.filter((r) => r.safeguarding).map((r) => toPublicId("delivery", r.id));
+  const again = resent.map((r) => toPublicId("delivery", r.id));
+  if (heldBack.length || putBack.length || again.length)
     error("safeguarding delivery interrupted", {
       tenant: tenantId,
       requeued: putBack.length,
+      resent: again.length,
       failed: heldBack.length,
-      deliveryIds: [...putBack, ...heldBack].slice(0, 50),
+      deliveryIds: [...putBack, ...again, ...heldBack].slice(0, 50),
     });
-  return requeued.length + failed.length;
+  return requeued.length + resent.length + failed.length;
+}
+
+/** An emergency push failed longer ago than this is no longer reported (safety's 24 h window). */
+const UNDELIVERED_REPORT_WINDOW_MS = 24 * 60 * 60_000;
+
+type UndeliveredPublish = (m: EmergencyDeliveryFailedV1) => Promise<unknown>;
+let undeliveredOverride: UndeliveredPublish | null = null;
+
+/** Test hook: observe or replace the `emergency-delivery-failed` publish (null restores the bus). */
+export function overrideUndeliveredPublisher(fn: UndeliveredPublish | null): void {
+  undeliveredOverride = fn;
+}
+
+/**
+ * Report emergency pushes that failed for good (ACA-2242, CTO ruling): priority 0, `failed` with no
+ * retry left (the re-send failed, the row was found unfinished twice, or the domain's retries ran
+ * out), of an emergency alert (`emergency_alert` with a `broadcastId`), failed in the last 24 h and
+ * not reported yet. Each is published on `emergency-delivery-failed` (safety: "not delivered" in the
+ * roll-call, the emergency heartbeat unhealthy until acknowledged), then marked
+ * `undelivered_reported_at`: the row is the outbox, so a publish that fails is tried again by the
+ * next deliveries cron, and safety's handler is idempotent. Ids only. Returns how many.
+ */
+export async function reportUndeliveredEmergencies(
+  tenantId: string,
+  now = new Date(),
+): Promise<number> {
+  const since = new Date(now.getTime() - UNDELIVERED_REPORT_WINDOW_MS).toISOString();
+  const tenant = fromPublicId("tenant", tenantId);
+  const rows = await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute<{ id: string; user_id: string; channel: string; broadcast: string; at: Date }[]>(
+      `SELECT d.id::text AS id, d.recipient_user_id::text AS user_id, d.channel,
+              n.data->>'broadcastId' AS broadcast, d.updated_at AS at
+         FROM deliveries d
+         JOIN notifications n ON n.id = d.notification_id AND n.tenant_id = d.tenant_id
+        WHERE d.tenant_id = ?::uuid AND d.priority = 0 AND d.status = 'failed'
+          AND d.next_retry_at IS NULL AND d.undelivered_reported_at IS NULL
+          AND d.updated_at > ?::timestamptz
+          AND n.kind = 'emergency_alert' AND n.data->>'broadcastId' IS NOT NULL
+        ORDER BY d.updated_at LIMIT 500`,
+      [tenant, since],
+    ),
+  );
+  const reported: string[] = [];
+  for (const r of rows) {
+    const msg: EmergencyDeliveryFailedV1 = {
+      version: 1,
+      tenantId,
+      broadcastId: r.broadcast,
+      recipientUserId: toPublicId("user", r.user_id),
+      deliveryId: toPublicId("delivery", r.id),
+      channel: r.channel,
+      failedAt: new Date(r.at).toISOString(),
+    };
+    try {
+      if (undeliveredOverride) await undeliveredOverride(msg);
+      else await emergencyDeliveryFailed.publish(msg);
+      reported.push(r.id);
+    } catch (e) {
+      warn("emergency delivery failure not reported; the next cron retries", {
+        deliveryId: msg.deliveryId,
+        error: errName(e),
+      });
+    }
+  }
+  if (!reported.length) return 0;
+  await withTenant(await getOrm(), { tenantID: tenantId }, (em) =>
+    em.execute(
+      `UPDATE deliveries SET undelivered_reported_at = ?::timestamptz
+        WHERE tenant_id = ?::uuid AND id = ANY(?::uuid[])`,
+      [now.toISOString(), tenant, `{${reported.join(",")}}`],
+    ),
+  );
+  // Pages whoever is on call (the log alert): counts only, never a recipient or a child.
+  error("emergency delivery failed", { tenant: tenantId, recipients: reported.length });
+  return reported.length;
 }
 
 /**

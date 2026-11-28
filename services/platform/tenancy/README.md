@@ -24,6 +24,8 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `confirmReplyTo`            | POST   | `/tenancy/branding/reply-to/confirm`       | yes      | enters the code (5 wrong tries, single use); from then `brandingFor` returns the Reply-To; audited `branding_reply_to.verified`; `Idempotency-Key` |
 | `devReplyToCode`            | GET    | `/dev/tenancy/reply-to-code`               | local    | LOCAL ONLY (`not_found` elsewhere): the last code for the caller's academy, since local sends no mail |
 | `provisionTenant`           | POST   | `/internal/tenancy/provision`              | internal | account + tenant + levels + root node                                                                |
+| `emailDomainSteps`          | POST   | `/tenancy/domains/:domainId/email-steps`   | yes      | `settings.tenant.edit`: the two DNS records by email to the caller or a typed address, answer masked (10 / h per academy); the hub's own is `/organizations/:id/website-hub/domains/:domainId/email-steps`; a hub domain's main address is `PUT …/:domainId/main` |
+| `domainHealthSweep`         | POST   | `/internal/tenancy/custom-domains/health`  | internal | cron daily 02:00 UTC (06:00 Dubai): DNS + certificate of each live domain; a problem emails the person who added it and keeps serving 7 days, then the domain goes back to Added; the not-live re-check runs every 5 min for 14 days |
 | `academySiteHosts`          | POST   | `/internal/tenancy/site-hosts`             | internal | the hosts serving an academy's website (slug host + verified website domains); marketing purges them on publish (row 15.22) |
 | `runWorkflows`              | POST   | `/internal/tenancy/workflows/tick`         | internal | cron every 1 min (`tenancy-workflows`) + the `tenancy-workflow-tick` poke: due workflow steps (BL 14.15) |
 | `workflowRuns`              | GET    | `/tenancy/workflow-runs`                   | yes      | stuck (default) or recent runs; `workflows.view`, `system=true` for operators only                   |
@@ -104,14 +106,26 @@ is `failed_precondition` with field error `plan_limit` (`lib/plan-limits.ts`).
 
 **Trial and read-only** (owner decision 2026-10-03, migration 6): no Free plan. Sign-up starts a
 15-day trial on Pro (its limits; the athlete allowance is a stop while trialing). The hourly
-`tenancy-trial-sweep` publishes `trial-reminder` v1 on day 10 and day 14 (once each,
-`trial_reminder_day`) to the academy's `settings.billing.manage` holders — notifications sends it
-in-app + email — and writes `read_only` once the trial has passed (the clock already counts it as
-read-only before that). Read-only is enforced centrally: identity's authHandler sets
+`tenancy-trial-sweep` publishes `trial-reminder` v1 7 days and 1 day before the trial ends and on
+the day it ends, then 30, 60, 83 and 89 days after while the end-of-service lifecycle is in force
+(Legal v2.2 T11; once each, the last offset sent in `trial_reminder_day`, a missed one superseded)
+to the academy's `settings.billing.manage` holders — notifications sends it in-app + email — and
+writes `read_only` once the trial has passed (the clock already counts it as read-only before
+that). Expiry never converts to a paid plan: a charge needs the academy's own checkout. Read-only is enforced centrally: identity's authHandler sets
 `AuthData.tenantReadOnly` from `planState`, and `lib/read-only.ts`'s `readOnlyGuard` middleware
 (mounted by every service except identity) refuses every exposed, authenticated non-GET call with
 `failed_precondition` "Choose a plan to keep working" + field error `plan_status`/`read_only`;
-reads are untouched; `choosePlan` is exempt. Nothing is deleted. Migration 6 moved academies on
+reads are untouched; `choosePlan` is exempt.
+
+**End of service** (Legal v2.2 T09, `@academorix/domain` end-of-service.ts, in force from the
+operator setting `legal.endOfService.from`; empty = nothing is deleted, as before): days 1–30 after
+the trial ends are read-only with export; on day 31 the sweep archives the academy (a
+`trial_expiry` closure, `beginTrialArchive`: read-only, not cancellable — choosing a plan brings it
+back, `restoreTrialArchive`); erasure starts inside day 90 (`erase_after` = the end of day 90 less
+12 hours) and the certificate of erasure mailed to the owner is the completion notice. The owner
+closing the archived academy is an earlier deletion request: erasure a day later. Every erasure
+leaves a tombstone in object storage (`erasure-tombstones.ts`); the daily
+`tenancy-erasure-tombstone-sweep` erases again an academy a restored backup brought back. Migration 6 moved academies on
 the retired Free plan to a fresh 15-day Pro trial counted from the migration.
 
 **Automatic suspension stages** (row 2.71, owner decision D-10, migration 20, `dunning.ts`): the

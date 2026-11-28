@@ -106,3 +106,57 @@ test("the repository's own baseline matches the tree", () => {
   const r = spawnSync(process.execPath, [script, ...dirs], { encoding: "utf8" });
   assert.equal(r.status, 0, r.stderr + r.stdout);
 });
+
+/** A temp repository root with the sites' folder, so the primitives' repo paths are real. */
+function sitesRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), "pressables-sites-"));
+  const site = join(root, "apps/sites/components/site");
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(site, name)), { recursive: true });
+    writeFileSync(join(site, name), body);
+  }
+  const r = spawnSync(process.execPath, [script, join(root, "apps/sites/components")], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      PRESSABLES_ROOT: root,
+      PRESSABLES_BASELINE: join(root, "baseline.json"),
+    },
+  });
+  return { code: r.status, out: r.stderr + r.stdout };
+}
+
+const RAW_LINK = '<a className="st-link" href="tel:+97100">Call</a>\n';
+
+test("sites: a raw <a> in a site component fails; the same markup in a primitive file passes", () => {
+  const inComponent = sitesRoot({ "sections/contact.tsx": RAW_LINK });
+  assert.equal(inComponent.code, 1, inComponent.out);
+  assert.match(
+    inComponent.out,
+    /apps\/sites\/components\/site\/sections\/contact\.tsx: 1 anchor site/,
+  );
+  for (const primitive of ["nav-link.tsx", "ext.tsx"]) {
+    const r = sitesRoot({ [primitive]: RAW_LINK });
+    assert.equal(r.code, 0, r.out);
+  }
+});
+
+test("sites: SiteButton's file holds the raw <button> and onClick; nowhere else does", () => {
+  const button = '<button onClick={() => onPress?.()} type="button">{children}</button>\n';
+  assert.equal(sitesRoot({ "site-button.tsx": button }).code, 0);
+  const elsewhere = sitesRoot({ "theme-switch.tsx": button });
+  assert.equal(elsewhere.code, 1, elsewhere.out);
+  assert.match(elsewhere.out, /1 button site/);
+  assert.match(elsewhere.out, /1 on-click site/);
+});
+
+test("sites: a primitive file is exempt only for its own element", () => {
+  // A link primitive with a raw <button>, or the button primitive with a raw <a>, still fails.
+  const linkWithButton = sitesRoot({ "ext.tsx": '<button type="button">x</button>\n' });
+  assert.equal(linkWithButton.code, 1, linkWithButton.out);
+  const buttonWithLink = sitesRoot({ "site-button.tsx": RAW_LINK });
+  assert.equal(buttonWithLink.code, 1, buttonWithLink.out);
+  // A file of the same name outside the sites' folder is not a primitive.
+  const r = run(setup({ "nav-link.tsx": RAW_LINK }));
+  assert.equal(r.code, 1, r.out);
+});

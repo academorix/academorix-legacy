@@ -471,10 +471,6 @@
       "product": "vision",
       "labels": ["os:unknown"]
     },
-    "infra/video-analysis": {
-      "product": "vision",
-      "labels": ["os:unknown"]
-    },
     "infra/platform": {
       "product": "platform",
       "labels": ["os:unknown"]
@@ -492,7 +488,7 @@
       "product": "platform",
       "labels": ["os:unknown"]
     },
-    "infra/gcp-ops": {
+    "infra/figentra-ops": {
       "product": "platform",
       "labels": ["os:unknown"]
     },

@@ -61,13 +61,73 @@ export const UPLOAD_PURPOSES = [
   "community_media",
   // tenancy (2026-11-14): a staff member's official photo (signed only through tenancy).
   "staff_official_photo",
-  // tenancy (ACA-2165): a document sent to Academorix for review on the Requirements page
-  // (trade licence, owner / coach identity, authority letter); read through tenancy's signed links.
+  // verification (ACA-2444) and tenancy (ACA-2165): a document an academy sends for a requirement
+  // (trade licence, proof of address, owner / coach identity, authority letter, background check,
+  // sender name letter). Verification signs it only for Ops; tenancy through its signed links.
   "requirement_document",
   // marketing (ACA-712): the website's share image (link previews); public once attached.
   "site_share_image",
+  // marketing (sites revamp): a picture on the academy's public website (registered through
+  // `registerSiteImage`; the public site serves it only by the picture rule).
+  "site_image",
+  // marketing (sites revamp wave 3f): a PDF the academy offers as a download section on its site
+  // (`site_download`: PDF only, at most 10 MB; the site serves it at `/sites/download/<key>`).
+  "site_download",
+  // support (ACA-949): a file support asked for inside a case; read by support through the request.
+  "support_file",
+  // Media day (services/coaching/mediaday): a child's reference photo and a kit photo.
+  "portrait_reference",
+  "portrait_kit",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
+
+/**
+ * The media library (ACA-893): the consented purposes it lists, and nothing else
+ * (`services/platform/files/media-library.ts` MEDIA_LIBRARY_PURPOSES).
+ */
+export const MEDIA_LIBRARY_PURPOSES = [
+  "community_media",
+  "goal_photo",
+  "staff_official_photo",
+] as const satisfies readonly UploadPurpose[];
+export type MediaLibraryPurpose = (typeof MEDIA_LIBRARY_PURPOSES)[number];
+
+/**
+ * Upload slots that may take a photo from the media library (a copy of its EXIF-free WebP):
+ * the service's MEDIA_USE_TARGETS. Any other slot is refused, so the picker shows only here.
+ */
+export const MEDIA_USE_TARGETS: readonly UploadPurpose[] = [
+  "community_media",
+  "activity_attachment",
+];
+
+/** One library item (no file name, uploader or owner record); its URLs last 5 minutes. */
+export interface MediaItemView {
+  id: Id<"file">;
+  purpose: MediaLibraryPurpose;
+  mime: string;
+  uploadedAt: Iso;
+  /** The EXIF-free 256 px copy. */
+  thumbnailUrl: string;
+  /** The EXIF-free 1024 px copy (the 256 px one until it is made). */
+  previewUrl: string;
+  expiresAt: Iso;
+}
+
+export interface MediaLibraryPage {
+  items: MediaItemView[];
+  /** Null on the last page; a page may hold fewer items than asked for. */
+  nextCursor: string | null;
+}
+
+export interface MediaTakedownView {
+  id: Id<"file">;
+  hiddenAt: Iso;
+  /** When the objects are deleted (the files retention window). */
+  deleteAfter: Iso;
+  /** Copies made from the item that went with it. */
+  copies: number;
+}
 
 /**
  * Server-side lifecycle: pending (slot issued) → scanning (bytes landed) → clean | infected |
@@ -175,6 +235,29 @@ export interface FilesApi {
   ): Promise<{ url: string; expiresAt: Iso; file: StoredFileView }>;
   /** Where a file stands, for whoever may read it; signs nothing (polled while scanning). */
   fileStatus(fileId: Id<"file">): Promise<StoredFileView>;
+  /**
+   * The media library (ACA-893), newest first: `media.manage` only (owners and admins). A
+   * purpose outside MEDIA_LIBRARY_PURPOSES is refused.
+   */
+  mediaLibrary(input: {
+    purpose?: MediaLibraryPurpose;
+    cursor?: string | null;
+    limit?: number;
+  }): Promise<MediaLibraryPage>;
+  /**
+   * Take a library item down: hidden at once everywhere, audited with the reason, deleted after
+   * the retention window. Copies made from it go with it.
+   */
+  takeDownMedia(
+    input: Idempotent & { fileId: Id<"file">; reason: string },
+  ): Promise<MediaTakedownView>;
+  /**
+   * Copy a library item into a new file of `purpose` (MEDIA_USE_TARGETS only) for the caller: a
+   * clean FileRef the slot's form keeps like an upload.
+   */
+  copyLibraryMedia(
+    input: Idempotent & { fileId: Id<"file">; purpose: UploadPurpose },
+  ): Promise<StoredFileView>;
 }
 
 // --- validation -------------------------------------------------------------------------------
@@ -287,6 +370,22 @@ export type PutBytes = (
   opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
 ) => Promise<void>;
 
+/**
+ * A PUT the storage answered with a non-2xx status. Same `code` as before (so callers that only
+ * read the `ApiError` see no change); `status` lets the part uploader (`video-upload.ts`) tell an
+ * expired link (403 / 404 / 410) from a final refusal (other 4xx) and from a blip (5xx).
+ */
+export class PutStatusError extends ApiError {
+  constructor(
+    readonly status: number,
+    code: ApiError["code"],
+    message: string,
+  ) {
+    super(code, message);
+    this.name = "PutStatusError";
+  }
+}
+
 /** The XMLHttpRequest surface used below (this package is also compiled by the DOM-less services). */
 interface Xhr {
   status: number;
@@ -331,8 +430,11 @@ export const putWithProgress: PutBytes = (url, body, mime, { onProgress, signal 
         fail(new UploadsUnavailableError(refusalMessage(xhr.responseText)));
       } else if (xhr.status === 415 || xhr.status === 422) {
         // The service refused the content itself (an SVG it cannot make safe): say why.
-        fail(new ApiError("invalid_argument", refusalMessage(xhr.responseText)));
-      } else fail(new ApiError("unavailable", "The upload didn't go through — try again"));
+        fail(new PutStatusError(xhr.status, "invalid_argument", refusalMessage(xhr.responseText)));
+      } else
+        fail(
+          new PutStatusError(xhr.status, "unavailable", "The upload didn't go through — try again"),
+        );
     });
     xhr.addEventListener("error", () =>
       fail(new ApiError("unavailable", "The upload didn't go through — try again")),

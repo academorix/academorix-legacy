@@ -1,3 +1,4 @@
+import type { CharacterId } from "@academorix/brand/characters";
 import {
   ROLE_AVATAR_BOX,
   ROLE_AVATAR_RADIUS,
@@ -48,8 +49,16 @@ export interface AvatarProps {
   seed?: string | null;
   /** The person's sport, when the screen has one: an athlete wears that sport's kit. */
   sportKey?: string | null;
-  /** The character the person built (`user.avatar` / `athlete.avatar`); absent = default. */
+  /**
+   * The character the person built (`user.avatar`), or an athlete's library pick
+   * (`athlete.avatar.character`); absent = default.
+   */
   avatar?: unknown;
+  /**
+   * Athletes: show this library character instead of the stored one (a picker's preview); null
+   * previews the initials. Leave out to show what is stored.
+   */
+  character?: CharacterId | null;
   /** Only where the screen may already show it: the birthday badge. */
   dateOfBirth?: string | null;
   /** The day an athlete joined: the new-joiner badge. */
@@ -70,9 +79,10 @@ export interface AvatarProps {
    */
   shape?: AvatarShape;
   /**
-   * What shows without a photo. `character` (default) is the drawn character; `initials` is the
-   * person's initials on a programme-toned tile (a household member, or an athlete whose
-   * character is not shown). A photo always wins over both.
+   * What shows without a photo. `character` (default) is the person's character: a member's drawn
+   * one, an athlete's library pick (initials on the kit tile until they pick, or while the pack is
+   * not in the app). `initials` is the person's initials on a programme-toned tile (a household
+   * member, or an athlete whose character is not shown). A photo always wins over both.
    */
   face?: "character" | "initials";
   /** Up to two letters for the initials tile; default from the name. */
@@ -99,6 +109,7 @@ export function Avatar({
   seed,
   sportKey,
   avatar,
+  character,
   dateOfBirth,
   joinedOn,
   verified = false,
@@ -111,7 +122,16 @@ export function Avatar({
   const t = useT();
   const s = SIZES[size];
   const label = `${firstName} ${lastName}`.trim();
-  const art = { role, seed, sportKey, avatar, dateOfBirth, joinedOn, size: s.px };
+  const art = {
+    role,
+    seed,
+    sportKey,
+    avatar,
+    dateOfBirth,
+    joinedOn,
+    size: s.px,
+    ...(character !== undefined ? { character } : {}),
+  };
   // The object the photo shows (stable while its signed link is renewed): the mark stays up
   // across a renewal and goes the moment a load fails.
   const photoKey = photoUrl ? (imageCacheKey(photoUrl) ?? photoUrl) : null;
@@ -119,9 +139,8 @@ export function Avatar({
   // A ring only where a programme is given. The initials tile takes the programme, else the sport.
   const ringTone = programme ? programmeTone(programme).ring : null;
   if (!photoUrl) {
-    // TODO(P3): once `AvatarConfig` has a `character` field and the athlete character asset set
-    // lands (the 32-key map, docs/plans/mobile-revamp-map-2026-11-16.md P3), an athlete's face is
-    // that character on the kit tile, here. Until then the drawn character (RoleAvatar) shows.
+    // The portrait order (ACA-1302): a photo, else the athlete's library character on the kit
+    // tile, else their initials on it (RoleAvatar decides from `avatar.character` and the pack).
     const initialsShape = shape ?? (role === "athlete" ? "squircle" : "circle");
     const bare =
       face === "initials" ? (

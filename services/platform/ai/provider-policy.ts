@@ -88,8 +88,10 @@ export const defaultProviderFrom = (
   return v === "bedrock" ? "bedrock" : "anthropic";
 };
 
-const CAPABILITY = /^[a-z][a-z0-9.-]{1,59}$/;
-const MAX_OVERRIDES = 50;
+/** A product capability name in `ai.provider.byCapability` ("assistant.web"). */
+export const CAPABILITY_KEY = /^[a-z][a-z0-9.-]{1,59}$/;
+/** At most this many per-capability overrides are read (and saved by the Ops switch). */
+export const MAX_CAPABILITY_OVERRIDES = 50;
 const MAX_TEXT = 4_000;
 
 /**
@@ -108,9 +110,9 @@ export function byCapabilityFrom(value: string | null | undefined): Record<strin
   }
   if (!raw || typeof raw !== "object" || Array.isArray(raw)) return {};
   const out: Record<string, AiProviderId> = {};
-  for (const [k, v] of Object.entries(raw).slice(0, MAX_OVERRIDES)) {
+  for (const [k, v] of Object.entries(raw).slice(0, MAX_CAPABILITY_OVERRIDES)) {
     const p = providerOf(v);
-    if (p && CAPABILITY.test(k)) out[k] = p;
+    if (p && CAPABILITY_KEY.test(k)) out[k] = p;
   }
   return out;
 }

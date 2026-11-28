@@ -58,7 +58,7 @@ import {
 import { calendarYear } from "./hire-calendar";
 import { academyTaxRounding, academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
-import { readFacilitySettings } from "./settings";
+import { readFacilitySettings, readQuoteValidMaxDays } from "./settings";
 import { actorIdOf, supportReason, type Resource } from "./venues";
 
 /*
@@ -430,7 +430,7 @@ export const createHireQuote = api(
         hireIdempotency(a, "createHireQuote", req.idempotencyKey),
         async () => {
           const now = new Date();
-          const c = checkQuoteInput(req, now);
+          const c = checkQuoteInput(req, now, await readQuoteValidMaxDays(a.tenantID));
           const orm = await getOrm();
           const { out, scopePath, total } = await withTenant(orm, a, async (em) => {
             const priced = await priceQuote(em, a, all, req, c, now);
@@ -745,7 +745,7 @@ export const replaceHireQuote = api(
         hireIdempotency(a, "replaceHireQuote", req.idempotencyKey),
         async () => {
           const now = new Date();
-          const c = checkQuoteInput(req, now);
+          const c = checkQuoteInput(req, now, await readQuoteValidMaxDays(a.tenantID));
           const orm = await getOrm();
           const { out, was, total } = await withTenant(orm, a, async (em) => {
             const old = await em.findOne(HireQuoteRow, { id: req.quoteId });

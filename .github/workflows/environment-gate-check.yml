@@ -8,7 +8,7 @@
 # of 17 Nov ("workflow_dispatch only, one echo job per production environment, plus the approve job").
 #
 # Environments (every distinct one that holds a PRODUCTION gate, from `environment:` in the real workflows):
-#   production          backend.yml, frontends.yml, video-worker.yml, infra-platform.yml
+#   production          backend.yml, frontends.yml, infra-platform.yml (video-worker.yml: tests only since 27 Nov 2026)
 #   mobile-production   release.yml
 #   desktop-production  desktop-release.yml
 # staging, dev and preview hold no production gate and are not checked here.

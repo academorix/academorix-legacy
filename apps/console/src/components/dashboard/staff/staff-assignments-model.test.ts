@@ -2,6 +2,7 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import {
+  careerMoves,
   inboxDecisions,
   openStaffTransfer,
   staffDecisionCost,
@@ -62,5 +63,54 @@ describe("inboxDecisions", () => {
     ]);
     assert.deepEqual(inboxDecisions({ ...r, canDecide: false, canCancel: true }), ["cancel"]);
     assert.deepEqual(inboxDecisions({ status: "approved", canDecide: true, canCancel: false }), []);
+  });
+});
+
+describe("careerMoves (People 360 timeline, ACA-448)", () => {
+  const assignments = [
+    {
+      id: "sas_2",
+      branchName: "Downtown",
+      role: "head_coach" as const,
+      effectiveFrom: "2026-09-01",
+      transferId: "stt_1",
+    },
+    {
+      id: "sas_1",
+      branchName: "Marina",
+      role: "coach" as const,
+      effectiveFrom: "2026-01-10",
+      transferId: null,
+    },
+  ];
+  const transfer = (id: string, status: "completed" | "requested" | "rejected") => ({
+    id,
+    status,
+    fromBranchName: "Marina",
+    toBranchName: "Downtown",
+    role: "head_coach" as const,
+    effectiveOn: "2026-09-01",
+  });
+
+  it("lists the first assignment and the completed move once each, newest first", () => {
+    const out = careerMoves({ assignments, transfers: [transfer("stt_1", "completed")] });
+    assert.deepEqual(
+      out.map((m) => [m.kind, m.date, m.values]),
+      [
+        ["transferred", "2026-09-01", { from: "Marina", to: "Downtown", role: "head_coach" }],
+        ["assigned", "2026-01-10", { branch: "Marina", role: "coach" }],
+      ],
+    );
+  });
+
+  it("leaves out open and refused transfers", () => {
+    const out = careerMoves({
+      assignments: [assignments[1]!],
+      transfers: [transfer("stt_2", "requested"), transfer("stt_3", "rejected")],
+    });
+    assert.deepEqual(
+      out.map((m) => m.kind),
+      ["assigned"],
+    );
   });
 });

@@ -1,6 +1,7 @@
 /**
  * Core `page` documents: home, the sports index, hubs (resources, legal) and company pages.
- * Area pages (safety, trust, AI, pricing) live in their own files.
+ * Area pages (safety, trust, AI, pricing) live in their own files. `docs/land/home.ts` replaces
+ * this home page in the snapshot (`../local.ts`).
  */
 import { ACADEMY_PLANS, TRIAL_DAYS, TRIAL_PLAN } from "../../plan-facts";
 import { REGISTRY_SPORTS } from "@academorix/domain";
@@ -10,9 +11,8 @@ import type { PageDoc } from "../schema";
 import { SPORTS_FAQ_ANSWER } from "../sport-counts";
 import { ABOUT } from "./about";
 import { AI_HOME_SECTION } from "./ai";
-import { LEGAL, legalCardBadge, legalCardSummary, legalHubIntro } from "./legal";
+import { LEGAL, legalCardSummary, legalHubIntro } from "./legal";
 import { RESOURCES, RESOURCE_ICONS } from "./resources";
-import { SAFETY_HOME_SECTION } from "./safety";
 import { SPORT_DOCS } from "./sports";
 
 const HOME: PageDoc = {
@@ -184,7 +184,6 @@ const HOME: PageDoc = {
       sports: [...REGISTRY_SPORTS, "generic"],
       link: { label: "Explore every sport", href: "/sports" },
     },
-    SAFETY_HOME_SECTION,
     {
       _type: "academyCharts",
       _key: "insight",
@@ -464,9 +463,6 @@ const LEGAL_HUB: PageDoc = {
           body: legalCardSummary(l),
           href: `/legal/${l.slug}`,
           icon: "file" as const,
-          // v1.0 (terms, privacy, DPA) is approved and a draft confirmed on ACA-2326 is final:
-          // only a document still in review says Draft.
-          ...legalCardBadge(l),
         })),
         {
           title: "Trust center",

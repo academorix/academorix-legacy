@@ -1,8 +1,11 @@
+import { CONNECT_NEXT } from "@/components/website/widgets/connect-model";
+
 import { DESKTOP_AUTHORIZE_NEXT } from "./desktop-browser-sign-in";
 
 /**
  * The one query string a post-sign-in destination may carry: the custom-domain hand-off's PKCE
- * request (worker/custom-host.ts builds it), besides the desktop app's authorize request.
+ * request (worker/custom-host.ts builds it), besides the desktop app's authorize request and a
+ * website widget's connect request (`CONNECT_NEXT`).
  */
 const CUSTOM_HOST_NEXT =
   /^\/custom-host\?return=[a-z0-9.-]+&state=[\w-]{16,128}&code_challenge=[\w.~-]{43,128}$/;
@@ -19,7 +22,9 @@ export function safeNext(next: string | null | undefined): string {
   return next &&
     (/^(\/[\w-]+)*\/?$/.test(next) ||
       CUSTOM_HOST_NEXT.test(next) ||
-      DESKTOP_AUTHORIZE_NEXT.test(next)) &&
+      DESKTOP_AUTHORIZE_NEXT.test(next) ||
+      // A website widget's connect request (the shop's plugin asks to be connected).
+      CONNECT_NEXT.test(next)) &&
     !next.startsWith("//") &&
     !INVITE_LINK.test(next) &&
     next !== "/sign-in"

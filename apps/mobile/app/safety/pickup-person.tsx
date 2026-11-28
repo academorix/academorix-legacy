@@ -30,7 +30,8 @@ import {
   pickupValuesFrom,
   type PickupPersonRecord,
 } from "@/components/safety/pickup-form-model";
-import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS, errorText } from "@/components/safety/labels";
+import { RELATIONSHIP_LABEL_KEYS, WEEKDAYS } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { MessageScreen } from "@/components/ui/message-screen";
 import { FormScreen } from "@/components/ui/form-screen";

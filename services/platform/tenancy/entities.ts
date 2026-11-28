@@ -140,6 +140,16 @@ export const TenantRow = defineEntity({
      * requirements-ops.ts in the decision's transaction.
      */
     verifiedAt: p.datetime().columnType("timestamptz").nullable(),
+    /**
+     * The data processing agreement the academy accepted (`DPA_VERSION` in @academorix/domain, e.g.
+     * "v1.0"), written at sign-up; "v1.0 (pre-record)" for academies founded before it was recorded
+     * (migration 65); null = none accepted (an academy we provision). Shown read-only in Ops.
+     */
+    dpaVersionAccepted: p.text().nullable(),
+    /** When the DPA was accepted; null for a pre-record academy or none. */
+    dpaAcceptedAt: p.datetime().columnType("timestamptz").nullable(),
+    /** The user public id (usr_…) who accepted it for the academy; null for a pre-record academy or none. */
+    dpaAcceptedBy: p.text().nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
   },
 });
@@ -159,8 +169,12 @@ export const TenantPlanRow = defineEntity({
     trialEndsAt: p.datetime().columnType("timestamptz").nullable(),
     /** The length in days this trial was made with (the catalogue's then); null = no trial, or the code's 15. */
     trialDays: p.integer().nullable(),
-    /** The last trial-day reminder sent (10, 14); null = none yet. */
-    trialReminderDay: p.integer().nullable(),
+    /**
+     * The last trial notice sent, as days from the trial's end (−7, −1, 0, 30, 60, 83, 89; Legal
+     * v2.2 T11, `@academorix/domain` TRIAL_NOTICE_OFFSETS); null = none yet. Column
+     * `trial_reminder_day` (migration 69 moved the old trial days to offsets).
+     */
+    trialNoticeOffset: p.integer().nullable().fieldName("trial_reminder_day"),
     /** L13: the founding offer key (`@academorix/domain` FOUNDING_OFFER_KEY) from the invite, or null. */
     offer: p.text().nullable(),
     /** When the offer was granted (at founding); the free months run from here. Null without one. */

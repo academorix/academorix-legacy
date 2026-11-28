@@ -282,11 +282,11 @@ export interface HomeFeatureSection extends SectionBase {
  */
 export interface HomeDataBandSection extends SectionBase {
   _type: "homeDataBand";
-  /** The sentence, set large: "Your academy's data stays in the UAE. …". */
+  /** The sentence, set large: "Your academy’s data stays in our hosting region. …". */
   line: string;
   keys: { stored: string; ai: string };
   link?: LinkRef;
-  /** The map: stored in the UAE, AI requests to the US and the EU. */
+  /** The map: stored in our hosting region, AI requests to the US and the EU. */
   shot: ProductShot;
 }
 

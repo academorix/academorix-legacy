@@ -28,6 +28,7 @@ import { Rise } from "@/components/ui/rise";
 import { Card } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
+import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { dayLabel, formatNumber, time } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
@@ -35,6 +36,7 @@ import { useI18n } from "@/lib/i18n";
 import {
   blockRoute,
   groupBlocks,
+  hasSampleBlock,
   kpiChange,
   studioProposalRoute,
   toolKey,
@@ -55,6 +57,8 @@ import {
  *   action       a button that opens the app's own screen; nothing is written from here (a
  *                studio proposal opens the board with the instruction in the Studio AI panel)
  *   source       Chips naming the tools the answer used
+ *   sample       the server's mark that the answer used the demo engine's video output: the
+ *                "Sample result" notice first (docs/standards/ui.md "Sample results")
  */
 
 const KIND_ICON: Readonly<Record<string, LucideIcon>> = {
@@ -81,9 +85,11 @@ export function AnswerBlocks({
 }) {
   const { t } = useI18n();
   const { groups, sources, pages } = groupBlocks(blocks);
-  if (!groups.length && !sources.length && !pages.length) return null;
+  const sample = hasSampleBlock(blocks);
+  if (!groups.length && !sources.length && !pages.length && !sample) return null;
   return (
     <View className="gap-3">
+      <SampleResultNotice sample={sample} />
       {groups.map((g, i) => {
         const b = g[0]!;
         // Each block arrives in order (Rise): the catalogue's pieces, one after the other.

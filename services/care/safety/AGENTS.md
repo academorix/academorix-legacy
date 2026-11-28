@@ -36,7 +36,10 @@
     the safety list, even though a cancel gives units and money back. Remember: an internal call to
     another service's EXPOSED write runs that service's read-only guard with the caller's AuthData.
   - The hand-off (`emergency-handoff.ts`, ACA-2190) goes to notifications in recipient order, chunks
-    of 25 (`HANDOFF_CHUNK`), each keyed per broadcast and recipient. The request (send, Send
+    of 25 (`HANDOFF_CHUNK`), each keyed per broadcast and recipient. The FIRST chunk of a fresh alert
+    (nobody reached yet) is the platform setting `safety.emergency.firstChunkSize` (lead ruling EM-4,
+    ACA-911; default 50, 10 to 200, no academy or member override; the default whenever settings
+    can't answer), read once per attempt; a resumed hand-off goes on in chunks of 25. The request (send, Send
     again) NEVER hands off: it stores `handoff_requested_at` (with the alert, in the same
     transaction), stages the `emergency-handoff` job and answers at once ("Sending to N",
     `handedOff` 0, `restQueued`). It only runs the "cancel sessions" step with the caller's
@@ -59,6 +62,13 @@
     interrupted" (notifications). The alert then reads "not sent" (`handoffGaveUpAt`); Send again
     clears the give-up and asks afresh. The give-up and the page are tested through
     `sweepTenant(tenantId, { graceMs, maxIdleSweeps, onlyIds })` (`emergency-sweeper.test.ts`).
+  - Not delivered (ACA-2242, CTO ruling 25 Nov): notifications reports a recipient whose emergency
+    push failed for good (its one automatic re-send failed too) on `emergency-delivery-failed`;
+    `emergency-delivery.ts` sets `emergency_recipients.undelivered_at` (migration 13, first report
+    wins). The roll-call shows that recipient `delivery: "not_delivered"` and counts
+    `rollCall.notDelivered` until they acknowledge. `emergencyDeliveriesHealthy()` is the emergency
+    heartbeat's predicate: false while any recipient of the last 24 h is not delivered and has not
+    acknowledged (`ack_at`). Ids and times only; never a name or a child in a log or a notice.
 - Emergency alert scope (review L5, owner's design-lane decision 2026-11-14): `sendEmergencyBroadcast`
   accepts only sessions inside the sender's own safety scope (`safety.manage` at the session's
   scope path), the same set `emergencyCandidates` shows (`mine`: the sender's own grants). Any other
@@ -75,6 +85,10 @@
   `safety_alert_not_found` when opened. The list pages by (sent time, id), never by offset. The
   candidates' recipient counts come from the sessions in hand (one guardian and one staff lookup
   for every candidate, `recipientsBySession`), never a session re-read per candidate.
+- `staffCover` (internal, ACA-1358): for the Workforce insight board, by user id and at most 500 at
+  once: a verified in-date first-aid credential (yes / no), a place on the safeguarding lead rota
+  (yes / no) and which credentials are expiring or expired (kind, status word, date). Never a
+  reference, issuer, document or name; a user not on this academy's staff directory answers false.
 - `sessionRosters` (internal): the roster part of `sessionSafety` for up to 300 sessions at once
   (the desk board and the check-in station batch by 300), only sessions the caller may open
   (coach of the team or `reception.checkin` there); one scheduling read (`sessionsInfo`) and one

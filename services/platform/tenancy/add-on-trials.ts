@@ -9,6 +9,8 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { academyAddOnList, endAddOn, startAddOn, type AcademyAddOnWire } from "./add-ons";
 import { idempotencyStore } from "./cache";
 import { getOrm } from "./orm";
+import { planAppTable } from "./plan-app-table";
+import { kindOnFrom } from "./plan-app-table-rule";
 import { planOf } from "./plans";
 import { trialDaysOf, trialRefusal, type TrialRefusal } from "./add-on-trial-rule";
 
@@ -80,7 +82,8 @@ export const startAddOnTrial = api(
               ).length > 0,
           }));
           const running = (await academyAddOnList(a.tenantID)).find((x) => x.id === app)!.active;
-          const why = trialRefusal({ app, plan, running, everTried });
+          const kindOn = kindOnFrom(await planAppTable());
+          const why = trialRefusal({ app, plan, running, everTried, kindOn });
           if (why) {
             const [code, message] = MESSAGES[why];
             throw coded.failedPrecondition(code as never, message);

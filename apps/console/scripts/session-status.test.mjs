@@ -7,6 +7,8 @@ import {
   roleless,
   sessionStatus,
   signedOutTarget,
+  markSignedOut,
+  takeSignedOutNote,
 } from "../src/lib/session-status.ts";
 
 const base = { signedIn: true, hasMe: true, hasRole: false, meFailed: false };
@@ -65,8 +67,18 @@ describe("signedOutTarget (ACA-2260)", () => {
   it("keeps the way back, query included", () => {
     assert.equal(signedOutTarget(null, "/people", "?q=a b"), "/sign-in?next=%2Fpeople%3Fq%3Da%20b");
   });
-  it("still says 'session ended' for a session that really expired, and 'signed out' after a sign-out", () => {
+  it("still says 'session ended' for a session that really expired; a sign-out lands on sign-in", () => {
     assert.equal(signedOutTarget("expired", "/people", ""), "/session-expired?next=%2Fpeople");
-    assert.equal(signedOutTarget("signed_out", "/people", ""), "/signed-out");
+    // Owner test, 27 Nov 2026 (ui.md 5g.8): no "You're signed out" step, sign-in itself.
+    assert.equal(signedOutTarget("signed_out", "/people", ""), "/sign-in");
+  });
+});
+
+describe("the 'Signed out' toast note (ui.md 5g.8)", () => {
+  it("is there once after a sign-out, then gone", () => {
+    assert.equal(takeSignedOutNote(), false);
+    markSignedOut();
+    assert.equal(takeSignedOutNote(), true);
+    assert.equal(takeSignedOutNote(), false);
   });
 });

@@ -91,7 +91,7 @@ export function WorkspacePicker({
                 "flex w-full items-center gap-3 rounded-control border border-separator bg-surface p-3 text-start transition-colors",
                 "hover:bg-surface-secondary focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus",
                 "disabled:cursor-not-allowed disabled:opacity-60",
-                current && "border-(--mark)",
+                "aria-[current=true]:border-(--lit-edge) aria-[current=true]:bg-accent-soft",
               )}
               disabled={!w.available || pendingSlug === w.slug}
               type="button"
@@ -109,7 +109,10 @@ export function WorkspacePicker({
                 </span>
               </span>
               {current ? (
-                <span className="type-small inline-flex items-center gap-1 text-muted">
+                <span
+                  className="type-small inline-flex items-center gap-1 text-muted"
+                  data-selected-mark=""
+                >
                   <CircleCheck aria-hidden className="size-4" />{" "}
                   {t("console.care.safety.incidents.current")}
                 </span>

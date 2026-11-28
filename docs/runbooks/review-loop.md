@@ -13,7 +13,7 @@ direction 2026-11-13. The code: `.github/workflows/previews.yml`, `frontends.yml
 | **dev** | everything merged into the launch batch (`integrate/launch`) | a separate Encore Cloud env named `dev` (`https://dev-academorix-xt52.encr.app`, no custom domain) | `https://academorix-console-dev.academorix.workers.dev` | `https://academorix-web-dev.academorix.workers.dev` | none: Ops is reachable only behind Cloudflare Access (ACA-2140, `docs/runbooks/ops-access.md`) (help centre: `https://academorix-docs-dev.academorix.workers.dev`) | demo world, re-seeded after every deploy |
 | **staging** (today) | the release candidate (`main`) | Encore Cloud `staging`, `https://staging.api.academorix.com` | `https://staging.console.academorix.com` | `https://staging.academorix.com` | `https://staging.ops.academorix.com` (help: `https://staging.help.academorix.com`) | demo / test data. **Unchanged by this work** |
 | **staging** (after the cutover, §4.7) | the release candidate (`main`) | `staging-aws` (UAE), `https://api.academorix.online` | `https://app.academorix.online` (sign-in `auth.`, academies `<slug>.academorix.online`) | `https://academorix.online` (`www.` redirects) | `https://ops.academorix.online` (help centre: `https://help.academorix.online`) | test data (seed by hand: `bash tools/scripts/seed-env.sh staging-aws`) |
-| **production** | live | `prod`, `https://api.academorix.com` | `https://app.academorix.com` | `https://academorix.com` | `https://ops.academorix.com` | real academies |
+| **production** | live | `prod`, `https://api.academorix.com` | `https://console.academorix.com` | `https://academorix.com` | `https://ops.academorix.com` | real academies |
 
 Mobile:
 

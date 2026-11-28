@@ -2,6 +2,7 @@
 
 - Status: Proposed
 - Date: 2026-10-17
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record); sections 8 and 9 below (2026-11-16 and 2026-11-17)
 - Deciders: Claude (row 15.22); owner to confirm the host apex (row 3.14)
 - Amends: ADR-0014 §7 (custom domains gain a purpose); spec 051 §68 (Website / Tenant CMS)
 - Amended: 2026-11-26 §8 (the form bot check is a setting; Turnstile is an opt-in residency exception, ACA-1059)
@@ -42,7 +43,8 @@ again on publish. New section kinds are added to the union, never as HTML or scr
 
 `GET /marketing/site`, `PUT /marketing/site` (optimistic `version`, Idempotency-Key) and
 `PUT /marketing/site/publish` — all `site.content.edit`. Visitors only ever see the published
-copy. Saves and publishes are audited. The console editor (Settings → Website) is a later slice.
+copy. Saves and publishes are audited. The console editor was a later slice; it now exists as the Website editor at
+`/website` (section 7, and section 9 for how it sits in the console).
 
 ### 4. Hosts
 
@@ -162,10 +164,38 @@ which the free certificate covers. No Advanced Certificate is bought.
 - **The cookie note above still holds.** `<slug>-sites-staging.academorix.com` is inside
   production's cookie domain exactly like the two-level host was; the Worker wrapper and its build
   gate stay the mitigation.
-- **Still to do (services).** The host → academy lookup (`parseSiteHost`, `envConfig().sites`,
-  `isSiteHost`) reads `<slug>.<apex>` forms only. Until it also reads
-  `<slug>-sites-staging.academorix.com`, such a host reaches the sites Worker and answers its 404
-  page; staging's primary site apex stays `academorix.online` (25 Nov).
+- **Services (done 27 Nov, next amendment).** The host → academy lookup reads the new hosts.
+
+**Amendment, 2026-11-27 — `<slug>-sites-staging.academorix.com` is staging's primary site host
+(ACA-2171, CTO ruling).** Staging's academy sites are served, linked and made canonical on
+**`<slug>-sites-staging.academorix.com`** only. Nothing redirects to `<slug>.academorix.online` any
+more; the `.online` previews retire once staging matches.
+
+- **The join apex.** `envConfig().sites.apex` for staging is `-sites-staging.academorix.com`: an
+  apex that starts with `-` joins the slug into the same DNS label (`siteSlugHost`,
+  `siteHostPrefix` in `services/lib/site-hosts.ts`), so the host stays one level under the zone
+  and Universal SSL covers it. Tenancy's `parseSiteHost` accepts exactly one label in front of it
+  that is a valid workspace slug; `a.b-sites-staging.academorix.com`, reserved and invalid slugs are
+  no site at all (never a custom-domain candidate either).
+- **Former hosts.** `academorix.online` and `sites-staging.academorix.com` are staging's
+  `formerApexes`: `<slug>.academorix.online` and `<slug>.sites-staging.academorix.com` still find
+  their academy and answer a permanent redirect **to** `<slug>-sites-staging.academorix.com` until
+  they retire, never the reverse. Every apex, join or dotted, current or former, stays in
+  `ALL_SITE_APEXES`: any host ending in `-sites-staging.academorix.com` (at any depth) is refused as
+  an Origin and as a sign-in return address by identity (`isSiteHost`), in every environment.
+- **Links.** Every staging site link is minted from that apex: tenancy's `academySiteHosts`
+  (`slugHost`, `primary`, hence canonical, `og:url`, hreflang, the sitemap and JSON-LD), the publish
+  purge, and the console Website editor's preview frame (`VITE_SITES_APEX=-sites-staging.academorix.com`
+  in `tools/scripts/deploy-frontends.sh`, `siteOrigin` in the console's `website-model.ts`).
+- **Hosts elsewhere.** The console Worker never treats a `-staging` label as a workspace (it
+  answers 404, `RESERVED_LABEL_PATTERNS` = the domain's `RESERVED_WORKSPACE_SLUG_PATTERNS`); the
+  WordPress plugin maps `<one label>-sites-staging.academorix.com` to the staging API and never
+  accepts a `-staging` label as a console (approval page) origin.
+- **Never indexed.** Every staging answer carries `X-Robots-Tag: noindex, nofollow` and
+  `robots.txt` is `User-agent: *` / `Disallow: /` (AI crawlers named too) without asking the API;
+  production is unchanged (`apps/sites/scripts/site-seo.test.mjs`).
+- **Production is unchanged:** `<slug>.academorix.site`, `<slug>.sites.academorix.com` redirecting
+  to it. staging-aws (`<slug>.sites.academorix.online`) is untouched until the `.online` hosts retire.
 
 ### 5. Public surface
 
@@ -187,8 +217,9 @@ and never fails the publish.
 
 ### 7. Amendment, 2026-11-12 — site document v2 and live data (plan `docs/plans/sites-builder-2026-11-12.md`)
 
-Behind two flags, off in staging and production (`sites.builder`, `sites.renderer`); an academy whose
-flags are off keeps exactly the behaviour above.
+Behind two flags (`sites.builder`, `sites.renderer`); an academy whose flags are off keeps exactly the behaviour
+above. (Written as "off in staging and production"; superseded 2026-11-16: the flags are on everywhere from day 1,
+ADR 0050 section 1.)
 
 - **Document v2** (`@academorix/domain/site-v2`): stable ids, hide and spacing per section, an
   announcement, a header and footer of its own, the site-only design (preset, light / dark), and
@@ -217,7 +248,68 @@ flags are off keeps exactly the behaviour above.
 - **Unpublish** (`PUT /marketing/site/unpublish`, audited): the site answers `not_found` at once.
 - Migration: marketing 12 (11 is taken on remote branches).
 
-### 8. Amendment, 2026-11-26 — the form bot check is a setting; Turnstile is an opt-in residency exception (SITE-T35, ACA-1059)
+### 8. Amendment, 2026-11-16: the exceptions of the revamp (audit w12)
+
+Three places now differ from the policy of section 4. Each is narrow, tested and written here so the ADR
+matches the code (`apps/sites/security-headers.mjs`, `lib/embed.ts`, `lib/preview.ts`). The decision record for
+them is ADR 0050 section 2; this section is the same text kept beside the policy it amends.
+
+- **Cloudflare Turnstile on form paths (plan sites-builder R6, "the one approved exception").** A public
+  site never loads a third-party script, except `https://challenges.cloudflare.com` on the paths that draw a
+  form with the security check: the trial and registration steps, the contact page and the form widget
+  frames (`isFormPath`). On those paths only, the policy adds that origin to `script-src` and a
+  `frame-src` for it (`contentSecurityPolicy(path)`, repeated in `next.config.mjs` `headers()`); `connect-src`
+  stays `'self'`, so the check still cannot read the API, and every other path keeps the policy above.
+  The Home page does not draw the register or question form in place for this reason (it leads to the
+  form's page). Consequence for the cookie risk of section 4: on a form page, script from that one origin
+  may run on a host under `academorix.com`; it could set a cookie for `Domain=academorix.com` (cookie
+  tossing against the console) if Cloudflare's script were ever compromised. The Worker still drops
+  `Cookie` and `Authorization` before the app and `Set-Cookie` on the way out, and the console refuses a site
+  origin everywhere, so the risk is limited to tossing, which the follow-up nonce policy (limits above)
+  and the separate site domain remove.
+- **Residency.** Turnstile sees the visitor's IP address and browser signals in Cloudflare's network, and the
+  marketing service sends the visitor's IP and the token to Cloudflare's `siteverify`
+  (`services/comms/marketing/site-forms.ts`). That is personal data leaving the UAE, the one exception to
+  "all personal data stays in the UAE" for the public site. It is limited to a visitor who opens a form,
+  carries no form content, and is recorded in the AGENTS.md PII row of the website booking forms. Open for
+  the owner: confirm the exception, and add Cloudflare Turnstile to the processor and residency lists of
+  the DPIAs under `docs/policies`.
+- **Widget frames (`/~embed/<widget>`) and the editor's preview.** Both answer with `frame-ancestors` for
+  one origin instead of `'none'`: a widget frame for the embedding page's origin only when the key's allowed
+  sites list it (read by the Worker from `GET /sites/widget-access`, sent with the visitor's address and the
+  Worker's proof so the API limits visitors, not the Worker), the console origin (the set-up preview) or
+  `SITES_EMBED_FRAMING`; the preview for the token's console origin, `no-store`. Nothing else changes: no
+  cookie, no `Authorization`, the same CSP otherwise.
+- **Response headers added.** `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(),
+  usb=()` and `Cross-Origin-Opener-Policy: same-origin` on every answer and on static assets. `img-src`
+  stays `'self' https: data:` because the academy's logo, favicon and share image are the academy's own
+  https URLs, which a static policy cannot name (the page's own pictures are same-origin, `/~img`); HSTS has
+  no `includeSubDomains` because a custom domain's apex may carry subdomains the academy runs over http.
+
+### 9. Amendment, 2026-11-17: the editor is a work surface, and Shopify has an embedded app
+
+- **The Website editor is a route of the console shell, not a modal over it.** `/website` is a work-surface page
+  (`apps/console/src/components/platform/work-surface/`, rule W1 to W12 in the design lane's `UI-STANDARD-NOTICE.md`, kept outside the repository under `.claude/worktrees/`): the rail
+  folds to icons by itself and opens over the content, there is no page header, the top bar carries the
+  breadcrumb "Website > page" and the four views (Website, Mobile app, Email, Invoice) as one segmented
+  control, one 48 px toolbar holds the one Filter menu, and the pages list (start side) and the settings aside
+  (end side) are docked panels that push the canvas (never under 640 px). Under 1000 px both are bottom sheets.
+  Each person's panel choice is remembered in the user setting `website.editor.panels` (localStorage is the
+  first paint). Nothing about the document, the endpoints, publish, schedule, the Beta confirmation or
+  co-editing changed. One addition to the preview bridge (section 8, widget frames and the preview): the frame
+  tells the editor about an Escape press made inside it (`{ source: "academorix-preview", type:
+  "academorix:escape" }`, to the one console origin the bridge already uses).
+- **Shopify: an embedded app beside the theme extension.** `integrations/shopify/academorix-app/` is a
+  Cloudflare Worker (own host, `shopify.academorix.com`; no database, no cookie, no access scopes). It checks
+  Shopify's session token, runs the public connect handshake of `integrations/CONNECT-CONTRACT.md` (request,
+  poll, left), stores the one result in an app-owned metafield (the academy's public site address and publishable
+  key), and answers the three privacy webhooks and the uninstall webhook. The theme blocks read that
+  metafield first and keep the by-hand settings as the fallback. It adds no new way into academy data: the
+  admin's yes on the console approval page still makes the key, and the key is the public one a widget already
+  uses (ADR 0050 section 7). The app's two Worker secrets (`SHOPIFY_API_KEY`, `SHOPIFY_API_SECRET`) are set by a
+  human through Infisical and the sync script. It has not been run against a real development store.
+
+### 10. Amendment, 2026-11-26 — the form bot check is a setting; Turnstile is an opt-in residency exception (SITE-T35, ACA-1059)
 
 CTO decision under the owner's "apply all recommendations" (26 Nov). It replaces the plan's
 "Turnstile from day one" (`docs/plans/sites-builder-2026-11-12.md` §9.1, R6): a website form no

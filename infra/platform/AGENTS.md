@@ -33,4 +33,4 @@ Read ADR 0044 and `docs/runbooks/infra-platform.md` first.
 - **The CI cache's write path is for push jobs only**: never hand `TURBO_TOKEN_WRITE` or the write host to a
   pull-request job.
 - Lean is the default profile (owner decision); don't change defaults without the owner.
-- Same CDK versions and conventions as `infra/video-analysis` (ADR 0045); keep them in step.
+- The only CDK app in the repository since `infra/video-analysis` (ADR 0045) was retired on 27 Nov 2026 (Vision runs on GCP).

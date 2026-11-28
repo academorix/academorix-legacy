@@ -24,12 +24,12 @@ import "@fontsource/roboto-condensed/900.css";
 import "@fontsource/roboto-condensed/900-italic.css";
 // Self-hosted variable faces for the scripts of the newer languages (ur, fa, hi, bn, ml, zh-Hans): the
 // per-script stacks in styles.css name them first; unicode-range keeps other pages from fetching them.
+// Noto Sans SC's 101 rules (~31 KiB gzip) are not here: they load with the zh-Hans catalogue (lib/i18n.tsx).
 import "@fontsource-variable/noto-sans-arabic/wght.css";
 import "@fontsource-variable/vazirmatn/wght.css";
 import "@fontsource-variable/noto-sans-devanagari/wght.css";
 import "@fontsource-variable/noto-sans-bengali/wght.css";
 import "@fontsource-variable/noto-sans-malayalam/wght.css";
-import "@fontsource-variable/noto-sans-sc/wght.css";
 import "./styles.css";
 
 import { StrictMode } from "react";
@@ -44,6 +44,7 @@ import { initErrorReporting } from "./lib/error-reporting";
 import { installIdentity } from "./lib/identity";
 import { captureInstallPrompt } from "./lib/install-prompt";
 import { reloadOnStaleChunk } from "./lib/stale-chunk";
+import { dropRetiredKeys } from "./lib/storage-housekeeping";
 
 /** Wire the backend (this build's Encore API) BEFORE the first render, then render. */
 function boot() {
@@ -52,6 +53,8 @@ function boot() {
   installDesktopFeel();
   // A new deploy removed the chunk a lazy route needs: load the new build once, not a dead page.
   reloadOnStaleChunk();
+  // Keys this console no longer reads (the retired per-page Focus toggle): gone once per load.
+  dropRetiredKeys();
   // Before React: Chromium fires the install prompt early and only once (11.17).
   captureInstallPrompt();
   installBackend();
@@ -65,12 +68,17 @@ function boot() {
   );
 }
 
-/** Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. */
+/**
+ * Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. The
+ * settings window too: it opens from the account menu (no link to hover), and its first open must
+ * show the window over the page, not a wait (ui.md 5e Overlays).
+ */
 function warmRoutes() {
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
   idle(() => {
     prefetchRoute("/sign-in");
     prefetchRoute("/");
+    prefetchRoute("/settings");
   });
   const onIntent = (e: Event) => {
     const a = (e.target as Element | null)?.closest?.("a[href^='/']");

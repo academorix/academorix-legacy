@@ -7,13 +7,22 @@
 export type IllustrationRef = string;
 
 export type StoryCta<Key extends string, Route extends string> =
-  | { id: string; label: Key; kind: "route"; href: Route }
-  | { id: string; label: Key; kind: "action"; action: string };
+  | { id: string; label: Key; kind: "route"; href: Route; text?: string }
+  | { id: string; label: Key; kind: "action"; action: string; text?: string };
 
 export interface Slide<Key extends string, Route extends string> {
   title: Key;
   body: Key;
   illustration: IllustrationRef;
+  /*
+   * Set only on a slide that comes from a platform record (`platform-tours.ts`): the slide's own
+   * picture (a brand illustration name, no words), the StoryScene and spotlight target it names,
+   * and its words for the viewer's language (`title` / `body` / `label` stay the code seed's keys).
+   */
+  picture?: string;
+  scene?: string;
+  spotlight?: string;
+  text?: { title: string; body: string };
   cta?: StoryCta<Key, Route>;
 }
 

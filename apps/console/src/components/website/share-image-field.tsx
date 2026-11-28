@@ -51,13 +51,13 @@ export function ShareImageField({
 
   return (
     <div className="grid gap-3">
-      <p className="type-small font-medium">{t("console.settings.website.ogImage")}</p>
+      <p className="type-small font-medium!">{t("console.settings.website.ogImage")}</p>
       {value && broken !== value ? (
         <div className="flex items-start gap-3">
           {/* The public copy can take a few seconds after the scan; a failed load hides it. */}
           <img
             alt={t("console.website.shareImage.current")}
-            className="aspect-[1.91/1] w-48 rounded-md border border-separator bg-surface-secondary object-cover"
+            className="aspect-[1.91/1] w-48 rounded-surface border border-separator bg-surface-secondary object-cover"
             src={value}
             onError={() => setBroken(value)}
           />

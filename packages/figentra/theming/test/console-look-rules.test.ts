@@ -8,14 +8,27 @@ describe("console look rules (generated roles.css)", () => {
     expect(roles).toContain("--sidebar-menu-row-gap: calc(var(--spacing) * 1);");
   });
 
-  it("density never takes a touch device under 44 px: controls, rows and the dense sidebar need a fine pointer", () => {
+  it("density never takes a touch device under 44 px: controls, rows and the sidebar rows need a fine pointer", () => {
     expect(roles).not.toMatch(/@media \(min-width: 768px\) \{/);
     const dense = roles.match(
       /@media \(min-width: 768px\) and \(pointer: fine\) \{[^@]*?font-size: var\(--density-text\)/,
     );
     expect(dense).toBeTruthy();
+    // The rail board (25 Nov, d802060a60): sidebar rows are 44 px, and 32 px (28 px for a section's
+    // pages) only from 768 px up with a fine pointer, at every density.
     expect(roles).toMatch(
-      /@media \(min-width: 768px\) and \(pointer: fine\) \{\s*:root\[data-density="dense"\] \.sidebar \.sidebar__menu-item-content \{\s*min-height: calc\(var\(--spacing\) \* 9\)/,
+      /\n {2}\.sidebar \.sidebar__menu-item-content \{\s*min-height: calc\(var\(--spacing\) \* 11\)/,
+    );
+    expect(roles).toMatch(
+      /@media \(min-width: 768px\) and \(pointer: fine\) \{\s*\.sidebar \.sidebar__menu-item-content \{\s*min-height: calc\(var\(--spacing\) \* 8\);\s*\}\s*\.sidebar \.sidebar__menu-item\[aria-level="2"\] \.sidebar__menu-item-content \{\s*min-height: calc\(var\(--spacing\) \* 7\)/,
+    );
+    // No sidebar row height under 44 px outside a fine-pointer block.
+    const outside = roles.replace(
+      /@media \(min-width: 768px\) and \(pointer: fine\) \{[^@]*?\n {2}\}\n/g,
+      "",
+    );
+    expect(outside).not.toMatch(
+      /\.sidebar__menu-item-content \{\s*min-height: calc\(var\(--spacing\) \* (?:[0-9]|10)(?:\.\d+)?\)/,
     );
   });
 

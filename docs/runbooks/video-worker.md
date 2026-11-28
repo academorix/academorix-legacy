@@ -1,9 +1,29 @@
 # Video worker on AWS Batch — owner runbook
 
+> **RETIRED 27 Nov 2026 (Vision runs on GCP).** The AWS GPU stack this runbook sets up is gone from the
+> repository: `infra/video-analysis` was removed and `.github/workflows/video-worker.yml` now only runs the
+> worker's pytest job (workflow name `video-worker-tests`). `workers/video-analysis` stays. Vision's worker
+> runs on Google Cloud (`infra/gcp-vision`). The steps below are history; do not run them.
+>
+> **Pre-removal commit:** `18f4e7162d508ce687de79767ec025afab94588a` (the last tree with `infra/video-analysis`).
+>
+> **Owner clean-up: not needed: never deployed (owner check, 27 Nov).** The owner checked the KS account
+> (393764321955) on 27 Nov 2026: no `AcademorixVideo*` stack exists in me-central-1, eu-west-1 or us-east-1,
+> so there is nothing to destroy, no ECR repository, weights bucket or CI role to empty, and no `cdk destroy`
+> to run.
+>
+> - If a GitHub Environment or Infisical `/ci` still holds `VIDEO_CI_ROLE_ARN` or `VIDEO_ENCORE_ROLE_ARN`,
+>   delete the entry (a leftover setting, not a resource).
+> - The platform's `academorix-video-worker` budget (US$150) is removed from `AcademorixBudgets`
+>   (`infra/platform/src/config.ts` has no `video-worker` component). If the platform stack was deployed
+>   earlier with it, the next `infra-platform` deploy (after `/approve`) deletes that budget.
+
 The video analysis GPU worker (`workers/video-analysis`) runs as AWS Batch jobs on NVIDIA GPU
 instances, deployed by `infra/video-analysis` (AWS CDK) through `.github/workflows/video-worker.yml`.
 Decision record: `docs/adr/0045-video-worker-deployment.md`. Design of the pipeline: ADR 0041; the
 detector licence: ADR 0042.
+
+Where the match video itself is stored (the real bucket, its privacy switch and the owner's steps) is in `docs/runbooks/video-storage.md`; the worker reads it through presigned links only.
 
 Nothing here turns analysis on. The runner flag `video.analysis.runner` stays `"fake"` in every
 environment until step 12, and the tenant flag `video.analysis` stays off until the video privacy

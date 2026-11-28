@@ -41,7 +41,7 @@ import type {
 import { SPORTS_FAQ_ANSWER } from "../../sport-counts";
 
 /** The console's host, as the boards draw it. */
-const URL = "app.academorix.com";
+const URL = "console.academorix.com";
 
 /** Frame, size, theme and address of each captured shot, as the capture tool printed them. */
 const SHOTS = {

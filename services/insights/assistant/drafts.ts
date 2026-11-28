@@ -37,6 +37,11 @@ export interface NewDraft {
   checks: DraftChecks;
   model: string;
   callId: string | null;
+  /**
+   * Written from the demo engine's numbers (video-analysis' `sample` mark, agent/sample-facts.ts),
+   * not from the video. Absent = false.
+   */
+  sample?: boolean;
 }
 
 /** Store one draft for the caller; returns its id (`aid_…`). */
@@ -52,6 +57,7 @@ export async function saveDraft(a: Caller, d: NewDraft): Promise<string> {
       askerId: a.userID,
       ...d,
       content: d.status === "held" ? "" : d.content,
+      sample: d.sample === true,
       createdAt: new Date(),
     });
     await em.flush();
@@ -71,6 +77,11 @@ export interface AiDraftWire {
   content: string;
   checks: DraftChecks;
   model: string;
+  /**
+   * Written from the demo engine's numbers, not from the video (video.match-summary, or a chat
+   * answer whose tools returned a sample): the apps show the "Sample result" notice with it.
+   */
+  sample: boolean;
   createdAt: string;
   /** The caller's own verdict, if they left one. */
   feedback: { verdict: string; note: string } | null;
@@ -97,6 +108,7 @@ export const assistantDraft = api(
           content: d.content,
           checks: d.checks,
           model: d.model,
+          sample: d.sample === true,
           createdAt: d.createdAt.toISOString(),
           feedback: f ? { verdict: f.verdict, note: f.note } : null,
         };

@@ -95,8 +95,8 @@ test.describe("walkthrough stories (owner)", () => {
   test("the info button beside the title replays the section's story", async ({ page }) => {
     await openConsole(page, PEOPLE);
     await expectNoStory(page);
-    // The info button opens the page's help card; its "Learn more" replays the section's story.
-    await page.getByTestId("story-info-button").click();
+    // The ⓘ beside the title opens the page's help card; its "Learn more" replays the section's story.
+    await page.getByTestId("page-help-button").click();
     await page.getByRole("dialog").getByRole("button", { name: "Learn more" }).click();
     const dialog = storyDialog(page);
     await expect(dialog).toBeVisible();

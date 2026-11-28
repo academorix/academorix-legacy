@@ -544,6 +544,23 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   sendRouteToPhone: {
     input: (_w, key) => ({ date: "2026-11-14", inspectorId: A.inspector, idempotencyKey: key }),
   },
+  reportDeviceEvent: {
+    as: [{ kind: "official", role: "inspector" }],
+    input: async (w, key) => {
+      const actorId = (await w.api.getInspectorDeviceKey()).officialId;
+      const other = (await w.api.demo.listDemoOfficials()).find((o: Api) => o.id !== actorId);
+      return {
+        event: "inspection.foreign_unsent.discarded",
+        clientEventId: "dev_parityParityParity01",
+        actorId,
+        stepUpId: `stp_${"0123456789abcdef".repeat(2)}`,
+        count: 2,
+        officialIds: [other.id],
+        deletionDay: "2026-11-14",
+        idempotencyKey: key,
+      };
+    },
+  },
   getVisitChecklist: { input: () => ({ inspectionId: A.visit }) },
   startVisit: {
     as: [{ kind: "official", role: "inspector", nth: 1 }],
@@ -701,6 +718,34 @@ export const CASES: Partial<Record<OversightMethod, Case>> = {
   logSafetyCall: { input: (_w, key) => ({ handling: "transferred", idempotencyKey: key }) },
 
   /* ---- approvals ---- */
+  /* ---- the phone (contracts/mobile.ts) ---- */
+  syncPull: {
+    as: INSPECTOR_C,
+    // The cursor is a counter of each world's own fixture: the same position, its own number.
+    scrub: (value) => JSON.parse(JSON.stringify(value).replace(/"s1\.\d+"/g, '"s1.N"')),
+  },
+  registerPushDevice: {
+    input: (_w, key) => ({
+      platform: "ios",
+      token: "ExponentPushToken[parity-sample-0001]",
+      appVersion: "1.0.0 (1)",
+      locale: "en",
+      idempotencyKey: key,
+    }),
+  },
+  unregisterPushDevice: {
+    input: async (w, key) => {
+      const device = await w.api.registerPushDevice({
+        platform: "android",
+        token: "ExponentPushToken[parity-sample-0002]",
+        appVersion: "1.0.0",
+        locale: "en",
+        idempotencyKey: `${key}-register`,
+      });
+      return { deviceId: device.deviceId, idempotencyKey: key };
+    },
+  },
+  listMyApprovals: { input: () => ({ limit: 10 }) },
   listApprovals: {
     input: () => ({ scope: "requested", subjectKind: "case", subjectId: "CC-2026-001" }),
   },

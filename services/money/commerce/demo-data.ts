@@ -25,7 +25,7 @@ import {
   ProductRow,
 } from "./entities";
 import { invoicePayments } from "./ledger";
-import { systemActor, writeOp } from "./op";
+import { systemActor, tenantRoot, writeOp } from "./op";
 import { getOrm } from "./orm";
 import { recordPaymentAttempt } from "./payment-attempts";
 
@@ -94,7 +94,7 @@ export const seedDemoConnectAccount = api(
         );
         await tx.audit({
           action: "connect.account_created",
-          scopePath: "unknown",
+          scopePath: await tenantRoot(tx),
           target: { type: "connect_account", id: accountRef, label: `…${accountRef.slice(-4)}` },
           changes: [{ field: "country", after: req.country, class: "public" }],
         });

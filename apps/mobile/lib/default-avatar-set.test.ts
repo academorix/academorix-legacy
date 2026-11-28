@@ -43,6 +43,7 @@ import {
   hexLuminance,
   type AvatarBadge,
   type AvatarCharacter as DrawnCharacter,
+  type AvatarClubTheme,
   type AvatarNode,
   type AvatarSeason,
   type AvatarStyle,
@@ -73,6 +74,8 @@ const SHEET = join(BRAND, "docs/generated/avatars.html");
 const TOKENS_CSS = join(BRAND, "avatars.css");
 const UPDATE = process.env.UPDATE_AVATAR_SET === "1";
 const B = AVATAR_BOX;
+/** A fixed sample theme for the `club` colourway: each academy's own colours replace it. */
+const SAMPLE_CLUB: AvatarClubTheme = { primary: "#1f3a93", accent: "#f2c230" };
 
 /** The domain's character is what the brand draws: same fields, same ids (compile-time too). */
 const drawn = (c: AvatarCharacter): DrawnCharacter => c;
@@ -97,6 +100,8 @@ interface Cell {
   label: string;
   c: DrawnCharacter;
   kitColour?: string;
+  /** The academy theme colours a `club` kit is drawn in. */
+  club?: AvatarClubTheme;
   season?: AvatarSeason;
   badge?: AvatarBadge;
   /** Shown in one style only (the belts: colour is the point, not the look). */
@@ -154,16 +159,21 @@ const SECTIONS: Section[] = [
   },
   {
     title: "Sport kits",
-    note: "One per sport family, from sport(key).card.avatarKit; training and fitness are generic. The kit colour is the academy's.",
+    note: "One per sport family, from sport(key).card.avatarKit; training and fitness are generic. The kit colour is the academy's; the club colourway wears its theme's primary and accent (a sample here) and falls back to home below 3:1.",
     cells: [
       ...AVATAR_KIT_NAMES.map((outfit, i) => ({
         label: outfit,
         c: model(i, { outfit, hair: AVATAR_HAIR_NAMES[(i * 5) % 12]!, belt: "green" }),
       })),
-      ...AVATAR_COLOURWAY_NAMES.filter((w) => w !== "home").map((colourway, i) => ({
+      ...AVATAR_COLOURWAY_NAMES.filter((w) => w !== "home" && w !== "club").map((colourway, i) => ({
         label: `football ${colourway}`,
         c: model(i + 2, { outfit: "football", colourway }),
       })),
+      {
+        label: "club (sample colours)",
+        c: model(4, { outfit: "football", colourway: "club" }),
+        club: SAMPLE_CLUB,
+      },
       ...["#c0392b", "#1f4fa3", "#f2c230"].map((kitColour, i) => ({
         label: `academy ${kitColour}`,
         c: model(i + 4, { outfit: "football", hair: "curly" }),
@@ -207,14 +217,15 @@ function symbol(id: string, cell: Cell, style: AvatarStyle, detail: "full" | "sm
     { ...cell.c, style },
     {
       // An academy colour needs its own kit gradient; everything else shares the page's.
-      gradients: cell.kitColour ? id : "page",
+      gradients: cell.kitColour || cell.club ? id : "page",
       kitColour: cell.kitColour,
+      club: cell.club,
       detail,
       season: cell.season,
       badge: cell.badge,
     },
   );
-  const defs = cell.kitColour ? `<defs>${avatarMarkup(d.defs)}</defs>` : "";
+  const defs = cell.kitColour || cell.club ? `<defs>${avatarMarkup(d.defs)}</defs>` : "";
   return `<symbol id="${id}" viewBox="0 0 ${B} ${B}">${defs}<g clip-path="url(#sheet-mask)">${avatarMarkup(d.body)}</g>${avatarMarkup(d.frame)}</symbol>`;
 }
 

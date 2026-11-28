@@ -1,6 +1,6 @@
 /** JSON-LD builders emit well-formed schema.org nodes. */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { test } from "node:test";
 
 import {
@@ -558,4 +558,40 @@ test("every document page carries its own typed node, with the one Organization 
   assert.match(route, /publisherId: organizationId\(SITE_URL\)/);
   // The same language tag as the WebSite node (`htmlLang`), not the bare route locale.
   assert.match(route, /inLanguage: LOCALE_META\[locale\]\.htmlLang/);
+});
+
+/**
+ * Every `@type` the marketing site's sources write (lib, components, app) is a type the REQUIRED
+ * table validates (SEO-T01): a new node type cannot reach the site before its required properties
+ * are listed. A `"@type": o.kind ?? "WebPage"` counts its literal fallback; the typed page kinds
+ * are listed too. The academy sites run the same scan in apps/sites/scripts/site-ld.test.mjs.
+ * No WebSite `SearchAction` until the site has a search endpoint (lib/marketing/ld.ts).
+ */
+test("every JSON-LD @type the marketing site emits has its required properties validated", () => {
+  const found = new Map();
+  const walk = (dir) => {
+    let entries;
+    try {
+      entries = readdirSync(new URL(`${dir}/`, import.meta.url), { withFileTypes: true });
+    } catch {
+      return;
+    }
+    for (const e of entries) {
+      const path = `${dir}/${e.name}`;
+      if (e.isDirectory()) {
+        if (e.name !== "node_modules" && !e.name.startsWith(".")) walk(path);
+      } else if (/\.(ts|tsx)$/.test(e.name) && !/\.test\./.test(e.name)) {
+        const src = readFileSync(new URL(path, import.meta.url), "utf8");
+        for (const m of src.matchAll(/"@type":[^,\n{}]*?"([A-Z][A-Za-z]+)"/g))
+          found.set(m[1], path);
+      }
+    }
+  };
+  for (const r of ["../lib", "../components", "../app"]) walk(r);
+  for (const page of ["/about", "/contact", "/pricing"])
+    found.set(webPageKind(page), "webPageKind");
+  for (const t of ["WebSite", "Organization", "SoftwareApplication", "Article", "WebPage"])
+    assert.ok(found.has(t), `the scan sees ${t}`);
+  const missing = [...found].filter(([t]) => !(t in REQUIRED)).map(([t, f]) => `${t} (${f})`);
+  assert.deepEqual(missing, [], "add each type to REQUIRED with its required properties");
 });

@@ -7,9 +7,14 @@ import type { AcademorixPermission } from "./permissions";
  * their teams, so the data stays inside them.
  *
  * Deliberately NOT in any coach-reachable area: finance, commerce, payroll, billing,
- * settings (their own profile is /me, outside settings), CRM / enrollment, front desk, safeguarding cases
- * and medical records beyond clearance status. A new route defaults to workspace-only
- * (fail closed for coaches) until an area here names it.
+ * academy settings, CRM / enrollment, front desk, safeguarding cases and medical records beyond
+ * clearance status. A new route defaults to workspace-only (fail closed for coaches) until an
+ * area here names it.
+ *
+ * "Your settings" are every member's (owner test, 27 Nov 2026; ui.md 5e "Settings, split in two"):
+ * `/me`, `/settings` itself and `/settings/you/…` need only `console.access`. `/settings` opens the
+ * settings window, which asks the server (`tenant-settings` and the grants) whether there are
+ * academy settings to show and otherwise lands on "Your settings".
  */
 
 export interface ConsoleArea {
@@ -22,6 +27,8 @@ export interface ConsoleArea {
   anyOf: readonly AcademorixPermission[];
   /** …and every one of these too (a coach's conditional `medical.status.read` is no workspace). */
   allOf?: readonly AcademorixPermission[];
+  /** The paths match only themselves, never what lies under them (`/settings` but not `/settings/general`). */
+  exact?: boolean;
 }
 
 const W = "console.workspace" as const;
@@ -144,6 +151,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     paths: ["/communication/community"],
     anyOf: [W, "community.view"],
   },
+  // The media library (ACA-893): owners and admins only, never implied by the workspace.
+  {
+    id: "media",
+    what: "the media library",
+    paths: ["/communication/media"],
+    anyOf: ["media.manage"],
+  },
   // Marketing is never implied by the workspace: only `marketing.view` opens it (048 1.4).
   { id: "marketing", what: "marketing", paths: ["/marketing"], anyOf: ["marketing.view"] },
   {
@@ -176,6 +190,13 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     what: "staff",
     paths: ["/people/staff", "/people/coaches"],
     anyOf: ["structure.view", "iam.grants.view"],
+  },
+  // The staff transfer approvals inbox (row 2.13, ACA-448): deciding a move is `structure.edit`.
+  {
+    id: "staff-transfers",
+    what: "staff transfers",
+    paths: ["/people/staff-transfers"],
+    anyOf: ["structure.edit"],
   },
   // Household details (addresses, family links): owner, admin, branch manager, front desk only
   // (owner decisions 2026-10-18); finance and medical lose Families.
@@ -372,7 +393,23 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["site.content.edit"],
   },
 
-  // Settings sections. `/settings` itself (General, Appearance, Security, Calendar) stays the
+  // Settings. `/settings` itself opens the settings window for every member: it shows "Your
+  // settings" to all and "Academy settings" only where the server says so. "Your settings"
+  // (`/settings/you/…`) are the person's own pages, the same in every academy.
+  {
+    id: "settings-index",
+    what: "settings",
+    paths: ["/settings"],
+    exact: true,
+    anyOf: ["console.access"],
+  },
+  {
+    id: "settings-you",
+    what: "your settings",
+    paths: ["/settings/you"],
+    anyOf: ["console.access"],
+  },
+  // The academy's settings sections (General, Appearance, Security, Calendar …) stay the
   // workspace's; every coded page (`GET /settings/:key`) is `settings.tenant.view` server-side.
   { id: "settings", what: "settings", paths: ["/settings"], anyOf: [W] },
   {
@@ -458,6 +495,13 @@ function matchLength(pattern: string, pathname: string): number {
   return p.length + 1;
 }
 
+/** An exact path match, which outranks a prefix match of the same path. */
+function exactLength(pattern: string, pathname: string): number {
+  const p = pattern.split("/").filter(Boolean);
+  const s = pathname.split("/").filter(Boolean);
+  return p.length === s.length && p.every((seg, i) => seg === s[i]) ? p.length + 2 : -1;
+}
+
 /** The most specific area for a path, or null (workspace-only). */
 export function consoleAreaFor(pathname: string): ConsoleArea | null {
   const clean = pathname.split(/[?#]/)[0] || "/";
@@ -465,7 +509,7 @@ export function consoleAreaFor(pathname: string): ConsoleArea | null {
   let bestLen = 0;
   for (const area of CONSOLE_AREAS)
     for (const pattern of area.paths) {
-      const len = matchLength(pattern, clean);
+      const len = area.exact ? exactLength(pattern, clean) : matchLength(pattern, clean);
       if (len > bestLen) {
         best = area;
         bestLen = len;

@@ -118,6 +118,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/commerce",
   },
   {
+    name: "commerce-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "money/commerce",
+  },
+  {
     name: "commerce-outbox-relay",
     title: "Relay commerce's audit + domain events left in the outbox",
     schedule: "every 1m",
@@ -223,6 +229,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "money/finance",
   },
   {
+    name: "finance-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "money/finance",
+  },
+  {
     name: "finance-retention-sweep",
     title:
       "Purge an erased academy's payroll and expense records once retention.financial.years have passed since the end of each record's VAT period",
@@ -238,6 +250,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "iam-invite-reminder-sweep",
     title: "Remind inviters and invitees once before a staff invite expires",
+    schedule: "every 1h",
+    service: "platform/iam",
+  },
+  {
+    name: "iam-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
     service: "platform/iam",
   },
@@ -299,6 +317,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "marketing-dispatch",
     title: "Send due marketing campaigns (quiet hours, caps, per-tenant batches)",
     schedule: "every 1m",
+    service: "comms/marketing",
+  },
+  {
+    name: "marketing-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
     service: "comms/marketing",
   },
   {
@@ -392,6 +416,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "academy/people",
   },
   {
+    name: "people-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
+    service: "academy/people",
+  },
+  {
     name: "person-registry-link-expiry",
     title: "Expire Academorix ID link requests unanswered for 14 days",
     schedule: "15 3 * * *",
@@ -401,6 +431,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     name: "reports-digests",
     title: "Send scheduled report digests",
     schedule: "every 15m",
+    service: "insights/reports",
+  },
+  {
+    name: "reports-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
+    schedule: "every 1h",
     service: "insights/reports",
   },
   {
@@ -479,6 +515,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
     service: "coaching/studio",
   },
   {
+    name: "support-api-request-log-retention",
+    title: "Drop API key request log rows older than 90 days",
+    schedule: "35 3 * * *",
+    service: "platform/support",
+  },
+  {
     name: "support-grant-expiry",
     title: "Expire support access grants, end their sessions and notify the grantor",
     schedule: "every 5m",
@@ -523,6 +565,12 @@ export const CRON_CATALOGUE: readonly OperatorCronWire[] = [
   {
     name: "tenancy-founding-notice-sweep",
     title: "Founding academies: notice of the first charge before the free months end",
+    schedule: "every 1h",
+    service: "platform/tenancy",
+  },
+  {
+    name: "tenancy-job-inputs-sweep",
+    title: "Delete queued-job input (may hold personal data) a day after its last use",
     schedule: "every 1h",
     service: "platform/tenancy",
   },

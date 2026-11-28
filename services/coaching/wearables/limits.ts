@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: limits, part of this unit.
+// Boundary: what limits declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 
 import { cluster } from "../../lib/cache-cluster";

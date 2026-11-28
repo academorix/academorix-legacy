@@ -1,6 +1,7 @@
 import { ADD_ONS, type AcademyPlanId, type AddOnId } from "@academorix/domain";
 
 import type { AddOnSource } from "./add-ons";
+import type { PlanAppKind } from "./plan-app-table-rule";
 
 /*
  * What a plan change does to the add-ons an academy holds (P21, ACA-764, the downgrade rule; the
@@ -48,13 +49,15 @@ export function termEnd(since: Date, now: Date): Date {
 
 /**
  * The add-ons to end when the academy moves to `plan`, with when. `periodEnd` is the end of the
- * period the academy has paid for (null = none known: the end is now).
+ * period the academy has paid for (null = none known: the end is now). `kindOn` is the plan-to-app
+ * table in force (plan-app-table-rule.ts, PL-5c); without it the code's table decides.
  */
 export function addOnEndsOnPlanChange(input: {
   plan: AcademyPlanId;
   held: readonly HeldAddOn[];
   now: Date;
   periodEnd: Date | null;
+  kindOn?: (app: AddOnId, plan: AcademyPlanId) => PlanAppKind;
 }): AddOnEnd[] {
   const { plan, now } = input;
   const cap = now.getTime() + YEAR_CAP_MS;
@@ -65,7 +68,7 @@ export function addOnEndsOnPlanChange(input: {
     if (h.source === "operator" || h.source === "contract") continue;
     const def = ADD_ONS[h.id];
     if (!def) continue;
-    const kind = def.perPlan[plan].kind;
+    const kind = input.kindOn?.(h.id, plan) ?? def.perPlan[plan].kind;
     if (kind === "included" || kind === "price") continue;
     const term = h.source === "purchase" && def.onDowngrade === "run_to_term_end";
     let at = term ? termEnd(h.since, now) : periodEnd;

@@ -29,6 +29,7 @@ or block change is published so scheduling sees it in return.
 | `cancelMyFacilityBooking` | PUT    | `/facilities/my-bookings/:bookingId/cancel` | the caller's own         | before the space's cut-off                                         |
 | `attachBookingOrder`      | POST   | `/internal/facilities/bookings/order`       | internal (commerce)      | the member hire's order id + number                                |
 | `confirmBookingPayment`   | POST   | `/internal/facilities/bookings/paid`        | internal (commerce)      | `pending_payment` → `confirmed`, idempotent                        |
+| `siteSpaceAvailability`   | POST   | `/internal/facilities/hire/site-availability` | internal, no caller    | V18: free / not available quarter-hour runs of one space for hire over 1–14 days, for a website; tenant resolved from the host by the caller; flag `facilities.hireIncome` + hire terms, else `not_found`; never why or by whom |
 
 **Venue shape (Venue in 3D, ADR 0058).** A venue's shape is one `VenueModel` document (`@academorix/venue`):
 `venue_models` holds the draft per venue resource, `venue_versions` every published version (migration 3, RLS ENABLE

@@ -150,7 +150,11 @@ export function auditPublish(d, id) {
   );
 }
 
-/** The 13-line file that 30 services share, byte for byte (the header is added by the caller). */
+/**
+ * The 15-line file that 30 services share, byte for byte (the header is added by the caller). The
+ * `apiKey` line reports a served API-key request to the key's request log (ACA-949): method, route
+ * template, status and time taken only; support reads the key's id from the caller, never its value.
+ */
 export function supportRecorder() {
   return `import { support } from "~encore/clients";
 
@@ -164,6 +168,8 @@ import type { ImpersonationRecorder } from "../../lib/impersonation";
 export const supportRecorder: ImpersonationRecorder = {
   begin: (route) => support.beginImpersonatedRequest(route),
   end: (req) => support.endImpersonatedRequest(req),
+  // ACA-949: requests an academy API key made here, for the key's request log.
+  apiKey: (r) => support.recordApiKeyRequest(r),
 };
 `;
 }

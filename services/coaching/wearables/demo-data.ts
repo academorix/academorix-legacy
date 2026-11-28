@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: demo data, part of this unit.
+// Boundary: what demo-data declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { coded } from "../../lib/errors";
 import { checkCanConnect, WEARABLE_PROVIDERS, type SportKey } from "@academorix/domain";
@@ -10,7 +16,7 @@ import {
   type DemoCoverageRequest,
   type DemoCoverageResponse,
 } from "../../lib/seed/tenant-data";
-import { athleteAccess } from "./access";
+import { athleteAccess } from "./src/modules/wearables/access/athlete-access.policy";
 import { ConnectionRow, ConsentRow, SessionRow } from "./entities";
 import { getOrm } from "./orm";
 import { importSession } from "./sessions";

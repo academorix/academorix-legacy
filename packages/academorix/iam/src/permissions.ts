@@ -185,6 +185,15 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     restricted: true,
   },
 
+  // media library (ACA-893): consented photos the academy already holds (community, goals,
+  // staff photos); owners and admins only, through "*".
+  "media.manage": {
+    group: "Community",
+    label: "Browse the media library and take photos down",
+    description:
+      "Lists only photos the academy holds with consent. A take-down hides the photo everywhere at once, is recorded in the audit log and deletes it after the retention period.",
+  },
+
   // --- guardian safety -----------------------------------------------------------------------
   "safety.manage": {
     group: "Safety",
@@ -292,6 +301,14 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   "studio.team.edit": { group: "Coaching", label: "Edit a team's boards, plans and lineups" },
   "studio.academy.edit": { group: "Coaching", label: "Edit the academy drill library" },
   "playercard.assess": { group: "Coaching", label: "Assess athletes (player card)" },
+  // Media day (services/coaching/mediaday): AI studio portraits of athletes. Owners / admins
+  // through "*"; not restricted. Guardian and athlete permissions come with the review flow.
+  "mediaday.manage": {
+    group: "Media",
+    label: "Request, list and cancel AI studio portraits of athletes",
+    description:
+      "Needs the athlete's photo consent and, once built, the separate AI portrait consent; the portrait stays hidden until the athlete's guardian approves it.",
+  },
   "wearables.view": { group: "Wearables", label: "View wearable session data" },
   "wearables.connect": { group: "Wearables", label: "Connect a wearable" },
   "wearables.epts.fetch": { group: "Wearables", label: "Fetch EPTS sessions" },

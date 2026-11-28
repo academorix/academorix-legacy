@@ -19,7 +19,9 @@ export type OpsAction =
   | "live"
   | "suspend"
   | "reinstate"
-  | "note";
+  | "erasure"
+  | "note"
+  | "website";
 
 const NEEDS: Readonly<Record<OpsAction, string>> = {
   // An academy's commercial state.
@@ -33,12 +35,17 @@ const NEEDS: Readonly<Record<OpsAction, string>> = {
   flags: "platform_config",
   platformSettings: "platform_config",
   announcement: "platform_config",
+  // The platform's website words and starter templates: edit, send for approval, approve (another
+  // operator's change only: the server refuses the author), publish, retire.
+  website: "website_content",
   // Supporting an academy.
   accessRequest: "support",
   ownerEmail: "support",
   live: "support",
   suspend: "support",
   reinstate: "support",
+  // Closing and erasing an academy whose agreement ended (ACA-2110), and its deletion confirmation.
+  erasure: "support",
   note: "support",
 };
 

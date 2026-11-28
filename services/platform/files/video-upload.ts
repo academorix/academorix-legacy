@@ -8,6 +8,7 @@ import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
+import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
@@ -21,6 +22,7 @@ import { SKILL_CLIP_PURPOSE } from "./skill-clip-purpose";
 import {
   FAKE_PART_BYTES,
   MATCH_VIDEO_PURPOSE,
+  removeFromVideoBucket,
   videoPartKeys,
   videoStorage,
   type VideoUploadPart,
@@ -33,10 +35,10 @@ import {
  * (`ownerId` = the match). The raw video is never downloadable from here — `downloadUrl` refuses
  * the purpose for everyone, its uploader too — and is purged after 30 days by its owner
  * (`removeOwnedFiles`). The worker reads it by object key inside the private bucket.
- * The storage behind it is the seam in video-storage.ts (the local fake only, before the DPIA).
+ * The storage behind it is the seam in video-storage.ts: the local fake, or the real S3 bucket,
+ * which refuses until the video privacy assessment is signed. How long the part links work comes
+ * from the storage (`createUpload` returns it), so `expiresAt` is always the real expiry.
  */
-
-const UPLOAD_TTL_S = 15 * 60;
 
 /**
  * The slot's owner: a match under analysis (`vmt_`) or, for trial-day assessment
@@ -100,12 +102,16 @@ export const videoPartCleanup = (f: { objectKey: string; sizeBytes: number }): C
   }));
 
 /**
- * Remove the stored parts of some video rows. Called with no transaction open (F34): a storage
- * round trip never holds a database connection and its row locks. Each delete is retried and a
- * missing part counts as removed. Returns the part keys that still failed, for `dropVideoRows` to
- * record in `object_cleanup` (C-12), so the hourly sweep retries them.
+ * Remove the stored video of some rows. Called with no transaction open (F34): a storage round
+ * trip never holds a database connection and its row locks. The real bucket's copy goes first,
+ * with that bucket's own part layout (`removeFromVideoBucket`, K10); a real bucket error throws,
+ * so the rows stay and the next run retries. Then the local fake's parts in care-files: each
+ * delete is retried and a missing part counts as removed. Returns the part keys that still
+ * failed, for `dropVideoRows` to record in `object_cleanup` (C-12), so the hourly sweep retries
+ * them.
  */
 export async function removeVideoObjects(rows: StoredObjectRef[]): Promise<CleanupKey[]> {
+  for (const f of rows) await removeFromVideoBucket(f.objectKey, f.sizeBytes);
   return tryRemoveObjects(rows.flatMap(videoPartCleanup));
 }
 
@@ -200,7 +206,7 @@ export async function completeStoredUpload(
   purpose: string,
   words: CompleteUploadWords,
 ): Promise<{ file: StoredFileWire; objectKey: string }> {
-  const storage = videoStorage();
+  const storage = await videoStorage();
   const orm = await getOrm();
   const find = (em: EntityManager) =>
     em.findOne(FileRow, { id: req.fileId as never, ownerId: req.ownerId, purpose });
@@ -210,7 +216,11 @@ export async function completeStoredUpload(
   });
   if (!seen) throw coded.notFound("files_file_not_found", "file not found");
   if (seen.status === "pending") {
-    const size = await storage.completedSize(seen.objectKey, seen.sizeBytes, FAKE_PART_BYTES);
+    const size = await storage.completedSize(
+      seen.objectKey,
+      seen.sizeBytes,
+      storage.partSizeFor(seen.sizeBytes),
+    );
     if (size === null) throw coded.failedPrecondition(words.notYet.code, words.notYet.message);
     if (size !== seen.sizeBytes)
       throw coded.invalidArgument(words.mismatch.code, words.mismatch.message);
@@ -226,6 +236,31 @@ export async function completeStoredUpload(
     }
     return { file: fileWire(f), objectKey: f.objectKey };
   });
+}
+
+/**
+ * The part links for a pending upload whose row is already committed. When the storage fails the
+ * pending row is removed again (best effort, logged) and the error goes on to the caller.
+ */
+export async function createLinksOrDropRow(
+  a: { tenantID: string; userID?: string },
+  storage: Awaited<ReturnType<typeof videoStorage>>,
+  row: { id: unknown; objectKey: string; mime: string; sizeBytes: number },
+) {
+  try {
+    return await storage.createUpload({
+      objectKey: row.objectKey,
+      mime: row.mime,
+      sizeBytes: row.sizeBytes,
+      fileId: row.id as string,
+      tenantId: a.tenantID,
+    });
+  } catch (e) {
+    await withTenant(await getOrm(), a as never, (em) =>
+      em.nativeDelete(FileRow, { id: row.id as never, status: "pending" }),
+    ).catch(() => warn("files: pending video row not removed after a storage failure"));
+    throw e;
+  }
 }
 
 export interface VideoUploadWire {
@@ -246,6 +281,7 @@ export const requestVideoUpload = api(
     auth: true,
     method: "POST",
     path: "/internal/files/video-uploads",
+    sensitive: true, // the response carries signed links to a child's match video
     tags: ["writes-as-caller"],
   },
   async (req: {
@@ -270,17 +306,19 @@ export const requestVideoUpload = api(
           "The video is larger than 8 GB",
         );
       const name = (req.name ?? "").trim().slice(0, 200) || "match video";
-      const storage = videoStorage();
+      const storage = await videoStorage();
       const allowance = storageRefusalBytes((await tenancy.planLimits()).plan);
       const id = newPublicId("file");
       const objectKey = `${fromPublicId("tenant", a.tenantID)}/video/${fromPublicId("file", id)}`;
+      // A closed storage refuses here, before any row changes (an earlier pending upload stays).
+      await storage.assertReady();
       // A pending upload for the same match is replaced: its uploaded parts go with its row, or
       // they would stay in the bucket with no row any purge could find (children on video). Done
       // before the new row's transaction, so no storage call runs inside it (F34).
       await removePending(a, req.ownerId, MATCH_VIDEO_PURPOSE);
       const f = await insertPendingUpload(a, req.ownerId, MATCH_VIDEO_PURPOSE, async (em) => {
         if (allowance !== null) assertStorageRoom(allowance, await storedBytes(em), req.sizeBytes);
-        return em.create(FileRow, {
+        const row = em.create(FileRow, {
           id: id as never,
           tenantId: a.tenantID as never,
           purpose: MATCH_VIDEO_PURPOSE,
@@ -299,20 +337,17 @@ export const requestVideoUpload = api(
           uploadedAt: null,
           scannedAt: null,
         });
+        return row;
       });
-      const up = await storage.createUpload({
-        objectKey,
-        mime: req.mime,
-        sizeBytes: req.sizeBytes,
-        fileId: f.id as string,
-        tenantId: a.tenantID,
-      });
+      // The storage's own calls (S3 round trips) run after the row is committed, never inside the
+      // transaction; if they fail the pending row is taken out again (nothing dangles).
+      const up = await createLinksOrDropRow(a, storage, f);
       return {
         file: fileWire(f),
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
-        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
 );
@@ -329,6 +364,7 @@ export const resignVideoUpload = api(
     auth: true,
     method: "POST",
     path: "/internal/files/video-uploads/resign",
+    sensitive: true, // the response carries signed links to a child's match video
     tags: ["writes-as-caller"],
   },
   async (req: {
@@ -356,11 +392,14 @@ export const resignVideoUpload = api(
         return {
           pending: false,
           uploadId: "",
+          // Nothing to upload: a placeholder, whichever storage is in use.
           partSize: FAKE_PART_BYTES,
           parts: [],
           expiresAt: new Date().toISOString(),
         };
-      const up = await videoStorage().createUpload({
+      const up = await (
+        await videoStorage()
+      ).createUpload({
         objectKey: f.objectKey,
         mime: f.mime,
         sizeBytes: f.sizeBytes,
@@ -372,7 +411,7 @@ export const resignVideoUpload = api(
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
-        expiresAt: new Date(Date.now() + UPLOAD_TTL_S * 1000).toISOString(),
+        expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),
 );
@@ -422,7 +461,12 @@ export const purgeMatchVideo = api(
     tenantId: string;
     ownerId: string;
     pendingBefore?: string;
-  }): Promise<{ removed: number }> =>
+    /**
+     * Only files started before this time go, whatever their status (pending or stored): the
+     * retention rule for a match that never stored its video. A younger file is never touched.
+     */
+    startedBefore?: string;
+  }): Promise<{ removed: number; fileIds: string[] }> =>
     guard(async () => {
       fromPublicId("tenant", req.tenantId);
       checkVideoOwner(req.ownerId);
@@ -432,22 +476,39 @@ export const purgeMatchVideo = api(
           "files_pendingbefore_must_be_date",
           "pendingBefore must be a date",
         );
-      const tenant = { tenantID: req.tenantId };
-      if (before)
-        return { removed: await removePending(tenant, req.ownerId, MATCH_VIDEO_PURPOSE, before) };
+      const started = req.startedBefore ? new Date(req.startedBefore) : null;
+      if (started && Number.isNaN(started.getTime()))
+        throw coded.invalidArgument(
+          "files_pendingbefore_must_be_date",
+          "startedBefore must be a date",
+        );
       // Three steps, so no storage call runs inside an open transaction (F34): read the rows,
       // remove their parts, then delete the rows and record any part whose delete still failed
-      // for the cleanup sweep (C-12); parts are never left with nothing to find them by.
+      // for the cleanup sweep (C-12); parts are never left with nothing to find them by. If the
+      // real bucket fails, the rows stay and the next run retries.
+      const tenant = { tenantID: req.tenantId };
       const orm = await getOrm();
       const rows = await withTenant(orm, tenant, async (em) =>
-        (await em.find(FileRow, { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE })).map(
-          objectRef,
-        ),
+        (
+          await em.find(
+            FileRow,
+            started
+              ? { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE, createdAt: { $lt: started } }
+              : before
+                ? {
+                    ownerId: req.ownerId,
+                    purpose: MATCH_VIDEO_PURPOSE,
+                    status: "pending",
+                    createdAt: { $lt: before },
+                  }
+                : { ownerId: req.ownerId, purpose: MATCH_VIDEO_PURPOSE },
+          )
+        ).map(objectRef),
       );
-      if (!rows.length) return { removed: 0 };
+      if (!rows.length) return { removed: 0, fileIds: [] };
       const left = await removeVideoObjects(rows);
       await withTenant(orm, tenant, (em) => dropVideoRows(em, req.tenantId, rows, left));
-      return { removed: rows.length };
+      return { removed: rows.length, fileIds: rows.map((f) => f.id) };
     }),
 );
 
@@ -475,7 +536,7 @@ export const stageMatchVideo = api(
           "files_local_video_staging_runs_on_developer_machine",
           "Local video staging runs on a developer machine only",
         );
-      const storage = videoStorage();
+      const storage = await videoStorage();
       const f = await withTenant(await getOrm(), a, (em) =>
         em.findOne(FileRow, {
           id: req.fileId as never,
@@ -486,6 +547,13 @@ export const stageMatchVideo = api(
       );
       if (!f) throw coded.notFound("files_file_not_found", "file not found");
       const ext = f.mime === "video/quicktime" ? "mov" : "mp4";
-      return { path: await storage.stageLocal(f.objectKey, f.sizeBytes, FAKE_PART_BYTES, ext) };
+      return {
+        path: await storage.stageLocal(
+          f.objectKey,
+          f.sizeBytes,
+          storage.partSizeFor(f.sizeBytes),
+          ext,
+        ),
+      };
     }),
 );

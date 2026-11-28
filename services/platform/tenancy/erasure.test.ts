@@ -5,7 +5,13 @@ import { settings, tenancy } from "~encore/clients";
 
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { TenantRow } from "./entities";
-import { erasureDue, exitDeadline, exitEraseAfter, GRACE_DAYS } from "./erasure";
+import {
+  erasureCancelRefusal,
+  erasureDue,
+  exitDeadline,
+  exitEraseAfter,
+  GRACE_DAYS,
+} from "./erasure";
 import { getOrm } from "./orm";
 
 /* Closing an academy: owner-only, fresh second factor, typed name, read-only grace, cancellable. */
@@ -195,6 +201,79 @@ describe("operator exit erasure (ACA-2110, pilot agreement clause 9.3)", () => {
     expect(s.source).toBe("operator");
     expect(s.reported).toEqual([]);
     expect(s.waiting).toEqual([]);
+  });
+});
+
+describe("an operator takes back an operator-started closure (ACA-2110)", () => {
+  const now = new Date("2027-04-01T00:00:00Z");
+  const later = new Date("2027-04-02T00:00:00Z");
+  const earlier = new Date("2027-03-31T00:00:00Z");
+
+  it("is allowed only while closing, operator-started and before erase_after", () => {
+    const closing = { status: "closing", closureSource: "operator", eraseAfter: later };
+    expect(erasureCancelRefusal(closing, now)).toBeNull();
+    expect(erasureCancelRefusal({ ...closing, eraseAfter: now }, now)).toBe(
+      "tenancy_erasure_past_erase_after",
+    );
+    expect(erasureCancelRefusal({ ...closing, eraseAfter: earlier }, now)).toBe(
+      "tenancy_erasure_past_erase_after",
+    );
+    expect(erasureCancelRefusal({ ...closing, eraseAfter: null }, now)).toBe(
+      "tenancy_erasure_past_erase_after",
+    );
+    expect(erasureCancelRefusal({ ...closing, closureSource: "owner" }, now)).toBe(
+      "tenancy_erasure_owner_started",
+    );
+    for (const status of ["active", "setup", "erasing", "erased"])
+      expect(erasureCancelRefusal({ ...closing, status }, now)).toBe("tenancy_erasure_not_closing");
+  });
+
+  it("before erase_after the academy is active again, with its dates cleared", async () => {
+    const A = await academy("opcancel");
+    await tenancy.operatorRequestErasure({ tenantId: A.tenantId, reason: "Pilot ended" });
+    const r = await tenancy.operatorCancelErasure({ tenantId: A.tenantId });
+    expect(r).toMatchObject({ status: "active", closingAt: null, eraseAfter: null, changed: true });
+    expect(r.source).toBeNull();
+    expect(await tenancy.planState({ tenantId: A.tenantId })).toMatchObject({ readOnly: false });
+    // Nothing left to take back.
+    expect(await stable(tenancy.operatorCancelErasure({ tenantId: A.tenantId }))).toBe(
+      "tenancy_erasure_not_closing",
+    );
+  });
+
+  it("after erase_after it is refused, even before the sweep has run, and stays closing", async () => {
+    const A = await academy("opcancellate");
+    await tenancy.operatorRequestErasure({ tenantId: A.tenantId, reason: "Pilot ended" });
+    await withGlobal(await getOrm(), async (em) => {
+      const row = await em.findOneOrFail(TenantRow, { id: A.tenantId as never });
+      row.eraseAfter = new Date(Date.now() - 60_000);
+      await em.flush();
+    });
+    expect(await code(tenancy.operatorCancelErasure({ tenantId: A.tenantId }))).toBe(
+      "failed_precondition",
+    );
+    expect(await stable(tenancy.operatorCancelErasure({ tenantId: A.tenantId }))).toBe(
+      "tenancy_erasure_past_erase_after",
+    );
+    const s = await tenancy.operatorErasureStatus({ tenantId: A.tenantId });
+    expect(s.status).toBe("closing");
+    expect(s.source).toBe("operator");
+    // Once the sweep has started erasing, it is no longer a closing academy at all.
+    await tenancy.erasureSweep();
+    expect(await stable(tenancy.operatorCancelErasure({ tenantId: A.tenantId }))).toBe(
+      "tenancy_erasure_not_closing",
+    );
+  });
+
+  it("an owner's own closure is the owner's to cancel", async () => {
+    const A = await academy("opcancelowner");
+    await tenancy.closeAcademy(
+      { idempotencyKey: idem(), academyName: A.name },
+      { authData: A.owner },
+    );
+    expect(await stable(tenancy.operatorCancelErasure({ tenantId: A.tenantId }))).toBe(
+      "tenancy_erasure_owner_started",
+    );
   });
 });
 

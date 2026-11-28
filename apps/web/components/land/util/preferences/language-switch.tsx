@@ -26,7 +26,9 @@ const SITE_LANGUAGES = LOCALES.map((code) => ({
  * slanted bar). The header draws it as the quiet bordered control, the footer as its link-style
  * trigger, the phone menu as the bordered control beside the currency. Choosing a language loads
  * this page in it (`switchLocalePath`) and keeps the query and the #section: a full document load
- * by design, each locale is its own root layout with its own `lang` and `dir`.
+ * by design, each locale is its own root layout with its own `lang` and `dir`. Below the md
+ * breakpoint every trigger opens the list as a full-height bottom sheet (search fixed at the top,
+ * 44 px rows), like the currency picker; at md and up it stays the popover (ACA-2358).
  */
 export function LanguageSwitch({
   variant = "footer",
@@ -37,7 +39,7 @@ export function LanguageSwitch({
 }) {
   const pathname = usePathname() ?? "/";
   const locale = localeOfPath(pathname);
-  const { preferences } = useSiteCopy().settings;
+  const { preferences, land } = useSiteCopy().settings;
   const words: LanguageSwitcherWords = {
     label: preferences.languageLabel,
     triggerLabel: (name) => preferences.languageCurrent.replace("{language}", name),
@@ -46,6 +48,8 @@ export function LanguageSwitch({
     suggested: preferences.languageSuggested,
     allLanguages: preferences.languageAll,
     selected: preferences.languageSelected,
+    // The phone sheet's close button (below md the list opens as a bottom sheet, ACA-2358).
+    close: land.pbar.close,
   };
   return (
     <LanguageSwitcher

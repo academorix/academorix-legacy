@@ -200,6 +200,26 @@
       "from": "wiring.test.ts",
       "to": "src/__tests__/wiring.test.ts",
       "purpose": "Tests the subscriptions and scope-move handler against the database."
+    },
+    {
+      "from": "invite-pass.ts",
+      "to": "src/modules/staff_invites/functions/invite-pass.function.ts"
+    },
+    {
+      "from": "job-inputs.ts",
+      "to": "src/modules/staff_invites/actions/job-inputs.action.ts"
+    },
+    {
+      "from": "staff-transfer-grants.ts",
+      "to": "src/modules/grants/services/staff-transfer-grants.service.ts"
+    },
+    {
+      "from": "invite-pass.test.ts",
+      "to": "src/modules/staff_invites/functions/__tests__/invite-pass.function.test.ts"
+    },
+    {
+      "from": "staff-transfer-grants.test.ts",
+      "to": "src/modules/grants/services/__tests__/staff-transfer-grants.service.test.ts"
     }
   ],
   "keep": [
@@ -216,6 +236,22 @@
     "migrations/3_team_coach_sync.up.sql",
     "migrations/4_organization_grants.up.sql",
     "migrations/5_custom_roles.up.sql",
-    "migrations/6_staff_invite_reminded.up.sql"
-  ]
+    "migrations/6_staff_invite_reminded.up.sql",
+    "migrations/7_staff_invite_link_once.up.sql",
+    "migrations/8_job_inputs.up.sql"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/7_staff_invite_link_once.up.sql kept (migration)",
+      "migrations/8_job_inputs.up.sql kept (migration)",
+      "invite-pass.ts -> src/modules/staff_invites/functions/invite-pass.function.ts",
+      "job-inputs.ts -> src/modules/staff_invites/actions/job-inputs.action.ts",
+      "staff-transfer-grants.ts -> src/modules/grants/services/staff-transfer-grants.service.ts",
+      "invite-pass.test.ts -> src/modules/staff_invites/functions/__tests__/invite-pass.function.test.ts",
+      "staff-transfer-grants.test.ts -> src/modules/grants/services/__tests__/staff-transfer-grants.service.test.ts"
+    ]
+  }
 }

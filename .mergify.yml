@@ -9,15 +9,16 @@
 # 26 Nov: no GitHub-hosted rerun). No GitHub-hosted check (`verify`, `encore tests`) is a condition, so
 # nothing waits on a hosted runner. Mergify never approves, labels or retries on its own.
 #
-# Batching: up to 10 queued pull requests go together on one temporary draft pull request
-# (mergify/merge-queue/*). The box tests that batch head and posts `box-green` on it: one box-green per
-# batch (owner 26 Nov "batch + test, then merge"). With no box-green there, the batch waits until
-# checks_timeout, then Mergify takes it out of the queue and nothing merges.
+# No batching (CTO 27 Nov: the Mergify dashboard shows the Free plan, no subscription; no spend, no
+# trial). Batching is not confirmed on Free, so batch_size stays 1 and the queue can never refuse to
+# start over it. The box trains already batch (one box-green per stacked train, owner 26 Nov "batch +
+# test, then merge"), so this queue only serialises merges into development. With no box-green on a
+# queued head, the pull request waits until checks_timeout, then Mergify takes it out of the queue and
+# nothing merges.
 queue_rules:
   - name: development
     merge_method: merge
-    batch_size: 10
-    batch_max_wait_time: 10 minutes
+    batch_size: 1
     checks_timeout: 3 hours
     queue_conditions:
       - base = development

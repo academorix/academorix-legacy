@@ -45,7 +45,9 @@ export type CleanupReason =
   | "export_expired"
   | "quarantine"
   | "video_purge"
-  | "review_purge";
+  | "review_purge"
+  // ACA-893: a media library take-down, due after the files retention window.
+  | "media_takedown";
 
 export type CleanupBucketName = "care-files" | "brand-assets";
 

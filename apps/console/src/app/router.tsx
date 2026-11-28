@@ -22,6 +22,7 @@ import {
 } from "react-router";
 
 import { lastRoute } from "@/components/dashboard/settings/last-route";
+import { SettingsBackdropFrame } from "@/components/platform/settings-window/backdrop";
 import { closeTarget } from "@/components/platform/settings-window/model";
 import { canonicalPath, LEGACY_ROUTE_PATHS } from "@/lib/legacy-routes";
 
@@ -87,6 +88,10 @@ const StaffAssign = named(
 const StaffTransfer = named(
   () => import("@/components/dashboard/staff/staff-assignment-flows"),
   "StaffTransferRoute",
+);
+const StaffTransfers = named(
+  () => import("@/components/dashboard/staff/staff-transfers-view"),
+  "StaffTransfersView",
 );
 const StaffEdit = named(
   () => import("@/components/dashboard/staff/staff-edit-flow"),
@@ -295,10 +300,8 @@ const CustomField = named(() => import("@/components/dashboard/custom-fields"), 
 
 const settings = () => import("@/components/dashboard/settings");
 // Under the new shell (console.shell.v2) Settings is one window over the page (R1-06).
-const SettingsWindowLayout = named(
-  () => import("@/components/platform/settings-window"),
-  "SettingsWindowLayout",
-);
+const settingsWindow = () => import("@/components/platform/settings-window");
+const SettingsWindowLayout = named(settingsWindow, "SettingsWindowLayout");
 const SettingsLayout = named(settings, "SettingsLayout");
 const OrganizationSettings = named(settings, "OrganizationSettingsPage");
 const EntityCreate = named(settings, "EntityCreateRoute");
@@ -318,6 +321,10 @@ const GoLive = named(() => import("@/components/dashboard/setup/go-live-page"), 
 const RequirementsSettings = named(
   () => import("@/components/dashboard/setup/requirements-page"),
   "RequirementsPage",
+);
+const RequirementDocument = named(
+  () => import("@/components/dashboard/setup/requirement-documents"),
+  "RequirementDocumentRoute",
 );
 const AiSettings = named(settings, "AiSettingsPage");
 // K3 (ACA-1202): Settings, one page per module.
@@ -370,7 +377,6 @@ const AcademyJourney = named(
 const ResetPassword = named(() => import("@/routes/reset-password"), "default");
 const authStatus = () => import("@/routes/auth-status");
 const SessionExpired = named(authStatus, "SessionExpiredPage");
-const SignedOut = named(authStatus, "SignedOutPage");
 const InviteAccept = named(authStatus, "InviteAcceptPage");
 const InviteLink = named(authStatus, "InviteLinkPage");
 const Handoff = named(authStatus, "HandoffPage");
@@ -535,6 +541,27 @@ const WebsiteEditor = named(
   () => import("@/components/website/website-route"),
   "WebsiteEditorRoute",
 );
+// Website widgets (study 03-embed-widgets §12, behind `sites.widgets` inside): the Widgets page
+// and the "Add a widget to your site" route drawer over it.
+// The approval page a WordPress plugin or Shopify app sends an admin to (boards EmbedWordPress /
+// EmbedShopify, "Connect: an admin says yes"): a console route, never a page on a public site host.
+const ConnectApproval = named(
+  () => import("@/components/website/widgets/connect-page"),
+  "ConnectApprovalRoute",
+);
+const widgetsPage = () => import("@/components/website/widgets/widgets-page");
+const WebsiteWidgets = named(widgetsPage, "WidgetsRoute");
+// An organisation's website hub (board SiteOrgHub): the hub page's settings.
+const WebsiteOrgHub = named(() => import("@/components/website/org-hub"), "OrgHubRoute");
+// Which teams the website shows (board TeamWebsiteSwitches): the Teams page's Website view.
+const TeamsWebsite = named(
+  () => import("@/components/website/teams-website-page"),
+  "TeamsWebsiteRoute",
+);
+const WebsiteWidgetSetup = named(
+  () => import("@/components/website/widgets/setup-drawer"),
+  "WidgetSetupRoute",
+);
 
 // Front desk (M9): reception board, visitor log + day passes, approvals inbox.
 const Reception = named(
@@ -556,6 +583,11 @@ const Approvals = named(
 
 // Messages (M10), documents & e-signature, medical (M11) — agent-care.
 const Messages = named(() => import("@/components/dashboard/care/messages-view"), "MessagesView");
+// The media library (ACA-893): consented photos, owners and admins only.
+const MediaLibrary = named(
+  () => import("@/components/dashboard/media/media-library-view"),
+  "MediaLibraryView",
+);
 // Academy community (spec 055), behind the `community` module flag.
 const Community = named(
   () => import("@/components/dashboard/community/community-view"),
@@ -635,6 +667,12 @@ const NewShortLink = named(
   () => import("@/components/dashboard/marketing/short-links-view"),
   "NewShortLinkRoute",
 );
+// R1-100: in-app messages (formats, compose, results).
+const inAppPage = () => import("@/components/dashboard/marketing/in-app-view");
+const InAppMessages = named(inAppPage, "InAppMessagesView");
+const InAppCompose = named(inAppPage, "InAppComposeRoute");
+const EditInApp = named(inAppPage, "EditInAppRoute");
+const InAppResults = named(inAppPage, "InAppResultsRoute");
 const MarketingSettings = named(
   () => import("@/components/dashboard/marketing/settings-view"),
   "MarketingSettingsPage",
@@ -749,32 +787,50 @@ function SettingsBackdrop() {
   );
 }
 
+/**
+ * The settings window over the current page. While its code loads (a first open), the page behind is
+ * drawn as it was, in the same frame, never a route skeleton (ui.md 5e Overlays, owner test 27 Nov
+ * 2026); the window's code is also fetched at idle and on intent (`prefetchRoute("/settings")`).
+ */
 function SettingsWindowRoute() {
   return (
-    <Suspense fallback={<PageSkeleton shape="form" />}>
+    <Suspense
+      fallback={
+        <SettingsBackdropFrame>
+          <SettingsBackdrop />
+        </SettingsBackdropFrame>
+      }
+    >
       <SettingsWindowLayout backdrop={<SettingsBackdrop />} />
     </Suspense>
   );
 }
 
 /** /settings/*: the window under the new shell, the old settings shell with the flag off. */
-function SettingsFrame() {
-  const shellV2 = useFlag("console.shell.v2");
-  return shellV2 ? (
-    <SettingsWindowRoute />
-  ) : (
-    // The layout renders its own <Outlet /> (secondary sidebar + content column).
-    <Suspense fallback={<PageSkeleton shape="form" />}>
-      <SettingsLayout />
-    </Suspense>
-  );
-}
+const SettingsFrame: Preloadable = Object.assign(
+  function SettingsFrame() {
+    const shellV2 = useFlag("console.shell.v2");
+    return shellV2 ? (
+      <SettingsWindowRoute />
+    ) : (
+      // The layout renders its own <Outlet /> (secondary sidebar + content column).
+      <Suspense fallback={<PageSkeleton shape="form" />}>
+        <SettingsLayout />
+      </Suspense>
+    );
+  },
+  // `prefetchRoute` walks elements for `.preload`: the window's chunk (the new shell's settings).
+  { preload: settingsWindow },
+);
 
 /** /me, /me/security, /me/notifications: "Your settings" under the new shell, today's page otherwise. */
-function ByShell({ old }: { old: ReactNode }) {
-  const shellV2 = useFlag("console.shell.v2");
-  return shellV2 ? <SettingsWindowRoute /> : old;
-}
+const ByShell: Preloadable = Object.assign(
+  function ByShell({ old }: { old: ReactNode }) {
+    const shellV2 = useFlag("console.shell.v2");
+    return shellV2 ? <SettingsWindowRoute /> : old;
+  },
+  { preload: settingsWindow },
+);
 
 export const routes: RouteObject[] = [
   {
@@ -799,7 +855,9 @@ export const routes: RouteObject[] = [
         path: "session-expired",
         element: fullPage("mobile.safety.stage.ended", <SessionExpired />),
       },
-      { path: "signed-out", element: fullPage("mobile.me.signedOut", <SignedOut />) },
+      // A sign-out lands on sign-in itself (no signed-out step, ui.md 5g.8); old links and the
+      // station's exit still use this address.
+      { path: "signed-out", element: <Navigate replace to="/sign-in" /> },
       // A staff invite link (public landing; accepting needs the session).
       { path: "invite/accept", element: fullPage("auth.invite.docTitle", <InviteAccept />) },
       // The emailed invite link (ACA-2144). Boot takes the code out of the address bar first;
@@ -813,6 +871,11 @@ export const routes: RouteObject[] = [
       {
         path: "desktop/authorize",
         element: fullPage("auth.desktop.docTitle", <DesktopAuthorize />),
+      },
+      // A plugin or app asking to connect a shop (public like sign-in; Allow needs the session).
+      {
+        path: "connect/:platform",
+        element: fullPage(undefined, <ConnectApproval />),
       },
       // Onboarding (spec 045): signed in, full screen (outside the shell), resumable.
       {
@@ -892,7 +955,12 @@ export const routes: RouteObject[] = [
                 children: [{ path: "invite", element: <StaffInvite returnTo="/settings/users" /> }],
               },
               { path: "plan", element: <PlanSettings /> },
-              { path: "requirements", element: <RequirementsSettings /> },
+              {
+                path: "requirements",
+                element: <RequirementsSettings />,
+                // ACA-2444: send the document Academorix asked for (a route drawer).
+                children: [{ path: "documents/:id", element: <RequirementDocument /> }],
+              },
               { path: "billing", element: <Navigate replace to="/settings/plan" /> },
               { path: "pay", element: <PaySettings /> },
               { path: "ai", element: <AiSettings /> },
@@ -1139,6 +1207,10 @@ export const routes: RouteObject[] = [
             ],
           },
           {
+            path: "people/staff-transfers",
+            element: page("nav.item.staff-transfers", <StaffTransfers />),
+          },
+          {
             path: "people/coaches",
             element: page("nav.item.coaches", <Staff coaches />),
             children: [
@@ -1188,6 +1260,10 @@ export const routes: RouteObject[] = [
               { path: "import", element: <TeamImport /> },
               { path: ":teamId/edit", element: <TeamEdit /> },
             ],
+          },
+          {
+            path: "teams/website",
+            element: page("scope.team.other", <TeamsWebsite />),
           },
           {
             path: "teams/rosters",
@@ -1478,11 +1554,31 @@ export const routes: RouteObject[] = [
             children: [{ path: "new", element: <NewShortLink /> }],
           },
           {
+            path: "marketing/in-app",
+            element: page("nav.item.marketing-in-app", <InAppMessages />),
+          },
+          {
+            path: "marketing/in-app/new",
+            element: page("marketing.inApp.compose.newTitle", <InAppCompose />, "form"),
+          },
+          {
+            path: "marketing/in-app/:campaignId",
+            element: page("marketing.inApp.results.title", <InAppResults />),
+          },
+          {
+            path: "marketing/in-app/:campaignId/edit",
+            element: page("marketing.inApp.compose.editTitle", <EditInApp />, "form"),
+          },
+          {
             path: "marketing/settings",
             element: page("marketing.settings.pageTitle", <MarketingSettings />),
           },
           { path: "communication/messages", element: page("nav.item.messages", <Messages />) },
           { path: "communication/community", element: page("nav.item.community", <Community />) },
+          {
+            path: "communication/media",
+            element: page("nav.item.media-library", <MediaLibrary />),
+          },
           { path: "people/documents", element: page("nav.item.documents", <Documents />) },
           { path: "health/medical", element: page("nav.item.medical", <Medical />) },
           {
@@ -1600,6 +1696,27 @@ export const routes: RouteObject[] = [
                 <WebsiteEditor />
               </RoutePage>
             ),
+          },
+          {
+            path: "website/hub",
+            element: (
+              <RoutePage>
+                <WebsiteOrgHub />
+              </RoutePage>
+            ),
+          },
+          {
+            path: "website/widgets",
+            element: (
+              <RoutePage>
+                <WebsiteWidgets />
+              </RoutePage>
+            ),
+            children: [
+              { path: "new", element: <WebsiteWidgetSetup /> },
+              // A saved widget, changed in the same set-up (the Widgets tab's Edit).
+              { path: ":widgetId", element: <WebsiteWidgetSetup /> },
+            ],
           },
           { path: "front-desk", element: page("nav.item.reception", <Reception />) },
           {

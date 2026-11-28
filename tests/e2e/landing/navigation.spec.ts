@@ -121,7 +121,8 @@ test.describe("header actions", () => {
     await expect(header.getByRole("link", { name: /free trial/i })).toHaveCount(0);
 
     // One lime action in view: the hero's Book a demo is lime, so the header's steps down to the
-    // flat secondary button (same size, only the colour changes).
+    // flat secondary button (same size, only the colour changes; the library's own secondary
+    // variant: the outline button is gone from the design).
     const main = page.locator("main");
     const heroDemo = main.getByRole("link", { name: "Book a demo" }).first();
     await expect(heroDemo).toHaveClass(/button--primary/);

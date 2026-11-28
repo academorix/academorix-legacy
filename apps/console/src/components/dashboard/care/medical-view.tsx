@@ -736,7 +736,7 @@ function ProfileBody({
                       CLEARANCE_KINDS[c.kind].label,
                     )}
                   </span>
-                  <ClearanceChip state={clearanceRowState(c, p.clearances, p.clearance)} />
+                  <ClearanceChip state={clearanceRowState(c)} />
                   <span className="text-muted">
                     {t.dynamic(
                       `console.care.care.medical.clearanceOutcome.${c.outcome}`,

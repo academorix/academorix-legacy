@@ -19,7 +19,7 @@ export const STRINGS: Record<string, string> = {
   "Short slowdown": "بطء قصير",
   Outage: "انقطاع",
   "90 days ago": "قبل 90 يوماً",
-  "app.academorix.com and the desktop app": "app.academorix.com وتطبيق سطح المكتب",
+  "console.academorix.com and the desktop app": "console.academorix.com وتطبيق سطح المكتب",
   "99.98% uptime": "توافر 99.98%",
   "Console: 99.98% uptime over the last 90 days, 1 day with a short slowdown":
     "لوحة التحكم: توافر 99.98% خلال آخر 90 يوماً، يوم واحد ببطء قصير",

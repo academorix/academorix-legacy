@@ -83,6 +83,8 @@ export const PERMISSION_RISK = {
   "community.moderate": "L2",
   "community.oversee": "L4",
   "community.publish_external": "L4",
+  // ACA-893: a take-down hides at once and deletes after the retention window (hard to undo).
+  "media.manage": "L3",
   // --- care
   "safety.manage": "L3",
   "medical.card.read": "L4",
@@ -159,6 +161,7 @@ export const PERMISSION_RISK = {
   "workforce.view": "L1",
   "workforce.self": "L1",
   "workforce.manage": "L3",
+  "mediaday.manage": "L3",
   "facilities.view": "L0",
   "facilities.manage": "L2",
   "facilities.book": "L2",

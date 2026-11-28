@@ -23,6 +23,8 @@ import { connectCountries, connectCountryOn } from "./connect-countries";
 import { resolveIssuer } from "./issuer";
 import { DERIVED, tenantRoot, userActor, writeOp } from "./op";
 import { getOrm } from "./orm";
+import { payoutsCsv } from "./payouts-csv";
+import { recordAudit } from "./report-audit";
 import { me, read, readScoped, staff } from "./shared";
 import {
   connectClientId,
@@ -782,6 +784,47 @@ export interface ConnectPayoutWire {
   bankReference: string | null;
 }
 
+/**
+ * The connected account's recent payouts (from Stripe) and its status, for a caller with
+ * `finance.manage` and an enrolled second factor (row 20.7: a money moment).
+ */
+async function recentPayouts(
+  a: ReturnType<typeof me>,
+  permission: "finance.manage" | "reports.export",
+): Promise<{ payouts: ConnectPayoutWire[]; status: ConnectStatusWire }> {
+  staff(a, "finance.manage");
+  if (permission !== "finance.manage") staff(a, permission);
+  // Row 20.7: a money moment needs a passkey or two-step verification on the account.
+  await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
+  const row = await read(a, connectRow);
+  if (!row) return { payouts: [], status: statusWire(null) };
+  const provider = await paymentProviderFor(a.tenantID);
+  // Backlog E8: a refused read answers `unavailable`, which is never logged, so the cause
+  // stayed invisible on staging. Log Stripe's error code (no account ref, no amounts).
+  const list = await provider.listPayouts(row.account_ref, 50).catch((e: unknown) => {
+    warn("commerce: payouts read failed", {
+      code: e instanceof APIError ? e.code : "error",
+      reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
+    });
+    throw e;
+  });
+  // The bank and schedule are a second, best-effort read: the list still answers without them.
+  const details = await readPayoutDetails(provider, row.account_ref);
+  return {
+    payouts: list.map((p) => ({
+      id: p.id,
+      amount: { amountMinor: p.amountMinor, currency: p.currency },
+      status: p.status,
+      arrivalDate: p.arrivalDate,
+      createdAt: p.createdAt,
+      failureCode: p.failureCode ?? null,
+      bank: payoutBankFor(details, p.currency),
+      bankReference: p.bankReference ?? null,
+    })),
+    status: withPayout(statusWire(row), details, details ? "read" : "failed"),
+  };
+}
+
 /** `GET /commerce/admin/connect/payouts` — the connected account's recent payouts (from Stripe). */
 export const connectPayouts = api(
   {
@@ -792,38 +835,41 @@ export const connectPayouts = api(
     tags: ["financial"],
   },
   async (): Promise<{ payouts: ConnectPayoutWire[]; status: ConnectStatusWire }> =>
+    guard(async () => recentPayouts(me(), "finance.manage")),
+);
+
+export interface ConnectPayoutsCsvWire {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+}
+
+/**
+ * `GET /commerce/admin/connect/payouts/csv` — the recent payouts as a CSV file (spec 058 E.41).
+ * `finance.manage` and an enrolled second factor to read them, `reports.export` to take them away,
+ * audited as `report.exported` with the row count only (never a row).
+ */
+export const connectPayoutsCsv = api(
+  {
+    expose: true,
+    auth: true,
+    method: "GET",
+    path: "/commerce/admin/connect/payouts/csv",
+    tags: ["financial"],
+  },
+  async (): Promise<ConnectPayoutsCsvWire> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
-      // Row 20.7: a money moment needs a passkey or two-step verification on the account.
-      await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
-      const row = await read(a, connectRow);
-      if (!row) return { payouts: [], status: statusWire(null) };
-      const provider = await paymentProviderFor(a.tenantID);
-      // Backlog E8: a refused read answers `unavailable`, which is never logged, so the cause
-      // stayed invisible on staging. Log Stripe's error code (no account ref, no amounts).
-      const list = await provider.listPayouts(row.account_ref, 50).catch((e: unknown) => {
-        warn("commerce: payouts read failed", {
-          code: e instanceof APIError ? e.code : "error",
-          reason: e instanceof Error ? e.message.slice(0, 120) : "unknown",
-        });
-        throw e;
+      const { payouts } = await recentPayouts(a, "reports.export");
+      const out = payoutsCsv(payouts, new Date().toISOString().slice(0, 10));
+      await recordAudit(a, a.tenantID, {
+        action: "report.exported",
+        scopePath: a.grantedPaths[0] ?? "",
+        target: { type: "report", id: "connect-payouts", label: out.filename },
+        changes: [{ field: "rows", after: out.rows, class: "internal" }],
       });
-      // The bank and schedule are a second, best-effort read: the list still answers without them.
-      const details = await readPayoutDetails(provider, row.account_ref);
-      return {
-        payouts: list.map((p) => ({
-          id: p.id,
-          amount: { amountMinor: p.amountMinor, currency: p.currency },
-          status: p.status,
-          arrivalDate: p.arrivalDate,
-          createdAt: p.createdAt,
-          failureCode: p.failureCode ?? null,
-          bank: payoutBankFor(details, p.currency),
-          bankReference: p.bankReference ?? null,
-        })),
-        status: withPayout(statusWire(row), details, details ? "read" : "failed"),
-      };
+      return out;
     }),
 );
 

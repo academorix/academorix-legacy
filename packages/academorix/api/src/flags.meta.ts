@@ -285,6 +285,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     reason: "off for the pilot: the workforce service is server only until its screens exist",
     removal: "services/academy/workforce/README.md",
   },
+  mediaday: {
+    owner: "platform",
+    expires: "2027-03-31",
+    reason:
+      "off in staging and production until the Media day privacy assessment is signed and a real provider is approved (development may switch it on)",
+    removal: "services/coaching/mediaday/README.md",
+  },
   academyBranding: {
     owner: "platform",
     permanent: true,
@@ -389,7 +396,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.agent": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.agent.turnTokenCap": {
@@ -400,31 +407,34 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.agent.writeTools": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason:
+      "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.threads": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.helpDocs": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.workflows.coachBrief": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason:
+      "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.workflows.familyWeekly": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason:
+      "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.routing.smallModel": {
@@ -446,7 +456,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.webSearch": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging with the seeded domains; production off (CTO ruling 27 Nov)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.webSearch.allowedDomains": {
@@ -457,14 +467,20 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.studio.agent": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.credits.tokenPriced": {
     owner: "billing",
     expires: "2026-12-31",
-    reason: "off everywhere until an operator moves credits to token pricing",
+    reason:
+      "on in staging and production from launch (owner approval 27 Nov, FIG-88); the legacy count is the off path",
     removal: "ADR 0038",
+  },
+  "ai.budget.monthlyCapMicros": {
+    owner: "ai",
+    permanent: true,
+    reason: "platform-wide monthly AI spend ceiling (US$200 in production), a configuration value",
   },
   "ai.capabilities.off": {
     owner: "ai",
@@ -529,19 +545,27 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.workflows.termReports": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason:
+      "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.operator.assist": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason:
+      "on in staging; production held off by the CTO on 2026-11-25 pending the owner (AI addendum)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.publicHelp": {
     owner: "ai",
     expires: "2027-03-31",
-    reason: "off everywhere; the public help chat is not launched",
+    reason: "off everywhere; the public help chat is not launched (owner 25 Nov, ACA-1439)",
+  },
+  "ai.publicHelp.dailyCapCredits": {
+    owner: "ai",
+    permanent: true,
+    reason:
+      "platform-wide daily cost cap for the unauthenticated help chat, a configuration value; unused while ai.publicHelp is off",
   },
   "billing.catalogue.fromRecord": {
     owner: "billing",
@@ -553,7 +577,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.uiTools": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.guides": {
@@ -564,18 +588,21 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "studio.layout.v2": {
     owner: "design-lane",
     expires: "2027-03-31",
-    reason: "the Coach Studio redesign is not shipped",
+    reason:
+      "on in staging (ACA-1439): the AI Live Board participant renders only in v2; production after the v1/v2 board-parity check",
+    removal: "the v1/v2 board-parity check (ACA-1439), then onFromLaunch",
   },
   "ai.studio.liveParticipant": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason:
+      "on in staging; renders only in the v2 shell, so production follows studio.layout.v2 (ACA-1439)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.studio.sessionDraft": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "match.eventLog": {
@@ -606,13 +633,13 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.match.halfTime": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "ai.match.reports": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "stories.auto": {
@@ -624,7 +651,7 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "ai.stories.captions": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "on in staging; production waits for the owner's signature on the AI addendum",
+    reason: "on in staging and production from day 1 (owner decision 2026-11-25)",
     removal: "docs/policies/dpia-ai-agent-addendum.md section 7",
   },
   "video.analysis": {
@@ -637,6 +664,17 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     owner: "coaching",
     permanent: true,
     reason: "configuration value, not a rollout",
+  },
+  "video.storage.provider": {
+    owner: "coaching",
+    permanent: true,
+    reason: "configuration value, not a rollout",
+  },
+  "video.privacy.assessmentSigned": {
+    owner: "coaching",
+    expires: "2027-03-31",
+    reason: "waits for the owner's signature on the video privacy assessment",
+    removal: "docs/policies/dpia-video-analysis.md",
   },
   "ai.video.summaries": {
     owner: "ai",
@@ -652,7 +690,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "billing.packs.sidekick": {
     owner: "billing",
     expires: "2027-03-31",
-    reason: "credit packs stay off until pack sales are decided",
+    reason:
+      "on in staging and production from day 1 (owner decision 2026-11-25) at the catalogue prices",
   },
   "billing.packs.video": {
     owner: "billing",
@@ -714,7 +753,8 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
   "branding.import.contextDev": {
     owner: "owner",
     expires: "2026-12-31",
-    reason: "waits for the owner's signature on the DPIA and the context.dev key",
+    reason:
+      "off until the owner signs the DPIA in the ACA-1419 pack and sets the context.dev key (ACA-1439)",
     removal: "docs/policies/dpia-brand-import-context-dev.md",
   },
   "ai.provider.bedrock": {

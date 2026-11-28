@@ -4,8 +4,9 @@
  *
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
- *                except a module marked `staging: false` (globalIds, wearables: not usable)
- *   production   the pilot set: every module but the twenty in `PILOT_OFF_MODULES`
+ *                except a module marked `staging: false` (globalIds, wearables: not usable;
+ *                mediaday: built and kept switched off until its privacy assessment is signed)
+ *   production   the pilot set: every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
@@ -15,8 +16,8 @@
  * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
  * payments, financeOps, expenses, payroll, bookings, privateSessions, goals, performance,
  * pathways, awards, studio, competition, trials, enrollment, marketing and identityDocuments, plus
- * community (waits for the owner's signature), globalIds and wearables (the person registry and
- * Footbar are not set up). Staging stays on for these so testers still see them. What still
+ * community (waits for the owner's signature), globalIds (the person registry is not set up) and
+ * wearables (Footbar is configured, off until an operator turns it on). Staging stays on for these so testers still see them. What still
  * protects each module is code, not this default: restrictive RLS and the DSL rota for
  * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
@@ -34,6 +35,8 @@
  */
 
 import { businessTypeOf, plansWithFeature, type FeatureKey } from "@academorix/domain";
+
+import { BEDROCK_MODEL_ID, BEDROCK_REGIONS } from "./bedrock-offers";
 
 export type AppEnv = "development" | "staging" | "production";
 
@@ -140,7 +143,7 @@ export const MODULE_FLAGS = {
     label: "Wearables (Footbar)",
     pilot: false,
     staging: false,
-    note: "off in staging and production: no Footbar client id is configured (services/lib/env-config.ts), so connect answers failed_precondition. An operator can turn it on for one academy once the Footbar account and `FootbarClientSecret` exist.",
+    note: "off in staging and production by default: the Footbar apps are registered (client ids in services/lib/env-config.ts; production app 1305 since 28 Nov 2026), so this flag is what keeps connect closed. An operator can turn it on for one academy.",
   },
   studio: {
     label: "Coach Studio",
@@ -230,6 +233,12 @@ export const MODULE_FLAGS = {
     pilot: false,
     note: "server only so far (services/academy/workforce): off for the pilot. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition workforce_module_off while it is off.",
   },
+  mediaday: {
+    label: "Media day (AI studio portraits)",
+    pilot: false,
+    staging: false,
+    note: "server only so far (services/coaching/mediaday, fake provider only): off in staging and production (development may switch it on for local work) until the owner signs the Media day privacy assessment and the AI portrait consent exists. An operator turns it on for one academy with a tenant override; the endpoints answer failed_precondition mediaday_module_off while it is off.",
+  },
 } as const satisfies Record<string, ModuleFlag>;
 
 export type ModuleKey = keyof typeof MODULE_FLAGS;
@@ -239,8 +248,9 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * the 2026-11-14 launch-scope decision switched those on; decision D2 (2026-11-21, ACA-2011) cut the
  * Oryx pilot back: messaging and the money, booking, development, competition, enrolment and
  * marketing modules are off by default, and `community`, `globalIds` and `wearables` stay off as
- * before; `workforce` (server only for now) joins them. Staging keeps them on (bar `globalIds` /
- * `wearables`) so testers still see them. Each entry
+ * before; `workforce` (server only for now) joins them, and so does `mediaday` (AI portraits of
+ * children: waits for its privacy assessment). Staging keeps them on (bar `globalIds` /
+ * `wearables` / `mediaday`) so testers still see them. Each entry
  * here must be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
@@ -265,6 +275,7 @@ export const PILOT_OFF_MODULES = [
   "globalIds",
   "identityDocuments",
   "workforce",
+  "mediaday",
 ] as const satisfies readonly ModuleKey[];
 
 export const MODULE_KEYS = Object.keys(MODULE_FLAGS) as readonly ModuleKey[];
@@ -407,11 +418,11 @@ export type FlagFormat =
 /** Model ids on the Claude API: `claude-…`, lower case, digits, dots and dashes. */
 export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
 /**
- * Model ids on Bedrock: Z.ai GLM-5 only (owner decision 2026-11-12; `BEDROCK_MODELS` in
- * services/platform/ai/bedrock-policy.ts). The server refuses any other id before Bedrock is
- * contacted, so the flag refuses it at the door too.
+ * Model ids on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`, today
+ * Z.ai GLM-5 only), the same list the server checks (services/platform/ai/bedrock-policy.ts). The
+ * server refuses any other id before Bedrock is contacted, so the flag refuses it at the door too.
  */
-export const BEDROCK_MODEL_ID = "^zai\\.glm-5$";
+export { BEDROCK_MODEL_ID };
 /**
  * The web search domains `ai.webSearch.allowedDomains` starts with (ACA-1423, AI-D25): the
  * rule-makers' and federations' sites for the sports Academorix serves, plus the WHO. Operators
@@ -565,8 +576,13 @@ const onFromLaunch = (label: string, tenantOverridable: boolean): FlagDefinition
  *    so a production academy would see invented players, stats and clips for real children;
  *  - the owner has not yet signed the privacy assessment that covers it: the AI agent addendum
  *    (`docs/policies/dpia-ai-agent-addendum.md`, section 3 rows) says no such flag turns on in
- *    production before the section 7 signature.
- * Production follows the owner's signature: flip the default here once it is recorded.
+ *    production before the section 7 signature. Owner decision 2026-11-25 ("enable all ai day 1")
+ *    moved most AI flags of that list to `onFromLaunch`; still here: `stories.auto` (not an AI
+ *    flag) and the ones the CTO held for the owner (`ai.workflows.termReports`, `ai.operator.assist`).
+ * Production follows the owner's decision: flip the default here once it is recorded.
+ * One more reason since ACA-1439 (CTO decision 26 Nov on the owner's "apply all
+ * recommendations"): a redesign that must pass a parity check before production
+ * (`studio.layout.v2`, until the v1/v2 board-parity check).
  */
 const onInStagingOnly = (label: string, tenantOverridable: boolean): FlagDefinition<"boolean"> => ({
   label,
@@ -750,9 +766,8 @@ export const CAPABILITY_FLAGS = {
    * Platform-wide kill switch for Academorix AI (docs/AI.md §2.12, AI phase 0): with it off, the
    * engine (`services/platform/ai`) refuses every call before any provider is contacted, for
    * every academy, whatever its own Settings → AI switch says. On by default in development and
-   * staging (which covers `staging-aws` and previews); OFF in production until the owner signs the
-   * AI addendum (docs/policies/dpia-ai-agent-addendum.md section 7, unsigned), then on in
-   * production. The server picks the catalogue environment by Encore environment type and by name
+   * staging (which covers `staging-aws` and previews), and ON in production from day 1 (owner
+   * decision 2026-11-25, "enable all ai day 1", relayed by the CTO). The server picks the catalogue environment by Encore environment type and by name
    * (`flagEnvFor`, `selectEnvName`: `prod`, `prod-aws`, `production` read production). It fails
    * closed: the engine trusts it only when read from the flag store (`flagOnFromStore`), so an
    * unreadable store never switches AI on from this default. A Platform Operator flips it with a
@@ -765,15 +780,16 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI (platform)",
     kind: "capability",
     type: "boolean",
-    default: { development: true, staging: true, production: false },
+    default: { development: true, staging: true, production: true },
     tenantOverridable: false,
     userOverridable: false,
   },
   /**
-   * The model id Academorix AI calls on Amazon Bedrock (the Converse API on `bedrock-runtime`).
-   * Owner decision 2026-11-12: Z.ai GLM-5 ONLY. Locked to the allow-list ["zai.glm-5"]
-   * (services/platform/ai/bedrock-policy.ts): empty means GLM-5, and any other value makes every
-   * Bedrock call answer failed_precondition before Bedrock is contacted. Global only.
+   * The model id Academorix AI calls on Amazon Bedrock (the Chat Completions API on
+   * `bedrock-mantle`). Owner decision 2026-11-12: Z.ai GLM-5. Locked to the models of the
+   * allow-list (bedrock-offers.ts `BEDROCK_MODELS`, today ["zai.glm-5"]): empty means GLM-5, and
+   * any other value makes every Bedrock call answer failed_precondition before Bedrock is
+   * contacted. Global only.
    */
   "ai.bedrock.model": {
     label: "Academorix AI: Bedrock model id (zai.glm-5 only)",
@@ -785,17 +801,19 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, ONLY). GLM-5 is
-   * In-Region only (no geo or global profile), so this is where every Bedrock request is
-   * processed. Locked to ["eu-north-1"]: any other value is refused on the server. Recorded on
-   * each `ai_usage` row. Global only.
+   * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, the default in
+   * every environment). GLM-5 is In-Region only (no geo or global profile), so this is where
+   * every Bedrock request is processed. The values are the Regions of the allow-list
+   * (bedrock-offers.ts `BEDROCK_REGIONS`): any other value is refused here and on the server, and
+   * the server also refuses a model not offered in the Region. Recorded on each `ai_usage` row.
+   * Global only.
    */
   "ai.bedrock.region": {
-    label: "Academorix AI: Bedrock Region (eu-north-1 only)",
+    label: "Academorix AI: Bedrock Region (allow-listed Regions only)",
     kind: "capability",
     type: "string",
     default: { development: "eu-north-1", staging: "eu-north-1", production: "eu-north-1" },
-    format: { kind: "enum", values: ["eu-north-1"], allowEmpty: true },
+    format: { kind: "enum", values: BEDROCK_REGIONS, allowEmpty: true },
     tenantOverridable: false,
     userOverridable: false,
   },
@@ -893,7 +911,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: assistant agent (tools, questions, answer blocks)",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -913,6 +931,8 @@ export const CAPABILITY_FLAGS = {
   /**
    * The agent's write tools (book a session, cancel a booking): each needs the person's press on
    * a server-built approval card (single-use token, 15 minutes). Off: the agent only reads.
+   * Off in production: HELD by the CTO on 2026-11-25 pending the owner (the coach-note write tool
+   * sends through messaging); the read-only agent is on from day 1.
    */
   "ai.agent.writeTools": {
     label: "Academorix AI: assistant actions with approval",
@@ -933,7 +953,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: saved conversations",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -946,7 +966,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: answers from the help",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -955,7 +975,8 @@ export const CAPABILITY_FLAGS = {
    * morning brief (04:00 UTC) for staff who opted in. Off: nothing is read and no model is called
    * for the academy; opting in is refused. Off in production until the owner signs
    * the AI agent addendum, which also asks for a security review of identity's member AuthData
-   * (C10, no sign-off recorded); on in staging.
+   * (C10, no sign-off recorded); on in staging. HELD by the CTO on 2026-11-25 (the scheduled jobs
+   * act as a member) while the rest of "enable all ai day 1" went on.
    */
   "ai.workflows.coachBrief": {
     label: "Academorix AI: coach morning brief",
@@ -1054,6 +1075,8 @@ export const CAPABILITY_FLAGS = {
    * shows its sources. Off: the web choice is ignored (the question is answered as usual) and the
    * engine refuses a web step. Tenant-overridable for a pilot. Claude API only: with Bedrock in
    * effect the web choice is hidden and a web step answers "not available with this AI provider".
+   * On in staging only, with the seeded domains below; off in production (CTO ruling 27 Nov: the
+   * day-1 AI decision does not move web search to production).
    */
   "ai.webSearch": {
     label: "Academorix AI: web search (no academy records)",
@@ -1096,7 +1119,7 @@ export const CAPABILITY_FLAGS = {
     label: "Academorix AI: Coach Studio proposals from the assistant",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: false },
+    default: { development: false, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },
@@ -1104,10 +1127,14 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones kept dark (`ai.credits.tokenPriced`, `ai.publicHelp`, `studio.layout.v2`, the
-   * billing packs) and the ones that are on in staging only: the video family (fake runner) and the
-   * flags the AI addendum's section 3 covers (production waits for the owner's signature: see
-   * `onInStagingOnly`);
+   * except the ones kept dark (`ai.publicHelp`: unauthenticated; `billing.packs.video`) and the
+   * ones that are on in staging
+   * only: the video family (the runner is the fake, so production would show made-up analysis),
+   * `stories.auto`, `ai.webSearch` and `studio.layout.v2` (ACA-1439: production after the v1/v2
+   * board-parity check). Owner decision 2026-11-25 ("enable all ai day 1"): the AI addendum's
+   * section 3 flags are on in production from day 1 too, except the ones the CTO held for the
+   * owner the same day (the scheduled workflows, the agent's write tools, operator assist) and
+   * web search (CTO ruling 27 Nov);
    * "global" means an academy can't turn it on for itself. The assistant's
    * availability answer (`GET /assistant/availability` `features`) reads the ones a client needs
    * to show an entry point; the rest are read by the owning service when its slice lands
@@ -1117,8 +1144,26 @@ export const CAPABILITY_FLAGS = {
    * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
    * of one per answer. An operator may turn it on for one academy first (tenant layer; only
    * operators write overrides), then globally.
+   * On from launch (owner approval 27 Nov, relayed by the CTO; logged on FIG-88): the per-member
+   * cap (`ai.credits.memberCap`, 150), the 80% / 100% alerts and the 100% pause apply. Development
+   * starts it off, as every `onFromLaunch` flag, so a local backend keeps the legacy count.
    */
-  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", true),
+  "ai.credits.tokenPriced": onFromLaunch("Academorix AI: credits priced from tokens", true),
+  /**
+   * The platform's AI spend ceiling a calendar month (UTC), in micro-US$ of provider cost, across
+   * every academy and the platform buckets (services/platform/ai/budget.ts). Reached: every new
+   * question answers resource_exhausted `ai_monthly_budget_reached` until the 1st; a question
+   * already under way finishes. Operators get a log alert at 80% and 100%. 0 = no ceiling.
+   * Production US$200 (200,000,000; CTO 2026-11-25, the owner's Anthropic workspace limit). Global.
+   */
+  "ai.budget.monthlyCapMicros": {
+    label: "Academorix AI: platform spend a month (micro-US$, 0 = no ceiling)",
+    kind: "capability",
+    type: "number",
+    default: { development: 0, staging: 0, production: 200_000_000 },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /**
    * Capabilities switched off, a comma list of AI capability keys ("studio,webSearch"). The
    * operator's per-capability kill switch (§11); an academy can narrow it further. Empty = none.
@@ -1154,8 +1199,27 @@ export const CAPABILITY_FLAGS = {
   "ai.workflows.termReports": onInStagingOnly("Academorix AI: term report drafts", true),
   /** Operator assist: ticket triage and academy health from roll-ups (counts only). Global. */
   "ai.operator.assist": onInStagingOnly("Academorix AI: operator assist", false),
-  /** The public website's help chat over public docs only. Global. */
+  /**
+   * The public website's help chat over public docs only. Global. Stays off everywhere (owner
+   * 25 Nov; confirmed by the CTO decision on ACA-1439, 26 Nov, and the CTO ruling of 27 Nov).
+   */
   "ai.publicHelp": offEverywhere("Academorix AI: public help chat", false),
+  /**
+   * The public help chat's cost cap: credits (US$0.01 of provider cost each) a UTC day, for every
+   * visitor together (services/platform/ai/budget.ts). Reached: every public question answers
+   * resource_exhausted until 00:00 UTC. 0 = no public question reaches a model. On top of the per
+   * visitor limit (10 an hour) and the bucket's 600 an hour. Global only. Defined but unused while
+   * `ai.publicHelp` is off everywhere (CTO ruling 27 Nov): it takes effect only if that flag is
+   * ever turned on.
+   */
+  "ai.publicHelp.dailyCapCredits": {
+    label: "Academorix AI: public help chat credits a day, all visitors (0 = none)",
+    kind: "capability",
+    type: "number",
+    default: { development: 200, staging: 200, production: 200 },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /**
    * The one switch for the editable price catalogue (website service, `catalogue-resolver.ts`):
    * OFF, billing, Stripe and the public catalogue read the code price book; ON, they read the
@@ -1167,15 +1231,24 @@ export const CAPABILITY_FLAGS = {
    */
   "billing.catalogue.fromRecord": onFromLaunch("Billing: price catalogue from the record", false),
   /** Client UI tools: AI drives the interface through a typed registry (ADR 0037, §6). */
-  "ai.uiTools": onInStagingOnly("Academorix AI: drives the interface (UI tools)", true),
+  "ai.uiTools": onFromLaunch("Academorix AI: drives the interface (UI tools)", true),
   /** AI guides composed from guide anchors (§15; ADR 0037 addendum). */
   "ai.guides": onFromLaunch("Academorix AI: guides from anchors", true),
-  /** The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. */
-  "studio.layout.v2": offEverywhere("Coach Studio: new layout", true),
-  /** Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). */
+  /**
+   * The Coach Studio redesign (§13): the new header, tool rail, context bar and pitch. On in
+   * staging now and off in production (ACA-1439, CTO decision 26 Nov): the AI Live Board
+   * participant (`ai.studio.liveParticipant`) renders only in the v2 shell. Production goes to
+   * `onFromLaunch` once the v1/v2 board-parity check passes.
+   */
+  "studio.layout.v2": onInStagingOnly("Coach Studio: new layout", true),
+  /**
+   * Academorix AI as a Live Board participant with its own draft layer (ADR 0039, §7). It renders
+   * only in the v2 shell, so it follows `studio.layout.v2`: on in staging, production with it
+   * (ACA-1439; CTO ruling 27 Nov keeps `studio.layout.v2` staging-only).
+   */
   "ai.studio.liveParticipant": onInStagingOnly("Academorix AI: Live Board participant", true),
   /** A session plan drafted from goals on the Studio draft layer (§2 coach, §11). */
-  "ai.studio.sessionDraft": onInStagingOnly("Academorix AI: Studio session drafts", true),
+  "ai.studio.sessionDraft": onFromLaunch("Academorix AI: Studio session drafts", true),
   /** Match Day M1 (§16): the match event log, the source of truth for score and stats. */
   "match.eventLog": onFromLaunch("Match Day: event log", true),
   /** Match Day M1: live scoreboard for staff and the team's families. */
@@ -1187,13 +1260,13 @@ export const CAPABILITY_FLAGS = {
   /** Match Day M2: fair minutes per player with reminders (rules first). */
   "match.fairMinutes": onFromLaunch("Match Day: fair minutes", true),
   /** Match Day M2: AI half-time talk points from the events and the Studio plan. */
-  "ai.match.halfTime": onInStagingOnly("Academorix AI: half-time talk points", true),
+  "ai.match.halfTime": onFromLaunch("Academorix AI: half-time talk points", true),
   /** Match Day M2: AI match reports per role after full time (a coach approves). */
-  "ai.match.reports": onInStagingOnly("Academorix AI: match reports", true),
+  "ai.match.reports": onFromLaunch("Academorix AI: match reports", true),
   /** Auto stories (§17): drafts from match moments, checked for photo consent, reviewed. */
   "stories.auto": onInStagingOnly("Stories: automatic drafts", true),
   /** AI captions on auto story drafts, in each family's language. */
-  "ai.stories.captions": onInStagingOnly("Academorix AI: story captions", true),
+  "ai.stories.captions": onFromLaunch("Academorix AI: story captions", true),
   /** Video analysis (phase 5a, ADR 0041): recorded match upload → analysis → coach review. */
   "video.analysis": onInStagingOnly("Video: match analysis", true),
   /**
@@ -1210,6 +1283,36 @@ export const CAPABILITY_FLAGS = {
     tenantOverridable: false,
     userOverridable: false,
   },
+  /**
+   * Where a match video's bytes are stored (`services/platform/files/video-storage.ts`): "fake"
+   * (the local fake: parts in the private `care-files` bucket) or "s3" (the video bucket in
+   * me-central-1, browser uploads in parts; the cap is `VIDEO_MAX_UPLOAD_BYTES`, 8 GB, and 3 GB is the size the path is tested for). "fake" in every environment. "s3" alone does
+   * nothing: it still refuses until `video.privacy.assessmentSigned` is on and the environment has
+   * its bucket and keys (docs/runbooks/video-storage.md). Global.
+   */
+  "video.storage.provider": {
+    label: "Video: storage (fake | s3)",
+    kind: "capability",
+    type: "string",
+    default: { development: "fake", staging: "fake", production: "fake" },
+    format: { kind: "enum", values: ["fake", "s3"] },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
+   * Set only by a Platform Operator after the owner has signed the video privacy assessment
+   * (`docs/policies/dpia-video-analysis.md`). Until then the real video bucket refuses every call,
+   * whatever else is configured. Off in every environment; never per academy or per member.
+   */
+  "video.privacy.assessmentSigned": {
+    label:
+      "Video: privacy assessment signed (set only by an operator after the owner signs docs/policies/dpia-video-analysis.md)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: false, staging: false, production: false },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
   /** AI summaries from the structured video stats (per persona; consent gated). */
   "ai.video.summaries": onInStagingOnly("Academorix AI: video summaries", true),
   /*
@@ -1220,9 +1323,17 @@ export const CAPABILITY_FLAGS = {
    */
   /** The Video Analytics allowance: the video service reserves / settles / gives back videos. */
   "ai.video.allowance": onFromLaunch("Video Analytics: monthly allowance in videos", true),
-  /** Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. */
-  "billing.packs.sidekick": offEverywhere("Billing: Sidekick credit packs on sale", true),
-  /** Video Analytics packs (1 / 5 / 20 videos) on sale. */
+  /**
+   * Sidekick credit packs (500 / 2,000 / 10,000) on sale; needs `ai.credits.tokenPriced` too. On
+   * from day 1 (owner decision 2026-11-25): sold on the platform Stripe account, granted only by the
+   * signed webhook for a paid session (services/platform/tenancy/billing.ts). Nothing goes on sale
+   * while `ai.credits.tokenPriced` is off (pack-offer.ts reads both; the answer packs stay on sale).
+   */
+  "billing.packs.sidekick": onFromLaunch("Billing: Sidekick credit packs on sale", true),
+  /**
+   * Video Analytics packs on sale. Off: video analysis is off in production (the runner is the
+   * fake), so a pack would sell footage hours no academy can use.
+   */
   "billing.packs.video": offEverywhere("Billing: Video Analytics packs on sale", true),
   /**
    * An operator's contracted Sidekick credits a month for one academy (Enterprise and custom
@@ -1306,7 +1417,8 @@ export const CAPABILITY_FLAGS = {
    * item 12): `POST /tenancy/branding/import-preview` asks context.dev (formerly Brand.dev) for the
    * site's public brand and answers a proposal that nothing saves. Off everywhere: the endpoint
    * answers `not_found` and nothing is sent to the provider. Not live until the owner signs the
-   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` and sets `ContextDevApiKey`. Global only.
+   * DPIA in `docs/policies/dpia-brand-import-context-dev.md` (the ACA-1419 pack) and sets
+   * `ContextDevApiKey`. Global only. Off stays the decision (ACA-1439, CTO decision 26 Nov).
    */
   "branding.import.contextDev": {
     label: "Branding: import from the academy's website (context.dev)",
@@ -1379,10 +1491,10 @@ export const CAPABILITY_FLAGS = {
   },
   /**
    * The academy Website editor (plan sites-builder-2026-11-12): the full-screen editor, the v2
-   * site document (`PUT /marketing/site` with a v2 draft) and its preview. On in every
-   * environment from launch (owner decision 2026-11-14); a Platform Operator can turn it off for
-   * one academy.
-   * With it off, Settings → Website and Settings → Branding behave exactly as before.
+   * site document (`PUT /marketing/site` with a v2 draft) and its preview. On everywhere from
+   * day 1 (owner, 15 Nov): development, staging and production. A Platform Operator can turn it
+   * off for one academy (tenant override) or for every academy (global override); with it off,
+   * Settings → Website and Settings → Branding behave exactly as before.
    */
   "sites.builder": {
     label: "Website editor",
@@ -1395,10 +1507,10 @@ export const CAPABILITY_FLAGS = {
   /**
    * The redesigned academy website renderer (plan sites-builder-2026-11-12, Stage 1). Read when
    * the academy publishes: the publish records which renderer the live copy uses, because the
-   * public site has no signed-in caller to read flags with. On from launch in staging
-   * and production (owner decision 2026-11-14); a Platform Operator can turn it off for one
-   * academy, and it takes effect at its next publish. A
-   * site saved by the Website editor (v2) always uses the new renderer.
+   * public site has no signed-in caller to read flags with. On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; either way it takes effect at the academy's next
+   * publish. A site saved by the Website editor (v2) always uses the new renderer.
    */
   "sites.renderer": {
     label: "Website: new design",
@@ -1412,16 +1524,35 @@ export const CAPABILITY_FLAGS = {
    * Website co-editing (plan sites-builder-2026-11-12 §18, Stage 3b): several members edit one
    * shared live draft of the website at once (`/website/sync`, a Yjs document stored by
    * marketing), instead of the Website editor's autosave with its version guard. Needs
-   * `sites.builder` too; both are checked on the server. On from launch in staging and
-   * production (owner decision 2026-11-14); a Platform Operator can turn it off for one academy.
-   * With it off the Website editor behaves
-   * exactly as in 3a.
+   * `sites.builder` too; both are checked on the server. On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; with it off the Website editor behaves exactly as in
+   * 3a (autosave with its version guard).
    */
   "sites.coedit": {
     label: "Website: edit together",
     kind: "capability",
     type: "boolean",
-    default: { development: false, staging: true, production: true },
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: true,
+    userOverridable: false,
+  },
+  /**
+   * Website widgets (study 03-embed-widgets §12, canvas EmbedSetup / EmbedSnippet / EmbedKeys /
+   * EmbedUsage): the console's "Add a widget to your site" screens at `/website/widgets`, which
+   * build the code an academy pastes on a site it already runs from its published website's own
+   * choices. Needs a published website from the Website editor (`sites.builder`); who may set
+   * widgets up is `site.content.edit`. The widget frames themselves are switched on the sites
+   * Worker (`SITES_WIDGETS=on` in `apps/sites/wrangler.jsonc`). On everywhere from day 1 (owner,
+   * 15 Nov): development, staging and production. A Platform Operator can turn it off for one
+   * academy (tenant override) or globally; the frames themselves go off only by setting
+   * `SITES_WIDGETS` to anything but "on" on the Worker.
+   */
+  "sites.widgets": {
+    label: "Website widgets",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
     tenantOverridable: true,
     userOverridable: false,
   },

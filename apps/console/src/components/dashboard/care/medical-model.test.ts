@@ -47,57 +47,14 @@ describe("clearanceReading", () => {
   });
 });
 
-describe("clearanceRowState (X11: a replaced clearance is never 'Not cleared' beside 'Cleared')", () => {
-  const c = (
-    id: string,
-    issuedOn: string,
-    o: Partial<{ outcome: string; expired: boolean; kind: string }> = {},
-  ) => ({
-    id,
-    kind: o.kind ?? "pre_participation",
-    outcome: o.outcome ?? "cleared",
-    issuedOn,
-    recordedAt: `${issuedOn}T09:00:00Z`,
-    expired: o.expired ?? false,
+describe("clearanceRowState (N6-3: the server's replacedBy and inForce decide; X11)", () => {
+  it("a clearance the server says was replaced reads replaced, whatever else it says", () => {
+    assert.equal(clearanceRowState({ replacedBy: "c2", inForce: false }), "replaced");
+    assert.equal(clearanceRowState({ replacedBy: "c2", inForce: true }), "replaced");
   });
-  it("an older clearance of the same kind reads replaced, whatever its dates", () => {
-    const old = c("c1", "2025-09-01", { expired: true });
-    const now = c("c2", "2026-09-02");
-    assert.equal(clearanceRowState(old, [old, now]), "replaced");
-    assert.equal(clearanceRowState(now, [old, now]), "cleared");
-  });
-  it("the one in force is not cleared when refused or when the server says it expired", () => {
-    const lapsed = c("c3", "2025-01-01", { expired: true });
-    assert.equal(clearanceRowState(lapsed, [lapsed]), "not_cleared");
-    const refused = c("c4", "2026-11-01", { outcome: "not_cleared" });
-    assert.equal(clearanceRowState(refused, [refused]), "not_cleared");
-  });
-  it("return-to-play clearances of different injuries never replace each other (N6)", () => {
-    const a = { ...c("r1", "2025-09-01", { kind: "return_to_play" }), injuryId: "inj1" };
-    const b = { ...c("r2", "2026-09-01", { kind: "return_to_play" }), injuryId: "inj2" };
-    assert.equal(clearanceRowState(a, [a, b]), "cleared");
-    const b2 = { ...b, id: "r3", injuryId: "inj1" };
-    assert.equal(clearanceRowState(a, [a, b2]), "replaced");
-  });
-  it("without a link a return-to-play clearance is never called replaced", () => {
-    const a = c("r4", "2025-09-01", { kind: "return_to_play" });
-    const b = c("r5", "2026-09-01", { kind: "return_to_play" });
-    assert.equal(clearanceRowState(a, [a, b]), "cleared");
-  });
-  it("the pre-participation one in force follows the server's word", () => {
-    const a = c("p1", "2026-01-01", { expired: true });
-    assert.equal(clearanceRowState(a, [a], "valid"), "cleared");
-    assert.equal(clearanceRowState(a, [a], "expired"), "not_cleared");
-  });
-  it("another kind follows the server's expired flag, never a date (FU-W9-7)", () => {
-    const rtp = { ...c("r6", "2026-01-01", { kind: "return_to_play" }), injuryId: "inj9" };
-    assert.equal(clearanceRowState(rtp, [rtp]), "cleared");
-    assert.equal(clearanceRowState({ ...rtp, expired: true }, [rtp]), "not_cleared");
-  });
-  it("a different kind is not a replacement", () => {
-    const a = c("c5", "2025-09-01", { kind: "pre_participation" });
-    const b = c("c6", "2026-09-01", { kind: "return_to_play" });
-    assert.equal(clearanceRowState(a, [a, b]), "cleared");
+  it("the latest one reads cleared exactly when the server says it is in force", () => {
+    assert.equal(clearanceRowState({ replacedBy: null, inForce: true }), "cleared");
+    assert.equal(clearanceRowState({ replacedBy: null, inForce: false }), "not_cleared");
   });
 });
 

@@ -179,6 +179,8 @@ export interface FoundingApplySection extends SectionBase {
     close: string;
     /** A searched list with no option for what was typed: "No matches for “{query}”" (the demo picker's word). */
     noMatches: string;
+    /** Accessible name of the icon-only clear button of a searched list's field: "Clear search". */
+    clearSearch: string;
   };
   success: {
     chip: string;

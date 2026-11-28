@@ -56,6 +56,19 @@ export function toggleOpen(open: ReadonlySet<string>, id: string): Set<string> {
 /** The tree reports its whole expanded set; keep it as the person's choice. */
 export const fromKeys = (next: Iterable<string>): Set<string> => new Set(next);
 
+/**
+ * Accordion (ui.md 4): one section open at a time. After a press the tree reports its whole expanded
+ * set, made from the set it was drawn with; the section that set did not hold is the one just opened
+ * and stays alone. A press that only closed a section keeps the set as reported. Compared with the
+ * drawn set, never with a queued update, so a press that reaches the rail twice gives the same answer
+ * both times (ACA-2128: two updaters on one press re-opened the section that was open before).
+ */
+export function accordionOpen(drawn: ReadonlySet<string>, reported: Iterable<string>): Set<string> {
+  const next = fromKeys(reported);
+  const opened = [...next].find((k) => !drawn.has(k));
+  return opened === undefined ? next : new Set([opened]);
+}
+
 /** The route changed: the group holding the page opens; nothing else changes. */
 export function openHolder(open: ReadonlySet<string>, holder: string | null): Set<string> {
   if (!holder || open.has(holder)) return new Set(open);

@@ -1,7 +1,12 @@
 # Console client split — per-service API clients (2026-11-12, after launch)
 
-Status: plan only (tracker row 57, step 3). Not implemented: it touches every route table and the
-generator pipeline, which is not small or mechanical enough for a bundle-budget follow-up.
+Status: implemented 27 Nov 2026 (branch fix/console-client-split-2026-11-27), in a smaller shape than
+planned below: the routes are unchanged. `gen:client` splits the client (tools/scripts/lib/
+encore-client-split.mjs: `generated/encore/<service>.ts`, `base.ts`, `client.ts`, the loader table
+`index.ts`, and `encore-client.ts` as a re-export barrel), and `RouteContext.enc` is a lazy stand-in
+(src/http/service-client.ts) whose `enc.<service>.<method>(…)` loads that service's module on its first
+call. identity and config stay in the first load. gen-contract and the hooks generator read the split
+back through `readClientText`. Original plan kept below.
 
 ## The problem
 

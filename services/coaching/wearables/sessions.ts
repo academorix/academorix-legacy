@@ -1,3 +1,9 @@
+// Academorix file contract:
+// Purpose: sessions, part of this unit.
+// Boundary: what sessions declares and nothing the rest of this unit owns.
+// Runtime: node
+// Governing contract: docs/plans/member-standard-2026-11.md
+
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import {
   checkEptsEligible,
@@ -17,9 +23,17 @@ import { people, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
 import type { ActionContext } from "../../lib/kit/action";
 import { authAs } from "../../lib/synthetic-auth";
-import { allowedForAthlete, allowedForTeam, athleteAccess, requireForAthlete } from "./access";
+import {
+  allowedForAthlete,
+  allowedForTeam,
+  athleteAccess,
+  requireForAthlete,
+} from "./src/modules/wearables/access/athlete-access.policy";
 import { PlacementRow, SessionRow, type Connection, type WearableSessionEntity } from "./entities";
-import { wearableSessionImported, type SuggestionInputV1 } from "./events";
+import {
+  wearableSessionImported,
+  type SuggestionInputV1,
+} from "./src/modules/wearables/events/wearable-events.event";
 import { getOrm } from "./orm";
 import type { SessionMatchWire, WearableMetricsWire } from "./wire";
 import { eptsView, type EptsTimelineWire } from "./epts-view";

@@ -109,7 +109,7 @@ export const rejectHighlight = api(
 
 /** A five-minute signed link to watch the reel (the coach, or the player's own family). */
 export const playHighlight = api(
-  { expose: true, auth: true, method: "POST", path: "/video/highlights/:id/play" },
+  { expose: true, auth: true, sensitive: true, method: "POST", path: "/video/highlights/:id/play" },
   async ({ id }: { id: string }): Promise<HighlightPlayWire> =>
     guard(async () => {
       const a = await caller();

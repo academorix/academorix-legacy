@@ -77,6 +77,42 @@
       "from": "wiring.test.ts",
       "to": "src/__tests__/wiring.test.ts",
       "purpose": "Tests that people.document-changed events create, update and delete the documents read-model rows and keep a seeded rejection."
+    },
+    {
+      "from": "family.ts",
+      "to": "src/modules/documents/actions/family.action.ts"
+    },
+    {
+      "from": "queue.ts",
+      "to": "src/modules/documents/actions/queue.action.ts"
+    },
+    {
+      "from": "records.ts",
+      "to": "src/modules/documents/listeners/records.listener.ts"
+    },
+    {
+      "from": "reminders.ts",
+      "to": "src/modules/documents/actions/reminders.action.ts"
+    },
+    {
+      "from": "signatures.ts",
+      "to": "src/modules/documents/actions/signatures.action.ts"
+    },
+    {
+      "from": "templates.ts",
+      "to": "src/modules/documents/actions/templates.action.ts"
+    },
+    {
+      "from": "views.ts",
+      "to": "src/modules/documents/services/views.service.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/documents/functions/settings-definitions.function.ts"
+    },
+    {
+      "from": "order.test.ts",
+      "to": "src/__tests__/order.test.ts"
     }
   ],
   "keep": [
@@ -91,6 +127,28 @@
     "migrations/4_erasure.up.sql",
     "migrations/5_sign_key.up.sql",
     "orm.ts",
-    "support-recorder.ts"
-  ]
+    "support-recorder.ts",
+    "cron.ts",
+    "service.declaration.ts",
+    "wire.ts"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "cron.ts kept (declared service root: generated or read by gen-service)",
+      "service.declaration.ts kept (declared service root: generated or read by gen-service)",
+      "wire.ts kept (declared service root: generated or read by gen-service)",
+      "family.ts -> src/modules/documents/actions/family.action.ts",
+      "queue.ts -> src/modules/documents/actions/queue.action.ts",
+      "records.ts -> src/modules/documents/listeners/records.listener.ts",
+      "reminders.ts -> src/modules/documents/actions/reminders.action.ts",
+      "signatures.ts -> src/modules/documents/actions/signatures.action.ts",
+      "templates.ts -> src/modules/documents/actions/templates.action.ts",
+      "views.ts -> src/modules/documents/services/views.service.ts",
+      "settings-definitions.ts -> src/modules/documents/functions/settings-definitions.function.ts",
+      "order.test.ts -> src/__tests__/order.test.ts"
+    ]
+  }
 }

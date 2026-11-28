@@ -1,6 +1,6 @@
 # Oversight error codes: the platform catalogue
 
-Status: REGISTERED (ACA-842, 26 Nov 2026). The 215 codes below (212 from reasons and the three family defaults) are
+Status: REGISTERED (ACA-842, 26 Nov 2026). The 216 codes below (213 from reasons and the three family defaults) are
 `OVERSIGHT_ERROR_CODES` in `packages/academorix/domain/src/error-codes-oversight.ts`, spread into `ERROR_CODES`. The
 source is `packages/academorix/oversight-api/src/core/reason-codes.ts` (`OVERSIGHT_REASON_CODES`);
 `core.reason-codes.test.ts` fails when this file, that table and the catalogue disagree.
@@ -67,7 +67,7 @@ a non-official on an Oversight endpoint). They are in the catalogue (`error-code
 | `resource_exhausted` | 429 | `rate_limited` | exists |
 | `unavailable` | 503 | none (a 5xx is not a refusal) | exists |
 
-## Oversight codes (212 from reasons)
+## Oversight codes (213 from reasons)
 
 One per reason; the family is the one the fixture answers with, a code listed under two families is thrown under either.
 

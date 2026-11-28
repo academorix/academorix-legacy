@@ -307,6 +307,12 @@ export interface ProvisionTenantRequest {
   sandboxOf?: string | null;
   /** Self-serve sign-up: start in setup mode — nothing reaches families until Go live. */
   setupMode?: boolean;
+  /**
+   * Self-serve sign-up: the data processing agreement the founder accepted for the academy
+   * (`DPA_VERSION`) and their user id; recorded with the time on the academy record, in the same
+   * insert. Omitted = none accepted (an academy we provision).
+   */
+  dpaAcceptance?: { version: string; acceptedBy: string };
 }
 
 /**
@@ -405,6 +411,9 @@ export const provisionTenant = api(
           liveAt: req.setupMode ? null : now,
           country: req.country ?? null,
           defaultLocale: req.defaultLocale ?? null,
+          dpaVersionAccepted: req.dpaAcceptance?.version ?? null,
+          dpaAcceptedAt: req.dpaAcceptance ? now : null,
+          dpaAcceptedBy: req.dpaAcceptance?.acceptedBy ?? null,
           createdAt: now,
         });
         await em.flush();

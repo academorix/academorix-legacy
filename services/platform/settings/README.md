@@ -30,6 +30,27 @@ One declaration, one store, one resolution rule and one audit trail for every se
 - **pii**: returned only with the key's edit or view permission; `logReads` keys log a
   `record.viewed` audit event.
 
+## Products register their settings and flags (PL-8j)
+
+Lead ruling 19 Nov 2026 (PL-8j / ACA-1024), for the product separation:
+
+- **Settings.** A product registers a setting with a Definitions File in its own service folder
+  (`defineSettings(<service>, { … })`), listed once in `definitions.ts` under the product the
+  placement table (`tools/scripts/data/product-units.json`) gives that unit. The file moves with its
+  unit in the move window; the entry's `product` and `unit` change with it. The platform keeps the
+  store, the resolution chain, history, audit and the codegen; a product never runs its own settings
+  table or store, and there is no runtime registration (R7).
+- **Key prefixes.** A key's first segment belongs to one product. `ai`, `billing` and `privacy` are
+  shared by academorix and the platform today and are recorded; the list only shrinks. A separated
+  product (Venue, Desk, Care, Studio, Vision, Community, Workforce …) declares keys only under its own
+  prefixes.
+- **Flags.** A product's module flag is one entry in the coded catalogue `MODULE_FLAGS`
+  (`packages/academorix/api/src/flags.ts`); config declares it as the `modules.<key>` setting
+  (`services/platform/config/settings.ts`), so its overrides live in this store like any other key.
+  No product keeps its own flag table or registers flags at run time.
+- `product-registration.test.ts` holds the settings half: the product list, each entry against the
+  placement table, each import from its own unit, and the shared prefixes.
+
 ## Routes
 
 | Route | Who |

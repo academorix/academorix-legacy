@@ -111,3 +111,34 @@ test("the repository's own baseline matches the tree", () => {
   });
   assert.equal(r.status, 0, r.stderr + r.stdout);
 });
+
+/** A temp repository root with the sites' folders, so the sites' formatter has its real repo path. */
+function sitesRoot(files) {
+  const root = mkdtempSync(join(tmpdir(), "shared-logic-sites-"));
+  for (const [name, body] of Object.entries(files)) {
+    mkdirSync(dirname(join(root, name)), { recursive: true });
+    writeFileSync(join(root, name), body);
+  }
+  const r = spawnSync(process.execPath, [script, join(root, "apps/sites")], {
+    encoding: "utf8",
+    env: {
+      ...process.env,
+      SHARED_LOGIC_ROOT: root,
+      SHARED_LOGIC_BASELINE: join(root, "baseline.json"),
+    },
+  });
+  return { code: r.status, out: r.stderr + r.stdout };
+}
+
+const DAY = 'export const d = new Intl.DateTimeFormat("en-GB", { day: "numeric" }).format(now);\n';
+
+test("sites: Intl is allowed in apps/sites/lib/intl.ts and nowhere else in the sites", () => {
+  assert.equal(sitesRoot({ "apps/sites/lib/intl.ts": DAY }).code, 0);
+  const lib = sitesRoot({ "apps/sites/lib/offers.ts": DAY });
+  assert.equal(lib.code, 1, lib.out);
+  assert.match(lib.out, /apps\/sites\/lib\/offers\.ts: 1 intl site/);
+  const component = sitesRoot({ "apps/sites/components/site/frame.tsx": DAY });
+  assert.equal(component.code, 1, component.out);
+  // Only the formatter's own file: an intl.ts in another folder is not it.
+  assert.equal(sitesRoot({ "apps/sites/components/intl.ts": DAY }).code, 1);
+});

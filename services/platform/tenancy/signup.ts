@@ -1,5 +1,7 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
+  DPA_VERSION,
+  isLegalLocale,
   SIGNUP_COUNTRY_CURRENCY,
   FOUNDING_OFFER_KEY,
   TRIAL_PLAN,
@@ -24,6 +26,7 @@ import { emailLocale, renderEmail } from "@academorix/emails";
 import { config, iam, identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { consoleRoleOf } from "../../lib/audit";
 import { caller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -33,6 +36,7 @@ import { authAs, grant } from "../../lib/synthetic-auth";
 import { currentRegion, envConfig } from "../../lib/env-config";
 import { redeemAcademyInvite, releaseAcademyInvite } from "./academy-invites";
 import { billingCatalogue } from "./billing-catalogue";
+import { ensureOwnStaffRecord, type Caller } from "./console";
 import { isInviteRefusal } from "./invite-refusal";
 import {
   attachClaimToTenant,
@@ -51,6 +55,7 @@ import { assertDataRegionServed, provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import { insertSignUpDpaAcceptance } from "./requirements-store";
 import { subscriptionRow } from "./subscription-row";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { saveNode } from "./tree";
@@ -63,7 +68,8 @@ import { slugHeld } from "./workspace-slug";
  *   GET  /signup/slug-availability   public, rate-limited: is `<slug>.academorix.com` free?
  *   POST /signup/academy             a signed-in, VERIFIED account founds an academy:
  *     1. tenant (country, language, currency, sports) + scope levels academy → branch → team
- *        and the root node (provisionTenant);
+ *        and the root node (provisionTenant); the record keeps the data processing agreement the
+ *        founder accepts for the academy by founding it (`DPA_VERSION`, when, the founder's id);
  *     2. one branch (named after the academy) and the plan record — no card, no checkout:
  *        while founding places remain (ACA-2135, `foundingOffer.places`) a founding academy, on the
  *        offer's plan with its free months running from now (a trial to the end of them, never
@@ -74,7 +80,7 @@ import { slugHeld } from "./workspace-slug";
  *     3. the founder's membership (identity) and owner grant on the root (iam.grantFounder —
  *        only possible while the academy has no grants);
  *     4. the session enters the new academy (identity.switchTenant, membership-checked);
- *     5. audit: academy.created, plan.changed;
+ *     5. audit: academy.created (with the DPA version the founder accepted), plan.changed;
  *     6. only with the visitor's Advertising yes: `academy-signed-up` for server-side ad
  *        conversions (hashed email, click cookies; signup-conversion.ts).
  *   The call is deduped by its Idempotency-Key per user (a replay returns the first result).
@@ -186,6 +192,11 @@ interface CreateAcademyRequest {
    * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
    */
   inviteCode?: string;
+  /**
+   * The language of the DPA the page linked (en | ar; T16): the acceptance records that text's hash.
+   * Omitted or any other value: Arabic for an Arabic academy, otherwise English.
+   */
+  documentLocale?: string;
   userAgent?: Header<"User-Agent">;
 }
 
@@ -239,6 +250,8 @@ export interface FoundAcademyInput {
   attribution?: SignupAttribution;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
   inviteCode?: string;
+  /** The language of the DPA the page linked (en | ar); see CreateAcademyRequest. */
+  documentLocale?: string;
   userAgent?: string;
 }
 
@@ -335,6 +348,8 @@ export async function foundAcademy(
       defaultLocale: req.language,
       dataRegion,
       setupMode: true,
+      // The founder accepts the DPA for the academy by founding it (the sign-up page says so).
+      dpaAcceptance: { version: DPA_VERSION, acceptedBy: a.userID },
     });
   } catch (e) {
     if (founding.claimId) await releaseClaim(founding.claimId);
@@ -382,7 +397,14 @@ export async function foundAcademy(
   // The plan record: a founding academy's free months as a trial on the offer's plan (no card,
   // never read-only inside them); anyone else the standard 15-day trial.
   const trial = founding.offer ? foundingTrial(founding.offer, terms, now) : newTrial(now, cat);
-  const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
+  // T16: the DPA text in the language the founder was shown (the reference English otherwise).
+  const dpaLocale =
+    req.documentLocale && isLegalLocale(req.documentLocale)
+      ? req.documentLocale
+      : req.language === "ar"
+        ? "ar"
+        : "en";
+  const founded = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     const existing = await em.findOne(TenantPlanRow, {});
     // L13 confirming read: a plan row already made by provisioning still receives the offer, so a
     // granted place never belongs to an academy whose plan does not hold it.
@@ -414,8 +436,30 @@ export async function foundAcademy(
     ).node;
     // BL 14.15: the branch's provisioning run (announce, activate, announce) starts in this commit.
     await startProvisionIn(em, t.tenantId, a.userID, node.id);
-    return node;
+    // ACA-1472: a self-serve founder is staff from day one. Their owner grant is made with this
+    // academy (the founder's AuthData carries it), so their staff record is made in the same
+    // commit: "photo needed" and the staff counts include them at once. ensureOwnStaffRecord finds
+    // the record by user, so a retried sign-up or a first photo submit makes no second one.
+    if (!opts.organizationId)
+      await ensureOwnStaffRecord(
+        em,
+        founder as Caller,
+        { name: a.displayName, title: "admin", email: null, office: true },
+        { staffVerified: true },
+      );
+    // T16: founding the academy accepts the DPA on its behalf (the page says so); recorded with the
+    // other acceptances in the same commit: version, hash, founder, role, time, method `sign_up`.
+    const dpa = await insertSignUpDpaAcceptance(em, {
+      tenantId: t.tenantId,
+      userId: a.userID,
+      signerName: a.displayName,
+      signerRole: consoleRoleOf(founder) ?? "owner",
+      locale: dpaLocale,
+    });
+    return { node, dpa };
   });
+  const branch = founded.node;
+  const signUpDpa = founded.dpa;
   await driveProvision(branch.id);
 
   await identity.addMembership({
@@ -437,9 +481,27 @@ export async function foundAcademy(
       { field: "language", after: req.language, class: "public" },
       { field: "sports", after: req.sports, class: "public" },
       { field: "dataRegion", after: dataRegion, class: "public" },
+      { field: "dpaVersionAccepted", after: DPA_VERSION, class: "public" },
     ],
     idempotencyKey: req.idempotencyKey,
   });
+  if (signUpDpa)
+    await recordAudit(founder, t.tenantId, {
+      action: "agreement.accepted",
+      scopePath: t.rootPath,
+      target: { type: "agreement", id: signUpDpa.id, label: "dpa" },
+      // Kind, version, language and hash only: the founder's name stays in the record.
+      changes: [
+        { field: "kind", after: "dpa", class: "public" },
+        { field: "version", after: signUpDpa.version, class: "public" },
+        { field: "locale", after: signUpDpa.locale, class: "public" },
+        { field: "document_sha256", after: signUpDpa.sha256, class: "public" },
+        { field: "order_form", after: false, class: "public" },
+        { field: "method", after: "sign_up", class: "public" },
+        { field: "authority", after: "console_role", class: "public" },
+        { field: "supersedes_version", after: null, class: "public" },
+      ],
+    });
   // L13 confirming read: the founding audit names the monthly amount the offer gives this academy's
   // market (book and currency), or none when the market has no founding price.
   const offerPrice = founding.offer
@@ -534,7 +596,7 @@ export function foundingTrial(offer: string, terms: FoundingOffer, now: Date) {
     plan: (foundingOffer(offer, terms) ?? terms).plan,
     status: "trialing" as const,
     trialEndsAt: offerLockedUntil(terms, now),
-    trialReminderDay: null,
+    trialNoticeOffset: null,
   };
 }
 

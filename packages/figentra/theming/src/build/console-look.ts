@@ -134,11 +134,17 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
 .sidebar .rail-grouped .sidebar__menu-section:not(:first-child):has(.sidebar__menu-header) {
   margin-top: 0;
 }
-/* The current page is lit: the accent tint, its own foreground, weight 600 (above). No bar beside it
-   (ui.md: the tint with the strong weight is the mark; the keyboard ring stays Pro's). */
+/* The current page is lit: the accent tint with its 1 px inset ring in the tint (--lit-edge), its own
+   foreground, weight 600 (above). No bar beside it (ui.md "Selected / current"). The ring would hide
+   Pro's keyboard ring (a box-shadow too), so a focused current item draws both (K1). */
 .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content {
   background-color: var(--accent-soft);
   color: var(--accent-soft-foreground);
+  box-shadow: inset 0 0 0 1px var(--lit-edge);
+}
+.sidebar .sidebar__menu-item[data-current="true"][data-focus-visible="true"] .sidebar__menu-item-content,
+.sidebar .sidebar__menu-item[data-current="true"]:focus-visible .sidebar__menu-item-content {
+  box-shadow: inset 0 0 0 1px var(--lit-edge), 0 0 0 2px var(--focus);
 }
 .sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label {
   color: var(--accent-soft-foreground);
@@ -236,14 +242,14 @@ const SIDEBAR_RULES = `/* Sidebar: width, rhythm, and the current page marked by
     min-height: calc(var(--spacing) * 7);
   }
 }
-/* Folded: the current section's icon is lit with a fill and a 1px ring, no bar. */
+/* Folded: the current section's icon is lit with a fill and a 1px ring in the tint, no bar. */
 .sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"]) .sidebar__menu-item-content {
   background-color: var(--accent-soft);
-  box-shadow: inset 0 0 0 1px var(--mark);
+  box-shadow: inset 0 0 0 1px var(--lit-edge);
 }
 .sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"])[data-focus-visible="true"] .sidebar__menu-item-content,
 .sidebar[data-state="collapsed"] .sidebar__menu-item:is([data-current="true"], [data-holds-current="true"]):focus-visible .sidebar__menu-item-content {
-  box-shadow: inset 0 0 0 1px var(--mark), 0 0 0 2px var(--focus);
+  box-shadow: inset 0 0 0 1px var(--lit-edge), 0 0 0 2px var(--focus);
 }
 /* No stray scrollbars or clipped rows: the nav scrolls vertically only. */
 .sidebar .sidebar__content {
@@ -306,12 +312,16 @@ const AGENDA_RULES = `/* Agenda: readable today, month and all-day pills (colour
   color: var(--foreground);
 }`;
 
-/** `isPending` only blocks presses in HeroUI v3; it draws nothing. A pending button shows a spinner. */
-const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon). */
+/**
+ * `isPending` only blocks presses in HeroUI v3; it draws nothing. A pending button shows a spinner, unless it already
+ * draws its own (`@stackra/ui`'s Button with `isLoading`, or a `<Spinner>` child): one loader, never two (ACA-2448).
+ */
+const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner before its label (icon-only: instead of its icon),
+   unless it already holds a spinner of its own (@stackra/ui's Button with isLoading): one loader, never two. */
 .button[data-pending] {
   cursor: progress;
 }
-.button[data-pending]::before {
+.button[data-pending]:not(:has(.spinner))::before {
   content: "";
   flex: none;
   width: 1em;
@@ -321,11 +331,11 @@ const BUTTON_RULES = `/* Press feedback: a button with isPending shows a spinner
   border-radius: var(--radius-pill);
   animation: button-pending-spin 0.7s linear infinite;
 }
-.button--icon-only[data-pending] > * {
+.button--icon-only[data-pending] > :not(.spinner) {
   display: none;
 }
 @media (prefers-reduced-motion: reduce) {
-  .button[data-pending]::before {
+  .button[data-pending]:not(:has(.spinner))::before {
     animation-duration: 2s;
   }
 }`;

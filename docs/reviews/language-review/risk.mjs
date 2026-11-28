@@ -323,8 +323,89 @@ const FORMAL_RU =
   /(^|[^\p{L}])(вы|вас|вам|вами|ваш|ваша|ваше|ваши|вашего|вашей|вашему|вашим|ваших)(?![\p{L}])/iu;
 const SECOND_PERSON_EN = /\b(you|your|yours|you're|you'll|you've)\b/i;
 
+// ---------------------------------------------------------------- limits, vowels, gender
+
+/**
+ * The longest the translation should be, in characters, or null when the text wraps freely.
+ * In order: an explicit limit (an extra/*.json row), an email subject (78, what mail apps show) or
+ * preview line (90), a push title (50) or body (150), else 1.5 times the English plus 4 (at least 12)
+ * for English of 60 characters or less with no placeholder. Longer English sits in a paragraph that
+ * wraps, and a placeholder's length is only known at run time: no limit for either.
+ */
+export function charLimit({ key, en, limit }) {
+  if (Number.isFinite(limit) && limit > 0) return limit;
+  const k = key ?? "";
+  const last = k.split(".").pop() ?? "";
+  // Text built in code (an arrow function, a template with ${...}) has no fixed length.
+  if (/=>|\$\{/.test(en ?? "")) return null;
+  if (k.startsWith("email:")) {
+    if (/^subject$/i.test(last)) return 78;
+    if (/^(preview|preheader)$/i.test(last)) return 90;
+  }
+  if (/^notifications?\./.test(k) || /(^|\.)push\./i.test(k)) {
+    if (/title$/i.test(last)) return 50;
+    if (/body$/i.test(last)) return 150;
+  }
+  if (icuArgs(en ?? "").size > 0) return null;
+  const n = readableText(en ?? "")
+    .replace(/\s+/g, " ")
+    .trim().length;
+  if (n === 0 || n > 60) return null;
+  return Math.max(12, Math.ceil(n * 1.5) + 4);
+}
+
+/** Arabic short vowels, tanween, shadda and sukun. */
+const HARAKAT = /[\u064B-\u0652]/;
+/** An Arabic word that ends in an attached possessive pronoun: -ك -كم -كن -كما -ه -ها -هم -هن -نا. */
+const AR_WORD = /(?:[\u0621-\u064A]|[\u064B-\u0652]|\u0670)+/g;
+const AR_POSSESSIVE = /(كما|كم|كن|ها|هم|هن|نا|ك|ه)$/;
+
+/**
+ * Arabic voice and film rows only: words with an attached possessive that carry no vowel marks at
+ * all. A voice artist misreads them (owner rule: mark every vowel on possessives before recording).
+ */
+export function unvowelledPossessives(tr) {
+  const out = [];
+  for (const w of readableText(tr ?? "").match(AR_WORD) ?? []) {
+    const letters = w.replace(/[\u064B-\u0652\u0670]/g, "");
+    if (letters.length < 3 || !AR_POSSESSIVE.test(letters)) continue;
+    if (!HARAKAT.test(w)) out.push(w);
+  }
+  return out;
+}
+
+/** An English placeholder that names one person, whose gender the translation cannot know. */
+const PERSON_ARG =
+  /^(name|firstName|lastName|fullName|displayName|preferredName|person|who|by|actor|athlete\w*|child\w*|player\w*|coach\w*|guardian\w*|parent\w*|member\w*|staff\w*|student\w*|user\w*|sender\w*|author\w*|recipient\w*|requester\w*|inviter\w*|signer\w*|reporter\w*|owner\w*)$/i;
+/** Arabic third-person singular words that fix a gender: he/she, him/her, his/her. */
+const AR_GENDERED =
+  /(^|[^\u0621-\u064A])(هو|هي|له|لها|عنه|عنها|منه|منها|إليه|إليها|عليه|عليها|معه|معها|لديه|لديها|بنفسه|بنفسها)(?![\u0621-\u064A])/;
+/** Russian past-tense singular verbs and short participles that fix a gender (masculine or feminine). */
+const RU_GENDERED =
+  /(^|[^\p{L}])\p{L}{2,}(ал|ял|ил|ел|ул|ыл|ала|яла|ила|ела|ула|ыла)(ся|сь)?(?![\p{L}])|(^|[^\p{L}])(\p{L}{4,}(ен|ан|ён|ена|ана|ёна)|готов|готова|должен|должна|рад|рада)(?![\p{L}])/iu;
+/** A written alternative ("(а)", "/а", "ـ/ة") means the translator already covered both genders. */
+const BOTH_GENDERS = /\((а|ла|ась|ая|ة|ت)\)|\/(а|ла|ة|ت)(?![\p{L}])/u;
+
+/** English that speaks as "I": Russian then writes the speaker's gender into the verb (согласен / согласна). */
+const FIRST_PERSON_EN = /(^|[^A-Za-z])(I|I'm|I've|I'll|I’m|I’ve|I’ll)(?![A-Za-z])/;
+
+/**
+ * True when the English names one person through a placeholder (or, in Russian, speaks as "I") and
+ * the translation uses a word that fixes that person's gender. Russian verbs and Arabic pronouns agree with the person: a
+ * sentence written for a boy reads wrong for a girl. A question for the reader, not a verdict.
+ */
+export function genderQuestion(lang, en, tr) {
+  if (lang !== "ar" && lang !== "ru") return false;
+  const person = [...icuArgs(en ?? "")].some((a) => PERSON_ARG.test(a.split(".").pop() ?? a));
+  const speaker = lang === "ru" && FIRST_PERSON_EN.test(readableText(en ?? ""));
+  if (!person && !speaker) return false;
+  const text = readableText(tr ?? "");
+  if (BOTH_GENDERS.test(text)) return false;
+  return lang === "ar" ? AR_GENDERED.test(text) : RU_GENDERED.test(text);
+}
+
 /** Checks for one entry. Returns flag codes; the README explains each. */
-export function flagsFor({ lang, key, en, tr, allowIdentical, terms, ruMajority }) {
+export function flagsFor({ lang, key, en, tr, allowIdentical, terms, ruMajority, limit, voice }) {
   const flags = [];
   const trim = (s) => s.trim();
   if (trim(en) === trim(tr) && /\p{L}{3,}/u.test(en) && !(key && allowIdentical?.has(key)))
@@ -363,6 +444,10 @@ export function flagsFor({ lang, key, en, tr, allowIdentical, terms, ruMajority 
   }
   if ((lang === "ar" || lang === "ru") && SECOND_PERSON_EN.test(en)) flags.push("addresses-you");
   if (en.length <= 60 && tr.length > en.length * 1.8 + 10) flags.push("long");
+  if (limit && readableText(tr).replace(/\s+/g, " ").trim().length > limit)
+    flags.push("over-limit");
+  if (lang === "ar" && voice && unvowelledPossessives(tr).length) flags.push("vowels-possessive");
+  if (genderQuestion(lang, en, tr)) flags.push("gender-agreement");
 
   if (terms) {
     for (const t of terms) {

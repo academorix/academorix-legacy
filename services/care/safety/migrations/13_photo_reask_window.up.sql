@@ -1,0 +1,11 @@
+-- ACA-1883 (CTO decision on x-20): an academy's photo re-ask window.
+--
+-- A photo yes given before the photo wording had a version (consents.text_version IS NULL) is
+-- asked again while the academy's `consent.photo.reaskUnversioned` setting is on (default on). The
+-- old yes still counts for 30 days from when the re-ask began for the academy, then counts as no
+-- until the guardian answers again. This column is that start: set once, the first time safety
+-- reads the academy's consent policy with the setting on (consent-policy.ts); a later save of the
+-- setting back on starts it again from the saved time.
+--
+-- RLS: known_tenants stays global by design (ids and times only, no personal data).
+ALTER TABLE known_tenants ADD COLUMN IF NOT EXISTS photo_reask_opened_at timestamptz NULL;

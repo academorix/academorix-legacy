@@ -24,8 +24,19 @@ export type VideoTeamSide = (typeof VIDEO_TEAM_SIDES)[number];
 export const VIDEO_TRACK_ROLES = ["player", "goalkeeper", "referee"] as const;
 export type VideoTrackRole = (typeof VIDEO_TRACK_ROLES)[number];
 
-/** Event kinds the rule-based events stage emits (rules first; learned models later, ADR 0041). */
-export const VIDEO_EVENT_KINDS = ["sprint", "pass", "shot", "possession", "press"] as const;
+/**
+ * Event kinds the rule-based events stage emits (rules first; learned models later, ADR 0041).
+ * `goal` and `save` are guesses a coach confirms before they count (goals-saves.ts, G-10).
+ */
+export const VIDEO_EVENT_KINDS = [
+  "sprint",
+  "pass",
+  "shot",
+  "possession",
+  "press",
+  "goal",
+  "save",
+] as const;
 export type VideoEventKind = (typeof VIDEO_EVENT_KINDS)[number];
 
 /**
@@ -39,6 +50,10 @@ export const VIDEO_METRICS = [
   "sprints",
   "passes",
   "shots",
+  // Goals and saves (G-10): the worker's count is a guess below the family floor; at approval the
+  // service counts them again from the events a coach confirmed (goals-saves.ts).
+  "goals",
+  "saves",
   // Player stats from video (`video.analysis.playerStats`): time on the pitch and how often the
   // player was the one nearest the ball (an involvement).
   "minutes_on_pitch",

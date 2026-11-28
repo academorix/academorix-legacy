@@ -116,6 +116,8 @@ export interface EntitlementLot {
   source: "allowance" | "pack" | "make_up" | "carryover" | "trial" | "adjustment" | "exception";
   units: number;
   available: number;
+  /** What can be spent today: `available` while the lot is in date, else 0 (the server's answer). */
+  spendable: number;
   reserved: number;
   consumed: number;
   forfeited: number;
@@ -659,6 +661,8 @@ export interface OpeningBalanceRow {
   raw: Readonly<Record<string, string>>;
   athleteId: Id<"athlete"> | null;
   athleteName: string | null;
+  /** Who the balance is charged to or credited to (name only), shown before posting; null with no payer. */
+  payerName: string | null;
   /** Positive = the family owes (invoice); negative = the academy owes (wallet credit). */
   amount: Money | null;
   kind: "invoice" | "credit" | null;
@@ -1118,6 +1122,27 @@ export interface SessionFundingRow {
   promotionMinor: number;
 }
 
+/** The payouts CSV file the server builds (money in minor units beside the currency; CRLF). */
+export interface ConnectPayoutsCsv {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+}
+
+/** Which part of the session report the CSV holds (spec 058 E.41). */
+export type SessionReportCsvPart = "utilisation" | "rollforward" | "sessions";
+
+/** The CSV file the server builds (money in `…(minor units)` columns; CRLF; no names). */
+export interface SessionReportCsv {
+  filename: string;
+  csv: string;
+  /** Data rows, header excluded. */
+  rows: number;
+  /** True when the sessions part was cut at 5,000 rows. */
+  truncated: boolean;
+}
+
 export interface SessionReport {
   from: IsoDate;
   to: IsoDate;
@@ -1379,6 +1404,8 @@ export interface CommerceApi {
   startConnectOAuth(input: { redirectUri: string }): Promise<{ url: string }>;
   completeConnectOAuth(input: Idempotent & { code: string; state: string }): Promise<ConnectStatus>;
   connectPayouts(): Promise<{ payouts: readonly ConnectPayout[]; status: ConnectStatus }>;
+  /** Spec 058 E.41: the recent payouts as a CSV (`finance.manage` + `reports.export`, audited). */
+  connectPayoutsCsv(): Promise<ConnectPayoutsCsv>;
   /** The merchant wallet per currency and Academorix Pay's fee in basis points. */
   connectBalance(): Promise<{
     balances: readonly MerchantBalance[];
@@ -1682,14 +1709,26 @@ export interface CommerceApi {
       reason: string;
     },
   ): Promise<MembershipPauseResult>;
-  /** Spec 058 E.37: suggest an injury pause (from the medical status word only). */
-  membershipPauseSuggestion(membershipId: string): Promise<{ suggestInjuryPause: boolean }>;
+  /**
+   * Spec 058 E.37: suggest an injury pause (from the medical status word only), and the freeze
+   * days the membership already used in `year` (injury pauses not counted; ACA-671).
+   */
+  membershipPauseSuggestion(
+    membershipId: string,
+  ): Promise<{ suggestInjuryPause: boolean; year: number; daysUsedThisYear: number }>;
   /** Spec 058 E.41: utilisation, earned revenue, unit roll-forward and per-session rows. */
   sessionReport(query: {
     from: IsoDate;
     to: IsoDate;
     by?: SessionReportGroup;
   }): Promise<SessionReport>;
+  /** Spec 058 E.41: the report as a CSV (`reports.export`, audited as `report.exported`). */
+  sessionReportCsv(query: {
+    from: IsoDate;
+    to: IsoDate;
+    by?: SessionReportGroup;
+    part?: SessionReportCsvPart;
+  }): Promise<SessionReportCsv>;
   /** Row 2.48: entered exchange rates + unconverted movements (finance.manage). */
   fxRates(): Promise<FxRatesView>;
   /** Enter a rate into the reporting currency; converts the movements it now covers. */

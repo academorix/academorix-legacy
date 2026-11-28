@@ -10,7 +10,9 @@ import {
   EMPTY_SHARED_TABLE_VIEWS,
   EMPTY_TABLE_LAYOUTS,
   EMPTY_TOURS,
+  SIGN_IN_METHODS,
   SIGNUP_INVITE_ONLY_SETTING_KEY,
+  isSignInMethod,
   validateDashboardLayouts,
   validateDismissals,
   validateConsoleLayout,
@@ -24,6 +26,27 @@ import { checkAcademySecurityValues } from "@academorix/identity";
 import { defineSettings } from "@academorix/settings";
 import { DEFAULT_APPEARANCE, MODE_PREFERENCES, TEXT_SIZES } from "@academorix/theming";
 import { VENDORED_PRESETS } from "@academorix/theming/presets";
+
+/*
+ * The emailed step-up code's numbers (ID-D11, ACA-1447): platform settings, never an academy override
+ * (a security rule is not loosened by an academy). The constants in step-up.ts are the SEED and the
+ * FALLBACK; `step-up-policy.ts` reads the settings. A stored value outside these bounds reads as the
+ * seed. Resend wait: asking again inside it sends nothing new. Send limit: codes one person may be sent
+ * in 15 minutes. (The code's life, `identity.stepUp.codeMinutes`, is its own setting, ACA-1104.)
+ */
+export const STEP_UP_NUMBERS = {
+  resendSeconds: { default: 30, min: 10, max: 300 },
+  sendLimit: { default: 3, min: 1, max: 10 },
+} as const;
+export type StepUpNumber = keyof typeof STEP_UP_NUMBERS;
+
+/** Why `v` is not an allowed value (null = allowed): a whole number inside the bounds. */
+export function stepUpNumberProblem(name: StepUpNumber, v: unknown): string | null {
+  const n = STEP_UP_NUMBERS[name];
+  return typeof v === "number" && Number.isInteger(v) && v >= n.min && v <= n.max
+    ? null
+    : `Choose a whole number from ${n.min} to ${n.max}`;
+}
 
 /*
  * identity's settings (spec 049 Definitions File — data and pure validators only, never an
@@ -59,6 +82,9 @@ export const appearanceRules = {
 
 /** The platform maximum session lifetime academies may shorten: 30 days (owner default). */
 export const PLATFORM_MAX_SESSION_HOURS = 24 * 30;
+
+export const STEP_UP_CODE_MINUTES_MIN = 5;
+export const STEP_UP_CODE_MINUTES_MAX = 15;
 
 export default defineSettings("identity", {
   // ACA-2135 (owner, 23 Nov 2026): "Sign-up by invitation only". Ops-global, operators only, OFF by
@@ -176,6 +202,32 @@ export default defineSettings("identity", {
     ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
+  /**
+   * The console locks itself after this many minutes without activity (CTO 27 Nov 2026; the lock
+   * screen in ui.md). The session stays signed in; a second factor unlocks it. 5 to 60, default 15.
+   * Read by identity (session-lock.ts) for `GET /identity/me/session-lock`.
+   */
+  "security.idleLock.minutes": {
+    type: "integer",
+    default: 15,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && Number.isInteger(v) && v >= 5 && v <= 60
+        ? null
+        : "between 5 and 60 minutes",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.idleLock.minutes",
+      description: "setting.security.idleLock.minutes.description",
+    },
+    keywords: ["lock", "idle", "timeout", "screen lock"],
+    page: "security",
+    group: "session",
+    order: 2,
+    ui: { min: 5, max: 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
   /** 16.6: a staff invite is accepted only by an account verified with UAE PASS (SOP2/3); iam enforces it. */
   "security.staff.requireVerifiedIdentity": {
     type: "boolean",
@@ -192,6 +244,161 @@ export default defineSettings("identity", {
     page: "security",
     group: "staffIdentity",
     order: 1,
+    surfaces: ["console"],
+  },
+  /*
+   * ACA-1463 (ID-D13, CTO decision on the owner's 16 Nov enterprise single sign-on ruling): the
+   * realm sign-in policy as settings. The platform scope is Ops' default and the FLOOR; an academy
+   * may only tighten it (an organization's saved policy is tightened to it when applied,
+   * sign-in-policy-rules.ts). An academy keeps its older keys (`security.session.maxAgeHours`,
+   * `security.factor.requireFor`) until it turns `security.signIn.realmPolicy` on, which copies
+   * them in first (PUT /identity/academy/sign-in-policy).
+   */
+  "security.signIn.realmPolicy": {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: { tenant: TENANT_EDIT },
+    writtenBy: "PUT /identity/academy/sign-in-policy",
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signIn.realmPolicy",
+      description: "setting.security.signIn.realmPolicy.description",
+    },
+    keywords: ["sign-in", "sso", "single sign-on", "policy"],
+    page: "security",
+    group: "signIn",
+    order: 1,
+    surfaces: ["console"],
+  },
+  "security.signIn.methods": {
+    type: "string[]",
+    default: [...SIGN_IN_METHODS],
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    // Stricter-only as a subset: a scope may remove ways in, never add one its parent leaves out.
+    validate: (v, { parent }) => {
+      if (!Array.isArray(v) || !v.length || !v.every(isSignInMethod))
+        return "choose at least one known way to sign in";
+      if (Array.isArray(parent) && v.some((m) => !parent.includes(m)))
+        return `only ways the platform allows: ${parent.join(", ")}`;
+      return null;
+    },
+    sensitivity: "public",
+    i18n: {
+      label: "setting.security.signIn.methods",
+      description: "setting.security.signIn.methods.description",
+    },
+    keywords: ["sign-in", "passkey", "password", "sso"],
+    page: "security",
+    group: "signIn",
+    order: 2,
+    ui: {
+      control: "multiselect",
+      options: SIGN_IN_METHODS.map((m) => ({ id: m, i18n: `setting.option.signInMethod.${m}` })),
+    },
+    surfaces: ["console"],
+  },
+  "security.signIn.sso.required": {
+    type: "boolean",
+    default: false,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "true" },
+    i18n: {
+      label: "setting.security.signIn.sso.required",
+      description: "setting.security.signIn.sso.required.description",
+    },
+    keywords: ["sso", "single sign-on", "saml", "oidc"],
+    page: "security",
+    group: "signIn",
+    order: 3,
+    surfaces: ["console"],
+  },
+  "security.signIn.secondFactor": {
+    type: "enum",
+    default: "off",
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    sensitivity: "public",
+    stricterOnly: { kind: "rank" },
+    i18n: {
+      label: "setting.security.signIn.secondFactor",
+      description: "setting.security.signIn.secondFactor.description",
+    },
+    keywords: ["2fa", "passkey", "two-factor"],
+    page: "security",
+    group: "signIn",
+    order: 4,
+    // Strictest first (the `rank` comparator).
+    ui: {
+      options: (["everyone", "staff", "off"] as const).map((id) => ({
+        id,
+        i18n: `setting.option.signInFactor.${id}`,
+      })),
+    },
+    surfaces: ["console"],
+  },
+  "security.signIn.idleMinutes": {
+    type: "integer",
+    default: 7 * 24 * 60,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && v >= 5 && v <= 7 * 24 * 60 ? null : "between 5 and 10080",
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.idleMinutes",
+      description: "setting.security.signIn.idleMinutes.description",
+    },
+    keywords: ["idle", "inactivity", "timeout"],
+    page: "security",
+    group: "signIn",
+    order: 5,
+    ui: { min: 5, max: 7 * 24 * 60, unit: "setting.unit.minutes" },
+    surfaces: ["console"],
+  },
+  "security.signIn.absoluteHours": {
+    type: "integer",
+    default: PLATFORM_MAX_SESSION_HOURS,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) =>
+      typeof v === "number" && v >= 1 && v <= PLATFORM_MAX_SESSION_HOURS
+        ? null
+        : `between 1 and ${PLATFORM_MAX_SESSION_HOURS}`,
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.absoluteHours",
+      description: "setting.security.signIn.absoluteHours.description",
+    },
+    keywords: ["session", "sign out"],
+    page: "security",
+    group: "signIn",
+    order: 6,
+    ui: { min: 1, max: PLATFORM_MAX_SESSION_HOURS, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  "security.signIn.stepUpMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform", "tenant"],
+    permission: { tenant: TENANT_EDIT },
+    validate: (v) => (typeof v === "number" && v >= 1 && v <= 60 ? null : "between 1 and 60"),
+    sensitivity: "public",
+    stricterOnly: { kind: "max" },
+    i18n: {
+      label: "setting.security.signIn.stepUpMinutes",
+      description: "setting.security.signIn.stepUpMinutes.description",
+    },
+    keywords: ["step-up", "confirm", "sensitive"],
+    page: "security",
+    group: "signIn",
+    order: 7,
+    ui: { min: 1, max: 60, unit: "setting.unit.minutes" },
     surfaces: ["console"],
   },
   "appearance.digits": {
@@ -1012,6 +1219,84 @@ export default defineSettings("identity", {
     group: "signup",
     order: 3,
     ui: { min: 10, max: 1_000_000 },
+    surfaces: ["console"],
+  },
+
+  "identity.stepUp.codeMinutes": {
+    type: "integer",
+    default: 10,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= STEP_UP_CODE_MINUTES_MIN &&
+      Number(v) <= STEP_UP_CODE_MINUTES_MAX
+        ? null
+        : `Choose a whole number of minutes from ${STEP_UP_CODE_MINUTES_MIN} to ${STEP_UP_CODE_MINUTES_MAX}`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.codeMinutes",
+      description: "setting.identity.stepUp.codeMinutes.description",
+    },
+    keywords: ["step-up", "code", "email", "second factor", "expiry", "security"],
+    page: "platform",
+    group: "security",
+    order: 1,
+    ui: {
+      control: "number",
+      min: STEP_UP_CODE_MINUTES_MIN,
+      max: STEP_UP_CODE_MINUTES_MAX,
+      unit: "setting.unit.minutes",
+    },
+    surfaces: ["console"],
+  },
+  "identity.stepUp.resendSeconds": {
+    type: "integer",
+    default: STEP_UP_NUMBERS.resendSeconds.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => stepUpNumberProblem("resendSeconds", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.resendSeconds",
+      description: "setting.identity.stepUp.resendSeconds.description",
+    },
+    keywords: ["step-up", "code", "email", "resend", "wait", "security"],
+    page: "platform",
+    group: "security",
+    order: 2,
+    ui: {
+      control: "number",
+      min: STEP_UP_NUMBERS.resendSeconds.min,
+      max: STEP_UP_NUMBERS.resendSeconds.max,
+      unit: "setting.unit.seconds",
+    },
+    surfaces: ["console"],
+  },
+  "identity.stepUp.sendLimit": {
+    type: "integer",
+    default: STEP_UP_NUMBERS.sendLimit.default,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v) => stepUpNumberProblem("sendLimit", v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.identity.stepUp.sendLimit",
+      description: "setting.identity.stepUp.sendLimit.description",
+    },
+    keywords: ["step-up", "code", "email", "send", "limit", "security"],
+    page: "platform",
+    group: "security",
+    order: 3,
+    ui: {
+      control: "number",
+      min: STEP_UP_NUMBERS.sendLimit.min,
+      max: STEP_UP_NUMBERS.sendLimit.max,
+      unit: "setting.unit.sends",
+    },
     surfaces: ["console"],
   },
 });

@@ -48,11 +48,6 @@
       "purpose": "Declares the plain-string wire shapes of organizations, regions, branches, team summaries and the structure node tree that the generated endpoints return."
     },
     {
-      "from": "wire.api.ts",
-      "to": "src/contracts/types/wire-api.type.ts",
-      "purpose": "Holds an unused copy of the wire shapes under API-suffixed names, imported by nothing; the repo-tidy lane plans to delete it."
-    },
-    {
       "from": "api.test.ts",
       "to": "src/__tests__/api.test.ts",
       "purpose": "Holds placeholder tests for the adminStructure endpoint and grant-shape checks for four roles; no endpoint is called yet."

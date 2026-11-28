@@ -50,11 +50,12 @@ describe("video times in answers", () => {
       at: null,
     });
   });
-  it("blocks hold a time only in record lists and timelines", () => {
+  it("blocks promise a jump only in record lists (a timeline shows its times as text)", () => {
     const list = (items: AssistantBlockItem[], kind = "record_list"): AssistantBlock =>
       ({ kind, items }) as AssistantBlock;
     assert.equal(blocksHaveVideoTimes([list([item({ label: "Shot 12:40" })])]), true);
     assert.equal(blocksHaveVideoTimes([list([item({ label: "Shot 12:40" })], "kpi")]), false);
+    assert.equal(blocksHaveVideoTimes([list([item({ label: "Shot 12:40" })], "timeline")]), false);
     assert.equal(blocksHaveVideoTimes([list([item({ label: "No time" })])]), false);
     assert.equal(blocksHaveVideoTimes(undefined), false);
   });

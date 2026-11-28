@@ -4,6 +4,12 @@
  * names never leave an adapter.
  */
 
+import {
+  DEFAULT_VERIFICATION_POLICY,
+  type VerificationCountry,
+  type VerificationPolicy,
+} from "./policy";
+
 // Literal union: the Encore parser rejects `(typeof X)[number]` in API types.
 export type CaseStatus =
   | "not_started"
@@ -97,7 +103,7 @@ export const isTerminal = (s: CaseStatus): boolean => TERMINAL.includes(s);
 export const MAX_ATTEMPTS = 3;
 
 /** Bump when the rules below change; stored on every case. */
-export const POLICY_VERSION = "2026-10-v1";
+export const POLICY_VERSION = "2026-11-v2";
 
 export interface PolicyInput {
   purpose: Purpose;
@@ -112,27 +118,39 @@ export type PolicyDecision =
   | { allowed: true; version: string }
   | { allowed: false; version: string; code: "minor_subject" | "not_required" | "country" };
 
+/** Roles that work with children: checked only where the academy turned staff checks on. */
+const CHILD_CONTACT_ROLES = ["coach", "staff", "medical", "dsl"];
+
 /**
- * Launch countries and per-role requirements are open decisions (17.1, drafted in
- * docs/plans/kyc-phase-0-decisions.md): `null` = any country.
- * shortcut: staff/admin roles are matched by key, not by a configurable per-tenant rule;
- * move to tenant settings when 17.6 needs per-academy requirements.
+ * Who is checked, and where (ACA-704, ID-D18, the CTO's decision; the values are the
+ * `verification.*` settings read by policy-read.ts, the defaults in policy.ts):
+ *   - a minor never is, whatever the settings say;
+ *   - a claimed country must be on (UAE at launch; Saudi Arabia configured but off); with no
+ *     country claimed, at least one country must be on;
+ *   - the academy owner (`tenant_admin`, owner role) while `academy_owner` is a KYC subject;
+ *   - payout beneficiaries and signatories through the academy's KYB case (`business_payouts`;
+ *     which party roles are required is `kybRequiredRoles`);
+ *   - staff who work with children (`staff_onboarding`) only where the academy turned
+ *     `verification.kyc.childContactStaff` on (off by default);
+ *   - a guardian only through an explicit, policy-driven step-up.
  */
-export const LAUNCH_COUNTRIES: readonly string[] | null = null;
-
-const STAFF_ROLES = ["coach", "staff", "medical", "dsl"];
-const ADMIN_ROLES = ["owner", "admin"];
-
-export function evaluatePolicy(i: PolicyInput): PolicyDecision {
+export function evaluatePolicy(
+  i: PolicyInput,
+  p: VerificationPolicy = DEFAULT_VERIFICATION_POLICY,
+): PolicyDecision {
   const v = POLICY_VERSION;
   if (i.subjectIsMinor) return { allowed: false, version: v, code: "minor_subject" };
-  if (LAUNCH_COUNTRIES && i.country && !LAUNCH_COUNTRIES.includes(i.country))
+  if (i.country ? !p.countries.includes(i.country as VerificationCountry) : !p.countries.length)
     return { allowed: false, version: v, code: "country" };
   const needed =
     i.purpose === "guardian_step_up" || // asked for explicitly by a policy-driven step-up
-    i.purpose === "business_payouts" || // a required person on the academy's KYB case
-    (i.purpose === "staff_onboarding" && i.roles.some((r) => STAFF_ROLES.includes(r))) ||
-    (i.purpose === "tenant_admin" && i.roles.some((r) => ADMIN_ROLES.includes(r)));
+    i.purpose === "business_payouts" || // a person linked to the academy's KYB case
+    (i.purpose === "staff_onboarding" &&
+      p.childContactStaff &&
+      i.roles.some((r) => CHILD_CONTACT_ROLES.includes(r))) ||
+    (i.purpose === "tenant_admin" &&
+      p.subjects.includes("academy_owner") &&
+      i.roles.includes("owner"));
   return needed
     ? { allowed: true, version: v }
     : { allowed: false, version: v, code: "not_required" };
@@ -181,9 +199,17 @@ export const isPartyRole = (v: unknown): v is PartyRole => PARTY_ROLES.includes(
 
 /**
  * Parties whose own KYC the KYB policy requires before the business counts as verified; the rest
- * are recorded only. shortcut: a fixed list pending 17.1 (D4); move to settings if it varies by academy.
+ * are recorded only. ACA-704: signatories (the authorized representative) and payout
+ * beneficiaries (UBOs), each while it is a `verification.kyc.subjects` entry. This list is the
+ * decided default; the service reads the live one through `kybRequiredRoles(policy)`.
  */
 export const KYB_REQUIRED_ROLES: readonly PartyRole[] = ["authorized_representative", "ubo"];
+
+export function kybRequiredRoles(p: VerificationPolicy = DEFAULT_VERIFICATION_POLICY): PartyRole[] {
+  return KYB_REQUIRED_ROLES.filter((r) =>
+    p.subjects.includes(r === "ubo" ? "payout_beneficiary" : "signatory"),
+  );
+}
 
 /** Where a party row came from: the provider's registry / document result, or an owner / admin. */
 export type PartySource = "registry" | "document" | "declared";
@@ -204,8 +230,9 @@ export interface KybPerson {
 /** Required roles with no party that has a subject user yet (the owner must invite / link them). */
 export function missingRequiredRoles(
   parties: readonly { role: PartyRole; hasSubject: boolean }[],
+  required: readonly PartyRole[] = KYB_REQUIRED_ROLES,
 ): PartyRole[] {
-  return KYB_REQUIRED_ROLES.filter((r) => !parties.some((p) => p.role === r && p.hasSubject));
+  return required.filter((r) => !parties.some((p) => p.role === r && p.hasSubject));
 }
 
 export interface PartyState {

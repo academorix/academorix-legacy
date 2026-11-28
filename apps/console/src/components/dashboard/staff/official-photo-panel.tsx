@@ -1,7 +1,11 @@
 import type { FileRef } from "@academorix/api";
-import { useMyStaffPhoto, useSubmitMyStaffPhoto } from "@academorix/api/react";
+import {
+  useMyStaffPhoto,
+  useRemoveMyStaffPhoto,
+  useSubmitMyStaffPhoto,
+} from "@academorix/api/react";
 import type { AvatarRole } from "@academorix/domain";
-import { Spinner } from "@heroui/react";
+import { Button, Spinner } from "@heroui/react";
 import { useEffect, useRef, useState } from "react";
 
 import { ConfirmPressButton, LifecycleChip, Notice } from "@/components/platform";
@@ -16,9 +20,11 @@ import {
   PHOTO_STATUS_LIFECYCLE,
 } from "@/lib/staff-photo";
 
+import { ConfirmDialog } from "../crud";
 import { RoleAvatar } from "../role-avatar";
 import { VerifiedPhotoMark } from "../staff-avatar";
 import { ErrorNote, Panel, RowsSkeleton } from "../ui";
+import { ReusePhotoStep } from "./reuse-photo-step";
 import { STATUS_KEY } from "./staff-photo";
 
 /** What the console takes for an official photo (the files service checks again). */
@@ -56,7 +62,8 @@ export function useCheckingPoll(
  * their own official photo for this academy; a reviewer approves it or rejects it with a reason.
  * Shows the approved photo (with the verified mark), the waiting one (being checked / waiting for
  * approval / couldn't be checked) with Withdraw, the last rejection's reason, and in block mode
- * what a missing photo stops. Only for people with a staff role here (`eligible`, the server's
+ * what a missing photo stops. The approved photo can be removed by its owner at any time, with no
+ * reviewer step (SP-8): a danger confirm, the file is deleted at once and the character shows. Only for people with a staff role here (`eligible`, the server's
  * answer). Families and athletes never get this panel.
  */
 export function OfficialPhotoPanel({
@@ -73,6 +80,8 @@ export function OfficialPhotoPanel({
   const t = useT();
   const mine = useMyStaffPhoto();
   const submit = useSubmitMyStaffPhoto();
+  const remove = useRemoveMyStaffPhoto();
+  const [confirmRemove, setConfirmRemove] = useState(false);
   const [upload, setUpload] = useState<FileRef | null>(null);
   // Remounts the dropzone once a photo was sent, so it is ready for the next one.
   const [round, setRound] = useState(0);
@@ -122,6 +131,14 @@ export function OfficialPhotoPanel({
     );
   };
   const withdraw = () => submit.mutate({ fileId: null }, { onError: (e) => notify.apiError(e) });
+  const removeApproved = async () => {
+    try {
+      await remove.mutateAsync({});
+      notify.success(t("console.staffPhoto.removed"));
+    } catch (e) {
+      notify.apiError(e);
+    }
+  };
 
   return (
     <Panel
@@ -194,6 +211,30 @@ export function OfficialPhotoPanel({
             </div>
           ) : null}
         </div>
+        {m.approved ? (
+          <div>
+            {/* Deletes the approved file at once and a new one needs approval: a dialog (ui.md "Confirming"). */}
+            <Button
+              isDisabled={remove.isPending || submit.isPending}
+              size="sm"
+              variant="danger-soft"
+              onPress={() => setConfirmRemove(true)}
+            >
+              {t("console.staffPhoto.remove")}
+            </Button>
+            <ConfirmDialog
+              isOpen={confirmRemove}
+              spec={{
+                title: t("console.staffPhoto.removeTitle"),
+                body: t("console.staffPhoto.removeBody"),
+                confirmLabel: t("console.staffPhoto.remove"),
+                tone: "danger",
+              }}
+              onConfirm={removeApproved}
+              onOpenChange={setConfirmRemove}
+            />
+          </div>
+        ) : null}
         {view.rejection ? (
           <Notice kind="warning">
             {t("console.staffPhoto.rejectedBecause", { reason: view.rejection })}
@@ -202,6 +243,8 @@ export function OfficialPhotoPanel({
         {view.blockNotice ? (
           <Notice kind="info">{t("console.staffPhoto.blockNotice")}</Notice>
         ) : null}
+        {/* ACA-1473: the person's own approved photo from another academy, copied on consent. */}
+        {view.pending ? null : <ReusePhotoStep disabled={submit.isPending} />}
         <FileDropzone
           key={round}
           accept={OFFICIAL_PHOTO_TYPES}

@@ -48,9 +48,12 @@ export function deliveryPathHealthy(b: DeliveryBacklog): boolean {
   return b.queuedLate + b.retryLate + b.sendingStale + b.outboxUnpublished === 0;
 }
 
-/** Emergency fan-out is ready only when no stored alert is stuck mid hand-off. */
-export function emergencyPathReady(b: { handoffStuck: number }): boolean {
-  return b.handoffStuck === 0;
+/**
+ * Emergency fan-out is ready only when no stored alert is stuck mid hand-off and no recipient of
+ * the last 24 hours is "not delivered" without having acknowledged (ACA-2242, CTO ruling 25 Nov).
+ */
+export function emergencyPathReady(b: { handoffStuck: number; notDelivered?: number }): boolean {
+  return b.handoffStuck === 0 && (b.notDelivered ?? 0) === 0;
 }
 
 /** True when something pending since `since` (ms epoch) has waited longer than `limitMs`. */

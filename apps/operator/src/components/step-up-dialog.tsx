@@ -10,8 +10,8 @@ import { stepUp } from "@/lib/step-up";
 /*
  * "Confirm it's you" for a sensitive change. The server refused a write because the session's
  * second factor is no longer fresh (`operator_step_up_required`); the transport is waiting on
- * `lib/step-up.ts`. Proving a factor here (a code goes to `POST /identity/me/step-up`, a passkey
- * is a sign-in with it) answers yes, and the client sends the same request again with the same
+ * `lib/step-up.ts`. Proving a factor here (a code or a passkey, each a step-up on this session; the
+ * passkey prompt opens only from its button, never by itself: ui.md "Lock screen") answers yes, and the client sends the same request again with the same
  * Idempotency-Key, so the change the operator asked for happens once. Closing answers no and the
  * write's own error shows where it was started. Nothing is decided here: the server checks again.
  */
@@ -29,13 +29,13 @@ export function StepUpDialog() {
           <Modal.Body className="space-y-4">
             {security.isError ? (
               <div className="space-y-2" role="alert">
-                <p className="text-sm text-danger">{t("ops.confirm.loadError")}</p>
+                <p className="type-small text-danger">{t("ops.confirm.loadError")}</p>
                 <Button size="sm" variant="secondary" onPress={() => void security.refetch()}>
                   {t("ops.confirm.retry")}
                 </Button>
               </div>
             ) : !plan ? (
-              <p className="flex items-center gap-2 text-sm text-muted" role="status">
+              <p className="flex items-center gap-2 type-small text-muted" role="status">
                 <Spinner size="sm" />
                 {t("ops.confirm.loading")}
               </p>
@@ -50,7 +50,7 @@ export function StepUpDialog() {
             ) : (
               // An operator always has a factor (the gate needs one); this is the server's answer
               // changing under us. Nothing to confirm with: say so.
-              <p className="text-sm text-danger" role="alert">
+              <p className="type-small text-danger" role="alert">
                 {t("ops.stepUp.noFactor")}
               </p>
             )}

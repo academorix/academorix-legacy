@@ -47,6 +47,7 @@ export function AthleteProgress({
         </Rise>
       ) : (
         a.enrollments.map((e) => (
+          // oxlint-disable-next-line react/immutability -- a render-local counter for the staggered entrance order; nothing reads it after this render
           <Rise key={e.id} index={n++} className="gap-3">
             <ProgrammeTag sportKey={e.sportKey} />
             <EnrollmentCard detail={a} enrollment={e} />

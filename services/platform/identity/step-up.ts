@@ -13,7 +13,12 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore, signupAttempts, stepUpCodes } from "./cache";
 import { db } from "./db";
 import { sendAuthEmail } from "./mailer";
+import { platformInteger } from "./platform-settings";
+import { stepUpPolicy } from "./step-up-policy";
 import { lockOperatorSession } from "./operator-session";
+import { lockMemberSession } from "./session-lock";
+import { recordLockEvent } from "./session-lock-events";
+import { lockReasonOf } from "./session-lock-rule";
 import { authSecret, isLocal } from "./secrets";
 import { recordSecurityEvent } from "./security-events-store";
 
@@ -64,8 +69,15 @@ export const STEP_UP_LIMIT = {
   windowMs: 15 * 60_000,
 } as const satisfies RateLimitRule;
 
-/** The emailed code: how long it works, how many may be sent, how many wrong guesses it survives. */
+/**
+ * The emailed code: how long it works, how many may be sent, how many wrong guesses it survives.
+ * The resend wait and the send limit are the SEEDS: the numbers in force are the platform settings
+ * `identity.stepUp.resendSeconds` and `identity.stepUp.sendLimit` (step-up-policy.ts, ACA-1447).
+ */
 export const STEP_UP_CODE_TTL_MINUTES = 10;
+/** The platform setting `identity.stepUp.codeMinutes` (Ops; default 10, 5 to 15), read once per send. */
+const stepUpCodeMinutes = () =>
+  platformInteger("identity.stepUp.codeMinutes", STEP_UP_CODE_TTL_MINUTES, { min: 5, max: 15 });
 export const STEP_UP_CODE_ATTEMPTS = 5;
 /** Asking again within this many seconds sends nothing new (the first mail is on its way). */
 export const STEP_UP_CODE_RESEND_SECONDS = 30;
@@ -136,7 +148,13 @@ interface StepUpRequest {
 }
 
 export const stepUp = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/step-up", tags: ["personal"] },
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/step-up",
+    tags: ["personal", "lock-open"],
+  },
   async (req: StepUpRequest): Promise<{ confirmedAt: string }> =>
     guard(async () => {
       const a = caller();
@@ -198,9 +216,11 @@ export const stepUp = api(
               ? await stepUpCodes.get({ user: a.userID })
               : null;
           if (pending) {
-            // The code dies STEP_UP_CODE_TTL_MINUTES after it was sent, whatever the guesses: a wrong
+            // The code dies its own TTL (the setting when it was sent) after it was sent, whatever the guesses: a wrong
             // guess rewrites the entry, and the cache's own expiry would start again with it.
-            const expired = Date.now() - pending.sentAt > STEP_UP_CODE_TTL_MINUTES * 60_000;
+            const expired =
+              Date.now() - pending.sentAt >
+              (pending.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES) * 60_000;
             // And only the session that asked for it can use it: another session of the member (a
             // stolen one) neither confirms nor burns it.
             const mine = pending.session === a.sessionID;
@@ -208,7 +228,7 @@ export const stepUp = api(
             else if (mine) {
               if (sameHash(pending.codeHash, codeHash(a.userID, a.sessionID!, code))) {
                 await stepUpCodes.delete({ user: a.userID });
-                const at = await stamp(a.sessionID!, uid, "email_code");
+                const at = await stampSecondFactor(a.sessionID!, uid, "email_code");
                 await audit(a, "step_up.confirmed", "email_code", `${a.userID}:${at}`);
                 await recordSecurityEvent({
                   action: "step_up.succeeded",
@@ -216,6 +236,8 @@ export const stepUp = api(
                   realm: a.realm ?? null,
                   details: { factor: "email_code" },
                 });
+                if (a.sessionLocked)
+                  await recordLockEvent(a, "session.unlocked", "email_code", Date.parse(at));
                 return { confirmedAt: at };
               }
               const attempts = pending.attempts + 1;
@@ -247,13 +269,16 @@ export const stepUp = api(
             });
             throw coded.permissionDenied("identity_step_up_bad_code", STEP_UP_BAD_CODE);
           }
-          const confirmedAt = await stamp(a.sessionID!, uid, factor);
+          const confirmedAt = await stampSecondFactor(a.sessionID!, uid, factor);
           await recordSecurityEvent({
             action: "step_up.succeeded",
             actorId: a.userID,
             realm: a.realm ?? null,
             details: { factor },
           });
+          // Unlocking is this same step-up (session-lock.ts): a factor proved after the lock.
+          if (a.sessionLocked)
+            await recordLockEvent(a, "session.unlocked", factor, Date.parse(confirmedAt));
           return { confirmedAt };
         },
       );
@@ -273,10 +298,10 @@ export function emailCodeBarred(a: { realmFactorDue?: boolean; principal?: strin
  * an emailed code must not keep (and so borrow the strength of) the passkey or authenticator label
  * the sign-in left on the row.
  */
-async function stamp(
+export async function stampSecondFactor(
   sessionId: string,
   uid: string,
-  factor: "totp" | "backup_code" | "email_code",
+  factor: "totp" | "backup_code" | "email_code" | "passkey",
 ): Promise<string> {
   const stamped = await db.queryRow<{ at: Date }>`
     UPDATE session SET "secondFactorAt" = now(), "secondFactor" = ${factor}
@@ -316,7 +341,7 @@ export const sendStepUpCode = api(
     auth: true,
     method: "POST",
     path: "/identity/me/step-up/code",
-    tags: ["personal"],
+    tags: ["personal", "lock-open"],
   },
   async (req: SendStepUpCodeRequest): Promise<SendStepUpCodeResponse> =>
     guard(async () => {
@@ -372,32 +397,39 @@ export const sendStepUpCode = api(
               "identity_step_up_code_not_for_enrolled",
               STEP_UP_CODE_ENROLLED,
             );
+          const ttlMinutes = await stepUpCodeMinutes();
+          const policy = await stepUpPolicy();
           const answer: SendStepUpCodeResponse = {
             sentTo: maskEmail(user.email),
-            expiresInMinutes: STEP_UP_CODE_TTL_MINUTES,
-            resendAfterSeconds: STEP_UP_CODE_RESEND_SECONDS,
+            expiresInMinutes: ttlMinutes,
+            resendAfterSeconds: policy.resendSeconds,
           };
           const live = await stepUpCodes.get({ user: a.userID });
           // Asking again at once sends nothing new, but only for the session the mail is bound to.
           if (
             live &&
             live.session === a.sessionID &&
-            Date.now() - live.sentAt < STEP_UP_CODE_RESEND_SECONDS * 1000
+            Date.now() - live.sentAt < policy.resendSeconds * 1000
           )
-            return answer;
+            // The mail on its way keeps the time it was sent with.
+            return { ...answer, expiresInMinutes: live.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES };
           // One live code per member, and only the session that asked can replace it while it lives: another
           // session (a stolen one) must not overwrite the legitimate session's code and spend the member's
           // send allowance.
           if (
             live &&
             live.session !== a.sessionID &&
-            Date.now() - live.sentAt <= STEP_UP_CODE_TTL_MINUTES * 60_000
+            Date.now() - live.sentAt <= (live.ttlMinutes ?? STEP_UP_CODE_TTL_MINUTES) * 60_000
           )
             throw coded.permissionDenied(
               "identity_step_up_code_waiting_elsewhere",
               "a code was already sent for another session of yours: use it there, or wait until it expires",
             );
-          await hit(signupAttempts, STEP_UP_CODE_SEND_LIMIT, a.userID);
+          await hit(
+            signupAttempts,
+            { ...STEP_UP_CODE_SEND_LIMIT, max: policy.sendLimit },
+            a.userID,
+          );
           const code = String(randomInt(0, 1_000_000)).padStart(6, "0");
           const sentAt = Date.now();
           await stepUpCodes.set(
@@ -407,6 +439,7 @@ export const sendStepUpCode = api(
               attempts: 0,
               sentAt,
               session: a.sessionID!,
+              ttlMinutes,
             },
           );
           if (isLocal()) devCodes.set(a.userID, code);
@@ -414,7 +447,7 @@ export const sendStepUpCode = api(
             kind: "step_up_code",
             to: user.email,
             code,
-            expiresInMinutes: STEP_UP_CODE_TTL_MINUTES,
+            expiresInMinutes: ttlMinutes,
             dedupe: `${a.userID}:${sentAt}`,
             locale: user.locale,
           });
@@ -432,14 +465,30 @@ export const sendStepUpCode = api(
  * refuses it (`AuthData.operatorSession.state = "idle"`, operator-session.ts); the account's
  * member use is untouched. Anyone may lock their own session; for a non-operator it changes
  * nothing. Naturally idempotent (the key is accepted so the write hooks stay uniform).
+ *
+ * The member session lock (session-lock.ts) is written beside it, so while Ops shows its lock screen
+ * the server refuses this session everything but the `lock-open` endpoints (`session_locked`),
+ * not only the operator routes. The same step-up lifts both.
  */
 export const lockOperatorAuthority = api(
-  { expose: true, auth: true, method: "POST", path: "/identity/me/operator-session/lock" },
-  async (_req: { idempotencyKey?: Header<"Idempotency-Key"> }): Promise<{ locked: boolean }> =>
+  {
+    expose: true,
+    auth: true,
+    method: "POST",
+    path: "/identity/me/operator-session/lock",
+    tags: ["lock-open"],
+  },
+  async (req: {
+    idempotencyKey?: Header<"Idempotency-Key">;
+    /** Why: `manual` (the default) or `idle`. */
+    reason?: string;
+  }): Promise<{ locked: boolean }> =>
     guard(async () => {
       const a = caller();
       if (a.actingFor || !a.sessionID) return { locked: false };
       await lockOperatorSession(a.sessionID);
+      const at = await lockMemberSession(a.sessionID, a.secondFactorAt);
+      await recordLockEvent(a, "session.locked", lockReasonOf(req.reason), at);
       return { locked: true };
     }),
 );

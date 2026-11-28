@@ -1025,15 +1025,21 @@ export const _reconcile = new CronJob("commerce-reconcile", {
   endpoint: reconcileDaily,
 });
 
-/** Internal: convert movements with no frozen FX conversion, every tenant (row 2.48; the cron's body). */
+/**
+ * Internal: convert movements with no frozen FX conversion (row 2.48; the cron's body). Every
+ * academy commerce knows by default; `tenantIds` runs it for those academies only (an operator's
+ * re-run of one academy, a test), the same narrowing as `runDunning`: still only academies
+ * commerce knows, never a demo academy.
+ */
 export const runFxBackfill = api(
   { expose: false, method: "POST", path: "/internal/commerce/fx-backfill" },
-  async (req: { day?: string }): Promise<{ converted: number }> => {
+  async (req: { day?: string; tenantIds?: string[] }): Promise<{ converted: number }> => {
     const day = req.day ?? new Date().toISOString().slice(0, 10);
     return {
       converted: await forEachTenant(
         "fx backfill",
         async (t) => (await backfillFxFor(t, `${day}:${t}`)).converted,
+        await sweepTenants(req.tenantIds),
       ),
     };
   },

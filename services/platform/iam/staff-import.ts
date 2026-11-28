@@ -26,7 +26,8 @@ import {
 } from "../../lib/queued-jobs";
 import { backgroundJobResume } from "../notifications/events";
 import { jobs } from "./job-ports";
-import { idempotencyStore, jobInputs } from "./cache";
+import { idempotencyStore } from "./cache";
+import { jobInputs } from "./job-inputs";
 import { iamJobRequested } from "./events";
 import { assertInviteRoom, escalationsOf, inviteStaffAs } from "./invites";
 import { getOrm } from "./orm";

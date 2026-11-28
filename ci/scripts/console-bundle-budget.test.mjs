@@ -2,7 +2,18 @@
 /* Tests for the ratchet / lock rules in console-bundle-budget.mjs (node:test). */
 import assert from "node:assert/strict";
 import { test } from "node:test";
-import { effective, lock, ratchet } from "./console-bundle-budget.mjs";
+import { readFileSync } from "node:fs";
+
+import {
+  CHUNK_META,
+  catalogAccount,
+  catalogProblems,
+  effective,
+  lock,
+  metaProblem,
+  ratchet,
+  staticGraph,
+} from "./console-bundle-budget.mjs";
 
 const base = {
   version: "0.0.1",
@@ -73,4 +84,147 @@ test("a temporary block without a valid end date or restore values fails closed 
     { ...ok, restore: { initialGzip: 0, totalGzip: 2_800_000 } },
   ])
     assert.throws(() => effective({ ...base, temporary: t }, "2026-11-17"), /temporary budget/);
+});
+
+/* Language catalogues: one translation counts, and none loads first (27 Nov 2026). */
+
+const cat = (lang, ...kinds) => ({ lang, kinds: kinds.length ? kinds : ["catalog"] });
+const chunk = (imports = [], catalog = null, dynamicImports = []) => ({
+  imports,
+  dynamicImports,
+  css: [],
+  catalog,
+});
+// A build: the entry imports the vendor chunk; every language (English too), help and the lazy
+// route load on demand. A translation's chunk imports English's (indexedCatalogs).
+const meta = {
+  version: 1,
+  entry: "assets/index-AAAAAAAA.js",
+  chunks: {
+    "assets/index-AAAAAAAA.js": chunk(["assets/vendor-BBBBBBBB.js"], null, [
+      "assets/catalog-en-CCCCCCCC.js",
+      "assets/ar-DDDDDDDD.js",
+      "assets/ru-EEEEEEEE.js",
+      "assets/route-x-FFFFFFFF.js",
+    ]),
+    "assets/vendor-BBBBBBBB.js": chunk(),
+    "assets/catalog-en-CCCCCCCC.js": chunk([], cat("en")),
+    "assets/help-en-GGGGGGGG.js": chunk([], cat("en", "help")),
+    "assets/ar-DDDDDDDD.js": chunk(["assets/catalog-en-CCCCCCCC.js"], cat("ar")),
+    "assets/help-ar-HHHHHHHH.js": chunk([], cat("ar", "help")),
+    "assets/ru-EEEEEEEE.js": chunk(["assets/catalog-en-CCCCCCCC.js"], cat("ru")),
+    "assets/de-IIIIIIII.js": chunk(["assets/catalog-en-CCCCCCCC.js"], cat("de")),
+    "assets/route-x-FFFFFFFF.js": chunk(["assets/vendor-BBBBBBBB.js"]),
+  },
+};
+const sizes = {
+  "index-AAAAAAAA.js": 100,
+  "vendor-BBBBBBBB.js": 200,
+  "catalog-en-CCCCCCCC.js": 300,
+  "help-en-GGGGGGGG.js": 30,
+  "ar-DDDDDDDD.js": 250,
+  "help-ar-HHHHHHHH.js": 40,
+  "ru-EEEEEEEE.js": 280,
+  "de-IIIIIIII.js": 150,
+  "route-x-FFFFFFFF.js": 50,
+};
+const gzipOf = (name) => sizes[name];
+const first = new Set(["index-AAAAAAAA.js", "vendor-BBBBBBBB.js"]);
+
+test("the static graph follows imports from the entry, not dynamic imports", () => {
+  assert.deepEqual([...staticGraph(meta)].sort(), ["index-AAAAAAAA.js", "vendor-BBBBBBBB.js"]);
+});
+
+test("the total counts ONE language's download, the largest: its chunks plus English's, not the rest", () => {
+  const a = catalogAccount(meta, gzipOf);
+  assert.equal(a.source.lang, "en");
+  assert.equal(a.source.gzip, 330); // main catalogue + help
+  // Arabic (250 + 40 help = 290) outweighs Russian (280): the largest is by language, not by file.
+  assert.equal(a.largest.lang, "ar");
+  assert.equal(a.largest.gzip, 290);
+  assert.deepEqual(
+    a.leftOut.map((g) => g.lang),
+    ["ru", "de"],
+  );
+  assert.equal(a.leftOutGzip, 430);
+  assert.deepEqual([...a.leftOutFiles].sort(), ["de-IIIIIIII.js", "ru-EEEEEEEE.js"]);
+});
+
+test("a fifteenth language that is not the largest leaves the counted total unchanged", () => {
+  const before = catalogAccount(meta, gzipOf);
+  const more = structuredClone(meta);
+  more.chunks["assets/tr-JJJJJJJJ.js"] = chunk([], cat("tr"));
+  const after = catalogAccount(more, (n) => (n === "tr-JJJJJJJJ.js" ? 200 : gzipOf(n)));
+  assert.equal(after.leftOutGzip - before.leftOutGzip, 200);
+  assert.equal(after.largest.lang, before.largest.lang);
+});
+
+test("one language and no translation: nothing is left out", () => {
+  const only = { ...meta, chunks: { "assets/catalog-en-CCCCCCCC.js": chunk([], cat("en")) } };
+  const a = catalogAccount(only, gzipOf);
+  assert.equal(a.largest, null);
+  assert.equal(a.leftOutGzip, 0);
+});
+
+test("every catalogue loads on demand, English's main catalogue included", () => {
+  assert.deepEqual(catalogProblems(meta, first), []);
+});
+
+test("English's main catalogue in the first load fails like any other language", () => {
+  assert.deepEqual(catalogProblems(meta, new Set([...first, "catalog-en-CCCCCCCC.js"])), [
+    "catalog-en-CCCCCCCC.js (en catalog) is in the first load",
+  ]);
+  const imported = structuredClone(meta);
+  imported.chunks["assets/index-AAAAAAAA.js"].imports.push("assets/catalog-en-CCCCCCCC.js");
+  assert.deepEqual(catalogProblems(imported, first), [
+    "catalog-en-CCCCCCCC.js (en catalog) is in the first load",
+  ]);
+});
+
+test("a translation the entry reaches through another chunk's static import fails too", () => {
+  const deep = structuredClone(meta);
+  deep.chunks["assets/vendor-BBBBBBBB.js"].imports.push("assets/ru-EEEEEEEE.js");
+  // ru imports English's catalogue: both are now in the first load.
+  assert.deepEqual(catalogProblems(deep, first).sort(), [
+    "catalog-en-CCCCCCCC.js (en catalog) is in the first load",
+    "ru-EEEEEEEE.js (ru catalog) is in the first load",
+  ]);
+});
+
+test("a translation in the first load fails, whether index.html preloads it or the entry imports it", () => {
+  const preloaded = new Set([...first, "ar-DDDDDDDD.js"]);
+  assert.deepEqual(catalogProblems(meta, preloaded), [
+    "ar-DDDDDDDD.js (ar catalog) is in the first load",
+  ]);
+  const imported = structuredClone(meta);
+  imported.chunks["assets/vendor-BBBBBBBB.js"].imports.push("assets/help-en-GGGGGGGG.js");
+  assert.deepEqual(catalogProblems(imported, first), [
+    "help-en-GGGGGGGG.js (en help) is in the first load",
+  ]);
+});
+
+test("metadata that names no catalogue at all fails (the build no longer recognises them)", () => {
+  const none = { ...meta, chunks: { "assets/index-AAAAAAAA.js": chunk() } };
+  assert.match(catalogProblems(none, first)[0], /no language catalogue chunk/);
+});
+
+test("metadata from another build, or none, is refused (the total then counts every language)", () => {
+  const files = Object.keys(sizes);
+  assert.equal(metaProblem(meta, files, first), null);
+  assert.match(metaProblem(null, files, first), /no bundle metadata/);
+  assert.match(metaProblem({ version: 2 }, files, first), /unreadable/);
+  const other = { ...meta, entry: "assets/index-ZZZZZZZZ.js" };
+  assert.match(metaProblem(other, files, first), /another build/);
+  const gone = files.filter((f) => f !== "de-IIIIIIII.js");
+  assert.match(metaProblem(meta, gone, first), /dist\/assets lacks \(de-IIIIIIII\.js\)/);
+});
+
+test("the console build writes the metadata where this script reads it", () => {
+  const config = readFileSync(
+    new URL("../../apps/console/vite.config.ts", import.meta.url),
+    "utf8",
+  );
+  const rel = CHUNK_META.replace(/^apps\/console\//, "./");
+  assert.ok(config.includes(`bundleMeta(`), "vite.config.ts uses bundleMeta");
+  assert.ok(config.includes(`"${rel}"`), `vite.config.ts writes ${rel}`);
 });

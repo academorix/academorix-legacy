@@ -7,7 +7,7 @@ import {
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { identity, people } from "~encore/clients";
+import { identity, people, settings } from "~encore/clients";
 
 import { announce, memberChange } from "../../lib/realtime/changes";
 import { authAs } from "../../lib/synthetic-auth";
@@ -18,6 +18,7 @@ import {
   aiHintFor,
   channelAvailability,
   deliverIntent,
+  deliveryPriority,
   dispatchDue,
   familyWords,
   loadDefaults,
@@ -25,8 +26,11 @@ import {
   recipientDigits,
   rememberTenant,
   sandboxNonStaffRecipient,
+  URGENT_MAX_PRIORITY,
   type DeliverResult,
 } from "./core";
+import { requestDispatch, type DispatchLane } from "./dispatch-request";
+import { anyProviderPaused } from "./rate-limits";
 import { DeliveryRow } from "./entities";
 import { hasFamilyCopy } from "./family-copy";
 import { getOrm } from "./orm";
@@ -42,7 +46,9 @@ import { getOrm } from "./orm";
  *   - the inbox rows go in with one multi-row INSERT ... ON CONFLICT (tenant, recipient,
  *     dedupe key) DO NOTHING, the delivery rows with the ORM's batched insert, in one tenant
  *     transaction per chunk of `ROWS_PER_TRANSACTION` intents;
- *   - then, per chunk, the same realtime refresh and `dispatchDue` per notification as before.
+ *   - then, per chunk, the same realtime refresh and `dispatchDue` per notification as before;
+ *     a bulk sender (announcements, marketing: `lanes`) instead wakes the dispatch lanes
+ *     (dispatcher.ts, ACA-2242), so its call answers once the rows are committed.
  *
  * Every recipient gets exactly the rows `deliverIntent` writes (the characterisation test
  * `fanout-rows.test.ts` pins them). A message intent keeps the per-recipient path: its hourly
@@ -68,6 +74,8 @@ interface Created {
   mails: boolean;
   /** A delivery other than the inbox is due now (not a digest, not deferred). */
   due: boolean;
+  /** One of those is urgent (safeguarding, `URGENT_MAX_PRIORITY`): the urgent lane sends it. */
+  urgent: boolean;
 }
 /** Cross-service reads that have no batch API run this many at once, never more. */
 const READS_AT_ONCE = 8;
@@ -80,7 +88,7 @@ const uuidArray = (ids: string[]) => `{${ids.join(",")}}`;
  * each (the endpoints' own cap), filled into the batch scope. A failed call leaves its map
  * unfilled for those recipients: they are then read one by one, as before.
  */
-async function prefetchPeople(tenantId: string, userIds: readonly string[]): Promise<void> {
+export async function prefetchPeople(tenantId: string, userIds: readonly string[]): Promise<void> {
   const scope = batchScope(tenantId);
   if (!scope) return;
   const want = [...new Set(userIds)].filter(
@@ -112,9 +120,26 @@ async function prefetchPeople(tenantId: string, userIds: readonly string[]): Pro
   }
 }
 
-/** `appearance.digits` of each recipient read now (no batch API), a few at a time, once each. */
+/**
+ * `appearance.digits` of each recipient, read now: settings' bulk read first (ACA-2242,
+ * `memberDigitsInternal`, the same answer as each member's own read, 500 a call), filled into the
+ * batch scope; a recipient it did not answer for (or a failed call) is read on its own, a few at a
+ * time, as before.
+ */
 async function warmDigits(tenantId: string, userIds: readonly string[]): Promise<void> {
-  await mapLimit([...new Set(userIds)], READS_AT_ONCE, (u) => recipientDigits(tenantId, u));
+  const users = [...new Set(userIds)];
+  const scope = batchScope(tenantId);
+  const want = scope ? users.filter((u) => !scope.digits.has(u)) : [];
+  const as = { authData: authAs({ tenantID: tenantId, name: "Notifications" }) };
+  for (let i = 0; i < want.length; i += 500) {
+    const ids = want.slice(i, i + 500);
+    const r = await settings.memberDigitsInternal({ userIds: ids }, as).catch(() => null);
+    if (!r) continue;
+    for (const m of r.members)
+      if (ids.includes(m.userId) && !scope!.digits.has(m.userId))
+        scope!.digits.set(m.userId, Promise.resolve(m.digits));
+  }
+  await mapLimit(users, READS_AT_ONCE, (u) => recipientDigits(tenantId, u));
 }
 
 interface Planned {
@@ -291,13 +316,18 @@ async function recordChunk(
       // As `deliverIntent`: whether any row written here is for sending now (not the inbox, not a
       // digest, not deferred); only then is there anything for `dispatchDue` to claim.
       let due = false;
+      let urgent = false;
       for (const d of p.plan.decisions) {
         if (d.action === "skip") continue;
         const inbox = d.channel === "in_app";
         const mode =
           d.action === "digest" ? "digest" : d.action === "defer" ? "deferred" : "instant";
         const sendAt = d.sendAt ? new Date(d.sendAt) : now;
-        if (!inbox && mode !== "digest" && sendAt.getTime() <= now.getTime()) due = true;
+        const priority = deliveryPriority(p.intent.category, d.channel);
+        if (!inbox && mode !== "digest" && sendAt.getTime() <= now.getTime()) {
+          due = true;
+          if (priority <= URGENT_MAX_PRIORITY) urgent = true;
+        }
         em.create(DeliveryRow, {
           id: newPublicId("delivery"),
           tenantId: tenantId as never,
@@ -313,6 +343,7 @@ async function recordChunk(
           lastError: null,
           createdAt: now,
           updatedAt: now,
+          priority,
         });
       }
       created.push({
@@ -320,6 +351,7 @@ async function recordChunk(
         recipientUserId: p.intent.recipientUserId,
         mails: p.plan.decisions.some((d) => d.channel === "email" && d.action === "send"),
         due,
+        urgent,
       });
     }
     await em.flush();
@@ -331,11 +363,18 @@ async function recordChunk(
  * Deliver intents of ONE academy (the caller's), in order of arrival per chunk. Same result per
  * intent as `deliverIntent` (the inbox row, the delivery rows, the dispatch), at a few reads and
  * writes per chunk. A malformed recipient or athlete id fails the call before anything is written.
+ *
+ * `lanes` (a bulk sender: announcements, marketing; ACA-2242): the rows are recorded the same way,
+ * but nothing is sent inside the call; the dispatch lanes are woken instead (urgent first), and the
+ * one-minute deliveries cron sends anything a lost wake-up left. Without it (`emitIntents`, the
+ * emergency fan-out) each chunk is dispatched here, in groups, as before, unless a provider is
+ * paused at that moment: then that chunk goes to the lanes too.
  */
 export async function deliverIntents(
   tenantId: string,
   intents: readonly NotificationIntent[],
   now = new Date(),
+  opts: { lanes?: boolean } = {},
 ): Promise<DeliverResult[]> {
   // Every id that would throw inside a chunk's transaction is read here, so one malformed intent
   // refuses the call before any write instead of rolling back the other intents of its chunk.
@@ -344,7 +383,8 @@ export async function deliverIntents(
     if (i.athleteId?.startsWith("ath_")) fromPublicId("athlete", i.athleteId);
   }
   const results: DeliverResult[] = Array.from({ length: intents.length });
-  return withBatchScope(tenantId, async () => {
+  const lanes = new Set<DispatchLane>();
+  const out = await withBatchScope(tenantId, async () => {
     const batched: number[] = [];
     const perRecipient: number[] = [];
     intents.forEach((i, index) => (i.category === "messages" ? perRecipient : batched).push(index));
@@ -401,6 +441,15 @@ export async function deliverIntents(
           mailed.filter((u) => scope?.contacts?.get(u)),
         );
       }
+      // A bulk sender leaves the sends to the lanes: urgent rows to the urgent lane, the rest (and a
+      // retry's earlier rows, whatever they are) to the bulk lane, which takes every due row. So
+      // does any sender while a provider is paused (a 429 / throttle, up to 30 s; ACA-2242 read-6):
+      // the request answers instead of waiting on it, and the urgent lane still sends at once.
+      if (opts.lanes || anyProviderPaused()) {
+        for (const c of created) if (c.due) lanes.add(c.urgent ? "urgent" : "bulk");
+        if (retried.length) lanes.add("bulk");
+        continue;
+      }
       // This chunk's new notifications, then a retry's earlier ones that still have a delivery due.
       const toDispatch = [...created.filter((c) => c.due).map((c) => c.notificationId), ...retried];
       for (let g = 0; g < toDispatch.length; g += DISPATCH_GROUP)
@@ -415,4 +464,8 @@ export async function deliverIntents(
       results[index] = await deliverIntent(tenantId, intents[index]!, now);
     return results;
   });
+  // Committed: wake the lanes (urgent first). A wake-up that is lost loses nothing (the rows stay
+  // `queued` for the deliveries cron).
+  if (lanes.size) await requestDispatch(tenantId, [...lanes]);
+  return out;
 }

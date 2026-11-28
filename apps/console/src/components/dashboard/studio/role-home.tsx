@@ -14,11 +14,12 @@ import {
   Lock,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, InputGroup, TextField, buttonVariants } from "@heroui/react";
+import { Button, Card, InputGroup, ScrollShadow, TextField, buttonVariants } from "@heroui/react";
 import { createContext, useContext, useState, type FormEvent } from "react";
 import { Link } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
+import { TodaySlot, useTodaySlot } from "@/components/dashboard/assistant/today-queue";
 import { SelectField } from "@/components/dashboard/pickers";
 import { AiAction } from "@/components/platform/ai-action";
 import { AiMark } from "@/components/platform/ai-mark";
@@ -30,20 +31,33 @@ import { Notice } from "@/components/platform/notice";
 import { useShellV2 } from "@/components/platform/page-info/shell-v2";
 import { usePanelSlot } from "@/components/platform/shell";
 import { AttentionChip, LifecycleChip } from "@/components/platform/status";
+import { useBootWaited } from "@/lib/boot-wait";
 import { useConsoleSession } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 
 import { useNotificationLabels } from "../notifications/labels";
 import { useSetup } from "../setup/use-setup";
-import { RowsSkeleton } from "../ui";
+import { RowsSkeleton, SkeletonBlock } from "../ui";
 import {
-  HOME_KIND_DEFS,
+  ASSISTANT_PROMPT_BODY_HEIGHT,
+  decidePrompt,
+  NEEDS_YOU_BODY_HEIGHT,
   greetingPeriod,
+  homeBandRowClass,
+  HOME_KIND_DEFS,
   needsYouRows,
+  needsYouView,
   pickerKinds,
   type HomeKind,
 } from "./role-home-model";
 import { useNow } from "@/lib/use-now";
+
+import {
+  firstRunOpen,
+  latchFirstRun,
+  type FirstRunCard,
+  type FirstRunDecision,
+} from "./first-run-model";
 
 /*
  * The role home's frame (R1-20, R1-31, R1-44): what every starting layout shares above its
@@ -61,6 +75,12 @@ export interface RoleHomeValue {
   preview: boolean;
   /** May look at, and set the academy default for, other roles' layouts (owners and admins). */
   canPick: boolean;
+  /** The home's boot let the body (band, Today, Needs you, widgets) paint (`useRoleHomeBoot`). */
+  ready: boolean;
+  /** The boot wait ran out: the dashboard waits no longer for its first-run cards or layout. */
+  waited: boolean;
+  /** Set-up mode on this home (the set-up card, the band's chips), decided once before the header paints. */
+  setupActive: boolean;
   pick(kind: HomeKind): void;
 }
 
@@ -80,7 +100,7 @@ export function RolePicker({ className }: { className?: string }) {
     <SelectField
       hideLabel
       ariaLabel={t("console.home.picker.label")}
-      className={className ?? "w-52"}
+      className={className ?? "w-max max-w-full min-w-40"}
       label={t("console.home.picker.label")}
       options={pickerKinds(home.mine).map((k) => ({
         id: k,
@@ -125,7 +145,7 @@ const BAND_BARS: readonly { points: string; tone: string }[] = [
   { points: "80,0 90,0 68,104 58,104", tone: "" },
 ];
 
-/** Greeting band, Assistant prompt and Needs you, between the page header and the widgets. */
+/** Greeting band, Assistant prompt, the Today card and Needs you, between the page header and the widgets. */
 export function RoleHomeBand() {
   const openedAt = useNow();
   const { t, format } = useI18n();
@@ -144,7 +164,8 @@ export function RoleHomeBand() {
   const caption = home.preview
     ? t("console.home.preview.hint")
     : [tenant?.name, scopeName].filter(Boolean).join(" · ");
-  const chips = !home.preview && setup.active;
+  // The boot's decided set-up mode, not the live read: the band's height never changes after paint.
+  const chips = !home.preview && home.setupActive;
   return (
     <section
       aria-label={t("console.home.band.label")}
@@ -167,9 +188,8 @@ export function RoleHomeBand() {
           ))}
         </svg>
         <div
-          className={`relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ps-5 pe-28 ${
-            chips ? "min-h-30 py-6 sm:ps-6" : "min-h-16 py-3"
-          }`}
+          className={`relative flex flex-wrap items-center justify-between gap-x-4 gap-y-1 ps-5 pe-28 ${homeBandRowClass(chips)}`}
+          data-testid="home-greeting-row"
         >
           <div className="min-w-0 space-y-1">
             <h2 className="type-title">
@@ -206,20 +226,32 @@ export function RoleHomeBand() {
       <Card className="gap-4 p-4">
         <AssistantPrompt kind={home.kind} />
       </Card>
-      <NeedsYouCard />
+      <TodayAndNeedsYou />
     </section>
   );
 }
 
-/** The Assistant prompt: one line to ask, and what this role usually asks. Brand mark, never a sparkle. */
-function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
+/**
+ * The Assistant prompt: one line to ask, and what this role usually asks. Brand mark, never a
+ * sparkle. Medical and safeguarding staff, and minors, get "not available for this role" instead:
+ * the server's answer, not a role check here. The home's boot usually has that answer before the
+ * band paints; when the wait ran out first, the body is a skeleton of the same box until it comes.
+ * Either way the form is decided once (`decidePrompt`) and the box is one fixed height for both
+ * forms (`ASSISTANT_PROMPT_BODY_HEIGHT`), so the answer never moves the cards below.
+ */
+export function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
   const { t } = useI18n();
   const assistant = useOptionalAssistant();
   const availability = useAssistantAvailability(!!assistant);
   const [text, setText] = useState("");
+  const answer = {
+    settled: availability.data !== undefined || availability.isError,
+    notForRole: aiNotForRole(availability.data),
+  };
+  const [kept, setKept] = useState(() => decidePrompt(null, answer));
+  const form = decidePrompt(kept, answer);
+  if (form !== kept) setKept(form);
   if (!assistant) return null;
-  // Medical and safeguarding staff, and minors: the server's answer, not a role check here.
-  if (aiNotForRole(availability.data)) return <AiNotForRole />;
   const ask = (prompt: string) => {
     const p = prompt.trim();
     if (!p) return;
@@ -231,13 +263,59 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
     ask(text);
   };
   return (
-    <div className="space-y-2" data-testid="home-assistant-prompt">
+    <ScrollShadow
+      // The 4 px inset keeps the field's and the suggestions' focus rings inside the box.
+      className={`${ASSISTANT_PROMPT_BODY_HEIGHT} -m-1 overflow-y-auto p-1`}
+      data-testid="home-assistant-prompt"
+      data-view={form ?? "skeleton"}
+    >
+      {form === "notForRole" ? (
+        <div className="flex h-full items-center">
+          <AiNotForRole />
+        </div>
+      ) : form === "ask" ? (
+        <AskForm kind={kind} text={text} onAsk={ask} onSubmit={onSubmit} onText={setText} />
+      ) : (
+        <div
+          aria-busy="true"
+          aria-label={t("console.state.loading")}
+          className="space-y-2"
+          role="status"
+        >
+          <SkeletonBlock className="h-10 w-full rounded-control" />
+          <div className="flex gap-2">
+            <SkeletonBlock className="h-8 w-40 max-w-[45%] rounded-control" />
+            <SkeletonBlock className="h-8 w-40 max-w-[45%] rounded-control" />
+          </div>
+        </div>
+      )}
+    </ScrollShadow>
+  );
+}
+
+/** The ask field and this role's two suggestions. */
+function AskForm({
+  kind,
+  text,
+  onText,
+  onAsk,
+  onSubmit,
+}: {
+  kind: Exclude<HomeKind, "medical">;
+  text: string;
+  onText: (text: string) => void;
+  onAsk: (prompt: string) => void;
+  onSubmit: (e: FormEvent) => void;
+}) {
+  const { t } = useI18n();
+  return (
+    <div className="space-y-2">
       <form className="flex items-center gap-2" onSubmit={onSubmit}>
         <TextField
           aria-label={t("console.home.assistant.input")}
           className="min-w-0 flex-1"
           value={text}
-          onChange={setText}
+          onChange={onText}
         >
           <InputGroup fullWidth>
             <InputGroup.Prefix>
@@ -255,7 +333,7 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
           const prompt = t(`console.home.assistant.prompt.${kind}.${n}`);
           return (
             <li key={n}>
-              <AiAction action={prompt} size="sm" onPress={() => ask(prompt)} />
+              <AiAction action={prompt} size="sm" onPress={() => onAsk(prompt)} />
             </li>
           );
         })}
@@ -264,17 +342,74 @@ function AssistantPrompt({ kind }: { kind: Exclude<HomeKind, "medical"> }) {
   );
 }
 
-/** What waits for this person (the Activity badge's count), the three most urgent, and the way to the rest. */
-function NeedsYouCard() {
+/**
+ * The Assistant's "Today" card, then Needs you. The card lives here, in the page body under the
+ * page header and the Assistant prompt, never above the page title. It reads the person's own
+ * runs only while the server says AI is on for them. The band paints once `useFirstRunDecision`
+ * says so, so the card's presence is decided from answered reads and never shifts the page.
+ */
+function TodayAndNeedsYou() {
+  const openedAt = useNow();
+  const { coveredBrief, ...today } = useTodaySlot(openedAt);
+  return (
+    <>
+      <TodaySlot {...today} />
+      <NeedsYouCard coveredBrief={coveredBrief} />
+    </>
+  );
+}
+
+/**
+ * Whether a dashboard may paint its body (band, first-run cards, widgets), and which first-run
+ * cards it shows; null while it waits (`first-run-model`). It waits for the role home's boot (set-up
+ * mode and the reads the Today card's presence depends on), every card's reads and the person's
+ * layout setting, all within the boot wait (the home's, or one of its own outside a role home).
+ * Until then the body is one skeleton below the page header. The cards are decided at the render
+ * the body opens and kept, so a card never paints a skeleton that collapses and never pops in.
+ */
+export function useFirstRunDecision(
+  cards: readonly FirstRunCard[],
+  settingsSettled: boolean,
+): FirstRunDecision | null {
+  const home = useRoleHome();
+  const ownWaited = useBootWaited(!home);
+  const open = firstRunOpen({
+    homeReady: home ? home.ready : true,
+    reads: cards.map((c) => c.read),
+    settingsSettled,
+    waited: home ? home.waited : ownWaited,
+  });
+  const [kept, setKept] = useState(() => latchFirstRun(null, open, cards));
+  const next = latchFirstRun(kept, open, cards);
+  if (next !== kept) setKept(next);
+  return next;
+}
+
+/**
+ * What waits for this person (the Activity badge's count), the three most urgent, and the way to
+ * the rest. It does not hold the page for its reads (ui.md: one widget never blocks a page): its
+ * body is one box of a fixed height (`NEEDS_YOU_BODY_HEIGHT`) in every state, the "more" line
+ * inside it, and what does not fit scrolls inside, so the widgets below never move when it loads.
+ */
+export function NeedsYouCard({ coveredBrief }: { coveredBrief: string | null }) {
   const openedAt = useNow();
   const { t, format } = useI18n();
   const counts = useNotificationCounts();
   const list = useNotifications({ tab: "needs-you", limit: 6 });
-  const { rows } = needsYouRows(list.data?.items ?? [], 3);
-  const count = counts.data?.needsYou ?? list.data?.counts.needsYou ?? rows.length;
+  // The brief the Today card shows above is not listed (or counted) here a second time.
+  const { rows, covered } = needsYouRows(list.data?.items ?? [], 3, coveredBrief);
+  const count = Math.max(
+    rows.length,
+    (counts.data?.needsYou ?? list.data?.counts.needsYou ?? rows.length) - covered,
+  );
   const more = Math.max(0, count - rows.length);
   const now = openedAt;
   const failed = list.isError && counts.isError ? list.error : null;
+  const view = needsYouView({
+    failed: !!failed,
+    pending: !list.data && list.isPending,
+    rows: rows.length,
+  });
   const labels = useNotificationLabels();
   return (
     <section aria-labelledby="home-needs-you" className="space-y-2" data-testid="home-needs-you">
@@ -294,76 +429,101 @@ function NeedsYouCard() {
         </div>
         <OpenActivity />
       </div>
-      {failed ? (
-        <div className="rounded-surface bg-surface p-4 shadow-[var(--surface-shadow)]">
-          <ErrorState compact error={failed} onRetry={() => void list.refetch()} />
-        </div>
-      ) : !list.data && list.isPending ? (
-        <div className="rounded-surface bg-surface p-4 shadow-[var(--surface-shadow)]">
-          <RowsSkeleton rows={3} />
-        </div>
-      ) : rows.length ? (
-        <ul className="divide-y divide-separator rounded-surface bg-surface shadow-[var(--surface-shadow)]">
-          {rows.map((n) => {
-            const due = deadlineState(n.deadline, now);
-            const title = labels.title(n);
-            const link = n.deepLink?.console ?? "/me/notifications";
-            const action = n.actions.find((a) => a.navigates);
-            // The action's word in the UI language (the domain's English is the fallback).
-            const jump = action
-              ? t.dynamic(`console.home.needs.action.${action.kind}`, action.label)
-              : t("console.activityPanel.open");
-            const Icon =
-              due === "overdue" ? CircleExclamation : due === "soon" ? TriangleExclamation : Bell;
-            return (
-              <li key={n.id} className="flex min-h-14 items-center gap-3 px-3 py-2">
-                <span
-                  aria-hidden
-                  className={`grid size-9 shrink-0 place-items-center rounded-control bg-default ${
-                    due === "overdue"
-                      ? "text-danger"
-                      : due === "soon"
-                        ? "text-warning"
-                        : "text-foreground"
-                  }`}
-                >
-                  <Icon className="size-4" />
-                </span>
-                <div className="min-w-0 flex-1">
-                  <p className="type-small truncate font-semibold">{title}</p>
-                  <p className="type-small truncate text-muted">
-                    {labels.category(n.category)} · {labels.body(n)}
-                  </p>
-                </div>
-                {due === "overdue" ? (
-                  <AttentionChip label={t("console.home.needs.overdue")} status="blocked" />
-                ) : due === "soon" ? (
-                  <AttentionChip label={t("console.home.needs.soon")} status="action_required" />
-                ) : null}
-                <Link
-                  aria-label={`${jump}: ${title}`}
-                  className={`${buttonVariants({ size: "sm", variant: "ghost" })} [@media(pointer:coarse)]:min-h-11`}
-                  to={link}
-                >
-                  {jump}
-                </Link>
-              </li>
-            );
-          })}
-        </ul>
-      ) : (
-        <div className="rounded-surface bg-surface shadow-[var(--surface-shadow)]">
-          <EmptyState
-            className="py-4"
-            title={t("console.home.needs.empty")}
-            why={t("console.home.needs.emptyWhy")}
-            icon={<CircleCheck aria-hidden className="size-6" />}
-          />
-        </div>
-      )}
-      {more ? (
-        <p className="type-small text-muted">{t("console.home.needs.more", { count: more })}</p>
-      ) : null}
+      <div
+        className={`${NEEDS_YOU_BODY_HEIGHT} rounded-surface bg-surface shadow-[var(--surface-shadow)]`}
+        data-testid="home-needs-you-body"
+        data-view={view}
+      >
+        <ScrollShadow
+          aria-labelledby="home-needs-you"
+          className="h-full overflow-y-auto rounded-surface"
+          role="region"
+          tabIndex={view === "skeleton" ? undefined : 0}
+        >
+          {view === "error" ? (
+            <div className="p-4">
+              <ErrorState compact error={failed} onRetry={() => void list.refetch()} />
+            </div>
+          ) : view === "skeleton" ? (
+            <div className="p-4">
+              <RowsSkeleton rows={3} />
+            </div>
+          ) : view === "rows" ? (
+            <ul className="divide-y divide-separator">
+              {rows.map((n) => {
+                const due = deadlineState(n.deadline, now);
+                const title = labels.title(n);
+                const link = n.deepLink?.console ?? "/me/notifications";
+                const action = n.actions.find((a) => a.navigates);
+                // The action's word in the UI language (the domain's English is the fallback).
+                const jump = action
+                  ? t.dynamic(`console.home.needs.action.${action.kind}`, action.label)
+                  : t("console.activityPanel.open");
+                const Icon =
+                  due === "overdue"
+                    ? CircleExclamation
+                    : due === "soon"
+                      ? TriangleExclamation
+                      : Bell;
+                return (
+                  <li key={n.id} className="flex min-h-14 items-center gap-3 px-3 py-2">
+                    <span
+                      aria-hidden
+                      className={`grid size-9 shrink-0 place-items-center rounded-control bg-default ${
+                        due === "overdue"
+                          ? "text-danger"
+                          : due === "soon"
+                            ? "text-warning"
+                            : "text-foreground"
+                      }`}
+                    >
+                      <Icon className="size-4" />
+                    </span>
+                    <div className="min-w-0 flex-1">
+                      <p className="type-small truncate font-semibold">{title}</p>
+                      <p className="type-small truncate text-muted">
+                        {labels.category(n.category)} · {labels.body(n)}
+                      </p>
+                    </div>
+                    {due === "overdue" ? (
+                      <AttentionChip label={t("console.home.needs.overdue")} status="blocked" />
+                    ) : due === "soon" ? (
+                      <AttentionChip
+                        label={t("console.home.needs.soon")}
+                        status="action_required"
+                      />
+                    ) : null}
+                    <Link
+                      aria-label={`${jump}: ${title}`}
+                      className={`${buttonVariants({ size: "sm", variant: "ghost" })} [@media(pointer:coarse)]:min-h-11`}
+                      to={link}
+                    >
+                      {jump}
+                    </Link>
+                  </li>
+                );
+              })}
+            </ul>
+          ) : (
+            <div className="flex min-h-full flex-col justify-center">
+              <EmptyState
+                className="py-4"
+                title={t("console.home.needs.empty")}
+                why={t("console.home.needs.emptyWhy")}
+                icon={<CircleCheck aria-hidden className="size-6" />}
+              />
+            </div>
+          )}
+          {more && (view === "rows" || view === "empty") ? (
+            <p
+              className="type-small m-0 border-t border-separator px-3 py-2 text-muted"
+              data-testid="home-needs-you-more"
+            >
+              {t("console.home.needs.more", { count: more })}
+            </p>
+          ) : null}
+        </ScrollShadow>
+      </div>
     </section>
   );
 }

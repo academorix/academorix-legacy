@@ -138,6 +138,11 @@ export interface EnvConfig {
     readonly templateName: string;
     /** Languages that template is approved in (the first is the fallback). */
     readonly templateLanguages: readonly string[];
+    /**
+     * Whether the hourly template-catalogue sync runs (13.5). An explicit switch, separate from
+     * the ids: off in every environment until the template is approved in WhatsApp Manager.
+     */
+    readonly templateSync: boolean;
   };
   /**
    * The host an academy's custom domain points its CNAME at (Settings → Domains, ADR 0014 §7:
@@ -150,7 +155,9 @@ export interface EnvConfig {
    */
   readonly cloudflareZoneId: string;
   /**
-   * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site, and a
+   * Academy websites (ADR-0021): `<slug>.<sites.apex>` serves an academy's public site (or
+   * `<slug><sites.apex>` on one DNS label when the apex starts with "-", a join apex: staging's
+   * `<slug>-sites-staging.academorix.com`, ACA-2171; `siteSlugHost` in lib/site-hosts.ts), and a
    * website custom domain CNAMEs to `sites.domainTarget`. `apex: ""` = slug hosts off (row 3.14).
    * `purgeOrigin` is the `apps/sites` Worker's own origin (ours, never an academy's domain):
    * marketing posts a publish purge to `<purgeOrigin>/api/revalidate`. "" = no purge call.
@@ -162,6 +169,13 @@ export interface EnvConfig {
     readonly formerApexes: readonly string[];
     readonly domainTarget: string;
     readonly purgeOrigin: string;
+    /**
+     * A second apex for a developer's own machine only (`local`): `<slug>.localhost` (any port)
+     * reads Encore directly, so the sites app on `http://elite.localhost:3160` needs no stand-in
+     * API. Empty everywhere else. It is NOT in `ALL_SITE_APEXES`: the console itself runs on
+     * `localhost`, which must stay a trusted sign-in origin.
+     */
+    readonly localApex: string;
   };
   /**
    * #15: the one branded short-link origin for every public link (SMS / WhatsApp / push, QR,
@@ -349,8 +363,13 @@ const MICROSOFT_CALENDAR_CLIENT_ID = "bf43b1f7-80cf-4605-afd5-132335a1289d";
 
 /** Footbar app "Academorix Staging" (public client id; its secret is `FootbarClientSecret`). */
 const FOOTBAR_STAGING_CLIENT_ID = "EO37vO3tAGpFOSdL3pkh6ojxj24EZGMI0dlHBfnh";
-/** The production Footbar app is not registered yet; "" keeps the feature "not configured". */
-const FOOTBAR_PRODUCTION_CLIENT_ID = "";
+/**
+ * Footbar app "Academorix" (app 1305, registered 2026-11-28; public client id). Redirect
+ * https://api.academorix.com/integrations/footbar/callback. Its client secret is the Encore secret
+ * `FootbarClientSecret`, set for production by the owner. This makes Footbar configured, not on:
+ * the `wearables` module stays in `PILOT_OFF_MODULES` until an operator turns it on per academy.
+ */
+const FOOTBAR_PRODUCTION_CLIENT_ID = "zbqoXIB62hkn8LBczih8lbQxCCHbb1iASxY30zAI";
 /** The local / test sandbox client id (no real Footbar app). */
 const FOOTBAR_LOCAL_CLIENT_ID = "academorix-local";
 
@@ -443,12 +462,22 @@ const STRIPE_PUBLISHABLE_KEY = {
 } as const;
 
 /**
- * WhatsApp Cloud API Phone Number IDs (public), per environment. The owner fills them once the
- * WhatsApp Business Account and its number are approved; "" keeps WhatsApp "not configured".
+ * WhatsApp Cloud API Phone Number IDs (public Meta ids, not secrets), per environment. Staging is
+ * Meta's test number (owner, 27 Nov). Production stays "" ("not configured") until the real number
+ * is registered.
  */
-const WHATSAPP_PHONE_NUMBER_ID = { staging: "", production: "" } as const;
-/** The WhatsApp Business Account ids (public); "" = template sync off. */
-const WHATSAPP_BUSINESS_ACCOUNT_ID = { staging: "", production: "" } as const;
+const WHATSAPP_PHONE_NUMBER_ID = { staging: "1544926162031118", production: "" } as const;
+/**
+ * The WhatsApp Business Account ids (public Meta ids, not secrets). Staging is the test account
+ * (owner, 27 Nov); production stays "" until the real account is registered.
+ */
+const WHATSAPP_BUSINESS_ACCOUNT_ID = { staging: "1591689239740605", production: "" } as const;
+/**
+ * The template-catalogue sync switch, off in every environment: on once `academy_update` is
+ * approved in WhatsApp Manager. The access token, app secret and verify token are secrets the owner
+ * sets in Infisical, never here.
+ */
+const WHATSAPP_TEMPLATE_SYNC = false;
 /** The utility template (submit it in WhatsApp Manager; text in services/platform/notifications/README.md). */
 const WHATSAPP_TEMPLATE = { name: "academy_update", languages: ["en", "ar"] } as const;
 
@@ -530,14 +559,17 @@ export function cfAccessConfig(key: CfAccessEnvKey): CfAccessConfig {
 }
 
 /**
- * Academy website hosts (ADR-0021 §4). Slug hosts live on domains of their own (owner decision A,
- * 22 Nov, ACA-2095; moved at the 25 Nov launch): `<slug>.academorix.site` in production and
- * `<slug>.academorix.online` in staging, so a public site shares no cookie or wildcard with the
- * signed-in console. The interim hosts of 2026-11-11 under `academorix.com`
- * (`<slug>.sites.academorix.com`, `<slug>.sites-staging.academorix.com`) are the `formerApexes`:
- * they still find the academy and answer a permanent redirect to the new host. Their labels
- * `sites` and `sites-staging` stay reserved workspace slugs, and `apps/sites` still drops Cookie /
- * Authorization at its edge (the former hosts sit inside production's `Domain=academorix.com`).
+ * Academy website hosts (ADR-0021 §4). Production's slug hosts live on a domain of their own
+ * (owner decision A, 22 Nov, ACA-2095; moved at the 25 Nov launch): `<slug>.academorix.site`, so
+ * a public site shares no cookie or wildcard with the signed-in console. Staging's primary host is
+ * `<slug>-sites-staging.academorix.com` (ACA-2171, CTO 27 Nov), a join apex (leading "-": the
+ * slug and the suffix share one DNS label, so the Universal SSL `*.academorix.com` certificate
+ * covers it; lib/site-hosts.ts); its 25 Nov `<slug>.academorix.online` is now a former apex. The
+ * interim hosts of 2026-11-11 under `academorix.com` (`<slug>.sites.academorix.com`,
+ * `<slug>.sites-staging.academorix.com`) are `formerApexes` too: they still find the academy and
+ * answer a permanent redirect to the primary host. The labels `sites` and `sites-staging` and
+ * every `-staging` label stay reserved workspace slugs, and `apps/sites` still drops Cookie /
+ * Authorization at its edge (those hosts sit inside production's `Domain=academorix.com`).
  *
  * Moving again: set `apex` to the new one and add the old one to `formerApexes`; old hosts then
  * redirect permanently and `primaryHost` names the new host.
@@ -548,19 +580,25 @@ const SITES = {
     formerApexes: [],
     domainTarget: "sites.academorix.test",
     purgeOrigin: "http://localhost:3010",
+    localApex: "localhost",
   },
   // purgeOrigin: the Worker's address on a host we own — its workers.dev URL, or
   // `https://<domainTarget>` once the fallback origin exists. "" = a publish shows within 60 s.
   // domainTarget "": website custom domains stay off (tenancy refuses them) until the zone
   // routes an academy's own domain to the sites Worker; today it would reach the console.
-  // 25 Nov launch (owner "migrate everything", CTO): staging sites moved off academorix.com to
-  // `<slug>.academorix.online` (one level, so the free wildcard certificate covers it); old hosts
-  // redirect permanently. The internal hosts there (360, design, brand, hub …) are reserved slugs.
+  // ACA-2171 (CTO 27 Nov): the staging primary host is `<slug>-sites-staging.academorix.com` (one
+  // label under academorix.com, Universal SSL; the staging edge owns `*-sites-staging.academorix.com/*`
+  // and hands it to the staging sites Worker). Nothing redirects to `.online` any more: the 25 Nov
+  // previews `<slug>.academorix.online` and the never-certified two-level
+  // `<slug>.sites-staging.academorix.com` still find their academy and answer a permanent redirect
+  // to the primary host until they retire. Both stay site apexes (ALL_SITE_APEXES), so no host
+  // under them is ever a trusted origin.
   staging: {
-    apex: "academorix.online",
-    formerApexes: ["sites-staging.academorix.com"],
+    apex: "-sites-staging.academorix.com",
+    formerApexes: ["academorix.online", "sites-staging.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
+    localApex: "",
   },
   // staging-aws mirrors production on its own domain: `<slug>.sites.academorix.online` (apps/sites
   // env.staging-aws route; a second-level wildcard needs its own certificate, review-loop.md §4.1).
@@ -569,6 +607,7 @@ const SITES = {
     formerApexes: [],
     domainTarget: "",
     purgeOrigin: "",
+    localApex: "",
   },
   // 25 Nov launch: production sites moved to the separate domain `<slug>.academorix.site` (ADR-0021
   // §4 "moving to the separate domain"); `<slug>.sites.academorix.com` redirects permanently.
@@ -577,10 +616,11 @@ const SITES = {
     formerApexes: ["sites.academorix.com"],
     domainTarget: "",
     purgeOrigin: "",
+    localApex: "",
   },
   // workers.dev can't carry `<slug>.` hosts: no slug hosts on dev or previews.
-  dev: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "" },
-  preview: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "" },
+  dev: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "", localApex: "" },
+  preview: { apex: "", formerApexes: [], domainTarget: "", purgeOrigin: "", localApex: "" },
 } as const;
 
 /**
@@ -837,6 +877,7 @@ export function configFor(
         : WHATSAPP_BUSINESS_ACCOUNT_ID[name === "production" ? "production" : "staging"],
       templateName: WHATSAPP_TEMPLATE.name,
       templateLanguages: WHATSAPP_TEMPLATE.languages,
+      templateSync: WHATSAPP_TEMPLATE_SYNC,
     },
     customDomainTarget: CUSTOM_DOMAIN_TARGET[hosts],
     cloudflareZoneId: CLOUDFLARE_ZONE_ID[hosts],

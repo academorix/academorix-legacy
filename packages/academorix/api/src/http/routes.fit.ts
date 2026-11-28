@@ -64,6 +64,12 @@ export const ROUTE_FITS = {
   saveMyProfile: fits<Serves<Wire<"identity", "saveMyProfile">, Out<"saveMyProfile">>>(true),
   saveMyAvatar: fits<Serves<Wire<"identity", "saveMyAvatar">, Out<"saveMyAvatar">>>(true),
   confirmSecondFactor: fits<Serves<Wire<"identity", "stepUp">, Out<"confirmSecondFactor">>>(true),
+  sessionLock: fits<Serves<Wire<"identity", "mySessionLock">, Out<"sessionLock">>>(true),
+  lockSession: fits<Serves<Wire<"identity", "lockMySession">, Out<"lockSession">>>(true),
+  confirmSecondFactorWithPasskey:
+    fits<Serves<Wire<"identity", "passkeyStepUpVerify">, Out<"confirmSecondFactorWithPasskey">>>(
+      true,
+    ),
   switchTenant: fits<Fits<Out<"switchTenant">, Wire<"identity", "switchTenant">>>(true),
   requestAccountDeletion:
     fits<Fits<Out<"requestAccountDeletion">, Wire<"identity", "requestDeletion">>>(true),
@@ -461,6 +467,29 @@ export const ROUTE_SERVES = {
     fits<Serves<Wire<"verification", "reviewCase">, Out<"verificationReviewCase">>>(true),
   decideVerificationCase:
     fits<Serves<Wire<"verification", "decideCase">, Out<"decideVerificationCase">>>(true),
+  academyRequirements:
+    fits<Serves<Wire<"verification", "listRequirements">, Out<"academyRequirements">>>(true),
+  submitRequirement:
+    fits<Serves<Wire<"verification", "submitRequirement">, Out<"submitRequirement">>>(true),
+  requirementQueue:
+    fits<Serves<Wire<"verification", "requirementQueue">, Out<"requirementQueue">>>(true),
+  requirementReview:
+    fits<Serves<Wire<"verification", "requirementReview">, Out<"requirementReview">>>(true),
+  openRequirementDocument:
+    fits<Serves<Wire<"verification", "openRequirementDocument">, Out<"openRequirementDocument">>>(
+      true,
+    ),
+  requirementOpenings:
+    fits<Serves<Wire<"verification", "requirementOpenings">, Out<"requirementOpenings">>>(true),
+  revealRequirementReference:
+    fits<
+      Serves<Wire<"verification", "revealRequirementReference">, Out<"revealRequirementReference">>
+    >(true),
+  decideRequirement:
+    fits<Serves<Wire<"verification", "decideRequirementReview">, Out<"decideRequirement">>>(true),
+  decidedRequirements:
+    fits<Serves<Wire<"verification", "decidedRequirements">, Out<"decidedRequirements">>>(true),
+  askRequirement: fits<Serves<Wire<"verification", "askRequirement">, Out<"askRequirement">>>(true),
   saveMyAppearance:
     fits<Serves<Wire<"identity", "saveMyAppearance">, Out<"saveMyAppearance">>>(true),
   switchTenant: fits<Serves<Wire<"identity", "switchTenant">, Out<"switchTenant">>>(true),

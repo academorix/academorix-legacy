@@ -6,14 +6,17 @@ import { error, warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
 import { fanoutAttempts } from "./cache";
+import { withBatchScope } from "./batch-reads";
 import {
   academyOf,
   deliverIntent,
   dispatchDue,
   errLabel,
   reapInterruptedDeliveries,
+  reportUndeliveredEmergencies,
   recipientLocale,
 } from "./core";
+import { deliverIntents, prefetchPeople } from "./fanout";
 import { AnnouncementRow, DeliveryRow, type AnnouncementE } from "./entities";
 import { announcementFanout, type AnnouncementFanoutV1 } from "./events";
 import { getOrm } from "./orm";
@@ -329,20 +332,18 @@ export async function fanOutBatch(
 
   const translations = ann.translations ?? {};
   const academy = Object.keys(translations).length ? await academyOf(msg.tenantId) : null;
-  let sent = 0;
-  let failed = 0;
-  let lastCode = "";
-  const lost: { raw: string; code: string }[] = [];
-  for (const raw of todo) {
-    const userId = toPublicId("user", raw);
-    try {
-      // Each recipient gets their language's translation when there is one.
-      const translation = academy
-        ? translations[await recipientLocale(msg.tenantId, userId, academy)]
-        : undefined;
-      await deliver(
-        msg.tenantId,
-        notificationIntent("announcements", "announcement", {
+  // ACA-2242: the batch's languages are read in one call each (batch-reads.ts, fanout.ts), not
+  // one lookup per recipient.
+  const intents = await withBatchScope(msg.tenantId, async () => {
+    const users = todo.map((raw) => toPublicId("user", raw));
+    if (academy) await prefetchPeople(msg.tenantId, users);
+    return Promise.all(
+      users.map(async (userId) => {
+        // Each recipient gets their language's translation when there is one.
+        const translation = academy
+          ? translations[await recipientLocale(msg.tenantId, userId, academy)]
+          : undefined;
+        return notificationIntent("announcements", "announcement", {
           dedupeKey: `announcement:${ann.id}:${userId}`,
           recipientUserId: userId,
           title: translation?.title ?? ann.title,
@@ -350,15 +351,38 @@ export async function fanOutBatch(
           createdAt: ann.createdAt.toISOString(),
           channels: [...ann.channels] as NotificationChannel[],
           data: { announcementId: ann.id },
-        }),
-      );
-      sent++;
+        });
+      }),
+    );
+  });
+  let sent = 0;
+  let failed = 0;
+  let lastCode = "";
+  const lost: { raw: string; code: string }[] = [];
+  // The whole batch in one go (inbox and delivery rows in one transaction; the sends go to the
+  // bulk dispatch lane). Should the batch throw, each recipient is tried on its own, so one
+  // recipient's failure never holds back the others.
+  let oneByOne = Boolean(opts.deliver);
+  if (!oneByOne && intents.length) {
+    try {
+      await deliverIntents(msg.tenantId, intents, now, { lanes: true });
+      sent = intents.length;
     } catch (e) {
       lastCode = errCode(e);
-      if (opts.final || isPermanent(e)) lost.push({ raw, code: lastCode });
-      else failed++;
+      oneByOne = true;
     }
   }
+  if (oneByOne)
+    for (const [i, raw] of todo.entries()) {
+      try {
+        await deliver(msg.tenantId, intents[i]!);
+        sent++;
+      } catch (e) {
+        lastCode = errCode(e);
+        if (opts.final || isPermanent(e)) lost.push({ raw, code: lastCode });
+        else failed++;
+      }
+    }
   for (const code of new Set(lost.map((l) => l.code)))
     await withTenant(orm, { tenantID: msg.tenantId }, (em) =>
       recordLost(
@@ -627,8 +651,23 @@ export async function runDeliveryCycle(
   const s: DeliveryCycleSteps = {
     release: (t) => releaseDueAnnouncements(t),
     sweep: (t) => sweepStuckAnnouncements(t),
-    reap: (t) => reapInterruptedDeliveries(t),
-    dispatch: (t) => dispatchDue(t),
+    // The reaper, then the report of emergency pushes that failed for good (ACA-2242): a re-send
+    // that failed in the last cycle's dispatch is reported here, within a minute.
+    reap: async (t) => {
+      const n = await reapInterruptedDeliveries(t);
+      await reportUndeliveredEmergencies(t).catch((e: unknown) =>
+        error("emergency delivery report failed; retried next cycle", {
+          tenant: t,
+          error: errLabel(e),
+        }),
+      );
+      return n;
+    },
+    // Urgent rows first (safeguarding), then every due row in priority order: the backstop for the
+    // dispatch lanes (ACA-2242).
+    dispatch: async (t) =>
+      (await dispatchDue(t, { lane: "urgent", batch: 25, concurrency: 5 })) +
+      (await dispatchDue(t, { batch: 25, concurrency: 5 })),
     ...steps,
   };
   const step = async (name: keyof DeliveryCycleSteps): Promise<number> => {

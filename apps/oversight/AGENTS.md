@@ -519,8 +519,8 @@ beta behaves today, so a reader is not surprised.
 - **The inspector's tablet and app** (`/inspections/:id/checklist`, `/inspector`) work with no connection, on the app's own
   outbox (the contract's "the device is the client's", `contracts/field.ts`): the server never knows what waits on a phone.
   Everything an inspector does in a visit (the arrival, an answer with its note and photos, a finding, the sign-off, a quick
-  note) is written first on the device (IndexedDB, `lib/outbox-idb.ts`; the in-memory store where a browser refuses it, and the
-  app says so) as an outbox item with its own idempotency key, and sent in order by the engine (`lib/outbox-engine.ts`, one
+  note) is written first on the device (the encrypted device vault, `lib/outbox-vault.ts`: every item, photo, pack and fact
+  sealed under the key the server gives the official; the in-memory store while the page has no key, and the app says so) as an outbox item with its own idempotency key, and sent in order by the engine (`lib/outbox-engine.ts`, one
   item at a time, one lane per visit so "answer, answer, close" never arrives as "close, answer"). A screen never calls a
   write of the visit: it asks `useVisitWrites()` (`lib/inspector-outbox.tsx`) for drafts (`lib/outbox-draft.ts`) and reads the
   visit through `useVisitView` / `useInspectorHomeView` / `useQuickNotesView`: the server's answer when there is one, the pack

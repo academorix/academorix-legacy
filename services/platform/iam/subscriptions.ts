@@ -6,13 +6,14 @@ import { identity, tenancy } from "~encore/clients";
 import { auditRecorded } from "../audit/events";
 import { emailVerified, type EmailVerifiedV1 } from "../identity/events";
 import { guardianLinked, type GuardianLinkedV1 } from "../../academy/people/events";
-import { teamChanged } from "../tenancy/events";
+import { staffTransferCompleted, teamChanged } from "../tenancy/events";
 import { authAs } from "../../lib/synthetic-auth";
 import { systemAuditMessage } from "../../lib/system-audit";
 import { GrantRow } from "./entities";
 import { publishGrant } from "./events";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
+import { onStaffTransferCompleted } from "./staff-transfer-grants";
 import { onTeamCoachesChanged } from "./team-coaches";
 
 /*
@@ -176,3 +177,10 @@ export const _inviteeVerified = new Subscription(emailVerified, "iam-invitee-ver
 export const _teamCoaches = new Subscription(teamChanged, "iam-team-coaches", {
   handler: onTeamCoachesChanged,
 });
+
+/** `tenancy.staff-transfer-completed` v1 → coach grants follow the staff member (ACA-448). */
+export const _staffTransferGrants = new Subscription(
+  staffTransferCompleted,
+  "iam-staff-transfer-grants",
+  { handler: onStaffTransferCompleted },
+);

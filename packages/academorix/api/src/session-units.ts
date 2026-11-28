@@ -245,6 +245,8 @@ export interface EntitlementException {
   units?: number | null;
   /** payg_held: the session's locked price (before VAT). */
   amount?: Money | null;
+  /** payg_held: `amount` with the VAT the invoice will add (worked out by the server at read time); null when it cannot be. */
+  amountWithVat: Money | null;
   keptStatus: "present" | "late" | "absent" | "excused" | null;
   incomingStatus: "present" | "late" | "absent" | "excused" | null;
   occurrences: number;

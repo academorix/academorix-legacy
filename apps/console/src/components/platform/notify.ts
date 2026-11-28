@@ -1,4 +1,4 @@
-import { notify as sharedNotify } from "@academorix/ui/web";
+import { notify as sharedNotify, type NotifyAction, type NotifyUndo } from "@academorix/ui/web";
 import type { ReactNode } from "react";
 
 import {
@@ -27,13 +27,22 @@ import { promptSecurityFor } from "./security-prompt";
  * app/providers.tsx) hands `notify` the current translator.
  */
 
-export interface NotifyOptions {
+interface NotifyBase {
   description?: ReactNode;
-  /** One action button ("Undo", "Reload", "View"). */
-  action?: { label: string; onPress: () => void };
   /** Override the policy (ms; 0 = until dismissed). Use sparingly. */
   timeout?: number;
 }
+
+/** A failed request's options: an error toast may carry one action ("Reload", "Open it"), never Undo. */
+export type NotifyErrorOptions = NotifyBase & { action?: NotifyAction };
+
+/**
+ * One button at most: an `action` ("Reload", "View"), or an `undo` whose accessible name (`label`) is
+ * REQUIRED by type and says what it undoes ("Undo cell change"; ui.md "Feedback", ACA-2470). The button's
+ * face is the shared "Undo" word; there is no default name.
+ */
+export type NotifyOptions = NotifyBase &
+  ({ action?: NotifyAction; undo?: never } | { undo: NotifyUndo; action?: never });
 
 type Translate = (
   key: string,
@@ -90,7 +99,7 @@ export function moneyErrorSentence(e: unknown): string | null {
 /** The options with the rule's timeout in force (a caller's own `timeout` wins, then keep-longer). */
 const timed = (kind: ToastKind, o?: NotifyOptions): NotifyOptions => ({
   ...o,
-  timeout: toastTimeout(kind, { timeout: o?.timeout, hasAction: Boolean(o?.action) }),
+  timeout: toastTimeout(kind, { timeout: o?.timeout, hasAction: Boolean(o?.action ?? o?.undo) }),
 });
 
 /** Where the business details are completed (Settings, Invoicing, business entities). */
@@ -129,7 +138,7 @@ export const notify = {
    * A failed request: the catalogue's text for its stable code (`error.code.<code>`), else the
    * server's words (validation / permission), else the category's sentence.
    */
-  apiError: (e: unknown, o?: NotifyOptions) => {
+  apiError: (e: unknown, o?: NotifyErrorOptions) => {
     // Row 20.7: a money moment refused for want of a second factor opens the enrolment prompt.
     if (promptSecurityFor(e))
       return sharedNotify.info(

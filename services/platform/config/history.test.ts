@@ -287,7 +287,9 @@ describe("typed validation of text flags", () => {
     expect(await refusal("ai.bedrock.model", "eu.anthropic.claude-sonnet-5-5")).toMatch(
       /config_flag_value_invalid/,
     );
-    expect(await refusal("ai.bedrock.region", "us-east-1")).toMatch(/config_flag_value_invalid/);
+    // Only the offered Regions pass (bedrock-offers.ts, ACA-1383; the US offers are allowed there).
+    for (const bad of ["eu-west-1", "eu-central-1", "me-central-1", "us-east-3"])
+      expect(await refusal("ai.bedrock.region", bad), bad).toMatch(/config_flag_value_invalid/);
     expect(await refusal("ai.provider.default", "openai")).toMatch(/config_flag_value_invalid/);
     expect(await refusal("ai.provider.byCapability", '{"assistant.web":"openai"}')).toMatch(
       /config_flag_value_invalid/,

@@ -3,7 +3,8 @@ import type { ProcessorKey } from "./data-regions";
 /*
  * The processor catalogue: EVERY outside service that receives, or can receive, an academy's or a member's
  * data, in one typed list. It is the single source of the Data residency page and of /trust (the landing
- * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list). Read on 19 Nov 2026 from the code
+ * generates both from `PROCESSOR_CATALOGUE`; nobody keeps a second list: docs/policies/processor-register.md is the
+ * readable copy of these rows, and processors-register.test.ts fails when it differs). Read on 19 Nov 2026 from the code
  * (docs: /work/handover/SERVICES-INVENTORY-2026-11-19.md; the evidence column of each row is the file).
  *
  * What a row says, and how the page groups it:
@@ -15,7 +16,8 @@ import type { ProcessorKey } from "./data-regions";
  *   turnedOnBy     who makes it live: nobody (always), the academy, an operator (a flag or a key), a member, a consent.
  *   where          where it processes. "unconfirmed" means NOT yet traced or confirmed: the page must say so, never
  *                  invent a region. "device" = on the person's own phone or browser, "academy" = the academy's own
- *                  endpoint, "cell" = inside our own region (the UAE cell, AWS me-central-1).
+ *                  endpoint, "cell" = inside our own region (the UAE cell, AWS me-central-1), "uae" / "saudi" = run
+ *                  in that country by its government (UAE PASS, ZATCA), not in our cell.
  *   personalData   the kinds of data it receives; [] = none by rule; null = not traced.
  *
  * Decided by what the code does (lead, 19 Nov): Anthropic runs in the United States (`inference_geo: "us"`) and the
@@ -68,6 +70,7 @@ export type ProcessorWhere =
   | "us"
   | "eu"
   | "saudi"
+  | "uae"
   | "global"
   | "device"
   | "academy"
@@ -294,15 +297,20 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     key: "uaePass",
     name: "UAE PASS",
     category: "identity",
-    purpose: "Sign in and verified identity for UAE residents.",
-    where: "unconfirmed",
-    location: null,
+    purpose:
+      "Sign in with the UAE's national digital identity, and a verified name for UAE residents.",
+    where: "uae",
+    location: "id.uaepass.ae",
     selfHosted: false,
-    personalData: ["OIDC sign-in", "verified identity"],
-    status: "live",
-    turnedOnBy: "member",
-    note: "A member chooses it at sign-in. Region not yet confirmed.",
-    evidence: "services/platform/identity/secrets.ts, docs/adr/0011",
+    personalData: [
+      "the sign-in request (language; web or app)",
+      "returned to us: UAE PASS id, verification level, name in English and Arabic, email",
+    ],
+    status: "when_configured",
+    turnedOnBy: "operator",
+    note: "Run by the UAE government. On only where an operator has set the UAE PASS client keys for that environment; then a member chooses it at sign-in. Only a verified account (SOP2 or SOP3) signs in; the Emirates ID number is never read or kept.",
+    evidence:
+      "services/platform/identity/uae-pass.ts, services/platform/identity/secrets.ts, docs/adr/0011",
   }),
   E({
     key: "socialSignIn",
@@ -501,8 +509,8 @@ export const PROCESSOR_CATALOGUE: readonly ProcessorEntry[] = [
     name: "Sentry",
     category: "monitoring",
     purpose: "Crash and error reports.",
-    where: "us",
-    location: "us",
+    where: "eu",
+    location: "eu",
     selfHosted: false,
     personalData: [],
     status: "live",
@@ -832,6 +840,137 @@ export function processorGroups(catalogue: readonly ProcessorEntry[] = PROCESSOR
     behindConsent: catalogue.filter((p) => processorGroup(p) === "behind_consent"),
     availableOff: catalogue.filter((p) => processorGroup(p) === "available_off"),
   };
+}
+
+/** The register's words for where a processor works (docs/policies/processor-register.md). */
+const REGISTER_WHERE: Readonly<Record<ProcessorWhere, string>> = {
+  cell: "Our UAE cell",
+  us: "United States",
+  eu: "EU",
+  saudi: "Saudi Arabia",
+  uae: "UAE",
+  global: "Global",
+  device: "On the person's device",
+  academy: "The academy's own endpoint",
+  unconfirmed: "Not yet confirmed",
+};
+
+/** The register's words for a row's status. */
+const REGISTER_STATUS: Readonly<Record<ProcessorStatus, string>> = {
+  live: "In use",
+  behind_consent: "Behind consent",
+  off: "Off by default",
+  when_configured: "Off until configured",
+};
+
+/**
+ * One row of the readable register (docs/policies/processor-register.md) as its cells: name, purpose, where (with the
+ * place when it says more), personal data, status. processors-register.test.ts compares the file with these.
+ */
+export function processorRegisterCells(p: ProcessorEntry): readonly string[] {
+  const where =
+    p.location && p.location !== p.where
+      ? `${REGISTER_WHERE[p.where]} (${p.location})`
+      : REGISTER_WHERE[p.where];
+  const data =
+    p.personalData === null
+      ? "Not traced yet"
+      : p.personalData.length === 0
+        ? "None"
+        : p.personalData.join("; ");
+  return [p.name, p.purpose, where, data, REGISTER_STATUS[p.status]];
+}
+
+/** Where a row's data stays inside the UAE: our own cell, the person's device, or a UAE government service. */
+const STAYS_IN_THE_UAE: ReadonlySet<ProcessorWhere> = new Set<ProcessorWhere>([
+  "cell",
+  "device",
+  "uae",
+]);
+
+/**
+ * The Data residency page's "What leaves the UAE" list, as facts (never copy): one row per processor that works
+ * outside the UAE (not in our own cell, not on the person's device, not a UAE government service), projected from
+ * the catalogue so the page can never name a processor the registry does not hold, or leave one out. A row whose
+ * `where` is "unconfirmed" has `placeConfirmed: false` and the place "Location being confirmed": the page must say
+ * so, never a country. The prose (title, body) stays with the content team; this is the data each row is drawn from.
+ */
+export interface ResidencyRow {
+  readonly key: string;
+  readonly name: string;
+  readonly category: ProcessorCategory;
+  readonly purpose: string;
+  readonly where: Exclude<ProcessorWhere, "cell" | "device" | "uae">;
+  /** "United States", "European Union (eu-north-1)", "Location being confirmed", ... */
+  readonly place: string;
+  /** The region is a confirmed fact (false: "being confirmed", the page names no country). */
+  readonly placeConfirmed: boolean;
+  /** What it receives; [] = no personal data by rule; null = not traced yet. */
+  readonly personalData: readonly string[] | null;
+  readonly group: ProcessorGroup;
+  readonly status: ProcessorStatus;
+  readonly turnedOnBy: ProcessorTurnedOnBy;
+  readonly note: string;
+}
+
+/** The page's words for where a row that leaves the UAE works. */
+const RESIDENCY_PLACE: Readonly<Record<ResidencyRow["where"], string>> = {
+  us: "United States",
+  eu: "European Union",
+  saudi: "Saudi Arabia",
+  global: "Wherever the service runs (a global network)",
+  academy: "Wherever the academy points it",
+  unconfirmed: "Location being confirmed",
+};
+
+const RESIDENCY_GROUP_ORDER: Readonly<Record<ProcessorGroup, number>> = {
+  in_use: 0,
+  behind_consent: 1,
+  available_off: 2,
+};
+
+/** The Data residency list: what leaves the UAE (in use, behind consent, available but off; then category, name). */
+export function residencyList(catalogue: readonly ProcessorEntry[] = PROCESSOR_CATALOGUE): {
+  readonly asOf: string;
+  readonly leaves: readonly ResidencyRow[];
+  /** Names that stay in the UAE (our own cell, the device, a UAE government service): "everything else stays". */
+  readonly stays: readonly string[];
+} {
+  const leaves: ResidencyRow[] = [];
+  const stays: string[] = [];
+  for (const p of catalogue) {
+    if (STAYS_IN_THE_UAE.has(p.where)) {
+      stays.push(p.name);
+      continue;
+    }
+    const where = p.where as ResidencyRow["where"];
+    const named = where === "us" || where === "eu" || where === "saudi";
+    leaves.push({
+      key: p.key,
+      name: p.name,
+      category: p.category,
+      purpose: p.purpose,
+      where,
+      place:
+        named && p.location && p.location !== p.where
+          ? `${RESIDENCY_PLACE[where]} (${p.location})`
+          : RESIDENCY_PLACE[where],
+      placeConfirmed: where !== "unconfirmed",
+      personalData: p.personalData,
+      group: processorGroup(p),
+      status: p.status,
+      turnedOnBy: p.turnedOnBy,
+      note: p.note,
+    });
+  }
+  const cmp = (a: string, b: string) => (a < b ? -1 : a > b ? 1 : 0);
+  leaves.sort(
+    (a, b) =>
+      RESIDENCY_GROUP_ORDER[a.group] - RESIDENCY_GROUP_ORDER[b.group] ||
+      cmp(a.category, b.category) ||
+      cmp(a.name, b.name),
+  );
+  return { asOf: PROCESSOR_CATALOGUE_AS_OF, leaves, stays: stays.sort(cmp) };
 }
 
 /** One row by key; undefined for a key the catalogue does not hold. */

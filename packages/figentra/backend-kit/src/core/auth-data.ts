@@ -100,6 +100,11 @@ export interface AuthData<Authority = never> {
    */
   apiKeyAccess?: "read" | "write";
   /**
+   * Present only for an academy API key: the key's public id (`apk_…`), so a served request can be
+   * counted against its key (the developer request log, ACA-949). Set only by the authHandler.
+   */
+  apiKeyId?: string;
+  /**
    * True only when the user is on the support operator roster (services/platform/support, spec 046).
    * Never derived from a tenant role or grant. Absent = false.
    */
@@ -127,6 +132,13 @@ export interface AuthData<Authority = never> {
    * the server built itself).
    */
   operatorSession?: OperatorSessionInfo | null;
+  /**
+   * The person locked this session (the console's or Ops's lock screen, by hand or after idle) and
+   * has not proved a second factor since (identity/session-lock.ts). Every endpoint but the
+   * `lock-open` ones refuses it with `session_locked` (lib/principal-guard.ts). Set only by the
+   * authHandler; absent = not locked.
+   */
+  sessionLocked?: boolean;
   /**
    * Present only on an AuthData issued to a system job by `identity.memberAuthData` (plan
    * 2026-11-11 C10: the scheduled AI workflows): the allow-listed purpose it was issued for

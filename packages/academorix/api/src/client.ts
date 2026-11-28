@@ -145,6 +145,22 @@ export interface RosterEntry {
   attendanceRate: number | null;
 }
 
+/** A session's picture (ACA-706): its checked, EXIF-free copy, signed for this read (minutes). */
+export interface EventPicture {
+  /** fil_… */
+  fileId: string;
+  /** null while the picture is being checked or its shown copy isn't made yet. */
+  url: string | null;
+  expiresAt: string | null;
+}
+
+/** The picture of the venue a session is held at (ACA-706), signed the same way. */
+export interface VenuePicture extends EventPicture {
+  /** res_… of the venue. */
+  resourceId: string;
+  venueName: string;
+}
+
 export interface EventDetail extends EventSummary {
   coaches: readonly (Staff & { role: CoachRole })[];
   /** Full invitation list — present for coaches; for families only their own children. */
@@ -154,6 +170,10 @@ export interface EventDetail extends EventSummary {
   attendance: AttendanceSheet | null;
   canManage: boolean;
   lastChasedAt: string | null;
+  /** The session's picture (ACA-706), for everyone who may see the session; absent or null = none. */
+  picture?: EventPicture | null;
+  /** The session's venue's picture (ACA-706), shown when the session has none of its own. */
+  venuePicture?: VenuePicture | null;
 }
 
 export interface TeamSummary {
@@ -344,11 +364,23 @@ export interface CoreApi {
    */
   confirmSecondFactor(input: Idempotent & { code: string }): Promise<{ confirmedAt: string }>;
   /**
+   * Email a 6-digit code to the member's own address for `confirmSecondFactor` to accept (10
+   * minutes, single use): "Take offline" and "Back to the classic site" offer it beside a passkey.
+   * Refused for an operator. Answers the address with its middle hidden.
+   */
+  requestSecondFactorCode(input: Idempotent): Promise<{
+    sentTo: string;
+    expiresInMinutes: number;
+    resendAfterSeconds: number;
+  }>;
+  /**
    * Lock this session's operator authority now (the Ops app's idle timer, or "Lock"): every
    * operator route refuses it until a second factor is proved again. The account's member use is
    * untouched; for a non-operator it changes nothing.
    */
-  lockOperatorSession(input: Idempotent): Promise<{ locked: boolean }>;
+  lockOperatorSession(
+    input: Idempotent & { reason?: "manual" | "idle" },
+  ): Promise<{ locked: boolean }>;
   /** Profile completion (spec 057 V.35): the caller's own preferred name; null clears it. */
   saveMyProfile(
     input: Idempotent & { preferredName: string | null },

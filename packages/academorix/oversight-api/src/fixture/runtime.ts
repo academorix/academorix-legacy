@@ -27,6 +27,7 @@ const PERSONAL_CALLS: ReadonlySet<string> = new Set([
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import type { DeviceProofKind } from "../contracts/visit-mode";
+import type { DeviceAuditEvent } from "../contracts/field";
 import { adminOf, freshAdminState, recordAudit, type AdminState } from "./admin-state";
 import {
   authStateOf,
@@ -47,6 +48,7 @@ import type { StoredAcademyNote } from "./academy-notes";
 import type { StoredCaseStep, StoredOpenedCase } from "./cases-data";
 import type { StoredEvidenceDecision, StoredEvidenceOpening } from "./evidence-data";
 import type { StoredCorrectiveEvent, StoredFieldVisit } from "./field-data";
+import type { StoredPushDevice } from "./mobile";
 import type { StoredQuickNote } from "./quicknote-data";
 import { freshSpineState, type SpineState } from "./spine-data";
 import type { StoredInspection } from "./inspections-data";
@@ -193,6 +195,8 @@ export interface FixtureState {
   quickNotes: Record<string, StoredQuickNote[]>;
   /** A day's route sent to an inspector's phone, by `<official id>:<date>`: when. */
   routesSent: Record<string, string>;
+  /** Audit events devices reported (ACA-862), by the device's `clientEventId`: the event and its line. */
+  deviceEvents?: Record<string, DeviceAuditEvent & { auditId: string }>;
   /** Decisions on corrective actions made in the demo, by action id, oldest first. */
   correctiveEvents: Record<string, StoredCorrectiveEvent[]>;
   /** Changes of a standard saved into the draft of the next pack version, by standard key. */
@@ -234,6 +238,8 @@ export interface FixtureState {
    * inbox, handshakes, incidents, mystery visits, reviews and the rules for visits (`fixture/spine-data.ts`).
    */
   spine: SpineState;
+  /** Push devices registered from the phone app, by device id (the token only as its hash). */
+  pushDevices: Record<string, StoredPushDevice>;
 }
 
 const freshState = (authorityId?: string): FixtureState => ({
@@ -294,6 +300,7 @@ const freshState = (authorityId?: string): FixtureState => ({
   files: freshFilesState(),
   ops: freshOpsState(),
   spine: freshSpineState(),
+  pushDevices: {},
 });
 
 /** The signed-in official and the world as their authority sees it. */

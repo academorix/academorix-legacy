@@ -32,17 +32,19 @@ import {
   codeComplete,
   codeFailure,
   methodPlan,
+  passkeyCancelled,
   type Chosen,
   type Step,
 } from "@/components/auth/sign-in/model";
 import { PasskeyOffer, passkeyOfferDue } from "@/components/auth/sign-in/passkey-offer";
+import { notify } from "@/components/platform/notify";
 import type { CodeStatus } from "@/components/platform";
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { isDesktop } from "@/lib/desktop-env";
 import { academyThemeInput } from "@/lib/academy-theme";
 import { useAuthAcademy } from "@/lib/auth-branding";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
-import { holdsConsoleSession } from "@/lib/session-status";
+import { holdsConsoleSession, takeSignedOutNote } from "@/lib/session-status";
 import { useTheme } from "@/lib/theme";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -97,6 +99,7 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  * (`components/auth/desktop-browser-sign-in.tsx`).
  */
 export default function SignInPage() {
+  useSignedOutToast();
   if (isDesktop())
     return (
       <Suspense fallback={null}>
@@ -104,6 +107,18 @@ export default function SignInPage() {
       </Suspense>
     );
   return <WebSignInPage />;
+}
+
+/** After "Sign out": one "Signed out" toast on arrival (ui.md 5g.8), never a page of its own. */
+function useSignedOutToast() {
+  const { t } = useI18n();
+  const taken = useRef(false);
+  useEffect(() => {
+    // Once per arrival: the note is taken on the first run only.
+    if (taken.current) return;
+    taken.current = true;
+    if (takeSignedOutNote()) notify.success(t("auth.signedOut.toast"));
+  }, [t]);
 }
 
 type StepScreen = "email" | "workspace" | "method" | "magic_sent" | "two_factor" | "backup_code";
@@ -167,6 +182,8 @@ function WebSignInPage() {
   );
   // The provider knew the person but no account matches: with sign-up closed that means an invitation.
   const [noAccount, setNoAccount] = useState(returned === "signup_disabled");
+  /** One neutral line on the email step (a passkey that was not used), never red (ui.md 5g.8). */
+  const [notice, setNotice] = useState<string | null>(null);
   /** First name of an account with no console role: known only after it signed in, never before. */
   const [appOnly, setAppOnly] = useState<string | null>(null);
   /** Social providers the server has configured (from the lookup). */
@@ -215,10 +232,10 @@ function WebSignInPage() {
     else void navigate(next, { replace: true });
   }, [status, step.kind, next, navigate]);
 
-  // Spec 044, 10.2: an error moves focus to the field it is about.
+  // Spec 044, 10.2: an error moves focus to the field it is about; so does the passkey's neutral line.
   useEffect(() => {
-    if (error && step.kind === "identify") emailRef.current?.focus();
-  }, [error, step.kind]);
+    if ((error || notice) && step.kind === "identify") emailRef.current?.focus();
+  }, [error, notice, step.kind]);
 
   const backTo = (to: Step<Workspace>) => {
     setError(null);
@@ -231,6 +248,7 @@ function WebSignInPage() {
   async function identify(address: string) {
     setBusy("identify");
     setError(null);
+    setNotice(null);
     setAppOnly(null);
     try {
       const result = await lookupWorkspaces(address);
@@ -331,6 +349,7 @@ function WebSignInPage() {
   async function complete(method: "password" | "passkey", target: Chosen<Workspace>) {
     setBusy(method);
     setError(null);
+    setNotice(null);
     setAppOnly(null);
     const input: ConsoleSignIn =
       method === "password"
@@ -347,11 +366,14 @@ function WebSignInPage() {
         setStep({ kind: "two-factor", factor: "totp", ...target });
         step$("two_factor", "totp", "shown");
       } else if (r.reason === "passkey") {
-        // Spec 044, 4.3: back on the method step, with the browser's reason.
+        // Spec 044, 4.3: a real failure says why in plain words (no error name, ui.md 5g.8).
         setError(t(`auth.passkey.error.${r.errorName}`));
       } else if (r.reason === "cancelled") {
-        // Spec 044, 4.3: a closed passkey prompt falls back to the method step.
-        setError(t("auth.signIn.error.passkeyCancelled"));
+        // A closed passkey prompt is not an error (ui.md 5g.8): back to the email field with one
+        // neutral line; the address typed so far stays.
+        const back = passkeyCancelled();
+        setStep({ kind: back.step });
+        setNotice(t(back.notice));
       } else if (r.reason === "network") setError(t("auth.error.network"));
       else if (r.reason === "no_console") {
         // After a successful sign-in only. A passkey from the email step has no method step.
@@ -767,9 +789,11 @@ function WebSignInPage() {
       showGoogle={providers.includes("google")}
       signupClosed={signupClosed}
       uaePassUpgrade={uaePassUpgrade}
+      notice={notice}
       onEmail={(v) => {
         setEmail(v);
         setError(null);
+        setNotice(null);
       }}
       onFind={() => setStep({ kind: "find" })}
       onPasskey={() => void complete("passkey", anonymous)}

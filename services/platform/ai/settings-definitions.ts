@@ -32,6 +32,17 @@ export const capToSetting = (cap: number | null): number => (cap === null ? -1 :
 /** The endpoint that alone writes the switch and the accepted notice (it checks the notice). */
 const WRITTEN_BY = "PUT /ai/settings";
 
+/**
+ * Match video AI outside the US (CTO decision 26 Nov 2026 on ACA-1422, from the owner's 17 Nov
+ * exception): "Ask about this match" and video summaries for an academy whose data region is not
+ * the US. An academy setting, off by default; an owner or admin turns it on in Settings → AI after
+ * reading the words (`setting.ai.video.ask.outsideUs.description`), and PUT /ai/settings alone
+ * writes it, together with the words version accepted (settings-read.ts
+ * `VIDEO_OUTSIDE_US_WORDING_VERSION`). Per-child guardian consent still applies to every child.
+ */
+export const VIDEO_OUTSIDE_US_KEY = "ai.video.ask.outsideUs";
+export const VIDEO_WORDING_KEY = "ai.video.ask.outsideUs.wordingAccepted";
+
 export default defineSettings("ai", {
   "ai.enabled": {
     type: "boolean",
@@ -106,6 +117,47 @@ export default defineSettings("ai", {
     ui: { customPage: "ai", min: -1, max: 1_000_000 },
     surfaces: ["console"],
   },
+  [VIDEO_OUTSIDE_US_KEY]: {
+    type: "boolean",
+    default: false,
+    scopes: ["tenant"],
+    permission: EDIT,
+    // Turning it on needs the words accepted, which only PUT /ai/settings checks (ACA-1422).
+    writtenBy: WRITTEN_BY,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.video.ask.outsideUs",
+      description: "setting.ai.video.ask.outsideUs.description",
+    },
+    keywords: ["ai", "video", "match", "region", "consent"],
+    page: "ai",
+    group: "engine",
+    order: 5,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
+  /**
+   * The version of the words an admin accepted when turning match video AI outside the US on.
+   * The switch works only while it equals the current version, so new words need a new acceptance.
+   */
+  [VIDEO_WORDING_KEY]: {
+    type: "string",
+    default: "",
+    scopes: ["tenant"],
+    permission: EDIT,
+    writtenBy: WRITTEN_BY,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.ai.video.ask.outsideUs.wordingAccepted",
+      description: "setting.ai.video.ask.outsideUs.wordingAccepted.description",
+    },
+    keywords: ["ai", "video", "consent"],
+    page: "ai",
+    group: "engine",
+    order: 6,
+    ui: { customPage: "ai" },
+    surfaces: ["console"],
+  },
   [MEMBER_CAP_KEY]: {
     type: "integer",
     default: DEFAULT_AI_MEMBER_CAP,
@@ -122,6 +174,29 @@ export default defineSettings("ai", {
     group: "credits",
     order: 4,
     ui: { control: "number", min: 0, max: MAX_AI_MEMBER_CAP, unit: "setting.unit.credits" },
+    surfaces: ["console"],
+  },
+  /*
+   * The academy's own AI key (AI-D11, ACA-1390; academy-keys.ts): a `secret` key per provider,
+   * sealed under the academy data key by settings, written by Settings → AI (`PUT
+   * /ai/academy-key`, its custom page) and readable in plaintext by this module only. The value
+   * is the provider's API key. Calls on it are billed by the academy's provider account.
+   */
+  "ai.academyKey.anthropic": {
+    type: "string",
+    default: null,
+    scopes: ["tenant"],
+    permission: EDIT,
+    sensitivity: "secret",
+    i18n: {
+      label: "setting.ai.academyKey.anthropic",
+      description: "setting.ai.academyKey.description",
+    },
+    keywords: ["ai", "api key", "claude", "provider", "own key"],
+    page: "ai",
+    group: "engine",
+    order: 5,
+    ui: { customPage: "ai" },
     surfaces: ["console"],
   },
 });

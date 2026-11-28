@@ -1,6 +1,5 @@
 import {
   type CLEARANCE_KINDS,
-  clearanceExpired,
   defaultExpiry,
   eligibilityClearance,
   immunisationsDue,
@@ -53,7 +52,9 @@ import {
   type InjuryEntryEntity,
 } from "./entities";
 import { markCardPrompt } from "./card-prompt";
+import { clearanceStandings } from "./clearance-standing";
 import { medicalAccessed, medicalStatusChanged } from "./events";
+import { legalGate } from "./legal-gate";
 import { getOrm } from "./orm";
 import { readReason } from "./read-reason";
 import {
@@ -433,6 +434,43 @@ async function auditRead(
     });
 }
 
+/**
+ * F-10: a list that carries clinical columns (the roster's allergy / immunisation columns, a
+ * diagnosis in the status words) is a read of each athlete's record, not of "the roster": one
+ * `record.viewed` per athlete on the chain, and each child's family access log. Medical staff are
+ * the only clinical readers; a reader who is the child's guardian (or the athlete) is not logged
+ * to their own family, as with the card.
+ */
+async function auditListRead(a: Caller, athletes: CareAthlete[], what: string): Promise<void> {
+  const reason = `Medical staff (${what})`;
+  const role = a.grants.find((g) => g.role)?.role ?? "staff";
+  const occurredAt = new Date().toISOString();
+  for (let i = 0; i < athletes.length; i += 50)
+    await Promise.all(
+      athletes.slice(i, i + 50).map(async (x) => {
+        await recordAudit(a, a.tenantID, {
+          action: "record.viewed",
+          scopePath: x.scopePath,
+          target: { type: "medical_profile", id: x.id, label: x.firstName, athleteId: x.id },
+          reason,
+        });
+        if (x.guardianUserIds.includes(a.userID) || x.athleteUserId === a.userID) return;
+        await medicalAccessed.publish({
+          version: 1,
+          dedupeKey: newPublicId("event"),
+          tenantId: a.tenantID,
+          athleteId: x.id,
+          actorUserId: a.userID,
+          actorName: a.displayName,
+          actorRole: role,
+          reason,
+          eventId: null,
+          occurredAt,
+        });
+      }),
+    );
+}
+
 /** D6: how much of the card an answer holds (the client says "held back", never "none recorded"). */
 const shownScope = (d: MedicalProfileDecision): "full" | "emergency" | "none" =>
   d.scope === "full" || d.scope === "emergency"
@@ -660,12 +698,14 @@ async function profileView(
   x: CareAthlete,
   access: MedicalProfileDecision,
 ): Promise<MedicalProfileViewWire> {
+  // Legal v2.2 T02 / L04: while the clinical gate is closed nothing clinical is read back.
+  const clinical = access.clinical && (await legalGate("legal.gates.clinicalNotes"));
   return withTenant(await getOrm(), a, async (em) => {
     const rec = (await load(em, [x.id])).get(x.id)!;
     let profile: MedicalProfile | null = null;
     if (access.scope === "full" || access.scope === "emergency") {
       const p = await em.findOne(ProfileRow, { athleteId: x.id as never });
-      const notes = access.clinical
+      const notes = clinical
         ? await withClinical(em, () => em.findOne(ClinicalRow, { athleteId: x.id as never }))
         : null;
       profile = profileForScope(
@@ -677,7 +717,7 @@ async function profileView(
           version: p?.version ?? 0,
           cardVersion: rec.card?.version ?? 0,
         },
-        access,
+        { ...access, clinical },
       );
     }
     const showHistory = access.scope === "full" || access.scope === "status";
@@ -689,15 +729,16 @@ async function profileView(
           { orderBy: { enteredOn: "asc", recordedAt: "asc" } },
         )
       : [];
-    const injuryEntries = injuryTimeline(entryRows.map(toEntry), access.clinical);
+    const injuryEntries = injuryTimeline(entryRows.map(toEntry), clinical);
     const labels = new Map(rec.injuries.map((i) => [i.id as string, i.label]));
     const names = new Map(rec.clearanceRows.map((c) => [c.id as string, c.issuedByName]));
     const day = today();
     const s = statusOf(rec, day);
+    const standing = clearanceStandings(rec.clearances, day);
     return {
       athleteId: x.id,
       athleteName: nameOf(x),
-      access: { ...accessWire(access), scope: access.scope, clinical: access.clinical },
+      access: { ...accessWire(access), scope: access.scope, clinical },
       cardScope: profile ? shownScope(access) : "none",
       profile: profile
         ? {
@@ -720,14 +761,15 @@ async function profileView(
             reference: access.scope === "full" ? c.reference : null,
             issuedByName: names.get(c.id) ?? "",
             injuryLabel: c.injuryId ? (labels.get(c.injuryId) ?? null) : null,
-            expired: clearanceExpired(c, day),
+            ...standing.get(c.id)!,
           }))
         : [],
       injuries: showHistory ? rec.injuries.map((i) => ({ ...i })) : [],
       injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
-      clearanceExpiresOn: s.expiresOn,
+      // Only for viewers who also get the clearance history (an emergency-scope viewer gets neither).
+      clearanceExpiresOn: showHistory ? s.expiresOn : null,
     };
   });
 }
@@ -799,6 +841,11 @@ export const updateMedicalProfile = api(
           "medical_keep_clinical_notes_under_10_000",
           "Keep clinical notes under 10,000 characters",
         );
+      // Legal v2.2 T02 / L04: while the clinical gate is closed the save leaves the stored notes as
+      // they are (the form was given none to show); new notes are refused before anything is written.
+      const clinicalOpen = await legalGate("legal.gates.clinicalNotes");
+      if (!clinicalOpen && req.clinicalNotes.trim() !== "")
+        await legalGate.require("legal.gates.clinicalNotes");
       await idempotent(
         idempotencyStore,
         {
@@ -838,24 +885,26 @@ export const updateMedicalProfile = api(
                 tenantId: a.tenantID as never,
                 ...next,
               });
-            await withClinical(em, async () => {
-              const n = await em.findOne(ClinicalRow, { athleteId: x.id as never });
-              if (n)
-                Object.assign(n, {
-                  notes: req.clinicalNotes,
-                  updatedAt: new Date(),
-                  updatedBy: a.userID,
-                });
-              else
-                em.create(ClinicalRow, {
-                  athleteId: x.id as never,
-                  tenantId: a.tenantID as never,
-                  notes: req.clinicalNotes,
-                  updatedAt: new Date(),
-                  updatedBy: a.userID as never,
-                });
-              await em.flush();
-            });
+            if (clinicalOpen)
+              await withClinical(em, async () => {
+                const n = await em.findOne(ClinicalRow, { athleteId: x.id as never });
+                if (n)
+                  Object.assign(n, {
+                    notes: req.clinicalNotes,
+                    updatedAt: new Date(),
+                    updatedBy: a.userID,
+                  });
+                else
+                  em.create(ClinicalRow, {
+                    athleteId: x.id as never,
+                    tenantId: a.tenantID as never,
+                    notes: req.clinicalNotes,
+                    updatedAt: new Date(),
+                    updatedBy: a.userID as never,
+                  });
+                await em.flush();
+              });
+            else await em.flush();
           });
           // Values never enter the chain: counts and the fact of a change only.
           await recordAudit(a, a.tenantID, {
@@ -865,7 +914,9 @@ export const updateMedicalProfile = api(
             changes: [
               { field: "immunisations", after: req.immunisations.length, class: "special" },
               { field: "emergencyPlan", after: !!req.emergencyPlan, class: "special" },
-              { field: "clinicalNotes", after: "updated", class: "special" },
+              ...(clinicalOpen
+                ? [{ field: "clinicalNotes", after: "updated", class: "special" }]
+                : []),
               ...(card ? [{ field: "card", after: "updated", class: "special" }] : []),
             ],
             idempotencyKey: req.idempotencyKey,
@@ -1067,6 +1118,8 @@ export const addInjuryEntry = api(
       const perm = clinical ? "medical.profile.edit" : "medical.clearance.manage";
       if (!can(a, perm, x.scopePath))
         throw coded.permissionDenied("medical_missing_permission", `missing permission ${perm}`);
+      // Legal v2.2 T02 / L04: no new clinical entry (diagnosis, treatment, scan) while the gate is closed.
+      if (clinical) await legalGate.require("legal.gates.clinicalNotes");
       await idempotent(
         idempotencyStore,
         {
@@ -1189,17 +1242,8 @@ export const medicalRoster = api(
           })
           .sort((x, y) => x.name.localeCompare(y.name));
       });
-      if (clinical)
-        await recordAudit(a, a.tenantID, {
-          action: "record.viewed",
-          scopePath: a.grantedPaths[0] ?? "",
-          target: {
-            type: "medical_profile",
-            id: "roster",
-            label: "Medical roster (clinical columns)",
-          },
-          reason: "Medical roster",
-        });
+      // F-10: the clinical columns are a read of every listed athlete's record.
+      if (clinical) await auditListRead(a, athletes, "medical roster");
       return {
         rows,
         counts: {
@@ -1237,25 +1281,34 @@ export const teamMedicalStatus = api(
       )
         throw coded.notFound("medical_team_not_found", "team not found");
       const clinical = can(a, "medical.profile.read", null);
-      return withTenant(await getOrm(), a, async (em) => {
+      const statuses = await withTenant(await getOrm(), a, async (em) => {
         const recs = await load(
           em,
           ctx.athletes.map((x) => x.id),
         );
-        return {
-          athletes: ctx.athletes
-            .map((x) => {
-              const s = statusOf(recs.get(x.id)!);
-              return {
-                athleteId: x.id,
-                name: nameOf(x),
-                status: listStatus(s.status, clinical),
-                clearance: s.clearance,
-              };
-            })
-            .sort((x, y) => x.name.localeCompare(y.name)),
-        };
+        return new Map(ctx.athletes.map((x) => [x.id, statusOf(recs.get(x.id)!)]));
       });
+      // F-10: a clinical reader sees the injury's diagnosis in the status words: that is a read
+      // of the injured athlete's record (the others carry status words only).
+      if (clinical)
+        await auditListRead(
+          a,
+          ctx.athletes.filter((x) => statuses.get(x.id)!.status.status === "injured"),
+          "team medical status",
+        );
+      return {
+        athletes: ctx.athletes
+          .map((x) => {
+            const s = statuses.get(x.id)!;
+            return {
+              athleteId: x.id,
+              name: nameOf(x),
+              status: listStatus(s.status, clinical),
+              clearance: s.clearance,
+            };
+          })
+          .sort((x, y) => x.name.localeCompare(y.name)),
+      };
     }),
 );
 

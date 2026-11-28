@@ -5,6 +5,8 @@ import log from "encore.dev/log";
 import { addOnEndsOnPlanChange, type AddOnEnd } from "./add-on-downgrade-rule";
 import { endAddOn, runningAddOns } from "./add-ons";
 import { getOrm } from "./orm";
+import { planAppTable } from "./plan-app-table";
+import { kindOnFrom } from "./plan-app-table-rule";
 
 /*
  * Apply the downgrade rule (add-on-downgrade-rule.ts) after the academy's plan changed: schedule the
@@ -27,6 +29,7 @@ export async function endAddOnsOffPlan(
       plan,
       now,
       periodEnd,
+      kindOn: kindOnFrom(await planAppTable(now)),
       held: [...running].map(([id, r]) => ({
         id,
         source: r.source,

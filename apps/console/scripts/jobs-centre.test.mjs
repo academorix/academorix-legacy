@@ -54,7 +54,7 @@ test("running jobs first (newest started first), then the last day's finished on
   assert.equal(runningCount(undefined), 0);
 });
 
-test("actions follow what the server says: file, page, and retry only when retryable", () => {
+test("actions follow what the server says: file, page, retry and discard only when retryable", () => {
   assert.deepEqual(jobActions(job()), []);
   assert.deepEqual(jobActions(job({ status: "done", kind: "export", fileId: "fil_1" })), [
     "download",
@@ -62,9 +62,10 @@ test("actions follow what the server says: file, page, and retry only when retry
   assert.deepEqual(jobActions(job({ status: "done", link: "/people/athletes" })), ["open"]);
   assert.deepEqual(
     jobActions(job({ status: "failed", link: "/people/athletes", retryable: true })),
-    ["open", "retry"],
+    ["open", "retry", "discard"],
   );
-  // Not retryable (ran in a request, input gone, out of attempts): no "Try again".
+  // Not retryable (ran in a request, input gone or discarded, out of attempts): no "Try again"
+  // and nothing kept to discard.
   assert.deepEqual(jobActions(job({ status: "failed", retryable: false })), []);
   // A running job's file is not offered before it is done.
   assert.deepEqual(jobActions(job({ fileId: "fil_1" })), []);
@@ -106,9 +107,12 @@ test("every jobs centre word is in en, ar and ru, with the same placeholders", (
   const keys = Object.keys(en).filter(
     (k) =>
       k.startsWith("console.jobs.") ||
-      ["job_already_running", "job_scope_locked", "notifications_job_not_retryable"].some(
-        (c) => k === `error.code.${c}`,
-      ),
+      [
+        "job_already_running",
+        "job_scope_locked",
+        "notifications_job_not_retryable",
+        "notifications_job_not_discardable",
+      ].some((c) => k === `error.code.${c}`),
   );
   assert.ok(keys.length >= 30, `found ${keys.length}`);
   const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
@@ -136,7 +140,10 @@ test("the shell reaches the centre: the bell mounts it, ⌘K and a job refusal o
 });
 
 test("an import run in the background opens its job in the centre (V2 item 3)", () => {
-  const drawer = read("../src/components/platform/import-drawer.tsx");
+  // The drawer and its last step (the shared sheet-editor queued step, R1-47).
+  const drawer =
+    read("../src/components/platform/import-drawer.tsx") +
+    read("../src/components/platform/sheet-editor/import/queued-step.tsx");
   // The queued toast, the last step and a failed job that can carry on all open the centre.
   assert.match(drawer, /openJobs\(r\.jobId\)/);
   assert.match(drawer, /openJobs\(jobId\)/);

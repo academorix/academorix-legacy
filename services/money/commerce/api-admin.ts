@@ -114,6 +114,7 @@ import {
   today,
   type Caller,
 } from "./shared";
+import { requireOrderScope } from "./order-scope";
 import { reachesRefunds, requireRefundScope, visibleRefunds } from "./refund-scope";
 import { eligibilityIn, type EligibilityWire } from "./pricing/price-book";
 import {
@@ -1089,6 +1090,8 @@ export const advanceReturns = api(
               );
             const o = await tx.em.findOne(OrderRow, { id: r.orderId as never });
             if (req.to === "refunded") {
+              // The refund is created and processed at once: check it at the order's own scope (F-03).
+              if (o) requireOrderScope(a, o, "returns.manage");
               const line = o?.lines.find((l) => l.id === r.lineId);
               if (!o || !line)
                 throw coded.failedPrecondition(
@@ -1714,6 +1717,9 @@ async function caseOutcome(tx: Tx, c: CaseE, outcome: CaseOutcomeWire) {
         "commerce_refund_outcome_needs_case_s",
         "A refund outcome needs the case's order",
       );
+    const order = await tx.em.findOne(OrderRow, { id: c.orderId as never });
+    // The refund is created at once: check it at the order's own scope (F-03).
+    if (order) requireOrderScope(tx.actor.auth!, order, "cases.manage");
     const s = await loadSettings(tx.em);
     await createRefund(tx, s, {
       orderId: c.orderId,

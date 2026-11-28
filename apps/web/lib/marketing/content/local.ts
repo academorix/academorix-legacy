@@ -2,20 +2,23 @@
  * LOCAL SNAPSHOT — not the source of the landing's content.
  *
  * Sanity (project 8h1qe8ww, dataset production) is where every word of the landing is
- * authored. This snapshot exists for two jobs only:
+ * authored, except the legal pages. This snapshot exists for three jobs only:
  *
  * 1. the loader (`./index.ts`) serves it only when Sanity is switched off (`SANITY_DISABLED=1`:
- *    tests and offline builds). A deployed site never falls back to it;
- * 2. `apps/studio/scripts/seed.ts` turns it into `seed/landing.ndjson` for a first import.
+ *    tests and offline builds). A deployed site never falls back to it, except:
+ * 2. the legal documents and the /legal index are ALWAYS served from here, on every deployment and
+ *    in every language (`./legal-pin.ts`): legal text is versioned in the repo (`docs/legal/v1.0`),
+ *    so editing `legal` text in the Studio changes nothing on the site;
+ * 3. `apps/studio/scripts/seed.ts` turns it into `seed/landing.ndjson` for a first import.
  *
  * Nothing outside `lib/marketing/content/` may import it (or `./docs/*`): components get content
  * through `getPage` / `getAll` / `getNavigation` / `getSiteSettings` only. `scripts/content-boundary.test.mjs`
- * enforces that. Editing text here does NOT change the live site — edit it in the Studio.
+ * enforces that. Editing text here does NOT change the live site — edit it in the Studio — except
+ * the legal pages, which change only here (through a new `docs/legal/vX`).
  */
 import { LEGAL } from "./docs/legal";
 import { CORE_PAGES, SOLUTIONS_INDEX } from "./docs/pages";
 import { RESOURCES } from "./docs/resources";
-import { SAFETY_PAGES } from "./docs/safety";
 import { SITE_SETTINGS } from "./docs/site";
 import { LAND_DOCS } from "./docs/land";
 import { SPORT_DOCS } from "./docs/sports";
@@ -38,7 +41,7 @@ function withLand<K extends DocType>(type: K, base: readonly DocTypeMap[K][]): D
 }
 
 export const LOCAL_DOCS: { [K in DocType]: readonly DocTypeMap[K][] } = {
-  page: withLand("page", [...CORE_PAGES, ...SAFETY_PAGES, SOLUTIONS_INDEX]),
+  page: withLand("page", [...CORE_PAGES, SOLUTIONS_INDEX]),
   sport: withLand("sport", SPORT_DOCS),
   // every earlier role and organisation document was replaced by `docs/land/roles.ts`
   solution: withLand("solution", []),

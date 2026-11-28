@@ -50,6 +50,30 @@ For every page and drawer in the domain:
 | Studio | home, board editor (canvas, toolbar, inspector, roster, timeline, comments, live), plan / set / lineup builders, drill library, event map, Studio AI, share menu: every load error offers a retry and every empty list is an EmptyState with a why line; the plan builder's drop zone and Studio AI's "nothing to change" answer stay inline hints — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 | Auth and onboarding | sign-in, sign-up (account, academy, verify steps), forgot / reset password, auth status, /me/security, the academy and personal journeys, wizard frame, onboarding checklist: same checks, no violations found — guarded by `apps/console/scripts/domain-states.test.mjs` | pending (needs the app running) | states done; polish passes 1-7 done (screenshots pending) |
 
+## Pass 8 (ACA-312, 27 Nov): motion from script, drawer states, self-opening dialogs
+
+The five open items from the 26 Nov reopen, checked against the baseline above and `ui.md`. One
+note per domain; "no change" means the pass found nothing to fix there.
+
+| Item | Result |
+| --- | --- |
+| 1. Motion and reduced motion (drawers, toasts, hover / press) | CSS motion was already flattened by the global rule. Motion started from **script** was not: two smooth scrolls ignored the person's choice. New `src/lib/reduced-motion.ts` (`prefersReducedMotion`, `scrollBehavior`) and a guard, `apps/console/scripts/motion-js.test.mjs`: any file that scrolls smoothly, calls `el.animate([…])` or uses `motion/react` must read the choice. The other 15 such files already did. |
+| 2. Keyboard focus order and visible rings | No change: no positive `tabindex`, the `:where(…):focus-visible` ring and the field / drawer ring rules stand (`polish-baseline.test.mjs`). Self-opening dialogs no longer open over a drawer and take its focus (ACA-2188, below). |
+| 3. Tabular numerals in tables and money cells | No change: table cells and `dd` use tabular figures from the theme; the money cells sampled outside tables (wallets, money alerts, till, flow summary) already carry `type-data` / `tabular-nums`. |
+| 4. Skeleton, empty and error states on the remaining drawers | Two bulk drawers read lists with no error state: **Assign coach** (staff + teams) and **Set season** (seasons). A failed list left Save off with no reason; both now show `ErrorState` with a retry, and the pickers show their loading state. |
+| 5. RTL mirrored icons | No change: `check-rtl` passes on the console (1391 files). |
+| Typography guard | The corner ratchet had drifted to 4 hand-typed corners over its ceiling of 1 (care message actions and voice recorder, own-key AI card, website share image); `radius-codemod.mjs --write` moved them to `rounded-surface`, so the guard passes again. |
+
+Per domain:
+
+- **Help and guides:** the page help drawer's "jump to the step" scroll jumps under reduced motion.
+- **Records and activity:** the record activity panel's scroll to a focused comment jumps under reduced motion.
+- **Teams, sessions and scheduling:** bulk Set season drawer: loading state and an error with retry.
+- **Teams and staff (bulk):** bulk Assign coach drawer: error with retry for the staff or team list, team picker loading state.
+- **Home and Overview (ACA-2254):** the role picker sizes to its words and wraps with the header actions; the scope line and the fixed-wording safeguarding notices read from the catalogue in every language.
+- **Platform dialogs (ACA-2188):** "What's new", first-visit stories and the welcome tour wait for any open drawer or modal (`components/platform/overlay-open.ts`), not only `aria-modal` ones.
+- **Athletes and families, attendance, development, safety, messaging, money, marketing, reports, settings, Studio, auth:** no change in this pass.
+
 ## Screenshots (owed to the check lane)
 
 This box has no browser, so no before/after pair was captured for any domain. The check lane captures them (light + dark, LTR + RTL, desktop and phone width) into `docs/audits/console-ui-polish/<domain>/`. For Marketing and CRM:

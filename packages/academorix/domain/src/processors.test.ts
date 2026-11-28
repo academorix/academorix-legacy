@@ -8,6 +8,8 @@ import {
   processorEntry,
   processorGroup,
   processorGroups,
+  PROCESSOR_CATALOGUE_AS_OF,
+  residencyList,
 } from "./processors";
 
 /* The processor catalogue is the single source of the Data residency page and /trust. */
@@ -117,5 +119,31 @@ describe("the processor catalogue", () => {
     const unconfirmed = PROCESSOR_CATALOGUE.filter((p) => p.where === "unconfirmed");
     expect(unconfirmed.length).toBeGreaterThan(0);
     for (const p of unconfirmed) expect(p.location, p.key).toBeNull();
+  });
+});
+
+describe("residencyList (the Data residency page's list)", () => {
+  const list = residencyList();
+  const staysWhere = ["cell", "device", "uae"];
+
+  it("lists every processor outside the UAE once, and keeps the rest as 'stays'", () => {
+    expect(list.leaves.length + list.stays.length).toBe(PROCESSOR_CATALOGUE.length);
+    expect(new Set(list.leaves.map((r) => r.key)).size).toBe(list.leaves.length);
+    for (const r of list.leaves) expect(staysWhere).not.toContain(r.where);
+    for (const p of PROCESSOR_CATALOGUE.filter((x) => staysWhere.includes(x.where)))
+      expect(list.stays).toContain(p.name);
+  });
+
+  it("never names a country for a row whose region is unconfirmed", () => {
+    const open = list.leaves.filter((r) => !r.placeConfirmed);
+    expect(open.length).toBe(PROCESSOR_CATALOGUE.filter((p) => p.where === "unconfirmed").length);
+    for (const r of open) expect(r.place).toBe("Location being confirmed");
+  });
+
+  it("puts the in-use rows first, then behind consent, then available but off", () => {
+    const order = { in_use: 0, behind_consent: 1, available_off: 2 } as const;
+    const ranks = list.leaves.map((r) => order[r.group]);
+    expect(ranks).toEqual([...ranks].sort((a, b) => a - b));
+    expect(list.asOf).toBe(PROCESSOR_CATALOGUE_AS_OF);
   });
 });

@@ -1,11 +1,24 @@
 import { withTenant } from "@academorix/db";
 import { beforeAll, describe, expect, it } from "vitest";
-import { iam, identity, tenancy, verification } from "~encore/clients";
+import { iam, identity, settings, tenancy, verification } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { VerificationCaseRow } from "./entities";
 import { getOrm } from "./orm";
+
+/** ACA-704: staff checks are each academy's choice, off by default; these academies turn them on. */
+async function staffChecksOn(tenantID: string, rootPath: string): Promise<void> {
+  await settings.putValue(
+    {
+      idempotencyKey: idem(),
+      scope: "tenant",
+      key: "verification.kyc.childContactStaff",
+      value: true,
+    },
+    { authData: authAs({ tenantID, grants: [grant("owner", rootPath)] }) },
+  );
+}
 
 /*
  * Tenant isolation (service checklist): academy B gets not_found / zero rows for academy A's
@@ -24,6 +37,7 @@ async function coachIn(prefix: string): Promise<AuthData> {
     flags: {},
     scopeConfig: { enabled: ["academy", "team"] },
   });
+  await staffChecksOn(t.tenantId, t.rootPath);
   const u = await identity.createUser({
     email: `${testSlug("ver")}@example.test`,
     name: "Coach Carter",

@@ -1,8 +1,9 @@
 import type { RegistrationId } from "@academorix/domain";
 import { useMutation, useQuery } from "@tanstack/react-query";
 
-import { withIdempotencyKey, type EndpointSpec } from "../endpoint-registry";
-import { putWithProgress, type PutBytes } from "../files";
+import { type EndpointSpec } from "../endpoint-registry";
+import { putWithProgress, UploadAbortedError, type PutBytes } from "../files";
+import { checkMatchVideo, uploadVideoPartsVia, type VideoUploadStatus } from "../video-upload";
 import type { TrialVideoApi, TrialVideoSessionId, TrialVideoSlot } from "../trial-video";
 import type { TrialCandidateId, TrialSlotId } from "../trials";
 import { useApi } from "./api-context";
@@ -108,28 +109,32 @@ export const useUploadTrialVideo = (opts: { put?: PutBytes } = {}) => {
         id: TrialVideoSessionId;
         file: Blob & { name: string; type: string };
         onProgress?: (fraction: number) => void;
+        onStatus?: (status: VideoUploadStatus) => void;
         signal?: AbortSignal;
+        /** One key per file selection: a resume after a failure reuses it. */
         idempotencyKey: string;
       },
     ) => {
-      const mime = input.file.type || "video/mp4";
-      const up = await api.requestTrialVideoUpload({
-        idempotencyKey: input.idempotencyKey,
-        id: input.id,
-        name: input.file.name,
+      // The same engine as a match video: parallel parts, retry, fresh links under the same key.
+      const mime = checkMatchVideo(input.file);
+      await uploadVideoPartsVia(
+        () =>
+          api.requestTrialVideoUpload({
+            idempotencyKey: input.idempotencyKey,
+            id: input.id,
+            name: input.file.name,
+            mime,
+            sizeBytes: input.file.size,
+          }),
+        input,
         mime,
-        sizeBytes: input.file.size,
+        { put },
+      );
+      if (input.signal?.aborted) throw new UploadAbortedError();
+      return api.trialVideoUploaded({
+        idempotencyKey: `${input.idempotencyKey}.uploaded`,
+        id: input.id,
       });
-      let sent = 0;
-      for (const p of up.parts) {
-        const start = (p.partNumber - 1) * up.partSize;
-        await put(p.url, input.file.slice(start, start + p.sizeBytes), mime, {
-          signal: input.signal,
-          onProgress: (f) => input.onProgress?.((sent + f * p.sizeBytes) / input.file.size),
-        });
-        sent += p.sizeBytes;
-      }
-      return api.trialVideoUploaded(withIdempotencyKey({ id: input.id }));
     },
   );
 };

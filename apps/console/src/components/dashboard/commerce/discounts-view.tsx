@@ -551,6 +551,7 @@ function DiscountFlowRoute({ existing }: { existing: Discount | null | undefined
   const upsert = useUpsertDiscount();
   const server = useRef({ sig: "", errors: {} as Record<string, string> });
   const edit = existing !== null;
+  // oxlint-disable-next-line react/refs -- the flow reads the server-error ref when it validates a step, never while rendering
   const flow = useMemo(() => buildFlow(t, L, server, edit), [t, L, edit]);
   const data =
     settings.data && existing !== undefined

@@ -44,9 +44,9 @@ export function AutomationFlow({
                 aria-checked={on}
                 aria-label={`${n.title}. ${n.summary}${n.valid ? "" : `. ${t("console.marketing.automation.flow.needsAttention")}`}`}
                 className={cn(
-                  "flex min-h-11 w-full flex-col gap-0.5 rounded-control border px-3 py-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-8",
+                  "group flex min-h-11 w-full flex-col gap-0.5 rounded-control border px-3 py-2 text-start outline-none focus-visible:ring-2 focus-visible:ring-focus sm:min-h-8",
                   on
-                    ? "border-accent bg-accent/10"
+                    ? "border-(--lit-edge) bg-accent-soft"
                     : "border-border bg-surface hover:bg-surface-row-hover",
                 )}
                 role="radio"
@@ -71,7 +71,7 @@ export function AutomationFlow({
                   radios?.[AUTOMATION_FLOW_STEPS.indexOf(next)]?.focus();
                 }}
               >
-                <span className="type-small flex items-center gap-2 font-medium text-foreground">
+                <span className="type-small flex items-center gap-2 font-medium! text-foreground group-aria-checked:font-semibold!">
                   <span aria-hidden className="text-muted">
                     {i + 1}
                   </span>

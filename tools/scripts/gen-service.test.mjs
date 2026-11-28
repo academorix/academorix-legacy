@@ -173,6 +173,14 @@ describe("good fixtures", () => {
     assert.ok(!list.includes("requirePermission"));
   });
 
+  test("the support recorder reports API-key requests to the key's request log (ACA-949)", () => {
+    const g = generate({ root: goodRoot(), id: "academy/widgets", ts });
+    const rec = g.files.find((f) => f.name === "support-recorder.ts").text;
+    assert.match(rec, /\n  apiKey: \(r\) => support\.recordApiKeyRequest\(r\),\n\};\n$/);
+    // The recorder passes the request summary only; it never names a key's value.
+    assert.ok(!/secret|apiKeyValue|x-api-key/i.test(rec));
+  });
+
   test("--all finds every declaration", () => {
     assert.deepEqual(findDeclarations(goodRoot()), [
       "academy/widgets",

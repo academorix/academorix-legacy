@@ -22,7 +22,11 @@ import { checkMap } from "./check-maps.mjs";
 const repo = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const MAX_ROUNDS = 6;
 
-/** The services this lane may not edit until the product move window (the lead's list of fourteen, 17 Nov). */
+/**
+ * The services this lane may not edit until the product move window (the lead's list of fourteen, 17 Nov).
+ * Lead ruling A (18 Nov, MS-CARVE-OUT-LIFT): a move may rewrite an import specifier inside one of them, nothing else
+ * (see carveOutEdits); attendance, front-desk and documents are off the list as units to move.
+ */
 export const CARVE_OUT = [
   "platform/tenancy",
   "platform/identity",
@@ -31,28 +35,75 @@ export const CARVE_OUT = [
   "money/commerce",
   "money/finance",
   "comms/marketing",
-  "academy/attendance",
-  "academy/front-desk",
   "academy/scheduling",
   "academy/structure",
   "coaching/development",
   "coaching/video-analysis",
-  "care/documents",
 ];
 
-/** Files, outside the unit being moved, that a plan would edit inside a carve-out service. */
+/** True when a planned change is the rewrite of one relative import specifier and nothing else. */
+function isSpecifierRewrite(change) {
+  return (
+    typeof change?.spec === "string" &&
+    typeof change?.next === "string" &&
+    change.spec.startsWith(".") &&
+    change.next.startsWith(".")
+  );
+}
+
+/**
+ * Files, outside the unit being moved, that a plan would edit inside a carve-out service in a way that is not an
+ * import-specifier rewrite: a change without a relative `spec` and `next`, or a string path found by findStringPaths
+ * (a path written in a test's expectation or a label is not an import). An import-specifier rewrite alone passes.
+ */
 export function carveOutEdits(plan, unit) {
-  return plan.edits
-    .map((e) => relative(repo, e.file).split("\\").join("/"))
-    .filter(
-      (f) => !f.startsWith(`${unit}/`) && CARVE_OUT.some((c) => f.startsWith(`services/${c}/`)),
-    );
+  const rel = (file) => relative(repo, file).split("\\").join("/");
+  const inCarveOut = (f) =>
+    !f.startsWith(`${unit}/`) && CARVE_OUT.some((c) => f.startsWith(`services/${c}/`));
+  const refused = new Set();
+  for (const e of plan.edits) {
+    const f = rel(e.file);
+    if (!inCarveOut(f)) continue;
+    const changes = e.changes;
+    if (!Array.isArray(changes) || !changes.length || !changes.every(isSpecifierRewrite))
+      refused.add(f);
+  }
+  for (const sp of plan.stringPaths ?? []) {
+    const f = rel(sp.file);
+    if (inCarveOut(f)) refused.add(f);
+  }
+  return [...refused];
 }
 
 /** Runs a command in the repository; returns status and output without throwing. */
 function run(cmd, args, options = {}) {
   const r = spawnSync(cmd, args, { cwd: repo, encoding: "utf8", ...options });
   return { status: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
+}
+
+/** The files lefthook.yml's oxfmt job covers: the commit is refused when one of them is not formatted. */
+const HOOK_FORMATTED = /\.(ts|tsx|js|mjs|cjs|json|jsonc|md|mdx|yaml|yml|css)$/;
+
+/** Runs the formatter the hook uses (the mise-pinned oxfmt), else the workspace one; `check` only reports. Returns the tool's result. */
+function oxfmt(files, check) {
+  const flags = check ? ["--check", "--no-error-on-unmatched-pattern"] : [];
+  return run("mise", ["--version"]).status === 0
+    ? run("mise", ["exec", "npm:oxfmt", "--", "oxfmt", ...flags, ...files])
+    : run("pnpm", ["exec", "oxfmt", ...flags, ...files]);
+}
+
+/** Formats the files in place; a formatter that cannot run is an error, not a silent skip. */
+function formatFiles(files) {
+  if (!files.length) return;
+  const r = oxfmt(files, false);
+  if (r.status) throw new Error(`oxfmt could not format the files:\n${r.out}`);
+}
+
+/** The files the hook's format check would refuse, one per line, or "" when all pass. */
+function checkFormatted(files) {
+  if (!files.length) return "";
+  const r = oxfmt(files, true);
+  return r.status ? r.out.trim() : "";
 }
 
 /** `Map<"namespace.Type", true>` of the types a generated client declares, by namespace. */
@@ -257,7 +308,7 @@ function main(argv) {
     const toFormat = changed.filter(
       (f) => /\.[cm]?[tj]sx?$/.test(f) && existsSync(join(repo, f)) && !isGenerated(join(repo, f)),
     );
-    if (toFormat.length) run("pnpm", ["exec", "oxfmt", ...toFormat]);
+    formatFiles(toFormat);
     const guard = run("node", ["tools/scripts/guard-queries.mjs"]);
     if (guard.status) throw new Error(`guard-queries fails after the move:\n${guard.out}`);
     const score = run("node", ["tools/scripts/unit-check.mjs", "--unit", unit, "--format", "json"]);
@@ -267,11 +318,21 @@ function main(argv) {
       mapFile,
       `${JSON.stringify({ ...map, keep, moves, keptAtRootForTheClient: kept.length ? kept : undefined, applied: { on: new Date().toISOString().slice(0, 10), by: "move-wave" } }, null, 2)}\n`,
     );
-    run("pnpm", ["exec", "oxfmt", relative(repo, mapFile)]);
     const paths = run("git", ["status", "--porcelain", "--untracked-files=no"])
       .out.split("\n")
       .filter(Boolean)
       .map((l) => l.slice(3).split(" -> ").pop()); // a rename lists old and new: the old path no longer exists, so only the new one is staged
+    // The commit goes through the pre-commit hook, which checks every staged file the formatter covers: format the map and every
+    // authored file the move changed (the generator's own output is left as it wrote it), then check them all as the hook will.
+    const hookFiles = [...new Set([...paths, relative(repo, mapFile)])].filter(
+      (f) => HOOK_FORMATTED.test(f) && existsSync(join(repo, f)),
+    );
+    formatFiles(hookFiles.filter((f) => !isGenerated(join(repo, f))));
+    const unformatted = checkFormatted(hookFiles);
+    if (unformatted)
+      throw new Error(
+        `the pre-commit hook would refuse these files as unformatted:\n${unformatted}`,
+      );
     execFileSync("git", ["add", "--", ...new Set(paths), relative(repo, mapFile)], { cwd: repo });
     const message = [
       `refactor(${service.split("/")[1]}): move to src/modules per the reviewed map`,

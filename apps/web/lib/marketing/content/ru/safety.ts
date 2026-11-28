@@ -451,7 +451,6 @@ export const STRINGS: Record<string, string> = {
     "Проверка безопасности форм сайта (только если академия включает Cloudflare Turnstile)",
   "Visitor IP address and browser signals on the academy website’s form pages":
     "IP-адрес посетителя и сведения о браузере на страницах с формами сайта академии",
-  "Cloudflare’s global network": "Глобальная сеть Cloudflare",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

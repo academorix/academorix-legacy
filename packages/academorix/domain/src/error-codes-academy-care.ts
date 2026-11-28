@@ -247,6 +247,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "front_desk_your_till_is_already_open",
   // medical
   "medical_athlete_not_found",
+  "medical_clinical_notes_paused",
   "medical_attach_scan_or_photo_uploaded",
   "medical_choose_how_severe_each_allergy_is",
   "medical_injury_not_found",
@@ -260,6 +261,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   // people
   "people_academy_added_questions_reload",
   "people_academy_not_found",
+  "people_under_13_paused",
   "people_action_is_suspend_reactivate_or_archive",
   "people_action_kind_is_status_or_enroll",
   "people_already_invited_to_this_session",
@@ -309,6 +311,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_keep_reason_under_characters",
   "people_lead_not_found",
   "people_limit_is_1_100",
+  "people_limit_is_1_50",
   "people_medical_notes_need_medical_staff",
   "people_missing_permission_athletes_enroll",
   "people_missing_permission_athletes_view",
@@ -512,6 +515,8 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_only_managers_and_head_coaches_cancel",
   "scheduling_only_managers_change_resources",
   "scheduling_only_managers_set_bookings",
+  "scheduling_only_a_venue_takes_a_picture",
+  "scheduling_only_managers_set_the_picture",
   "scheduling_only_request_can_have",
   "scheduling_only_this_team_s_coaches_can",
   "scheduling_owner_is_kind_userid_athleteid_staffid",
@@ -520,6 +525,11 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_pick_1_to_preferred_times",
   "scheduling_pick_time_in_future",
   "scheduling_pick_times_in_future",
+  "scheduling_picture_is_on_another_session",
+  "scheduling_picture_is_on_another_venue",
+  "scheduling_picture_must_be_image",
+  "scheduling_picture_not_found",
+  "scheduling_private_session_price_changed",
   "scheduling_private_sessions_are_for_staff_coaches",
   "scheduling_propose_one_of_family_s",
   "scheduling_rate_is_whole_minor_units",
@@ -566,6 +576,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "scheduling_unknown_time_zone",
   "scheduling_valid_date_range_is_required",
   "scheduling_valid_window_is_required",
+  "scheduling_venue_picture_must_be_image",
   "scheduling_waitlist_place_not_found",
   "scheduling_you_can_only_add_your_own",
   "scheduling_you_can_only_book_for_your",
@@ -678,6 +689,7 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_trial_video_not_found",
   "people_your_role_cant_record_trials_video_consent",
   "safety_athletes_per_call_at_most",
+  "safety_staff_cover_at_most",
   "safety_unknown_source",
   // planner (Planner by Academorix, services/academy/planner)
   "planner_invalid_input",
@@ -734,4 +746,6 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "workforce_location_required",
   "workforce_no_shift_to_clock",
   "workforce_manual_entry_needs_reason",
+  // the staff transfer clash check (scheduling/staff-transfer-clashes.ts, ACA-448)
+  "scheduling_effective_date_must_be_date",
 ] as const;

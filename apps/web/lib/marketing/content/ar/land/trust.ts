@@ -535,8 +535,8 @@ export const STRINGS: Record<string, string> = {
   "The region is chosen at sign-up by the owner. Moving later is a migration we do with you, and we tell you before any data moves.":
     "يختار المالك المنطقة عند التسجيل. والانتقال لاحقا نقل نجريه معك، ونبلغك قبل أن تتحرك أي بيانات.",
   "What if we switch the Assistant off?": "ماذا لو أوقفنا المساعد؟",
-  "Your academy's data is stored in the UAE. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.":
-    "بيانات أكاديميتك مخزنة في الإمارات. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.",
+  "Your academy's data stays in our hosting region. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.":
+    "تبقى بيانات أكاديميتك في منطقة الاستضافة لدينا. وإذا فعّلت أكاديميتك ميزات الذكاء الاصطناعي، تعالج Anthropic في الولايات المتحدة الأسئلة والسجلات اللازمة للإجابة عنها. مفتاح واحد في إعداداتك يوقفه، ولا تستخدم بياناتك لتدريب النماذج.",
   "Do you sign a data processing agreement?": "هل توقعون اتفاقية معالجة بيانات؟",
   "Yes, on request during onboarding. We also answer residency questionnaires, and if your authority has its own rules we show how we meet them.":
     "نعم، عند الطلب أثناء الانضمام. ونجيب أيضا عن استبيانات الإقامة، وإن كانت لدى جهتك قواعدها الخاصة فنبين كيف نلتزم بها.",

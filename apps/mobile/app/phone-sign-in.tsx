@@ -1,4 +1,5 @@
 import * as Haptics from "@/lib/haptics";
+import { DEFAULT_PHONE_CODE_LENGTH } from "@academorix/identity";
 import { router } from "expo-router";
 import { Button } from "heroui-native";
 import { useState } from "react";
@@ -28,16 +29,17 @@ const E164 = /^\+[1-9]\d{7,14}$/;
  * The look (mobile revamp B2, `MobileArrivalSignIn` frames 9 to 11): on the Auth Frame's tone pool,
  * the words and the form arriving in order once; the number in a left-to-right field in any
  * language (Arabic reads right to left around it); the one-time code in the kit's `CodeField`,
- * six cells that shake once with an icon and words when the server says the code is wrong. The
- * button still sends it; nothing is submitted on its own.
+ * one cell per digit, shaking once with an icon and words when the server says the code is wrong.
+ * The button still sends it; nothing is submitted on its own. ACA-721: the number of cells is the
+ * `codeLength` the server answers with the code (the SMS Verify service's length), six by default.
  */
-const CODE_LENGTH = 6;
 
 export default function PhoneSignIn() {
   const t = useT();
   const { signInWith } = useSession();
   const [phone, setPhone] = useState("");
   const [code, setCode] = useState("");
+  const [codeLength, setCodeLength] = useState(DEFAULT_PHONE_CODE_LENGTH);
   const [sent, setSent] = useState(false);
   const [pending, setPending] = useState(false);
   const [twoFactor, setTwoFactor] = useState(false);
@@ -55,7 +57,8 @@ export default function PhoneSignIn() {
     setError(null);
     setPending(true);
     try {
-      await identity.requestPhoneCode({ phoneNumber: to });
+      const challenge = await identity.requestPhoneCode({ phoneNumber: to });
+      setCodeLength(challenge.codeLength);
       setPhone(to);
       setSent(true);
     } catch (e) {
@@ -105,7 +108,7 @@ export default function PhoneSignIn() {
         {sent ? (
           <CodeField
             testID="phoneSignIn.code"
-            length={CODE_LENGTH}
+            length={codeLength}
             value={code}
             onChange={(next) => {
               setError(null);
@@ -136,7 +139,7 @@ export default function PhoneSignIn() {
         <Button
           testID="phoneSignIn.submit"
           size="lg"
-          isDisabled={pending || !(sent ? code.length === CODE_LENGTH : phone.trim())}
+          isDisabled={pending || !(sent ? code.length === codeLength : phone.trim())}
           onPress={() => void (sent ? verify() : send())}
         >
           {pending ? (

@@ -186,6 +186,13 @@ export type AuditTargetType =
   | "region"
   | "short_link"
   | "site"
+  | "site_assistant_draft"
+  | "site_form_request"
+  | "site_forms"
+  | "site_schedule"
+  | "workflow_run"
+  // notifications' background jobs: a failed job the member discarded (ACA-2467)
+  | "background_job"
   | "webhook_endpoint"
   | "form_definition"
   // workforce: duty rota, swaps, availability, leave, clocking (services/academy/workforce)
@@ -195,6 +202,8 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  // media day: an AI studio portrait job (services/coaching/mediaday)
+  | "portrait"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -354,6 +363,12 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   region: "Region",
   short_link: "Short link",
   site: "Website",
+  site_assistant_draft: "Website Assistant draft",
+  site_form_request: "Website form request",
+  site_forms: "Website forms",
+  site_schedule: "Scheduled publish",
+  workflow_run: "Background workflow",
+  background_job: "Background job",
   webhook_endpoint: "Webhook endpoint",
   form_definition: "Form",
   workforce_shift: "Duty shift",
@@ -362,6 +377,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  portrait: "AI portrait",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -935,6 +951,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "staff_photo.approved": a("Staff official photo approved", "structure", "staff", "transition"),
   "staff_photo.rejected": a("Staff official photo rejected", "structure", "staff", "transition"),
   "staff_photo.removed": a("Staff official photo removed", "structure", "staff", "transition"),
+  // ACA-1473: the person copied their own approved photo from another academy (ids only).
+  "staff_photo.reused": a(
+    "Staff official photo copied from another academy",
+    "structure",
+    "staff",
+    "update",
+  ),
   "staff.assigned": a("Staff assigned to a branch", "structure", "staff", "create"),
   "staff_transfer.requested": a("Staff transfer requested", "structure", "staff", "create"),
   "staff_transfer.approved": a("Staff transfer approved", "structure", "staff", "transition"),
@@ -973,6 +996,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // are identity security events (security-events-store.ts), not audit lines.
   "step_up.code_sent": a("Confirmation code emailed", "access", "user", "create", "security"),
   "step_up.confirmed": a("Identity confirmed again", "access", "user", "transition", "security"),
+  // the session lock (identity session-lock.ts): ids and the way (manual / idle / the factor) only
+  "session.locked": a("Session locked", "access", "user", "transition", "security"),
+  "session.unlocked": a("Session unlocked", "access", "user", "transition", "security"),
   "custom_role.created": a("Custom role created", "access", "custom_role", "create", "security"),
   "custom_role.changed": a("Custom role changed", "access", "custom_role", "update", "security"),
   "custom_role.deleted": a("Custom role deleted", "access", "custom_role", "delete", "security"),
@@ -1081,6 +1107,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "custom_domain.added": a("Custom domain added", "settings", "custom_domain", "create"),
   "custom_domain.verified": a("Custom domain verified", "settings", "custom_domain", "transition"),
   "custom_domain.removed": a("Custom domain removed", "settings", "custom_domain", "delete"),
+  // a custom domain taken out of service by the daily health run (tenancy domain-health.ts): ids only
+  "custom_domain.taken_out_of_service": a(
+    "Custom domain taken out of service",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
   // Settings → Branding: a brand proposal read from the academy's public website (nothing saved;
   // the audit names the domain only). Plan 2026-11-11 item 12, `branding.import.contextDev`.
   "branding.import_previewed": a(
@@ -1188,6 +1221,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
   // contractual record, kept like the financial ones.
   "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  // T16 (Legal Framework v2.2): an owner or admin exported the academy's acceptance record as proof
+  // (CSV or JSON); the format, the count, the acceptance ids and the file's SHA-256, never a name.
+  "agreement.proof_exported": a(
+    "Agreement record exported",
+    "settings",
+    "agreement",
+    "export",
+    "financial",
+  ),
   "requirement.submitted": a(
     "Requirement submitted for review",
     "settings",
@@ -1202,6 +1244,17 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "view",
   ),
   "requirement.review_viewed": a("Requirement review opened", "settings", "requirement", "view"),
+  // Ops asks an academy for a document (ACA-2444, services/platform/verification): kind, requester
+  // and state only. A reveal is an operator's step-up read of the full reference (licence number):
+  // the record names the field and the reason, never the value, so there is nothing to mask.
+  "requirement.asked": a("Requirement asked of the academy", "settings", "requirement", "create"),
+  "requirement.reference_revealed": a(
+    "Requirement reference revealed",
+    "settings",
+    "requirement",
+    "view",
+    "access",
+  ),
   "requirement_member.erased": a(
     "Member's requirement details erased",
     "settings",
@@ -1245,6 +1298,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "tenant.closure_cancelled": a("Academy closure cancelled", "settings", "settings", "transition"),
   // every service reported its erasure: erasing -> erased
   "tenant.erased": a("Academy erased", "settings", "settings", "transition"),
+  // T09: a restored backup brought back an academy whose erasure had started; erasure replayed
+  "tenant.erasure_replayed": a(
+    "Academy erasure replayed after a restore",
+    "settings",
+    "settings",
+    "transition",
+  ),
   // the certificate of erasure (ACA-854): issued once erased, deleted after retention.audit.years
   "erasure_certificate.issued": a(
     "Certificate of erasure issued",
@@ -1642,7 +1702,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "session.no_show": a("Private session marked no-show", "scheduling", "session", "transition"),
   "session.requested": a("Private session requested", "scheduling", "session", "create"),
   "session.proposed": a("Private session time proposed", "scheduling", "session", "transition"),
+  "session.picture_saved": a("Session picture saved", "scheduling", "session", "update"),
   "resource.saved": a("Resource saved", "scheduling", "resource", "update"),
+  "resource.picture_saved": a("Venue picture saved", "scheduling", "resource", "update"),
   "rsvp.answered": a("RSVP answered", "scheduling", "rsvp", "transition"),
   "session.booking_settings_saved": a(
     "Session booking settings saved",
@@ -1786,6 +1848,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "file.scanned": a("File scanned", "athletes", "file", "transition", "security"),
   // Written by the virus scan when an upload is infected or unscannable (files/scan.ts).
   "file.quarantined": a("File quarantined", "athletes", "file", "transition", "security"),
+  // ACA-893: a media library item taken down by staff (media.manage) or by a family's consent
+  // withdrawal: actor, reason and item id; never a file name.
+  "file.taken_down": a("Media taken down", "athletes", "file", "transition", "security"),
   // C-12: an object removal that kept failing (object key + attempts, never a file name).
   "file.object_cleanup_stuck": a(
     "File cleanup stuck",
@@ -2004,6 +2069,19 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "video_match",
     "transition",
   ),
+  // A coach tries a failed analysis again, or cancels the run that is going: attempt and runner only.
+  "video_match.retried": a(
+    "Match video analysis tried again",
+    "development",
+    "video_match",
+    "transition",
+  ),
+  "video_match.cancelled": a(
+    "Match video analysis cancelled",
+    "development",
+    "video_match",
+    "transition",
+  ),
   "video_match.deleted": a("Match video analysis deleted", "development", "video_match", "delete"),
   "video_match.video_purged": a(
     "Raw match video purged (retention)",
@@ -2030,6 +2108,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "development",
     "video_match",
     "view",
+  ),
+  // An operator removed what sample (demo-engine) results left in development and Coach Studio
+  // (video-analysis sample-purge.ts): ids and counts only — never a value, a name or a board's content.
+  "video_match.sample_purged": a(
+    "Sample video results removed from progress and Coach Studio",
+    "development",
+    "video_match",
+    "delete",
   ),
   // player highlight reels (video.highlights): ids and counts only — never a clip, a frame or a name.
   "video_highlight.cut": a("Highlight reels cut", "development", "video_highlight", "create"),
@@ -2255,6 +2341,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "support_ticket",
     "transition",
   ),
+  // ACA-949: support asked for a file in a request, and the member sent one (ids only)
+  "support_ticket.file_requested": a(
+    "Support asked for a file",
+    "access",
+    "support_ticket",
+    "create",
+  ),
+  "support_ticket.file_sent": a("File sent to support", "access", "support_ticket", "update"),
   // activity (spec 056 §14): ids only — a comment body never enters the audit log
   "comment.created": a("Comment added", "communication", "comment", "create"),
   "comment.updated": a("Comment edited", "communication", "comment", "update"),
@@ -2293,6 +2387,131 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "site.published": a("Website published", "settings", "site", "transition"),
   "site.reverted": a("Website returned to the classic design", "settings", "site", "transition"),
   "site.unpublished": a("Website taken offline", "settings", "site", "transition"),
+  "site_image.registered": a("Website picture added", "settings", "site", "create"),
+  "site_image.removed": a("Website picture removed", "settings", "site", "delete"),
+  "site_image.updated": a("Website picture details changed", "settings", "site", "update"),
+  // website PDFs (sites revamp wave 3f, a download section's file; marketing site-downloads.ts): keys only
+  "site_download.registered": a("Website download added", "settings", "site", "create"),
+  "site_download.removed": a("Website download removed", "settings", "site", "delete"),
+  // sites revamp (15 Nov): news posts, the Assistant's drafts, scheduled publishing, widget keys,
+  // the booking forms and the Results switches. Ids, enums and key prefixes only.
+  "site.news_created": a("Website news post created", "settings", "site", "create"),
+  "site.news_published": a("Website news post published", "settings", "site", "transition"),
+  "site.news_scheduled": a("Website news post scheduled", "settings", "site", "transition"),
+  "site.news_unpublished": a("Website news post taken off", "settings", "site", "transition"),
+  "site.news_deleted": a("Website news post deleted", "settings", "site", "delete"),
+  "site.assistant_drafted": a("Website Assistant draft made", "settings", "site", "create"),
+  "site.assistant_placed": a("Website Assistant draft put in", "settings", "site", "update"),
+  "site.assistant_approved": a(
+    "Website Assistant draft approved",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.assistant_discarded": a("Website Assistant draft discarded", "settings", "site", "delete"),
+  "site.publish_scheduled": a("Website publish scheduled", "settings", "site", "create"),
+  "site.publish_schedule_updated": a("Scheduled publish changed", "settings", "site", "update"),
+  "site.publish_schedule_cancelled": a(
+    "Scheduled publish cancelled",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.publish_schedule_restored": a(
+    "Scheduled publish restored",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.publish_schedule_failed": a(
+    "Scheduled publish didn't run",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.widget_key_created": a("Widget key created", "settings", "site", "create"),
+  "site.widget_key_sites_changed": a(
+    "Widget key allowed sites changed",
+    "settings",
+    "site",
+    "update",
+  ),
+  "site.widget_key_rotated": a("Widget key rotated", "settings", "site", "transition"),
+  "site.widget_key_revoked": a("Widget key revoked", "settings", "site", "transition"),
+  "site.widget_host_dismissed": a("Widget site marked not ours", "settings", "site", "update"),
+  "site.widget_connection_approved": a(
+    "Plugin or app connected to the website widgets",
+    "settings",
+    "site",
+    "create",
+  ),
+  "site.widget_connection_removed": a(
+    "Plugin or app disconnected from the website widgets",
+    "settings",
+    "site",
+    "transition",
+  ),
+  "site.widget_saved": a("Website widget saved", "settings", "site", "update"),
+  "site.widget_deleted": a("Website widget deleted", "settings", "site", "delete"),
+  // the website asks (sites revamp, boards CoachConsent and QuotePermission): ids and switches only
+  "site.coaches_asked": a("Staff asked about the website", "settings", "site", "create"),
+  "site.coach_profile_saved": a("Website profile changed", "settings", "site", "update"),
+  // the person in charge confirmed that only adult staff (18+) appear on the public page; who and
+  // when are in the event (actor, time), never the site document
+  "site.staff_declaration_confirmed": a(
+    "Adult staff declaration confirmed for the website",
+    "settings",
+    "site",
+    "transition",
+    "safeguarding",
+  ),
+  "site.quote_asked": a("Guardian asked for a website quote", "settings", "site", "create"),
+  "site.quote_answered": a("Website quote answered", "settings", "site", "transition"),
+  "site.quote_withdrawn": a("Website quote taken back", "settings", "site", "transition"),
+  "site_forms.updated": a("Website form settings changed", "settings", "site", "update"),
+  "site.words_changed": a("Website words changed", "settings", "site", "update"),
+  "site.words_reset": a("Website words set back to the default", "settings", "site", "update"),
+  "site.policy_saved": a("Website policy draft saved", "settings", "site", "update"),
+  "site.policy_published": a("Website policy published", "settings", "site", "transition"),
+  "site.policy_restored": a(
+    "Website policy version restored as a draft",
+    "settings",
+    "site",
+    "update",
+  ),
+  "site.terms_changed": a("Website trial and VAT words changed", "settings", "site", "update"),
+  "site.template_used": a("Website started from a template", "settings", "site", "create"),
+  "site_form.sent": a("Website form request sent", "enrollment", "site", "create"),
+  "team.website_updated": a("Team website switches changed", "structure", "team", "update"),
+  // sites revamp (merge of 16 Nov): the Teams page publish and a hub's main address
+  "site.teams_published": a("Website team switches published", "settings", "site", "update"),
+  "custom_domain.made_main": a(
+    "Main website address set",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
+  "custom_domain.main_cleared": a(
+    "Main website address cleared",
+    "settings",
+    "custom_domain",
+    "transition",
+  ),
+  // services/lib/workflow-runs.ts: an operator cancels a background workflow run
+  "workflow_run.cancelled": a(
+    "Background workflow cancelled",
+    "settings",
+    "workflow_run",
+    "transition",
+  ),
+  // services/platform/notifications/jobs.ts: the member discards a failed queued job, deleting
+  // the input kept for "Try again" (ACA-2467). Ids only.
+  "background_job.discarded": a(
+    "Failed background job discarded",
+    "settings",
+    "background_job",
+    "transition",
+  ),
   "verification_case.appealed": a(
     "Identity check appealed",
     "safety",
@@ -2380,6 +2599,13 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "workforce_clock.recorded": a("Clock event recorded", "scheduling", "workforce_clock", "create"),
   // A member's account erased: their link on workforce records cleared (ids and counts only).
   "workforce_member.erased": a("Member's workforce records erased", "scheduling", "user", "delete"),
+  // Media day (services/coaching/mediaday): ids, status words and counts only. Never a file
+  // name, a file id, a prompt or the provider's raw error text.
+  "portrait.requested": a("AI portrait requested", "development", "portrait", "create"),
+  "portrait.started": a("AI portrait started", "development", "portrait", "transition"),
+  "portrait.succeeded": a("AI portrait made", "development", "portrait", "transition"),
+  "portrait.failed": a("AI portrait failed", "development", "portrait", "transition"),
+  "portrait.cancelled": a("AI portrait cancelled", "development", "portrait", "transition"),
 });
 
 export type AuditAction = keyof typeof AUDIT_ACTIONS;

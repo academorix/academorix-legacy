@@ -4,6 +4,7 @@ import {
   useFamily,
   useMyStaffPhoto,
   useMyTeams,
+  useSaveAthleteAvatar,
   useSaveMyProfile,
 } from "@academorix/api/react";
 import { avatarRoleForAny, isStaffRole, type ArrivalStepId, type Id } from "@academorix/domain";
@@ -33,6 +34,8 @@ import { Text, View } from "react-native";
 
 import { isAdultAthlete } from "@/components/onboarding/adult-athlete-model";
 import { AttachPhone } from "@/components/onboarding/attach-phone";
+import { characterRenderer, useCharacterOptions } from "@/components/onboarding/character-options";
+import { CharacterStepView } from "@/components/onboarding/character-step";
 import { CoachAvailability } from "@/components/onboarding/coach-availability";
 import { PermissionPrimer } from "@/components/onboarding/permission-primer";
 import { StepShell, type Nav, type StepCtx } from "@/components/onboarding/journey-frame";
@@ -45,6 +48,8 @@ import { NavRow } from "@/components/ui/nav-row";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { Face } from "@/components/ui/staff-avatar";
 import { FootbarCard } from "@/components/wearables/footbar-card";
+import { CHARACTER_PICKER_AVAILABLE } from "@/lib/character-art";
+import { characterWrite, pickedCharacter } from "@/lib/character-pack";
 import { useI18n } from "@/lib/i18n";
 import { useRouteOn } from "@/lib/modules";
 import { programmeOf } from "@/lib/programme";
@@ -56,7 +61,9 @@ import { useSession } from "@/lib/session";
  * (`summary.arrival.steps`). Each step points at the existing screens; every screen still asks
  * the server what the member may see or change, so nothing here grants or recomputes access.
  *
- * The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
+ * The children step has two pages: confirm each child, then pick each child's ready-made
+ * character (`CharacterStepView`, one child at a time; it says so while the image pack is not in the
+ * app, and Continue always moves on). The profile step sets the member's preferred name (`PATCH /identity/me/profile`) and attaches a
  * verified phone (`AttachPhone`); staff also get a row to their official photo (`/official-photo`,
  * optional, never blocks Continue). The roster step sets the coach's weekly availability
  * (`CoachAvailability`); the front-desk step has a practice scan that writes nothing.
@@ -240,15 +247,47 @@ function ProfileStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
 function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
   const { t } = useI18n();
   const family = useFamily();
+  const save = useSaveAthleteAvatar();
+  const options = useCharacterOptions();
   const [confirmed, setConfirmed] = useState<readonly string[]>([]);
+  const [page, setPage] = useState<"confirm" | "characters">("confirm");
   const children = family.data?.children ?? [];
+  const complete = () => ctx.complete({ children: children.length, confirmed: confirmed.length });
+  if (page === "characters")
+    return (
+      <CharacterStepView
+        nav={{ ...nav, back: () => setPage("confirm") }}
+        available={CHARACTER_PICKER_AVAILABLE}
+        loading={family.isPending}
+        people={children.map((c) => ({
+          id: c.athlete.id,
+          firstName: c.athlete.firstName,
+          lastName: c.athlete.lastName,
+          programme: c.enrollments[0]?.team.sportKey ?? null,
+          character: pickedCharacter(c.athlete.avatar),
+        }))}
+        options={options}
+        renderCharacter={characterRenderer("", null)}
+        onSave={async (id, key) => {
+          await save.mutateAsync({
+            athleteId: id as Id<"athlete">,
+            avatar: characterWrite(pickedCharacter({ character: key })),
+          });
+        }}
+        onContinue={complete}
+      />
+    );
   return (
     <StepShell
       nav={nav}
       illustration="primer-children"
       title={t("mobile.arrival.children.title")}
       subtitle={t("mobile.arrival.children.subtitle")}
-      onContinue={() => ctx.complete({ children: children.length, confirmed: confirmed.length })}
+      onContinue={async () => {
+        // With children, the next page picks their characters; without, the step is done.
+        if (children.length > 0) setPage("characters");
+        else await complete();
+      }}
     >
       {family.isPending ? null : children.length === 0 ? (
         <Note>{t("mobile.arrival.children.none")}</Note>

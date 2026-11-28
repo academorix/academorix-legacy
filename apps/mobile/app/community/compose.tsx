@@ -8,7 +8,7 @@ import {
 } from "@academorix/api/react";
 import type { FileDraft, Id } from "@academorix/domain";
 import { router, useLocalSearchParams } from "expo-router";
-import { Button, Switch } from "heroui-native";
+import { Button } from "heroui-native";
 import { Clapperboard, ImagePlus, ShieldCheck, X } from "lucide-react-native";
 import { useEffect, useRef, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -19,7 +19,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { AudiencePicker } from "@/components/community/audience-picker";
 import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
 import { useCommunityOn } from "@/components/community/on";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { FormScreen } from "@/components/ui/form-screen";
@@ -395,36 +395,26 @@ export default function Compose() {
                           {list.map((a, i) => {
                             const on = tagged.has(a.athleteId);
                             return (
-                              <PressableScale
+                              <SwitchRow
                                 key={a.athleteId}
+                                variant="plain"
                                 testID={`community.compose.tag.${a.athleteId}`}
-                                accessibilityRole="checkbox"
-                                accessibilityState={{ checked: on, disabled: !eligible(a) }}
-                                accessibilityLabel={`${a.name}. ${consentText(a)}`}
+                                title={memberText(a.name)}
+                                description={consentText(a)}
+                                selected={on}
                                 disabled={!eligible(a)}
-                                onPress={() => {
+                                blockRow={!eligible(a)}
+                                onSelectedChange={() => toggleTag(a.athleteId)}
+                                onRowPress={() => {
                                   void Haptics.selectionAsync();
                                   toggleTag(a.athleteId);
                                 }}
-                                className={`flex-row items-center gap-3 px-4 py-3 ${i ? "border-t border-border" : ""} ${
-                                  eligible(a) ? "" : "opacity-60"
-                                }`}
-                              >
-                                <View className="flex-1 gap-0.5">
-                                  <Text className="font-body-semibold text-base text-foreground">
-                                    {memberText(a.name)}
-                                  </Text>
-                                  <Text className="font-body text-xs text-muted">
-                                    {consentText(a)}
-                                  </Text>
-                                </View>
-                                <Switch
-                                  isSelected={on}
-                                  isDisabled={!eligible(a)}
-                                  accessibilityLabel={a.name}
-                                  onSelectedChange={() => toggleTag(a.athleteId)}
-                                />
-                              </PressableScale>
+                                accessibilityLabel={a.name}
+                                rowAccessibilityLabel={`${a.name}. ${consentText(a)}`}
+                                className={`px-4 py-3 ${i ? "border-t border-border" : ""}`}
+                                titleClassName="font-body-semibold text-base text-foreground"
+                                descriptionClassName="font-body text-xs text-muted"
+                              />
                             );
                           })}
                         </View>

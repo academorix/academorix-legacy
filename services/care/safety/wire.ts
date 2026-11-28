@@ -126,9 +126,15 @@ export interface ConsentStateWire {
   /**
    * ACA-2125: the latest decision is a yes to an older wording (ai, video_analysis,
    * skills_challenges). The feature is paused for the athlete until it is answered again; the app
-   * asks again. Nothing is deleted.
+   * asks again. Nothing is deleted. ACA-1883: also a photo yes with no wording version while the
+   * academy asks it again (`consent.photo.reaskUnversioned`).
    */
   askAgain?: boolean;
+  /**
+   * ACA-1883: a photo yes with no wording version that is asked again still counts until this
+   * time, then counts as no until it is answered again. Absent otherwise.
+   */
+  graceUntil?: string | null;
 }
 
 export interface ConsentSetWire {
@@ -164,6 +170,11 @@ export interface ConsentCenterWire {
   athleteId: string;
   athleteName: string;
   current: ConsentSetWire;
+  /**
+   * The kinds the academy asks about (D3): only those whose feature is on for it, decided by the
+   * server. A hidden kind keeps its stored answer in `current`; the history lists shown kinds.
+   */
+  visibleKinds: string[];
   history: ConsentEntryWire[];
 }
 
@@ -448,6 +459,8 @@ export interface ConsentReportRowWire {
 }
 
 export interface ConsentReportWire {
+  /** The kinds the academy asks about (D3); the others keep their stored answers, unshown. */
+  visibleKinds: string[];
   rows: ConsentReportRowWire[];
   totals: {
     photo: { granted: number; total: number };
@@ -468,12 +481,19 @@ export interface EmergencyRecipientWire {
   role: string;
   athleteIds: string[];
   ack: { at: string; status: string; note: string | null } | null;
+  /**
+   * "not_delivered": the alert could not be delivered to this recipient (ACA-2242: their emergency
+   * push failed, the one automatic re-send too) and they have not acknowledged. Null otherwise.
+   */
+  delivery?: "not_delivered" | null;
 }
 
 export interface RollCallWire {
   total: number;
   acknowledged: number;
   needHelp: number;
+  /** Recipients the alert could not be delivered to who have not acknowledged (ACA-2242). */
+  notDelivered?: number;
   pending: EmergencyRecipientWire[];
   rate: number;
 }

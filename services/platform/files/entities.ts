@@ -19,6 +19,9 @@ export const FileRow = defineEntity({
     sha256: p.text().nullable(),
     /** Voice notes only (`purpose: "message"`, audio): the recording's length in seconds. */
     durationSeconds: p.integer().nullable(),
+    /** A website picture's size (its largest derived width), set by `derive.ts`; else null. */
+    width: p.integer().nullable(),
+    height: p.integer().nullable(),
     objectKey: p.text(),
     status: p.text(),
     uploadedBy: publicIdRef("user"),
@@ -30,6 +33,10 @@ export const FileRow = defineEntity({
     createdAt: ts(),
     uploadedAt: ts().nullable(),
     scannedAt: ts().nullable(),
+    /** ACA-893: taken down from the media library; signed for nobody from then on. */
+    hiddenAt: ts().nullable(),
+    /** ACA-893: the library item this file was copied from (a take-down reaches the copy). */
+    mediaSourceId: publicIdRef("file").nullable(),
   },
 });
 

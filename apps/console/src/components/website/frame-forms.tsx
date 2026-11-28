@@ -1,7 +1,5 @@
 import {
   SITE_LIMITS,
-  SITE_V2_LIMITS,
-  type SiteAnnouncement,
   type SiteDocumentV2,
   type SiteLink,
   type SitePageV2,
@@ -25,49 +23,6 @@ import { cleanPath, isHome, newLink } from "./website-model";
  * and the footer (every page shows them), and a page itself (its name, address, hidden).
  * The academy's name and logo in the header are the brand's, never typed here.
  */
-
-export function AnnouncementForm({
-  value,
-  onChange,
-  ...lp
-}: LangProps & {
-  value: SiteAnnouncement | null;
-  onChange: (a: SiteAnnouncement | null) => void;
-}) {
-  const t = useT();
-  return (
-    <div className="grid gap-3">
-      <Toggle
-        isSelected={!!value}
-        label={t("console.website.frame.announcementOn")}
-        onChange={(on) => onChange(on ? { text: {}, link: null } : null)}
-      />
-      {value ? (
-        <>
-          <LangText
-            {...lp}
-            isRequired
-            label={t("console.website.frame.announcementText")}
-            maxLength={SITE_V2_LIMITS.announcement}
-            value={value.text}
-            onChange={(text) => onChange({ ...value, text })}
-          />
-          <OptionalLink
-            {...lp}
-            link={value.link}
-            title={t("console.website.frame.announcementLink")}
-            onChange={(link) => onChange({ ...value, link })}
-          />
-          <Toggle
-            isSelected={!!value.hidden}
-            label={t("console.website.frame.hideForNow")}
-            onChange={(hidden) => onChange({ ...value, hidden })}
-          />
-        </>
-      ) : null}
-    </div>
-  );
-}
 
 function LinkList({
   links,
@@ -101,7 +56,7 @@ export function HeaderForm({
   return (
     <div className="grid gap-3">
       <p className="type-small text-muted">{t("console.website.frame.headerBrand")}</p>
-      <h4 className="type-small font-semibold">{t("console.settings.website.menu.header")}</h4>
+      <h4 className="type-small font-semibold!">{t("console.settings.website.menu.header")}</h4>
       <LinkList {...lp} links={value.links} onChange={(links) => onChange({ ...value, links })} />
       <OptionalLink
         {...lp}
@@ -131,7 +86,7 @@ export function FooterForm({
         value={value.tagline}
         onChange={(tagline) => onChange({ ...value, tagline })}
       />
-      <h4 className="type-small font-semibold">{t("console.settings.website.menu.footer")}</h4>
+      <h4 className="type-small font-semibold!">{t("console.settings.website.menu.footer")}</h4>
       <LinkList {...lp} links={value.links} onChange={(links) => onChange({ ...value, links })} />
       <p className="type-small text-muted">{t("console.website.frame.footerFixed")}</p>
     </div>

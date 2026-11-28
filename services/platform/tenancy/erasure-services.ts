@@ -25,6 +25,7 @@ export const ERASURE_SERVICES = [
   "iam",
   "identity",
   "marketing",
+  "mediaday",
   "medical",
   "messaging",
   "notifications",

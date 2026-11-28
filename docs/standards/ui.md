@@ -124,6 +124,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Hide what the person may not do (server answer); disable only with a reason | [5g.4](#5g4-actions) |
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -221,7 +222,9 @@ holds the detail; the section wins if a line here reads differently.
 | Tag | Rule | See |
 | --- | --- | --- |
 | MUST | Toasts through `notify`: 4 s success and info, 6 s warning, danger until dismissed; bottom centre; results only | [5g.8](#5g8-feedback), [Notices](#where-a-notice-may-appear) |
+| MUST | A toast's close sits inside it: an "Esc" keycap (an X on touch) named "Dismiss"; Esc closes the newest toast before the dialog under it | [Feedback](#feedback-toasts-alerts-and-notices-owner-ok-19-nov-2026) |
 | MUST | One notice per level (app strip, page, section, overlay, field, toast, Activity); the more severe stays | [Notices](#where-a-notice-may-appear) |
+| MUST | Video analysis output the server marks `sample` shows the "Sample result" notice (`SampleResultNotice`, console and mobile): neutral, the flask, title and one line, never colour alone; a screen never works the mark out itself | [Sample results](#sample-results) |
 | MUST | Notices are `Notice`: icon and soft tint, one sentence and one action; blocking notices cannot be dismissed | [§3](#3-choosing-a-component-stop-at-the-first-that-fits), [Notices](#where-a-notice-may-appear) |
 | MUST | Progress is the speed bar with its value as text; long work says where it is in words | [5g.8](#5g8-feedback) |
 | MUST | The last step of a drawer or wizard is `SuccessState`; it closes itself only when nothing failed | [Success state](#the-last-step-one-success-state) |
@@ -258,6 +261,8 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | 200 % zoom on the web; largest text size on mobile with nothing clipped | [5g.10](#5g10-accessibility) |
 | MUST | Time limits pause and stop; nothing flashes | [5g.10](#5g10-accessibility) |
 | MUST | AI changes are announced, focus moves predictably, AI content carries the mark and words | [AI accessibility](#accessibility-of-ai-content-plan-10-item-10) |
+| MUST | An AI line that states a fact shows its source numbers; a line with none shows the "No source" marker (icon and words); the Sources list sits under the answer; numbers only from the server's citations | [Sources in AI answers](#sources-in-ai-answers-aca-1399) |
+| MUST | An AI key is write-only (never shown, no reveal); the key screen and the Ops switch show results and the server's reasons, a Test is one small call on a press with its cost | [AI provider screens](#ai-provider-screens-the-ops-switch-and-an-academys-own-key-aca-1399) |
 
 **Motion**
 
@@ -392,8 +397,10 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
+| Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
 | Mobile (`apps/mobile`) | `heroui-native` + `heroui-native-pro` | Uniwind, tokens from `global.css` / brand `native.css` | web components, hard-coded colours, custom pickers when Pro has one |
+| Screen embedded in Shopify's admin (`integrations/shopify/academorix-app`) | Shopify's own kit (Polaris web components with App Bridge), never a hand-made set (written exception, section 5j) | Shopify's own tokens; our words come from the catalogue | HeroUI or our tokens redrawing Shopify's parts, a hand-made button or card |
 | Email + PDF | `@academorix/emails`, `packages/figentra/pdf` | `@academorix/theming/email` hex palette, brand fonts; email in a light and a dark scheme (`docs/EMAILS.md` "Light and dark"), one surface on phones (5g.12 "Email") | live web fonts in email, a colour without a scheme hook, text on a locked (gradient) ground, a text colour on a brand ground that is not picked by contrast, a card inside a band, a dark block in the light scheme |
 
 ### Help centre visuals
@@ -926,6 +933,42 @@ reason in a tooltip and as the item's second line), long ("Still working. You ca
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
 
+### Lock screen (console and Ops)
+
+One lock screen for the console and Ops (CTO, 27 Nov 2026), drawn once in `@academorix/web-ui`
+(`src/lock`). The session stays signed in; the server refuses the locked session everything but
+unlocking, signing out and reading the session (stable code `session_locked`). The check-in station's
+PIN lock (5f) is a different lock and keeps its own screen.
+
+- **MUST** The lock screen comes first and never starts an authentication prompt by itself: no passkey
+  sheet, no code sent, on show, on focus or on a refused request. A prompt starts only from the person's
+  press of **Unlock** (the browser's own passkey sheet times out and says "Something went wrong", which
+  reads as our error).
+- **MUST** Nothing of the page behind: the routes unmount (not a blur or an overlay over the page) and the
+  query caches of sensitive reads (`gcTime: 0`, `persist: false`) are removed. Theme and language stay as
+  they were; the lock screen fetches no settings.
+- **MUST** What it shows, in this order: the member's `PersonAvatar` (size `xl`), their name, their role
+  and the academy (Ops: "Academorix Ops"), the time (the locale's own clock), one primary **Unlock**
+  button and a quiet **Sign out**. No navigation, no search, no notifications, no count of anything.
+- **MUST** Unlock is passkey first when the member has one; "Use a code instead" opens the authenticator
+  code (a backup code behind its own link). A member with neither gets the emailed code (the server's
+  rule). Switching to the code path, leaving the screen or unmounting aborts an open passkey prompt
+  (`AbortController`); the code field is never disabled while a prompt is open.
+- **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
+  used. Try again or use a code." (`NotAllowedError`, `AbortError` and a timeout all read this way). Only a
+  real server answer uses the error state, with the `ApiError` message; too many wrong codes says when to
+  try again and keeps **Sign out**.
+- **MUST** It locks by hand (the account menu's "Lock" item, ⌘L / Ctrl+L where the shell owns the key;
+  the browser keeps Ctrl+L for its address bar, so the web console adds ⌘⇧L / Ctrl+Shift+L), after idle
+  (Ops 10 minutes; the console 15 by default, the academy setting `security.idleLock.minutes`, 5 to 60),
+  and in every open tab of the app together (`BroadcastChannel`). Activity in any tab keeps every tab
+  awake. Unlocking in one tab unlocks them all.
+- **MUST** Focus starts on **Unlock**; the screen announces "Locked" once (a polite live region); the time
+  is not announced. Light, dark and right to left as every screen; the screen is a single column at every
+  width.
+- **MUST** A sensitive write's step-up ("Confirm it's you") follows the same press-to-start rule: the
+  passkey prompt opens only from its button.
+
 ### Choosing a value: one picker, chosen by case
 
 Every "choose from a list" control is the same Picker (owner, 14 Nov 2026; it replaces the 2026-11-11 rule that
@@ -1102,7 +1145,7 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
 
 - **The recipe.** A soft tint of the status, ONE 1 px edge all the way round, the Surface corner (6 px), no bar on
   any side, an icon at the start (20 px in an alert, 16 px in a toast), the title (14 px, 600), one line of body
-  (14 px, 13 px in a toast), at most one action, then close. An alert in the page is flat; only a floating toast and
+  (14 px, 13 px in a toast), at most one action, then close (inside the card; see "Close" below). An alert in the page is flat; only a floating toast and
   a dialog carry the one soft shadow. The same recipe in dark: the dark soft token as the fill, the icon in the base
   status colour, the title in the normal text colour. The academy's brand colour never changes it.
 - **Six statuses.** Neutral (this is `info`; it is not lime and not blue), success, warning, danger, Academorix AI
@@ -1110,8 +1153,13 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
   work). A status is never colour alone: icon and words. The tip is neutral with a light bulb (the sparkle belongs to
   AI only).
 - **Time.** `notify`: success and info 4 s, warning 6 s, a toast with an action 8 s, danger and loading until they
-  are done or dismissed; hover or focus pauses; a danger toast is never pushed out by a newer success. "Keep
-  messages on screen longer" multiplies the times (`scale`) and never shortens them.
+  are done or dismissed; a danger toast is never pushed out by a newer success. "Keep messages on screen longer"
+  multiplies the times (`scale`) and never shortens them.
+- **Hover or focus pauses the timer (ACA-2470).** While the pointer is over a toast, or the focus is anywhere inside
+  one (Tab to its action or its close), every toast's countdown stops; when the pointer leaves and the focus moves
+  out, each resumes with the time it had left, never restarting and never cut short. A touch is not a hover: on a
+  touch screen only the focus pauses. `NotifyRegion` gets this from HeroUI's toast queue (the region's pointer and
+  focus-within listeners); the tests in `@academorix/ui` hold it with fake timers.
 - **Place.** Web: bottom centre, 460 px wide (the screen minus 2 rem when narrower), at most three visible, older
   ones wait. Phone: at the top under the status bar, two visible, swipe away.
 - **Loading, then the result.** `notify.promise(promise, { loading, success, error })`, our own: the loading toast
@@ -1119,7 +1167,34 @@ HeroUI Native `Alert` and `useToast` with the same words and durations. It is He
   lets an error leave after 4 s and is not used.
 - **Action.** One flat secondary small button ("View", "Undo", "Reload"). The ledge key belongs to the main action of
   a view and to the confirm of a dangerous dialog (the red key on its ledge on the web, solid red with no ledge on
-  the phone). Undo's accessible name says what it undoes.
+  the phone). Undo's accessible name says what it undoes ("Undo notification change").
+- **Undo is named by type (ACA-2470).** `notify`'s `undo: { label, onUndo }` requires `label`, the accessible name
+  in the person's language ("Undo cell change"); there is no default, so an unnamed Undo does not compile.
+- **Close: the Esc key, inside the toast (owner request 27 Nov; ACA-2470).** The close control sits INSIDE the card,
+  at the inline end of the first row, after the one action, on the toast's own padding; nothing hangs over an edge
+  or a corner. Where there is a keyboard (a fine pointer) it is a small keycap reading "Esc" (the key's printed name
+  in the person's language: "Échap" in French, "Esc" elsewhere), drawn from the recipe: the surface fill, the
+  status's 1 px edge, the small corner, 11 px muted text, the same focus ring as every control. On a touch screen
+  (`(pointer: coarse)` or `(hover: none)`, a media query, never a user-agent check) the same button shows the X
+  icon, 32 px square, still inside. A loading toast shows the X too (Esc does not close it). The button is always
+  visible on the front toast (no hover reveal), its accessible name is "Dismiss" in the person's language, the
+  keycap and the icon are hidden from assistive tech, and it carries `aria-keyshortcuts="Escape"`. Words come from
+  the app (`NotifyRegion labels`). The phone app is unchanged: swipe away.
+- **Esc closes the top layer first (owner request 27 Nov).** Toasts are the top layer (5g.5 z-order), so the Esc key
+  dismisses the NEWEST open toast; the next Esc the one before it; only when no toast is open does Esc reach the
+  dialog, drawer or popover under it. One Esc closes one layer: `NotifyRegion` listens in the capture phase, and
+  while a dismissible toast is open it closes the newest, prevents the default and stops the event, so a HeroUI or
+  React Aria dialog under it stays open. Esc never dismisses a loading toast, ignores modifier keys and IME
+  composition, and does nothing when no toast is open. A toast that must stay (danger, an action with Undo) keeps
+  its timing rules; Esc and the close button are the deliberate ways to dismiss it.
+- **Spacing and alignment (owner request 27 Nov).** One gap (12 px) between icon, text, action and close; the icon,
+  the action and the close are vertically centred with the title's line. Light and dark come from the theme tokens
+  only (no colour literal in the toast row). Arabic: the row uses logical properties only, so the icon is at the
+  start and the keycap at the inline end. Reduced motion keeps the final state with no slide.
+- **460 px screens (ACA-2470).** The toast never overflows a 460 px viewport: the card is at most the screen minus
+  2 rem (`max-inline-size: min(460px, 100vw - 2rem)`, border-box); the text column is the part that gives (it
+  shrinks and wraps, and a long word, address or number breaks), while the icon, the action and the close keep
+  their size and stay inside the card.
 - **Announced.** Only danger is `role="alert"` (an inline danger alert also moves focus to the first wrong field);
   warning, success and info are `role="status"`. The web toast keeps the library's assertive announcement.
 - **Field messages** are text under the field, not a box: a hint in muted, an error in danger with its icon and words
@@ -1229,6 +1304,76 @@ outside the assistant never renders these.
   turns into Stop while a turn runs, and saved conversations open from a header button (a list with
   "+ New chat"; the open conversation's title has Rename inline and Delete behind a native
   destructive confirm). Only with `ai.agent` on; off, the sheet is unchanged.
+
+### Sources in AI answers (ACA-1399)
+
+Every AI text a person reads that states something about the academy's records (an Assistant answer, a brief,
+a summary, a draft) shows where each line came from (`docs/AI.md` §2.6: every claim cites a record, verified
+mechanically). Boards: `docs/design/ai-sources` (console and phone, Paper and Night, English and Arabic).
+
+- **Numbers come from the server.** The answer's items carry their citations; the client numbers the sources
+  1 to n in the order they are first cited, per answer, and never guesses a source from the text. A line has one
+  to three numbers. Digits are Latin in every language.
+- **The source number `[n]`.** Console: HeroUI Pro `ChatSource` composed (`ChatSource.Trigger` holding the
+  number, `ChatSource.Preview` for the card). Phone: a pressable from the kit (`PressableScale`) that opens a
+  sheet. It sits right after the words it supports, inline, 18 px high and at least 18 px wide, the control
+  corner (4 px; it is a control, not a status), the `surface-secondary` fill with one `border` edge, Geist Mono
+  11 px tabular. Hit area at least 24 x 24 px on the web and 44 x 44 pt on the phone, larger than what is drawn.
+  Every state of 5e: hover the row tint, pressed one step further, the focus ring, and open (its preview shown,
+  `aria-expanded`) in the selected look (accent tint, 1 px `--lit-edge` ring, strong weight). Accessible name
+  "Source {n}: {kind}, {label}"; the visible number is the start of it. In Arabic the separator is the Arabic
+  comma ("المصدر {n}: {kind}، {label}").
+- **Its preview.** Console: hover or focus shows the card, a press pins it and lights the matching row in the
+  Sources list. Phone: a press opens a form sheet with the same card. The card names the kind and the record
+  with its date or time and one way in: "Open the …" inside the product (no new-tab mark), "Play from mm:ss" for a
+  clip, and the new-tab mark only for a web page.
+- **The Sources list.** Under the answer, above Copy and the thumbs: console HeroUI Pro `ChatSources` ("Sources ·
+  n", folded until a number is pressed or the person opens it), phone an `Accordion` with the same title. One row
+  per number, in order: the number, the kind's icon, the label and a muted detail line (date, count, time
+  range), then the way in (a chevron that mirrors right to left, or the new-tab mark). A row opens the app's own
+  screen through the same registry as the record list (`recordHref`, `blockRoute`).
+- **A clip source.** A row with the clip's poster frame (16:9, 96 x 54 on the console, the row height on the
+  phone; a picture without words, the play glyph never mirrored), the label in words and the time range as text
+  ("34:12 to 34:20 · 8 s"). It plays in the app's moment player from its start. Only clips the reader may watch
+  (consent and role, `docs/plans/ai-full-scope-2026-11-11.md`, video privacy) are ever cited; a clip removed since keeps its number and shows "Clip
+  removed" with no picture and no way in, so the numbers never shift.
+- **The uncited marker.** A line the server marks as having no source ends with a pill status chip: a dashed
+  circle icon and the words "No source", on the warning tint with the text in the foreground colour, never
+  colour alone. Its accessible name starts with those words (WCAG 2.5.3): "No source for this line. Check it
+  before you use it.", in Arabic "بلا مصدر، تحقّق من هذا السطر قبل أن تستخدمه." Its press shows one sentence:
+  "Academorix AI wrote this line without a record behind it. Check it before you use it." An answer with such a
+  line says how many above its Sources list ("1 line has no source. Check it before you use it."). It appears
+  only to staff and adult athletes; a draft that goes to a family is held instead of marked (`docs/AI.md` §2.6).
+- **Privacy.** A source never names a medical or safeguarding record (`assistant.test.ts`), the preview shows
+  only what the reader may open, and a record the reader can no longer open shows "No longer available" with no
+  way in.
+- **Right to left.** Numbers stay Latin and follow the sentence's end in reading order; rows, chevrons, the
+  new-tab mark and the AI mark mirror; times and scores are isolated (`bdi`) so they read left to right.
+
+### AI provider screens: the Ops switch and an academy's own key (ACA-1399)
+
+Ops > AI providers (`apps/operator`, `ai-provider-switch.tsx`) and Academy settings > AI (console,
+`ai-own-key-card.tsx`; the phone shows the result). Shapes and rules: `@academorix/domain` `ai-providers.ts`.
+Boards: `docs/design/ai-sources`.
+
+- **Ops switch.** Three surfaces on the page ground: Primary (the provider as a segment, the model as the
+  picker), Fallback (No fallback or a provider, its model, and what starts it as checkboxes; a refusal or a
+  safety block is never a choice), and the providers academies may choose (checkbox cards). Each chosen model
+  shows its status chip, where the data goes (flag, then the place), the price per 1,000 tokens with the date it
+  was read, and the addendum note as a neutral chip that informs and never blocks. A model that is not available
+  yet stays in the list, disabled, with its icon, "Not available yet" and the server's reason under it. Recent
+  changes sit beside the form. Saving is one confirm: the changes as "from … to …" lines, what moves, a reason
+  of at least 10 characters and the step-up line; a stale write offers Reload.
+- **An academy's key is write-only.** One password field per provider on Ops' list, with no reveal and no copy:
+  it is sent once and never returned. Once set the row shows "Set on {date} by {name}" and the status chip of the
+  key in use, then Test connection, Replace key and Remove key (outlined danger, last; its confirm is the solid
+  danger key). The academy's choice of provider is shown as a result ("Your academy uses: the platform's choice ·
+  Change", 5f), never a provider dropdown on the page.
+- **A Test is one small real call**, only on a person's press, and its result says the tokens and the cost.
+  Recheck is read-only and says so.
+- **Phone.** Academy settings > AI shows the choice and each provider's key as a result (status chip, "Set on
+  …") with Test connection; setting, replacing or removing a key is done on the console, reached by an action
+  link with the new-tab mark.
 
 ### AI-driven changes and guides (ADR 0037, plan ai-full-scope §§6, 15)
 
@@ -1638,7 +1783,7 @@ parts, footers, marketing pages, widgets or boards.
 | Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step of tint (on a row or a list item: the surface with the accent's soft tone, `--surface-row-hover`, never a grey; the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
 | Pressed | pointer down, finger down, Enter or Space held | one step further than hover; the main action (a key with a ledge, C1) travels down its 2 to 4 px ledge, every other control only darkens or lightens (`controls.css`); pressable cards scale to `--press-scale` (0.97) (owner, 17 Nov, replacing the 14 Nov scale on buttons); no travel and no scale under reduced motion; phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
-| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover |
+| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover. `--lit-edge` is an accent TINT (owner test, 27 Nov 2026): the accent at low strength mixed into the fill it rings, the same family as accent-soft and a little stronger than the fill, in light and dark; never dark, never a grey or neutral line. A segment's thumb rings in `--segment-lit-edge`, the same mix of its own pair, so a person's colour preset leaves the thumb and its ring alone. The ring is on every segmented control (Segment, Tabs, ToggleButton group), on the rail's current item open or folded, on radio cards and on selected tags; the weight and foreground still mark the choice, so it is never colour alone, and the keyboard focus ring stays the separate, stronger focus style (K1: never hidden). The tint is never the only signal (ACA-2521 verify, 28 Nov 2026): the chosen words take the strong weight and it must win (a `type-*` role or an important `font-*!` beats a plain chosen weight, so the chosen weight is important or a state variant), or, where words cannot carry it (an icon, a picture, a row or card whose words keep their own weight), the item shows the shared mark `SelectedMark` (console `components/platform/selected-mark.tsx`): a tick at the end of a row or card, a filled dot on an icon toggle, a tick disc on a picture; `check-selected-ring` fails a chosen item that is the tint alone |
 | Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
 | Loading | after press while waiting | the component's spinner in place of its icon or label, the size unchanged, presses ignored |
 | Invalid | a field or choice with a mistake | the danger edge and the message under it |
@@ -1673,6 +1818,12 @@ One behaviour on every surface
 A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
 the page behind is not where they are working.
 
+The page behind an overlay does not move (owner test, 27 Nov 2026): opening a dialog, a drawer or the settings
+window over a page keeps the page's width, centring and padding exactly as they were, and the scroll lock never
+shifts it sideways (the console's scroll root reserves the scrollbar's gutter: `scrollbar-gutter: stable`). A
+window that is a route of its own (settings) opens over the CURRENT page, drawn in the same frame the shell
+gives it, with no route skeleton first: while the window's code loads, the page behind stays as it is.
+
 ### Frames: how a screen is presented (owner, 14 Nov)
 
 Wherever we SHOW our product (the website, academy
@@ -1681,7 +1832,7 @@ is shown. A design board of a screen has no frame: the board is the screen.
 
 | What is shown | Frame | Rules |
 | --- | --- | --- |
-| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `app.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
+| A console, Ops, Oversight or academy-site page (desktop web) | **Browser frame** | rounded 12 px; a 36 px toolbar with three neutral grey dots and an address pill (lock + the real host: `console.academorix.com`, `<slug>.academorix.com`, `<slug>.sites.academorix.com`); chrome follows the screenshot's theme (dark page, dark chrome); elevation step 3; the page inside is a real screen at 1440 wide, scaled, never cropped mid-element |
 | The desktop app (Mac, Windows) | **Desktop window frame** | macOS window chrome with the real title; Windows only when the text is about Windows |
 | The Academorix app on a phone | **Phone frame: iPhone** (default) | one frame everywhere: current iPhone proportions, Dynamic Island, neutral titanium edge, status bar 9:41 with full signal, Wi-Fi and battery; the screen inside is a real 390 x 844 screen, scaled |
 | Something only Android has (a Play Store page, an Android widget or notification), or "iPhone and Android" side by side | **Phone frame: Android** | a generic modern Android phone (punch-hole camera, thin even bezel), never a maker's logo or a named model (no Samsung, Pixel or other marks); same status bar values |
@@ -1756,6 +1907,27 @@ goes to Activity. All of them are `Notice`.
   under the title moves.
 - One sentence, then one action. Dismissed means dismissed for that person on every device. A blocking
   notice cannot be dismissed.
+
+### Sample results
+
+Results made by the demo engine (the video analysis fake runner, before a real one exists) look exactly like
+real ones, so they are always labelled (vision engine G-15, 27 Nov 2026).
+
+- **MUST** Every read that returns analysis output carries the server's `sample` mark; a screen shows the label
+  when it is true and never works it out from a runner name (AGENTS.md rule 5).
+- **MUST** The label is `SampleResultNotice` (console `components/dashboard/video/sample-result-notice.tsx`,
+  mobile `components/video/sample-result-notice.tsx`): the neutral `Notice` (info) with the flask the sandbox
+  uses for test data, the title "Sample result" and one line "Made by the demo engine, not from your video."
+  It cannot be dismissed while the mark stands.
+- **MUST** It follows "one notice per level": a page notice when the whole page is one result (match review,
+  a skills challenge), a section notice first in each card when a page lists several (highlight reels, the
+  family's per-child cards), the drawer or sheet notice under its header. Coach, family and athlete screens alike.
+- **MUST** An assistant answer that used a sample shows the same notice first in the answer, from the server's
+  `sample` block (never the model's words); the model is told in the facts to say the numbers are a sample.
+- **MUST** A sample never leaves the video screens: it is not added to progress, readings, PlayerCard suggestions
+  or skills progress, and it does not open as a Coach Studio board. The action says so where it happens: the share
+  toast and a line under "Review and share", the accept toast of a skills score, and a line under a disabled "Open
+  in Coach Studio" (the server refuses the open too).
 
 ### Tabs or segments
 
@@ -1936,7 +2108,9 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
-notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
+notifications, apps, privacy. Every console member (a coach too) opens them; the route gate never refuses
+`/settings` or `/settings/you/…`. "Academy settings" appears only for owners and admins, and the server decides
+(the `tenant-settings` answer and the grants), never a role check in the client. Both are one window over the
 page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
 Undo in the toast. Academy settings wait for Save, because they change things for other people.
 
@@ -2007,6 +2181,7 @@ section wins.
   own sender and the branded app are add-ons in it.
 - **The station lock screen has the sign-in screens' identity:** two panels, the lit art panel (crest, large
   clock, tiles) and one task in the form column (staff list, then the chosen person with the PIN pad).
+  The session lock of the console and Ops is another screen: [Lock screen](#lock-screen-console-and-ops).
 - **The academy's look loads before the first paint;** switching academies feels instant.
 
 **People and pictures**
@@ -2352,7 +2527,7 @@ a later decision differ, the later one is written there.
 | Rule | In one line | Held in | Date |
 | --- | --- | --- | --- |
 | C1 | The one main action of a view is a key with the ledge and travels down it when pressed; nothing else has a ledge, and the phone's main action has none | [5g.4](#5g4-actions), [States](#every-interactive-element-has-every-state-owner-14-nov) | 17 Nov 2026; the Primary's alone 26 Nov 2026 (ACA-2350) |
-| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350) |
+| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring in a stronger tint of the same accent (`--lit-edge`, never dark or neutral) and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [States](#every-interactive-element-has-every-state-owner-14-nov), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350); the tinted ring 27 Nov 2026 |
 | C3 | A view switch is one bordered group of two to four options with the chosen one lit and no bar under it | [Tabs or segments](#tabs-or-segments) | 17 Nov 2026 |
 | C4 | Fields are wells: flat, one even 1 px edge, the field fill, 4 px corners, no shadow, never a ledge | [One field look](#one-field-look) | 17 Nov 2026 |
 | C5 | The accent means go, on or chosen: solid for the main action and an on state, the tint for a chosen item; the sport never colours a control | [Accent and sport](#accent-and-sport) | 17 Nov 2026 |
@@ -2488,6 +2663,13 @@ a later decision differ, the later one is written there.
   focused field or the primary. **SHOULD** Fields carry the right `autocomplete` and keyboard type (name, email,
   tel, one-time-code).
 - **Size.** **SHOULD** At most about 8 fields a step; a longer form is steps (5g.5 "Which overlay").
+- **Academy websites** (`apps/sites`, server-rendered, library-free: the look from `@academorix/theming/site`). **MUST** A select is the phone's own
+  picker, a native `<select className="input">`, in the one field look: no platform chrome, the chevron drawn at the
+  inline end in the muted colour (mirrored in Arabic), 44 px and 16 px words on a touch screen, the system arrow under
+  forced colours (`styles/v3/fields`, linked by each form through `FieldsSheet`; ACA-1019).
+  **MUST** A consent line is the checkbox's own label (`label.st-check.st-consent` around the box and the sentence),
+  unticked until the visitor ticks it, the wording unchanged; a 44 px target, the box on the first line of a
+  sentence that wraps, a policy link inside it underlined in the link colour (ACA-1022).
 
 ### 5g.7 Data display
 
@@ -2585,6 +2767,17 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.
 - **Success.** **MUST** The end of a drawer or wizard is `SuccessState` (section 5); a page-level success is a toast.
+- **A closed system prompt is not an error (owner test, 27 Nov 2026).** **MUST** When the person closes, cancels or
+  lets time out a prompt the system draws (the passkey sheet: `NotAllowedError`, `AbortError`, a timeout), nothing
+  turns red and no error name or code is shown. Declining an offer (the "Create a passkey" step) quietly continues
+  where the person was going. Cancelling a way to sign in ("Use a passkey") returns to the email field with ONE
+  neutral line in muted text (`role="status"`): "Passkey not used. Sign in with your email instead." A real failure
+  (wrong address, no usable authenticator, a passkey already on this device) is one plain sentence in the danger
+  line, still with no error name, code or brackets. Settings that add a passkey follow the same rule: a cancel says
+  nothing, a real failure is a plain danger toast.
+- **Signing out.** **MUST** "Sign out" ends on the sign-in page with one "Signed out" success toast; there is no
+  separate "You're signed out" step. The session, the cached `me` and the query cache are cleared as before; an
+  expired or revoked session keeps its own "Session ended" screen (it keeps the way back).
 - **Celebration.** Once, at the end of a guided journey only (5c). No other confetti.
 - **Sound.** None, except the desktop app's first-run welcome (section 4).
 
@@ -2661,6 +2854,16 @@ other names are aliases of them (`apps/web/styles/land/motion.css`): the brand's
 `components/land/kit/motion-tokens.ts`; `scripts/motion-tokens.test.mjs` fails when the CSS and the JS disagree or a token
 is defined twice. Piece A of ACA-2385 moves the source into the Stackra token pipeline (`@stackra/tokens`), which then
 generates both.
+
+**Academy websites** (`apps/sites`, SITE-T32, ACA-1044). The site's sheets (`styles/v3`, built into `public/v3`) load no
+brand sheet, so they read the motion tokens by name with the token's own value as fallback (`--st-quick:
+var(--motion-quick, 140ms)`, `--st-ease: var(--ease-press, …)`, `45-states.css`) and no transition types a duration (the code field keeps the owner's own numbers). Every
+control there has rest, hover (hover devices only), pressed, focus visible, current page and disabled (busy where it
+waits), on colour, background, edge and shadow; only the main button travels down its ledge, no control scales (a
+pressable card keeps `--press-scale`). Reduced motion settles everything; more contrast (lines and muted words at full
+ink, a 4 px focus ring) and forced colours (a system edge on every button, the chosen segment's highlight edge) are one
+small sheet, `styles/v3/prefs`, linked by every layout with `media` set to those settings, so the site's sheet keeps its
+budget.
 
 **In view** (landing; ACA-2384, ACA-2385).
 
@@ -2810,6 +3013,8 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
   a list of another family's children, an Assistant answer, the address bar or analytics; its reads are not cached
   on clients (`gcTime: 0`).
 - **MUST** No access is a plain state that says who can see it; a logged read says it is logged.
+- **MUST** A locked session shows only the lock screen: the routes unmount and sensitive caches are removed
+  ([Lock screen](#lock-screen-console-and-ops)).
 - **MUST** No child's name, medical detail or person-linked amount in a push title or body, a URL or an analytics
   event; a promotion never carries a child's name.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
@@ -2934,6 +3139,30 @@ Owner, 15 and 16 Nov 2026; the revamp built from it was approved by the owner as
 - **MUST** Product lockups (Pay, Studio, Shop, Showcase by Academorix) come from the brand artwork only; until those
   files exist `ProductLockup` draws the wordmark alone with the lockup's name as its accessible name.
 
+## 5j. Written exceptions to the one-UI rule (AGENTS.md rule 11)
+
+Rule 11 says every screen, email and PDF uses the brand package, HeroUI / HeroUI Pro on web and HeroUI
+Native on mobile. These are the only written exceptions; anything else is added here first.
+
+- **The screen embedded in Shopify's admin (design lead, 18 Nov 2026).** An app that opens inside another
+  product's admin must look like that admin. The embedded screen of the Shopify app
+  (`integrations/shopify/academorix-app`) therefore follows **Shopify's own kit**: Polaris web components with
+  App Bridge, Shopify's tokens and spacing, Shopify's patterns for the page header, the banner, the empty
+  state and the save bar. It means Shopify's components, not a hand-made set and not HeroUI restyled to
+  look like them. What stays ours: the words (every string comes from the catalogue and is translated), the
+  accessible labels, the privacy rules, and the one main action per view (decision 6). The exception covers
+  that embedded screen only: the connect hand-off page on our own site, the Website editor's widget pages
+  and everything else keep the stack above.
+- **Public academy sites: library-free** (CTO 27 Nov 2026; ACA-972 closed as superseded). The sites
+  (`apps/sites`, the v3 renderer) use no HeroUI and no Tailwind: page weight and no extra hydration. They
+  still meet rule 11, because their look comes only from the brand package's theming:
+  `@academorix/theming/site`, its tokens and compound CSS (ACA-989, ACA-991). A part the sites need is
+  added there, never drawn sites-local.
+- **Public academy sites: navigation as plain links** (decision 3, lead 17 Nov 2026): the header, the language
+  menu and the filter chips stay plain links in plain markup (they must work without script and be read by
+  search engines), styled by the C look; controls that change state are plain elements drawn by the
+  `@academorix/theming/site` compounds, never a component library.
+
 ## 6. Copy
 
 Plain, short, sentence case. Say what happens and what to do next. Sport words from `sport(key)` /
@@ -2985,6 +3214,15 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
+| 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
+| 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
+| 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
+| 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
+| 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
+| 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |
+| 27 Nov 2026 | Sample results: the notice in assistant answers from the server's `sample` block; a sample never reaches progress, cards or Coach Studio, and the action says so (5e "Sample results") |
+| 27 Nov 2026 | Sample results: the "Sample result" notice on every surface that shows video analysis output the server marks `sample` (5e "Sample results") |
 | 26 Nov 2026 | Component language (C, the ledge): C1 to C10 in one table under 5g.4, each rule in one line with the section that holds it and its date (ACA-1783) |
 | 26 Nov 2026 | The landing's top stack (banner, header, sub-nav: one controller, fixed order, transform-only hide with hysteresis) and its adaptive glass by section tone (5e "The landing's top stack", ACA-2449) |
 | 26 Nov 2026 | Landing navigation: another page opens at its top before paint, section links scroll smoothly below the stuck stack, a 160 ms cross-fade of the main content only, focus to the new `h1` (5g.3) |

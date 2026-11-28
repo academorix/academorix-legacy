@@ -73,3 +73,25 @@ test("a valid map nobody reviewed is a draft, not an error", () => {
   assert.equal(r.draft, true);
   assert.equal(r.ready, false);
 });
+
+test("an app map is checked against its own unit, not services/<file name>", () => {
+  put("apps/demo/lib/copy.ts", "export const c = 1;\n");
+  put("apps/demo/app/page.tsx", 'import { c } from "@/lib/copy";\nexport default () => c;\n');
+  const file = join(repo, "docs/plans/member-standard-maps/apps-demo.json");
+  writeFileSync(
+    file,
+    JSON.stringify({
+      unit: "apps/demo",
+      reviewed: { by: "x" },
+      aliases: [{ prefix: "@/", root: "." }],
+      modules: [{ name: "site" }],
+      moves: [{ from: "lib/copy.ts", to: "src/modules/site/functions/copy.function.ts" }],
+      keepPatterns: ["app/**"],
+    }),
+  );
+  const r = checkMap({ repo, file });
+  assert.equal(r.service, "apps/demo");
+  assert.deepEqual(r.problems, []);
+  assert.equal(r.ready, true);
+  assert.equal(r.filesEdited, 2); // the moved file gains a header; the page's alias import is rewritten
+});

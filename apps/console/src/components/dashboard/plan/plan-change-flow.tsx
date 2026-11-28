@@ -30,6 +30,7 @@ import { flowReturnUrl } from "@/lib/return-origin";
 
 import { useCheckoutReturn } from "../settings/plan-shared";
 import { PlanCompare, type CompareColumn } from "./plan-compare";
+import { StackingNotice } from "./stacking-notice";
 import {
   changeDirection,
   downgradeStops,
@@ -196,7 +197,7 @@ export function PlanChangeFlow({ view }: { view: AcademyPlanView }) {
               {(["month", "year"] as const).map((i) => (
                 <Radio
                   key={i}
-                  className="cursor-pointer rounded-control border border-separator px-3 py-1 type-small outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus data-[selected]:border-accent data-[selected]:bg-accent-soft data-[selected]:text-accent-soft-foreground"
+                  className="cursor-pointer rounded-control border border-separator px-3 py-1 type-small outline-none data-[focus-visible]:ring-2 data-[focus-visible]:ring-focus data-[selected]:border-(--lit-edge) data-[selected]:bg-accent-soft data-[selected]:font-semibold data-[selected]:text-accent-soft-foreground"
                   value={i}
                 >
                   {i === "month" ? t("console.plan.page.monthly") : t("console.plan.page.yearly")}
@@ -207,6 +208,12 @@ export function PlanChangeFlow({ view }: { view: AcademyPlanView }) {
           <p className="type-small text-muted">
             {t("console.plans.r171.currency", { currency: view.pricing.currency })}
           </p>
+          <StackingNotice
+            busy={choose.isPending || subscribe.isPending}
+            currentPlan={currentPlan}
+            enabled={view.canManageBilling === true}
+            onChoose={setPicked}
+          />
           <PlanCompare
             busy={choose.isPending || subscribe.isPending}
             columns={columns}

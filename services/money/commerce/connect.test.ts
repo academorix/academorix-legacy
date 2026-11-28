@@ -1,8 +1,9 @@
 import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import { randomBytes } from "node:crypto";
-import { beforeAll, describe, expect, it } from "vitest";
+import { beforeAll, describe, expect, it, vi } from "vitest";
 import { commerce, tenancy } from "~encore/clients";
 
+import { auditRecorded } from "../../platform/audit/events";
 import { authAs, grant, idem } from "../../lib/testing";
 import {
   connectOAuthRedirectUri,
@@ -142,6 +143,31 @@ describe("Stripe Connect onboarding", () => {
     const p = await commerce.connectPayouts({ authData: A.finance });
     expect(p.payouts).toEqual([]);
     expect(p.status.state).toBe("active");
+  });
+
+  it("E.41 the payouts CSV: a header and the row count only in the audit, and reports.export is needed", async () => {
+    const audit = vi.spyOn(auditRecorded, "publish");
+    try {
+      const out = await commerce.connectPayoutsCsv({ authData: A.finance });
+      expect(out.filename).toMatch(/^payouts-\d{4}-\d{2}-\d{2}\.csv$/);
+      // the local fake provider has no payouts: the file is the header line alone
+      expect(out).toMatchObject({ rows: 0 });
+      expect(out.csv.split("\r\n").filter(Boolean)).toEqual([
+        "Payout,Status,Arrival date,Created at,Currency,Amount (minor units),Failure code,Bank reference",
+      ]);
+      const exported = audit.mock.calls
+        .map((c) => c[0])
+        .filter((m) => m.action === "report.exported");
+      expect(exported).toHaveLength(1);
+      expect(exported[0]!.target.id).toBe("connect-payouts");
+      expect(exported[0]!.changes).toEqual([{ field: "rows", after: 0, class: "internal" }]);
+    } finally {
+      audit.mockRestore();
+    }
+    // a family member is refused (nothing is read from the provider, nothing is audited)
+    await expect(commerce.connectPayoutsCsv({ authData: A.family })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
   });
 
   it("is tenant-isolated: B sees no account, and A's account can't be moved through B", async () => {

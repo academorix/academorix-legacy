@@ -1,26 +1,11 @@
 /*
- * The athlete character picker's gate and its pure rules (docs/plans/mobile-revamp-map-2026-11-16.md
- * P3; rules/ATHLETE-CHARACTERS-DAY1.md).
- *
- * The picker needs three things from the build lane that are NOT in the repo yet:
- *   1. a `character` field on `AvatarConfig` (packages/academorix/domain/src/avatar-config.ts has
- *      style, head, skin, hair, expression, background and extras only) and on the athlete wire shape;
- *   2. the 32-key athlete character asset set and its map in packages/academorix/brand;
- *   3. the wrapper props on the kit's `Avatar` / `Face` that draw a picked character.
- * Until all three land the picker shows its unavailable state and nothing is saved: this file never
- * invents the field, never lists keys and bundles no picture. When they land, flip `available` by
- * reading the real asset map here, and pass the keys and a draw function to `CharacterPickerView`.
+ * The athlete character picker's pure rules (docs/plans/mobile-revamp-map-2026-11-16.md P3;
+ * rules/ATHLETE-CHARACTERS-DAY1.md). What it builds on is in the repo: `character` on the avatar
+ * config (AC-1, `@academorix/domain`), the 32-key map (AC-2, `@academorix/brand/characters`) and
+ * the `character` props of `Avatar` / `Face` / `RoleAvatar`. Whether the picker can offer the grid
+ * is `CHARACTER_PICKER_AVAILABLE` in `character-art.ts`: the brand pack-completeness check over the
+ * generated native table, false until the image pack is copied in (ACA-1180).
  */
-
-/** What is still missing, for the unavailable state and the hand-over. */
-export const CHARACTER_MISSING = [
-  "AvatarConfig.character",
-  "brand athlete character asset map (32 keys)",
-  "Avatar/Face character props",
-] as const;
-
-/** False until the build lane lands the field, the asset map and the wrapper props. */
-export const CHARACTER_PICKER_AVAILABLE = false as boolean;
 
 export type CharacterPickerStatus =
   | "ready"

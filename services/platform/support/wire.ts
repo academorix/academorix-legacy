@@ -238,6 +238,10 @@ export interface OperatorPaymentsWire {
   payoutsEnabled: boolean;
   /** Stripe requirements still due (count only). */
   currentlyDueCount: number;
+  /** Stripe's requirement keys still due (names such as `external_account`, never a value). */
+  currentlyDue: string[];
+  /** When the connected account last changed (the due list is as of then); null when not connected. */
+  connectUpdatedAt: string | null;
   /** Last 30 days of succeeded direct charges, per currency; fees gross of refunds. */
   fees30d: OperatorFeeTotalWire[];
   openDisputes: number;
@@ -378,6 +382,25 @@ export interface SupportTicketDetailWire {
   ticket: SupportTicketSummaryWire;
   /** Oldest first; the opening message is the first entry. */
   messages: SupportTicketMessageWire[];
+  /** Files support asked for in this thread (ACA-949), oldest first. */
+  fileRequests: SupportFileRequestWire[];
+}
+
+/**
+ * A file an operator asked for inside a support case (ACA-949). The ask itself is the operator's
+ * message `messageId` in the thread; this carries ids only.
+ */
+export interface SupportFileRequestWire {
+  /** sfq_… */
+  id: string;
+  /** The operator's message (stm_…) that asks for it. */
+  messageId: string;
+  /** `open` until the member sends a file, then `sent`. */
+  status: "open" | "sent";
+  /** The sent file (fil_…, a private `support_file` upload); null while open. */
+  fileId: string | null;
+  createdAt: string;
+  sentAt: string | null;
 }
 
 /** The operator queue's row: the summary plus the academy it belongs to. */
@@ -494,6 +517,21 @@ export interface OperatorTenantDetailWire {
   liveMarkedBy: { operatorName: string; at: string } | null;
   /** The founding offer the academy holds (L13), or null without one. */
   offer: OperatorFoundingOfferWire | null;
+  /** The data processing agreement the academy accepted (read-only), or null when none is recorded. */
+  dpa: OperatorDpaAcceptanceWire | null;
+}
+
+/**
+ * The data processing agreement an academy accepted, as Ops shows it (read-only; tenancy migration 65).
+ * `version` is "v1.0", or "v1.0 (pre-record)" for an academy founded before acceptance was recorded
+ * (`preRecord`; then `acceptedAt` and `acceptedByName` are null). `acceptedByName` is the member's
+ * name, the same detail the page already shows for owners; null when the account no longer exists.
+ */
+export interface OperatorDpaAcceptanceWire {
+  version: string;
+  preRecord: boolean;
+  acceptedAt: string | null;
+  acceptedByName: string | null;
 }
 
 /**
@@ -568,6 +606,17 @@ export interface OperatorHealthWire {
     stepsTotal: number | null;
     error: string | null;
     steps: { name: string; ok: boolean; detail: string }[];
+  } | null;
+  /**
+   * ACA-721: the SMS Verify code length identity last read (start-up + hourly), what the phone
+   * sign-in expects (six) and what the code fields are told; null when identity did not answer.
+   */
+  smsCode: {
+    codeLength: number | null;
+    expected: number;
+    matches: boolean | null;
+    announced: number;
+    checkedAt: string | null;
   } | null;
 }
 

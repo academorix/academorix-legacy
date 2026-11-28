@@ -117,6 +117,31 @@
       "from": "status-notices.test.ts",
       "to": "src/modules/medical/functions/__tests__/status-notices.function.test.ts",
       "purpose": "Tests the pure status-notice rules: which changes count, who hears them and what the notice says."
+    },
+    {
+      "from": "alert-flag.ts",
+      "to": "src/modules/medical/actions/alert-flag.action.ts"
+    },
+    {
+      "from": "member-erasure.ts",
+      "to": "src/modules/medical/listeners/member-erasure.listener.ts"
+    },
+    {
+      "from": "read-reason.ts",
+      "to": "src/modules/medical/functions/read-reason.function.ts",
+      "purpose": "Security finding F-11 (ACA-2214): the reason written into the family's access log for a medical read is never the client's text as-is. The log always leads with the server's own basis (on duty, medical staff, the access rule's reason); whatever the client sent is cleaned (control and formatting characters dropped, whitespace collapsed), capped and shown in quotes after a fixed label, so a family n"
+    },
+    {
+      "from": "member-erasure-contract.test.ts",
+      "to": "src/__tests__/member-erasure-contract.test.ts"
+    },
+    {
+      "from": "member-erasure.test.ts",
+      "to": "src/modules/medical/listeners/__tests__/member-erasure.listener.test.ts"
+    },
+    {
+      "from": "read-reason.test.ts",
+      "to": "src/modules/medical/functions/__tests__/read-reason.function.test.ts"
     }
   ],
   "keep": [
@@ -135,7 +160,24 @@
     "migrations/5_card_prompts.up.sql",
     "migrations/6_record_versions.up.sql",
     "orm.ts",
-    "support-recorder.ts"
+    "support-recorder.ts",
+    "migrations/7_tenants_of_user.up.sql",
+    "migrations/8_alert_flag_rule.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/7_tenants_of_user.up.sql kept (migration)",
+      "migrations/8_alert_flag_rule.up.sql kept (migration)",
+      "alert-flag.ts -> src/modules/medical/actions/alert-flag.action.ts",
+      "member-erasure.ts -> src/modules/medical/listeners/member-erasure.listener.ts",
+      "read-reason.ts -> src/modules/medical/functions/read-reason.function.ts",
+      "member-erasure-contract.test.ts -> src/__tests__/member-erasure-contract.test.ts",
+      "member-erasure.test.ts -> src/modules/medical/listeners/__tests__/member-erasure.listener.test.ts",
+      "read-reason.test.ts -> src/modules/medical/functions/__tests__/read-reason.function.test.ts"
+    ]
+  }
 }

@@ -1,6 +1,6 @@
 /*
- * The Website editor's preview on the sites Worker (plan sites-builder-2026-11-12 §10, R1). Pure
- * and import-free: the Worker entry (custom-worker.mjs), the preview route and
+ * The Website editor's preview on the sites Worker (plan sites-builder-2026-11-12 §10, R1). Pure,
+ * importing only the language list (lib/locales.ts): the Worker entry (custom-worker.mjs), the preview route and
  * scripts/site-preview.test.mjs load this one file, so the path rule, the console-origin check and
  * the header exception are the same on both sides of the Worker boundary.
  *
@@ -12,8 +12,10 @@
  * origin the token was minted for; every other path and status keeps the site's own headers.
  */
 
+import { LOCALE_ALT } from "./locales.ts";
+
 /** The preview's public address (R1): `~preview/` right after the host or a language prefix. */
-export const PREVIEW_PATH = /^\/(?:(?:en|ar|ru)\/)?~preview\//;
+export const PREVIEW_PATH = new RegExp(`^/(?:(?:${LOCALE_ALT})/)?~preview/`);
 
 /** True for a request the preview route answers (and the only paths the R1 exception may touch). */
 export const isPreviewPath = (pathname: string): boolean => PREVIEW_PATH.test(pathname);
@@ -87,8 +89,9 @@ export function isConsoleOrigin(
   if (env === "development")
     return url.protocol === "http:" && url.hostname === "localhost" && url.port !== "";
   if (url.protocol !== "https:" || url.port !== "") return false;
-  // Staging has one console host. academorix.online is the staging academy-website apex since
-  // 25 Nov, so nothing under it may frame a preview (staging-aws is retired).
+  // Staging has one console host. academorix.online holds the retiring staging academy sites (they
+  // redirect to `<slug>-sites-staging.academorix.com`, ACA-2171), so nothing under it may frame a
+  // preview (staging-aws is retired).
   if (env === "staging") return url.hostname === "staging.console.academorix.com";
   const apex = "academorix.com";
   if (url.hostname === `console.${apex}`) return true;

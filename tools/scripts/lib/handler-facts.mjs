@@ -174,11 +174,13 @@ export function createFactsReader(ts, { read } = {}) {
     const walk = (n) => {
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const name = n.expression.text;
-        if (name === "requirePermission") {
+        // `requireOn` / `allowedOn` (services/lib/relations.ts) are the object-relation forms of
+        // `requirePermission` / `can`: the same permission key, checked on one record.
+        if (name === "requirePermission" || name === "requireOn") {
           const keys = literalsOf(file, n.arguments[1], bindings);
           for (const key of keys) (depth === 0 ? out.required : out.requiredViaHelper).add(key);
           if (!keys.length) out.dynamicPermission = true;
-        } else if (name === "can") {
+        } else if (name === "can" || name === "allowedOn") {
           // `if (!can(a, "x")) throw …` is a gate; a bare `can(…)` only fills a flag.
           const gate =
             ts.isPrefixUnaryExpression(n.parent) &&

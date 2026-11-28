@@ -46,7 +46,7 @@ import {
   type RequirementRequester,
   type RequirementState,
 } from "./requirement-domain";
-import { reviewer, withPrivileged } from "./review";
+import { requireReviewOperator, withPrivileged } from "./review";
 
 /*
  * The academy requirement register (ACA-2444, board OpsRequirements).
@@ -455,7 +455,7 @@ export const requirementQueue = api(
     req: RequirementQueueRequest,
   ): Promise<{ items: RequirementQueueItem[]; nextCursor: string | null }> =>
     guard(async () => {
-      await reviewer();
+      await requireReviewOperator();
       const limit = Math.min(Math.max(req.limit ?? 50, 1), 100);
       if (req.cursor) requirementId(req.cursor);
       return withPrivileged(async (em) => {
@@ -481,7 +481,7 @@ export const requirementReview = api(
   { expose: true, auth: true, method: "GET", path: "/verification/review/requirements/:id" },
   async (req: { id: string }): Promise<RequirementReviewWire> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       const id = requirementId(req.id);
       const [wire, rootPath] = await withPrivileged(async (em) => {
         const w = await loadReview(em, id);
@@ -525,7 +525,7 @@ export const openRequirementDocument = api(
     idempotencyKey: Header<"Idempotency-Key">;
   }): Promise<{ url: string; expiresAt: string; openingsToday: number }> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       const id = requirementId(req.id);
       const r = await withPrivileged((em) =>
         em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
@@ -567,7 +567,7 @@ export const openRequirementDocument = api(
 export const requirementOpenings = api(
   { expose: true, auth: true, method: "GET", path: "/verification/review/requirement-openings" },
   async (): Promise<{ count: number; since: string }> =>
-    guard(async () => openingsToday(await reviewer())),
+    guard(async () => openingsToday(await requireReviewOperator())),
 );
 
 export const revealRequirementReference = api(
@@ -591,7 +591,7 @@ export const revealRequirementReference = api(
     reason: string;
   }): Promise<{ reference: string }> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       // Showing a masked value is a sensitive read: a second factor proved in the last few
       // minutes, asked after the capability and before anything is read.
       requireOperatorStepUp(a);
@@ -652,7 +652,7 @@ export const decideRequirementReview = api(
   },
   async (req: RequirementDecisionRequest): Promise<RequirementReviewWire> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       requireOperatorStepUp(a);
       const id = requirementId(req.id);
       if (!isRequirementDecision(req.action))
@@ -830,7 +830,7 @@ export const askRequirement = api(
   },
   async (req: AskRequirementRequest): Promise<RequirementReviewWire> =>
     guard(async () => {
-      const a = await reviewer();
+      const a = await requireReviewOperator();
       // Asking is a write on another academy's register: a second factor proved in the last few
       // minutes, after the capability and before anything is read.
       requireOperatorStepUp(a);
@@ -970,7 +970,7 @@ export const decidedRequirements = api(
     limit?: number;
   }): Promise<{ items: DecidedRequirementItem[]; nextCursor: string | null; total: number }> =>
     guard(async () => {
-      await reviewer();
+      await requireReviewOperator();
       const limit = Math.min(Math.max(req.limit ?? 50, 1), 100);
       if (req.cursor) {
         try {

@@ -193,6 +193,38 @@ test("constants, bound helper parameters, ternaries and a negated can() are all 
   assert.deepEqual(facts.audit, ["thing.x", "thing.y"]);
 });
 
+test("requireOn / allowedOn are the record forms of requirePermission / can", () => {
+  const src = `import { api } from "encore.dev/api";
+import { tenantCaller } from "../lib/authz";
+import { allowedOn, requireOn } from "../lib/relations";
+const mayEdit = (a: unknown, t: unknown) =>
+  allowedOn(a, "things.manage", t) || allowedOn(a, "things.site", t);
+export const pin = api({ expose: true, auth: true, method: "POST", path: "/things/pin" }, async () => {
+  const a = tenantCaller();
+  requireOn(a, "things.pin", { type: "thing", id: "t", scopePath: "r", ownerIds: [] });
+  if (!allowedOn(a, "things.gate", { type: "thing", id: "t", scopePath: "r", ownerIds: [] })) throw new Error("no");
+  return { ok: true };
+});
+export const save = api({ expose: true, auth: true, method: "PUT", path: "/things/save" }, async () => {
+  const a = tenantCaller();
+  if (!mayEdit(a, {})) throw new Error("no");
+  return { ok: true };
+});
+`;
+  const file = "/repo/services/rel/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? src : undefined) });
+  const at = (needle) => src.split("\n").findIndex((l) => l.includes(needle)) + 1;
+  const pin = r.factsAt(file, at("export const pin"));
+  assert.deepEqual(pin.permission, ["things.gate", "things.pin"]);
+  assert.equal(pin.permissionSource, "literal");
+  assert.deepEqual(pin.guards, []);
+  // An either-of inside a helper is read as checks: neither key alone is required.
+  const save = r.factsAt(file, at("export const save"));
+  assert.deepEqual(save.permission, []);
+  assert.equal(save.permissionSource, "check");
+  assert.deepEqual(save.permissionChecks, ["things.manage", "things.site"]);
+});
+
 test("actors: user, anonymous, service, operator", () => {
   const a = byKey(build());
   assert.deepEqual(a["things.create"].actors, ["user"]);

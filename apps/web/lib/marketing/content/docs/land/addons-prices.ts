@@ -23,6 +23,7 @@ import {
   type AddOnId,
 } from "../../../plan-facts";
 
+import { NOT_ON_SALE_TEXT } from "../../../prices/book";
 import { CURRENCY, price } from "../../../prices/tokens";
 import type { AoPriceCell, AoPriceTable, ShipStatus } from "../../schema";
 
@@ -101,8 +102,11 @@ const andList = (names: string[]): string =>
 
 const AT_CHECKOUT = "Price shown at checkout";
 
-/** What a Coming add-on shows where a price would be: no amount, no way to buy (CTO 28 Nov). */
-export const NOT_ON_SALE = "Not on sale yet";
+/**
+ * What a Coming add-on shows where a price would be: no amount, no way to buy (CTO 28 Nov). The same
+ * words the price resolver prints for any price token of it (`prices/book.ts`).
+ */
+export const NOT_ON_SALE = NOT_ON_SALE_TEXT;
 
 /** The price book's Coming add-on behind a page (the Ads connector today), or null. */
 const comingId = (slug: AddOnSlug): AddOnId | null => {

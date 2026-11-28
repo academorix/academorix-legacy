@@ -25,6 +25,9 @@ const {
 const { DOCS } = await import(`${P}/addons.ts`);
 const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
 const { applyAddOnStatuses } = await import("../lib/marketing/content/addon-status-overlay.ts");
+const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.ts`);
+const { OG_FRAME_WORDS } = await import("../lib/marketing/og/words.ts");
+const { ogAddOnFrame } = await import("../lib/marketing/og/addon-frame.ts");
 
 /** Off sale (CTO 28 Nov): the price book marks it Coming. */
 const COMING = ["ads-connector"];
@@ -191,4 +194,80 @@ test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no pri
     row.values.map(() => ({ text: "Not on sale yet" })),
     "no price and no included on any plan",
   );
+});
+
+test("the Ads connector page has nothing to buy and offers no demo of it (r2)", () => {
+  const doc = DOCS.find((d) => d.slug === "add-on-ads-connector");
+  const need = doc.sections.find((s) => s._type === "addOnNeeds");
+  assert.equal(need.title, "What it will need");
+  // "Add it in Apps: The owner switches on the Ads connector" goes, and so does "Add the add-on".
+  assert.ok(need.steps, "the steps that remain stay");
+  assert.equal(need.steps.title, "When it opens");
+  assert.ok(!need.steps.items.some((i) => i.title === "Add it in Apps"));
+  assert.ok(!need.third.rows.some((r) => r.what === "Add the add-on"));
+  const text = JSON.stringify(doc);
+  assert.ok(!text.includes("switches on the Ads connector"));
+  assert.ok(!text.includes("Book a demo"), "no Book a demo anywhere on its page");
+  const closing = doc.sections.find((s) => s._key === "closing");
+  assert.deepEqual(closing.primary, {
+    label: "See all add-ons",
+    href: "/pricing/add-ons",
+    variant: "primary",
+  });
+  // A page on sale keeps its steps and its demo.
+  const live = DOCS.find((d) => d.slug === "add-on-live-streaming");
+  const liveNeed = live.sections.find((s) => s._type === "addOnNeeds");
+  assert.ok(liveNeed.steps.items.some((i) => i.title === "Add it in Apps"));
+  assert.ok(JSON.stringify(live).includes("Book a demo"));
+});
+
+test("/product/apps 'Add-ons and prices': the Ads connector row is Coming with no price (r2)", () => {
+  const apps = GROW_DOCS.find((d) => d.slug === "product-apps");
+  const table = apps.sections.find((s) => s._type === "growPrices");
+  const rows = table.groups.flatMap((g) => g.rows);
+  const ads = rows.find((r) => r.name === "Ads connector");
+  assert.deepEqual(ads.status, { kind: "coming", label: "Coming" });
+  assert.equal(ads.statusNote, undefined);
+  assert.equal(ads.cells.length, 4);
+  for (const c of ads.cells) assert.deepEqual(c, { kind: "not_sold", text: "Not on sale yet" });
+  assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(JSON.stringify(ads)));
+  // No other row is turned Coming (each keeps its own Live or Beta).
+  for (const r of rows.filter((x) => x !== ads)) assert.notEqual(r.status.kind, "coming", r.name);
+});
+
+test("/product/marketing #ads says Coming, in the future tense, with nothing to connect today (r2)", () => {
+  const page = GROW_DOCS.find((d) => d.slug === "product-marketing");
+  const ads = page.sections.find((s) => s.anchor === "ads");
+  assert.equal(ads.status, "coming");
+  assert.match(ads.lede, /^Coming: the Ads connector is not on sale yet\./);
+  const text = JSON.stringify(page);
+  assert.ok(
+    !text.includes("Connect your ad accounts"),
+    "no 'Connect your ad accounts' as if working",
+  );
+  const figure = page.sections
+    .flatMap((s) => s.figures ?? [])
+    .find((f) => f.title === "The Ads app");
+  assert.match(figure.body, /^Coming\./);
+  const check = page.sections
+    .flatMap((s) => s.groups ?? [])
+    .flatMap((g) => g.items ?? [])
+    .find((i) => i.text === "The Ads app and hashed audiences");
+  assert.equal(check.status, "coming");
+});
+
+test("the share picture of a Coming add-on draws Coming and 'Not on sale yet', never a price (r2)", () => {
+  for (const [locale, words] of Object.entries(OG_FRAME_WORDS)) {
+    const frame = ogAddOnFrame("ads_connector", words);
+    assert.equal(frame.price, null, locale);
+    assert.deepEqual(frame.chip, { text: words.addon.coming.chip, tone: "muted" }, locale);
+    assert.deepEqual(frame.lines, words.addon.coming.lines, locale);
+    for (const l of words.addon.lines) assert.ok(!frame.lines.includes(l), `${locale}: ${l}`);
+  }
+  assert.equal(OG_FRAME_WORDS.en.addon.coming.lines[0], "Not on sale yet");
+  // An add-on on sale keeps its price and its lines.
+  const own = ogAddOnFrame("white_label", OG_FRAME_WORDS.en);
+  assert.equal(own.chip, null);
+  assert.ok(own.price && own.price.minor > 0);
+  assert.deepEqual(own.lines, OG_FRAME_WORDS.en.addon.lines);
 });

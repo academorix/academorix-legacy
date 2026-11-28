@@ -145,6 +145,9 @@ export const STRINGS: Record<string, string> = {
   "Needs Pro or higher": "تتطلب الاحترافية أو أعلى",
   "Not on sale yet. Needs Pro or higher. Nothing is charged before it opens.":
     "غير معروضة للبيع بعد. تتطلب الاحترافية أو أعلى. لا نحتسب أي رسوم قبل إطلاقها.",
+  // A Coming add-on page (the Ads connector, CTO 28 Nov): what it will need, no step that buys it.
+  "What it will need": "ما ستحتاجه",
+  "When it opens": "حين تُفتح",
   "Emails come from an address at your domain, like hello@elitesports.ae, instead of via Academorix.":
     "تصدر الرسائل من عنوان على نطاقك، مثل hello@elitesports.ae، بدل أن تصدر عبر Academorix.",
   "{{price:addon.email_sender.starter}} a month on Starter and Pro":

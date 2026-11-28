@@ -96,6 +96,22 @@ const COMING_ANSWER =
 /** An answer that tells a visitor the add-on is Live (the generated "How do I get it?"). */
 const saysLive = (a: string) => /\bis Live\b/.test(a);
 
+/**
+ * A step or a row that tells a visitor how to buy or switch the add-on on ("Add it in Apps: the
+ * owner switches on ..."; "Add the add-on: the owner"). A Coming page has nothing to buy, so they go.
+ */
+const isBuyStep = (title: string) => /^Add it in Apps$|^Add the add-on$/.test(title);
+
+/** The needs of a Coming page: what it will need, with no step or row that buys it. */
+function comingNeeds(needs: AddOnWords["needs"]): Pick<AddOnWords["needs"], "steps" | "third"> {
+  const items = needs.steps?.items.filter((i) => !isBuyStep(i.title)) ?? [];
+  const rows = needs.third?.rows.filter((r) => !isBuyStep(r.what)) ?? [];
+  return {
+    ...(items.length ? { steps: { title: "When it opens", items } } : {}),
+    ...(needs.third && rows.length ? { third: { ...needs.third, rows } } : {}),
+  };
+}
+
 const lastWord = (s: string) =>
   s
     .replace(/[.!?]+$/, "")
@@ -204,7 +220,8 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
       _key: "need",
       anchor: "need",
       label: "What you need",
-      title: w.needs.heading || "What you need",
+      // A Coming page counts no set-up steps ("A plan, then three steps"): it says what it will need.
+      title: coming ? "What it will need" : w.needs.heading || "What you need",
       // Off sale (CTO 28 Nov): the plan box quotes no price and offers nothing to buy.
       plan: coming
         ? {
@@ -213,8 +230,12 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
           }
         : w.needs.plan,
       plans: plansOf(slug),
-      ...(w.needs.steps ? { steps: w.needs.steps } : {}),
-      ...(w.needs.third ? { third: w.needs.third } : {}),
+      ...(coming
+        ? comingNeeds(w.needs)
+        : {
+            ...(w.needs.steps ? { steps: w.needs.steps } : {}),
+            ...(w.needs.third ? { third: w.needs.third } : {}),
+          }),
     };
     sections.push(needsB(slug, brandNeeds(slug, needs)));
     sections.push({
@@ -255,9 +276,12 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
         eyebrow: "Add-ons",
         title: closing.headline,
         titleMark: closing.emphasis ?? lastWord(closing.headline),
-        // A Coming page does not promise a set-up on the practice academy.
+        // A Coming page does not promise a set-up on the practice academy, and offers no demo of it:
+        // its one action leads back to the add-ons on sale.
         body: coming ? COMING_NOTE : closing.text,
-        primary: { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
+        primary: coming
+          ? { label: "See all add-ons", href: "/pricing/add-ons", variant: "primary" }
+          : { label: "Book a demo", href: DEMO_HREF, variant: "primary" },
         secondary: { label: "Talk to sales", href: "/contact" },
         fine: "No VAT charged on Academorix prices.",
       });

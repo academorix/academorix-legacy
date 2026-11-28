@@ -75,7 +75,7 @@ health:
 legacy:
   build:
     command: pnpm --filter @academorix/sites build:cf
-    note: deploy-frontends.sh builds the workspace packages the app imports, runs build:cf, smoke:cf under local workerd with a stand-in API, then opennextjs-cloudflare deploy. The KV and D1 page cache binding runs only when SITES_PAGE_CACHE=kv is set in the shell (no workflow sets it).
+    note: deploy-frontends.sh builds the workspace packages the app imports, runs build:cf, smoke:cf under local workerd with a stand-in API, then opennextjs-cloudflare deploy. The KV and D1 page cache bindings (cache-bindings.mjs) run unless SITES_PAGE_CACHE=off, the same rule as the build; frontends.yml sets SITES_PAGE_CACHE=kv.
 
   checks:
     - pnpm --filter @academorix/sites typecheck

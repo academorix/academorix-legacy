@@ -53,7 +53,7 @@ export const seesAll = (a: Pick<AuthData, "grants">): boolean =>
 
 /** Who consents, starts and appeals an individual case: the person themself. */
 const actsForSelf = (a: AuthData, c: VerificationCaseEntity): boolean =>
-  (c.subjectUserId as string | null) === a.userID;
+  c.subjectUserId === a.userID;
 
 export async function wire(
   em: Parameters<Parameters<typeof withTenant>[2]>[0],

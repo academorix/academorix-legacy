@@ -181,6 +181,7 @@ async function seedAttempt(athleteId: string, runner: string, at: Date) {
       createdAt: at,
       closedAt: null,
     });
+    await em.flush();
     em.create(SkillAttemptRow, {
       id: newPublicId("skillAttempt"),
       tenantId: w.tenantId,

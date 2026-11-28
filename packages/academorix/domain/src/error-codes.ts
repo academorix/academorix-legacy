@@ -59,6 +59,8 @@ export const ERROR_CODES = [
   "audit_target_id_invalid",
   "audit_reason_required",
   "audit_event_not_found",
+  // the boards opened from sample matches, read back for the operator sample purge (sample-links.ts)
+  "audit_at_most_matches_per_call",
   // webhooks
   "webhook_endpoint_not_found",
   "webhook_delivery_not_found",

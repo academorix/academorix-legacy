@@ -10,9 +10,13 @@
  *
  *   1. no served string says "hosting region" (nor "hosting regions", "primary hosting region") or
  *      announces a move of academy data (v2.2 stores it in Qatar; other regions are planned, each
- *      with its own sign-off, never a destination academy data is moving to): every snapshot
- *      document, the navigation and the site settings, in English and drafted into Arabic and
- *      Russian by their dictionaries;
+ *      with its own sign-off, never a destination academy data is moving to), and none names the
+ *      UAE as a planned or opening place (CTO ruling 28 Nov 2026, ACA-2543 22c: "a planned AWS
+ *      region in the UAE", "UAE (me-central-1), planned", "opens after its sign-off", a
+ *      `{{opensOn:uae}}` token): every snapshot document, the navigation and the site settings, in
+ *      English and drafted into Arabic and Russian by their dictionaries. The forms are held in all
+ *      fifteen languages: English, Arabic and Russian, and the twelve on-demand languages' words
+ *      for "hosting region" and for a planned move to the UAE;
  *   2. no dictionary entry says either, used or not: the Arabic and Russian dictionaries and every
  *      language file the site serves (`public/i18n`, the twelve on-demand languages included);
  *   3. no served source file says either: every module of the website (`apps/web` app, components
@@ -87,6 +91,90 @@ const untagged = (s) => s.replace(/<[^<>]*>/g, "");
 const TO_EN = String.raw`(?:Amazon Web Services|AWS\b|(?:the )?UAE\b|the United Arab Emirates)`;
 const TO_AR = String.raw`(?:Amazon Web Services|AWS|(?:دولة\s+)?الإمارات)`;
 const TO_RU = String.raw`(?:Amazon Web Services|AWS|ОАЭ|Эмират\p{L}*)`;
+// The UAE as a place, for the planned / opening forms (not AWS alone: "AWS" names Bedrock too).
+const UAE_PLACE_EN = String.raw`(?:\bUAE\b(?!\s+PASS)|United Arab Emirates|\bme-central-1\b)`;
+const UAE_AR_PLACE = String.raw`(?:الإمارات(?!ي)|me-central-1)`;
+
+/** "hosting region" in the twelve on-demand languages (Filipino says it in English). */
+const ON_DEMAND_HOSTING_REGION = [
+  /Hosting-Region/i, // de
+  /région d['’]hébergement/i, // fr
+  /región de alojamiento/i, // es
+  /região de hospedagem/i, // pt-BR
+  /barındırma bölge/i, // tr
+  /होस्टिंग (?:रीजन|क्षेत्र)/, // hi
+  /ہوسٹنگ (?:ریجن|علاق|خطہ)/, // ur
+  /হোস্টিং অঞ্চল/, // bn
+  /ഹോസ്റ്റി(?:ങ്|ംഗ്) മേഖല/, // ml
+  /منطقه[ٔی]?\s*(?:ی\s*)?میزبانی/, // fa
+  /托管(?:区域|地区)/, // zh-Hans
+];
+
+/**
+ * A planned move of data to the UAE in the twelve on-demand languages: the language's "planned"
+ * or "move" word within one sentence of its name for the UAE, either order. The words are the
+ * narrow ones ("geplant", "Umzug", "prévu", "planificado", "planlanan", "নিযোজিত" …), never a
+ * plain "plan" that also names a price plan.
+ */
+const nearUae = (move, uae, flags = "u") =>
+  new RegExp(
+    String.raw`(?:${move})[^.;!?؛。\n]{0,60}?(?:${uae})|(?:${uae})[^.;!?؛。\n]{0,60}?(?:${move})`,
+    flags,
+  );
+const ON_DEMAND_UAE_PLAN = [
+  // de
+  nearUae(
+    String.raw`geplant\p{L}*|Umzug|umzieh\p{L}*|verlager\p{L}*|migrier\p{L}*`,
+    String.raw`\bVAE\b|Vereinigte\p{L}* Arabische\p{L}* Emirate\p{L}*`,
+    "iu",
+  ),
+  // fr ("EAU" upper case only: "eau" is water)
+  nearUae(
+    String.raw`[Pp]révu\p{L}*|[Dd]éménag\p{L}*|[Tt]ransfér\p{L}* (?:vers|aux)|[Mm]igr\p{L}* (?:vers|aux)`,
+    String.raw`\bEAU\b|Émirats arabes unis`,
+  ),
+  // es
+  nearUae(
+    String.raw`previst\p{L}*|planificad\p{L}*|traslad\p{L}*|mudanza|migra\p{L}*`,
+    String.raw`\bEAU\b|Emiratos Árabes Unidos`,
+    "iu",
+  ),
+  // pt-BR
+  nearUae(
+    String.raw`previst\p{L}*|planejad\p{L}*|mudança|transferi\p{L}* para|migra\p{L}*`,
+    String.raw`\bEAU\b|Emirados Árabes Unidos`,
+    "iu",
+  ),
+  // tr
+  nearUae(
+    String.raw`planlan\p{L}*|taşın\p{L}*|taşıma\p{L}*|aktarıl\p{L}*`,
+    String.raw`\bBAE\b|Birleşik Arap Emirlikleri\p{L}*`,
+    "iu",
+  ),
+  // fil
+  nearUae(String.raw`nakaplano|binabalak|ililipat|lilipat`, String.raw`\bUAE\b(?!\s+PASS)`, "iu"),
+  // hi
+  nearUae(
+    String.raw`नियोजित|योजना बनाई|स्थानांतर\p{M}*\p{L}*|ले जाया|ले जाएँगे|ले जाने`,
+    String.raw`यूएई|संयुक्त अरब अमीरात|अमीरात`,
+  ),
+  // ur
+  nearUae(String.raw`منصوبہ بند|منتقل (?:کی|کر|ہو)`, String.raw`یو اے ای|متحدہ عرب امارات|امارات`),
+  // bn
+  nearUae(
+    String.raw`পরিকল্পিত|স্থানান্তর\p{M}*\p{L}*|সরিয়ে নে\p{M}*\p{L}*`,
+    String.raw`ইউএই|সংযুক্ত আরব আমিরাত|আমিরাত`,
+  ),
+  // ml
+  nearUae(String.raw`ആസൂത്രണം ചെയ്ത|മാറ്റാൻ|മാറ്റും|മാറ്റുന്നു`, String.raw`യുഎഇ|യുണൈറ്റഡ് അറബ് എമിറേറ്റ്\p{M}*\p{L}*`),
+  // fa
+  nearUae(
+    String.raw`برنامه‌ریزی‌شده|برنامه‌ریزی شده|انتقال داده|منتقل (?:می|خواه)`,
+    String.raw`امارات`,
+  ),
+  // zh-Hans
+  nearUae(String.raw`计划中|计划迁|迁移|迁至|迁往|搬迁`, String.raw`阿联酋|阿拉伯联合酋长国`),
+];
 
 /**
  * "hosting region" in English, Arabic and Russian, in every form the site has used; and the
@@ -132,6 +220,32 @@ const TERMS = [
     "iu",
   ),
   new RegExp(String.raw`план\p{L}*:?\s+[^.;"]{0,30}?(?:хран|размещ)\p{L}*\s+в\s+${TO_RU}`, "iu"),
+  // the UAE as a planned or opening place (CTO ruling 28 Nov 2026, ACA-2543 22c), every language:
+  // a UAE rollout token, which turns into a date
+  /\{\{\s*opens(?:On)?\s*:\s*uae\s*\}\}/i,
+  // English: "a planned AWS region in the UAE", "UAE (me-central-1), planned", me-central-1 opening
+  new RegExp(
+    String.raw`\bplanned\b[^.;"\n]{0,60}?${UAE_PLACE_EN}|${UAE_PLACE_EN}[^.;"\n]{0,60}?\bplanned\b`,
+    "i",
+  ),
+  new RegExp(
+    String.raw`\bme-central-1\b[^.;"\n]{0,60}?\b(?:open(?:s|ing)?|coming|soon|launch\w*)\b|\b(?:open(?:s|ing)?|coming|soon|launch\w*)\b[^.;"\n]{0,60}?\bme-central-1\b`,
+    "i",
+  ),
+  // Arabic: planned (مخطّط) beside the UAE, either order
+  new RegExp(
+    String.raw`مخط+ط\p{L}*[^.؛"\n]{0,60}?${UAE_AR_PLACE}|${UAE_AR_PLACE}[^.؛"\n]{0,60}?مخط+ط`,
+    "u",
+  ),
+  // Russian: planned (запланирован, планируется) beside the UAE, either order
+  new RegExp(
+    String.raw`(?:запланирован|планиру)\p{L}*[^.;"\n]{0,60}?${TO_RU}|${TO_RU}[^.;"\n]{0,60}?(?:запланирован|планиру)\p{L}*`,
+    "iu",
+  ),
+  // the twelve on-demand languages: "hosting region" ...
+  ...ON_DEMAND_HOSTING_REGION,
+  // ... and a planned move of data to the UAE (planned / move words beside the language's UAE)
+  ...ON_DEMAND_UAE_PLAN,
 ];
 
 /** The form of the term (or the move claim) a text holds, or null. */
@@ -686,8 +800,6 @@ test("a move that is not of academy data to the UAE, and the notice commitment, 
     "Мы переезжаем в новый офис.",
     "The session moved to Hall B.",
     "Planned: a second pitch in Doha",
-    "UAE (planned): opens when signed off",
-    "ОАЭ — планируется",
   ])
     assert.equal(termIn(s), null, s);
   for (const s of [
@@ -703,6 +815,125 @@ test("a move that is not of academy data to the UAE, and the notice commitment, 
     DATA_LOCATION.en.processing,
     DATA_LOCATION.ar.processing,
     DATA_LOCATION.ru.processing,
+  ])
+    assert.equal(termIn(s), null, s);
+});
+
+/**
+ * The UAE as a planned or opening place, and "hosting region", in every language family (CTO ruling
+ * 28 Nov 2026, ACA-2543 22c): English, Arabic and Russian, and the twelve on-demand languages (one
+ * fixture per language for "hosting region", German for the planned move). Each must fail as text,
+ * in a file, in a dictionary entry and in an app catalogue line.
+ */
+const PLAN_FORMS = {
+  en: [
+    "A planned AWS region in the UAE (me-central-1). It holds no academy data; any change comes with the notice our DPA sets out",
+    "UAE (me-central-1), planned",
+    "UAE (planned): opens when signed off",
+    "United Arab Emirates · Planned",
+    "Planned regions: the UAE, Saudi Arabia and the EU.",
+    "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
+    "AWS me-central-1 opens after its sign-off",
+    "The UAE region is coming soon: {{opens:uae}}",
+    "We intend to move academy data to the UAE.",
+    "a move to the UAE is planned",
+  ],
+  ar: [
+    "منطقة AWS مخطّط لها في الإمارات (me-central-1).",
+    "المناطق المخطّط لها: الإمارات، والسعودية",
+    "الإمارات (me-central-1)، مخطّط لها",
+    "وتُفتح {{opensOn:uae}}",
+  ],
+  ru: [
+    "Запланированный регион AWS в ОАЭ (me-central-1).",
+    "Запланированные регионы: ОАЭ, Саудовская Аравия",
+    "ОАЭ — планируется",
+    "ОАЭ (me-central-1), запланирован",
+  ],
+  // one on-demand language in full: German
+  de: [
+    "Geplante Regionen: die VAE, Saudi-Arabien und die EU.",
+    "Ein geplanter Umzug in die Vereinigten Arabischen Emirate",
+    "Die Daten werden in die VAE verlagert.",
+    "Apps außerhalb der Hosting-Region brauchen das Ja der Inhaber:in",
+  ],
+  // "hosting region" in each of the other on-demand languages, as their dictionaries once said it
+  fr: [
+    "Les applications hors de la région d'hébergement demandent l'accord d'un propriétaire",
+    "Un déménagement vers les EAU est prévu.",
+  ],
+  es: [
+    "Las apps fuera de la región de alojamiento necesitan el sí de un propietario",
+    "Está previsto el traslado a los EAU.",
+  ],
+  "pt-BR": [
+    "Apps fora da região de hospedagem precisam do sim de um proprietário",
+    "Está prevista a mudança para os EAU.",
+  ],
+  tr: [
+    "barındırma bölgesi dışındaki uygulamalar için bir sahibin onayı gerekir",
+    "Verilerin BAE'ye taşınması planlanıyor.",
+  ],
+  fil: [
+    "Kailangan ng oo ng owner ang mga app sa labas ng hosting region",
+    "Nakaplano ang paglipat sa UAE.",
+  ],
+  hi: ["होस्टिंग रीजन के बाहर के ऐप्स के लिए मालिक की हाँ ज़रूरी है", "डेटा को यूएई में ले जाने की योजना है।"],
+  ur: [
+    "ہوسٹنگ ریجن سے باہر کی ایپس کے لیے مالک کی ہاں ضروری ہے",
+    "ڈیٹا کو یو اے ای منتقل کیا جائے گا۔",
+  ],
+  bn: ["হোস্টিং অঞ্চলের বাইরের অ্যাপের জন্য মালিকের হ্যাঁ লাগে", "ডেটা ইউএই-তে স্থানান্তরের পরিকল্পনা আছে।"],
+  ml: ["ഹോസ്റ്റിങ് മേഖലയ്ക്ക് പുറത്തുള്ള ആപ്പുകൾക്ക് ഉടമയുടെ അനുമതി വേണം", "ഡാറ്റ യുഎഇയിലേക്ക് മാറ്റും."],
+  fa: ["اپ‌های بیرون از منطقه میزبانی به تأیید مالک نیاز دارند", "داده‌ها به امارات منتقل می‌شوند."],
+  "zh-Hans": ["托管区域以外的应用需要所有者同意", "数据将迁移至阿联酋。"],
+};
+
+for (const [lang, forms] of Object.entries(PLAN_FORMS))
+  test(`${lang}: the UAE as a planned or opening place, and "hosting region", fail everywhere`, () => {
+    for (const s of forms) {
+      assert.ok(termIn(s), s);
+      assert.equal(termsInText(`export const S = ${JSON.stringify(s)};`, "x.ts").length, 1, s);
+      assert.equal(
+        termsInDictionary({ strings: { "Records stay safe.": s } }, "planted.json").length,
+        1,
+        s,
+      );
+      assert.equal(
+        termsInText(`{\n  "planted.key": ${JSON.stringify(s)}\n}\n`, `${lang}.json`).length,
+        1,
+        s,
+      );
+      const planted = structuredClone(pageDoc("data-residency"));
+      planted.sections[0].plantedNote = s;
+      assert.equal(termsInDocs([["page-data-residency", planted]]).length, 1, s);
+    }
+  });
+
+test("the place, the operating country and other true UAE words pass in every language", () => {
+  for (const s of [
+    DATA_LOCATION.en.long,
+    DATA_LOCATION.ar.long,
+    DATA_LOCATION.ru.long,
+    "Academy data is stored in Doha, Qatar.",
+    "Doha, Qatar",
+    "Built in the UAE for GCC academies",
+    "Sign in with UAE PASS",
+    "Let adults sign in with their UAE PASS. A planned Nafath sign-in follows.",
+    "An invitation you received before the places ran out still works until {date}, UAE time.",
+    "Academy region: United Arab Emirates · data stored in Qatar",
+    "The same plans in the UAE, Saudi Arabia, Qatar, Kuwait, Bahrain and Oman, each priced in its own currency.",
+    "Planned regions: Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US.",
+    "Our first pool outside the UAE, opening in January.",
+    "صُمِّم في الإمارات لأكاديميات الخليج",
+    "تُخزَّن بيانات الأكاديمية في قطر (الدوحة).",
+    "مخطط الملعب",
+    "Сделано в ОАЭ для академий Залива",
+    "Данные академии хранятся в Катаре (Доха).",
+    "Geplante Regionen: Saudi-Arabien ({{opens:ksa}}), die EU ({{opens:eu}}), Kuwait, Bahrain, Oman und die USA.",
+    "In den VAE entwickelt, für Akademien am Golf",
+    "Les tableaux et plans de séance de l'équipe",
+    "UAE WPS salary file and a bank transfer sheet",
   ])
     assert.equal(termIn(s), null, s);
 });

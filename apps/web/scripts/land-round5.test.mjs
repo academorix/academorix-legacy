@@ -1,0 +1,142 @@
+/*
+ * The landing round 5 of 28 Nov (CTO rulings on the owner's review, ACA-2527). No browser: the
+ * stylesheets are read with PostCSS and the content documents and dictionaries are imported.
+ *
+ * 1. Names (ruling 4): every language writes the demo cast's names in its own script. Arabic,
+ *    Persian, Urdu, Russian, Simplified Chinese, Hindi, Bengali and Malayalam take the name in that
+ *    script from the demo catalogue (`lib/marketing/demo-names.ts`); German, French, Spanish,
+ *    Brazilian Portuguese, Turkish and Filipino keep the original. The Arabic page is Arabic
+ *    throughout: no cast name stays in Latin letters.
+ * 2. Floating tier (ruling 7): `--overlay-shadow` stays only on a piece that floats above its frame.
+ *    The Assistant's draft in Coach Studio stands flat in its column (a surface with one edge); the
+ *    About page's sample screen is lifted alone above its stage and keeps it.
+ */
+import assert from "node:assert/strict";
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { describe, it } from "node:test";
+import { fileURLToPath } from "node:url";
+
+import { parse } from "postcss";
+
+import "../../../tools/scripts/ts-resolve.mjs";
+
+const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
+const read = (p) => readFileSync(resolve(web, p), "utf8");
+
+const { DEMO_NAMES, NAME_SCRIPT, ORIGINAL_NAME_LOCALES } =
+  await import("../lib/marketing/demo-names.ts");
+const { CAST } = await import("../lib/marketing/content/docs/land/home.ts");
+const { LOCALES } = await import("../lib/i18n/locale.ts");
+const { translate } = await import("../lib/marketing/content/translate.ts");
+const { AR } = await import("../lib/marketing/content/ar/index.ts");
+const { RU } = await import("../lib/marketing/content/ru/index.ts");
+
+/** Every language but English, with its dictionary's strings. */
+const DICTS = Object.fromEntries(
+  LOCALES.filter((l) => l !== "en").map((l) => [
+    l,
+    l === "ar"
+      ? AR.strings
+      : l === "ru"
+        ? RU.strings
+        : JSON.parse(read(`public/i18n/${l}.json`)).strings,
+  ]),
+);
+
+const CAST_NAMES = Object.values(CAST).map((c) => c.name);
+const LATIN = /\p{Script=Latin}/u;
+
+describe("1 · Names in the page's own script, in all 15 languages", () => {
+  it("splits the 15 languages into the eight that write their script and the seven that keep the name", () => {
+    assert.deepEqual(
+      [...Object.keys(NAME_SCRIPT), ...ORIGINAL_NAME_LOCALES].sort(),
+      [...LOCALES].sort(),
+    );
+  });
+
+  it("holds every cast name in the demo catalogue, each in its language's script", () => {
+    assert.deepEqual(Object.keys(DEMO_NAMES).sort(), [...CAST_NAMES].sort());
+    for (const [name, by] of Object.entries(DEMO_NAMES))
+      for (const [locale, script] of Object.entries(NAME_SCRIPT)) {
+        const written = by[locale];
+        assert.match(written, new RegExp(`\\p{Script=${script}}`, "u"), `${locale} ${name}`);
+        assert.doesNotMatch(written, LATIN, `${locale} ${name}: no Latin letter`);
+      }
+  });
+
+  for (const [locale, script] of Object.entries(NAME_SCRIPT)) {
+    it(`${locale}: the dictionary writes every cast name as the catalogue does (${script})`, () => {
+      for (const name of CAST_NAMES)
+        assert.equal(DICTS[locale][name], DEMO_NAMES[name][locale], `${locale} ${name}`);
+      const cards = translate(CAST, { strings: DICTS[locale], marks: {} }).value;
+      for (const card of Object.values(cards)) {
+        assert.match(card.name, new RegExp(`^[\\p{Script=${script}}\\p{M}\\s]+$`, "u"), card.key);
+      }
+    });
+  }
+
+  for (const locale of ORIGINAL_NAME_LOCALES.filter((l) => l !== "en")) {
+    it(`${locale}: keeps every cast name as written (no translation)`, () => {
+      for (const name of CAST_NAMES)
+        assert.ok(
+          DICTS[locale][name] === undefined || DICTS[locale][name] === name,
+          `${locale} ${name}: ${DICTS[locale][name]}`,
+        );
+      const cards = translate(CAST, { strings: DICTS[locale], marks: {} }).value;
+      assert.deepEqual(
+        Object.values(cards).map((c) => c.name),
+        CAST_NAMES,
+      );
+    });
+  }
+
+  it("ar: the Arabic page writes no cast name in Latin letters (Arabic throughout)", () => {
+    const cards = translate(CAST, { strings: DICTS.ar, marks: {} }).value;
+    for (const card of Object.values(cards)) assert.doesNotMatch(card.name, LATIN, card.key);
+  });
+
+  it("fails a dictionary that leaves a name in Latin letters (must-fail fixture)", () => {
+    const strings = { ...DICTS.hi, Layla: "Layla" };
+    const cards = translate(CAST, { strings, marks: {} }).value;
+    assert.notEqual(strings.Layla, DEMO_NAMES.Layla.hi);
+    assert.doesNotMatch(cards.layla.name, /^[\p{Script=Devanagari}\p{M}\s]+$/u);
+  });
+});
+
+/** The rules of a stylesheet: selector and declarations. */
+const rulesOf = (css) => {
+  const out = [];
+  parse(css).walkRules((r) =>
+    out.push({
+      selector: r.selector.replace(/\s+/g, " ").trim(),
+      decls: Object.fromEntries(
+        r.nodes.filter((n) => n.type === "decl").map((d) => [d.prop, d.value]),
+      ),
+    }),
+  );
+  return out;
+};
+
+describe("2 · The floating tier only on a piece that floats", () => {
+  it("draws the Assistant's draft flat in its column: a surface, one edge, no floating shadow", () => {
+    const draft = rulesOf(read("styles/land/coach-studio.css")).filter(
+      (r) => r.selector === ".csl-draft",
+    );
+    assert.ok(draft.length >= 1);
+    for (const r of draft) assert.notEqual(r.decls["box-shadow"], "var(--overlay-shadow)");
+    const own = draft.find((r) => r.decls.background);
+    assert.equal(own.decls.background, "var(--surface)");
+    assert.equal(own.decls["box-shadow"], "var(--surface-shadow)");
+    const parts = read("components/land/sections/coach-studio/parts.tsx");
+    assert.match(parts, /block\.kind === "draft" \? "csl-draft" : "csl-card"/, "beside its cards");
+  });
+
+  it("keeps the one soft shadow on the About sample screen, lifted alone above its stage", () => {
+    const rules = rulesOf(read("styles/land/company.css"));
+    const screen = rules.find((r) => r.selector === ".co-ab-screen" && r.decls["box-shadow"]);
+    assert.equal(screen.decls["box-shadow"], "var(--overlay-shadow)");
+    const play = rules.find((r) => r.selector === ".co-ab-play");
+    assert.equal(play.decls["place-items"], "center", "alone in the middle of its stage");
+  });
+});

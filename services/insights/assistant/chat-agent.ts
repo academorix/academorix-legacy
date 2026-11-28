@@ -90,6 +90,7 @@ import {
 import { HELP_FLAG, helpCorpus, wantsHelp } from "./help";
 import { threadsFlag, threadStore } from "./threads";
 import { modelTitle, TITLE_CAPABILITY, titleRequest, wantsModelTitle } from "./title";
+import { chatTurnSources, toolsForSources, writesAllowedWith } from "./security/turn-sources";
 
 /*
  * The chat agent over `/assistant/chat` protocol v2 (docs/plans/ai-assistant-phases-2026-11-11.md
@@ -563,7 +564,10 @@ export function agentSession(
 
   async function deps(s: TurnState, meta: TurnMeta, signal: AbortSignal) {
     const personas = await personaFlags(a, profile);
-    const writes = await agentWrites(a, profile, personas);
+    // Threat PI: a question carrying attachments (content someone else may have written) is
+    // offered no write tool (security/turn-sources.ts).
+    const writes =
+      writesAllowedWith(chatTurnSources(meta)) && (await agentWrites(a, profile, personas));
     const studio = await studioOn(a);
     // AI permissions (plan §14): null while `ai.permissions` is off (the tool list is unchanged).
     const allowed = (await aiPermissionsFor(a))?.allowed ?? null;
@@ -599,11 +603,14 @@ export function agentSession(
     });
     // ACA-2131: the engine refuses a request with too many tools. What the caller may use is
     // decided above; this only removes, page tools first, then the core set (agent/tool-cap.ts).
-    const offeredTools = [
-      ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
-      ...ui,
-      ...guide,
-    ];
+    const offeredTools = toolsForSources(
+      [
+        ...toolsFor(a, profile, writes, { studio, video, videoAsk, allowed, personas }),
+        ...ui,
+        ...guide,
+      ],
+      chatTurnSources(meta),
+    );
     const picked = selectForRequest(
       offeredTools,
       { kind: meta.kind, route: meta.route ?? null },
@@ -1001,7 +1008,9 @@ export function agentSession(
           system: agentInstructions({
             locale,
             profile,
-            writes: await agentWrites(a, profile, personas),
+            writes:
+              writesAllowedWith(chatTurnSources({ attachments })) &&
+              (await agentWrites(a, profile, personas)),
             personas: personasOn(personas),
             help,
             studio: await studioOn(a),

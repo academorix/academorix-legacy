@@ -63,6 +63,7 @@
     "residency:list:check": "node --no-warnings --experimental-transform-types tools/scripts/residency-list.mjs --check",
     "residency:list:test": "node --no-warnings --experimental-transform-types --test tools/scripts/residency-list.test.mjs",
     "api:catalogue": "node tools/scripts/action-catalogue.mjs",
+    "ai:red-team": "pnpm --filter @academorix/backend ai:red-team",
     "api:catalogue:check": "node tools/scripts/action-catalogue.mjs --check",
     "api:catalogue:test": "node --test tools/scripts/action-catalogue.test.mjs",
     "api:role-gates:check": "node tools/scripts/role-gate-guard.mjs --check",

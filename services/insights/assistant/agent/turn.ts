@@ -17,6 +17,7 @@ import { z } from "zod";
 import { blockWords } from "../blocks";
 import { canonicalArgs, type ConfirmBinding, type ConfirmedWrite } from "../confirm-rule";
 import { cleanDraftBlocks } from "../draft-placeholders";
+import { guardModelFacts } from "../security/tool-output";
 import { approvalEditRoute } from "./approval-edit";
 import { type Disclosure, foldDisclosure, NO_DISCLOSURE } from "./disclosure";
 import { Handles, type HandleRecord } from "./handles";
@@ -52,7 +53,9 @@ import type {
  * One question ("turn") runs model steps (at most 6; the engine enforces the same budget) until
  * the model answers without calling a tool, or calls `show_blocks`. Between steps:
  * - read tools run as the caller (their own allow-lists) and their `model` facts go back to the
- *   model as tool results; their `raw` facts stay here for answer blocks;
+ *   model as tool results, through `guardModelFacts` (threats PI / EX: no free text written by
+ *   others, no hidden characters, pages of at most 50 rows); their `raw` facts stay here for
+ *   answer blocks;
  * - `ask_user` (no execute) pauses the turn on a server-built question; the answer is validated
  *   against the options the server sent (records re-listed as the caller) and passes the
  *   free-text guard. An answer is never an approval;
@@ -368,6 +371,8 @@ const json = (value: unknown): ToolResultOutput => ({
   value: JSON.parse(JSON.stringify(value ?? null)) as never,
 });
 const errorText = (value: string): ToolResultOutput => ({ type: "error-text", value });
+/** A tool's `model` facts as the model may read them (security/tool-output.ts). */
+const factsResult = (value: unknown): ToolResultOutput => json(guardModelFacts(value).value);
 
 const result = (
   c: { toolCallId: string; toolName: string },
@@ -591,7 +596,7 @@ async function callTool(
       const out = await tool.run(parsed.data, ctx);
       keepResult(s, tool.name, out);
       s.records += Math.max(0, Math.trunc(out.records ?? 0));
-      return done(json(out.model));
+      return done(factsResult(out.model));
     } catch (e) {
       return done(errorText(messageOf(e)));
     }
@@ -834,7 +839,7 @@ export async function approve(
       try {
         const out = await tool.run(yes, p.subject, { handles, locale: s.locale });
         keepResult(s, tool.name, out);
-        output = json(out.model);
+        output = factsResult(out.model);
       } catch (e) {
         output = errorText(messageOf(e));
       }

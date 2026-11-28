@@ -71,7 +71,19 @@
   live in `agent/tools/billing.ts` and take a `ConfirmedWrite` only: `consumeConfirmation`
   (`confirmations.ts`) makes one from the person's single-use token, and the write re-checks the
   tool + resolved arguments before it calls scheduling (`confirm-rule.ts`). Never add a write
-  that takes a bare token or a boolean "approved".
+  that takes a bare token or a boolean "approved". On MCP (and every channel but the in-app chat)
+  the model holds the token, so it approves nothing: `consumeConfirmation` also needs a press
+  recorded by `pressConfirmation` from an accepted source (`security/approval-source.ts`: in-app
+  press, elicitation, channel button, push), never tool input or typed text (ACA-2754 F-AI-01).
+- AI surface security (ACA-2754, `docs/security/threat-model-ai-surface.md`, `security/`): the
+  threat register is `security/threats.ts` (checked by `threats.test.ts`). Every tool result passes
+  `guardModelFacts` (no free text written by others, no hidden characters, pages of 50 rows); a
+  turn with untrusted content (attachments, web, forwarded messages, email bodies) is offered no
+  write (`toolsForSources`); a catalogue row becomes a tool only if `toolRowRefusal` is null;
+  tokens, redirects, grants and tool arguments follow `security/deputy-rules.ts`; channels follow
+  `security/channel-rules.ts`; limits and minimising follow `security/exfiltration-rules.ts`. New
+  OAuth, MCP, channel and tool code imports these rules, never a copy, and adds its attacks to
+  `security/red-team-corpus.ts` / `evals/cases/red-team.json` (`pnpm ai:red-team`, in CI).
 - AI permissions (`permissions.ts`, `ai.permissions`, on from launch): `aiPermissionsFor` is the one check —
   the academy's ceiling (`ai.academy.features`) ∩ the caller's grants (their server profile) ∩ their
   own choice (`ai.permissions`). The chat agent's tools (`agent/profile.ts` `permittedTools`), card

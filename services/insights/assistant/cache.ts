@@ -38,6 +38,11 @@ export interface Confirmation {
   toolCallId: string | null;
   /** Epoch ms after which the yes no longer counts. */
   expiresAt: number;
+  /**
+   * mcp (and any channel whose pending id the model sees): the control the person approved with
+   * (security/approval-source.ts), set by `pressConfirmation`; absent / null = not approved yet.
+   */
+  pressedBy?: string | null;
 }
 export const confirmations = new StructKeyspace<ConfirmKey, Confirmation>(cluster, {
   keyPattern: "assistant/confirm/:tenant/:user/:token",

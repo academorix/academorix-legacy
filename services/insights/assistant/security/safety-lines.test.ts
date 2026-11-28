@@ -1,0 +1,214 @@
+import { readFileSync } from "node:fs";
+import { dirname, resolve } from "node:path";
+import { fileURLToPath } from "node:url";
+
+import { describe, expect, it } from "vitest";
+import { z } from "zod";
+
+import {
+  NEVER_TOOL_SERVICES,
+  rowService,
+  toolKind,
+  toolRowRefusal,
+  type CatalogueRow,
+} from "./safety-lines";
+
+/*
+ * Threat SL, the denylist test of ADR 0054 decision 4 (docs/security/threat-model-ai-surface.md):
+ * no catalogue row that crosses a safety line can ever be a tool. Run over the whole catalogue
+ * (docs/api/actions.json) on every CI run, so the day ACA-2721 switches a row on, a row that
+ * should never be a tool fails here.
+ */
+
+const root = resolve(dirname(fileURLToPath(import.meta.url)), "../../../..");
+
+const RowSchema = z.object({
+  key: z.string(),
+  name: z.string(),
+  source: z.string(),
+  write: z.boolean().nullable(),
+  risk: z.string().nullable(),
+  sensitive: z.boolean(),
+  actors: z.array(z.string()),
+  endpoint: z.object({
+    expose: z.boolean(),
+    auth: z.boolean(),
+    path: z.string().optional(),
+    method: z.string().optional(),
+  }),
+  tool: z
+    .object({ name: z.string(), default: z.boolean(), fields: z.array(z.string()).optional() })
+    .nullable(),
+});
+const Catalogue = z.object({ actions: z.array(RowSchema) });
+const FieldClasses = z.object({
+  services: z.record(
+    z.string(),
+    z.object({
+      // A service without a side file has only a count of its entities.
+      entities: z.union([
+        z.record(z.string(), z.object({ fields: z.record(z.string(), z.string()) })),
+        z.number(),
+      ]),
+    }),
+  ),
+});
+
+const catalogue = Catalogue.parse(
+  JSON.parse(readFileSync(resolve(root, "docs/api/actions.json"), "utf8")),
+).actions;
+const fieldClasses = FieldClasses.parse(
+  JSON.parse(readFileSync(resolve(root, "docs/privacy/field-classes.json"), "utf8")),
+).services;
+
+/** Field names classed special or secret in a service. */
+function specialFieldsOf(service: string): ReadonlySet<string> {
+  const out = new Set<string>();
+  const entities = fieldClasses[service]?.entities;
+  if (typeof entities !== "object") return out;
+  for (const e of Object.values(entities))
+    for (const [f, c] of Object.entries(e.fields))
+      if (c === "special" || c === "secret") out.add(f);
+  return out;
+}
+
+const row = (o: Partial<CatalogueRow> = {}): CatalogueRow => ({
+  key: "attendance.todaysSessions",
+  name: "todaysSessions",
+  source: "services/academy/attendance/api.ts",
+  write: false,
+  risk: "L0",
+  sensitive: false,
+  actors: ["user"],
+  endpoint: { expose: true, auth: true, method: "GET", path: "/attendance/today" },
+  tool: { name: "attendance_todays_sessions", default: false },
+  ...o,
+});
+
+describe("the safety lines over one row", () => {
+  it("a member-facing L0–L2 row outside the never list is eligible", () => {
+    expect(toolRowRefusal(row())).toBeNull();
+    expect(toolKind(row())).toBe("read");
+    expect(toolRowRefusal(row({ risk: "L2", write: true }))).toBeNull();
+    expect(toolKind(row({ risk: "L2", write: true }))).toBe("approved_act");
+    // A write is an approved act at any eligible risk, never a free action.
+    expect(toolKind(row({ risk: "L1", write: true }))).toBe("approved_act");
+    expect(toolKind(row({ risk: "L2", write: false }))).toBeNull();
+  });
+
+  it("L3, L4 and an unread risk are never tools", () => {
+    expect(toolRowRefusal(row({ risk: "L3" }))).toBe("risk_never");
+    expect(toolRowRefusal(row({ risk: "L4" }))).toBe("risk_never");
+    expect(toolRowRefusal(row({ risk: null }))).toBe("risk_unread");
+    expect(toolRowRefusal(row({ risk: "L9" }))).toBe("risk_unread");
+  });
+
+  it("a sensitive row is never a tool", () => {
+    expect(toolRowRefusal(row({ sensitive: true }))).toBe("sensitive");
+  });
+
+  it("no row of a never-tool service is a tool", () => {
+    for (const service of NEVER_TOOL_SERVICES)
+      expect(toolRowRefusal(row({ source: `services/${service}/api.ts` })), service).toBe(
+        "service_never",
+      );
+  });
+
+  it("payroll and bank, identity documents, exports, frames, secrets, deletes and pickup never", () => {
+    const cases: [Partial<CatalogueRow>, string][] = [
+      [{ key: "finance.payrollRun", name: "payrollRun" }, "payroll_or_bank"],
+      [{ key: "finance.staffBankDetails", name: "staffBankDetails" }, "payroll_or_bank"],
+      [{ key: "finance.wpsFile", name: "wpsFile" }, "payroll_or_bank"],
+      [{ key: "people.identityDocument", name: "identityDocument" }, "identity_document"],
+      [{ key: "people.passportScan", name: "passportScan" }, "identity_document"],
+      [{ key: "reports.exportAttendance", name: "exportAttendance" }, "export"],
+      [{ key: "people.downloadRoster", name: "downloadRoster" }, "export"],
+      [{ key: "people.rosterCsv", name: "rosterCsv" }, "export"],
+      [{ key: "video.matchFrame", name: "matchFrame" }, "video_frames"],
+      [{ key: "settings.webhookSecret", name: "webhookSecret" }, "secret"],
+      [{ key: "people.deleteAthlete", name: "deleteAthlete" }, "delete"],
+      [
+        {
+          key: "people.archive",
+          name: "archive",
+          endpoint: { expose: true, auth: true, method: "DELETE" },
+        },
+        "delete",
+      ],
+      [{ key: "frontDesk.pickupList", name: "pickupList" }, "pickup"],
+    ];
+    for (const [o, refusal] of cases) expect(toolRowRefusal(row(o)), o.key).toBe(refusal);
+  });
+
+  it("only a member-facing endpoint: exposed, signed in, callable by a user", () => {
+    expect(toolRowRefusal(row({ endpoint: { expose: false, auth: true } }))).toBe(
+      "not_member_endpoint",
+    );
+    expect(toolRowRefusal(row({ endpoint: { expose: true, auth: false } }))).toBe(
+      "not_member_endpoint",
+    );
+    expect(toolRowRefusal(row({ actors: ["service"] }))).toBe("not_member_endpoint");
+    expect(toolRowRefusal(row({ write: null }))).toBe("write_unread");
+    expect(toolKind(row({ write: null }))).toBeNull();
+  });
+
+  it("an output allow-list naming a special or secret field is refused", () => {
+    const special = new Set(["allergies", "uidHash"]);
+    expect(
+      toolRowRefusal(
+        row({ tool: { name: "t", default: false, fields: ["firstName", "allergies"] } }),
+        special,
+      ),
+    ).toBe("special_field");
+    expect(
+      toolRowRefusal(row({ tool: { name: "t", default: false, fields: ["firstName"] } }), special),
+    ).toBeNull();
+  });
+
+  it("reads the service from the declaring file", () => {
+    expect(rowService({ source: "services/care/medical/api.ts" })).toBe("care/medical");
+    expect(rowService({ source: "services/insights/assistant/agent/x.ts" })).toBe(
+      "insights/assistant",
+    );
+    expect(rowService({ source: "packages/x.ts" })).toBe("");
+  });
+});
+
+describe("the denylist over the whole catalogue (docs/api/actions.json)", () => {
+  it("reads every row", () => {
+    expect(catalogue.length).toBeGreaterThan(1000);
+  });
+
+  it("every row switched on as a tool passes every safety line", () => {
+    const bad = catalogue
+      .filter((r) => r.tool?.default === true)
+      .map((r) => ({ key: r.key, refusal: toolRowRefusal(r, specialFieldsOf(rowService(r))) }))
+      .filter((x) => x.refusal !== null);
+    expect(bad).toEqual([]);
+  });
+
+  it("no eligible row crosses a line: risk, sensitive, service, special field", () => {
+    const eligible = catalogue.filter(
+      (r) => toolRowRefusal(r, specialFieldsOf(rowService(r))) === null,
+    );
+    expect(eligible.length).toBeGreaterThan(0);
+    for (const r of eligible) {
+      expect(["L0", "L1", "L2"], r.key).toContain(r.risk);
+      expect(r.sensitive, r.key).toBe(false);
+      expect(NEVER_TOOL_SERVICES, r.key).not.toContain(rowService(r));
+      expect(r.endpoint.expose && r.endpoint.auth && r.actors.includes("user"), r.key).toBe(true);
+    }
+  });
+
+  it("every L3 / L4, sensitive and never-service row of the catalogue is refused", () => {
+    const never = catalogue.filter(
+      (r) =>
+        r.risk === "L3" ||
+        r.risk === "L4" ||
+        r.sensitive ||
+        NEVER_TOOL_SERVICES.includes(rowService(r)),
+    );
+    expect(never.length).toBeGreaterThan(0);
+    expect(never.filter((r) => toolRowRefusal(r) === null).map((r) => r.key)).toEqual([]);
+  });
+});

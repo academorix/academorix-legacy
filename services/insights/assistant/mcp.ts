@@ -23,8 +23,10 @@ import {
 } from "./agent/tools/billing";
 import {
   canonicalArgs,
+  confirmationState,
   consumeConfirmation,
   issueConfirmation,
+  type ConfirmBinding,
   type ConfirmedWrite,
 } from "./confirmations";
 import {
@@ -35,6 +37,9 @@ import {
 } from "./connectors";
 import { billingFacts, familyNames } from "./context";
 import { aiPermissionsFor, NOT_PERMITTED } from "./permissions";
+import { APPROVE_IN_ACADEMORIX } from "./security/approval-source";
+import { ARGUMENT_REFUSED, undeclaredArguments } from "./security/deputy-rules";
+import { guardModelFacts } from "./security/tool-output";
 
 /*
  * Spec 058 E.42 — the billing assistant's MCP tool server: `POST /assistant/mcp`, JSON-RPC 2.0
@@ -50,13 +55,20 @@ import { aiPermissionsFor, NOT_PERMITTED } from "./permissions";
  *   cancel_booking    cancel a session booking                                 (write)
  *
  * Writes never run on the first call: the tool answers a preview and a single-use confirmation
- * token (15 minutes, this person only, these exact arguments). The client shows the preview,
- * asks the person, and calls again with the token; only then does the write run, through the
- * same endpoint and idempotency the app uses. Reads copy the assistant's allow-list
+ * token (15 minutes, this person only, these exact arguments). The model holds that token, so it
+ * approves nothing (threat SA, docs/security/threat-model-ai-surface.md): the write runs only after
+ * the person approved it from a control the model can't operate (`pressConfirmation`: the in-app
+ * approval, an elicitation form, a channel button; ACA-2723 / ACA-2724), and the client then calls
+ * again with the token, through the same endpoint and idempotency the app uses. Until that press,
+ * a second call answers "still waiting" and nothing changes. Reads copy the assistant's allow-list
  * (`billingFacts`): children by first name, no payer / lot / card ids. Writes answer only the
  * booking's id, status and cancel time, and need the child's AI consent like the reads (C9).
  * Nothing is stored except the pending confirmation (confirmations.ts, shared with the chat
  * agent's approval card; the writes and their previews are agent/tools/billing.ts, shared too).
+ *
+ * Every result passes `guardModelFacts` (no free text written by others, no hidden characters,
+ * pages of at most 50 rows), and a call with an argument its schema doesn't declare (a tenant, an
+ * academy or a scope above all) is refused: the academy is the session's (AGENTS.md rule 10).
  *
  * Outside assistant consent (`ai.connectors.consent`, plan ai-full-scope §14; off = exactly the
  * above): every message but ping also needs the connector token of a live, unexpired, unrevoked
@@ -188,6 +200,8 @@ const text = (t: string, structured?: unknown): ToolResult => ({
   content: [{ type: "text", text: t }],
   ...(structured === undefined ? {} : { structuredContent: structured }),
 });
+/** Facts as an outside assistant may read them (security/tool-output.ts). */
+const guarded = (v: unknown): unknown => guardModelFacts(v).value;
 const toolError = (t: string): ToolResult => ({
   content: [{ type: "text", text: t }],
   isError: true,
@@ -206,31 +220,46 @@ async function askToConfirm(
   preview: string,
   structured: unknown,
 ): Promise<ToolResult> {
-  const { token } = await issueConfirmation(a, {
-    channel: "mcp",
-    tool,
-    args: canonicalArgs(args),
-    subject: canonicalArgs(subject),
-  });
-  return text(
-    `${preview}\n\nNothing has changed yet. Ask the person to confirm, then call ${tool} again with the same arguments and confirmationToken "${token}". The token works once, for 15 minutes.`,
-    { preview: structured, confirmationToken: token, needsConfirmation: true },
-  );
+  const { token } = await issueConfirmation(a, mcpBinding(tool, args, subject));
+  return waitingResult(token, `${preview}\n\n${APPROVE_IN_ACADEMORIX}`, structured);
 }
 
-/** A valid, unused token for exactly these arguments — consumed on success. */
-async function consumeMcpConfirmation(
+/** A pending write as the outside assistant sees it: the preview and the id it waits under. */
+const waitingResult = (token: string, message: string, structured: unknown): ToolResult =>
+  text(`${message} confirmationToken "${token}" works once, for 15 minutes.`, {
+    preview: guarded(structured),
+    confirmationToken: token,
+    needsConfirmation: true,
+    approveIn: "academorix",
+  });
+
+const mcpBinding = (
+  tool: ToolName,
+  args: Record<string, unknown>,
+  subject: Record<string, unknown>,
+): ConfirmBinding => ({
+  channel: "mcp",
+  tool,
+  args: canonicalArgs(args),
+  subject: canonicalArgs(subject),
+});
+
+/**
+ * The write's approval for this call: the confirmed write when the presented token is this
+ * binding's and the person approved it in Academorix (consumed), `waiting` when they haven't yet,
+ * null when there is no such token (a new preview is due).
+ */
+async function mcpApproval(
   a: AuthData & { tenantID: string; userID: string },
   tool: ToolName,
   args: Record<string, unknown>,
   subject: Record<string, unknown>,
-): Promise<ConfirmedWrite | null> {
-  return consumeConfirmation(a, arg(args, "confirmationToken"), {
-    channel: "mcp",
-    tool,
-    args: canonicalArgs(args),
-    subject: canonicalArgs(subject),
-  });
+): Promise<ConfirmedWrite | "waiting" | null> {
+  const token = arg(args, "confirmationToken");
+  const binding = mcpBinding(tool, args, subject);
+  const state = await confirmationState(a, token, binding);
+  if (state === "waiting") return "waiting";
+  return state === "approved" ? consumeConfirmation(a, token, binding) : null;
 }
 
 /**
@@ -259,7 +288,8 @@ async function callTool(
         a,
       );
       const facts = billingFacts(ent.children, [], allowed).facts as { children: unknown[] };
-      return text(JSON.stringify(facts.children), { children: facts.children });
+      const children = guarded(facts.children);
+      return text(JSON.stringify(children), { children });
     }
     case "explain_charges": {
       // The children are read too (balances and the family), so a held-back child's name is
@@ -286,13 +316,14 @@ async function callTool(
       };
       const withheld = facts.invoicesWithoutAiConsent ?? 0;
       const n = arg(args, "invoiceNumber");
-      const list = n ? facts.invoices.filter((i) => i.number === n) : facts.invoices;
-      if (n && !list.length)
+      const matching = n ? facts.invoices.filter((i) => i.number === n) : facts.invoices;
+      if (n && !matching.length)
         return toolError(
           inv.invoices.some((i) => i.number === n)
             ? AI_CONSENT_MISSING
             : `No invoice ${n} for this payer.`,
         );
+      const list = guarded(matching);
       return text(JSON.stringify(list), {
         invoices: list,
         ...(withheld ? { invoicesWithoutAiConsent: withheld } : {}),
@@ -313,21 +344,20 @@ async function callTool(
         promoCode: arg(args, "promoCode") ?? null,
       };
       const q = await bookingQuote(a, booking);
-      if (name === "booking_quote") return text(quoteText(q), q);
+      if (name === "booking_quote") return text(quoteText(q), guarded(q));
       // The amount this quote shows is part of what a token approves: a changed price makes the
       // old token not match, and the person is asked again with the new one.
       const quoted = quoteAmount(q);
       const subject = bookingSubject(booking, quoted);
-      const yes = await consumeMcpConfirmation(a, "book_session", args, subject);
-      if (!yes)
-        return askToConfirm(
-          a,
-          "book_session",
-          args,
-          subject,
-          `Book this session? ${quoteText(q)}`,
+      const ask = `Book this session? ${quoteText(q)}`;
+      const yes = await mcpApproval(a, "book_session", args, subject);
+      if (yes === "waiting")
+        return waitingResult(
+          arg(args, "confirmationToken") ?? "",
+          `${ask}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
           q,
         );
+      if (!yes) return askToConfirm(a, "book_session", args, subject, ask, q);
       const b = await runBooking(a, booking, quoted, yes);
       return text(`Booked (${b.id}).`, writeResult(b));
     }
@@ -339,7 +369,13 @@ async function callTool(
       // consent is gone. Someone else's booking answers not found before any consent is read.
       await assertCancelAllowed(a, bookingId);
       const subject = cancelSubject(bookingId);
-      const yes = await consumeMcpConfirmation(a, "cancel_booking", args, subject);
+      const yes = await mcpApproval(a, "cancel_booking", args, subject);
+      if (yes === "waiting")
+        return waitingResult(
+          arg(args, "confirmationToken") ?? "",
+          `${CANCEL_PREVIEW}\n\nStill waiting. ${APPROVE_IN_ACADEMORIX}`,
+          { bookingId },
+        );
       if (!yes)
         return askToConfirm(a, "cancel_booking", args, subject, CANCEL_PREVIEW, { bookingId });
       const b = await runCancel(a, bookingId, yes);
@@ -407,7 +443,7 @@ export async function handleMcp(
           capabilities: { tools: { listChanged: false } },
           serverInfo: { name: "academorix-billing", version: "1.0.0" },
           instructions:
-            "Billing tools for one family at one academy. Never book or cancel without the person's explicit yes: call the write tool, show its preview, and only then call it again with the confirmationToken.",
+            "Billing tools for one family at one academy. A booking or cancel never runs on your say-so: call the write tool and show its preview; the person approves it in Academorix (never in this chat), and only then call it again with the same arguments and the confirmationToken.",
         };
         break;
       case "ping":
@@ -431,6 +467,13 @@ export async function handleMcp(
           throw new RpcError(-32602, "params.arguments must be an object");
         if (!permitted(name)) {
           result = toolError(NOT_PERMITTED);
+          break;
+        }
+        // Threat TI: the schema's `additionalProperties: false` is enforced, not just advertised,
+        // and a tenant / academy / scope argument is refused whatever the tool.
+        const def = MCP_TOOLS.find((t) => t.name === name);
+        if (def && undeclaredArguments(def.inputSchema, args).length) {
+          result = toolError(ARGUMENT_REFUSED);
           break;
         }
         if (grant) {

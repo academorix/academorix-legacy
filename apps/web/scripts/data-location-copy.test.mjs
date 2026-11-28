@@ -330,12 +330,14 @@ export function termsInText(text, name) {
 
 /**
  * The files that hold legal text, outside the guard by file (see the header): the v1.0 modules
- * generated from `docs/legal/v1.0` (English and Arabic), the `legal` documents module, and the
- * `legal` part of the Arabic and Russian dictionaries. Nothing else is skipped.
+ * generated from `docs/legal/v1.0` (English and Arabic), the v2.2 module generated from
+ * `docs/legal/v2.2` (approved, served only once `legal.version` moves), the `legal` documents
+ * module, and the `legal` part of the Arabic and Russian dictionaries. Nothing else is skipped.
  */
 const LEGAL_FILES = [
   "apps/web/lib/marketing/content/docs/legal-v1.generated.ts",
   "apps/web/lib/marketing/content/ar/legal-v1.generated.ts",
+  "apps/web/lib/marketing/content/docs/legal-v22.generated.ts",
   "apps/web/lib/marketing/content/docs/legal.ts",
   "apps/web/lib/marketing/content/ar/legal.ts",
   "apps/web/lib/marketing/content/ru/legal.ts",

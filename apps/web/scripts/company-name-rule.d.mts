@@ -1,5 +1,11 @@
 /** Types of `company-name-rule.mjs` (ACA-2113), for the Studio seed's `--check`. */
+export declare const LEGAL_FORM: string;
 export declare const COMPANY_NAME: string;
+export declare const UNREGISTERED_NAME: string;
+export declare const HISTORY: Readonly<Record<string, string>>;
+export declare function isHistory(path: string | undefined): boolean;
+export declare const SWITCH_POINT: string;
+export declare function isSwitchLine(path: string | undefined, line: string): boolean;
 export declare const FORBIDDEN: RegExp;
 export declare const COMPANY_FORMS: RegExp;
 export declare const EMIRATE: RegExp;

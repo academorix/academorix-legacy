@@ -2,14 +2,22 @@
  * The company-name rule (ACA-2113), shared by `company-name.test.mjs` and the Studio seed's
  * `--check` (`apps/studio/scripts/seed.ts`): one pattern, one scope, one allowlist.
  *
- * The company is "Figentra Technologies LLC" (owner, 23 Nov 2026; `@academorix/domain`
- * `COMPANY_FACTS`). Until the new licence is issued no surface prints a licence number, an issuing
- * authority or a registered address, and never the former free-zone details. So nothing we ship
- * names the company another way ("… FZ-LLC", "… FZE", "… L.L.C.") or carries the former licence
- * (its authority, its numbers, its registered address, its emirate or its free zone).
+ * The company is "Figentra Technologies FZ-LLC", the registered name (owner, 28 Nov 2026, ACA-2547,
+ * logged on FIG-88; `@academorix/domain` `COMPANY_FACTS`, built from its `LEGAL_FORM`). The LLC
+ * conversion is pending (ACA-2113): until the new licence is issued the unregistered name
+ * ("Figentra Technologies" with the plain LLC form) would name a company that does not exist yet,
+ * so it is flagged like every other form ("… FZE", "… L.L.C.", "… LLC-FZ"). No surface prints a
+ * licence number, an issuing authority or a registered address: the former licence (its
+ * authority, its numbers, its registered address, "free zone company licensed by …", its emirate
+ * or its free zone) stays banned. "FZ-LLC" is allowed only as part of the legal name.
+ *
+ * The switch point's two declarations (`SWITCH_POINT`: the stem and `LEGAL_FORM`) are exempt as
+ * exact lines. Dated records may quote the unregistered name as history (`HISTORY`): every file under `docs/`
+ * outside `docs/legal/`. The legal texts and the company facts (`docs/legal/`) are held to the
+ * rule in full, like everything we serve.
  *
  * The legal text v1.0 (`docs/legal/v1.0`) follows the same rule since 25 Nov 2026 (owner, ACA-2113):
- * it names the company "Figentra Technologies LLC" and no licence detail. The one thing in it that
+ * it names the company by its registered name and no licence detail. The one thing in it that
  * still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah (Terms
  * clause 20 and its short version): a legal choice for counsel (legal v1.0.1, ACA-2138), not a
  * company detail. So the exception is the EMIRATE only, never a form of the name, a licence
@@ -30,19 +38,40 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMPANY_NAME = "Figentra Technologies LLC";
+/**
+ * The legal form on the registered name: the same as `LEGAL_FORM` in `@academorix/domain`
+ * `company-facts.ts` (`company-name.test.mjs` pins the two equal).
+ * LLC conversion pending (ACA-2113); switch when the new licence is issued.
+ */
+export const LEGAL_FORM = "FZ-LLC";
+
+/** The registered legal name, "Figentra Technologies FZ-LLC" (`COMPANY_FACTS.legalName`). */
+export const COMPANY_NAME = `Figentra Technologies ${LEGAL_FORM}`;
+
+/** The legal form as a pattern (regex syntax characters escaped; a hyphen is literal as it is). */
+const FORM = LEGAL_FORM.replace(/[.*+?^${}()|[\]\\/]/g, "\\$&");
+
+/**
+ * The unregistered name, as dated records may quote it (`HISTORY`): built here so the rule does
+ * not spell it as a literal.
+ */
+export const UNREGISTERED_NAME = ["Figentra", "Technologies", "LLC"].join(" ");
 
 /** Another form of the company's name, a detail of the former free-zone licence, or a free zone. */
 const COMPANY_PATTERNS = [
-  // Another form of the name.
-  String.raw`Figentra Technologies(?! LLC\b)`,
-  String.raw`\bFZ[- ]?LLC\b`,
+  // Another form of the name: anything but the registered legal name (the unregistered
+  // "... LLC" included).
+  // A suffix in another script may follow it ("…-এর"); a Latin one ("…-FZ") may not.
+  String.raw`Figentra Technologies(?! ${FORM}(?!\w|-[a-z0-9]))`,
+  // "FZ-LLC" (or "FZ LLC") anywhere but as the legal form of the registered name.
+  String.raw`(?<!Figentra Technologies )\bFZ[- ]?LLC\b`,
   String.raw`\bLLC[- ]FZ\b`,
   String.raw`\bLLC ?\(FZ\)`,
   String.raw`\bFZE\b`,
   String.raw`\bL\.L\.C\b`,
   String.raw`ش\.م\.ح`,
-  // The former licence: its authority, numbers and registered address.
+  // The former licence: its authority, numbers and registered address, and the licensing sentence.
+  String.raw`free[- ]?zone company licensed by`,
   String.raw`\bRAKEZ\b`,
   String.raw`(?<!\p{L})راكز(?!\p{L})`, // not the plural مراكز ("centres", "positions")
   String.raw`\b47034892\b`,
@@ -144,7 +173,7 @@ export const ALLOWLIST = {
  */
 export const EMIRATE_ONLY = {
   "docs/legal/v1.0/":
-    "the legal text v1.0 (SHA256SUMS-pinned): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (legal v1.0.1, ACA-2138); the company is Figentra Technologies LLC",
+    "the legal text v1.0 (SHA256SUMS-pinned): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (legal v1.0.1, ACA-2138); the company is named by its registered name (COMPANY_NAME)",
   "docs/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by legal v1.0.1 (ACA-2138), not edited here",
   "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":
@@ -152,6 +181,40 @@ export const EMIRATE_ONLY = {
   "apps/web/lib/marketing/content/ar/legal-v1.generated.ts":
     "generated from docs/legal/v1.0 by tools/scripts/legal-v1.mjs: the same governing-law sentences",
 };
+
+/**
+ * Where a dated record may quote the unregistered name (`UNREGISTERED_NAME`) as history, and
+ * nothing else of the rule: plans, reviews, runbooks, ADRs, policies' counsel questions. Every
+ * file under `docs/` except the legal texts and the company facts (`docs/legal/`), which are held
+ * to the rule in full.
+ */
+export const HISTORY = {
+  "docs/":
+    "dated records, plans, reviews and counsel questions may quote the unregistered name as history (owner, 28 Nov 2026, ACA-2547); docs/legal/ is not history",
+};
+
+/** The folders under `HISTORY` that are not history: held to the rule in full. */
+const NOT_HISTORY = ["docs/legal/"];
+
+/** Whether a file is a dated record that may quote the unregistered name (and nothing else). */
+export const isHistory = (path) =>
+  typeof path === "string" && under(HISTORY, path) && !NOT_HISTORY.some((p) => path.startsWith(p));
+
+/**
+ * The one switch point (`@academorix/domain` `company-facts.ts`): its two declarations spell the
+ * stem and the legal form apart, so only these exact lines there are exempt, nothing else in it.
+ */
+export const SWITCH_POINT = "packages/academorix/domain/src/company-facts.ts";
+const SWITCH_LINES = [
+  'export const COMPANY_NAME_STEM = "Figentra Technologies";',
+  `export const LEGAL_FORM = "${LEGAL_FORM}";`,
+];
+
+/** Whether a line is one of the switch point's two declarations, in the switch point itself. */
+export const isSwitchLine = (path, line) => path === SWITCH_POINT && SWITCH_LINES.includes(line);
+
+/** The unregistered name standing alone (not the start of "… LLC-FZ" or "… LLC (FZ)"). */
+const UNREGISTERED_ALONE = new RegExp(`${UNREGISTERED_NAME}(?![\\w-]| ?\\()`, "g");
 
 /**
  * The files that may hold a dictionary entry of legal text v1.0 (its English key exactly a string
@@ -233,6 +296,7 @@ const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"$
 
 /**
  * The lines of a text file (`path` from the repository root) that break the rule, 1-based. A file
+ * in `HISTORY` may quote the unregistered name (and nothing else of the rule). A file
  * in `EMIRATE_ONLY` may name the former emirate (a governing law), so a line there breaks the rule
  * only when it holds a company form. Only in a dictionary file (`LEGAL_TEXT_PATHS`) is a line of
  * an entry whose English key is exactly a string of legal text v1.0 exempt, again only for the
@@ -242,9 +306,13 @@ const literals = (line) => [...line.matchAll(LITERAL)].map((m) => JSON.parse(`"$
 export function violations(text, legal, path) {
   const exempt = holdsLegalText(path);
   const emirateOnly = isEmirateOnly(path);
+  const history = isHistory(path);
   const lines = text.split("\n");
   const found = [];
-  lines.forEach((line, i) => {
+  lines.forEach((raw, i) => {
+    // A dated record may quote the unregistered name; any other form on the line still fails.
+    const line = history ? raw.replace(UNREGISTERED_ALONE, "") : raw;
+    if (isSwitchLine(path, line)) return;
     if (!FORBIDDEN.test(line)) return;
     if (COMPANY_FORMS.test(line)) {
       found.push(i + 1);

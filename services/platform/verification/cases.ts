@@ -1,6 +1,7 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 
 import type { AuthData } from "../../lib/auth-data";
+import { requirePermission } from "../../lib/authz";
 import { coded } from "../../lib/errors";
 import type { ActionContext, ActionResult } from "../../lib/kit/action";
 import { appealRefusal, isTerminal, type CaseStatus, type Reason } from "./domain";
@@ -50,9 +51,9 @@ export const roleKeys = (a: Pick<AuthData, "grants">): string[] =>
 export const seesAll = (a: Pick<AuthData, "grants">): boolean =>
   roleKeys(a).some((r) => r === "owner" || r === "admin");
 
-/** Who consents, starts and appeals: the person themself; for a business (KYB) case an owner / admin. */
-export const actsFor = (a: AuthData, c: VerificationCaseEntity): boolean =>
-  c.subjectKind === "organization" ? seesAll(a) : (c.subjectUserId as string | null) === a.userID;
+/** Who consents, starts and appeals an individual case: the person themself. */
+const actsForSelf = (a: AuthData, c: VerificationCaseEntity): boolean =>
+  (c.subjectUserId as string | null) === a.userID;
 
 export async function wire(
   em: Parameters<Parameters<typeof withTenant>[2]>[0],
@@ -98,8 +99,11 @@ export async function loadCase(
 /**
  * Authorise a subject's write before the idempotency helper (C-37, ACA-830): a replay never runs
  * the callback. The case must be one the caller sees, and they must be the person being verified
- * (the subject of a case never changes). Used by the `prepare` of recordConsent and appealCase and
- * by the hand-written createSession.
+ * (the subject of a case never changes). A business (KYB) case is the academy's as a legal entity:
+ * acting for it (consent, a paid provider session, an appeal) needs the academy-wide settings
+ * permission at the academy's root (CTO ruling 28 Nov 2026), so an owner or admin of one branch
+ * only is refused. Used by the `prepare` of recordConsent and appealCase and by the hand-written
+ * createSession.
  */
 export async function asSubject(
   a: AuthData & { tenantID: string },
@@ -111,7 +115,11 @@ export async function asSubject(
   message: string,
 ): Promise<void> {
   const c = await withTenant(await getOrm(), a, (em) => loadCase(em, a, id));
-  if (!actsFor(a, c)) throw coded.permissionDenied(code, message);
+  if (c.subjectKind === "organization") {
+    requirePermission(a, "settings.tenant.edit", rootPathOf(a.grantedPaths));
+    return;
+  }
+  if (!actsForSelf(a, c)) throw coded.permissionDenied(code, message);
 }
 
 export async function myCasesHandler({

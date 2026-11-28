@@ -837,7 +837,10 @@ export namespace verification {
         /**
          * An owner / admin asks a member to verify (17.6: staff onboarding check, guardian step-up). The
          * policy runs on the member's own grants from iam, never on client input; the member still
-         * consents and starts the session themselves.
+         * consents and starts the session themselves. Who may ask is scoped to the member (CTO ruling
+         * 28 Nov 2026): a staff onboarding check needs `iam.grants.manage` on every node the member holds a
+         * staff grant on, a guardian step-up `guardians.manage` on every node of their family grants, so a
+         * branch admin asks only for the people of their branch.
          */
         public async requestCheck(params: RequestCheckRequest): Promise<VerificationCaseWire> {
             // Convert our params into the objects we need for the request

@@ -3,12 +3,13 @@ import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { tenantCaller } from "../../lib/authz";
+import { requirePermission, tenantCaller } from "../../lib/authz";
+import { isFamilyRole } from "../../lib/staff-role";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
-import { rootPathOf, roleKeys, seesAll, wire } from "./cases";
+import { rootPathOf, roleKeys, wire } from "./cases";
 import {
   evaluatePolicy,
   isPurpose,
@@ -159,20 +160,34 @@ interface RequestCheckRequest {
 }
 
 /**
+ * The scope nodes a check of this purpose is asked on: the member's staff grants for a staff
+ * onboarding check, their family (guardian / athlete) grants for a guardian step-up. Empty when
+ * they hold none of that kind; the caller is then asked at the academy's root.
+ */
+function subjectScopes(
+  grants: readonly { role?: string | null; scopePath: string }[],
+  family: boolean,
+): string[] {
+  return [
+    ...new Set(
+      grants.filter((g) => !!g.role && isFamilyRole(g.role) === family).map((g) => g.scopePath),
+    ),
+  ];
+}
+
+/**
  * An owner / admin asks a member to verify (17.6: staff onboarding check, guardian step-up). The
  * policy runs on the member's own grants from iam, never on client input; the member still
- * consents and starts the session themselves.
+ * consents and starts the session themselves. Who may ask is scoped to the member (CTO ruling
+ * 28 Nov 2026): a staff onboarding check needs `iam.grants.manage` on every node the member holds a
+ * staff grant on, a guardian step-up `guardians.manage` on every node of their family grants, so a
+ * branch admin asks only for the people of their branch.
  */
 export const requestCheck = api(
   { expose: true, auth: true, method: "POST", path: "/verification/requests" },
   async (req: RequestCheckRequest): Promise<VerificationCaseWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!seesAll(a))
-        throw coded.permissionDenied(
-          "verification_only_owner_or_admin_can_request",
-          "only an owner or admin can request a check",
-        );
       if (!REQUESTABLE_PURPOSES.includes(req.purpose as Purpose))
         throw coded.invalidArgument(
           "verification_this_purpose_cannot_be_requested",
@@ -193,6 +208,12 @@ export const requestCheck = api(
       // No grant here = not a member of this academy: not_found, no existence leak.
       if (subject.grants.length === 0)
         throw coded.notFound("verification_member_not_found", "member not found");
+      const stepUp = req.purpose === "guardian_step_up";
+      const scopes = subjectScopes(subject.grants, stepUp);
+      for (const node of scopes.length ? scopes : [rootPath]) {
+        if (stepUp) requirePermission(a, "guardians.manage", node);
+        else requirePermission(a, "iam.grants.manage", node);
+      }
       const decision = evaluatePolicy(
         {
           purpose: req.purpose as Purpose,

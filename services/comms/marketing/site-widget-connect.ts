@@ -53,6 +53,11 @@ import {
   type KeyRow,
 } from "./site-widget-keys";
 import { inTenant, me, namesOf } from "./shared";
+import {
+  requireBodyWithin,
+  SITE_CONNECT_BODY_LIMIT,
+  SITE_POLL_BODY_LIMIT,
+} from "./site-worker-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -174,12 +179,20 @@ interface StartRequest {
 /**
  * `POST /sites/connect/requests` — PUBLIC on purpose, for a plugin's server: ask to connect one
  * shop address. Answers the code for the approval address (`approveUrl`, a console page) and the
- * poll value. Nothing is granted by this call; an admin's yes is what changes anything.
+ * poll value. Nothing is granted by this call; an admin's yes is what changes anything. The body
+ * is capped at `SITE_CONNECT_BODY_LIMIT`.
  */
 export const startWidgetConnect = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/connect/requests" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/connect/requests",
+    bodyLimit: 4096, // 2 × SITE_CONNECT_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: StartRequest): Promise<WidgetConnectStartWire> =>
     guard(async () => {
+      requireBodyWithin(req, SITE_CONNECT_BODY_LIMIT);
       await hitIp(sendLimits, START_IP);
       const platform = String(req.platform ?? "");
       if (!isWidgetConnectPlatform(platform))
@@ -247,12 +260,21 @@ export const startWidgetConnect = api(
  * poll value. A wrong code, a wrong poll value and an ended request all answer `expired`, so
  * nothing can be learned by guessing. An approved answer carries the publishable key (public by
  * design), the academy's name and the website's address until the request ends, and who said yes
- * (`approvedByName`) only when the approver chose to show their name (`showApproverName`).
+ * (`approvedByName`) only when the approver chose to show their name (`showApproverName`). The
+ * academy is the one whose admin said yes in the console (the request row), never a value in the
+ * body; the body is capped at `SITE_POLL_BODY_LIMIT`.
  */
 export const pollWidgetConnect = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/connect/poll" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/connect/poll",
+    bodyLimit: 4096, // 2 × SITE_POLL_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: { code: string; poll: string }): Promise<WidgetConnectPollWire> =>
     guard(async () => {
+      requireBodyWithin(req, SITE_POLL_BODY_LIMIT);
       await hitIp(sendLimits, POLL_IP);
       const gone: WidgetConnectPollWire = { state: "expired" };
       const code = String(req.code ?? "");
@@ -590,12 +612,20 @@ export const disconnectWidgetConnection = api(
  * Disconnect there or the Shopify app is uninstalled. It only MARKS the connection ("the shop
  * disconnected", shown on the console's card); removing the address stays an admin's action,
  * because the key and the shop's address are both public and a public call that removed it would
- * let anyone cut an academy's site off. Answers the same whatever it was given.
+ * let anyone cut an academy's site off. Answers the same whatever it was given within
+ * `SITE_CONNECT_BODY_LIMIT`.
  */
 export const widgetConnectionLeft = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/connect/left" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/connect/left",
+    bodyLimit: 4096, // 2 × SITE_CONNECT_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: { host: string; key: string; shop: string }): Promise<{ ok: true }> =>
     guard(async () => {
+      requireBodyWithin(req, SITE_CONNECT_BODY_LIMIT);
       await hitIp(sendLimits, LEFT_IP);
       const key = String(req.key ?? "");
       const s = normaliseConnectShop(String(req.shop ?? ""));

@@ -48,6 +48,7 @@ import { idempotencyStore, sendLimits } from "./cache";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import { requireBodyWithin, SITE_SEEN_BODY_LIMIT, sitesWorkerAuthorised } from "./site-worker-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -1146,6 +1147,8 @@ export async function countWidgetEvent(input: {
 }
 
 interface SeenRequest {
+  /** The sites Worker's bearer (`SitesFormsToken`), as on the forms. */
+  workerToken?: Header<"X-Sites-Forms-Token">;
   host: string;
   key: string;
   widget: string;
@@ -1155,14 +1158,26 @@ interface SeenRequest {
 }
 
 /**
- * `POST /sites/widget-seen` — PUBLIC on purpose, for the sites Worker: one frame render (or a
- * timetable filter) on an embedding site, counted per key, site, widget and day. Answers the same
- * whatever it was given (nothing to learn from it); never stores an IP or a visitor id.
+ * `POST /sites/widget-seen` — no sign-in, for the sites Worker only: one frame render (or a
+ * timetable filter) on an embedding site, counted per key, site, widget and day. Accepted only
+ * with the Worker's bearer (`X-Sites-Forms-Token`, the forms' `SitesFormsToken`; anything else
+ * answers not_found like an unknown site, CTO ruling 28 Nov), within `SITE_SEEN_BODY_LIMIT`, rate
+ * limited per network and per key, the academy read from the site host. With the bearer it answers
+ * the same whatever it was given (nothing to learn from it); never stores an IP or a visitor id.
  */
 export const widgetSeen = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/widget-seen" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/widget-seen",
+    bodyLimit: 8192, // 2 × SITE_SEEN_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: SeenRequest): Promise<{ ok: true }> =>
     guard(async () => {
+      if (!sitesWorkerAuthorised(req.workerToken))
+        throw coded.notFound("marketing_site_not_found", "site not found");
+      requireBodyWithin(req, SITE_SEEN_BODY_LIMIT);
       await hitIp(sendLimits, SEEN_IP);
       const key = String(req.key ?? "");
       if (!widgetKeyKind(key)) return { ok: true };

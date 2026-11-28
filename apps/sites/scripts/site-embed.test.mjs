@@ -402,6 +402,25 @@ test("the API calls of the Worker carry the visitor's address and the Worker's p
     assert.equal(call.headers.cookie, undefined);
     assert.equal(call.headers.authorization, undefined);
   }
+  // The counter carries the Worker's bearer (ACA-2451); the access read never does.
+  seen.length = 0;
+  const withToken = { ...edge, formsToken: " forms-token " };
+  await apiAccess("https://api.example", spy)("elite.sites.academorix.com", KEY, withToken);
+  await reportEmbedView(
+    "https://api.example",
+    { host: "elite.sites.academorix.com", key: KEY, widget: "trial", parent: SITE },
+    spy,
+    withToken,
+  );
+  assert.equal(seen[0].headers["X-Sites-Forms-Token"], undefined);
+  assert.equal(seen[1].headers["X-Sites-Forms-Token"], "forms-token");
+  assert.deepEqual(
+    edgeOf(
+      { headers: { get: (n) => (n === "cf-connecting-ip" ? "203.0.113.9" : null) } },
+      { EDGE_WORKER_SHARED_SECRET: "p", SITES_FORMS_TOKEN: "t" },
+    ),
+    { ip: "203.0.113.9", proof: "p", formsToken: "t" },
+  );
   // no proof (local development), no address: nothing is forwarded (the API would ignore it anyway)
   seen.length = 0;
   await apiAccess("https://api.example", spy)("h", KEY, { ip: "203.0.113.9", proof: undefined });
@@ -781,7 +800,7 @@ test("a press on a booking button: counted through /~embed/go, never leaving the
   assert.match(route, /if \(!widgetsOn\(process\.env\.SITES_WIDGETS\)\)/);
   assert.match(
     route,
-    /reportEmbedView\(\s*mode\.baseURL,\s*\{ host, \.\.\.go\.count, event: "book" \},\s*undefined,\s*edgeOf\(req, \{ EDGE_WORKER_SHARED_SECRET: process\.env\.EDGE_WORKER_SHARED_SECRET \}\),?\s*\)/,
+    /reportEmbedView\(\s*mode\.baseURL,\s*\{ host, \.\.\.go\.count, event: "book" \},\s*undefined,\s*edgeOf\(req, \{\s*EDGE_WORKER_SHARED_SECRET: process\.env\.EDGE_WORKER_SHARED_SECRET,\s*SITES_FORMS_TOKEN: process\.env\.SITES_FORMS_TOKEN,?\s*\}\),?\s*\)/,
   );
   assert.match(route, /status: 302, headers: \{ \.\.\.NO_STORE, Location: go\.to \}/);
   // A filter chip's render counts as a filter; anything else as a view.

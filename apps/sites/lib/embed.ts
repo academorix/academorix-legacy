@@ -261,15 +261,24 @@ type Fetch = (input: string, init?: RequestInit) => Promise<Response>;
 export interface EdgeIdentity {
   ip?: string | null;
   proof?: string | null;
+  /**
+   * The Worker's bearer for the API's sites endpoints (`SITES_FORMS_TOKEN`, the forms' token): the
+   * widget counter (`/sites/widget-seen`) answers only a call that carries it (ACA-2451).
+   */
+  formsToken?: string | null;
 }
 
 /** The visitor's identity for the API from a request and the Worker's env (nothing else is forwarded). */
 export const edgeOf = (
   request: { headers: { get(name: string): string | null } },
-  env: { EDGE_WORKER_SHARED_SECRET?: string | null } | null | undefined,
+  env:
+    | { EDGE_WORKER_SHARED_SECRET?: string | null; SITES_FORMS_TOKEN?: string | null }
+    | null
+    | undefined,
 ): EdgeIdentity => ({
   ip: request.headers.get("cf-connecting-ip"),
   proof: env?.EDGE_WORKER_SHARED_SECRET,
+  ...(env?.SITES_FORMS_TOKEN ? { formsToken: env.SITES_FORMS_TOKEN } : {}),
 });
 
 /**
@@ -333,7 +342,8 @@ export const embedEventOf = (search: URLSearchParams): EmbedEvent =>
  * Counts one frame render (or a filter, or a press on Book) on the embedding site
  * (`POST <api>/sites/widget-seen`): the site host, the key, the widget word and the parent origin.
  * Nothing about the visitor in the body; the API gets the visitor's address and the Worker's proof
- * in headers (`edge`) so its per-visitor limit counts visitors, not our egress. Never throws.
+ * in headers (`edge`) so its per-visitor limit counts visitors, not our egress, and the Worker's
+ * bearer (`X-Sites-Forms-Token`), without which the API counts nothing. Never throws.
  */
 export async function reportEmbedView(
   apiUrl: string | null | undefined,
@@ -349,6 +359,7 @@ export async function reportEmbedView(
       headers: {
         "content-type": "application/json",
         ...apiRequestHeaders(edge?.ip, edge?.proof),
+        ...(edge?.formsToken?.trim() ? { "X-Sites-Forms-Token": edge.formsToken.trim() } : {}),
       },
       body: JSON.stringify({ ...input, event: input.event ?? "view" }),
       signal: AbortSignal.timeout(2000),

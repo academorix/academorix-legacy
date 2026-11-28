@@ -19,6 +19,7 @@ import {
   publicLookup,
   sweepWidgetKeys,
 } from "./site-widget-keys";
+import { setSitesWorkerTokenForTests, SITE_SEEN_BODY_LIMIT } from "./site-worker-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -737,6 +738,67 @@ describe("the public counter counts only known widgets (SI24)", () => {
       ),
     );
     expect(rows.map((r) => r.widget)).toEqual(["trial"]);
+    await revokeAll(w);
+  });
+});
+
+describe("the public counter takes only the sites Worker's calls (ACA-2451)", () => {
+  const TOKEN = "fake-sites-worker-token-for-the-test";
+  const SITE = "https://www.elitesports.example";
+
+  it("without the bearer it is not_found and counts nothing; with it the render is counted", async () => {
+    const w = await world("wks");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    const counted = async () =>
+      withTenant(await getOrm(), { tenantID: w.tenantId }, async (em) => {
+        const [r] = await em.execute<{ n: number }[]>(
+          `SELECT coalesce(sum(n), 0)::int AS n FROM site_widget_counts
+            WHERE tenant_id = ?::uuid AND key_id = ?`,
+          [tid(em), k.id],
+        );
+        return r!.n;
+      });
+    const seen = (workerToken?: string) =>
+      marketing.widgetSeen({
+        workerToken,
+        host: w.host,
+        key: k.key,
+        widget: "trial",
+        parent: SITE,
+      });
+    setSitesWorkerTokenForTests(TOKEN);
+    try {
+      expect(await code(seen())).toBe("not_found");
+      expect(await code(seen("not-the-token"))).toBe("not_found");
+      expect(await counted()).toBe(0);
+      expect(await seen(TOKEN)).toEqual({ ok: true });
+      expect(await counted()).toBe(1);
+    } finally {
+      setSitesWorkerTokenForTests(null);
+    }
+    await revokeAll(w);
+  });
+
+  it("an oversized count is refused and counts nothing", async () => {
+    const w = await world("wkz");
+    const k = await create(w, "Main website", ["www.elitesports.example"]);
+    expect(
+      await code(
+        marketing.widgetSeen({
+          host: w.host,
+          key: k.key,
+          widget: "trial",
+          parent: `${SITE}/${"x".repeat(SITE_SEEN_BODY_LIMIT)}`,
+        }),
+      ),
+    ).toBe("invalid_argument");
+    const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+      em.execute<{ n: number }[]>(
+        `SELECT count(*)::int AS n FROM site_widget_counts WHERE tenant_id = ?::uuid AND key_id = ?`,
+        [tid(em), k.id],
+      ),
+    );
+    expect(rows[0]!.n).toBe(0);
     await revokeAll(w);
   });
 });

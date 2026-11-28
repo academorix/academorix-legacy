@@ -38,17 +38,29 @@ export interface TrayNotification {
   data: unknown;
 }
 
-/** Any short printable key (the server's per-recipient × channel idempotency key). */
-// eslint-disable-next-line no-control-regex
-const DELIVERY_ID = /^[^\x00-\x1f\x7f]{1,256}$/;
+/** The longest delivery id kept, in UTF-16 code units. */
+const DELIVERY_ID_MAX = 256;
+
+/**
+ * Any short printable key (the server's per-recipient × channel idempotency key): 1 to 256 code
+ * units, none of them a control character (U+0000 to U+001F, U+007F).
+ */
+export function isDeliveryId(s: string): boolean {
+  if (s.length < 1 || s.length > DELIVERY_ID_MAX) return false;
+  for (let i = 0; i < s.length; i++) {
+    const c = s.charCodeAt(i);
+    if (c <= 0x1f || c === 0x7f) return false;
+  }
+  return true;
+}
 
 /** The push's delivery id, or null when it carries none (local and older pushes). */
 export function deliveryIdOf(data: unknown): string | null {
-  if (!data || typeof data !== "object") return null;
-  const raw = (data as { deliveryId?: unknown }).deliveryId;
+  if (typeof data !== "object" || data === null || !("deliveryId" in data)) return null;
+  const raw = data.deliveryId;
   if (typeof raw !== "string") return null;
   const id = raw.trim();
-  return DELIVERY_ID.test(id) ? id : null;
+  return isDeliveryId(id) ? id : null;
 }
 
 /** Drops expired entries and keeps the newest `LEDGER_MAX`, newest last. */
@@ -65,10 +77,12 @@ export function parseLedger(raw: string | null | undefined): ShownDelivery[] {
   try {
     const value: unknown = JSON.parse(raw);
     if (!Array.isArray(value)) return [];
-    return value.flatMap((e): ShownDelivery[] => {
-      if (!e || typeof e !== "object") return [];
-      const { id, at, nid } = e as Record<string, unknown>;
-      if (typeof id !== "string" || !DELIVERY_ID.test(id)) return [];
+    return value.flatMap((e: unknown): ShownDelivery[] => {
+      if (typeof e !== "object" || e === null) return [];
+      const id = "id" in e ? e.id : undefined;
+      const at = "at" in e ? e.at : undefined;
+      const nid = "nid" in e ? e.nid : undefined;
+      if (typeof id !== "string" || !isDeliveryId(id)) return [];
       if (typeof at !== "number" || !Number.isFinite(at)) return [];
       return [{ id, at, nid: typeof nid === "string" ? nid : null }];
     });

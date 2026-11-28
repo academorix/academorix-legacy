@@ -11,7 +11,7 @@ import type { InferEntity } from "@mikro-orm/core";
 import { api, type Header, type Query } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { academyRootOf, can, tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -162,7 +162,8 @@ export const saveGuide = api(
     guard(async () => {
       const a = tenantCaller() as Caller;
       await assertOpen(a);
-      if (!can(a, GUIDE_CURATOR_PERMISSION, null))
+      // A saved guide is the academy's: curated on the academy root, never on a branch (ACA-2649).
+      if (!can(a, GUIDE_CURATOR_PERMISSION, academyRootOf(a)))
         throw coded.permissionDenied(
           "assistant_only_academys_owners_and_admins_save_guides",
           "only the academy's owners and admins save guides",

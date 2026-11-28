@@ -1,5 +1,18 @@
-import type { AssistantAction, AssistantGuide } from "@academorix/api";
-import { useAssistantAvailability, useAssistantChat, useFlag } from "@academorix/api/react";
+import {
+  attachmentChipView,
+  attachmentHintVars,
+  attachmentRoom,
+  attachmentWaitLine,
+  turnAttachmentsOf,
+  type AssistantAction,
+  type AssistantGuide,
+} from "@academorix/api";
+import {
+  useAssistantAttachments,
+  useAssistantAvailability,
+  useAssistantChat,
+  useFlag,
+} from "@academorix/api/react";
 import { formatMoney } from "@academorix/domain";
 import { BottomSheetScrollView } from "@gorhom/bottom-sheet";
 import { router, type Href } from "expo-router";
@@ -7,16 +20,20 @@ import * as Haptics from "@/lib/haptics";
 import { BottomSheet, Button, Spinner } from "heroui-native";
 import {
   Check,
+  CircleAlert,
   CreditCard,
   ChevronRight,
   Eye,
   History,
+  Image as ImageIcon,
+  ImagePlus,
   Lock,
   MessageCircleQuestion,
   Send,
   Settings2,
   ShieldCheck,
   Square,
+  X,
 } from "lucide-react-native";
 import { useEffect, useState, type ReactNode } from "react";
 import { Text, View } from "react-native";
@@ -30,7 +47,9 @@ import { Eyebrow } from "@/components/ui/typography";
 import { useSheetAnnouncement } from "@/lib/announce";
 import { capabilities, suggestedPrompts, type AssistantContext } from "@/lib/assistant-context";
 import { useIsOnline } from "@/lib/connectivity";
+import { formatNumber } from "@/lib/format";
 import { useI18n } from "@/lib/i18n";
+import { useToast } from "@/lib/toast";
 import { memberText } from "@/lib/member-text";
 
 import { AiPoster } from "./ai-poster";
@@ -41,7 +60,9 @@ import { ChatTurn } from "./chat/chat-turn";
 import { DictationButton, useDictationAvailable } from "./dictation/dictation-button";
 import { ThreadList, ThreadTitle } from "./chat/thread-list";
 import { NeedsConnection } from "./read-failed";
+import { attachmentLineText, mobileAttachmentFormat } from "./chat/attachments-model";
 import { chatMode } from "./chat/mode";
+import { pickAssistantPhotos } from "./chat/pick-photos";
 import { useChatTurns } from "./chat/use-chat-turns";
 import { WebToggle } from "./chat/web-toggle";
 import { useAiRun } from "./use-ai-run";
@@ -106,6 +127,16 @@ export function AssistantSheet({
   const availability = useAssistantAvailability(isOpen && agent);
   const webOn = agent && availability.data?.features?.webSearch === true;
   const [web, setWeb] = useState(false);
+  // ACA-1513: photos on a question, only with the agent on and the server saying
+  // `features.attachments`. The limits are the server's; it checks every file again.
+  const attachOn = agent && availability.data?.features?.attachments === true;
+  const attach = useAssistantAttachments({ web: webOn && web });
+  const { toast } = useToast();
+  const [picking, setPicking] = useState(false);
+  const fileFormat = mobileAttachmentFormat(t, formatNumber);
+  const chips = attach.drafts.map((d) => attachmentChipView(d, fileFormat));
+  const room = attachOn ? attachmentRoom(attach.drafts) : 0;
+  const waitLine = attachOn ? attachmentWaitLine(attach.send.blocked, fileFormat) : null;
   // The Sidekick settings (`ai.sidekick.settings`) and the composer's mic (`ai.dictation`), both
   // from the server's availability answer; nothing shows while they are off.
   const availabilityAll = useAssistantAvailability(isOpen);
@@ -135,11 +166,19 @@ export function AssistantSheet({
     const q = text.trim();
     if (agent) {
       if (!q || turns.busy) return;
+      // Send waits while a photo uploads or is checked, a refused chip is still there, or the
+      // web question has photos (the line under Send says which).
+      const files = attachOn ? attach.send : null;
+      if (files?.blocked) return;
       void Haptics.selectionAsync();
       ai.reset();
       setActions([]);
       setQuestion("");
-      turns.ask(q, webOn && web);
+      const sent = files?.ids.length
+        ? { ids: files.ids, attachments: turnAttachmentsOf(attach.drafts) }
+        : null;
+      if (attach.drafts.length) attach.clear();
+      turns.ask(q, webOn && web, sent);
       return;
     }
     if (!q || ai.state.status === "running") return;
@@ -155,6 +194,22 @@ export function AssistantSheet({
       text: q,
       subjectKind: context.record?.kind ?? null,
       subjectId: context.record?.id ?? null,
+    });
+  };
+
+  /** Photos from the library (never the camera), up to the room the question has left. */
+  const pickPhotos = async () => {
+    if (picking || room === 0) return;
+    void Haptics.selectionAsync();
+    setPicking(true);
+    const r = await pickAssistantPhotos(room);
+    setPicking(false);
+    if (r.ok) return attach.add(r.files);
+    if (r.reason === "cancelled") return;
+    void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Warning);
+    toast.show({
+      variant: "warning",
+      label: t(r.reason === "denied" ? "ai.attach.photoDenied" : "ai.attach.notice.upload"),
     });
   };
 
@@ -249,6 +304,7 @@ export function AssistantSheet({
                   onBack={() => setView("chat")}
                   onNew={() => {
                     turns.newChat();
+                    attach.clear();
                     setView("chat");
                   }}
                   onOpen={(id) => {
@@ -433,6 +489,99 @@ export function AssistantSheet({
                       {webOn ? (
                         <WebToggle selected={web} isDisabled={turns.busy} onChange={setWeb} />
                       ) : null}
+                      {attachOn && chips.length ? (
+                        <View className="gap-2" testID="ai-attachments">
+                          <View className="flex-row flex-wrap gap-2">
+                            {chips.map((c) => {
+                              const stateLine = t(c.stateLine.key, c.stateLine.vars);
+                              const failed = c.state === "failed";
+                              return (
+                                <View
+                                  key={c.key}
+                                  testID="ai-attachment"
+                                  className={`min-h-11 max-w-full flex-row items-center gap-2 rounded-full border bg-surface ps-3 ${failed ? "border-danger" : "border-border"}`}
+                                >
+                                  <View
+                                    accessible
+                                    accessibilityLabel={t("ai.attach.chip", {
+                                      name: c.name,
+                                      size: c.size,
+                                      state: stateLine,
+                                    })}
+                                    className="shrink flex-row items-center gap-2 py-1"
+                                  >
+                                    {c.state === "uploading" || c.state === "scanning" ? (
+                                      <Spinner size="sm" />
+                                    ) : (
+                                      <Icon
+                                        as={failed ? CircleAlert : ImageIcon}
+                                        size={16}
+                                        color={failed ? "danger" : "muted"}
+                                      />
+                                    )}
+                                    <View className="shrink">
+                                      <Text
+                                        numberOfLines={1}
+                                        className="font-body-medium text-sm text-foreground"
+                                      >
+                                        {c.name}
+                                      </Text>
+                                      <View className="flex-row gap-1.5">
+                                        <Text className="font-body text-xs text-muted">
+                                          {c.size}
+                                        </Text>
+                                        <Text
+                                          numberOfLines={1}
+                                          className={`shrink font-body text-xs ${failed ? "text-danger" : "text-muted"}`}
+                                        >
+                                          {stateLine}
+                                        </Text>
+                                      </View>
+                                    </View>
+                                  </View>
+                                  <Button
+                                    isIconOnly
+                                    size="sm"
+                                    variant="ghost"
+                                    className="size-11"
+                                    accessibilityLabel={t("ai.attach.remove", { name: c.name })}
+                                    testID="ai-attachment-remove"
+                                    onPress={() => {
+                                      void Haptics.selectionAsync();
+                                      attach.remove(c.key);
+                                    }}
+                                  >
+                                    <Icon as={X} size={16} color="muted" />
+                                  </Button>
+                                </View>
+                              );
+                            })}
+                          </View>
+                          {/* Why a chip can't go: field-message style, never a box. */}
+                          {chips.map((c) =>
+                            c.problem ? (
+                              <View
+                                key={c.key}
+                                accessibilityLiveRegion="polite"
+                                testID="ai-attachment-problem"
+                                className="flex-row items-start gap-1.5"
+                              >
+                                <View className="pt-0.5">
+                                  <Icon as={CircleAlert} size={14} color="danger" />
+                                </View>
+                                <View className="flex-1 flex-row flex-wrap gap-x-1">
+                                  <Text className="font-body-semibold text-sm text-danger">
+                                    {c.name}
+                                  </Text>
+                                  <Text className="font-body text-sm text-danger">
+                                    {attachmentLineText(c.problem, t)}
+                                  </Text>
+                                </View>
+                              </View>
+                            ) : null,
+                          )}
+                        </View>
+                      ) : null}
                       <View className="flex-row items-end gap-2">
                         <FormField
                           label={t("mobile.ai.sheet.askLabel")}
@@ -451,6 +600,19 @@ export function AssistantSheet({
                             },
                           }}
                         />
+                        {attachOn ? (
+                          <Button
+                            isIconOnly
+                            variant="ghost"
+                            className="size-11"
+                            accessibilityLabel={t("ai.attach.buttonPhoto")}
+                            testID="ai-attach-photo"
+                            isDisabled={!online || room === 0 || picking}
+                            onPress={() => void pickPhotos()}
+                          >
+                            {picking ? <Spinner size="sm" /> : <Icon as={ImagePlus} size={18} />}
+                          </Button>
+                        ) : null}
                         {dictation ? (
                           <DictationButton
                             text={question}
@@ -481,7 +643,9 @@ export function AssistantSheet({
                             isDisabled={
                               !online ||
                               !question.trim() ||
-                              (agent ? turns.busy : ai.state.status === "running")
+                              (agent
+                                ? turns.busy || waitLine !== null
+                                : ai.state.status === "running")
                             }
                             onPress={() => ask(question)}
                           >
@@ -489,7 +653,21 @@ export function AssistantSheet({
                           </Button>
                         )}
                       </View>
+                      {waitLine && !turns.busy ? (
+                        <Text
+                          accessibilityLiveRegion="polite"
+                          testID="ai-attach-wait"
+                          className="self-end text-end font-body text-xs text-muted"
+                        >
+                          {attachmentLineText(waitLine, t)}
+                        </Text>
+                      ) : null}
                       {!online ? <NeedsConnection testID="ai-composer-offline" /> : null}
+                      {attachOn ? (
+                        <Text className="font-body text-xs text-muted">
+                          {t("ai.attach.hintPhoto", attachmentHintVars(fileFormat))}
+                        </Text>
+                      ) : null}
                       {webOn && web ? (
                         <Text className="font-body text-xs text-muted">
                           {t("mobile.ai.web.hint")}

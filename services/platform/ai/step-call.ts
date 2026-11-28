@@ -11,7 +11,8 @@ import { redactPii } from "./redact";
  * far (system / user / assistant / tool messages), its function tools and how many tokens it may
  * write. Everything here is an allow-list: a part, option or tool shape that is not named below
  * is refused or dropped, product provider options never pass (the engine sets them itself), files
- * are refused, and every text the provider will read (system text, user text, the model's earlier
+ * the product sends are refused (the engine adds a question's attachments itself, by file id:
+ * `withAttachments`), and every text the provider will read (system text, user text, the model's earlier
  * text, tool-call inputs and tool results) is redacted with `redactPii`, deterministically, so the
  * same conversation gives the same bytes. The engine never executes a tool: it only forwards the
  * model's tool calls back to the product.
@@ -626,3 +627,61 @@ export function webSource(
 /** A part the provider ran itself (a web search or fetch): counted, never forwarded. */
 export const isServerToolUse = (p: StepStreamPart): boolean =>
   p.type === "tool-call" && p.providerExecuted === true;
+
+// --- attachments (ACA-1513) -----------------------------------------------------------------------
+
+/** The most files one step carries (the assistant's limit, `MAX_ASSISTANT_ATTACHMENTS`). */
+export const STEP_MAX_ATTACHMENTS = 5;
+
+/** The types a provider is sent an attachment as (images it reads, and PDFs). */
+const ATTACHMENT_MEDIA = new Set(["application/pdf", "image/jpeg", "image/png", "image/webp"]);
+
+/** A web step never carries a file: a web page and a person's file never share a step. */
+export const WEB_NO_ATTACHMENTS = "a web step takes no attachments";
+
+/**
+ * The file ids a step frame names (`attachments`): none, or one to five distinct file ids. Only
+ * ids cross: the engine reads each file itself, as the caller, through the files service.
+ */
+export function parseStepAttachments(v: unknown): string[] {
+  if (v === undefined || v === null) return [];
+  if (!Array.isArray(v) || v.length > STEP_MAX_ATTACHMENTS)
+    throw new StepCallError(`at most ${STEP_MAX_ATTACHMENTS} attachments`);
+  const ids = [...new Set(v)];
+  if (ids.length !== v.length) throw new StepCallError("attachments are named once each");
+  for (const id of ids)
+    if (typeof id !== "string" || !/^fil_[A-Za-z0-9_-]{1,64}$/.test(id))
+      throw new StepCallError("an attachment is a file id");
+  return ids;
+}
+
+/**
+ * The prompt with the step's attachments added to the question (the last user message), before
+ * its text as the providers advise. Each is a short-lived signed https URL the provider fetches for
+ * this request only; the engine never reads the bytes, and the URL is in no log, audit or row.
+ * The product's own messages can never carry a file (`message` refuses every non-text user part),
+ * so these are the only files a provider is ever sent.
+ */
+export function withAttachments(
+  prompt: StepPrompt,
+  files: readonly { mime: string; url: string }[],
+): StepPrompt {
+  if (!files.length) return prompt;
+  const at = prompt.map((m) => m.role).lastIndexOf("user");
+  if (at === -1) throw new StepCallError("a step call needs a question");
+  const parts = files.map((f) => {
+    if (!ATTACHMENT_MEDIA.has(f.mime)) throw new StepCallError("unsupported attachment type");
+    let url: URL;
+    try {
+      url = new URL(f.url);
+    } catch {
+      throw new StepCallError("bad attachment link");
+    }
+    if (url.protocol !== "https:" && url.protocol !== "http:")
+      throw new StepCallError("bad attachment link");
+    return { type: "file" as const, data: { type: "url" as const, url }, mediaType: f.mime };
+  });
+  return prompt.map((m, i) =>
+    i === at && m.role === "user" ? { ...m, content: [...parts, ...m.content] } : m,
+  );
+}

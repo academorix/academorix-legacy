@@ -63,7 +63,9 @@ function memoryStore(owner = "me") {
         (m) => m.threadId === threadId && m.role === "user" && m.kind === "message",
       );
       const last = q[q.length - 1];
-      return last ? { id: last.id, text: last.text, status: last.status } : null;
+      return last
+        ? { id: last.id, text: last.text, status: last.status, attachmentIds: last.attachmentIds }
+        : null;
     },
     async dropAfter(threadId, messageId) {
       const i = msgs.findIndex((m) => m.id === messageId);
@@ -416,5 +418,46 @@ describe("a saved conversation that used sample facts (vision engine G-15)", () 
       special,
     });
     expect(next.sample).toBe(false);
+  });
+});
+
+describe("a question's attachments (ACA-1513)", () => {
+  it("are kept with the question as file ids and re-sent by a regenerate", async () => {
+    const m = memoryStore();
+    const t = await beginThreadTurn(m.store, {
+      t: "ask",
+      locale: "en",
+      parsed: parsed("What does this drill need?"),
+      special,
+      attachmentIds: ["fil_a", "fil_b"],
+    });
+    expect(t.attachmentIds).toEqual(["fil_a", "fil_b"]);
+    expect(m.msgs[0]).toMatchObject({ role: "user", attachmentIds: ["fil_a", "fil_b"] });
+    await m.store.append(t.threadId, answerMessage({ status: "done", text: "Four cones." }));
+    const again = await beginThreadTurn(m.store, {
+      t: "regenerate",
+      threadId: t.threadId,
+      locale: "en",
+      parsed: null,
+      special,
+    });
+    expect(again.attachmentIds).toEqual(["fil_a", "fil_b"]);
+  });
+
+  it("a refused question keeps none (C6)", async () => {
+    const m = memoryStore();
+    const t = await beginThreadTurn(m.store, {
+      t: "ask",
+      locale: "en",
+      parsed: parsed("Read his medical report"),
+      special,
+      attachmentIds: ["fil_a"],
+    });
+    expect(t).toMatchObject({ refused: true, attachmentIds: [] });
+    expect(m.msgs[0]?.attachmentIds).toEqual([]);
+  });
+
+  it("an answer never carries attachments", () => {
+    expect(answerMessage({ status: "done", text: "ok" })).not.toHaveProperty("attachmentIds");
   });
 });

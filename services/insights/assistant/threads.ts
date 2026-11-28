@@ -214,7 +214,14 @@ export function threadStore(a: Caller): ThreadStore {
           { threadId, userId: a.userID, role: "user", kind: "message" },
           { orderBy: { createdAt: "desc" } },
         );
-        return m ? { id: m.id, text: m.text, status: m.status } : null;
+        return m
+          ? {
+              id: m.id,
+              text: m.text,
+              status: m.status,
+              attachmentIds: (m.attachmentIds ?? []).map(String),
+            }
+          : null;
       }),
 
     dropAfter: (threadId, messageId) =>
@@ -248,6 +255,7 @@ export function threadStore(a: Caller): ThreadStore {
           callId: m.callId || null,
           createdAt: at,
           athleteIds: [...new Set(m.athleteIds ?? [])],
+          attachmentIds: [...new Set(m.attachmentIds ?? [])],
         });
         em.assign(t, { lastMessageAt: at, updatedAt: at });
         await em.flush();

@@ -75,6 +75,9 @@ export const UPLOAD_PURPOSES = [
   "site_download",
   // support (ACA-949): a file support asked for inside a case; read by support through the request.
   "support_file",
+  // assistant (ACA-1513): an image or PDF attached to one chat question (JPEG, PNG, WebP, PDF;
+  // 10 MB; removed a day after upload). Only the AI engine reads it, through a two-minute link.
+  "assistant_attachment",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

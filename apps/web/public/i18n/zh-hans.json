@@ -9691,7 +9691,6 @@
     "Google (Firebase Cloud Messaging) — delivery of push notifications to Android devices, through Expo. It receives the device token and the notification text.": "Google（Firebase Cloud Messaging）——通过 Expo 向 Android 设备推送通知。它会收到设备令牌和通知文本。",
     "Apple (Apple Push Notification service) — delivery of push notifications to iPhones and iPads, through Expo. It receives the device token and the notification text.": "Apple（Apple Push Notification service）——通过 Expo 向 iPhone 和 iPad 推送通知。它会收到设备令牌和通知文本。",
     "Anthropic — Academorix AI (the Claude API), only when an academy turns it on. Processed in the United States; not used to train AI models.": "Anthropic——Academorix AI（Claude API），仅在学院开启时使用。在美国处理；不用于训练 AI 模型。",
-    "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).": "Amazon Web Services（Amazon Textract）——读取学院导入的扫描文件。在欧盟（爱尔兰）处理。",
     "This list will be confirmed before general availability. The current list, including where each provider processes data, is published in our Trust Center.": "此名单将在正式发布前确认。当前名单（包括每家服务商在何处处理数据）发布在我们的信任中心。",
     "If Academorix later lets a family link a child's record between two academies, it will share only the fields the guardian approves, and never medical or safeguarding records.": "如果 Academorix 日后允许家庭在两个学院之间关联孩子的记录，将只共享家长批准的字段，绝不包括医疗或儿童保护记录。",
     "9. Cookies and analytics": "9. Cookie 和分析",

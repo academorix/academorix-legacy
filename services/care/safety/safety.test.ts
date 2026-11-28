@@ -5,11 +5,12 @@ import {
   SKILLS_CHALLENGES_CONSENT_TEXT_VERSION,
   VIDEO_ANALYSIS_CONSENT_TEXT_VERSION,
 } from "@academorix/domain";
-import { beforeAll, describe, expect, it, vi } from "vitest";
-import { safety } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { config, safety } from "~encore/clients";
 
 import { auditRecorded } from "../../platform/audit/events";
 import { authAs, grant, idem } from "../../lib/testing";
+import { forgetConsentFeatures } from "./consent-features";
 import { ADULT_DECIDES_AI } from "./core";
 import { sessionLaterToday, soonSession } from "../../academy/scheduling/test-world";
 import { CaseRow, CodeRow, ConsentRow, CredentialRow, StaffRow } from "./entities";
@@ -24,6 +25,34 @@ let adam: string;
 beforeAll(async () => {
   w = await careWorld("saf");
   adam = w.u10.athletes[0]!;
+});
+
+/*
+ * Owner decision D3 (ACA-2019): the consent centre lists a kind's history only while the feature behind it is on for the
+ * academy, read from the flag store (fails closed). A test that reads video analysis or skills challenges history switches
+ * those features on for this academy, as consent-features.test.ts does, and clears them afterwards.
+ */
+const operator = { ...authAs({ tenantID: null, operator: true }), secondFactor: "totp" as const };
+const tenantFlag = async (
+  key: "video.analysis" | "video.skillsChallenges",
+  value: boolean | null,
+) => {
+  await config.setFlagOverride(
+    {
+      idempotencyKey: idem(),
+      layer: "tenant",
+      tenantId: w.tenantId,
+      key,
+      value,
+      reason: "safety test",
+    },
+    { authData: operator },
+  );
+  await forgetConsentFeatures(w.tenantId);
+};
+afterAll(async () => {
+  await tenantFlag("video.analysis", null);
+  await tenantFlag("video.skillsChallenges", null);
 });
 
 describe("safe pickup", () => {
@@ -412,6 +441,8 @@ describe("consent center + access log", () => {
   });
 
   it("video analysis and skills decisions record the wording they were given against", async () => {
+    await tenantFlag("video.analysis", true);
+    await tenantFlag("video.skillsChallenges", true);
     const g = { authData: w.guardian };
     const id = newPublicId("athlete");
     await safety.syncAthlete(
@@ -471,6 +502,20 @@ describe("consent center + access log", () => {
     expect((await rowsOf("photo")).map((h) => h.textVersion)).toEqual([PHOTO_CONSENT_TEXT_VERSION]);
     await decide("video", true);
     expect((await rowsOf("video")).map((h) => h.textVersion)).toEqual([null]);
+
+    // D3, hidden, never cleared: with video analysis off the history leaves its lines out, while the stored answer still
+    // stands, and switching it back on shows every line again.
+    await tenantFlag("video.analysis", false);
+    const hidden = await safety.consentCenter({ athleteId: id }, g);
+    expect(hidden.visibleKinds).not.toContain("video_analysis");
+    expect(hidden.history.some((h) => h.kind === "video_analysis")).toBe(false);
+    expect(hidden.current.video_analysis.granted).toBe(false);
+    await tenantFlag("video.analysis", true);
+    expect((await rowsOf("video_analysis")).map((h) => [h.granted, h.textVersion])).toEqual([
+      [false, VIDEO_ANALYSIS_CONSENT_TEXT_VERSION],
+      [true, VIDEO_ANALYSIS_CONSENT_TEXT_VERSION],
+      [true, null],
+    ]);
   });
 
   it("a yes to an older wording asks again for ai, video_analysis and skills_challenges (ACA-2125)", async () => {

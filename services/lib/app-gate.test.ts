@@ -356,8 +356,9 @@ describe("P21: the seams from the academy's add-ons", () => {
   });
 
   // Changed 28 Nov (CTO: "if the demo has it active, keep it working but show Coming"): a running purchase now keeps
-  // an app that is off sale open; before, a holding could not open any app that was not launched.
-  it("a running purchase keeps an app that is off sale open; an unknown app is refused and nothing is read", async () => {
+  // an app that is off sale open; before, a holding could not open any app that was not launched. An
+  // unknown app is still refused and nothing is read.
+  it("existing holding keeps a Coming app for the demo", async () => {
     const held = (id: string) =>
       vi.fn(async () => ({ addOns: [{ id, active: true, source: "purchase" }] }));
     const off: AddOnId = comingApp ?? "ads_connector";

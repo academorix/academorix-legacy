@@ -20,9 +20,20 @@ export const UAE_REGION = "me-central-1";
 export const STATUS_REGION = "eu-west-1";
 /** AWS Budgets' home region (`AWS::Budgets::Budget` is not in me-central-1's CloudFormation). */
 export const BUDGETS_REGION = "us-east-1";
-/** The only region the Bedrock user may call (owner decision: zai.glm-5 in eu-north-1). */
+/** The only region the Bedrock user may call (owner decision: eu-north-1, Stockholm). */
 export const BEDROCK_REGION = "eu-north-1";
 export const BEDROCK_MODEL_ID = "zai.glm-5";
+/**
+ * Every model the app may run there (ACA-2616: the model tiers' offers in eu-north-1, the list in
+ * packages/academorix/api/src/bedrock-offers.ts `BEDROCK_OFFERS`; change them together). gpt-oss-20b
+ * is on the fast tier's allow-list but has no offer (no confirmed price), so it is not here.
+ */
+export const BEDROCK_MODEL_IDS = [
+  BEDROCK_MODEL_ID,
+  "moonshotai.kimi-k2.5",
+  "zai.glm-4.7-flash",
+  "minimax.minimax-m2.5",
+] as const;
 
 /**
  * The GitHub OIDC `sub` prefix of this repository. The repository uses GitHub's IMMUTABLE subject

@@ -62,6 +62,13 @@
     interrupted" (notifications). The alert then reads "not sent" (`handoffGaveUpAt`); Send again
     clears the give-up and asks afresh. The give-up and the page are tested through
     `sweepTenant(tenantId, { graceMs, maxIdleSweeps, onlyIds })` (`emergency-sweeper.test.ts`).
+  - Not delivered (ACA-2242, CTO ruling 25 Nov): notifications reports a recipient whose emergency
+    push failed for good (its one automatic re-send failed too) on `emergency-delivery-failed`;
+    `emergency-delivery.ts` sets `emergency_recipients.undelivered_at` (migration 13, first report
+    wins). The roll-call shows that recipient `delivery: "not_delivered"` and counts
+    `rollCall.notDelivered` until they acknowledge. `emergencyDeliveriesHealthy()` is the emergency
+    heartbeat's predicate: false while any recipient of the last 24 h is not delivered and has not
+    acknowledged (`ack_at`). Ids and times only; never a name or a child in a log or a notice.
 - Emergency alert scope (review L5, owner's design-lane decision 2026-11-14): `sendEmergencyBroadcast`
   accepts only sessions inside the sender's own safety scope (`safety.manage` at the session's
   scope path), the same set `emergencyCandidates` shows (`mine`: the sender's own grants). Any other

@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 47,
-  "sourceFiles": 2014,
-  "sourceLines": 417902,
-  "testFiles": 1152,
-  "testLines": 253628,
-  "endpoints": 2399
+  "sourceFiles": 2018,
+  "sourceLines": 419128,
+  "testFiles": 1155,
+  "testLines": 254564,
+  "endpoints": 2400
  },
  "casts": {
   "services": {
@@ -203,17 +203,17 @@
   "can": 421,
   "coded": 4020,
   "defineEndpoint": 0,
-  "fromPublicId": 1654,
-  "guard": 2036,
+  "fromPublicId": 1659,
+  "guard": 2037,
   "idempotent": 634,
   "recordAudit": 550,
   "recordSystemAudit": 72,
   "requirePermission": 340,
-  "tenantCaller": 999,
-  "withTenant": 1713
+  "tenantCaller": 1000,
+  "withTenant": 1718
  },
  "handlers": {
-  "endpoints": 2399,
+  "endpoints": 2400,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -322,9 +322,9 @@
   },
   "orm.ts": {
    "files": 43,
-   "lines": 658,
+   "lines": 667,
    "sharedLines": 129,
-   "sharedShare": 47
+   "sharedShare": 46
   },
   "support-recorder.ts": {
    "files": 32,
@@ -1002,8 +1002,8 @@
    }
   },
   "notifications": {
-   "sourceLines": 19206,
-   "testLines": 12941,
+   "sourceLines": 20266,
+   "testLines": 13703,
    "casts": {
     "asAny": 0,
     "asNever": 56,
@@ -1014,14 +1014,14 @@
     "can": 9,
     "coded": 77,
     "defineEndpoint": 0,
-    "fromPublicId": 83,
+    "fromPublicId": 85,
     "guard": 58,
     "idempotent": 18,
     "recordAudit": 8,
     "recordSystemAudit": 1,
     "requirePermission": 17,
     "tenantCaller": 25,
-    "withTenant": 59
+    "withTenant": 63
    },
    "handlers": {
     "endpoints": 81,
@@ -1234,8 +1234,8 @@
    }
   },
   "safety": {
-   "sourceLines": 10962,
-   "testLines": 7517,
+   "sourceLines": 11073,
+   "testLines": 7685,
    "casts": {
     "asAny": 0,
     "asNever": 261,
@@ -1246,14 +1246,14 @@
     "can": 11,
     "coded": 109,
     "defineEndpoint": 0,
-    "fromPublicId": 62,
+    "fromPublicId": 64,
     "guard": 74,
     "idempotent": 3,
     "recordAudit": 25,
     "recordSystemAudit": 4,
     "requirePermission": 10,
     "tenantCaller": 69,
-    "withTenant": 79
+    "withTenant": 80
    },
    "handlers": {
     "endpoints": 84,
@@ -1292,7 +1292,7 @@
    }
   },
   "settings": {
-   "sourceLines": 3104,
+   "sourceLines": 3156,
    "testLines": 2155,
    "casts": {
     "asAny": 0,
@@ -1304,18 +1304,18 @@
     "can": 4,
     "coded": 47,
     "defineEndpoint": 0,
-    "fromPublicId": 31,
-    "guard": 22,
+    "fromPublicId": 32,
+    "guard": 23,
     "idempotent": 1,
     "recordAudit": 2,
     "recordSystemAudit": 0,
     "requirePermission": 2,
-    "tenantCaller": 2,
+    "tenantCaller": 3,
     "withTenant": 14
    },
    "handlers": {
-    "endpoints": 22,
-    "median": 25,
+    "endpoints": 23,
+    "median": 27,
     "p90": 50,
     "max": 141
    }
@@ -1729,8 +1729,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 18398,
-   "testLines": 8574,
+   "sourceLines": 18401,
+   "testLines": 8580,
    "casts": {
     "asAny": 0,
     "asNever": 0,

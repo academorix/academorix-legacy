@@ -1,5 +1,5 @@
 {
-  "note": "The one place words live in this app: the page a visitor gets when the API can not be reached and no copy of the catalogue is held yet (cold cache). Once the catalogue has been read, lib/outage.ts uses its frame.outageTitle, frame.outageBody and frame.outageRetry instead. The twelve languages beyond English, Arabic and Russian are Beta drafts until a native reader has read them (16 Nov 2026).",
+  "note": "The one place words live in this app: the page a visitor gets when the API can not be reached and no copy of the catalogue is held yet (cold cache). Once the catalogue has been read, lib/outage.ts uses its frame.outageTitle, frame.outageBody and frame.outageRetry instead. The twelve languages beyond English, Arabic and Russian are Beta drafts until a native reader has read them (16 Nov 2026). The academy* phrases are the Worker's unknown-host page (lib/unknown-host.ts): the console's own console.configGate.notFound* sentences, copied for the languages the catalogue has them in; any other language reads them in English.",
   "title": {
     "en": "This site is taking a short break",
     "ar": "الموقع متوقف لحظات",
@@ -50,5 +50,65 @@
     "pt-BR": "Tentar de novo",
     "de": "Erneut versuchen",
     "tr": "Tekrar dene"
+  },
+  "academyTitle": {
+    "en": "We couldn't find that academy",
+    "ar": "لم نعثر على هذه الأكاديمية",
+    "hi": "हमें वह अकादमी नहीं मिली",
+    "ur": "ہمیں وہ اکیڈمی نہیں ملی",
+    "bn": "আমরা সেই একাডেমি খুঁজে পাইনি",
+    "fil": "Hindi namin mahanap ang akademyang iyon",
+    "fa": "آن آکادمی را پیدا نکردیم",
+    "ru": "Мы не нашли эту академию",
+    "fr": "Nous n'avons pas trouvé cette académie",
+    "es": "No hemos encontrado esa academia",
+    "pt-BR": "Não encontramos essa academia",
+    "de": "Diese Akademie wurde nicht gefunden",
+    "tr": "Bu akademiyi bulamadık"
+  },
+  "academyBody": {
+    "en": "No academy uses {host}. Check the address, or sign in to choose your academy.",
+    "ar": "لا توجد أكاديمية تستخدم {host}. تحقق من العنوان، أو سجّل الدخول لاختيار أكاديميتك.",
+    "hi": "{host} का उपयोग कोई अकादमी नहीं करती। पता जाँचें, या अपनी अकादमी चुनने के लिए साइन इन करें।",
+    "ur": "{host} کوئی اکیڈمی استعمال نہیں کرتی۔ ایڈریس چیک کریں، یا اپنی اکیڈمی چننے کے لیے سائن اِن کریں۔",
+    "bn": "কোনো একাডেমি {host} ব্যবহার করে না। ঠিকানাটি যাচাই করুন, অথবা আপনার একাডেমি বেছে নিতে সাইন ইন করুন।",
+    "fil": "Walang akademyang gumagamit ng {host}. Suriin ang address, o mag-sign in para piliin ang akademya mo.",
+    "fa": "هیچ آکادمی از {host} استفاده نمی‌کند. نشانی را بررسی کنید یا برای انتخاب آکادمی خود وارد شوید.",
+    "ru": "Ни одна академия не использует {host}. Проверьте адрес или войдите, чтобы выбрать свою академию.",
+    "fr": "Aucune académie n'utilise {host}. Vérifiez l'adresse ou connectez-vous pour choisir votre académie.",
+    "es": "Ninguna academia usa {host}. Revisa la dirección o inicia sesión para elegir tu academia.",
+    "pt-BR": "Nenhuma academia usa {host}. Confira o endereço ou entre para escolher sua academia.",
+    "de": "Keine Akademie verwendet {host}. Prüfen Sie die Adresse oder melden Sie sich an, um Ihre Akademie auszuwählen.",
+    "tr": "Hiçbir akademi {host} adresini kullanmıyor. Adresi kontrol edin veya akademinizi seçmek için giriş yapın."
+  },
+  "academySignIn": {
+    "en": "Sign in",
+    "ar": "تسجيل الدخول",
+    "hi": "साइन इन",
+    "ur": "سائن اِن",
+    "bn": "সাইন ইন",
+    "fil": "Mag-sign in",
+    "fa": "ورود",
+    "ru": "Войти",
+    "fr": "Se connecter",
+    "es": "Iniciar sesión",
+    "pt-BR": "Entrar",
+    "de": "Anmelden",
+    "tr": "Giriş yap"
+  },
+  "academyHome": {
+    "en": "Go to academorix.com",
+    "ar": "الانتقال إلى academorix.com",
+    "hi": "academorix.com पर जाएँ",
+    "ur": "academorix.com پر جائیں",
+    "bn": "academorix.com-এ যান",
+    "fil": "Pumunta sa academorix.com",
+    "fa": "رفتن به academorix.com",
+    "ru": "Перейти на academorix.com",
+    "fr": "Aller sur academorix.com",
+    "es": "Ir a academorix.com",
+    "pt-BR": "Ir para academorix.com",
+    "de": "Zu academorix.com",
+    "tr": "academorix.com'a git"
   }
 }

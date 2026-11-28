@@ -3,6 +3,7 @@ import { getAuthData } from "~encore/auth";
 import type { AuthData } from "./auth-data";
 import { can } from "./authz";
 import { coded } from "./errors";
+import { authAs } from "./synthetic-auth";
 
 /*
  * The money pilot gate (owner decision D2, ACA-2011; ACA-2235): for the Oryx pilot the `payments`
@@ -17,7 +18,12 @@ import { coded } from "./errors";
  * caller passes the config client's two reads itself (`makeMoneyGate`): Encore attributes a
  * `~encore/clients` call to the service whose code makes it, so a lib module can't hold one.
  * Only exposed endpoints are gated. Internal ones stay ungated on purpose (privacy rights,
- * retention, jobs, the demo world and the front desk's own calls keep working).
+ * retention, jobs, the demo world and the front desk's own calls keep working), with one exception:
+ * the guest invoice creates (V21, ACA-1712, CTO 26 Nov) are internal but ARE an order and an online
+ * card payment for an outside hirer, so they refuse while `payments` is off. The signed-in
+ * variant asks with the caller's AuthData (`requireModule`); the public hire page has no session,
+ * so it asks for the academy's own answer (`requireModuleForAcademy`), read with a fresh synthetic
+ * member who holds no override, the way messaging answers for its subscriptions.
  *
  * In use at the pilot and never gated here: invoices (issue, record a payment, void, remind),
  * pay-as-you-go rates and the price book, memberships, the front desk's day pass and till (they
@@ -40,11 +46,18 @@ const OFF_MESSAGE: Record<MoneyModule, string> = {
 export const gateKey = (tenantId: string, userId: string, key: string) =>
   `${tenantId}\u0000${userId}\u0000${key}`;
 
-/** One flag read, as the service's own `config` client answers it. */
+/**
+ * One flag read, as the service's own `config` client answers it: with the request's AuthData, or
+ * with the `authData` given (the academy's own answer, for work with no session behind it).
+ */
 export type FlagRead = (
   kind: "module" | "capability",
   key: string,
+  authData?: AuthData,
 ) => Promise<{ on: boolean; source: "store" | "defaults" }>;
+
+/** The cache key's member part for the academy's own answer: never a user id (`usr_…`). */
+const ACADEMY = "academy";
 
 function signedIn(tenantId: string): AuthData | null {
   const a = getAuthData() as AuthData | null;
@@ -54,14 +67,19 @@ function signedIn(tenantId: string): AuthData | null {
 export function makeMoneyGate(read: FlagRead) {
   const cache = new Map<string, { on: boolean; at: number }>();
 
-  async function ask(key: string, kind: "module" | "capability", flag: string): Promise<boolean> {
+  async function ask(
+    key: string,
+    kind: "module" | "capability",
+    flag: string,
+    authData?: AuthData,
+  ): Promise<boolean> {
     const hit = cache.get(key);
     if (hit && Date.now() - hit.at < TTL_MS) return hit.on;
     let on = false;
     try {
       // The store only: the catalogue default served while it was unreadable (`source: "defaults"`)
       // never opens a gated module.
-      const r = await read(kind, flag);
+      const r = await read(kind, flag, authData);
       on = r.on && r.source === "store";
     } catch {
       on = false;
@@ -78,12 +96,36 @@ export function makeMoneyGate(read: FlagRead) {
     return ask(gateKey(tenantId, a.userID, module), "module", module);
   }
 
+  /**
+   * Is the module on for the academy itself, with no member's override? For work with no session
+   * behind it (the public hire page): asked as a fresh synthetic member of `tenantId`, which holds
+   * no override, and kept apart from every member's answer.
+   */
+  async function moduleOnForAcademy(module: MoneyModule, tenantId: string): Promise<boolean> {
+    return ask(
+      gateKey(tenantId, ACADEMY, module),
+      "module",
+      module,
+      authAs({ tenantID: tenantId, name: "Money gate" }),
+    );
+  }
+
   return {
     moduleOn,
+    moduleOnForAcademy,
 
     /** Refuses with `money_module_off` while the module is off. Call it first in the handler. */
     async requireModule(module: MoneyModule, tenantId: string): Promise<void> {
       if (!(await moduleOn(module, tenantId)))
+        throw coded.failedPrecondition(MODULE_OFF_CODE, OFF_MESSAGE[module]);
+    },
+
+    /**
+     * The same refusal from the academy's own answer, for an internal call with no session (the
+     * public hire page's guest invoice). `tenantId` is the server's own resolution, never client input.
+     */
+    async requireModuleForAcademy(module: MoneyModule, tenantId: string): Promise<void> {
+      if (!(await moduleOnForAcademy(module, tenantId)))
         throw coded.failedPrecondition(MODULE_OFF_CODE, OFF_MESSAGE[module]);
     },
 

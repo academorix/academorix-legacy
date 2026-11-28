@@ -57,8 +57,18 @@ export function AcademyNotice({ slotted = false }: { slotted?: boolean }) {
   return slotted ? <AcademyNoticePending shape="kept" /> : null;
 }
 
-const MANAGE =
-  "type-small inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:min-h-8";
+/** The notice's one way to the support-access page, the same in the loaded and pending notice. */
+function ManageLink() {
+  const { t } = useI18n();
+  return (
+    <Link
+      className="type-small inline-flex min-h-11 items-center font-semibold underline-offset-4 hover:underline sm:min-h-8"
+      to="/help/support-access"
+    >
+      {t("support.notice.manage")}
+    </Link>
+  );
+}
 
 function AcademyNoticeInner({ slotted }: { slotted: boolean }) {
   const { t, format } = useI18n();
@@ -75,11 +85,7 @@ function AcademyNoticeInner({ slotted }: { slotted: boolean }) {
 
   return (
     <Notice
-      actions={
-        <Link className={MANAGE} to="/help/support-access">
-          {t("support.notice.manage")}
-        </Link>
-      }
+      actions={<ManageLink />}
       data-testid="support-academy-notice"
       dismissLabel={t("support.notice.dismiss")}
       icon={LockOpen}
@@ -109,11 +115,7 @@ function AcademyNoticePending({ shape }: { shape: "pending" | "kept" }) {
   return (
     <StripHold shape={shape}>
       <Notice
-        actions={
-          <Link className={MANAGE} to="/help/support-access">
-            {t("support.notice.manage")}
-          </Link>
-        }
+        actions={<ManageLink />}
         dismissLabel={t("support.notice.dismiss")}
         icon={LockOpen}
         kind="warning"

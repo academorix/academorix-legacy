@@ -6,8 +6,9 @@
 #   tools/scripts/full-checks.sh                 static checks + tools tests + secret scan
 #   tools/scripts/full-checks.sh static          the repository, catalogue and generator checks
 #   tools/scripts/full-checks.sh tools           the tools' own tests
-#   tools/scripts/full-checks.sh secrets         gitleaks over the train's own history and tree
-#                                                (ci/scripts/secret-scan.sh train, .gitleaks.toml)
+#   tools/scripts/full-checks.sh secrets         gitleaks over every train commit, canary first
+#                                                (tools/scripts/scan-train-commits.sh), then the train's own
+#                                                history and tree (ci/scripts/secret-scan.sh train, .gitleaks.toml)
 #   tools/scripts/full-checks.sh pilot           the two pilot specs (tests/e2e/pilot); needs `encore run`
 #                                                seeded on API_URL and ACADEMORIX_DEMO_PASSWORD. Run it as
 #                                                full-checks.yml does, clear of e2e's ports and databases:
@@ -90,6 +91,12 @@ tools_tests() {
 }
 
 secret_scan() {
+  # Every train commit on its own, canary first (CTO hook ruling 28 Nov, ACA-2654; never skipped): a token made at run
+  # time must be flagged, else the scanner is broken and this fails; then each commit HEAD has on none of the bases
+  # (SECRETS_BASE, origin/development origin/main, else the local development main of the build box's clone) is
+  # scanned with gitleaks. The box-green gate runs this function, so a commit whose hook was bypassed is caught here
+  # while GitHub Actions is skipped. Output names shas and rule ids only.
+  run "gitleaks per train commit (canary first)" bash tools/scripts/scan-train-commits.sh
   # The train's OWN history (HEAD's commits on none of origin/development, origin/main) and the tree
   # HEAD tracks, never another branch (ACA-2237: CI's checkout fetches every branch, and one fixture
   # on another lane's branch turned every train red). The every-ref scan is secrets-all-refs.yml,

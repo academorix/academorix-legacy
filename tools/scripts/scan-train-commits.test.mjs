@@ -1,0 +1,207 @@
+// node --test tools/scripts/scan-train-commits.test.mjs  (pnpm hooks:test, also in pnpm ci:scripts:test)
+//
+// tools/scripts/scan-train-commits.sh (CTO hook ruling 28 Nov, ACA-2654): the box-green gate re-scans every train
+// commit with gitleaks, canary first. Each case builds a temp repository and runs the real script with the real
+// .gitleaks.toml and the real gitleaks (mise.toml pin; found, never skipped):
+//   - a clean commit and a commit adding a token made at run time: fails, naming that sha and the rule, never the value;
+//   - a config that flags nothing (canary sabotage): fails as scanner broken, before any commit is judged;
+//   - no gitleaks in reach: fails as scanner broken;
+//   - a clean range passes; the train scope reads only HEAD's commits on none of the bases;
+//   - tools/scripts/full-checks.sh secrets runs it (the box gate runs that).
+// No token-shaped literal sits in this file: the planted value is generated at run time.
+import assert from "node:assert/strict";
+import { spawnSync } from "node:child_process";
+import { randomBytes } from "node:crypto";
+import {
+  existsSync,
+  mkdirSync,
+  mkdtempSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
+import { dirname, join } from "node:path";
+import { after, test } from "node:test";
+import { fileURLToPath } from "node:url";
+
+const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
+const script = join(repoRoot, "tools/scripts/scan-train-commits.sh");
+const config = join(repoRoot, ".gitleaks.toml");
+
+function gitleaksBinary() {
+  const viaMise = spawnSync("mise", ["which", "gitleaks"], { cwd: repoRoot, encoding: "utf8" });
+  if (viaMise.status === 0 && existsSync(viaMise.stdout.trim())) return viaMise.stdout.trim();
+  const onPath = spawnSync("sh", ["-c", "command -v gitleaks"], { encoding: "utf8" });
+  assert.equal(onPath.status, 0, "gitleaks is needed: mise install (pinned in mise.toml)");
+  return realpathSync(onPath.stdout.trim());
+}
+const GITLEAKS = gitleaksBinary();
+
+function plantedToken() {
+  const alphabet = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+  return `${["gh", "p_"].join("")}${[...randomBytes(36)].map((b) => alphabet[b % alphabet.length]).join("")}`;
+}
+
+const work = mkdtempSync(join(tmpdir(), "scan-train-commits-"));
+after(() => rmSync(work, { recursive: true, force: true }));
+let n = 0;
+
+const env = {
+  PATH: process.env.PATH ?? "/usr/bin:/bin",
+  HOME: work,
+  GIT_CONFIG_NOSYSTEM: "1",
+  GIT_CONFIG_GLOBAL: "/dev/null",
+  GIT_AUTHOR_NAME: "test",
+  GIT_AUTHOR_EMAIL: "test@example.test",
+  GIT_COMMITTER_NAME: "test",
+  GIT_COMMITTER_EMAIL: "test@example.test",
+  GITLEAKS,
+  SECRET_SCAN_CONFIG: config,
+  TMPDIR: work,
+};
+
+function fixtureRepo() {
+  const dir = join(work, `repo-${n++}`);
+  mkdirSync(dir, { recursive: true });
+  const git = (...args) => {
+    const r = spawnSync("git", args, { cwd: dir, env, encoding: "utf8" });
+    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  git("init", "-q", "-b", "main");
+  const commit = (path, text) => {
+    mkdirSync(dirname(join(dir, path)), { recursive: true });
+    writeFileSync(join(dir, path), text);
+    git("add", path);
+    // No hooks in a fresh temp repository (only git's inactive samples); the script judges these commits.
+    git("commit", "-q", "-m", `test: change ${path}`);
+    return git("rev-parse", "HEAD");
+  };
+  const scan = (args = [], extra = {}) => {
+    const r = spawnSync("bash", [script, ...args], {
+      cwd: dir,
+      env: { ...env, ...extra },
+      encoding: "utf8",
+    });
+    assert.equal(r.error, undefined, String(r.error));
+    return { code: r.status, out: `${r.stdout}${r.stderr}` };
+  };
+  return { dir, git, commit, scan };
+}
+
+test("a commit adding a token fails, naming that sha and the rule, never the value", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  const clean = repo.commit("src/a.txt", "nothing to see\n");
+  const token = plantedToken();
+  const leak = repo.commit("src/config.txt", `deploy_token = "${token}"\n`);
+  const later = repo.commit("src/b.txt", "still nothing\n");
+  const r = repo.scan([base, "HEAD"]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /canary flagged/);
+  assert.match(r.out, /3 commit\(s\) in/);
+  assert.match(r.out, new RegExp(`FINDING  ${leak}  rules: github-pat`));
+  assert.ok(!r.out.includes(`FINDING  ${clean}`), "the clean commit is not named");
+  assert.ok(!r.out.includes(`FINDING  ${later}`));
+  assert.ok(!r.out.includes(token), "the value never appears");
+  assert.ok(!r.out.includes(token.slice(4, 20)), "not even part of it");
+});
+
+test("canary sabotage: a config that flags nothing fails as scanner broken, before any commit is judged", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  repo.commit("src/config.txt", `deploy_token = "${plantedToken()}"\n`);
+  const empty = join(work, `empty-${n++}.toml`);
+  writeFileSync(empty, 'title = "flags nothing"\n');
+  const r = repo.scan([base, "HEAD"], { SECRET_SCAN_CONFIG: empty });
+  assert.equal(r.code, 3, r.out);
+  assert.match(r.out, /SCANNER BROKEN: gitleaks stdin did not flag the canary/);
+  assert.doesNotMatch(r.out, /FINDING|commit\(s\) clean/);
+});
+
+test("no gitleaks in reach fails as scanner broken", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  repo.commit("src/a.txt", "nothing\n");
+  const missing = repo.scan([base, "HEAD"], { GITLEAKS: join(work, "no-such-gitleaks") });
+  assert.equal(missing.code, 3, missing.out);
+  assert.match(missing.out, /SCANNER BROKEN: gitleaks not found/);
+  const bare = { ...env, PATH: "/usr/bin:/bin" };
+  delete bare.GITLEAKS;
+  const sandbox = spawnSync("sh", ["-c", "command -v gitleaks || command -v mise"], {
+    env: bare,
+    encoding: "utf8",
+  });
+  assert.notEqual(
+    sandbox.status,
+    0,
+    `/usr/bin:/bin must hold neither gitleaks nor mise: ${sandbox.stdout}`,
+  );
+  const r = spawnSync("bash", [script, base, "HEAD"], {
+    cwd: repo.dir,
+    env: bare,
+    encoding: "utf8",
+  });
+  assert.equal(r.status, 3, r.stdout + r.stderr);
+  assert.match(r.stderr, /SCANNER BROKEN: gitleaks not found/);
+});
+
+test("a clean range passes; an empty range passes after the canary", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  repo.commit("src/a.txt", "nothing to see\n");
+  repo.commit("src/b.txt", `export const apiKey = "fake-not-a-key";\n`);
+  const r = repo.scan([base, "HEAD"]);
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /canary flagged/);
+  assert.match(r.out, /2 commit\(s\) clean/);
+  const none = repo.scan(["HEAD", "HEAD"]);
+  assert.equal(none.code, 0, none.out);
+  assert.match(none.out, /0 commit\(s\) clean/);
+});
+
+test("train scope: only HEAD's commits on none of the bases; a merge is scanned against its first parent", () => {
+  const repo = fixtureRepo();
+  repo.commit("README.md", "# fixture\n");
+  const landed = repo.commit("old/config.txt", `deploy_token = "${plantedToken()}"\n`);
+  repo.git("update-ref", "refs/remotes/origin/development", landed);
+  repo.git("checkout", "-q", "-b", "side");
+  const side = repo.commit("side/config.txt", `deploy_token = "${plantedToken()}"\n`);
+  repo.git("checkout", "-q", "main");
+  repo.commit("src/a.txt", "nothing\n");
+  repo.git("merge", "-q", "--no-ff", "-m", "chore: merge side", "side");
+  const merge = repo.git("rev-parse", "HEAD");
+  const r = repo.scan();
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /HEAD on none of origin\/development/);
+  assert.ok(!r.out.includes(landed), "a landed commit is not re-judged");
+  assert.match(r.out, new RegExp(`FINDING  ${side}  rules: github-pat`));
+  assert.match(
+    r.out,
+    new RegExp(`FINDING  ${merge}  rules: github-pat`),
+    "the merge brings it to main",
+  );
+  const named = repo.scan([], { SECRETS_BASE: "no-such-ref" });
+  assert.equal(named.code, 2, named.out);
+});
+
+test("usage: one argument, or a base that is not a commit, is refused", () => {
+  const repo = fixtureRepo();
+  repo.commit("README.md", "# fixture\n");
+  assert.equal(repo.scan(["HEAD"]).code, 2);
+  const r = repo.scan(["nope", "HEAD"]);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /base nope is not a commit/);
+});
+
+test("full-checks.sh secrets runs the per-commit scan first, beside the history and tree scan", () => {
+  const text = readFileSync(join(repoRoot, "tools/scripts/full-checks.sh"), "utf8");
+  const body = text.slice(text.indexOf("secret_scan() {"), text.indexOf("pilot_specs() {"));
+  const perCommit = body.indexOf("bash tools/scripts/scan-train-commits.sh");
+  const history = body.indexOf("bash ci/scripts/secret-scan.sh train");
+  assert.ok(perCommit > 0, "secret_scan runs tools/scripts/scan-train-commits.sh");
+  assert.ok(history > perCommit, "the canary-first scan runs before the history and tree scan");
+  assert.match(text, /^secrets\) secret_scan ;;$/m);
+});

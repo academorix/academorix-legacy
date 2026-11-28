@@ -11,6 +11,7 @@ import { loadStore, ownerSnapshot, type Store } from "./engine";
 import { RptPersonRow, RptSettingsRow } from "./entities";
 import { weeklyDigestRequested, type WeeklyDigestRequestedV1 } from "./events";
 import { getOrm } from "./orm";
+import { DIGEST_SETTING_KEYS, DIGEST_SETTINGS_PREFIX } from "./weekly-digest-settings";
 
 /*
  * Weekly digests (spec 057 V.42: G2 family, C10 coach, O1 owner), on the academy's
@@ -66,14 +67,18 @@ export function digestDue(
   return { due: schedule.day === weekday && local.slice(11, 13) === hour, localDate };
 }
 
-async function scheduleFor(tenantId: string): Promise<DigestSchedule> {
+/**
+ * The academy's digest schedule, the default while the Settings Service can't answer. Read with the
+ * module prefix `notifications.` (settings takes one segment only) and the three keys picked out.
+ */
+export async function scheduleFor(tenantId: string): Promise<DigestSchedule> {
   try {
     const { entries } = await settings.tenantValuesInternal({
       tenantId,
-      prefix: "notifications.weeklyDigest.",
+      prefix: DIGEST_SETTINGS_PREFIX,
     });
-    const v = (k: string) =>
-      entries.find((x) => x.key === `notifications.weeklyDigest.${k}`)?.value;
+    const v = (k: keyof typeof DIGEST_SETTING_KEYS) =>
+      entries.find((x) => x.key === DIGEST_SETTING_KEYS[k])?.value;
     const day = v("day");
     const at = v("at");
     const every = v("assessEveryDays");

@@ -231,7 +231,11 @@ export const signDocument = api(
         async () =>
           withTenant(await getOrm(), a, async (em) => {
             const r = await requestOr404(em, a, req.requestId);
-            if (!can(a, "documents.sign", null) && !r.signerUserIds.includes(a.userID))
+            // `documents.sign` on the athlete's own node, or a named signer (ACA-2649).
+            if (
+              !r.signerUserIds.includes(a.userID) &&
+              !can(a, "documents.sign", await requestScope(a, String(r.athleteId)))
+            )
               throw coded.permissionDenied(
                 "documents_missing_permission_documents_sign",
                 "missing permission documents.sign",

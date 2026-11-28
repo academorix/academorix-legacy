@@ -50,12 +50,12 @@ import {
   TrashBin,
   TriangleExclamation,
 } from "@gravity-ui/icons";
-import { Button, Card, Chip, Dropdown, Separator } from "@heroui/react";
+import { Button, Card, Chip, Dropdown, Link, Separator } from "@heroui/react";
 import { Sheet } from "@heroui-pro/react/sheet";
 import { clsx } from "clsx";
 import { DRAG_HANDLE_DRAGGING, DRAG_HANDLE_STATES } from "@/components/platform/drag-handle";
 import { useEffect, useMemo, useRef, useState } from "react";
-import { Link, useNavigate, useParams, useSearchParams } from "react-router";
+import { useNavigate, useParams, useSearchParams } from "react-router";
 
 import { OverlaySheet, useLeaveGuard } from "@/components/dashboard/drawer";
 import { SearchFilter } from "@/components/dashboard/filters";
@@ -267,7 +267,7 @@ function BlockRow({
               {drill.boardId ? (
                 <>
                   {" · "}
-                  <Link className="text-link underline" to={`/studio/boards/${drill.boardId}`}>
+                  <Link className="text-link underline" href={`/studio/boards/${drill.boardId}`}>
                     {t("console.studio.plan.openDiagram")}
                   </Link>
                 </>
@@ -484,7 +484,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
       <Link
         aria-label={t("console.studio.common.back")}
         className="rounded-md p-1 text-muted hover:bg-surface-secondary"
-        to="/studio"
+        href="/studio"
       >
         <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
       </Link>
@@ -609,7 +609,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           <Link
             aria-label={t("console.studio.common.back")}
             className="rounded-control p-1 text-muted hover:bg-surface-secondary"
-            to="/studio"
+            href="/studio"
           >
             <ArrowLeft aria-hidden className="size-5 rtl:-scale-x-100" />
           </Link>
@@ -682,7 +682,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
       <>
         <div className="flex items-center justify-between gap-2">
           <h2 className="type-h3">{t("console.studio.plan.drills")}</h2>
-          <Link className="type-small font-semibold text-link" to="/studio/drills">
+          <Link className="type-small font-semibold text-link" href="/studio/drills">
             {t("console.studio.kit.drillLibrary")}
           </Link>
         </div>
@@ -752,7 +752,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
           {plan.session ? (
             <Link
               className="type-small font-semibold text-link"
-              to={`/schedule/events/${plan.session.id}`}
+              href={`/schedule/events/${plan.session.id}`}
             >
               {t("console.studio.planV2.openInSchedule")}
             </Link>
@@ -1201,7 +1201,7 @@ function PlanBuilder({ plan }: { plan: StudioPlanView }) {
                     ))}
                   </ul>
                 )}
-                <Link className="type-small text-link underline" to="/studio/drills">
+                <Link className="type-small text-link underline" href="/studio/drills">
                   {t("console.studio.plan.openLibrary")}
                 </Link>
               </div>

@@ -1,7 +1,5 @@
 import { type ErrorContext, setErrorReporter } from "./error-reporting.ts";
 import { faultTags, scrubBreadcrumb, scrubEvent, shouldReport } from "./error-scrub.ts";
-// Type only: the SDK is loaded on demand (`load` below), never in the first load.
-import type * as SentrySdk from "./sentry-sdk.ts";
 
 /*
  * The error reporter (docs/adr/0008-sentry-mobile-errors.md, ACA-812): Sentry, under the no-personal-data rules.
@@ -32,7 +30,35 @@ export const NO_DATA_COLLECTION = {
 /** Faults held before the SDK loads; the rest of a burst is dropped. */
 export const EARLY_QUEUE_MAX = 20;
 
-export type SentryModule = typeof SentrySdk;
+/** What the reporter reads of an integration it hands the SDK. */
+export interface ReporterIntegration {
+  name: string;
+}
+
+/** The breadcrumbs the reporter asks the SDK for: navigation only. */
+export interface BreadcrumbChoice {
+  dom: boolean;
+  fetch: boolean;
+  xhr: boolean;
+  sentry: boolean;
+  history: boolean;
+}
+
+/**
+ * The only Sentry calls Oversight makes (the exports of `lib/sentry-sdk.ts`), as the reporter needs them. The SDK
+ * module is one of these: `main.tsx` hands its lazy import to `startErrorReporter`, so the typecheck fails when it no
+ * longer is. The unit test's stand-in is one too, with no cast.
+ */
+export interface SentryModule {
+  init: (options: ReturnType<typeof reporterOptions>) => unknown;
+  withScope: (run: (scope: { setTag: (key: string, value: string) => void }) => void) => void;
+  captureException: (error: unknown) => unknown;
+  eventFiltersIntegration: () => ReporterIntegration;
+  functionToStringIntegration: () => ReporterIntegration;
+  linkedErrorsIntegration: () => ReporterIntegration;
+  dedupeIntegration: () => ReporterIntegration;
+  breadcrumbsIntegration: (options: BreadcrumbChoice) => ReporterIntegration;
+}
 
 export interface ReporterSetup {
   dsn: string;

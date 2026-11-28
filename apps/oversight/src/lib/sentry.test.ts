@@ -24,8 +24,8 @@ function fakeSdk() {
   const breadcrumbOptions: unknown[] = [];
   let tags: Record<string, string> = {};
   const integration = (name: string) => () => ({ name });
-  const sdk = {
-    init: (options: unknown) => inits.push(options),
+  const sdk: SentryModule = {
+    init: (options) => inits.push(options),
     withScope: (run: (scope: { setTag: (k: string, v: string) => void }) => void) => {
       tags = {};
       run({ setTag: (k, v) => (tags[k] = v) });
@@ -35,12 +35,12 @@ function fakeSdk() {
     functionToStringIntegration: integration("FunctionToString"),
     linkedErrorsIntegration: integration("LinkedErrors"),
     dedupeIntegration: integration("Dedupe"),
-    breadcrumbsIntegration: (options: unknown) => {
+    breadcrumbsIntegration: (options) => {
       breadcrumbOptions.push(options);
       return { name: "Breadcrumbs" };
     },
   };
-  return { sdk: sdk as unknown as SentryModule, sent, inits, breadcrumbOptions };
+  return { sdk, sent, inits, breadcrumbOptions };
 }
 
 afterEach(() => setErrorReporter(() => undefined));
@@ -62,7 +62,7 @@ describe("the reporter's options", () => {
     assert.equal(options.dataCollection, NO_DATA_COLLECTION);
     assert.equal(options.defaultIntegrations, false);
     assert.deepEqual(
-      options.integrations.map((i) => (i as { name: string }).name),
+      options.integrations.map((i) => i.name),
       ["EventFilters", "FunctionToString", "LinkedErrors", "Dedupe", "Breadcrumbs"],
     );
     assert.deepEqual(breadcrumbOptions, [

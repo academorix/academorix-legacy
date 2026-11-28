@@ -209,6 +209,8 @@ export interface VideoMomentWire {
   keyMoments: { tMs: number; kind: string }[];
   /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
   sample: boolean;
+  /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface VideoMomentBoardWire {
@@ -253,6 +255,8 @@ export interface VideoMatchEventsWire {
     eventsLeftOut: number;
     /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
     sample: boolean;
+    /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+    processedIn: "doha" | "eu" | "us" | null;
   } | null;
 }
 
@@ -287,4 +291,6 @@ export interface VideoEventsWire {
   editable: boolean;
   /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
   sample: boolean;
+  /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+  processedIn: "doha" | "eu" | "us" | null;
 }

@@ -22,7 +22,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { kindReason, trackIsOurs, trackShapeReason, whenReason, whereReason } from "./events-rules";
-import { isOurs, matchSample } from "./pipeline";
+import { isOurs, matchResultFacts } from "./pipeline";
 import type { VideoEventWire, VideoEventsWire } from "./wire";
 
 /*
@@ -219,7 +219,8 @@ export const videoEvents = api(
             removedAt: e.removedAt?.toISOString() ?? null,
           })),
           editable: m.status === "review",
-          sample: await matchSample(em, m.id),
+          // `sample` and `processedIn` of the run whose result these events are.
+          ...(await matchResultFacts(em, m.id)),
         };
       });
     }),

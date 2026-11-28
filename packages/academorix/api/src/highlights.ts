@@ -1,6 +1,7 @@
 import type { Id, Iso } from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
+import type { VideoProcessedIn } from "./video";
 
 /*
  * Player highlight reels (AI scope wave 2; services/coaching/video-analysis highlights*.ts). Every
@@ -54,6 +55,8 @@ export interface HighlightReelView {
   clips: readonly HighlightClipView[];
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the reel was processed (its analysis and cut). Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface HighlightReview {

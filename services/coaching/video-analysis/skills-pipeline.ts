@@ -17,6 +17,8 @@ import { ai, development, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { getOrm } from "./orm";
+import { placesOf } from "./processed-in-reads";
+import { farthestProcessedIn, type ProcessedIn } from "./processing-place";
 import { isSampleResult, mayLeaveVideoAnalysis } from "./sample-result";
 import { nameable, type SkillsTeam } from "./skills-access";
 import {
@@ -76,10 +78,22 @@ export function challengeWire(
   };
 }
 
+/**
+ * Where each attempt was scored (`processedIn`): the succeeded skills job that worked for it. An
+ * attempt the demo engine scored, or not scored yet, answers null without a query.
+ */
+export function attemptPlaces(
+  em: Em,
+  attempts: readonly SkillAttempt[],
+): Promise<Map<string, ProcessedIn | null>> {
+  return placesOf(em, "skills", attempts, { by: "owner" });
+}
+
 export function attemptWire(
   x: SkillAttempt,
   athleteName: string,
   canDelete: boolean,
+  processedIn: ProcessedIn | null,
 ): SkillAttemptWire {
   return {
     id: x.id,
@@ -97,6 +111,7 @@ export function attemptWire(
     retentionUntil: iso(x.retentionUntil),
     canDelete,
     sample: isSampleResult(x.runner),
+    processedIn,
   };
 }
 
@@ -136,12 +151,18 @@ export async function leaderboardFor(
   c: SkillChallenge,
   team: SkillsTeam,
   allowed: ReadonlySet<string>,
-): Promise<{ rows: SkillBoardRowWire[]; showNames: boolean; sample: boolean }> {
-  const rows = (
-    await inTenant(a.tenantID, (em) =>
-      em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" }),
-    )
-  ).filter((x) => allowed.has(x.athleteId));
+): Promise<{
+  rows: SkillBoardRowWire[];
+  showNames: boolean;
+  sample: boolean;
+  processedIn: ProcessedIn | null;
+}> {
+  const { rows, places } = await inTenant(a.tenantID, async (em) => {
+    const scored = (
+      await em.find(SkillAttemptRow, { challengeId: c.id as never, status: "scored" })
+    ).filter((x) => allowed.has(x.athleteId));
+    return { rows: scored, places: await attemptPlaces(em, scored) };
+  });
   const people = new Map(team.roster.map((r) => [r.athleteId, r]));
   const ranked = rankSkillScores(
     rows.flatMap((x) => {
@@ -163,11 +184,14 @@ export async function leaderboardFor(
   const show = await showNames(a.tenantID);
   // A board that ranks any score the demo engine made is labelled a sample as a whole.
   const sample = rows.some((x) => isSampleResult(x.runner));
+  // And says where the scores it ranks were processed (the farthest from Doha of them).
+  const processedIn = farthestProcessedIn(rows.map((x) => places.get(x.id) ?? null));
   if (team.coach || team.staff)
     return {
       rows: skillBoardFor(ranked, { kind: "coach" }, { showNames: show, named: new Set() }),
       showNames: show,
       sample,
+      processedIn,
     };
   const own = new Set(team.own);
   // Consents are asked only while the academy shows names, and only for other children.
@@ -181,6 +205,7 @@ export async function leaderboardFor(
     rows: skillBoardFor(ranked, { kind: "family", own }, { showNames: show, named }),
     showNames: show,
     sample,
+    processedIn,
   };
 }
 

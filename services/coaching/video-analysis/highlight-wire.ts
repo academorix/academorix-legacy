@@ -44,6 +44,13 @@ export interface HighlightReelWire {
    * or the match analysis it was cut from was a sample. The apps show "Sample result".
    */
   sample: boolean;
+  /**
+   * Where it was processed (`processing-place.ts`): the succeeded match analysis its moments came
+   * from and the succeeded cut that made its clips, the farthest from Doha of the two; null for the
+   * demo engine or before either succeeded. The apps say "Analysed on secure servers in the EU" (or
+   * "in the US") from it; never worked out by a client.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface HighlightReviewWire {

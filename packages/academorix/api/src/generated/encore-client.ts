@@ -19447,6 +19447,14 @@ export namespace video_analysis {
          * or the match analysis it was cut from was a sample. The apps show "Sample result".
          */
         sample: boolean
+
+        /**
+         * Where it was processed (`processing-place.ts`): the succeeded match analysis its moments came
+         * from and the succeeded cut that made its clips, the farthest from Doha of the two; null for the
+         * demo engine or before either succeeded. The apps say "Analysed on secure servers in the EU" (or
+         * "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface HighlightReviewWire {
@@ -19499,6 +19507,13 @@ export namespace video_analysis {
          * result". Server-set from the runner that scored it; a client never works it out.
          */
         sample: boolean
+
+        /**
+         * Where the clip was scored (`processing-place.ts`): the succeeded job that scored it, Doha, the
+         * EU or the US; null for the demo engine or before it was scored. The apps say "Analysed on secure
+         * servers in the EU" (or "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface SkillBoardRowWire {
@@ -19536,6 +19551,12 @@ export namespace video_analysis {
          * The leaderboard ranks at least one score the demo engine made ("Sample result").
          */
         sample: boolean
+
+        /**
+         * Where the scores the leaderboard ranks were processed: the farthest from Doha of them (see
+         * `SkillAttemptWire.processedIn`); null when none was scored on a real job.
+         */
+        processedIn: "doha" | "eu" | "us" | null
 
         /**
          * Coaches: every attempt; families: their own athletes' attempts.
@@ -19686,6 +19707,13 @@ export namespace video_analysis {
          * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
          */
         sample: boolean
+
+        /**
+         * Where the clips were processed (`processing-place.ts`): the session's succeeded analysis and
+         * the succeeded cut, the farthest from Doha of the two; null for the demo engine or before either
+         * succeeded. The apps say "Analysed on secure servers in the EU" (or "in the US") from it.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface TrialClipPlayWire {
@@ -19746,6 +19774,12 @@ export namespace video_analysis {
          * The session's tracks and stats were made by the demo engine ("Sample result").
          */
         sample: boolean
+
+        /**
+         * Where the session's tracks and stats were processed (`processing-place.ts`): its succeeded
+         * analysis job; null for the demo engine or before the analysis succeeded.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface TrialVideoSettingsWire {
@@ -19830,6 +19864,12 @@ export namespace video_analysis {
          * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
          */
         sample: boolean
+
+        /**
+         * Where this trialist's stats and clips were processed (see `TrialAssessmentWire.processedIn`);
+         * null without a valid consent, a track, or a succeeded analysis on a real job.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoActivityJobWire {
@@ -19985,6 +20025,11 @@ export namespace video_analysis {
          * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoHeatmapWire {
@@ -20215,6 +20260,11 @@ export namespace video_analysis {
          * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoOperatorRunsWire {

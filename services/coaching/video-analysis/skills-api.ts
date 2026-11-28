@@ -16,6 +16,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import { getOrm } from "./orm";
+import type { ProcessedIn } from "./processing-place";
 import { countShortVideo } from "./skills-allowance";
 import {
   boardAllowed,
@@ -27,6 +28,7 @@ import {
 } from "./skills-access";
 import { SkillAttemptRow, SkillChallengeRow, type SkillAttempt } from "./skills-entities";
 import {
+  attemptPlaces,
   attemptWire,
   challengeOpen,
   challengeOr404,
@@ -103,12 +105,24 @@ const nameIn = (team: SkillsTeam, athleteId: string, whole: boolean) => {
   return whole ? `${r.firstName} ${r.lastName}`.trim() : r.firstName;
 };
 
-const attemptView = (team: SkillsTeam, x: SkillAttempt, a: Caller): SkillAttemptWire =>
+const attemptView = (
+  team: SkillsTeam,
+  x: SkillAttempt,
+  a: Caller,
+  processedIn: ProcessedIn | null,
+): SkillAttemptWire =>
   attemptWire(
     x,
     nameIn(team, x.athleteId, team.coach || team.staff),
     team.coach || team.own.includes(x.athleteId) || x.recordedBy === a.userID,
+    processedIn,
   );
+
+/** One attempt as the caller sees it, with where it was scored (`attemptPlaces`). */
+const placedAttemptView = async (team: SkillsTeam, x: SkillAttempt, a: Caller) => {
+  const places = await withTenant(await getOrm(), a, (em) => attemptPlaces(em, [x]));
+  return attemptView(team, x, a, places.get(x.id) ?? null);
+};
 
 // --- teams and challenges ---------------------------------------------------------------------
 
@@ -290,6 +304,7 @@ export const skillChallenge = api(
             { orderBy: { createdAt: "desc" }, limit: 200 },
           )
         ).filter((x) => allowed.has(x.athleteId) || consented.has(x.athleteId));
+        const places = await attemptPlaces(em, rows);
         return {
           challenge: challengeWire(c, await countsFor(em, c, team, allowed)),
           team: team.team,
@@ -297,7 +312,8 @@ export const skillChallenge = api(
           showNames: board.showNames,
           leaderboard: board.rows,
           sample: board.sample,
-          attempts: rows.map((x) => attemptView(team, x, a)),
+          processedIn: board.processedIn,
+          attempts: rows.map((x) => attemptView(team, x, a, places.get(x.id) ?? null)),
           recorders: team.own.map((athleteId) => ({
             athleteId,
             firstName: nameIn(team, athleteId, false),
@@ -367,7 +383,8 @@ export const startSkillAttempt = api(
             retentionUntil: null,
           });
           await em.flush();
-          return attemptView(team, x, a);
+          // A new attempt has no result yet, so nothing was processed anywhere.
+          return attemptView(team, x, a, null);
         }),
       );
     }),
@@ -431,7 +448,7 @@ export const skillUploaded = api(
       const { x, c, team, own } = await attemptFor(a, req.id);
       if (!own) throw APIError.notFound(NOT_FOUND);
       const view = async () =>
-        attemptView(
+        placedAttemptView(
           team,
           await withTenant(await getOrm(), a, (em) =>
             em.findOneOrFail(SkillAttemptRow, { id: x.id as never }),
@@ -511,7 +528,7 @@ export const reviewSkillAttempt = api(
         });
         if (row.status === "scored") await toProgress(a, row, c);
         else if (skillAttemptCounts(was)) await offProgress(a.tenantID, row, c);
-        return attemptView(team, row, a);
+        return placedAttemptView(team, row, a);
       });
     }),
 );

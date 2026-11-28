@@ -48,7 +48,9 @@ import type {
   HighlightStoryCandidateWire,
 } from "./highlight-wire";
 import { getOrm } from "./orm";
-import { matchSample } from "./pipeline";
+import { matchResultFacts } from "./pipeline";
+import { placeOf } from "./processed-in-reads";
+import { farthestProcessedIn } from "./processing-place";
 import { choiceGates, CLOUDRUN, cloudRunRunnerOfRow, isCloudRunRunner } from "./runner-choice";
 import { isSampleResult } from "./sample-result";
 
@@ -110,7 +112,11 @@ async function reelWire(
   const clips = await em.find(HighlightClipRow, { reelId: r.id }, { orderBy: { ord: "asc" } });
   const people = await em.count(HighlightPersonRow, { reelId: r.id, role: "visible" });
   // Sample when the clip step was the demo engine or its moments came from a sample analysis.
-  const sample = isSampleResult(r.runner) || (await matchSample(em, m.id));
+  const analysis = await matchResultFacts(em, m.id);
+  const sample = isSampleResult(r.runner) || analysis.sample;
+  // Where it was processed: the succeeded analysis its moments came from and the succeeded cut
+  // that made its clips; a step abroad is disclosed even when the other ran in Doha.
+  const cut = await placeOf(em, "highlights", r, { by: "match", matchId: m.id });
   return {
     id: r.id,
     matchId: r.matchId,
@@ -139,6 +145,7 @@ async function reelWire(
       wholeBlurs: c.wholeBlurs,
     })),
     sample,
+    processedIn: farthestProcessedIn([analysis.processedIn, cut]),
   };
 }
 

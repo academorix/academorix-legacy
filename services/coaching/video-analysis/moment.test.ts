@@ -163,6 +163,7 @@ describe("video.studioMoment", () => {
 
   it("a sample result's moment is shown labelled but never opened as a board", async () => {
     expect((await moment(125_000)).sample).toBe(true);
+    expect((await moment(125_000)).processedIn).toBeNull();
     const boards = async () => (await studio.studioBoards({}, as())).boards.length;
     const before = await boards();
     await expect(open()).rejects.toMatchObject({

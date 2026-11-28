@@ -27,8 +27,12 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   empty), for every kind. Refused unless the server reads `video.privacy.assessmentSigned` AND
   `video.privacy.gpuTransferAssessed`; the US job (us-central1) only while `video.gpu.usFallback` is on
   (`runner-choice.ts` `chooseGpuJobs`, capacity refusals only). Storage stays in Doha: the job reads one
-  15-minute signed URL into RAM scratch. Every analysis read carries `processedIn` (`processing-place.ts`:
-  doha | eu | us | null), server-set; the apps show "Analysed on secure servers in the EU".
+  15-minute signed URL into RAM scratch. Every analysis read of every kind carries `processedIn`
+  (`processing-place.ts`: doha | eu | us | null): a match (identities, events, moment, Ask read, family
+  summary), a highlight reel (its analysis and its cut), a skills attempt and board, a trial session,
+  trialist and assessment (`processed-in-reads.ts` reads the jobs). It comes only from the SUCCEEDED job
+  whose result the read shows (null for a queued, running or failed job and for the demo engine);
+  server-set; the apps show "Analysed on secure servers in the EU" beside every result.
 - **Metering per footage minute** (ADR 0073 decision 14): every job records `footage_seconds` and
   `footage_minutes` (`ceil_minute_min10`; a match and a trial day's analysis only, never the fake;
   `kind-jobs-rules.ts`). The CPU job's seconds are kept on the row, never turned into credits. The
@@ -217,7 +221,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
-| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real S3 bucket in me-central-1, SSE-S3, presigned links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says |
+| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |

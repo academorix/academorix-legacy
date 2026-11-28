@@ -23,15 +23,33 @@ export const anySampleResult = (
 
 /**
  * Where a video analysis result was processed (the server's `processedIn`, ADR 0073 and its EU GPU
- * addendum): "doha" (the CPU job, where the video is stored), "eu" (the GPU job in the
- * Netherlands), "us" (its fallback, off by default), or null (the demo engine, or no run yet). The
- * apps say "Analysed on secure servers in the EU" (or "in the US") from it, never from a runner.
+ * addendum), on every analysis read of every kind (match, identities, events, moment, family
+ * summary, highlight reels, skills attempts and boards, trial day): "doha" (the CPU job, where the
+ * video is stored), "eu" (the GPU job in the Netherlands), "us" (its fallback, off by default), or
+ * null (the demo engine, or no succeeded run yet: a run in progress or one that failed says
+ * nothing). The apps say "Analysed on secure servers in the EU" (or "in the US") from it, never
+ * from a runner.
  */
 export type VideoProcessedIn = "doha" | "eu" | "us" | null;
 
 /** The processing place a screen discloses: the EU or the US only (Doha is where the video is). */
 export const processedAbroad = (p: VideoProcessedIn | undefined): "eu" | "us" | null =>
   p === "eu" || p === "us" ? p : null;
+
+/**
+ * The processing place a screen that shows several results discloses (a skills board and its
+ * attempts, a trial session and its trialists): the US when any of them was processed there, else
+ * the EU, else nothing. Like `anySampleResult`, it only folds the server's marks.
+ */
+export const processedAbroadOf = (
+  results:
+    | readonly ({ readonly processedIn: VideoProcessedIn } | null | undefined)[]
+    | null
+    | undefined,
+): "eu" | "us" | null => {
+  const places = (results ?? []).map((r) => processedAbroad(r?.processedIn));
+  return places.includes("us") ? "us" : places.includes("eu") ? "eu" : null;
+};
 
 export type VideoMatchStatus = "awaiting_upload" | "processing" | "review" | "approved" | "failed";
 export type VideoState = "none" | "stored" | "purged";
@@ -164,6 +182,8 @@ export interface VideoEventsView {
   editable: boolean;
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface VideoMatchView {
@@ -340,6 +360,8 @@ export interface VideoMoment {
   keyMoments: readonly { tMs: number; kind: string }[];
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface VideoMomentBoard {

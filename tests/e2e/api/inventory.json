@@ -322421,6 +322421,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -322440,7 +322449,8 @@
         "decidedAt",
         "retentionUntil",
         "clips",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "HighlightReelWire"
       }
@@ -322605,6 +322615,15 @@
        },
        "sample": {
         "type": "boolean"
+       },
+       "processedIn": {
+        "type": "string",
+        "enum": [
+         "doha",
+         "eu",
+         "us"
+        ],
+        "nullable": true
        }
       },
       "required": [
@@ -322616,7 +322635,8 @@
        "events",
        "metrics",
        "eventsLeftOut",
-       "sample"
+       "sample",
+       "processedIn"
       ],
       "nullable": true
      }
@@ -323317,6 +323337,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -323336,7 +323365,8 @@
         "decidedAt",
         "retentionUntil",
         "clips",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "HighlightReelWire"
       }
@@ -323601,6 +323631,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -323620,7 +323659,8 @@
      "decidedAt",
      "retentionUntil",
      "clips",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "HighlightReelWire"
    },
@@ -323807,6 +323847,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -323826,7 +323875,8 @@
      "decidedAt",
      "retentionUntil",
      "clips",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "HighlightReelWire"
    },
@@ -323961,6 +324011,15 @@
        },
        "sample": {
         "type": "boolean"
+       },
+       "processedIn": {
+        "type": "string",
+        "enum": [
+         "doha",
+         "eu",
+         "us"
+        ],
+        "nullable": true
        }
       },
       "required": [
@@ -323980,7 +324039,8 @@
        "decidedAt",
        "retentionUntil",
        "clips",
-       "sample"
+       "sample",
+       "processedIn"
       ],
       "name": "HighlightReelWire"
      },
@@ -324121,6 +324181,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -324140,7 +324209,8 @@
         "decidedAt",
         "retentionUntil",
         "clips",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "HighlightReelWire"
       }
@@ -325025,7 +325095,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:377"
+   "source": "services/coaching/video-analysis/events-api.ts:378"
   },
   {
    "service": "video-analysis",
@@ -325087,7 +325157,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/events-api.ts:345"
+   "source": "services/coaching/video-analysis/events-api.ts:346"
   },
   {
    "service": "video-analysis",
@@ -325231,7 +325301,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:289"
+   "source": "services/coaching/video-analysis/events-api.ts:290"
   },
   {
    "service": "video-analysis",
@@ -325421,6 +325491,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -325431,7 +325510,8 @@
      "events",
      "removed",
      "editable",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoEventsWire"
    },
@@ -325569,7 +325649,7 @@
     ],
     "name": "VideoEventWire"
    },
-   "source": "services/coaching/video-analysis/events-api.ts:229"
+   "source": "services/coaching/video-analysis/events-api.ts:230"
   },
   {
    "service": "video-analysis",
@@ -326129,7 +326209,7 @@
     ],
     "name": "VideoMomentBoardWire"
    },
-   "source": "services/coaching/video-analysis/moment.ts:135"
+   "source": "services/coaching/video-analysis/moment.ts:136"
   },
   {
    "service": "video-analysis",
@@ -326265,6 +326345,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -326277,11 +326366,12 @@
      "placements",
      "leftOut",
      "keyMoments",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "VideoMomentWire"
    },
-   "source": "services/coaching/video-analysis/moment.ts:121"
+   "source": "services/coaching/video-analysis/moment.ts:122"
   },
   {
    "service": "video-analysis",
@@ -327559,6 +327649,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -327576,11 +327675,12 @@
      "scoredAt",
      "retentionUntil",
      "canDelete",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:471"
+   "source": "services/coaching/video-analysis/skills-api.ts:488"
   },
   {
    "service": "video-analysis",
@@ -327673,6 +327773,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -327690,11 +327799,12 @@
      "scoredAt",
      "retentionUntil",
      "canDelete",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:423"
+   "source": "services/coaching/video-analysis/skills-api.ts:440"
   },
   {
    "service": "video-analysis",
@@ -327831,7 +327941,7 @@
     ],
     "name": "SkillUploadStartWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:377"
+   "source": "services/coaching/video-analysis/skills-api.ts:394"
   },
   {
    "service": "video-analysis",
@@ -327880,7 +327990,7 @@
      "ok"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:520"
+   "source": "services/coaching/video-analysis/skills-api.ts:537"
   },
   {
    "service": "video-analysis",
@@ -327982,6 +328092,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -327999,11 +328118,12 @@
      "scoredAt",
      "retentionUntil",
      "canDelete",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "SkillAttemptWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:317"
+   "source": "services/coaching/video-analysis/skills-api.ts:333"
   },
   {
    "service": "video-analysis",
@@ -328116,7 +328236,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:235"
+   "source": "services/coaching/video-analysis/skills-api.ts:249"
   },
   {
    "service": "video-analysis",
@@ -328288,6 +328408,15 @@
      "sample": {
       "type": "boolean"
      },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
+     },
      "attempts": {
       "type": "array",
       "items": {
@@ -328345,6 +328474,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -328362,7 +328500,8 @@
         "scoredAt",
         "retentionUntil",
         "canDelete",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "SkillAttemptWire"
       }
@@ -328397,12 +328536,13 @@
      "showNames",
      "leaderboard",
      "sample",
+     "processedIn",
      "attempts",
      "recorders"
     ],
     "name": "SkillChallengeDetailWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:270"
+   "source": "services/coaching/video-analysis/skills-api.ts:284"
   },
   {
    "service": "video-analysis",
@@ -328542,7 +328682,7 @@
     ],
     "name": "SkillChallengeWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:175"
+   "source": "services/coaching/video-analysis/skills-api.ts:189"
   },
   {
    "service": "video-analysis",
@@ -328689,7 +328829,7 @@
     ],
     "name": "SkillTeamChallengesWire"
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:147"
+   "source": "services/coaching/video-analysis/skills-api.ts:161"
   },
   {
    "service": "video-analysis",
@@ -328765,7 +328905,7 @@
      "teams"
     ]
    },
-   "source": "services/coaching/video-analysis/skills-api.ts:116"
+   "source": "services/coaching/video-analysis/skills-api.ts:130"
   },
   {
    "service": "video-analysis",
@@ -328996,6 +329136,15 @@
        },
        "sample": {
         "type": "boolean"
+       },
+       "processedIn": {
+        "type": "string",
+        "enum": [
+         "doha",
+         "eu",
+         "us"
+        ],
+        "nullable": true
        }
       },
       "required": [
@@ -329011,7 +329160,8 @@
        "credits",
        "errorCode",
        "createdAt",
-       "sample"
+       "sample",
+       "processedIn"
       ],
       "name": "TrialVideoSessionWire",
       "nullable": true
@@ -329103,6 +329253,15 @@
           },
           "sample": {
            "type": "boolean"
+          },
+          "processedIn": {
+           "type": "string",
+           "enum": [
+            "doha",
+            "eu",
+            "us"
+           ],
+           "nullable": true
           }
          },
          "required": [
@@ -329111,7 +329270,8 @@
           "clipCount",
           "blurredTracks",
           "purgeAt",
-          "sample"
+          "sample",
+          "processedIn"
          ],
          "name": "TrialAssessmentWire",
          "nullable": true
@@ -329188,6 +329348,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -329201,7 +329370,8 @@
         "assessment",
         "stats",
         "clips",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "TrialistVideoWire"
       }
@@ -329310,6 +329480,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -329325,7 +329504,8 @@
      "credits",
      "errorCode",
      "createdAt",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "TrialVideoSessionWire"
    },
@@ -329699,6 +329879,15 @@
      },
      "sample": {
       "type": "boolean"
+     },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "doha",
+       "eu",
+       "us"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -329714,7 +329903,8 @@
      "credits",
      "errorCode",
      "createdAt",
-     "sample"
+     "sample",
+     "processedIn"
     ],
     "name": "TrialVideoSessionWire"
    },
@@ -329808,6 +329998,15 @@
        },
        "sample": {
         "type": "boolean"
+       },
+       "processedIn": {
+        "type": "string",
+        "enum": [
+         "doha",
+         "eu",
+         "us"
+        ],
+        "nullable": true
        }
       },
       "required": [
@@ -329823,7 +330022,8 @@
        "credits",
        "errorCode",
        "createdAt",
-       "sample"
+       "sample",
+       "processedIn"
       ],
       "name": "TrialVideoSessionWire",
       "nullable": true
@@ -329915,6 +330115,15 @@
           },
           "sample": {
            "type": "boolean"
+          },
+          "processedIn": {
+           "type": "string",
+           "enum": [
+            "doha",
+            "eu",
+            "us"
+           ],
+           "nullable": true
           }
          },
          "required": [
@@ -329923,7 +330132,8 @@
           "clipCount",
           "blurredTracks",
           "purgeAt",
-          "sample"
+          "sample",
+          "processedIn"
          ],
          "name": "TrialAssessmentWire",
          "nullable": true
@@ -330000,6 +330210,15 @@
         },
         "sample": {
          "type": "boolean"
+        },
+        "processedIn": {
+         "type": "string",
+         "enum": [
+          "doha",
+          "eu",
+          "us"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -330013,7 +330232,8 @@
         "assessment",
         "stats",
         "clips",
-        "sample"
+        "sample",
+        "processedIn"
        ],
        "name": "TrialistVideoWire"
       }
@@ -330136,6 +330356,15 @@
          },
          "sample": {
           "type": "boolean"
+         },
+         "processedIn": {
+          "type": "string",
+          "enum": [
+           "doha",
+           "eu",
+           "us"
+          ],
+          "nullable": true
          }
         },
         "required": [
@@ -330144,7 +330373,8 @@
          "clipCount",
          "blurredTracks",
          "purgeAt",
-         "sample"
+         "sample",
+         "processedIn"
         ],
         "name": "TrialAssessmentWire",
         "nullable": true
@@ -330221,6 +330451,15 @@
        },
        "sample": {
         "type": "boolean"
+       },
+       "processedIn": {
+        "type": "string",
+        "enum": [
+         "doha",
+         "eu",
+         "us"
+        ],
+        "nullable": true
        }
       },
       "required": [
@@ -330234,7 +330473,8 @@
        "assessment",
        "stats",
        "clips",
-       "sample"
+       "sample",
+       "processedIn"
       ],
       "name": "TrialistVideoWire"
      }

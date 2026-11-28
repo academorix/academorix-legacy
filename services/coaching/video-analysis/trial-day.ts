@@ -30,6 +30,8 @@ import { clipRunnerFor } from "./highlight-runner";
 import { submitCloudRunKindJob } from "./kind-jobs";
 import { getOrm } from "./orm";
 import { RAW_RETENTION_MS } from "./pipeline";
+import { placeOf, placesOf } from "./processed-in-reads";
+import { farthestProcessedIn, type ProcessedIn } from "./processing-place";
 import { CloudRunJobRunner, runnerFor, type VideoJobSpec } from "./runner";
 import { choiceGates, CLOUDRUN, cloudRunRunnerOfRow, isCloudRunRunner } from "./runner-choice";
 import { isSampleResult } from "./sample-result";
@@ -215,7 +217,17 @@ const trialAnalysisSpec = (
   detector: trialDetector(runner),
 });
 
-const sessionWire = (s: TrialVideoSession): TrialVideoSessionWire => ({
+/**
+ * Where a session's tracks and stats were processed (`processedIn`): the succeeded analysis job of
+ * the session; null for the demo engine or before its analysis succeeded.
+ */
+const sessionPlace = (em: Em, s: TrialVideoSession): Promise<ProcessedIn | null> =>
+  placeOf(em, "trial_analysis", s, { by: "owner" });
+
+const sessionWire = (
+  s: TrialVideoSession,
+  processedIn: ProcessedIn | null,
+): TrialVideoSessionWire => ({
   id: s.id,
   slotId: s.slotId,
   status: s.status,
@@ -229,13 +241,45 @@ const sessionWire = (s: TrialVideoSession): TrialVideoSessionWire => ({
   errorCode: s.errorCode ?? null,
   createdAt: s.createdAt.toISOString(),
   sample: sessionSample(s),
+  processedIn,
 });
+
+/** A session as staff see it, with where it was processed (`sessionPlace`). */
+const sessionView = async (
+  tenantId: string,
+  s: TrialVideoSession,
+): Promise<TrialVideoSessionWire> =>
+  sessionWire(s, await inTenant(tenantId, (em) => sessionPlace(em, s)));
 
 interface SessionRows {
   tracks: TrialVideoTrack[];
   metrics: TrialVideoMetric[];
   assessments: TrialAssessment[];
   clips: TrialClip[];
+}
+
+/**
+ * Where a session's results were processed: its analysis (tracks and stats) and each assessment's
+ * succeeded clip job (a trial day's cut names its assessments in its spec, so the jobs since the
+ * session was created are read).
+ */
+interface SessionPlaces {
+  session: ProcessedIn | null;
+  assessments: Map<string, ProcessedIn | null>;
+}
+
+async function sessionPlaces(
+  em: Em,
+  s: TrialVideoSession,
+  assessments: readonly TrialAssessment[],
+): Promise<SessionPlaces> {
+  return {
+    session: await sessionPlace(em, s),
+    assessments: await placesOf(em, "trial_clips", assessments, {
+      by: "since",
+      since: s.createdAt,
+    }),
+  };
 }
 
 async function sessionRows(em: Em, sessionId: string): Promise<SessionRows> {
@@ -256,11 +300,21 @@ async function sessionRows(em: Em, sessionId: string): Promise<SessionRows> {
   return { tracks, metrics, assessments, clips };
 }
 
+/** A session's rows and where their results were processed, in one transaction. */
+async function placedRows(
+  em: Em,
+  s: TrialVideoSession,
+): Promise<{ rows: SessionRows; places: SessionPlaces }> {
+  const rows = await sessionRows(em, s.id);
+  return { rows, places: await sessionPlaces(em, s, rows.assessments) };
+}
+
 /** One trialist's view: nothing beyond the name and outcome without a valid consent. */
 function trialistWire(
   c: Candidate,
   rows: SessionRows | null,
   s: TrialVideoSession | null,
+  places: SessionPlaces | null,
 ): TrialistVideoWire {
   const base: TrialistVideoWire = {
     candidateId: c.id,
@@ -275,6 +329,7 @@ function trialistWire(
     stats: [],
     clips: [],
     sample: false,
+    processedIn: null,
   };
   if (!c.consentValid || !rows) return base;
   const track = rows.tracks.find((t) => t.candidateId === c.id);
@@ -282,9 +337,15 @@ function trialistWire(
   const assessment = rows.assessments.find((x) => x.candidateId === c.id) ?? null;
   // Clips cut from a sample session are samples whatever cut them.
   const assessmentSample = !!assessment && (sessionSample(s) || isSampleResult(assessment.runner));
+  // Where they were processed: the session's analysis (the stats) and, for clips, the cut too.
+  const sessionAt = places?.session ?? null;
+  const assessmentAt = assessment
+    ? farthestProcessedIn([sessionAt, places?.assessments.get(assessment.id) ?? null])
+    : null;
   return {
     ...base,
     sample: sessionSample(s) || assessmentSample,
+    processedIn: farthestProcessedIn([sessionAt, assessmentAt]),
     trackId: track.trackId,
     bibNumber: track.bibNumber ?? null,
     stats: trialVideoStats(rows.metrics.filter((m) => m.trackId === track.trackId)),
@@ -296,6 +357,7 @@ function trialistWire(
           blurredTracks: assessment.blurredTracks,
           purgeAt: assessment.purgeAt.toISOString(),
           sample: assessmentSample,
+          processedIn: assessmentAt,
         }
       : null,
     clips:
@@ -326,7 +388,8 @@ export async function slotView(a: Caller, slotId: string): Promise<TrialVideoSlo
   fromPublicId("trialSlot", slotId);
   const ctx = await trialContext(a, { slotId });
   const s = await sessionOfSlot(a.tenantID, ctx.slotId);
-  const rows = s ? await inTenant(a.tenantID, (em) => sessionRows(em, s.id)) : null;
+  const found = s ? await inTenant(a.tenantID, (em) => placedRows(em, s)) : null;
+  const rows = found?.rows ?? null;
   const consented = new Set(ctx.candidates.filter((c) => c.consentValid).map((c) => c.id));
   const live = ctx.candidates.filter((c) => c.status !== "cancelled");
   return {
@@ -334,7 +397,7 @@ export async function slotView(a: Caller, slotId: string): Promise<TrialVideoSlo
     teamName: ctx.teamName,
     sportKey: ctx.sportKey,
     startsAt: ctx.startsAt,
-    session: s ? sessionWire(s) : null,
+    session: s ? sessionWire(s, found?.places.session ?? null) : null,
     tracks: (rows?.tracks ?? [])
       .map((t) => ({
         trackId: t.trackId,
@@ -346,7 +409,7 @@ export async function slotView(a: Caller, slotId: string): Promise<TrialVideoSlo
           t.candidateId && consented.has(t.candidateId) ? (t.candidateId as string) : null,
       }))
       .sort((x, y) => Number(x.trackId.slice(1)) - Number(y.trackId.slice(1))),
-    trialists: live.map((c) => trialistWire(c, rows, s)),
+    trialists: live.map((c) => trialistWire(c, rows, s, found?.places ?? null)),
     withoutConsent: live.filter((c) => !c.consentValid).length,
     retentionDays: await retentionDaysOf(a.tenantID),
   };
@@ -364,8 +427,12 @@ export async function trialistView(
   const c = ctx.candidates.find((x) => x.id === ctx.candidateId);
   if (!c) throw APIError.notFound(NOT_FOUND);
   const s = await sessionOfSlot(a.tenantID, ctx.slotId);
-  const rows = s ? await inTenant(a.tenantID, (em) => sessionRows(em, s.id)) : null;
-  return { slotId: ctx.slotId, sessionId: s?.id ?? null, trialist: trialistWire(c, rows, s) };
+  const found = s ? await inTenant(a.tenantID, (em) => placedRows(em, s)) : null;
+  return {
+    slotId: ctx.slotId,
+    sessionId: s?.id ?? null,
+    trialist: trialistWire(c, found?.rows ?? null, s, found?.places ?? null),
+  };
 }
 
 // --- the session: create, upload, analyse ----------------------------------------------------------
@@ -425,7 +492,7 @@ export async function createSession(a: Caller, slotId: string): Promise<TrialVid
       target: { type: "video_trial", id: s.row.id, label: `${ctx.teamName} trial video` },
       changes: [{ field: "slotId", after: ctx.slotId, class: "internal" }],
     });
-  return sessionWire(s.row);
+  return sessionView(a.tenantID, s.row);
 }
 
 /** Authorise a trial video upload (reviewer of the trial's team; no video yet). Run BEFORE the helper. */
@@ -465,7 +532,8 @@ export async function trialUploaded(a: Caller, sessionId: string): Promise<Trial
   const { s } = await reviewedSession(a, sessionId);
   const choice = await runnerChoice(a, "trialDay");
   const runner = runnerFor(choice.value, { ...choiceGates(choice), kind: "trialDay" });
-  if (s.videoState === "stored" && s.status !== "awaiting_upload") return sessionWire(s);
+  if (s.videoState === "stored" && s.status !== "awaiting_upload")
+    return sessionView(a.tenantID, s);
   if (!s.fileId) throw APIError.failedPrecondition("Upload the video first");
   const done = await files.completeVideoUpload(
     { ownerId: s.id, fileId: s.fileId },
@@ -512,7 +580,8 @@ export async function trialUploaded(a: Caller, sessionId: string): Promise<Trial
       await failSession(a.tenantID, s.id, "runner_failed");
       throw e;
     }
-    return sessionWire(
+    return sessionView(
+      a.tenantID,
       await inTenant(a.tenantID, (em) =>
         em.findOneOrFail(TrialVideoSessionRow, { id: s.id as never }),
       ),
@@ -529,7 +598,8 @@ export async function trialUploaded(a: Caller, sessionId: string): Promise<Trial
     throw e;
   }
   if (outcome.kind === "done") await ingestTrialResult(a, s.id, outcome.result);
-  return sessionWire(
+  return sessionView(
+    a.tenantID,
     await inTenant(a.tenantID, (em) =>
       em.findOneOrFail(TrialVideoSessionRow, { id: s.id as never }),
     ),

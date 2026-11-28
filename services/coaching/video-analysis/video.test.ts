@@ -176,6 +176,10 @@ describe("coach review", () => {
     expect((await video_analysis.videoMatch({ id: matchId }, as())).sample).toBe(true);
     expect((await video_analysis.matchIdentities({ id: matchId }, as())).sample).toBe(true);
     expect((await video_analysis.videoEvents({ id: matchId }, as())).sample).toBe(true);
+    // The demo engine ran nowhere real: no read says where it was processed (ADR 0073 addendum).
+    expect(m.processedIn).toBeNull();
+    expect((await video_analysis.matchIdentities({ id: matchId }, as())).processedIn).toBeNull();
+    expect((await video_analysis.videoEvents({ id: matchId }, as())).processedIn).toBeNull();
     // Paid in Video Analytics videos, never in credits (and the fake is never metered): the GPU
     // seconds stay on the job for cost tracking only.
     expect(m.job!.credits).toBe(0);

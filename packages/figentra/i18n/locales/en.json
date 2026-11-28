@@ -34032,5 +34032,6 @@
   "console.paperForm.savedPending": "Paper form received. The guardian said no in the app, so it stays off until they confirm it there.",
   "mobile.safety.consents.paper.pendingBody": "{name} put a signed paper form on file on {date}, after you said no. It stays off unless you confirm it.",
   "console.trialVideo.consent.pending": "A paper form was received after the guardian said no. Video stays off until they confirm it in the family app.",
-  "mobile.trialVideo.pendingBody": "Staff put a paper form for {first} on file on {date}, after you said no. Video stays off unless you agree here."
+  "mobile.trialVideo.pendingBody": "Staff put a paper form for {first} on file on {date}, after you said no. Video stays off unless you agree here.",
+  "mobile.safety.consents.supersededGuardian": "From 18, the athlete's own decision replaced a guardian's earlier decision."
 }

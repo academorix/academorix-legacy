@@ -24785,5 +24785,6 @@
   "console.paperForm.savedPending": "Papierformular eingegangen. Der Erziehungsberechtigte hat in der App abgelehnt, daher bleibt es aus, bis er es dort bestätigt.",
   "mobile.safety.consents.paper.pendingBody": "{name} hat am {date} ein unterschriebenes Papierformular abgelegt, nachdem Sie abgelehnt hatten. Es bleibt aus, solange Sie es nicht bestätigen.",
   "console.trialVideo.consent.pending": "Nach der Ablehnung des Erziehungsberechtigten ist ein Papierformular eingegangen. Video bleibt aus, bis er es in der Familien-App bestätigt.",
-  "mobile.trialVideo.pendingBody": "Mitarbeitende haben am {date} ein Papierformular für {first} abgelegt, nachdem Sie abgelehnt hatten. Video bleibt aus, solange Sie hier nicht zustimmen."
+  "mobile.trialVideo.pendingBody": "Mitarbeitende haben am {date} ein Papierformular für {first} abgelegt, nachdem Sie abgelehnt hatten. Video bleibt aus, solange Sie hier nicht zustimmen.",
+  "mobile.safety.consents.supersededGuardian": "Ab 18 hat die eigene Entscheidung des Athleten eine frühere Entscheidung eines Erziehungsberechtigten ersetzt."
 }

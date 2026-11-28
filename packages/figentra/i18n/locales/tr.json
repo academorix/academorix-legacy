@@ -24785,5 +24785,6 @@
   "console.paperForm.savedPending": "Kâğıt form alındı. Veli uygulamada hayır dedi, bu yüzden orada onaylayana kadar kapalı kalır.",
   "mobile.safety.consents.paper.pendingBody": "{name}, siz hayır dedikten sonra {date} tarihinde imzalı bir kâğıt formu dosyaya ekledi. Siz onaylamadıkça kapalı kalır.",
   "console.trialVideo.consent.pending": "Veli hayır dedikten sonra bir kâğıt form alındı. Veli aile uygulamasında onaylayana kadar video kapalı kalır.",
-  "mobile.trialVideo.pendingBody": "Personel, siz hayır dedikten sonra {date} tarihinde {first} için bir kâğıt formu dosyaya ekledi. Burada kabul etmedikçe video kapalı kalır."
+  "mobile.trialVideo.pendingBody": "Personel, siz hayır dedikten sonra {date} tarihinde {first} için bir kâğıt formu dosyaya ekledi. Burada kabul etmedikçe video kapalı kalır.",
+  "mobile.safety.consents.supersededGuardian": "18 yaşından itibaren sporcunun kendi kararı, bir velinin önceki kararının yerini aldı."
 }

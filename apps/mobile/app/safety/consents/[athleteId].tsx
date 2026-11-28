@@ -1,7 +1,7 @@
 import { useRef } from "react";
 import { useConsentCenter, useSetConsent } from "@academorix/api/react";
 import { stableErrorCode } from "@academorix/api";
-import { consentTextVersion, type Id } from "@academorix/domain";
+import { consentInForce, consentTextVersion, type Id } from "@academorix/domain";
 import * as Haptics from "@/lib/haptics";
 import { Stack, useLocalSearchParams } from "expo-router";
 import { ListGroup } from "heroui-native";
@@ -290,8 +290,9 @@ export default function ConsentCenter() {
                     const metaDescription = t(
                       asSelf ? "mobile.safety.consentKind.ai.descriptionSelf" : meta.descriptionKey,
                     );
-                    // A yes to older words counts as off until answered again (the server's answer).
-                    const on = v.granted && !v.askAgain;
+                    // A yes to older words counts as off until answered again (the server's answer);
+                    // so does an unconfirmed legacy tick past the grace the server set (R4).
+                    const on = !v.askAgain && consentInForce(k, v);
                     const state = on ? t("mobile.safety.common.on") : t("mobile.safety.common.off");
                     return (
                       <SwitchRow
@@ -356,6 +357,11 @@ export default function ConsentCenter() {
                             hasVersion: h.textVersion ? "yes" : "no",
                             version: h.textVersion ?? "",
                           })}
+                          accessibilityHint={
+                            h.supersedes
+                              ? t("mobile.safety.consents.supersededGuardian")
+                              : undefined
+                          }
                           className={`gap-1 px-4 py-3 ${i ? "border-t border-border" : ""}`}
                         >
                           <View className="flex-row items-center justify-between gap-2">
@@ -386,6 +392,11 @@ export default function ConsentCenter() {
                           ) : null}
                           {h.note ? (
                             <Text className="font-body text-sm text-foreground">“{h.note}”</Text>
+                          ) : null}
+                          {h.supersedes ? (
+                            <Text className="font-body text-xs text-muted">
+                              {t("mobile.safety.consents.supersededGuardian")}
+                            </Text>
                           ) : null}
                         </View>
                       ))}

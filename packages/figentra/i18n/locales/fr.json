@@ -33859,5 +33859,6 @@
   "console.paperForm.savedPending": "Formulaire papier reçu. Le responsable a refusé dans l'application, il reste donc désactivé jusqu'à ce qu'il le confirme là-bas.",
   "mobile.safety.consents.paper.pendingBody": "{name} a classé un formulaire papier signé le {date}, après votre refus. Il reste désactivé tant que vous ne le confirmez pas.",
   "console.trialVideo.consent.pending": "Un formulaire papier a été reçu après le refus du responsable. La vidéo reste désactivée jusqu'à ce qu'il le confirme dans l'application famille.",
-  "mobile.trialVideo.pendingBody": "Le personnel a classé un formulaire papier pour {first} le {date}, après votre refus. La vidéo reste désactivée tant que vous n'acceptez pas ici."
+  "mobile.trialVideo.pendingBody": "Le personnel a classé un formulaire papier pour {first} le {date}, après votre refus. La vidéo reste désactivée tant que vous n'acceptez pas ici.",
+  "mobile.safety.consents.supersededGuardian": "Depuis ses 18 ans, la décision de l'athlète lui-même a remplacé une décision antérieure d'un responsable légal."
 }

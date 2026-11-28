@@ -38,8 +38,6 @@
     "apps/operator/index.html",
     // byte-for-byte snapshots the sites Worker smoke compares with (scripts/classic-snapshot.mjs)
     "apps/sites/scripts/fixtures/classic-*.html",
-    // approved legal record, byte-identical (sha256 11fcd0a3ff06…), never reformatted; see legal-record-private test
-    "docs/legal/v2.2/approval-record.html",
     "**/*.generated.ts",
     "packages/figentra/theming/css/roles.css",
     // minified bundle written by apps/sites/scripts/build-css.mjs from apps/sites/styles/v3

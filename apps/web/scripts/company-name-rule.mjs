@@ -183,8 +183,6 @@ export const ALLOWLIST = {
     "dated evidence in EXEMPT: the 10 Nov 2026 decision record quotes the former licence (authority, number); superseded by ACA-2113, never edited",
   "docs/legal/review-pack-aca-2326.md":
     "dated evidence in EXEMPT: the 27 Nov 2026 review pack quotes the former licence authority as what changed in v1.0, for counsel to check; never edited",
-  "docs/legal/v2.2/approval-record.html":
-    "dated evidence in EXEMPT: the signed Legal Framework v2.2 approval record of 27 Nov 2026 (CTO-approved entry, Idris) quotes the former licence (authority, number, address) as history; private, never served (legal-record-private test), never edited",
   "apps/web/scripts/company-name-rule.mjs": "the rule itself (its pattern)",
   "apps/web/scripts/company-name.test.mjs": "the rule's test (the forms it must catch)",
 };
@@ -261,8 +259,6 @@ export const EXEMPT = {
     "the dated review pack of 27 Nov 2026 (ACA-2326): it quotes what v1.0 said, for counsel, never edited",
   "docs/legal/v1.0/":
     "the frozen legal text v1.0 as production published it (commit 1867a1d118, SHA256SUMS), CHANGES.md included: what academies accepted, superseded by v1.0.1, never edited",
-  "docs/legal/v2.2/approval-record.html":
-    "the signed Legal Framework v2.2 approval record of 27 Nov 2026 (CTO-approved entry, Idris): dated evidence, private and never served, never edited",
 };
 
 /**

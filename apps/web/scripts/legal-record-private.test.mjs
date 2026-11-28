@@ -2,20 +2,22 @@
  * The Legal Framework v2.2 approval record is a PRIVATE internal record (27 Nov 2026): it holds the
  * approved public texts and, beside them, the internal registers (decisions, technical and legal
  * items, provider reconciliation, retention, breach procedure, store checklist, version control),
- * which never go public. Its home in the repository is `docs/legal/v2.2/approval-record.html`
- * (byte-identical to the approved copy, sha256 below), under its CTO-approved company-name history
- * entry (27 Nov 2026; it quotes the former licence, its authority and address, as approved). The
- * public texts are built only from
+ * which never go public. The signed record is kept in the private legal store, not in the
+ * repository (CTO ruling of 28 Nov 2026 on FIG-88, option b): it quotes the former licence, its
+ * authority and address, as approved, and the company-name rule keeps exactly three whole-file
+ * exemptions, none of them the record. The public texts are built only from
  * `docs/legal/v2.2/<slug>.en.md` (`tools/scripts/legal-v22.mjs`).
  *
  * Held here, with git (tracked files only):
  *   1. no app, package, service or tool names the record (no import, route, rewrite, copy step),
- *      only the generator, its module and the tests name the v2.2 folder, and no glob copies it;
- *   2. no tracked file anywhere else is a copy of it (same bytes), so no `public/` folder serves it;
+ *      the company-name rule has no entry for it, only the generator, its module and the tests
+ *      name the v2.2 folder, and no glob copies it;
+ *   2. no tracked file is a copy of it (same bytes), so no `public/` folder serves it;
  *   3. the generator reads the nine `.en.md` and nothing else of the folder;
- *   4. wherever the record is tracked, it is the approved copy, byte for byte;
- *   5. the formatter (`.oxfmtrc.jsonc`) skips the record by its exact path and nothing else of
- *      `docs/legal`: its bytes are the evidence, so it is never reformatted (CTO, 28 Nov 2026).
+ *   4. the record is not in the repository: no tracked file (and nothing at its former path) is an
+ *      approval record, by name, anywhere;
+ *   5. the formatter (`.oxfmtrc.jsonc`) has no legal-specific ignore entry: every file of
+ *      `docs/legal` is formatted under the repository-wide rules only.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -30,13 +32,19 @@ import { fileURLToPath } from "node:url";
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "..", "..", "..");
 const SELF = "apps/web/scripts/legal-record-private.test.mjs";
 
-/** Where the record lives, and the approved copy's size and sha256. */
+/** Where the record was tracked until it left the repository, and the approved copy's size and sha256. */
 const RECORD = "docs/legal/v2.2/approval-record.html";
 const RECORD_BYTES = 107586;
 const RECORD_SHA256 = "11fcd0a3ff0627d1cc9063291f342df03f4bd1d197dfb4f2ca91c2d31d5f8e2b";
 
 const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" });
 const sha256 = (path) => createHash("sha256").update(readFileSync(path)).digest("hex");
+
+/**
+ * The paths of a file list that are an approval record by name (any folder, any case, any
+ * separator or extension): what test 4 refuses.
+ */
+const approvalRecords = (files) => files.filter((f) => /approval[-_ .]?record/i.test(f));
 
 /** `git grep -l` of a fixed string in the given paths; [] when nothing matches. */
 function grepFiles(text, paths) {
@@ -52,33 +60,23 @@ function grepFiles(text, paths) {
 }
 
 test("1: no app, package, service or tool names the approval record", async () => {
-  // The company-name rule names it as its CTO-approved entry (27 Nov 2026), at one exact path in
-  // EXEMPT (dated evidence) and the same path in ALLOWLIST (not read: it quotes the former licence),
-  // and the rule's test checks that entry: neither reads, copies or serves it.
-  const RULE = "apps/web/scripts/company-name-rule.mjs";
+  // The rule's test plants the record's former path to prove the rule refuses it there; nothing
+  // else names it, the rule itself included (it has no entry for the record).
   const RULE_TEST = "apps/web/scripts/company-name.test.mjs";
   const code = ["apps", "packages", "services", "tools", "ci", ".github", `:!${SELF}`];
   for (const name of ["approval-record", "legal/v2.2/approval"])
     assert.deepEqual(
-      grepFiles(name, [...code, `:!${RULE}`, `:!${RULE_TEST}`]),
+      grepFiles(name, [...code, `:!${RULE_TEST}`]),
       [],
       `"${name}" is named in code`,
     );
   const { ALLOWLIST, EXEMPT } = await import("./company-name-rule.mjs");
   for (const list of [ALLOWLIST, EXEMPT])
     assert.deepEqual(
-      Object.keys(list).filter((k) => k.includes("approval-record")),
-      [RECORD],
+      Object.keys(list).filter((k) => /approval/i.test(k)),
+      [],
+      "the company-name rule has no entry for the record",
     );
-  const named = readFileSync(resolve(ROOT, RULE), "utf8")
-    .split("\n")
-    .filter((l) => l.includes("approval-record"))
-    .map((l) => l.trim());
-  assert.deepEqual(
-    named,
-    [`"${RECORD}":`, `"${RECORD}":`],
-    "the rule names the record as its EXEMPT and ALLOWLIST entry only",
-  );
 });
 
 test("1: only the generator, the legal modules and the tests name the v2.2 folder; no glob copies it", () => {
@@ -101,10 +99,9 @@ test("1: only the generator, the legal modules and the tests name the v2.2 folde
     assert.deepEqual(grepFiles(glob, [...code, `:!${SELF}`]), [], `"${glob}" is copied or served`);
 });
 
-test("2: no tracked file outside docs/legal/v2.2 is a copy of the record", () => {
+test("2: no tracked file is a copy of the record", () => {
   const files = git("ls-files", "-z").split("\0").filter(Boolean);
   const copies = files.filter((f) => {
-    if (f === RECORD) return false;
     const p = resolve(ROOT, f);
     if (!existsSync(p)) return false;
     const st = statSync(p);
@@ -133,22 +130,33 @@ test("3: the generator reads the nine public texts and nothing else", async () =
   }
 });
 
-test("4: wherever the record is tracked, it is the approved copy, byte for byte", () => {
-  // Tracked since its company-name history entry was approved (CTO, 27 Nov 2026): it quotes the
-  // former licence, its authority and address, as it was approved.
-  const tracked = git("ls-files", "--", RECORD).split("\n").filter(Boolean);
-  assert.deepEqual(tracked, [RECORD], "the approved record is in the repository");
-  for (const f of tracked) {
-    const p = resolve(ROOT, f);
-    assert.equal(statSync(p).size, RECORD_BYTES, f);
-    assert.equal(sha256(p), RECORD_SHA256, f);
-  }
+test("4: the record is not in the repository: no tracked approval record, nothing at its former path", () => {
+  // CTO ruling, 28 Nov 2026 (FIG-88, option b): the signed record is kept in the private legal
+  // store. It never comes back: not at its former path, not under another name or folder.
+  const files = git("ls-files", "-z").split("\0").filter(Boolean);
+  assert.deepEqual(approvalRecords(files), [], "an approval record is tracked");
+  assert.equal(existsSync(resolve(ROOT, RECORD)), false, `${RECORD} is back in the checkout`);
 });
 
-test("5: the formatter ignores the record by its exact path, and no other legal path", () => {
-  // CTO, 28 Nov 2026: the signed record's bytes are the evidence, so oxfmt never rewrites it. The
-  // ignore entry names that one file; a folder or glob entry, or any other legal-specific entry,
-  // fails here. Repo-wide extension rules (Markdown, YAML) are not legal entries.
+test("4: must fail: an approval record put back, under any name or folder, is caught", () => {
+  const planted = [
+    RECORD,
+    "docs/legal/v2.2/approval-record.html.bak",
+    "docs/legal/v2.3/Approval-Record.htm",
+    "docs/legal/approval_record.pdf",
+    "apps/web/public/legal/approval record.html",
+  ];
+  const clean = ["docs/legal/v2.2/CHANGES.md", "docs/legal/v2.2/README.md", SELF];
+  assert.deepEqual(approvalRecords([...clean, ...planted]), planted);
+  assert.deepEqual(approvalRecords(clean), []);
+  // The real list with the record put back fails the check of the test above.
+  const files = git("ls-files", "-z").split("\0").filter(Boolean);
+  assert.notDeepEqual(approvalRecords([...files, RECORD]), []);
+});
+
+test("5: the formatter has no legal-specific ignore entry", () => {
+  // The record left the repository (CTO, 28 Nov 2026), and with it its exact-path ignore: no entry
+  // names a legal path, and every file of docs/legal is formatted under the repository-wide rules.
   const config = readFileSync(resolve(ROOT, ".oxfmtrc.jsonc"), "utf8")
     .split("\n")
     .filter((l) => !l.trim().startsWith("//"))
@@ -156,21 +164,16 @@ test("5: the formatter ignores the record by its exact path, and no other legal 
     .replace(/,(\s*[\]}])/g, "$1");
   const { ignorePatterns } = JSON.parse(config);
   assert.deepEqual(
-    ignorePatterns.filter((p) => /legal/i.test(p)),
-    [RECORD],
-    "the only legal entry is the record's exact path",
+    ignorePatterns.filter((p) => /legal|approval/i.test(p)),
+    [],
+    "a legal-specific ignore entry",
   );
   const REPO_WIDE = new Set(["**/*.md", "**/*.yaml", "**/*.yml"]);
   const legal = git("ls-files", "-z", "--", "docs/legal").split("\0").filter(Boolean);
-  assert.ok(legal.includes(RECORD), "the record is tracked under docs/legal");
-  for (const f of legal) {
-    const hits = ignorePatterns.filter((p) => matchesGlob(f, p));
-    if (f === RECORD) assert.deepEqual(hits, [RECORD], `${f} is ignored by its exact entry only`);
-    else
-      assert.deepEqual(
-        hits.filter((p) => !REPO_WIDE.has(p)),
-        [],
-        `${f} is ignored by a legal-specific or wider entry`,
-      );
-  }
+  for (const f of [...legal, RECORD])
+    assert.deepEqual(
+      ignorePatterns.filter((p) => matchesGlob(f, p) && !REPO_WIDE.has(p)),
+      [],
+      `${f} is ignored by a legal-specific or wider entry`,
+    );
 });

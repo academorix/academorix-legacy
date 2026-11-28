@@ -82,21 +82,23 @@ every v2.2 page says "Version 2.2 · Not yet in effect" and shows no date.
 
 ## The approval record is private
 
-The approval record of v2.2 (`approval-record.html`, the approved copy: 107,586 bytes, sha256
+The signed approval record of v2.2 (the approved copy: 107,586 bytes, sha256
 `11fcd0a3ff0627d1cc9063291f342df03f4bd1d197dfb4f2ca91c2d31d5f8e2b`) is a private internal record. Besides
 the public texts it holds the internal registers (decisions, technical and legal items, provider
 reconciliation, retention, breach procedure, store checklist, version control) and the sign-off fields.
-None of it is public:
+None of it is public, and it is not in the repository: the signed record is kept in the private legal
+store (CTO ruling of 28 November 2026 on FIG-88, option b), byte for byte as approved (sha256 checked
+before and after the copy). This folder holds only the nine public texts taken from it, `CHANGES.md`,
+`SHA256SUMS` and this file.
 
-- it is never served, bundled, imported, routed or copied into a `public/` folder, and nothing reads it:
-  the generator reads the nine `.en.md` only;
-- `apps/web/scripts/legal-record-private.test.mjs` holds this, and checks the record's bytes against the
-  sha256 above wherever it is kept in the repository;
+- it is never committed, served, bundled, imported, routed or copied into a `public/` folder, and
+  nothing reads it: the generator reads the nine `.en.md` only;
+- `apps/web/scripts/legal-record-private.test.mjs` holds this: it fails if the record, or any file named
+  as an approval record, comes back into the repository, or if any tracked file has the record's bytes
+  (the sha256 above);
 - a public text is changed only through a new legal version folder, never by editing the record.
 
-Its home is this folder, byte for byte as approved. The record quotes the former licence (its number,
-issuing authority and registered address, as approved), which the company-name rule (ACA-2113,
-`apps/web/scripts/company-name-rule.mjs`) allows only as dated evidence at one exact path (`EXEMPT` and
-`ALLOWLIST`): the CTO approved the entry on 27 November 2026 (Idris) for this one path, and the rule's
-test proves it covers no other path. The approved copy was added unchanged (sha256 checked before and
-after the copy).
+The record quotes the former licence (its number, issuing authority and registered address, as
+approved). Kept outside the repository, it needs no entry in the company-name rule (ACA-2113,
+`apps/web/scripts/company-name-rule.mjs`), whose whole-file exemptions stay the three dated-evidence
+paths of the CTO ruling.

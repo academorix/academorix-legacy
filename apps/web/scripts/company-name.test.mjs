@@ -747,8 +747,6 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
     "docs/legal/v1.0/",
-    // The signed v2.2 approval record (CTO-approved entry, 27 Nov), folded with legal v2.2.
-    "docs/legal/v2.2/approval-record.html",
   ]);
   assert.deepEqual(Object.keys(HISTORY_SCOPE), ["docs/reviews/", "docs/history/"]);
   assert.deepEqual(Object.keys(HISTORY), [...Object.keys(EXEMPT), ...Object.keys(HISTORY_SCOPE)]);
@@ -762,7 +760,6 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/legal/review-pack-aca-2326.md",
     "docs/legal/v1.0/CHANGES.md",
     "docs/legal/v1.0/SHA256SUMS",
-    "docs/legal/v2.2/approval-record.html",
   ])
     assert.equal(isHistory(path), true, path);
   for (const path of [
@@ -774,7 +771,8 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/runbooks/mobile-release.md",
     "docs/legal/v2.2/terms.en.md",
     "docs/legal/v2.2/CHANGES.md",
-    "docs/legal/v2.2/approval-record.html.bak",
+    // The v2.2 approval record left the repository (CTO, 28 Nov 2026): no entry covers it.
+    "docs/legal/v2.2/approval-record.html",
   ])
     assert.equal(isHistory(path), false, path);
   // The scan skips a whole file only for dated evidence inside the exemption list (it quotes the
@@ -784,7 +782,6 @@ test("CTO ruling (FIG-88, option a): the exemption list is exactly these paths, 
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
     "docs/legal/v1.0/CHANGES.md",
-    "docs/legal/v2.2/approval-record.html",
   ]) {
     assert.equal(isAllowlisted(path), true, path);
     assert.equal(isHistory(path), true, path);
@@ -800,14 +797,13 @@ test("r2c: whole-file skips are the dated evidence in EXEMPT and the rule's own 
     "docs/legal/v1.0/CHANGES.md",
     "docs/runbooks/owner-decisions-2026-11-10.md",
     "docs/legal/review-pack-aca-2326.md",
-    "docs/legal/v2.2/approval-record.html",
     ...RULE_FILES,
   ]);
   const exempt = Object.keys(EXEMPT);
   for (const [path, reason] of Object.entries(ALLOWLIST)) {
     assert.ok(reason.length > 20, path);
     if (RULE_FILES.includes(path)) continue;
-    // A dated-evidence path: inside one of the exact paths of EXEMPT (CTO ruling, option a).
+    // A dated-evidence path: inside one of the three exact paths of the CTO ruling.
     assert.ok(
       exempt.some((p) => (p.endsWith("/") ? path.startsWith(p) : path === p)),
       `${path}: a whole-file skip outside EXEMPT`,
@@ -1021,19 +1017,17 @@ test("legal v2.2: the served texts refuse the unregistered name and the former l
   }
 });
 
-test("the approval record's history entry (CTO-approved 27 Nov) matches that one path only", () => {
-  const RECORD = "docs/legal/v2.2/approval-record.html";
-  const entries = Object.keys(ALLOWLIST).filter((k) => k.includes("approval-record"));
-  assert.deepEqual(entries, [RECORD]);
-  assert.match(
-    ALLOWLIST[RECORD],
-    /^dated evidence in EXEMPT: the signed Legal Framework v2\.2 approval record of 27 Nov 2026 \(CTO-approved entry, Idris\)/,
-  );
-  assert.equal(isAllowlisted(RECORD), true);
-  assert.equal(isHistory(RECORD), true);
-  // A second path is never covered: a copy, a sibling, another folder, the folder itself.
+test("the v2.2 approval record has no entry: it is kept in the private legal store, not the repository", () => {
+  // CTO ruling, 28 Nov 2026 (FIG-88, option b): the signed record left the repository, so no list
+  // of the rule names it, and its former path is held to the rule in full like any other.
+  for (const list of [ALLOWLIST, EXEMPT, HISTORY, PLACE_ONLY, EMIRATE_ONLY])
+    assert.deepEqual(
+      Object.keys(list).filter((k) => /approval/i.test(k)),
+      [],
+    );
   const former = `${COMPANY_NAME}, RAKEZ Services Licence No. 47034892, Al Hulaila`;
   for (const other of [
+    "docs/legal/v2.2/approval-record.html",
     "docs/legal/v2.2/approval-record-copy.html",
     "docs/legal/v2.2/approval-record.html.bak",
     "docs/legal/v2.2/approval-record.htm",

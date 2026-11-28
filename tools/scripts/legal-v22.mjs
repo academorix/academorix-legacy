@@ -20,8 +20,9 @@
  * `legal.effectiveDate`, unset until the owner names it, so the version line is built by the site,
  * not written here.
  *
- * Only `<slug>.en.md` of `SLUGS` is read: the private approval record beside them is never read,
- * generated or served (`apps/web/scripts/legal-record-private.test.mjs`).
+ * Only `<slug>.en.md` of `SLUGS` is read: the private approval record they were taken from is kept
+ * in the private legal store, not in the repository, and is never read, generated or served
+ * (`apps/web/scripts/legal-record-private.test.mjs`).
  *
  * The Markdown shape it accepts (and refuses anything else): `# Title`, `**Version 2.2**`, one
  * summary paragraph (a sentence of the text itself), `## Contents` with `- ` items (numbers escaped

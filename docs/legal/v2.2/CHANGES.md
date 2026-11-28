@@ -2,7 +2,8 @@
 
 The source is the private approval record of the Legal & Compliance Framework v2.2 (legal and technical
 team approvals confirmed by management on 27 November 2026; pending release authorization; effective
-date not set). See `README.md` in this folder: the record is private and never served.
+date not set). See `README.md` in this folder: the record is private, kept in the private legal store
+(not in the repository) and never served.
 
 The nine public texts are the record's approved wording. Each `.en.md` holds, in order: the record's
 title, `**Version 2.2**`, a summary (one sentence of the text itself, shown as the page's hero and

@@ -565,6 +565,8 @@ export async function loadCloudRunCut(
     matchId?: string | null;
     runner?: string | null;
     workerSpec?: Record<string, unknown> | null;
+    /** The attempt that wrote the clips (the Doha outputs are kept per attempt). */
+    attempts?: number;
   },
   result: Record<string, unknown>,
 ): Promise<string | null> {
@@ -580,6 +582,7 @@ export async function loadCloudRunCut(
           purpose: x.purpose,
           ownerId: x.reelId,
           fileName: x.fileName,
+          ...(job.attempts ? { attempt: job.attempts } : {}),
         },
         { authData: a },
       )

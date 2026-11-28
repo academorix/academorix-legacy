@@ -11,6 +11,7 @@ import { consentChanged, type ConsentChangedV1 } from "../../care/safety/events"
 import { coachedFixture, requireVideoOn, NOT_FOUND } from "./access";
 import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";
+import { purgeBlursOf } from "./blur";
 import { VideoEventRow, VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
@@ -151,6 +152,8 @@ export async function runRetention(now: Date = new Date()): Promise<{ purged: nu
         em.find(VideoMatchRow, { videoState: "stored", retentionUntil: { $lte: now } }),
       );
       for (const m of due) {
+        // A blurred copy never outlives its original (blur.ts).
+        await purgeBlursOf(tenantId, m.id);
         await files.purgeMatchVideo({ tenantId, ownerId: m.id });
         await inTenant(tenantId, async (em) => {
           const row = await em.findOne(VideoMatchRow, { id: m.id as never });

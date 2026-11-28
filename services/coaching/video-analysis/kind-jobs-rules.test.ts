@@ -8,6 +8,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   allowedOutputNames,
+  BLUR_KIND,
   ceilMinuteMin10,
   clipFileIds,
   FLAG_KIND,
@@ -15,6 +16,7 @@ import {
   footageMinutesFor,
   footageSecondsOf,
   isClipKind,
+  type FlaggedVideoJobKind,
   isVideoJobKind,
   outputNamesRefusal,
   VIDEO_JOB_KINDS,
@@ -42,7 +44,16 @@ describe("kinds of remote video work (ADR 0073 decision 13)", () => {
       trial_analysis: "trialDay",
       trial_clips: "trialDay",
     });
-    for (const k of VIDEO_JOB_KINDS) expect(RUNNER_FLAGS[FLAG_KIND[k]]).toMatch(/^video\./);
+    const flagged = VIDEO_JOB_KINDS.filter((k): k is FlaggedVideoJobKind => k !== BLUR_KIND);
+    for (const k of flagged) expect(RUNNER_FLAGS[FLAG_KIND[k]]).toMatch(/^video\./);
+  });
+
+  it("the Doha blur pass follows no flag: blur.ts submits it for a GPU job, on the CPU job only", () => {
+    expect(VIDEO_JOB_KINDS).toContain("blur");
+    expect(Object.keys(FLAG_KIND)).not.toContain("blur");
+    expect(Object.keys(FLAG_KIND).sort()).toEqual(
+      VIDEO_JOB_KINDS.filter((k) => k !== "blur").sort(),
+    );
   });
 
   it("knows its kinds and nothing else", () => {
@@ -90,6 +101,14 @@ describe("what a job may write", () => {
     }
   });
 
+  it("a blur pass writes its result and the blurred copy, nothing else (not even a clip its spec names)", () => {
+    expect([...allowedOutputNames("blur", cut)].sort()).toEqual(["blurred.mp4", "result.json"]);
+    expect(outputNamesRefusal("blur", cut, ["result.json", "blurred.mp4"])).toBeNull();
+    expect(outputNamesRefusal("blur", cut, ["hlc_aaaaaaaaaaaa.mp4"])).toMatch(/1 output name/);
+    expect(outputNamesRefusal("blur", null, ["raw.mp4"])).not.toBeNull();
+    expect(isClipKind("blur")).toBe(false);
+  });
+
   it("an id that is not a public id never becomes a file name, and nothing named is refused", () => {
     const odd = { cut: { reels: [{ reelId: "../../x", clips: [{ clipId: "a b" }] }] } };
     expect(clipFileIds("highlights", odd)).toEqual([]);
@@ -117,7 +136,7 @@ describe("metering per footage minute (G-5, ceil_minute_min10)", () => {
     expect(footageMinutesFor("match", "batch", 3000)).toBe(50);
     expect(footageMinutesFor("match", "fake", 3000)).toBe(0);
     // Work on footage already metered, or a skills clip (the short-video pool), is metered 0.
-    for (const k of ["highlights", "trial_clips", "skills"] as const)
+    for (const k of ["highlights", "trial_clips", "skills", "blur"] as const)
       expect(footageMinutesFor(k, "cloudrun", 3000)).toBe(0);
   });
 

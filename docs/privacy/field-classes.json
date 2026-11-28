@@ -12,9 +12,9 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 372,
-  "fields": 4333,
+  "fields": 4337,
   "classed": 585,
-  "missing": 0,
+  "missing": 4,
   "unknown": 0,
   "byClass": {
    "public": 6,
@@ -790,7 +790,12 @@
       "tenantId": "internal",
       "workerSpec": "internal"
      },
-     "missing": [],
+     "missing": [
+      "blurId",
+      "blurVersion",
+      "consentReadAt",
+      "consentSnapshot"
+     ],
      "unknown": []
     },
     "VideoMatchRow": {

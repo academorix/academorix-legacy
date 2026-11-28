@@ -12,11 +12,13 @@ import { batchRuntime, type BatchRuntime } from "./batch-config";
 import type { CloudRunClient } from "./cloudrun-client";
 import { cloudRunExecutions } from "./cloudrun-config";
 import { workerNonces } from "./cache";
+import { VideoBlurRow } from "./blur-entities";
+import { BLUR_UNAVAILABLE, gpuBlurRefusal } from "./blur-rules";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { inTenant, ingestResult } from "./pipeline";
 import { attemptSeconds, GPU_INPUT_URL_TTL_S, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
 import { kindInput } from "./kind-input";
-import { isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
+import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
 import { kindLoader } from "./kind-registry";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
 import { CLOUDRUN_GPU, isCloudRunRunner } from "./runner-choice";
@@ -51,8 +53,14 @@ import {
  *             no grants), the allowance settled, the result object removed. failed → the job fails
  *             with the worker's code and the allowance is released. A repeat of a settled job's
  *             complete answers the settled state (idempotent); a replayed call is refused.
- *   kinds     the Doha CPU job also runs a highlight cut, a skills clip and a trial day's analysis or
- *             clips (kind-jobs.ts): `start` answers the row's kind and serves that kind's one file;
+ *   blur      a GPU job ("cloudrun-gpu") reads ONLY a face-blurred copy made by a Doha CPU blur job
+ *             first (blur.ts; ADR 0073 phase B, owner ruling 28 Nov 2026). Its `start` is refused,
+ *             and the job failed `blur_unavailable`, unless its blur succeeded, is of the current
+ *             version, is of the very file the job reads and has not expired (blur-rules.ts
+ *             `gpuBlurRefusal`); it then gets one signed GET of that copy in `derived/` (files
+ *             `videoJobDerivedInputUrl`), never `videoJobInputUrls` of the original in `raw/`.
+ *   kinds     the Doha CPU job also runs a highlight cut, a skills clip, a trial day's analysis or
+ *             clips and the blur pass (kind-jobs.ts, blur.ts): `start` answers the row's kind and serves that kind's one file;
  *             `complete` hands the result to the kind's loader (kind-loaders.ts); a failure fails
  *             the kind's own records. Only a match moves a match's status or tells its coach.
  *   poll      cron every 10 minutes: past its deadline → TerminateJob, failed `timeout`, released;
@@ -175,8 +183,10 @@ async function settleJob(
       startedBy: job.startedBy ?? null,
       ...failedNow,
     });
-  // Whatever the outcome, the job's objects go now (the sweep confirms it later).
-  await files.removeVideoJobOutputs({ tenantId, jobId }).catch((e) =>
+  // Whatever the outcome, the job's objects go now (the sweep confirms it later); a succeeded blur
+  // keeps its blurred copy until the blur expires (blur.ts `sweepBlurs`).
+  const keepBlurred = job.kind === BLUR_KIND && outcome.ok;
+  await files.removeVideoJobOutputs({ tenantId, jobId, keepBlurred }).catch((e) =>
     warn("video: job outputs not removed yet", {
       job: jobId,
       error: e instanceof Error ? e.message : "unknown",
@@ -209,7 +219,12 @@ export const failBatchJob = (
  * lost). False when there is no result to load.
  */
 export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<boolean> {
-  const { result } = await files.readVideoJobResult({ tenantId, jobId: job.id });
+  // The outputs of the attempt that ran (the Doha bucket keeps them per attempt).
+  const { result } = await files.readVideoJobResult({
+    tenantId,
+    jobId: job.id,
+    attempt: job.attempts,
+  });
   if (!result) return false;
   const a = starterCaller(tenantId, job);
   const roster = (job.rosterSnapshot ?? []).map((r) => ({ ...r, name: "" }));
@@ -433,14 +448,38 @@ async function dispatchWorkerCall(
         await failBatchJob(tenantId, jobId, "input_unavailable");
         return reply(409, { error: "video not stored" });
       }
-      const input = await files.videoJobInputUrls({
-        tenantId,
-        ownerId: source.ownerId,
-        fileId: source.fileId,
-        // The GPU job reads outside Doha: its one signed URL lives 15 minutes, enough to open the
-        // stream at once (ADR 0073 addendum); the CPU job keeps the hour.
-        ...(job.runner === CLOUDRUN_GPU ? { ttlSeconds: GPU_INPUT_URL_TTL_S } : {}),
-      });
+      let input: {
+        parts: { partNumber: number; url: string; sizeBytes: number }[];
+        expiresAt: string;
+      };
+      if (job.runner === CLOUDRUN_GPU) {
+        // The GPU job reads outside Doha: only the face-blurred copy of THIS file, made in Doha by
+        // a blur that the rules vouch for; its one signed URL lives 15 minutes (ADR 0073 addendum).
+        const blur = job.blurId
+          ? await inTenant(tenantId, (em) => em.findOne(VideoBlurRow, { id: job.blurId }))
+          : null;
+        const refused = gpuBlurRefusal(blur, source.fileId, new Date(nowS * 1000));
+        if (refused || !blur?.jobId || !blur.jobAttempt) {
+          warn("video: gpu job refused without a usable blur", { job: jobId, reason: refused });
+          await failBatchJob(tenantId, jobId, BLUR_UNAVAILABLE);
+          return reply(409, { error: "blur unavailable" });
+        }
+        // The per-job log: the blur version this attempt ran on.
+        await inTenant(tenantId, (em) =>
+          em.nativeUpdate(VideoJobRow, { id: jobId }, { blurVersion: blur.blurVersion }),
+        );
+        input = await files.videoJobDerivedInputUrl({
+          tenantId,
+          jobId: blur.jobId,
+          attempt: blur.jobAttempt,
+          ttlSeconds: GPU_INPUT_URL_TTL_S,
+        });
+      } else
+        input = await files.videoJobInputUrls({
+          tenantId,
+          ownerId: source.ownerId,
+          fileId: source.fileId,
+        });
       return reply(200, {
         // This attempt's key: in this HTTPS answer only, never stored, logged or in Batch.
         key: deriveAttemptKey(secret, tenantId, jobId, attempt),
@@ -462,6 +501,9 @@ async function dispatchWorkerCall(
         jobId,
         names,
         clips: isClipKind(job.kind),
+        blur: job.kind === BLUR_KIND,
+        // This attempt's own outputs (the Doha bucket keeps them per attempt).
+        attempt: job.attempts,
       });
       return reply(200, out as unknown as Record<string, unknown>);
     }
@@ -577,7 +619,9 @@ export async function sweepJobOutputs(tenantId: string, now = new Date()): Promi
   );
   let cleared = 0;
   for (const j of due) {
-    await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
+    // A succeeded blur keeps its copy until it expires (blur.ts `sweepBlurs` removes it then).
+    const keepBlurred = j.kind === BLUR_KIND && j.status === "succeeded";
+    await files.removeVideoJobOutputs({ tenantId, jobId: j.id, keepBlurred });
     await inTenant(tenantId, (em) =>
       em.nativeUpdate(VideoJobRow, { id: j.id as never }, { outputsClearedAt: now }),
     );

@@ -48,6 +48,9 @@ import {
   videoAllowanceRegistered,
 } from "./allowance";
 import { deadlineFor, isRemoteRunner, REMOTE_RUNNERS, workerSpecOf } from "./batch-plan";
+import { blurForGpuJob } from "./blur-hold";
+import { blurReady } from "./blur-rules";
+import { CLOUDRUN_GPU } from "./runner-choice";
 import { footageMinutesFor, footageSecondsOf } from "./kind-jobs-rules";
 import type { VideoJobRunner, VideoJobSpec } from "./runner";
 import { resultProcessedIn, type ProcessedIn } from "./processing-place";
@@ -363,6 +366,17 @@ export async function startWorkflow(
   const match = await inTenant(a.tenantID, (em) =>
     em.findOneOrFail(VideoMatchRow, { id: matchId as never }),
   );
+  // A GPU job reads only a face-blurred copy made in Doha first (blur.ts, ADR 0073 phase B): find
+  // or start the blur before anything is reserved; the job is held until the copy is ready.
+  let blur: Awaited<ReturnType<typeof blurForGpuJob>> | null = null;
+  if (runner.name === CLOUDRUN_GPU) {
+    if (!match.fileId) throw APIError.failedPrecondition("Upload the video first");
+    blur = await blurForGpuJob(
+      a,
+      { ownerId: match.id, fileId: match.fileId },
+      match.durationS ?? null,
+    );
+  }
   const jobId = newPublicId("videoJob");
   // The fake runner is never metered (allowance.ts `allowanceFor`); every other runner reserves.
   const allowance = allowanceFor(runner.name);
@@ -402,6 +416,8 @@ export async function startWorkflow(
       workerSpec: null,
       rosterSnapshot: null,
       outputsClearedAt: null,
+      blurId: blur ? blur.id : null,
+      blurVersion: blur ? blur.blurVersion : null,
     });
     m.status = "processing";
     await em.flush();
@@ -432,6 +448,17 @@ export async function startWorkflow(
         { authData: a },
       );
       spec.videoPath = staged.path;
+    }
+    if (blur && !blurReady(blur)) {
+      // Held on its blur: the spec and roster are stored now; blur.ts runs the execution once the
+      // blurred copy is ready (or fails the job when the blur fails).
+      await recordHeld(
+        a.tenantID,
+        job.id,
+        spec,
+        fixture.roster.map((r) => ({ athleteId: r.athleteId, jersey: r.jersey })),
+      );
+      return job.id;
     }
     // A runner that answers later in-process (the local worker) settles or releases here; the
     // remote runners' results come through batch-runner.ts, which does the same.
@@ -665,6 +692,24 @@ export async function ingestResult(
     fixtureId,
     outcome: "ready",
     startedBy: job.startedBy ?? null,
+  });
+}
+
+/**
+ * Record a GPU job held on its blur (spec and roster snapshot only): no execution and no deadline
+ * yet; blur.ts `settleHeldGpuJobs` sets both when it runs the job.
+ */
+export async function recordHeld(
+  tenantId: string,
+  jobId: string,
+  spec: VideoJobSpec,
+  roster: RosterSnapshot,
+): Promise<void> {
+  await inTenant(tenantId, async (em) => {
+    const j = await em.findOneOrFail(VideoJobRow, { id: jobId as never });
+    j.workerSpec = workerSpecOf(spec);
+    j.rosterSnapshot = roster;
+    await em.flush();
   });
 }
 

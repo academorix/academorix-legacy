@@ -25,6 +25,7 @@ import { authAs } from "../../lib/synthetic-auth";
 import { runnerChoice, NOT_FOUND } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { workerSpecOf } from "./batch-plan";
+import { purgeBlursOf } from "./blur";
 import { VideoJobRow } from "./entities";
 import { clipRunnerFor } from "./highlight-runner";
 import { submitCloudRunKindJob } from "./kind-jobs";
@@ -1152,7 +1153,13 @@ export async function loadCloudRunTrialAnalysis(
  */
 export async function loadCloudRunTrialClips(
   a: Caller,
-  job: { id: string; runner?: string | null; workerSpec?: Record<string, unknown> | null },
+  job: {
+    id: string;
+    runner?: string | null;
+    workerSpec?: Record<string, unknown> | null;
+    /** The attempt that wrote the clips (the Doha outputs are kept per attempt). */
+    attempts?: number;
+  },
   result: Record<string, unknown>,
 ): Promise<string | null> {
   const parsed = HighlightJobSpecV1.safeParse(job.workerSpec?.cut);
@@ -1168,6 +1175,7 @@ export async function loadCloudRunTrialClips(
           purpose: PURPOSE,
           ownerId: x.assessmentId,
           fileName: x.fileName,
+          ...(job.attempts ? { attempt: job.attempts } : {}),
         },
         { authData: a },
       )
@@ -1347,6 +1355,8 @@ export async function purgeTrialist(
 export async function deleteSession(a: Caller, sessionId: string): Promise<{ ok: boolean }> {
   const { s } = await reviewedSession(a, sessionId);
   await removeAssessments(a.tenantID, { sessionId: s.id }, a);
+  // A blurred copy never outlives its original (blur.ts).
+  await purgeBlursOf(a.tenantID, s.id);
   await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: s.id });
   await inTenant(a.tenantID, (em) => em.nativeDelete(TrialVideoSessionRow, { id: s.id as never }));
   await recordAudit(a, a.tenantID, {
@@ -1422,6 +1432,7 @@ export async function runTrialRetention(
       }
       for (const s of all) {
         if (s.videoState === "stored" && s.retentionUntil && s.retentionUntil <= now) {
+          await purgeBlursOf(tenantId, s.id);
           await files.purgeMatchVideo({ tenantId, ownerId: s.id });
           await inTenant(tenantId, async (em) => {
             await em.nativeUpdate(
@@ -1442,6 +1453,7 @@ export async function runTrialRetention(
           s.createdAt.getTime() <= now.getTime() - EMPTY_SESSION_MS
         ) {
           await removeAssessments(tenantId, { sessionId: s.id }, system);
+          await purgeBlursOf(tenantId, s.id);
           await files.purgeMatchVideo({ tenantId, ownerId: s.id });
           await inTenant(tenantId, (em) =>
             em.nativeDelete(TrialVideoSessionRow, { id: s.id as never }),

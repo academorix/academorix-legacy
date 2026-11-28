@@ -31,6 +31,7 @@ import { allowanceFor } from "./allowance";
 import { recordAudit } from "./audit-publish";
 import { REMOTE_RUNNERS } from "./batch-plan";
 import { cancelOpenBatchJobs, purgeMatchJobOutputs } from "./batch-runner";
+import { purgeBlursOf } from "./blur";
 import { idempotencyStore } from "./cache";
 import { signedUploadStart } from "./upload-parts";
 import {
@@ -649,6 +650,8 @@ export const deleteVideoMatch = api(
         await cancelOpenBatchJobs(a.tenantID, m.id);
         // Job outputs have no files row and the job rows go with the match: remove them first.
         await purgeMatchJobOutputs(a.tenantID, m.id);
+        // Its face-blurred copies go with it too (blur.ts).
+        await purgeBlursOf(a.tenantID, m.id);
         await files.purgeMatchVideo({ tenantId: a.tenantID, ownerId: m.id });
         await removeMatchHighlights(a, m.id);
         await withTenant(await getOrm(), a, async (em) => {

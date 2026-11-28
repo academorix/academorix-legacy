@@ -256,6 +256,15 @@
   }
 }
 
+/* Required and optional (ui.md 5g.6, "Required and optional"): a required field passes `isRequired`, so it
+   keeps `aria-required`, and its label carries no mark. HeroUI draws a red asterisk after the label of every
+   required field (label.css, in its components layer, with a selector this layer cannot outweigh); this rule
+   is outside the layers so it wins. An optional field says "(optional)" after its label instead. */
+.label--required::after,
+[data-required="true"] > .label::after {
+  content: none;
+}
+
 /* Forced colours (Windows contrast themes): the browser drops box-shadow, and every edge above is a
    shadow. Draw each as a real outline in the system's button colour; the chosen state takes the
    system highlight so it is not colour alone (it also keeps its weight). */

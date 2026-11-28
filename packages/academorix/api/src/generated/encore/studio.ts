@@ -42,6 +42,10 @@ export namespace studio {
         frames: JsonObject[]
         swim: JsonObject | null
         sequence: JsonObject | null
+        /**
+         * Steps' cues as captions on playback and in Present (absent = on).
+         */
+        showCues?: boolean
     }
 
     /**
@@ -257,6 +261,10 @@ export namespace studio {
         durationMin: number
         intensity: number
         notes: string | null
+        /**
+         * The plan groups this block is for (row 26); absent or empty = the whole squad.
+         */
+        groupIds?: string[]
     }
 
     export interface PlanFromUnitRequest {
@@ -270,6 +278,20 @@ export namespace studio {
          * Defaults to "<curriculum> · <unit>".
          */
         title?: string
+    }
+
+    /**
+     * A squad group of a session plan (row 26): ids only — names are read per request.
+     */
+    export interface PlanGroupWire {
+        id: string
+        name: string
+        /**
+         * A staff id of the team's coaches, or null.
+         */
+        coachStaffId: string | null
+
+        athleteIds: string[]
     }
 
     export interface ProposeRequest {
@@ -395,6 +417,12 @@ export namespace studio {
         teamId: string | null
         objectives: string
         blocks: PlanBlockWire[]
+        /**
+         * Squad groups and their coaches (row 26). Left out on an update, the plan keeps the groups it
+         * has (an editor that doesn't show groups never drops them) unless it moves to another team.
+         */
+        groups?: PlanGroupWire[]
+
         version?: number
     }
 
@@ -510,6 +538,10 @@ export namespace studio {
             x: number
             y: number
         }[]
+        /**
+         * Why this change helps, in a few words (≤ 120 characters), shown beside it.
+         */
+        reason?: string
     }
 
     export interface StudioAiProposalWire {
@@ -540,6 +572,16 @@ export namespace studio {
 
         aiGenerated: boolean
         model: string
+        /**
+         * The credits line (ADR 0038 §11), only while `ai.credits.tokenPriced` is on (null / false
+         * otherwise): this proposal's credits, what the coach has left this month, what that is "of",
+         * and whether they are at 80% of their own cap. From the ledger, never the model.
+         */
+        credits: number | null
+
+        remaining: number | null
+        allowance: number | null
+        nearCap: boolean
     }
 
     export interface StudioBoardSummaryWire {
@@ -554,6 +596,72 @@ export namespace studio {
         sharedWithAthletes: boolean
         drillId: string | null
         updatedAt: string
+    }
+
+    export interface StudioBoardVersionViewWire {
+        boardId: string
+        content: BoardContentWire
+        id: string
+        /**
+         * The board's version this was.
+         */
+        version: number
+
+        title: string
+        /**
+         * save | live | restore
+         */
+        source: string
+
+        /**
+         * Empty for the version kept from before history existed.
+         */
+        savedByName: string
+
+        savedAt: string
+        /**
+         * This is the board as it is now.
+         */
+        current: boolean
+
+        /**
+         * Tokens and steps, for the list's one-line summary.
+         */
+        tokens: number
+
+        frames: number
+    }
+
+    export interface StudioBoardVersionWire {
+        id: string
+        /**
+         * The board's version this was.
+         */
+        version: number
+
+        title: string
+        /**
+         * save | live | restore
+         */
+        source: string
+
+        /**
+         * Empty for the version kept from before history existed.
+         */
+        savedByName: string
+
+        savedAt: string
+        /**
+         * This is the board as it is now.
+         */
+        current: boolean
+
+        /**
+         * Tokens and steps, for the list's one-line summary.
+         */
+        tokens: number
+
+        frames: number
     }
 
     export interface StudioBoardViewWire {
@@ -680,6 +788,56 @@ export namespace studio {
         notes: string | null
     }
 
+    export interface StudioPlanCoachWire {
+        staffId: string
+        /**
+         * Their login, when they have one (only they can be sent the plan).
+         */
+        userId: string | null
+
+        name: string
+        /**
+         * "Head coach", "Assistant coach" … as the academy titles them.
+         */
+        title: string
+
+        /**
+         * head_coach | coach | assistant
+         */
+        role: string
+
+        /**
+         * The caller.
+         */
+        you: boolean
+    }
+
+    export interface StudioPlanGroupViewWire {
+        id: string
+        name: string
+        coach: {
+            staffId: string
+            name: string
+        } | null
+        /**
+         * The roster's short names ("Adam H."); a player who left the team is left out.
+         */
+        players: {
+            athleteId: string
+            label: string
+        }[]
+    }
+
+    export interface StudioPlanStaffWire {
+        planId: string
+        coaches: StudioPlanCoachWire[]
+        groups: StudioPlanGroupViewWire[]
+        /**
+         * The plan has a team and the caller can edit it: "Send to assistant coaches" shows.
+         */
+        canSend: boolean
+    }
+
     export interface StudioPlanSummaryWire {
         id: string
         title: string
@@ -709,6 +867,11 @@ export namespace studio {
         ownerUserId: string
         objectives: string
         blocks: PlanBlockWire[]
+        /**
+         * Squad groups and their coaches (row 26); [] when the plan has none.
+         */
+        groups: PlanGroupWire[]
+
         version: number
         updatedAt: string
         archivedAt: string | null
@@ -755,6 +918,136 @@ export namespace studio {
         createdBy: string
         createdAt: string
         canEdit: boolean
+    }
+
+    export interface StudioSeasonBreakWire {
+        id: string
+        /**
+         * public_holiday, term_break … (Schedule's words).
+         */
+        kind: string
+
+        name: string
+        startsOn: string
+        endsOn: string
+        closed: boolean
+    }
+
+    export interface StudioSeasonDayWire {
+        date: string
+        weekday: number
+        sessions: StudioSeasonSessionWire[]
+        plans: StudioSeasonPlanRefWire[]
+    }
+
+    export interface StudioSeasonPhaseWire {
+        id: string
+        name: string
+        firstWeek: string
+        lastWeek: string
+    }
+
+    export interface StudioSeasonPlanRefWire {
+        id: string
+        title: string
+        startsAt: string
+        minutes: number
+        load: number
+        weekday: number
+    }
+
+    export interface StudioSeasonRefWire {
+        /**
+         * Schedule's season id, or `dates:<startsOn>`.
+         */
+        key: string
+
+        id: string | null
+        name: string
+        startsOn: string
+        endsOn: string
+    }
+
+    export interface StudioSeasonSessionWire {
+        id: string
+        title: string
+        /**
+         * Schedule's kind (training, match …).
+         */
+        kind: string
+
+        startsAt: string
+        endsAt: string
+        /**
+         * 0 = Monday … 6 = Sunday, academy-local.
+         */
+        weekday: number
+    }
+
+    export interface StudioSeasonWeekViewWire {
+        team: TeamRefWire
+        season: StudioSeasonRefWire
+        week: string
+        index: number
+        phase: StudioSeasonPhaseWire | null
+        theme: string
+        note: string
+        /**
+         * Monday to Sunday.
+         */
+        days: StudioSeasonDayWire[]
+
+        breaks: StudioSeasonBreakWire[]
+        minutes: number
+        load: number
+        previousWeek: string | null
+        nextWeek: string | null
+        version: number
+        canEdit: boolean
+    }
+
+    export interface StudioSeasonWeekWire {
+        /**
+         * Monday, YYYY-MM-DD.
+         */
+        week: string
+
+        index: number
+        phaseId: string | null
+        theme: string
+        note: string
+        sessions: StudioSeasonSessionWire[]
+        plans: StudioSeasonPlanRefWire[]
+        breaks: StudioSeasonBreakWire[]
+        minutes: number
+        load: number
+    }
+
+    export interface StudioSeasonWire {
+        team: TeamRefWire
+        /**
+         * Null when the academy's calendar has no season dates: the grid is not open yet.
+         */
+        season: StudioSeasonRefWire | null
+
+        timeZone: string
+        phases: StudioSeasonPhaseWire[]
+        weeks: StudioSeasonWeekWire[]
+        /**
+         * 0 before the first save.
+         */
+        version: number
+
+        updatedAt: string | null
+        canEdit: boolean
+        /**
+         * The team's plan for the season before this one ("Start from last season"), if any.
+         */
+        lastSeason: {
+            key: string
+            name: string
+            startsOn: string
+        } | null
     }
 
     export interface StudioSessionRefWire {
@@ -841,13 +1134,21 @@ export namespace studio {
             this.planFromCurriculumUnit = this.planFromCurriculumUnit.bind(this)
             this.proposeStudioBoardChanges = this.proposeStudioBoardChanges.bind(this)
             this.recordStudioBoardBatches = this.recordStudioBoardBatches.bind(this)
+            this.removeStudioSeasonPhase = this.removeStudioSeasonPhase.bind(this)
+            this.restoreStudioBoardVersion = this.restoreStudioBoardVersion.bind(this)
             this.saveStudioBoard = this.saveStudioBoard.bind(this)
             this.saveStudioCurriculum = this.saveStudioCurriculum.bind(this)
             this.saveStudioDrill = this.saveStudioDrill.bind(this)
             this.saveStudioLineup = this.saveStudioLineup.bind(this)
             this.saveStudioPlan = this.saveStudioPlan.bind(this)
+            this.saveStudioSeasonPhase = this.saveStudioSeasonPhase.bind(this)
+            this.saveStudioSeasonWeek = this.saveStudioSeasonWeek.bind(this)
+            this.sendStudioPlanToCoaches = this.sendStudioPlanToCoaches.bind(this)
             this.sessionStudio = this.sessionStudio.bind(this)
+            this.startStudioSeason = this.startStudioSeason.bind(this)
             this.studioBoard = this.studioBoard.bind(this)
+            this.studioBoardVersion = this.studioBoardVersion.bind(this)
+            this.studioBoardVersions = this.studioBoardVersions.bind(this)
             this.studioBoards = this.studioBoards.bind(this)
             this.studioCurricula = this.studioCurricula.bind(this)
             this.studioCurriculum = this.studioCurriculum.bind(this)
@@ -856,8 +1157,11 @@ export namespace studio {
             this.studioLineup = this.studioLineup.bind(this)
             this.studioLineups = this.studioLineups.bind(this)
             this.studioPlan = this.studioPlan.bind(this)
+            this.studioPlanStaff = this.studioPlanStaff.bind(this)
             this.studioPlans = this.studioPlans.bind(this)
             this.studioProps = this.studioProps.bind(this)
+            this.studioSeason = this.studioSeason.bind(this)
+            this.studioSeasonWeek = this.studioSeasonWeek.bind(this)
             this.studioSquad = this.studioSquad.bind(this)
             this.studioTeams = this.studioTeams.bind(this)
             this.tagMapEvent = this.tagMapEvent.bind(this)
@@ -1143,6 +1447,53 @@ export namespace studio {
         }
 
         /**
+         * Remove a phase: its weeks go back to no phase, their themes and notes stay.
+         */
+        public async removeStudioSeasonPhase(teamId: string, phaseId: string, params: {
+    idempotencyKey: string
+    version: number
+}): Promise<StudioSeasonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/teams/${encodeURIComponent(teamId)}/season/phases/${encodeURIComponent(phaseId)}/remove`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioSeasonWire
+        }
+
+        /**
+         * Make an earlier version current again: its content (and title) become a new version of the
+         * board. The board's editors only; `version` is the board's current version (a stale one is
+         * `aborted`). Athletes who left the team since are taken off their tokens' athlete link, so a
+         * restore never puts a child back on a board their team no longer has.
+         */
+        public async restoreStudioBoardVersion(id: string, versionId: string, params: {
+    idempotencyKey: string
+    version: number
+}): Promise<StudioBoardViewWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/boards/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}/restore`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioBoardViewWire
+        }
+
+        /**
          * Create (no id) or update (id + version; `aborted` when someone saved first).
          */
         public async saveStudioBoard(params: SaveBoardRequest): Promise<StudioBoardViewWire> {
@@ -1275,6 +1626,7 @@ export namespace studio {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 blocks:     params.blocks,
+                groups:     params.groups,
                 id:         params.id,
                 objectives: params.objectives,
                 sportKey:   params.sportKey,
@@ -1289,6 +1641,103 @@ export namespace studio {
         }
 
         /**
+         * Add (no `phaseId`) or change a phase: a name over a run of weeks no other phase holds.
+         */
+        public async saveStudioSeasonPhase(teamId: string, params: {
+    idempotencyKey: string
+    phaseId?: string | null
+    name: string
+    firstWeek: string
+    lastWeek: string
+    version: number
+}): Promise<StudioSeasonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                firstWeek: params.firstWeek,
+                lastWeek:  params.lastWeek,
+                name:      params.name,
+                phaseId:   params.phaseId,
+                version:   params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/teams/${encodeURIComponent(teamId)}/season/phases`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioSeasonWire
+        }
+
+        /**
+         * Save one week's theme and note (both empty clears it); `copyTo` copies them to other weeks.
+         */
+        public async saveStudioSeasonWeek(teamId: string, week: string, params: {
+    idempotencyKey: string
+    theme: string
+    note: string
+    /**
+     * "Copy week to": other weeks of this season that get the same theme and note.
+     */
+    copyTo?: string[]
+
+    version: number
+}): Promise<StudioSeasonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                copyTo:  params.copyTo,
+                note:    params.note,
+                theme:   params.theme,
+                version: params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/teams/${encodeURIComponent(teamId)}/season/weeks/${encodeURIComponent(week)}`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioSeasonWire
+        }
+
+        /**
+         * Send the plan to the team's other coaches through Messages: one conversation (a direct one for
+         * a single coach, a group for more) started as the caller. `staffIds` picks some of them; left
+         * out, every other coach of the team with a login gets it. The plan's editors only.
+         */
+        public async sendStudioPlanToCoaches(id: string, params: {
+    idempotencyKey: string
+    staffIds?: string[]
+    /**
+     * A line for the coaches ("Bring the bibs"); ≤ 500 characters.
+     */
+    note?: string
+}): Promise<{
+    threadId: string
+    sentTo: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:     params.note,
+                staffIds: params.staffIds,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/plans/${encodeURIComponent(id)}/send-to-coaches`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    threadId: string
+    sentTo: number
+}
+        }
+
+        /**
          * What a session has attached from Studio, and what could be.
          */
         public async sessionStudio(eventId: string): Promise<SessionStudioWire> {
@@ -1298,12 +1747,70 @@ export namespace studio {
         }
 
         /**
+         * Start the season plan from a published curriculum (one unit title a week) or from the team's
+         * plan for last season (the same weeks again). A plan that already has phases or themes is only
+         * replaced when `replace` is set (the editor confirms first).
+         */
+        public async startStudioSeason(teamId: string, params: {
+    idempotencyKey: string
+    /**
+     * curriculum | last_season
+     */
+    from: string
+
+    curriculumId?: string | null
+    replace?: boolean
+    version: number
+}): Promise<StudioSeasonWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                curriculumId: params.curriculumId,
+                from:         params.from,
+                replace:      params.replace,
+                version:      params.version,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/studio/teams/${encodeURIComponent(teamId)}/season/start`, JSON.stringify(body), {headers})
+            return await resp.json() as StudioSeasonWire
+        }
+
+        /**
          * One board.
          */
         public async studioBoard(id: string): Promise<StudioBoardViewWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/studio/boards/${encodeURIComponent(id)}`)
             return await resp.json() as StudioBoardViewWire
+        }
+
+        /**
+         * GET one version with its content (the read-only preview). Its readers.
+         */
+        public async studioBoardVersion(id: string, versionId: string): Promise<StudioBoardVersionViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/boards/${encodeURIComponent(id)}/versions/${encodeURIComponent(versionId)}`)
+            return await resp.json() as StudioBoardVersionViewWire
+        }
+
+        /**
+         * GET a board's versions, newest first (no content: open one to see it). Its readers.
+         */
+        public async studioBoardVersions(id: string): Promise<{
+    versions: StudioBoardVersionWire[]
+    canRestore: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/boards/${encodeURIComponent(id)}/versions`)
+            return await resp.json() as {
+    versions: StudioBoardVersionWire[]
+    canRestore: boolean
+}
         }
 
         /**
@@ -1440,6 +1947,15 @@ export namespace studio {
         }
 
         /**
+         * GET a plan's coaches and squad groups (names read per request). The plan's readers.
+         */
+        public async studioPlanStaff(id: string): Promise<StudioPlanStaffWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/plans/${encodeURIComponent(id)}/staff`)
+            return await resp.json() as StudioPlanStaffWire
+        }
+
+        /**
          * Session plans the caller can read (optionally one team's).
          */
         public async studioPlans(params: {
@@ -1470,6 +1986,24 @@ export namespace studio {
             return await resp.json() as {
     props: StudioPropWire[]
 }
+        }
+
+        /**
+         * GET a team's season grid: weeks, phases, themes, sessions and the plans attached to them.
+         */
+        public async studioSeason(teamId: string): Promise<StudioSeasonWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/teams/${encodeURIComponent(teamId)}/season`)
+            return await resp.json() as StudioSeasonWire
+        }
+
+        /**
+         * GET one week of a team's season, day by day (StudioSeason's week view).
+         */
+        public async studioSeasonWeek(teamId: string, week: string): Promise<StudioSeasonWeekViewWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/studio/teams/${encodeURIComponent(teamId)}/season/weeks/${encodeURIComponent(week)}`)
+            return await resp.json() as StudioSeasonWeekViewWire
         }
 
         /**

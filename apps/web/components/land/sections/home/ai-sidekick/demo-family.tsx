@@ -4,12 +4,15 @@
  * The Family demo of the Academorix AI sidekick section (ACA-2386; the prototype's "family" view). A
  * guardian's phone: the sidekick is asked what her child is doing this week, reads his schedule, his
  * goals and the invoices, answers, shows the week and asks for a yes before it adds the sessions to
- * her calendar. An EN / العربية switch inside the phone (independent of the page's language) asks
- * again in the other language: the whole answer re-types right to left (`dir="rtl"` on the screen),
- * with the same Latin digits and money through `formatMoney` (ui.md 5g.9).
+ * her calendar. The phone answers in two languages: the page's, and Arabic (English on a
+ * right-to-left page). A switch inside the phone asks again in the other one: the whole answer
+ * re-types in that language's direction (`dir` from `LOCALE_META` on the screen), with the same Latin
+ * digits and money through `formatMoney` (ui.md 5g.9). Each phone's words come read on the server
+ * (`./copy.ts`): its copy and the fixture's names, titles and dates in that language.
  *
- * The shell's own round plays the answer in English, holds it, then re-types it in Arabic (the
- * prototype's auto play), unless the person picked a language: then each round plays that one.
+ * The shell's own round plays the answer in the page's language, holds it, then re-types it in the
+ * second one (the prototype's auto play), unless the person picked a language: then each round plays
+ * that one.
  *
  * Motion (ui.md 5g.11, ACA-2385): the shell decides `playing` from the one in-view rule. The script
  * is a list of frames; it advances through ONE timer made inside an effect keyed on `playing` and the
@@ -31,133 +34,63 @@ import {
 
 import { AiMark } from "@/components/land/brand/ai-mark";
 import { PhoneFrame } from "@/components/land/kit/frames";
-import { intlTag } from "@/lib/i18n/locale";
-import {
-  AI_SIDEKICK_FAMILY,
-  type AiSidekickFamilyCopy,
-  type FamilyWeekVars,
-} from "@/lib/marketing/content/ai-sidekick-family";
-import { AI_SIDEKICK_FAMILY_AR } from "@/lib/marketing/content/ar/ai-sidekick-family";
+import { intlTag, LOCALE_META } from "@/lib/i18n/locale";
 
-import {
-  FAMILY_FIXTURE,
-  FAMILY_LANGS,
-  type FamilyFixture,
-  type FamilyLang,
-  type FamilySessionStatus,
-} from "./fixtures-family";
-import type { DemoProps } from "./types";
+import { FAMILY_FIXTURE, type FamilyFixture, type FamilySessionStatus } from "./fixtures-family";
+import type { DemoProps, FamilyPhone } from "./types";
+import { counting, fill, wordIn } from "./words";
 
-const COPY: Record<FamilyLang, AiSidekickFamilyCopy> = {
-  en: AI_SIDEKICK_FAMILY,
-  ar: AI_SIDEKICK_FAMILY_AR,
-};
-
-/** The switch's own words: each language names itself. */
-const LANG_NAME: Record<FamilyLang, { short: string; label: string }> = {
-  en: { short: "EN", label: "English" },
-  ar: { short: "العربية", label: "العربية" },
-};
+/** Which of the two phones' languages: 0 the page's, 1 the second one. */
+type FamilyLang = 0 | 1;
+const FAMILY_LANGS: readonly FamilyLang[] = [0, 1];
 
 /* ------------------------------------------------------------------ words and numbers */
 
-/**
- * Dates read "Mon 23 Nov" in English (day before month, ui.md 5g.9) and "الاثنين 23 نوفمبر" in Arabic,
- * with Latin digits. They are spelled from fixed names, not `Intl.DateTimeFormat`: the server's and
- * the browser's engines punctuate the same date differently ("Mon, 23 Nov" against "Mon 23 Nov"),
- * which broke hydration; this gives one text everywhere. Arabic has one width for both.
- */
-const AR_DAYS = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"] as const;
-const AR_MONTHS = [
-  "يناير",
-  "فبراير",
-  "مارس",
-  "أبريل",
-  "مايو",
-  "يونيو",
-  "يوليو",
-  "أغسطس",
-  "سبتمبر",
-  "أكتوبر",
-  "نوفمبر",
-  "ديسمبر",
-] as const;
-const DAY_NAMES: Record<FamilyLang, { short: readonly string[]; long: readonly string[] }> = {
-  en: {
-    short: ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"],
-    long: ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
-  },
-  ar: { short: AR_DAYS, long: AR_DAYS },
-};
-const MONTH_NAMES: Record<FamilyLang, { short: readonly string[]; long: readonly string[] }> = {
-  en: {
-    short: ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"],
-    long: [
-      "January",
-      "February",
-      "March",
-      "April",
-      "May",
-      "June",
-      "July",
-      "August",
-      "September",
-      "October",
-      "November",
-      "December",
-    ],
-  },
-  ar: { short: AR_MONTHS, long: AR_MONTHS },
-};
+/** Everything the answer says about the week, in one phone's language. */
+type WeekVars = Record<
+  | "child"
+  | "guardian"
+  | "sessions"
+  | "goals"
+  | "goalDay"
+  | "goal"
+  | "fees"
+  | "amount"
+  | "dueLong"
+  | "dueShort"
+  | "slots",
+  string
+>;
 
-type DateParts = { weekday: "short" | "long"; day?: true; month?: "short" | "long" };
-
-/** An ISO date ("2026-11-23") as its weekday, then the day and month when asked for. */
-function dateText(iso: string, lang: FamilyLang, parts: DateParts): string {
-  const [y, m, d] = iso.split("-").map(Number);
-  const date = new Date(Date.UTC(y ?? 1970, (m ?? 1) - 1, d ?? 1));
-  const words = [DAY_NAMES[lang][parts.weekday][date.getUTCDay()]];
-  if (parts.day) words.push(String(date.getUTCDate()));
-  if (parts.month) words.push(MONTH_NAMES[lang][parts.month][date.getUTCMonth()]);
-  return words.join(" ");
+/** "A and B" in the phone's language (`and` is its "{a} and {b}"). */
+function listText(items: readonly string[], and: string): string {
+  const [first = "", ...rest] = items;
+  return rest.reduce((head, item) => fill(and, { a: head, b: item }), first);
 }
 
-/** "A and B" / "A وB", spelled the same way on the server and in the browser. */
-function listText(items: readonly string[], lang: FamilyLang): string {
-  if (items.length < 2) return items.join("");
-  const head = items.slice(0, -1).join(lang === "ar" ? "، " : ", ");
-  const last = items[items.length - 1];
-  return lang === "ar" ? `${head} و${last}` : `${head} and ${last}`;
-}
-
-/** Everything the answer says about the week, formatted for the answer's language. */
-function weekVars(f: FamilyFixture, lang: FamilyLang): FamilyWeekVars {
+/** The week's facts in `phone`'s language: its words for the fixture, its counts, money, dates. */
+function weekVars(f: FamilyFixture, phone: FamilyPhone): WeekVars {
+  const word = wordIn(phone.words);
+  const { count } = counting(phone.locale);
   const ahead = f.sessions.filter((s) => s.status !== "attended");
-  const slot = (s: (typeof ahead)[number]) =>
-    `${dateText(s.date, lang, { weekday: lang === "ar" ? "long" : "short" })} ${s.time}`;
   return {
-    child: f.child[lang],
-    guardian: f.guardian[lang],
-    sessions: f.sessions.length,
-    goals: f.goalsReached,
-    goalDay: dateText(f.goal.reachedOn, lang, { weekday: "long" }),
-    goal: f.goal.title[lang],
-    fees: f.invoice.label[lang],
+    child: word(f.child),
+    guardian: word(f.guardian),
+    sessions: count(phone.copy.sessions, f.sessions.length),
+    goals: count(phone.copy.goals, f.goalsReached),
+    goalDay: word(f.goal.reachedOn),
+    goal: word(f.goal.title),
+    fees: word(f.invoice.label),
     amount: formatMoney(
       { amountMinor: f.invoice.amountMinor, currency: f.invoice.currency },
-      intlTag(lang),
+      intlTag(phone.locale),
     ),
-    dueLong: dateText(f.invoice.due, lang, {
-      weekday: "long",
-      day: true,
-      month: lang === "ar" ? "long" : "short",
-    }),
-    dueShort: dateText(f.invoice.due, lang, {
-      weekday: lang === "ar" ? "long" : "short",
-      day: true,
-      month: lang === "ar" ? "long" : "short",
-    }),
-    slots: listText(ahead.map(slot), lang),
+    dueLong: word(f.invoice.dueLong),
+    dueShort: word(f.invoice.dueShort),
+    slots: listText(
+      ahead.map((s) => fill(phone.copy.slot, { day: word(s.weekday), time: s.time })),
+      phone.copy.and,
+    ),
   };
 }
 
@@ -217,13 +150,13 @@ const blank = (lang: FamilyLang): Frame => ({
   leaving: false,
 });
 
-/** The hold on the English answer before the Arabic re-types it (the prototype's 2.6 s). */
+/** The hold on the first answer before the second language re-types it (the prototype's 2.6 s). */
 const HOLD_MS = 2600;
 
 /**
  * The frames of a run, with the prototype's timing: the question types (30 ms a character), is sent,
  * three steps run (640 ms each), the answer streams (44 ms a word), the week and then the card
- * arrive. `langs` is the play order: one language, or English then Arabic.
+ * arrive. `langs` is the play order: one language, or the page's then the second one.
  */
 function buildScript(langs: readonly FamilyLang[], sizes: Sizes): Script {
   let f: Frame = blank(langs[0]!);
@@ -326,41 +259,44 @@ export function FamilyDemo({
   reduced,
   round,
   skip,
-  locale,
+  copy: all,
   onDone,
   markChange,
 }: DemoProps) {
-  const page = locale === "ar" ? COPY.ar.page : COPY.en.page;
-  const pageLang: FamilyLang = locale === "ar" ? "ar" : "en";
+  const page = all.family.page;
+  const phones = all.family.phones;
   const vars = useMemo(
-    () => ({ en: weekVars(FAMILY_FIXTURE, "en"), ar: weekVars(FAMILY_FIXTURE, "ar") }),
-    [],
+    (): Record<FamilyLang, WeekVars> => ({
+      0: weekVars(FAMILY_FIXTURE, phones[0]),
+      1: weekVars(FAMILY_FIXTURE, phones[1]),
+    }),
+    [phones],
   );
   const questions = useMemo(
-    () => ({
-      en: Array.from(COPY.en.phone.chip(vars.en)),
-      ar: Array.from(COPY.ar.phone.chip(vars.ar)),
+    (): Record<FamilyLang, string[]> => ({
+      0: Array.from(fill(phones[0].copy.chip, vars[0])),
+      1: Array.from(fill(phones[1].copy.chip, vars[1])),
     }),
-    [vars],
+    [phones, vars],
   );
   const answers = useMemo(
-    () => ({
-      en: COPY.en.phone.say(vars.en).split(" "),
-      ar: COPY.ar.phone.say(vars.ar).split(" "),
+    (): Record<FamilyLang, string[]> => ({
+      0: fill(phones[0].copy.say, vars[0]).split(" "),
+      1: fill(phones[1].copy.say, vars[1]).split(" "),
     }),
-    [vars],
+    [phones, vars],
   );
 
-  /* The language the person picked (none: English, then Arabic), and restarts from the phone. */
+  /* The language the person picked (none: the page's, then the second), and restarts. */
   const [picked, setPicked] = useState<FamilyLang | null>(null);
   const [restarts, setRestarts] = useState(0);
   const run = `${round}.${restarts}`;
-  const order = picked ?? (reduced ? "en" : "both");
+  const order = picked ?? (reduced ? 0 : "both");
   const script = useMemo(
     () =>
       buildScript(order === "both" ? FAMILY_LANGS : [order], {
-        chars: { en: questions.en.length, ar: questions.ar.length },
-        words: { en: answers.en.length, ar: answers.ar.length },
+        chars: { 0: questions[0].length, 1: questions[1].length },
+        words: { 0: answers[0].length, 1: answers[1].length },
       }),
     [order, questions, answers],
   );
@@ -396,10 +332,13 @@ export function FamilyDemo({
 
   const lang = frame.lang;
   const talk = frame.talk;
-  const phone = COPY[lang].phone;
-  const said = COPY[talk].phone;
+  const phone = phones[lang].copy;
+  const said = phones[talk].copy;
   const v = vars[lang];
   const tv = vars[talk];
+  const screen = LOCALE_META[phones[lang].locale];
+  const spoken = LOCALE_META[phones[talk].locale];
+  const word = wordIn(phones[talk].words);
   const thinking = frame.asked && frame.stepsDone < STEP_COUNT && !finished;
   const streaming = frame.words > 0 && frame.words < answers[talk].length && !finished;
 
@@ -436,7 +375,12 @@ export function FamilyDemo({
   }, [tail]);
 
   const darkPage = useSyncExternalStore(subscribeTone, pageIsDark, serverTone);
-  const steps = said.steps(tv);
+  const steps = [
+    { t: fill(said.steps.schedule, tv), r: tv.sessions },
+    { t: fill(said.steps.goals, tv), r: tv.goals },
+    { t: fill(said.steps.invoices, tv), r: fill(said.amountDue, tv) },
+  ];
+  const second = LOCALE_META[phones[1].locale];
   const sessions = FAMILY_FIXTURE.sessions;
 
   return (
@@ -452,12 +396,12 @@ export function FamilyDemo({
           <i />
         </span>
         <b>{page.notes.only.title}</b>
-        {page.notes.only.body({ child: vars[pageLang].child, guardian: vars[pageLang].guardian })}
+        {fill(page.notes.only.body, vars[0])}
       </div>
 
       <div aria-label={page.phoneLabel} className="aisf-phone" role="group">
         <PhoneFrame theme={darkPage ? "dark" : "light"}>
-          <div className="aisf-screen" dir={lang === "ar" ? "rtl" : "ltr"} lang={lang}>
+          <div className="aisf-screen" dir={screen.dir} lang={screen.htmlLang}>
             <aside aria-label={phone.panelLabel} className="aisf-sk">
               <div className="aisf-head">
                 <span className="aisf-mark">
@@ -465,36 +409,38 @@ export function FamilyDemo({
                 </span>
                 <div className="aisf-ti">
                   <b>{phone.name}</b>
-                  <span>{phone.sub(v)}</span>
+                  <span>{fill(phone.sub, v)}</span>
                 </div>
                 <div aria-label={phone.answerLanguage} className="aisf-lang" role="group">
                   {FAMILY_LANGS.map((l) => (
                     <button
-                      aria-label={LANG_NAME[l].label}
+                      aria-label={phones[l].label}
                       aria-pressed={lang === l}
                       className="aisf-lang-b ld-press"
-                      dir={l === "ar" ? "rtl" : "ltr"}
+                      dir={LOCALE_META[phones[l].locale].dir}
                       key={l}
-                      lang={l}
+                      lang={LOCALE_META[phones[l].locale].htmlLang}
                       type="button"
                       onClick={() => restart(l)}
                     >
-                      {LANG_NAME[l].short}
+                      {phones[l].short}
                     </button>
                   ))}
                 </div>
               </div>
 
               <div aria-label={phone.conversation} className="aisf-log" ref={logRef} tabIndex={0}>
-                <p className="aisf-greet">{phone.greet(v)}</p>
+                <p className="aisf-greet">{fill(phone.greet, v)}</p>
                 <div
                   className="aisf-convo"
                   data-leaving={frame.leaving ? "" : undefined}
-                  dir={talk === "ar" ? "rtl" : "ltr"}
+                  dir={spoken.dir}
                   key={`${run}.${talk}`}
-                  lang={talk}
+                  lang={spoken.htmlLang}
                 >
-                  {frame.asked ? <div className="aisf-user aisf-arr">{said.chip(tv)}</div> : null}
+                  {frame.asked ? (
+                    <div className="aisf-user aisf-arr">{fill(said.chip, tv)}</div>
+                  ) : null}
                   {frame.stepsShown > 0 ? (
                     <div aria-label={said.stepsLabel} className="aisf-steps aisf-arr" role="list">
                       {steps.slice(0, frame.stepsShown).map((st, i) => {
@@ -531,8 +477,8 @@ export function FamilyDemo({
                   {frame.block ? (
                     <div className="aisf-blk aisf-arr">
                       <div className="aisf-blk-h">
-                        <span>{said.weekTitle(tv)}</span>
-                        <span className="aisf-mono">{said.sessionCount(tv.sessions)}</span>
+                        <span>{fill(said.weekTitle, tv)}</span>
+                        <span className="aisf-mono">{tv.sessions}</span>
                       </div>
                       <ul className="aisf-week">
                         {sessions.map((s, i) => (
@@ -542,15 +488,9 @@ export function FamilyDemo({
                             style={{ "--i": i } as CSSProperties}
                           >
                             <div>
-                              <small>
-                                {dateText(s.date, talk, {
-                                  weekday: talk === "ar" ? "long" : "short",
-                                  day: true,
-                                  month: talk === "ar" ? "long" : "short",
-                                })}
-                              </small>
+                              <small>{word(s.day)}</small>
                               <span>
-                                {s.title[talk]} · <bdi className="aisf-mono">{s.time}</bdi>
+                                {word(s.title)} · <bdi className="aisf-mono">{s.time}</bdi>
                               </span>
                             </div>
                             <span className={`aisf-pill is-${STATUS_TONE[s.status]}`}>
@@ -561,14 +501,14 @@ export function FamilyDemo({
                       </ul>
                       <div className="aisf-goal aisf-stg" style={{ "--i": 3 } as CSSProperties}>
                         <span className="aisf-goal-i">{FLAG}</span>
-                        <span>{said.goalReached(tv)}</span>
+                        <span>{fill(said.goalReached, tv)}</span>
                       </div>
                       <div className="aisf-inv aisf-stg" style={{ "--i": 4 } as CSSProperties}>
                         <div>
                           <b>{tv.fees}</b>
                           <bdi className="aisf-mono">{tv.amount}</bdi>
                         </div>
-                        <span className="aisf-pill is-amber">{said.due(tv)}</span>
+                        <span className="aisf-pill is-amber">{fill(said.due, tv)}</span>
                       </div>
                     </div>
                   ) : null}
@@ -587,7 +527,7 @@ export function FamilyDemo({
                         <span className="aisf-yes-chip">{said.action.badge}</span>
                       </div>
                       <div className="aisf-act-t">{said.action.title}</div>
-                      <div className="aisf-act-m">{said.action.meta(tv)}</div>
+                      <div className="aisf-act-m">{tv.slots}</div>
                       {decision ? (
                         <div className="aisf-act-done" ref={doneRef} role="status" tabIndex={-1}>
                           {decision === "yes" ? (
@@ -631,7 +571,7 @@ export function FamilyDemo({
                     type="button"
                     onClick={() => restart(lang)}
                   >
-                    {phone.chip(v)}
+                    {fill(phone.chip, v)}
                   </button>
                 </div>
                 <div
@@ -645,7 +585,7 @@ export function FamilyDemo({
                       {questions[lang].slice(0, frame.typed).join("")}
                     </span>
                   ) : (
-                    <span className="aisf-cmp-ph">{phone.placeholder(v)}</span>
+                    <span className="aisf-cmp-ph">{fill(phone.placeholder, v)}</span>
                   )}
                   <span className="aisf-cmp-send">{SEND}</span>
                 </div>
@@ -655,9 +595,9 @@ export function FamilyDemo({
               <div
                 aria-hidden="true"
                 className="aisf-toast"
-                dir={talk === "ar" ? "rtl" : "ltr"}
+                dir={spoken.dir}
                 key={toast}
-                lang={talk}
+                lang={spoken.htmlLang}
               >
                 <span className="aisf-tick is-s">{CHECK}</span>
                 {said.action.toast}
@@ -674,7 +614,9 @@ export function FamilyDemo({
           <i />
         </span>
         <b>{page.notes.language.title}</b>
-        {page.notes.language.body}
+        {fill(second.dir === "rtl" ? page.notes.language.toRtl : page.notes.language.toLtr, {
+          language: phones[1].short,
+        })}
       </div>
     </div>
   );

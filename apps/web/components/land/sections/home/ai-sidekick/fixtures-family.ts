@@ -1,70 +1,91 @@
 /**
  * The Family demo's fake data (ACA-2386): one invented child's week as his guardian's phone shows
- * it. No real person or academy. The names and the academy's own session titles are data, so each
- * comes in the two languages the demo answers in; every date, time and amount is formatted by the
- * demo (Latin digits in both, `formatMoney` for money in integer minor units).
+ * it. No real person or academy. The names, the academy's own session titles and the dates are
+ * English keys of the website dictionaries (`FAMILY_WORDS`), read by `copy.ts` in each language the
+ * phone answers in (a date is one text on the server and in the browser, never `Intl` output that can
+ * differ between them); times are the app's 24-hour clock and the amount is integer minor units,
+ * printed through `formatMoney` (Latin digits).
  */
-
-/** The two languages the phone answers in, whatever the page's language. */
-export type FamilyLang = "en" | "ar";
-export const FAMILY_LANGS: readonly FamilyLang[] = ["en", "ar"];
-
-type Words = Readonly<Record<FamilyLang, string>>;
 
 export type FamilySessionStatus = "attended" | "today" | "booked";
 
 export interface FamilySession {
   id: string;
-  /** ISO date (the demo's week is Mon 23 to Sun 29 Nov 2026; "today" is Wed 25). */
-  date: string;
+  /** The day as the week list writes it (the demo's week is Mon 23 to Sun 29 Nov 2026). */
+  day: string;
+  /** The weekday alone, for the sessions still to come ("Wed 18:00"). */
+  weekday: string;
   /** 24-hour clock, as the app shows it. */
   time: string;
-  title: Words;
+  title: string;
   status: FamilySessionStatus;
 }
 
 export interface FamilyFixture {
-  child: Words;
-  guardian: Words;
+  child: string;
+  guardian: string;
   sessions: readonly FamilySession[];
-  goal: { reachedOn: string; title: Words };
+  goal: { reachedOn: string; title: string };
   goalsReached: number;
-  invoice: { label: Words; amountMinor: number; currency: string; due: string };
+  invoice: {
+    label: string;
+    amountMinor: number;
+    currency: string;
+    /** The due day, long ("Thursday 26 Nov") and short ("Thu 26 Nov"). */
+    dueLong: string;
+    dueShort: string;
+  };
 }
 
 export const FAMILY_FIXTURE: FamilyFixture = {
-  child: { en: "Zayd", ar: "زيد" },
-  guardian: { en: "Mariam", ar: "مريم" },
+  child: "Zayd",
+  guardian: "Mariam",
   sessions: [
     {
       id: "mon",
-      date: "2026-11-23",
+      day: "Mon 23 Nov",
+      weekday: "Mon",
       time: "17:00",
-      title: { en: "U10 Technical", ar: "تدريب المهارات" },
+      title: "U10 Technical",
       status: "attended",
     },
     {
       id: "wed",
-      date: "2026-11-25",
+      day: "Wed 25 Nov",
+      weekday: "Wed",
       time: "18:00",
-      title: { en: "U10 Match play", ar: "مباراة تدريبية" },
+      title: "U10 Match play",
       status: "today",
     },
     {
       id: "sat",
-      date: "2026-11-28",
+      day: "Sat 28 Nov",
+      weekday: "Sat",
       time: "09:30",
-      title: { en: "Friendly match", ar: "مباراة ودية" },
+      title: "Friendly match",
       status: "booked",
     },
   ],
-  goal: { reachedOn: "2026-11-23", title: { en: "20 juggles in a row", ar: "20 تنطيطة متتالية" } },
+  goal: { reachedOn: "Monday", title: "20 juggles in a row" },
   goalsReached: 1,
   // AED 650.00 in fils
   invoice: {
-    label: { en: "December fees", ar: "رسوم ديسمبر" },
+    label: "December fees",
     amountMinor: 65000,
     currency: "AED",
-    due: "2026-11-26",
+    dueLong: "Thursday 26 Nov",
+    dueShort: "Thu 26 Nov",
   },
 };
+
+/** Every word of this fixture the phone shows, read through each language's dictionary (`copy.ts`). */
+export const FAMILY_WORDS: readonly string[] = [
+  FAMILY_FIXTURE.child,
+  FAMILY_FIXTURE.guardian,
+  ...FAMILY_FIXTURE.sessions.flatMap((s) => [s.day, s.weekday, s.title]),
+  FAMILY_FIXTURE.goal.reachedOn,
+  FAMILY_FIXTURE.goal.title,
+  FAMILY_FIXTURE.invoice.label,
+  FAMILY_FIXTURE.invoice.dueLong,
+  FAMILY_FIXTURE.invoice.dueShort,
+];

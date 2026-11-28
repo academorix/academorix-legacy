@@ -41,7 +41,7 @@ import {
 import { AiMark } from "@/components/land/brand/ai-mark";
 import { useDemoInView, useTabHidden } from "@/components/land/kit/in-view";
 import { TabProgress } from "@/components/land/util/tab-progress";
-import type { AiSidekickShellCopy } from "@/lib/marketing/content/ai-sidekick-shell";
+import type { Locale } from "@/lib/i18n/locale";
 
 import { CoachDemo } from "./demo-coach";
 import { FamilyDemo } from "./demo-family";
@@ -59,7 +59,7 @@ import {
   tipShown,
   type SidekickState,
 } from "./machine";
-import { SIDEKICK_ROLES, type DemoProps, type SidekickRole } from "./types";
+import { SIDEKICK_ROLES, type DemoProps, type SidekickCopy, type SidekickRole } from "./types";
 
 const DEMOS: Readonly<Record<SidekickRole, ComponentType<DemoProps>>> = {
   owner: OwnerDemo,
@@ -102,13 +102,15 @@ function useMachineWait(
 }
 
 export function SidekickStage({
-  copy,
+  copy: all,
   locale,
 }: {
-  copy: AiSidekickShellCopy;
-  /** The page's locale: each demo reads its own copy by it. */
-  locale: string;
+  /** The section's words in the page's language (`copy.ts`): the shell's and each demo's. */
+  copy: SidekickCopy;
+  /** The page's locale: numbers, plural forms and the direction of each demo. */
+  locale: Locale;
 }) {
+  const copy = all.shell;
   const stage = useRef<HTMLDivElement>(null);
   const [state, dispatch] = useReducer(sidekickReducer, INITIAL_SIDEKICK);
   const reducedNow = useRef(true);
@@ -268,6 +270,7 @@ export function SidekickStage({
                 inert={!on}
               >
                 <Demo
+                  copy={all}
                   locale={locale}
                   markChange={markChange}
                   playing={demoPlaying(state, role, env)}

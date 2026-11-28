@@ -13,18 +13,15 @@
  * pause holds the frame. Reduced motion (and the server render) shows the finished answer; the chips,
  * Edit and the approval still work. A chip pressed while the demo is held answers at once.
  * Fake data only (`./fixtures-owner.ts`); money in integer minor units through `formatPrice`. No AI
- * is called: it is scripted.
+ * is called: it is scripted. Its words come in the page's language (`copy.owner`, `copy.words`,
+ * read on the server by `./copy.ts`) and it takes the page's direction (`LOCALE_META`), so it
+ * mirrors in ar, fa and ur.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, type CSSProperties } from "react";
 
 import { AiMark } from "@/components/land/brand/ai-mark";
-import { intlTag, isLocale } from "@/lib/i18n/locale";
-import {
-  ownerCopy,
-  type OwnerActionCopy,
-  type OwnerCopy,
-  type Plural,
-} from "@/lib/marketing/content/ai-sidekick-owner";
+import { LOCALE_META, type Locale } from "@/lib/i18n/locale";
+import type { OwnerActionCopy, OwnerCopy } from "@/lib/marketing/content/ai-sidekick-owner";
 import { formatAmount, formatPrice } from "@/lib/marketing/prices/money";
 
 import {
@@ -40,29 +37,21 @@ import {
   OWNER_UNDER_BOOKED,
   OWNER_WEEK,
   overdueTotalMinor,
-  type Named,
 } from "./fixtures-owner";
 import type { DemoProps } from "./types";
+import { counting, fill, wordIn } from "./words";
 
 /* ------------------------------------------------------------------ words and numbers */
 
 type Chip = "unpaid" | "branch";
 const CHIPS: readonly Chip[] = ["unpaid", "branch"];
 
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
-
-/** Numbers with Latin digits in every language, and the plural form of a counted phrase. */
-function wording(locale: string) {
-  const ar = locale === "ar";
-  const tag = isLocale(locale) ? intlTag(locale) : "en-US";
-  const nf = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
-  const rules = new Intl.PluralRules(ar ? "ar" : "en");
-  const num = (n: number) => nf.format(n);
-  const count = (p: Plural, n: number) =>
-    (p[rules.select(n) as keyof Plural] ?? p.other).replace("{n}", num(n));
-  const name = (x: Named) => (ar ? x.ar : x.en);
-  return { num, count, name };
+/**
+ * Numbers with Latin digits and the plural form of a counted phrase in the page's language, and a
+ * fixture's name in it (`words`, read on the server).
+ */
+function wording(locale: Locale, words: Readonly<Record<string, string>>) {
+  return { ...counting(locale), name: wordIn(words) };
 }
 
 const money = (amountMinor: number) => formatPrice({ amountMinor, currency: OWNER_CURRENCY });
@@ -115,7 +104,7 @@ function answers(copy: OwnerCopy, w: ReturnType<typeof wording>): Record<Chip, A
       say: fill(u.say, { families: overdueFamilies, total }),
       blockRows: OWNER_OVERDUE.length + 1,
       action: u.action,
-      title: fill(u.action.title, { n: w.num(OWNER_OVERDUE.length) }),
+      title: fill(u.action.title, { reminders: w.count(u.reminders, OWNER_OVERDUE.length) }),
       meta: u.action.meta,
       done: fill(u.action.done, { families: overdueFamilies }),
       toast: fill(u.action.toast, { families: overdueFamilies }),
@@ -148,7 +137,10 @@ function answers(copy: OwnerCopy, w: ReturnType<typeof wording>): Record<Chip, A
       }),
       blockRows: OWNER_BRANCHES.length,
       action: b.action,
-      title: fill(b.action.title, { n: w.num(waitCount), name: w.name(under.name) }),
+      title: fill(b.action.title, {
+        places: w.count(b.places, waitCount),
+        name: w.name(under.name),
+      }),
       meta: fill(b.action.meta, { wait: w.name(waiting.name) }),
       done: fill(b.action.done, { families: waitFamilies }),
       toast: fill(b.action.toast, { families: waitFamilies }),
@@ -281,12 +273,13 @@ export function OwnerDemo({
   round,
   skip,
   locale,
+  copy: words,
   onDone,
   markChange,
 }: DemoProps) {
-  const copy = ownerCopy(locale);
-  const rtl = locale === "ar";
-  const w = useMemo(() => wording(locale), [locale]);
+  const copy = words.owner;
+  const meta = LOCALE_META[locale];
+  const w = useMemo(() => wording(locale, words.words), [locale, words.words]);
   const all = useMemo(() => answers(copy, w), [copy, w]);
 
   const [chip, setChip] = useState<Chip>("unpaid");
@@ -373,8 +366,8 @@ export function OwnerDemo({
       className="aiso"
       data-held={playing || reduced ? undefined : ""}
       data-settled={reduced ? "" : undefined}
-      dir={rtl ? "rtl" : "ltr"}
-      lang={rtl ? "ar" : "en"}
+      dir={meta.dir}
+      lang={meta.htmlLang}
     >
       <div aria-label={copy.frame.label} className="aiso-console" role="group">
         <div className="aiso-top">
@@ -447,7 +440,7 @@ export function OwnerDemo({
                   <div
                     className="aiso-tr"
                     data-hit={late && lit ? "" : undefined}
-                    key={inv.family.en}
+                    key={inv.family}
                     role="row"
                   >
                     <span role="cell">{w.name(inv.family)}</span>
@@ -478,13 +471,19 @@ export function OwnerDemo({
               </span>
               <div className="aiso-sk-ti">
                 <b>{copy.panel.name}</b>
-                <span>{fill(copy.panel.sub, { n: w.num(OWNER_BRANCHES.length) })}</span>
+                <span>
+                  {fill(copy.panel.sub, {
+                    branches: w.count(copy.branch.branches, OWNER_BRANCHES.length),
+                  })}
+                </span>
               </div>
             </div>
 
             <div aria-label={copy.panel.log} className="aiso-log" ref={logRef} tabIndex={0}>
               <p className="aiso-greet">
-                {fill(copy.panel.greet, { n: w.num(OWNER_BRANCHES.length) })}
+                {fill(copy.panel.greet, {
+                  branches: w.count(copy.branch.branches, OWNER_BRANCHES.length),
+                })}
               </p>
               {frame.asked ? <div className="aiso-user aiso-arr">{a.question}</div> : null}
               {frame.stepsShown > 0 ? (
@@ -668,7 +667,7 @@ function OverdueBlock({ copy, w }: { copy: OwnerCopy; w: ReturnType<typeof wordi
       {OWNER_OVERDUE.map((row, i) => (
         <div
           className="aiso-li aiso-stg"
-          key={row.family.en}
+          key={row.family}
           role="row"
           style={{ "--i": i } as CSSProperties}
         >
@@ -720,7 +719,7 @@ function BranchBlock({ copy, w }: { copy: OwnerCopy; w: ReturnType<typeof wordin
           <div
             className="aiso-br aiso-stg"
             data-low={low ? "" : undefined}
-            key={br.name.en}
+            key={br.name}
             style={{ "--i": i, "--p": br.booked / 100 } as CSSProperties}
           >
             <span className="aiso-br-n">

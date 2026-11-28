@@ -14,20 +14,16 @@
  * on `playing` and the frame; held, it keeps its frame. Entrances are CSS (transform and opacity,
  * motion tokens). Reduced motion (and the server render) shows the finished answer; the question
  * chip and the approval still work. No AI is called: it is scripted. Fake data only
- * (`fixtures-coach.ts`).
+ * (`fixtures-coach.ts`). Its words come in the page's language (`copy.coach`, `copy.coachTerms`,
+ * `copy.words`, read on the server by `./copy.ts`) and it takes the page's direction
+ * (`LOCALE_META`), so it mirrors in ar, fa and ur.
  */
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react";
 
 import { AiMark } from "@/components/land/brand/ai-mark";
 import { Icon } from "@/components/land/brand/icon";
 import { Wordmark } from "@/components/land/brand/wordmark";
-import { intlTag, isLocale, type Locale } from "@/lib/i18n/locale";
-import {
-  aiSidekickCoach,
-  type AiSidekickCoachCopy,
-} from "@/lib/marketing/content/ai-sidekick-coach";
-import { aiSidekickCoachAr } from "@/lib/marketing/content/ar/ai-sidekick-coach";
-import { siteTerminology } from "@/lib/marketing/sport-terms";
+import { intlTag, LOCALE_META, type Locale } from "@/lib/i18n/locale";
 
 import {
   ATTENDANCE_WEEKS,
@@ -36,10 +32,9 @@ import {
   COACH_BRANCH,
   COACH_INITIALS,
   COACH_PLAN,
+  COACH_DAY,
   COACH_SESSIONS,
-  COACH_SPORT,
   COACH_SQUADS,
-  COACH_TODAY,
   DRILL_MINUTES,
   NOT_CLEARED,
   PLAN_LENGTH_MIN,
@@ -47,32 +42,18 @@ import {
 } from "./fixtures-coach";
 import { coachTimeline } from "./script-coach";
 import type { DemoProps } from "./types";
+import { counting, fill, wordIn } from "./words";
 
 /* ------------------------------------------------------------------ words and numbers */
 
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
-
-/** Numbers in the page's language with Latin digits (`intlTag`, ui.md "Type"). */
+/** Numbers in the page's language with Latin digits (`intlTag`, ui.md "Type"), and counts. */
 function numbers(locale: Locale) {
-  const tag = intlTag(locale);
-  const whole = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
-  const pct = new Intl.NumberFormat(tag, { style: "percent", maximumFractionDigits: 0 });
-  const parts = new Intl.DateTimeFormat(tag, {
-    weekday: "short",
-    day: "numeric",
-    month: "short",
-    timeZone: "UTC",
+  const pct = new Intl.NumberFormat(intlTag(locale), {
+    style: "percent",
+    maximumFractionDigits: 0,
   });
-  return {
-    whole: (n: number) => whole.format(n),
-    pct: (n: number) => pct.format(n / 100),
-    /** "Wed 25 Nov" / "الأربعاء 25 نوفمبر": weekday, day, month in every language. */
-    day: (ms: number) => {
-      const p = Object.fromEntries(parts.formatToParts(ms).map((x) => [x.type, x.value]));
-      return `${p.weekday ?? ""} ${p.day ?? ""} ${p.month ?? ""}`.trim();
-    },
-  };
+  const { num, count } = counting(locale);
+  return { whole: num, count, pct: (n: number) => pct.format(n / 100) };
 }
 
 /** The sparkline's points in a 132 × 36 box (oldest week on the left in every language). */
@@ -157,21 +138,25 @@ export function CoachDemo({
   round,
   skip,
   locale,
+  copy: words,
   onDone,
   markChange,
 }: DemoProps) {
-  const rtl = locale === "ar";
-  const copy: AiSidekickCoachCopy = rtl ? aiSidekickCoachAr : aiSidekickCoach;
-  const loc: Locale = isLocale(locale) ? locale : "en";
-  const n = useMemo(() => numbers(loc), [loc]);
-  const terms = useMemo(() => siteTerminology(COACH_SPORT, loc), [loc]);
+  const copy = words.coach;
+  const terms = words.coachTerms;
+  const name = wordIn(words.words);
+  const meta = LOCALE_META[locale];
+  const n = useMemo(() => numbers(locale), [locale]);
   const darkPage = useSyncExternalStore(subscribeTone, pageIsDark, serverTone);
 
   const squad = useCallback(
     (age: number) => fill(copy.console.squad, { age: n.whole(age) }),
     [copy.console.squad, n],
   );
-  const venue = useCallback((v: number) => `${terms.venue} ${n.whole(v)}`, [terms.venue, n]);
+  const venue = useCallback(
+    (v: number) => fill(copy.console.venue, { venue: terms.venue, n: n.whole(v) }),
+    [copy.console.venue, terms.venue, n],
+  );
 
   const first = ATTENDANCE_WEEKS[0];
   const last = ATTENDANCE_WEEKS[ATTENDANCE_WEEKS.length - 1];
@@ -180,16 +165,18 @@ export function CoachDemo({
       squad: squad(BRIEF_SESSION.age),
       time: BRIEF_SESSION.time,
       venue: venue(BRIEF_SESSION.venue),
-      count: n.whole(BRIEF_SESSION.athletes),
-      weeks: n.whole(ATTENDANCE_WEEKS.length),
+      athletes: n.count(copy.counts.athletes, BRIEF_SESSION.athletes),
+      weeks: n.count(copy.counts.weeks, ATTENDANCE_WEEKS.length),
       from: n.pct(first),
       to: n.pct(last),
-      points: n.whole(last - first),
-      injured: n.whole(NOT_CLEARED.length),
+      points: n.count(copy.counts.points, last - first),
+      injured: n.count(copy.counts.athletes, NOT_CLEARED.length),
+      notCleared: n.count(copy.counts.notCleared, NOT_CLEARED.length),
       cleared: n.whole(BRIEF_SESSION.athletes - NOT_CLEARED.length),
+      others: n.count(copy.counts.others, BRIEF_SESSION.athletes - NOT_CLEARED.length),
       drill: copy.drill.name,
     }),
-    [squad, venue, n, first, last, copy.drill.name],
+    [squad, venue, n, first, last, copy.counts, copy.drill.name],
   );
 
   const question = fill(copy.panel.chip, values);
@@ -260,6 +247,13 @@ export function CoachDemo({
     log.scrollTop = log.scrollHeight;
   }, [shown]);
 
+  /** What a step found: its own words, or the count it read (the roster, who is not cleared). */
+  const stepResult = (key: (typeof STEP_KEYS)[number]) => {
+    const r = copy.steps[key].r;
+    if (r !== undefined) return fill(r, values);
+    return key === "fitness" ? values.notCleared : values.athletes;
+  };
+
   const thinking = frame.thinking && !finished;
   const streaming = frame.streaming && !finished;
   const lastPoint = SPARK_POINTS[SPARK_POINTS.length - 1]!;
@@ -270,22 +264,22 @@ export function CoachDemo({
       className={darkPage ? "aisc dark" : "aisc light"}
       data-held={playing ? undefined : ""}
       data-settled={reduced ? "" : undefined}
-      dir={rtl ? "rtl" : "ltr"}
-      lang={rtl ? "ar" : "en"}
+      dir={meta.dir}
+      lang={meta.htmlLang}
       role="group"
     >
       <div className="aisc-top">
         {/* words-ok: the brand name, never translated */}
-        <Wordmark className="aisc-logo" locale={loc} title="Academorix" />
+        <Wordmark className="aisc-logo" locale={locale} title="Academorix" />
         <span aria-hidden="true" className="aisc-sep" />
-        <span className="aisc-academy">{COACH_ACADEMY[rtl ? "ar" : "en"]}</span>
+        <span className="aisc-academy">{name(COACH_ACADEMY)}</span>
         <span className="aisc-scope">
-          {fill(copy.console.scope, { branch: COACH_BRANCH[rtl ? "ar" : "en"] })}
+          {fill(copy.console.scope, { branch: name(COACH_BRANCH) })}
         </span>
         <span aria-hidden="true" className="aisc-search">
           <span>{copy.console.search}</span>
           <span className="aisc-mono" dir="ltr">
-            ⌘K
+            {copy.console.searchKey}
           </span>
         </span>
         <span aria-label={copy.console.signedIn} className="aisc-av" role="img">
@@ -320,8 +314,8 @@ export function CoachDemo({
             <p className="aisc-h3">{copy.console.title}</p>
             <span>
               {fill(copy.console.meta, {
-                date: n.day(COACH_TODAY),
-                count: n.whole(COACH_SESSIONS.length),
+                date: name(COACH_DAY),
+                sessions: n.count(copy.counts.sessions, COACH_SESSIONS.length),
               })}
             </span>
           </div>
@@ -343,7 +337,7 @@ export function CoachDemo({
                   <small>
                     {fill(copy.console.sessionMeta, {
                       venue: venue(s.venue),
-                      count: n.whole(s.athletes),
+                      athletes: n.count(copy.counts.athletes, s.athletes),
                     })}
                   </small>
                 </div>
@@ -423,11 +417,7 @@ export function CoachDemo({
                         {fill(st.t, values)}
                         {done ? "" : "…"}
                       </span>
-                      <span className="aisc-st-r aisc-mono">
-                        {done
-                          ? fill(st.r, key === "fitness" ? { count: values.injured } : values)
-                          : ""}
-                      </span>
+                      <span className="aisc-st-r aisc-mono">{done ? stepResult(key) : ""}</span>
                     </div>
                   );
                 })}
@@ -479,7 +469,7 @@ export function CoachDemo({
                   </div>
                   <div className="aisc-att-n">
                     <b className="aisc-mono">{values.to}</b>
-                    <small>{fill(copy.attendance.delta, values)}</small>
+                    <small>{values.points}</small>
                   </div>
                 </div>
                 <div
@@ -487,18 +477,16 @@ export function CoachDemo({
                   style={{ "--i": 1 } as React.CSSProperties}
                 >
                   <span>{copy.attendance.whoCanPlay}</span>
-                  <span className="aisc-mono">
-                    {fill(copy.attendance.athletes, { count: values.count })}
-                  </span>
+                  <span className="aisc-mono">{values.athletes}</span>
                 </div>
                 <ul className="aisc-who">
                   {NOT_CLEARED.map((p, i) => (
                     <li
                       className="aisc-li aisc-stg"
-                      key={p.en}
+                      key={p}
                       style={{ "--i": i + 2 } as React.CSSProperties}
                     >
-                      <span>{p[rtl ? "ar" : "en"]}</span>
+                      <span>{name(p)}</span>
                       <span className="aisc-pill is-late">{copy.attendance.injured}</span>
                     </li>
                   ))}
@@ -506,7 +494,7 @@ export function CoachDemo({
                     className="aisc-li aisc-stg"
                     style={{ "--i": NOT_CLEARED.length + 2 } as React.CSSProperties}
                   >
-                    <span>{fill(copy.attendance.others, { count: values.cleared })}</span>
+                    <span>{values.others}</span>
                     <span className="aisc-pill is-ok">{copy.attendance.cleared}</span>
                   </li>
                 </ul>

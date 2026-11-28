@@ -29,6 +29,7 @@ import * as helpChat from "./help-chat";
 import * as addons from "./addons";
 import * as publicPages from "./public-pages";
 import * as mockups from "./mockups";
+import * as aiSidekick from "./ai-sidekick";
 
 export const LAND_PARTS: DictionaryPart[] = [
   shell,
@@ -59,4 +60,5 @@ export const LAND_PARTS: DictionaryPart[] = [
   addons,
   publicPages,
   mockups,
+  aiSidekick,
 ];

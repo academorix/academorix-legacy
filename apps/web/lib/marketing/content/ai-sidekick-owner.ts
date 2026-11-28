@@ -1,15 +1,18 @@
 /**
  * Copy of the owner demo in the Academorix AI sidekick section of the landing home (ACA-2386):
  * the console's Money page, the owner's sidekick panel, the two scripted answers and the
- * "Needs your yes" card. English here; Arabic in `./ar/ai-sidekick-owner.ts` (read through
- * `ownerCopy`, so a component never imports the Arabic snapshot itself).
+ * "Needs your yes" card.
  *
- * `{n}`, `{amount}`, `{total}`, `{name}` … are filled by the demo from its fixtures (numbers with
- * Latin digits, money through `formatPrice`). A count that changes its words takes a `Plural`: the
- * demo picks the form with `Intl.PluralRules` (Arabic has six). `{guardian}`-style tokens in a draft
- * are merge fields the console fills per family: they are shown as tokens, never filled here.
+ * Every string is an English key of the website dictionaries, read on the server in the page's
+ * language (`components/land/sections/home/ai-sidekick/copy.ts`; ui.md 5e Frames, "Product pictures
+ * speak the visitor's language"). `{n}`, `{amount}`, `{total}`, `{name}` … are filled by the demo
+ * from its fixtures (numbers with Latin digits, money through `formatPrice`, names in the page's
+ * language). A count that changes its words takes a `Plural`: the demo picks the form with
+ * `Intl.PluralRules`; a language with more forms than English (Arabic, Russian) gives them in its
+ * dictionary as `<other> (two)`, `<other> (few)`, `<other> (many)` (`copy.ts` adds them).
+ * `{guardian}`-style tokens in a draft are merge fields the console fills per family: they are shown
+ * as tokens, never filled here, and every language keeps them as written.
  */
-import { OWNER_COPY_AR } from "./ar/ai-sidekick-owner";
 
 /** Forms of a counted phrase by plural category; `other` is always there. */
 export interface Plural {
@@ -54,7 +57,9 @@ export interface OwnerCopy {
     overdue: string;
     overdueNote: Plural;
     due: string;
+    /** The console's sense of its short words ("Paid (console)"), see `translate.ts` `context`. */
     table: {
+      context: string;
       label: string;
       family: string;
       athlete: string;
@@ -84,6 +89,7 @@ export interface OwnerCopy {
     invoices: Plural;
     paid: Plural;
     overdue: Plural;
+    reminders: Plural;
     say: string;
     block: {
       label: string;
@@ -99,6 +105,7 @@ export interface OwnerCopy {
     steps: readonly [OwnerStepCopy, OwnerStepCopy, OwnerStepCopy];
     branches: Plural;
     sessions: Plural;
+    places: Plural;
     say: string;
     block: {
       label: string;
@@ -122,7 +129,7 @@ export interface OwnerCopy {
   };
 }
 
-export const OWNER_COPY_EN: OwnerCopy = {
+export const OWNER_COPY: OwnerCopy = {
   running: "…",
   frame: {
     label: "The Academorix console on the Money page, with the owner's sidekick",
@@ -138,6 +145,7 @@ export const OWNER_COPY_EN: OwnerCopy = {
     overdueNote: { one: "{n} family", other: "{n} families" },
     due: "Due this week",
     table: {
+      context: "console",
       label: "November invoices",
       family: "Family",
       athlete: "Athlete",
@@ -152,8 +160,8 @@ export const OWNER_COPY_EN: OwnerCopy = {
   panel: {
     label: "Sidekick, owner view",
     name: "Sidekick",
-    sub: "Owner view · all {n} branches",
-    greet: "I can read money, bookings and people across your {n} branches. I draft; you decide.",
+    sub: "Owner view · all {branches}",
+    greet: "I can read money, bookings and people across your {branches}. I draft; you decide.",
     log: "Conversation",
     chips: "Suggested questions",
     placeholder: "Ask about attendance, money or a player",
@@ -169,6 +177,7 @@ export const OWNER_COPY_EN: OwnerCopy = {
     invoices: { one: "{n} invoice", other: "{n} invoices" },
     paid: { other: "{n} paid" },
     overdue: { other: "{n} overdue" },
+    reminders: { one: "{n} reminder", other: "{n} reminders" },
     say: "{families} haven’t paid November yet, {total} in total. Two are more than 14 days late.",
     block: {
       label: "Overdue families",
@@ -178,7 +187,7 @@ export const OWNER_COPY_EN: OwnerCopy = {
       total: "Total",
     },
     action: {
-      title: "Draft {n} reminders",
+      title: "Draft {reminders}",
       meta: "In-app message and email, each with the family’s own amount",
       draft:
         "Hi {guardian}, November fees of {amount} for {athlete} are still open. You can pay in the app in two taps.",
@@ -196,6 +205,7 @@ export const OWNER_COPY_EN: OwnerCopy = {
     ],
     branches: { one: "{n} branch", other: "{n} branches" },
     sessions: { one: "{n} session", other: "{n} sessions" },
+    places: { one: "{n} place", other: "{n} places" },
     say: "{name} is the quietest next week: {p}% booked, against {avg}% across the academy. {wait}’s U10 has {families} waiting.",
     block: {
       label: "Places booked next week, by branch",
@@ -207,7 +217,7 @@ export const OWNER_COPY_EN: OwnerCopy = {
     },
     families: { one: "{n} family", other: "{n} families" },
     action: {
-      title: "Offer {n} places at {name}",
+      title: "Offer {places} at {name}",
       meta: "To {wait}’s U10 waiting list · Tue and Thu at 17:00",
       draft:
         "Hi {guardian}, a U10 place has opened at Al Barsha on Tuesdays and Thursdays at 17:00. Tap to take it.",
@@ -226,8 +236,3 @@ export const OWNER_COPY_EN: OwnerCopy = {
     draftLabel: "Draft message",
   },
 };
-
-/** The owner demo's copy for a locale: Arabic on `/ar`, English everywhere else. */
-export function ownerCopy(locale: string): OwnerCopy {
-  return locale === "ar" ? OWNER_COPY_AR : OWNER_COPY_EN;
-}

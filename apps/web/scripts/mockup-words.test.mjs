@@ -18,13 +18,21 @@
  *    page formats through `Intl` / `formatMoney`), codes in capitals and digits ("U12", "AED"), and
  *    the brand name (`SITE_NAME`, written the same in every language the site uses it).
  *    The must-fail case below proves the guard refuses each kind.
+ *    Not words either: in a data module, a lowercase identifier the module itself declares as a
+ *    member of a string-literal type (`type Team = "home" | "away"`, then `team: "home"`): it is a
+ *    value of that type (a state, a kind), never shown. A word in such a type is still refused.
  * 3. The hero's working board (`hero-board*.tsx`, its data and words) is read through every
  *    dictionary with no word left in English, its short words in their console sense (the
  *    `context` rule of `translate.ts`), names in the dictionary's script, and it takes the page's
  *    direction; the day rail's "Register" reads the attendance register, not the sign-up verb.
+ * 4. The Academorix AI sidekick (`sections/home/ai-sidekick/*`, its copy in
+ *    `lib/marketing/content/ai-sidekick-*.ts`): every word of its shell, its four demos and their
+ *    invented data is in every dictionary (a template keeps its placeholders; a counted phrase takes
+ *    the language's own forms), and every demo takes the page's direction from `LOCALE_META`, so it
+ *    mirrors in ar, fa and ur (never `locale === "ar"`).
  */
 import assert from "node:assert/strict";
-import { existsSync, readFileSync, statSync } from "node:fs";
+import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { registerHooks } from "node:module";
 import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
@@ -190,6 +198,9 @@ const isUiWords = (text) => {
 /** A key every dictionary translates. */
 const inEveryDictionary = (text) => Object.values(DICTS).every((d) => Object.hasOwn(d, text));
 
+/** A lowercase identifier ("home", "matchPrep"), the only kind of value a literal type excuses. */
+const IDENTIFIER = /^[a-z][a-zA-Z0-9]*$/;
+
 /**
  * The hard-coded English UI strings of one mockup component's source: `[{ line, text, why }]`.
  * `data` marks a data module (string properties are text unless technical, see the header).
@@ -207,6 +218,14 @@ export function hardCodedWords(fileName, source, { data = false } = {}) {
     out.push({ line: sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, text, why });
   const literal = (n) =>
     n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : null;
+  // the module's own string-literal type members (`type Team = "home" | "away"`): identifiers
+  const declared = new Set();
+  const collect = (n) => {
+    if (ts.isLiteralTypeNode(n) && ts.isStringLiteral(n.literal) && IDENTIFIER.test(n.literal.text))
+      declared.add(n.literal.text);
+    ts.forEachChild(n, collect);
+  };
+  collect(sf);
   const visit = (n) => {
     if (ts.isJsxText(n) && isUiWords(n.text)) add(n, n.text.trim(), "JSX text");
     if (ts.isJsxAttribute(n) && TEXT_ATTRS.has(n.name.getText(sf)) && n.initializer) {
@@ -221,7 +240,13 @@ export function hardCodedWords(fileName, source, { data = false } = {}) {
     if (data && ts.isPropertyAssignment(n)) {
       const text = literal(n.initializer);
       const key = ts.isIdentifier(n.name) || ts.isStringLiteral(n.name) ? n.name.text : undefined;
-      if (text !== null && !isTechnical(key, text) && isUiWords(text) && !inEveryDictionary(text))
+      if (
+        text !== null &&
+        !declared.has(text) &&
+        !isTechnical(key, text) &&
+        isUiWords(text) &&
+        !inEveryDictionary(text)
+      )
         add(n, text, `data "${key}" not in every dictionary`);
     }
     ts.forEachChild(n, visit);
@@ -229,6 +254,15 @@ export function hardCodedWords(fileName, source, { data = false } = {}) {
   visit(sf);
   return out;
 }
+
+/** The Academorix AI sidekick section: every file of its folder, and its copy modules. */
+const SIDEKICK_DIR = "components/land/sections/home/ai-sidekick";
+const SIDEKICK_FILES = readdirSync(resolve(web, SIDEKICK_DIR))
+  .filter((f) => /\.tsx?$/.test(f))
+  .map((f) => `${SIDEKICK_DIR}/${f}`);
+const SIDEKICK_COPY_FILES = readdirSync(resolve(web, "lib/marketing/content"))
+  .filter((f) => /^ai-sidekick-.*\.ts$/.test(f))
+  .map((f) => `lib/marketing/content/${f}`);
 
 /** The home's coded mockups that follow the visitor's language (ui.md 5e Frames). */
 const MOCKUPS = [
@@ -250,6 +284,8 @@ const MOCKUPS = [
   "components/land/sections/home/websites-client.tsx",
   "components/land/sections/home/languages.tsx",
   "components/land/sections/home/languages-client.tsx",
+  ...SIDEKICK_FILES,
+  ...SIDEKICK_COPY_FILES,
 ];
 
 describe("the guard: no hard-coded English in a mockup component", () => {
@@ -287,6 +323,37 @@ describe("the guard: no hard-coded English in a mockup component", () => {
       ["Zz untranslated place"],
       "a data word every dictionary translates passes; one they do not is refused",
     );
+    const typed = [
+      'type Team = "zzhome" | "Zz Away side";',
+      "type Note = `zzlate`;",
+      'export const ROWS = [{ team: "zzhome" }, { team: "Zz Away side" }, { note: "zzlate" }];',
+    ].join("\n");
+    assert.deepEqual(
+      hardCodedWords("fixture-typed.ts", typed, { data: true }).map((v) => v.text),
+      ["Zz Away side", "zzlate"],
+      "a lowercase member of the module's own literal type is an identifier; words in one are refused",
+    );
+  });
+
+  it("covers the whole sidekick section: every file of its folder and its copy modules", () => {
+    for (const f of [
+      "copy.ts",
+      "demo-coach.tsx",
+      "demo-family.tsx",
+      "demo-owner.tsx",
+      "demo-vision.tsx",
+      "fixtures-family.ts",
+      "index.tsx",
+      "sidekick-client.tsx",
+    ])
+      assert.ok(MOCKUPS.includes(`${SIDEKICK_DIR}/${f}`), f);
+    assert.deepEqual(SIDEKICK_COPY_FILES.sort(), [
+      "lib/marketing/content/ai-sidekick-coach.ts",
+      "lib/marketing/content/ai-sidekick-family.ts",
+      "lib/marketing/content/ai-sidekick-owner.ts",
+      "lib/marketing/content/ai-sidekick-shell.ts",
+      "lib/marketing/content/ai-sidekick-vision.ts",
+    ]);
   });
 
   for (const file of MOCKUPS) {
@@ -392,5 +459,117 @@ describe("a word with two senses reads its own (translate.ts `context`)", () => 
     }
     assert.notEqual(DICTS.ar["Register (attendance)"], DICTS.ar.Register);
     assert.notEqual(DICTS.ru["Register (attendance)"], DICTS.ru.Register);
+  });
+});
+
+/* ------------------------------------------------------------ the Academorix AI sidekick */
+
+const sk = await import("../components/land/sections/home/ai-sidekick/copy.ts");
+const { counting } = await import("../components/land/sections/home/ai-sidekick/words.ts");
+const SK_COPY = {
+  shell: (await import("../lib/marketing/content/ai-sidekick-shell.ts")).AI_SIDEKICK_SHELL,
+  owner: (await import("../lib/marketing/content/ai-sidekick-owner.ts")).OWNER_COPY,
+  coach: (await import("../lib/marketing/content/ai-sidekick-coach.ts")).AI_SIDEKICK_COACH,
+  family: (await import("../lib/marketing/content/ai-sidekick-family.ts")).AI_SIDEKICK_FAMILY,
+  vision: (await import("../lib/marketing/content/ai-sidekick-vision.ts")).AI_SIDEKICK_VISION,
+};
+const SK_WORDS = [
+  ...(await import("../components/land/sections/home/ai-sidekick/fixtures-owner.ts")).OWNER_WORDS,
+  ...(await import("../components/land/sections/home/ai-sidekick/fixtures-coach.ts")).COACH_WORDS,
+  ...(await import("../components/land/sections/home/ai-sidekick/fixtures-family.ts")).FAMILY_WORDS,
+];
+const PLURAL_FORMS = new Set(["zero", "one", "two", "few", "many", "other"]);
+const isPluralObject = (v) =>
+  v !== null &&
+  typeof v === "object" &&
+  typeof v.other === "string" &&
+  Object.keys(v).every((k) => PLURAL_FORMS.has(k));
+
+/** Every English string of the copies, with whether it is a plural form (which may drop `{n}`). */
+function sidekickStrings(v, form = false, out = new Map()) {
+  if (typeof v === "string") {
+    if (/\p{L}/u.test(v)) out.set(v, out.get(v) || form);
+  } else if (Array.isArray(v)) v.forEach((x) => sidekickStrings(x, form, out));
+  else if (v && typeof v === "object") {
+    const plural = isPluralObject(v);
+    for (const [k, c] of Object.entries(v)) {
+      if (isTechnical(k, typeof c === "string" ? c : "") || k === "context") continue;
+      sidekickStrings(c, plural, out);
+    }
+  }
+  return out;
+}
+const holes = (t) => [...t.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+
+describe("the Academorix AI sidekick in every language", () => {
+  for (const [locale, strings] of Object.entries(DICTS)) {
+    it(`${locale}: every word of the shell, the four demos and their data is translated`, () => {
+      const dict = asDictionary(strings);
+      for (const [part, value] of Object.entries(SK_COPY))
+        assert.deepEqual(translate(value, dict).missing, [], part);
+      assert.deepEqual(
+        SK_WORDS.filter((w) => !Object.hasOwn(strings, w)),
+        [],
+        "names, places, titles and dates",
+      );
+      // a template keeps every placeholder the demo fills (a plural form may say its number in words)
+      for (const [en, form] of sidekickStrings(SK_COPY)) {
+        const tr = strings[en];
+        if (tr === undefined) continue;
+        if (form)
+          assert.ok(
+            holes(tr).every((h) => holes(en).includes(h)),
+            `${locale} "${en}"`,
+          );
+        else assert.deepEqual(holes(tr), holes(en), `${locale} "${en}"`);
+      }
+      // the coach's sport words come in the page's language too
+      // (ar and ru have their own in sport-terms.ts, the same words as their dictionaries')
+      assert.deepEqual(sk.coachTerms(locale, dict), { venue: strings.Pitch, event: strings.Match });
+      assert.ok(Object.hasOwn(strings, "Pitch") && Object.hasOwn(strings, "Match"));
+      // the title keeps its lime word
+      assert.ok(translate(SK_COPY.shell, dict).value.titleMark, "titleMark");
+    });
+  }
+
+  it("a counted phrase takes the language's own forms (Arabic dual, Russian few and many)", () => {
+    const ar = sk.localize(SK_COPY.coach.counts, asDictionary(DICTS.ar));
+    const ru = sk.localize(SK_COPY.coach.counts, asDictionary(DICTS.ru));
+    const arCount = counting("ar").count;
+    const ruCount = counting("ru").count;
+    assert.equal(arCount(ar.athletes, 2), DICTS.ar["{n} athletes (two)"]);
+    assert.equal(arCount(ar.athletes, 18), "18 لاعباً");
+    assert.equal(arCount(ar.weeks, 6), "6 أسابيع");
+    assert.equal(ruCount(ru.athletes, 18), "18 спортсменов");
+    assert.equal(ruCount(ru.athletes, 2), "2 спортсмена");
+    assert.equal(ruCount(ru.weeks, 6), "6 недель");
+    assert.equal(counting("en").count(SK_COPY.coach.counts.athletes, 1), "1 athlete");
+    assert.equal(counting("de").count(SK_COPY.coach.counts.athletes, 18), "18 athletes");
+  });
+
+  it("the family's phone answers in the page's language and Arabic, or English on a right-to-left page", () => {
+    assert.equal(sk.secondLanguage("en"), "ar");
+    assert.equal(sk.secondLanguage("fr"), "ar");
+    for (const rtl of ["ar", "fa", "ur"]) assert.equal(sk.secondLanguage(rtl), "en");
+  });
+
+  it('every demo takes the page\'s direction from LOCALE_META (never locale === "ar")', () => {
+    for (const f of SIDEKICK_FILES.filter((x) => x.endsWith(".tsx"))) {
+      const src = read(f);
+      assert.doesNotMatch(src, /locale === "ar"|=== "ar" \?|lang === "ar"|\? "rtl" : "ltr"/, f);
+    }
+    for (const demo of ["owner", "coach", "vision"]) {
+      const src = read(`${SIDEKICK_DIR}/demo-${demo}.tsx`);
+      assert.match(src, /const meta = LOCALE_META\[locale\];/, demo);
+      assert.match(src, /dir=\{meta\.dir\}/, demo);
+      assert.match(src, /lang=\{meta\.htmlLang\}/, demo);
+    }
+    const family = read(`${SIDEKICK_DIR}/demo-family.tsx`);
+    assert.match(family, /const screen = LOCALE_META\[phones\[lang\]\.locale\];/);
+    assert.match(family, /dir=\{screen\.dir\} lang=\{screen\.htmlLang\}/);
+    assert.match(family, /dir=\{spoken\.dir\}/);
+    const index = read(`${SIDEKICK_DIR}/index.tsx`);
+    assert.match(index, /const words = await sidekickCopy\(site\.locale\);/);
+    assert.match(index, /<SidekickStage copy=\{words\} locale=\{site\.locale\} \/>/);
   });
 });

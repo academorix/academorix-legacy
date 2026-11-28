@@ -12,6 +12,9 @@
  * and the canvas redraws on animation frames only while `playing`; held, it keeps its frame.
  * Reduced motion (and the server render) shows the finished answer on a still frame; the clips, the
  * play button, the question chip and the approval still work. No AI is called: it is scripted.
+ * Its words come in the page's language (`copy.vision`, read on the server by `./copy.ts`) and it
+ * takes the page's direction (`LOCALE_META`), so it mirrors in ar, fa and ur; the pitch, the tracking
+ * layer and the timeline stay physical (left to right in every language).
  */
 import {
   useCallback,
@@ -24,12 +27,7 @@ import {
 } from "react";
 
 import { AiMark } from "@/components/land/brand/ai-mark";
-import { intlTag, isLocale } from "@/lib/i18n/locale";
-import {
-  AI_SIDEKICK_VISION,
-  type AiSidekickVisionCopy,
-} from "@/lib/marketing/content/ai-sidekick-vision";
-import { AI_SIDEKICK_VISION_AR } from "@/lib/marketing/content/ar/ai-sidekick-vision";
+import { intlTag, LOCALE_META, type Locale } from "@/lib/i18n/locale";
 
 import {
   CLIPS,
@@ -44,14 +42,12 @@ import {
   type Team,
 } from "./fixtures-vision";
 import type { DemoProps } from "./types";
+import { counting, fill } from "./words";
 
 /** The drawn match plays at 30 frames a second: a little under 33.3 ms, so 60 Hz draws every other frame. */
 const FRAME_MS = 1000 / 30 - 4;
 
 /* ------------------------------------------------------------------ words and numbers */
-
-const fill = (text: string, values: Record<string, string>) =>
-  text.replace(/\{(\w+)\}/g, (whole, key: string) => values[key] ?? whole);
 
 /** Match clock: 12:31. Latin digits in every language (ui.md, "Type"). */
 function mmss(seconds: number): string {
@@ -59,11 +55,14 @@ function mmss(seconds: number): string {
   return `${String(Math.floor(s / 60)).padStart(2, "0")}:${String(s % 60).padStart(2, "0")}`;
 }
 
-function numbers(locale: string) {
-  const tag = isLocale(locale) ? intlTag(locale) : "en-US";
-  const whole = new Intl.NumberFormat(tag, { maximumFractionDigits: 0 });
-  const tenth = new Intl.NumberFormat(tag, { minimumFractionDigits: 1, maximumFractionDigits: 1 });
-  return { whole: (n: number) => whole.format(n), tenth: (n: number) => tenth.format(n) };
+/** Numbers with Latin digits in the page's language, and counted phrases in its plural forms. */
+function numbers(locale: Locale) {
+  const tenth = new Intl.NumberFormat(intlTag(locale), {
+    minimumFractionDigits: 1,
+    maximumFractionDigits: 1,
+  });
+  const { num, count } = counting(locale);
+  return { whole: num, count, tenth: (n: number) => tenth.format(n) };
 }
 
 /* ------------------------------------------------------------------ the drawn match */
@@ -460,26 +459,27 @@ export function VisionDemo({
   round,
   skip,
   locale,
+  copy: words,
   onDone,
   markChange,
 }: DemoProps) {
-  const copy: AiSidekickVisionCopy = locale === "ar" ? AI_SIDEKICK_VISION_AR : AI_SIDEKICK_VISION;
-  const rtl = locale === "ar";
+  const copy = words.vision;
+  const meta = LOCALE_META[locale];
   const n = useMemo(() => numbers(locale), [locale]);
 
   const values = useMemo(
     () => ({
       length: mmss(MATCH_SECONDS),
-      halves: n.whole(MATCH_FACTS.halves),
-      players: n.whole(MATCH_FACTS.players),
+      halves: n.count(copy.counts.halves, MATCH_FACTS.halves),
+      players: n.count(copy.counts.players, MATCH_FACTS.players),
       focus: n.whole(MATCH_FACTS.inFocus),
-      clips: n.whole(CLIPS.length),
+      clips: n.count(copy.counts.clips, CLIPS.length),
       km: n.tenth(FOCUS_STATS.distance / 1000),
-      sprints: n.whole(FOCUS_STATS.sprints),
+      sprints: n.count(copy.counts.sprints, FOCUS_STATS.sprints),
       top: n.tenth(FOCUS_STATS.topSpeed),
       goal: mmss(CLIPS[0]!.at),
     }),
-    [n],
+    [n, copy.counts],
   );
   const question = copy.question;
   const answer = fill(copy.answer, values);
@@ -551,7 +551,8 @@ export function VisionDemo({
   const jumpAt = useRef(0);
 
   const labelOf = useCallback(
-    (team: Team, shirt: number) => `${team === "away" ? copy.video.away : ""}#${shirt}`,
+    (team: Team, shirt: number) =>
+      team === "away" ? fill(copy.video.away, { shirt: String(shirt) }) : `#${shirt}`,
     [copy.video.away],
   );
 
@@ -729,10 +730,16 @@ export function VisionDemo({
 
   const darkPage = useSyncExternalStore(subscribeTone, pageIsDark, serverTone);
 
-  const steps = [copy.steps.read, copy.steps.track, copy.steps.moments, copy.steps.measure];
+  // what "Finding key moments" found is the clips' count
+  const steps = [
+    copy.steps.read,
+    copy.steps.track,
+    { t: copy.steps.moments.t, r: values.clips },
+    copy.steps.measure,
+  ];
   const stats = [
     { k: copy.stats.distance, v: values.km, u: copy.stats.km },
-    { k: copy.stats.sprints, v: values.sprints, u: "" },
+    { k: copy.stats.sprints, v: n.whole(FOCUS_STATS.sprints), u: "" },
     { k: copy.stats.topSpeed, v: values.top, u: copy.stats.kmh },
   ];
   const altId = useId();
@@ -742,8 +749,8 @@ export function VisionDemo({
       className="aisv"
       data-held={playing ? undefined : ""}
       data-settled={reduced ? "" : undefined}
-      dir={rtl ? "rtl" : "ltr"}
-      lang={rtl ? "ar" : "en"}
+      dir={meta.dir}
+      lang={meta.htmlLang}
       ref={rootRef}
     >
       <div className="aisv-left">
@@ -780,7 +787,7 @@ export function VisionDemo({
               >
                 <span
                   className="aisv-trk-l"
-                  dir={rtl ? "rtl" : "ltr"}
+                  dir={meta.dir}
                   ref={(el) => {
                     lblRefs.current[i] = el;
                   }}

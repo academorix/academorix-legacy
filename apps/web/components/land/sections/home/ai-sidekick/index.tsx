@@ -1,12 +1,12 @@
 import { ArrowRight } from "@gravity-ui/icons";
 
 import type { HomeAiSidekickSection } from "@/lib/marketing/content";
-import { aiSidekickShellCopy } from "@/lib/marketing/content/ai-sidekick-shell";
 import { localePath } from "@/lib/i18n/locale";
 
 import { Eyebrow, More, Section, Title } from "../../../kit/base";
 import { Cta } from "../../../kit/cta";
 import type { SectionProps } from "../../types";
+import { sidekickCopy } from "./copy";
 import { TRUST_ICONS } from "./fixtures-shell";
 import { SidekickStage } from "./sidekick-client";
 
@@ -17,14 +17,17 @@ import { SidekickStage } from "./sidekick-client";
  * for the owner, a coach, a family and Vision (`./sidekick-client.tsx`, a client island); the trust
  * strip; "See Academorix AI" and the page's lime "Book a demo".
  *
- * Its words are the section's own copy (`lib/marketing/content/ai-sidekick-shell.ts`, Arabic on
- * `/ar`); each demo reads its own. The third trust line says where the AI answers come from (Anthropic's
+ * Its words are the section's own copy (`lib/marketing/content/ai-sidekick-*.ts`), read in the
+ * page's language through the website dictionary on the server (`./copy.ts`, all fifteen languages)
+ * and handed to the stage; each demo takes the page's direction (it mirrors in ar, fa and ur). The
+ * third trust line says where the AI answers come from (Anthropic's
  * models in the United States), never a UAE storage claim (ACA-2253). Nothing here calls the AI
  * service: every answer is scripted from invented data.
  */
-export function HomeAiSidekick({ section, site }: SectionProps<HomeAiSidekickSection>) {
+export async function HomeAiSidekick({ section, site }: SectionProps<HomeAiSidekickSection>) {
   const id = section.anchor ?? section._key;
-  const copy = aiSidekickShellCopy(site.locale);
+  const words = await sidekickCopy(site.locale);
+  const copy = words.shell;
   const headingId = `${id}-heading`;
   return (
     <Section
@@ -49,7 +52,7 @@ export function HomeAiSidekick({ section, site }: SectionProps<HomeAiSidekickSec
         <p className="ld-lead text-muted aisk-lede">{copy.lede}</p>
       </header>
 
-      <SidekickStage copy={copy} locale={site.locale} />
+      <SidekickStage copy={words} locale={site.locale} />
 
       <ul aria-label={copy.trustLabel} className="aisk-trust">
         {copy.trust.map((line, i) => {

@@ -1,8 +1,13 @@
 /**
  * English copy of the shell of the Academorix AI sidekick section on the home page (ACA-2386): the
  * band's head, the intro (the "Pick who you are" tip and the four role cards), the tabs and their
- * controls, the trust strip and the calls to action. The Arabic is `./ar/ai-sidekick-shell.ts`; each
- * demo keeps its own copy (`./ai-sidekick-<role>.ts`).
+ * controls, the trust strip and the calls to action. Each demo keeps its own copy
+ * (`./ai-sidekick-<role>.ts`).
+ *
+ * Every string is an English key of the website dictionaries: the section reads it in the page's
+ * language on the server (`components/land/sections/home/ai-sidekick/copy.ts`, ui.md 5e Frames,
+ * "Product pictures speak the visitor's language"), in all fifteen languages. `{languages}` in the
+ * family card is filled there with the two languages the family's phone answers in.
  *
  * The third trust line names where the AI answers come from (Anthropic's models in the United
  * States, ACA-2253): never a claim that data stays in the UAE.
@@ -10,7 +15,6 @@
 import type { SidekickRole } from "@/components/land/sections/home/ai-sidekick/types";
 
 import { DEMO_HREF } from "../site";
-import { AI_SIDEKICK_SHELL_AR } from "./ar/ai-sidekick-shell";
 
 export interface AiSidekickRoleCopy {
   /** The role's name on its card and its tab. */
@@ -48,7 +52,7 @@ export interface AiSidekickShellCopy {
   demo: { label: string; href: string };
 }
 
-export const AI_SIDEKICK_SHELL_EN: AiSidekickShellCopy = {
+export const AI_SIDEKICK_SHELL: AiSidekickShellCopy = {
   eyebrow: "Academorix AI",
   title: "Your academy’s sidekick",
   titleMark: "sidekick",
@@ -70,7 +74,7 @@ export const AI_SIDEKICK_SHELL_EN: AiSidekickShellCopy = {
     },
     family: {
       name: "Family",
-      desc: "One child’s week, in English or Arabic",
+      desc: "One child’s week, in {languages}",
       question: "“What’s Zayd doing this week?”",
     },
     vision: {
@@ -92,11 +96,3 @@ export const AI_SIDEKICK_SHELL_EN: AiSidekickShellCopy = {
   more: { label: "See Academorix AI", href: "/ai" },
   demo: { label: "Book a demo", href: DEMO_HREF },
 };
-
-/**
- * The shell's copy for a page locale: Arabic on `/ar`, English everywhere else. Components read it
- * here, never from `./ar/` (the snapshot boundary, `scripts/content-boundary.test.mjs`).
- */
-export function aiSidekickShellCopy(locale: string): AiSidekickShellCopy {
-  return locale === "ar" ? AI_SIDEKICK_SHELL_AR : AI_SIDEKICK_SHELL_EN;
-}

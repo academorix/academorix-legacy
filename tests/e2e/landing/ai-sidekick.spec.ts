@@ -4,16 +4,19 @@ import { declineConsent, openLanding } from "../support/landing";
 
 /*
  * The Academorix AI sidekick band on the home page (ACA-2386, apps/web/components/land/sections/home/
- * ai-sidekick; spec /work/state/specs/ui/ai-sidekick/SPEC.md). It renders in English and Arabic at a
+ * ai-sidekick; spec /work/state/specs/ui/ai-sidekick/SPEC.md). It renders in English, Arabic and Persian at a
  * phone's and a desktop's width with no sideways scroll; the trust strip says where AI answers come
  * from (the United States) and never claims the data stays in the UAE (ACA-2253); the tabs move with
  * the arrow keys, Home and End; under reduced motion every role shows its finished answer and nothing
  * advances on its own. The play order itself is unit-tested (apps/web/scripts/ai-sidekick-machine.test.mjs).
  */
 
+// Arabic and Persian: the band and every demo read the page's language and mirror (dir from
+// LOCALE_META, never only for Arabic); the role names are the website dictionaries' words.
 const LOCALES = [
   { path: "/", dir: "ltr", title: /sidekick/i, us: /United States/, roles: ["Owner", "Coach"] },
-  { path: "/ar", dir: "rtl", title: /الذكي/, us: /الولايات المتحدة/, roles: ["المالك", "المدرب"] },
+  { path: "/ar", dir: "rtl", title: /الذكي/, us: /الولايات المتحدة/, roles: ["المالك", "المدرّب"] },
+  { path: "/fa", dir: "rtl", title: /دستیار/, us: /ایالات متحده/, roles: ["مالک", "مربی"] },
 ] as const;
 
 const WIDTHS = [375, 1440] as const;
@@ -43,6 +46,9 @@ for (const loc of LOCALES) {
       await expect(trust.nth(2)).toHaveText(loc.us);
       await expect(band).not.toContainText(/UAE|الإمارات/);
       await expect(band.getByRole("tab")).toHaveCount(4);
+      // every demo takes the page's direction: the owner's, coach's and Vision's frames, the phone
+      for (const frame of [".aiso", ".aisc", ".aisv", ".aisf-screen"])
+        await expect(band.locator(frame).first()).toHaveAttribute("dir", loc.dir);
       expect(await noSidewaysScroll(page)).toBe(true);
     });
   }

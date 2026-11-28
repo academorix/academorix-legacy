@@ -1,8 +1,12 @@
 /**
  * English copy of the Vision demo in the Academorix AI sidekick section on the home page
- * (ACA-2386; the Arabic is `./ar/ai-sidekick-vision.ts`). `{name}` slots are filled by the demo
- * with numbers in the page's number format; shirt numbers stay as written (`#9`).
+ * (ACA-2386). Every string is an English key of the website dictionaries, read on the server in the
+ * page's language (`components/land/sections/home/ai-sidekick/copy.ts`; ui.md 5e Frames, "Product
+ * pictures speak the visitor's language"). `{name}` slots are filled by the demo with numbers in the
+ * page's number format; shirt numbers stay as written (`#9`); a count takes a `Plural` (`counts`).
  */
+import type { Plural } from "./ai-sidekick-owner";
+
 export interface AiSidekickVisionCopy {
   /** The volt chip on the video and the panel's subtitle: Vision is by invitation. */
   invite: string;
@@ -25,9 +29,12 @@ export interface AiSidekickVisionCopy {
   steps: {
     read: { t: string; r: string };
     track: { t: string; r: string };
-    moments: { t: string; r: string };
+    /** What it found is the clips' count. */
+    moments: { t: string };
     measure: { t: string; r: string };
   };
+  /** Counted phrases ({n} is the number). */
+  counts: { halves: Plural; players: Plural; clips: Plural; sprints: Plural };
   /** The answer, streamed word by word. */
   answer: string;
   action: {
@@ -50,11 +57,13 @@ export interface AiSidekickVisionCopy {
     heat: string;
     play: string;
     pause: string;
-    /** The away side's prefix before a shirt number (B#4). */
+    /** An away player's label from the shirt number (B#4); a home player's is the number (#9). */
     away: string;
     speedUnit: string;
   };
+  /** The clips' words in a match's sense ("Save (match)"), see `translate.ts` `context`. */
   clips: {
+    context: string;
     title: string;
     match: string;
     empty: string;
@@ -88,16 +97,22 @@ export const AI_SIDEKICK_VISION: AiSidekickVisionCopy = {
   question: "Find #9’s best moments",
   stepsLabel: "What the sidekick did",
   steps: {
-    read: { t: "Reading match video", r: "{length}, {halves} halves" },
-    track: { t: "Tracking {players} players", r: "{focus} in focus" },
-    moments: { t: "Finding key moments", r: "{clips} clips" },
-    measure: { t: "Measuring #9", r: "{km} km, {sprints} sprints" },
+    read: { t: "Reading match video", r: "{length}, {halves}" },
+    track: { t: "Tracking {players}", r: "{focus} in focus" },
+    moments: { t: "Finding key moments" },
+    measure: { t: "Measuring #9", r: "{km} km, {sprints}" },
+  },
+  counts: {
+    halves: { one: "{n} half", other: "{n} halves" },
+    players: { one: "{n} player", other: "{n} players" },
+    clips: { one: "{n} clip", other: "{n} clips" },
+    sprints: { one: "{n} sprint", other: "{n} sprints" },
   },
   answer:
-    "#9 covered {km} km with {sprints} sprints and a top speed of {top} km/h. I cut {clips} clips: the goal at {goal}, the longest sprint and a save #9 forced.",
+    "#9 covered {km} km with {sprints} and a top speed of {top} km/h. I cut {clips}: the goal at {goal}, the longest sprint and a save #9 forced.",
   action: {
     yesChip: "Needs your yes",
-    title: "Send {clips} clips to Coach Amira",
+    title: "Send {clips} to Coach Amira",
     meta: "She reviews them before anyone else sees them",
     yes: "Send for review",
     notNow: "Not now",
@@ -109,14 +124,15 @@ export const AI_SIDEKICK_VISION: AiSidekickVisionCopy = {
   video: {
     label: "Match video, tactical camera",
     alt: "A drawn match seen from above: 22 players on a pitch. Boxes follow four players by shirt number only, with their speed; #9 is in focus. Once the match is read, #9’s sprint heatmap covers the pitch, and the timeline marks three clips.",
-    tracking: "Tracking {players} players",
+    tracking: "Tracking {players}",
     heat: "Sprint heatmap · #9",
     play: "Play video",
     pause: "Pause video",
-    away: "B",
+    away: "B#{shirt}",
     speedUnit: "km/h",
   },
   clips: {
+    context: "match",
     title: "Auto-cut clips",
     match: "U14 · Sat",
     empty: "Clips appear here once the match is read.",

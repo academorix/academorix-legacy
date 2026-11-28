@@ -185,6 +185,8 @@ export const PLATFORM_ERROR_CODES = [
   "identity_sso_domain_txt_missing",
   "identity_sso_invalid",
   "identity_sso_not_found",
+  "identity_sso_group_above_you",
+  "identity_scim_owner_only",
   "identity_authority_admin_only",
   "identity_authority_email_domain_refused",
   "identity_authority_email_invalid",

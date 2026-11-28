@@ -3,9 +3,11 @@ import { createHash, randomBytes, X509Certificate } from "node:crypto";
 import { keyringFrom, type Keyring } from "@academorix/backend-kit/token-crypto";
 import {
   AUTHORITY_ROLES,
+  groupRoleProblem,
   isAuthorityRole,
   parseAuthorityReach,
   type AuthorityRole,
+  type OrgReach,
 } from "@academorix/domain";
 import { toPublicId, tryFromPublicId, uuidv7 } from "@academorix/db";
 import { normalizeEmail } from "@academorix/identity";
@@ -19,7 +21,7 @@ import { createRemoteJWKSet, jwtVerify } from "jose";
 import { identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { authorityCaller, caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { authorityCaller, requirePermission, tenantCaller } from "../../lib/authz";
 import { envConfig } from "../../lib/env-config";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -31,6 +33,7 @@ import { idempotencyStore, signupAttempts } from "./cache";
 import { db } from "./db";
 import { isOperatorCached } from "./impersonation";
 import { activeMembershipsOf } from "./membership-store";
+import { requireOrgPermission } from "./org-guard";
 import { recordSecurityEvent } from "./security-events-store";
 import { academySignInPolicy } from "./sign-in-policy";
 export { mintHandoff, takeHandoff } from "./sso-handoff";
@@ -125,19 +128,19 @@ export interface SsoRealm {
   id: string;
 }
 
-/** The organization's owners / admins manage its single sign-on; anyone else `not_found`. */
-async function organizationAdmin(accountId: string): Promise<{ a: AuthData; realm: SsoRealm }> {
-  const a = caller();
-  const { role } = tryFromPublicId("account", accountId)
-    ? await tenancy.organizationRoleOf({ accountId, userId: a.userID })
-    : { role: null };
-  if (!role) throw coded.notFound("identity_sso_not_found", "not found");
-  if (role !== "owner" && role !== "admin")
-    throw coded.permissionDenied(
-      "identity_sso_admin_only",
-      "only the organization's owners and admins can do that",
-    );
-  return { a, realm: { kind: "organization", id: accountId } };
+/**
+ * Who saves an organization's group-to-role mapping: their organization role and reach, and the
+ * academies of the organization they reach. A group never gives more (`groupRoleProblem`).
+ */
+interface OrgSaver {
+  member: OrgReach;
+  reach: readonly string[];
+}
+
+/** The academies an organization group's reach names (shape checked by parseGroupRoles). */
+function orgAcademyIdsOf(reach: Record<string, unknown>): string[] | null {
+  const ids = reach["academyIds"];
+  return Array.isArray(ids) ? ids.filter((x): x is string => typeof x === "string") : null;
 }
 
 /** An authority's administrators manage its single sign-on. */
@@ -451,6 +454,7 @@ async function saveConnection(
   realm: SsoRealm,
   input: SaveConnectionInput,
   by: string,
+  saver: OrgSaver | null,
 ): Promise<SsoConnectionWire> {
   if (input.protocol !== "saml" && input.protocol !== "oidc")
     throw coded.invalidArgument("identity_sso_invalid", "protocol: saml or oidc");
@@ -467,6 +471,19 @@ async function saveConnection(
   if (!Object.values(attributeMap).every((v) => typeof v === "string" && ATTR.test(v)))
     throw coded.invalidArgument("identity_sso_invalid", "attributeMap: attribute names only");
   const groups = parseGroupRoles(realm.kind, input.groupToRole ?? []);
+  // An organization's groups give at most what the member saving them holds (role and reach).
+  if (realm.kind === "organization") {
+    if (!saver)
+      throw coded.permissionDenied("identity_sso_admin_only", "only the organization can do that");
+    for (const g of groups) {
+      if (g.role !== "admin" && g.role !== "viewer") continue;
+      const problem = groupRoleProblem(saver.member, saver.reach, {
+        role: g.role,
+        academyIds: orgAcademyIdsOf(g.reach),
+      });
+      if (problem) throw coded.permissionDenied("identity_sso_group_above_you", problem);
+    }
+  }
   // An academy's connection makes no accounts: only its members sign in through it.
   const jit = realm.kind !== "academy" && input.jit === true;
 
@@ -576,7 +593,7 @@ async function saveConnection(
 
 /* -------------------------------------------------------------------------------- domains */
 
-async function addDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWire> {
+async function addDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   if (!conn)
     throw coded.failedPrecondition("identity_sso_connect_first", "save the connection first");
@@ -596,7 +613,12 @@ async function addDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWir
     INSERT INTO sso_domains (id, connection_id, domain, verification_token)
     VALUES (${uuidv7()}, ${conn.id}, ${domain}, ${randomBytes(16).toString("hex")})
     ON CONFLICT (connection_id, domain) DO NOTHING`;
-  await recordSecurityEvent({ action: "sso.domain.added", realm, details: { domain } });
+  await recordSecurityEvent({
+    action: "sso.domain.added",
+    actorId: by,
+    realm,
+    details: { domain },
+  });
   return connectionWire(conn);
 }
 
@@ -606,6 +628,7 @@ export type TxtResolver = (name: string) => Promise<string[]>;
 export async function verifyDomain(
   realm: SsoRealm,
   raw: string,
+  by: string,
   txt: TxtResolver = systemResolverTxt,
 ): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
@@ -628,7 +651,12 @@ export async function verifyDomain(
       UPDATE sso_domains SET status = 'verified', verified_at = coalesce(verified_at, now())
       WHERE id = ${row.id}`;
     await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${row.id}`;
-    await recordSecurityEvent({ action: "sso.domain.verified", realm, details: { domain } });
+    await recordSecurityEvent({
+      action: "sso.domain.verified",
+      actorId: by,
+      realm,
+      details: { domain },
+    });
   } catch (e) {
     if ((e as { code?: string }).code === "23505" || /unique|duplicate/i.test(String(e)))
       throw coded.alreadyExists(
@@ -640,13 +668,14 @@ export async function verifyDomain(
   return connectionWire(conn);
 }
 
-async function removeDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWire> {
+async function removeDomain(realm: SsoRealm, raw: string, by: string): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   if (!conn) throw coded.notFound("identity_sso_domain_not_found", "domain not found");
   const domain = (raw ?? "").trim().toLowerCase();
   await db.exec`DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}`;
   await recordSecurityEvent({
     action: "sso.domain.removed",
+    actorId: by,
     realm,
     details: { domain: domain.slice(0, 64) },
   });
@@ -678,23 +707,33 @@ const view = async (realm: SsoRealm) => {
   return { connection: c ? await connectionWire(c) : null };
 };
 
+/*
+ * An organization's single sign-on: its owners, and admins who reach every academy
+ * (`requireOrgPermission(id, "manage_sso")`, CTO ruling 28 Nov 2026); anyone else not_found (not a
+ * member) or permission_denied (a viewer, or an admin of chosen academies).
+ */
+
 export const getOrganizationSso = api(
   { expose: true, auth: true, method: "GET", path: "/organizations/:id/sso" },
   async (req: { id: string }): Promise<{ connection: SsoConnectionWire | null }> =>
-    guard(() => manage(() => organizationAdmin(req.id), "", undefined, view)),
+    guard(async () => {
+      const org = await requireOrgPermission(req.id, "manage_sso");
+      return manage(() => org, "", undefined, view);
+    }),
 );
 
 export const saveOrganizationSso = api(
   { expose: true, auth: true, method: "PUT", path: "/organizations/:id/sso" },
   async (req: SaveConnectionInput & Idem & { id: string }): Promise<SsoConnectionWire> =>
-    guard(() =>
-      manage(
-        () => organizationAdmin(req.id),
+    guard(async () => {
+      const org = await requireOrgPermission(req.id, "manage_sso");
+      return manage(
+        () => org,
         "saveSso",
         req.idempotencyKey,
-        (realm, a) => saveConnection(realm, req, a.userID),
-      ),
-    ),
+        (realm, a) => saveConnection(realm, req, a.userID, org),
+      );
+    }),
 );
 
 export const organizationSsoDomain = api(
@@ -704,19 +743,20 @@ export const organizationSsoDomain = api(
     action: "add" | "verify" | "remove";
     domain: string;
   }): Promise<SsoConnectionWire> =>
-    guard(() =>
-      manage(
-        () => organizationAdmin(req.id),
+    guard(async () => {
+      const org = await requireOrgPermission(req.id, "manage_sso");
+      return manage(
+        () => org,
         "",
         undefined,
-        (realm) =>
+        (realm, a) =>
           req.action === "add"
-            ? addDomain(realm, req.domain)
+            ? addDomain(realm, req.domain, a.userID)
             : req.action === "verify"
-              ? verifyDomain(realm, req.domain)
-              : removeDomain(realm, req.domain),
-      ),
-    ),
+              ? verifyDomain(realm, req.domain, a.userID)
+              : removeDomain(realm, req.domain, a.userID),
+      );
+    }),
 );
 
 export const getAuthoritySso = api(
@@ -730,7 +770,7 @@ export const saveAuthoritySso = api(
   async (req: SaveConnectionInput & Idem): Promise<SsoConnectionWire> =>
     guard(() =>
       manage(authorityAdmin, "saveSso", req.idempotencyKey, (realm, a) =>
-        saveConnection(realm, req, a.userID),
+        saveConnection(realm, req, a.userID, null),
       ),
     ),
 );
@@ -742,12 +782,12 @@ export const authoritySsoDomain = api(
     domain: string;
   }): Promise<SsoConnectionWire> =>
     guard(() =>
-      manage(authorityAdmin, "", undefined, (realm) =>
+      manage(authorityAdmin, "", undefined, (realm, a) =>
         req.action === "add"
-          ? addDomain(realm, req.domain)
+          ? addDomain(realm, req.domain, a.userID)
           : req.action === "verify"
-            ? verifyDomain(realm, req.domain)
-            : removeDomain(realm, req.domain),
+            ? verifyDomain(realm, req.domain, a.userID)
+            : removeDomain(realm, req.domain, a.userID),
       ),
     ),
 );
@@ -765,7 +805,10 @@ async function startTest(realm: SsoRealm, a: AuthData): Promise<{ startUrl: stri
 export const testOrganizationSso = api(
   { expose: true, auth: true, method: "POST", path: "/organizations/:id/sso/test" },
   async (req: { id: string }): Promise<{ startUrl: string }> =>
-    guard(() => manage(() => organizationAdmin(req.id), "", undefined, startTest)),
+    guard(async () => {
+      const org = await requireOrgPermission(req.id, "manage_sso");
+      return manage(() => org, "", undefined, startTest);
+    }),
 );
 
 export const testAuthoritySso = api(
@@ -788,7 +831,7 @@ export const saveAcademySso = api(
         () => academyAdmin(),
         "saveSso",
         req.idempotencyKey,
-        (realm, a) => saveConnection(realm, req, a.userID),
+        (realm, a) => saveConnection(realm, req, a.userID, null),
       ),
     ),
 );
@@ -804,12 +847,12 @@ export const academySsoDomain = api(
         () => academyAdmin(),
         "",
         undefined,
-        (realm) =>
+        (realm, a) =>
           req.action === "add"
-            ? addDomain(realm, req.domain)
+            ? addDomain(realm, req.domain, a.userID)
             : req.action === "verify"
-              ? verifyDomain(realm, req.domain)
-              : removeDomain(realm, req.domain),
+              ? verifyDomain(realm, req.domain, a.userID)
+              : removeDomain(realm, req.domain, a.userID),
       ),
     ),
 );

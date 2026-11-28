@@ -1,11 +1,10 @@
-import { tryFromPublicId } from "@academorix/db";
 import { api, type Query } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
-import { tenancy } from "~encore/clients";
 
 import { authorityCaller, caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { db } from "./db";
+import { requireOrgPermission } from "./org-guard";
 
 export { recordSecurityEvent, SECURITY_ACTIONS } from "./security-events-store";
 export type { SecurityAction, SecurityEventInput } from "./security-events-store";
@@ -104,21 +103,15 @@ export const authoritySecurityEvents = api(
     }),
 );
 
-/** `GET /organizations/:id/security-events` — the organization's (owners / admins). */
+/**
+ * `GET /organizations/:id/security-events` — the organization's: single sign-on management
+ * (`manage_sso`: owners, and admins who reach every academy).
+ */
 export const organizationSecurityEvents = api(
   { expose: true, auth: true, method: "GET", path: "/organizations/:id/security-events" },
   async (req: { id: string; before?: Query<"before"> }): Promise<{ events: SecurityEventWire[] }> =>
     guard(async () => {
-      const a = caller();
-      const { role } = tryFromPublicId("account", req.id)
-        ? await tenancy.organizationRoleOf({ accountId: req.id, userId: a.userID })
-        : { role: null };
-      if (!role) throw coded.notFound("identity_sso_not_found", "not found");
-      if (role !== "owner" && role !== "admin")
-        throw coded.permissionDenied(
-          "identity_sso_admin_only",
-          "only owners and admins can do that",
-        );
+      await requireOrgPermission(req.id, "manage_sso");
       return realmEvents("organization", req.id, beforeOf(req.before));
     }),
 );

@@ -845,7 +845,7 @@ export const DOCS: AnyDoc[] = [
           },
         ],
         whereNote:
-          "Processing by Anthropic in the United States is the one stated exception to storage in the UAE. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
+          "Processing by Anthropic in the United States is the one stated exception to storage in Qatar (Doha). Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.",
         neverLabel: "What it never reads",
         never: [
           "Message text",

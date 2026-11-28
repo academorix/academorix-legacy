@@ -132,8 +132,8 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "Запросы обрабатывает API Claude от Anthropic; они не используются для обучения моделей",
   Processed: "Обработка",
-  "Processing by Anthropic in the United States is the one stated exception to storage in the UAE. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "Обработка компанией Anthropic в США — единственное заявленное исключение из хранения в ОАЭ. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
+  "Processing by Anthropic in the United States is the one stated exception to storage in Qatar (Doha). Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
+    "Обработка компанией Anthropic в США — единственное заявленное исключение из хранения в Катаре (Доха). Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
   "What it never reads": "Чего он никогда не читает",
   "Medical records and the medical card": "Медицинские записи и медицинская карта",
   "Safeguarding cases and concerns": "Случаи и обращения по защите детей",

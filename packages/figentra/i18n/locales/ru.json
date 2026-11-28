@@ -34192,7 +34192,6 @@
   "console.settings.privacy.privacyLead": "Контакт по вопросам конфиденциальности",
   "setting.option.legalGate.default": "Следовать среде",
   "console.settings.privacy.privacyLeadEmailA11y": "Написать {role} на {email}",
-  "setting.option.legalGate.off": "Выключено",
   "ops.nav.notificationCopy": "Тексты уведомлений",
   "ops.desc.notificationCopy": "Тексты уведомлений по умолчанию на уровне платформы: для каждого уведомления, языка и канала. Собственный текст академии всегда главнее; этот текст получают академии без собственного, и он стоит перед текстом из кода. Каждое изменение требует причины и сохраняется в истории изменений.",
   "ops.notificationCopy.needsRole": "Вы можете читать тексты. Чтобы их менять, нужна роль настройки платформы.",
@@ -34268,5 +34267,15 @@
   "ops.notificationCopy.category.rsvp": "Ответы на приглашения",
   "ops.notificationCopy.category.safeguarding": "Защита детей",
   "ops.notificationCopy.category.schedule": "Расписание",
-  "ops.notificationCopy.category.staff": "Сотрудники"
+  "ops.notificationCopy.category.staff": "Сотрудники",
+  "setting.legal.endOfService.from.description": "День (ГГГГ-ММ-ДД, UTC), начиная с которого истёкший пробный период архивируется после 30-дневного окна экспорта и удаляется не позднее 90-го дня, с уведомлениями через 30, 60, 83 и 89 дней после окончания пробного периода. Оставьте пустым, пока не вступят в силу условия v2.2: тогда истёкший пробный период остаётся только для чтения и ничего не удаляется.",
+  "console.settings.privacy.privacyLeadBody": "{role} Academorix отвечает на вопросы о том, как платформа обрабатывает персональные данные. Ваша академия остаётся ответственной за свои записи.",
+  "setting.option.legalGate.off": "Выключено",
+  "setting.safeguarding.triage.hours.immediateRisk": "Срок разбора: непосредственная угроза",
+  "setting.safeguarding.triage.hours.high": "Срок разбора: высокая срочность",
+  "setting.safeguarding.triage.hours.medium": "Срок разбора: средняя срочность",
+  "setting.safeguarding.triage.hours.low": "Срок разбора: низкая срочность",
+  "setting.safeguarding.triage.hours.description": "За сколько часов назначенный ответственный за защиту детей должен разобрать новое обращение такой срочности. Стандарт задаёт платформа; академия может сделать срок короче, но не длиннее.",
+  "settingGroup.triage": "Сроки разбора обращений по защите детей",
+  "ops.settings.group.safety.triage": "Сроки разбора обращений по защите детей"
 }

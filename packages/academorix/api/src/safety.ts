@@ -320,6 +320,11 @@ export interface SafeguardingQueue {
   queue: readonly SafeguardingCaseRow[];
   closed: readonly SafeguardingCaseRow[];
   dslNames: readonly string[];
+  /**
+   * Hours to triage by severity that apply to this academy: the platform standard
+   * (`TRIAGE_SLA_HOURS` unless an operator moved it) or the academy's own, shorter, value.
+   */
+  triageHours: Readonly<Record<"immediate_risk" | "high" | "medium" | "low", number>>;
 }
 
 export interface CredentialCell {

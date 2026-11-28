@@ -18,6 +18,7 @@ import {
   rtpStatus,
   timelineSteps,
   triageDueAt,
+  TRIAGE_SLA_HOURS,
   unversionedPhotoGraceUntil,
   type ConsentCenterKind,
   type ConsentEntry,
@@ -27,6 +28,7 @@ import {
   type PickupCode,
   type SafeguardingStatus,
   type SessionStageMark,
+  type TriageHours,
   type StaffCredential,
   type UnversionedPhotoPolicy,
   type Weekday,
@@ -528,7 +530,11 @@ export async function alertView(em: Em, b: Broadcast, userId: string): Promise<E
 
 // --- safeguarding -------------------------------------------------------------------------------
 
-export function caseRow(c: Case, athleteName: string): SafeguardingCaseRowWire {
+export function caseRow(
+  c: Case,
+  athleteName: string,
+  hours: TriageHours = TRIAGE_SLA_HOURS,
+): SafeguardingCaseRowWire {
   const raisedAt = iso(c.raisedAt)!;
   const dom = { raisedAt, severity: c.severity as never, status: c.status as never };
   return {
@@ -542,8 +548,8 @@ export function caseRow(c: Case, athleteName: string): SafeguardingCaseRowWire {
     raisedByName: c.raisedByName,
     raisedAt,
     assignedToName: c.assignedToName ?? null,
-    triageDueAt: triageDueAt(dom),
-    overdue: isOverdue(dom, new Date()),
+    triageDueAt: triageDueAt(dom, hours),
+    overdue: isOverdue(dom, new Date(), hours),
   };
 }
 
@@ -551,12 +557,13 @@ export function caseDetail(
   c: Case,
   athleteName: string,
   rota: readonly { userId: string; name: string }[],
+  hours: TriageHours = TRIAGE_SLA_HOURS,
 ): SafeguardingCaseDetailWire {
   const readers = new Map<string, string>(rota.map((r) => [r.userId, r.name]));
   if (c.assignedTo) readers.set(c.assignedTo, c.assignedToName ?? "Assigned");
   for (const id of c.restrictedTo) readers.set(id, c.readerNames[id] ?? "Reader");
   return {
-    ...caseRow(c, athleteName),
+    ...caseRow(c, athleteName, hours),
     summary: c.summary,
     notes: [...c.notes].sort((a, b) => b.at.localeCompare(a.at)),
     readers: [...readers].map(([userId, name]) => ({ userId, name })),

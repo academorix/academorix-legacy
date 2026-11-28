@@ -34523,5 +34523,12 @@
   "ops.notificationCopy.category.rsvp": "الردود على الدعوات",
   "ops.notificationCopy.category.safeguarding": "حماية الأطفال",
   "ops.notificationCopy.category.schedule": "الجدول",
-  "ops.notificationCopy.category.staff": "الموظفون"
+  "ops.notificationCopy.category.staff": "الموظفون",
+  "setting.safeguarding.triage.hours.immediateRisk": "مهلة الفرز: خطر وشيك",
+  "setting.safeguarding.triage.hours.high": "مهلة الفرز: مرتفع",
+  "setting.safeguarding.triage.hours.medium": "مهلة الفرز: متوسط",
+  "setting.safeguarding.triage.hours.low": "مهلة الفرز: منخفض",
+  "setting.safeguarding.triage.hours.description": "عدد الساعات التي يجب أن يفرز خلالها مسؤول الحماية المعيّن أي مخاوف جديدة بهذه الدرجة من الاستعجال. تحدد المنصة المعيار، ويمكن للأكاديمية جعل المهلة أقصر وليس أطول.",
+  "settingGroup.triage": "مهل فرز بلاغات الحماية",
+  "ops.settings.group.safety.triage": "مهل فرز بلاغات الحماية"
 }

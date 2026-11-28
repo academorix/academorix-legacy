@@ -34523,5 +34523,12 @@
   "ops.notificationCopy.category.rsvp": "RSVPs",
   "ops.notificationCopy.category.safeguarding": "Safeguarding",
   "ops.notificationCopy.category.schedule": "Schedule",
-  "ops.notificationCopy.category.staff": "Staff"
+  "ops.notificationCopy.category.staff": "Staff",
+  "setting.safeguarding.triage.hours.immediateRisk": "Triage time: immediate risk",
+  "setting.safeguarding.triage.hours.high": "Triage time: high",
+  "setting.safeguarding.triage.hours.medium": "Triage time: medium",
+  "setting.safeguarding.triage.hours.low": "Triage time: low",
+  "setting.safeguarding.triage.hours.description": "Hours within which the Designated Safeguarding Lead must triage a new concern of this urgency. Set by the platform as the standard; an academy can make it shorter, never longer.",
+  "settingGroup.triage": "Safeguarding triage times",
+  "ops.settings.group.safety.triage": "Safeguarding triage times"
 }

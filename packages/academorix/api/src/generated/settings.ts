@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1c7p5dx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1z04xez";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -344,6 +344,10 @@ export type SettingKey =
   | "retention.verification.evidenceDays"
   | "revenue.recognition"
   | "rsvp.smartReminder.hoursBefore"
+  | "safeguarding.triage.hours.high"
+  | "safeguarding.triage.hours.immediateRisk"
+  | "safeguarding.triage.hours.low"
+  | "safeguarding.triage.hours.medium"
   | "safety.autonomy"
   | "safety.emergency.firstChunkSize"
   | "safety.pickupPolicy"
@@ -761,6 +765,10 @@ export interface SettingValues {
   "retention.verification.evidenceDays": number;
   "revenue.recognition": "consumption" | "invoice";
   "rsvp.smartReminder.hoursBefore": number;
+  "safeguarding.triage.hours.high": number;
+  "safeguarding.triage.hours.immediateRisk": number;
+  "safeguarding.triage.hours.low": number;
+  "safeguarding.triage.hours.medium": number;
   "safety.autonomy": unknown;
   "safety.emergency.firstChunkSize": number;
   "safety.pickupPolicy": unknown;
@@ -8334,6 +8342,106 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "max": 48,
     "unit": "setting.unit.hours"
   }),
+  "safeguarding.triage.hours.high": /* @__PURE__ */ formMeta("safeguarding.triage.hours.high", {
+    "module": "safety",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 2,
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "safeguarding.triage.hours.immediateRisk": /* @__PURE__ */ formMeta("safeguarding.triage.hours.immediateRisk", {
+    "module": "safety",
+    "type": "integer",
+    "default": 1,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 1,
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "safeguarding.triage.hours.low": /* @__PURE__ */ formMeta("safeguarding.triage.hours.low", {
+    "module": "safety",
+    "type": "integer",
+    "default": 168,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 4,
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
+  "safeguarding.triage.hours.medium": /* @__PURE__ */ formMeta("safeguarding.triage.hours.medium", {
+    "module": "safety",
+    "type": "integer",
+    "default": 72,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "description": "setting.safeguarding.triage.hours.description",
+    "keywords": [
+      "safeguarding",
+      "triage",
+      "concern",
+      "deadline",
+      "dsl",
+      "hours"
+    ],
+    "page": "safety",
+    "group": "triage",
+    "order": 3,
+    "min": 1,
+    "max": 720,
+    "unit": "setting.unit.hours",
+    "stricterOnly": "max"
+  }),
   "safety.autonomy": /* @__PURE__ */ formMeta("safety.autonomy", {
     "module": "safety",
     "type": "json",
@@ -11004,6 +11112,11 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.revenue.recognition.description",
   "setting.rsvp.smartReminder.hoursBefore",
   "setting.rsvp.smartReminder.hoursBefore.description",
+  "setting.safeguarding.triage.hours.description",
+  "setting.safeguarding.triage.hours.high",
+  "setting.safeguarding.triage.hours.immediateRisk",
+  "setting.safeguarding.triage.hours.low",
+  "setting.safeguarding.triage.hours.medium",
   "setting.safety.autonomy",
   "setting.safety.emergency.firstChunkSize",
   "setting.safety.emergency.firstChunkSize.description",

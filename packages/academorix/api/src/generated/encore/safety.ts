@@ -768,6 +768,15 @@ export namespace safety {
         queue: SafeguardingCaseRowWire[]
         closed: SafeguardingCaseRowWire[]
         dslNames: string[]
+        /**
+         * Hours to triage by severity that apply to this academy (the platform standard or its own, shorter, value).
+         */
+        triageHours: {
+            "immediate_risk": number
+            high: number
+            medium: number
+            low: number
+        }
     }
 
     export interface SafetyPickupOptionWire {

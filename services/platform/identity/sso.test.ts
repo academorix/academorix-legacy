@@ -71,20 +71,25 @@ const code = async (p: Promise<unknown>) => {
 };
 
 async function person(tag: string) {
+  const email = `${testSlug(tag)}@example.test`;
   const u = await identity.createUser({
-    email: `${testSlug(tag)}@example.test`,
+    email,
     name: `${tag} Owner`,
     password: null,
     givenName: tag,
     familyName: "Owner",
     verified: true,
   });
-  return { userId: u.userId, auth: authAs({ tenantID: null, userID: u.userId, name: tag }) };
+  return {
+    userId: u.userId,
+    email,
+    auth: authAs({ tenantID: null, userID: u.userId, name: tag }),
+  };
 }
 
 async function organization(tag: string) {
   const owner = await person(tag);
-  await tenancy.createAcademy(
+  const academy = await tenancy.createAcademy(
     {
       idempotencyKey: idem(),
       name: `Academy ${tag}`,
@@ -96,7 +101,7 @@ async function organization(tag: string) {
     { authData: owner.auth },
   );
   const id = (await tenancy.myOrganizations({ authData: owner.auth })).organizations[0]!.id;
-  return { owner, id };
+  return { owner, id, tenantId: academy.tenantId };
 }
 
 describe("single sign-on (OIDC, end to end)", () => {
@@ -194,7 +199,7 @@ describe("single sign-on (OIDC, end to end)", () => {
     }>`SELECT id FROM sso_connections WHERE realm_id = ${A.id}`)!;
     const tok = (await db.queryRow<{ t: string }>`
       SELECT verification_token AS t FROM sso_domains WHERE connection_id = ${conn.id}`)!.t;
-    await verifyDomain({ kind: "organization", id: A.id }, domain, async (n) =>
+    await verifyDomain({ kind: "organization", id: A.id }, domain, A.owner.userId, async (n) =>
       n === `_academorix-sso.${domain}` ? [`academorix-sso=${tok}`] : [],
     );
     // Not configured until a test passes: discovery stays silent.
@@ -364,7 +369,7 @@ describe("single sign-on (OIDC, end to end)", () => {
       SELECT verification_token AS t FROM sso_domains WHERE connection_id = ${bConn.id}`)!.t;
     expect(
       await code(
-        verifyDomain({ kind: "organization", id: B.id }, domain, async () => [
+        verifyDomain({ kind: "organization", id: B.id }, domain, B.owner.userId, async () => [
           `academorix-sso=${bTok}`,
         ]),
       ),
@@ -405,6 +410,160 @@ describe("single sign-on (OIDC, end to end)", () => {
     await expect(
       scimForTests.createUserFrom(conn!, { userName: "mallory@elsewhere.example.org" }),
     ).rejects.toMatchObject({ status: 400 });
+  });
+});
+
+describe("who manages an organization's single sign-on (manage_sso, CTO ruling 28 Nov)", () => {
+  let C: Awaited<ReturnType<typeof organization>>;
+  let other: Awaited<ReturnType<typeof organization>>;
+  let wideAdmin: Awaited<ReturnType<typeof person>>;
+  let narrowAdmin: Awaited<ReturnType<typeof person>>;
+  let viewer: Awaited<ReturnType<typeof person>>;
+  const ssoDomain = `${testSlug("ssocap")}.example.org`;
+  type GroupRole = { group: string; role: string; reach: { academyIds: string[] | null } };
+  const connection = (
+    groupToRole: GroupRole[],
+  ): {
+    protocol: "oidc";
+    label: string;
+    oidc: { issuer: string; clientId: string; clientSecret: string };
+    jit: boolean;
+    groupToRole: GroupRole[];
+  } => ({
+    protocol: "oidc",
+    label: "Directory",
+    oidc: { issuer: ISSUER, clientId: "client-c", clientSecret: "secret-c" },
+    jit: false,
+    groupToRole,
+  });
+  const revision = async () =>
+    (await identity.getOrganizationSso({ id: C.id }, { authData: C.owner.auth })).connection
+      ?.revision ?? 0;
+
+  beforeAll(async () => {
+    C = await organization("ssc");
+    other = await organization("ssd");
+    wideAdmin = await person("sscwide");
+    narrowAdmin = await person("sscnarrow");
+    viewer = await person("sscview");
+    const members: {
+      who: Awaited<ReturnType<typeof person>>;
+      role: "admin" | "viewer";
+      academyIds: string[] | null;
+    }[] = [
+      { who: wideAdmin, role: "admin", academyIds: null },
+      { who: narrowAdmin, role: "admin", academyIds: [C.tenantId] },
+      { who: viewer, role: "viewer", academyIds: null },
+    ];
+    for (const { who, role, academyIds } of members)
+      await tenancy.addOrganizationMember(
+        {
+          idempotencyKey: idem(),
+          id: C.id,
+          email: who.email,
+          name: `${role} member`,
+          role,
+          academyIds,
+        },
+        { authData: C.owner.auth },
+      );
+  });
+
+  it("an admin of chosen academies or a viewer is refused every read and write", async () => {
+    for (const who of [narrowAdmin, viewer]) {
+      const as = { authData: who.auth };
+      expect(await code(identity.getOrganizationSso({ id: C.id }, as))).toBe("permission_denied");
+      expect(
+        await code(
+          identity.saveOrganizationSso(
+            { idempotencyKey: idem(), id: C.id, revision: 0, ...connection([]) },
+            as,
+          ),
+        ),
+      ).toBe("permission_denied");
+      expect(
+        await code(
+          identity.organizationSsoDomain({ id: C.id, action: "add", domain: ssoDomain }, as),
+        ),
+      ).toBe("permission_denied");
+      expect(await code(identity.testOrganizationSso({ id: C.id }, as))).toBe("permission_denied");
+      expect(await code(identity.organizationScim({ id: C.id, enabled: false }, as))).toBe(
+        "permission_denied",
+      );
+      expect(await code(identity.organizationSecurityEvents({ id: C.id }, as))).toBe(
+        "permission_denied",
+      );
+    }
+    // Another organization's owner is not a member here: not_found, no existence leak.
+    expect(
+      await code(identity.getOrganizationSso({ id: C.id }, { authData: other.owner.auth })),
+    ).toBe("not_found");
+  });
+
+  it("an admin who reaches every academy manages it, mapping no group above their own role or reach", async () => {
+    const as = { authData: wideAdmin.auth };
+    // A group can't give an academy outside the organization.
+    expect(
+      await code(
+        identity.saveOrganizationSso(
+          {
+            idempotencyKey: idem(),
+            id: C.id,
+            revision: 0,
+            ...connection([
+              { group: "Execs", role: "admin", reach: { academyIds: [other.tenantId] } },
+            ]),
+          },
+          as,
+        ),
+      ),
+    ).toBe("permission_denied");
+    const saved = await identity.saveOrganizationSso(
+      {
+        idempotencyKey: idem(),
+        id: C.id,
+        revision: 0,
+        ...connection([
+          { group: "Heads", role: "admin", reach: { academyIds: null } },
+          { group: "Staff", role: "viewer", reach: { academyIds: [C.tenantId] } },
+        ]),
+      },
+      as,
+    );
+    expect(saved.revision).toBe(1);
+    await identity.organizationSsoDomain({ id: C.id, action: "add", domain: ssoDomain }, as);
+    expect((await identity.testOrganizationSso({ id: C.id }, as)).startUrl).toContain("test=");
+    expect(
+      (await identity.organizationSecurityEvents({ id: C.id }, as)).events.length,
+    ).toBeGreaterThan(0);
+    // A domain change is audited with who made it.
+    const added = await db.queryRow<{ actor_id: string | null }>`
+      SELECT actor_id FROM security_events
+      WHERE realm_id = ${C.id} AND action = 'sso.domain.added' ORDER BY at DESC LIMIT 1`;
+    expect(added?.actor_id).toBe(wideAdmin.userId);
+    await identity.organizationSsoDomain({ id: C.id, action: "remove", domain: ssoDomain }, as);
+    const removed = await db.queryRow<{ actor_id: string | null }>`
+      SELECT actor_id FROM security_events
+      WHERE realm_id = ${C.id} AND action = 'sso.domain.removed' ORDER BY at DESC LIMIT 1`;
+    expect(removed?.actor_id).toBe(wideAdmin.userId);
+    expect(await revision()).toBe(1);
+  });
+
+  it("only an owner turns on directory sync and mints its token", async () => {
+    expect(
+      await code(
+        identity.organizationScim({ id: C.id, enabled: true }, { authData: wideAdmin.auth }),
+      ),
+    ).toBe("permission_denied");
+    const on = await identity.organizationScim(
+      { id: C.id, enabled: true },
+      { authData: C.owner.auth },
+    );
+    expect(on.token).toMatch(/^amx_scim_/);
+    // Switching it off is single sign-on management: the all-academy admin may.
+    expect(
+      await identity.organizationScim({ id: C.id, enabled: false }, { authData: wideAdmin.auth }),
+    ).toEqual({ enabled: false, token: null });
   });
 });
 

@@ -23,15 +23,21 @@ import { existsSync, readFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 
 /**
- * The organization guards, each named with the file that defines it.
+ * The organization guards, each named with the files that define it.
  *
  *   requireOrgPermission(id, action)  services/platform/tenancy/org-guard.ts: the caller's
- *                                     organization membership (not_found otherwise) and `orgCan`
- *                                     for `action` (argument 1, a string literal)
+ *                                     organization membership (not_found otherwise) and
+ *                                     `orgMayTake` for `action` (argument 1, a string literal);
+ *                                     services/platform/identity/org-guard.ts: the same guard,
+ *                                     asked of tenancy as the caller (identity keeps no
+ *                                     organization table), for an organization's single sign-on
  */
 export const ORG_GUARDS = Object.freeze({
   requireOrgPermission: Object.freeze({
-    file: "services/platform/tenancy/org-guard.ts",
+    files: Object.freeze([
+      "services/platform/tenancy/org-guard.ts",
+      "services/platform/identity/org-guard.ts",
+    ]),
     actionArgument: 1,
   }),
 });
@@ -145,13 +151,17 @@ export function createOrgGuardReader(ts, { read } = {}) {
     return fn ? { file: imported.file, name: imported.name, fn } : null;
   }
 
-  /** The entry of `table` the call `node` reaches (by name AND defining file), or null. */
+  /**
+   * The entry of `table` the call `node` reaches (by name AND defining file, one of the entry's
+   * `files`, or its `file`), or null. `specFile` is the entry file it matched.
+   */
   function namedCall(file, node, table) {
     if (!node || !ts.isCallExpression(node) || !ts.isIdentifier(node.expression)) return null;
     const def = definitionOf(file, node.expression.text);
     if (!def || !Object.hasOwn(table, def.name)) return null;
     const spec = table[def.name];
-    return inFile(def.file, spec.file) ? { ...def, spec } : null;
+    const specFile = (spec.files ?? [spec.file]).find((f) => inFile(def.file, f));
+    return specFile ? { ...def, spec, specFile } : null;
   }
 
   /** The handler's real body: through `guard(async () => { … })` (or a block returning it). */
@@ -271,8 +281,8 @@ export function createOrgGuardReader(ts, { read } = {}) {
   }
 
   /** The keys of the organization action table, read from the checkout the guard lives in. */
-  function actionsFor(guardFile, spec) {
-    const root = guardFile.slice(0, guardFile.length - spec.file.length);
+  function actionsFor(guardFile, specFile) {
+    const root = guardFile.slice(0, guardFile.length - specFile.length);
     const tableFile = join(root, ORG_ACTIONS_FILE);
     if (actionTables.has(tableFile)) return actionTables.get(tableFile);
     const table = load(tableFile)?.objects.get(ORG_ACTIONS_TABLE);
@@ -306,7 +316,7 @@ export function createOrgGuardReader(ts, { read } = {}) {
     }
     const arg = unwrap(call.arguments[hit.spec.actionArgument]);
     if (!arg || !ts.isStringLiteralLike(arg)) return null;
-    if (!actionsFor(hit.file, hit.spec).has(arg.text)) return null;
+    if (!actionsFor(hit.file, hit.specFile).has(arg.text)) return null;
     return { action: arg.text, guard: hit.name };
   }
 

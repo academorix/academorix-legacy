@@ -91,7 +91,7 @@ export const academyKey = api(
 const files = {
   "/repo/services/lib/errors.ts": ERRORS,
   "/repo/services/lib/authz.ts": `export function caller() { return { tenantID: "t" }; }`,
-  [`/repo/${ORG_GUARDS.requireOrgPermission.file}`]: GUARD,
+  [`/repo/${ORG_GUARDS.requireOrgPermission.files[0]}`]: GUARD,
   "/repo/services/platform/tenancy/not-the-guard.ts": ELSEWHERE,
   "/repo/services/platform/tenancy/api.ts": API,
   [`/repo/${ORG_ACTIONS_FILE}`]: ACTIONS,
@@ -199,6 +199,35 @@ test("the organization hub writes of this checkout open with the organization gu
       assert.deepEqual(f.org, { action: "rename", guard: "requireOrgPermission" }, name);
       assert.deepEqual(f.permission, ["org:rename"], name);
       assert.equal(f.permissionSource, "org", name);
+    }
+  }
+});
+
+test("an organization's single sign-on opens with identity's organization guard (manage_sso)", () => {
+  assert.deepEqual(ORG_GUARDS.requireOrgPermission.files, [
+    "services/platform/tenancy/org-guard.ts",
+    "services/platform/identity/org-guard.ts",
+  ]);
+  const disk = createFactsReader(ts);
+  const want = {
+    "services/platform/identity/sso.ts": [
+      "getOrganizationSso",
+      "saveOrganizationSso",
+      "organizationSsoDomain",
+      "testOrganizationSso",
+    ],
+    "services/platform/identity/scim.ts": ["organizationScim"],
+    "services/platform/identity/security-events.ts": ["organizationSecurityEvents"],
+  };
+  for (const [file, names] of Object.entries(want)) {
+    const path = join(root, file);
+    const lines = readFileSync(path, "utf8").split("\n");
+    for (const name of names) {
+      const line = lines.findIndex((l) => l.startsWith(`export const ${name} = api(`)) + 1;
+      assert.ok(line > 0, name);
+      const f = disk.factsAt(path, line);
+      assert.deepEqual(f.org, { action: "manage_sso", guard: "requireOrgPermission" }, name);
+      assert.deepEqual(f.permission, ["org:manage_sso"], name);
     }
   }
 });

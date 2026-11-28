@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "faf2xu";
+export const SETTINGS_REGISTRY_FINGERPRINT = "tmwznp";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -248,6 +248,13 @@ export type SettingKey =
   | "modules.workforce"
   | "notifications.delivery"
   | "notifications.digestAt"
+  | "notifications.dispatch.concurrency"
+  | "notifications.dispatch.perSecond.expo"
+  | "notifications.dispatch.perSecond.resend"
+  | "notifications.dispatch.perSecond.ses"
+  | "notifications.dispatch.perSecond.twilio"
+  | "notifications.dispatch.perSecond.unifonic"
+  | "notifications.dispatch.perSecond.whatsapp"
   | "notifications.familyInvites.sms"
   | "notifications.familyInvites.whatsapp"
   | "notifications.match.liveAlerts"
@@ -647,6 +654,13 @@ export interface SettingValues {
   "modules.workforce": boolean;
   "notifications.delivery": "instant" | "digest";
   "notifications.digestAt": string;
+  "notifications.dispatch.concurrency": number;
+  "notifications.dispatch.perSecond.expo": number;
+  "notifications.dispatch.perSecond.resend": number;
+  "notifications.dispatch.perSecond.ses": number;
+  "notifications.dispatch.perSecond.twilio": number;
+  "notifications.dispatch.perSecond.unifonic": number;
+  "notifications.dispatch.perSecond.whatsapp": number;
   "notifications.familyInvites.sms": boolean;
   "notifications.familyInvites.whatsapp": boolean;
   "notifications.match.liveAlerts": boolean;
@@ -9951,6 +9965,256 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": true,
     "operatorOnly": true
   },
+  "notifications.dispatch.concurrency": {
+    "key": "notifications.dispatch.concurrency",
+    "module": "notifications",
+    "type": "integer",
+    "default": 20,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.concurrency",
+    "description": "setting.notifications.dispatch.concurrency.description",
+    "keywords": [
+      "dispatch",
+      "concurrency",
+      "delivery",
+      "bulk"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 50,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.expo": {
+    "key": "notifications.dispatch.perSecond.expo",
+    "module": "notifications",
+    "type": "integer",
+    "default": 600,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.expo",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "push",
+      "expo"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 6000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.resend": {
+    "key": "notifications.dispatch.perSecond.resend",
+    "module": "notifications",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.resend",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "email",
+      "resend"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.ses": {
+    "key": "notifications.dispatch.perSecond.ses",
+    "module": "notifications",
+    "type": "integer",
+    "default": 14,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.ses",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "email",
+      "ses"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.twilio": {
+    "key": "notifications.dispatch.perSecond.twilio",
+    "module": "notifications",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.twilio",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "sms",
+      "twilio"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.unifonic": {
+    "key": "notifications.dispatch.perSecond.unifonic",
+    "module": "notifications",
+    "type": "integer",
+    "default": 10,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.unifonic",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "sms",
+      "unifonic"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "notifications.dispatch.perSecond.whatsapp": {
+    "key": "notifications.dispatch.perSecond.whatsapp",
+    "module": "notifications",
+    "type": "integer",
+    "default": 80,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.notifications.dispatch.perSecond.whatsapp",
+    "description": "setting.notifications.dispatch.perSecond.description",
+    "keywords": [
+      "rate",
+      "limit",
+      "provider",
+      "whatsapp"
+    ],
+    "page": "platform",
+    "group": "deliveryLimits",
+    "order": 7,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 1000,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "notifications.familyInvites.sms": {
     "key": "notifications.familyInvites.sms",
     "module": "notifications",
@@ -16844,6 +17108,18 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         ]
       },
       {
+        "id": "deliveryLimits",
+        "keys": [
+          "notifications.dispatch.concurrency",
+          "notifications.dispatch.perSecond.resend",
+          "notifications.dispatch.perSecond.ses",
+          "notifications.dispatch.perSecond.expo",
+          "notifications.dispatch.perSecond.twilio",
+          "notifications.dispatch.perSecond.unifonic",
+          "notifications.dispatch.perSecond.whatsapp"
+        ]
+      },
+      {
         "id": "domains",
         "keys": [
           "domains.connect.providers",
@@ -17713,6 +17989,15 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.notifications.delivery.description",
   "setting.notifications.digestAt",
   "setting.notifications.digestAt.description",
+  "setting.notifications.dispatch.concurrency",
+  "setting.notifications.dispatch.concurrency.description",
+  "setting.notifications.dispatch.perSecond.description",
+  "setting.notifications.dispatch.perSecond.expo",
+  "setting.notifications.dispatch.perSecond.resend",
+  "setting.notifications.dispatch.perSecond.ses",
+  "setting.notifications.dispatch.perSecond.twilio",
+  "setting.notifications.dispatch.perSecond.unifonic",
+  "setting.notifications.dispatch.perSecond.whatsapp",
   "setting.notifications.familyInvites.sms",
   "setting.notifications.familyInvites.sms.description",
   "setting.notifications.familyInvites.whatsapp",

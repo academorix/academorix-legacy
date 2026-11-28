@@ -64,14 +64,14 @@
     `sweepTenant(tenantId, { graceMs, maxIdleSweeps, onlyIds })` (`emergency-sweeper.test.ts`).
   - Not delivered (ACA-2242, CTO ruling 25 Nov): notifications reports a recipient whose emergency
     push failed for good (its one automatic re-send failed too) on `emergency-delivery-failed`;
-    `emergency-delivery.ts` sets `emergency_recipients.undelivered_at` (migration 13, first report
+    `emergency-delivery.ts` sets `emergency_recipients.undelivered_at` (migration 14, first report
     wins). The roll-call shows that recipient `delivery: "not_delivered"` and counts
     `rollCall.notDelivered` until they acknowledge. `emergencyDeliveriesHealthy()` is the emergency
     heartbeat's predicate: false while any recipient of the last 24 h is not delivered and has not
     acknowledged (`ack_at`). Ids and times only; never a name or a child in a log or a notice.
   - Reason and close confirmation (ACA-2251, completes ACA-2242): the report carries `reason`
     "failed" or "no_device" (no working device: no push token, or the provider answered
-    "bounced"); `undelivered_reason` (migration 11) keeps it and the roll-call shows
+    "bounced"); `undelivered_reason` (migration 15) keeps it and the roll-call shows
     `deliveryReason`. Only "failed" counts for the heartbeat (`undeliveredUnacknowledged`; a row
     without a reason is "failed"). Closing an alert while anyone is "not delivered" is refused
     (`safety_emergency_close_unconfirmed_undelivered`); staff first confirm, per recipient, that they

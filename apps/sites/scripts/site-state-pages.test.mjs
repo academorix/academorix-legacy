@@ -13,7 +13,12 @@ import { fileURLToPath } from "node:url";
 
 import { outageResponse } from "../lib/outage.ts";
 import { statePageHtml } from "../lib/state-page.ts";
-import { consoleSignIn, unknownHostResponse, unknownHostText } from "../lib/unknown-host.ts";
+import {
+  consoleSignIn,
+  isAcademyLocale,
+  unknownHostResponse,
+  unknownHostText,
+} from "../lib/unknown-host.ts";
 
 const root = join(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (...p) => readFileSync(join(root, ...p), "utf8");
@@ -134,6 +139,16 @@ test("the unknown-host words are the console's sentences, in every language the 
   for (const l of codes.filter((c) => !(c in words.academyTitle)))
     assert.deepEqual(unknownHostText(l).lang, "en", l);
   assert.equal(unknownHostText("ru").title, words.academyTitle.ru);
+});
+
+test("isAcademyLocale: a shipped language is one, an unknown one falls back to English", () => {
+  assert.equal(isAcademyLocale("en"), true);
+  assert.equal(isAcademyLocale("ru"), true);
+  for (const odd of ["xx", "", "toString", "__proto__", "constructor"]) {
+    assert.equal(isAcademyLocale(odd), false, odd);
+    assert.equal(unknownHostText(odd).lang, "en", odd);
+    assert.equal(unknownHostText(odd).title, words.academyTitle.en, odd);
+  }
 });
 
 test("the Worker answers an unknown host with its own page, a known host's miss with the view", () => {

@@ -20,9 +20,14 @@ import { statePageHtml } from "./state-page.ts";
 type Shipped = typeof shipped.academyTitle;
 type AcademyLocale = keyof Shipped;
 
+/** True when the "academy not found" sentences ship in this language (own keys only, never "toString"). */
+export function isAcademyLocale(locale: string): locale is AcademyLocale {
+  return Object.hasOwn(shipped.academyTitle, locale);
+}
+
 /** The words of the page in the visit's language, and the language they are really in. */
 export function unknownHostText(locale: OutageLocale) {
-  const lang = (locale in shipped.academyTitle ? locale : "en") as AcademyLocale;
+  const lang: AcademyLocale = isAcademyLocale(locale) ? locale : "en";
   return {
     lang,
     title: shipped.academyTitle[lang],

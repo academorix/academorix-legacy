@@ -58,6 +58,7 @@ import type {
 } from "./wire";
 import { renderCertificatesPdf } from "./pdf/certificates-pdf";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 const canManageAwards = (a: Caller) => mayHave(a, "awards.manage");
 
@@ -216,6 +217,7 @@ export const saveAwardTemplate = api(
   async (req: SaveTemplateRequest): Promise<AwardTemplateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("awards", a.tenantID);
       if (!canManageAwards(a))
         throw coded.permissionDenied(
           "development_only_owners_admins_and_branch_managers_can",
@@ -295,6 +297,7 @@ export const awards = api(
   }): Promise<{ awards: AwardViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("awards", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const v = await loadViewer(em, a);
@@ -336,6 +339,7 @@ export const issueAward = api(
   async (req: IssueAwardRequest): Promise<AwardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("awards", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -468,6 +472,7 @@ export const revokeAward = api(
   async (req: RevokeAwardRequest): Promise<AwardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("awards", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -633,6 +638,7 @@ export const exportCertificatesPdf = api(
   async (req: CertificatesPdfRequest): Promise<CertificatesPdfWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("awards", a.tenantID);
       if (!isStaffView(a))
         throw coded.permissionDenied(
           "development_certificates_are_printed_by_staff",

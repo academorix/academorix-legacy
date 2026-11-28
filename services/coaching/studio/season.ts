@@ -40,6 +40,7 @@ import { CurriculumRow, PlanRow, SeasonPlanRow, type SeasonPlanEntity } from "./
 import { getOrm } from "./orm";
 import { canEditTeam, requireStaff, teamOr404, teamRef, type TeamInfo } from "./shared";
 import type { TeamRefWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * The season plan (StudioSeason, StudioSeasonEdit; rows 32-34): a team's season as Monday-first
@@ -321,6 +322,7 @@ export const studioSeason = api(
   async (q: { teamId: string }): Promise<StudioSeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return seasonWire(a, await load(a, q.teamId));
     }),
@@ -332,6 +334,7 @@ export const studioSeasonWeek = api(
   async (q: { teamId: string; week: string }): Promise<StudioSeasonWeekViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const x = await load(a, q.teamId);
       const i = x.weeks.findIndex((w) => w.week === q.week);
@@ -490,6 +493,7 @@ export const saveStudioSeasonWeek = api(
   }): Promise<StudioSeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const copyTo = [...new Set(req.copyTo ?? [])];
       if (copyTo.length > SEASON_MAX_COPY_TARGETS)
@@ -526,6 +530,7 @@ export const saveStudioSeasonPhase = api(
   }): Promise<StudioSeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return editSeason(a, req, "saveStudioSeasonPhase", (c, weeks) => {
         if (req.phaseId && !c.phases.some((p) => p.id === req.phaseId))
@@ -559,6 +564,7 @@ export const removeStudioSeasonPhase = api(
   }): Promise<StudioSeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return editSeason(a, req, "removeStudioSeasonPhase", (c) => {
         if (!c.phases.some((p) => p.id === req.phaseId))
@@ -589,6 +595,7 @@ export const startStudioSeason = api(
   }): Promise<StudioSeasonWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (req.from !== "curriculum" && req.from !== "last_season")
         throw coded.invalidArgument(

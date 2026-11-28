@@ -21,6 +21,7 @@ import { Link, useParams } from "react-router";
 import { DrawerFacts, ResourceDrawer, RouteDrawer, RouteOverlayForm } from "../drawer";
 import { ConfirmDialog } from "../crud/confirm-dialog";
 import { DetailSkeleton, ErrorNote } from "../ui";
+import { moduleOn } from "@/lib/config";
 import { useT } from "@/lib/i18n";
 import { useNow } from "@/lib/use-now";
 import { OutcomeChip, whenLabel } from "./fixtures-kit";
@@ -66,10 +67,10 @@ function FixtureBody({ f }: { f: FixtureDetail }) {
   const enter = useEnterFixtureResult();
   const cancel = useCancelFixture();
   const [cancelling, setCancelling] = useState(false);
-  const studio = useSessionStudio(f.eventId);
+  const studio = useSessionStudio(moduleOn("studio") ? f.eventId : null);
   const gala = f.format === "gala";
   // The team's last tests give a gala entry its seed hint; without access the hint is just absent.
-  const board = useTeamTestBoard(gala ? f.team?.id : null);
+  const board = useTeamTestBoard(gala && moduleOn("performance") ? f.team?.id : null);
   const sets = sport(f.sportKey).competition.result === "sets";
   const started = Date.parse(f.startsAt) <= openedAt;
   const canEnter = f.canEnterResult && started && f.status !== "cancelled";

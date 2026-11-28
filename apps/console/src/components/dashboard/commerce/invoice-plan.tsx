@@ -10,6 +10,7 @@ import { Link } from "react-router";
 import { SummaryTable } from "@/components/platform";
 import { ListCutNote } from "@/components/platform/list-cut";
 import { useT } from "@/lib/i18n";
+import { pathEnabled } from "@/lib/modules";
 
 import { formatDate } from "../format";
 import { InvoiceChip } from "../status";
@@ -45,7 +46,15 @@ const STATE_KEY = {
   failed: "console.finance.r162.plan.state.failed",
 } as const;
 
+/**
+ * Payment plans are the `financeOps` module: while it is off for the academy the server refuses the
+ * plans read (ACA-2583), so the section stays out of the way, as the payment-plans page does.
+ */
 export function InvoicePlanSection({ invoice }: { invoice: AdminInvoiceRow }) {
+  return pathEnabled("/commerce/payment-plans") ? <InvoicePlan invoice={invoice} /> : null;
+}
+
+function InvoicePlan({ invoice }: { invoice: AdminInvoiceRow }) {
   const t = useT();
   const q = useAdminPaymentPlans();
   // Plans are read with orders.manage; for a role without it the section stays out of the way.

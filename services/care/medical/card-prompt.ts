@@ -10,6 +10,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { idempotencyStore } from "./cache";
 import { CardPromptRow, CardRow } from "./entities";
 import { getOrm } from "./orm";
+import { gate } from "./gate";
 
 /*
  * J3 — the first-sign-in medical-card prompt. There is no medical import: special-category data
@@ -66,6 +67,7 @@ export const medicalCardPrompts = api(
   async (): Promise<{ prompts: MedicalCardPromptWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medical", a.tenantID);
       const { childIds } = await safety.relations();
       if (!childIds.length) return { prompts: [] };
       const ctx = await safety.careContext({ athleteIds: childIds });
@@ -108,6 +110,7 @@ export const postponeMedicalCardPrompt = api(
   }): Promise<{ remindAt: string }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("medical", a.tenantID);
       fromPublicId("athlete", req.athleteId);
       const { childIds } = await safety.relations();
       // Not their child: the same answer as an unknown one, no existence leak.

@@ -23,4 +23,5 @@ export const fetchEpts = defineAction({
     { from: "../../../../epts-view", names: ["EptsTimelineWire"] },
   ],
   handler: { file: "../../../../epts", export: "fetchEptsHandler" },
+  meta: { risk: "L2", module: "wearables" }, // gate first (ACA-2583)
 });

@@ -85,6 +85,7 @@ export * from "./signup";
 export * from "./sign-in-realm";
 export * from "./access";
 export * from "./flags";
+export * from "./flags.gates";
 export * from "./bedrock-offers";
 export * from "./config";
 export * from "./family-invites";

@@ -9,5 +9,5 @@ export const testBattery = defineQuery({
   output: "TestBatteryViewWire",
   typeImports: [{ from: "../wire", names: ["TestBatteryViewWire"] }],
   handler: { file: "../api-tests", export: "testBatteryHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

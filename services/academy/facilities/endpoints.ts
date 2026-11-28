@@ -66,6 +66,7 @@ import { readFacilitySettings, writeFacilitySettings } from "./settings";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Facilities & bookings (M11), ported from the fixture adapter. Resources and sessions are
@@ -1049,6 +1050,7 @@ export const facilityBookings = api(
   async (q: BookingsQuery): Promise<{ items: BookingViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("bookings", a.tenantID);
       requirePermission(a, "facilities.view", null);
       const from = new Date(q.from);
       const to = new Date(q.to);
@@ -1125,6 +1127,7 @@ export const previewFacilityBooking = api(
   }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("bookings", a.tenantID);
       requirePermission(a, "facilities.book", null);
       checkDraftShape(d);
       const orm = await getOrm();
@@ -1336,6 +1339,7 @@ export const createFacilityBooking = api(
   ): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("bookings", a.tenantID);
       requirePermission(a, "facilities.book", null);
       const { idempotencyKey, acknowledgeWarnings, ...d } = req;
       return idempotent(
@@ -1425,6 +1429,7 @@ export const cancelFacilityBooking = api(
   }): Promise<BookingViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("bookings", a.tenantID);
       const reason = req.reason.trim();
       if (!reason)
         throw coded.invalidArgument(

@@ -64,6 +64,9 @@ tree (`ltree`). Rules come from `@academorix/domain` (`checkScopePlacement`,
 | `organizationHome`          | GET    | `/organizations/:id/home`                  | yes      | the roll-up across academies in reach; safeguarding count for owner / admin only                     |
 | `refreshStaleRollups`       | POST   | `/internal/tenancy/rollups/refresh`        | internal | cron every 10 min (`org-jobs.ts`): dirty or hour-old roll-ups                                        |
 | `backfillOrganizationOwners`| POST   | `/internal/tenancy/organizations/backfill-owners` | internal | cron every 6 h: owner of every academy of a memberless organization becomes its owner          |
+| `typeModules`               | POST   | `/internal/tenancy/type-modules`           | internal | ACA-2583: the academy's business type and the modules an operator added to it (`tenants.type_modules_added`, migration 70); read by the type gate (medical, front desk), config's `moduleFlag`, the Member Config and Ops |
+| `opsSetTypeModules`         | POST   | `/internal/ops/tenancy/:id/type-modules`   | internal | the Operator Flag only (support's `PUT /support/operator/tenants/:id/type-modules` checks the roster, step-up and reason and audits); only modules the type leaves out |
+| `moveLegacyTypeOptIns` / `moveLegacyTypeOptInsFor` | POST | `/internal/tenancy/type-modules/move-legacy[/one]` | internal | cron every 10 min: config's stored overrides of `true` for type-governed modules (the 18 Oct 2026 path) copied into the list once per academy (`type_modules_moved_at`) |
 
 **Creating a node** inserts it `provisioning` and, in the same transaction, starts its
 `provision-scope-node` workflow run (`workflows.ts`, BL 14.15; run id `scope-provision:<scopeId>`):

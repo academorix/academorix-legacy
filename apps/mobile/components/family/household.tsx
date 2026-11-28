@@ -19,6 +19,7 @@ import { AvatarGroup, Face } from "@/components/ui/staff-avatar";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { ToneGlow } from "@/components/ui/tone-glow";
 import { useI18n } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 import type { AcademorixMessageKey } from "@/lib/message";
 import { programmeOf } from "@/lib/programme";
 
@@ -118,6 +119,7 @@ export function Household() {
 
 function HouseholdBody({ data }: { data: FamilyData }) {
   const { t } = useI18n();
+  const enrollmentOn = useModuleOn("enrollment");
   const children = data.children;
   if (children.length === 0)
     return (
@@ -175,11 +177,13 @@ function HouseholdBody({ data }: { data: FamilyData }) {
           <Guardians guardians={data.guardians} single={children.length === 1} />
         </Section>
       </Rise>
-      <Rise index={4}>
-        <Section title={t("mobile.family.household.places")}>
-          <EnrollmentEntry />
-        </Section>
-      </Rise>
+      {enrollmentOn ? (
+        <Rise index={4}>
+          <Section title={t("mobile.family.household.places")}>
+            <EnrollmentEntry />
+          </Section>
+        </Rise>
+      ) : null}
       <Rise index={5}>
         <FamilyServices />
       </Rise>

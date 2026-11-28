@@ -17,5 +17,5 @@ player or their guardian only for themselves.`,
     { from: "../ladders", names: ["ChallengeRequest"] },
   ],
   handler: { file: "../ladders", export: "challengeLadderPlayerHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

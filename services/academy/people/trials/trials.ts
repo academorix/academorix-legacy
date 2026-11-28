@@ -25,6 +25,7 @@ import {
 import { getOrm } from "../orm";
 import type { TrialBoardWire, TrialCandidateViewWire, TrialSlotViewWire } from "../wire";
 import { recordsVideoConsent, trialVideoConsentWire } from "./trial-video-consent";
+import { gate } from "../gate";
 
 /*
  * Teams › Trials (`TrialsApi`): trial sessions per team and the children invited to them —
@@ -189,6 +190,7 @@ export const trialBoard = api(
   async (): Promise<TrialBoardWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       const reach = trialReach(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -283,6 +285,7 @@ export const createTrialSlot = api(
   async (req: CreateTrialSlotRequest): Promise<TrialSlotViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       const reach = trialReach(a);
       return idempotent(
         idempotencyStore,
@@ -362,6 +365,7 @@ export const inviteTrialCandidate = api(
   async (req: InviteTrialCandidateRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       const reach = trialReach(a);
       const e: { field: string; message: string }[] = [];
       if (!req.child.firstName?.trim()) e.push({ field: "child.firstName", message: "Required" });
@@ -491,6 +495,7 @@ export const recordTrialAttendance = api(
   async (req: RecordTrialAttendanceRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       const reach = trialReach(a);
       return idempotent(
         idempotencyStore,
@@ -573,6 +578,7 @@ export const decideTrialCandidate = api(
   async (req: DecideTrialCandidateRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       const reach = trialReach(a);
       if (!(DECISIONS as readonly string[]).includes(req.decision))
         invalid("Choose offer, waitlist or decline", "decision");
@@ -651,6 +657,7 @@ export const convertTrialCandidate = api(
   async (req: ConvertTrialCandidateRequest): Promise<TrialCandidateViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("trials", a.tenantID);
       const reach = trialReach(a);
       return idempotent(
         idempotencyStore,

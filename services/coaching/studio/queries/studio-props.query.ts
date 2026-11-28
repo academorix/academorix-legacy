@@ -10,5 +10,5 @@ export const studioProps = defineQuery({
   output: "{ props: StudioPropWire[] }",
   typeImports: [{ from: "../wire", names: ["StudioPropWire"] }],
   handler: { file: "../props", export: "studioPropsHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L0", app: null, sensitive: false },
 });

@@ -647,6 +647,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "Wala kang pahintulot na magpadala ng mga broadcast.",
   "error.code.missing_permission": "Wala kang pahintulot na gawin ito.",
   "error.code.no_active_tenant": "Pumili muna ng akademya.",
+  "error.code.module_off": "Hindi naka-on ang feature na ito para sa akademyang ito.",
   "error.code.notifications_job_not_found": "Hindi nahanap ang job na iyon.",
   "error.code.notifications_job_not_retryable": "Hindi na puwedeng patakbuhin ulit ang job na ito. Simulan ulit ito mula sa page nito.",
   "error.code.notifications_job_not_discardable": "Walang itinabi ang job na ito na puwedeng itapon.",

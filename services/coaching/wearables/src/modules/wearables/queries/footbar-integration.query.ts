@@ -17,4 +17,5 @@ export const footbarIntegration = defineQuery({
   output: "FootbarIntegrationWire",
   typeImports: [{ from: "../../../../integration", names: ["FootbarIntegrationWire"] }],
   handler: { file: "../../../../integration", export: "footbarIntegrationHandler" },
+  meta: { risk: "L0", module: "wearables" }, // gate first (ACA-2583)
 });

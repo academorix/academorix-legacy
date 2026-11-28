@@ -18,6 +18,7 @@ import { MapEventRow, type MapEventEntity } from "./entities";
 import { getOrm } from "./orm";
 import { canEditTeam, isStaff, requireStaff, teamOr404 } from "./shared";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Shot & event maps (row 12.24): storage and API for two-tap tagging. The model, zones and
@@ -233,6 +234,7 @@ export const voidMapEvent = api(
   }): Promise<MapEventWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (!tryFromPublicId("mapEvent", req.id))
         throw coded.notFound("studio_event_not_found", "event not found");
@@ -264,6 +266,7 @@ export const teamEventMap = api(
   }): Promise<{ maps: EventMapWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const t = await teamOr404(a, q.teamId);
       const orm = await getOrm();

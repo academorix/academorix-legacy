@@ -16,5 +16,5 @@ export const forkStudioDrill = defineAction({
   output: "StudioDrillViewWire",
   typeImports: [{ from: "../wire", names: ["StudioDrillViewWire"] }],
   handler: { file: "../drills", export: "forkStudioDrillHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L1", app: null, sensitive: false },
 });

@@ -123,14 +123,22 @@ export async function joinU10(
 
 export async function opsWorld(
   label = "ops",
-  opts: { u10Size?: number; name?: string; flags?: Record<string, boolean> } = {},
+  opts: {
+    u10Size?: number;
+    name?: string;
+    flags?: Record<string, boolean>;
+    businessType?: string;
+  } = {},
 ): Promise<OpsWorld> {
   const t = await tenancy.provisionTenant({
     accountId: null,
     accountName: `${label} group`,
     slug: testSlug(label),
     name: opts.name ?? `${label} academy`,
-    businessType: "academy",
+    // A multi-sport academy carries every business-type feature, the front desk included (the
+    // server refuses a module the type leaves out: ACA-2583, CTO ruling 2). A type-gate test
+    // passes another type.
+    businessType: opts.businessType ?? "multi_sport",
     brandColor: "#123456",
     reportingCurrency: "AED",
     sports: [],

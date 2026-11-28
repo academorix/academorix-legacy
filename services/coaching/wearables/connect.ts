@@ -26,6 +26,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { sha256Hex } from "@academorix/backend-kit/token-crypto";
+import { gate } from "./gate";
 import {
   allowedForAthlete,
   athleteAccess,
@@ -244,6 +245,7 @@ export const connectFootbar = api(
   async (req: ConnectRequest): Promise<ConnectStartWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("wearables", a.tenantID);
       fromPublicId("athlete", req.athleteId);
       if (req.consent !== true)
         throw coded.invalidArgument(
@@ -591,6 +593,7 @@ export const confirmFootbarConnect = api(
   async (req: ConfirmRequest): Promise<WearableConnectionViewWire & { outcome: string | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("wearables", a.tenantID);
       fromPublicId("athlete", req.athleteId);
       const orm = await getOrm();
       const rows = await withGlobal(orm, (em) =>

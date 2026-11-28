@@ -647,6 +647,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "ব্রডকাস্ট পাঠানোর অনুমতি আপনার নেই।",
   "error.code.missing_permission": "এটি করার অনুমতি আপনার নেই।",
   "error.code.no_active_tenant": "আগে একটি একাডেমি বেছে নিন।",
+  "error.code.module_off": "এই একাডেমির জন্য এই ফিচারটি চালু করা নেই।",
   "error.code.notifications_job_not_found": "ওই কাজটি পাওয়া যায়নি।",
   "error.code.notifications_job_not_retryable": "এই জব আর চালানো যাবে না। এর পেজ থেকে আবার শুরু করুন।",
   "error.code.notifications_job_not_discardable": "এই জবের জন্য বাতিল করার মতো কিছু রাখা নেই।",

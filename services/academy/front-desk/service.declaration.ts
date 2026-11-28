@@ -5,6 +5,10 @@ import { defineService } from "../../lib/kit/declaration";
  * tools/scripts/gen-service.mjs reads (it never runs this file). Texts (summary, doc, request,
  * response) are copied character for character from the source they replace.
  *
+ * Every exposed endpoint, generated or written by hand, is refused by business type (ACA-2583):
+ * `meta.module: "frontDesk"` here, `gate.requireModule("frontDesk", …)` in the hand-written files
+ * (./gate.ts, makeTypeGate).
+ *
  * Generated: the six reads that run an input check which needs the caller or another service
  * BEFORE the connection (`prepare` with the caller, awaited) and `openTill` (a call to tenancy
  * inside the replay, ahead of the database: `before`; tag `financial`). The seven boilerplate
@@ -84,6 +88,7 @@ zero rows.`,
       response: "{ venues: DayPassVenueViewWire[] }",
       typeImports: [{ from: "./wire", names: ["DayPassVenueViewWire"] }],
       handler: { file: "./passes", export: "dayPassVenuesHandler" },
+      meta: { risk: "L0", module: "frontDesk" },
     },
     {
       kind: "query",
@@ -96,6 +101,7 @@ zero rows.`,
       response: "{ passes: DayPassViewWire[] }",
       typeImports: [{ from: "./wire", names: ["DayPassViewWire"] }],
       handler: { file: "./passes", export: "dayPassesHandler" },
+      meta: { risk: "L1", module: "frontDesk" },
     },
     {
       kind: "query",
@@ -108,6 +114,7 @@ zero rows.`,
       response: "TillStateWire",
       typeImports: [{ from: "./wire", names: ["TillStateWire"] }],
       handler: { file: "./till", export: "tillStateHandler" },
+      meta: { risk: "L1", module: "frontDesk" },
     },
     {
       kind: "action",
@@ -129,6 +136,7 @@ zero rows.`,
       response: "TillSessionWire",
       typeImports: [{ from: "./wire", names: ["TillSessionWire"] }],
       handler: { file: "./till", export: "openTillHandler" },
+      meta: { risk: "L3", module: "frontDesk" },
     },
     {
       kind: "query",
@@ -142,6 +150,7 @@ plus the day's totals and the tills still waiting for a review (any day).`,
       response: "TillDayWire",
       typeImports: [{ from: "./wire", names: ["TillDayWire"] }],
       handler: { file: "./till", export: "tillDayHandler" },
+      meta: { risk: "L1", module: "frontDesk" },
     },
     {
       kind: "query",
@@ -159,6 +168,7 @@ plus the day's totals and the tills still waiting for a review (any day).`,
       response: "TillReceiptWire",
       typeImports: [{ from: "./wire", names: ["TillReceiptWire"] }],
       handler: { file: "./till", export: "tillReceiptHandler" },
+      meta: { risk: "L1", module: "frontDesk" },
     },
     {
       kind: "query",
@@ -171,6 +181,7 @@ plus the day's totals and the tills still waiting for a review (any day).`,
       response: "ApprovalInboxWire",
       typeImports: [{ from: "./wire", names: ["ApprovalInboxWire"] }],
       handler: { file: "./approvals", export: "approvalsHandler" },
+      meta: { risk: "L1", module: "frontDesk" },
     },
   ],
   handWritten: {

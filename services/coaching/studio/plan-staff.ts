@@ -18,6 +18,7 @@ import { idempotencyStore } from "./cache";
 import { PlanRow, type Plan } from "./entities";
 import { getOrm } from "./orm";
 import { canEditItem, canReadItem, planSquad, requireStaff, teams, type TeamInfo } from "./shared";
+import { gate } from "./gate";
 
 /*
  * A session plan's people (row 26): the team's coaches and the plan's squad groups with their
@@ -123,6 +124,7 @@ export const studioPlanStaff = api(
   async (q: { id: string }): Promise<StudioPlanStaffWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const { p, content, team } = await readablePlan(a, q.id);
       const coaches = coachesOf(team);
@@ -186,6 +188,7 @@ export const sendStudioPlanToCoaches = api(
   }): Promise<{ threadId: string; sentTo: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const note = (req.note ?? "").trim();
       if (note.length > PLAN_SHARE_NOTE_MAX)

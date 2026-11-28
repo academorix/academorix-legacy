@@ -647,6 +647,7 @@
   "error.code.messaging_missing_permission_messages_broadcast": "شما اجازه ارسال پیام همگانی را ندارید.",
   "error.code.missing_permission": "شما اجازه انجام این کار را ندارید.",
   "error.code.no_active_tenant": "ابتدا یک آکادمی انتخاب کنید.",
+  "error.code.module_off": "این قابلیت برای این آکادمی فعال نشده است.",
   "error.code.notifications_job_not_found": "این کار پیدا نشد.",
   "error.code.notifications_job_not_retryable": "این کار را نمی‌توان دوباره اجرا کرد. آن را از صفحه خودش دوباره شروع کنید.",
   "error.code.notifications_job_not_discardable": "این کار چیزی برای کنار گذاشتن نگه نداشته است.",

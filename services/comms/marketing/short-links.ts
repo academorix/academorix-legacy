@@ -19,6 +19,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hitIp } from "../../lib/rate-limit";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore, sendLimits } from "./cache";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { inTenant, me, rootOf, type Caller } from "./shared";
 import { isSignedShortCode, newShortCode } from "./short-link-codes";
@@ -124,6 +125,7 @@ export const shortLinks = api(
   async (): Promise<{ items: ShortLinkWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const now = new Date();
       return inTenant(a, async (em) => {
@@ -153,6 +155,7 @@ export const createShortLink = api(
   async (req: CreateShortLinkRequest): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       if (!isShortenableTarget(req.targetUrl))
         throw coded.invalidArgument(
@@ -235,6 +238,7 @@ export const revokeShortLink = api(
   async (req: { linkId: string } & Idem): Promise<ShortLinkWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       manage(a);
       return idempotent(
         idempotencyStore,
@@ -278,6 +282,7 @@ export const shortLinkScans = api(
   }): Promise<{ items: ShortLinkScanDayWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       view(a);
       const days = Math.min(Math.max(Math.trunc(req.days ?? 90), 1), 366);
       return inTenant(a, async (em) => {
@@ -297,7 +302,7 @@ export const shortLinkScans = api(
 
 export type ResolveResult =
   | { status: "active"; url: string }
-  | { status: "expired" | "revoked" | "not_found" };
+  | { status: "expired" | "revoked" | "not_found" | "module_off" };
 
 /**
  * Resolve a scanned code and, when it is active, count the scan for its UTC day. Exported for
@@ -314,7 +319,11 @@ export async function resolveShortCode(code: string, now = new Date()): Promise<
       [code],
     );
   if (!idx) return { status: "not_found" };
-  return withTenant(orm, { tenantID: toPublicId("tenant", idx.tenant_id) }, async (em) => {
+  const tenantID = toPublicId("tenant", idx.tenant_id);
+  // The module gate (ACA-2583), from the academy's own answer: with `marketing` off a printed
+  // link no longer resolves (410, like a revoked one) and no scan is counted.
+  if (!(await gate.moduleOnForAcademy("marketing", tenantID))) return { status: "module_off" };
+  return withTenant(orm, { tenantID }, async (em) => {
     const t = tid(em);
     const [link] = await em.execute<
       { id: string; target_url: string; expires_at: Date | null; revoked_at: Date | null }[]
@@ -345,8 +354,19 @@ export async function resolveShortCode(code: string, now = new Date()): Promise<
 const GONE_BODY = "This link is no longer available.";
 
 /**
+ * The HTTP status a resolved code answers with: 302 to the target when active, 404 for a code
+ * nobody issued, 410 when expired, revoked or the academy has `marketing` off (ACA-2583, CTO
+ * ruling Dev2). Exported for the gate test.
+ */
+export function shortLinkHttpStatus(r: ResolveResult): 302 | 404 | 410 {
+  if (r.status === "active") return 302;
+  return r.status === "not_found" ? 404 : 410;
+}
+
+/**
  * `GET /public/marketing/l/:code` — PUBLIC (no sign-in by design): a scanned or clicked short
- * link. 302 to the target when active; 410 when expired or revoked; 404 otherwise. Never
+ * link. 302 to the target when active; 410 when expired, revoked or the academy has the
+ * `marketing` module off; 404 otherwise. Never
  * cached, so revocation and scan counts take effect at once. Rate-limited per IP.
  */
 export const resolveShortLink = api.raw(
@@ -379,8 +399,6 @@ async function serveShortLink(req: IncomingMessage, res: ServerResponse): Promis
     return;
   }
   res
-    .writeHead(r.status === "not_found" ? 404 : 410, {
-      "Content-Type": "text/plain; charset=utf-8",
-    })
+    .writeHead(shortLinkHttpStatus(r), { "Content-Type": "text/plain; charset=utf-8" })
     .end(GONE_BODY);
 }

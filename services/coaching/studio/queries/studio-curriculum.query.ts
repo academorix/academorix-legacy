@@ -10,5 +10,5 @@ export const studioCurriculum = defineQuery({
   output: "CurriculumViewWire",
   typeImports: [{ from: "../wire", names: ["CurriculumViewWire"] }],
   handler: { file: "../curricula", export: "studioCurriculumHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L0", app: null, sensitive: false },
 });

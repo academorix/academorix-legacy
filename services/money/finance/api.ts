@@ -60,7 +60,7 @@ import {
 import { exportFiles, jobs } from "./job-ports";
 import { jobInputs } from "./job-inputs";
 import { financeJobRequested } from "./events";
-import { expensesCaller } from "./gate";
+import { expensesCaller, gate } from "./gate";
 import { requireEnrolledSecondFactor } from "../../lib/step-up";
 import {
   CategoryRow,
@@ -979,6 +979,7 @@ export const payProfiles = api(
   async (): Promise<{ profiles: PayProfileViewWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
       const rows = await readScoped(a, (em) =>
         em.find(PayProfileRow, {}, { orderBy: { displayName: "asc" } }),
@@ -1022,6 +1023,7 @@ export const savePayProfile = api(
   async (req: SavePayProfileRequest): Promise<PayProfileViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       fromPublicId("staff", req.staffId);
       fromPublicId("scope", req.branchScopeId);
       parseIsoDate(req.startsOn, "startsOn");
@@ -1278,6 +1280,7 @@ export const payrollPreview = api(
   async (req: { month: Query<"month"> }): Promise<{ payslips: PayslipViewWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
       const period = monthOk(req.month);
       const d = await loadDirectory();
@@ -1297,6 +1300,7 @@ export const payRuns = api(
   async (): Promise<{ runs: PayRunSummaryWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
       const rows = await read(a, (em) =>
         em.find(PayRunRow, {}, { orderBy: { periodStart: "desc" } }),
@@ -1312,6 +1316,7 @@ export const payRun = api(
   async ({ id }: { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.view", null);
       fromPublicId("payRun", id);
       return presentRun(a, id);
@@ -1324,6 +1329,7 @@ export const preparePayRun = api(
   async (req: Idem & { month: string; currency?: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.prepare", null);
       const period = monthOk(req.month);
       const d = await loadDirectory();
@@ -1412,6 +1418,7 @@ export const adjustPayRun = api(
   ): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.prepare", null);
       fromPublicId("payRun", req.id);
       if (!req.add === !req.remove)
@@ -1519,6 +1526,7 @@ export const approvePayRun = api(
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.approve", null);
       fromPublicId("payRun", req.id);
       await writeOp(
@@ -1649,6 +1657,7 @@ export const exportPayRun = api(
   async (req: Idem & { id: string; format: "bank_csv" | "wps_sif" }): Promise<QueuedJob> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.export", null);
       // Row 20.7: a payroll export (bank details) needs a passkey or two-step verification.
       await requireEnrolledSecondFactor(a, () => identity.secondFactorEnrolled());
@@ -1774,6 +1783,7 @@ export const markPayRunPaid = api(
   async (req: Idem & { id: string }): Promise<PayRunViewWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("payroll", a.tenantID);
       requirePermission(a, "payroll.export", null);
       fromPublicId("payRun", req.id);
       await writeOp(
@@ -1853,6 +1863,7 @@ export const pnl = api(
   }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       if (!can(a, "reports.finance", null) && !can(a, "finance.manage", null))
         throw coded.permissionDenied(
           "finance_missing_permission_reports_finance",

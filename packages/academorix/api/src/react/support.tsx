@@ -461,6 +461,8 @@ export type OperatorTenantAction =
       key: string;
       value: boolean | number | string | null;
     }
+  /** ACA-2583: the modules added to the academy's business type (the whole list). */
+  | { kind: "typeModules"; id: string; reason: string; modules: readonly string[] }
   | { kind: "note"; id: string; body: string };
 
 export const useOperatorTenantAction = () => {
@@ -522,6 +524,13 @@ export const useOperatorTenantAction = () => {
             reason: a.reason,
             key: a.key,
             value: a.value,
+          });
+        case "typeModules":
+          return api.setAcademyTypeModules({
+            idempotencyKey,
+            id: a.id,
+            reason: a.reason,
+            modules: a.modules,
           });
         case "note":
           return api.addOperatorNote({ idempotencyKey, id: a.id, body: a.body });

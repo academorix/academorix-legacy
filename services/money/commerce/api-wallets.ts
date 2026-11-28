@@ -5,6 +5,7 @@ import { api, type Query } from "encore.dev/api";
 
 import { guard } from "../../lib/errors";
 import { money } from "./billing";
+import { gate } from "./gate";
 import { grantsRemaining } from "./ledger";
 import { loadNames, type Names } from "./names";
 import { loadSettings } from "./settings";
@@ -123,6 +124,7 @@ export const adminWallets = api(
   async (): Promise<{ wallets: WalletRowWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       const day = today();
       const soon = addDaysIso(day, 30);
@@ -177,6 +179,7 @@ export const adminWalletActivity = api(
   }): Promise<{ activity: WalletActivityRowWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       if (req.payerUserId) fromPublicId("user", req.payerUserId);
       const got = await read(a, async (em) => {
@@ -199,6 +202,7 @@ export const adminWallet = api(
   }): Promise<WalletViewWire & { payer: PayerRefWire }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       fromPublicId("user", req.payerUserId);
       const got = await read(a, async (em) => {

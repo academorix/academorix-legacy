@@ -14,5 +14,5 @@ export const tagMapEvent = defineAction({
   output: "MapEventWire",
   typeImports: [{ from: "../event-map", names: ["MapEventWire", "TagRequest"] }],
   handler: { file: "../event-map", export: "tagMapEventHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L1", app: null, sensitive: false },
 });

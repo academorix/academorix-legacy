@@ -15,5 +15,5 @@ export const rescheduleFixture = defineAction({
     { from: "../endpoints", names: ["RescheduleRequest"] },
   ],
   handler: { file: "../endpoints", export: "rescheduleFixtureHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

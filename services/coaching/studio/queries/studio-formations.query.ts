@@ -10,5 +10,5 @@ export const studioFormations = defineQuery({
   output: "{ formations: StudioFormationWire[] }",
   typeImports: [{ from: "../wire", names: ["StudioFormationWire"] }],
   handler: { file: "../formations", export: "studioFormationsHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { module: "studio", risk: "L0", app: null, sensitive: false },
 });

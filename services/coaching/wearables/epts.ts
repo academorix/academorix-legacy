@@ -21,6 +21,7 @@ import { tenantCaller } from "../../lib/authz";
 import { guard, coded } from "../../lib/errors";
 import { randomToken, safeEqual, sha256Hex } from "@academorix/backend-kit/token-crypto";
 import type { ActionContext, ActionResult } from "../../lib/kit/action";
+import { gate } from "./gate";
 import {
   allowedForAthlete,
   athleteAccess,
@@ -76,6 +77,7 @@ export const quoteEpts = api(
   async (req: { wearableSessionId: string }): Promise<EptsQuoteWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("wearables", a.tenantID);
       fromPublicId("wearableSession", req.wearableSessionId);
       const cfg = footbarConfig();
       const orm = await getOrm();

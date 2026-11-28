@@ -30,6 +30,8 @@ export const signupKeys = {
   plan: ["academyPlan"] as const,
   readiness: ["readiness"] as const,
   billing: ["academyBilling"] as const,
+  // Under the billing key, so a plan change or a purchase refreshes the usage ledger too.
+  billingUsage: ["academyBilling", "usage"] as const,
 };
 
 /** Is sign-up open? `open: false` means invite-only: show the invite-only message instead. */
@@ -219,7 +221,7 @@ export const useAcademyBilling = (enabled = true) => {
 export const useAcademyUsageLedger = (enabled = true) => {
   const api = useApi();
   return useQuery({
-    queryKey: [...signupKeys.billing, "usage"] as const,
+    queryKey: signupKeys.billingUsage,
     queryFn: () => api.academyUsageLedger(),
     enabled,
     retry: false,

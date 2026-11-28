@@ -70,6 +70,7 @@
     "wallet.issueOwnPass": "Issues a wallet pass for the caller themself in the session's academy (their own member card or staff ID); a staff ID needs the caller's own staff role (issue.ts), and no other person can be named."
   },
   "operator": {
+    "ai.tierSmoke": "Ops roster write (ADR-0015): requirePlatformOperator (ai/tier-smoke.ts) answers permission_denied unless the caller is a Platform Operator outside a support session with a second factor on this sign-in; it writes no academy data (one fixed probe per allowed Bedrock model, never metered).",
     "support.addOperatorNote": "Ops roster write (ADR-0015): the support operator gate (support/authority.ts, operator-console.ts, tickets.ts) answers not_found unless the caller is an operator outside a support session holding the roster capability support.",
     "support.applyTenantCoupon": "Ops roster write (ADR-0015): operatorWith(\"billing\", { stepUp }) (support/authority.ts) answers not_found unless the caller is an operator holding the roster capability billing, then asks a fresh second factor; the coupon is bounded by opsCouponProblem.",
     "support.applyTenantCredit": "Ops roster write (ADR-0015): the support operator gate (support/authority.ts, operator-console.ts, tickets.ts) answers not_found unless the caller is an operator outside a support session holding the roster capability billing, then asks a fresh second factor.",

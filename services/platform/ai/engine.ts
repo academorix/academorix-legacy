@@ -1,15 +1,17 @@
+import type * as BedrockSdk from "@ai-sdk/amazon-bedrock";
 import type * as BedrockMantleSdk from "@ai-sdk/amazon-bedrock/mantle";
 import type * as AnthropicSdk from "@ai-sdk/anthropic";
 import type * as AiSdk from "ai";
 import type { LanguageModel, ToolSet } from "ai";
 
+import { converseFetch, echoConverse } from "../../lib/ai/bedrock-converse-fake";
 import {
   echoMantle,
   mantleFetch,
   type MantleScript,
   type MantleSeen,
 } from "../../lib/ai/bedrock-mantle-fake";
-import { BEDROCK_REGION } from "./bedrock-policy";
+import { BEDROCK_REGION, bedrockAdapterOf, type BedrockAdapter } from "./bedrock-policy";
 import {
   MODEL_ID,
   PROVIDER_SECRET,
@@ -33,6 +35,7 @@ import {
 // The SDKs load on the first model call, not at startup (ACA-2096: one 512 MiB process).
 const aiSdk = lazyRequire<typeof AiSdk>("ai");
 const bedrockMantleSdk = lazyRequire<typeof BedrockMantleSdk>("@ai-sdk/amazon-bedrock/mantle");
+const bedrockSdk = lazyRequire<typeof BedrockSdk>("@ai-sdk/amazon-bedrock");
 const anthropicSdk = lazyRequire<typeof AnthropicSdk>("@ai-sdk/anthropic");
 
 /*
@@ -127,10 +130,27 @@ function model(
 ): LanguageModel {
   const f = fetchImpl ? { fetch: fetchImpl } : {};
   return p === "bedrock"
-    ? bedrockMantleSdk()
-        .createBedrockMantle({ region, apiKey, ...f })
-        .chat(modelId)
+    ? bedrockModel(bedrockAdapterOf(modelId), { region, apiKey, modelId, ...f })
     : anthropicSdk().createAnthropic({ apiKey, ...f })(modelId);
+}
+
+/**
+ * A Bedrock model through the adapter its catalogue entry names (bedrock-offers.ts
+ * `BEDROCK_MODEL_INFO`, ACA-2616): "mantle" (every offered model: Chat Completions on
+ * `bedrock-mantle`) or "converse" (the Converse API on `bedrock-runtime`, which Anthropic's Claude
+ * needs in the EU, through its EU geo profile id). Both take the same Bedrock API key as the bearer
+ * token, so adding a Converse model is data only (its entry, offer and price), never a new path.
+ */
+export function bedrockModel(
+  adapter: BedrockAdapter,
+  o: { region: string; apiKey: string; modelId: string; fetch?: typeof fetch },
+): LanguageModel {
+  const f = o.fetch ? { fetch: o.fetch } : {};
+  return adapter === "converse"
+    ? bedrockSdk().createAmazonBedrock({ region: o.region, apiKey: o.apiKey, ...f })(o.modelId)
+    : bedrockMantleSdk()
+        .createBedrockMantle({ region: o.region, apiKey: o.apiKey, ...f })
+        .chat(o.modelId);
 }
 
 /** Tests only: what the fake Bedrock answers (null = the echo). */
@@ -146,9 +166,16 @@ export function overrideBedrockMantle(next: ((seen: MantleSeen) => MantleScript)
   mantleOverride = next;
 }
 
-/** The fake Bedrock model under `encore test` (never a real key: the fake checks the shape only). */
+/**
+ * The fake Bedrock model under `encore test` (never a real key: the fake checks the shape only):
+ * the real SDK of the model's adapter over that endpoint's fake.
+ */
 function fakeBedrockModel(modelId: string, region: string): LanguageModel {
-  return model("bedrock", "test", modelId, region, mantleFetch(mantleOverride ?? echoMantle));
+  const fake =
+    bedrockAdapterOf(modelId) === "converse"
+      ? converseFetch(echoConverse)
+      : mantleFetch(mantleOverride ?? echoMantle);
+  return model("bedrock", "test", modelId, region, fake);
 }
 
 /**

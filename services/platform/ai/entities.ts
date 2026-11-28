@@ -59,6 +59,12 @@ export const AiUsageRow = defineEntity({
     source: p.text().default("plan"),
     /** The Bedrock Region the call ran in (migration 8); null on the Claude API. */
     region: p.text().nullable(),
+    /** The model tier the call ran on: deep | main | fast (migration 12); null before it. */
+    tier: p.text().nullable(),
+    /** On a fallback's row: the model the first attempt ran on (migration 12); else null. */
+    fallbackFrom: p.text().nullable(),
+    /** Why it moved: timeout | overload | server_error | throttle (migration 12); else null. */
+    fallbackTrigger: p.text().nullable(),
   },
 });
 

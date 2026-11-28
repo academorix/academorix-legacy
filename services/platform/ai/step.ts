@@ -349,7 +349,7 @@ async function runStep(
         }
         // The failed attempt: an error row that keeps the question's credit hold for the fallback.
         await meter(usage, "error", { keepHold: true });
-        moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+        moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
         y = { ...x, ...fb.pick };
         fellBack = true;
       }

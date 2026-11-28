@@ -1,0 +1,182 @@
+import { describe, expect, it } from "vitest";
+
+import {
+  BEDROCK_MODEL_INFO,
+  BEDROCK_OFFERS,
+  MODEL_TIER_ALLOW,
+  MODEL_TIER_DEFAULT,
+  MODEL_TIER_FALLBACK,
+  MODEL_TIER_FLAG,
+  MODEL_TIER_PARKED,
+  MODEL_TIERS,
+  bedrockAdapterOf,
+  bedrockOfferedIn,
+  tierModelFrom,
+} from "./bedrock-offers";
+import {
+  FLAG_CATALOGUE,
+  LEGACY_FLAG_MOVES,
+  MODEL_TIER_FLAG_KEYS,
+  legacyKeyOf,
+  moveLegacyOverrides,
+} from "./flags";
+
+/*
+ * The Bedrock model tiers (ACA-2616): the owner's allow-lists and defaults, the fallback map that
+ * never leaves a tier, the parked Claude slot, and the move of the old flag keys.
+ */
+
+describe("tier allow-lists (owner's final call, 28 Nov 2026)", () => {
+  it("deep, main and fast allow exactly the owner's models, defaults first", () => {
+    expect(MODEL_TIER_ALLOW).toEqual({
+      deep: ["moonshotai.kimi-k2.5", "zai.glm-5"],
+      main: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
+      fast: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+    });
+    expect(MODEL_TIER_DEFAULT).toEqual({
+      deep: "moonshotai.kimi-k2.5",
+      main: "zai.glm-5",
+      fast: "zai.glm-4.7-flash",
+    });
+    for (const t of MODEL_TIERS) expect(MODEL_TIER_ALLOW[t][0]).toBe(MODEL_TIER_DEFAULT[t]);
+  });
+
+  it("every allowed model is in the catalogue with its adapter and model-card source", () => {
+    const known = new Set(BEDROCK_MODEL_INFO.map((m) => m.id));
+    for (const t of MODEL_TIERS)
+      for (const id of MODEL_TIER_ALLOW[t]) {
+        expect(known.has(id), id).toBe(true);
+        expect(bedrockAdapterOf(id), id).toBe("mantle");
+      }
+    for (const m of BEDROCK_MODEL_INFO)
+      expect(m.source).toMatch(/^https:\/\/docs\.aws\.amazon\.com\/bedrock\/.+model-card-/);
+  });
+
+  it("each default is offered in eu-north-1; gpt-oss-20b has no offer until it is priced", () => {
+    for (const t of MODEL_TIERS)
+      expect(bedrockOfferedIn(MODEL_TIER_DEFAULT[t], "eu-north-1")).toBe(true);
+    for (const id of ["minimax.minimax-m2.5", "zai.glm-5", "moonshotai.kimi-k2.5"])
+      expect(bedrockOfferedIn(id, "eu-north-1"), id).toBe(true);
+    expect(BEDROCK_OFFERS.some((o) => o.model === "openai.gpt-oss-20b")).toBe(false);
+    // Only GLM-5 has US offers; the new models are offered in Stockholm only.
+    expect(bedrockOfferedIn("moonshotai.kimi-k2.5", "us-east-1")).toBe(false);
+    // Every offer is processed In-Region today (no geo or global profile).
+    expect(BEDROCK_OFFERS.every((o) => (o.inference ?? "in-region") === "in-region")).toBe(true);
+  });
+
+  it("reads a tier flag strictly: empty is the default, another tier's model is refused", () => {
+    expect(tierModelFrom("main", "")).toBe("zai.glm-5");
+    expect(tierModelFrom("main", "  minimax.minimax-m2.5 ")).toBe("minimax.minimax-m2.5");
+    expect(tierModelFrom("deep", undefined)).toBe("moonshotai.kimi-k2.5");
+    expect(tierModelFrom("fast", "zai.glm-5")).toBeNull();
+    expect(tierModelFrom("deep", "zai.glm-4.7-flash")).toBeNull();
+    expect(tierModelFrom("main", "eu.anthropic.claude-sonnet-5-5")).toBeNull();
+  });
+});
+
+describe("tier fallbacks", () => {
+  it("the owner's three: Kimi → GLM-5, GLM-5 → MiniMax M2.5, GLM-4.7 Flash → gpt-oss-20b", () => {
+    expect(MODEL_TIER_FALLBACK.deep["moonshotai.kimi-k2.5"]).toBe("zai.glm-5");
+    expect(MODEL_TIER_FALLBACK.main["zai.glm-5"]).toBe("minimax.minimax-m2.5");
+    expect(MODEL_TIER_FALLBACK.fast["zai.glm-4.7-flash"]).toBe("openai.gpt-oss-20b");
+  });
+
+  it("every allowed model has one fallback, inside its own tier and never itself", () => {
+    for (const t of MODEL_TIERS) {
+      expect(Object.keys(MODEL_TIER_FALLBACK[t]).sort()).toEqual([...MODEL_TIER_ALLOW[t]].sort());
+      for (const [from, to] of Object.entries(MODEL_TIER_FALLBACK[t])) {
+        expect(MODEL_TIER_ALLOW[t], `${t}: ${from} → ${to}`).toContain(to);
+        expect(to).not.toBe(from);
+      }
+    }
+  });
+});
+
+describe("the parked Claude slot (data only, no redesign)", () => {
+  it("names one EU-profile Claude model per tier, on no allow-list and with no offer", () => {
+    expect(MODEL_TIER_PARKED).toEqual({
+      deep: "eu.anthropic.claude-opus-5-5",
+      main: "eu.anthropic.claude-sonnet-5-5",
+      fast: "eu.anthropic.claude-haiku-5-5",
+    });
+    for (const t of MODEL_TIERS) {
+      const id = MODEL_TIER_PARKED[t];
+      expect(id.startsWith("eu.")).toBe(true); // never a global profile
+      for (const u of MODEL_TIERS) expect(MODEL_TIER_ALLOW[u]).not.toContain(id);
+      expect(BEDROCK_OFFERS.some((o) => o.model === id)).toBe(false);
+    }
+  });
+});
+
+describe("tier flags", () => {
+  it("one global text flag per tier whose enum is the tier's allow-list", () => {
+    expect(MODEL_TIER_FLAG_KEYS).toEqual(["ai.model.deep", "ai.model.main", "ai.model.fast"]);
+    for (const t of MODEL_TIERS) {
+      const def = FLAG_CATALOGUE[MODEL_TIER_FLAG[t]];
+      expect(def.type).toBe("string");
+      expect(def.tenantOverridable).toBe(false);
+      expect(def.userOverridable).toBe(false);
+      expect(def.format).toEqual({ kind: "enum", values: MODEL_TIER_ALLOW[t], allowEmpty: true });
+      for (const env of ["development", "staging", "production"] as const)
+        expect(def.default[env]).toBe(MODEL_TIER_DEFAULT[t]);
+    }
+    expect(Object.hasOwn(FLAG_CATALOGUE, "ai.bedrock.model")).toBe(false);
+    expect(Object.hasOwn(FLAG_CATALOGUE, "ai.bedrock.smallModel")).toBe(false);
+  });
+});
+
+describe("moving the old Bedrock model keys (ai.bedrock.model → ai.model.main, ai.bedrock.smallModel → ai.model.fast)", () => {
+  it("names the moves and the old key of each new one", () => {
+    expect(LEGACY_FLAG_MOVES).toEqual([
+      { from: "ai.bedrock.model", to: "ai.model.main" },
+      { from: "ai.bedrock.smallModel", to: "ai.model.fast" },
+    ]);
+    expect(legacyKeyOf("ai.model.main")).toBe("ai.bedrock.model");
+    expect(legacyKeyOf("ai.model.fast")).toBe("ai.bedrock.smallModel");
+    expect(legacyKeyOf("ai.model.deep")).toBeNull();
+  });
+
+  it("keeps a stored value the new tier allows", () => {
+    const r = moveLegacyOverrides({ "ai.bedrock.model": "zai.glm-5", "ai.engine": false });
+    expect(r.overrides).toEqual({ "ai.model.main": "zai.glm-5", "ai.engine": false });
+    expect(r.dropped).toEqual([]);
+  });
+
+  it("a stored value the new tier refuses keeps the tier default and is recorded", () => {
+    // The old small model could only be GLM-5 (or empty), which the fast tier does not allow.
+    const r = moveLegacyOverrides({ "ai.bedrock.smallModel": "zai.glm-5" });
+    expect(r.overrides).toEqual({});
+    expect(r.dropped).toEqual([
+      {
+        from: "ai.bedrock.smallModel",
+        to: "ai.model.fast",
+        value: "zai.glm-5",
+        reason: "not_allowed",
+      },
+    ]);
+    const odd = moveLegacyOverrides({ "ai.bedrock.model": 42 });
+    expect(odd.overrides).toEqual({});
+    expect(odd.dropped).toHaveLength(1);
+  });
+
+  it("an empty stored value is the default: dropped without a record", () => {
+    expect(moveLegacyOverrides({ "ai.bedrock.smallModel": "" })).toEqual({
+      overrides: {},
+      dropped: [],
+    });
+  });
+
+  it("the new key's own override wins; the old key never reappears", () => {
+    const r = moveLegacyOverrides({
+      "ai.bedrock.model": "zai.glm-5",
+      "ai.model.main": "minimax.minimax-m2.5",
+    });
+    expect(r.overrides).toEqual({ "ai.model.main": "minimax.minimax-m2.5" });
+    expect(r.dropped).toEqual([]);
+  });
+
+  it("leaves a map without old keys untouched", () => {
+    const m = { "ai.model.fast": "openai.gpt-oss-20b" };
+    expect(moveLegacyOverrides(m)).toEqual({ overrides: m, dropped: [] });
+  });
+});

@@ -2,7 +2,7 @@ import { FLAG_CATALOGUE } from "@academorix/api";
 import { LEGAL_VERSION } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
-import { BEDROCK_REGION } from "./bedrock-policy";
+import { BEDROCK_REGION, MODEL_TIER_DEFAULT } from "./bedrock-policy";
 import {
   BEDROCK_LEGAL_FROM,
   BEDROCK_ROUTE_REGION,
@@ -32,9 +32,9 @@ const OFF: OpsProviderSwitch = {
   bedrock: false,
   platformDefault: null,
   byCapability: {},
-  bedrockModel: null,
   bedrockRegion: null,
 };
+const TIERS = { ...MODEL_TIER_DEFAULT };
 const ON_IRELAND: OpsProviderSwitch = { ...OFF, bedrock: true, bedrockRegion: "eu-west-1" };
 
 describe("the gate", () => {
@@ -94,7 +94,7 @@ describe("the Ops provider switch", () => {
   it("refuses to turn Bedrock on in us-east-1", () => {
     const next = { ...ON_IRELAND, bedrockRegion: "us-east-1" };
     expect(bedrockRouteProblems(next, "2.2")).toEqual(["bedrock_region_not_ireland"]);
-    expect(switchRefusal("bedrock_region_not_ireland", next).code).toBe(
+    expect(switchRefusal("bedrock_region_not_ireland", next, TIERS).code).toBe(
       "ai_bedrock_route_region_refused",
     );
   });
@@ -102,7 +102,7 @@ describe("the Ops provider switch", () => {
   it("refuses to turn Bedrock on under legal 1.0 (and so today)", () => {
     expect(bedrockRouteProblems(ON_IRELAND, "1.0")).toEqual(["bedrock_legal_first"]);
     expect(bedrockRouteProblems(ON_IRELAND, liveLegalVersion())).toEqual(["bedrock_legal_first"]);
-    expect(switchRefusal("bedrock_legal_first", ON_IRELAND).code).toBe(
+    expect(switchRefusal("bedrock_legal_first", ON_IRELAND, TIERS).code).toBe(
       "ai_bedrock_route_legal_first",
     );
   });
@@ -122,7 +122,8 @@ describe("the Ops provider switch", () => {
     expect(switchOnlyWrite("ai.bedrock.region", "us-east-1")).toBe(true);
     expect(switchOnlyWrite("ai.provider.default", "bedrock")).toBe(true);
     expect(switchOnlyWrite("ai.provider.byCapability", '{"assistant.web":"bedrock"}')).toBe(true);
-    expect(switchOnlyWrite("ai.bedrock.model", "zai.glm-5")).toBe(true);
+    // The model tiers are set on Ops → Flags (ACA-2616), not through the switch.
+    expect(switchOnlyWrite("ai.model.main", "zai.glm-5")).toBe(false);
     expect(switchOnlyWrite("ai.provider.bedrock", false)).toBe(false);
     expect(switchOnlyWrite("ai.provider.bedrock", null)).toBe(false);
     expect(switchOnlyWrite("ai.engine", false)).toBe(false);

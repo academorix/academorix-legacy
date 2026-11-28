@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { fallbackProvider, fallbackTrigger } from "./fallback";
+import { fallbackProvider, fallbackTrigger, modelFallbackTrigger } from "./fallback";
 
 /** A provider HTTP error shaped like the AI SDK's AI_APICallError. */
 const apiError = (status: number, type = "api_error") =>
@@ -129,5 +129,34 @@ describe("fallbackProvider: the other provider, never one the academy turned dow
     expect(
       fallbackProvider({ primary: "anthropic", stored: "bedrock", bedrockAllowed: true }),
     ).toBe("bedrock");
+  });
+});
+
+describe("modelFallbackTrigger: a Bedrock model moves on a throttle too (ACA-2616)", () => {
+  it("a 429 moves the model (Bedrock's per-model quota), never the provider", () => {
+    expect(modelFallbackTrigger(apiError(429, "ThrottlingException"))).toBe("throttle");
+    expect(modelFallbackTrigger(retried(apiError(429)))).toBe("throttle");
+    expect(modelFallbackTrigger({ type: "ThrottlingException", message: "slow down" })).toBe(
+      "throttle",
+    );
+    expect(fallbackTrigger(apiError(429, "ThrottlingException"))).toBeNull();
+    expect(fallbackTrigger({ type: "ThrottlingException", message: "slow down" })).toBeNull();
+  });
+
+  it("the provider fallback's triggers move it too", () => {
+    expect(modelFallbackTrigger(apiError(500))).toBe("server_error");
+    expect(modelFallbackTrigger(apiError(503, "ServiceUnavailableException"))).toBe("server_error");
+    expect(modelFallbackTrigger(apiError(529, "overloaded_error"))).toBe("overload");
+    expect(modelFallbackTrigger(new DOMException("timed out", "TimeoutError"))).toBe("timeout");
+  });
+
+  it("never a refusal, a request or account error, or a call the caller stopped", () => {
+    for (const status of [400, 401, 403, 404, 422])
+      expect(modelFallbackTrigger(apiError(status)), String(status)).toBeNull();
+    expect(
+      modelFallbackTrigger(Object.assign(new Error("no"), { name: "ModelRefusedError" })),
+    ).toBeNull();
+    expect(modelFallbackTrigger(new DOMException("stopped", "AbortError"))).toBeNull();
+    expect(modelFallbackTrigger(retried(apiError(429), "abort"))).toBeNull();
   });
 });

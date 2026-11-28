@@ -35,7 +35,15 @@
 
 import { businessTypeOf, plansWithFeature, type FeatureKey } from "@academorix/domain";
 
-import { BEDROCK_MODEL_ID, BEDROCK_REGIONS } from "./bedrock-offers";
+import {
+  BEDROCK_MODEL_ID,
+  BEDROCK_REGIONS,
+  MODEL_TIER_ALLOW,
+  MODEL_TIER_DEFAULT,
+  MODEL_TIER_FLAG,
+  MODEL_TIERS,
+  type ModelTier,
+} from "./bedrock-offers";
 
 export type AppEnv = "development" | "staging" | "production";
 
@@ -409,9 +417,8 @@ export type FlagFormat =
 /** Model ids on the Claude API: `claude-…`, lower case, digits, dots and dashes. */
 export const ANTHROPIC_MODEL_ID = "^claude-[a-z0-9]+(?:[.-][a-z0-9]+){0,11}$";
 /**
- * Model ids on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`, today
- * Z.ai GLM-5 only), the same list the server checks (services/platform/ai/bedrock-policy.ts). The
- * server refuses any other id before Bedrock is contacted, so the flag refuses it at the door too.
+ * Model ids offered on Bedrock: derived from the allow-list in bedrock-offers.ts (`BEDROCK_MODELS`),
+ * the same list the server checks (services/platform/ai/bedrock-policy.ts).
  */
 export { BEDROCK_MODEL_ID };
 /**
@@ -597,6 +604,33 @@ const offEverywhere = (label: string, tenantOverridable: boolean): FlagDefinitio
   userOverridable: false,
 });
 
+/** The three tier flags (`ai.model.deep` / `ai.model.main` / `ai.model.fast`), one per tier. */
+type TierFlagKey = (typeof MODEL_TIER_FLAG)[ModelTier];
+function tierFlags(): Record<TierFlagKey, FlagDefinition<"string">> {
+  const LABEL: Record<ModelTier, string> = {
+    deep: "Academorix AI: deep tier model on Bedrock (planning, agentic loops)",
+    main: "Academorix AI: main tier model on Bedrock (assistant chat, help)",
+    fast: "Academorix AI: fast tier model on Bedrock (summaries, labels, classify)",
+  };
+  const def = (tier: ModelTier): FlagDefinition<"string"> => {
+    const d = MODEL_TIER_DEFAULT[tier];
+    return {
+      label: LABEL[tier],
+      kind: "capability",
+      type: "string",
+      default: { development: d, staging: d, production: d },
+      format: { kind: "enum", values: MODEL_TIER_ALLOW[tier], allowEmpty: true },
+      tenantOverridable: false,
+      userOverridable: false,
+    };
+  };
+  return {
+    [MODEL_TIER_FLAG.deep]: def("deep"),
+    [MODEL_TIER_FLAG.main]: def("main"),
+    [MODEL_TIER_FLAG.fast]: def("fast"),
+  } satisfies Record<TierFlagKey, FlagDefinition<"string">>;
+}
+
 /** Capabilities that are not a whole module. */
 export const CAPABILITY_FLAGS = {
   /**
@@ -776,21 +810,17 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * The model id Academorix AI calls on Amazon Bedrock (the Chat Completions API on
-   * `bedrock-mantle`). Owner decision 2026-11-12: Z.ai GLM-5. Locked to the models of the
-   * allow-list (bedrock-offers.ts `BEDROCK_MODELS`, today ["zai.glm-5"]): empty means GLM-5, and
-   * any other value makes every Bedrock call answer failed_precondition before Bedrock is
-   * contacted. Global only.
+   * The model each tier runs on Amazon Bedrock (ACA-2616, owner's final call 28 Nov 2026): `deep`
+   * (Opus-class planning and agentic loops), `main` (Sonnet-class: the assistant chat and help),
+   * `fast` (Haiku-class: summaries, labels, classification, short translations). Which capability
+   * runs on which tier is code (services/platform/ai/routing.ts `TIER_MAP`). Each value must be on
+   * its tier's allow-list (bedrock-offers.ts `MODEL_TIER_ALLOW`), so the Ops selector offers those
+   * only; empty means the tier's default. The server also refuses a model with no offer (so no
+   * price) in the Region in effect, at the Ops write and on every call. Global only. Replaces
+   * `ai.bedrock.model` (→ `ai.model.main`) and `ai.bedrock.smallModel` (→ `ai.model.fast`); a value
+   * stored under the old keys is carried over by `LEGACY_FLAG_MOVES`.
    */
-  "ai.bedrock.model": {
-    label: "Academorix AI: Bedrock model id (zai.glm-5 only)",
-    kind: "capability",
-    type: "string",
-    default: { development: "zai.glm-5", staging: "zai.glm-5", production: "zai.glm-5" },
-    format: { kind: "pattern", pattern: BEDROCK_MODEL_ID, example: "zai.glm-5", allowEmpty: true },
-    tenantOverridable: false,
-    userOverridable: false,
-  },
+  ...tierFlags(),
   /**
    * The Amazon Bedrock Region (owner decision 2026-11-12: eu-north-1, Stockholm, the default in
    * every environment). GLM-5 is In-Region only (no geo or global profile), so this is where
@@ -990,13 +1020,14 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
-   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8): short tasks a product
-   * marks `tier: "small"` (a saved conversation's title) run on the small model below. Off: every
-   * call runs on the main model exactly as before, and the assistant makes no title call at all.
-   * Global only.
+   * Model routing (docs/plans/ai-assistant-phases-2026-11-11.md item 8; tiers since ACA-2616):
+   * on Bedrock, a capability mapped to the deep or fast tier runs on `ai.model.deep` /
+   * `ai.model.fast`; on the Claude API, short tasks a product marks `tier: "small"` (a saved
+   * conversation's title) run on `ai.anthropic.smallModel`. Off: every call runs on the main model
+   * exactly as before, and the assistant makes no title call at all. Global only.
    */
   "ai.routing.smallModel": {
-    label: "Academorix AI: small model for short tasks",
+    label: "Academorix AI: deep and fast model tiers (off = main model for everything)",
     kind: "capability",
     type: "boolean",
     default: { development: false, staging: true, production: true },
@@ -1021,24 +1052,6 @@ export const CAPABILITY_FLAGS = {
       kind: "pattern",
       pattern: ANTHROPIC_MODEL_ID,
       example: "claude-haiku-5-5",
-      allowEmpty: true,
-    },
-    tenantOverridable: false,
-    userOverridable: false,
-  },
-  /**
-   * The Bedrock model id for the small tier. Owner decision 2026-11-12: GLM-5 itself, so empty
-   * (= the main model, GLM-5) or "zai.glm-5"; any other value is refused on the server. Global only.
-   */
-  "ai.bedrock.smallModel": {
-    label: "Academorix AI: Bedrock small model id",
-    kind: "capability",
-    type: "string",
-    default: { development: "", staging: "", production: "" },
-    format: {
-      kind: "pattern",
-      pattern: BEDROCK_MODEL_ID,
-      example: "zai.glm-5",
       allowEmpty: true,
     },
     tenantOverridable: false,
@@ -1673,6 +1686,60 @@ export function overrideRefusal(
   if (value !== null && !fits(def, value)) return "wrong_type";
   return null;
 }
+
+/**
+ * Flags renamed after values may have been stored under their old key (ACA-2616): the store reads
+ * an old key's global override as the new key's (`moveLegacyOverrides`) until the new key is
+ * written, and a write of the new key removes the old row (services/platform/config/store.ts).
+ * Nothing is copied by a migration, so the old row and its history stay as they were.
+ */
+export const LEGACY_FLAG_MOVES = [
+  { from: "ai.bedrock.model", to: MODEL_TIER_FLAG.main },
+  { from: "ai.bedrock.smallModel", to: MODEL_TIER_FLAG.fast },
+] as const satisfies readonly { from: string; to: FlagKey }[];
+
+/** The old key a renamed flag was stored under, or null. */
+export const legacyKeyOf = (key: string): string | null =>
+  LEGACY_FLAG_MOVES.find((m) => m.to === key)?.from ?? null;
+
+/** One old key's stored value that was NOT carried over, and why. */
+export interface LegacyOverrideDrop {
+  from: string;
+  to: string;
+  value: unknown;
+  /** "not_allowed": the new flag's format refuses it (the new key keeps its default). */
+  reason: "not_allowed";
+}
+
+/**
+ * One layer's overrides with the renamed keys moved (pure): an old key's value becomes the new
+ * key's when the new key has no override of its own and the value fits the new flag (an empty
+ * text is "the default", so it is dropped without a record); the old key is always removed.
+ * `dropped` lists the values that did not fit (the new key keeps its default) for the log.
+ */
+export function moveLegacyOverrides(overrides: OverrideMap): {
+  overrides: Record<string, unknown>;
+  dropped: LegacyOverrideDrop[];
+} {
+  const out: Record<string, unknown> = { ...overrides };
+  const dropped: LegacyOverrideDrop[] = [];
+  for (const m of LEGACY_FLAG_MOVES) {
+    if (!Object.hasOwn(out, m.from)) continue;
+    const value = out[m.from];
+    delete out[m.from];
+    if (Object.hasOwn(out, m.to)) continue;
+    const def: FlagDefinition = FLAG_CATALOGUE[m.to];
+    if (typeof value === "string" && value.trim() === "") continue;
+    if (fits(def, value) && flagValueProblem(def, value) === null) out[m.to] = value;
+    else dropped.push({ from: m.from, to: m.to, value, reason: "not_allowed" });
+  }
+  return { overrides: out, dropped };
+}
+
+/** The tier flag keys, in tier order (deep, main, fast). */
+export const MODEL_TIER_FLAG_KEYS: readonly TierFlagKey[] = MODEL_TIERS.map(
+  (t) => MODEL_TIER_FLAG[t],
+);
 
 /** Whether a plan includes a flag (null plan = sales-provisioned: everything included). */
 export function planIncludes(def: FlagDefinition, plan: string | null): boolean {

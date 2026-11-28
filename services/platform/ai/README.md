@@ -127,9 +127,44 @@ message, `unavailable` when the provider fails.
 - Which provider: `provider-policy.ts` `resolveProvider` (`ai.provider.bedrock` off, or an
   `AI_NOTICE_VERSION` older than `BEDROCK_NOTICE_FROM` — the first notice that names Bedrock in the
   EU — → the Claude API, and saving "bedrock" is refused; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
-  model and Region are locked (`bedrock-policy.ts`: `zai.glm-5`, `eu-north-1`; anything else is
-  refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
-  caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
+  models and Region are locked to allow-lists (`bedrock-policy.ts`, data in
+  `@academorix/api` `bedrock-offers.ts`; anything else is refused before any call). What each
+  provider can do: `provider-features.ts` (web search, vision and prompt caching are the Claude
+  API's). Each `ai_usage` row records the model, the Bedrock Region (`region`) and the tier.
+- Model tiers on Bedrock (ACA-2616, owner's final call 28 Nov 2026), all In-Region in eu-north-1 on
+  `bedrock-mantle`:
+
+  | Tier (flag)                 | Class | Allowed (default first)                                                        | Fallback of the default |
+  | --------------------------- | ----- | ------------------------------------------------------------------------------ | ----------------------- |
+  | `ai.model.deep`             | Opus  | `moonshotai.kimi-k2.5`, `zai.glm-5`                                            | `zai.glm-5`             |
+  | `ai.model.main`             | Sonnet | `zai.glm-5`, `minimax.minimax-m2.5`, `moonshotai.kimi-k2.5`                   | `minimax.minimax-m2.5`  |
+  | `ai.model.fast`             | Haiku | `zai.glm-4.7-flash`, `openai.gpt-oss-20b` (no offer until priced)              | `openai.gpt-oss-20b` (skipped until offered) |
+
+  Which capability runs on which tier is code (`routing.ts` `TIER_MAP`: planning → deep, the chat
+  and help → main, summaries / labels / classification / short translations → fast; anything else
+  → the product's hint, else main). Deep and fast run only while `ai.routing.smallModel` is on.
+  The Claude API keeps today's rule (the product's `small` hint → `ai.anthropic.smallModel`).
+  Operators pick each tier's model on Ops → Flags → AI model tiers (only the tier's models are
+  listed; a model with no offer in the Region is greyed); the write needs `platform_config`, a fresh
+  second factor and a reason, and support refuses a model not offered in the Region in effect.
+  `ai.bedrock.model` / `ai.bedrock.smallModel` were renamed to `ai.model.main` / `ai.model.fast`:
+  config reads a value stored under an old key as the new key's (if the tier allows it) until the
+  new key is written (`LEGACY_FLAG_MOVES`).
+- Model fallback (`fallback.ts` `modelFallbackTrigger`, `api.ts` `fallbackFor`): a Bedrock call that
+  is throttled (429), times out, is overloaded or gets a 5xx moves once to its tier's fallback model
+  (`MODEL_TIER_FALLBACK`), same Region and tier, if that model is offered, priced and not remembered
+  as failing; otherwise the provider fallback (never on a 429) may run. Never more than one per call.
+  The fallback's `ai_usage` row carries the fallback model in `model`, the first model in
+  `fallback_from` and why in `fallback_trigger`.
+- Claude on Bedrock is PARKED (not granted by AWS on our account). The slot is data only:
+  `MODEL_TIER_PARKED` names `eu.anthropic.claude-{opus,sonnet,haiku}-5-5` for deep / main / fast;
+  turning one on = its `BEDROCK_MODEL_INFO` entry with adapter `converse` (the Converse API on
+  `bedrock-runtime`; `engine.ts` `bedrockModel` already runs it, tested over
+  `lib/ai/bedrock-converse-fake.ts`), an offer with `inference: "eu-profile"`, a price in a new
+  table, the id on its tier's allow-list, and the processor in the legal text and the DPIA first.
+- Staging smoke check: `POST /ai/operator/tier-smoke` (`tier-smoke.ts`; operators with a second
+  factor) calls every allowed model once through the real Bedrock path and reports pass / fail /
+  skipped per model. How to run it: `docs/runbooks/ai-incidents.md` §2.
 - Bedrock route gate (ACA-2523, `bedrock-route-gate.ts`): live routing never disagrees with the
   legal text in force (`LEGAL_VERSION`, today v1.0: the Claude API only). The Ops switch refuses
   to turn Bedrock on unless the Region is eu-west-1 (Ireland) AND the legal version is 2.2 or

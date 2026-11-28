@@ -5,12 +5,13 @@ import { config } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import {
-  BEDROCK_MODEL,
   BEDROCK_OFFERS,
   BEDROCK_REGION,
+  MODEL_TIER_ALLOW,
+  MODEL_TIER_DEFAULT,
   bedrockAreaOf,
-  bedrockModelFrom,
   bedrockRegionFrom,
+  tierModelFrom,
 } from "./bedrock-policy";
 import { bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
 import { operatorOnly } from "./credits-api";
@@ -34,6 +35,7 @@ import {
   type OpsProviderSwitch,
   type SwitchChange,
   type SwitchFlagWrite,
+  type TierModels,
 } from "./provider-switch";
 
 /*
@@ -63,10 +65,17 @@ export interface ProviderSwitchRules {
   noticeNamesBedrock: boolean;
   /** The allow-list: a model runs only in a Region where it has an offer. */
   offers: ProviderSwitchOffer[];
-  defaultModel: string;
+  /** The model tiers (ACA-2616): each tier's allowed models and its default (Ops → Flags). */
+  tiers: { deep: TierRule; main: TierRule; fast: TierRule };
   defaultRegion: string;
   /** The provider this environment follows while `ai.provider.default` has no override. */
   environmentDefault: AiProviderId;
+}
+
+/** One tier's allow-list and default model. */
+export interface TierRule {
+  allowed: string[];
+  defaultModel: string;
 }
 
 /** What runs right now, as the engine reads it (with the notice and every fallback applied). */
@@ -77,8 +86,8 @@ export interface ProviderSwitchEffective {
   bedrockAllowed: boolean;
   /** The provider an academy on "Platform default" runs on. */
   platformProvider: AiProviderId;
-  /** The model and Region a Bedrock call would use; null when the stored value is refused. */
-  bedrockModel: string | null;
+  /** Each tier's Bedrock model and the Region calls would use; null when the stored value is refused. */
+  tierModels: { deep: string | null; main: string | null; fast: string | null };
   bedrockRegion: string | null;
 }
 
@@ -104,9 +113,16 @@ export interface ProviderSwitchPlan {
 const EFFECTIVE_KEYS = [
   "ai.provider.bedrock",
   "ai.provider.default",
-  "ai.bedrock.model",
+  "ai.model.deep",
+  "ai.model.main",
+  "ai.model.fast",
   "ai.bedrock.region",
 ];
+
+const ruleOf = (tier: "deep" | "main" | "fast"): TierRule => ({
+  allowed: [...MODEL_TIER_ALLOW[tier]],
+  defaultModel: MODEL_TIER_DEFAULT[tier],
+});
 
 export const aiProviderSwitchPlan = api(
   { expose: false, auth: true, method: "POST", path: "/internal/ai/provider-switch/plan" },
@@ -132,6 +148,11 @@ export const aiProviderSwitchPlan = api(
         namesBedrock &&
         bedrockFlagOn &&
         bedrockRouteOpen(envName, { region: values.text["ai.bedrock.region"], legalVersion });
+      const tierModels: TierModels = {
+        deep: tierModelFrom("deep", values.text["ai.model.deep"]),
+        main: tierModelFrom("main", values.text["ai.model.main"]),
+        fast: tierModelFrom("fast", values.text["ai.model.fast"]),
+      };
       const plan: ProviderSwitchPlan = {
         current,
         version,
@@ -139,8 +160,12 @@ export const aiProviderSwitchPlan = api(
           noticeVersion: AI_NOTICE_VERSION,
           bedrockNoticeFrom: BEDROCK_NOTICE_FROM,
           noticeNamesBedrock: namesBedrock,
-          offers: BEDROCK_OFFERS.map((o) => ({ ...o, area: bedrockAreaOf(o.region) })),
-          defaultModel: BEDROCK_MODEL,
+          offers: BEDROCK_OFFERS.map((o) => ({
+            model: o.model,
+            region: o.region,
+            area: bedrockAreaOf(o.region),
+          })),
+          tiers: { deep: ruleOf("deep"), main: ruleOf("main"), fast: ruleOf("fast") },
           defaultRegion: BEDROCK_REGION,
           environmentDefault,
         },
@@ -150,7 +175,7 @@ export const aiProviderSwitchPlan = api(
           platformProvider: bedrockAllowed
             ? defaultProviderFrom(values.text["ai.provider.default"], environmentDefault)
             : "anthropic",
-          bedrockModel: bedrockModelFrom(values.text["ai.bedrock.model"]),
+          tierModels: { ...tierModels },
           bedrockRegion: bedrockRegionFrom(values.text["ai.bedrock.region"]),
         },
         writes: [],
@@ -164,11 +189,11 @@ export const aiProviderSwitchPlan = api(
         );
       const next = switchOf(req.next);
       const [problem] = [
-        ...switchProblems(next, AI_NOTICE_VERSION),
+        ...switchProblems(next, AI_NOTICE_VERSION, tierModels),
         ...bedrockRouteProblems(next, legalVersion),
       ];
       if (problem) {
-        const r = switchRefusal(problem, next);
+        const r = switchRefusal(problem, next, tierModels);
         throw coded.failedPrecondition(r.code, r.message);
       }
       return {

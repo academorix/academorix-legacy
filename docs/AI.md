@@ -432,8 +432,10 @@ API notes, which matter because the current models changed:
 
 - **Model routing** (`ai.routing.smallModel`, global, on from launch): a product marks a short task
   `tier: "small"` on `ai.generate` / `ai.step`; the engine (`services/platform/ai/routing.ts`)
-  runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) or `ai.bedrock.smallModel` (empty =
-  main model) only while the flag is on; otherwise the main model, exactly as before. Haiku-class
+  runs it on `ai.anthropic.smallModel` (`claude-haiku-5-5`) only while the flag is on; otherwise
+  the main model, exactly as before. On Bedrock the model tiers (ACA-2616) apply instead: the
+  capability → tier map in `routing.ts` (`TIER_MAP`) picks deep / main / fast and the tier flags
+  `ai.model.deep` / `.main` / `.fast` name the model (`services/platform/ai/README.md`). Haiku-class
   models get no `fallbacks` (C8). First use: a new saved conversation's title, one more step of
   the same question (`assistant.title`, no tools, no extra credit).
 - **Prompt caching** (`ai.promptCaching`, global, on from launch): on each agent step the engine marks the
@@ -1160,9 +1162,10 @@ Bedrock runs **an allow-list** (AI-D7, ACA-1383; `BEDROCK_OFFERS` in
 `packages/academorix/api/src/bedrock-offers.ts`, used by `services/platform/ai/bedrock-policy.ts`):
 one entry per model per Region, each Region in the EU, the US or the UAE (`BEDROCK_REGION_AREA`).
 It is the one source: the flags' formats in `flags.ts` (`BEDROCK_MODEL_ID`, the
-`ai.bedrock.region` enum) are derived from it. `ai.bedrock.model` and `ai.bedrock.smallModel`
-accept an allow-listed model (empty = GLM-5), `ai.bedrock.region` a Region holding at least one
-offer (empty = eu-north-1), and the pair must be an offer. Every offer has its own price per model
+`ai.bedrock.region` enum) are derived from it. The tier flags `ai.model.deep` / `.main` / `.fast`
+(ACA-2616; they replace `ai.bedrock.model` and `ai.bedrock.smallModel`) accept their tier's
+allow-list (`MODEL_TIER_ALLOW`; empty = the tier's default), `ai.bedrock.region` a Region holding
+at least one offer (empty = eu-north-1), and each tier's model must be offered there. Every offer has its own price per model
 and Region (`prices.ts` `regional`, checked by `prices.test.ts`). Any other value is **refused**
 (failed_precondition, before Bedrock is called), never replaced silently; Settings → AI then
 shows Bedrock as not callable. Today the list holds `zai.glm-5` in `eu-north-1` (the default in

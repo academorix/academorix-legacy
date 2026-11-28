@@ -1,16 +1,19 @@
 /*
- * The Amazon Bedrock allow-list (AI-D7, ACA-1383): ONE source for the server's model x Region
- * check (services/platform/ai/bedrock-policy.ts) and the operator flags' formats in flags.ts
- * (`ai.bedrock.model`, `ai.bedrock.smallModel` → `BEDROCK_MODEL_ID`; `ai.bedrock.region` → the
- * enum of `BEDROCK_REGIONS`). Adding an offer here widens both at once; nothing else lists them.
+ * The Amazon Bedrock allow-list (AI-D7, ACA-1383) and the model tiers (ACA-2616): ONE source for
+ * the server's model x Region check (services/platform/ai/bedrock-policy.ts), the tier allow-lists
+ * the engine checks on every call, and the operator flags' formats in flags.ts (`ai.model.deep`,
+ * `ai.model.main`, `ai.model.fast` → the enum of each tier's allow-list; `ai.bedrock.region` → the
+ * enum of `BEDROCK_REGIONS`). Adding an offer or a tier entry here widens the door and the server
+ * at once; nothing else lists them. Pure data and pure functions: no I/O.
  *
- * Each entry is one model in one Region, processed In-Region (no geo or global inference
- * profile). An offer is added only when BOTH hold, read the same day:
- *   1. the AWS model card lists the model In-Region in that Region, and
- *   2. the AWS Price List (AmazonBedrock offer file for that Region) prices its standard
- *      on-demand input and output tokens on the `bedrock-mantle` endpoint,
+ * Each offer is one model in one Region. An offer is added only when BOTH hold, read the same day:
+ *   1. the AWS model card lists the model in that Region (In-Region; an inference profile is a
+ *      separate, explicit `inference` value, see `BedrockOffer`), and
+ *   2. AWS prices its standard on-demand input and output tokens in that Region (the Amazon Bedrock
+ *      pricing page or the AWS Price List offer file for the Region),
  * and the server's price table in force prices it in that Region (services/platform/ai/prices.ts
- * `regional`; prices.test.ts proves every offer is priced).
+ * `regional`; prices.test.ts proves every offer is priced). A model with no confirmed price has no
+ * offer, so it can never run or be chosen.
  *
  * Read 2026-11-27 (model card https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html;
  * price list publication 2026-11-25T18:40:41Z): Z.ai GLM-5 is In-Region and priced in eu-north-1,
@@ -18,10 +21,23 @@
  * In-Region on the model card), eu-west-2 (In-Region on the card, but not a Region Academorix
  * uses), eu-west-3 and me-central-1 (neither).
  *
+ * Read 2026-11-28 (owner's final call on ACA-2616: the five models the owner tested in the Bedrock
+ * Workbench), model cards for the ids and Regions, https://aws.amazon.com/bedrock/pricing/ for the
+ * Stockholm prices (Standard, on-demand):
+ *   - Moonshot AI Kimi K2.5 `moonshotai.kimi-k2.5`, In-Region in eu-north-1, priced there;
+ *   - Z.ai GLM-4.7 Flash `zai.glm-4.7-flash`, In-Region in eu-north-1, priced there (lifecycle
+ *     "Legacy" on its card, EOL 2027-03-30);
+ *   - MiniMax M2.5 `minimax.minimax-m2.5`, In-Region in eu-north-1, priced there;
+ *   - OpenAI gpt-oss-20b, Mantle id `openai.gpt-oss-20b` (bedrock-runtime's is
+ *     `openai.gpt-oss-20b-1:0`): In-Region in eu-north-1 on its card, but NO Stockholm price on the
+ *     pricing page that day, so it has no offer yet. It stays on the fast tier's allow-list (the
+ *     owner's call) and the Ops selector shows it as not available until an offer is added with its
+ *     price (owner step: read the eu-north-1 AmazonBedrock Price List offer file).
+ *
  * An offer only makes a Region ALLOWED; the Region in effect stays eu-north-1 in every
  * environment (flags.ts defaults). Pointing `ai.bedrock.region` at a US Region is a processing
  * location change: the public sub-processor text ("Amazon Bedrock, Stockholm") and the DPIA must
- * name it first, an owner step. Pure: no I/O.
+ * name it first, an owner step.
  */
 
 /** Where a Bedrock Region is: the areas an academy's data may be processed in. */
@@ -40,11 +56,78 @@ export const BEDROCK_REGION_AREA: Readonly<Record<string, BedrockArea>> = {
   "me-central-1": "uae",
 };
 
+/**
+ * How the engine talks to a Bedrock model (services/platform/ai/engine.ts picks the SDK by this):
+ *   mantle    the OpenAI-compatible Chat Completions API on `bedrock-mantle.{region}.api.aws/v1`
+ *             (`@ai-sdk/amazon-bedrock/mantle`), the Bedrock API key as the bearer token. Every
+ *             model offered today.
+ *   converse  the Converse API on `bedrock-runtime.{region}.amazonaws.com`
+ *             (`@ai-sdk/amazon-bedrock`), same key. Anthropic's Claude models need it in the EU:
+ *             Mantle serves Claude 5.5 In-Region only outside the EU and has no geo profiles.
+ */
+export const BEDROCK_ADAPTERS = ["mantle", "converse"] as const;
+export type BedrockAdapter = (typeof BEDROCK_ADAPTERS)[number];
+
+/** One Bedrock model the engine knows how to call. */
+export interface BedrockModelInfo {
+  /** The model id exactly as its adapter's endpoint takes it (and as `ai_usage.model` stores it). */
+  id: string;
+  /** What Ops shows. */
+  label: string;
+  adapter: BedrockAdapter;
+  /** The AWS model card the id was read from. */
+  source: string;
+}
+
+/** Every Bedrock model the engine can call (an offer is still needed to run it anywhere). */
+export const BEDROCK_MODEL_INFO: readonly BedrockModelInfo[] = [
+  {
+    id: "moonshotai.kimi-k2.5",
+    label: "Kimi K2.5 (Moonshot AI)",
+    adapter: "mantle",
+    source:
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-moonshot-ai-kimi-k2-5.html",
+  },
+  {
+    id: "zai.glm-5",
+    label: "GLM-5 (Z.ai)",
+    adapter: "mantle",
+    source: "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-5.html",
+  },
+  {
+    id: "minimax.minimax-m2.5",
+    label: "MiniMax M2.5",
+    adapter: "mantle",
+    source:
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-minimax-minimax-m2-5.html",
+  },
+  {
+    id: "zai.glm-4.7-flash",
+    label: "GLM-4.7 Flash (Z.ai)",
+    adapter: "mantle",
+    source:
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-4-7-flash.html",
+  },
+  {
+    id: "openai.gpt-oss-20b",
+    label: "gpt-oss-20b (OpenAI, open weights)",
+    adapter: "mantle",
+    source:
+      "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-openai-gpt-oss-20b.html",
+  },
+];
+
 export interface BedrockOffer {
-  /** The Bedrock model id, exactly as the Mantle endpoint takes it. */
+  /** The Bedrock model id, exactly as its adapter's endpoint takes it. */
   model: string;
-  /** The Region the request is sent to and processed in (In-Region only, no profiles). */
+  /** The Region the request is sent to. */
   region: string;
+  /**
+   * Where the request is processed: "in-region" (the default, every offer today) or "eu-profile"
+   * (an EU geo inference profile: the request may run in any EU Region of the profile, never
+   * outside the EU). A global profile is never an offer.
+   */
+  inference?: "in-region" | "eu-profile";
 }
 
 /** The allow-list: one entry per model per Region. */
@@ -53,9 +136,12 @@ export const BEDROCK_OFFERS: readonly BedrockOffer[] = [
   { model: "zai.glm-5", region: "us-east-1" },
   { model: "zai.glm-5", region: "us-east-2" },
   { model: "zai.glm-5", region: "us-west-2" },
+  { model: "moonshotai.kimi-k2.5", region: "eu-north-1" },
+  { model: "zai.glm-4.7-flash", region: "eu-north-1" },
+  { model: "minimax.minimax-m2.5", region: "eu-north-1" },
 ];
 
-/** The default model and Region (what an empty flag means). */
+/** The default model and Region (what an empty main-tier flag means). */
 export const BEDROCK_MODEL = "zai.glm-5";
 export const BEDROCK_REGION = "eu-north-1";
 
@@ -68,8 +154,88 @@ export const BEDROCK_REGIONS: readonly string[] = [
 
 const escapeRegExp = (s: string): string => s.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
 
-/**
- * The pattern a Bedrock model flag must match: exactly one allow-listed model id (anchored,
- * literal). Used by `ai.bedrock.model` and `ai.bedrock.smallModel` in flags.ts.
- */
+/** The pattern of exactly one offered model id (anchored, literal). */
 export const BEDROCK_MODEL_ID = `^(?:${BEDROCK_MODELS.map(escapeRegExp).join("|")})$`;
+
+// --- Model tiers (ACA-2616) ----------------------------------------------------------------------
+
+/**
+ * The three model tiers, by the class of model they need: `deep` (Opus-class: multi-step planning,
+ * agentic tool loops), `main` (Sonnet-class: the assistant chat and help), `fast` (Haiku-class:
+ * summaries, labels, classification, short translations). Which capability runs on which tier is
+ * code (services/platform/ai/routing.ts `TIER_MAP`); which model each tier runs is the operator's
+ * flag below, checked against the tier's allow-list on every call.
+ */
+export type ModelTier = "deep" | "main" | "fast"; // written out: it travels on the wire
+export const MODEL_TIERS: readonly ModelTier[] = ["deep", "main", "fast"];
+
+/** The global flag that holds each tier's model id (Ops → Flags → AI model tiers). */
+export const MODEL_TIER_FLAG = {
+  deep: "ai.model.deep",
+  main: "ai.model.main",
+  fast: "ai.model.fast",
+} as const satisfies Record<ModelTier, string>;
+
+/** The models each tier may run (owner's final call, 28 Nov 2026), most preferred first. */
+export const MODEL_TIER_ALLOW: Readonly<Record<ModelTier, readonly string[]>> = {
+  deep: ["moonshotai.kimi-k2.5", "zai.glm-5"],
+  main: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
+  fast: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+};
+
+/** What an empty tier flag means. */
+export const MODEL_TIER_DEFAULT: Readonly<Record<ModelTier, string>> = {
+  deep: "moonshotai.kimi-k2.5",
+  main: "zai.glm-5",
+  fast: "zai.glm-4.7-flash",
+};
+
+/**
+ * The one model a tier's call moves to when its model is throttled (429) or fails on Bedrock's
+ * side (timeout, overload, 5xx), always inside the same tier's allow-list. The owner set the three
+ * defaults' fallbacks; the rest follow the same rule (the tier's next model, never one off its
+ * list). A fallback runs only if it is offered (so priced) in the Region in effect.
+ */
+export const MODEL_TIER_FALLBACK: Readonly<Record<ModelTier, Readonly<Record<string, string>>>> = {
+  deep: { "moonshotai.kimi-k2.5": "zai.glm-5", "zai.glm-5": "moonshotai.kimi-k2.5" },
+  main: {
+    "zai.glm-5": "minimax.minimax-m2.5",
+    "minimax.minimax-m2.5": "zai.glm-5",
+    "moonshotai.kimi-k2.5": "zai.glm-5",
+  },
+  fast: { "zai.glm-4.7-flash": "openai.gpt-oss-20b", "openai.gpt-oss-20b": "zai.glm-4.7-flash" },
+};
+
+/**
+ * Parked (not granted by AWS on our account, owner's note 28 Nov 2026): Anthropic's Claude 5.5 on
+ * Bedrock, one per tier, through the EU geo profile on `bedrock-runtime` (the `converse` adapter).
+ * Nothing here runs: these ids are on no allow-list and have no offer. Turning one on needs no
+ * redesign, only data: add its `BEDROCK_MODEL_INFO` entry (adapter "converse"), an offer with
+ * `inference: "eu-profile"` in the Region in effect, its price in a new price table, and the id on
+ * its tier's allow-list (plus the processor named in the legal text and the DPIA first).
+ * Ids from the AWS model cards (model-card-anthropic-claude-{opus,sonnet,haiku}-5-5.html).
+ */
+export const MODEL_TIER_PARKED: Readonly<Record<ModelTier, string>> = {
+  deep: "eu.anthropic.claude-opus-5-5",
+  main: "eu.anthropic.claude-sonnet-5-5",
+  fast: "eu.anthropic.claude-haiku-5-5",
+};
+
+/** A tier's model as the flag names it: empty → the tier's default; allowed → it; else → null. */
+export function tierModelFrom(tier: ModelTier, value: string | null | undefined): string | null {
+  const v = (value ?? "").trim();
+  if (!v) return MODEL_TIER_DEFAULT[tier];
+  return MODEL_TIER_ALLOW[tier].includes(v) ? v : null;
+}
+
+/** Whether `model` is offered in `region` (the allow-list above). */
+export const bedrockOfferedIn = (model: string, region: string): boolean =>
+  BEDROCK_OFFERS.some((o) => o.model === model && o.region === region);
+
+/** The adapter a Bedrock model needs (an unknown id reads as Mantle, the only one offered). */
+export const bedrockAdapterOf = (model: string): BedrockAdapter =>
+  BEDROCK_MODEL_INFO.find((m) => m.id === model)?.adapter ?? "mantle";
+
+/** What Ops shows for a model id (the id itself when it is not in the catalogue). */
+export const bedrockModelLabel = (model: string): string =>
+  BEDROCK_MODEL_INFO.find((m) => m.id === model)?.label ?? model;

@@ -26,17 +26,23 @@ import {
   type RequirableFeature,
 } from "./provider-features";
 import {
-  bedrockModelFrom,
-  bedrockModelRefused,
   bedrockOffered,
   bedrockOfferRefused,
   bedrockRegionFrom,
   bedrockRegionRefused,
+  tierFallbackModel,
+  tierModelFrom,
+  tierModelRefused,
 } from "./bedrock-policy";
 import { bedrockRouteGateApplies, bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
-import { fallbackProvider, fallbackTrigger, type FallbackTrigger } from "./fallback";
+import {
+  fallbackProvider,
+  fallbackTrigger,
+  modelFallbackTrigger,
+  type FallbackTrigger,
+} from "./fallback";
 import {
   AI_MODEL_UNAVAILABLE,
   AI_REFUSED,
@@ -75,7 +81,13 @@ import { AiSettingsRow, AiUsageRow } from "./entities";
 import { flags, withFlagReads } from "./flag-reads";
 import { getOrm } from "./orm";
 import { redactPii } from "./redact";
-import { pickModel, tierOf, type ModelTier } from "./routing";
+import {
+  anthropicTierFor,
+  bedrockTierFor,
+  pickAnthropicModel,
+  tierOf,
+  type ModelTier,
+} from "./routing";
 import { CREDIT_ROWS, countsAsCredit } from "./usage-fold";
 import {
   aiConfig,
@@ -193,38 +205,58 @@ async function bedrockRegion(): Promise<string> {
 }
 
 /**
- * The model id a provider is called with: the operator's `ai.<provider>.model` flag, read per
- * call (switchable without a deploy), else the code default (config.ts MODEL_ID).
+ * The model id a provider's main tier is called with: the operator's `ai.model.main` (Bedrock) or
+ * `ai.anthropic.model` (the Claude API) flag, read per call (switchable without a deploy), else the
+ * code default (config.ts MODEL_ID). Not checked here: a caller that runs it checks the tier's
+ * allow-list (`routedModel`, `tierModelFrom`).
  */
 export async function modelIdFor(p: AiProvider): Promise<string> {
   const flag =
     p === "bedrock"
-      ? await flags.capabilityText({ key: "ai.bedrock.model" })
+      ? await flags.capabilityText({ key: "ai.model.main" })
       : await flags.capabilityText({ key: "ai.anthropic.model" });
   return flag.value.trim() || MODEL_ID[p];
 }
 
+/** A Bedrock tier's model flag (literal keys, so the flag catalogue check sees every read). */
+function tierFlag(tier: ModelTier): Promise<{ value: string }> {
+  if (tier === "deep") return flags.capabilityText({ key: "ai.model.deep" });
+  if (tier === "fast") return flags.capabilityText({ key: "ai.model.fast" });
+  return flags.capabilityText({ key: "ai.model.main" });
+}
+
 /**
- * The model for a tier (item 8): the main model, unless the product asked for the small tier AND
- * the operator's `ai.routing.smallModel` flag is on AND a small model id is set (routing.ts).
- * With routing off the small-model flags are not even read.
+ * The model a call runs on, and the tier it was metered as (routing.ts, ACA-2616). Bedrock: the
+ * capability's tier (`TIER_MAP`), else the product's own; the tier's flag must name a model on the
+ * tier's allow-list, else the call is refused before anything is spent. The Claude API: the
+ * product's own tier, today's behaviour (fast = `ai.anthropic.smallModel`). Deep and fast only
+ * while the operator's `ai.routing.smallModel` flag is on; off, every call runs on main.
  */
-export async function routedModel(p: AiProvider, tier: ModelTier): Promise<string> {
-  const mainId = await modelIdFor(p);
-  let id = mainId;
-  if (tier === "small" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on) {
-    // Literal keys (one per provider) so the flag catalogue check sees both reads.
-    const smallId = (
-      p === "bedrock"
-        ? await flags.capabilityText({ key: "ai.bedrock.smallModel" })
-        : await flags.capabilityText({ key: "ai.anthropic.smallModel" })
-    ).value;
-    id = pickModel({ tier, routingOn: true, mainId, smallId }).modelId;
+export async function routedModel(
+  p: AiProvider,
+  asked: ModelTier,
+  capability: string | null = null,
+): Promise<{ model: string; tier: ModelTier }> {
+  const want = p === "bedrock" ? bedrockTierFor(capability, asked) : anthropicTierFor(asked);
+  const routingOn =
+    want !== "main" && (await flags.capabilityFlag({ key: "ai.routing.smallModel" })).on;
+  const tier: ModelTier = routingOn ? want : "main";
+  if (p === "bedrock") {
+    // Bedrock runs allow-listed models only (bedrock-policy.ts): any other id is refused, never run.
+    const value = (await tierFlag(tier)).value;
+    const model = tierModelFrom(tier, value);
+    if (model === null)
+      throw coded.failedPrecondition(
+        "ai_bedrock_model_refused",
+        tierModelRefused(tier, value.trim()),
+      );
+    return { model, tier };
   }
-  // Bedrock runs allow-listed models only (bedrock-policy.ts): any other id is refused, never run.
-  if (p === "bedrock" && bedrockModelFrom(id) === null)
-    throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockModelRefused(id));
-  return id;
+  const mainId = await modelIdFor(p);
+  if (tier !== "fast") return { model: mainId, tier: "main" };
+  const smallId = (await flags.capabilityText({ key: "ai.anthropic.smallModel" })).value;
+  const picked = pickAnthropicModel({ tier, routingOn: true, mainId, smallId });
+  return { model: picked.modelId, tier: picked.tier };
 }
 
 /** Which provider, model, location and Region a call runs on, and that it can do what it needs. */
@@ -234,6 +266,8 @@ export interface ProviderPick {
   inferenceGeo: InferenceGeo;
   /** The Bedrock Region (eu-north-1); null for the Claude API (its location is `inferenceGeo`). */
   region: string | null;
+  /** The model tier the call runs on (routing.ts); stored on its ai_usage row. */
+  tier: ModelTier;
 }
 
 /**
@@ -250,7 +284,7 @@ export async function pickProvider(
   own: ReadonlySet<AiProvider> = new Set(),
 ): Promise<ProviderPick> {
   const { provider } = resolveProvider({ stored, ...(await providerFlags()), capability });
-  return pickFor(provider, tier, needs, own);
+  return pickFor(provider, tier, needs, own, capability);
 }
 
 /**
@@ -260,13 +294,14 @@ export async function pickProvider(
  */
 async function pickFor(
   provider: AiProvider,
-  tier: ModelTier,
+  asked: ModelTier,
   needs: readonly RequirableFeature[],
   own: ReadonlySet<AiProvider> = new Set(),
+  capability: string | null = null,
 ): Promise<ProviderPick> {
   const missing = missingFeature(provider, needs);
   if (missing) throw coded.failedPrecondition("ai_not_with_provider", NOT_WITH_PROVIDER[missing]);
-  const model = await routedModel(provider, tier);
+  const { model, tier } = await routedModel(provider, asked, capability);
   const region = provider === "bedrock" ? await bedrockRegion() : null;
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
@@ -276,7 +311,7 @@ async function pickFor(
       "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  return { provider, model, inferenceGeo: await inferenceGeo(), region };
+  return { provider, model, inferenceGeo: await inferenceGeo(), region, tier };
 }
 
 /**
@@ -403,8 +438,9 @@ export interface GenerateRequest {
   /** How many records the product put in the context (audited as a count). */
   contextRecords?: number;
   /**
-   * "main" (default) or "small" (item 8: short tasks such as a title). The engine picks the
-   * model: the small one only while the operator's routing flag is on; otherwise the main one.
+   * "main" (default), "fast" (or the older "small": short tasks such as a title) or "deep" (item
+   * 8, ACA-2616). Only a hint: on Bedrock the engine's capability map (routing.ts `TIER_MAP`) wins,
+   * and deep / fast run only while the operator's routing flag is on; otherwise the main model.
    */
   tier?: string;
   /**
@@ -526,17 +562,21 @@ export const legacyOf = (
 /** The provider decision's inputs a call was admitted with (for the fallback, AI-D9). */
 export interface AdmittedRoute {
   stored: string | null;
+  /** The tier the product asked for (the provider's own rule picks the tier in effect). */
   tier: ModelTier;
   needs: readonly RequirableFeature[];
+  /** The product capability (the Bedrock tier map reads it). */
+  capability: string | null;
 }
 
 const routeOf = (
   stored: string | null | undefined,
-  opts: { tier?: ModelTier; needs?: readonly RequirableFeature[] },
+  opts: { tier?: ModelTier; needs?: readonly RequirableFeature[]; capability?: string | null },
 ): AdmittedRoute => ({
   stored: stored ?? null,
   tier: opts.tier ?? "main",
   needs: [...(opts.needs ?? [])],
+  capability: opts.capability ?? null,
 });
 
 /** What every model call needs before it may go ahead (generate, stream and each step). */
@@ -547,6 +587,8 @@ export interface Admitted {
   inferenceGeo: InferenceGeo;
   /** The Bedrock Region the call ran in; null on the Claude API. Stored on the ai_usage row. */
   region: string | null;
+  /** The model tier the call runs on (routing.ts). Stored on the ai_usage row. */
+  tier: ModelTier;
   fromTopUp: boolean;
   /**
    * What the provider decision read, so a failed call can take its one fallback (AI-D9) through
@@ -820,12 +862,15 @@ export async function meter(
   return (await meterRow(x, req, e, usage, outcome, turn, conversationId)).id;
 }
 
-/** How a metered row relates to the provider fallback (AI-D9, ACA-1388). */
+/** How a metered row relates to a fallback (AI-D9, ACA-1388; the Bedrock model fallback, ACA-2616). */
 export interface MeterOptions {
   /** The first attempt of a call that falls back: its credit hold stays for the fallback. */
   keepHold?: boolean;
-  /** This row is the fallback: the provider the first attempt ran on, and why it moved. */
-  fallback?: { from: string; trigger: FallbackTrigger };
+  /**
+   * This row is the fallback: the provider and model the first attempt ran on, and why it moved.
+   * The row's own `model` is the fallback model; `fromModel` goes to `ai_usage.fallback_from`.
+   */
+  fallback?: { from: string; fromModel: string; trigger: FallbackTrigger };
 }
 
 /** What one metered row cost and was charged (ADR 0038). */
@@ -925,6 +970,9 @@ export async function meterRow(
       conversationId: conversation,
       source: ownKey ? ACADEMY_KEY_SOURCE : charged.source,
       region: x.region,
+      tier: x.tier,
+      fallbackFrom: opts.fallback?.fromModel ?? null,
+      fallbackTrigger: opts.fallback?.trigger ?? null,
     });
     await em.flush();
   });
@@ -954,6 +1002,7 @@ export async function meterRow(
     changes: [
       { field: "capability", after: req.capability, class: "internal" },
       { field: "model", after: e.model, class: "internal" },
+      { field: "tier", after: x.tier, class: "internal" },
       { field: "outcome", after: outcome, class: "internal" },
       { field: "contextRecords", after: contextRecords, class: "internal" },
       { field: "redactions", after: x.redactions, class: "internal" },
@@ -968,6 +1017,11 @@ export async function meterRow(
       ...(opts.fallback
         ? [
             { field: "fallbackFrom", after: opts.fallback.from, class: "internal" as const },
+            {
+              field: "fallbackFromModel",
+              after: opts.fallback.fromModel,
+              class: "internal" as const,
+            },
             { field: "fallbackTrigger", after: opts.fallback.trigger, class: "internal" as const },
           ]
         : []),
@@ -987,35 +1041,57 @@ export const AI_ACADEMY_KEY_FAILED =
 const NO_USAGE: EngineUsage = { inputTokens: 0, outputTokens: 0 };
 
 /**
- * The one fallback a failed call may take (AI-D9, ACA-1388; fallback.ts): only on a timeout, an
- * overload or a server error, only to the other provider and never to one the academy turned
- * down, and only through the same checks as the first pick: the kill switch and the capability
- * switch, the features the call needs, the model and Region allow-list, the price (token pricing
- * on), the secret, and a provider not remembered as failing. Null: the first failure stands.
- * Never throws (a fallback that can't run is no fallback). The call keeps what it was admitted
- * with: the redacted text, its credit hold and the rate limits it already spent. Both attempts
- * get their own `ai_usage` row and `ai.generated` audit record (the fallback's names the provider
- * it moved from and why), and both count toward the academy's cap and credits whichever provider
- * ran them, since both run on the platform's own keys. `ai.step` (step.ts) takes it too, before
- * any part of the step's answer reached the product. A call on the academy's own key (AI-D11)
- * never falls back: the platform's keys would bill Academorix for the academy's call.
+ * The one fallback a failed call may take (fallback.ts). Tried in this order, and never more than
+ * one per call:
+ *
+ *  1. The Bedrock MODEL fallback (ACA-2616): a Bedrock call that was throttled (429), timed out,
+ *     overloaded or hit a 5xx moves to its tier's fallback model (`MODEL_TIER_FALLBACK`): same
+ *     provider, same Region, same tier, so the academy's choice and where its data goes are
+ *     unchanged. Only to a model offered (so priced) in the Region, priced when token pricing is
+ *     on, and not remembered as failing.
+ *  2. The provider fallback (AI-D9, ACA-1388): only on a timeout, an overload or a server error
+ *     (never a 429), only to the other provider and never to one the academy turned down.
+ *
+ * Both go through the same checks as the first pick: the kill switch and the capability switch,
+ * the features the call needs, the model and Region allow-list, the price (token pricing on), the
+ * secret, and a model not remembered as failing. Null: the first failure stands. Never throws (a
+ * fallback that can't run is no fallback). The call keeps what it was admitted with: the redacted
+ * text, its credit hold and the rate limits it already spent. Both attempts get their own
+ * `ai_usage` row and `ai.generated` audit record (the fallback's names the provider and model it
+ * moved from and why; `ai_usage.fallback_from` / `fallback_trigger`), and both count toward the
+ * academy's cap and credits, since both run on the platform's own keys. `ai.step` (step.ts) takes
+ * it too, before any part of the step's answer reached the product. A call on the academy's own
+ * key (AI-D11) never falls back: the platform's keys would bill Academorix for the academy's call.
  */
 export async function fallbackFor(
   x: Admitted,
   e: unknown,
   capability: string,
-): Promise<{ pick: ProviderPick; trigger: FallbackTrigger } | null> {
-  const trigger = fallbackTrigger(e);
-  if (!trigger || !x.route || x.keySource === "academy") return null;
+): Promise<{ pick: ProviderPick; trigger: FallbackTrigger; kind: "model" | "provider" } | null> {
+  if (!x.route || x.keySource === "academy") return null;
   try {
     if (!(await platformAiOn()) || (await capabilityOff(capability))) return null;
+    const byModel = await modelFallbackFor(x, e);
+    if (byModel) {
+      warn("ai model fallback", {
+        provider: x.provider,
+        from: x.model,
+        to: byModel.pick.model,
+        tier: x.tier,
+        capability,
+        trigger: byModel.trigger,
+      });
+      return { ...byModel, kind: "model" };
+    }
+    const trigger = fallbackTrigger(e);
+    if (!trigger) return null;
     const target = fallbackProvider({
       primary: x.provider,
       stored: x.route.stored,
       bedrockAllowed: (await providerFlags()).bedrockAllowed,
     });
     if (!target) return null;
-    const pick = await pickFor(target, x.route.tier, x.route.needs);
+    const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
     if (x.tokenPriced && !isPriced(pick.model, new Date(), pick.region)) return null;
     const status = await modelStatusOf(pick.provider, pick.model);
     if (status !== "unknown" && status !== "callable") return null;
@@ -1026,10 +1102,35 @@ export async function fallbackFor(
       capability,
       trigger,
     });
-    return { pick, trigger };
+    return { pick, trigger, kind: "provider" };
   } catch {
     return null;
   }
+}
+
+/** The Bedrock model fallback a failed call may take (`fallbackFor` step 1), or null. */
+async function modelFallbackFor(
+  x: Admitted,
+  e: unknown,
+): Promise<{ pick: ProviderPick; trigger: FallbackTrigger } | null> {
+  if (x.provider !== "bedrock" || x.region === null) return null;
+  const trigger = modelFallbackTrigger(e);
+  if (!trigger) return null;
+  const to = tierFallbackModel(x.tier, x.model);
+  if (to === null || !bedrockOffered(to, x.region)) return null;
+  if (x.tokenPriced && !isPriced(to, new Date(), x.region)) return null;
+  const status = await modelStatusOf(x.provider, to);
+  if (status !== "unknown" && status !== "callable") return null;
+  return {
+    pick: {
+      provider: x.provider,
+      model: to,
+      inferenceGeo: x.inferenceGeo,
+      region: x.region,
+      tier: x.tier,
+    },
+    trigger,
+  };
 }
 
 /**
@@ -1102,10 +1203,10 @@ export const generate = api(
             await meter(x, req, engine, NO_USAGE, "error", x.turn);
             throw err;
           }
-          // AI-D9: the first attempt is metered as an error and its credit hold kept; the same
-          // redacted request runs once more on the other provider.
+          // AI-D9 / ACA-2616: the first attempt is metered as an error and its credit hold kept;
+          // the same redacted request runs once more on the fallback model or provider.
           await meterRow(x, req, engine, NO_USAGE, "error", x.turn, null, { keepHold: true });
-          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+          moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
           x = { ...first, ...fb.pick };
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
           try {
@@ -1296,7 +1397,7 @@ export const stream = api.streamInOut<StreamRequestFrame, StreamFrame>(
             break;
           }
           await meterRow(x, req, engine, NO_USAGE, "error", undefined, null, { keepHold: true });
-          moved = { fallback: { from: x.provider, trigger: fb.trigger } };
+          moved = { fallback: { from: x.provider, fromModel: engine.model, trigger: fb.trigger } };
           x = { ...first, ...fb.pick };
           engine = engineFor(x.provider, x.model, x.inferenceGeo, x.region ?? undefined);
           out = engine.stream(x);
@@ -1441,7 +1542,7 @@ async function settingsWire(a: AuthData & { tenantID: string }): Promise<AiSetti
             // A refused Bedrock model or Region can't be called: say so instead of "Ready".
             modelStatus:
               id === "bedrock" &&
-              (bedrockModelFrom(model) === null ||
+              (tierModelFrom("main", model) === null ||
                 region === null ||
                 !bedrockOffered(model, region))
                 ? ("not_callable" as const)
@@ -1717,7 +1818,7 @@ async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResul
   let out: ModelCheckResult;
   if (
     provider === "bedrock" &&
-    (bedrockModelFrom(model) === null || region === null || !bedrockOffered(model, region))
+    (tierModelFrom("main", model) === null || region === null || !bedrockOffered(model, region))
   )
     out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
   else if (!providerConfigured(provider))
@@ -1915,7 +2016,10 @@ export const providerHealthLines = api(
           const allowed = provider !== "bedrock" || allowBedrock;
           const configured = providerConfigured(provider);
           const refused =
-            provider === "bedrock" && (bedrockModelFrom(model) === null || region === null);
+            provider === "bedrock" &&
+            (tierModelFrom("main", model) === null ||
+              region === null ||
+              !bedrockOffered(model, region));
           const saved = await modelStatusStore.get({ provider, model }).catch(() => undefined);
           const status: ModelStatus = refused ? "not_callable" : (saved?.status ?? "unknown");
           const checkedAt = saved?.checkedAt ?? null;

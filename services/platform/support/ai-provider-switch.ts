@@ -22,7 +22,8 @@ import { logOperatorAction, logOperatorActionQuietly } from "./trail";
  * AI views (ai-operator.ts) because the ai service answers an operator `not_found` outside a
  * support session. The rules are ai's (`ai.aiProviderSwitchPlan`, provider-switch.ts): Amazon
  * Bedrock is off by default and can't be switched on while the AI notice does not name it; the
- * Bedrock model and Region must be on the ACA-1383 allow-list; nothing here is a second spend cap.
+ * Bedrock Region must be on the ACA-1383 allow-list and offer every model tier's model in effect
+ * (the tiers themselves are flags on Ops → Flags, ACA-2616); nothing here is a second spend cap.
  *
  *   GET /support/operator/ai/provider-switch   any operator (Operator Flag + second factor): the
  *                                              stored switch, its version, what runs now, the
@@ -33,8 +34,8 @@ import { logOperatorAction, logOperatorActionQuietly } from "./trail";
  *
  * One change = the flag writes ai plans, in their safe order (Bedrock off first, on last), each kept
  * in config's override history, then ONE operator-trail row `ai.provider_switch.changed` whose
- * before / after carry the changed flags' ids and enums only (a provider, a model id, a Region, a
- * capability name). The switch exists; turning Bedrock on is an operator's decision, not a deploy.
+ * before / after carry the changed flags' ids and enums only (a provider, a Region, a capability
+ * name). The switch exists; turning Bedrock on is an operator's decision, not a deploy.
  */
 
 type Idem = { idempotencyKey: Header<"Idempotency-Key"> };
@@ -107,7 +108,6 @@ export const setOperatorAiProviderSwitch = api(
               bedrock: req.bedrock,
               platformDefault: req.platformDefault,
               byCapability: req.byCapability,
-              bedrockModel: req.bedrockModel,
               bedrockRegion: req.bedrockRegion,
             },
             version: req.version,

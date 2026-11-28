@@ -482,8 +482,8 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "أين تُحفظ البيانات",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "مستضافة في الدوحة، قطر، مع استثناء واحد لمعالجة الذكاء الاصطناعي",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
+  "Personal data is hosted on Google Cloud in Doha, Qatar; a move to the UAE is planned. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
+    "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، ومن المخطّط النقل إلى الإمارات. ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد: تذهب الطلبات إلى واجهة Claude البرمجية من Anthropic في الولايات المتحدة، ولا يُستخدم أي شيء لتدريب نماذج الذكاء الاصطناعي.",
   "AI requests processed by Anthropic in the United States, the one exception":
     "طلبات الذكاء الاصطناعي تعالجها Anthropic في الولايات المتحدة، وهي الاستثناء الوحيد",
   "Match video analysed on our own servers": "يُحلَّل فيديو المباريات على خوادمنا",

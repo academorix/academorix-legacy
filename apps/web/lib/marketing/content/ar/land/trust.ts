@@ -44,8 +44,8 @@ export const STRINGS: Record<string, string> = {
     "تنسخ البيانات احتياطيا تلقائيا في قطر (الدوحة) مع استعادة إلى أي لحظة، ونتدرب على الاستعادة بدل أن نفترض نجاحها.",
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "تدعم الحسابات تسجيل الدخول بخطوتين ومفاتيح المرور، ويمكن للأكاديميات إلزام كل إداري بالخطوتين.",
-  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
-    "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، على Google Cloud في الدوحة، قطر (المنطقة me-central1). ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة (المنطقة me-central-1) {{opensOn:uae}}، ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة استضافة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
+  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). A move to the UAE is planned, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
+    "تُستضاف بيانات الأكاديميات، بما فيها النسخ الاحتياطية، على Google Cloud في الدوحة، قطر (المنطقة me-central1). ومن المخطّط النقل إلى الإمارات، ونُقدّم للأكاديميات إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة استضافة أخرى. وإذا فعلت الأكاديمية المساعد، تعالج أسئلته في الولايات المتحدة أو الاتحاد الأوروبي، ولا تستخدم لتدريب النماذج.",
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "سجلات اللاعبين والعائلات والموظفين، والملفات والصور والوسائط، والفيديو وتحليله، والنسخ الاحتياطية، وسجلات النشاط",
   "No silent moves.": "لا نقل خفيا.",
@@ -583,12 +583,13 @@ export const STRINGS: Record<string, string> = {
     "نُقدّم لكل أكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
   "Hosted here: Google Cloud, Doha (me-central1)":
     "مستضافة هنا: Google Cloud، الدوحة (me-central1)",
-  "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.":
-    "لا يُخزَّن هنا شيء بعد. هذه هي الاستضافة المخطّط لها لبيانات الأكاديميات، وتُفتح {{opensOn:uae}}.",
-  "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
-    "Amazon Web Services في الإمارات (المنطقة me-central-1)، وتُفتح {{opensOn:uae}}. لا ننقل بيانات الأكاديميات إلى هنا إلا بعد إشعار كتابي قبل 14 يوماً على الأقل، ونحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً.",
-  "Amazon Web Services, me-central-1, opening {{opensOn:uae}}":
-    "Amazon Web Services، me-central-1، وتُفتح {{opensOn:uae}}",
+  "A move to the UAE is planned": "من المخطّط النقل إلى الإمارات",
+  "Nothing is stored here yet. A move to the UAE is planned.":
+    "لا يُخزَّن هنا شيء بعد. ومن المخطّط النقل إلى الإمارات.",
+  "Amazon Web Services (region me-central-1): a move to the UAE is planned. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
+    "Amazon Web Services (المنطقة me-central-1): من المخطّط النقل إلى الإمارات. لا ننقل بيانات الأكاديميات إلى هنا إلا بعد إشعار كتابي قبل 14 يوماً على الأقل، ونحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً.",
+  "Amazon Web Services, me-central-1: a move to the UAE is planned":
+    "Amazon Web Services، me-central-1: من المخطّط النقل إلى الإمارات",
   "At least 14 days' written notice before any move": "إشعار كتابي قبل 14 يوماً على الأقل من أي نقل",
   "Copies in the old region, backups included, deleted within 90 days of a move":
     "تُحذف النسخ في المنطقة السابقة، بما فيها النسخ الاحتياطية، خلال 90 يوماً من النقل",
@@ -599,7 +600,7 @@ export const STRINGS: Record<string, string> = {
   "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out":
     "الاستضافة المخطّط لها في منطقته في الإمارات. ولا يتلقى بيانات الأكاديميات إلا بعد النقل، ومع الإشعار المنصوص عليه في اتفاقية معالجة البيانات الخاصة بنا",
   "No academy data until the move": "لا بيانات للأكاديميات قبل النقل",
-  "UAE · me-central-1 · {{opens:uae}}": "الإمارات · me-central-1 · {{opens:uae}}",
+  "me-central-1 · a move to the UAE is planned": "me-central-1 · من المخطّط النقل إلى الإمارات",
   "Card and other online payments: plan fees, and, for academies that switch on online payments, family payments and payouts (Stripe Connect)":
     "المدفوعات بالبطاقات وغيرها من المدفوعات الإلكترونية: رسوم الخطط، وكذلك، للأكاديميات التي تفعّل المدفوعات الإلكترونية، مدفوعات العائلات وصرف المستحقات (Stripe Connect)",
   "Delivery of transactional email": "إرسال رسائل البريد الإلكتروني الخاصة بالمعاملات",

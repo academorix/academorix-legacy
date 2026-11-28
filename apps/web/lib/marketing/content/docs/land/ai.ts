@@ -491,7 +491,7 @@ export const DOCS: AnyDoc[] = [
               {
                 label: "Where data lives",
                 title: "Hosted in Doha, Qatar, with one exception for AI processing",
-                body: "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
+                body: "Personal data is hosted on Google Cloud in Doha, Qatar; a move to the UAE is planned. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.",
                 scene: "safety-where",
                 specs: [
                   "Personal data hosted in Doha, Qatar",

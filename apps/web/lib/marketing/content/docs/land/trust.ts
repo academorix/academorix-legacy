@@ -153,7 +153,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
+      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). A move to the UAE is planned, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -231,14 +231,13 @@ const TRUST: PageDoc = {
             kind: "future",
             name: "United Arab Emirates",
             short: "UAE",
-            chip: "{{opens:uae}}",
-            happens:
-              "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.",
+            chip: "A move to the UAE is planned",
+            happens: "Nothing is stored here yet. A move to the UAE is planned.",
             providerRegion: "Amazon Web Services, me-central-1",
             where:
-              "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
+              "Amazon Web Services (region me-central-1): a move to the UAE is planned. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
             points: [],
-            listWhere: "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
+            listWhere: "Amazon Web Services, me-central-1: a move to the UAE is planned",
             listPoints: [
               "At least 14 days' written notice before any move",
               "Copies in the old region, backups included, deleted within 90 days of a move",
@@ -438,7 +437,7 @@ const TRUST: PageDoc = {
               purpose:
                 "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out",
               data: "No academy data until the move",
-              location: "UAE · me-central-1 · {{opens:uae}}",
+              location: "me-central-1 · a move to the UAE is planned",
               country: "AE",
               provider: "Amazon Web Services",
             },

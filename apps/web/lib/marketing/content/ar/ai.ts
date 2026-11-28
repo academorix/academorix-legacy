@@ -261,8 +261,6 @@ export const STRINGS: Record<string, string> = {
   "Up to 20 requests a minute per person": "حتى 20 طلباً في الدقيقة لكل شخص",
   "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
     "هذه تسري في كل مرحلة وعلى كل خطة. ويمكن للأكاديمية إيقاف الذكاء الاصطناعي في أي وقت، ويستمر كل شيء آخر في العمل.",
-  "AI inference runs in the EU; AI providers listed as sub-processors":
-    "معالجة الذكاء الاصطناعي تتم في الاتحاد الأوروبي؛ مزوّدو الذكاء الاصطناعي مُدرَجون كمعالِجين فرعيين",
   "Not used to train AI models": "لا تُستخدم لتدريب نماذج الذكاء الاصطناعي",
   "Every use recorded in the audit log, with counts and never the text":
     "كل استخدام يُسجَّل في سجل التدقيق، بعدد واستخدامات وليس بالنص أبداً",
@@ -307,8 +305,6 @@ export const STRINGS: Record<string, string> = {
   "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
     "سؤال عن السجل على الشاشة، مجاب من ذلك السجل، أو إشارة إلى أين تنظر في التطبيق.",
   Everyone: "الجميع",
-  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.":
-    "Academorix AI في مرحلة تجريبية. كل مخرج مسوّدة موسومة كمنتج ذكاء اصطناعي، ومعالجة الذكاء الاصطناعي تتم في الاتحاد الأوروبي.",
 };
 
 /** English title → Arabic `titleMark` (a substring of the Arabic title). */

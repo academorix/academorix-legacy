@@ -260,8 +260,6 @@ export const STRINGS: Record<string, string> = {
   "Up to 20 requests a minute per person": "До 20 запросов в минуту на человека",
   "These hold in every phase and on every plan. An academy can switch AI off at any time, and everything else keeps working.":
     "Это действует на каждом этапе и на всех тарифах. Академия может выключить ИИ в любой момент, и всё остальное продолжит работать.",
-  "AI inference runs in the EU; AI providers listed as sub-processors":
-    "ИИ-обработка выполняется в ЕС; поставщики ИИ указаны как субобработчики",
   "Not used to train AI models": "Не используется для обучения моделей ИИ",
   "Every use recorded in the audit log, with counts and never the text":
     "Каждое использование записывается в журнал аудита, с количеством, но без текста",
@@ -306,8 +304,6 @@ export const STRINGS: Record<string, string> = {
   "A question about the record on screen, answered from that record, or a pointer to where in the app to look.":
     "Вопрос о записи на экране, на который отвечает сама запись, или указание, где в приложении посмотреть.",
   Everyone: "Все",
-  "Academorix AI is in beta. Every output is a draft labelled as AI-generated, and AI inference runs in the EU.":
-    "Academorix AI в бета-версии. Каждый вывод — черновик, помеченный как созданный ИИ, а ИИ-обработка выполняется в ЕС.",
 };
 
 /** English title → Russian `titleMark` (a substring of the Russian title). */

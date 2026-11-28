@@ -203,7 +203,12 @@ export function useOperatorAcademyAiHealth() {
 export function useOperatorAssistant() {
   const api = useApi();
   return useMutation({
-    mutationFn: (i: { question: string; academyId?: string }) => api.operatorAssistant(i),
+    mutationFn: (i: {
+      question: string;
+      academyId?: string;
+      /** ACA-2446: the last turn, for a follow-up. */
+      previous?: { question: string; reply: string };
+    }) => api.operatorAssistant(i),
   });
 }
 

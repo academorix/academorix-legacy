@@ -110,6 +110,9 @@ export const ASSISTANT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } 
         c.enc.support.operatorAssistant({
           question: i.question,
           ...(i.academyId !== undefined ? { academyId: i.academyId } : {}),
+          ...(i.previous !== undefined
+            ? { previous: { question: i.previous.question, reply: i.previous.reply } }
+            : {}),
         }),
       ),
   },

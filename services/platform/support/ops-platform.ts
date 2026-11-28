@@ -6,6 +6,7 @@ import { config, identity, settings, tenancy } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
+import { originOf } from "./action-origin";
 import { idempotencyStore } from "./cache";
 import { OperatorRosterChangeRow, OperatorRosterRow, OperatorTenantLogRow } from "./entities";
 import { capabilitiesOf, operatorWith } from "./authority";
@@ -373,6 +374,7 @@ export const operatorTrail = api(
           operatorName: r.operatorName,
           body: r.body,
           at: r.createdAt.toISOString(),
+          origin: originOf(r.origin),
         })),
         ...changes.map((c) => ({
           id: c.id as string,
@@ -383,6 +385,7 @@ export const operatorTrail = api(
           operatorName: c.changedBy ? names.get(c.changedBy as string) || "" : "",
           body: `${names.get(c.userId as string) || (c.userId as string)}: ${c.capabilities.join(", ")} — ${c.reason}`,
           at: c.changedAt.toISOString(),
+          origin: null,
         })),
       ]
         .sort((x, y) => y.at.localeCompare(x.at))

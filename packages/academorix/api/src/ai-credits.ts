@@ -293,5 +293,7 @@ export interface AiCreditsApi {
   operatorAssistant(input: {
     question: string;
     academyId?: string;
+    /** ACA-2446: the last question and the reply shown, for a follow-up (quoted context only). */
+    previous?: { question: string; reply: string };
   }): Promise<OperatorAssistantAnswer>;
 }

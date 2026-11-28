@@ -3,6 +3,7 @@ import { useInfiniteQuery, useMutation, useQuery, useQueryClient } from "@tansta
 import { newIdempotencyKey } from "../idempotency";
 import type {
   CountryReviewAction,
+  OperatorActionOrigin,
   OperatorChangeQuery,
   SupportApi,
   SupportTicketInput,
@@ -345,7 +346,16 @@ export const useSetAcademySuspended = () => {
   const api = useApi();
   const qc = useQueryClient();
   return useMutation({
-    mutationFn: ({ suspend, ...i }: { id: string; suspend: boolean; reason: string }) => {
+    mutationFn: ({
+      suspend,
+      ...i
+    }: {
+      id: string;
+      suspend: boolean;
+      reason: string;
+      /** ACA-2446: confirmed on an Ops assistant card. */
+      origin?: OperatorActionOrigin;
+    }) => {
       const input = { ...i, idempotencyKey: newIdempotencyKey() };
       return suspend ? api.suspendAcademy(input) : api.reinstateAcademy(input);
     },
@@ -443,8 +453,9 @@ export const useOperatorHealth = () => {
  * flag, note): a fresh idempotency key per intent, then the academy page and lists refetch.
  */
 export type OperatorTenantAction =
-  | { kind: "trial"; id: string; reason: string; days: number }
-  | { kind: "plan"; id: string; reason: string; plan: string }
+  /** ACA-2446: `origin: "assistant"` when confirmed on an Ops assistant card (trial, plan, note). */
+  | { kind: "trial"; id: string; reason: string; days: number; origin?: OperatorActionOrigin }
+  | { kind: "plan"; id: string; reason: string; plan: string; origin?: OperatorActionOrigin }
   /** L13: set (a catalogue key) or clear (null) the founding offer before the first checkout. */
   | { kind: "foundingOffer"; id: string; reason: string; offer: string | null }
   | { kind: "credit"; id: string; reason: string; amountMinor: number }
@@ -459,7 +470,7 @@ export type OperatorTenantAction =
       key: string;
       value: boolean | number | string | null;
     }
-  | { kind: "note"; id: string; body: string };
+  | { kind: "note"; id: string; body: string; origin?: OperatorActionOrigin };
 
 export const useOperatorTenantAction = () => {
   const api = useApi();
@@ -474,6 +485,7 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             days: a.days,
+            ...(a.origin ? { origin: a.origin } : {}),
           });
         case "foundingOffer":
           return api.setAcademyFoundingOffer({
@@ -488,6 +500,7 @@ export const useOperatorTenantAction = () => {
             id: a.id,
             reason: a.reason,
             plan: a.plan,
+            ...(a.origin ? { origin: a.origin } : {}),
           });
         case "credit":
           return api.applyAcademyCredit({
@@ -522,7 +535,12 @@ export const useOperatorTenantAction = () => {
             value: a.value,
           });
         case "note":
-          return api.addOperatorNote({ idempotencyKey, id: a.id, body: a.body });
+          return api.addOperatorNote({
+            idempotencyKey,
+            id: a.id,
+            body: a.body,
+            ...(a.origin ? { origin: a.origin } : {}),
+          });
       }
     },
     onSuccess: (_r, a) => refresh(qc, opsWriteRefreshes("tenantAction", a.id)),

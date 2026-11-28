@@ -186,6 +186,8 @@ export const OperatorTenantLogRow = defineEntity({
     /** The value before / after (masked by the owning service where the key is sensitive). */
     before: p.json().nullable(),
     after: p.json().nullable(),
+    /** ACA-2446: "assistant" = confirmed on an Ops assistant card ("AI suggested"); null = typed. */
+    origin: p.text().nullable(),
     createdAt: ts(),
   },
 });

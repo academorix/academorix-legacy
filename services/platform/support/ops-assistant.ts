@@ -11,6 +11,7 @@ import {
   assistantPrompt,
   assistantSystem,
   parseAssistant,
+  previousTurn,
   questionRefusal,
   type AssistAcademy,
   type AssistActionKind,
@@ -20,7 +21,8 @@ import {
  * The Ops assistant (R1-108b, ACA-1048; pure rules in ops-assistant-rule.ts).
  *
  *   POST /support/operator/assistant   the operator's question (and, optionally, the academy
- *                                      chosen on the page) → a short reply and at most three
+ *                                      chosen on the page and the previous turn for a
+ *                                      follow-up) → a short reply and at most three
  *                                      SUGGESTED actions for that academy
  *
  * Nothing runs here: one `ai.generatePlatform` call in the operator bucket, with no tools, and
@@ -65,7 +67,12 @@ export interface OpsAssistantWire {
 
 export const operatorAssistant = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/assistant" },
-  async (req: { question: string; academyId?: string }): Promise<OpsAssistantWire> =>
+  async (req: {
+    question: string;
+    academyId?: string;
+    /** ACA-2446: the last question and the reply the page shows, for a follow-up (quoted context). */
+    previous?: { question: string; reply: string };
+  }): Promise<OpsAssistantWire> =>
     guard(async () => {
       const a = await operatorFor(false);
       await assistOn();
@@ -90,11 +97,12 @@ export const operatorAssistant = api(
       }
       // Read now, not from the session: a capability removed a second ago is not offered.
       const allowed = allowedActions(await capabilitiesOf(a.userID));
+      const previous = previousTurn(req.previous);
       const r = await ai.generatePlatform({
         bucket: "operator",
         capability: "operator.assistant",
-        system: assistantSystem(allowed, academy),
-        prompt: assistantPrompt(q.question, academy),
+        system: assistantSystem(allowed, academy, previous !== null),
+        prompt: assistantPrompt(q.question, academy, previous),
         maxOutputTokens: 700,
       });
       const out = parseAssistant(r.text, { allowed, academy });
@@ -103,6 +111,7 @@ export const operatorAssistant = api(
         parsed: out.parsed,
         suggestions: out.suggestions.length,
         dropped: out.dropped,
+        followUp: previous !== null,
       });
       return {
         ...out,

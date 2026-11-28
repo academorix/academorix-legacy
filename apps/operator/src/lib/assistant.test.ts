@@ -6,6 +6,9 @@ import {
   cardProblems,
   initialEdits,
   isDanger,
+  lastTurn,
+  QUESTION_MAX,
+  REPLY_MAX,
   visibleCards,
   type AssistCard,
 } from "./assistant.ts";
@@ -49,7 +52,7 @@ test("nothing is called until the edits are valid", () => {
   assert.deepEqual(cardProblems(note, { reason: "", days: "", note: "Called" }), []);
 });
 
-test("a confirmed card calls the action's own hook, for the chosen academy", () => {
+test("a confirmed card calls the action's own hook, for the chosen academy, marked as AI suggested", () => {
   const e = (over: Partial<{ reason: string; days: string; note: string }> = {}) => ({
     reason: "  The owner asked for this  ",
     days: "7",
@@ -58,27 +61,39 @@ test("a confirmed card calls the action's own hook, for the chosen academy", () 
   });
   assert.deepEqual(callFor(card({}), e()), {
     hook: "tenant",
-    input: { kind: "trial", id: "ten_1", reason: "The owner asked for this", days: 7 },
+    input: {
+      kind: "trial",
+      id: "ten_1",
+      reason: "The owner asked for this",
+      days: 7,
+      origin: "assistant",
+    },
   });
   assert.deepEqual(callFor(card({ kind: "plan", days: null, plan: "pro" }), e()), {
     hook: "tenant",
-    input: { kind: "plan", id: "ten_1", reason: "The owner asked for this", plan: "pro" },
+    input: {
+      kind: "plan",
+      id: "ten_1",
+      reason: "The owner asked for this",
+      plan: "pro",
+      origin: "assistant",
+    },
   });
   assert.deepEqual(callFor(card({ kind: "note", days: null }), e({ note: " Called " })), {
     hook: "tenant",
-    input: { kind: "note", id: "ten_1", body: "Called" },
+    input: { kind: "note", id: "ten_1", body: "Called", origin: "assistant" },
   });
   assert.deepEqual(callFor(card({ kind: "suspend", days: null }), e()), {
     hook: "suspend",
-    input: { id: "ten_1", suspend: true, reason: "The owner asked for this" },
+    input: { id: "ten_1", suspend: true, reason: "The owner asked for this", origin: "assistant" },
   });
   assert.deepEqual(callFor(card({ kind: "reinstate", days: null }), e()), {
     hook: "suspend",
-    input: { id: "ten_1", suspend: false, reason: "The owner asked for this" },
+    input: { id: "ten_1", suspend: false, reason: "The owner asked for this", origin: "assistant" },
   });
   assert.deepEqual(callFor(card({ kind: "live", days: null }), e()), {
     hook: "live",
-    input: { id: "ten_1", reason: "The owner asked for this" },
+    input: { id: "ten_1", reason: "The owner asked for this", origin: "assistant" },
   });
   // A plan card with no plan never calls.
   assert.equal(callFor(card({ kind: "plan", days: null, plan: null }), e()), null);
@@ -93,4 +108,18 @@ test("a card the operator may no longer use is hidden", () => {
   assert.deepEqual(visibleCards(cards, []), []);
   assert.equal(isDanger("suspend"), true);
   assert.equal(isDanger("trial"), false);
+});
+
+test("a follow-up keeps the last question and the reply, within the server's bounds", () => {
+  assert.deepEqual(lastTurn("  Extend the trial?  ", " Yes, two weeks. "), {
+    question: "Extend the trial?",
+    reply: "Yes, two weeks.",
+  });
+  const long = lastTurn("q".repeat(QUESTION_MAX + 10), "r".repeat(REPLY_MAX + 10))!;
+  assert.equal(long.question.length, QUESTION_MAX);
+  assert.equal(long.reply.length, REPLY_MAX);
+  // Nothing to follow up: no question asked, or an answer with no words.
+  assert.equal(lastTurn(null, "Yes"), null);
+  assert.equal(lastTurn("Extend?", ""), null);
+  assert.equal(lastTurn("Extend?", undefined), null);
 });

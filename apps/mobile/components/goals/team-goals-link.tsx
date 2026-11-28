@@ -7,12 +7,18 @@ import { Icon } from "@/components/ui/icon";
 import { LinkCard } from "@/components/ui/link-card";
 import { Pill } from "@/components/ui/pill";
 import { useT } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 
 /**
  * Coach entry to the team Goals list — on the Roster tab (every team) and on a team page (that
  * team). Shows what needs a decision: proposals waiting, and goals behind.
  */
 export function TeamGoalsLink({ teamId = null }: { teamId?: Id<"team"> | null }) {
+  // Offered only while goals is on (the server refuses it while off).
+  return useModuleOn("goals") ? <TeamGoalsLinkBody teamId={teamId} /> : null;
+}
+
+function TeamGoalsLinkBody({ teamId }: { teamId: Id<"team"> | null }) {
   const t = useT();
   const q = useTeamGoals({ teamId });
   const o = q.data;

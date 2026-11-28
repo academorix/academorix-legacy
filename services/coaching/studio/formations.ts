@@ -18,6 +18,7 @@ import { FormationRow, type FormationEntity, type FormationShape } from "./entit
 import { getOrm } from "./orm";
 import { checkVersion, isAcademyEditor, requireStaff } from "./shared";
 import type { FormationSlotWire, StudioFormationWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Academy formations (row 2.67): a tenant's own shapes beside the built-in library.
@@ -107,6 +108,7 @@ export const studioFormations = api(
   async (q: { sportKey?: Query<"sportKey"> }): Promise<{ formations: StudioFormationWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -131,6 +133,7 @@ export const createStudioFormation = api(
   async (req: CreateFormationRequest): Promise<StudioFormationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const d = validDraft(req.sportKey, req.format, req);
       return idempotent(
@@ -180,6 +183,7 @@ export const updateStudioFormation = api(
   async (req: UpdateFormationRequest): Promise<StudioFormationWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return idempotent(
         idempotencyStore,

@@ -43,6 +43,7 @@ import type {
   StudioSquadWire,
   StudioTeamWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /** Teams the caller can plan for (coach: their teams; console: every team). */
 export const studioTeams = api(
@@ -50,6 +51,7 @@ export const studioTeams = api(
   async (): Promise<{ teams: StudioTeamWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const all = [...(await teams()).values()].filter((t) => canReadTeam(a, t));
       return {
@@ -66,6 +68,7 @@ export const studioSquad = api(
   async (q: { teamId: string; eventId?: Query<"eventId"> }): Promise<StudioSquadWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const t = await teamOr404(a, q.teamId);
       const orm = await getOrm();
@@ -82,6 +85,7 @@ export const studioBoards = api(
   async (q: { teamId?: Query<"teamId"> }): Promise<{ boards: StudioBoardSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const all = await teams();
       const orm = await getOrm();
@@ -112,6 +116,7 @@ export const studioBoard = api(
   async (q: { id: string }): Promise<StudioBoardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       const b = await withTenant(orm, a, (em) =>
@@ -243,6 +248,7 @@ export const saveStudioBoard = api(
   async (req: SaveBoardRequest): Promise<StudioBoardViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)
@@ -392,6 +398,7 @@ export const recordStudioBoardBatches = api(
   }): Promise<{ recorded: number }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const batches = cleanSummaries(req.batches);
       return idempotent(

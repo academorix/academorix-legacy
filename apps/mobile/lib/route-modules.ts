@@ -30,6 +30,8 @@ export const ROUTE_MODULES: readonly (readonly [prefix: string, module: ModuleKe
   // Video analysis (phase 5a): a match's numbers sit with the fixtures.
   ["/match", "competition"],
   ["/development", "performance"],
+  // Pitch-side test entry (offline-queued) records performance tests.
+  ["/tests", "performance"],
   ["/documents", "documents"],
   ["/enrollment", "enrollment"],
   ["/events", "schedule"],

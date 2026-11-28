@@ -35,6 +35,7 @@ import { DataNum } from "@/components/ui/typography";
 import { useIsOnline } from "@/lib/connectivity";
 import { shortDate } from "@/lib/format";
 import { useT } from "@/lib/i18n";
+import { useModuleOn } from "@/lib/modules";
 import { programmeOf, type Programme } from "@/lib/programme";
 import { useSignedIn } from "@/lib/session";
 import { shareGate, shortPublicName } from "@/lib/share";
@@ -50,11 +51,13 @@ export default function DevelopmentScreen() {
   const t = useT();
   const { athleteId } = useLocalSearchParams<{ athleteId: Id<"athlete"> }>();
   const perf = useAthletePerformance(athleteId);
-  const awards = useAwards({ athleteId });
+  // Awards follow their own module (the server refuses them while off): off counts as none.
+  const awardsOn = useModuleOn("awards");
+  const awards = useAwards({ athleteId }, awardsOn);
   const gradings = useAthleteGradings(athleteId);
   const online = useIsOnline();
   // The awards read decides the count and the section: unknown is not "none" (a switched-off module is a fact).
-  const awardsKnown = awards.data !== undefined || isNotAvailable(awards.error);
+  const awardsKnown = !awardsOn || awards.data !== undefined || isNotAvailable(awards.error);
   return (
     <QueryState query={perf} title={t("mobile.queryState.title.progress")}>
       {(p) => {

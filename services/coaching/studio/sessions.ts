@@ -32,6 +32,7 @@ import {
   type TeamInfo,
 } from "./shared";
 import type { BoardContentWire, MyRoleCardWire, MyRoleViewWire, SessionStudioWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Archive (never delete), attach a plan / lineup to a session (scheduling holds the link),
@@ -59,6 +60,7 @@ export const archiveStudioItem = api(
   }): Promise<{ archived: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       if (!["board", "drill", "plan", "lineup"].includes(req.kind))
         throw coded.invalidArgument(
           "studio_kind_is_board_drill_plan_lineup",
@@ -189,7 +191,11 @@ async function sessionStudioView(
 export const sessionStudio = api(
   { expose: true, auth: true, method: "GET", path: "/studio/sessions/:eventId" },
   async (q: { eventId: string }): Promise<SessionStudioWire> =>
-    guard(async () => sessionStudioView(tenantCaller(), q.eventId)),
+    guard(async () => {
+      const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
+      return sessionStudioView(a, q.eventId);
+    }),
 );
 
 /** Attach (or with `eventId: null` detach) a plan / lineup; sets the session's link in scheduling. */
@@ -203,6 +209,7 @@ export const attachToSession = api(
   }): Promise<{ session: SessionStudioWire | null }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       if (req.kind !== "plan" && req.kind !== "lineup")
         throw coded.invalidArgument("studio_kind_is_plan_lineup", "kind is plan | lineup");
       const kind = req.kind;
@@ -293,6 +300,7 @@ export const myRoles = api(
   async (): Promise<{ roles: MyRoleCardWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       const who = await subjects();
       if (!who.size) return { roles: [] };
       const all = await teams();
@@ -353,6 +361,7 @@ export const myRole = api(
   async (q: { id: string; athleteId?: string }): Promise<MyRoleViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       const who = await subjects();
       const athleteId = q.athleteId ?? [...who][0];
       if (!athleteId || !who.has(athleteId)) throw coded.notFound("studio_not_found", "not found");

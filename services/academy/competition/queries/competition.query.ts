@@ -9,5 +9,5 @@ export const competition = defineQuery({
   output: "CompetitionDetailWire",
   typeImports: [{ from: "../wire", names: ["CompetitionDetailWire"] }],
   handler: { file: "../endpoints", export: "competitionHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "competition", sensitive: false },
 });

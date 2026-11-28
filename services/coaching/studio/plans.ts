@@ -25,6 +25,7 @@ import {
   teams,
 } from "./shared";
 import type { PlanBlockWire, StudioPlanSummaryWire, StudioPlanViewWire } from "./wire";
+import { gate } from "./gate";
 
 /** Session plans the caller can read (optionally one team's). */
 export const studioPlans = api(
@@ -32,6 +33,7 @@ export const studioPlans = api(
   async (q: { teamId?: Query<"teamId"> }): Promise<{ plans: StudioPlanSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const all = await teams();
       const orm = await getOrm();
@@ -83,6 +85,7 @@ export const studioPlan = api(
   async (q: { id: string }): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       const p = await withTenant(orm, a, (em) =>
@@ -119,6 +122,7 @@ export const saveStudioPlan = api(
   async (req: SavePlanRequest): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const title = req.title.trim();
       if (title.length < 2 || title.length > 80)

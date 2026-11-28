@@ -19,6 +19,7 @@ import { StudioPropRow, type StudioPropEntity } from "./entities";
 import { getOrm } from "./orm";
 import { isAcademyEditor, requireStaff } from "./shared";
 import type { StudioPropWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Studio props (row 12.25): a kit, ball, cones or trophy for the board, made by an image→3D
@@ -74,6 +75,7 @@ export const studioProps = api(
   async (): Promise<{ props: StudioPropWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -101,6 +103,7 @@ export const createStudioProp = api(
   async (req: CreateStudioPropRequest): Promise<StudioPropWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       try {
         fromPublicId("file", req.imageFileId);
@@ -229,6 +232,7 @@ export const archiveStudioProp = api(
   }): Promise<{ archived: boolean }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       try {
         fromPublicId("studioProp", req.id);

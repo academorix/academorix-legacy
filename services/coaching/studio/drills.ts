@@ -18,6 +18,7 @@ import {
   requireStaff,
 } from "./shared";
 import type { DrillDraftWire, StudioDrillViewWire } from "./wire";
+import { gate } from "./gate";
 
 /** Drills the caller can see: their own, the academy library, templates. */
 export const studioDrills = api(
@@ -30,6 +31,7 @@ export const studioDrills = api(
   }): Promise<{ drills: StudioDrillViewWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -59,6 +61,7 @@ export const saveStudioDrill = api(
   async (req: SaveDrillRequest): Promise<StudioDrillViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const v = validateDrillDraft(req);
       if (!v.ok)
@@ -170,6 +173,7 @@ export const forkStudioDrill = api(
   }): Promise<StudioDrillViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return idempotent(
         idempotencyStore,

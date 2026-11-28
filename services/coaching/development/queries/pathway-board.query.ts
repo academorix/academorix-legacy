@@ -10,5 +10,5 @@ export const pathwayBoard = defineQuery({
   output: "PathwayBoardWire",
   typeImports: [{ from: "../wire", names: ["PathwayBoardWire"] }],
   handler: { file: "../api-pathways", export: "pathwayBoardHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "pathways", sensitive: false },
 });

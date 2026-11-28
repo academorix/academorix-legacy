@@ -11,6 +11,7 @@ import { tenantCaller } from "../../lib/authz";
 import { safeSend } from "../../lib/realtime/relay";
 import { hub } from "./fanout";
 import type { DocOutFrame } from "./hub";
+import { gate } from "./gate";
 
 interface SyncHandshake {
   boardId: string;
@@ -35,6 +36,7 @@ export const studioSync = api.streamInOut<SyncHandshake, DocInFrame, DocOutFrame
   { expose: true, auth: true, path: "/studio/sync/:boardId" },
   async (handshake, stream) => {
     const a = tenantCaller();
+    await gate.requireModule("studio", a.tenantID);
     const conn = {
       key: randomUUID(),
       tenantId: a.tenantID,

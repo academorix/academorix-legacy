@@ -9,5 +9,5 @@ export const teamTestBoard = defineQuery({
   output: "TeamTestBoardWire",
   typeImports: [{ from: "../wire", names: ["TeamTestBoardWire"] }],
   handler: { file: "../api-tests", export: "teamTestBoardHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "performance", sensitive: false },
 });

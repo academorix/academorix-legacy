@@ -76,6 +76,8 @@ export const MODULE_SERVER_GATES = {
   attendance: everywhere,
   attendanceAnalytics: everywhere,
   // --- development ------------------------------------------------------------------
+  // The player card, assessments, the card-suggestion queue (assessments and wearables feed it),
+  // gradings and coach notes are none of these four modules and stay open (pilot screens read them).
   goals: {
     gate: "server",
     paths: ["coaching/development/api-goals.ts", "coaching/development/api.ts"],
@@ -97,7 +99,11 @@ export const MODULE_SERVER_GATES = {
     paths: ["coaching/development/api-awards.ts", "coaching/development/api.ts"],
   },
   wearables: { gate: "server", paths: ["coaching/wearables"] },
+  // Curricula included (the console route moved under `studio`); a team's lineups list (the
+  // schedule's matches view) and an athlete's event map (the athlete profile) stay open.
   studio: { gate: "server", paths: ["coaching/studio", "coaching/studio-sync"] },
+  // The fixture list and one fixture (schedule, coach dashboard, family card), the team website
+  // pages (`teams`) and the past-matches import (the schedule's migration import) stay open.
   competition: { gate: "server", paths: ["academy/competition"] },
   // --- health & safety --------------------------------------------------------------
   medical: everywhere,

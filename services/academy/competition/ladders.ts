@@ -47,6 +47,7 @@ import type {
   LadderRulesWire,
 } from "./wire";
 import type { ActionContext } from "../../lib/kit/action";
+import { gate } from "./gate";
 
 /*
  * Ladders (2.34): a standing order of players, challenges inside the ladder's window rules
@@ -341,6 +342,7 @@ export const ladders = api(
   }): Promise<{ ladders: LadderRowWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const ctx = await ladderContext(em, a);
@@ -363,6 +365,7 @@ export const ladder = api(
   async ({ id }: { id: string }): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
         const ctx = await ladderContext(em, a);
@@ -536,6 +539,7 @@ export const archiveLadder = api(
   }): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       return idempotent(
         idempotencyStore,
         {
@@ -683,6 +687,7 @@ export const removeLadderPlayer = api(
   async (req: RemoveLadderPlayerRequest): Promise<LadderDetailWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("competition", a.tenantID);
       return idempotent(
         idempotencyStore,
         {

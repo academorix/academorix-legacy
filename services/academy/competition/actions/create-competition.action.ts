@@ -20,5 +20,5 @@ Ours are published as \`fixture-changed\` so scheduling adds them as match event
     { from: "../endpoints", names: ["CreateCompetitionRequest"] },
   ],
   handler: { file: "../endpoints", export: "createCompetitionHandler" },
-  meta: { risk: "L1", app: null, sensitive: false },
+  meta: { risk: "L1", app: null, module: "competition", sensitive: false },
 });

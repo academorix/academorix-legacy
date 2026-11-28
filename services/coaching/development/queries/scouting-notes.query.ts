@@ -12,5 +12,5 @@ export const scoutingNotes = defineQuery({
   output: "{ notes: ScoutingNoteViewWire[] }",
   typeImports: [{ from: "../wire", names: ["ScoutingNoteViewWire"] }],
   handler: { file: "../api-scouting", export: "scoutingNotesHandler" },
-  meta: { risk: "L0", app: null, sensitive: false },
+  meta: { risk: "L0", app: null, module: "pathways", sensitive: false },
 });

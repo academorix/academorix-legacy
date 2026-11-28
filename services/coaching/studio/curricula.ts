@@ -40,6 +40,7 @@ import type {
   CurriculumViewWire,
   StudioPlanViewWire,
 } from "./wire";
+import { gate } from "./gate";
 
 /*
  * Curricula (row 2.34): the academy's ordered teaching programme for a sport, optionally
@@ -160,6 +161,7 @@ export const studioCurricula = api(
   }): Promise<{ curricula: CurriculumSummaryWire[] }> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const team = q.teamId ? await teamOr404(a, q.teamId) : null;
       const editor = isAcademyEditor(a);
@@ -198,6 +200,7 @@ export const studioCurriculum = api(
   async ({ id }: { id: string }): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const orm = await getOrm();
       return withTenant(orm, a, async (em) => {
@@ -234,6 +237,7 @@ export const saveStudioCurriculum = api(
   async (req: SaveCurriculumRequest): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (!isAcademyEditor(a))
         throw coded.permissionDenied(
@@ -356,6 +360,7 @@ export const archiveStudioCurriculum = api(
   }): Promise<CurriculumViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       if (!isAcademyEditor(a))
         throw coded.permissionDenied(
@@ -422,6 +427,7 @@ export const planFromCurriculumUnit = api(
   async (req: PlanFromUnitRequest): Promise<StudioPlanViewWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       return idempotent(
         idempotencyStore,

@@ -9,6 +9,7 @@ import { boardFacts, linkedAthleteIds } from "./ai-facts";
 import { idempotencyStore } from "./cache";
 import { requireStaff, validContent } from "./shared";
 import type { BoardContentWire } from "./wire";
+import { gate } from "./gate";
 
 /*
  * POST /studio/ai/proposals — Studio AI (plan §77). The coach types what they want ("move the
@@ -108,6 +109,7 @@ export const proposeStudioBoardChanges = api(
   async (req: ProposeRequest): Promise<StudioAiProposalWire> =>
     guard(async () => {
       const a = tenantCaller();
+      await gate.requireModule("studio", a.tenantID);
       requireStaff(a);
       const content = validContent(req.content);
       if (content.mode !== "field" || !content.surfaceId)

@@ -9,7 +9,8 @@
  * the body streams (a chunked answer has no length); nothing is buffered whole.
  *
  * Nothing the visitor sent is passed on: no cookie (the Worker entry has dropped it already), no
- * authorization, no referrer, no forwarded host. Every miss is the same uncached 404.
+ * authorization, no referrer, no forwarded host; only a password-mode site's access value, which the
+ * Worker took from the site's own cookie (lib/site-access.ts) and the API checks. Every miss is the same uncached 404.
  */
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
@@ -25,6 +26,7 @@ import {
   isSiteDownloadKey,
 } from "@/lib/site-download";
 import { MISS_HEADERS, apiRequestHeaders, followableLocation } from "@/lib/site-image";
+import { SITE_ACCESS_HEADER, siteAccessHeaders } from "@/lib/site-access";
 import { normalizeHost } from "@/lib/site-url";
 
 export const dynamic = "force-dynamic";
@@ -49,10 +51,14 @@ export async function GET(req: NextRequest, ctx: { params: Promise<{ key: string
   let api: Response;
   try {
     api = await fetch(downloadApiUrl(origin, host, key), {
-      headers: apiRequestHeaders(
-        req.headers.get("cf-connecting-ip"),
-        process.env.EDGE_WORKER_SHARED_SECRET,
-      ),
+      headers: {
+        ...apiRequestHeaders(
+          req.headers.get("cf-connecting-ip"),
+          process.env.EDGE_WORKER_SHARED_SECRET,
+        ),
+        // A password-mode site's visitor: their access value, checked by the API like a page's.
+        ...siteAccessHeaders(req.headers.get(SITE_ACCESS_HEADER)),
+      },
       // Never follow with the proof header attached: the redirect is followed below, bare.
       redirect: "manual",
       cache: "no-store",

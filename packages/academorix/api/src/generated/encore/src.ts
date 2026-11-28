@@ -1463,6 +1463,24 @@ export namespace src {
     }
 
     /**
+     * `POST /sites/access`: a password for a password-mode site.
+     */
+    export type SiteAccessOutcome = "ok" | "wrong" | "rate_limited" | "not_protected"
+
+    export interface SiteAccessResult {
+        outcome: SiteAccessOutcome
+        /**
+         * The signed access value for the cookie, only with `ok`.
+         */
+        token: string | null
+
+        /**
+         * The cookie's life in seconds, only with `ok`.
+         */
+        maxAgeSeconds: number | null
+    }
+
+    /**
      * "8-11": a trial or programme age band (inclusive years).
      */
     export type SiteAgeBand = string
@@ -2502,6 +2520,66 @@ export namespace src {
          * An in-page anchor (`/#programmes`): lowercase words and hyphens.
          */
         anchor?: string | null
+    }
+
+    /**
+     * Every mode that is not live: the public gets a holding page instead of the site.
+     */
+    export type SiteHoldingMode = "coming_soon" | "password" | "maintenance"
+
+    /**
+     * `GET /sites/holding?host=` (PUBLIC, for the sites Worker): what a holding page shows. Only the
+     * academy's public branding, its sport keys and the contact details it typed for this page.
+     */
+    export interface SiteHoldingWire {
+        mode: SiteHoldingMode
+        academy: {
+            slug: string
+            name: string
+            logoUrl: string | null
+            brandColor: string
+            defaultLocale: SiteLocale
+            country: string | null
+            theme: {
+                primary: string | null
+                favicon?: string | null
+                radius?: string | null
+            } | null
+        }
+        /**
+         * The academy's sport keys (the registry's), shown by name.
+         */
+        sports: string[]
+
+        contact: {
+            phone: string | null
+            email: string | null
+        }
+        /**
+         * Maintenance: the end time still ahead (ISO), else null.
+         */
+        maintenanceUntil: string | null
+
+        /**
+         * The academy's time zone (the end time is shown in it).
+         */
+        timeZone: string
+
+        /**
+         * Coming soon: the "Notify me" form is open (the website's question form).
+         */
+        notify: boolean
+
+        primaryHost: string
+        /**
+         * The asked host is under an apex the sites have left: redirect to `primaryHost`.
+         */
+        moved: boolean
+
+        /**
+         * The site's words (the platform catalogue with the academy's own).
+         */
+        words: SiteWordsPayload
     }
 
     /**
@@ -4110,6 +4188,58 @@ export namespace src {
      * The video services a video block accepts (spelled out for Encore).
      */
     export type SiteVideoService = "youtube" | "vimeo"
+
+    /**
+     * Spelled out (not `typeof …[number]`): Encore's schema parser reads wire types.
+     */
+    export type SiteVisibilityMode = "coming_soon" | "password" | "live" | "maintenance"
+
+    /**
+     * `GET /marketing/site/visibility`: the console's Visibility page.
+     */
+    export interface SiteVisibilityWire {
+        /**
+         * The mode visitors get now.
+         */
+        mode: SiteVisibilityMode
+
+        /**
+         * False until someone chooses: the mode then follows the published state.
+         */
+        chosen: boolean
+
+        /**
+         * A password is stored (as a hash); it is never sent back.
+         */
+        hasPassword: boolean
+
+        /**
+         * The maintenance end time (ISO), or null.
+         */
+        maintenanceUntil: string | null
+
+        /**
+         * The holding page's contact details.
+         */
+        contactPhone: string | null
+
+        contactEmail: string | null
+        /**
+         * The academy has a published site (live and password show it).
+         */
+        published: boolean
+
+        /**
+         * The site's address (its primary host), or null while the environment has no site hosts.
+         */
+        host: string | null
+
+        changedAt: string | null
+        /**
+         * The server's answer: this member may change it.
+         */
+        canEdit: boolean
+    }
 
     export type SiteWeekStart = "sat" | "sun" | "mon"
 

@@ -102,6 +102,34 @@ export interface FrameStrings {
   themeSystem: string;
   themeLight: string;
   themeDark: string;
+  /** The holding page of a site that is not live (site visibility, components/site/holding.tsx). */
+  holding: HoldingStrings;
+}
+
+/**
+ * The holding page (Website → Visibility): coming soon with "Notify me when we open", the password
+ * form of a password-mode site, and the short maintenance page. `{name}` is the academy's name,
+ * `{time}` the end of a maintenance window in the visited language and the academy's zone.
+ */
+export interface HoldingStrings {
+  comingTitle: string;
+  comingBody: string;
+  notifyTitle: string;
+  notifyBody: string;
+  notifyDone: string;
+  /** The way to the form on a page that can't draw it (the security check's own page). */
+  notifyStart: string;
+  contactTitle: string;
+  passwordTitle: string;
+  passwordBody: string;
+  passwordLabel: string;
+  passwordOpen: string;
+  passwordWrong: string;
+  passwordWait: string;
+  passwordOff: string;
+  maintenanceTitle: string;
+  maintenanceBody: string;
+  maintenanceUntil: string;
 }
 
 // programmes, schedule, coaches, branches, gallery, filters

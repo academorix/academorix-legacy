@@ -29,6 +29,8 @@ import type {
   SiteScheduleViewWire,
   SiteSocialService,
   SiteVideoService,
+  SiteVisibilityInput,
+  SiteVisibilityWire,
   WidgetCheckWire,
   WidgetConnectionWire,
   WidgetConnectPreviewWire,
@@ -202,6 +204,11 @@ export interface SiteRevampApi {
   includeInSiteSchedule(input: Idempotent & { version: number }): Promise<SiteScheduleViewWire>;
   cancelSiteSchedule(input: Idempotent): Promise<SiteScheduleViewWire>;
   restoreSiteSchedule(input: Idempotent & { id: string }): Promise<SiteScheduleViewWire>;
+
+  // who sees the website (Website → Visibility, `site-visibility.ts`): coming soon, password,
+  // live, maintenance. The password is sent once and never comes back (`hasPassword` only).
+  siteVisibility(): Promise<SiteVisibilityWire>;
+  saveSiteVisibility(input: Idempotent & SiteVisibilityInput): Promise<SiteVisibilityWire>;
 
   // booking form settings (canvas EditorForms, `site-forms.ts`)
   siteFormSettings(): Promise<SiteFormSettingsView>;

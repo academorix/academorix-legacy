@@ -324,9 +324,10 @@ deploy_sites() {
   # which its build rewrites), whether the step ends or fails.
   (
     trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc; restore_build_outputs sites' EXIT
-    # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
-    # KV namespace and D1 database are created only once the owner turns the page cache on.
-    if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then
+    # On unless SITES_PAGE_CACHE=off, the same rule as the build (apps/sites/open-next.config.ts):
+    # every environment binds the KV namespace and D1 database in wrangler.jsonc (SITE-T37), so a
+    # deploy run by hand fills their ids in exactly as the frontends workflow does.
+    if [ "${SITES_PAGE_CACHE:-}" != "off" ]; then
       echo "== sites: cache bindings"
       vault node apps/sites/scripts/cache-bindings.mjs "$env_name"
     fi

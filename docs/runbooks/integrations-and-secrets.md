@@ -3,6 +3,11 @@
 Values are never written here, in a file, a test, a log or a chat — only names.
 Setting or rotating a value is a human's job (`.agents/rules/secrets.md`).
 
+**Every value starts in Infisical, then one sync:** `bash tools/scripts/secrets/sync.sh <dev|staging|prod>`
+(dry run), `--apply`, then `node tools/scripts/secrets/doctor.mjs <env>`. Where each secret goes is in
+`tools/scripts/secrets/manifest.yaml`; the owner's page is [secrets-sync.md](secrets-sync.md). The
+`encore secret set` lines below are how the scripts write; do not type values there by hand.
+
 This runbook is the one document for **how to obtain, set and rotate** each value. It is not the complete list of
 names: new secrets are added in code, so the complete list is whatever
 `node tools/scripts/secrets/doctor.mjs` prints (every `secret("…")` declared under `services/`, with its files; names

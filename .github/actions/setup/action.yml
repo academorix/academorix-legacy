@@ -134,6 +134,9 @@ runs:
       # replay the stub's result and skip the download ("Can't resolve '@heroui-pro/react/css'").
       # The tokens come from the caller's secrets; a value the vault step already exported wins
       # only when the secret is unset.
+      # Cost (H55): every job re-runs the native install scripts, and the Pro ones go to the network.
+      # Kept on purpose for the reason above; the per-user Pro payload caches (seeded by the steps before
+      # this one) are what spare the licence download limits.
       env:
         HEROUI_AUTH_TOKEN: ${{ inputs.heroui-token || env.HEROUI_AUTH_TOKEN }}
         UNIWIND_AUTH_TOKEN: ${{ inputs.uniwind-token || env.UNIWIND_AUTH_TOKEN }}

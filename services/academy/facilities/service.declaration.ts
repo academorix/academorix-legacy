@@ -149,6 +149,8 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "setHireQuoteStatus", file: "./hire-quotes" },
       // an api() option the generator does not know (sensitive, bodyLimit, several methods, a computed path or tag): option sensitive
       { export: "replaceHireQuote", file: "./hire-quotes" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "siteSpaceAvailability", file: "./hire-availability" },
     ],
   },
 });

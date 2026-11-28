@@ -23195,6 +23195,8 @@
   "setting.facilities.publicBooking.enabled.description": "Members can book a free space themselves from the app.",
   "setting.facilities.currency": "Hire currency",
   "setting.facilities.currency.description": "The currency space hire prices are set in.",
+  "setting.facilities.hire.quoteValidMaxDays": "Longest a hire quote stays open",
+  "setting.facilities.hire.quoteValidMaxDays.description": "How many days a hire quote can stay open from the day it is made or replaced, from 1 to 180. A quote holds its prices while it is open.",
   "setting.frontDesk.kiosk.autoSignOutMinutes": "Kiosk sign-out after",
   "setting.frontDesk.kiosk.autoSignOutMinutes.description": "Sign the kiosk out after this many minutes without use.",
   "setting.frontDesk.sharedDesk.devices": "Shared desk devices",

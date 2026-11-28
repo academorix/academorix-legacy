@@ -23195,6 +23195,8 @@
   "setting.facilities.publicBooking.enabled.description": "يمكن للأعضاء حجز مساحة متاحة بأنفسهم من التطبيق.",
   "setting.facilities.currency": "عملة الاستئجار",
   "setting.facilities.currency.description": "العملة التي تُحدَّد بها أسعار استئجار المساحات.",
+  "setting.facilities.hire.quoteValidMaxDays": "أطول مدة يبقى فيها عرض سعر الاستئجار مفتوحًا",
+  "setting.facilities.hire.quoteValidMaxDays.description": "عدد الأيام التي يمكن أن يبقى فيها عرض سعر الاستئجار مفتوحًا من يوم إعداده أو استبداله، من 1 إلى 180. يحتفظ العرض بأسعاره ما دام مفتوحًا.",
   "setting.frontDesk.kiosk.autoSignOutMinutes": "تسجيل خروج الكشك بعد",
   "setting.frontDesk.kiosk.autoSignOutMinutes.description": "تسجيل خروج الكشك بعد هذا العدد من الدقائق دون استخدام.",
   "setting.frontDesk.sharedDesk.devices": "أجهزة المكتب المشترك",

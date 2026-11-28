@@ -560,10 +560,16 @@ test("comment threads are lettered and an orphan thread says its pin is gone", (
 
 test("the AI tab: Pro ChainOfThought steps, Pro PromptSuggestion, lasting paused / off / denied states", () => {
   const panel = read("components/studio/v2/studio-ai-panel.tsx");
-  assert.match(panel, /<ChainOfThought\b/);
-  assert.match(panel, /<PromptSuggestion\b/);
+  // The two tab-only Pro parts load with the tab (studio-ai-parts.tsx, budget audit A3).
+  const parts = read("components/studio/v2/studio-ai-parts.tsx");
+  assert.match(parts, /<ChainOfThought\b/);
+  assert.match(parts, /<PromptSuggestion\b/);
+  assert.match(panel, /<AiSteps\b/);
+  assert.match(panel, /<AiSuggestions\b/);
+  assert.match(panel, /lazy\(\(\) =>\s*import\("\.\/studio-ai-parts"\)/);
   // A suggestion fills the box; nothing is sent until the coach presses Send.
-  assert.match(panel, /onPress=\{\(\) => setText\(t\(k\)\)\}/);
+  assert.match(parts, /onPress=\{\(\) => onPick\(item\.text\)\}/);
+  assert.match(panel, /onPick=\{setText\}/);
   assert.match(panel, /budget: "paused"/);
   assert.match(panel, /console\.studio\.ai\.state\.\$\{blocked\}/);
   assert.doesNotMatch(panel, /PLAN_PHASE_LABEL/);

@@ -549,6 +549,75 @@ export type HomePricingLabels = {
   unlimited: string;
 };
 
+export type Action = {
+  title: string;
+  meta: string;
+  draft: string;
+  yes: string;
+  done: string;
+  toast: string;
+};
+
+export type Shell = {
+  eyebrow: string;
+  title: string;
+  titleMark: string;
+  lede: string;
+  stageLabel: string;
+  tip: Tip;
+  rolesLabel: string;
+  tabsLabel: string;
+  roles: Roles;
+  invite: string;
+  replay: string;
+  skip: string;
+  controlsLabel: string;
+  trustLabel: string;
+  trust: Array<string>;
+  more: ShellMore;
+  demo: ShellDemo;
+};
+
+export type Owner = {
+  running: string;
+  frame: Frame;
+  panel: Panel;
+  unpaid: Unpaid;
+  branch: Branch;
+  card: OwnerCard;
+};
+
+export type Coach = {
+  frameLabel: string;
+  console: CoachConsole;
+  panel: CoachPanel;
+  steps: CoachSteps;
+  counts?: Counts;
+  say: string;
+  attendance: CoachAttendance;
+  drill: Drill;
+  action: CoachAction;
+};
+
+export type Family = {
+  page?: FamilyPage;
+  phone: FamilyPhone;
+};
+
+export type Vision = {
+  invite: string;
+  panel: VisionPanel;
+  question: string;
+  stepsLabel: string;
+  steps: VisionSteps;
+  counts?: VisionCounts;
+  answer: string;
+  action: VisionAction;
+  video: Video;
+  clips: VisionClips;
+  stats: VisionStats;
+};
+
 export type Lead = {
   role: string;
   surface?: string;
@@ -3992,7 +4061,7 @@ export type AoVideoCheckCard = {
       _key: string;
     }>;
     shirtsNote?: string;
-    coach?: Coach;
+    coach?: AoVideoStepCoach;
     action?: string;
     card?: AoVideoStepCard;
     foot?: string;
@@ -5054,6 +5123,651 @@ export type Back = {
   of: number;
 };
 
+export type Tip = {
+  title: string;
+  sub: string;
+};
+
+export type Roles = {
+  owner: RolesOwner;
+  coach: RolesCoach;
+  family: RolesFamily;
+  vision: RolesVision;
+};
+
+export type RolesOwner = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type RolesCoach = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type RolesFamily = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type RolesVision = {
+  name: string;
+  desc: string;
+  question: string;
+};
+
+export type ShellMore = {
+  label: string;
+  href: string;
+};
+
+export type ShellDemo = {
+  label: string;
+  href: string;
+};
+
+export type Frame = {
+  label: string;
+  scope: string;
+  search: string;
+  searchKey: string;
+  signedIn: string;
+  nav: Array<string>;
+  page: string;
+  period: string;
+  collected: string;
+  overdue: string;
+  overdueNote: OverdueNote;
+  due: string;
+  table: FrameTable;
+  age: string;
+  athleteLine: string;
+};
+
+export type OverdueNote = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type FrameTable = {
+  context?: string;
+  label: string;
+  family: string;
+  athlete: string;
+  amount: string;
+  status: string;
+  paid: string;
+  overdue: string;
+};
+
+export type Panel = {
+  label: string;
+  name: string;
+  sub: string;
+  greet: string;
+  log: string;
+  chips: string;
+  placeholder: string;
+  steps: string;
+};
+
+export type Unpaid = {
+  chip: string;
+  steps: Array<{
+    doing: string;
+    found: string;
+    _type: "sidekickOwnerStep";
+    _key: string;
+  }>;
+  invoices: Invoices;
+  paid: UnpaidPaid;
+  overdue: Overdue;
+  reminders?: Reminders;
+  say: string;
+  block: UnpaidBlock;
+  action: Action;
+};
+
+export type Invoices = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type UnpaidPaid = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Overdue = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Reminders = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type UnpaidBlock = {
+  label: string;
+  title: string;
+  families: Families;
+  daysLate: DaysLate;
+  total: string;
+};
+
+export type Families = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type DaysLate = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Branch = {
+  chip: string;
+  steps: Array<{
+    doing: string;
+    found: string;
+    _type: "sidekickOwnerStep";
+    _key: string;
+  }>;
+  branches: BranchBranches;
+  sessions: Sessions;
+  places?: Places;
+  say: string;
+  block: BranchBlock;
+  families: BranchFamilies;
+  action: Action;
+};
+
+export type BranchBranches = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Sessions = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Places = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type BranchBlock = {
+  label: string;
+  title: string;
+  unit: string;
+  waiting: string;
+  healthy: string;
+  under: string;
+};
+
+export type BranchFamilies = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type OwnerCard = {
+  needsYes: string;
+  edit: string;
+  doneEditing: string;
+  notNow: string;
+  kept: string;
+  foot: string;
+  draftLabel: string;
+};
+
+export type CoachConsole = {
+  context?: string;
+  scope: string;
+  search: string;
+  searchKey?: string;
+  signedIn: string;
+  navLabel: string;
+  nav: Nav;
+  title: string;
+  meta: string;
+  squad: string;
+  sessionName: string;
+  focus: Focus;
+  venue?: string;
+  sessionMeta: string;
+  status: Status;
+  planTitle: string;
+  planLength: string;
+  planItems: PlanItems;
+  addDrill: string;
+  minutes: string;
+};
+
+export type Nav = {
+  today: string;
+  squads: string;
+  sessions: string;
+  players: string;
+  messages: string;
+};
+
+export type Focus = {
+  technical: string;
+  pressing: string;
+  matchPrep: string;
+};
+
+export type Status = {
+  context?: string;
+  done: string;
+  next: string;
+  later: string;
+};
+
+export type PlanItems = {
+  warmup: string;
+  rondo: string;
+  game: string;
+};
+
+export type CoachPanel = {
+  label: string;
+  name: string;
+  sub: string;
+  listJoin: string;
+  greet: string;
+  logLabel: string;
+  chipsLabel: string;
+  chip: string;
+  placeholder: string;
+  stepsLabel: string;
+};
+
+export type CoachSteps = {
+  roster: Roster;
+  attendance: Attendance;
+  fitness: Fitness;
+  focus: StepsFocus;
+};
+
+export type Roster = {
+  t: string;
+  r?: string;
+};
+
+export type Attendance = {
+  t: string;
+  r?: string;
+};
+
+export type Fitness = {
+  t: string;
+  r?: string;
+};
+
+export type StepsFocus = {
+  t: string;
+  r?: string;
+};
+
+export type Counts = {
+  sessions: CountsSessions;
+  athletes: CountsAthletes;
+  weeks: Weeks;
+  points: Points;
+  others: Others;
+  notCleared: NotCleared;
+};
+
+export type CountsSessions = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type CountsAthletes = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Weeks = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Points = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Others = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type NotCleared = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type CoachAttendance = {
+  title: string;
+  chartLabel: string;
+  delta?: string;
+  whoCanPlay: string;
+  athletes?: string;
+  injured: string;
+  others?: string;
+  cleared: string;
+  medicalNote: string;
+};
+
+export type Drill = {
+  kicker: string;
+  name: string;
+  meta: string;
+  pictureLabel: string;
+};
+
+export type CoachAction = {
+  needsYes: string;
+  title: string;
+  meta: string;
+  add: string;
+  notNow: string;
+  foot: string;
+  done: string;
+  dismissed: string;
+  toast: string;
+};
+
+export type FamilyPage = {
+  phoneLabel: string;
+  notes: Notes;
+  names: Names;
+};
+
+export type Notes = {
+  only: Only;
+  language: Language;
+};
+
+export type Only = {
+  title: string;
+  body: string;
+};
+
+export type Language = {
+  title: string;
+  toRtl: string;
+  toLtr: string;
+};
+
+export type Names = {
+  ar: string;
+  en: string;
+};
+
+export type FamilyPhone = {
+  name: string;
+  sub: string;
+  greet: string;
+  chip: string;
+  placeholder: string;
+  panelLabel?: string;
+  answerLanguage?: string;
+  conversation: string;
+  suggested: string;
+  stepsLabel: string;
+  steps: PhoneSteps;
+  sessions?: PhoneSessions;
+  goals?: Goals;
+  amountDue?: string;
+  say: string;
+  weekTitle: string;
+  status: PhoneStatus;
+  goalReached: string;
+  due: string;
+  and?: string;
+  slot?: string;
+  action: PhoneAction;
+};
+
+export type PhoneSteps = {
+  schedule: string;
+  goals: string;
+  invoices: string;
+};
+
+export type PhoneSessions = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Goals = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type PhoneStatus = {
+  attended: string;
+  today: string;
+  booked: string;
+};
+
+export type PhoneAction = {
+  badge: string;
+  title: string;
+  yes: string;
+  notNow: string;
+  foot: string;
+  done: string;
+  dismissed: string;
+  toast: string;
+};
+
+export type VisionPanel = {
+  name: string;
+  label: string;
+  greet: string;
+  log: string;
+  chips: string;
+  placeholder: string;
+};
+
+export type VisionSteps = {
+  read: Read;
+  track: StepsTrack;
+  moments: Moments;
+  measure: Measure;
+};
+
+export type Read = {
+  t: string;
+  r: string;
+};
+
+export type StepsTrack = {
+  t: string;
+  r: string;
+};
+
+export type Moments = {
+  t: string;
+};
+
+export type Measure = {
+  t: string;
+  r: string;
+};
+
+export type VisionCounts = {
+  halves: Halves;
+  players: Players;
+  clips: Clips;
+  sprints: Sprints;
+};
+
+export type Halves = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Players = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Clips = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type Sprints = {
+  zero?: string;
+  one?: string;
+  two?: string;
+  few?: string;
+  many?: string;
+  other: string;
+};
+
+export type VisionAction = {
+  yesChip: string;
+  title: string;
+  meta: string;
+  yes: string;
+  notNow: string;
+  foot: string;
+  done: string;
+  kept: string;
+  toast: string;
+};
+
+export type Video = {
+  label: string;
+  alt: string;
+  tracking: string;
+  heat: string;
+  play: string;
+  pause: string;
+  away: string;
+  speedUnit: string;
+};
+
+export type VisionClips = {
+  context?: string;
+  title: string;
+  match: string;
+  empty: string;
+  label: string;
+  goal: string;
+  sprint: string;
+  save: string;
+};
+
+export type VisionStats = {
+  title: string;
+  span: string;
+  distance: string;
+  sprints: string;
+  topSpeed: string;
+  km: string;
+  kmh: string;
+};
+
 export type PickerAthletes = {
   min: number;
   max: number;
@@ -5367,7 +6081,7 @@ export type PlatformIndexItemChip = {
   label: string;
 };
 
-export type Status = {
+export type GrowPriceRowStatus = {
   kind: "live" | "coming" | "beta";
   label: string;
 };
@@ -6312,7 +7026,7 @@ export type Title = {
   basketball: string;
 };
 
-export type Coach = {
+export type AoVideoStepCoach = {
   initials?: string;
   name: string;
   role: string;
@@ -10816,6 +11530,25 @@ export type AiOutputs = {
   }>;
 };
 
+export type AiHeart = {
+  _type: "aiHeart";
+  eyebrow?: string;
+  title: string;
+  titleMark?: string;
+  lede?: string;
+  anchor?: string;
+  tone?: "default" | "muted" | "night";
+  shot: ProductShot;
+  status?: "shipped" | "beta" | "coming";
+  points: Array<{
+    title: string;
+    body: string;
+    _type: "aiHeartPoint";
+    _key: string;
+  }>;
+  never: string;
+};
+
 export type AiJourney = {
   _type: "aiJourney";
   eyebrow?: string;
@@ -11115,7 +11848,7 @@ export type RegionCells = {
     key: string;
     name: string;
     chip: string;
-    status?: "live" | "coming";
+    status?: "live" | "dated";
     flag?: "AE" | "QA" | "SA" | "US" | "EU";
     body: string;
     points: Array<string>;
@@ -12899,7 +13632,7 @@ export type GrowPrices = {
         _type: "growPriceCell";
         _key: string;
       }>;
-      status?: Status;
+      status?: GrowPriceRowStatus;
       statusNote?: string;
       _type: "growPriceRow";
       _key: string;
@@ -13564,7 +14297,7 @@ export type PlatformStack = {
       _type: "platformProvider";
       _key: string;
     }>;
-    cards: Array<{
+    cards?: Array<{
       title: string;
       body: string;
       href: string;
@@ -14863,6 +15596,11 @@ export type HomeAiSidekick = {
   lede?: string;
   anchor?: string;
   tone?: "default" | "muted" | "night";
+  shell?: Shell;
+  owner?: Owner;
+  coach?: Coach;
+  family?: Family;
+  vision?: Vision;
 };
 
 export type HomePricing = {
@@ -18244,7 +18982,7 @@ export type SiteSettings = {
     tagline: string;
     motto: string;
     copyright: string;
-    legalNotice: string;
+    legalNotice?: string;
   };
   chrome: {
     skipToContent: string;
@@ -18301,8 +19039,8 @@ export type SiteSettings = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
-    advertising: string;
-    advertisingDescription: string;
+    advertising?: string;
+    advertisingDescription?: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -18802,6 +19540,46 @@ export type SiteSettings = {
       moreIn: string;
       opensInNewTab: string;
     };
+    facts?: {
+      title: string;
+      lede: string;
+      seoDescription: string;
+      what: string;
+      glance: string;
+      who: string;
+      features: string;
+      sports: string;
+      pricing: string;
+      pricesNote: string;
+      from: string;
+      countries: string;
+      countriesLede: string;
+      languages: string;
+      languagesLede: string;
+      company: string;
+      contact: string;
+      pages: string;
+      resources: string;
+      legal: string;
+      seePricing: string;
+    };
+    share?: {
+      kind: {
+        card: string;
+        award: string;
+        goal: string;
+        match: string;
+      };
+      unavailableEyebrow: string;
+      unavailableTitle: string;
+      unavailableBody: string;
+      privacyNote: string;
+      sharedWith: string;
+      learnMore: string;
+      getTheApp: string;
+      achievedOn: string;
+      description: string;
+    };
   };
   land: {
     status: {
@@ -18811,6 +19589,7 @@ export type SiteSettings = {
       module: string;
       sample: string;
       new: string;
+      review?: string;
     };
     roles: {
       owner: string;
@@ -18875,6 +19654,27 @@ export type SiteSettings = {
       short: string;
     };
     opens: string;
+    frames?: {
+      console?: string;
+      app?: string;
+      hint?: string;
+      close?: string;
+      details?: string;
+      options?: string;
+      screens?: string;
+      screenN?: string;
+      scroll?: string;
+      addForm?: string;
+      addName?: string;
+      addSubmit?: string;
+      addCancel?: string;
+      addEmpty?: string;
+      cardRole?: string;
+      cardLift?: string;
+      cardMoved?: string;
+      cardDrop?: string;
+      cardBack?: string;
+    };
   };
   helpChat?: {
     open: string;
@@ -18900,6 +19700,82 @@ export type SiteSettings = {
     offPlaceholder: string;
     contact: LinkRef;
     note: string;
+  };
+  flows?: {
+    openInApp?: {
+      join: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      pay: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      sign: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+    };
+    referral?: {
+      title: string;
+      body: string;
+      code: string;
+    };
+    magic?: {
+      eyebrow: string;
+      title: string;
+      body: string;
+      open: string;
+      opening: string;
+      stillHere: string;
+      missing: string;
+    };
+    pay?: {
+      eyebrow: string;
+      title: string;
+      metaBody: string;
+      invoice: string;
+      amountDue: string;
+      dueOn: string;
+      afterPaying: string;
+      goneTitle: string;
+      goneBody: string;
+      paidTitle: string;
+      paidBody: string;
+      processingTitle: string;
+      processingBody: string;
+      errorTitle: string;
+      errorBody: string;
+      back: string;
+      form: {
+        pay: string;
+        loading: string;
+        cardLabel: string;
+        notSetUpTitle: string;
+        notSetUpBody: string;
+        failed: string;
+        confirmUnknown: string;
+        loadFailedTitle: string;
+        loadFailedBody: string;
+        retry: string;
+        secure: string;
+      };
+    };
   };
   careersVisible?: boolean;
 };
@@ -18941,6 +19817,29 @@ export type Navigation = {
       _key: string;
     } & NavItem
   >;
+  phoneFooter?: {
+    page: {
+      title: string;
+      description: string;
+    };
+    groups: Array<{
+      key: "product" | "solutions" | "resources" | "company";
+      heading: string;
+      items: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      all: NavItem;
+      more: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      _type: "navPhoneGroup";
+      _key: string;
+    }>;
+  };
   productBar?: Array<{
     href: string;
     name: string;
@@ -19759,6 +20658,9 @@ export type Legal = {
     | ({
         _key: string;
       } & AiJourney)
+    | ({
+        _key: string;
+      } & AiHeart)
     | ({
         _key: string;
       } & AiOutputs)
@@ -20742,6 +21644,9 @@ export type Resource = {
     | ({
         _key: string;
       } & AiJourney)
+    | ({
+        _key: string;
+      } & AiHeart)
     | ({
         _key: string;
       } & AiOutputs)
@@ -21760,6 +22665,9 @@ export type Solution = {
     | ({
         _key: string;
       } & AiJourney)
+    | ({
+        _key: string;
+      } & AiHeart)
     | ({
         _key: string;
       } & AiOutputs)
@@ -22783,6 +23691,9 @@ export type Sport = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -23765,6 +24676,9 @@ export type Page = {
       } & AiJourney)
     | ({
         _key: string;
+      } & AiHeart)
+    | ({
+        _key: string;
       } & AiOutputs)
     | ({
         _key: string;
@@ -24311,6 +25225,12 @@ export type AllSanitySchemaTypes =
   | HomeSafetyPickup
   | Keys
   | HomePricingLabels
+  | Action
+  | Shell
+  | Owner
+  | Coach
+  | Family
+  | Vision
   | Lead
   | Second
   | HomeCapabilitiesLabels
@@ -24618,6 +25538,80 @@ export type AllSanitySchemaTypes =
   | PhoneChip
   | HomeSportCardsCardCard
   | Back
+  | Tip
+  | Roles
+  | RolesOwner
+  | RolesCoach
+  | RolesFamily
+  | RolesVision
+  | ShellMore
+  | ShellDemo
+  | Frame
+  | OverdueNote
+  | FrameTable
+  | Panel
+  | Unpaid
+  | Invoices
+  | UnpaidPaid
+  | Overdue
+  | Reminders
+  | UnpaidBlock
+  | Families
+  | DaysLate
+  | Branch
+  | BranchBranches
+  | Sessions
+  | Places
+  | BranchBlock
+  | BranchFamilies
+  | OwnerCard
+  | CoachConsole
+  | Nav
+  | Focus
+  | Status
+  | PlanItems
+  | CoachPanel
+  | CoachSteps
+  | Roster
+  | Attendance
+  | Fitness
+  | StepsFocus
+  | Counts
+  | CountsSessions
+  | CountsAthletes
+  | Weeks
+  | Points
+  | Others
+  | NotCleared
+  | CoachAttendance
+  | Drill
+  | CoachAction
+  | FamilyPage
+  | Notes
+  | Only
+  | Language
+  | Names
+  | FamilyPhone
+  | PhoneSteps
+  | PhoneSessions
+  | Goals
+  | PhoneStatus
+  | PhoneAction
+  | VisionPanel
+  | VisionSteps
+  | Read
+  | StepsTrack
+  | Moments
+  | Measure
+  | VisionCounts
+  | Halves
+  | Players
+  | Clips
+  | Sprints
+  | VisionAction
+  | Video
+  | VisionClips
+  | VisionStats
   | PickerAthletes
   | PickerBranches
   | PickerStaff
@@ -24655,7 +25649,7 @@ export type AllSanitySchemaTypes =
   | PlatformProviderChip
   | PlatformLayerCardsPlatformCardChip
   | PlatformIndexItemChip
-  | Status
+  | GrowPriceRowStatus
   | Progress
   | StudioBlockProgress
   | JobTourItemArt
@@ -24728,7 +25722,7 @@ export type AllSanitySchemaTypes =
   | CardLegend
   | Selected
   | Title
-  | Coach
+  | AoVideoStepCoach
   | AoVideoStepCard
   | AoVideoColumnShot
   | ShotPhone
@@ -24881,6 +25875,7 @@ export type AllSanitySchemaTypes =
   | AiAllowance
   | AiChecks
   | AiOutputs
+  | AiHeart
   | AiJourney
   | AiJourneyHero
   | VerifyMeaning
@@ -25190,6 +26185,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -26173,6 +27171,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -27153,6 +28154,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -28170,6 +29174,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -29190,6 +30197,9 @@ export type DOC_BY_SLUG_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -30185,6 +31195,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
             } & AiConsent)
           | ({
               _key: string;
+            } & AiHeart)
+          | ({
+              _key: string;
             } & AiJourney)
           | ({
               _key: string;
@@ -31164,6 +32177,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -32146,6 +33162,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -33163,6 +34182,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -34183,6 +35205,9 @@ export type DOCS_BY_TYPE_QUERY_RESULT = {
           | ({
               _key: string;
             } & AiConsent)
+          | ({
+              _key: string;
+            } & AiHeart)
           | ({
               _key: string;
             } & AiJourney)
@@ -35340,6 +36365,29 @@ export type NAVIGATION_QUERY_RESULT = {
       _key: string;
     } & NavItem
   >;
+  phoneFooter?: {
+    page: {
+      title: string;
+      description: string;
+    };
+    groups: Array<{
+      key: "company" | "product" | "resources" | "solutions";
+      heading: string;
+      items: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      all: NavItem;
+      more: Array<
+        {
+          _key: string;
+        } & NavItem
+      >;
+      _type: "navPhoneGroup";
+      _key: string;
+    }>;
+  };
   productBar?: Array<{
     href: string;
     name: string;
@@ -35429,7 +36477,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     tagline: string;
     motto: string;
     copyright: string;
-    legalNotice: string;
+    legalNotice?: string;
   };
   chrome: {
     skipToContent: string;
@@ -35486,8 +36534,8 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     analyticsDescription: string;
     replay: string;
     replayDescription: string;
-    advertising: string;
-    advertisingDescription: string;
+    advertising?: string;
+    advertisingDescription?: string;
     save: string;
     acceptAll: string;
     rejectAll: string;
@@ -35987,6 +37035,46 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       moreIn: string;
       opensInNewTab: string;
     };
+    facts?: {
+      title: string;
+      lede: string;
+      seoDescription: string;
+      what: string;
+      glance: string;
+      who: string;
+      features: string;
+      sports: string;
+      pricing: string;
+      pricesNote: string;
+      from: string;
+      countries: string;
+      countriesLede: string;
+      languages: string;
+      languagesLede: string;
+      company: string;
+      contact: string;
+      pages: string;
+      resources: string;
+      legal: string;
+      seePricing: string;
+    };
+    share?: {
+      kind: {
+        card: string;
+        award: string;
+        goal: string;
+        match: string;
+      };
+      unavailableEyebrow: string;
+      unavailableTitle: string;
+      unavailableBody: string;
+      privacyNote: string;
+      sharedWith: string;
+      learnMore: string;
+      getTheApp: string;
+      achievedOn: string;
+      description: string;
+    };
   };
   land: {
     status: {
@@ -35996,6 +37084,7 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       module: string;
       sample: string;
       new: string;
+      review?: string;
     };
     roles: {
       owner: string;
@@ -36060,6 +37149,27 @@ export type SITE_SETTINGS_QUERY_RESULT = {
       short: string;
     };
     opens: string;
+    frames?: {
+      console?: string;
+      app?: string;
+      hint?: string;
+      close?: string;
+      details?: string;
+      options?: string;
+      screens?: string;
+      screenN?: string;
+      scroll?: string;
+      addForm?: string;
+      addName?: string;
+      addSubmit?: string;
+      addCancel?: string;
+      addEmpty?: string;
+      cardRole?: string;
+      cardLift?: string;
+      cardMoved?: string;
+      cardDrop?: string;
+      cardBack?: string;
+    };
   };
   helpChat?: {
     open: string;
@@ -36085,6 +37195,82 @@ export type SITE_SETTINGS_QUERY_RESULT = {
     offPlaceholder: string;
     contact: LinkRef;
     note: string;
+  };
+  flows?: {
+    openInApp?: {
+      join: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      pay: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+      sign: {
+        eyebrow: string;
+        title: string;
+        body: string;
+        open: string;
+        opening: string;
+        stillHere: string;
+        missing: string;
+      };
+    };
+    referral?: {
+      title: string;
+      body: string;
+      code: string;
+    };
+    magic?: {
+      eyebrow: string;
+      title: string;
+      body: string;
+      open: string;
+      opening: string;
+      stillHere: string;
+      missing: string;
+    };
+    pay?: {
+      eyebrow: string;
+      title: string;
+      metaBody: string;
+      invoice: string;
+      amountDue: string;
+      dueOn: string;
+      afterPaying: string;
+      goneTitle: string;
+      goneBody: string;
+      paidTitle: string;
+      paidBody: string;
+      processingTitle: string;
+      processingBody: string;
+      errorTitle: string;
+      errorBody: string;
+      back: string;
+      form: {
+        pay: string;
+        loading: string;
+        cardLabel: string;
+        notSetUpTitle: string;
+        notSetUpBody: string;
+        failed: string;
+        confirmUnknown: string;
+        loadFailedTitle: string;
+        loadFailedBody: string;
+        retry: string;
+        secure: string;
+      };
+    };
   };
   careersVisible?: boolean;
 } | null;

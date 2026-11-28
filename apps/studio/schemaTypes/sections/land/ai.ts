@@ -191,6 +191,35 @@ export const aiJourney = defineSection(
   { requireTitle: false },
 );
 
+/**
+ * `aiHeart`: the Assistant at the heart of the console (WEB-AI, owner 19 Nov): the words and three
+ * points on the start side, a working frame of the Assistant answering on the end side, a Beta chip,
+ * and the line that says what it never does.
+ */
+export const aiHeart = defineSection(
+  "aiHeart",
+  "AI at the heart of the console",
+  [
+    typed("shot", "productShot", {
+      required: true,
+      description: "The working frame of the Assistant answering, on the end side.",
+    }),
+    shipStatus(),
+    objList(
+      "points",
+      "aiHeartPoint",
+      [str("title", { required: true }), text("body", { required: true, rows: 2 })],
+      { required: true, max: 3, preview: { select: { title: "title" } } },
+    ),
+    text("never", {
+      required: true,
+      rows: 2,
+      description: "What it never does (the plan's guards, unchanged).",
+    }),
+  ],
+  { requireTitle: true },
+);
+
 export const aiOutputs = defineSection(
   "aiOutputs",
   "AI outputs by person",
@@ -304,6 +333,7 @@ export const aiNext = defineSection("aiNext", "AI previous and next", [], {
 export const SECTIONS: ReturnType<typeof defineSection>[] = [
   aiJourneyHero,
   aiJourney,
+  aiHeart,
   aiOutputs,
   aiChecks,
   aiAllowance,

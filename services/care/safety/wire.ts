@@ -471,8 +471,11 @@ export interface ConsentReportWire {
     video_analysis: { granted: number; total: number };
     leaderboard_name: { granted: number; total: number };
     skills_challenges: { granted: number; total: number };
-    /** Present once the AI portrait wording is approved and the kind is listed (ACA-1095). */
-    ai_portrait?: { granted: number; total: number };
+    /**
+     * Media day (ACA-1095): counted like every kind; while its wording is a draft no yes counts,
+     * so `granted` is 0 and the console report does not show it (`CONSENT_CENTER_KINDS`).
+     */
+    ai_portrait: { granted: number; total: number };
   };
 }
 

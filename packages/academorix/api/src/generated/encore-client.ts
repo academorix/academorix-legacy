@@ -13699,9 +13699,10 @@ export namespace safety {
                 total: number
             }
             /**
-             * Present once the AI portrait wording is approved and the kind is listed (ACA-1095).
+             * Media day (ACA-1095): counted like every kind; while its wording is a draft no yes counts,
+             * so `granted` is 0 and the console report does not show it (`CONSENT_CENTER_KINDS`).
              */
-            "ai_portrait"?: {
+            "ai_portrait": {
                 granted: number
                 total: number
             }

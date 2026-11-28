@@ -1,5 +1,5 @@
 import {
-  CONSENT_CENTER_KINDS,
+  CONSENT_RECORD_KINDS,
   CREDENTIAL_LABELS,
   checkSafeguardingTransition,
   dslQueue,
@@ -872,7 +872,8 @@ export const consentReport = api(
           }))
           .sort((p, q) => p.athleteName.localeCompare(q.athleteName));
         const totals = {} as ConsentReportWire["totals"];
-        for (const k of CONSENT_CENTER_KINDS)
+        // Every kind the record knows (ACA-1095): a draft kind is counted too, with no yes in force.
+        for (const k of CONSENT_RECORD_KINDS)
           totals[k] = {
             // In force only: a yes to an older wording is "ask again", not granted (ACA-2158).
             granted: rows.filter((r) => r.current[k].granted && !r.current[k].askAgain).length,

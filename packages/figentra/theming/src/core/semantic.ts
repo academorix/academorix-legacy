@@ -231,13 +231,23 @@ export interface GlassRecipe {
   /** The hairline: the live `separator` token, or this percent of Chalk in Night. */
   edge: "separator" | { chalkInNight: number };
   /**
-   * Muted text on glass (`--glass-muted`, put in place of `--muted` by the utility): this percent of
-   * the live `muted` token, the rest the live `foreground`. Light needs it: the page's muted text falls
-   * to 3.4:1 on a light bar with black passing under it, so it is drawn nearer the foreground until it
-   * reads at 4.5:1 over black, Ink, Volt and white. Dark keeps `muted` (100).
+   * The text colours on glass (`--glass-<token>`, put in place of `--<token>` by the utility): for
+   * each, this percent of the live token, the rest the live `foreground`. Light needs them: on a light
+   * bar with black passing under it the page's muted falls to 3.4:1, danger to 2.8:1 and link to
+   * 2.8:1, so each is drawn nearer the foreground until it reads at 4.5:1 over white, black, Ink and
+   * Volt. Dark keeps every token as it is (100).
    */
-  muted: number;
+  text: Record<GlassTextToken, number>;
 }
+
+/**
+ * The text colours a glass part draws other than the foreground (which holds on its own): muted text
+ * (`text-muted`, HeroUI's descriptions and breadcrumbs), danger (`text-danger`, a danger menu row or
+ * an alert), and link (`text-link`, the current breadcrumb in the top bar). The utility puts
+ * `--glass-<token>` in place of each, so anything inside a glass part reads the glass's value.
+ */
+export const GLASS_TEXT_TOKENS = ["muted", "danger", "link"] as const;
+export type GlassTextToken = (typeof GLASS_TEXT_TOKENS)[number];
 
 export const GLASS: Record<ColorMode, GlassRecipe> = {
   light: {
@@ -247,7 +257,7 @@ export const GLASS: Record<ColorMode, GlassRecipe> = {
     saturate: "1.6",
     hi: 70,
     edge: "separator",
-    muted: 70,
+    text: { muted: 70, danger: 60, link: 60 },
   },
   dark: {
     ground: "night",
@@ -256,7 +266,7 @@ export const GLASS: Record<ColorMode, GlassRecipe> = {
     saturate: "1.5",
     hi: 5,
     edge: { chalkInNight: 8 },
-    muted: 100,
+    text: { muted: 100, danger: 100, link: 100 },
   },
 };
 
@@ -269,6 +279,8 @@ export const GLASS_VARIABLE_NAMES = [
   "glass-hi",
   "glass-edge",
   "glass-muted",
+  "glass-danger",
+  "glass-link",
 ] as const;
 
 /** Non-colour variables every web/native theme block also carries (one even 1 px edge, C4: css/theme.css, css/native.css). */

@@ -2033,6 +2033,8 @@ read, never `backdrop-filter` (ACA-2449, below).
 | `--glass-hi` | Chalk at 70 % (`color-mix(in oklab, …, transparent)`) | Chalk at 5 % |
 | `--glass-edge` | `var(--separator)` | Chalk 8 % in Night (`color-mix(in oklab, …)`) |
 | `--glass-muted` | `var(--muted)` at 70 % in `var(--foreground)` (`color-mix(in oklab, …)`) | `var(--muted)` |
+| `--glass-danger` | `var(--danger)` at 60 % in `var(--foreground)` (`color-mix(in oklab, …)`) | `var(--danger)` |
+| `--glass-link` | `var(--link)` at 60 % in `var(--foreground)` (`color-mix(in oklab, …)`) | `var(--link)` |
 
 **One utility draws it:** `glass` (a Tailwind v4 `@utility` in `@academorix/theming/roles.css`, so the class in
 markup and `@apply glass` in a stylesheet; Uniwind gets the same name in `native.css`). No screen and no
@@ -2040,7 +2042,9 @@ stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
 
 ```css
 .glass {
-  --muted: var(--glass-muted); /* muted text inside reads the glass's muted */
+  --muted: var(--glass-muted); /* text inside reads the glass's own muted, danger and link */
+  --danger: var(--glass-danger);
+  --link: var(--glass-link);
   background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate)); /* unprefixed only */
   box-shadow: inset 0 1px 0 var(--glass-hi);
@@ -2053,10 +2057,15 @@ stylesheet writes `backdrop-blur` or `backdrop-filter` itself.
   bar) adds the one `--overlay-shadow` (`is-floating`; in a stylesheet, the same two shadows written out).
 - **MUST** Fallbacks, in the utility: no `backdrop-filter` support, or `prefers-reduced-transparency: reduce` →
   `--glass-ground`, opaque; `prefers-contrast: more` → opaque plus a `--border` edge.
-- **MUST** Text on glass stays at 4.5:1 over the darkest and lightest content that can pass under it (white,
-  black, Ink, Volt). The foreground does on its own. The page's muted does not on light glass over black
-  (3.4:1), so the utility puts `--glass-muted` in place of `--muted`: `text-muted` and any component that reads
-  `--muted` inside a glass part get the glass's muted with no class of their own. Held by
+- **MUST** Every text colour on glass stays at 4.5:1 over the darkest and lightest content that can pass under
+  it (white, black, Ink, Volt) and over the page's ground and card, in both modes. The foreground does on its
+  own. On light glass over black the page's muted falls to 3.4:1, danger to 2.8:1 (a danger menu row such as
+  Sign out, a failure alert) and link to 2.8:1 (the current breadcrumb), so the utility puts `--glass-muted`,
+  `--glass-danger` and `--glass-link` in place of `--muted`, `--danger` and `--link`: `text-muted`,
+  `text-danger`, `text-link` and any component that reads them inside a glass part get the glass's colour with
+  no class of their own. A glass part draws no other text colour (text on its own solid fill, such as
+  `bg-accent text-accent-foreground`, is not on the glass); a new one gets its `--glass-*` token here first.
+  Danger is never colour alone: the row or alert keeps its words and its icon. Held by
   `packages/figentra/theming/test/glass.test.ts`.
 - The landing keeps its tone-aware recipe (`--ld-glass-*`, `styles/land/glass.css`, `data-tone` light / dark /
   media; "The landing's top stack" below): the same rule, tuned per section tone.

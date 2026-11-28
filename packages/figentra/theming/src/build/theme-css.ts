@@ -25,6 +25,7 @@ import {
   FIELD_CHROME,
   FIELD_LOOK,
   GLASS,
+  GLASS_TEXT_TOKENS,
   RADIUS_ROLES,
   ROLE_COLOURS,
   ROW_STATES,
@@ -93,10 +94,14 @@ function glassWeb(mode: ColorMode): Record<string, string> {
       g.edge === "separator"
         ? "var(--separator)"
         : `color-mix(in oklab, ${chalk} ${g.edge.chalkInNight}%, ${night})`,
-    "glass-muted":
-      g.muted === 100
-        ? "var(--muted)"
-        : `color-mix(in oklab, var(--muted) ${g.muted}%, var(--foreground))`,
+    ...Object.fromEntries(
+      GLASS_TEXT_TOKENS.map((k) => [
+        `glass-${k}`,
+        g.text[k] === 100
+          ? `var(--${k})`
+          : `color-mix(in oklab, var(--${k}) ${g.text[k]}%, var(--foreground))`,
+      ]),
+    ),
   };
 }
 
@@ -120,10 +125,14 @@ function glassNative(mode: ColorMode): Record<string, string> {
       g.edge === "separator"
         ? t.separator
         : formatOklch(mixOklab(chalk, g.edge.chalkInNight, night, 100 - g.edge.chalkInNight)),
-    "glass-muted":
-      g.muted === 100
-        ? t.muted
-        : formatOklch(mixOklab(toOklch(t.muted), g.muted, toOklch(t.foreground), 100 - g.muted)),
+    ...Object.fromEntries(
+      GLASS_TEXT_TOKENS.map((k) => [
+        `glass-${k}`,
+        g.text[k] === 100
+          ? t[k]
+          : formatOklch(mixOklab(toOklch(t[k]), g.text[k], toOklch(t.foreground), 100 - g.text[k])),
+      ]),
+    ),
   };
 }
 
@@ -132,12 +141,13 @@ function glassNative(mode: ColorMode): Record<string, string> {
  * ci/scripts/check-glass.mjs, fails on any other). `glass` on a bar; `glass is-floating` adds the
  * one overlay shadow. Solid without `backdrop-filter` and under reduced transparency; opaque with
  * the field edge under more contrast. Unprefixed only: a minifier drops one of a prefixed pair.
- * Muted text inside reads `--glass-muted` (`--muted` is put in its place, so `text-muted` and any
- * component that reads `--muted` keep 4.5:1 whatever passes under the glass).
+ * Text inside reads the glass's own colours: `--glass-muted`, `--glass-danger` and `--glass-link` are
+ * put in place of `--muted`, `--danger` and `--link`, so `text-muted`, `text-danger`, `text-link` and
+ * any component that reads them keep 4.5:1 whatever passes under the glass.
  */
 const GLASS_UTILITY = `/* The floating tier's glass (docs/standards/ui.md 5e "Glass, on the floating tier only"). */
 @utility glass {
-  --muted: var(--glass-muted);
+${GLASS_TEXT_TOKENS.map((k) => `  --${k}: var(--glass-${k});`).join("\n")}
   background-color: color-mix(in oklab, var(--glass-ground) var(--glass-mix), transparent);
   backdrop-filter: blur(var(--glass-blur)) saturate(var(--glass-saturate));
   box-shadow: inset 0 1px 0 var(--glass-hi);

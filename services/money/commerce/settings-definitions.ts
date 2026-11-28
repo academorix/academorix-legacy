@@ -16,6 +16,13 @@ import {
 } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import {
+  DEFAULT_PAYMENT_PROCESSOR,
+  PAYMENT_PROCESSOR_KEY,
+  PAYMENT_PROCESSORS,
+  paymentProcessorProblem,
+} from "./payment-processor";
+
 /*
  * Payment preferences (spec 057 V.25) as spec 049 keys: data only (the Settings Service's registry
  * and `pnpm settings:gen` import it). The academy decides whether autopay is offered at all; a
@@ -821,6 +828,30 @@ export default defineSettings("commerce", {
         i18n: `setting.option.country.${id}`,
       })),
     },
+    surfaces: ["console"],
+  },
+  // ACA-1411 (product boundaries PBND-5): the processor behind the PaymentProvider seam. Stripe in
+  // every environment; Figentra Pay is refused until the four conditions the owner accepted on
+  // 17 Nov are met (`FIGENTRA_PAY_READINESS`, payment-processor.ts: the owner's to flip). Operators
+  // only: the settings write asks for the platform_config capability, a second factor and a reason,
+  // and keeps the change in the operator trail.
+  [PAYMENT_PROCESSOR_KEY]: {
+    type: "enum",
+    default: DEFAULT_PAYMENT_PROCESSOR,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: (v: unknown) => paymentProcessorProblem(v),
+    sensitivity: "public",
+    i18n: {
+      label: "setting.payments.processor",
+      description: "setting.payments.processor.description",
+    },
+    keywords: ["payments", "processor", "card payments", "stripe", "figentra pay"],
+    page: "platform",
+    group: "markets",
+    order: 2,
+    ui: { options: opts("paymentProcessor", PAYMENT_PROCESSORS) },
     surfaces: ["console"],
   },
 });

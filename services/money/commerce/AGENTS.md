@@ -171,3 +171,9 @@
 | Account data export part (spec 057 V.30) | `account-export.ts` (`POST /internal/commerce/account-export`) | pii | identity job only; invoices, payments, payment attempts and refunds where the member is the payer; integer minor units; no card brand / last 4, no provider or client secret; nothing stored |
 | Offers and fees as public website terms (a label, a share or an amount in minor units, what it applies to, the days it runs; VAT facts as words) | none stored: composed per request from the academy's discounts, plans and camps (`site-offers.ts`, `site-data.ts`, `site-vat.ts`) | public | never a code, a redemption count or a family's price; internal and staff-named discounts reach only callers who may change fees; amounts are integer minor units |
 | Queued background-job input (ACA-2467): an opening-balance import's CSV rows (payer names, amounts) and options, the starter's AuthData | `job_inputs` (migration 48, RLS ENABLE + FORCE, tenant from `app.tenant_id`) | pii | the owning job's academy only (its worker runs as the starter); never returned, logged or audited (ids and counts only); deleted when the job completes; after a failure kept (resumable) up to 24 h for \"Try again\", then deleted on a successful retry, the member's Discard or the 24 h purge (hourly `commerce-job-inputs-sweep`, which also takes orphans; `lib/job-inputs.ts`) |
+
+- The processor behind the `PaymentProvider` seam is the platform setting `payments.processor`
+  (ACA-1411, `payment-processor.ts`, read by `paymentProviderFor` through `processor-switch.ts`).
+  Stripe in every environment. Figentra Pay is refused (validator on write, Stripe on read) until all
+  four 17 Nov conditions in `FIGENTRA_PAY_READINESS` are true; only the owner flips them, in a
+  reviewed change. `figentra-pay.ts` is the seam and makes no call until Figentra Pay's client exists.

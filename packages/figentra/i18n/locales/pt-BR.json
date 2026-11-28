@@ -34000,5 +34000,12 @@
   "console.settings.privacy.privacyLeadEmailA11y": "Enviar e-mail ao {role} em {email}",
   "setting.legal.privacyLead.name": "Nome da função de Privacy Lead",
   "setting.option.legalGate.off": "Desativado",
+  "setting.safeguarding.triage.hours.immediateRisk": "Prazo de triagem: risco imediato",
+  "setting.safeguarding.triage.hours.high": "Prazo de triagem: urgência alta",
+  "setting.safeguarding.triage.hours.medium": "Prazo de triagem: urgência média",
+  "setting.safeguarding.triage.hours.low": "Prazo de triagem: urgência baixa",
+  "setting.safeguarding.triage.hours.description": "Horas dentro das quais o Líder Designado de Proteção Infantil deve fazer a triagem de uma nova preocupação com esta urgência. A plataforma define o padrão; uma academia pode encurtar o prazo, nunca aumentá-lo.",
+  "settingGroup.triage": "Prazos de triagem de proteção infantil",
+  "ops.settings.group.safety.triage": "Prazos de triagem de proteção infantil",
   "setting.legal.privacyLead.name.description": "A função exibida com o contato de privacidade, como Privacy Lead. Uma função, nunca o nome de uma pessoa. Vazio exibe Privacy Lead."
 }

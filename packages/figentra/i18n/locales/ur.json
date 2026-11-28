@@ -33943,5 +33943,12 @@
   "console.website.results.teams": "دکھانے کے لیے ٹیمیں",
   "console.media.takedown.title": "یہ تصویر اتار دیں؟",
   "console.video.events.removeBody": "یہ اس ٹائم لائن، ریلز، لمحات اور جوابات سے ہٹ جاتا ہے۔ یہ 30 دن تک ہسٹری میں رہتا ہے، اس لیے آپ اسے واپس لا سکتے ہیں۔",
+  "setting.safeguarding.triage.hours.immediateRisk": "ابتدائی جانچ کی مدت: فوری خطرہ",
+  "setting.safeguarding.triage.hours.high": "ابتدائی جانچ کی مدت: زیادہ",
+  "setting.safeguarding.triage.hours.medium": "ابتدائی جانچ کی مدت: درمیانی",
+  "setting.safeguarding.triage.hours.low": "ابتدائی جانچ کی مدت: کم",
+  "setting.safeguarding.triage.hours.description": "وہ گھنٹے جن کے اندر بچوں کے تحفظ کے نامزد سربراہ کو اس درجے کی فوری نوعیت والی نئی تشویش کی ابتدائی جانچ کرنی ہوتی ہے۔ معیار پلیٹ فارم طے کرتا ہے؛ اکیڈمی یہ مدت کم کر سکتی ہے، کبھی زیادہ نہیں۔",
+  "settingGroup.triage": "بچوں کے تحفظ کی ابتدائی جانچ کی مدتیں",
+  "ops.settings.group.safety.triage": "بچوں کے تحفظ کی ابتدائی جانچ کی مدتیں",
   "ops.video.runs.runner.rfdetr": "ڈیولپر مشین"
 }

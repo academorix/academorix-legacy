@@ -34000,5 +34000,12 @@
   "setting.legal.gates.under13Accounts.description": "Si academias y tutores pueden añadir un deportista menor de 13 años. Seguir el entorno lo mantiene desactivado en producción hasta la aprobación legal y activado en los demás entornos. Los perfiles existentes se conservan en ambos casos.",
   "setting.option.legalGate.off": "Desactivado",
   "setting.legal.gates.clinicalNotes": "Notas clínicas",
+  "setting.safeguarding.triage.hours.immediateRisk": "Plazo de clasificación: riesgo inmediato",
+  "setting.safeguarding.triage.hours.high": "Plazo de clasificación: urgencia alta",
+  "setting.safeguarding.triage.hours.medium": "Plazo de clasificación: urgencia media",
+  "setting.safeguarding.triage.hours.low": "Plazo de clasificación: urgencia baja",
+  "setting.safeguarding.triage.hours.description": "Horas en las que el responsable designado de protección infantil debe clasificar una nueva inquietud de esta urgencia. La plataforma fija el estándar; una academia puede acortar el plazo, nunca alargarlo.",
+  "settingGroup.triage": "Plazos de clasificación de protección infantil",
+  "ops.settings.group.safety.triage": "Plazos de clasificación de protección infantil",
   "setting.legal.privacyLead.email.description": "Una dirección de rol, como privacy@academorix.com, que se muestra en la política de privacidad y en los ajustes de la academia donde iría el contacto de un delegado de protección de datos. Vacío no muestra nada."
 }

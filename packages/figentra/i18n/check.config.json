@@ -191,7 +191,9 @@
     "setting.option.signInMethod.google",
     "setting.option.signInMethod.apple",
     "setting.option.signInMethod.uae_pass",
-    "ops.requirements.source.stripe"
+    "ops.requirements.source.stripe",
+    "setting.option.paymentProcessor.stripe",
+    "setting.option.paymentProcessor.figentra_pay"
   ],
   "allowIdenticalWhy": {
     "console.notice.word.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md line 576, \"Academorix AI\"; an image alone is named \"Academorix AI\", lines 601-602)",
@@ -225,7 +227,9 @@
     "setting.option.signInMethod.google": "brand name: Google, the sign-in provider",
     "setting.option.signInMethod.apple": "brand name: Apple, the sign-in provider",
     "setting.option.signInMethod.uae_pass": "brand name: UAE PASS, the national digital identity's own name",
-    "ops.requirements.source.stripe": "brand name: Stripe, the payments provider"
+    "ops.requirements.source.stripe": "brand name: Stripe, the payments provider",
+    "setting.option.paymentProcessor.stripe": "brand name: Stripe, the payments provider, not translated",
+    "setting.option.paymentProcessor.figentra_pay": "brand name: Figentra Pay, the product's own name, not translated"
   },
   "allow": [
     "Academorix",

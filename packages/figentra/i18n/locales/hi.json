@@ -26421,6 +26421,7 @@
   "error.code.assistant_family_consent_required": "जब तक इस बच्चे का परिवार ऐप में सहमति नहीं देता, तब तक Academorix AI इस बच्चे के लिए बंद है।",
   "error.code.safety_family_consent_unknown_channel": "ऐप का यह संस्करण सहमति दर्ज नहीं कर सकता। ऐप अपडेट करें और फिर से कोशिश करें।",
   "error.code.safety_family_consent_version_changed": "सहमति बदल गई है। फिर से लोड करें, इसे दोबारा पढ़ें, फिर जवाब दें।",
+  "error.code.safety_consent_not_in_support_session": "सपोर्ट सत्र में इसकी अनुमति नहीं है: सहमति अभिभावक का अपना निर्णय है।",
   "error.code.wearables_family_consent_required": "जब तक इस बच्चे का परिवार ऐप में सहमति नहीं देता, तब तक वियरेबल डेटा इस बच्चे के लिए बंद है।",
   "error.code.development_family_consent_required": "जब तक इस बच्चे का परिवार ऐप में सहमति नहीं देता, तब तक इस बच्चे के लिए खिलाड़ी अवतार नहीं बनाया जा सकता।",
   "console.kiosk.signOutFailed.why": "स्टेशन साइन आउट नहीं हो सका, इसलिए वह लॉक रहता है। कनेक्शन जाँचें, फिर फिर कोशिश करें।",

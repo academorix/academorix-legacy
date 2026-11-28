@@ -538,11 +538,15 @@ export interface SafetyApi {
    * Gives the consent for every child under 18 the caller is a guardian of here. `version` is the
    * version the app showed: when it has moved on the answer is refused
    * (`safety_family_consent_version_changed`) and nothing is recorded, so the app reloads.
+   * Refused in a support session (`safety_consent_not_in_support_session`): the guardian's own act.
    */
   giveFamilyConsent(
     input: Idempotent & { version: string; channel: FamilyConsentChannel },
   ): Promise<FamilyConsentStatus>;
-  /** Withdraws it: the gated features stop for the caller's children and the step shows again. */
+  /**
+   * Withdraws it: the gated features stop for the caller's children and the step shows again.
+   * Refused in a support session (`safety_consent_not_in_support_session`), like giving it.
+   */
   withdrawFamilyConsent(
     input: Idempotent & { channel: FamilyConsentChannel },
   ): Promise<FamilyConsentStatus>;

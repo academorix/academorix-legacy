@@ -33294,6 +33294,7 @@
   "error.code.assistant_family_consent_required": "Academorix AI est désactivé pour cet enfant jusqu’à ce que sa famille donne son consentement dans l’app.",
   "error.code.safety_family_consent_unknown_channel": "Cette version de l’app ne peut pas enregistrer le consentement. Mettez à jour l’app et réessayez.",
   "error.code.safety_family_consent_version_changed": "Le consentement a changé. Rechargez, relisez-le, puis répondez.",
+  "error.code.safety_consent_not_in_support_session": "Impossible pendant une session d’assistance : le consentement est un acte propre au responsable légal.",
   "error.code.wearables_family_consent_required": "Les données des objets connectés sont désactivées pour cet enfant jusqu’à ce que sa famille donne son consentement dans l’app.",
   "error.code.development_family_consent_required": "Impossible de créer un avatar de joueur pour cet enfant tant que sa famille n’a pas donné son consentement dans l’app.",
   "ops.operators.invite.doneTitle": "Opérateur invité",

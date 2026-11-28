@@ -616,6 +616,7 @@
   "error.code.assistant_family_consent_required": "تا زمانی که خانوادهٔ این کودک در برنامه رضایت ندهد، Academorix AI برای این کودک خاموش است.",
   "error.code.safety_family_consent_unknown_channel": "این نسخه از برنامه نمی‌تواند رضایت را ثبت کند. برنامه را به‌روزرسانی کنید و دوباره امتحان کنید.",
   "error.code.safety_family_consent_version_changed": "رضایت تغییر کرده است. دوباره بارگذاری کنید، آن را دوباره بخوانید و سپس پاسخ دهید.",
+  "error.code.safety_consent_not_in_support_session": "در جلسه پشتیبانی مجاز نیست: رضایت، اقدام خودِ سرپرست است.",
   "error.code.wearables_family_consent_required": "تا زمانی که خانوادهٔ این کودک در برنامه رضایت ندهد، داده‌های دستگاه‌های پوشیدنی برای این کودک خاموش است.",
   "error.code.development_family_consent_required": "تا زمانی که خانوادهٔ این کودک در برنامه رضایت ندهد، نمی‌توان برای این کودک آواتار بازیکن ساخت.",
   "error.commerce.connectCountryUnavailable": "پرداخت با کارت هنوز در کشور شما در دسترس نیست. همچنان می‌توانید پرداخت‌های نقدی و انتقال بانکی را ثبت کنید.",

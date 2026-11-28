@@ -33420,6 +33420,7 @@
   "error.code.assistant_family_consent_required": "Academorix AI está desactivado para este niño hasta que su familia dé su consentimiento en la app.",
   "error.code.safety_family_consent_unknown_channel": "Esta versión de la app no puede registrar el consentimiento. Actualiza la app y vuelve a intentarlo.",
   "error.code.safety_family_consent_version_changed": "El consentimiento ha cambiado. Vuelve a cargar, léelo de nuevo y responde.",
+  "error.code.safety_consent_not_in_support_session": "No está permitido en una sesión de soporte: el consentimiento es un acto propio del tutor.",
   "error.code.wearables_family_consent_required": "Los datos de dispositivos wearables están desactivados para este niño hasta que su familia dé su consentimiento en la app.",
   "error.code.development_family_consent_required": "No se puede crear un avatar de jugador para este niño hasta que su familia dé su consentimiento en la app.",
   "console.home.needs.action.pay": "Pago",

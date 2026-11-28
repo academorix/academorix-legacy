@@ -93,9 +93,49 @@ export interface AiSpendRow {
   calls: number;
 }
 
+/** One month across every academy (ACA-2268, A1 piece 5). Money in micro-US$. */
+export interface AiSpendMonth {
+  /** YYYY-MM (UTC). */
+  month: string;
+  calls: number;
+  credits: number;
+  costMicros: number;
+  /** What one credit cost the platform, micro-US$; null when no credit was charged. */
+  costPerCreditMicros: number | null;
+  /** Provider cost of calls made for no academy (Ops assist, public help), micro-US$. */
+  platformCostMicros: number;
+}
+
+/**
+ * The platform's own spend limits read now (ACA-1400, AI-D15): the owner's monthly ceiling against
+ * this month's spend, the operator alerts sent, and the public help chat's daily cap. Micro-US$.
+ */
+export interface AiPlatformBudget {
+  /** This month, YYYY-MM (UTC). */
+  month: string;
+  /** The monthly ceiling; 0 = no ceiling. */
+  capMicros: number;
+  /** This month's provider cost so far: every academy and both platform buckets. */
+  spendMicros: number;
+  /** Whole percent of the ceiling used (rounded down); null when there is no ceiling. */
+  percent: number | null;
+  /** Every new AI question is refused until the 1st (UTC). */
+  reached: boolean;
+  /** Operator alerts already sent this month (80, 100). */
+  alertsSent: readonly number[];
+  /** The public help chat's daily cap; 0 = no public question reaches a model. */
+  publicDailyCapMicros: number;
+  /** Today's (UTC) public help chat spend. */
+  publicTodayMicros: number;
+}
+
 export interface AiSpend {
   months: readonly string[];
   rows: readonly AiSpendRow[];
+  /** Every month in `months`, newest first. */
+  totals: readonly AiSpendMonth[];
+  /** The platform block: the cap reading (ACA-1400). */
+  platform: AiPlatformBudget;
 }
 
 export interface AiFeedbackGroup {

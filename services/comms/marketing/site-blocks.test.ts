@@ -277,6 +277,37 @@ describe("website downloads", () => {
     expect(JSON.stringify(site)).not.toContain(hidden.key);
   });
 
+  it("follows the site's visibility: a closed site's file is the same miss; unlocked opens it", async () => {
+    const shown = await registerPdf(A, "visibility-check.pdf");
+    await publish(
+      A,
+      doc([
+        {
+          id: "pdf",
+          kind: "download",
+          title: { en: "Timetable" },
+          file: { key: shown.key, name: "visibility-check.pdf" },
+        },
+      ]),
+    );
+    const set = (
+      input: Omit<Parameters<typeof marketing.saveSiteVisibility>[0], "idempotencyKey">,
+    ) => marketing.saveSiteVisibility({ idempotencyKey: idem(), ...input }, { authData: A.owner });
+    expect((await serveSiteDownload({ host: A.host, key: shown.key })).status).toBe("redirect");
+    try {
+      await set({ mode: "coming_soon" });
+      expect((await serveSiteDownload({ host: A.host, key: shown.key })).status).toBe("not_found");
+      await set({ mode: "password", password: "Download-preview-2026" });
+      expect((await serveSiteDownload({ host: A.host, key: shown.key })).status).toBe("not_found");
+      const r = await marketing.siteAccess({ host: A.host, password: "Download-preview-2026" });
+      expect(
+        (await serveSiteDownload({ host: A.host, key: shown.key, access: r.token })).status,
+      ).toBe("redirect");
+    } finally {
+      await set({ mode: "live" });
+    }
+  });
+
   it("the button's words reach the public section; none leaves it out", async () => {
     const a = await registerPdf(A, "words-a.pdf");
     const b = await registerPdf(A, "words-b.pdf");

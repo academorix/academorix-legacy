@@ -31,6 +31,15 @@
 //        Every other path is answered as before.
 //   case   a language code written in another case (`/zh-hans`, `/PT-BR`) answers 308 to the exact
 //        code (lib/edge-request.ts `canonicalLocaleRedirect`), query kept, before anything else.
+//   access  `POST /~site-access` (a password-mode site's holding page, lib/site-access.ts) is answered
+//        here, never by the app: the password goes to the API, a right one sets the site's one access
+//        cookie (the only Set-Cookie an academy site sends) and goes back to the page. On every
+//        other request only that cookie's value travels on to the app, in an internal header the
+//        Worker sets itself; the API checks it on every read (the Worker decides nothing).
+//   body   every request body (any method but GET / HEAD, any content type: the forms' posts, the
+//        password form, the purge) is counted as it streams and refused with 413 past the cap
+//        (lib/edge-request.ts `withBodyCap`), a chunked body with no length included; the password
+//        form holds its own smaller cap (lib/site-access.ts).
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
@@ -41,6 +50,9 @@ import {
   isNotFoundViewPath,
   isRscRequest,
   notFoundViewRequest,
+  tooLarge,
+  withBodyCap,
+  withSiteAccess,
   withoutCredentials,
   withoutSetCookie,
 } from "./lib/edge-request.ts";
@@ -59,6 +71,7 @@ import {
 import { noSiteResponse } from "./lib/no-site.ts";
 import { isPageRequest, outageResponse } from "./lib/outage.ts";
 import { isConsoleOrigin, isPreviewPath, withPreviewHeaders } from "./lib/preview.ts";
+import { handleSiteAccess, isSiteAccessPath } from "./lib/site-access.ts";
 import { withResponseHeaders } from "./security-headers.mjs";
 
 // OpenNext's Durable Objects (queue, tag cache, purge) must be exported by the entry module.
@@ -72,13 +85,33 @@ const accessFor = (env, host, key, edge) => {
 };
 
 export default {
-  async fetch(request, env, ctx) {
+  async fetch(incoming, env, ctx) {
+    // Every body is counted as it streams, before anything reads it: past the cap (a chunked body
+    // with no length included) the answer is 413 and nothing downstream sees it.
+    const arrived = await withBodyCap(incoming).catch(() => null);
+    if (!arrived)
+      return withResponseHeaders(
+        tooLarge(),
+        env.ACADEMORIX_APP_ENV,
+        new URL(incoming.url).pathname,
+      );
+    // The request as the rest of this entry handles it: as it arrived, plus the site's own access
+    // value (a password-mode site, lib/site-access.ts) in the internal header the Worker alone sets.
+    // The Cookie itself still goes in `withoutCredentials` below, like every credential.
+    const request = withSiteAccess(arrived);
     // One fetch for every path, always through the credential-stripping wrapper.
     const path = new URL(request.url).pathname;
     // A language code in another case (`/zh-hans`, `/PT-BR`) moves permanently to its exact code,
     // for every path (a page, a preview, a widget frame), before the app runs.
     const moved = canonicalLocaleRedirect(request);
     if (moved) return withResponseHeaders(moved, env.ACADEMORIX_APP_ENV, path);
+    // The password form of a password-mode site: answered here; its 303 may set the access cookie.
+    if (isSiteAccessPath(path))
+      return withResponseHeaders(
+        await handleSiteAccess(arrived, env).catch(() => new Response(null, { status: 500 })),
+        env.ACADEMORIX_APP_ENV,
+        path,
+      );
     const served = openNext.fetch(withoutCredentials(request), env, ctx);
     let res = await served.catch(() => new Response(null, { status: 500 }));
     // Soft navigation (the client's data request for a page): see the header. Before the steps

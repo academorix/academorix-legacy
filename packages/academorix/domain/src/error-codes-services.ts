@@ -613,6 +613,15 @@ export const SERVICE_ERROR_CODES = [
   // ending a website preview could not clear every cached entry (ACA-2463); the stored grant is
   // already ended, but the caller is never told "ok"
   "marketing_preview_could_not_be_ended",
+  // who sees the website (Website → Visibility, site-visibility.ts)
+  "marketing_site_visibility_invalid",
+  "marketing_site_password_required",
+  "marketing_site_password_short",
+  "marketing_site_password_long",
+  "marketing_site_maintenance_end_invalid",
+  "marketing_site_maintenance_end_past",
+  "marketing_site_maintenance_end_far",
+  "marketing_site_holding_contact_invalid",
   "marketing_only_pricing_or_finance_staff_show_fees",
   "marketing_you_cannot_choose_that_record",
   "marketing_site_schema_unsupported",

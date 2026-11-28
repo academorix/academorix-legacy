@@ -44,6 +44,7 @@ import {
   type SiteLocale,
   type SiteWordText,
   birthYears,
+  siteHoldingMode,
 } from "@academorix/domain";
 import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
@@ -74,6 +75,8 @@ import { getOrm } from "./orm";
 import { challengeProvider } from "./challenge-provider";
 import { inTenant, me, type Caller } from "./shared";
 import { liveData, publicKey } from "./site-v2";
+import { gateOpen, siteGateFor } from "./site-visibility-gate";
+import { formConfigProgrammes } from "./site-visibility-rule";
 import { publishedAtOf, siteExtrasFor } from "./site-words";
 import { liveCatalogue } from "./site-words-store";
 import { countWidgetEvent } from "./site-widget-keys";
@@ -278,13 +281,48 @@ interface Site {
   doc: SiteDocumentV2;
   salt: string;
   timeZone: string;
+  /**
+   * The site is in its coming soon mode (site-visibility.ts): only the question form is open, as
+   * the holding page's "Notify me when we open"; nothing of a published document is read.
+   */
+  notifyOnly?: boolean;
 }
 
-async function siteOf(host: string): Promise<Site | null> {
+/** The empty document a coming soon site's notify form runs against (no page, no section). */
+const holdingDoc = (locale: string): SiteDocumentV2 => ({
+  schema: 2,
+  defaultLocale: SITE_LOCALES.find((l) => l === locale) ?? "en",
+  locales: [SITE_LOCALES.find((l) => l === locale) ?? "en"],
+  design: { preset: "bold", mode: "system" },
+  announcement: null,
+  header: { links: [], button: null },
+  footer: { links: [] },
+  pages: [],
+  seo: {},
+});
+
+/**
+ * The academy behind a host whose forms this visitor may use: its published redesigned site when
+ * the site is open to them (live, or password with their access value), else the coming soon
+ * page's notify form only; null for a site in maintenance, a locked password site, an unknown host.
+ */
+async function siteOf(host: string, access?: string): Promise<Site | null> {
   const h = host.trim().toLowerCase().slice(0, 253);
   if (!h) return null;
   const { academy } = await tenancy.academyProfile({ siteHost: h });
   if (!academy) return null;
+  const gate = await siteGateFor(academy.id);
+  if (!gateOpen(gate, academy.id, access?.slice(0, 80)))
+    return siteHoldingMode(gate.mode, gate.published, false) === "coming_soon"
+      ? {
+          tenantId: academy.id,
+          name: academy.name,
+          doc: holdingDoc(academy.defaultLocale ?? "en"),
+          salt: "",
+          timeZone: academy.timezone ?? "UTC",
+          notifyOnly: true,
+        }
+      : null;
   const row = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
     const [r] = await em.execute<
       { published: SiteDocument | SiteDocumentV2 | null; data_salt: string | null }[]
@@ -300,6 +338,16 @@ async function siteOf(host: string): Promise<Site | null> {
     timeZone: academy.timezone ?? "UTC",
   };
 }
+
+/** Whether `kind`'s form is open on this site: the notify form only, while it is coming soon. */
+const formOpen = (site: Site, kind: SiteFormKind): boolean =>
+  site.notifyOnly ? kind === "enquiry" : hasForm(site.doc, kind);
+
+/**
+ * The question a notify form sends when the visitor wrote none: what staff read on the lead (the
+ * academy's own enquiries, in English like the other staff-side lines of a website request).
+ */
+export const NOTIFY_QUESTION = "Please tell me when the website opens.";
 
 type ChoiceSection = SiteSectionV2 & { items: SiteChoice[] };
 
@@ -584,6 +632,8 @@ export const siteFormsConfig = api(
   async (req: {
     workerToken?: Header<"X-Sites-Forms-Token">;
     forwardedFor?: Header<"X-Forwarded-For">;
+    /** A password-mode site's visitor access value (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
     host: Query<"host">;
     kind: Query<"kind">;
   }): Promise<SiteFormsConfig> =>
@@ -602,17 +652,20 @@ export const siteFormsConfig = api(
       const k = key();
       if (!kind || !k) return off();
       if (!(await limit(CONFIG_IP, visitorIp(req.forwardedFor)))) return off();
-      const site = await siteOf(req.host ?? "");
-      if (!site || !hasForm(site.doc, kind)) return off();
+      const site = await siteOf(req.host ?? "", req.siteAccess);
+      if (!site || !formOpen(site, kind)) return off();
       const settings = await withTenant(await getOrm(), { tenantID: site.tenantId }, readSettings);
       return {
         on: true,
         channels: formChannels(settings.confirmBy, await smsReady(site.tenantId)),
         trialMode: settings.trialMode,
-        programmes:
-          settings.bookable === "chosen"
-            ? settings.programmes.map((ref) => publicKey(site.salt, ref))
-            : null,
+        // The coming soon page's notify form: no programmes, never the academy's list.
+        programmes: formConfigProgrammes(
+          site.notifyOnly === true,
+          settings.bookable,
+          settings.programmes,
+          (ref) => publicKey(site.salt, ref),
+        ),
         challengeKey: readAppSecret(turnstileSiteKey) ?? null,
         stamp: makeStamp(k, site.tenantId + "|" + (req.host ?? "").toLowerCase()),
         questions: kind === "register" ? await questionsOf(site.tenantId) : null,
@@ -625,6 +678,8 @@ export const siteFormsConfig = api(
 interface StartRequest {
   workerToken?: Header<"X-Sites-Forms-Token">;
   forwardedFor?: Header<"X-Forwarded-For">;
+  /** A password-mode site's visitor access value (site-visibility.ts). */
+  siteAccess?: Header<"X-Site-Access">;
   host: string;
   kind: string;
   locale: string;
@@ -713,7 +768,7 @@ export const startSiteForm = api(
       const ip = visitorIp(req.forwardedFor);
       if (!(await limit(START_IP, ip))) return step("rate_limited");
       const host = (req.host ?? "").toLowerCase();
-      const site = await siteOf(host);
+      const site = await siteOf(host, req.siteAccess);
       if (!site) return step("not_found");
       if (
         checkStamp(
@@ -725,7 +780,7 @@ export const startSiteForm = api(
         ) !== "ok"
       )
         return step("stale");
-      if (!hasForm(site.doc, kind)) return step("form_off");
+      if (!formOpen(site, kind)) return step("form_off");
       const orm = await getOrm();
       const idemHash = sha(`${site.tenantId}|${req.idempotencyKey}`);
       const handle = handleFor(k, site.tenantId, req.idempotencyKey);
@@ -739,7 +794,12 @@ export const startSiteForm = api(
       if (had) return step(null, { handle, view: viewOf(had, channels, had.status === "sent") });
 
       if (!(await challengePassed(req.challenge, ip))) return step("challenge_failed");
-      const details = formDetailsFrom(req.details ?? {});
+      const typedDetails = formDetailsFrom(req.details ?? {});
+      // The coming soon page's notify form asks no question: staff read what it is for.
+      const details =
+        site.notifyOnly && !typedDetails.message
+          ? { ...typedDetails, message: NOTIFY_QUESTION }
+          : typedDetails;
       const forWhom = req.forWhom === "self" ? "self" : kind === "register" ? "child" : null;
       // The server decides the consent (SI32): what is required for this registration, and whether
       // every required box is among those ticked.
@@ -969,6 +1029,8 @@ export function familyCopy(
 interface HandleRequest {
   workerToken?: Header<"X-Sites-Forms-Token">;
   forwardedFor?: Header<"X-Forwarded-For">;
+  /** A password-mode site's visitor access value (site-visibility.ts). */
+  siteAccess?: Header<"X-Site-Access">;
   host: string;
   handle: string;
   /** Set by the Worker when the form runs in a widget frame (the frame's key and embedding page). */
@@ -1004,7 +1066,7 @@ async function opened(
   requireBodyWithin(req, SITE_STEP_BODY_LIMIT);
   if (!HANDLE_RE.test(req.handle ?? "")) return "not_found";
   if (!(await limit(STEP_IP, visitorIp(req.forwardedFor)))) return "rate_limited";
-  const site = await siteOf(req.host ?? "");
+  const site = await siteOf(req.host ?? "", req.siteAccess);
   if (!site) return "not_found";
   const settings = await withTenant(await getOrm(), { tenantID: site.tenantId }, readSettings);
   return {

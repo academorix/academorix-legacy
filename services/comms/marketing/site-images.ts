@@ -47,6 +47,7 @@ import { liveDocument } from "./site-live-document";
 import { coachPhotoUrl } from "./site-coaches";
 import { liveNewsImages, newsImageDeclarations } from "./site-news-pictures";
 import { purgeSiteCache } from "./site-purge";
+import { siteAccessOf, siteAudienceFor, type SiteAudience } from "./site-visibility-gate";
 import { tid } from "./tenant-sql";
 
 /*
@@ -838,7 +839,13 @@ export const siteImagePreviewUrl = api(
 /** The header that tells the sites Worker the picture is public (it may cache it at the CDN). */
 export const AUDIENCE_HEADER = "X-Site-Image-Audience";
 
-export type ServeResult = { status: "redirect"; url: string } | { status: "not_found" };
+/**
+ * A redirect for a password-mode site's unlocked visitor says `audience: "private"`: the answer is
+ * theirs, so no shared cache may keep it (a live site's picture omits it and stays cacheable).
+ */
+export type ServeResult =
+  | { status: "redirect"; url: string; audience?: "private" }
+  | { status: "not_found" };
 
 const NOT_FOUND: ServeResult = { status: "not_found" };
 
@@ -850,14 +857,22 @@ const NOT_FOUND: ServeResult = { status: "not_found" };
  * and its pictures with it), so this path is never wider than the public document. `doc` is the
  * whole published document, kept only for who is in each picture (the strictest declaration).
  */
-async function publishedFor(host: string): Promise<{
+async function publishedFor(
+  host: string,
+  access: string | null,
+): Promise<{
   tenantId: string;
   doc: SiteDocumentV2;
   shown: Set<string>;
   salt: string | null;
+  audience: SiteAudience;
 } | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
+  // The site's visibility first (site-visibility-gate.ts), as for a page: closed to this visitor
+  // (coming soon, maintenance, password without a valid access value) is the same miss.
+  const audience = await siteAudienceFor(academy.id, access);
+  if (!audience) return null;
   const [row] = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
     em.execute<(Parameters<typeof liveDocument>[0] & { data_salt: string | null })[]>(
       `SELECT published, published_at, published_renderer, classic_published, data_salt
@@ -867,7 +882,7 @@ async function publishedFor(host: string): Promise<{
   );
   if (!row?.published || !liveDocument(row, true)?.v2) return null;
   const doc = upgradeSite(row.published);
-  return { tenantId: academy.id, doc, shown: shownImageKeys(doc), salt: row.data_salt };
+  return { tenantId: academy.id, doc, shown: shownImageKeys(doc), salt: row.data_salt, audience };
 }
 
 /**
@@ -888,20 +903,25 @@ export function shownImageKeys(doc: SiteDocumentV2): Set<string> {
  * same `not_found` for every miss — a malformed key or width, an unknown host, a site not live
  * or live on the classic renderer, a picture the visitor cannot see on it (hidden page or
  * section, a part the safety re-check drops, not on the site at all), a
- * picture removed, not scanned clean, its widths not made, or failing the photo rule now.
+ * picture removed, not scanned clean, its widths not made, or failing the photo rule now. A site
+ * whose visibility keeps it from this visitor (`q.access`, their access value) is a miss too.
  * `budget` counts the academy's allowance once the host resolved (false: over it).
  */
 export async function serveSiteImage(
-  q: { host: string; key: string; w: string },
+  q: { host: string; key: string; w: string; access?: string | null },
   budget: (tenantId: string) => Promise<boolean> = async () => true,
 ): Promise<ServeResult | { status: "limited" }> {
   const host = q.host.slice(0, 253);
   const w = Number(q.w);
   if (!host || !isSiteImageKey(q.key) || !/^[1-9]\d{2,3}$/.test(q.w) || !isSiteImageWidth(w))
     return NOT_FOUND;
-  const live = await publishedFor(host);
+  const live = await publishedFor(host, q.access?.slice(0, 80) ?? null);
   if (!live) return NOT_FOUND;
   if (!(await budget(live.tenantId))) return { status: "limited" };
+  const found = (url: string): ServeResult =>
+    live.audience === "private"
+      ? { status: "redirect", url, audience: "private" }
+      : { status: "redirect", url };
   // A coach's official photo (`stf_…`, content contract §4): re-decided from the live published
   // document and the published version's data salt on every request (site-coaches.ts: a shown
   // coach of a visible section, their own yes, an approved photo now); null is a miss.
@@ -914,7 +934,7 @@ export async function serveSiteImage(
       key: q.key,
       width: w,
     }).catch(() => null);
-    return url ? { status: "redirect", url } : NOT_FOUND;
+    return url ? found(url) : NOT_FOUND;
   }
   if (!q.key.startsWith("img_")) return NOT_FOUND;
   // A live news post's picture (site-news.ts) is served like one of the document, under the
@@ -938,7 +958,7 @@ export async function serveSiteImage(
       { fileId: row.file_id, ownerId: SITE_IMAGE_OWNER, purpose: PURPOSE, variant: String(w) },
       system(live.tenantId),
     );
-    return { status: "redirect", url: signed.url };
+    return found(signed.url);
   } catch {
     // Not clean yet, widths not made, or gone: the same answer as any miss.
     return NOT_FOUND;
@@ -955,7 +975,10 @@ function writeNotFound(res: ServerResponse): void {
 /**
  * `GET /sites/image?host=&key=&w=` — PUBLIC on purpose: a picture the academy put on its live
  * website. 302 to a signed URL of the EXIF-free width that lives a few minutes, `Cache-Control:
- * private, max-age=60`, and `X-Site-Image-Audience: public` (the sites Worker may cache it).
+ * private, max-age=60`, and `X-Site-Image-Audience: public` (the sites Worker may cache it) for a
+ * live site. A password-mode site's picture is served only with the visitor's access value
+ * (`X-Site-Access`, forwarded by the Worker's `/~img` route), as `private, no-store` and with no
+ * audience header (never cached for anyone else); without it, the same 404 as any miss.
  * Rate-limited per IP and per academy, like /sites/data; never sets or reads a cookie.
  */
 export const siteImage = api.raw(
@@ -972,6 +995,7 @@ export const siteImage = api.raw(
           host: u.searchParams.get("host") ?? "",
           key: u.searchParams.get("key") ?? "",
           w: u.searchParams.get("w") ?? "",
+          access: siteAccessOf(req.headers["x-site-access"]),
         },
         async (tenantId) => {
           const d = await consume(sendLimits, IMAGE_TENANT, tenantId);
@@ -981,11 +1005,16 @@ export const siteImage = api.raw(
       );
       if (r.status === "limited") return writeRateLimited(res, retryAfter);
       if (r.status !== "redirect") return writeNotFound(res);
-      res.writeHead(302, {
-        Location: r.url,
-        "Cache-Control": "private, max-age=60",
-        [AUDIENCE_HEADER]: "public",
-      });
+      res.writeHead(
+        302,
+        r.audience === "private"
+          ? { Location: r.url, "Cache-Control": "private, no-store" }
+          : {
+              Location: r.url,
+              "Cache-Control": "private, max-age=60",
+              [AUDIENCE_HEADER]: "public",
+            },
+      );
       res.end();
     } catch (e) {
       error("site images: serving failed", { error: e instanceof Error ? e.message : "unknown" });

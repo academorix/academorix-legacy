@@ -294,7 +294,11 @@ export const teamRoster = api(
     }),
 );
 
-/** Names of athletes in the caller's tenant (at most 200). */
+/**
+ * Names of athletes in the caller's tenant (at most 200), with each athlete's scope node and the
+ * nodes of the teams they are actively enrolled on (for a caller's permission check on that
+ * athlete: wallet's revoke of a membership pass, front desk's approval requests).
+ */
 export const athleteSummaries = api(
   { expose: false, auth: true, method: "POST", path: "/internal/people/athlete-summaries" },
   async (req: {
@@ -306,6 +310,8 @@ export const athleteSummaries = api(
       lastName: string;
       photoUrl: string | null;
       status: string;
+      scopePath: string;
+      teamPaths: string[];
     }[];
   }> =>
     guard(async () => {
@@ -321,6 +327,13 @@ export const athleteSummaries = api(
               { filters: { scope: false } },
             )
           : [];
+        const enrolments = rows.length
+          ? await em.find(
+              EnrollmentRow,
+              { athleteId: { $in: rows.map((x) => x.id) as never[] }, endedOn: null },
+              { filters: { scope: false } },
+            )
+          : [];
         return {
           athletes: rows.map((x) => ({
             id: x.id,
@@ -328,6 +341,14 @@ export const athleteSummaries = api(
             lastName: x.lastName,
             photoUrl: x.photoUrl ?? null,
             status: x.status,
+            scopePath: String(x.scopePath),
+            teamPaths: [
+              ...new Set(
+                enrolments
+                  .filter((e) => String(e.athleteId) === x.id)
+                  .map((e) => String(e.scopePath)),
+              ),
+            ],
           })),
         };
       });

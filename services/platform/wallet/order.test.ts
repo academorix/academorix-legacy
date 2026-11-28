@@ -370,6 +370,61 @@ describe("order of the wallet revoke write and list read", () => {
     expect(revoked.map((m) => m.actor.name)).toEqual(["holder", "owner", "admin"]);
   });
 
+  it("O7 someone else's pass needs a permission scoped to them: a branch-only owner / admin is refused (CTO 28 Nov)", async () => {
+    const w = await world();
+    const branch = (role: string) =>
+      authAs({
+        tenantID: w.tenantId,
+        grants: [grant(role, `${w.rootPath}.branch_one`)],
+        name: role,
+      });
+    const staffPass = async (holder: AuthData): Promise<string> => {
+      const id = newPublicId("walletPass");
+      await withTenant(await getOrm(), w.holder, async (em) => {
+        em.create(WalletPassRow, {
+          id,
+          tenantId: w.tenantId,
+          kind: "staff_id",
+          subjectId: null,
+          holderUserId: holder.userID,
+          tokenHash: hashToken(newPassToken()),
+          status: "active",
+          rootPath: w.root,
+          createdAt: new Date(),
+          revokedAt: null,
+          revokedBy: null,
+        });
+        await em.flush();
+      });
+      return id;
+    };
+    const coach = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("coach", w.rootPath)],
+      name: "coach",
+    });
+    // A membership pass (the athlete's node is the root here) and a staff ID (no staff grant in
+    // iam: asked at the root): a branch-only owner or admin reads not_found, nothing changes.
+    const membership = await w.seed(w.holder);
+    const staff = await staffPass(coach);
+    for (const who of [branch("owner"), branch("admin")])
+      for (const id of [membership, staff])
+        expect(
+          await failure(wallet.revokePass({ id, idempotencyKey: idem() }, { authData: who })),
+        ).toEqual(NOT_FOUND);
+    expect(await w.status(membership)).toBe("active");
+    expect(await w.status(staff)).toBe("active");
+    // The academy's admin at the root revokes both; the staff member revokes their own ID.
+    for (const id of [membership, staff])
+      expect(
+        (await wallet.revokePass({ id, idempotencyKey: idem() }, { authData: w.admin })).status,
+      ).toBe("revoked");
+    const own = await staffPass(coach);
+    expect(
+      (await wallet.revokePass({ id: own, idempotencyKey: idem() }, { authData: coach })).status,
+    ).toBe("revoked");
+  });
+
   it("O6 the list holds only the caller's own passes, newest first, with no token", async () => {
     const w = await world();
     const old = await w.seed(w.holder, { revoked: true, at: new Date("2026-01-01T00:00:00Z") });

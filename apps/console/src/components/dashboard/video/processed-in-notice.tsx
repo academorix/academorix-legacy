@@ -6,14 +6,16 @@ import { useT } from "@/lib/i18n";
 
 /*
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum; docs/standards/ui.md "Processing
- * location"): the disclosure every console surface shows where video analysis results or the
- * analysis itself appear, when the server says the result came from the GPU job in the EU (or its
- * US fallback). The place is the server's `processedIn`; this only draws it, and never works it out
- * itself. Doha (where the video is stored) and the demo engine (null) draw nothing.
+ * location"): the disclosure every console surface shows beside every video analysis output (match
+ * review, highlight reels, skills scores, trial-day results), when the server says the result came
+ * from the GPU job in the EU (or its US fallback). The place is the server's `processedIn` (or
+ * `processedAbroadOf` folding several of them); this only draws it, and never works it out itself.
+ * Doha (where the video is stored), the demo engine and a run that has not succeeded (null) draw
+ * nothing.
  *
  * The neutral `Notice` (kind info) with the globe: a title and one line, words and an icon, never
- * colour alone; `role="status"`. The same level as the "Sample result" notice, which it never meets:
- * a sample is the demo engine's and has no processing place.
+ * colour alone; `role="status"`. The same level as the "Sample result" notice; the two meet only on
+ * a reel the demo engine cut from a real analysis.
  */
 export function ProcessedInNotice({
   processedIn,

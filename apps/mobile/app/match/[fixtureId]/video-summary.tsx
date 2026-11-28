@@ -1,4 +1,4 @@
-import { anySampleResult, type HighlightReelView } from "@academorix/api";
+import { anySampleResult, processedAbroadOf, type HighlightReelView } from "@academorix/api";
 import { useFixture, useFixtureHighlights, useFlag, useVideoSummary } from "@academorix/api/react";
 import type { Id, VideoMetricKey } from "@academorix/domain";
 import { router, Stack, useLocalSearchParams } from "expo-router";
@@ -85,8 +85,9 @@ export default function VideoSummaryScreen() {
                     <Card className="gap-4">
                       {/* Per card: the server marks the match's numbers and the child's reel. */}
                       <SampleResultNotice sample={anySampleResult([m, reel])} />
-                      {/* Where the match's numbers were analysed (the server's answer). */}
-                      <ProcessedInNotice processedIn={m.processedIn} />
+                      {/* Where the match's numbers and the child's reel were processed (the
+                          server's answers, folded like the sample marker). */}
+                      <ProcessedInNotice processedIn={processedAbroadOf([m, reel])} />
                       {title || date ? (
                         <View className="gap-0.5">
                           {title ? <Heading className="text-lg">{title}</Heading> : null}

@@ -1,12 +1,14 @@
 import { readFileSync } from "node:fs";
-import { processedAbroad } from "@academorix/api";
+import { processedAbroad, processedAbroadOf } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 /*
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum, owner decision 27 Nov 2026:
- * GPU processing in the EU, US fallback, always disclosed). Every phone screen that shows video
- * analysis results draws `ProcessedInNotice` from the server's `processedIn`, and nothing for Doha
- * or the demo engine. Screens are pinned by their source; the words by the catalogues.
+ * GPU processing in the EU, US fallback, always disclosed). Every phone screen that shows a video
+ * analysis output of any kind (match results, who is who, the family summary, highlight reels,
+ * skills scores) draws `ProcessedInNotice` from the server's `processedIn`, and nothing for Doha,
+ * the demo engine or a run that has not succeeded. Screens are pinned by their source; the words by
+ * the catalogues.
  */
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const notice = read("./processed-in-notice.tsx");
@@ -18,10 +20,30 @@ const SURFACES: readonly (readonly [string, RegExp])[] = [
     "../../app/match/[fixtureId]/video-results.tsx",
     /<ProcessedInNotice processedIn=\{d\.processedIn\} \/>/,
   ],
-  // Family and adult athlete: each child's card.
+  // Coach: who is who (the shirt number reading is analysis output).
+  [
+    "../../app/match/[fixtureId]/video-who.tsx",
+    /<ProcessedInNotice processedIn=\{processedIn\} \/>/,
+  ],
+  // Family and adult athlete: each child's card (the match's numbers and the child's reel).
   [
     "../../app/match/[fixtureId]/video-summary.tsx",
-    /<ProcessedInNotice processedIn=\{m\.processedIn\} \/>/,
+    /<ProcessedInNotice processedIn=\{processedAbroadOf\(\[m, reel\]\)\} \/>/,
+  ],
+  // Family: their child's highlight reels; coach: the approval queue.
+  [
+    "../../app/match/[fixtureId]/highlights.tsx",
+    /<ProcessedInNotice processedIn=\{r\.processedIn\} \/>/,
+  ],
+  ["../../app/match/highlights-queue.tsx", /<ProcessedInNotice processedIn=\{r\.processedIn\} \/>/],
+  // Skills: the board and attempts, and the score right after recording.
+  [
+    "../../app/development/skills/[challengeId].tsx",
+    /<ProcessedInNotice processedIn=\{processedAbroadOf\(\[d, \.\.\.d\.attempts\]\)\} \/>/,
+  ],
+  [
+    "../../app/development/skills/record.tsx",
+    /<ProcessedInNotice processedIn=\{x\.processedIn\} \/>/,
   ],
 ];
 
@@ -53,8 +75,20 @@ describe("ProcessedInNotice", () => {
   it("discloses the EU or the US only", () => {
     expect(processedAbroad("eu")).toBe("eu");
     expect(processedAbroad("us")).toBe("us");
+    // A succeeded run in Doha draws nothing, nor does a run that has not succeeded (the server
+    // answers null for a queued, running or failed GPU run).
     expect(processedAbroad("doha")).toBeNull();
     expect(processedAbroad(null)).toBeNull();
+  });
+
+  it("folds several results' places: the US before the EU, Doha and null draw nothing", () => {
+    expect(processedAbroadOf([{ processedIn: "doha" }, { processedIn: "eu" }])).toBe("eu");
+    expect(processedAbroadOf([{ processedIn: "eu" }, null, { processedIn: "us" }])).toBe("us");
+    expect(
+      processedAbroadOf([{ processedIn: "doha" }, undefined, { processedIn: null }]),
+    ).toBeNull();
+    expect(processedAbroadOf([])).toBeNull();
+    expect(processedAbroadOf(undefined)).toBeNull();
   });
 });
 
@@ -79,6 +113,16 @@ describe("the disclosure's words", () => {
         expect(c[k], `${lang}: ${k}`).toBeTruthy();
         expect(c[k], `${lang}: ${k}`).not.toBe(en[k]);
       }
+    }
+  });
+
+  it("say the video stays stored in Qatar (Doha), never a vague region word (CTO 28 Nov)", () => {
+    const en = catalogue("en");
+    expect(en["mobile.video.processedIn.body"]).toMatch(/stays stored in Qatar \(Doha\)/);
+    for (const lang of ["en", "ar", "de", "es", "fr", "pt-BR", "ru", "tr", "zh-Hans"]) {
+      const body = catalogue(lang)["mobile.video.processedIn.body"] ?? "";
+      expect(body, lang).toMatch(/Doha|الدوحة|Доха|多哈/);
+      expect(body.toLowerCase(), lang).not.toMatch(/hosting|الاستضافة/);
     }
   });
 });

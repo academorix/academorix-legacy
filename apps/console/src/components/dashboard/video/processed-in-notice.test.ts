@@ -2,14 +2,18 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
-import { processedAbroad } from "../../../../../../packages/academorix/api/src/video.ts";
+import {
+  processedAbroad,
+  processedAbroadOf,
+} from "../../../../../../packages/academorix/api/src/video.ts";
 
 /*
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum, owner decision 27 Nov 2026:
  * GPU processing in the EU, US fallback, always disclosed). The console draws `ProcessedInNotice`
- * from the server's `processedIn` where match analysis results and the start of an analysis appear,
- * and nothing for Doha or the demo engine. Console tests run under node:test without a JSX
- * transform, so the surface is pinned by its source and the words by the catalogues.
+ * from the server's `processedIn` beside every video analysis output (match review, highlight
+ * reels, skills scores, trial-day results), and nothing for Doha, the demo engine or a run that has
+ * not succeeded. Console tests run under node:test without a JSX transform, so the surfaces are
+ * pinned by their source and the words by the catalogues.
  */
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
 const notice = read("./processed-in-notice.tsx");
@@ -31,12 +35,55 @@ describe("ProcessedInNotice", () => {
     assert.match(notice, /\{t\("console\.video\.processedIn\.body"\)\}/);
   });
 
-  it("shows on match review (the start action and every result on the page) from the server's place", () => {
+  it("shows on match review only beside results (review or approved), from the server's place", () => {
     const src = read("./match-review.tsx");
     assert.match(src, /import \{ ProcessedInNotice \} from "\.\/processed-in-notice";/);
-    assert.match(src, /<ProcessedInNotice processedIn=\{m\.processedIn\} \/>/);
+    assert.match(
+      src,
+      /const hasResults = m\?\.status === "review" \|\| m\?\.status === "approved";/,
+    );
+    assert.match(
+      src,
+      /\{m && hasResults \? <ProcessedInNotice processedIn=\{m\.processedIn\} \/> : null\}/,
+    );
+    assert.doesNotMatch(src, /\{m \? <ProcessedInNotice/, "not for a match without results");
     assert.doesNotMatch(src, /runner === "cloudrun-gpu"/, "a screen never works the place out");
   });
+
+  /** Every other console surface of a video analysis output (what, file, import, the place it passes). */
+  const SURFACES: readonly (readonly [string, string, string, RegExp])[] = [
+    [
+      "each highlight reel in the coach's queue",
+      "./highlight-queue.tsx",
+      "./processed-in-notice",
+      /<ProcessedInNotice className="mb-3" processedIn=\{r\.processedIn\} \/>/,
+    ],
+    [
+      "the skills board and attempts",
+      "./skills.tsx",
+      "./processed-in-notice",
+      /<ProcessedInNotice processedIn=\{processedAbroadOf\(\[d, \.\.\.d\.attempts\]\)\} \/>/,
+    ],
+    [
+      "a trialist next to the outcome",
+      "../trials/trial-video.tsx",
+      "../video/processed-in-notice",
+      /<ProcessedInNotice processedIn=\{q\.data\.trialist\.processedIn\} \/>/,
+    ],
+    [
+      "the trial day's drawer (session, trialists, clips)",
+      "../trials/trial-video.tsx",
+      "../video/processed-in-notice",
+      /<ProcessedInNotice\s+processedIn=\{processedAbroadOf\(\[\s*s\.session,/,
+    ],
+  ];
+  for (const [what, file, from, mark] of SURFACES)
+    it(`shows on ${what} from the server's place`, () => {
+      const src = read(file);
+      assert.ok(src.includes(`import { ProcessedInNotice } from "${from}";`), file);
+      assert.match(src, mark, file);
+      assert.doesNotMatch(src, /runner === "cloudrun-gpu"/, file);
+    });
 });
 
 describe("processedAbroad (the place a screen discloses)", () => {
@@ -46,6 +93,13 @@ describe("processedAbroad (the place a screen discloses)", () => {
     assert.equal(processedAbroad("doha"), null);
     assert.equal(processedAbroad(null), null);
     assert.equal(processedAbroad(undefined), null);
+  });
+
+  it("folds several results: the US before the EU; Doha and null draw nothing", () => {
+    assert.equal(processedAbroadOf([{ processedIn: "doha" }, { processedIn: "eu" }]), "eu");
+    assert.equal(processedAbroadOf([{ processedIn: "eu" }, null, { processedIn: "us" }]), "us");
+    assert.equal(processedAbroadOf([{ processedIn: "doha" }, { processedIn: null }]), null);
+    assert.equal(processedAbroadOf(undefined), null);
   });
 });
 
@@ -64,7 +118,15 @@ describe("the disclosure's words", () => {
     const en = catalogue("en");
     assert.equal(en["console.video.processedIn.eu"], "Analysed on secure servers in the EU");
     assert.equal(en["console.video.processedIn.us"], "Analysed on secure servers in the US");
-    assert.match(en["console.video.processedIn.body"] ?? "", /stays stored/);
+    assert.match(en["console.video.processedIn.body"] ?? "", /stays stored in Qatar \(Doha\)/);
+  });
+
+  it("name Qatar (Doha) in every catalogue, never a vague region word (CTO 28 Nov)", () => {
+    for (const lang of ["en", "ar", "de", "es", "fr", "pt-BR", "ru", "tr", "zh-Hans"]) {
+      const body = catalogue(lang)["console.video.processedIn.body"] ?? "";
+      assert.match(body, /Doha|الدوحة|Доха|多哈/, lang);
+      assert.doesNotMatch(body.toLowerCase(), /hosting|الاستضافة/, lang);
+    }
   });
 
   it("are translated in every full catalogue", () => {

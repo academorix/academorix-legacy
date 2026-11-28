@@ -8,9 +8,9 @@ environment = "staging"
 project     = "academorix-staging"
 region      = "me-central1"
 
-# OWNER INPUT 1: Encore's runtime account in academorix-staging (runbook section 4), a one-line pull
-# request once read from the project (Cloud Run → the Encore service → Security → Service account).
-# encore_service_account = ""
+# OWNER INPUT 1 (in, 28 Nov via the CTO): Encore's runtime account in academorix-staging (runbook section 4),
+# read from the project (Cloud Run → the Encore service encore-0f0fb8ac → Security → Service account).
+encore_service_account = "encore-c49a95df@academorix-staging.iam.gserviceaccount.com"
 
 enable_video_store   = true
 enable_registry      = true

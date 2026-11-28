@@ -172,9 +172,10 @@ allowed to change:
 
 ## 4. Encore's runtime account (staging)
 
-`envs/staging.tfvars` leaves `encore_service_account` unset: the owner reads it from the project (Cloud Run →
-the Encore service → Security → Service account) and a one-line pull request sets it. Production's is already
-in `envs/production.tfvars` (`encore-47f7290a@academorix-prod.iam.gserviceaccount.com`).
+`envs/staging.tfvars` sets `encore_service_account` to `encore-c49a95df@academorix-staging.iam.gserviceaccount.com`
+(owner input, 28 Nov via the CTO), read from the project (Cloud Run → the Encore service `encore-0f0fb8ac` →
+Security → Service account). Production's is in `envs/production.tfvars`
+(`encore-47f7290a@academorix-prod.iam.gserviceaccount.com`).
 
 ## 5. Turning it on (one pull request per step, staging first)
 
@@ -189,8 +190,8 @@ in `envs/production.tfvars` (`encore-47f7290a@academorix-prod.iam.gserviceaccoun
    two stages, because an image can only be pushed once its registry exists. While an input is missing,
    `ci.sh ready staging` names it and CI skips the plan with a notice (no red check).
    - **Stage 1 (on):** `enable_video_store`, `enable_registry`, `enable_models_bucket`, `enable_gpu_registry`,
-     with `callback_url`, `detector_weights`, `weights_key` and `weights_sha256` already set. Waits for one
-     owner input: `encore_service_account` (section 4), a one-line pull request.
+     with `callback_url`, `detector_weights`, `weights_key` and `weights_sha256` already set, and the one owner
+     input, `encore_service_account` (section 4), in since 28 Nov: `ci.sh ready staging` passes.
    - **Stage 2:** push the CPU and GPU images, upload the weights (section 6), then one pull request sets
      `worker_image` and `gpu_worker_image` (by digest; a tag is refused by validation and by `ci.sh ready`),
      `enable_worker_job = true` and `enable_gpu_job = true`.

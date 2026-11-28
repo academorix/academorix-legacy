@@ -11,7 +11,8 @@
      and writes "apply off: owner's yes pending (GCP_VISION_APPLY)"; production after approve-production;
    - keyless CI (Workload Identity Federation), its own identities, never gcp-app's or gcp-ops';
    - storage in Doha only (me-central1, staging included); every switch off in production, the signed DPIA
-     first; staging's switches set (V6, ACA-2506) and planned only once the owner's inputs are in;
+     first; staging's switches set (V6, ACA-2506): stage 1 plans with Encore's account (in, 28 Nov), stage 2
+     only once the image digests are in;
    - images pinned by digest (a tag refused, with or without a digest); the weights' SHA-256 in config; the
      callback secret by its Encore name only (VideoWorkerCallbackSecret);
    - CMEK, public access prevention, uniform access on every bucket; no project-wide role, no public
@@ -264,17 +265,21 @@ const STAGE_2 = [
   `gpu_worker_image = "europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:${"3".repeat(64)}"`,
 ];
 
-test("ci.sh ready: production can plan (every switch off); staging waits for exactly the owner's inputs", () => {
+test("ci.sh ready: production can plan (every switch off); staging stage 1 plans, stage 2 waits for the digests", () => {
   const sb = sandbox();
   try {
     assert.equal(ci(sb, ["ready", "production"]).status, 0, "production");
+    // stage 1: Encore's account is in (owner input 1, 28 Nov), so the committed staging tfvars can plan
     let r = ci(sb, ["ready", "staging"]);
+    assert.equal(r.status, 0, r.stdout);
+    // without it, Encore's account is the only input stage 1 names
+    setVar(sb, "staging", 'encore_service_account = ""');
+    r = ci(sb, ["ready", "staging"]);
     assert.equal(r.status, 1, r.stdout);
     assert.equal(
       r.stdout.trim(),
       "envs/staging.tfvars: encore_service_account is not set (docs/runbooks/gcp-vision.md section 4)",
     );
-    // stage 1: Encore's account is the only input the committed staging tfvars waits for
     for (const line of STAGE_1) setVar(sb, "staging", line);
     r = ci(sb, ["ready", "staging"]);
     assert.equal(r.status, 0, r.stdout);
@@ -360,6 +365,7 @@ test("ci.sh ready: a production switch needs the signed DPIA; a switch needs Enc
     assert.match(r.stdout, /assessment_signed is not true/);
     setVar(sb, "production", "assessment_signed = true");
     assert.equal(ci(sb, ["ready", "production"]).status, 0);
+    setVar(sb, "staging", 'encore_service_account = ""');
     setVar(sb, "staging", "enable_video_store = true");
     r = ci(sb, ["ready", "staging"]);
     assert.equal(r.status, 1);
@@ -383,7 +389,10 @@ test("ci.sh ready-apply and apply refuse without GCP_VISION_APPLY=true, before t
     }
     assert.equal(existsSync(sb.marker), false, "terraform was never called");
     assert.equal(ci(sb, ["ready-apply", "production"], { GCP_VISION_APPLY: "true" }).status, 0);
-    // staging's switches are set (V6): the owner's switch alone does not apply it before Encore's account
+    // staging's stage 1 is ready (Encore's account in, 28 Nov): the owner's switch applies it
+    assert.equal(ci(sb, ["ready-apply", "staging"], { GCP_VISION_APPLY: "true" }).status, 0);
+    // without Encore's account, the owner's switch alone does not apply it
+    setVar(sb, "staging", 'encore_service_account = ""');
     const waiting = ci(sb, ["ready-apply", "staging"], { GCP_VISION_APPLY: "true" });
     assert.equal(waiting.status, 1, waiting.stdout);
     assert.match(waiting.stdout, /encore_service_account is not set/);
@@ -567,7 +576,8 @@ test("every switch defaults off and is off in production; staging's are set as V
     );
   }
   // staging's own inputs that are not the owner's: the callback URL and the generic weights with the
-  // register's SHA-256; Encore's account and the image digests stay the owner's (see the ready test)
+  // register's SHA-256; Encore's account is owner input 1 (in, 28 Nov via the CTO: the Cloud Run service
+  // encore-0f0fb8ac); the image digests stay the owner's (see the ready test)
   assert.match(
     tfvars("staging"),
     /^callback_url = "https:\/\/staging\.api\.academorix\.com\/video\/worker\/callback"$/m,
@@ -578,7 +588,11 @@ test("every switch defaults off and is off in production; staging's are set as V
     /^weights_key\s+= "models\/rfdetr-small-coco\/rf-detr-small\.pth"$/m,
   );
   assert.match(tfvars("staging"), /^weights_sha256\s+= "[0-9a-f]{64}"$/m);
-  for (const v of ["encore_service_account", "worker_image", "gpu_worker_image"])
+  assert.match(
+    tfvars("staging"),
+    /^encore_service_account = "encore-c49a95df@academorix-staging\.iam\.gserviceaccount\.com"$/m,
+  );
+  for (const v of ["worker_image", "gpu_worker_image"])
     assert.doesNotMatch(
       tfvars("staging"),
       new RegExp(`^${v}\\s*=`, "m"),
@@ -948,6 +962,7 @@ test("ci.sh ready: the GPU regions are europe-west4 and us-central1 only; produc
     r = ci(sb, ["ready", "production"]);
     assert.equal(r.status, 0, r.stdout);
     // a GPU switch alone is a switch: it needs Encore's account in staging too
+    setVar(sb, "staging", 'encore_service_account = ""');
     setVar(sb, "staging", "enable_gpu_job = true");
     r = ci(sb, ["ready", "staging"]);
     assert.equal(r.status, 1);

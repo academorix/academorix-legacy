@@ -70,15 +70,25 @@ for (const [id, d] of Object.entries(ADD_ONS)) {
 
 /** Not about any add-on: a provider that is no add-on's, or the integrations' shared words. */
 const NONE = "-";
-/** Integrations provider slug → the add-on the directory prices it by, or NONE. */
+/**
+ * The add-on behind a whole integrations category, whatever a provider's own price says: every ads
+ * and social provider is a connection of the Ads connector, so a provider priced "free" there by
+ * mistake (r2's D1) is still swept as the Ads connector's.
+ */
+const CATEGORY_ADD_ON = { ads: "ads_connector" };
+/** Integrations provider slug → the add-on behind it (its category's, or its price's), or NONE. */
 const PROVIDER = new Map(
-  INTEGRATION_DIRECTORY.map((e) => [e.slug, e.price.kind === "addOn" ? e.price.addOn : NONE]),
+  INTEGRATION_DIRECTORY.map((e) => [
+    e.slug,
+    CATEGORY_ADD_ON[e.category] ?? (e.price.kind === "addOn" ? e.price.addOn : NONE),
+  ]),
 );
 /** The providers' names of each add-on (Meta and TikTok of the Ads connector). */
 const PROVIDER_NAMES = new Map();
-for (const e of INTEGRATION_DIRECTORY)
-  if (e.price.kind === "addOn")
-    PROVIDER_NAMES.set(e.price.addOn, [...(PROVIDER_NAMES.get(e.price.addOn) ?? []), e.name]);
+for (const e of INTEGRATION_DIRECTORY) {
+  const id = PROVIDER.get(e.slug);
+  if (id !== NONE) PROVIDER_NAMES.set(id, [...(PROVIDER_NAMES.get(id) ?? []), e.name]);
+}
 /** The words that put a provider's name in an add-on's sentence (an ad, ads, advertising). */
 const AD_WORD = /\bads?\b|\badvertis/i;
 
@@ -506,6 +516,13 @@ test("SURFACE SWEEP: the integrations directory and the Meta and TikTok pages ar
     assert.ok((seen.get("ads_connector") ?? 0) > before, `${path}: the Ads connector was not met`);
   }
   assert.equal(pageOf({ path: "/integrations/meta" }), "ads_connector");
+  // The directory itself prices every ads and social provider by the Ads connector, never "free".
+  const ads = INTEGRATION_DIRECTORY.filter((e) => e.category === "ads");
+  assert.deepEqual(
+    ads.map((e) => e.slug),
+    ["meta", "tiktok"],
+  );
+  for (const e of ads) assert.deepEqual(e.price, { kind: "addOn", addOn: "ads_connector" }, e.slug);
   assert.equal(pageOf({ path: "/integrations/stripe" }), null);
   // No provider slug is also an add-on page slug (the two lookups never collide).
   for (const slug of PROVIDER.keys()) assert.equal(ADDON_OF[slug], undefined, slug);

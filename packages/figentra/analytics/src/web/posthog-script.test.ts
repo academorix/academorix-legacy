@@ -104,6 +104,12 @@ describe("posthog after consent (console, ACA-2643)", () => {
       disable_session_recording: true,
       disable_external_dependency_loading: true,
       opt_out_persistence_by_default: true,
+      advanced_disable_flags: true,
+      capture_heatmaps: false,
+      capture_dead_clicks: false,
+      capture_exceptions: false,
+      capture_performance: false,
+      disable_surveys: true,
       session_recording: { maskAllInputs: true, maskTextSelector: "*" },
     });
     const targets = h.client.capture.mock.calls.map((call) => call[1]?.target);

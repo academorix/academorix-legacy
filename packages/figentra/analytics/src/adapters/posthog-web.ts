@@ -14,7 +14,8 @@ export interface PostHogWebClient {
   capture(event: string, properties: Record<string, unknown>): unknown;
   identify(distinctId: string): unknown;
   reset(): unknown;
-  opt_in_capturing(): unknown;
+  /** `captureEventName: false`: no `$opt_in` event, so only catalogued events are sent. */
+  opt_in_capturing(options?: { captureEventName?: false }): unknown;
   opt_out_capturing(): unknown;
   startSessionRecording(): unknown;
   stopSessionRecording(): unknown;
@@ -38,32 +39,53 @@ export interface PostHogWebOptions {
   externalScripts?: boolean;
 }
 
-/** URL properties posthog-js adds itself; list search text (`?q=`) and filters would carry names. */
-const URL_PROPS = [
-  "$current_url",
-  "$pathname",
-  "$referrer",
-  "$initial_current_url",
-  "$initial_referrer",
-] as const;
-
-function scrubUrls(props: Record<string, unknown> | undefined): void {
-  if (!props) return;
-  for (const key of URL_PROPS) {
-    const value = props[key];
-    if (typeof value === "string" && value !== "$direct") props[key] = normalizePath(value);
-  }
+/**
+ * A URL-shaped property posthog-js adds itself: `$current_url`, `$pathname`, `$referrer` and every
+ * key ending in `_url`, `_referrer` or `_pathname` (`$session_entry_url`,
+ * `$session_entry_referrer`, `$prev_pageview_pathname`, `$initial_pathname`, …). List search text
+ * (`?q=`), filters and id segments in them would carry names and person ids.
+ */
+function isUrlProp(key: string): boolean {
+  return key === "$pathname" || key === "$referrer" || /_(url|referrer|pathname)$/.test(key);
 }
 
-/** Drops query strings and id-like path segments from every URL property before an event leaves the browser. */
+function isRecord(value: unknown): value is Record<string, unknown> {
+  return typeof value === "object" && value !== null && !Array.isArray(value);
+}
+
+function scrubUrls(props: unknown): void {
+  if (!isRecord(props)) return;
+  for (const [key, value] of Object.entries(props))
+    if (typeof value === "string" && value !== "$direct" && isUrlProp(key))
+      props[key] = normalizePath(value);
+}
+
+/**
+ * Drops query strings, fragments and id-like path segments from every URL-shaped property (event
+ * properties and the person properties in `$set` / `$set_once`) before an event leaves the browser.
+ */
 export function scrubPostHogUrls(event: CaptureResult | null): CaptureResult | null {
   if (!event) return event;
   scrubUrls(event.properties);
-  scrubUrls(event.$set as Record<string, unknown> | undefined);
-  scrubUrls(event.$set_once as Record<string, unknown> | undefined);
-  scrubUrls(event.properties?.$set as Record<string, unknown> | undefined);
-  scrubUrls(event.properties?.$set_once as Record<string, unknown> | undefined);
+  scrubUrls(event.$set);
+  scrubUrls(event.$set_once);
+  if (isRecord(event.properties)) {
+    scrubUrls(event.properties.$set);
+    scrubUrls(event.properties.$set_once);
+  }
   return event;
+}
+
+/** posthog-js's per-tab keys in sessionStorage, which neither `reset()` nor the opt-out removes. */
+const TAB_STORAGE_KEYS: readonly string[] = ["window_id", "primary_window_exists"];
+
+function clearTabStorage(apiKey: string): void {
+  try {
+    if (typeof sessionStorage === "undefined") return;
+    for (const key of TAB_STORAGE_KEYS) sessionStorage.removeItem(`ph_${apiKey}_${key}`);
+  } catch {
+    /* storage blocked: nothing was written there either */
+  }
 }
 
 /**
@@ -71,7 +93,9 @@ export function scrubPostHogUrls(event: CaptureResult | null): CaptureResult | n
  * allows analytics: no script, no cookie, no request before consent. Autocapture and automatic
  * pageviews are off: only catalogued, scrubbed events are sent. Replay is masked and started
  * only when consent AND the route allow it. Withdrawing consent stops recording and sending,
- * and deletes PostHog's own cookie and storage (its anonymous id and session).
+ * and deletes PostHog's own cookie and storage (its anonymous id, session and per-tab keys); only
+ * posthog-js's opt-out marker stays, which keeps it from sending. No feature flags or remote
+ * config are requested, so nothing at all goes to PostHog after a withdrawal.
  */
 export function posthogWebAdapter({
   apiKey,
@@ -102,6 +126,17 @@ export function posthogWebAdapter({
     persistence: "localStorage+cookie",
     // An opt-out (consent withdrawn) removes PostHog's cookie and storage, not only the sending.
     opt_out_persistence_by_default: true,
+    // No feature flags and no remote config: neither app reads a flag, and `reset()` on withdrawal
+    // would otherwise reload flags, one more request after the member said no. The flags request
+    // also carried the first page's full address as a person property.
+    advanced_disable_flags: true,
+    // Nothing the project's settings could switch on from PostHog's side: heatmaps (keyed by the
+    // full page address), dead clicks, exception capture, web vitals, surveys.
+    capture_heatmaps: false,
+    capture_dead_clicks: false,
+    capture_exceptions: false,
+    capture_performance: false,
+    disable_surveys: true,
     disable_external_dependency_loading: !externalScripts,
     before_send: scrubPostHogUrls,
   };
@@ -152,7 +187,7 @@ export function posthogWebAdapter({
     setConsent(c: ConsentChoices) {
       allowed = c.analytics;
       if (allowed) {
-        withClient((ph) => ph.opt_in_capturing());
+        withClient((ph) => ph.opt_in_capturing({ captureEventName: false }));
         return;
       }
       pending.length = 0;
@@ -160,6 +195,7 @@ export function posthogWebAdapter({
       client.stopSessionRecording();
       client.reset();
       client.opt_out_capturing();
+      clearTabStorage(apiKey);
     },
     setReplay: (on) =>
       withClient((ph) => (on ? ph.startSessionRecording() : ph.stopSessionRecording())),

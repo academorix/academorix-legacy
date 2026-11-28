@@ -244,7 +244,7 @@
     padding: 12px 16px;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
     font: 400 13px/1.45 var(--font-sans);
   }
   .tg-list-row b {
@@ -454,7 +454,8 @@
   }
   .tg-book th,
   .tg-book td {
-    padding: 14px 16px 14px 0;
+    padding-block: 14px;
+    padding-inline: 0 16px;
     border-bottom: 1px solid var(--separator);
     text-align: start;
     vertical-align: middle;
@@ -510,7 +511,8 @@
   }
   /* included: a tinted chip with its check, so the three kinds of cell read apart without colour alone */
   .tg-pc.is-inc .tg-pc-v {
-    padding: 3px 10px 3px 8px;
+    padding-block: 3px;
+    padding-inline: 8px 10px;
     border-radius: var(--radius-full);
     background: var(--ld-tint);
   }
@@ -591,7 +593,8 @@
     width: 100%;
     height: auto;
     min-height: 52px;
-    padding: 8px 12px 8px 10px;
+    padding-block: 8px;
+    padding-inline: 10px 12px;
     border-radius: var(--radius-lg);
     white-space: normal;
   }
@@ -632,7 +635,7 @@
     border-radius: var(--radius-lg);
     background: var(--surface);
     box-shadow:
-      0 0 0 1px var(--separator),
+      0 0 0 1px var(--border),
       0 24px 48px -32px color-mix(in oklch, var(--ink) 40%, transparent);
   }
   .tg-card-s {
@@ -658,22 +661,23 @@
     direction: ltr;
     text-align: start;
   }
+  /* each point is a surface with its one edge, never a cell ruled on the ground (ui.md "Surfaces") */
   .tg-grid {
     display: grid;
     grid-template-columns: repeat(3, minmax(0, 1fr));
+    gap: 16px;
     margin: 0;
     padding: 0;
     list-style: none;
-    border-top: 1px solid var(--separator);
-    border-inline-start: 1px solid var(--separator);
   }
   .tg-grid > li {
     display: flex;
     flex-direction: column;
     gap: 6px;
     padding: 20px 24px 22px;
-    border-bottom: 1px solid var(--separator);
-    border-inline-end: 1px solid var(--separator);
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
   }
   .tg-grid-t {
     display: flex;
@@ -812,9 +816,7 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow:
-      0 0 0 1px var(--separator),
-      var(--surface-shadow);
+    box-shadow: var(--surface-shadow);
   }
   .tg-plans > div {
     display: flex;
@@ -940,38 +942,30 @@
    JavaScript, an off-screen screen: the screen is drawn in its settled state, as captured. */
 @keyframes tg-bar {
   0% {
-    transform: scaleY(0);
+    transform: scaleY(0.12);
   }
   10%,
-  94% {
-    transform: none;
-  }
   100% {
-    transform: scaleY(0);
+    transform: none;
   }
 }
 @keyframes tg-draw {
   0% {
-    clip-path: inset(-6px 100% -6px -6px);
+    translate: calc(var(--mo-dir, 1) * -10px) 0;
   }
   18%,
-  94% {
-    clip-path: inset(-6px -6px -6px -6px);
-  }
   100% {
-    clip-path: inset(-6px 100% -6px -6px);
+    translate: 0 0;
   }
 }
 @keyframes tg-blink {
   0%,
+  16%,
   100% {
-    opacity: 1;
+    scale: 1;
   }
   8% {
-    opacity: 0.35;
-  }
-  16% {
-    opacity: 1;
+    scale: 1.12;
   }
 }
 
@@ -1047,7 +1041,7 @@
   }
   /* a bar fills from its start edge */
   [data-motion~="live"][data-live] .axl :is(.mrmr-bar, .su-xls-bar) {
-    --v0: 0;
+    --v0: 0.12;
     --v1: 1;
     transform-origin: 0 50%;
     animation: ld-mo-live-fill var(--live-dur, 5s) var(--ease-burst) var(--at, 0.4s) infinite

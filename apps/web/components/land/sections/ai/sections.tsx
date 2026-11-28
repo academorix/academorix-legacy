@@ -22,6 +22,7 @@ import { CountryFlag } from "../../kit/country-flag";
 import { Checks, Eyebrow, More, Picto, Section, Status, Title } from "../../kit/base";
 import { Faq } from "../../kit/faq";
 import { Shot } from "../../kit/shot";
+import { ListGroup } from "../../kit/surface";
 import { RelatedFor } from "../../util/related-products";
 import { JsonLd } from "../../util/json-ld";
 import type { SectionProps } from "../types";
@@ -50,14 +51,14 @@ export function AiHeart({ section, site }: SectionProps<AiHeartSection>) {
             {section.title}
           </Title>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex w-full flex-col gap-4">
+          <ListGroup className="ld-points">
             {section.points.map((p) => (
-              <li key={p.title} className="flex flex-col gap-1 border-t border-separator pt-4">
+              <li key={p.title}>
                 <h3 className="ld-h4">{p.title}</h3>
                 <p className="ld-small text-muted">{p.body}</p>
               </li>
             ))}
-          </ul>
+          </ListGroup>
           <p className="ld-small font-medium">{section.never}</p>
         </div>
         <div className="mx-auto w-full max-w-[640px] min-w-0">

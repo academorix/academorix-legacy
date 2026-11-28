@@ -8,13 +8,28 @@
  *                `var(--default)`; the classes `bg-surface-secondary`, `bg-surface-tertiary`,
  *                `bg-default`): a cell, band, picture ground or hover inside a surface is the tint
  *                (`--ld-tint`, `--ld-tint-strong`, `--ld-hover`, `--ld-pressed`), never grey;
- *   grey-hover   a hover, pressed or active fill mixed from the text colour (`color-mix(... var(--foreground)
- *                N%, transparent)`, `hover:bg-foreground/N`): hover is the surface tint, never grey;
+ *                The hover and soft steps of those tokens (`--default-hover`, `--surface-secondary-hover`)
+ *                are grey too;
+ *   grey-hover   a hover, pressed, active, selected, current or open fill mixed from the text colour
+ *                (`color-mix(... var(--foreground) N%, transparent)`, `hover:bg-foreground/N`): hover is the
+ *                surface tint (`--ld-hover`), selected the accent tint with its ring, never grey;
+ *   grey-overlay a fill laid over a part as an inset shadow of 100 px or more (`inset 0 0 0 999px`) mixed
+ *                from `currentColor` or the text colour: the hover step is the tint, never a grey wash;
  *   tray-bezel   a product frame's `fr-tray` that draws a ring of the ground (a box-shadow spread of 2 px
  *                or more) or pads its holder: the tray draws nothing extra;
  *   ground-rule  a group framed top and bottom by hairlines (`border-block: 1px solid var(--separator |
  *                --border)`) with no surface fill: a content group ruled on the page's ground is a
  *                `ListGroup` / `Surface` instead;
+ *   ruled-list   statement columns ruled on the ground: a list laid out in two or more grid columns whose
+ *                items carry a top or bottom hairline and no surface fill (`.x > li { border-top: 1px solid
+ *                var(--separator) }`): each statement is a surface instead;
+ *   separator-edge a surface (`background: var(--surface)`) whose edge is the hairline (`box-shadow: 0 0 0
+ *                1px var(--separator)`, `border: 1px solid var(--separator)`): a surface has ONE `border`
+ *                edge, the hairline divides rows inside it;
+ *   bare-points  (components) a list of points, each with a heading, on the page's ground: a `<ul>` or
+ *                `<ol>` styled by utility classes alone whose rows hold a heading and are no surface
+ *                either; it is a `ListGroup` (or each point a `Surface`) instead. A list styled by its
+ *                own stylesheet class is judged by the stylesheet rules above;
  *   brand-band   a `data-ld-lime-slab` written outside the kit's `BrandBand`: the one full-bleed colour
  *                band is recognised by its shared component.
  *
@@ -35,12 +50,37 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 /** A file written by a generator, never by hand. */
 export const isGenerated = (text) => /^\s*(\/\*|\/\/)\s*GENERATED\b/.test(text);
 
-const GREY_VAR = /var\(\s*--(surface-secondary|surface-tertiary|default)\s*[,)]/;
+const GREY_VAR =
+  /var\(\s*--(surface-secondary|surface-tertiary|default)(-hover|-soft|-pressed)?\s*[,)]/;
+/** A theme token's own declaration (`--surface-secondary: …`, `--default-hover: …`) is not a use. */
+const THEME_DECL = /^--(surface-|default(-|$))/;
 const GREY_MIX =
   /color-mix\(\s*in\s+ok\w+\s*,\s*var\(--(foreground|ink|muted|chalk)\)\s*\d+(\.\d+)?%\s*,\s*transparent\s*\)/;
-const STATE_SELECTOR = /:hover|:active|\[data-hovered|\[data-pressed|\[data-hover/;
+const STATE_SELECTOR =
+  /:hover|:active|\[data-hovered|\[data-pressed|\[data-hover|\[data-selected|\[data-open|\[aria-selected|\[aria-current|\[aria-pressed|\[aria-expanded|\.is-on(?![\w-])|\.on(?![\w-])/;
+const GREY_OVERLAY =
+  /inset\s+0\s+0\s+0\s+\d{3,}px\s+color-mix\(\s*in\s+ok\w+\s*,\s*(currentColor|var\(--(foreground|ink|muted|chalk)\))/i;
 const HAIRLINE = /^1px\s+solid\s+var\(--(separator|border)\)$/;
 const SURFACE_FILL = /var\(--(surface|ld-frame-ground)\)/;
+const ROW_RULE = /^border-(top|bottom|block-start|block-end)$/;
+const SEPARATOR_RING = /(^|,)\s*(inset\s+)?0\s+0\s+0\s+[\d.]+px\s+var\(--separator\)/;
+const SEPARATOR_BORDER = /^[\d.]+px\s+solid\s+var\(--separator\)$/;
+const COLUMNS = /repeat\(\s*([2-9]|\d{2,}|auto-fit|auto-fill)\s*,/;
+
+/** The declarations of a rule, by property (the last one wins, as in the cascade). */
+const declsOf = (rule) =>
+  Object.fromEntries(
+    rule.nodes.filter((n) => n.type === "decl").map((n) => [n.prop, n.value.trim()]),
+  );
+const filled = (decls) =>
+  SURFACE_FILL.test(decls.background ?? "") || SURFACE_FILL.test(decls["background-color"] ?? "");
+/** A rule inside a `@keyframes` block is a frame, not a part. */
+const inKeyframes = (node) => {
+  for (let p = node.parent; p; p = p.parent) {
+    if (p.type === "atrule" && p.name.endsWith("keyframes")) return true;
+  }
+  return false;
+};
 
 /**
  * Problems in one stylesheet's text: `{ rule, line, selector, text }`.
@@ -54,44 +94,157 @@ export function checkCss(css) {
     const rule = d.parent && d.parent.type === "rule" ? d.parent : null;
     const selector = rule ? rule.selector : "";
     const line = d.source?.start?.line ?? 0;
-    if (!d.prop.startsWith("--surface-") && d.prop !== "--default" && GREY_VAR.test(d.value)) {
-      out.push({ rule: "grey-token", line, selector, text: `${d.prop}: ${d.value}` });
-    }
+    const hit = (name) => out.push({ rule: name, line, selector, text: `${d.prop}: ${d.value}` });
+    if (!THEME_DECL.test(d.prop) && GREY_VAR.test(d.value)) hit("grey-token");
     if (
       /^background(-color)?$/.test(d.prop) &&
       STATE_SELECTOR.test(selector) &&
       GREY_MIX.test(d.value)
     ) {
-      out.push({ rule: "grey-hover", line, selector, text: `${d.prop}: ${d.value}` });
+      hit("grey-hover");
     }
+    if (d.prop === "box-shadow" && GREY_OVERLAY.test(d.value)) hit("grey-overlay");
     if (selector.includes("fr-tray")) {
       const ring = d.prop === "box-shadow" && /\b0 0 0 ([2-9]|\d{2,})px\b/.test(d.value);
       const pad = d.prop.startsWith("padding") && selector.includes(":has(.fr-tray)");
-      if (ring || pad)
-        out.push({ rule: "tray-bezel", line, selector, text: `${d.prop}: ${d.value}` });
+      if (ring || pad) hit("tray-bezel");
     }
-    if (d.prop === "border-block" && HAIRLINE.test(d.value.trim()) && rule) {
-      const filled = rule.nodes.some(
-        (n) =>
-          n.type === "decl" && /^background(-color)?$/.test(n.prop) && SURFACE_FILL.test(n.value),
-      );
-      if (!filled) out.push({ rule: "ground-rule", line, selector, text: `${d.prop}: ${d.value}` });
+    if (!rule || inKeyframes(rule)) return;
+    const own = declsOf(rule);
+    if (d.prop === "border-block" && HAIRLINE.test(d.value.trim()) && !filled(own)) {
+      hit("ground-rule");
     }
+    const edge =
+      (d.prop === "box-shadow" && SEPARATOR_RING.test(d.value.trim())) ||
+      (d.prop === "border" && SEPARATOR_BORDER.test(d.value.trim()));
+    if (edge && filled(own)) hit("separator-edge");
   });
+  out.push(...ruledLists(root));
   return out;
 }
 
-const GREY_CLASS = /(?<![\w-])(?:[\w-]+:)*bg-(surface-secondary|surface-tertiary|default)(?![\w-])/;
-const GREY_HOVER_CLASS =
-  /(?<![\w-])(?:hover|active|data-\[hovered\]|data-\[pressed\]):bg-foreground\/\d+/;
-const GREY_STRING = /var\(--(surface-secondary|surface-tertiary)\)/;
+/** The media (and supports) conditions a rule applies under; `@layer` changes no applicability. */
+const contextOf = (node) => {
+  const at = [];
+  for (let p = node.parent; p && p.type !== "root"; p = p.parent) {
+    if (p.type === "atrule" && p.name !== "layer") at.unshift(`@${p.name} ${p.params}`);
+  }
+  return at.join(" ");
+};
 
 /**
- * Problems in one component's text. `file` is the path relative to apps/web.
+ * Statement columns ruled on the ground, read through the cascade: per selector and media context
+ * the declarations merge in order (a later rule that drops the hairline or adds a surface wins), and
+ * a list's own layout in that context overlays its layout without a media condition.
+ */
+function ruledLists(root) {
+  /** selector → context → { decls, lines } */
+  const merged = new Map();
+  root.walkRules((r) => {
+    if (inKeyframes(r)) return;
+    const ctx = contextOf(r);
+    for (const sel of r.selectors) {
+      const key = sel.replace(/\s+/g, " ").trim();
+      const byCtx = merged.get(key) ?? new Map();
+      const cur = byCtx.get(ctx) ?? { decls: {}, lines: {}, selector: r.selector };
+      for (const n of r.nodes) {
+        if (n.type !== "decl") continue;
+        cur.decls[n.prop] = n.value.trim();
+        cur.lines[n.prop] = n.source?.start?.line ?? 0;
+      }
+      byCtx.set(ctx, cur);
+      merged.set(key, byCtx);
+    }
+  });
+  const out = [];
+  for (const [key, byCtx] of merged) {
+    const list = /^(.*\S)\s*>\s*li$/.exec(key)?.[1];
+    if (!list) continue;
+    for (const [ctx, item] of byCtx) {
+      if (filled(item.decls)) continue;
+      const prop = Object.keys(item.decls).find(
+        (p) => ROW_RULE.test(p) && HAIRLINE.test(item.decls[p]),
+      );
+      if (!prop) continue;
+      const lists = merged.get(list);
+      const layout = { ...lists?.get("")?.decls, ...lists?.get(ctx)?.decls };
+      if (!COLUMNS.test(layout["grid-template-columns"] ?? "") || filled(layout)) continue;
+      out.push({
+        rule: "ruled-list",
+        line: item.lines[prop],
+        selector: item.selector,
+        text: `${prop}: ${item.decls[prop]}`,
+      });
+    }
+  }
+  return out;
+}
+
+const GREY_CLASS =
+  /(?<![\w-])(?:[\w-]+:)*bg-(surface-secondary|surface-tertiary|default)(-hover|-soft)?(?![\w-])/;
+const GREY_HOVER_CLASS =
+  /(?<![\w-])(?:hover|active|data-\[hovered\]|data-\[pressed\]|data-\[selected\]|aria-selected|aria-\[current\]):bg-foreground\/\d+/;
+const GREY_STRING = /var\(--(surface-secondary|surface-tertiary|default-hover)\)/;
+/** A list element's opening tag, its rows and its own class names. */
+const LIST_OPEN = /<(ul|ol)\b([^>]*)>/g;
+/** The kit's surface classes, by constant or by name, and the surface utility. */
+const ON_SURFACE =
+  /\b(LIST_GROUP|SURFACE)\b|(?<![\w-])(ld-surface|ld-list-group|bg-surface)(?![\w-])/;
+const HEADING = /<(h[2-6]|H)\b/;
+
+/**
+ * The class names of a tag's `className`, when they are all written out (`"…"`, `{"…"}`, `{cn("…",
+ * "…")}`); `null` when a name comes from an expression the guard cannot read.
+ * @param {string} attrs
+ */
+function classNames(attrs) {
+  const m = /className=(?:"([^"]*)"|\{([^}]*)\})/.exec(attrs);
+  if (!m) return /className=/.test(attrs) ? null : [];
+  if (m[1] !== undefined) return m[1].split(/\s+/).filter(Boolean);
+  const expr = m[2].replace(/^\s*cn\(|\)\s*$/g, "");
+  const parts = expr
+    .split(",")
+    .map((p) => p.trim())
+    .filter(Boolean);
+  if (!parts.every((p) => /^"[^"]*"$/.test(p))) return null;
+  return parts.flatMap((p) => p.slice(1, -1).split(/\s+/)).filter(Boolean);
+}
+
+/**
+ * Bare point lists in a component: a `<ul>`/`<ol>` and its first row, both styled by utilities alone
+ * (no class a landing stylesheet defines, no surface), whose row holds a heading.
+ * @param {string} text
+ * @param {Set<string>} classes the class names the landing stylesheets define
+ */
+function barePoints(text, classes) {
+  const out = [];
+  for (const m of text.matchAll(LIST_OPEN)) {
+    const own = (attrs) => {
+      if (ON_SURFACE.test(attrs)) return true;
+      const names = classNames(attrs);
+      return names === null || names.some((n) => classes.has(n));
+    };
+    if (own(m[2])) continue;
+    const from = m.index + m[0].length;
+    const body = text.slice(from, text.indexOf(`</${m[1]}>`, from));
+    const li = /<li\b([^>]*)>/.exec(body);
+    if (!li || own(li[1])) continue;
+    const row = body.slice(li.index, body.indexOf("</li>", li.index));
+    if (!HEADING.test(row)) continue;
+    const line = text.slice(0, m.index).split("\n").length;
+    out.push({ rule: "bare-points", line, selector: "", text: m[0].trim() });
+  }
+  return out;
+}
+
+/**
+ * Problems in one component's text. `file` is the path relative to apps/web; `classes` the class
+ * names the landing stylesheets define (a list styled by one is judged by the stylesheet rules).
  * @param {string} text
  * @param {string} file
+ * @param {Set<string>} [classes]
  */
-export function checkTsx(text, file) {
+export function checkTsx(text, file, classes = new Set()) {
   if (isGenerated(text)) return [];
   const out = [];
   const lines = text.split("\n");
@@ -109,6 +262,22 @@ export function checkTsx(text, file) {
       out.push({ rule: "brand-band", line, selector: "", text: l.trim() });
     }
   });
+  if (file.endsWith(".tsx")) out.push(...barePoints(text, classes));
+  return out;
+}
+
+/**
+ * The class names a set of hand-written stylesheets define (every `.name` in a selector). A generated
+ * capture's classes style the app's screens inside a frame, not the page.
+ */
+export function classesOf(sheets) {
+  const out = new Set();
+  for (const css of sheets) {
+    if (isGenerated(css)) continue;
+    parse(css).walkRules((r) => {
+      for (const m of r.selector.matchAll(/\.(-?[A-Za-z_][\w-]*)/g)) out.add(m[1]);
+    });
+  }
   return out;
 }
 
@@ -125,13 +294,17 @@ function walk(dir, exts, files = []) {
 /** Every problem under apps/web (styles, components, app). */
 export function scan(web = WEB) {
   const out = [];
-  for (const f of walk(join(web, "styles"), [".css"])) {
-    for (const p of checkCss(readFileSync(f, "utf8"))) out.push({ file: relative(web, f), ...p });
+  const sheets = walk(join(web, "styles"), [".css"]).map((f) => [f, readFileSync(f, "utf8")]);
+  for (const [f, css] of sheets) {
+    for (const p of checkCss(css)) out.push({ file: relative(web, f), ...p });
   }
+  const classes = classesOf(sheets.map(([, css]) => css));
   for (const top of ["components", "app"]) {
     for (const f of walk(join(web, top), [".tsx", ".ts"])) {
       const rel = relative(web, f);
-      for (const p of checkTsx(readFileSync(f, "utf8"), rel)) out.push({ file: rel, ...p });
+      for (const p of checkTsx(readFileSync(f, "utf8"), rel, classes)) {
+        out.push({ file: rel, ...p });
+      }
     }
   }
   return out;
@@ -146,7 +319,7 @@ if (process.argv[1] && resolve(process.argv[1]) === fileURLToPath(import.meta.ur
       );
     }
     console.error(
-      `\ncheck-surfaces: ${problems.length} problem(s). The surface ladder (docs/standards/ui.md "Surfaces"): content groups on the surface (kit/surface.tsx), the tint inside a surface (--ld-tint, --ld-hover), no grey, no tray bezel, the lime band through BrandBand.`,
+      `\ncheck-surfaces: ${problems.length} problem(s). The surface ladder (docs/standards/ui.md "Surfaces"): content groups on the surface (kit/surface.tsx) with one border edge, statements and points on a surface, the tint inside a surface (--ld-tint, --ld-hover), no grey fill, hover or wash, no tray bezel, the lime band through BrandBand.`,
     );
     process.exit(1);
   }

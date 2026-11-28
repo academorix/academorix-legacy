@@ -341,7 +341,7 @@
     padding: 24px;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
   }
 
   /* ── split: words beside a scene that bleeds off the band ────────────────────────────────────── */
@@ -476,12 +476,15 @@
     padding: 0;
     list-style: none;
   }
+  /* each statement is a surface (ui.md "Surfaces": no statement ruled on the ground) */
   .mod-says > li {
     display: flex;
     flex-direction: column;
     gap: 12px;
-    padding-top: 24px;
-    border-top: 1px solid var(--separator);
+    padding: 24px;
+    border: 1px solid var(--border);
+    border-radius: 20px;
+    background: var(--surface);
   }
 
   /* ── plans ───────────────────────────────────────────────────────────────────────────────────── */
@@ -500,7 +503,7 @@
     padding: 20px;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
   }
   .mod-plan.is-on {
     box-shadow: 0 0 0 1.5px var(--mark);
@@ -789,7 +792,7 @@
     gap: 6px;
     padding: 16px;
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--separator);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
 
   /* ── previous / next ─────────────────────────────────────────────────────────────────────────── */

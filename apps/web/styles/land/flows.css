@@ -715,8 +715,9 @@
    "Reject all": equal weight, the secondary variant's own colours. */
 [data-consent-banner]:not(.st-consent) .button--primary {
   --button-bg: var(--ld-tint-strong);
-  --button-bg-hover: var(--default-hover);
-  --button-bg-pressed: var(--default-hover);
+  /* hover and pressed are one and two steps further into the accent's soft tone, never grey */
+  --button-bg-hover: color-mix(in oklab, var(--accent-soft) 86%, var(--surface));
+  --button-bg-pressed: var(--accent-soft);
   --button-fg: var(--accent-soft-foreground);
 }
 @media (prefers-reduced-motion: reduce) {

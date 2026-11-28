@@ -475,11 +475,11 @@
   .wl-site .wl-x.wl-btn.gh[data-hovered] {
     box-shadow:
       inset 0 0 0 1.5px var(--border),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
 }
 .wl-site .wl-x.wl-btn.gh[data-pressed] {
   box-shadow:
     inset 0 0 0 1.5px var(--border),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }

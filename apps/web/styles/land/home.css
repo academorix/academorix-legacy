@@ -179,7 +179,8 @@
     align-items: center;
     gap: 6px;
     height: 28px;
-    padding: 0 10px 0 5px;
+    padding-block: 0;
+    padding-inline: 5px 10px;
     border-radius: 9999px;
     background: color-mix(in oklab, var(--night) 78%, transparent);
     color: var(--chalk);
@@ -653,7 +654,7 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
   }
   /* One anchor for the whole row (PAGE-TYPES 21.1): every frame stands on the card body, 24 px from
      the picture area's top and sides, and runs down to the body's top edge where it is cut straight
@@ -832,7 +833,7 @@
     overflow: hidden;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
   }
   .ha-rt {
     display: flex;
@@ -877,7 +878,7 @@
     padding: 16px 18px;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
     color: var(--foreground);
     text-decoration: none;
     transition:
@@ -920,7 +921,7 @@
     padding: 32px;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
   }
   .hdb-line {
     max-width: 30ch;
@@ -1262,14 +1263,11 @@
 @keyframes home-head {
   0%,
   6% {
-    opacity: 0;
+    translate: calc(var(--mo-dir, 1) * -8px) 0;
   }
   9%,
-  94% {
-    opacity: 1;
-  }
   100% {
-    opacity: 0;
+    translate: 0 0;
   }
 }
 

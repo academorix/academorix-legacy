@@ -245,12 +245,13 @@
     align-items: center;
     gap: 12px;
     height: 40px;
-    padding: 0 14px 0 12px;
+    padding-block: 0;
+    padding-inline: 12px 14px;
     border-radius: 12px;
     background: var(--surface);
     color: var(--foreground);
     box-shadow:
-      0 0 0 1px var(--separator),
+      0 0 0 1px var(--border),
       0 8px 20px -10px color-mix(in oklch, var(--ink) 50%, transparent);
     font: 500 13px/1.2 var(--font-sans);
     white-space: nowrap;
@@ -391,7 +392,8 @@
       left: 12px; /* rtl-physical: pitch / board coordinates are physical */
       height: 34px;
       gap: 10px;
-      padding: 0 12px 0 10px;
+      padding-block: 0;
+      padding-inline: 10px 12px;
       font-size: 12px;
     }
     .csl-ebar span:not(.lk-fam) {
@@ -710,7 +712,8 @@
     display: flex;
     align-items: center;
     gap: 12px;
-    padding: 12px 16px 12px 12px;
+    padding-block: 12px;
+    padding-inline: 12px 16px;
   }
   .csl-pbtn {
     display: grid;
@@ -760,7 +763,8 @@
       inset-inline-start: 12px;
       bottom: 16px;
       gap: 8px;
-      padding: 8px 12px 8px 8px;
+      padding-block: 8px;
+      padding-inline: 8px 12px;
     }
     .csl-pbtn {
       width: 40px;
@@ -1482,10 +1486,10 @@
 /* a sport's pane arriving in the live loop: uncovered along the lean, from the start edge */
 @keyframes csl-pane {
   from {
-    clip-path: polygon(-10% -10%, -10% -10%, -22% 110%, -22% 110%);
+    translate: calc(var(--mo-dir, 1) * -14px) 0;
   }
   to {
-    clip-path: polygon(-10% -10%, 130% -10%, 118% 110%, -22% 110%);
+    translate: 0 0;
   }
 }
 
@@ -1625,14 +1629,11 @@
 }
 @keyframes csl-arrow {
   0% {
-    clip-path: inset(-6px 100% -6px -6px);
+    translate: calc(var(--mo-dir, 1) * -10px) 0;
   }
   14%,
-  94% {
-    clip-path: inset(-6px -6px -6px -6px);
-  }
   100% {
-    clip-path: inset(-6px 100% -6px -6px);
+    translate: 0 0;
   }
 }
 

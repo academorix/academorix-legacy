@@ -17,7 +17,7 @@
  * 7. Marketing works with (366): one row of medium partner tiles with the endorsement line.
  */
 import assert from "node:assert/strict";
-import { readFileSync } from "node:fs";
+import { readdirSync, readFileSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { describe, it } from "node:test";
 import { fileURLToPath, pathToFileURL } from "node:url";
@@ -67,6 +67,123 @@ function keyframesOf(css, name) {
 
 const modulesSrc = read("styles/land/modules.css");
 
+/** Every land stylesheet: styles/land.css and styles/land/*.css. */
+function landSheets() {
+  const dir = resolve(web, "styles/land");
+  return [
+    { file: "styles/land.css", css: read("styles/land.css") },
+    ...readdirSync(dir)
+      .filter((n) => n.endsWith(".css"))
+      .sort()
+      .map((n) => ({ file: `styles/land/${n}`, css: read(`styles/land/${n}`) })),
+  ];
+}
+
+/** The last compound of a selector (after its last top-level combinator). */
+function lastCompound(selector) {
+  let depth = 0;
+  let from = 0;
+  const s = selector.replace(/\s+/g, " ").trim();
+  for (let i = 0; i < s.length; i++) {
+    const c = s[i];
+    if (c === "(" || c === "[") depth++;
+    else if (c === ")" || c === "]") depth--;
+    else if (depth === 0 && (c === " " || c === ">" || c === "+" || c === "~")) from = i + 1;
+  }
+  return s.slice(from).trim();
+}
+
+/** How one keyframe frame hides a part: clipped, faded, or scaled to nothing ([] when it only moves it). */
+function hidesIn(decls) {
+  const out = [];
+  const lit = (v) => v.replace(/var\(--[\w-]+\s*,\s*([^()]+)\)/g, "$1").trim();
+  if (decls["clip-path"] !== undefined) out.push("clipped");
+  if (decls.opacity !== undefined && lit(decls.opacity) !== "1") out.push("faded");
+  if (decls.visibility !== undefined && lit(decls.visibility) !== "visible") out.push("hidden");
+  if (
+    decls.scale !== undefined &&
+    lit(decls.scale)
+      .split(/\s+/)
+      .some((v) => Number(v) === 0)
+  ) {
+    out.push("scaled to nothing");
+  }
+  if (decls.transform !== undefined && /scale[XYZ3d]*\(\s*0\s*[,)]/.test(lit(decls.transform))) {
+    out.push("scaled to nothing");
+  }
+  return out;
+}
+
+/**
+ * Every keyframe a live moment uses (a rule under `[data-live]`, its animation or animation-name,
+ * a custom property it reads resolved), checked frame by frame: a moment moves a part (translate,
+ * scale) and keeps it whole. Two kinds of target are effects, not parts the still shows: a
+ * pseudo-element (`::before`, `::after`: a pulse ring drawn by the stylesheet) and an element whose
+ * own rule draws it at opacity 0 at rest (a travelling comet, a ripple ring), so the settled
+ * picture never shows it. Returns one line per frame that hides a part.
+ * @param {{ file: string, css: string }[]} sheets
+ */
+function liveHides(sheets) {
+  const keyframes = new Map();
+  const custom = new Map();
+  const restHidden = new Set();
+  const roots = sheets.map(({ file, css }) => ({ file, root: parse(css) }));
+  for (const { root } of roots) {
+    root.walkAtRules("keyframes", (a) => {
+      keyframes.set(
+        a.params,
+        a.nodes
+          .filter((n) => n.type === "rule")
+          .map((r) => ({
+            at: r.selector,
+            decls: Object.fromEntries(
+              r.nodes.filter((n) => n.type === "decl").map((d) => [d.prop, d.value]),
+            ),
+          })),
+      );
+    });
+    root.walkDecls((d) => {
+      if (d.prop.startsWith("--")) custom.set(d.prop, [...(custom.get(d.prop) ?? []), d.value]);
+      const r = d.parent;
+      if (d.prop === "opacity" && d.value.trim() === "0" && r.type === "rule") {
+        for (const sel of r.selectors) {
+          const key = sel.replace(/\s+/g, " ").trim();
+          if (!key.includes("[data-") && key === lastCompound(key)) restHidden.add(key);
+        }
+      }
+    });
+  }
+  const out = [];
+  for (const { file, root } of roots) {
+    root.walkDecls(/^animation(-name)?$/, (d) => {
+      const r = d.parent;
+      if (r.type !== "rule" || !/\[data-live[\]=~]/.test(r.selector)) return;
+      for (let p = r.parent; p; p = p.parent)
+        if (p.type === "atrule" && p.name === "keyframes") return;
+      const parts = r.selectors.filter((sel) => /\[data-live[\]=~]/.test(sel)).map(lastCompound);
+      const simple = (c) => c.match(/::?[\w-]+(\([^)]*\))?|\[[^\]]*\]|[.#]?[\w-]+/g) ?? [];
+      /** A rest rule's compound reaches the target when every simple selector of it is the target's. */
+      const atRest = (t) =>
+        [...restHidden].some((h) => simple(h).every((x) => simple(t).includes(x)));
+      if (parts.every((t) => /::(before|after)$/.test(t) || atRest(t))) return;
+      const values = [d.value];
+      for (const m of d.value.matchAll(/var\((--[\w-]+)/g))
+        values.push(...(custom.get(m[1]) ?? []));
+      const names = new Set(
+        values.flatMap((v) => v.split(/[\s,()]+/)).filter((t) => keyframes.has(t)),
+      );
+      for (const name of names) {
+        for (const f of keyframes.get(name)) {
+          for (const how of hidesIn(f.decls)) {
+            out.push(`${file}:${d.source?.start?.line} ${name} ${f.at}: ${how}`);
+          }
+        }
+      }
+    });
+  }
+  return [...new Set(out)];
+}
+
 describe("1 · Branches, all branches or one: the sample data always shows", () => {
   it("draws every live effect of the capability template as a move, never a hide", () => {
     const tokens = rulesOf(modulesSrc).find((r) => r.decls["--mm-arrive"]);
@@ -95,6 +212,38 @@ describe("1 · Branches, all branches or one: the sample data always shows", () 
         else assert.match(prop, /^animation-delay$/, `${r.selector}: only an effect and its delay`);
       }
     }
+  });
+
+  it("moves a part and never hides it in every live moment of every land stylesheet", () => {
+    assert.deepEqual(liveHides(landSheets()), []);
+  });
+
+  it("fails a live moment that clips, fades or scales a part away (must-fail fixture)", () => {
+    const sheet = (css) => [{ file: "fixture.css", css }];
+    const fx = `
+      [data-motion~="live"][data-live] .row { animation: fx-in 5s infinite backwards; }
+      @keyframes fx-in { 0% { clip-path: inset(0 100% 0 0); opacity: 0; } 100% { opacity: 1; } }`;
+    assert.deepEqual(liveHides(sheet(fx)), [
+      "fixture.css:2 fx-in 0%: clipped",
+      "fixture.css:2 fx-in 0%: faded",
+    ]);
+    const viaToken = `
+      .frame { --fx-pop: fx-pop 5s infinite; }
+      [data-live] .chip { animation: var(--fx-pop); }
+      @keyframes fx-pop { from { transform: scale(0); } }`;
+    assert.deepEqual(liveHides(sheet(viaToken)), ["fixture.css:3 fx-pop from: scaled to nothing"]);
+    const fallback = `
+      [data-live] .bar { animation-name: fx-fill; }
+      @keyframes fx-fill { from { transform: scaleX(var(--v0, 0)); } }`;
+    assert.deepEqual(liveHides(sheet(fallback)), ["fixture.css:2 fx-fill from: scaled to nothing"]);
+    const moves = `
+      [data-live] .row { animation: fx-move 5s infinite; }
+      [data-live] .chip::after { animation: fx-ring 5s infinite; }
+      .comet { opacity: 0; }
+      [data-live] .comet { opacity: 1; animation: fx-ring 3s infinite; }
+      @keyframes fx-move { from { translate: -14px 0; scale: 0.94; } }
+      @keyframes fx-ring { to { opacity: 0; transform: scale(2); } }`;
+    assert.deepEqual(liveHides(sheet(moves)), [], "a move, a pseudo ring and a rest-hidden comet");
   });
 
   it("renders the sample academy's figures and reach in the captured screens", async () => {
@@ -218,7 +367,6 @@ function greyGrounds() {
 
 /** The classes the captured screens of the capability pages use. */
 async function capabilityClasses() {
-  const { readdirSync } = await import("node:fs");
   const out = new Set();
   for (const dir of ["modules", "tours-grow", "tours-run"]) {
     const base = `lib/marketing/live-shots/generated/${dir}`;
@@ -419,6 +567,27 @@ describe("6 · Works with: a logo-tile directory of the real integrations", () =
         assert.equal(Boolean(p.coming), entry.status === "coming", `${p.name}: its state`);
       }
     }
+  });
+
+  it("throws on a name the catalogue does not hold, and keeps Academorix as the product itself", async () => {
+    const { integration } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    assert.throws(
+      () => integration("Mailchimp"),
+      /"Mailchimp" is not in the integration catalogue/,
+    );
+    assert.throws(
+      () => integration("Academorix"),
+      /not in the integration catalogue/,
+      "the own sender is no integration",
+    );
+    assert.deepEqual(integration("Stripe"), { name: "Stripe" });
+    assert.deepEqual(integration("TikTok"), { name: "TikTok", coming: true });
+    const { DOCS } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    const [section] = DOCS.flatMap((d) => d.sections ?? []).filter(
+      (s) => s._type === "growProviders",
+    );
+    const own = section.rows.flatMap((r) => r.providers).filter((p) => p.name === "Academorix");
+    assert.deepEqual(own, [{ name: "Academorix" }], "the managed sender, always live");
   });
 
   it("draws each category as a surface of medium tiles marked live or coming", () => {

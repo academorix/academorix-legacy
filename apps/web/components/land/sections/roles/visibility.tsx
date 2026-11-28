@@ -6,6 +6,7 @@ import type { RoleVisibilitySection, VisibilityLevel } from "@/lib/marketing/con
 import { PHOTOS, type PhotoId } from "@/lib/marketing/photos";
 
 import { Eyebrow, More, Section, Title } from "../../kit/base";
+import { ListGroup } from "../../kit/surface";
 import type { SectionProps } from "../types";
 import { withFacts } from "./facts";
 
@@ -75,14 +76,14 @@ export function RoleVisibility({ section }: SectionProps<RoleVisibilitySection>)
             </Title>
           ) : null}
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex flex-col gap-4">
+          <ListGroup className="ld-points">
             {section.points.map((p) => (
-              <li key={p.title} className="flex flex-col gap-1.5">
+              <li key={p.title}>
                 <h3 className="ld-h4">{p.title}</h3>
                 <p className="ld-small text-muted">{withFacts(p.body)}</p>
               </li>
             ))}
-          </ul>
+          </ListGroup>
           {section.link ? <More href={section.link.href}>{section.link.label}</More> : null}
         </div>
         <figure className="flex min-w-0 flex-col gap-3">

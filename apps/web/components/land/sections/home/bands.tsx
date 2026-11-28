@@ -28,6 +28,7 @@ import { Lift, PhoneCrop } from "../../kit/frames";
 import { SiteLink } from "../../kit/link";
 import { MotionRuntime, Roll, motion } from "../../kit/motion";
 import { Shot } from "../../kit/shot";
+import { ListGroup } from "../../kit/surface";
 import type { SectionProps } from "../types";
 import { ShotScreen } from "./shot-parts";
 
@@ -49,9 +50,9 @@ export function SafetyHighlight({ section, site }: SectionProps<SafetyHighlightS
             {section.title ?? ""}
           </Title>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex w-full flex-col gap-5">
+          <ListGroup className="ld-points">
             {section.points.map((p) => (
-              <li key={p.title} className="flex flex-col gap-1.5">
+              <li key={p.title}>
                 <span className="flex items-center gap-3">
                   <Picto icon={p.icon} size="sm" />
                   <h3 className="ld-h4">{p.title}</h3>
@@ -59,7 +60,7 @@ export function SafetyHighlight({ section, site }: SectionProps<SafetyHighlightS
                 <p className="ld-small text-muted">{p.body}</p>
               </li>
             ))}
-          </ul>
+          </ListGroup>
           {section.note ? (
             <p className="flex items-start gap-2 text-[14px] text-muted">
               <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />
@@ -292,9 +293,9 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
             {section.title ?? ""}
           </Title>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
-          <ul className="flex w-full flex-col gap-5">
+          <ListGroup className="ld-points">
             {section.points.map((p) => (
-              <li key={p.title} className="flex flex-col gap-1.5">
+              <li key={p.title}>
                 <span className="flex items-center gap-3">
                   <Picto icon={p.icon} size="sm" />
                   <h3 className="ld-h4">{p.title}</h3>
@@ -302,7 +303,7 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
                 <p className="ld-small text-muted">{p.body}</p>
               </li>
             ))}
-          </ul>
+          </ListGroup>
           {section.note ? (
             <p className="flex items-start gap-2 text-[14px] text-muted">
               <Shield aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-mark" />

@@ -1803,9 +1803,14 @@
     white-space: normal;
     cursor: pointer;
   }
+  /* selected: the accent tint with its lit ring and the strong text (ui.md "Selected / current"),
+     never a grey fill and never the hover look */
   .pf-story .pf-story-tab[data-selected] {
-    border-color: var(--border);
-    background: color-mix(in oklch, var(--foreground) 6%, transparent);
+    border-color: var(--lit-edge, color-mix(in oklab, var(--accent) 55%, transparent));
+    background: var(--ld-tint);
+  }
+  .pf-story .pf-story-tab[data-selected] strong {
+    font-weight: 700;
   }
   .pf-story .pf-story-tab[data-focus-visible] {
     outline: 2px solid var(--focus);

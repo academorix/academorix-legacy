@@ -381,11 +381,11 @@
 }
 @media (hover: hover) {
   .ld-ex-press[data-hovered] {
-    box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+    box-shadow: inset 0 0 0 999px var(--ld-hover);
   }
 }
 .ld-ex-press[data-pressed] {
-  box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 999px var(--ld-pressed);
 }
 .ld-ex-press[data-focus-visible] {
   outline: 2px solid var(--focus, var(--accent));
@@ -419,12 +419,12 @@
 @media (hover: hover) {
   .ld-ex-opt[data-hovered]:not([data-selected]),
   .ld-ex-row[data-hovered] {
-    box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+    box-shadow: inset 0 0 0 999px var(--ld-hover);
   }
 }
 .ld-ex-opt[data-pressed]:not([data-selected]),
 .ld-ex-row[data-pressed] {
-  box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 999px var(--ld-pressed);
 }
 .ld-ex-opt[data-focus-visible],
 .ld-ex-row[data-focus-visible] {

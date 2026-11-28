@@ -1367,7 +1367,8 @@
     align-items: center;
     gap: 8px 12px;
     width: 100%;
-    padding: 8px 8px 8px 12px;
+    padding-block: 8px;
+    padding-inline: 12px 8px;
     border-radius: var(--radius-lg);
     background: var(--ld-tint);
   }
@@ -1594,7 +1595,7 @@
   /* on a dark page the tile steps up one surface so it still reads as a tile */
   .dark .ld-co-pull {
     background: var(--surface);
-    box-shadow: inset 0 0 0 1px var(--separator);
+    box-shadow: inset 0 0 0 1px var(--border);
   }
   .ld-co-pull q {
     display: block;
@@ -1981,7 +1982,8 @@
     align-items: center;
     gap: 6px;
     height: 28px;
-    padding: 0 10px 0 8px;
+    padding-block: 0;
+    padding-inline: 8px 10px;
     border-radius: 9999px;
     font: 600 12.5px / 1 var(--font-sans);
     letter-spacing: 0.06em;

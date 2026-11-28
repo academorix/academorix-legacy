@@ -177,10 +177,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 6px 16px 14px 12px;
-}
-[dir="rtl"] .ao-wa-prof {
-  padding: 6px 12px 14px 16px;
+  padding-block: 6px 14px;
+  padding-inline: 12px 16px;
 }
 .ao-wa-ic {
   inline-size: 22px;
@@ -936,14 +934,14 @@
 @media (hover: hover) {
   .ao-wa-card.ld-ex-row[data-hovered] {
     box-shadow:
-      inset 0 0 0 999px color-mix(in oklab, currentColor 6%, transparent),
+      inset 0 0 0 999px var(--ld-hover),
       0 0 0 1px var(--border),
       0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
   }
 }
 .ao-wa-card.ld-ex-row[data-pressed] {
   box-shadow:
-    inset 0 0 0 999px color-mix(in oklab, currentColor 12%, transparent),
+    inset 0 0 0 999px var(--ld-pressed),
     0 0 0 1px var(--border),
     0 6px 14px -10px color-mix(in oklch, var(--ink) 35%, transparent);
 }

@@ -69,7 +69,8 @@
     align-items: center;
     column-gap: 36px;
     margin-block-start: 30px;
-    padding: 22px 28px 22px 32px;
+    padding-block: 22px;
+    padding-inline: 32px 28px;
     text-align: start;
   }
   .ao-od-hero .ao-cap-p,
@@ -1396,25 +1397,25 @@ button.ao-od-pill {
   .ao-od-x.ao-od-copy[data-hovered] {
     box-shadow:
       inset 0 0 0 1px var(--border),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
   .ao-od-x.ao-od-pill[data-hovered] {
     box-shadow:
       0 0 0 2px var(--ink),
       0 14px 26px -18px color-mix(in oklch, var(--ink) 60%, transparent),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
 }
 .ao-od-x.ao-od-copy[data-pressed] {
   box-shadow:
     inset 0 0 0 1px var(--border),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }
 .ao-od-x.ao-od-pill[data-pressed] {
   box-shadow:
     0 0 0 2px var(--ink),
     0 14px 26px -18px color-mix(in oklch, var(--ink) 60%, transparent),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }
 @layer components {
   /* the segment's options (React Aria radios, ./seg-client): the drawn `i` look, chosen = raised and bold */

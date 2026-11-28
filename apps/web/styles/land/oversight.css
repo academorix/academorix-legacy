@@ -500,7 +500,7 @@
     min-width: 0;
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 0 0 1px var(--separator);
+    box-shadow: 0 0 0 1px var(--border);
     overflow: hidden;
   }
   .ov-card-b {

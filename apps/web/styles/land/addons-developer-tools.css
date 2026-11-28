@@ -2428,7 +2428,8 @@
     background: var(--muted);
   }
   .ao-bg-l4 b {
-    padding: 2px 14px 2px 10px;
+    padding-block: 2px;
+    padding-inline: 10px 14px;
     background: var(--volt);
     color: var(--ink);
     font: italic 900 40px/1.1 var(--font-display);
@@ -3305,23 +3306,23 @@ button.ao-ls-scrub::before {
   .ao-ls-x:is(.ao-ls-rb, .ao-ls-say, .ao-ls-golive)[data-hovered] {
     box-shadow:
       inset 0 0 0 1px var(--border),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
   .ao-ls-thb[data-hovered] .ao-ls-th {
-    box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+    box-shadow: inset 0 0 0 999px var(--ld-hover);
   }
 }
 .ao-ls-x:is(.ao-ls-rb, .ao-ls-say, .ao-ls-golive)[data-pressed] {
   box-shadow:
     inset 0 0 0 1px var(--border),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }
 .ao-ls-thb {
   display: block;
   inline-size: 100%;
 }
 .ao-ls-thb[data-pressed] .ao-ls-th {
-  box-shadow: inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+  box-shadow: inset 0 0 0 999px var(--ld-pressed);
 }
 .ao-ls-thb[data-focus-visible] {
   outline-offset: -3px;
@@ -3345,33 +3346,33 @@ button.ao-ls-scrub::before {
   .ao-dx-krow.sel.ld-ex-row[data-hovered] {
     box-shadow:
       inset 3px 0 0 var(--mark),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
   [dir="rtl"] .ao-dx-krow.sel.ld-ex-row[data-hovered] {
     box-shadow:
       inset -3px 0 0 var(--mark),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
   .ao-dx-er.ld-ex-row[data-hovered] {
     box-shadow:
       inset 0 1px 0 var(--separator),
-      inset 0 0 0 999px color-mix(in oklab, currentColor 8%, transparent);
+      inset 0 0 0 999px var(--ld-hover);
   }
 }
 .ao-dx-krow.sel.ld-ex-row[data-pressed] {
   box-shadow:
     inset 3px 0 0 var(--mark),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }
 [dir="rtl"] .ao-dx-krow.sel.ld-ex-row[data-pressed] {
   box-shadow:
     inset -3px 0 0 var(--mark),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }
 .ao-dx-er.ld-ex-row[data-pressed] {
   box-shadow:
     inset 0 1px 0 var(--separator),
-    inset 0 0 0 999px color-mix(in oklab, currentColor 14%, transparent);
+    inset 0 0 0 999px var(--ld-pressed);
 }
 /* a segment clips its options' corners: the focus ring sits inside the option */
 .ao-dx-seg > .ld-ex-opt[data-focus-visible] {

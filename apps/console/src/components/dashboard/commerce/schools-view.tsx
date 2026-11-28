@@ -3,7 +3,6 @@ import { EmptyState } from "@/components/platform/empty-state";
 import {
   invoicePdfBytes,
   invoicePdfLang,
-  newIdempotencyKey,
   type PayLink,
   type SchoolAccountAthlete,
   type SchoolBillingAccount,
@@ -905,10 +904,8 @@ function InvoicesSection({ account }: { account: SchoolBillingAccount }) {
     try {
       setLink({
         number: r.number,
-        link: await mint.mutateAsync({
-          idempotencyKey: newIdempotencyKey(),
-          invoiceId: r.invoiceId,
-        }),
+        // the hook adds a fresh idempotency key per press (each press mints a new link)
+        link: await mint.mutateAsync({ invoiceId: r.invoiceId }),
       });
     } catch (e) {
       toastError(e, t("console.commerce.schools.invoice.linkFailed"));
@@ -1350,8 +1347,10 @@ interface InvoiceData {
   orders: readonly SchoolPurchaseOrder[];
 }
 
+/** A line's React key: only unique within the page, never sent to the API. */
+let lineSeq = 0;
 const newLine = (): LineDraft => ({
-  key: newIdempotencyKey(),
+  key: `line-${(lineSeq += 1)}`,
   description: "",
   quantity: 1,
   unitMinor: null,

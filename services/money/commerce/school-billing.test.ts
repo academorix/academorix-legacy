@@ -129,7 +129,7 @@ describe("school billing accounts", () => {
         id: acc.id,
         legalName: "Keep contact school two",
         currency: "AED",
-      } as never,
+      },
       { authData: A.finance },
     );
     expect(kept).toMatchObject({
@@ -144,7 +144,7 @@ describe("school billing accounts", () => {
         currency: "AED",
         contactName: "",
         contactEmail: "",
-      } as never,
+      },
       { authData: A.finance },
     );
     expect(cleared).toMatchObject({ contactName: null, contactEmail: null });

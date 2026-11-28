@@ -29953,7 +29953,7 @@
   "mobile.ai.ui.status.declined": "вы отказались",
   "mobile.ai.ui.status.undone": "отменено",
   "dataRegion.storedIn": "Данные размещены",
-  "dataRegion.chipLabel": "Регион академии: {region}",
+  "dataRegion.chipLabel": "Регион академии: {region} · {stored}",
   "dataRegion.comingSoon": "Скоро",
   "dataRegion.helpLink": "Где размещены ваши данные",
   "console.signup.academy.region": "Где работает ваша академия?",

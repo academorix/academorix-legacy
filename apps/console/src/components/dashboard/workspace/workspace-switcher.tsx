@@ -158,8 +158,9 @@ function SwitcherBody() {
                               : t("console.workspace.roleConsole")}
                         </span>
                       </span>
-                      {/* ADR 0046: the academy's home region, a property of the academy. */}
-                      <DataRegionChip id={r.membership.tenant.dataRegion} />
+                      {/* ADR 0046: the academy's home region, a property of the academy (inside
+                          the row's button: label only, no tooltip stop of its own). */}
+                      <DataRegionChip id={r.membership.tenant.dataRegion} tooltip={false} />
                       {current ? <Mark label={t("console.care.safety.incidents.current")} /> : null}
                     </button>
                   </li>

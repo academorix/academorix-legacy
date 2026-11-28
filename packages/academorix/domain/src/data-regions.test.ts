@@ -153,6 +153,30 @@ describe("where the data is hosted today (ACA-2125)", () => {
     expect(dataRegionRegistryProblems(DATA_REGION_REGISTRY)).toEqual([]);
   });
 
+  it("the UAE is the operating region; the stored lines name Doha, Qatar (ACA-2543 r4)", () => {
+    const uae = dataRegion("uae")!;
+    expect(dataRegionName(uae, "en")).toBe("United Arab Emirates");
+    expect(dataRegionHosting(uae, "en")!.stored).toBe("Data stored in Doha, Qatar (Google Cloud)");
+    expect(dataRegionHosting(uae, "en")!.storedIn).toBe("data stored in Qatar");
+    const COUNTRY = { en: "Qatar", ar: "قطر", ru: "Катар" } as const;
+    for (const locale of ["en", "ar", "ru"] as const) {
+      const h = dataRegionHosting(uae, locale)!;
+      for (const line of [h.stored, h.storedIn]) {
+        expect(line).toContain(COUNTRY[locale]);
+        expect(line).not.toMatch(/UAE|Emirates|الإمارات|ОАЭ|Эмират/);
+      }
+    }
+    // the twelve newer languages read the English (ACA-2125)
+    expect(dataRegionHosting(uae, "de")!.stored).toBe(dataRegionHosting(uae, "en")!.stored);
+  });
+
+  it("a live region without hosting text is a registry problem", () => {
+    const uae = dataRegion("uae")!;
+    expect(dataRegionRegistryProblems([{ ...uae, hosting: null }])).toEqual([
+      "live region uae has no hosting text",
+    ]);
+  });
+
   it("regions not open have no hosting text", () => {
     expect(dataRegion("ksa")!.hosting).toBeNull();
     expect(dataRegionHosting(dataRegion("bhr")!, "en")).toBeNull();

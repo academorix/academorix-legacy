@@ -437,8 +437,8 @@ const TRUST: PageDoc = {
             },
             {
               purpose:
-                "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out",
-              data: "No academy data until the move",
+                "A planned AWS region in the UAE (me-central-1). It holds no academy data; any change comes with the notice our DPA sets out",
+              data: "No academy data",
               location: "UAE (me-central-1), planned",
               country: "AE",
               provider: "Amazon Web Services",

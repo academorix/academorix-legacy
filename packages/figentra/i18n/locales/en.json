@@ -29953,7 +29953,7 @@
   "mobile.ai.ui.status.declined": "you said no",
   "mobile.ai.ui.status.undone": "undone",
   "dataRegion.storedIn": "Data hosted in",
-  "dataRegion.chipLabel": "Academy region: {region}",
+  "dataRegion.chipLabel": "Academy region: {region} · {stored}",
   "dataRegion.comingSoon": "Coming soon",
   "dataRegion.helpLink": "Where your data is hosted",
   "console.signup.academy.region": "Where does your academy operate?",

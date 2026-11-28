@@ -8,7 +8,9 @@
  * groups branches commercially). This file is about hosting and residency only.
  *
  * Phase 0 (this registry): the app is region-aware with exactly one live region, id `uae` (its
- * logic fields still describe AWS me-central-1). WHERE THE DATA IS HOSTED TODAY is the display-only
+ * logic fields still describe AWS me-central-1). CTO ruling 28 Nov (ACA-2543 r4, b): the UAE is
+ * the academy's OPERATING region, never where its data is stored; the id is not re-keyed and
+ * nothing migrates. WHERE THE DATA IS HOSTED TODAY is the display-only
  * `hosting` text (ACA-2125): Google Cloud in Doha, Qatar (me-central1); its note is the legal v2.2
  * wording of `DATA_LOCATION` (`company-facts.ts`, ACA-2543), never an announced move. Screens that
  * say where data is stored show `hosting`, never the region's name. KSA is the one region shown as "coming soon" (sign-up shows it disabled);
@@ -124,6 +126,13 @@ export interface DataRegion {
     readonly country: string;
     readonly name: { readonly en: string; readonly ar: string; readonly ru: string };
     readonly note: { readonly en: string; readonly ar: string; readonly ru: string };
+    /**
+     * The sign-up region card's subline (ACA-2543 r4): the region is where the academy operates,
+     * this line is where its data is stored. Always names the hosting country.
+     */
+    readonly stored: { readonly en: string; readonly ar: string; readonly ru: string };
+    /** The same in a few words, for the region chip's label and tooltip ("data stored in Qatar"). */
+    readonly storedIn: { readonly en: string; readonly ar: string; readonly ru: string };
   } | null;
   /** The public API origin per stage (no trailing slash); null = none yet. */
   readonly apiOrigin: { readonly staging: string | null; readonly production: string | null };
@@ -166,6 +175,16 @@ export const DATA_REGION_REGISTRY: readonly DataRegion[] = [
         en: DATA_LOCATION.en.processing,
         ar: DATA_LOCATION.ar.processing,
         ru: DATA_LOCATION.ru.processing,
+      },
+      stored: {
+        en: "Data stored in Doha, Qatar (Google Cloud)",
+        ar: "البيانات مخزّنة في الدوحة، قطر (Google Cloud)",
+        ru: "Данные хранятся в Дохе, Катар (Google Cloud)",
+      },
+      storedIn: {
+        en: "data stored in Qatar",
+        ar: "البيانات مخزّنة في قطر",
+        ru: "данные хранятся в Катаре",
       },
     },
     // The origins of the primary environments: `staging-aws` lives on academorix.online; the
@@ -352,12 +371,14 @@ export function dataRegionName(region: DataRegion, locale: string): string {
 export function dataRegionHosting(
   region: DataRegion,
   locale: string,
-): { country: string; name: string; note: string } | null {
+): { country: string; name: string; note: string; stored: string; storedIn: string } | null {
   if (!region.hosting) return null;
   return {
     country: region.hosting.country,
     name: pick(region.hosting.name, locale),
     note: pick(region.hosting.note, locale),
+    stored: pick(region.hosting.stored, locale),
+    storedIn: pick(region.hosting.storedIn, locale),
   };
 }
 
@@ -395,6 +416,8 @@ export function dataRegionRegistryProblems(registry: readonly DataRegion[]): str
     }
     if (r.status !== "live") continue;
     if (!r.cloudRegion) out.push(`live region ${r.id} has no cloud region`);
+    // a live region's chip and sign-up card say where its data is stored (ACA-2543 r4)
+    if (!r.hosting) out.push(`live region ${r.id} has no hosting text`);
     if (!r.apiOrigin.production) out.push(`live region ${r.id} has no production API origin`);
     for (const stage of ["staging", "production"] as const)
       if (!r.environments.some((e) => e.stage === stage && e.role === "primary"))

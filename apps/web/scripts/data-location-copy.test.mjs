@@ -11,8 +11,8 @@
  *   1. no served string says "hosting region" (nor "hosting regions", "primary hosting region") or
  *      announces a move of academy data (v2.2 stores it in Qatar; other regions are planned, each
  *      with its own sign-off, never a destination academy data is moving to): every snapshot
- *      document, the navigation, the site settings and the safety page set, in English and drafted
- *      into Arabic and Russian by their dictionaries;
+ *      document, the navigation and the site settings, in English and drafted into Arabic and
+ *      Russian by their dictionaries;
  *   2. no dictionary entry says either, used or not: the Arabic and Russian dictionaries and every
  *      language file the site serves (`public/i18n`, the twelve on-demand languages included);
  *   3. no served source file says either: every module of the website (`apps/web` app, components
@@ -33,7 +33,17 @@
  *   5. the guard fails on each form of either, planted in a document, a dictionary, a website
  *      module (`lib`), a domain module and the pitch deck; and a v1.0 legal sentence planted
  *      anywhere outside the legal files (the console, the mobile app, a help article, a dictionary
- *      part) fails like any other claim.
+ *      part) fails like any other claim;
+ *   6. the UAE is where an academy operates, never where its data is stored (CTO ruling 28 Nov,
+ *      ACA-2543 r4 b: no re-key, no migration): no user-facing string pairs "UAE" / "United Arab
+ *      Emirates" (Arabic "الإمارات", Russian "ОАЭ" / "Эмираты") with stored, hosted, servers or a
+ *      data location, in either order, unless the same string says Qatar (the hosting text:
+ *      "Academy region: United Arab Emirates · data stored in Qatar"). Read: every served
+ *      document (and its Arabic and Russian drafts), every dictionary entry and language file,
+ *      every app catalogue (`packages/figentra/i18n/locales`, all fifteen languages), the
+ *      data-region registry's display words and the region chip and sign-up card they make, the
+ *      pitch deck, the help articles, the help corpora, the store listing and every live product
+ *      screen as the site draws it. Each form fails as a planted fixture.
  *
  * Legal text is not marketing copy: the terms, privacy notice and DPA are the owner-approved
  * `docs/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
@@ -61,7 +71,6 @@ const { DATA_REGION_REGISTRY, dataRegionHosting } =
   await import("../../../packages/academorix/domain/src/data-regions.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
-const { SAFETY_PAGES, SAFETY_HOME_SECTION } = await import(`${C}/docs/safety.ts`);
 const { AR } = await import(`${C}/ar/index.ts`);
 const { RU } = await import(`${C}/ru/index.ts`);
 const { LEGAL_V1 } = await import(`${C}/docs/legal-v1.generated.ts`);
@@ -151,7 +160,11 @@ const stringsOf = (value) => {
 
 const isLegal = (doc) => doc._type === "legal";
 
-/** The served marketing documents: `[id, doc]`, legal text aside (see the header). */
+/**
+ * The served marketing documents: `[id, doc]`, legal text aside (see the header). The snapshot is
+ * all the site and the seed serve: the earlier safety page set (`docs/safety.ts`) never reached the
+ * site and was removed (5866300e0d); `docs/land/safety.ts` and `docs/land/trust.ts` replaced it.
+ */
 const served = () => [
   ...Object.values(LOCAL_DOCS)
     .flat()
@@ -159,8 +172,6 @@ const served = () => [
     .map((d) => [`${d._type}-${d.slug}`, d]),
   ["navigation", LOCAL_NAVIGATION],
   ["siteSettings", LOCAL_SITE_SETTINGS],
-  ...SAFETY_PAGES.map((d) => [`safety:${d._type}-${d.slug}`, d]),
-  ["safety:home-section", SAFETY_HOME_SECTION],
 ];
 
 /** Where served documents say the term: `id path: "form"`. */
@@ -772,4 +783,260 @@ test("a v1.0 legal entry planted in a dictionary part other than the legal one f
     "a changed translation of a legal key is not the legal part's entry",
   );
   assert.equal(termsInDictionary({ strings: { [en]: legal[en] } }, "de.json").length, 1);
+});
+
+/* ------------------------------------------- 6. the UAE operates; Qatar is where data is stored */
+
+// Within one sentence (no full stop, semicolon or line break between), either order.
+const NEAR = String.raw`[^.;!?؛\n]{0,80}?`;
+const UAE_EN = String.raw`\b(?:UAE|United Arab Emirates)\b`;
+const STORED_EN = String.raw`\b(?:stor(?:e|ed|es|ing|age)|host(?:ed|s|ing)?|servers?|data[\s-]+(?:location|residency|cent(?:re|er)s?))\b`;
+const UAE_AR = String.raw`الإمارات(?!ي)`;
+const STORED_AR = String.raw`(?:تخزين|تخزن|يخزن|مخزن\p{L}*|مستضاف\p{L}*|تستضاف|يستضاف|استضاف\p{L}*|خوادم|خادم|موقع\s+البيانات|مركز\s+البيانات|مراكز\s+البيانات)`;
+const UAE_RU = String.raw`(?:ОАЭ|Объедин[её]нн\p{L}*\s+Арабск\p{L}*\s+Эмират\p{L}*|Эмират\p{L}*)`;
+const STORED_RU = String.raw`(?:хран\p{L}*|размещ\p{L}*|хостинг\p{L}*|сервер\p{L}*|дата-центр\p{L}*|центр\p{L}*\s+обработки\s+данных|местоположени\p{L}*\s+данных)`;
+const either = (a, b, flags) => new RegExp(`${a}${NEAR}${b}|${b}${NEAR}${a}`, flags);
+const UAE_STORED = [
+  either(UAE_EN, STORED_EN, "iu"),
+  either(UAE_AR, STORED_AR, "u"),
+  either(UAE_RU, STORED_RU, "iu"),
+];
+/** The hosting text's country: a string that names it says where data is stored. */
+const QATAR = /\b(?:Qatar|Doha)\b|قطر|الدوحة|Катар\p{L}*|Дох\p{L}*/u;
+
+/** The words that pair the UAE with storage in a user-facing string, or null. */
+export const uaeStoredIn = (text) => {
+  const s = bare(untagged(text));
+  if (QATAR.test(s)) return null;
+  for (const re of UAE_STORED) {
+    const m = s.match(re);
+    if (m) return m[0];
+  }
+  return null;
+};
+
+const found6 = (where, text) => {
+  const m = typeof text === "string" ? uaeStoredIn(text) : null;
+  return m ? [`${where}: "${m}"`] : [];
+};
+
+/** Every string of the served documents, in English and drafted into Arabic and Russian. */
+export function uaeStoredInDocs(docs, dict = null) {
+  const out = [];
+  for (const [id, doc] of docs)
+    walk(dict ? translate(doc, dict).value : doc, id, (t, path) => out.push(...found6(path, t)));
+  return out;
+}
+
+/** Every entry of a dictionary (`{ strings }`), key and translation; the legal part as in 2. */
+export function uaeStoredInDictionary(dict, name, legal = {}) {
+  const out = [];
+  for (const [en, tr] of Object.entries(dict.strings ?? {})) {
+    if (Object.hasOwn(legal, en) && legal[en] === tr) continue;
+    out.push(
+      ...found6(`${name}: "${en.slice(0, 60)}"`, en),
+      ...found6(`${name}: "${en.slice(0, 60)}"`, tr),
+    );
+  }
+  return out;
+}
+
+/** Every value of an app catalogue (`{ key: text }`, nested objects walked). */
+export function uaeStoredInCatalogue(catalogue, name) {
+  const out = [];
+  walk(catalogue, name, (t, path) => out.push(...found6(path, t)));
+  return out;
+}
+
+/** Every line of a text a person reads (an article, a served page, a listing). */
+export const uaeStoredInText = (text, name) =>
+  text.split("\n").flatMap((line, i) => found6(`${name}:${i + 1}`, line));
+
+const CATALOGUES = join(ROOT, "packages/figentra/i18n/locales");
+const catalogueFiles = (dir = CATALOGUES) =>
+  readdirSync(dir).flatMap((name) => {
+    const path = join(dir, name);
+    return statSync(path).isDirectory()
+      ? catalogueFiles(path)
+      : name.endsWith(".json")
+        ? [path]
+        : [];
+  });
+
+const { LIVE_SHOTS } = await import("../lib/marketing/live-shots/index.ts");
+const { hostedHere } = await import("../components/land/kit/live-shot-hosting.ts");
+/** A live product screen as the site draws it, as the words a person reads. */
+const shotWords = async (key) =>
+  hostedHere(key, (await LIVE_SHOTS[key]()).default.html)
+    .replace(/<[^>]+>/g, " ")
+    .replace(/&[a-z]+;/g, " ")
+    .replace(/\s+/g, " ");
+
+/** The region chip's label and the sign-up card's subline, as the console and operator build them. */
+const chipLabel = (catalogue, region, lang) => {
+  const h = dataRegionHosting(region, lang);
+  const name = region.name[lang] ?? region.name.en;
+  return h
+    ? catalogue["dataRegion.chipLabel"].replace("{region}", name).replace("{stored}", h.storedIn)
+    : name;
+};
+
+const APP_CATALOGUE = Object.fromEntries(
+  ["en", "ar", "ru"].map((lang) => [
+    lang,
+    JSON.parse(readFileSync(join(CATALOGUES, `${lang}.json`), "utf8")),
+  ]),
+);
+
+for (const [locale, dict] of Object.entries(LOCALES))
+  test(`${locale}: no page, menu or setting pairs the UAE with stored data`, () => {
+    const docs = served();
+    assert.ok(docs.length > 100, `scanned ${docs.length} documents`);
+    assert.deepEqual(uaeStoredInDocs(docs, dict), []);
+  });
+
+test("no dictionary entry or served language file pairs the UAE with stored data", () => {
+  const found = ["ar", "ru"].flatMap((locale) =>
+    marketingParts(locale).flatMap(([file, part]) => uaeStoredInDictionary(part, file)),
+  );
+  const legalOf = { "ar.json": legalPart("ar"), "ru.json": legalPart("ru") };
+  const files = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.ok(files.length >= 14, `${files.length} language files`);
+  for (const f of files)
+    found.push(
+      ...uaeStoredInDictionary(JSON.parse(readFileSync(join(I18N, f), "utf8")), f, legalOf[f]),
+    );
+  assert.deepEqual(found, []);
+});
+
+test("no app catalogue value, in any of the fifteen languages, pairs the UAE with stored data", () => {
+  const files = catalogueFiles();
+  assert.ok(files.length >= 15, `${files.length} catalogues`);
+  const found = files.flatMap((f) =>
+    uaeStoredInCatalogue(JSON.parse(readFileSync(f, "utf8")), relative(ROOT, f)),
+  );
+  assert.deepEqual(found, []);
+});
+
+test("the region chip and the sign-up card name the UAE as the region and Qatar as the store", () => {
+  const uae = DATA_REGION_REGISTRY.find((r) => r.id === "uae");
+  assert.equal(
+    chipLabel(APP_CATALOGUE.en, uae, "en"),
+    "Academy region: United Arab Emirates · data stored in Qatar",
+  );
+  assert.equal(dataRegionHosting(uae, "en").stored, "Data stored in Doha, Qatar (Google Cloud)");
+  const found = [];
+  for (const region of DATA_REGION_REGISTRY)
+    for (const lang of ["en", "ar", "ru"]) {
+      const h = dataRegionHosting(region, lang);
+      for (const s of [
+        region.name[lang],
+        region.shortName[lang],
+        chipLabel(APP_CATALOGUE[lang], region, lang),
+      ])
+        found.push(...found6(`${region.id} ${lang}`, s));
+      if (h) {
+        for (const s of [h.name, h.note, h.stored, h.storedIn])
+          found.push(...found6(`${region.id} ${lang} hosting`, s));
+        assert.ok(
+          QATAR.test(h.stored) && QATAR.test(h.storedIn),
+          `${region.id} ${lang}: the stored lines name Qatar`,
+        );
+      }
+    }
+  assert.deepEqual(found, []);
+});
+
+test("the pitch deck, help articles, help corpora and store listing pair the UAE with storage nowhere", () => {
+  const texts = [
+    ...Object.values(PITCH).flat(),
+    ...sourceFiles(join(ROOT, "apps/docs/content"), /\.mdx$/).map((f) => relative(ROOT, f)),
+    ...sourceFiles(join(ROOT, "services/insights/assistant/generated")).map((f) =>
+      relative(ROOT, f),
+    ),
+    ...STORE_TEXT.flatMap((p) => sourceFiles(join(ROOT, p), /\.(json|md)$/)).map((f) =>
+      relative(ROOT, f),
+    ),
+  ];
+  assert.ok(texts.length > 40, `${texts.length} texts`);
+  // a generated corpus is one long string literal: its "\n" escapes are its lines
+  const found = texts.flatMap((f) =>
+    uaeStoredInText(readFileSync(join(ROOT, f), "utf8").replace(/\\n/g, "\n"), f),
+  );
+  assert.deepEqual(found, []);
+});
+
+test("no live product screen, as the site draws it, pairs the UAE with stored data", async () => {
+  const keys = Object.keys(LIVE_SHOTS);
+  assert.ok(keys.length > 300, `scanned ${keys.length} live shots`);
+  const found = [];
+  for (const key of keys) found.push(...found6(key, await shotWords(key)));
+  assert.deepEqual(found, []);
+});
+
+/** One fixture per form: every one must fail, as a string and planted where people read it. */
+const UAE_STORED_FORMS = {
+  en: [
+    "Academy data is stored in the UAE.",
+    "Hosted in the United Arab Emirates (me-central-1).",
+    "UAE · stored",
+    "Data location: UAE",
+    "Our servers in the UAE",
+    "United Arab Emirates data centre",
+    "Data residency: United Arab Emirates",
+    "Academy region: United Arab Emirates · data stored in Dubai",
+    "Our planned hosting in its UAE region",
+  ],
+  ar: [
+    "تُخزَّن بيانات الأكاديمية في الإمارات.",
+    "البيانات مستضافة في الإمارات العربية المتحدة",
+    "موقع البيانات: الإمارات",
+    "خوادمنا في الإمارات",
+    "منطقة الأكاديمية: الإمارات العربية المتحدة · البيانات مخزّنة في دبي",
+  ],
+  ru: [
+    "Данные академии хранятся в ОАЭ.",
+    "Размещение в Объединённых Арабских Эмиратах",
+    "Местоположение данных: ОАЭ",
+    "Наши серверы в ОАЭ",
+    "Регион академии: Объединённые Арабские Эмираты · данные хранятся в Дубае",
+  ],
+};
+
+for (const [lang, forms] of Object.entries(UAE_STORED_FORMS))
+  test(`${lang}: every pairing of the UAE with stored data fails, planted in a document, a dictionary and a catalogue`, () => {
+    for (const s of forms) {
+      assert.ok(uaeStoredIn(s), s);
+      const planted = structuredClone(pageDoc("data-residency"));
+      planted.sections[0].plantedNote = s;
+      assert.equal(uaeStoredInDocs([["page-data-residency", planted]]).length, 1, s);
+      assert.equal(
+        uaeStoredInDictionary({ strings: { "Records stay safe.": s } }, "planted.json").length,
+        1,
+        s,
+      );
+      assert.equal(
+        uaeStoredInCatalogue({ ...APP_CATALOGUE[lang], "planted.key": s }, `${lang}.json`).length,
+        1,
+        s,
+      );
+      assert.equal(uaeStoredInText(`<p>${s}</p>`, "planted.mdx").length, 1, s);
+    }
+  });
+
+test("the region, Qatar's hosting text and other true UAE words are not claims", () => {
+  for (const s of [
+    "Academy region: United Arab Emirates · data stored in Qatar",
+    "منطقة الأكاديمية: الإمارات العربية المتحدة · البيانات مخزّنة في قطر",
+    "Регион академии: Объединённые Арабские Эмираты · данные хранятся в Катаре",
+    "United Arab Emirates",
+    "Where does your academy operate? United Arab Emirates",
+    "UAE (me-central-1), planned",
+    "A planned AWS region in the UAE (me-central-1). It holds no academy data; any change comes with the notice our DPA sets out",
+    "Sign in with UAE PASS",
+    "VAT in the UAE is 5%",
+    "الهوية الإماراتية الرقمية",
+    "ОАЭ — планируется",
+  ])
+    assert.equal(uaeStoredIn(s), null, s);
 });

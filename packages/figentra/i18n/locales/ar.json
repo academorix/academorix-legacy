@@ -29953,7 +29953,7 @@
   "mobile.ai.ui.status.declined": "رفضت ذلك",
   "mobile.ai.ui.status.undone": "تم التراجع",
   "dataRegion.storedIn": "تُستضاف البيانات في",
-  "dataRegion.chipLabel": "منطقة الأكاديمية: {region}",
+  "dataRegion.chipLabel": "منطقة الأكاديمية: {region} · {stored}",
   "dataRegion.comingSoon": "قريبًا",
   "dataRegion.helpLink": "أين تُستضاف بياناتك",
   "console.signup.academy.region": "أين تعمل أكاديميتك؟",

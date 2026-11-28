@@ -8,6 +8,12 @@
  * `text-left`, `rounded-l-lg`, `border-r`, `float-left`, …) and on physical CSS / inline-style
  * properties (`margin-left`, `paddingRight`, `left:`, `text-align: right`, …).
  *
+ * It also fails, in a hand-written stylesheet, the physical shorthand in disguise: a 4-value `padding`
+ * whose right and left differ (`padding: 3px 10px 3px 8px`) stays put in Arabic, so the wide side lands
+ * on the wrong edge. Write `padding-block` and `padding-inline: <start> <end>` instead. A symmetric
+ * one (`8px 12px 8px 12px`) and the 1-, 2- and 3-value forms are direction-free. A generated file
+ * (one that starts with the `GENERATED` banner) is rewritten by its generator, not by hand.
+ *
  * Escape hatch — when the direction is genuinely physical (a pitch diagram, a chart's time
  * axis, a centring `left-1/2 -translate-x-1/2`), put a comment on the same line or the line
  * above:
@@ -76,6 +82,18 @@ const cssRules = [
   [/text-align\s*:\s*(?:left|right)\b/, "text-align: start / end"],
   [/(?:^|[\s;{])float\s*:\s*(?:left|right)\b/, "float: inline-start / inline-end"],
 ];
+/** The values of a CSS value list, keeping a function call (`var(--x)`, `calc(…)`) whole. */
+const cssValues = (v) => v.match(/(?:[\w.-]*\((?:[^()]|\([^()]*\))*\)|[^\s]+)/g) ?? [];
+const PADDING4 = /(?:^|[\s;{])padding\s*:\s*([^;{}]+?)\s*(?:!important\s*)?(?:;|$)/;
+/** A 4-value `padding` whose right and left differ: physical, so it does not mirror. */
+function asymmetricPadding(line) {
+  const m = PADDING4.exec(line);
+  if (!m) return null;
+  const v = cssValues(m[1].trim());
+  return v.length === 4 && v[1] !== v[3] ? `padding: ${m[1].trim()}` : null;
+}
+const isGenerated = (text) => /^\s*(\/\*|\/\/)\s*GENERATED\b/.test(text);
+
 const styleRules = [
   [/\b(?:margin|padding)(?:Left|Right)\s*:/, "marginInlineStart / paddingInlineEnd …"],
   [/\bborder(?:Left|Right)\w*\s*:/, "borderInlineStart* / borderInlineEnd*"],
@@ -106,8 +124,10 @@ for (const d of dirs) if (existsSync(d)) walk(d);
 const problems = [];
 for (const f of files) {
   if (f.endsWith("check-rtl.mjs")) continue;
-  const lines = readFileSync(f, "utf8").split("\n");
+  const text = readFileSync(f, "utf8");
+  const lines = text.split("\n");
   const isCss = f.endsWith(".css");
+  const handWritten = !isGenerated(text);
   lines.forEach((line, i) => {
     if (line.includes(ALLOW) || (i > 0 && lines[i - 1].includes(ALLOW))) return;
     const hits = [];
@@ -129,6 +149,8 @@ for (const f of files) {
       const m = re.exec(line);
       if (m) hits.push(`${m[0].trim()} → ${fix}`);
     }
+    const pad = isCss && handWritten ? asymmetricPadding(line) : null;
+    if (pad) hits.push(`${pad} → padding-block + padding-inline: <start> <end>`);
     for (const h of hits) problems.push(`${relative(repo, f)}:${i + 1}  ${h}`);
   });
 }

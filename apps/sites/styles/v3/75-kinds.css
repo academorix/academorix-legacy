@@ -38,7 +38,8 @@
   display: flex;
   align-items: center;
   gap: 10px;
-  padding: 8px 12px 8px 4px;
+  padding: 8px;
+  padding-inline: 4px 12px;
   background: var(--st-card);
   border-block-end: 1px solid var(--st-line);
   color: var(--foreground);

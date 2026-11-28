@@ -68,7 +68,8 @@
   display: flex;
   align-items: center;
   gap: 4px;
-  padding: 6px 12px 6px 0;
+  padding-block: 6px;
+  padding-inline: 0 12px;
   background: var(--st-ground-2);
   border-block-end: 1px solid var(--st-line-soft);
 }

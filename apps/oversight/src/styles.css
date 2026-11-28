@@ -1364,7 +1364,8 @@ body {
   height: 54px;
   align-items: center;
   justify-content: space-between;
-  padding: 6px 34px 0 46px;
+  padding-block: 6px 0;
+  padding-inline: 46px 34px;
   color: var(--foreground);
   font-size: 16px;
   font-weight: 600;

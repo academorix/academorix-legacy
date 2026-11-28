@@ -15,11 +15,11 @@ import { SettingsPage } from "./kit";
 import { ReplyToVerificationCard } from "./reply-to-card";
 
 /*
- * Settings → Branding (spec 043, requirement 7): the academy's Tenant Theme Input — logo pair,
- * primary + accent colour, corners, typeface, default mode and the mode lock — with a live
- * preview of the console, the phone app and an email computed from the UNSAVED input, the
- * contrast findings beside the control that caused them, an idempotent save, server refusals
- * mapped back to their control, and "Reset to Academorix defaults" behind a confirmation.
+ * Settings → Branding (spec 043, requirement 7; ACA-2644, boards BrandStudio and BrandPreview): the
+ * academy's Tenant Theme Input as the Branding studio, in three tabs — "Crest and colours" (the form
+ * and the sticky live sample), "Preview" (the preview wall) and "Web address and email" — with an
+ * idempotent save from the save bar, server refusals mapped back to their control, and "Reset to
+ * Academorix look" behind a confirmation.
  *
  * Branding is on every plan (owner, 2026-10-04); the plan capability `academyBranding`
  * (spec 042, `useFlag`) can gate it per plan later — off, the page renders nothing.
@@ -38,7 +38,6 @@ export function BrandingSettingsPage() {
       description={t("theming.branding.description")}
       title={t("theming.branding.title")}
     >
-      <BrandingAreaNav />
       {/* With `sites.builder` on: brand edits in the Website editor wait for its Publish. */}
       <WebsiteEditorNotice page="branding" />
       {view.isPending ? (
@@ -48,26 +47,34 @@ export function BrandingSettingsPage() {
       ) : (
         <BrandingEditor
           key={JSON.stringify(view.data.theme)}
+          addressTab={<AddressTab />}
           canEdit={view.data.canEdit}
           saved={readTenantTheme(view.data.theme) ?? EMPTY_TENANT_THEME}
         />
       )}
-      {/* Plain form cards keep the normal settings reading width; only the editor is wide. */}
-      <div className="max-w-[1024px] space-y-5">
-        {/* R1-28: the academy's own address, read only, with the add-on in Apps. */}
-        <BrandingAddressCard />
-        {/* R1-48: the kit and where it is used, the wallet pass look, white label, address states, own app (Coming). */}
-        <BrandStudioCards />
-        {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
-        <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
-        {/* spec 057 V.7: email sender and reply-to, then the code that confirms the reply-to. */}
-        <FrameworkCards groups={["email"]} page="branding" scope="tenant" />
-        <ReplyToVerificationCard />
-        {/* Row 12.33: the footer line on invoice and receipt PDFs. */}
-        <BrandingDocumentsCard />
-        {/* spec 057 V.18: the push short name and its switch (and the operator's fallback). */}
-        <FrameworkCards groups={["platform", "push"]} page="branding" scope="tenant" />
-      </div>
     </SettingsPage>
+  );
+}
+
+/** "Web address and email": the cards that save themselves, in the normal settings reading width. */
+function AddressTab() {
+  return (
+    <>
+      {/* The Email and Website pages of the one Branding area (backlog E14). */}
+      <BrandingAreaNav />
+      {/* R1-28: the academy's own address, read only, with the add-on in Apps. */}
+      <BrandingAddressCard />
+      {/* spec 057 V.7: email sender and reply-to, then the code that confirms the reply-to. */}
+      <FrameworkCards groups={["email"]} page="branding" scope="tenant" />
+      <ReplyToVerificationCard />
+      {/* Row 12.33: the footer line on invoice and receipt PDFs. */}
+      <BrandingDocumentsCard />
+      {/* spec 057 V.12: the academy home-screen icon and its "members can change it" lock. */}
+      <FrameworkCards groups={["icon"]} page="appearance" scope="tenant" />
+      {/* spec 057 V.18: the push short name and its switch (and the operator's fallback). */}
+      <FrameworkCards groups={["platform", "push"]} page="branding" scope="tenant" />
+      {/* R1-48: the kit and where it is used, the wallet pass look, white label, address states, own app (Coming). */}
+      <BrandStudioCards />
+    </>
   );
 }

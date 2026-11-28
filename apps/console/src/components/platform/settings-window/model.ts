@@ -94,6 +94,17 @@ export const ACADEMY_PAGES: readonly AcademyPage[] = [
   { id: "requirements", items: ["requirements"], links: [] },
 ];
 
+/**
+ * Sections that draw their own tabs (ACA-2644: Branding's "Crest and colours · Preview · Web address
+ * and email", board BrandStudio): the window leaves its row of section tabs out there, so a page never
+ * shows tabs in tabs (ui.md "Tabs or segments"). Its other sections stay reachable from the page.
+ */
+export const ITEMS_WITH_OWN_TABS: ReadonlySet<string> = new Set(["branding"]);
+
+/** Whether the window shows its row of section tabs for this page and section. */
+export const showsSectionTabs = (items: readonly string[], activeItem: string | null): boolean =>
+  items.length > 1 && !(activeItem && ITEMS_WITH_OWN_TABS.has(activeItem));
+
 export const YOU_ADDRESS_PREFIX = "/settings/you";
 
 export const academyPage = (id: string | null | undefined): AcademyPage | undefined =>

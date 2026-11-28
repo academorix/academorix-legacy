@@ -11,6 +11,7 @@ import {
   rowHref,
   rowIdFromHash,
   searchPages,
+  showsSectionTabs,
   visibleAcademyPages,
   youHref,
 } from "./model";
@@ -178,5 +179,24 @@ describe("closing", () => {
     assert.equal(closeTarget("/me/security"), "/");
     assert.equal(closeTarget(null), "/");
     assert.equal(closeTarget("//evil.example"), "/");
+  });
+});
+
+describe("section tabs (ACA-2644)", () => {
+  const branding = ACADEMY_PAGES.find((p) => p.id === "branding")?.items ?? [];
+
+  it("leaves the window's tab row out where the section draws its own tabs", () => {
+    assert.equal(showsSectionTabs(branding, "branding"), false);
+  });
+
+  it("keeps the row on the page's other sections and on every other page", () => {
+    assert.equal(showsSectionTabs(branding, "email-branding"), true);
+    assert.equal(showsSectionTabs(branding, null), true);
+    const general = ACADEMY_PAGES.find((p) => p.id === "general")?.items ?? [];
+    assert.equal(showsSectionTabs(general, "organization"), true);
+  });
+
+  it("never shows a row for a page of one section", () => {
+    assert.equal(showsSectionTabs(["plan"], "plan"), false);
   });
 });

@@ -11,7 +11,7 @@ import { FormSkeleton } from "@/components/dashboard/ui";
 import { useI18n, useLabel } from "@/lib/i18n";
 
 import { SettingsBannerSlot } from "./banner-slot";
-import type { VisiblePage } from "./model";
+import { showsSectionTabs, type VisiblePage } from "./model";
 
 /** Router state for a section that lives in another domain: its page shows "Back to settings". */
 const FROM_SETTINGS = { fromSettings: true } as const;
@@ -87,7 +87,7 @@ export function AcademyBody({
   return (
     <>
       <SettingsBannerSlot page={page?.page.id ?? null} />
-      {tabs.length > 1 ? (
+      {showsSectionTabs(tabs, activeItem) ? (
         <nav
           aria-label={t("settingsWindow.sections", {
             page: t.dynamic(`settingsWindow.page.${page?.page.id}`, page?.page.id ?? ""),

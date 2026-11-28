@@ -165,10 +165,12 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
           if (!open) close();
         }}
       >
-        <Modal.Container size="lg">
+        {/* A large panel, about 1,280 px wide and nearly the full height (ACA-2644, board
+            BrandStudio): every settings page gets the room; a phone keeps the whole screen. */}
+        <Modal.Container className="sm:p-5" size="lg">
           <Modal.Dialog
             aria-label={t("settingsWindow.title")}
-            className="h-[min(48rem,92dvh)] max-w-6xl overflow-hidden p-0 max-sm:h-dvh max-sm:max-w-none max-sm:rounded-none"
+            className="h-[calc(100dvh-2.5rem)] w-[min(80rem,calc(100vw-2.5rem))] max-w-none overflow-hidden p-0 max-sm:h-dvh max-sm:w-full max-sm:rounded-none"
             data-testid="settings-window"
           >
             <PageHelpProvider askAssistant={false}>

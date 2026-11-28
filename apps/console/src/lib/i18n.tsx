@@ -421,3 +421,45 @@ export function LocaleSync() {
 
   return null;
 }
+
+/**
+ * Samples in a language of their own, whatever the console speaks (the Branding preview wall's English /
+ * Arabic, ACA-2644): a nested provider with that language's catalogue (fetched once, like the console's)
+ * that never touches `<html>`, the formatters or React Aria, so only the samples inside change. A sample
+ * reads `useI18n().locale` for its direction. While the catalogue loads, the console's own language shows.
+ */
+export function SampleLocale({
+  locale,
+  children,
+}: {
+  locale: AcademorixLocale;
+  children: ReactNode;
+}) {
+  const current = useI18n().locale;
+  const { digits } = useDigitsPreference();
+  const needed = ACADEMORIX_LOCALES.get(locale).catalog;
+  const [catalogs, setCatalogs] = useState<Catalogs>(() => ({ ...loaded }));
+  useEffect(() => {
+    let live = true;
+    for (const cat of new Set([SOURCE_CATALOG, needed]))
+      void loadCatalog(cat).then((c) => {
+        if (live) setCatalogs((prev) => (prev[cat] === c ? prev : { ...prev, [cat]: c }));
+      });
+    return () => {
+      live = false;
+    };
+  }, [needed]);
+  const ready = Boolean(catalogs[SOURCE_CATALOG]) && Boolean(catalogs[needed]);
+  if (locale === current || !ready) return children;
+  return (
+    <I18nProvider
+      catalogs={catalogs}
+      digits={digits}
+      locale={locale}
+      locales={ACADEMORIX_LOCALES}
+      onMissing={warnMissing}
+    >
+      {children}
+    </I18nProvider>
+  );
+}

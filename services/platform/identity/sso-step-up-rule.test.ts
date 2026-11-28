@@ -1,6 +1,15 @@
 import { describe, expect, it } from "vitest";
 
-import { safeStepUpPath, stepUpConfirms, stepUpReturnUrl } from "./sso-step-up-rule";
+import {
+  applyForceReauth,
+  authnInstantOf,
+  authTimeOf,
+  REAUTH_SKEW_MS,
+  reauthenticatedSince,
+  safeStepUpPath,
+  stepUpConfirms,
+  stepUpReturnUrl,
+} from "./sso-step-up-rule";
 
 /* The single sign-on step-up's rules (AuthRealmStates F; sso-step-up-rule.ts). */
 
@@ -88,5 +97,53 @@ describe("where the browser comes back", () => {
     expect(
       stepUpReturnUrl("oversight.nysa.example", "//evil.example", "failed", "not_the_same_person"),
     ).toBe("https://oversight.nysa.example/#sso_step_up=failed&reason=not_the_same_person");
+  });
+});
+
+describe("a step-up is a real sign-in at the provider, not a bounce on its live session", () => {
+  const STARTED = Date.parse("2026-11-28T10:00:00Z");
+  const NOW = STARTED + 90_000;
+
+  it("asks an OIDC provider to sign the person in again: prompt=login and max_age=0", () => {
+    const url = applyForceReauth(new URL("https://login.nysa.example/authorize?client_id=c"));
+    expect(url.searchParams.get("prompt")).toBe("login");
+    expect(url.searchParams.get("max_age")).toBe("0");
+    expect(url.searchParams.get("client_id")).toBe("c");
+  });
+
+  it("reads the ID token's auth_time in milliseconds, and nothing else as one", () => {
+    expect(authTimeOf({ auth_time: STARTED / 1000 })).toBe(STARTED);
+    expect(authTimeOf({})).toBeNull();
+    expect(authTimeOf({ auth_time: "1764324000" })).toBeNull();
+    expect(authTimeOf({ auth_time: 0 })).toBeNull();
+    expect(authTimeOf({ auth_time: Number.NaN })).toBeNull();
+  });
+
+  it("reads the SAML assertion's AuthnInstant, with or without a namespace prefix", () => {
+    const xml = `<saml:Assertion><saml:AuthnStatement AuthnInstant="2026-11-28T10:01:00Z" SessionIndex="_s"><saml:AuthnContext/></saml:AuthnStatement></saml:Assertion>`;
+    expect(authnInstantOf(xml)).toBe(STARTED + 60_000);
+    expect(
+      authnInstantOf(`<AuthnStatement SessionIndex="x" AuthnInstant="2026-11-28T10:00:30.000Z">`),
+    ).toBe(STARTED + 30_000);
+    expect(authnInstantOf("<saml:Assertion><saml:AuthnStatement/></saml:Assertion>")).toBeNull();
+    expect(authnInstantOf(`<AuthnStatement AuthnInstant="yesterday">`)).toBeNull();
+  });
+
+  it("accepts a sign-in made during this round trip", () => {
+    expect(reauthenticatedSince(STARTED + 30_000, STARTED, NOW)).toBe(true);
+    // A provider clock a little behind ours is still this round trip.
+    expect(reauthenticatedSince(STARTED - REAUTH_SKEW_MS, STARTED, NOW)).toBe(true);
+  });
+
+  it("refuses a stale sign-in: the provider answered from a session it already held", () => {
+    expect(reauthenticatedSince(STARTED - REAUTH_SKEW_MS - 1, STARTED, NOW)).toBe(false);
+    expect(reauthenticatedSince(STARTED - 3_600_000, STARTED, NOW)).toBe(false);
+  });
+
+  it("refuses a missing moment and one from the future beyond the skew", () => {
+    expect(reauthenticatedSince(null, STARTED, NOW)).toBe(false);
+    expect(reauthenticatedSince(undefined, STARTED, NOW)).toBe(false);
+    expect(reauthenticatedSince(Number.NaN, STARTED, NOW)).toBe(false);
+    expect(reauthenticatedSince(NOW + REAUTH_SKEW_MS + 1, STARTED, NOW)).toBe(false);
   });
 });

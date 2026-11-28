@@ -33,6 +33,8 @@ import { isOperatorCached } from "./impersonation";
 import { activeMembershipsOf } from "./membership-store";
 import { recordSecurityEvent } from "./security-events-store";
 import { academySignInPolicy } from "./sign-in-policy";
+import { assertDomainChangeKeepsOwners } from "./org-sso-lockout";
+import { applyForceReauth, authnInstantOf, authTimeOf } from "./sso-step-up-rule";
 export { mintHandoff, takeHandoff } from "./sso-handoff";
 import { authPage } from "./mailer";
 
@@ -92,7 +94,8 @@ const sha = (s: string) => createHash("sha256").update(s).digest("hex");
 /** Which account a provider's subject is: SHA-256 of connection and subject, never the raw value. */
 export const subjectHashOf = (connectionId: string, subject: string) =>
   sha(`${connectionId}:${subject}`);
-const STATE_TTL_MS = 10 * 60_000;
+/** How long a provider round trip may take; a step-up reads when it started from it. */
+export const STATE_TTL_MS = 10 * 60_000;
 
 const DISCOVER_IP = {
   bucket: "sso-discover-ip",
@@ -606,10 +609,25 @@ async function addDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWir
 /** TXT lookups, injectable for tests. */
 export type TxtResolver = (name: string) => Promise<string[]>;
 
+/** The realm's verified domains now (an organization's guests are the addresses on none). */
+async function verifiedDomainsOf(conn: ConnectionRow): Promise<string[]> {
+  return (
+    await db.queryAll<{ domain: string }>`
+      SELECT domain FROM sso_domains WHERE connection_id = ${conn.id} AND status = 'verified'
+      ORDER BY domain`
+  ).map((r) => r.domain);
+}
+
+/**
+ * Verify a domain by its TXT record. In an organization that requires single sign-on, refused
+ * while it would turn an owner or admin into a guest (the first verified domain makes everyone off
+ * it one; org-sso-lockout.ts). `actorUserId` decides whether that refusal names them.
+ */
 export async function verifyDomain(
   realm: SsoRealm,
   raw: string,
   txt: TxtResolver = systemResolverTxt,
+  actorUserId: string | null = null,
 ): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   const domain = (raw ?? "").trim().toLowerCase();
@@ -626,6 +644,9 @@ export async function verifyDomain(
       "identity_sso_domain_txt_missing",
       "the TXT record was not found yet",
     );
+  const before = await verifiedDomainsOf(conn);
+  if (!before.includes(domain))
+    await assertDomainChangeKeepsOwners(realm, before, [...before, domain], actorUserId);
   try {
     await db.exec`
       UPDATE sso_domains SET status = 'verified', verified_at = coalesce(verified_at, now())
@@ -643,10 +664,26 @@ export async function verifyDomain(
   return connectionWire(conn);
 }
 
-async function removeDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWire> {
+/**
+ * Remove a domain. In an organization that requires single sign-on, refused while it would turn an
+ * owner or admin into a guest (org-sso-lockout.ts); `actorUserId` decides whether that names them.
+ */
+async function removeDomain(
+  realm: SsoRealm,
+  raw: string,
+  actorUserId: string | null = null,
+): Promise<SsoConnectionWire> {
   const conn = await connectionOf(realm);
   if (!conn) throw coded.notFound("identity_sso_domain_not_found", "domain not found");
   const domain = (raw ?? "").trim().toLowerCase();
+  const before = await verifiedDomainsOf(conn);
+  if (before.includes(domain))
+    await assertDomainChangeKeepsOwners(
+      realm,
+      before,
+      before.filter((d) => d !== domain),
+      actorUserId,
+    );
   await db.exec`DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}`;
   await recordSecurityEvent({
     action: "sso.domain.removed",
@@ -712,12 +749,12 @@ export const organizationSsoDomain = api(
         () => organizationAdmin(req.id),
         "",
         undefined,
-        (realm) =>
+        (realm, a) =>
           req.action === "add"
             ? addDomain(realm, req.domain)
             : req.action === "verify"
-              ? verifyDomain(realm, req.domain)
-              : removeDomain(realm, req.domain),
+              ? verifyDomain(realm, req.domain, systemResolverTxt, a.userID)
+              : removeDomain(realm, req.domain, a.userID),
       ),
     ),
 );
@@ -946,9 +983,15 @@ function watchingCache(seen: { id: string | null }): CacheProvider {
   };
 }
 
-export function samlFor(conn: ConnectionRow, cache: CacheProvider = samlRequestCache): SAML {
+export function samlFor(
+  conn: ConnectionRow,
+  cache: CacheProvider = samlRequestCache,
+  opts: { forceAuthn?: boolean } = {},
+): SAML {
   const nodeSaml = loadNodeSaml();
   return new nodeSaml.SAML({
+    // A step-up asks the provider to sign the person in again (ForceAuthn, sso-step-up-rule.ts).
+    forceAuthn: opts.forceAuthn === true,
     callbackUrl: acsUrl(),
     entryPoint: conn.idp_sso_url ?? undefined,
     issuer: spEntityId(toPublicId("ssoConnection", conn.id)),
@@ -1048,6 +1091,8 @@ export interface UsedState {
   session_id: string | null;
   return_path: string | null;
   return_host: string | null;
+  /** When the state runs out; it started `STATE_TTL_MS` before (a step-up's round trip start). */
+  expires_at: Date;
   verifier_sealed: string | null;
   verifier_key_id: string | null;
   nonce_hash: string | null;
@@ -1060,18 +1105,24 @@ export async function takeState(state: string): Promise<UsedState | null> {
     UPDATE sso_states SET used_at = now()
     WHERE state_hash = ${sha(state ?? "")} AND used_at IS NULL AND expires_at > now()
     RETURNING connection_id, purpose, return_host, verifier_sealed, verifier_key_id, nonce_hash,
-      started_by, saml_request_id, session_id, return_path`;
+      started_by, saml_request_id, session_id, return_path, expires_at`;
 }
 
-/** Where the browser goes to sign in at the provider. */
+/**
+ * Where the browser goes to sign in at the provider. `forceReauth` (a step-up) asks the provider to
+ * sign the person in again rather than answer from a session it holds: `prompt=login` and
+ * `max_age=0` for OIDC, `ForceAuthn` for SAML (sso-step-up-rule.ts).
+ */
 export async function startUrlFor(
   conn: ConnectionRow,
   state: string,
-  extra: { verifier?: string; nonce?: string } = {},
+  extra: { verifier?: string; nonce?: string; forceReauth?: boolean } = {},
 ): Promise<string> {
   if (conn.protocol === "saml") {
     const seen = { id: null as string | null };
-    const url = await samlFor(conn, watchingCache(seen)).getAuthorizeUrlAsync(state, undefined, {});
+    const url = await samlFor(conn, watchingCache(seen), {
+      forceAuthn: extra.forceReauth === true,
+    }).getAuthorizeUrlAsync(state, undefined, {});
     // The answer must be to THIS request: verifySaml compares its InResponseTo with this id.
     await db.exec`UPDATE sso_states SET saml_request_id = ${seen.id} WHERE state_hash = ${sha(state)}`;
     return url;
@@ -1089,6 +1140,7 @@ export async function startUrlFor(
     createHash("sha256").update(extra.verifier!).digest("base64url"),
   );
   u.searchParams.set("code_challenge_method", "S256");
+  if (extra.forceReauth === true) applyForceReauth(u);
   return u.toString();
 }
 
@@ -1151,6 +1203,11 @@ export interface SsoClaims {
   groups: string[];
   /** The provider says it proved a second factor. */
   mfa: boolean;
+  /**
+   * When the provider signed the person in (ms since the epoch): OIDC `auth_time`, SAML
+   * `AuthnInstant`. A step-up refuses an answer without a fresh one (sso-step-up-rule.ts).
+   */
+  authAt?: number | null;
 }
 
 const asList = (v: unknown): string[] =>
@@ -1180,13 +1237,15 @@ export function authnContextsOf(assertionXml: string): string[] {
 
 export function claimsFromSaml(p: Profile, map: AttributeMap): SsoClaims {
   const attrs = (p.attributes ?? p) as Record<string, unknown>;
-  const contexts = authnContextsOf(p.getAssertionXml?.() ?? "");
+  const assertionXml = p.getAssertionXml?.() ?? "";
+  const contexts = authnContextsOf(assertionXml);
   return {
     subject: p.nameID,
     email: first(attrs[map.email]) ?? p.email ?? p.mail ?? (/@/.test(p.nameID) ? p.nameID : null),
     name: first(attrs[map.name]),
     groups: asList(attrs[map.groups]),
     mfa: contexts.some((c) => SAML_MFA_CONTEXTS.includes(c)),
+    authAt: authnInstantOf(assertionXml),
   };
 }
 
@@ -1198,6 +1257,7 @@ export function claimsFromOidc(c: Record<string, unknown>, map: AttributeMap): S
     name: first(c[map.name]),
     groups: asList(c[map.groups]),
     mfa: amr.some((x) => ["mfa", "otp", "hwk", "swk", "sms"].includes(x)),
+    authAt: authTimeOf(c),
   };
 }
 

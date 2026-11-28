@@ -9,7 +9,14 @@ import { idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
-import { fixConn, newState, takeState, type ConnectionRow } from "./sso";
+import {
+  fixConn,
+  newState,
+  setProviderFetchForTests,
+  startUrlFor,
+  takeState,
+  type ConnectionRow,
+} from "./sso";
 import { finishSsoStepUp } from "./sso-step-up";
 
 /*
@@ -69,12 +76,18 @@ describe("single sign-on step-up before a named record", () => {
     return state;
   }
 
-  const claimsOf = (who: { email: string }, subject: string) => ({
+  /** The provider's answer; it signed the person in just now unless told otherwise. */
+  const claimsOf = (
+    who: { email: string },
+    subject: string,
+    authAt: number | null = Date.now(),
+  ) => ({
     subject,
     email: who.email,
     name: null,
     groups: [],
     mfa: true,
+    authAt,
   });
 
   const authOf = (token: string) => resolveAuth({ authorization: `Bearer ${token}` });
@@ -152,6 +165,78 @@ describe("single sign-on step-up before a named record", () => {
       SELECT details FROM security_events
       WHERE actor_id = ${mariam.userId} AND action = 'step_up.failed' ORDER BY at`;
     expect(failed.at(-1)?.details).toMatchObject({ factor: "sso", reason: "not_the_same_person" });
+  });
+
+  it("refuses an answer from a provider session older than the step-up: nothing is stamped", async () => {
+    await db.exec`UPDATE "session" SET "ssoStepUpAt" = NULL WHERE id = ${khalid.sessionId}`;
+    // auth_time / AuthnInstant an hour back: the provider bounced on a session it already held.
+    const back = await finishSsoStepUp(
+      conn,
+      await stateFor(khalid),
+      claimsOf(khalid, "sub-khalid", Date.now() - 3_600_000),
+    );
+    expect(back).toBe(
+      "https://elite.example/sso-confirmed#sso_step_up=failed&reason=not_reauthenticated",
+    );
+    const row = await db.queryRow<{ at: Date | null }>`
+      SELECT "ssoStepUpAt" AS at FROM "session" WHERE id = ${khalid.sessionId}`;
+    expect(row?.at ?? null).toBeNull();
+    const failed = await db.queryAll<{ details: Record<string, unknown> }>`
+      SELECT details FROM security_events
+      WHERE actor_id = ${khalid.userId} AND action = 'step_up.failed' ORDER BY at`;
+    expect(failed.at(-1)?.details).toMatchObject({ factor: "sso", reason: "not_reauthenticated" });
+  });
+
+  it("refuses an answer that carries no moment of sign-in at all", async () => {
+    const back = await finishSsoStepUp(
+      conn,
+      await stateFor(khalid),
+      claimsOf(khalid, "sub-khalid", null),
+    );
+    expect(back).toContain("reason=not_reauthenticated");
+    expect(hasFreshSsoStepUp(await authOf(khalid.token))).toBe(false);
+  });
+
+  it("asks the provider to sign the person in again: prompt=login and max_age=0", async () => {
+    const issuer = "https://login.elite.example";
+    setProviderFetchForTests(async () =>
+      Response.json({
+        issuer,
+        authorization_endpoint: `${issuer}/authorize`,
+        token_endpoint: `${issuer}/token`,
+        jwks_uri: `${issuer}/jwks`,
+      }),
+    );
+    try {
+      const oidc: ConnectionRow = { ...conn, issuer, client_id: "client-elite" };
+      const raw = await newState({
+        connectionId: conn.id,
+        purpose: "step_up",
+        returnHost: "elite.example",
+        startedBy: khalid.userId,
+        sessionId: khalid.sessionId,
+        returnPath: "/",
+        verifier: "v".repeat(43),
+        nonce: "n".repeat(22),
+      });
+      const url = new URL(
+        await startUrlFor(oidc, raw, {
+          verifier: "v".repeat(43),
+          nonce: "n".repeat(22),
+          forceReauth: true,
+        }),
+      );
+      expect(url.searchParams.get("prompt")).toBe("login");
+      expect(url.searchParams.get("max_age")).toBe("0");
+      // A plain sign-in is not forced.
+      const plain = new URL(
+        await startUrlFor(oidc, raw, { verifier: "v".repeat(43), nonce: "n".repeat(22) }),
+      );
+      expect(plain.searchParams.get("prompt")).toBeNull();
+      expect(plain.searchParams.get("max_age")).toBeNull();
+    } finally {
+      setProviderFetchForTests(fetch);
+    }
   });
 
   it("refuses a stale stamp", async () => {

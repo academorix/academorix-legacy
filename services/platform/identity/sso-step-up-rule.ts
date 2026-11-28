@@ -49,3 +49,54 @@ export function stepUpReturnUrl(
   if (reason) fragment.set("reason", reason);
   return `https://${host}${safeStepUpPath(path)}#${fragment.toString()}`;
 }
+
+/*
+ * A real re-authentication (auth realm r2, verifier item 2). A step-up that the provider answers
+ * from a session it already holds proves nothing new, so the round trip asks the provider to sign
+ * the person in again and the answer has to show it did:
+ *
+ *   OIDC   the authorization request carries `prompt=login` and `max_age=0`; the ID token must then
+ *          carry `auth_time` (OpenID Connect Core 3.1.2.1 makes it required when `max_age` is sent).
+ *   SAML   the AuthnRequest carries `ForceAuthn="true"`; the signed assertion's AuthnStatement
+ *          carries `AuthnInstant`.
+ *
+ * Either way the moment of sign-in must fall inside this very round trip: not before the step-up
+ * started (minus clock skew) and not in the future (plus clock skew). A stale or missing moment is
+ * refused and nothing is stamped (`not_reauthenticated`).
+ */
+
+/** Clock skew allowed either way between us and the provider, as for the answer itself. */
+export const REAUTH_SKEW_MS = 120_000;
+
+/** Ask an OIDC provider for a fresh sign-in on this authorization request. */
+export function applyForceReauth(url: URL): URL {
+  url.searchParams.set("prompt", "login");
+  url.searchParams.set("max_age", "0");
+  return url;
+}
+
+/** The ID token's `auth_time` (seconds since the epoch) in milliseconds, or null. */
+export function authTimeOf(claims: Record<string, unknown>): number | null {
+  const v = claims["auth_time"];
+  return typeof v === "number" && Number.isFinite(v) && v > 0 ? Math.round(v * 1000) : null;
+}
+
+const AUTHN_INSTANT =
+  /<(?:[\w-]+:)?AuthnStatement\b[^>]*?\bAuthnInstant\s*=\s*"([0-9T:.\-+Z]{10,40})"/;
+
+/** The signed assertion's AuthnStatement `AuthnInstant` in milliseconds, or null. */
+export function authnInstantOf(assertionXml: string): number | null {
+  const m = AUTHN_INSTANT.exec(assertionXml);
+  const at = m?.[1] ? Date.parse(m[1]) : Number.NaN;
+  return Number.isFinite(at) ? at : null;
+}
+
+/** Whether the provider signed the person in during this round trip (pure; see above). */
+export function reauthenticatedSince(
+  authAt: number | null | undefined,
+  startedAt: number,
+  now: number,
+): boolean {
+  if (typeof authAt !== "number" || !Number.isFinite(authAt)) return false;
+  return authAt >= startedAt - REAUTH_SKEW_MS && authAt <= now + REAUTH_SKEW_MS;
+}

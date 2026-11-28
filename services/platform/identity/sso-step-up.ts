@@ -17,19 +17,32 @@ import {
   fixConn,
   newState,
   startUrlFor,
+  STATE_TTL_MS,
   subjectHashOf,
   type ConnectionRow,
   type SsoClaims,
   type UsedState,
 } from "./sso";
-import { safeStepUpPath, stepUpConfirms, stepUpReturnUrl } from "./sso-step-up-rule";
+import {
+  reauthenticatedSince,
+  safeStepUpPath,
+  stepUpConfirms,
+  stepUpReturnUrl,
+} from "./sso-step-up-rule";
 
 /*
  * Single sign-on step-up before a record that names a person (AuthRealmStates F, CTO 28 Nov 2026).
  * In an authority's realm (and an organization's) a recent sign-in is not enough: the person
  * confirms again through the realm's own identity provider, and the session that asked is stamped
- * with `ssoStepUpAt`. lib/step-up.ts `requireFreshSsoStepUp` then opens named records for ten
- * minutes (board F: "and again after 10 minutes").
+ * with `ssoStepUpAt`. lib/step-up.ts `requireFreshSsoStepUp` then opens named records for the
+ * realm's own confirmation window, its sign-in policy's `stepUp.minutes` (5, 10 or 30; board F's
+ * "and again after 10 minutes" is the default), the same number the apps show.
+ *
+ * A real re-authentication (auth realm r2): the round trip asks the provider to sign the person in
+ * again (OIDC `prompt=login` + `max_age=0`, SAML `ForceAuthn`), and the answer's moment of sign-in
+ * (`auth_time` / `AuthnInstant`) must fall inside this round trip. An answer from a session the
+ * provider already held, or one with no moment at all, is refused and nothing is stamped
+ * (`not_reauthenticated`).
  *
  *   POST /identity/me/step-up/sso   { returnHost, returnPath }  →  { startUrl, provider }
  *     the provider round trip for the caller's realm (its configured connection), back to a path
@@ -125,7 +138,7 @@ export const beginSsoStepUp = api(
         ...(nonce ? { nonce } : {}),
       });
       return {
-        startUrl: await startUrlFor(conn, state, { verifier, nonce }),
+        startUrl: await startUrlFor(conn, state, { verifier, nonce, forceReauth: true }),
         provider: conn.label,
       };
     }),
@@ -156,6 +169,7 @@ export async function finishSsoStepUp(
   conn: ConnectionRow,
   state: UsedState,
   claims: SsoClaims,
+  now = Date.now(),
 ): Promise<string> {
   const email = claims.email ? normalizeEmail(claims.email) : null;
   const domain = emailDomainOf(email);
@@ -177,11 +191,20 @@ export async function finishSsoStepUp(
     emailUserId: byEmail ? toPublicId("user", byEmail.id) : null,
     emailOnDomain: onDomain !== null,
   });
+  // The provider signed the person in during this round trip, not before it started.
+  const startedAt = new Date(state.expires_at).getTime() - STATE_TTL_MS;
+  const fresh = reauthenticatedSince(claims.authAt, startedAt, now);
   const stamped =
-    confirms && state.started_by && state.session_id
+    confirms && fresh && state.started_by && state.session_id
       ? await stampSession(state.session_id, state.started_by, conn)
       : false;
-  const reason = !confirms ? "not_the_same_person" : stamped ? null : "session_ended";
+  const reason = !confirms
+    ? "not_the_same_person"
+    : !fresh
+      ? "not_reauthenticated"
+      : stamped
+        ? null
+        : "session_ended";
   await recordSecurityEvent({
     action: stamped ? "step_up.succeeded" : "step_up.failed",
     actorId: state.started_by,

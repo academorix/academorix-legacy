@@ -337,6 +337,24 @@ Needed outside this root: the GCS adapter (G-1) mints V4 signed URLs as Encore's
 needs `iam.serviceAccounts.signBlob` on itself when it has no key (owner step below, **unverified** whether
 Encore already has it); the engine branch reads `VIDEO_SOURCE=signed-url` and deletes `/scratch` at the end.
 
+### The EU image repository holds code only (CTO ruling 27 Nov 2026)
+
+The Artifact Registry repository `academorix-vision-gpu` in `europe-west4` holds the GPU worker image and
+nothing else: **code only, no footage, no model weights, no personal data**. Weights are downloaded at job
+start from the Doha models bucket (SHA-256 checked); footage only ever reaches the job as the one signed URL
+above, into RAM. The guard is on the engine branch (`feat/vision-engine-phase2-2026-11-27`):
+`workers/video-analysis/.dockerignore` keeps footage (`*.mp4`, `*.mov`, `*.mkv`, clips, samples), weights
+(`*.pt`, `*.pth`, `*.onnx`, `models/`, `weights/`), data and every `.env*` file out of each worker image's
+build context, and `workers/video-analysis/tests/test_build_context.py` fails if any of them could reach
+`docker build` or a Dockerfile copies more than code. The image is built from
+`workers/video-analysis/Dockerfile.gpu`.
+
+Engine notes for this section: the GPU worker reads `VIDEO_SOURCE=signed-url` and `VIDEO_SCRATCH_DIR=/scratch`
+(baked into `Dockerfile.gpu` too); the signed GET URL it gets at `start` lives 15 minutes; it uploads
+`result.json` (and a clip job's named MP4s) through the API's signed PUT URLs to the job's outputs in Doha,
+so the GPU account's own `objectCreator` grant on `derived/` is not used by the engine today; and every
+entry under `/scratch` is deleted in a `finally`, on success, failure and SIGTERM.
+
 ### The job (Google's docs, read 27 Nov 2026)
 
 | Setting | Value | Source |

@@ -841,13 +841,19 @@ export const PLATFORM_ERROR_CODES = [
   // added for the AI phase 4 branch (video, skills, stories, guides, connectors, credits)
   "ai_bedrock_model_refused",
   "ai_bedrock_region_refused",
+  // images in an engine call (ACA-2616 r2, image-input.ts)
+  "ai_image_invalid",
+  "ai_image_consent_missing",
+  "ai_image_text_only_model",
   // the Ops provider switch (ACA-1386)
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",
   "ai_provider_switch_stale",
-  // the Bedrock route gate (ACA-2523): Ireland + legal v2.2, and the switch as the one door
+  // the AI route gate (ACA-2523, ACA-2616 r3): where each provider may run follows the legal
+  // version in force, and the switch as the one door
   "ai_bedrock_route_region_refused",
-  "ai_bedrock_route_legal_first",
+  "ai_claude_route_refused",
+  "ai_route_legal_version_unknown",
   "ai_provider_switch_only",
   "ai_cap_must_be_whole_number_from_0",
   "ai_cost_must_be_whole_micro_dollars",

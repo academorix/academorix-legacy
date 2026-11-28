@@ -2,9 +2,20 @@ import { ToneChip } from "@/components/tone-chip";
 import { OpsDialogFrame } from "@/components/ops-dialog";
 import { OpsGrid } from "@/components/ops-grid";
 import {
+  BEDROCK_REGION,
   FLAG_CATALOGUE,
+  MODEL_TIER_ALLOW,
+  MODEL_TIER_FALLBACK,
+  MODEL_TIER_FLAG,
+  MODEL_TIERS,
+  VISION_TEXT_FALLBACK,
+  bedrockModelEolWarning,
+  bedrockModelLabel,
+  bedrockOfferedIn,
   flagValueProblem,
+  tierModelFrom,
   type FlagDefinition,
+  type ModelTier,
   type OperatorFlag,
 } from "@academorix/api";
 import { useReasonRule } from "@/components/reason-rule";
@@ -168,6 +179,7 @@ export function FlagsScreen() {
         </>
       )}
       {q.data ? <CapabilitySwitches flags={q.data.flags} /> : null}
+      {q.data ? <ModelTiers canEdit={canEdit} flags={q.data.flags} /> : null}
       <Section title={t("ops.limits.title")}>
         <SummaryTable
           caption={t("ops.limits.title")}
@@ -519,6 +531,132 @@ function CapabilitySwitches({ flags }: { flags: readonly OperatorFlag[] }) {
         title={t(turningOff ? "ops.ai.switches.offTitle" : "ops.ai.switches.onTitle", {
           name: target ?? "",
         })}
+        onClose={() => {
+          set.reset();
+          setTarget(null);
+        }}
+        onConfirm={confirm}
+      />
+    </Section>
+  );
+}
+
+const TIER_LABEL = {
+  deep: "ops.ai.tiers.deep",
+  main: "ops.ai.tiers.main",
+  fast: "ops.ai.tiers.fast",
+  vision: "ops.ai.tiers.vision",
+} as const satisfies Record<ModelTier, string>;
+
+/** A text flag's value as it applies: the override, else this environment's default. */
+const textOf = (flag: OperatorFlag | undefined): string =>
+  typeof flag?.override === "string" && flag.override.trim() !== ""
+    ? flag.override.trim()
+    : typeof flag?.default === "string"
+      ? flag.default
+      : "";
+
+/**
+ * The model tiers (ACA-2616): one selector per tier (`ai.model.deep` / `.main` / `.fast`, and
+ * `ai.model.vision` for any request with an image, Idris r2) listing
+ * only the models on that tier's allow-list (`MODEL_TIER_ALLOW`, shared with the server). A model
+ * with no offer, so no price, in the Region in effect stays in the list, greyed, with the reason
+ * (ui.md: "Not available yet"). Choosing one opens the reason dialog; the write goes through the
+ * same flag door as every flag (`platform_config`, a fresh second factor, a reason, config's
+ * history and the operator trail), and the server checks the allow-list and the Region again.
+ * A model in effect within 60 days of its end of life (bedrock-offers.ts `eol`, GLM-4.7 Flash:
+ * 2027-03-30) carries a warning beside its tier, date-driven from the catalogue (ACA-2616 r3).
+ */
+function ModelTiers({ flags, canEdit }: { flags: readonly OperatorFlag[]; canEdit: boolean }) {
+  const { t } = useI18n();
+  const [now] = useState(() => new Date());
+  const set = useSetGlobalFlag();
+  const [target, setTarget] = useState<{ tier: ModelTier; model: string } | null>(null);
+  const regionText = textOf(flags.find((f) => f.key === "ai.bedrock.region"));
+  const region = regionText || BEDROCK_REGION;
+  const inEffect = (tier: ModelTier): string => {
+    const value = textOf(flags.find((f) => f.key === MODEL_TIER_FLAG[tier]));
+    return tierModelFrom(tier, value) ?? value;
+  };
+  const optionsOf = (tier: ModelTier) =>
+    MODEL_TIER_ALLOW[tier].map((id) => {
+      const offered = bedrockOfferedIn(id, region);
+      return {
+        id,
+        label: bedrockModelLabel(id),
+        textValue: id,
+        disabled: !offered,
+        ...(offered ? {} : { note: t("ops.ai.tiers.notOffered", { region }) }),
+      };
+    });
+  const confirm = (reason: string) => {
+    if (!target) return;
+    set.mutate(
+      { key: MODEL_TIER_FLAG[target.tier], value: target.model, reason },
+      { onSuccess: () => setTarget(null) },
+    );
+  };
+  return (
+    <Section title={t("ops.ai.tiers.title")} actions={<AiMark height={18} width={18} />}>
+      <p className="type-small text-muted">{t("ops.ai.tiers.note")}</p>
+      <p className="type-caption text-muted" dir="auto">
+        {t("ops.ai.tiers.region", { region })}
+      </p>
+      <ul className="space-y-4">
+        {MODEL_TIERS.map((tier) => {
+          const model = inEffect(tier);
+          // The vision tier's fallback is GLM-5 answering WITHOUT the image (bedrock-offers.ts).
+          const to = tier === "vision" ? VISION_TEXT_FALLBACK : MODEL_TIER_FALLBACK[tier][model];
+          const fallback = to !== undefined && bedrockOfferedIn(to, region) ? to : null;
+          const fallbackKey =
+            tier === "vision" ? "ops.ai.tiers.visionFallback" : "ops.ai.tiers.fallback";
+          const eol = bedrockModelEolWarning(model, now);
+          return (
+            <li key={tier} className="space-y-1">
+              <Picker
+                description={
+                  fallback
+                    ? t(fallbackKey, { model: bedrockModelLabel(fallback) })
+                    : t("ops.ai.tiers.noFallback")
+                }
+                isDisabled={!canEdit}
+                label={t(TIER_LABEL[tier])}
+                options={optionsOf(tier)}
+                value={model}
+                onChange={(id) => {
+                  if (id && id !== model) setTarget({ tier, model: id });
+                }}
+              />
+              <code className="type-caption text-muted" dir="ltr">
+                {MODEL_TIER_FLAG[tier]} = {model}
+              </code>
+              {eol ? (
+                <div className="flex flex-wrap items-center gap-2" role="status">
+                  <ToneChip label={t("ops.ai.tiers.eol", { date: eol.eol })} tone="warning" />
+                  <span className="type-caption text-muted">
+                    {t("ops.ai.tiers.eolNote", { model: bedrockModelLabel(model) })}
+                  </span>
+                </div>
+              ) : null}
+            </li>
+          );
+        })}
+      </ul>
+      <ReasonDialog
+        body={
+          target
+            ? t("ops.ai.tiers.confirmBody", {
+                tier: t(TIER_LABEL[target.tier]),
+                from: bedrockModelLabel(inEffect(target.tier)),
+                to: bedrockModelLabel(target.model),
+              })
+            : undefined
+        }
+        confirmLabel={t("ops.ai.tiers.save")}
+        error={set.error}
+        isOpen={target !== null}
+        isPending={set.isPending}
+        title={t("ops.ai.tiers.confirmTitle")}
         onClose={() => {
           set.reset();
           setTarget(null);

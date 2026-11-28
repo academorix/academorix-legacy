@@ -29,7 +29,12 @@ export namespace crm {
         } | null
         sportKey?: string | null
         branchScopeId?: string | null
+        /**
+         * ACA-2584 (CTO ruling, FIG-88): marketing consent is never given by staff. `true` answers
+         * `people_lead_marketing_consent_family_only`; the family gives it on the website or in the app.
+         */
         marketingConsent: boolean
+
         followUpOn?: string | null
         note?: string | null
     }
@@ -231,7 +236,8 @@ export namespace crm {
                 phone: string | null
             }
             /**
-             * Recorded on the lead's behalf (in person / phone); every change is logged.
+             * Only `false` (ACA-2584): staff record a stop request the person made in person or by phone;
+             * an opt-in from staff answers `people_lead_marketing_consent_family_only`. Logged on the lead.
              */
             marketingConsent?: boolean
         }

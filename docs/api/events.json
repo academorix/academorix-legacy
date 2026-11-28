@@ -3,8 +3,8 @@
  "version": 1,
  "totals": {
   "topics": 127,
-  "subscriptions": 282,
-  "cronJobs": 117,
+  "subscriptions": 283,
+  "cronJobs": 118,
   "services": 47
  },
  "topics": [
@@ -806,6 +806,11 @@
      "name": "marketing-site-image-consent",
      "service": "marketing",
      "source": "services/comms/marketing/site-images.ts"
+    },
+    {
+     "name": "people-consent-mirror",
+     "service": "people",
+     "source": "services/academy/people/consent-mirror-sub.ts"
     },
     {
      "name": "video-analysis-consent",
@@ -3702,6 +3707,13 @@
    "schedule": null,
    "every": "10m",
    "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "people-consent-legacy-export",
+   "service": "people",
+   "schedule": null,
+   "every": "5m",
+   "source": "services/academy/people/consent-legacy-export.ts"
   },
   {
    "name": "people-enrollment-sweep",

@@ -6,6 +6,8 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
+import type { people } from "./people";
+
 export namespace trials {
     export interface ConvertTrialCandidateRequest {
         idempotencyKey: string
@@ -48,6 +50,18 @@ export namespace trials {
         source?: string | null
     }
 
+    /**
+     * One trialist on the caller's own trial request, with the trial video consent as it stands.
+     */
+    export interface MyTrialVideoConsentWire {
+        candidateId: string
+        childFirstName: string
+        /**
+         * null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm.
+         */
+        consent: people.TrialVideoConsentWire | null
+    }
+
     export interface RecordTrialAttendanceRequest {
         idempotencyKey: string
         attended: boolean
@@ -57,13 +71,39 @@ export namespace trials {
         idempotencyKey: string
         granted: boolean
         /**
-         * guardian | trialist
+         * A refusal: who refused (guardian | trialist). Ignored for a yes: ACA-2584 (CTO ruling,
+         * FIG-88) staff never record the family's consent as theirs; a yes is only a paper form on file.
          */
         givenBy: string
 
         /**
-         * The consent text version the staff showed (`docs/policies/ai-consent-texts.md` B10). A grant
-         * needs the current one; a refusal or withdrawal never does.
+         * Ignored since ACA-2584: a paper form carries the academy's own form version instead.
+         */
+        textVersion?: string
+
+        /**
+         * A yes: the guardian's (or the adult trialist's) signed paper form — the scan (the caller's own
+         * clean `consent_paper_form` upload) and the academy's consent form version signed.
+         */
+        paperForm?: {
+            fileId: string
+            formTemplateId: string
+            formVersion: number
+        } | null
+
+        /**
+         * The staff attestation was ticked, against PAPER_FORM_ATTESTATION_VERSION.
+         */
+        attest?: boolean
+
+        attestationVersion?: string
+    }
+
+    export interface SetMyTrialVideoConsentRequest {
+        idempotencyKey: string
+        granted: boolean
+        /**
+         * The consent text version on screen (TRIAL_VIDEO_CONSENT_TEXT_VERSION); a yes needs it.
          */
         textVersion?: string
     }

@@ -475,7 +475,7 @@ export const STRINGS: Record<string, string> = {
   "Open the hall": "Открыть зал",
   "Set out the cones": "Расставить конусы",
   "Lock up": "Закрыть помещение",
-  "On duty: Mariam Saleh": "Дежурный: Mariam Saleh",
+  "On duty: Mariam Saleh": "Дежурный: Мариам Салех",
   "How {name} works": "Как работает {name}",
 };
 

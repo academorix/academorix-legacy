@@ -6,7 +6,8 @@
  *    Persian, Urdu, Russian, Simplified Chinese, Hindi, Bengali and Malayalam take the name in that
  *    script from the demo catalogue (`lib/marketing/demo-names.ts`); German, French, Spanish,
  *    Brazilian Portuguese, Turkish and Filipino keep the original. The Arabic page is Arabic
- *    throughout: no cast name stays in Latin letters.
+ *    throughout: no cast name stays in Latin letters, and no name inside a sentence either (staff,
+ *    guardians and the athletes of the pictures, `DEMO_NAME_WORDS`), in any of the eight.
  * 2. Floating tier (ruling 7): `--overlay-shadow` stays only on a piece that floats above its frame.
  *    The Assistant's draft in Coach Studio stands flat in its column (a surface with one edge); the
  *    About page's sample screen is lifted alone above its stage and keeps it.
@@ -30,7 +31,7 @@ import "../../../tools/scripts/ts-resolve.mjs";
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(resolve(web, p), "utf8");
 
-const { DEMO_NAMES, NAME_SCRIPT, ORIGINAL_NAME_LOCALES } =
+const { DEMO_NAMES, DEMO_NAME_WORDS, NAME_SCRIPT, ORIGINAL_NAME_LOCALES } =
   await import("../lib/marketing/demo-names.ts");
 const { CAST } = await import("../lib/marketing/content/docs/land/home.ts");
 const { LOCALES } = await import("../lib/i18n/locale.ts");
@@ -52,6 +53,16 @@ const DICTS = Object.fromEntries(
 
 const CAST_NAMES = Object.values(CAST).map((c) => c.name);
 const LATIN = /\p{Script=Latin}/u;
+
+/** A demo name (cast or sentence) written in Latin letters; a place named after one is a place. */
+const NAME_WORDS = [...CAST_NAMES, ...Object.keys(DEMO_NAME_WORDS)].sort(
+  (a, b) => b.length - a.length,
+);
+const LATIN_NAME = new RegExp(
+  `(?<!\\p{L})(?:${NAME_WORDS.join("|")})(?!\\p{Ll})(?! (?:Lagoon|Island))`,
+  "u",
+);
+const latinName = (text) => LATIN_NAME.test(text);
 
 describe("1 · Names in the page's own script, in all 15 languages", () => {
   it("splits the 15 languages into the eight that write their script and the seven that keep the name", () => {
@@ -107,6 +118,52 @@ describe("1 · Names in the page's own script, in all 15 languages", () => {
     const cards = translate(CAST, { strings, marks: {} }).value;
     assert.notEqual(strings.Layla, DEMO_NAMES.Layla.hi);
     assert.doesNotMatch(cards.layla.name, /^[\p{Script=Devanagari}\p{M}\s]+$/u);
+  });
+
+  it("holds every other name word of the demo sentences, each in its language's script", () => {
+    for (const name of Object.keys(DEMO_NAME_WORDS))
+      assert.equal(DEMO_NAMES[name], undefined, `${name} is a cast name already`);
+    for (const [name, by] of Object.entries(DEMO_NAME_WORDS))
+      for (const [locale, script] of Object.entries(NAME_SCRIPT)) {
+        const written = by[locale];
+        assert.match(written, new RegExp(`\\p{Script=${script}}`, "u"), `${locale} ${name}`);
+        assert.doesNotMatch(written, LATIN, `${locale} ${name}: no Latin letter`);
+      }
+  });
+
+  for (const locale of Object.keys(NAME_SCRIPT)) {
+    it(`${locale}: no sentence keeps a demo name in Latin letters`, () => {
+      const kept = Object.entries(DICTS[locale])
+        .filter(([, v]) => latinName(v))
+        .map(([k, v]) => `${k} => ${v}`);
+      assert.deepEqual(kept, [], `${locale}: names in the page's script throughout`);
+    });
+  }
+
+  it("writes the names of a sentence in the page's script (Arabic and Russian samples, one name in all eight)", () => {
+    assert.equal(DICTS.ar["On duty: Mariam Saleh"], "المناوب: مريم صالح");
+    assert.equal(
+      DICTS.ar["Zayd's kit, ready before his first session"],
+      "زي زيد جاهز قبل جلسته الأولى",
+    );
+    assert.equal(
+      DICTS.ru["Zayd's kit, ready before his first session"],
+      "Форма для Зайда готова до его первого занятия",
+    );
+    for (const locale of Object.keys(NAME_SCRIPT))
+      assert.ok(
+        DICTS[locale]["Fatima Al Zaabi"].startsWith(DEMO_NAME_WORDS.Fatima[locale]),
+        `${locale}: ${DICTS[locale]["Fatima Al Zaabi"]}`,
+      );
+  });
+
+  it("finds a name left in Latin letters inside a sentence (must-fail fixture)", () => {
+    assert.ok(latinName("المناوب: Mariam Saleh"));
+    assert.ok(latinName("فهرست حضور ساعت 17:02 ثبت شد: Omar Haddad"));
+    assert.ok(latinName("Dr Leila Farouk-ന്റെ"));
+    assert.ok(!latinName("Khalid Lagoon Club"), "a place named after a person is a place");
+    assert.ok(!latinName("Reem Island Studio"), "a place named after a person is a place");
+    assert.ok(!latinName("المناوب: مريم صالح"));
   });
 });
 

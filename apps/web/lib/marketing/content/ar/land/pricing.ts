@@ -473,7 +473,7 @@ export const STRINGS: Record<string, string> = {
   "Open the hall": "افتح الصالة",
   "Set out the cones": "رتّب المخاريط",
   "Lock up": "أغلق المكان",
-  "On duty: Mariam Saleh": "المناوب: Mariam Saleh",
+  "On duty: Mariam Saleh": "المناوب: مريم صالح",
 };
 
 /** English title → the translated word painted on the lime slab (a substring of the translated title). */

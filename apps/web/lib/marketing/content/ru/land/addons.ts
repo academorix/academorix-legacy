@@ -845,7 +845,7 @@ export const STRINGS: Record<string, string> = {
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска «Зарплаты и WPS». До этого мы ничего не списываем.",
   "people. Bank details are never recorded.": "человек. Банковские данные не записываются.",
   "Four November payslips fanned out like cards: Omar Haddad AED 13,960.00, Dr Leila Farouk AED 11,833.33, Noor Kareem AED 5,000.00 and Sara Nasser AED 4,740.00, each with a masked bank line such as AE33 •••• 8812, and a WPS file ready stamp for 14 people":
-    "Четыре ноябрьских расчётных листка веером, как карточки: Omar Haddad AED 13,960.00, Dr Leila Farouk AED 11,833.33, Noor Kareem AED 5,000.00 и Sara Nasser AED 4,740.00, у каждого скрытая банковская строка вроде AE33 •••• 8812, и печать «Файл WPS готов» на 14 человек",
+    "Четыре ноябрьских расчётных листка веером, как карточки: Омар Хаддад AED 13,960.00, доктор Лейла Фарук AED 11,833.33, Нур Карим AED 5,000.00 и Сара Нассер AED 4,740.00, у каждого скрытая банковская строка вроде AE33 •••• 8812, и печать «Файл WPS готов» на 14 человек",
   "Head coach · Downtown Sports Park": "Главный тренер · Downtown Sports Park",
   "AED 13,960.00": "AED 13,960.00",
   "Payslip, November 2026": "Расчётный листок, ноябрь 2026",
@@ -858,14 +858,14 @@ export const STRINGS: Record<string, string> = {
   "Net pay": "К выплате",
   "AE33 •••• 8812": "AE33 •••• 8812",
   "MOL •••• 0050": "MOL •••• 0050",
-  "Dr Leila Farouk": "Dr Leila Farouk",
+  "Dr Leila Farouk": "Доктор Лейла Фарук",
   "Medical staff · Downtown Sports Park": "Медицинский персонал · Downtown Sports Park",
   "AED 11,833.33": "AED 11,833.33",
   "AED 12,500.00": "AED 12,500.00",
   "AED 666.67": "AED 666.67",
   "AE19 •••• 6604": "AE19 •••• 6604",
   "MOL •••• 3321": "MOL •••• 3321",
-  "Noor Kareem": "Noor Kareem",
+  "Noor Kareem": "Нур Карим",
   "Front desk · Downtown Sports Park": "Администратор стойки · Downtown Sports Park",
   "AED 5,000.00": "AED 5,000.00",
   "AED 5,500.00": "AED 5,500.00",
@@ -880,14 +880,14 @@ export const STRINGS: Record<string, string> = {
   "One run, from draft to pay day": "Один расчёт: от черновика до дня выплаты",
   "November 2026 pay": "Выплаты за ноябрь 2026",
   "AED 73,733.33": "AED 73,733.33",
-  "Mariam Saleh · AED 4,200.00": "Mariam Saleh · AED 4,200.00",
+  "Mariam Saleh · AED 4,200.00": "Мариам Салех · AED 4,200.00",
   Drafted: "Черновик",
   "Move 1": "Ход 1",
-  "Yusuf Salem, finance · 12 Nov, 15:10": "Yusuf Salem, финансы · 12 ноя, 15:10",
+  "Yusuf Salem, finance · 12 Nov, 15:10": "Юсуф Салем, финансы · 12 ноя, 15:10",
   "Salary, allowances, pay per delivered session and commission come from each pay profile and the registers.":
     "Оклад, надбавки, оплата за проведённые занятия и комиссия берутся из профиля оплаты каждого человека и из журналов посещаемости.",
   "Move 2": "Ход 2",
-  "Hana Qasim, admin · 13 Nov, 11:42": "Hana Qasim, администратор · 13 ноя, 11:42",
+  "Hana Qasim, admin · 13 Nov, 11:42": "Хана Касим, администратор · 13 ноя, 11:42",
   "Nothing is final until someone else approves the run. Sessions without a submitted register wait for the next run.":
     "Ничто не окончательно, пока расчёт не утвердит другой человек. Занятия без отправленного журнала ждут следующего расчёта.",
   Exported: "Выгружено",
@@ -908,7 +908,7 @@ export const STRINGS: Record<string, string> = {
   "November salaries, upload to the bank portal today":
     "Зарплата за ноябрь, загрузить на портал банка сегодня",
   "Recorded in the audit log: Yusuf Salem, WPS SIF, 14 people, your reason and the time. The bank details in the file are never recorded.":
-    "Записывается в журнал аудита: Yusuf Salem, WPS SIF, 14 человек, ваша причина и время. Банковские данные из файла не записываются никогда.",
+    "Записывается в журнал аудита: Юсуф Салем, WPS SIF, 14 человек, ваша причина и время. Банковские данные из файла не записываются никогда.",
   "One pay run, PR-2026-11, moving along four steps: Drafted, Approved, Exported, Paid. Its payslip shows the masked bank line AE07 •••• 3456.":
     "Один расчёт, PR-2026-11, проходит четыре шага: «Черновик», «Утверждён», «Выгружен», «Выплачен». В его расчётном листке скрытая банковская строка AE07 •••• 3456.",
   "The export dialog for November pay: the UAE WPS salary file chosen, a reason entered, and the audit line that records who, which file and how many people but never the bank details":
@@ -937,17 +937,17 @@ export const STRINGS: Record<string, string> = {
   "Paid 30 Oct": "Выплачено 30 окт",
   "AED 72,610.00": "AED 72,610.00",
   "October 2026 · 14 people": "Октябрь 2026 · 14 человек",
-  "WPS file, Yusuf Salem, 27 Oct": "Файл WPS, Yusuf Salem, 27 окт",
+  "WPS file, Yusuf Salem, 27 Oct": "Файл WPS, Юсуф Салем, 27 окт",
   "Paid 30 Sep": "Выплачено 30 сен",
   "AED 69,980.00": "AED 69,980.00",
   "September 2026 · 13 people": "Сентябрь 2026 · 13 человек",
-  "WPS file, Yusuf Salem, 28 Sep": "Файл WPS, Yusuf Salem, 28 сен",
+  "WPS file, Yusuf Salem, 28 Sep": "Файл WPS, Юсуф Салем, 28 сен",
   "Paid 31 Aug": "Выплачено 31 авг",
   "AED 66,900.00": "AED 66,900.00",
   "August 2026 · 13 people": "Август 2026 · 13 человек",
-  "WPS file, Yusuf Salem, 27 Aug": "Файл WPS, Yusuf Salem, 27 авг",
+  "WPS file, Yusuf Salem, 27 Aug": "Файл WPS, Юсуф Салем, 27 авг",
   "The November pay run ledger: Omar Haddad AED 13,960.00, and Sara Nasser AED 4,740.00, each with a masked bank line, and a total of 14 people at AED 73,733.33 net":
-    "Реестр расчёта за ноябрь: Omar Haddad AED 13,960.00 и Sara Nasser AED 4,740.00, у каждого скрытая банковская строка, итого 14 человек, AED 73,733.33 к выплате",
+    "Реестр расчёта за ноябрь: Омар Хаддад AED 13,960.00 и Сара Нассер AED 4,740.00, у каждого скрытая банковская строка, итого 14 человек, AED 73,733.33 к выплате",
   "Three things before the first run": "Три вещи перед первым расчётом",
   "Any plan. On Starter and Pro, Payroll and WPS is an add-on, and only the owner can add it. On Business it is included for 25 employees, on Enterprise for 100.":
     "Любой тариф. На Starter и Pro «Зарплата и WPS» — дополнение, и добавить его может только владелец. На Business оно включено на 25 сотрудников, на Enterprise на 100.",
@@ -1002,24 +1002,24 @@ export const STRINGS: Record<string, string> = {
   "I agree that my child takes part in sessions, matches and trips run by Elite Sports Academy, and I understand the risks of sport.":
     "Я согласен(на) с тем, что мой ребёнок участвует в занятиях, матчах и поездках Elite Sports Academy, и понимаю риски спорта.",
   "I've read the form and agree": "Я прочитал(а) форму и согласен(на)",
-  "Signed by Fatima Al Zaabi · typed name": "Подписала Fatima Al Zaabi · введённое имя",
+  "Signed by Fatima Al Zaabi · typed name": "Подписала Фатима Аль-Зааби · введённое имя",
   "Fingerprint of the text signed": "Отпечаток подписанного текста",
   "9f2c41d0…77a1e3": "9f2c41d0…77a1e3",
   Signed: "Подписано",
   "14 Nov, 16:32": "14 ноя, 16:32",
   "Locked.": "Заблокировано.",
   "A participation waiver from Elite Sports Academy, version 3. Fatima Al Zaabi has agreed, typed her name and drawn her signature. A round seal reads Signed 14 Nov, 16:32. Locked. and a padlock closes on the edge of the document.":
-    "Отказ от претензий при участии от Elite Sports Academy, версия 3. Fatima Al Zaabi согласилась, ввела своё имя и нарисовала подпись. Круглая печать гласит: «Подписано 14 ноя, 16:32. Заблокировано.» и замок защёлкивается на краю документа.",
+    "Отказ от претензий при участии от Elite Sports Academy, версия 3. Фатима Аль-Зааби согласилась, ввела своё имя и нарисовала подпись. Круглая печать гласит: «Подписано 14 ноя, 16:32. Заблокировано.» и замок защёлкивается на краю документа.",
   Record: "Запись",
   "A signed form can't be changed": "Подписанную форму нельзя изменить",
   "A signed form is a record. Each step is kept, in order, with who and when.":
     "Подписанная форма — это запись. Каждый шаг сохраняется по порядку: кто и когда.",
   "12 Nov 2026": "12 ноя 2026",
   "Mariam Saleh sent Participation waiver, version 3, to the family.":
-    "Mariam Saleh отправила семье «Отказ от претензий при участии», версия 3.",
+    "Мариам Салех отправила семье «Отказ от претензий при участии», версия 3.",
   "14 Nov 2026, 16:32": "14 ноя 2026, 16:32",
   "Fatima Al Zaabi, mother. Typed name and drawn signature. Any one guardian can sign.":
-    "Fatima Al Zaabi, мать. Введённое имя и нарисованная подпись. Подписать может любой один из родителей.",
+    "Фатима Аль-Зааби, мать. Введённое имя и нарисованная подпись. Подписать может любой один из родителей.",
   Fingerprint: "Отпечаток",
   "The exact text": "Точный текст",
   "A fingerprint of the exact text she signed. Change one letter and it no longer matches.":
@@ -1036,14 +1036,14 @@ export const STRINGS: Record<string, string> = {
   "In the family app, before it is signed": "В приложении для семей, до подписания",
   "Sign by 30 Nov 2026": "Подпишите до 30 ноя 2026",
   "Your full name, as it is on your account": "Ваше полное имя, как в вашем аккаунте",
-  "Fatima Al Zaabi": "Fatima Al Zaabi",
+  "Fatima Al Zaabi": "Фатима Аль-Зааби",
   "Draw your signature": "Нарисуйте подпись",
   Sign: "Подписать",
   Decline: "Отклонить",
   "Once you sign, it can't be changed. If you decline, you tell the academy why.":
     "После подписания изменить её нельзя. Если вы отклоняете, сообщите академии причину.",
   "The family app signing screen for the Participation waiver: a read-and-agree box, the typed name Fatima Al Zaabi, a drawn signature, and Sign and Decline buttons":
-    "Экран подписи в приложении для семей: «Отказ от претензий при участии»: флажок «прочитал и согласен», введённое имя Fatima Al Zaabi, нарисованная подпись и кнопки «Подписать» и «Отклонить»",
+    "Экран подписи в приложении для семей: «Отказ от претензий при участии»: флажок «прочитал и согласен», введённое имя Фатима Аль-Зааби, нарисованная подпись и кнопки «Подписать» и «Отклонить»",
   "Three things before the first form": "Три вещи перед первой формой",
   "Any plan. E-signatures are included on every plan, with fair use of 500 envelopes a month.":
     "Любой тариф. Электронные подписи входят в каждый тариф, добросовестное использование: 500 конвертов в месяц.",
@@ -1498,7 +1498,7 @@ export const STRINGS: Record<string, string> = {
     "Оставьте адрес почты, и мы напишем вам один раз, в день запуска проверки биографии. До этого мы ничего не списываем.",
   "Staff credential": "Документ сотрудника",
   MS: "MS",
-  "Mariam Saleh": "Mariam Saleh",
+  "Mariam Saleh": "Мариам Салех",
   Requested: "Запрошено",
   "Not recorded yet": "Пока не записано",
   "Valid to Nov 2027": "Действует до ноября 2027",
@@ -1508,7 +1508,7 @@ export const STRINGS: Record<string, string> = {
   "The check is under way": "Проверка идёт",
   "Valid to Nov 2027, ref ending 4821": "Действует до ноября 2027, номер заканчивается на 4821",
   "A background check card for Mariam Saleh, Coach, that turns from Requested to Clear, valid to Nov 2027, with the reference ending 4821, beside a timeline of requested, in progress and clear":
-    "Карточка проверки Mariam Saleh, тренера, которая меняется с «Запрошено» на «Чисто», действует до ноября 2027, номер заканчивается на 4821, рядом шкала: запрошено, в процессе, чисто",
+    "Карточка проверки Мариам Салех, тренера, которая меняется с «Запрошено» на «Чисто», действует до ноября 2027, номер заканчивается на 4821, рядом шкала: запрошено, в процессе, чисто",
   Credentials: "Документы",
   "See who is clear, at a glance": "Кто чист, видно с первого взгляда",
   "Each person shows their background check beside their coaching licence and first aid. An expired or missing one blocks assignment to teams and sessions.":
@@ -1540,14 +1540,14 @@ export const STRINGS: Record<string, string> = {
   "Expires 4 Apr 2027": "Истекает 4 апр 2027",
   "Expiry reminder": "Напоминание об истечении",
   "Noor Kareem, Front desk. Background check expires 28 Nov 2026. Renew within 30 days.":
-    "Noor Kareem, администратор стойки. Проверка истекает 28 ноя 2026. Продлите в течение 30 дней.",
+    "Нур Карим, администратор стойки. Проверка истекает 28 ноя 2026. Продлите в течение 30 дней.",
   "Academorix keeps": "Academorix хранит",
   "The status, the dates and the last four of the reference.":
     "Статус, даты и последние четыре символа номера.",
   "Stays in the document store": "Остаётся в хранилище документов",
   "The certificate and its full number.": "Справка и её полный номер.",
   "The Staff and coaches credentials list: 14 staff, 11 verified, 2 expiring soon and 3 not verified. Mariam Saleh has a clear background check valid to Nov 2027, reference ending 4821. Omar Haddad has first aid expiring on 2 December 2026. Sara Nasser's first aid expired on 9 November 2026 and she can't be assigned. Noor Kareem's background check expires on 28 November 2026 and her coaching licence is missing.":
-    "Список документов сотрудников и тренеров: 14 сотрудников, 11 проверено, 2 скоро истекают и 3 не проверены. У Mariam Saleh чистая проверка, действует до ноября 2027, номер заканчивается на 4821. У Omar Haddad первая помощь истекает 2 декабря 2026. У Sara Nasser первая помощь истекла 9 ноября 2026, и её нельзя назначить. У Noor Kareem проверка истекает 28 ноября 2026, а тренерская лицензия отсутствует.",
+    "Список документов сотрудников и тренеров: 14 сотрудников, 11 проверено, 2 скоро истекают и 3 не проверены. У Мариам Салех чистая проверка, действует до ноября 2027, номер заканчивается на 4821. У Омара Хаддада первая помощь истекает 2 декабря 2026. У Сары Нассер первая помощь истекла 9 ноября 2026, и её нельзя назначить. У Нур Карим проверка истекает 28 ноября 2026, а тренерская лицензия отсутствует.",
   "Only the last four of a reference": "Только последние четыре символа номера",
   "The certificate and its full number stay in the document store. Academorix keeps the last four characters of the reference, nothing more.":
     "Справка и её полный номер остаются в хранилище документов. Academorix хранит последние четыре символа номера и ничего больше.",
@@ -1719,7 +1719,7 @@ export const STRINGS: Record<string, string> = {
     "Мальчики до 10 лет · сегодня, 16:30 · Поле 1 · со стойки Downtown",
   "Shirt, shorts, socks · 10-11 · handed over 16:22":
     "Футболка, шорты, гетры · 10-11 · выдано в 16:22",
-  Musa: "Musa",
+  Musa: "Муса",
   "Kit bag · handed over 16:25": "Сумка для формы · выдана в 16:25",
   "Shirt and shorts · 8-9 · waiting": "Футболка и шорты · 8-9 · ожидает",
   "Water bottle · waiting": "Бутылка для воды · ожидает",
@@ -1814,16 +1814,16 @@ export const STRINGS: Record<string, string> = {
   "Open shifts": "Свободные смены",
   "None open": "Свободных нет",
   "Annual leave": "Ежегодный отпуск",
-  "Free: Omar Haddad": "Свободен: Omar Haddad",
+  "Free: Omar Haddad": "Свободен: Омар Хаддад",
   Shift: "Смена",
   "Open shift": "Свободная смена",
   "The duty rota for the week of Saturday 14 to Friday 20 November 2026: four staff with their shifts and branches, 21 shifts placed, and one open shift on Friday 20 November, Closing 15:00 to 21:00 at Al Ain, that Omar Haddad is free to take and is filled, leaving no open shifts":
-    "График дежурств на неделю с субботы 14 по пятницу 20 ноября 2026: четыре сотрудника со сменами и филиалами, 21 смена назначена и одна свободная смена в пятницу 20 ноября, «Закрытие» с 15:00 до 21:00 в Al Ain, которую может взять свободный Omar Haddad, и она занята, свободных смен не остаётся",
+    "График дежурств на неделю с субботы 14 по пятницу 20 ноября 2026: четыре сотрудника со сменами и филиалами, 21 смена назначена и одна свободная смена в пятницу 20 ноября, «Закрытие» с 15:00 до 21:00 в Al Ain, которую может взять свободный Омар Хаддад, и она занята, свободных смен не остаётся",
   "My tasks": "Мои задачи",
   "Saturday 14 Nov": "Суббота, 14 ноя",
   "2 of 6 done": "Выполнено 2 из 6",
   "Open the pitches": "Открыть поля",
-  "Signed off by Mariam Saleh 07:20": "Подтвердила Mariam Saleh в 07:20",
+  "Signed off by Mariam Saleh 07:20": "Подтвердила Мариам Салех в 07:20",
   "AED defibrillator check": "Проверка дефибриллятора",
   "Done 07:48 · 08:00": "Выполнено в 07:48 · 08:00",
   "Waiting for sign-off": "Ждёт подтверждения",
@@ -1848,13 +1848,13 @@ export const STRINGS: Record<string, string> = {
   "min 12": "мин. 12",
   "Someone else signs the task off, or sends it back with a reason":
     "Задачу подтверждает другой человек или возвращает с причиной",
-  "Done 07:48 by Noor Kareem": "Выполнено в 07:48, Noor Kareem",
+  "Done 07:48 by Noor Kareem": "Выполнено в 07:48, Нур Карим",
   "Sign off": "Подтвердить",
   "Send back": "Вернуть",
   "A failed check opens an issue · opened 09:31":
     "Непройденная проверка открывает проблему · открыта в 09:31",
   "Sign-off: the defibrillator check done at 07:48 by Noor Kareem waits for another person to sign it off or send it back with a reason; a failed check on the goal crossbar has opened an issue":
-    "Подтверждение: проверка дефибриллятора, выполненная в 07:48 Noor Kareem, ждёт, пока другой человек подтвердит её или вернёт с причиной; непройденная проверка перекладины ворот открыла проблему",
+    "Подтверждение: проверка дефибриллятора, выполненная в 07:48 Нур Карим, ждёт, пока другой человек подтвердит её или вернёт с причиной; непройденная проверка перекладины ворот открыла проблему",
   "Set up your places and people": "Настройте места и людей",
   "Add locations, shifts and the checklists you want, like opening and closing.":
     "Добавьте места, смены и нужные чек-листы, например открытие и закрытие.",
@@ -1952,7 +1952,7 @@ export const STRINGS: Record<string, string> = {
   "Set out the cones for U10": "Расставить конусы для U10",
   "Al Ain · Pitch 2": "Al Ain · Поле 2",
   "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
-    "Мои задачи на субботу, 14 ноября: выполнено две из шести. «Открыть поля» подтвердила Mariam Saleh. Проверка дефибриллятора ждёт подтверждения. Раздевалки просрочены на 1 час 50 минут. Проверка штанг ворот не пройдена, открыта проблема. «Расставить конусы для U10» к 16:00, «Закрыть поля» к 20:30",
+    "Мои задачи на субботу, 14 ноября: выполнено две из шести. «Открыть поля» подтвердила Мариам Салех. Проверка дефибриллятора ждёт подтверждения. Раздевалки просрочены на 1 час 50 минут. Проверка штанг ворот не пройдена, открыта проблема. «Расставить конусы для U10» к 16:00, «Закрыть поля» к 20:30",
   "You switch on Workforce in Apps.": "Вы включаете «Персонал» в «Приложениях».",
   "Workforce price by plan, in {{currency}} a month":
     "Цена «Персонала» по тарифам, в {{currency}} в месяц",

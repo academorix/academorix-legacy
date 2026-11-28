@@ -834,7 +834,7 @@ export const STRINGS: Record<string, string> = {
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم تُفتح الرواتب وWPS. لا نحاسبك على شيء قبل ذلك.",
   "people. Bank details are never recorded.": "أشخاص. ولا تُسجَّل البيانات المصرفية أبداً.",
   "Four November payslips fanned out like cards: Omar Haddad AED 13,960.00, Dr Leila Farouk AED 11,833.33, Noor Kareem AED 5,000.00 and Sara Nasser AED 4,740.00, each with a masked bank line such as AE33 •••• 8812, and a WPS file ready stamp for 14 people":
-    "أربع قسائم راتب لشهر نوفمبر مفروشة كالبطاقات: Omar Haddad AED 13,960.00، وDr Leila Farouk AED 11,833.33، وNoor Kareem AED 5,000.00، وSara Nasser AED 4,740.00، ولكل منها سطر مصرفي مخفي مثل AE33 •••• 8812، وختم «ملف WPS جاهز» لـ14 شخصاً",
+    "أربع قسائم راتب لشهر نوفمبر مفروشة كالبطاقات: عمر حداد AED 13,960.00، وDr ليلى فاروق AED 11,833.33، وNoor كريم AED 5,000.00، وSara ناصر AED 4,740.00، ولكل منها سطر مصرفي مخفي مثل AE33 •••• 8812، وختم «ملف WPS جاهز» لـ14 شخصاً",
   "Head coach · Downtown Sports Park": "مدرّب رئيسي · Downtown Sports Park",
   "AED 13,960.00": "AED 13,960.00",
   "Payslip, November 2026": "قسيمة راتب، نوفمبر 2026",
@@ -847,14 +847,14 @@ export const STRINGS: Record<string, string> = {
   "Net pay": "صافي الراتب",
   "AE33 •••• 8812": "AE33 •••• 8812",
   "MOL •••• 0050": "MOL •••• 0050",
-  "Dr Leila Farouk": "Dr Leila Farouk",
+  "Dr Leila Farouk": "د. ليلى فاروق",
   "Medical staff · Downtown Sports Park": "الطاقم الطبي · Downtown Sports Park",
   "AED 11,833.33": "AED 11,833.33",
   "AED 12,500.00": "AED 12,500.00",
   "AED 666.67": "AED 666.67",
   "AE19 •••• 6604": "AE19 •••• 6604",
   "MOL •••• 3321": "MOL •••• 3321",
-  "Noor Kareem": "Noor Kareem",
+  "Noor Kareem": "نور كريم",
   "Front desk · Downtown Sports Park": "الاستقبال · Downtown Sports Park",
   "AED 5,000.00": "AED 5,000.00",
   "AED 5,500.00": "AED 5,500.00",
@@ -869,14 +869,14 @@ export const STRINGS: Record<string, string> = {
   "One run, from draft to pay day": "دورة واحدة، من المسودة إلى يوم الدفع",
   "November 2026 pay": "رواتب نوفمبر 2026",
   "AED 73,733.33": "AED 73,733.33",
-  "Mariam Saleh · AED 4,200.00": "Mariam Saleh · AED 4,200.00",
+  "Mariam Saleh · AED 4,200.00": "مريم صالح · AED 4,200.00",
   Drafted: "مسودة",
   "Move 1": "الخطوة 1",
-  "Yusuf Salem, finance · 12 Nov, 15:10": "Yusuf Salem، المالية · 12 نوفمبر، 15:10",
+  "Yusuf Salem, finance · 12 Nov, 15:10": "يوسف سالم، المالية · 12 نوفمبر، 15:10",
   "Salary, allowances, pay per delivered session and commission come from each pay profile and the registers.":
     "الراتب والبدلات وأجر الحصص المنفَّذة والعمولة تأتي من ملف الأجر لكل شخص ومن سجلات الحضور.",
   "Move 2": "الخطوة 2",
-  "Hana Qasim, admin · 13 Nov, 11:42": "Hana Qasim، مسؤولة · 13 نوفمبر، 11:42",
+  "Hana Qasim, admin · 13 Nov, 11:42": "هناء قاسم، مسؤولة · 13 نوفمبر، 11:42",
   "Nothing is final until someone else approves the run. Sessions without a submitted register wait for the next run.":
     "لا شيء نهائي حتى يعتمد شخص آخر الدورة. والحصص التي بلا سجل حضور مُرسَل تنتظر الدورة التالية.",
   Exported: "مُصدَّر",
@@ -897,7 +897,7 @@ export const STRINGS: Record<string, string> = {
   "November salaries, upload to the bank portal today":
     "رواتب نوفمبر، للرفع على بوابة المصرف اليوم",
   "Recorded in the audit log: Yusuf Salem, WPS SIF, 14 people, your reason and the time. The bank details in the file are never recorded.":
-    "يُسجَّل في سجل التدقيق: Yusuf Salem، WPS SIF، 14 شخصاً، وسببك والوقت. أما البيانات المصرفية في الملف فلا تُسجَّل أبداً.",
+    "يُسجَّل في سجل التدقيق: يوسف سالم، WPS SIF، 14 شخصاً، وسببك والوقت. أما البيانات المصرفية في الملف فلا تُسجَّل أبداً.",
   "One pay run, PR-2026-11, moving along four steps: Drafted, Approved, Exported, Paid. Its payslip shows the masked bank line AE07 •••• 3456.":
     "دورة رواتب واحدة، PR-2026-11، تتقدم في أربع خطوات: مسودة، معتمدة، مُصدَّرة، مدفوعة. وقسيمتها تُظهر السطر المصرفي المخفي AE07 •••• 3456.",
   "The export dialog for November pay: the UAE WPS salary file chosen, a reason entered, and the audit line that records who, which file and how many people but never the bank details":
@@ -926,17 +926,17 @@ export const STRINGS: Record<string, string> = {
   "Paid 30 Oct": "دُفع في 30 أكتوبر",
   "AED 72,610.00": "AED 72,610.00",
   "October 2026 · 14 people": "أكتوبر 2026 · 14 شخصاً",
-  "WPS file, Yusuf Salem, 27 Oct": "ملف WPS، Yusuf Salem، 27 أكتوبر",
+  "WPS file, Yusuf Salem, 27 Oct": "ملف WPS، يوسف سالم، 27 أكتوبر",
   "Paid 30 Sep": "دُفع في 30 سبتمبر",
   "AED 69,980.00": "AED 69,980.00",
   "September 2026 · 13 people": "سبتمبر 2026 · 13 شخصاً",
-  "WPS file, Yusuf Salem, 28 Sep": "ملف WPS، Yusuf Salem، 28 سبتمبر",
+  "WPS file, Yusuf Salem, 28 Sep": "ملف WPS، يوسف سالم، 28 سبتمبر",
   "Paid 31 Aug": "دُفع في 31 أغسطس",
   "AED 66,900.00": "AED 66,900.00",
   "August 2026 · 13 people": "أغسطس 2026 · 13 شخصاً",
-  "WPS file, Yusuf Salem, 27 Aug": "ملف WPS، Yusuf Salem، 27 أغسطس",
+  "WPS file, Yusuf Salem, 27 Aug": "ملف WPS، يوسف سالم، 27 أغسطس",
   "The November pay run ledger: Omar Haddad AED 13,960.00, and Sara Nasser AED 4,740.00, each with a masked bank line, and a total of 14 people at AED 73,733.33 net":
-    "سجل دورة رواتب نوفمبر: Omar Haddad AED 13,960.00، وSara Nasser AED 4,740.00، ولكل منهما سطر مصرفي مخفي، والإجمالي 14 شخصاً بصافي AED 73,733.33",
+    "سجل دورة رواتب نوفمبر: عمر حداد AED 13,960.00، وSara ناصر AED 4,740.00، ولكل منهما سطر مصرفي مخفي، والإجمالي 14 شخصاً بصافي AED 73,733.33",
   "Three things before the first run": "ثلاثة أمور قبل أول دورة",
   "Any plan. On Starter and Pro, Payroll and WPS is an add-on, and only the owner can add it. On Business it is included for 25 employees, on Enterprise for 100.":
     "أي خطة. في البداية والاحترافية تكون الرواتب وWPS إضافة، ولا يضيفها إلا المالك. وفي الأعمال تُشمل لـ25 موظفاً، وفي المؤسسات لـ100.",
@@ -991,24 +991,24 @@ export const STRINGS: Record<string, string> = {
   "I agree that my child takes part in sessions, matches and trips run by Elite Sports Academy, and I understand the risks of sport.":
     "أوافق على مشاركة طفلي في الحصص والمباريات والرحلات التي تنظمها Elite Sports Academy، وأدرك مخاطر الرياضة.",
   "I've read the form and agree": "قرأت النموذج وأوافق",
-  "Signed by Fatima Al Zaabi · typed name": "وقّعت Fatima Al Zaabi · الاسم مكتوباً",
+  "Signed by Fatima Al Zaabi · typed name": "وقّعت فاطمة الزعابي · الاسم مكتوباً",
   "Fingerprint of the text signed": "بصمة النص الموقَّع",
   "9f2c41d0…77a1e3": "9f2c41d0…77a1e3",
   Signed: "موقَّع",
   "14 Nov, 16:32": "14 نوفمبر، 16:32",
   "Locked.": "مقفل.",
   "A participation waiver from Elite Sports Academy, version 3. Fatima Al Zaabi has agreed, typed her name and drawn her signature. A round seal reads Signed 14 Nov, 16:32. Locked. and a padlock closes on the edge of the document.":
-    "إقرار مشاركة من Elite Sports Academy، الإصدار 3. وافقت Fatima Al Zaabi وكتبت اسمها ورسمت توقيعها. ختم دائري يقول: موقَّع 14 نوفمبر، 16:32. مقفل. وقفل يُغلق على حافة المستند.",
+    "إقرار مشاركة من Elite Sports Academy، الإصدار 3. وافقت فاطمة الزعابي وكتبت اسمها ورسمت توقيعها. ختم دائري يقول: موقَّع 14 نوفمبر، 16:32. مقفل. وقفل يُغلق على حافة المستند.",
   Record: "السجل",
   "A signed form can't be changed": "النموذج الموقَّع لا يمكن تغييره",
   "A signed form is a record. Each step is kept, in order, with who and when.":
     "النموذج الموقَّع سجل. تُحفظ كل خطوة بترتيبها، مع من فعلها ومتى.",
   "12 Nov 2026": "12 نوفمبر 2026",
   "Mariam Saleh sent Participation waiver, version 3, to the family.":
-    "أرسلت Mariam Saleh إقرار المشاركة، الإصدار 3، إلى العائلة.",
+    "أرسلت مريم صالح إقرار المشاركة، الإصدار 3، إلى العائلة.",
   "14 Nov 2026, 16:32": "14 نوفمبر 2026، 16:32",
   "Fatima Al Zaabi, mother. Typed name and drawn signature. Any one guardian can sign.":
-    "Fatima Al Zaabi، الأم. اسم مكتوب وتوقيع مرسوم. يستطيع أي ولي أمر واحد أن يوقّع.",
+    "فاطمة الزعابي، الأم. اسم مكتوب وتوقيع مرسوم. يستطيع أي ولي أمر واحد أن يوقّع.",
   Fingerprint: "البصمة",
   "The exact text": "النص بحروفه",
   "A fingerprint of the exact text she signed. Change one letter and it no longer matches.":
@@ -1025,14 +1025,14 @@ export const STRINGS: Record<string, string> = {
   "In the family app, before it is signed": "في تطبيق العائلة، قبل التوقيع",
   "Sign by 30 Nov 2026": "وقّع قبل 30 نوفمبر 2026",
   "Your full name, as it is on your account": "اسمك الكامل، كما في حسابك",
-  "Fatima Al Zaabi": "Fatima Al Zaabi",
+  "Fatima Al Zaabi": "فاطمة الزعابي",
   "Draw your signature": "ارسم توقيعك",
   Sign: "وقّع",
   Decline: "ارفض",
   "Once you sign, it can't be changed. If you decline, you tell the academy why.":
     "بعد التوقيع لا يمكن تغييره. وإن رفضت فأخبر الأكاديمية بالسبب.",
   "The family app signing screen for the Participation waiver: a read-and-agree box, the typed name Fatima Al Zaabi, a drawn signature, and Sign and Decline buttons":
-    "شاشة التوقيع في تطبيق العائلة لإقرار المشاركة: مربع «قرأت وأوافق» والاسم المكتوب Fatima Al Zaabi وتوقيع مرسوم وزرّا «وقّع» و«ارفض»",
+    "شاشة التوقيع في تطبيق العائلة لإقرار المشاركة: مربع «قرأت وأوافق» والاسم المكتوب فاطمة الزعابي وتوقيع مرسوم وزرّا «وقّع» و«ارفض»",
   "Three things before the first form": "ثلاثة أمور قبل أول نموذج",
   "Any plan. E-signatures are included on every plan, with fair use of 500 envelopes a month.":
     "أي خطة. التوقيعات الإلكترونية مشمولة في كل الخطط، باستخدام عادل لـ500 مغلف شهرياً.",
@@ -1478,7 +1478,7 @@ export const STRINGS: Record<string, string> = {
     "اترك بريدك الإلكتروني وسنراسلك مرة واحدة، يوم يُفتح فحص الخلفية. لا نحاسبك على شيء قبل ذلك.",
   "Staff credential": "اعتماد موظف",
   MS: "MS",
-  "Mariam Saleh": "Mariam Saleh",
+  "Mariam Saleh": "مريم صالح",
   Requested: "مطلوب",
   "Not recorded yet": "لم يُسجَّل بعد",
   "Valid to Nov 2027": "صالح حتى نوفمبر 2027",
@@ -1488,7 +1488,7 @@ export const STRINGS: Record<string, string> = {
   "The check is under way": "الفحص جارٍ",
   "Valid to Nov 2027, ref ending 4821": "صالح حتى نوفمبر 2027، مرجع ينتهي بـ4821",
   "A background check card for Mariam Saleh, Coach, that turns from Requested to Clear, valid to Nov 2027, with the reference ending 4821, beside a timeline of requested, in progress and clear":
-    "بطاقة فحص خلفية لـMariam Saleh، مدرّبة، تتحول من «مطلوب» إلى «سليم»، صالحة حتى نوفمبر 2027، بمرجع ينتهي بـ4821، بجانب خط زمني: مطلوب، قيد التنفيذ، سليم",
+    "بطاقة فحص خلفية لـMariam صالح، مدرّبة، تتحول من «مطلوب» إلى «سليم»، صالحة حتى نوفمبر 2027، بمرجع ينتهي بـ4821، بجانب خط زمني: مطلوب، قيد التنفيذ، سليم",
   Credentials: "الاعتمادات",
   "See who is clear, at a glance": "اعرف من هو سليم بنظرة",
   "Each person shows their background check beside their coaching licence and first aid. An expired or missing one blocks assignment to teams and sessions.":
@@ -1520,14 +1520,14 @@ export const STRINGS: Record<string, string> = {
   "Expires 4 Apr 2027": "ينتهي في 4 أبريل 2027",
   "Expiry reminder": "تذكير بالانتهاء",
   "Noor Kareem, Front desk. Background check expires 28 Nov 2026. Renew within 30 days.":
-    "Noor Kareem، الاستقبال. ينتهي فحص الخلفية في 28 نوفمبر 2026. جدّده خلال 30 يوماً.",
+    "نور كريم، الاستقبال. ينتهي فحص الخلفية في 28 نوفمبر 2026. جدّده خلال 30 يوماً.",
   "Academorix keeps": "تحتفظ Academorix بـ",
   "The status, the dates and the last four of the reference.":
     "الحالة والتواريخ وآخر أربعة أحرف من المرجع.",
   "Stays in the document store": "يبقى في مخزن المستندات",
   "The certificate and its full number.": "الشهادة ورقمها الكامل.",
   "The Staff and coaches credentials list: 14 staff, 11 verified, 2 expiring soon and 3 not verified. Mariam Saleh has a clear background check valid to Nov 2027, reference ending 4821. Omar Haddad has first aid expiring on 2 December 2026. Sara Nasser's first aid expired on 9 November 2026 and she can't be assigned. Noor Kareem's background check expires on 28 November 2026 and her coaching licence is missing.":
-    "قائمة اعتمادات الموظفين والمدرّبين: 14 موظفاً، 11 تم التحقق منهم، و2 ينتهيان قريباً، و3 لم يُتحقق منهم. لدى Mariam Saleh فحص خلفية سليم صالح حتى نوفمبر 2027 بمرجع ينتهي بـ4821. وتنتهي الإسعافات الأولية لدى Omar Haddad في 2 ديسمبر 2026. وانتهت الإسعافات الأولية لدى Sara Nasser في 9 نوفمبر 2026 فلا يمكن تعيينها. وينتهي فحص خلفية Noor Kareem في 28 نوفمبر 2026 ورخصة تدريبها مفقودة.",
+    "قائمة اعتمادات الموظفين والمدرّبين: 14 موظفاً، 11 تم التحقق منهم، و2 ينتهيان قريباً، و3 لم يُتحقق منهم. لدى مريم صالح فحص خلفية سليم صالح حتى نوفمبر 2027 بمرجع ينتهي بـ4821. وتنتهي الإسعافات الأولية لدى عمر حداد في 2 ديسمبر 2026. وانتهت الإسعافات الأولية لدى سارة ناصر في 9 نوفمبر 2026 فلا يمكن تعيينها. وينتهي فحص خلفية نور كريم في 28 نوفمبر 2026 ورخصة تدريبها مفقودة.",
   "Only the last four of a reference": "آخر أربعة أحرف فقط من المرجع",
   "The certificate and its full number stay in the document store. Academorix keeps the last four characters of the reference, nothing more.":
     "تبقى الشهادة ورقمها الكامل في مخزن المستندات. وتحتفظ Academorix بآخر أربعة أحرف من المرجع، ولا شيء غير ذلك.",
@@ -1691,7 +1691,7 @@ export const STRINGS: Record<string, string> = {
   "U10 Boys · today, 16:30 · Pitch 1 · from the Downtown desk":
     "فتيان تحت 10 سنوات · اليوم، 16:30 · الملعب 1 · من مكتب Downtown",
   "Shirt, shorts, socks · 10-11 · handed over 16:22": "قميص وشورت وجوارب · 10-11 · سُلِّم 16:22",
-  Musa: "Musa",
+  Musa: "موسى",
   "Kit bag · handed over 16:25": "حقيبة الطقم · سُلِّمت 16:25",
   "Shirt and shorts · 8-9 · waiting": "قميص وشورت · 8-9 · بالانتظار",
   "Water bottle · waiting": "زجاجة ماء · بالانتظار",
@@ -1785,16 +1785,16 @@ export const STRINGS: Record<string, string> = {
   "Open shifts": "مناوبات شاغرة",
   "None open": "لا شواغر",
   "Annual leave": "إجازة سنوية",
-  "Free: Omar Haddad": "متاح: Omar Haddad",
+  "Free: Omar Haddad": "متاح: عمر حداد",
   Shift: "مناوبة",
   "Open shift": "مناوبة شاغرة",
   "The duty rota for the week of Saturday 14 to Friday 20 November 2026: four staff with their shifts and branches, 21 shifts placed, and one open shift on Friday 20 November, Closing 15:00 to 21:00 at Al Ain, that Omar Haddad is free to take and is filled, leaving no open shifts":
-    "جدول المناوبات لأسبوع السبت 14 إلى الجمعة 20 نوفمبر 2026: أربعة موظفين بمناوباتهم وفروعهم، و21 مناوبة مُسندة، ومناوبة شاغرة واحدة يوم الجمعة 20 نوفمبر، الإغلاق من 15:00 إلى 21:00 في Al Ain، يتوفر Omar Haddad لأخذها فتُشغَل ولا تبقى مناوبات شاغرة",
+    "جدول المناوبات لأسبوع السبت 14 إلى الجمعة 20 نوفمبر 2026: أربعة موظفين بمناوباتهم وفروعهم، و21 مناوبة مُسندة، ومناوبة شاغرة واحدة يوم الجمعة 20 نوفمبر، الإغلاق من 15:00 إلى 21:00 في Al Ain، يتوفر عمر حداد لأخذها فتُشغَل ولا تبقى مناوبات شاغرة",
   "My tasks": "مهامي",
   "Saturday 14 Nov": "السبت 14 نوفمبر",
   "2 of 6 done": "أُنجز 2 من 6",
   "Open the pitches": "افتح الملاعب",
-  "Signed off by Mariam Saleh 07:20": "اعتمدته Mariam Saleh 07:20",
+  "Signed off by Mariam Saleh 07:20": "اعتمدته مريم صالح 07:20",
   "AED defibrillator check": "فحص جهاز إزالة الرجفان",
   "Done 07:48 · 08:00": "أُنجز 07:48 · 08:00",
   "Waiting for sign-off": "بانتظار الاعتماد",
@@ -1819,12 +1819,12 @@ export const STRINGS: Record<string, string> = {
   "min 12": "الحد الأدنى 12",
   "Someone else signs the task off, or sends it back with a reason":
     "يعتمد المهمة شخص آخر، أو يعيدها مع سبب",
-  "Done 07:48 by Noor Kareem": "أُنجزت 07:48 بواسطة Noor Kareem",
+  "Done 07:48 by Noor Kareem": "أُنجزت 07:48 بواسطة نور كريم",
   "Sign off": "اعتمد",
   "Send back": "أعِد",
   "A failed check opens an issue · opened 09:31": "الفحص الفاشل يفتح مشكلة · فُتحت 09:31",
   "Sign-off: the defibrillator check done at 07:48 by Noor Kareem waits for another person to sign it off or send it back with a reason; a failed check on the goal crossbar has opened an issue":
-    "الاعتماد: فحص جهاز إزالة الرجفان الذي أنجزته Noor Kareem في 07:48 ينتظر شخصاً آخر يعتمده أو يعيده مع سبب؛ وفحص فاشل على عارضة المرمى فتح مشكلة",
+    "الاعتماد: فحص جهاز إزالة الرجفان الذي أنجزته نور كريم في 07:48 ينتظر شخصاً آخر يعتمده أو يعيده مع سبب؛ وفحص فاشل على عارضة المرمى فتح مشكلة",
   "Set up your places and people": "جهّز أماكنك وأشخاصك",
   "Add locations, shifts and the checklists you want, like opening and closing.":
     "أضف المواقع والمناوبات والقوائم التي تريدها، مثل الافتتاح والإغلاق.",
@@ -1920,7 +1920,7 @@ export const STRINGS: Record<string, string> = {
   "Set out the cones for U10": "رتّب المخاريط لفريق تحت 10",
   "Al Ain · Pitch 2": "Al Ain · الملعب 2",
   "My tasks for Saturday 14 November: two of six done. Open the pitches is signed off by Mariam Saleh. The defibrillator check is waiting for sign-off. Changing rooms are overdue by 1 hour 50. The goal post check failed and an issue is open. Set out the cones for U10 is due at 16:00 and close the pitches at 20:30":
-    "مهامي ليوم السبت 14 نوفمبر: أُنجز اثنتان من ست. «افتح الملاعب» اعتمدتها Mariam Saleh. وفحص جهاز إزالة الرجفان بانتظار الاعتماد. وغرف تبديل الملابس متأخرة ساعة و50 دقيقة. وفشل فحص عوارض المرمى وفُتحت مشكلة. و«رتّب المخاريط لفريق تحت 10» تستحق عند 16:00 و«أغلق الملاعب» عند 20:30",
+    "مهامي ليوم السبت 14 نوفمبر: أُنجز اثنتان من ست. «افتح الملاعب» اعتمدتها مريم صالح. وفحص جهاز إزالة الرجفان بانتظار الاعتماد. وغرف تبديل الملابس متأخرة ساعة و50 دقيقة. وفشل فحص عوارض المرمى وفُتحت مشكلة. و«رتّب المخاريط لفريق تحت 10» تستحق عند 16:00 و«أغلق الملاعب» عند 20:30",
   "You switch on Workforce in Apps.": "تفعّل فريق العمل من التطبيقات.",
   "Workforce price by plan, in {{currency}} a month":
     "سعر فريق العمل حسب الخطة، بـ {{currency}} شهرياً",

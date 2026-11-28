@@ -161,7 +161,7 @@ export const STRINGS: Record<string, string> = {
   "Elite Sports Academy, online in a day": "Elite Sports Academy в сети за один день",
   "A site that follows the timetable": "Сайт, который следует за расписанием",
   "Elite Sports Academy runs football, swimming, tennis and karate at three branches. Its site shows the real programmes and the real times, and Dalia in the office never retypes a fee.":
-    "В Elite Sports Academy занимаются футболом, плаванием, теннисом и каратэ в трёх филиалах. Сайт показывает настоящие программы и настоящее время, а Dalia в офисе больше не перепечатывает цены.",
+    "В Elite Sports Academy занимаются футболом, плаванием, теннисом и каратэ в трёх филиалах. Сайт показывает настоящие программы и настоящее время, а Далия в офисе больше не перепечатывает цены.",
   "Day 1": "День 1",
   "Pick a template and a look. The crest and colours come from the academy brand.":
     "Выберите шаблон и оформление. Логотип и цвета берутся из бренда академии.",
@@ -341,7 +341,7 @@ export const STRINGS: Record<string, string> = {
   "One offer, sent to the families who said yes":
     "Одно предложение, отправленное согласившимся семьям",
   "Mariam Saleh, the academy admin, builds an audience of active families and writes the autumn offer once for email, text and push. The audience is above 200 people, so Khalid Al Mansoori, the owner, approves it before it goes.":
-    "Mariam Saleh, администратор академии, собирает аудиторию активных семей и пишет осеннее предложение один раз для почты, СМС и push. В аудитории больше 200 человек, поэтому Khalid Al Mansoori, владелец, утверждает рассылку перед отправкой.",
+    "Мариам Салех, администратор академии, собирает аудиторию активных семей и пишет осеннее предложение один раз для почты, СМС и push. В аудитории больше 200 человек, поэтому Халид Аль-Мансури, владелец, утверждает рассылку перед отправкой.",
   Audience: "Аудитория",
   "Active families, all branches, with a yes on at least one channel":
     "Активные семьи всех филиалов, согласившиеся хотя бы на один канал",
@@ -476,7 +476,7 @@ export const STRINGS: Record<string, string> = {
   "Where members are, on a dashboard": "Где участники, на панели",
   "The Monday read, before the first coffee": "Понедельничная сводка до первого кофе",
   "Khalid Al Mansoori, the owner, opens Overview and sees attendance, money collected against billed and what is overdue, each with the time it was worked out. Mariam Saleh, the admin, schedules the attendance report to reach them both on Monday.":
-    "Khalid Al Mansoori, владелец, открывает «Обзор» и видит посещаемость, собранные деньги против выставленных и просрочку, у каждой цифры время расчёта. Mariam Saleh, администратор, ставит отчёт о посещаемости по расписанию, и он приходит им обоим в понедельник.",
+    "Халид Аль-Мансури, владелец, открывает «Обзор» и видит посещаемость, собранные деньги против выставленных и просрочку, у каждой цифры время расчёта. Мариам Салех, администратор, ставит отчёт о посещаемости по расписанию, и он приходит им обоим в понедельник.",
   "Opens on": "Открывает",
   "Overview, one branch or all three": "«Обзор», один филиал или все три",
   Reads: "Читает",
@@ -1037,7 +1037,7 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout on Starter and Pro, included on Business and Enterprise.":
     "Цена показывается при оплате на Starter и Pro, входит в Business и Enterprise.",
   "Fatima choosing size 10-11 of the U10 Boys match shirt for Zayd on the academy's product page in the family app, signed Shop by Academorix, while the stock for that size at the Downtown Sports Park desk goes from 6 to 5 and the shirt is held for order KO-0112":
-    "Fatima выбирает размер 10-11 матчевой футболки U10 Boys для Zayd на странице товара академии в приложении для семей с подписью Shop by Academorix, а остаток этого размера на ресепшене Downtown Sports Park уменьшается с 6 до 5 и футболка резервируется под заказ KO-0112",
+    "Фатима выбирает размер 10-11 матчевой футболки U10 Boys для Зайда на странице товара академии в приложении для семей с подписью Shop by Academorix, а остаток этого размера на ресепшене Downtown Sports Park уменьшается с 6 до 5 и футболка резервируется под заказ KO-0112",
   "A family choosing a size on the academy's product page while the stock for that size goes down by one":
     "Семья выбирает размер на странице товара академии, а остаток этого размера уменьшается на единицу",
   "One catalogue for every door": "Один каталог для всех дверей",
@@ -1102,7 +1102,7 @@ export const STRINGS: Record<string, string> = {
   "The coach ticks each child and records who collected.":
     "Тренер отмечает каждого ребёнка и записывает, кто получил.",
   "The coach's kit to hand out at the Squad swim session, with a swim cap handed to Hana and collected by her guardian":
-    "Форма тренера для выдачи на занятии Squad swim: шапочка для плавания выдана Hana и получена её опекуном",
+    "Форма тренера для выдачи на занятии Squad swim: шапочка для плавания выдана Хане и получена её опекуном",
   "Kit order windows before the season": "Окна заказа формы перед сезоном",
   "Open a window for a team and set the closing date. Families choose sizes in the app, reminders go out before it closes, and you download the size totals to order from your supplier.":
     "Откройте окно для команды и задайте дату закрытия. Семьи выбирают размеры в приложении, напоминания уходят до закрытия, а итоги по размерам вы скачиваете, чтобы заказать у поставщика.",
@@ -1115,7 +1115,7 @@ export const STRINGS: Record<string, string> = {
   "When a place is approved, the family is asked for the kit their child needs.":
     "Когда место одобрено, семье предлагают форму, которая нужна ребёнку.",
   "The family app home after a registration is approved: Lina needs the U12 Girls volleyball kit, added in one press":
-    "Главная приложения для семей после одобрения регистрации: Lina нужна форма для волейбола U12 Girls, добавляется одним нажатием",
+    "Главная приложения для семей после одобрения регистрации: Лине нужна форма для волейбола U12 Girls, добавляется одним нажатием",
   "In the app, on your website and at the desk": "В приложении, на сайте и на ресепшене",
   "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.":
     "Семьи покупают в приложении Academorix и платят сначала бонусами кошелька, затем картой, или добавляют покупку в следующий счёт. Посетители покупают на сайте вашей академии. Ресепшен продаёт с кассы. Один каталог и один склад за всеми тремя.",
@@ -1123,7 +1123,7 @@ export const STRINGS: Record<string, string> = {
   "What each child needs comes first, then the collections.":
     "Сначала то, что нужно каждому ребёнку, затем коллекции.",
   "The shop in the family app: what each child needs first, such as a swim cap for Hana":
-    "Магазин в приложении для семей: сначала то, что нужно каждому ребёнку, например шапочка для плавания для Hana",
+    "Магазин в приложении для семей: сначала то, что нужно каждому ребёнку, например шапочка для плавания для Ханы",
   "On your academy's website": "На сайте вашей академии",
   "Guests pay by card and reach you as an enquiry.":
     "Гости платят картой и приходят к вам как заявка.",
@@ -1170,9 +1170,9 @@ export const STRINGS: Record<string, string> = {
   "Not in the first version": "Не в первой версии",
   "Delivery by courier": "Доставка курьером",
   "Outside sellers on your shop": "Сторонние продавцы в вашем магазине",
-  "Zayd's kit, ready before his first session": "Форма для Zayd готова до его первого занятия",
+  "Zayd's kit, ready before his first session": "Форма для Зайда готова до его первого занятия",
   "Mariam Saleh approves Zayd's place in U10 Boys. Fatima Al Zaabi is asked for the kit in the app, picks size 10-11 and pays with her wallet credit and card. On Monday Noor Kareem hands it over at the desk with the collection code.":
-    "Mariam Saleh одобряет место Zayd в U10 Boys. У Fatima Al Zaabi в приложении запрашивают форму, она выбирает размер 10-11 и платит деньгами кошелька и картой. В понедельник Noor Kareem выдаёт её на ресепшене по коду получения.",
+    "Мариам Салех одобряет место Зайда в U10 Boys. У Фатимы Аль-Зааби в приложении запрашивают форму, она выбирает размер 10-11 и платит деньгами кошелька и картой. В понедельник Нур Карим выдаёт её на ресепшене по коду получения.",
   Orders: "Заказы",
   "The U10 Boys kit in 10-11 and a water bottle": "Форма U10 Boys размера 10-11 и бутылка для воды",
   Pays: "Платит",
@@ -1184,7 +1184,7 @@ export const STRINGS: Record<string, string> = {
   "Can return": "Может вернуть",
   "Unworn kit until Mon 30 Nov": "Неношеную форму до пн, 30 ноября",
   "Sample order KO-0112 for Fatima Al Zaabi: the U10 Boys kit for Zayd and a water bottle, paid from the wallet then by card, handed over by Noor Kareem with the collection code":
-    "Пример заказа KO-0112 для Fatima Al Zaabi: форма U10 Boys для Zayd и бутылка для воды, оплачено из кошелька, затем картой, выдаёт Noor Kareem по коду получения",
+    "Пример заказа KO-0112 для Фатимы Аль-Зааби: форма U10 Boys для Зайда и бутылка для воды, оплачено из кошелька, затем картой, выдаёт Нур Карим по коду получения",
   "See an order from size to collection": "Заказ от размера до получения",
   "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.":
     "Мы покажем каталог, заказ и выдачу в учебной академии с вашими видами спорта и вашей формой, а затем ответим на ваши вопросы.",

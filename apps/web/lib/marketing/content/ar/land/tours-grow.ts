@@ -159,7 +159,7 @@ export const STRINGS: Record<string, string> = {
   "Elite Sports Academy, online in a day": "Elite Sports Academy على الإنترنت في يوم",
   "A site that follows the timetable": "موقع يتبع الجدول",
   "Elite Sports Academy runs football, swimming, tennis and karate at three branches. Its site shows the real programmes and the real times, and Dalia in the office never retypes a fee.":
-    "تقدم Elite Sports Academy كرة القدم والسباحة والتنس والكاراتيه في ثلاثة فروع. يعرض موقعها البرامج والمواعيد الفعلية، ولا تضطر Dalia في المكتب إلى إعادة كتابة أي رسوم.",
+    "تقدم Elite Sports Academy كرة القدم والسباحة والتنس والكاراتيه في ثلاثة فروع. يعرض موقعها البرامج والمواعيد الفعلية، ولا تضطر داليا في المكتب إلى إعادة كتابة أي رسوم.",
   "Day 1": "اليوم الأول",
   "Pick a template and a look. The crest and colours come from the academy brand.":
     "اختر قالباً ومظهراً. يأتي الشعار والألوان من هوية الأكاديمية.",
@@ -334,7 +334,7 @@ export const STRINGS: Record<string, string> = {
   "Sample · Elite Sports Academy": "نموذج · Elite Sports Academy",
   "One offer, sent to the families who said yes": "عرض واحد، يصل إلى الأسر التي وافقت",
   "Mariam Saleh, the academy admin, builds an audience of active families and writes the autumn offer once for email, text and push. The audience is above 200 people, so Khalid Al Mansoori, the owner, approves it before it goes.":
-    "تبني Mariam Saleh، مديرة الأكاديمية، جمهوراً من الأسر النشطة وتكتب عرض الخريف مرة واحدة للبريد والرسالة النصية والإشعار. الجمهور أكبر من 200 شخص، فيعتمده Khalid Al Mansoori، المالك، قبل الإرسال.",
+    "تبني مريم صالح، مديرة الأكاديمية، جمهوراً من الأسر النشطة وتكتب عرض الخريف مرة واحدة للبريد والرسالة النصية والإشعار. الجمهور أكبر من 200 شخص، فيعتمده خالد المنصوري، المالك، قبل الإرسال.",
   Audience: "الجمهور",
   "Active families, all branches, with a yes on at least one channel":
     "الأسر النشطة في كل الفروع، بموافقة على قناة واحدة على الأقل",
@@ -463,7 +463,7 @@ export const STRINGS: Record<string, string> = {
   "Where members are, on a dashboard": "أين الأعضاء، على لوحة",
   "The Monday read, before the first coffee": "قراءة الاثنين، قبل القهوة الأولى",
   "Khalid Al Mansoori, the owner, opens Overview and sees attendance, money collected against billed and what is overdue, each with the time it was worked out. Mariam Saleh, the admin, schedules the attendance report to reach them both on Monday.":
-    "يفتح Khalid Al Mansoori، المالك، النظرة العامة فيرى الحضور والمبالغ المحصلة مقابل المفوترة والمتأخرة، ولكل رقم وقت حسابه. وتجدول Mariam Saleh، المديرة، تقرير الحضور ليصل إليهما صباح الاثنين.",
+    "يفتح خالد المنصوري، المالك، النظرة العامة فيرى الحضور والمبالغ المحصلة مقابل المفوترة والمتأخرة، ولكل رقم وقت حسابه. وتجدول مريم صالح، المديرة، تقرير الحضور ليصل إليهما صباح الاثنين.",
   "Opens on": "يفتح على",
   "Overview, one branch or all three": "النظرة العامة، لفرع واحد أو للفروع الثلاثة",
   Reads: "يقرأ",
@@ -1012,7 +1012,7 @@ export const STRINGS: Record<string, string> = {
   "Price shown at checkout on Starter and Pro, included on Business and Enterprise.":
     "السعر يظهر عند الدفع في خطتي البداية والاحترافية، ومشمول في الأعمال والمؤسسات.",
   "Fatima choosing size 10-11 of the U10 Boys match shirt for Zayd on the academy's product page in the family app, signed Shop by Academorix, while the stock for that size at the Downtown Sports Park desk goes from 6 to 5 and the shirt is held for order KO-0112":
-    "Fatima تختار المقاس 10-11 من قميص المباراة لفريق U10 Boys لابنها Zayd في صفحة المنتج بتطبيق الأسرة، ويحمل توقيع Shop by Academorix، بينما ينخفض مخزون هذا المقاس في مكتب Downtown Sports Park من 6 إلى 5 ويُحجز القميص للطلب KO-0112",
+    "فاطمة تختار المقاس 10-11 من قميص المباراة لفريق U10 Boys لابنها زيد في صفحة المنتج بتطبيق الأسرة، ويحمل توقيع Shop by Academorix، بينما ينخفض مخزون هذا المقاس في مكتب Downtown Sports Park من 6 إلى 5 ويُحجز القميص للطلب KO-0112",
   "A family choosing a size on the academy's product page while the stock for that size goes down by one":
     "أسرة تختار مقاساً في صفحة منتج الأكاديمية بينما ينقص مخزون هذا المقاس واحداً",
   "One catalogue for every door": "كتالوج واحد لكل الأبواب",
@@ -1077,7 +1077,7 @@ export const STRINGS: Record<string, string> = {
   "Or at training": "أو في التدريب",
   "The coach ticks each child and records who collected.": "يعلّم المدرب كل طفل ويسجل من استلم.",
   "The coach's kit to hand out at the Squad swim session, with a swim cap handed to Hana and collected by her guardian":
-    "زي المدرب للتوزيع في جلسة Squad swim، مع قبعة سباحة سُلّمت إلى Hana واستلمها ولي أمرها",
+    "زي المدرب للتوزيع في جلسة Squad swim، مع قبعة سباحة سُلّمت إلى هناء واستلمها ولي أمرها",
   "Kit order windows before the season": "مواعيد طلب الزي قبل الموسم",
   "Open a window for a team and set the closing date. Families choose sizes in the app, reminders go out before it closes, and you download the size totals to order from your supplier.":
     "افتح موعداً لفريق وحدد تاريخ الإغلاق. تختار الأسر المقاسات في التطبيق، وتُرسل التذكيرات قبل الإغلاق، وتنزّل مجاميع المقاسات لتطلبها من مورّدك.",
@@ -1090,7 +1090,7 @@ export const STRINGS: Record<string, string> = {
   "When a place is approved, the family is asked for the kit their child needs.":
     "عند الموافقة على المقعد، تُسأل الأسرة عن الزي الذي يحتاجه طفلها.",
   "The family app home after a registration is approved: Lina needs the U12 Girls volleyball kit, added in one press":
-    "الرئيسية في تطبيق الأسرة بعد الموافقة على تسجيل: تحتاج Lina إلى زي الكرة الطائرة لفريق U12 Girls، يُضاف بضغطة واحدة",
+    "الرئيسية في تطبيق الأسرة بعد الموافقة على تسجيل: تحتاج لينا إلى زي الكرة الطائرة لفريق U12 Girls، يُضاف بضغطة واحدة",
   "In the app, on your website and at the desk": "في التطبيق وعلى موقعك وفي المكتب",
   "Families shop in the Academorix app and pay with wallet credit first, then card, or add it to their next invoice. Visitors buy on your academy's website. The desk sells from the till. One catalogue and one stock behind all three.":
     "تتسوق الأسر في تطبيق Academorix وتدفع برصيد المحفظة أولاً ثم بالبطاقة، أو تضيفه إلى فاتورتها التالية. ويشتري الزوار من موقع أكاديميتك. ويبيع المكتب من الصندوق. كتالوج واحد ومخزون واحد خلف الثلاثة.",
@@ -1098,7 +1098,7 @@ export const STRINGS: Record<string, string> = {
   "What each child needs comes first, then the collections.":
     "ما يحتاجه كل طفل يأتي أولاً، ثم المجموعات.",
   "The shop in the family app: what each child needs first, such as a swim cap for Hana":
-    "المتجر في تطبيق الأسرة: ما يحتاجه كل طفل أولاً، مثل قبعة سباحة لـ Hana",
+    "المتجر في تطبيق الأسرة: ما يحتاجه كل طفل أولاً، مثل قبعة سباحة لـ هناء",
   "On your academy's website": "على موقع أكاديميتك",
   "Guests pay by card and reach you as an enquiry.": "يدفع الضيوف بالبطاقة ويصلونك كاستفسار.",
   "Kit and equipment on the academy's own website, with member prices marked":
@@ -1144,9 +1144,9 @@ export const STRINGS: Record<string, string> = {
   "Not in the first version": "ليس في النسخة الأولى",
   "Delivery by courier": "التوصيل بالمندوب",
   "Outside sellers on your shop": "بائعون من الخارج في متجرك",
-  "Zayd's kit, ready before his first session": "زي Zayd جاهز قبل جلسته الأولى",
+  "Zayd's kit, ready before his first session": "زي زيد جاهز قبل جلسته الأولى",
   "Mariam Saleh approves Zayd's place in U10 Boys. Fatima Al Zaabi is asked for the kit in the app, picks size 10-11 and pays with her wallet credit and card. On Monday Noor Kareem hands it over at the desk with the collection code.":
-    "توافق Mariam Saleh على مقعد Zayd في U10 Boys. تُسأل Fatima Al Zaabi عن الزي في التطبيق، فتختار المقاس 10-11 وتدفع برصيد محفظتها وبالبطاقة. وفي يوم الاثنين يسلّمه Noor Kareem في المكتب برمز الاستلام.",
+    "توافق مريم صالح على مقعد زيد في U10 Boys. تُسأل فاطمة الزعابي عن الزي في التطبيق، فتختار المقاس 10-11 وتدفع برصيد محفظتها وبالبطاقة. وفي يوم الاثنين يسلّمه نور كريم في المكتب برمز الاستلام.",
   Orders: "الطلبات",
   "The U10 Boys kit in 10-11 and a water bottle": "زي U10 Boys بالمقاس 10-11 وزجاجة ماء",
   Pays: "تدفع",
@@ -1158,7 +1158,7 @@ export const STRINGS: Record<string, string> = {
   "Can return": "يمكنها الإرجاع",
   "Unworn kit until Mon 30 Nov": "الزي غير المستخدم حتى الاثنين 30 نوفمبر",
   "Sample order KO-0112 for Fatima Al Zaabi: the U10 Boys kit for Zayd and a water bottle, paid from the wallet then by card, handed over by Noor Kareem with the collection code":
-    "طلب نموذجي KO-0112 لـ Fatima Al Zaabi: زي U10 Boys لابنها Zayd وزجاجة ماء، مدفوعة من المحفظة ثم بالبطاقة، ويسلّمه Noor Kareem برمز الاستلام",
+    "طلب نموذجي KO-0112 لـ فاطمة الزعابي: زي U10 Boys لابنها زيد وزجاجة ماء، مدفوعة من المحفظة ثم بالبطاقة، ويسلّمه نور كريم برمز الاستلام",
   "See an order from size to collection": "شاهد طلباً من المقاس إلى الاستلام",
   "We show you the catalogue, an order and a collection on a practice academy set up with your sports and your kit, then answer your questions.":
     "نعرض لك الكتالوج وطلباً واستلاماً على أكاديمية تجريبية مُعدّة برياضاتك وزيّك، ثم نجيب عن أسئلتك.",

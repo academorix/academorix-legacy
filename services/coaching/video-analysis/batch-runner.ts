@@ -28,7 +28,7 @@ import { kindInput } from "./kind-input";
 import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
 import { kindLoader } from "./kind-registry";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
-import { CLOUDRUN_GPU, isCloudRunRunner } from "./runner-choice";
+import { isCloudRunRunner, rawInputAllowed } from "./runner-choice";
 import {
   deriveAttemptKey,
   deriveEnrolKey,
@@ -70,12 +70,16 @@ import {
  *             no grants), the allowance settled, the result object removed. failed → the job fails
  *             with the worker's code and the allowance is released. A repeat of a settled job's
  *             complete answers the settled state (idempotent); a replayed call is refused.
- *   blur      a GPU job ("cloudrun-gpu") reads ONLY a face-blurred copy made by a Doha CPU blur job
- *             first (blur.ts; ADR 0073 phase B, owner ruling 28 Nov 2026). Its `start` is refused,
- *             and the job failed `blur_unavailable`, unless its blur succeeded, is of the current
- *             version, is of the very file the job reads and has not expired (blur-rules.ts
- *             `gpuBlurRefusal`); it then gets one signed GET of that copy in `derived/` (files
- *             `videoJobDerivedInputUrl`), never `videoJobInputUrls` of the original in `raw/`.
+ *   blur      only the Doha CPU job ("cloudrun", runner-choice.ts `rawInputAllowed`) is given
+ *             read links of the original in `raw/`. Every other remote runner (the GPU job
+ *             "cloudrun-gpu", a "batch" row from before, any runner added later) reads ONLY a
+ *             face-blurred copy made by a Doha CPU blur job first (blur.ts; ADR 0073 phase B, owner
+ *             ruling 28 Nov 2026), fail closed. Its `start` is refused, and the job failed
+ *             `blur_unavailable`, unless its blur succeeded, is of the current version, is of the
+ *             very file the job reads and has not expired (blur-rules.ts `gpuBlurRefusal`); it then
+ *             gets one signed GET of that copy in `derived/` (files `videoJobDerivedInputUrl`),
+ *             never `videoJobInputUrls` of the original in `raw/`. A "batch" row never has a blur,
+ *             so its start is always refused.
  *   kinds     the Doha CPU job also runs a highlight cut, a skills clip, a trial day's analysis or
  *             clips and the blur pass (kind-jobs.ts, blur.ts): `start` answers the row's kind and serves that kind's one file;
  *             `complete` hands the result to the kind's loader (kind-loaders.ts); a failure fails
@@ -429,8 +433,10 @@ async function runningAttempt(
 /**
  * The one file this attempt reads, as fresh signed links (`start`, and the worker's `input`
  * refresh): the match video, the trial session's video or the skills clip, from our rows; gone (the
- * raw video's 30 days ended) fails the job. A GPU job reads ONLY the face-blurred copy of THIS file,
- * made in Doha by a blur the rules vouch for (ADR 0073 phase B); every link lives 15 minutes.
+ * raw video's 30 days ended) fails the job. Only the Doha CPU job reads the original; every other
+ * runner (GPU, "batch", anything added later) reads ONLY the face-blurred copy of THIS file, made
+ * in Doha by a blur the rules vouch for (ADR 0073 phase B), or is refused; every link lives 15
+ * minutes.
  */
 async function attemptInput(
   tenantId: string,
@@ -445,7 +451,8 @@ async function attemptInput(
     await failBatchJob(tenantId, job.id, "input_unavailable");
     return { refused: reply(409, { error: "video not stored" }) };
   }
-  if (job.runner !== CLOUDRUN_GPU)
+  // Fail closed: the original goes to the Doha CPU job only, never to a runner outside Doha.
+  if (rawInputAllowed(job.runner))
     return files.videoJobInputUrls({
       tenantId,
       ownerId: source.ownerId,
@@ -457,7 +464,11 @@ async function attemptInput(
     : null;
   const refused = gpuBlurRefusal(blur, source.fileId, new Date(nowS * 1000));
   if (refused || !blur?.jobId || !blur.jobAttempt) {
-    warn("video: gpu job refused without a usable blur", { job: job.id, reason: refused });
+    warn("video: job outside doha refused without a usable blur", {
+      job: job.id,
+      runner: job.runner.slice(0, 20),
+      reason: refused,
+    });
     await failBatchJob(tenantId, job.id, BLUR_UNAVAILABLE);
     return { refused: reply(409, { error: "blur unavailable" }) };
   }
@@ -528,9 +539,7 @@ async function dispatchWorkerCall(
             { id: jobId },
             {
               workerSpec: spec,
-              ...(consent
-                ? { consentSnapshot: consent, consentReadAt: new Date(nowS * 1000) }
-                : {}),
+              ...(consent ? { consentRecord: consent, consentReadAt: new Date(nowS * 1000) } : {}),
             },
           ),
         );

@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: which runner each kind of video work uses (one global flag per kind) and the server-side refusal of "cloudrun" before the video privacy assessment is signed, and of "cloudrun-gpu" before the EU / US transfer is assessed too.
+// Purpose: which runner each kind of video work uses (one flag per kind, global default, one-academy pilot override) and the server-side refusal of "cloudrun" before the video privacy assessment is signed, of "cloudrun-gpu" before the EU / US transfer is assessed too (never by an academy override), of "batch" outright, and which runner may read an original.
 // Boundary: pure functions over the flag values the service read; no Encore, no database, no network.
 // Runtime: encore service (video-analysis), also plain node for tests
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -15,7 +15,8 @@
  * | `skills`     | `video.skills.runner`      | fake, cloudrun, cloudrun-gpu                |
  * | `trialDay`   | `video.trialDay.runner`    | fake, cloudrun, cloudrun-gpu                |
  *
- * Every flag is "fake" in every environment and global only (packages/academorix/api flags.ts).
+ * Every flag is "fake" in every environment; an operator may override it for one academy (the
+ * pilot, below), never per member (packages/academorix/api flags.ts).
  * "cloudrun" is the CPU Cloud Run job in me-central1 (Doha). The video service refuses it at
  * selection, before any row or upload changes, unless `video.privacy.assessmentSigned` is on, as
  * read by the server from the flag store (`access.ts` `runnerChoice`); the flag's value alone
@@ -23,11 +24,22 @@
  * gets a refusal, with its own message.
  *
  * "cloudrun-gpu" is the GPU Cloud Run job in europe-west4 (the EU; ADR 0073 addendum, owner
- * decision 27 Nov 2026): the stored video stays in Doha and the job reads one temporary copy into
- * RAM. It is refused unless BOTH `video.privacy.assessmentSigned` and
- * `video.privacy.gpuTransferAssessed` (the assessment of processing in the EU or the US; the infra
- * variable `gpu_transfer_assessed`) are on, as read by the server. The US job (us-central1) is used
- * only while `video.gpu.usFallback` is on (cloudrun-config.ts `cloudRunSelection`).
+ * decision 27 Nov 2026): the stored video stays in Doha and the job reads one temporary copy of the
+ * face-blurred video made in Doha first (ADR 0073 phase B), never the original. It is refused unless
+ * BOTH `video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed` (the assessment of
+ * processing in the EU or the US; the infra variable `gpu_transfer_assessed`) are on, as read by the
+ * server. The US job (us-central1) is used only while `video.gpu.usFallback` is on
+ * (cloudrun-config.ts `cloudRunSelection`).
+ *
+ * The pilot (ACA-2506): the runner flags may be overridden for ONE academy (the tenant layer, set
+ * by a Platform Operator; docs/runbooks/vision-pilot.md); their global defaults stay "fake". The
+ * privacy switches stay global only. Precedence: a tenant override can choose "cloudrun" (the Doha
+ * CPU job, which needs only the signed assessment), but it can never turn the GPU on: "cloudrun-gpu"
+ * still needs the GLOBAL `video.privacy.gpuTransferAssessed` from the store, which no academy can
+ * override (`cloudRunRefusal`, `gpuOverrideRefusal`).
+ *
+ * "batch" (AWS Batch, ADR 0045) is refused outright (`BATCH_REFUSED`): video never goes to AWS, and
+ * no runner outside Doha may read an original (the Doha blur rule, owner ruling 28 Nov 2026).
  */
 
 export const VIDEO_RUNNER_KINDS = ["match", "highlights", "skills", "trialDay"] as const;
@@ -113,6 +125,36 @@ export function choiceGates(choice: RunnerChoice): {
   };
 }
 
+/**
+ * The superseded AWS Batch runner (ADR 0045) is refused at selection, whatever its runtime: the
+ * Doha blur rule (owner ruling 28 Nov 2026) lets nothing outside Doha read an original, and video is
+ * never processed on AWS (ADR 0073).
+ */
+export const BATCH_REFUSED =
+  'Video analysis runner "batch" is refused: no runner outside Doha may read an original video, only a face-blurred copy made in Doha first (ADR 0073 phase B, the Doha blur rule), and video is never processed on AWS';
+
+/**
+ * Which runner may be given read links of the ORIGINAL video (`raw/`): only the Doha CPU job
+ * ("cloudrun", me-central1), where the stored video already is. Every other remote runner (the
+ * GPU job, "batch", any runner added later, a value with stray spaces) gets only the face-blurred
+ * copy in `derived/` or is refused (batch-runner.ts `attemptInput`). Fail closed: exact match only.
+ */
+export const rawInputAllowed = (runner: string | null | undefined): boolean => runner === CLOUDRUN;
+
+/**
+ * The pilot precedence for a GPU choice (ACA-2506): "cloudrun-gpu" is refused while the GLOBAL
+ * `video.privacy.gpuTransferAssessed` (from the store, global only) is off, whichever layer chose
+ * the runner, a one-academy override included. Null for any other value or once it is on (the
+ * other gates in `cloudRunRefusal` still apply).
+ */
+export function gpuOverrideRefusal(
+  choice: Pick<RunnerChoice, "kind" | "value" | "gpuTransferAssessed">,
+): string | null {
+  const v = choice.value.trim();
+  if (v !== CLOUDRUN_GPU || choice.gpuTransferAssessed === true) return null;
+  return `${KIND_LABEL[choice.kind]} runner "${v}" ${GPU_NEEDS_TRANSFER_ASSESSMENT}`;
+}
+
 /** How each kind names itself in a refusal. */
 export const KIND_LABEL: Record<VideoRunnerKind, string> = {
   match: "Video analysis",
@@ -135,8 +177,8 @@ export function cloudRunRefusal(
   if (!isCloudRunRunner(v)) return null;
   const who = `${KIND_LABEL[choice.kind]} runner "${v}"`;
   if (!choice.assessmentSigned) return `${who} ${CLOUDRUN_NEEDS_ASSESSMENT}`;
-  if (v === CLOUDRUN_GPU && choice.gpuTransferAssessed !== true)
-    return `${who} ${GPU_NEEDS_TRANSFER_ASSESSMENT}`;
+  const gpu = gpuOverrideRefusal(choice);
+  if (gpu) return gpu;
   if (!cloudRunReady)
     return `${who} ${v === CLOUDRUN_GPU ? GPU_UNAVAILABLE : CLOUDRUN_UNAVAILABLE}`;
   return null;

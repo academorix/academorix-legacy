@@ -88,7 +88,7 @@ export const VideoJobRow = defineEntity({
     blurVersion: p.text().nullable(),
     // The consent read server-side when the job was created and again at its signed start: ids,
     // shirt numbers and a count only (migration 12; consent-snapshot.ts). Read back strictly.
-    consentSnapshot: p.json<VideoConsentSnapshot>().nullable(),
+    consentRecord: p.json<VideoConsentSnapshot>().nullable(),
     consentReadAt: ts().nullable(),
   },
 });

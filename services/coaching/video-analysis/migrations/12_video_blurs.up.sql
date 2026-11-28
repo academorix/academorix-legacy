@@ -26,7 +26,7 @@
 -- video_jobs gains the GPU job's link to its blur and the consent it ran under:
 --   blur_id          vbl_… the blur this GPU job reads (NULL for every other job)
 --   blur_version     the blur version it was started with (the per-job log)
---   consent_snapshot the consent read server-side at job start (ids and codes only; V3)
+--   consent_record   the consent read server-side at job start (ids and codes only; V3)
 --   consent_read_at  when that consent was read
 
 ALTER TABLE video_jobs DROP CONSTRAINT video_jobs_kind_chk;
@@ -42,7 +42,7 @@ ALTER TABLE video_jobs
 ALTER TABLE video_jobs
   ADD COLUMN blur_id          uuid        NULL,
   ADD COLUMN blur_version     text        NULL,
-  ADD COLUMN consent_snapshot jsonb       NULL,
+  ADD COLUMN consent_record   jsonb       NULL,
   ADD COLUMN consent_read_at  timestamptz NULL;
 
 CREATE TABLE video_blurs (

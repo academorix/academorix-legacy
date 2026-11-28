@@ -6,7 +6,7 @@
 
 /*
  * Who a job may identify is decided when it starts, from the server's own read of consent, and
- * kept on the job (`video_jobs.consent_snapshot`, `consent_read_at`):
+ * kept on the job (`video_jobs.consent_record`, `consent_read_at`):
  *  - a match: the roster athletes with a current video consent (safety `videoConsents`) are
  *    `identified`; the worker reads ONLY their shirt numbers (`numbers`), so everyone else is an
  *    anonymous track with no number; a number also worn by another roster athlete (consented or

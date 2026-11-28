@@ -310,9 +310,9 @@ export async function rosterConsent(
  */
 export async function consentAtStart(
   a: Caller,
-  job: Pick<VideoJob, "consentSnapshot" | "rosterSnapshot">,
+  job: Pick<VideoJob, "consentRecord" | "rosterSnapshot">,
 ): Promise<VideoConsentSnapshot | null> {
-  const before = parseConsentSnapshot(job.consentSnapshot);
+  const before = parseConsentSnapshot(job.consentRecord);
   if (!before) return null;
   const still = before.identified.length
     ? await consentedAthletes(a, before.identified)
@@ -471,7 +471,7 @@ export async function startWorkflow(
       outputsClearedAt: null,
       blurId: blur ? blur.id : null,
       blurVersion: blur ? blur.blurVersion : null,
-      consentSnapshot: consent,
+      consentRecord: consent,
       consentReadAt,
     });
     m.status = "processing";
@@ -634,7 +634,7 @@ export async function ingestResult(
     fixture.roster.map((x) => x.athleteId),
   );
   const byNumber = identifiableByNumber(
-    parseConsentSnapshot(job.consentSnapshot),
+    parseConsentSnapshot(job.consentRecord),
     fixture.roster,
     consentedNow,
   );
@@ -666,7 +666,7 @@ export async function ingestResult(
         avgXM: t.avgXM,
         avgYM: t.avgYM,
         athleteId: null,
-        suggestedAthleteId: number !== null ? ((byNumber.get(number) ?? null) as never) : null,
+        suggestedAthleteId: number !== null ? (byNumber.get(number) ?? null) : null,
         confirmedBy: null,
         confirmedAt: null,
       });

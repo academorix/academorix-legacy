@@ -122,7 +122,7 @@ describe("the consent gate of a match job", () => {
   it("is read server-side when the job is created and recorded on it; the worker gets those numbers only", async () => {
     first = await uploadedMatch(w.fixtureId);
     const j = await job(first.jobId);
-    expect(j.consentSnapshot).toEqual({
+    expect(j.consentRecord).toEqual({
       v: 1,
       basis: "roster",
       identified: sorted([w.p[2], w.p[3], w.p[4]]),
@@ -132,7 +132,7 @@ describe("the consent gate of a match job", () => {
     expect(j.consentReadAt).not.toBeNull();
     expect(j.workerSpec).toMatchObject({ squadNumbers: [3, 4, 5] });
     // Ids, numbers and a count: never a name (the roster's names are P0..P4).
-    expect(JSON.stringify(j.consentSnapshot)).not.toMatch(/"P\d/);
+    expect(JSON.stringify(j.consentRecord)).not.toMatch(/"P\d/);
   });
 
   it("is read again at the worker's start: a withdrawal since leaves, and its number is not read", async () => {
@@ -143,7 +143,7 @@ describe("the consent gate of a match job", () => {
     expect(r.status).toBe(200);
     expect(r.body.spec).toMatchObject({ squadNumbers: [3, 5] });
     const j = await job(first.jobId);
-    expect(j.consentSnapshot).toEqual({
+    expect(j.consentRecord).toEqual({
       v: 1,
       basis: "roster",
       identified: sorted([w.p[2], w.p[4]]),
@@ -176,7 +176,7 @@ describe("the consent gate of a match job", () => {
 
   it("a later job starts from the later consent; a consent given again counts for the job after it", async () => {
     const later = await uploadedMatch(w.fixture2Id);
-    expect((await job(later.jobId)).consentSnapshot).toMatchObject({
+    expect((await job(later.jobId)).consentRecord).toMatchObject({
       identified: sorted([w.p[2], w.p[4]]),
       numbers: [3, 5],
     });
@@ -184,11 +184,11 @@ describe("the consent gate of a match job", () => {
     const spare = w.fixtureIds.find((id) => id !== w.fixtureId && id !== w.fixture2Id);
     if (!spare) throw new Error("test world: expected a third fixture");
     const again = await uploadedMatch(spare);
-    expect((await job(again.jobId)).consentSnapshot).toMatchObject({
+    expect((await job(again.jobId)).consentRecord).toMatchObject({
       identified: sorted([w.p[2], w.p[3], w.p[4]]),
       numbers: [3, 4, 5],
     });
     // The earlier job is not widened by the new consent: it ran under the one it read.
-    expect((await job(later.jobId)).consentSnapshot?.identified).not.toContain(w.p[3]);
+    expect((await job(later.jobId)).consentRecord?.identified).not.toContain(w.p[3]);
   });
 });

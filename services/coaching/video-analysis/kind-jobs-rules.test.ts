@@ -18,6 +18,7 @@ import {
   isClipKind,
   type FlaggedVideoJobKind,
   isVideoJobKind,
+  type VideoJobKind,
   outputNamesRefusal,
   VIDEO_JOB_KINDS,
 } from "./kind-jobs-rules";
@@ -136,8 +137,8 @@ describe("metering per footage minute (G-5, ceil_minute_min10)", () => {
     expect(footageMinutesFor("match", "batch", 3000)).toBe(50);
     expect(footageMinutesFor("match", "fake", 3000)).toBe(0);
     // Work on footage already metered, or a skills clip (the short-video pool), is metered 0.
-    for (const k of ["highlights", "trial_clips", "skills", "blur"] as const)
-      expect(footageMinutesFor(k, "cloudrun", 3000)).toBe(0);
+    const unmetered: VideoJobKind[] = ["highlights", "trial_clips", "skills", "blur"];
+    for (const k of unmetered) expect(footageMinutesFor(k, "cloudrun", 3000)).toBe(0);
   });
 
   it("minutes are whole numbers, never a fraction", () => {

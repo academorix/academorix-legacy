@@ -138,7 +138,7 @@ export async function submitCloudRunKindJob(
       outputsClearedAt: null,
       blurId: blur ? blur.id : null,
       blurVersion: blur ? blur.blurVersion : null,
-      consentSnapshot: input.consent ?? null,
+      consentRecord: input.consent ?? null,
       consentReadAt: input.consent ? new Date() : null,
     });
     await em.flush();

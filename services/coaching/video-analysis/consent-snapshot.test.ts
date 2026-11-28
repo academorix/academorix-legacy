@@ -19,10 +19,11 @@ import {
 } from "./consent-snapshot";
 
 const id = (n: number) => `ath_${String(n).padStart(26, "0")}`;
-const P = [0, 1, 2, 3, 4].map(id);
+/** P0..P4 as a fixed tuple, so each one is a string (no non-null assertion). */
+const P: [string, string, string, string, string] = [id(0), id(1), id(2), id(3), id(4)];
 // Jerseys 1-5 for P0-P4, as in the test world; P2, P3 and P4 consented.
 const roster = P.map((athleteId, i) => ({ athleteId, jersey: i + 1 }));
-const consented = new Set([P[2]!, P[3]!, P[4]!]);
+const consented = new Set([P[2], P[3], P[4]]);
 
 describe("a match's snapshot", () => {
   it("identifies the consented roster only and reads only their shirt numbers", () => {
@@ -53,7 +54,7 @@ describe("a match's snapshot", () => {
   });
 
   it("an athlete without a jersey is identified (a coach may link them) but adds no number", () => {
-    const s = rosterConsentSnapshot([{ athleteId: P[3]!, jersey: null }], new Set([P[3]!]));
+    const s = rosterConsentSnapshot([{ athleteId: P[3], jersey: null }], new Set([P[3]]));
     expect(s).toMatchObject({ identified: [P[3]], numbers: [], anonymous: 0 });
   });
 });
@@ -61,12 +62,12 @@ describe("a match's snapshot", () => {
 describe("a withdrawal", () => {
   it("narrows the snapshot at the worker's start: the athlete and their number leave", () => {
     const s = rosterConsentSnapshot(roster, consented);
-    const now = narrowConsentSnapshot(s, new Set([P[2]!, P[4]!]), roster);
+    const now = narrowConsentSnapshot(s, new Set([P[2], P[4]]), roster);
     expect(now).toEqual({ ...s, identified: [P[2], P[4]], numbers: [3, 5], anonymous: 3 });
   });
 
   it("never widens it: a consent given after the job started adds nobody", () => {
-    const s = rosterConsentSnapshot(roster, new Set([P[3]!]));
+    const s = rosterConsentSnapshot(roster, new Set([P[3]]));
     const now = narrowConsentSnapshot(s, new Set(P), roster);
     expect(now.identified).toEqual([P[3]]);
     expect(now.numbers).toEqual([4]);
@@ -79,14 +80,14 @@ describe("a withdrawal", () => {
       [4, P[3]],
       [5, P[4]],
     ]);
-    const after = identifiableByNumber(s, roster, new Set([P[2]!, P[4]!]));
+    const after = identifiableByNumber(s, roster, new Set([P[2], P[4]]));
     expect(after.has(4)).toBe(false);
     expect(keptShirtNumber(4, after)).toBeNull();
     expect(keptShirtNumber(3, after)).toBe(3);
   });
 
   it("and on a later job: its snapshot starts from the later consent", () => {
-    const later = rosterConsentSnapshot(roster, new Set([P[2]!, P[4]!]));
+    const later = rosterConsentSnapshot(roster, new Set([P[2], P[4]]));
     expect(later.identified).not.toContain(P[3]);
     expect(later.numbers).not.toContain(4);
     // A consent given again counts for the job after it.
@@ -104,12 +105,12 @@ describe("at load", () => {
 
   it("no snapshot, or a trial's, identifies nobody (fail closed)", () => {
     expect(identifiableByNumber(null, roster, consented).size).toBe(0);
-    const trial = trialConsentSnapshot([{ id: P[3]!, status: "invited", consentValid: true }]);
+    const trial = trialConsentSnapshot([{ id: P[3], status: "invited", consentValid: true }]);
     expect(identifiableByNumber(trial, roster, consented).size).toBe(0);
   });
 
   it("a number the snapshot did not let the worker read names nobody, even if consented now", () => {
-    const s = rosterConsentSnapshot(roster, new Set([P[3]!]));
+    const s = rosterConsentSnapshot(roster, new Set([P[3]]));
     expect([...identifiableByNumber(s, roster, consented).keys()]).toEqual([4]);
   });
 });

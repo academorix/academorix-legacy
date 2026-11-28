@@ -41,7 +41,7 @@ export const VIDEO_JOB_KINDS = [
 export type VideoJobKind = (typeof VIDEO_JOB_KINDS)[number];
 
 /** The Doha face-blur pass: no flag, always the Doha CPU job, never metered in footage minutes. */
-export const BLUR_KIND = "blur" as const;
+export const BLUR_KIND = "blur";
 /** The kinds a runner flag picks the runner of (every kind but the blur pass). */
 export type FlaggedVideoJobKind = Exclude<VideoJobKind, typeof BLUR_KIND>;
 

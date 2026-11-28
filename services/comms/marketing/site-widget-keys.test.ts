@@ -798,7 +798,7 @@ describe("the public counter takes only the sites Worker's calls (ACA-2451)", ()
         [tid(em), k.id],
       ),
     );
-    expect(rows[0]!.n).toBe(0);
+    expect(rows[0]?.n).toBe(0);
     await revokeAll(w);
   });
 });

@@ -330,7 +330,7 @@ export const athleteSummaries = api(
         const enrolments = rows.length
           ? await em.find(
               EnrollmentRow,
-              { athleteId: { $in: rows.map((x) => x.id) as never[] }, endedOn: null },
+              { athleteId: { $in: rows.map((x) => String(x.id)) }, endedOn: null },
               { filters: { scope: false } },
             )
           : [];

@@ -33,6 +33,8 @@
 @import "@academorix/ui/feedback.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
+/* @academorix/web-ui: the parts both apps draw (the lockup, the lock screen). */
+@source "../../../packages/academorix/web-ui/src";
 /* @academorix/tenancy/web — the tenant and scope switchers style with these tokens. */
 @source "../../../packages/figentra/tenancy/src/web";
 /* @academorix/analytics/web — the consent banner (without this its `bottom-3` / `inset-x-3`

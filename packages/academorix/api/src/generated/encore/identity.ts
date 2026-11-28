@@ -392,6 +392,14 @@ export namespace identity {
         expiresAt: string | null
     }
 
+    export interface LockSessionRequest {
+        idempotencyKey?: string
+        /**
+         * Why: the person pressed Lock (`manual`, the default) or the app's idle timer fired.
+         */
+        reason?: string
+    }
+
     export interface LookupRequest {
         email: string
     }
@@ -705,6 +713,18 @@ export namespace identity {
         }[]
     }
 
+    export interface PasskeyStepUpOptionsResponse {
+        options: PasskeyRequestOptionsWire
+    }
+
+    export interface PasskeyStepUpVerifyRequest {
+        idempotencyKey: string
+        /**
+         * The browser's assertion (AuthenticationResponseJSON).
+         */
+        response: NativePasskeyAssertionWire
+    }
+
     export interface PasskeySummaryWire {
         id: string
         name: string | null
@@ -860,6 +880,18 @@ export namespace identity {
          * Asking again sooner than this sends nothing new.
          */
         resendAfterSeconds: number
+    }
+
+    export interface SessionLockStatus {
+        /**
+         * This session is locked: only unlocking, signing out and reading the session answer.
+         */
+        locked: boolean
+
+        /**
+         * The active academy's idle lock in minutes (5 to 60; 15 without an academy).
+         */
+        idleLockMinutes: number
     }
 
     export interface SignInEventWire {
@@ -1082,12 +1114,14 @@ export namespace identity {
             this.getOrganizationSso = this.getOrganizationSso.bind(this)
             this.inviteAuthorityMember = this.inviteAuthorityMember.bind(this)
             this.listApiKeys = this.listApiKeys.bind(this)
+            this.lockMySession = this.lockMySession.bind(this)
             this.lockOperatorAuthority = this.lockOperatorAuthority.bind(this)
             this.lookup = this.lookup.bind(this)
             this.me = this.me.bind(this)
             this.myAppearance = this.myAppearance.bind(this)
             this.mySecurity = this.mySecurity.bind(this)
             this.mySecurityEvents = this.mySecurityEvents.bind(this)
+            this.mySessionLock = this.mySessionLock.bind(this)
             this.mySignInHistory = this.mySignInHistory.bind(this)
             this.nativePasskeyOptions = this.nativePasskeyOptions.bind(this)
             this.nativePasskeySignInOptions = this.nativePasskeySignInOptions.bind(this)
@@ -1096,6 +1130,8 @@ export namespace identity {
             this.organizationScim = this.organizationScim.bind(this)
             this.organizationSecurityEvents = this.organizationSecurityEvents.bind(this)
             this.organizationSsoDomain = this.organizationSsoDomain.bind(this)
+            this.passkeyStepUpOptions = this.passkeyStepUpOptions.bind(this)
+            this.passkeyStepUpVerify = this.passkeyStepUpVerify.bind(this)
             this.passwordPolicy = this.passwordPolicy.bind(this)
             this.registerAccount = this.registerAccount.bind(this)
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
@@ -1510,6 +1546,26 @@ export namespace identity {
             return await resp.json() as ApiKeyList
         }
 
+        public async lockMySession(params: LockSessionRequest): Promise<{
+    locked: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/session-lock`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    locked: boolean
+}
+        }
+
         /**
          * `POST /identity/me/operator-session/lock` — lock this session's operator authority now (the
          * Ops app calls it when its idle timer fires, and from "Lock" in its menu). Until the session
@@ -1517,9 +1573,17 @@ export namespace identity {
          * refuses it (`AuthData.operatorSession.state = "idle"`, operator-session.ts); the account's
          * member use is untouched. Anyone may lock their own session; for a non-operator it changes
          * nothing. Naturally idempotent (the key is accepted so the write hooks stay uniform).
+         * 
+         * The member session lock (session-lock.ts) is written beside it, so while Ops shows its lock screen
+         * the server refuses this session everything but the `lock-open` endpoints (`session_locked`),
+         * not only the operator routes. The same step-up lifts both.
          */
         public async lockOperatorAuthority(params: {
     idempotencyKey?: string
+    /**
+     * Why: `manual` (the default) or `idle`.
+     */
+    reason?: string
 }): Promise<{
     locked: boolean
 }> {
@@ -1528,8 +1592,13 @@ export namespace identity {
                 "idempotency-key": params.idempotencyKey,
             })
 
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/operator-session/lock`, undefined, {headers})
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/operator-session/lock`, JSON.stringify(body), {headers})
             return await resp.json() as {
     locked: boolean
 }
@@ -1562,6 +1631,7 @@ export namespace identity {
 
         /**
          * `GET /identity/me/security` — the caller's factors and the active academy's requirement.
+         * `lock-open`: the lock screen asks which factors can unlock (session-lock.ts).
          */
         public async mySecurity(): Promise<MySecurityWire> {
             // Now make the actual call to the API
@@ -1587,6 +1657,12 @@ export namespace identity {
             return await resp.json() as {
     events: SecurityEventWire[]
 }
+        }
+
+        public async mySessionLock(): Promise<SessionLockStatus> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/identity/me/session-lock`)
+            return await resp.json() as SessionLockStatus
         }
 
         /**
@@ -1695,6 +1771,32 @@ export namespace identity {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/organizations/${encodeURIComponent(id)}/sso/domains`, JSON.stringify(params))
             return await resp.json() as SsoConnectionWire
+        }
+
+        public async passkeyStepUpOptions(): Promise<PasskeyStepUpOptionsResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/passkey/options`)
+            return await resp.json() as PasskeyStepUpOptionsResponse
+        }
+
+        public async passkeyStepUpVerify(params: PasskeyStepUpVerifyRequest): Promise<{
+    confirmedAt: string
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                response: params.response,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/me/step-up/passkey/verify`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    confirmedAt: string
+}
         }
 
         public async passwordPolicy(params: PasswordPolicyRequest): Promise<PasswordPolicyResponse> {

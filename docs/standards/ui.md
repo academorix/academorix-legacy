@@ -124,6 +124,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Hide what the person may not do (server answer); disable only with a reason | [5g.4](#5g4-actions) |
 | MUST | Confirm by cost: dialog for irreversible, press-again for cheap discards, inline confirm for leaving dirty, Undo for reversible | [Confirming](#confirming-one-rule) |
 | MUST | Major changes ask for step-up confirmation | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
+| MUST | A locked session shows one lock screen that never prompts by itself; the page behind unmounts | [Lock screen](#lock-screen-console-and-ops) |
 | MUST | Reversible actions offer Undo in the toast; Undo names what it undoes | [5g.4](#5g4-actions) |
 | SHOULD | A toast with Undo pauses while hovered or focused | [5g.4](#5g4-actions) |
 | MUST | Key caps in menus, tooltips, search and the shortcuts sheet only, never on a button face | [Keyboard keys](#keyboard-keys) |
@@ -931,6 +932,42 @@ reason in a tooltip and as the item's second line), long ("Still working. You ca
 
 The rule is applied once, in the shared drawer and dialog primitives (`OverlaySheet`, `ConfirmDialog`,
 `ConfirmPressButton`); a screen does not build its own discard prompt.
+
+### Lock screen (console and Ops)
+
+One lock screen for the console and Ops (CTO, 27 Nov 2026), drawn once in `@academorix/web-ui`
+(`src/lock`). The session stays signed in; the server refuses the locked session everything but
+unlocking, signing out and reading the session (stable code `session_locked`). The check-in station's
+PIN lock (5f) is a different lock and keeps its own screen.
+
+- **MUST** The lock screen comes first and never starts an authentication prompt by itself: no passkey
+  sheet, no code sent, on show, on focus or on a refused request. A prompt starts only from the person's
+  press of **Unlock** (the browser's own passkey sheet times out and says "Something went wrong", which
+  reads as our error).
+- **MUST** Nothing of the page behind: the routes unmount (not a blur or an overlay over the page) and the
+  query caches of sensitive reads (`gcTime: 0`, `persist: false`) are removed. Theme and language stay as
+  they were; the lock screen fetches no settings.
+- **MUST** What it shows, in this order: the member's `PersonAvatar` (size `xl`), their name, their role
+  and the academy (Ops: "Academorix Ops"), the time (the locale's own clock), one primary **Unlock**
+  button and a quiet **Sign out**. No navigation, no search, no notifications, no count of anything.
+- **MUST** Unlock is passkey first when the member has one; "Use a code instead" opens the authenticator
+  code (a backup code behind its own link). A member with neither gets the emailed code (the server's
+  rule). Switching to the code path, leaving the screen or unmounting aborts an open passkey prompt
+  (`AbortController`); the code field is never disabled while a prompt is open.
+- **MUST** A cancelled or timed-out passkey prompt is not an error: one muted inline line, "Passkey not
+  used. Try again or use a code." (`NotAllowedError`, `AbortError` and a timeout all read this way). Only a
+  real server answer uses the error state, with the `ApiError` message; too many wrong codes says when to
+  try again and keeps **Sign out**.
+- **MUST** It locks by hand (the account menu's "Lock" item, ⌘L / Ctrl+L where the shell owns the key;
+  the browser keeps Ctrl+L for its address bar, so the web console adds ⌘⇧L / Ctrl+Shift+L), after idle
+  (Ops 10 minutes; the console 15 by default, the academy setting `security.idleLock.minutes`, 5 to 60),
+  and in every open tab of the app together (`BroadcastChannel`). Activity in any tab keeps every tab
+  awake. Unlocking in one tab unlocks them all.
+- **MUST** Focus starts on **Unlock**; the screen announces "Locked" once (a polite live region); the time
+  is not announced. Light, dark and right to left as every screen; the screen is a single column at every
+  width.
+- **MUST** A sensitive write's step-up ("Confirm it's you") follows the same press-to-start rule: the
+  passkey prompt opens only from its button.
 
 ### Choosing a value: one picker, chosen by case
 
@@ -2136,6 +2173,7 @@ section wins.
   own sender and the branded app are add-ons in it.
 - **The station lock screen has the sign-in screens' identity:** two panels, the lit art panel (crest, large
   clock, tiles) and one task in the form column (staff list, then the chosen person with the PIN pad).
+  The session lock of the console and Ops is another screen: [Lock screen](#lock-screen-console-and-ops).
 - **The academy's look loads before the first paint;** switching academies feels instant.
 
 **People and pictures**
@@ -2956,6 +2994,8 @@ The PII table in AGENTS.md decides who sees what; the interface shows it.
   a list of another family's children, an Assistant answer, the address bar or analytics; its reads are not cached
   on clients (`gcTime: 0`).
 - **MUST** No access is a plain state that says who can see it; a logged read says it is logged.
+- **MUST** A locked session shows only the lock screen: the routes unmount and sensitive caches are removed
+  ([Lock screen](#lock-screen-console-and-ops)).
 - **MUST** No child's name, medical detail or person-linked amount in a push title or body, a URL or an analytics
   event; a promotion never carries a child's name.
 - **MUST** Staff show their approved official photo; families and athletes keep drawn avatars (5f).
@@ -3156,6 +3196,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
+| 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |
 | 27 Nov 2026 | Academy websites on the kept renderer: motion tokens by name, no control scales, more contrast and forced colours in a media-linked sheet (5g.11, SITE-T32, ACA-1044) |

@@ -21,6 +21,7 @@ import { recoverDemoSeed } from "./demo-ops";
 import { dunningSweep } from "./dunning";
 import { foundingNoticeSweep } from "./founding-notice";
 import { erasureSweep } from "./erasure";
+import { erasureTombstoneSweep } from "./erasure-tombstones";
 import { erasureCertificateSweep } from "./erasure-certificate";
 import { trialSweep } from "./plans";
 import { staffTransferSweep } from "./staff-assignments";
@@ -61,6 +62,13 @@ export const _erasureSweep = new CronJob("tenancy-erasure-sweep", {
   title: "Publish erasure `due` once a closing academy's grace period ends",
   every: "1h",
   endpoint: erasureSweep,
+});
+
+/** T09: an academy a restored backup brought back is erased again; old tombstones are removed. */
+export const _erasureTombstoneSweep = new CronJob("tenancy-erasure-tombstone-sweep", {
+  title: "Replay erasure for academies a restored backup brought back; drop expired tombstones",
+  every: "24h",
+  endpoint: erasureTombstoneSweep,
 });
 
 /** Certificates of erasure (ACA-854): issue a missed one; delete each after retention.audit.years. */

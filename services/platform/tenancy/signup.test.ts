@@ -102,7 +102,7 @@ describe("POST /signup/academy", () => {
       plan: "pro",
       source: "self_serve",
       status: "trialing",
-      trialReminderDay: null,
+      trialNoticeOffset: null,
     });
   });
 

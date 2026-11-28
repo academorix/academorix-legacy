@@ -986,6 +986,7 @@ export const CONTRACT_METHODS = {
   proposeStudioBoardChanges: { part: "StudioApi", service: "studio", endpoint: "POST /studio/ai/proposals", encore: ["studio.proposeStudioBoardChanges"], idempotent: true, resource: null, sensitive: false },
   publicShare: { part: "SharesApi", service: "shares", endpoint: "GET /public/shares/:token", encore: ["development.publicShare"], idempotent: false, resource: "shares", sensitive: false },
   publicWebsiteCatalogue: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/catalogue", encore: ["website.publicWebsiteCatalogue"], idempotent: false, resource: "websitePublic", sensitive: false },
+  publicWebsitePrivacyLead: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/privacy-lead", encore: ["website.publicWebsitePrivacyLead"], idempotent: false, resource: "websitePublic", sensitive: false },
   publicWebsitePromotions: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/promotions", encore: ["website.publicWebsitePromotions"], idempotent: false, resource: "websitePublic", sensitive: false },
   publicWebsiteProviders: { part: "WebsiteApi", service: "website", endpoint: "GET /website/public/providers", encore: ["website.publicWebsiteProviders"], idempotent: false, resource: "websitePublic", sensitive: false },
   publicWebsiteRedirects: { part: "WebsiteContentApi", service: "website", endpoint: "GET /website/public/redirects", encore: ["website.publicWebsiteRedirects"], idempotent: false, resource: "websitePublic", sensitive: false },

@@ -846,6 +846,7 @@ export function createFixtureClient(
     proposeStudioBoardChanges: (...args) => run("proposeStudioBoardChanges", args),
     publicShare: (...args) => run("publicShare", args),
     publicWebsiteCatalogue: (...args) => run("publicWebsiteCatalogue", args),
+    publicWebsitePrivacyLead: (...args) => run("publicWebsitePrivacyLead", args),
     publicWebsitePromotions: (...args) => run("publicWebsitePromotions", args),
     publicWebsiteProviders: (...args) => run("publicWebsiteProviders", args),
     publicWebsiteRedirects: (...args) => run("publicWebsiteRedirects", args),

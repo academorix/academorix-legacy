@@ -551,7 +551,7 @@ export function foundingTrial(offer: string, terms: FoundingOffer, now: Date) {
     plan: (foundingOffer(offer, terms) ?? terms).plan,
     status: "trialing" as const,
     trialEndsAt: offerLockedUntil(terms, now),
-    trialReminderDay: null,
+    trialNoticeOffset: null,
   };
 }
 

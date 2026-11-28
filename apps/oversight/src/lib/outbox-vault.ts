@@ -1,6 +1,7 @@
 import {
   DEVICE_OUTBOX_STORAGE_KEY,
   openDeviceOutbox,
+  type DeviceAuditEvent,
   type DeviceKey,
   type DeviceOutbox,
   type OthersOnDevice,
@@ -32,6 +33,11 @@ import type { PackRecord } from "./visit-pack.ts";
  * their owner signs in again, or until the authority's `foreignUnsentMaxDays` (at most 14 days) has passed since they
  * were sealed; then the sweep deletes them unread.
  *
+ * A discard of another official's work is audited once (ACA-862, CTO ruling 27 Nov 2026): one user discard is exactly
+ * one event, ids and counts only. The items' event covers the photos that go with them (the blobs vault does not
+ * audit then); a discard that finds only another official's photos is audited once, by the blobs vault. The events
+ * wait on the device (`pendingEvents`) until the official who discarded is online (`reportPendingEvents`).
+ *
  * A write that storage refuses (full, blocked) leaves the vault keeping what it holds for this page only: the store
  * says so once (`onNotKept`), and the engine stops claiming that the queue is kept. It is never written in the clear
  * instead.
@@ -56,9 +62,14 @@ export interface InspectorVault {
   others(): OthersOnDevice;
   /**
    * Deletes another official's items and photos from this device, unread, inside a step-up window the server
-   * answered (`step_up_required` otherwise). Answers how many items went.
+   * answered (`step_up_required` otherwise). Answers how many items went. Queues exactly one audit event when
+   * anything went: the items' (covering their photos), or the photos' when only photos were left.
    */
   discardOthers(proof: StepUpProof | null | undefined): number;
+  /** The signed-in official's own discard events still to report, oldest first (one per discard). */
+  pendingEvents(): DeviceAuditEvent[];
+  /** Drops an event once the server has it (or answered that it never will). */
+  settleEvent(clientEventId: string): void;
 }
 
 export function openInspectorVault(
@@ -85,10 +96,26 @@ export function openInspectorVault(
     },
     others: () => items.others(),
     discardOthers(proof) {
-      // The items first: it throws `step_up_required` before anything is deleted.
+      // The items first: it throws `step_up_required` before anything is deleted. Their event covers the photos
+      // that go with them; only a discard that finds photos alone is audited by the blobs vault.
       const count = items.discardOthers(proof);
-      blobs.discardOthers(proof);
+      blobs.discardOthers(proof, { audit: count === 0 });
       return count;
+    },
+    pendingEvents() {
+      // The vaults share one events key in storage; with none, each keeps its own in memory.
+      const seen = new Set<string>();
+      const out: DeviceAuditEvent[] = [];
+      for (const event of [...items.pendingEvents(), ...blobs.pendingEvents()])
+        if (!seen.has(event.clientEventId)) {
+          seen.add(event.clientEventId);
+          out.push(event);
+        }
+      return out;
+    },
+    settleEvent(clientEventId) {
+      items.settleEvent(clientEventId);
+      blobs.settleEvent(clientEventId);
     },
   };
 }

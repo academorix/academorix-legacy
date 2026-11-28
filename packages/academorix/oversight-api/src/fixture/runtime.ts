@@ -27,6 +27,7 @@ const PERSONAL_CALLS: ReadonlySet<string> = new Set([
 import type { SportKey } from "../contracts/common";
 import type { DemoShows, OversightSection } from "../contracts/session";
 import type { DeviceProofKind } from "../contracts/visit-mode";
+import type { DeviceAuditEvent } from "../contracts/field";
 import { adminOf, freshAdminState, recordAudit, type AdminState } from "./admin-state";
 import {
   authStateOf,
@@ -194,6 +195,8 @@ export interface FixtureState {
   quickNotes: Record<string, StoredQuickNote[]>;
   /** A day's route sent to an inspector's phone, by `<official id>:<date>`: when. */
   routesSent: Record<string, string>;
+  /** Audit events devices reported (ACA-862), by the device's `clientEventId`: the event and its line. */
+  deviceEvents?: Record<string, DeviceAuditEvent & { auditId: string }>;
   /** Decisions on corrective actions made in the demo, by action id, oldest first. */
   correctiveEvents: Record<string, StoredCorrectiveEvent[]>;
   /** Changes of a standard saved into the draft of the next pack version, by standard key. */

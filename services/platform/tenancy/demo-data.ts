@@ -118,7 +118,7 @@ export const seedDemoPlan = api(
           source: "demo_seed",
           status: "active",
           trialEndsAt: null,
-          trialReminderDay: null,
+          trialNoticeOffset: null,
           startedAt: now,
           updatedAt: now,
         });

@@ -2943,6 +2943,13 @@ export const endpointSpecs = {
       method: "GET",
       key: ["websitePublic", "publicWebsiteCatalogue"],
     },
+    /** `GET /website/public/privacy-lead` (website.publicWebsitePrivacyLead) */
+    publicWebsitePrivacyLead: {
+      resource: "websitePublic",
+      op: "list",
+      method: "GET",
+      key: ["websitePublic", "publicWebsitePrivacyLead"],
+    },
     /** `GET /website/public/promotions` (website.publicWebsitePromotions) */
     publicWebsitePromotions: {
       resource: "websitePublic",
@@ -3663,6 +3670,7 @@ export const endpointKeys = {
   },
   website: {
     publicWebsiteCatalogue: () => endpointKey(endpointSpecs.website.publicWebsiteCatalogue),
+    publicWebsitePrivacyLead: () => endpointKey(endpointSpecs.website.publicWebsitePrivacyLead),
     publicWebsitePromotions: (params: object = {}) => endpointKey(endpointSpecs.website.publicWebsitePromotions, params),
     publicWebsiteProviders: () => endpointKey(endpointSpecs.website.publicWebsiteProviders),
     publicWebsiteRedirects: () => endpointKey(endpointSpecs.website.publicWebsiteRedirects),

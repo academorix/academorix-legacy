@@ -1443,6 +1443,12 @@ export async function emailFor(
         endsOn: day(d.trialEndsAt, locale, digits),
         trialDays: Number(d.trialDays ?? TRIAL_DAYS),
         choosePlanUrl: `${APP_URL}/settings/billing`,
+        // Legal v2.2 T11: the notices after the end name the export window and the deletion day.
+        ...(d.stage === "ended" || d.stage === "archived" || d.stage === "deleting"
+          ? { stage: d.stage }
+          : {}),
+        ...(str(d.exportUntil) ? { exportUntil: day(d.exportUntil, locale, digits) } : {}),
+        ...(str(d.deletesOn) ? { deletesOn: day(d.deletesOn, locale, digits) } : {}),
       });
     case "account.new_sign_in":
       // Normally sent by identity directly (sign-in-alert.ts); here if an intent ever carries it.

@@ -33934,5 +33934,21 @@
   "notifications.safeguarding.concern_raised.titleUrgent": "Urgent safeguarding concern",
   "notifications.account.no_safeguarding_lead.body": "A safeguarding concern was raised and no safeguarding lead is set. Name a lead now.",
   "notifications.safeguarding.concern_raised.body": "A concern was raised. Open the case log to read it.",
-  "notifications.account.no_safeguarding_lead.title": "No safeguarding lead is set"
+  "notifications.account.no_safeguarding_lead.title": "No safeguarding lead is set",
+  "setting.legal.endOfService.from": "End-of-service lifecycle in force from",
+  "setting.legal.endOfService.from.description": "The day (YYYY-MM-DD, UTC) from which an expired trial is archived after its 30-day export window and deleted by day 90, with notices 30, 60, 83 and 89 days after the trial ends. Leave it empty until the v2.2 terms take effect: an expired trial then stays read-only and nothing is deleted.",
+  "setting.legal.gates.clinicalNotes": "Clinical notes",
+  "setting.legal.gates.clinicalNotes.description": "Restricted clinical processing: clinical notes and clinical injury entries in medical records. Follow the environment keeps it off in production until legal clears it and on elsewhere. While off, nothing new is written and nothing stored is shown; stored records are kept.",
+  "setting.legal.gates.under13Accounts": "New profiles for children under 13",
+  "setting.legal.gates.under13Accounts.description": "Whether academies and guardians can add an athlete under 13. Follow the environment keeps it off in production until legal clears it and on elsewhere. Existing profiles are kept either way.",
+  "setting.option.legalGate.default": "Follow the environment",
+  "setting.option.legalGate.on": "On",
+  "setting.option.legalGate.off": "Off",
+  "setting.legal.privacyLead.name": "Privacy Lead role name",
+  "setting.legal.privacyLead.name.description": "The role shown with the privacy contact, such as Privacy Lead. A role, never a person's name. Empty shows Privacy Lead.",
+  "setting.legal.privacyLead.email": "Privacy Lead address",
+  "setting.legal.privacyLead.email.description": "A role address, such as privacy@academorix.com, shown on the privacy policy page and in academy settings where a data protection officer's contact would be. Empty shows nothing.",
+  "console.settings.privacy.privacyLead": "Privacy contact",
+  "console.settings.privacy.privacyLeadBody": "Academorix's {role} answers questions about how the platform handles personal data. Your academy stays responsible for its own records.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Email the {role} at {email}"
 }

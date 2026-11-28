@@ -17,7 +17,13 @@ import {
   BILLING_INTERVALS,
   type BillingInterval,
   trialDaysLeft,
+  trialDay,
   trialEndsAt,
+  trialSweepStep,
+  trialNoticeFacts,
+  endOfServiceBase,
+  END_OF_SERVICE_FROM_KEY,
+  endOfServiceFromValue,
   type AcademyPlanId,
   type AcademyPlanStatus,
   type PriceBookId,
@@ -37,7 +43,8 @@ import { TENANT_FILTER, withGlobal, withTenant, type TenantFilterArgs } from "@a
 import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import type { EntityManager } from "@mikro-orm/postgresql";
-import { iam, people } from "~encore/clients";
+import { warn } from "encore.dev/log";
+import { iam, people, settings } from "~encore/clients";
 
 import { can, requirePermission, tenantCaller } from "../../lib/authz";
 import { localDevOnly } from "@academorix/backend-kit/dev-only";
@@ -49,15 +56,12 @@ import { authAs } from "../../lib/synthetic-auth";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { ScopeRow, TenantPlanRow, TenantRow } from "./entities";
-import { publishAccountNotice } from "./account-notices";
+import { beginTrialArchive, restoreTrialArchive } from "./erasure";
 import { trialReminder } from "./events";
 import { foundingTerms } from "./founding-terms";
 import { subscriptionRow, type SubscriptionRow } from "./subscription-row";
 import { billingProvider } from "./billing-provider";
 import { billingCatalogue } from "./billing-catalogue";
-import { dueReminder } from "./trial-reminder-rule";
-
-export { dueReminder, reminderDaysFor } from "./trial-reminder-rule";
 import { getOrm } from "./orm";
 
 /*
@@ -169,7 +173,7 @@ export function newTrial(now: Date, cat: BillingCatalogue = CODE_BILLING_CATALOG
     trialEndsAt: trialEndsAt(now, cat.trial.days),
     /** Stored with the trial: its start and its reminder days are worked out from it, never from today's catalogue. */
     trialDays: cat.trial.days,
-    trialReminderDay: null,
+    trialNoticeOffset: null,
   };
 }
 
@@ -579,7 +583,7 @@ export const choosePlan = api(
                 status: "active",
                 trialEndsAt: null,
                 trialDays: null,
-                trialReminderDay: null,
+                trialNoticeOffset: null,
                 startedAt: now,
                 updatedAt: now,
               });
@@ -691,7 +695,7 @@ export const setAcademyPlan = api(
           status: trial?.status ?? "active",
           trialEndsAt: trial?.trialEndsAt ?? null,
           trialDays: trial?.trialDays ?? null,
-          trialReminderDay: null,
+          trialNoticeOffset: null,
           updatedAt: now,
         };
         const row = await em.findOne(TenantPlanRow, {});
@@ -767,18 +771,30 @@ export function trialKindOf(
 }
 
 /**
- * The hourly sweep: every trialing academy gets its day-10 / day-14 reminder once (a skipped
- * day-10 is superseded by day 14, never sent late), and a trial past its end is written back
- * as `read_only`. Reminders go to the academy's `settings.billing.manage` holders. The App
- * Store review academy (`is_demo`) is left out. A founding academy (ACA-2135) gets no 15-day
- * reminder: its free months end with the founding notice instead (founding-notice.ts).
+ * The hourly trial sweep (Legal v2.2 T11 notices, T09 lifecycle; `@academorix/domain`
+ * end-of-service.ts decides, `trialSweepStep`):
+ *
+ *   - every trial is told 7 days and 1 day before it ends and on the day it ends, then — once the
+ *     lifecycle is in force (`legal.endOfService.from`) — 30, 60, 83 and 89 days after; each notice
+ *     once (`trial_reminder_day` keeps the last offset sent), a missed one superseded, never late;
+ *   - a trial past its end is written back as `read_only` — never a paid plan: a charge needs the
+ *     academy's own checkout;
+ *   - after the 30-day export window an expired trial is archived (a `trial_expiry` closure,
+ *     erasure.ts `beginTrialArchive`), erased inside day 90; the certificate of erasure mailed to
+ *     the owner recorded at closing is the completion notice;
+ *   - an archived academy that chose a plan is brought back (`restoreTrialArchive`).
+ *
+ * Notices go to the academy's `settings.billing.manage` holders. The App Store review academy
+ * (`is_demo`) is left out. A founding academy (ACA-2135) gets no notice before its free months end
+ * (the founding notice instead), and the ones after it like any trial.
  */
 export const trialSweep = api(
   { expose: false, method: "POST", path: "/internal/tenancy/trial-sweep" },
-  async (): Promise<{ reminded: number; expired: number }> =>
+  async (): Promise<{ reminded: number; expired: number; archived: number; restored: number }> =>
     guard(async () => {
       const orm = await getOrm();
       const now = new Date();
+      const inForceFrom = await endOfServiceFrom();
       const tenantIds = await withGlobal(orm, async (em) =>
         (await em.find(TenantRow, { isDemo: false }, { fields: ["id"] })).map(
           (t) => t.id as string,
@@ -786,40 +802,48 @@ export const trialSweep = api(
       );
       let reminded = 0;
       let expired = 0;
+      let archived = 0;
+      let restored = 0;
       for (const tenantId of tenantIds) {
-        let ended = false;
-        const due = await withTenant(orm, { tenantID: tenantId }, async (em) => {
-          const row = await em.findOne(TenantPlanRow, { status: "trialing" });
-          if (!row?.trialEndsAt) return null;
-          if (now.getTime() >= row.trialEndsAt.getTime()) {
-            row.status = "read_only";
+        const out = await withTenant(orm, { tenantID: tenantId }, async (em) => {
+          const row = await em.findOne(TenantPlanRow, {});
+          const t = await em.findOne(TenantRow, { id: tenantId });
+          if (!row || !t) return null;
+          const trialDays = row.trialDays ?? TRIAL_DAYS;
+          const step = trialSweepStep(
+            {
+              planStatus: row.status,
+              trialEndsAt: row.trialEndsAt ?? null,
+              trialDays,
+              lastNotice: row.trialNoticeOffset ?? null,
+              tenantStatus: t.status,
+              closureSource: t.closureSource ?? null,
+              founding: !!foundingOffer(row.offer ?? null),
+              inForceFrom,
+            },
+            now,
+          );
+          if (step.expire) row.status = "read_only";
+          if (step.notice !== null) row.trialNoticeOffset = step.notice;
+          if (step.expire || step.notice !== null) {
             row.updatedAt = now;
             await em.flush();
-            expired += 1;
-            ended = true;
-            return null;
           }
-          // ACA-2135: never "your 15-day trial ends in N days" at the end of founding free months.
-          if (trialKindOf({ status: "trialing", offer: row.offer ?? null }) === "founding")
-            return null;
-          // The length THIS trial was made with (stored); the code's 15 for a row without one.
-          const trialDays = row.trialDays ?? TRIAL_DAYS;
-          const day = dueReminder(row.trialEndsAt, row.trialReminderDay ?? null, now, trialDays);
-          if (day === null) return null;
-          row.trialReminderDay = day;
-          row.updatedAt = now;
-          await em.flush();
-          return { day, trialEndsAt: row.trialEndsAt, trialDays };
+          return { step, trialEndsAt: row.trialEndsAt ?? null, trialDays };
         });
-        // The trial just ended (status flipped once, so this runs once per academy): the billing
-        // managers are told. Best effort: never holds the sweep back.
-        if (ended)
-          await publishAccountNotice(tenantId, {
-            dedupeKey: `trial-ended:${tenantId}`,
-            audience: "billing",
-            kind: "trial_ended",
-          });
-        if (!due) continue;
+        if (!out) continue;
+        const { step } = out;
+        if (step.expire) expired += 1;
+        if (step.restore && (await restoreTrialArchive(tenantId))) restored += 1;
+        if (step.archive && step.eraseAfter && (await beginTrialArchive(tenantId, step.eraseAfter)))
+          archived += 1;
+        if (step.notice === null || !out.trialEndsAt) continue;
+        const facts = trialNoticeFacts(
+          step.notice,
+          out.trialEndsAt,
+          now,
+          endOfServiceBase(out.trialEndsAt, inForceFrom),
+        );
         const { holders } = await iam.permissionHolders(
           { permission: "settings.billing.manage" },
           { authData: authAs({ tenantID: tenantId, name: "Trial reminders" }) },
@@ -827,18 +851,41 @@ export const trialSweep = api(
         await trialReminder.publish({
           version: 1,
           tenantId,
-          day: due.day,
-          daysLeft: trialDaysLeft(due.trialEndsAt, now),
-          trialEndsAt: due.trialEndsAt.toISOString(),
-          trialDays: due.trialDays,
+          day: trialDay(new Date(out.trialEndsAt.getTime() - out.trialDays * DAY_MS), now),
+          daysLeft: facts.daysLeft,
+          trialEndsAt: facts.trialEndsAt,
+          trialDays: out.trialDays,
+          offset: facts.offset,
+          stage: facts.stage,
+          exportUntil: facts.exportUntil,
+          deletesOn: facts.deletesOn,
           recipientUserIds: holders.map((h) => h.userId),
           occurredAt: now.toISOString(),
         });
         reminded += 1;
       }
-      return { reminded, expired };
+      return { reminded, expired, archived, restored };
     }),
 );
+
+const DAY_MS = 86_400_000;
+
+/**
+ * `legal.endOfService.from` (platform, operators only): the day the v2.2 end-of-service lifecycle is
+ * in force from; empty = not in force (nothing is archived or deleted). A Settings Service outage
+ * reads as not in force for this run: nothing is ever deleted on a guess.
+ */
+async function endOfServiceFrom(): Promise<Date | null> {
+  try {
+    const { values } = await settings.platformValues({ keys: [END_OF_SERVICE_FROM_KEY] });
+    return endOfServiceFromValue(values[END_OF_SERVICE_FROM_KEY]);
+  } catch (e) {
+    warn("tenancy: legal.endOfService.from unreadable; the lifecycle waits for the next run", {
+      error: e instanceof Error ? e.constructor.name : "error",
+    });
+    return null;
+  }
+}
 
 /** The shortest granted path (the academy root for an owner). */
 function rootPath(paths: readonly string[]): string {

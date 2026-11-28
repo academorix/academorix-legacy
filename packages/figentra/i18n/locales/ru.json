@@ -33934,5 +33934,21 @@
   "notifications.account.no_safeguarding_lead.body": "Поступило обращение по защите детей, а ответственный за защиту не назначен. Назначьте его сейчас.",
   "notifications.account.no_safeguarding_lead.title": "Ответственный за защиту детей не назначен",
   "notifications.safeguarding.concern_raised.titleUrgent": "Срочное обращение по защите детей",
-  "notifications.safeguarding.concern_raised.title": "Новое обращение по защите детей"
+  "notifications.safeguarding.concern_raised.title": "Новое обращение по защите детей",
+  "setting.legal.endOfService.from": "Цикл окончания обслуживания действует с",
+  "setting.legal.endOfService.from.description": "День (ГГГГ-ММ-ДД, UTC), начиная с которого истёкший пробный период архивируется после 30-дневного окна экспорта и удаляется не позднее 90-го дня, с уведомлениями через 30, 60, 83 и 89 дней после окончания пробного периода. Оставьте пустым, пока не вступят в силу условия v2.2: тогда истёкший пробный период остаётся только для чтения и ничего не удаляется.",
+  "setting.legal.gates.clinicalNotes": "Клинические заметки",
+  "setting.legal.gates.clinicalNotes.description": "Ограниченная клиническая обработка: клинические заметки и клинические записи о травмах в медицинских картах. «Следовать среде» оставляет её выключенной в продакшене до одобрения юристов и включённой в остальных средах. Пока выключено, ничего нового не записывается и ничего сохранённого не показывается; сохранённые записи остаются.",
+  "setting.legal.gates.under13Accounts": "Новые профили детей младше 13 лет",
+  "setting.legal.gates.under13Accounts.description": "Могут ли академии и опекуны добавлять спортсмена младше 13 лет. «Следовать среде» оставляет это выключенным в продакшене до одобрения юристов и включённым в остальных средах. Существующие профили сохраняются в любом случае.",
+  "setting.option.legalGate.default": "Следовать среде",
+  "setting.option.legalGate.on": "Включено",
+  "setting.option.legalGate.off": "Выключено",
+  "setting.legal.privacyLead.name": "Название роли Privacy Lead",
+  "setting.legal.privacyLead.name.description": "Роль, показываемая с контактом по вопросам конфиденциальности, например Privacy Lead. Только роль, никогда не имя человека. Если пусто, показывается Privacy Lead.",
+  "setting.legal.privacyLead.email": "Адрес Privacy Lead",
+  "setting.legal.privacyLead.email.description": "Адрес роли, например privacy@academorix.com, который показывается на странице политики конфиденциальности и в настройках академии там, где был бы контакт ответственного за защиту данных. Если пусто, ничего не показывается.",
+  "console.settings.privacy.privacyLead": "Контакт по вопросам конфиденциальности",
+  "console.settings.privacy.privacyLeadBody": "{role} Academorix отвечает на вопросы о том, как платформа обрабатывает персональные данные. Ваша академия остаётся ответственной за свои записи.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Написать {role} на {email}"
 }

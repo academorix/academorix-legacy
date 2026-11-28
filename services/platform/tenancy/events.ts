@@ -214,20 +214,33 @@ export const staffTransferCompleted = new Topic<StaffTransferCompletedV1>(
 // --- plan trial (plans.ts) ---------------------------------------------------------------------
 
 /**
- * `tenancy.trial-reminder` v1 — the academy's 15-day trial reached a reminder day (10 or 14).
- * notifications tells each recipient (the academy's `settings.billing.manage` holders) by email
- * and in-app. Emitted at most once per (tenant, day) by the hourly trial sweep.
+ * `tenancy.trial-reminder` v1 — the academy's trial reached a notice offset (Legal v2.2 T11: 7 days
+ * and 1 day before it ends, the day it ends, and 30, 60, 83 and 89 days after while the end-of-service
+ * lifecycle is in force). notifications tells each recipient (the academy's `settings.billing.manage`
+ * holders) by email and in-app. Emitted at most once per (tenant, offset) by the hourly trial sweep.
+ * A message without `offset` (sent before T11) is a pre-expiry reminder on trial day `day`.
  */
 export interface TrialReminderV1 {
   version: 1;
   tenantId: string;
-  /** The trial day reached: five days before the end and the day before it (10 and 14 of 15; `reminderDaysFor`). */
+  /** The trial day the notice went out on (1 = the first day of the trial). */
   day: number;
-  /** Whole days left before the academy turns read-only. */
+  /**
+   * Whole days left: to the trial's end before it; to the end of the export window on the expiry
+   * day; to the deletion deadline after that.
+   */
   daysLeft: number;
   trialEndsAt: string;
   /** The trial length in force when it was sent (the catalogue's); absent = @academorix/domain TRIAL_DAYS. */
   trialDays?: number;
+  /** Days from the trial's end (−7, −1, 0, 30, 60, 83, 89). */
+  offset?: number;
+  /** ending | ended | archived | deleting (`@academorix/domain` trialNoticeStage). */
+  stage?: string;
+  /** The end of the 30-day export window; null while the lifecycle is not in force. */
+  exportUntil?: string | null;
+  /** The end of day 90, when the academy's data is deleted; null while the lifecycle is not in force. */
+  deletesOn?: string | null;
   recipientUserIds: string[];
   occurredAt: string;
 }

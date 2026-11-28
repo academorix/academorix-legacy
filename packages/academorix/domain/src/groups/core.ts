@@ -27,6 +27,7 @@ export * from "../document-processing";
 export * from "../error-codes";
 export * from "../data-regions";
 export * from "../retention";
+export * from "../legal-gates";
 export * from "../cities";
 export * from "../ai-hints";
 export * from "../ai-permissions";

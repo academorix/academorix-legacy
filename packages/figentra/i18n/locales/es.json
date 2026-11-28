@@ -33779,5 +33779,21 @@
   "notifications.safeguarding.concern_raised.body": "Se ha planteado una inquietud. Abre el registro de casos para leerla.",
   "notifications.safeguarding.concern_raised.title": "Nueva inquietud de protección infantil",
   "notifications.account.no_safeguarding_lead.body": "Se ha planteado una inquietud de protección infantil y no hay responsable de protección. Nombra uno ahora.",
-  "notifications.account.no_safeguarding_lead.title": "No hay responsable de protección infantil"
+  "notifications.account.no_safeguarding_lead.title": "No hay responsable de protección infantil",
+  "setting.legal.endOfService.from": "Ciclo de fin de servicio vigente desde",
+  "setting.legal.endOfService.from.description": "El día (AAAA-MM-DD, UTC) a partir del cual una prueba vencida se archiva tras su periodo de exportación de 30 días y se elimina antes del día 90, con avisos 30, 60, 83 y 89 días después del fin de la prueba. Déjalo vacío hasta que entren en vigor los términos v2.2: la prueba vencida sigue en solo lectura y no se elimina nada.",
+  "setting.legal.gates.clinicalNotes": "Notas clínicas",
+  "setting.legal.gates.clinicalNotes.description": "Tratamiento clínico restringido: notas clínicas y entradas clínicas de lesiones en los historiales médicos. Seguir el entorno lo mantiene desactivado en producción hasta la aprobación legal y activado en los demás entornos. Mientras está desactivado no se escribe nada nuevo ni se muestra nada guardado; los registros guardados se conservan.",
+  "setting.legal.gates.under13Accounts": "Perfiles nuevos de menores de 13 años",
+  "setting.legal.gates.under13Accounts.description": "Si academias y tutores pueden añadir un deportista menor de 13 años. Seguir el entorno lo mantiene desactivado en producción hasta la aprobación legal y activado en los demás entornos. Los perfiles existentes se conservan en ambos casos.",
+  "setting.option.legalGate.default": "Seguir el entorno",
+  "setting.option.legalGate.on": "Activado",
+  "setting.option.legalGate.off": "Desactivado",
+  "setting.legal.privacyLead.name": "Nombre del rol de Privacy Lead",
+  "setting.legal.privacyLead.name.description": "El rol que se muestra con el contacto de privacidad, como Privacy Lead. Un rol, nunca el nombre de una persona. Vacío muestra Privacy Lead.",
+  "setting.legal.privacyLead.email": "Dirección de Privacy Lead",
+  "setting.legal.privacyLead.email.description": "Una dirección de rol, como privacy@academorix.com, que se muestra en la política de privacidad y en los ajustes de la academia donde iría el contacto de un delegado de protección de datos. Vacío no muestra nada.",
+  "console.settings.privacy.privacyLead": "Contacto de privacidad",
+  "console.settings.privacy.privacyLeadBody": "El {role} de Academorix responde a las preguntas sobre cómo la plataforma trata los datos personales. Tu academia sigue siendo responsable de sus propios registros.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Escribir al {role} a {email}"
 }

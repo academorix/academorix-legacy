@@ -33761,5 +33761,21 @@
   "notifications.safeguarding.concern_raised.body": "Un signalement a été fait. Ouvrez le registre des dossiers pour le lire.",
   "notifications.safeguarding.concern_raised.titleUrgent": "Signalement urgent de protection de l'enfance",
   "notifications.account.no_safeguarding_lead.title": "Aucun responsable de la protection de l'enfance n'est désigné",
-  "notifications.account.no_safeguarding_lead.body": "Un signalement de protection de l'enfance a été fait et aucun responsable n'est désigné. Désignez-en un maintenant."
+  "notifications.account.no_safeguarding_lead.body": "Un signalement de protection de l'enfance a été fait et aucun responsable n'est désigné. Désignez-en un maintenant.",
+  "setting.legal.endOfService.from": "Cycle de fin de service en vigueur depuis",
+  "setting.legal.endOfService.from.description": "Le jour (AAAA-MM-JJ, UTC) à partir duquel un essai expiré est archivé après sa fenêtre d’export de 30 jours et supprimé au plus tard le 90e jour, avec des avis 30, 60, 83 et 89 jours après la fin de l’essai. Laissez vide jusqu’à l’entrée en vigueur des conditions v2.2 : l’essai expiré reste alors en lecture seule et rien n’est supprimé.",
+  "setting.legal.gates.clinicalNotes": "Notes cliniques",
+  "setting.legal.gates.clinicalNotes.description": "Traitement clinique restreint : notes cliniques et entrées cliniques de blessures dans les dossiers médicaux. Suivre l’environnement le garde désactivé en production jusqu’à validation juridique et activé ailleurs. Désactivé, rien de nouveau n’est écrit et rien d’enregistré n’est affiché ; les dossiers enregistrés sont conservés.",
+  "setting.legal.gates.under13Accounts": "Nouveaux profils d’enfants de moins de 13 ans",
+  "setting.legal.gates.under13Accounts.description": "Si les académies et les tuteurs peuvent ajouter un athlète de moins de 13 ans. Suivre l’environnement le garde désactivé en production jusqu’à validation juridique et activé ailleurs. Les profils existants sont conservés dans tous les cas.",
+  "setting.option.legalGate.default": "Suivre l’environnement",
+  "setting.option.legalGate.on": "Activé",
+  "setting.option.legalGate.off": "Désactivé",
+  "setting.legal.privacyLead.name": "Nom du rôle Privacy Lead",
+  "setting.legal.privacyLead.name.description": "Le rôle affiché avec le contact confidentialité, par exemple Privacy Lead. Un rôle, jamais le nom d’une personne. Vide affiche Privacy Lead.",
+  "setting.legal.privacyLead.email": "Adresse du Privacy Lead",
+  "setting.legal.privacyLead.email.description": "Une adresse de rôle, par exemple privacy@academorix.com, affichée sur la page de politique de confidentialité et dans les réglages de l’académie, là où figurerait le contact d’un délégué à la protection des données. Vide n’affiche rien.",
+  "console.settings.privacy.privacyLead": "Contact confidentialité",
+  "console.settings.privacy.privacyLeadBody": "Le {role} d’Academorix répond aux questions sur la façon dont la plateforme traite les données personnelles. Votre académie reste responsable de ses propres dossiers.",
+  "console.settings.privacy.privacyLeadEmailA11y": "Écrire au {role} à l’adresse {email}"
 }

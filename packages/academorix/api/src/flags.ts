@@ -1118,8 +1118,8 @@ export const CAPABILITY_FLAGS = {
    * --- AI phase 4, Match Day, auto stories and video (docs/plans/ai-full-scope-2026-11-11.md
    * §§4–17). Registered together (slice s1-foundations) so the operator flags screen lists them
    * before the slices that read them land. Owner decision 2026-11-14: on from launch ("onFromLaunch"),
-   * except the ones kept dark (`ai.credits.tokenPriced`: an owner decision is pending;
-   * `ai.publicHelp`: unauthenticated; `billing.packs.video`) and the ones that are on in staging
+   * except the ones kept dark (`ai.publicHelp`: unauthenticated; `billing.packs.video`) and the
+   * ones that are on in staging
    * only: the video family (the runner is the fake, so production would show made-up analysis),
    * `stories.auto`, `ai.webSearch` and `studio.layout.v2` (ACA-1439: production after the v1/v2
    * board-parity check). Owner decision 2026-11-25 ("enable all ai day 1"): the AI addendum's
@@ -1135,11 +1135,11 @@ export const CAPABILITY_FLAGS = {
    * Credits priced from tokens × model price (ADR 0038, docs/plans/ai-credits-proposal.md) instead
    * of one per answer. An operator may turn it on for one academy first (tenant layer; only
    * operators write overrides), then globally.
-   * Off everywhere until the owner decides (CTO ruling 27 Nov; an owner-decision row is filed):
-   * with it on, the per-member cap (`ai.credits.memberCap`, 150), the 80% / 100% alerts and the
-   * 100% pause apply.
+   * On from launch (owner approval 27 Nov, relayed by the CTO; logged on FIG-88): the per-member
+   * cap (`ai.credits.memberCap`, 150), the 80% / 100% alerts and the 100% pause apply. Development
+   * starts it off, as every `onFromLaunch` flag, so a local backend keeps the legacy count.
    */
-  "ai.credits.tokenPriced": offEverywhere("Academorix AI: credits priced from tokens", true),
+  "ai.credits.tokenPriced": onFromLaunch("Academorix AI: credits priced from tokens", true),
   /**
    * The platform's AI spend ceiling a calendar month (UTC), in micro-US$ of provider cost, across
    * every academy and the platform buckets (services/platform/ai/budget.ts). Reached: every new

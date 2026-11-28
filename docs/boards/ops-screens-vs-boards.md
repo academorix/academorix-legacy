@@ -5,7 +5,9 @@
 - Boards: the console design site of 18 Nov (`/work/hub-inputs/design-site-sites-2026-11-18.tar.gz`,
   `sites/design/console/b/<Board>.html`, each board's drawing in the iframe `srcdoc`). Board names follow
   `docs/plans/console-revamp-map-2026-11-16.md` section 5 ("Ops").
-- Code: `apps/operator/src` on the train base of this branch (`1147b89fec`, batch-22).
+- Code: `apps/operator/src` on the batch-22b head (`70e4baf4b5`). The first pass read batch-22
+  (`1147b89fec`); the Ops changes in between (Ops > Tours, the lock screen and ⌘L, the second-factor
+  dialog, typography roles) were read again and are reflected below.
 - How it was compared: the text, regions, controls and accessible labels drawn on each board against the
   screens' JSX, message keys (English catalogue), hooks and the Ops navigation model (`lib/nav.ts`). No
   browser was run (box rule). The visual pass the revamp map asks for (English and Arabic, light and dark,
@@ -22,7 +24,7 @@
 | `OpsAcademy` | `/tenants/:id` | Differs | One long page instead of six tabs; no Assistant brief with usage figures, payments table with invoices, region card with move, or "Change plan" / "Start support session" in the header |
 | `OpsSettings` | `/flags`, `/settings`, `/operators` | Differs | Three pages instead of one with sections; no per-environment switch matrix, AI section ("Stop all AI now"), or second step / last sign-in on operators |
 | `OpsLeads` | `/leads`, `/invites`, `/sales-path` | Differs | Leads are signed-up academies, not sales leads; no New / Contacted / Demo booked / Invited / Signed up board, no "Add a lead", no lead drawer that sends the invitation |
-| `OpsReleases` | `/releases`, `/announcements` | Differs | No release history with statuses, no scheduled maintenance notice by region, no "What's new" editor with audience and seen-by counts |
+| `OpsReleases` | `/releases`, `/announcements`, `/tours` | Differs | No release history with statuses, no scheduled maintenance notice by region; "What's new" is edited under Tours with a role audience only, no plan or region audience, publish time or seen-by counts |
 | `OpsSupport` | `/support` | Missing (mostly) | Screen lists support grants only; no sessions table, "Start a session" drawer, "What the academy sees" preview or log export |
 | `OpsRegions` | none (country review is a dialog in Subscriptions) | Missing | No Regions page, no region cards, no moves between regions, no Regions item in the navigation |
 
@@ -34,7 +36,7 @@ The shell parts every board shares are compared once, below, before the boards.
 | --- | --- | --- |
 | Rail head "Academorix Ops · Staff only · production" | `ops.app.title`; no environment line | Differs: the environment is not in the rail |
 | Search "Find an academy", ⌘K | Search lives on the dashboard only (`ops.dash.openAcademy`) | Missing in the rail and as a shortcut |
-| Rail order: Health, Academies, Regions, Leads and invitations, Billing and prices, Website, Releases, Support, Requirement reviews, Platform settings | `NAV_SECTIONS`: Overview, Academies (Academies, Leads, Sales path, Requirements, Invites), Revenue, Website, Platform (Flags, Platform settings, Starter policies, Releases, Announcements, History, Health, Jobs), AI, Support (Tickets, Support, Verification), Admin (Operators) | Differs: the rail is grouped by area with many more items; no Regions; "Leads and invitations" is two items; the board's single "Platform settings" is three |
+| Rail order: Health, Academies, Regions, Leads and invitations, Billing and prices, Website, Releases, Support, Requirement reviews, Platform settings | `NAV_SECTIONS`: Overview, Academies (Academies, Leads, Sales path, Requirements, Invites), Revenue, Website, Platform (Flags, Platform settings, Starter policies, Releases, Tours, Announcements, History, Health, Jobs), AI, Support (Tickets, Support, Verification), Admin (Operators) | Differs: the rail is grouped by area with many more items; no Regions; "Leads and invitations" is two items; the board's single "Platform settings" is three |
 | Counts on rail items (Leads 4, Support 2, Requirement reviews 6, Website 3) | Only Website > Approvals has a badge (`badge: "approvals"`) | Missing for Leads, Support, Requirement reviews |
 | Operator chip "Lina Haddad · Operator · passkey", "Everything here is recorded" | `ops.shell.operator` and capabilities list | Differs: no second-step kind, no "recorded" line |
 | Top bar Back / Forward buttons and "You are here" | Breadcrumbs only | Missing back and forward |
@@ -42,6 +44,7 @@ The shell parts every board shares are compared once, below, before the boards.
 | Top bar Help | none | Missing |
 | Page header "About this page" button | none | Missing |
 | Theme and language controls | `ThemeSegment`, `LanguageMenu` in the top bar | Extra (not drawn on these boards; keep) |
+| Lock | Rail "Lock" button, ⌘L / Ctrl+L, idle lock and the Ops lock screen (`screens/lock.tsx`) | Extra (not drawn on these boards; keep, ui.md "Lock screen") |
 
 ## OpsHome: platform health
 
@@ -113,7 +116,7 @@ The shell parts every board shares are compared once, below, before the boards.
 | Action "Change the minimum app version" | Per-platform release policy with Change and "Set minimum to live version" | Matches in kind |
 | Releases table: version, name, date, where (Staging, Production, Mobile build, Branded app), status (Testing, Live, Replaced, In store review, Refused by Apple, Rolled back) | Live versions per store / web / console and EAS Update channels | Differs: no release history or statuses |
 | Schedule a maintenance notice: start, length, region, preview strip, "seen from 24 hours before" | `/announcements`: banner or maintenance mode now, optional end time | Differs: no scheduled start, length, region or advance strip |
-| "What's new" announcement: title, rich body with @ mentions, audience (all, a plan, a region), publish time, console preview, save draft, schedule | none | Missing |
+| "What's new" announcement: title, rich body with @ mentions, audience (all, a plan, a region), publish time, console preview, save draft, schedule | Ops > Tours (`/tours`, `/tours/:id`): What's new is a tour kind with slides (one picture, words in English and Arabic), on / off, order and an audience by role, saved with a reason; slide preview beside the editor | Differs: slides instead of a rich body; no plan or region audience, publish time, draft or schedule |
 | Past announcements with "Seen by 184 of 231 staff" | none | Missing |
 
 ## OpsSupport: support sessions with the start a session drawer
@@ -135,26 +138,30 @@ The shell parts every board shares are compared once, below, before the boards.
 | Move an academy; moves table (from / to, asked by, step, window, actions; Open / Done / All) | none | Missing; the map row says "regions and residency beyond the country review: to check" |
 | Country review (payer's country against billing country) | `CountryReview` chip and dialog inside Subscriptions and Requirements | Extra relative to this board: it is billing, not residency |
 
-## What follows from this
+## The gaps, each filed as its own piece
 
-These are the build rows the comparison points to. None is started here; each needs its own issue, and the
-ones with a server gap need the server part first.
+Each gap below is filed as its own Linear issue under ACA-1060 (through the Linear ledger on 28 Nov), titled
+exactly as the bold line. None is started here. A piece with a server gap needs the server part first.
 
-1. Shell: rail search with ⌘K, back / forward, status chip, Help, "About this page", rail counts, environment
-   line. Client only.
-2. `OpsHome`: Assistant brief and the four drawn tiles; services table and recent releases. Server gaps:
-   sign-in count, request / error series, per-service uptime (Better Stack read).
-3. `OpsAcademies`: figure tiles, saved views, Monthly / Last active / Owner columns, export, pages. Server gap:
-   last active and owner on the tenant list read.
-4. `OpsAcademy`: tabs, header actions, AI credit and text usage tiles, subscription invoices. Server gap:
-   usage counters and invoices on the operator tenant read.
-5. `OpsSettings`: one page with sections, environment matrix, stop-all AI, operator second step and last
-   sign-in. Server gap: two-person approval for platform settings, cross-environment flag read.
-6. `OpsLeads`: a sales lead model (new, contacted, demo booked, invited, signed up) with the invite drawer.
-   Server gap: leads service (map row `OpsPipeline`).
-7. `OpsReleases`: release history, scheduled maintenance notice by region, "What's new" with audience and
-   seen-by. Server gap: release log, scheduled notices, announcement reads.
-8. `OpsSupport`: sessions list, start a session from Ops, academy view preview, log export. Server gap:
-   operator support session list and start endpoint.
-9. `OpsRegions`: the page, region cards and moves. Server gap: region registry and move workflow (ADR on
-   multi-region cells first).
+1. **Ops shell: rail search with ⌘K, back and forward, status chip, Help, About this page, rail counts,
+   environment line.** Client only, apart from the rail counts for Leads, Support and Requirement reviews.
+2. **Ops home: Assistant brief, the four drawn tiles, requests and errors chart, services table with 30-day
+   uptime, recent releases.** Server gaps: sign-in count, request / error series, per-service uptime (Better
+   Stack read). Related: ACA-651 / ACA-2446 (Ops assistant).
+3. **Ops academies list: figure tiles, saved views, Monthly / Last active / Owner columns, export, Invite an
+   academy, pages.** Server gap: last active and owner on the tenant list read.
+4. **Ops academy page: six tabs, Change plan and Start support session, AI credit and text usage tiles,
+   subscription invoices.** Server gap: usage counters and invoices on the operator tenant read.
+5. **Ops platform settings: one page with sections, environment matrix, stop all AI, second approver,
+   operator second step and last sign-in.** Server gap: two-person approval for platform settings and flags,
+   cross-environment flag read. Builds on ACA-1036 (`/settings`).
+6. **Ops leads: a sales lead model (New, Contacted, Demo booked, Invited, Signed up) with the send-invitation
+   drawer.** Server gap: leads service (map row `OpsPipeline`). Related: ACA-650 (R1-32 sales boards);
+   ACA-1012 built today's four-stage board of signed-up academies.
+7. **Ops releases: release history, scheduled maintenance notice by region, What's new by plan or region
+   with publish time and seen-by counts.** Server gap: release log, scheduled notices, announcement audience
+   and seen-by reads. Builds on Ops > Tours (ACA-1540).
+8. **Ops support: sessions list, start a session from Ops, What the academy sees preview, log export.** Server
+   gap: operator support session list and start endpoint.
+9. **Ops regions: Regions page, region cards and moves between regions.** Server gap: region registry and
+   move workflow (ADR on multi-region cells first).

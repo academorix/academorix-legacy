@@ -7,14 +7,25 @@ import { people } from "~encore/clients";
 import { guard, coded } from "../../lib/errors";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff, type Caller } from "./shared";
-import { isIsoDay, splitProblem, splitTotalOk, windowProblem, type SplitRow } from "./school-split";
+import {
+  addressProblem,
+  isIsoDay,
+  poRemaining,
+  splitProblem,
+  splitTotalOk,
+  tidyAddress,
+  windowProblem,
+  type SchoolAddress,
+  type SplitRow,
+} from "./school-split";
 import type { BillingAccountAthleteWire, BillingAccountWire, PurchaseOrderWire } from "./wire";
 
 /*
- * School billing accounts (ACA-783, P33 / R1-67 "Schools that pay", slice 1: data model + admin).
+ * School billing accounts (ACA-783, P33 / R1-67 "Schools that pay"): the data model and admin.
  * A school that pays for several children: a billing ACCOUNT, the athletes attached to it with a
- * split rule, and PURCHASE ORDERS under it. Nothing here touches invoices or moves money: issuing
- * to an account, applying the split and drawing a purchase order down are later slices.
+ * split rule, and PURCHASE ORDERS under it. Nothing here moves money: school invoices, split
+ * charges and the purchase order drawdown are in `api-school-invoices.ts`. A purchase order's
+ * drawn amount is derived from its invoices that are not void, and its limit is a hard cap.
  *
  * Tenant-wide, like `products`. Finance staff only (`finance.manage`, checked before the write).
  * The account's contact is a bare person at the school (not a user): its name, email and the tax
@@ -36,6 +47,7 @@ interface AccountRow {
   terms_days: number;
   currency: string;
   status: "active" | "archived";
+  address: SchoolAddress | null;
   version: number;
   athlete_count: string | number;
   purchase_order_count: string | number;
@@ -44,7 +56,7 @@ interface AccountRow {
 }
 
 const ACCOUNT_SELECT = `a.id::text AS id, a.kind, a.legal_name, a.tax_number, a.contact_name,
-  a.contact_email, a.terms_days, a.currency, a.status, a.version,
+  a.contact_email, a.terms_days, a.currency, a.status, a.address, a.version,
   (SELECT count(DISTINCT athlete_id) FROM billing_account_athletes x
     WHERE x.account_id = a.id AND x.tenant_id = ${T}) AS athlete_count,
   (SELECT count(*) FROM purchase_orders p
@@ -61,6 +73,7 @@ const accountWire = (r: AccountRow): BillingAccountWire => ({
   termsDays: Number(r.terms_days),
   currency: r.currency,
   status: r.status,
+  address: r.address,
   version: Number(r.version),
   athleteCount: Number(r.athlete_count),
   purchaseOrderCount: Number(r.purchase_order_count),
@@ -96,25 +109,39 @@ interface PurchaseOrderRow {
   valid_to: string | null;
   status: "open" | "closed";
   version: number;
+  drawn_minor: string;
   created_at: Date | string;
   updated_at: Date | string;
 }
 
-const PO_SELECT = `id::text AS id, account_id::text AS account_id, number, cap_minor::text AS cap_minor,
-  valid_from::text AS valid_from, valid_to::text AS valid_to, status, version, created_at, updated_at`;
+/** Drawn = the totals of the order's invoices that are not void (derived, never stored). */
+const PO_SELECT = `p.id::text AS id, p.account_id::text AS account_id, p.number,
+  p.cap_minor::text AS cap_minor, p.valid_from::text AS valid_from, p.valid_to::text AS valid_to,
+  p.status, p.version,
+  (SELECT COALESCE(sum(i.total_minor), 0) FROM school_invoices si
+     JOIN invoices i ON i.id = si.invoice_id AND i.tenant_id = ${T}
+    WHERE si.purchase_order_id = p.id AND si.tenant_id = ${T} AND i.status <> 'void')::text
+    AS drawn_minor,
+  p.created_at, p.updated_at`;
 
-const poWire = (r: PurchaseOrderRow): PurchaseOrderWire => ({
-  id: toPublicId("purchaseOrder", r.id),
-  accountId: toPublicId("billingAccount", r.account_id),
-  number: r.number,
-  capMinor: r.cap_minor === null ? null : Number(r.cap_minor),
-  validFrom: r.valid_from,
-  validTo: r.valid_to,
-  status: r.status,
-  version: Number(r.version),
-  createdAt: new Date(r.created_at).toISOString(),
-  updatedAt: new Date(r.updated_at).toISOString(),
-});
+const poWire = (r: PurchaseOrderRow): PurchaseOrderWire => {
+  const capMinor = r.cap_minor === null ? null : Number(r.cap_minor);
+  const drawnMinor = Number(r.drawn_minor);
+  return {
+    id: toPublicId("purchaseOrder", r.id),
+    accountId: toPublicId("billingAccount", r.account_id),
+    number: r.number,
+    capMinor,
+    drawnMinor,
+    remainingMinor: poRemaining({ capMinor, drawnMinor }),
+    validFrom: r.valid_from,
+    validTo: r.valid_to,
+    status: r.status,
+    version: Number(r.version),
+    createdAt: new Date(r.created_at).toISOString(),
+    updatedAt: new Date(r.updated_at).toISOString(),
+  };
+};
 
 const tidy = (v: string | null | undefined): string | null => {
   const s = (v ?? "").trim();
@@ -135,10 +162,42 @@ async function loadAccount(em: EntityManager, uuid: string, lock = false): Promi
  * School billing accounts are academy-wide and hold personal data (a school's billing contact):
  * unlike invoices they carry no scope path, so the permission is required at the ACADEMY root, not
  * "anywhere the caller holds a grant": a finance manager limited to one branch cannot list or edit
- * every school (review, ACA-783).
+ * every school (review, ACA-783). School invoices and split charges use the same gate.
  */
-function schoolStaff(a: Caller): void {
+export function schoolStaff(a: Caller): void {
   staff(a, "finance.manage", a.grantedPaths[0]?.split(".")[0] ?? null);
+}
+
+/** What invoicing needs to know about an account (`api-school-invoices.ts`). */
+export interface SchoolAccount {
+  /** `bac_…` */
+  id: string;
+  uuid: string;
+  legalName: string;
+  taxNumber: string | null;
+  termsDays: number;
+  currency: string;
+  status: "active" | "archived";
+  address: SchoolAddress | null;
+}
+
+/** One account of the caller's academy (locked FOR UPDATE when `lock`), or `not_found`. */
+export async function schoolAccount(
+  em: EntityManager,
+  uuid: string,
+  lock = false,
+): Promise<SchoolAccount> {
+  const r = await loadAccount(em, uuid, lock);
+  return {
+    id: toPublicId("billingAccount", r.id),
+    uuid: r.id,
+    legalName: r.legal_name,
+    taxNumber: r.tax_number,
+    termsDays: Number(r.terms_days),
+    currency: r.currency,
+    status: r.status,
+    address: r.address,
+  };
 }
 
 /** `GET /commerce/admin/billing-accounts` — every account with its athlete and order counts. */
@@ -175,6 +234,11 @@ interface SaveBillingAccountRequest extends Idem {
   currency: string;
   /** Absent: active on create, unchanged on update. `archived` stops new athletes and orders. */
   status?: "active" | "archived";
+  /**
+   * The school's postal address for its invoices (a ZATCA standard invoice needs it): every part,
+   * or null to clear. Absent: none on create, unchanged on update.
+   */
+  address?: SchoolAddress | null;
   /** An update's expected version (a stale screen answers `aborted`). */
   version?: number;
 }
@@ -209,7 +273,13 @@ export const saveBillingAccount = api(
       if (!/^[A-Z]{3}$/.test(currency)) throw bad("The currency is three letters, for example AED");
       if (req.status !== undefined && req.status !== "active" && req.status !== "archived")
         throw bad("The status is active or archived");
-      const existingUuid = req.id ? fromPublicId("billingAccount", req.id) : null;
+      if (req.address) {
+        const addressBad = addressProblem(req.address);
+        if (addressBad) throw bad(addressBad);
+      }
+      const address = req.address ? tidyAddress(req.address) : null;
+      const existingId = req.id ?? null;
+      const existingUuid = existingId ? fromPublicId("billingAccount", existingId) : null;
 
       return writeOp(
         userActor(a),
@@ -254,6 +324,7 @@ export const saveBillingAccount = api(
               termsDays: req.termsDays ?? Number(current.terms_days),
               currency,
               status: req.status ?? current.status,
+              address: req.address === undefined ? current.address : address,
             };
             if (next.legalName !== current.legal_name) changed.push("legalName");
             if (next.taxNumber !== current.tax_number) changed.push("taxNumber");
@@ -262,13 +333,15 @@ export const saveBillingAccount = api(
             if (next.termsDays !== Number(current.terms_days)) changed.push("termsDays");
             if (next.currency !== current.currency) changed.push("currency");
             if (next.status !== current.status) changed.push("status");
+            if (JSON.stringify(next.address) !== JSON.stringify(current.address))
+              changed.push("address");
             uuid = existingUuid;
-            publicId = req.id as string;
+            publicId = existingId ?? toPublicId("billingAccount", existingUuid);
             await em.execute(
               `UPDATE billing_accounts
                   SET legal_name = ?, tax_number = ?, contact_name = ?, contact_email = ?,
-                      terms_days = ?, currency = ?, status = ?, version = version + 1,
-                      updated_at = ?
+                      terms_days = ?, currency = ?, status = ?, address = ?::jsonb,
+                      version = version + 1, updated_at = ?
                 WHERE id = ?::uuid AND tenant_id = ${T}`,
               [
                 next.legalName,
@@ -278,6 +351,7 @@ export const saveBillingAccount = api(
                 next.termsDays,
                 next.currency,
                 next.status,
+                next.address === null ? null : JSON.stringify(next.address),
                 nowIso,
                 uuid,
               ],
@@ -288,8 +362,8 @@ export const saveBillingAccount = api(
             await em.execute(
               `INSERT INTO billing_accounts
                  (id, tenant_id, kind, legal_name, tax_number, contact_name, contact_email,
-                  terms_days, currency, status, version, created_at, updated_at)
-               VALUES (?::uuid, ?::uuid, 'school', ?, ?, ?, ?, ?, ?, ?, 1, ?, ?)`,
+                  terms_days, currency, status, address, version, created_at, updated_at)
+               VALUES (?::uuid, ?::uuid, 'school', ?, ?, ?, ?, ?, ?, ?, ?::jsonb, 1, ?, ?)`,
               [
                 uuid,
                 tenantUuid,
@@ -300,6 +374,7 @@ export const saveBillingAccount = api(
                 req.termsDays ?? 30,
                 currency,
                 req.status ?? "active",
+                address === null ? null : JSON.stringify(address),
                 nowIso,
                 nowIso,
               ],
@@ -484,7 +559,12 @@ export const attachBillingAccountAthlete = api(
               { field: "updated", after: Number(before?.n ?? 0) > 0, class: "public" },
             ],
           });
-          return linkWire(row!);
+          if (!row)
+            throw coded.notFound(
+              "commerce_billing_account_athlete_not_attached",
+              "That athlete is not on this account",
+            );
+          return linkWire(row);
         },
       );
     }),
@@ -571,9 +651,9 @@ export const adminPurchaseOrders = api(
       return read(a, async (em) => {
         await loadAccount(em, uuid);
         const rows = await em.execute<PurchaseOrderRow[]>(
-          `SELECT ${PO_SELECT} FROM purchase_orders
-            WHERE account_id = ?::uuid AND tenant_id = ${T}
-            ORDER BY (status = 'closed'), valid_from DESC, number`,
+          `SELECT ${PO_SELECT} FROM purchase_orders p
+            WHERE p.account_id = ?::uuid AND p.tenant_id = ${T}
+            ORDER BY (p.status = 'closed'), p.valid_from DESC, p.number`,
           [uuid],
         );
         return { purchaseOrders: rows.map(poWire) };
@@ -588,7 +668,10 @@ interface SavePurchaseOrderRequest extends Idem {
   purchaseOrderId?: string;
   /** The school's own number; unique on the account. */
   number: string;
-  /** A stored limit in minor units (an integer, 0 or more), or null for none. Not enforced yet. */
+  /**
+   * The limit in minor units (an integer, 0 or more, VAT included), or null for none. A hard cap:
+   * a school invoice that would draw past it is refused, and it cannot fall below what is drawn.
+   */
   capMinor?: number | null;
   validFrom: string;
   validTo?: string | null;
@@ -645,8 +728,9 @@ export const savePurchaseOrder = api(
 
           if (existingUuid) {
             const [current] = await em.execute<PurchaseOrderRow[]>(
-              `SELECT ${PO_SELECT} FROM purchase_orders
-                WHERE id = ?::uuid AND account_id = ?::uuid AND tenant_id = ${T} FOR UPDATE`,
+              `SELECT ${PO_SELECT} FROM purchase_orders p
+                WHERE p.id = ?::uuid AND p.account_id = ?::uuid AND p.tenant_id = ${T}
+                FOR UPDATE OF p`,
               [existingUuid, accountUuid],
             );
             if (!current)
@@ -655,6 +739,12 @@ export const savePurchaseOrder = api(
               throw coded.aborted(
                 "commerce_purchase_order_version_conflict",
                 "This purchase order was changed by someone else. Reload it and try again",
+              );
+            // The limit is a hard cap: it cannot fall below what the order's invoices already drew.
+            if (capMinor !== null && capMinor < Number(current.drawn_minor))
+              throw coded.failedPrecondition(
+                "commerce_purchase_order_cap_below_drawn",
+                "The limit cannot be lower than what this purchase order's invoices already drew",
               );
           } else if (account.status === "archived") {
             throw coded.failedPrecondition(
@@ -677,7 +767,7 @@ export const savePurchaseOrder = api(
 
           if (existingUuid) {
             uuid = existingUuid;
-            publicId = req.purchaseOrderId as string;
+            publicId = req.purchaseOrderId ?? toPublicId("purchaseOrder", existingUuid);
             await em.execute(
               `UPDATE purchase_orders
                   SET number = ?, cap_minor = ?, valid_from = ?::date, valid_to = ?::date,
@@ -709,7 +799,7 @@ export const savePurchaseOrder = api(
           }
 
           const [saved] = await em.execute<PurchaseOrderRow[]>(
-            `SELECT ${PO_SELECT} FROM purchase_orders WHERE id = ?::uuid AND tenant_id = ${T}`,
+            `SELECT ${PO_SELECT} FROM purchase_orders p WHERE p.id = ?::uuid AND p.tenant_id = ${T}`,
             [uuid],
           );
           await tx.audit({
@@ -725,7 +815,9 @@ export const savePurchaseOrder = api(
               { field: "hasLimit", after: capMinor !== null, class: "public" },
             ],
           });
-          return poWire(saved!);
+          if (!saved)
+            throw coded.notFound("commerce_purchase_order_not_found", "purchase order not found");
+          return poWire(saved);
         },
       );
     }),

@@ -108,6 +108,25 @@ async function myChildIds(): Promise<string[]> {
   }
 }
 
+/** The school each of these invoices bills (ACA-783), by invoice id; family invoices are absent. */
+async function schoolBuyerNames(
+  em: EntityManager,
+  invoiceIds: readonly string[],
+): Promise<Map<string, string>> {
+  if (!invoiceIds.length) return new Map();
+  const rows = await em.execute<{ invoice_id: string; legal_name: string }[]>(
+    `SELECT si.invoice_id::text AS invoice_id, a.legal_name
+       FROM school_invoices si
+       JOIN billing_accounts a ON a.id = si.account_id
+        AND a.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+      WHERE si.tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        AND si.invoice_id = ANY(?::uuid[])`,
+    // A Postgres array literal: the driver would expand a JS array into a list.
+    [`{${invoiceIds.map((id) => fromPublicId("invoice", id)).join(",")}}`],
+  );
+  return new Map(rows.map((r) => [toPublicId("invoice", r.invoice_id), r.legal_name]));
+}
+
 /** Payer labels commerce itself knows (the walk-in payer). */
 async function payerLabels(em: EntityManager): Promise<Map<string, string>> {
   const w = await walkInPayerOf(em);
@@ -843,6 +862,9 @@ async function invoiceFile(
     rateBps: inv.rateBps,
     notes: inv.notes ?? null,
     payerName: frozen.payer.name || names.payer(inv.payerUserId).name,
+    // A business buyer (a school, ACA-783) as issued; null on every family invoice.
+    payerAddress: frozen.payer.address,
+    payerTaxNumber: frozen.payer.taxNumber,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : null,
     issuer: frozen.supplier && {
       legalName: frozen.supplier.legalName,
@@ -901,10 +923,18 @@ async function adminRows(
   em: EntityManager,
   rows: readonly Invoice[],
   vat: VatIncludedSetting,
-): Promise<{ wires: InvoiceWire[]; labels: Map<string, string> }> {
+): Promise<{
+  wires: InvoiceWire[];
+  labels: Map<string, string>;
+  schools: Map<string, string>;
+}> {
   return {
     wires: await Promise.all(rows.map((i) => invoiceWire(em, i, vat))),
     labels: await payerLabels(em),
+    schools: await schoolBuyerNames(
+      em,
+      rows.map((r) => r.id),
+    ),
   };
 }
 
@@ -913,6 +943,7 @@ async function enrich(
   rows: readonly Invoice[],
   wires: readonly InvoiceWire[],
   labels: Map<string, string>,
+  schools: Map<string, string>,
 ): Promise<AdminInvoiceRowWire[]> {
   const paused = billingPausedFor(a);
   const names = await loadNames(
@@ -923,7 +954,8 @@ async function enrich(
   return rows.map((inv, k) => ({
     ...wires[k]!,
     athleteName: inv.athleteId ? names.athleteName(inv.athleteId) : "",
-    payerName: names.payer(inv.payerUserId).name,
+    // A school invoice (ACA-783) is billed through the walk-in payer: the list names the school.
+    payerName: schools.get(inv.id) ?? names.payer(inv.payerUserId).name,
     teamName: names.athlete(inv.athleteId)?.teamName ?? null,
     notes: inv.notes ?? null,
     voidReason: inv.voidReason ?? null,
@@ -943,7 +975,7 @@ async function adminInvoiceRows(a: Caller, ids: readonly string[]): Promise<Admi
     const rows = await em.find(InvoiceRow, { id: { $in: [...ids] as never[] } });
     return { rows, ...(await adminRows(em, rows, vat)) };
   });
-  return enrich(a, got.rows, got.wires, got.labels);
+  return enrich(a, got.rows, got.wires, got.labels, got.schools);
 }
 
 /**
@@ -994,7 +1026,7 @@ export const adminInvoices = api(
         );
         return { rows, ...(await adminRows(em, rows, vat)) };
       });
-      return { invoices: await enrich(a, got.rows, got.wires, got.labels) };
+      return { invoices: await enrich(a, got.rows, got.wires, got.labels, got.schools) };
     }),
 );
 

@@ -28,6 +28,8 @@ export function buildSnapshot(
   issuer: Issuer,
   payerName: string,
   branch: string | null,
+  /** A business buyer (a school, ACA-783): its address line and tax number on the document. */
+  buyer: { address: string | null; taxNumber: string | null } | null = null,
 ): InvoiceSnapshot {
   return {
     version: 1,
@@ -43,6 +45,10 @@ export function buildSnapshot(
       regimeName: issuer.regime.name,
       vatStatus: issuer.vatStatus,
     },
-    payer: { name: payerName, address: null, taxNumber: null },
+    payer: {
+      name: payerName,
+      address: buyer?.address ?? null,
+      taxNumber: buyer?.taxNumber ?? null,
+    },
   };
 }

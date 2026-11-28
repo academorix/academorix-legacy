@@ -1,14 +1,15 @@
 -- School billing accounts (ACA-783, P33 / R1-67 "Schools that pay", slice 1: data model + admin).
 -- A school (or, later, a company or a sponsor) that pays for several children: a billing ACCOUNT,
--- the athletes attached to it with a split rule, and PURCHASE ORDERS under it. Invoices are NOT
--- touched here (their payer is still always a user); issuing to an account is a later slice.
+-- the athletes attached to it with a split rule, and PURCHASE ORDERS under it. Invoices are not
+-- touched here; school invoices and split charges are migration 52.
 --
 -- Tenant-wide like `products` (no scope column): finance staff manage them academy-wide.
 -- Personal data: `contact_name` / `contact_email` are a bare person at the school, not a user.
 -- Money: integer minor units only. All three tables: RLS ENABLE + FORCE, tenant isolation +
 -- migration bypass (as `products`).
 --
--- Numbered 48: 47 is taken by the shop-collections migration on its own branch.
+-- Numbered 51: 47 to 50 are taken on the train (shop collections, job inputs, membership freezes,
+-- guest invoice contacts).
 
 CREATE TABLE billing_accounts (
   id            uuid PRIMARY KEY,                -- bac_…
@@ -67,9 +68,9 @@ CREATE POLICY billing_account_athletes_migration_bypass ON billing_account_athle
   USING (current_setting('app.bypass_rls', true) = 'on')
   WITH CHECK (current_setting('app.bypass_rls', true) = 'on');
 
--- A purchase order under an account. `cap_minor` is a STORED limit only: nothing enforces it yet
--- (the sources do not say it is a hard cap). The amount consumed is derived from invoices later,
--- never stored here.
+-- A purchase order under an account. `cap_minor` is a hard cap: a school invoice that would draw
+-- past it is refused (migration 52, `api-school-invoices.ts`). The amount drawn is derived from
+-- the invoices, never stored here.
 CREATE TABLE purchase_orders (
   id          uuid PRIMARY KEY,                  -- bpo_…
   tenant_id   uuid NOT NULL,

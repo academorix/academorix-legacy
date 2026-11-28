@@ -615,6 +615,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "update",
   ),
   "purchase_order.saved": a("Purchase order saved", "billing", "purchase_order", "update"),
+  // School invoices (ACA-783, services/money/commerce/api-school-invoices.ts): ids, kind, totals and
+  // counts; the invoice itself is audited as invoice.issued
+  "school_invoice.issued": a("School invoice issued", "billing", "invoice", "create", "financial"),
   // Shop collections (ACA-774, services/money/commerce/shop/collections.ts): ids and counts only
   "shop.collection_saved": a("Shop collection saved", "billing", "settings", "update"),
   "shop.collection_published": a("Shop collection published", "billing", "settings", "transition"),

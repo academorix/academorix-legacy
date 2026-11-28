@@ -35,7 +35,14 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 
-import { applyTransition, invoiceEvent, money, syncInvoiceUnderLock, zatcaFor } from "./billing";
+import {
+  applyTransition,
+  invoiceEvent,
+  money,
+  syncInvoiceUnderLock,
+  zatcaBuyerOf,
+  zatcaFor,
+} from "./billing";
 import { freezeFx, frozenFxOfRefund, reportingCurrencyOf } from "./fx";
 import {
   CreditNoteRow,
@@ -749,6 +756,8 @@ export async function processRefund(
         },
         381,
         { invoiceNumber: inv.number, reason: cn.reason },
+        // A standard (B2B) invoice's credit note names the same buyer (ACA-783: a school).
+        zatcaBuyerOf(inv.zatca),
       )) as never;
   }
   let settlement: { currency: string; exchangeRate: number | null } | null = null;

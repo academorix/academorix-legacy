@@ -392,7 +392,13 @@ describe("review L1: an upgrade in a prorated first cycle", () => {
 describe("spec 058 E.38: an upgrade adds sessions now, a downgrade waits for the next cycle", () => {
   it("an upgrade grants the extra sessions for the days left, ending with the cycle; a downgrade stays pending", async () => {
     const w = await makeWorld("s2e38");
-    const fixed = (n: number) => ({ allowanceMode: "fixed_cycle", sessionsPerCycle: n });
+    // Anchored on the start date (as the s2roll test): the first cycle is a full one, so the
+    // current period IS the full cycle the upgrade prorates over (review L1) on any calendar day.
+    const fixed = (n: number) => ({
+      allowanceMode: "fixed_cycle",
+      sessionsPerCycle: n,
+      cycleAnchor: "subscription_start",
+    });
     const p = await plan(w, fixed(8), 45_000);
     const plus = await plan(w, fixed(12), 60_000);
     const less = await plan(w, fixed(4), 30_000);

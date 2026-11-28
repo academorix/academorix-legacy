@@ -202,6 +202,8 @@ export type AuditTargetType =
   | "workforce_leave"
   | "workforce_leave_balance"
   | "workforce_clock"
+  // media day: an AI studio portrait job (services/coaching/mediaday)
+  | "portrait"
   // academy community (spec 055, services/comms/community)
   | "community_post"
   | "community_comment"
@@ -375,6 +377,7 @@ export const AUDIT_TARGET_LABELS: Record<AuditTargetType, string> = {
   workforce_leave: "Leave request",
   workforce_leave_balance: "Leave entitlement",
   workforce_clock: "Clock event",
+  portrait: "AI portrait",
   community_post: "Community post",
   community_comment: "Community comment",
   community_live: "Community live stream",
@@ -2081,6 +2084,51 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Highlight reels deleted (season ended)",
     "development",
     "video_highlight",
+    "delete",
+  ),
+  // Media day (MD-14): the portrait's checks, its review and a withdrawal. The job's own steps
+  // (requested, started, made, failed, cancelled) sit with the service (MD-1). Ids, status words
+  // and counts only: never a photo, a file id, a check's score, a prompt or the provider's text.
+  "portrait.checks_passed": a(
+    "AI portrait passed the likeness, age and kit checks",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.refused": a(
+    "AI portrait refused by the likeness, age or kit check",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.coach_approved": a(
+    "AI portrait passed the coach's review",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.coach_returned": a(
+    "AI portrait sent back by the coach",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.approved": a(
+    "AI portrait approved by the family or the adult athlete",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.declined": a(
+    "AI portrait declined by the family or the adult athlete",
+    "development",
+    "portrait",
+    "transition",
+  ),
+  "portrait.withdrawn": a(
+    "AI portraits deleted after a withdrawal",
+    "development",
+    "portrait",
     "delete",
   ),
   // trial-day assessment from video (video.trialDay): ids and counts only — never a clip or a name.

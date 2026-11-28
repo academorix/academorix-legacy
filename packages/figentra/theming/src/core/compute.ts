@@ -240,7 +240,7 @@ export function computeTheme(
   // Three tokens in those groups are not neutrals and keep their colour: the focus edge (the accent's
   // ring) and the selected segment pair (ui.md "Selected / current", C2/C3: the accent-soft fill).
   for (const mode of MODES)
-    for (const g of ["surfaces", "default", "fields"] as const)
+    for (const g of TINTED_GROUPS)
       for (const n of TOKEN_GROUPS[g])
         if (!NOT_NEUTRAL.has(n)) out[mode][n] = keepNeutral(out[mode][n], BASELINE[mode][n]);
 

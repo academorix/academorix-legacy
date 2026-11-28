@@ -1,9 +1,11 @@
+import AsyncStorage from "@react-native-async-storage/async-storage";
 import Constants from "expo-constants";
 import * as Device from "expo-device";
 import * as Notifications from "expo-notifications";
 import * as SecureStore from "expo-secure-store";
 import { Platform } from "react-native";
 
+import { createDeliveryLedger, deliveryIdOf, type TrayNotification } from "./push-dedupe";
 import { easProjectId, isExpoPushToken } from "./push-token";
 
 /**
@@ -38,15 +40,59 @@ const platform = (
   Platform.OS === "ios" || Platform.OS === "android" ? Platform.OS : "web"
 ) as PushAdapter["platform"];
 
-// Show banners while the app is open too — the inbox is the record, the banner is the nudge.
+/**
+ * The delivery ids this phone has shown (ACA-2252): the server resends a stuck emergency push once
+ * with the same `data.deliveryId` and Expo has no idempotency key, so the second copy is dropped
+ * here. Fails open: a storage error shows the alert.
+ */
+const deliveryLedger = createDeliveryLedger(AsyncStorage);
+
+function trayItem(n: Notifications.Notification): TrayNotification {
+  return { nid: n.request.identifier, date: n.date, data: n.request.content.data };
+}
+
+async function presentedTray(): Promise<TrayNotification[]> {
+  const shown = await Notifications.getPresentedNotificationsAsync().catch(() => []);
+  return shown.map(trayItem);
+}
+
+function dismissAll(nids: readonly string[]) {
+  for (const nid of nids) void Notifications.dismissNotificationAsync(nid).catch(() => undefined);
+}
+
+/** Clears repeated pushes from the tray, keeping the first one shown (`PushRepeatGuard`). */
+export async function dismissTrayRepeats(): Promise<void> {
+  if (platform === "web") return;
+  dismissAll(await deliveryLedger.sweep(await presentedTray()));
+}
+
+const SHOW: Notifications.NotificationBehavior = {
+  shouldShowBanner: true,
+  shouldShowList: true,
+  shouldPlaySound: false,
+  shouldSetBadge: false,
+};
+const HIDE: Notifications.NotificationBehavior = {
+  shouldShowBanner: false,
+  shouldShowList: false,
+  shouldPlaySound: false,
+  shouldSetBadge: false,
+};
+
+// Show banners while the app is open too — the inbox is the record, the banner is the nudge —
+// except a repeat of a push already shown (same delivery id), which is dropped.
 if (platform !== "web") {
   Notifications.setNotificationHandler({
-    handleNotification: async () => ({
-      shouldShowBanner: true,
-      shouldShowList: true,
-      shouldPlaySound: false,
-      shouldSetBadge: false,
-    }),
+    handleNotification: async (n) => {
+      const data = n.request.content.data;
+      if (!deliveryIdOf(data)) return SHOW;
+      const { repeat, dismiss } = await deliveryLedger.arrive(
+        { data, nid: n.request.identifier },
+        await presentedTray(),
+      );
+      dismissAll(dismiss);
+      return repeat ? HIDE : SHOW;
+    },
   });
 }
 

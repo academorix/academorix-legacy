@@ -100,7 +100,10 @@ test("on: the build keeps the cache unless SITES_PAGE_CACHE=off, and CI deploys 
 
 test("purge: the cached resolve answer is tagged by host, and a publish expires that tag at once", () => {
   const site = code(read("lib", "site.ts"));
-  assert.match(site, /tags:\s*\[siteTag\(host\)\]/);
+  // Every cached read in site.ts carries its host's tag; other tags may sit beside it.
+  const tagLists = [...site.matchAll(/tags:\s*\[([^\]]*)\]/g)].map((m) => m[1]);
+  assert.ok(tagLists.length > 0, "site.ts tags no cached read");
+  for (const tags of tagLists) assert.match(tags, /(^|,)\s*siteTag\(host\)\s*(,|$)/);
   const helpers = code(read("lib", "revalidate.ts"));
   assert.match(helpers, /export const siteTag = \(host: string\) => `site:\$\{host\}`/);
   assert.match(helpers, /timingSafeEqual/);

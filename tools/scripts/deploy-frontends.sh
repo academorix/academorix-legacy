@@ -245,7 +245,7 @@ deploy_web() {
   if [[ $env_name == dev || $env_name == preview || $env_name == staging-aws ]]; then
     (
       trap 'git -C "$root" checkout --quiet -- apps/web/wrangler.jsonc' EXIT
-      # `|| exit`: errexit is off inside a function called as `deploy_web || …`.
+      # `|| exit`: ends this subshell (and the landing step) even where errexit is off.
       vault node tools/scripts/cf-cache-bindings.mjs apps/web "$env_name" || exit 1
       web_ship
     )
@@ -338,32 +338,82 @@ if [[ $env_name == preview && $target != console && $target != web && $target !=
   echo "$env_name has no $target deploy" >&2; exit 1
 fi
 
+# Each Worker step runs on its own (28 Nov: a landing over its size budget must not hold back the
+# help centre or the academy websites). A step runs in a subshell with errexit on, so it stops at its
+# OWN first failure (build, size budget, smoke, deploy) and nothing else; every step after it still
+# runs, each reports its rc, and the script exits non-zero once all have run if any step failed.
+# tools/scripts/deploy-frontends.test.mjs runs this with stubbed commands (no network).
 status=0
+step_names=()
+step_rcs=()
+# The work of one step, by its name (extra arguments: the host-routes check's zone and flags).
+step_work() {
+  local name="$1"
+  shift
+  case "$name" in
+    console) deploy_console ;;
+    operator) deploy_operator ;;
+    landing) deploy_web ;;
+    "help centre") deploy_docs ;;
+    sites) deploy_sites ;;
+    "host routes" | "sites routes") vault node tools/scripts/cf-host-routes.mjs "$@" ;;
+    *) echo "unknown step: $name" >&2; return 1 ;;
+  esac
+}
+run_step() {
+  local name="$1" rc
+  # A plain statement (not `( … ) || …`), so errexit holds inside the subshell and its functions.
+  set +e
+  (
+    set -e
+    step_work "$@"
+  )
+  rc=$?
+  set -e
+  step_names+=("$name")
+  step_rcs+=("$rc")
+  if ((rc)); then
+    status=1
+    echo "== $name: FAILED (rc=$rc); the other steps still run" >&2
+  else
+    echo "== $name: ok"
+  fi
+}
+
 case "$target" in
-  console) deploy_console ;;
-  web) deploy_web || status=1 ;;
-  docs) deploy_docs || status=1 ;;
-  operator) deploy_operator ;;
-  sites) deploy_sites ;;
-  all)
-    deploy_console
-    [[ $env_name == preview ]] || deploy_operator
-    deploy_web || status=1
-    [[ $env_name == preview ]] || deploy_docs || status=1 ;;
+  console | web | docs | operator | sites | all) ;;
   *) echo "target must be console, web, docs, operator, sites or all" >&2; exit 1 ;;
+esac
+case "$target" in
+  console) run_step console ;;
+  web) run_step landing ;;
+  docs) run_step "help centre" ;;
+  operator) run_step operator ;;
+  sites) run_step sites ;;
+  all)
+    run_step console
+    if [[ $env_name != preview ]]; then run_step operator; fi
+    run_step landing
+    if [[ $env_name != preview ]]; then run_step "help centre"; fi ;;
 esac
 # Every app host answers with its own app, not the console's catch-all zone routes: ensure each
 # non-console Custom Domain has its no-Worker exclusion route, then check the hosts (ACA-2032).
 case "$env_name" in
-  staging | prod) vault node tools/scripts/cf-host-routes.mjs academorix.com || status=1 ;;
+  staging | prod) run_step "host routes" academorix.com ;;
 esac
 # The academy websites' own zone (ACA-2095): this environment's wildcard route belongs to its sites
 # Worker and a slug host answers from it, not from a console (tools/scripts/lib/sites-routes.mjs).
 if [[ $target == sites ]]; then
   case "$env_name" in
-    staging) vault node tools/scripts/cf-host-routes.mjs academorix.online --sites staging || status=1 ;;
-    prod) vault node tools/scripts/cf-host-routes.mjs academorix.site --sites prod || status=1 ;;
+    staging) run_step "sites routes" academorix.online --sites staging ;;
+    prod) run_step "sites routes" academorix.site --sites prod ;;
   esac
 fi
+# One line per step, then the overall result (the box tool and frontends.yml read the exit code).
+echo "== summary ($env_name, $sha): rc=$status"
+for i in ${step_names[@]+"${!step_names[@]}"}; do
+  if ((step_rcs[i])); then result=FAILED; else result=ok; fi
+  printf '==   %-14s rc=%s %s\n' "${step_names[$i]}:" "${step_rcs[$i]}" "$result"
+done
 echo "done ($env_name, $sha)"
 exit "$status"

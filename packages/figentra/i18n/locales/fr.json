@@ -25701,6 +25701,7 @@
   "console.ai.videoOutsideUs.accept": "Accepter et activer",
   "console.ai.videoOutsideUs.savedOn": "L'IA pour les vidéos de match hors des États-Unis est activée",
   "console.ai.videoOutsideUs.savedOff": "L'IA pour les vidéos de match hors des États-Unis est désactivée",
+  "console.ai.videoOutsideUs.reloadWords": "Cette page affiche un texte plus ancien que celui en vigueur. Rechargez la page pour lire le texte actuel avant de l'activer.",
   "setting.ai.permissions": "Autorisations de l’IA",
   "setting.ai.permissions.description": "Ce que l’IA Academorix peut faire pour vous : lecture seule, demander avant d’agir ou personnalisé.",
   "setting.ai.preferences.language": "Langue des réponses",

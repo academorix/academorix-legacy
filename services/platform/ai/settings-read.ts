@@ -1,5 +1,5 @@
 import { toPublicId, withGlobal } from "@academorix/db";
-import { AI_NOTICE_VERSION } from "@academorix/domain";
+import { AI_NOTICE_VERSION, VIDEO_OUTSIDE_US_WORDING_VERSION } from "@academorix/domain";
 import { api } from "encore.dev/api";
 import { settings } from "~encore/clients";
 
@@ -58,11 +58,11 @@ export const noticeOutdated = (c: AiConfig): boolean =>
 
 /**
  * The version of the words an owner or admin reads before turning on match video AI outside the US
- * (CTO decision 26 Nov 2026 on ACA-1422): the message `setting.ai.video.ask.outsideUs.description`
- * in every full catalogue (en, ar, ru, fr, es, pt-BR). Change it whenever those words change: the
- * switch then reads as off until an admin accepts the new words.
+ * (CTO decision 26 Nov 2026 on ACA-1422). It lives in @academorix/domain (ACA-2499): the console
+ * sends the version of the words its own build shows and the server checks it against this same
+ * constant, so a console still showing older words is refused (`ai_video_wording_required`).
  */
-export const VIDEO_OUTSIDE_US_WORDING_VERSION = "2026-11-27.1";
+export { VIDEO_OUTSIDE_US_WORDING_VERSION };
 
 /**
  * Whether match video AI ("Ask about this match", video summaries) may run for an academy whose

@@ -2,19 +2,25 @@ import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
 import type { AiSettings } from "@academorix/api";
+import { VIDEO_OUTSIDE_US_WORDING_VERSION } from "@academorix/domain";
 
 import {
   canTurnOnVideoOutsideUs,
   videoOutsideUsAction,
   videoOutsideUsBody,
   videoOutsideUsState,
+  videoWordsNeedReload,
 } from "./ai-video-outside-us-model";
 
 const base: AiSettings = {
   enabled: true,
   noticeOutdated: false,
   canManage: true,
-  videoOutsideUs: { on: false, wordingVersion: "2026-11-27.1", wordingOutdated: false },
+  videoOutsideUs: {
+    on: false,
+    wordingVersion: VIDEO_OUTSIDE_US_WORDING_VERSION,
+    wordingOutdated: false,
+  },
   provider: "anthropic",
   providerChoice: "default",
   capabilityProviders: [],
@@ -46,10 +52,29 @@ describe("match video AI outside the US (ACA-2499)", () => {
     );
   });
 
-  it("lets only a manager with a words version to accept turn it on", () => {
+  it("lets only a manager whose page shows the server's current words turn it on", () => {
     assert.equal(canTurnOnVideoOutsideUs(base), true);
     assert.equal(canTurnOnVideoOutsideUs({ ...base, canManage: false }), false);
     assert.equal(canTurnOnVideoOutsideUs(withVideo({ wordingVersion: "" })), false);
+    // The server's words changed after this build: what this page shows is not what is current.
+    assert.equal(canTurnOnVideoOutsideUs(withVideo({ wordingVersion: "2099-01-01.1" })), false);
+  });
+
+  it("offers a reload instead of Accept when the server's words differ from this build's", () => {
+    const newer = withVideo({ wordingVersion: "2099-01-01.1" });
+    assert.equal(videoWordsNeedReload(newer), true);
+    assert.equal(videoOutsideUsAction(newer, true), "none");
+    // Paused for new words this build doesn't have yet: still a reload, never the old words.
+    const paused = withVideo({ wordingVersion: "2099-01-01.1", wordingOutdated: true });
+    assert.equal(videoWordsNeedReload(paused), true);
+    assert.equal(videoOutsideUsAction(paused, true), "none");
+    assert.equal(videoWordsNeedReload(base), false);
+    assert.equal(videoWordsNeedReload(withVideo({ wordingVersion: "" })), false);
+    assert.equal(videoWordsNeedReload({ ...newer, canManage: false }), false);
+    // Already on: nothing to accept here, and turning off still works.
+    const on = withVideo({ on: true, wordingVersion: "2099-01-01.1" });
+    assert.equal(videoWordsNeedReload(on), false);
+    assert.equal(videoOutsideUsAction(on, false), "save_off");
   });
 
   it("opens the words before turning on, and turns off at once", () => {
@@ -73,12 +98,13 @@ describe("match video AI outside the US (ACA-2499)", () => {
     assert.equal(videoOutsideUsAction(withVideo({ wordingVersion: "" }), true), "none");
   });
 
-  it("turning on sends back the words version the server named, never one of its own", () => {
+  it("turning on sends the version of the words this build shows, never the server's", () => {
+    // The server's version is never echoed: a stale page must not accept words it did not show.
     assert.deepEqual(videoOutsideUsBody(withVideo({ wordingVersion: "v9" }), true), {
       enabled: true,
       monthlyCap: 500,
       videoOutsideUs: true,
-      acceptedVideoWording: "v9",
+      acceptedVideoWording: VIDEO_OUTSIDE_US_WORDING_VERSION,
     });
   });
 

@@ -30756,6 +30756,7 @@
   "console.ai.videoOutsideUs.accept": "स्वीकार करें और चालू करें",
   "console.ai.videoOutsideUs.savedOn": "अमेरिका के बाहर मैच वीडियो AI चालू है",
   "console.ai.videoOutsideUs.savedOff": "अमेरिका के बाहर मैच वीडियो AI बंद है",
+  "console.ai.videoOutsideUs.reloadWords": "यह पेज अभी लागू शब्दों से पुराने शब्द दिखा रहा है। इसे चालू करने से पहले मौजूदा शब्द पढ़ने के लिए पेज दोबारा लोड करें।",
   "console.website.widgets.newKey.test": "टेस्ट",
   "ops.detail.coupon.months": "कितने महीनों के लिए",
   "notifications.staff.video_analysis_ready.body": "एक मैच विश्लेषण आपकी समीक्षा के लिए तैयार है।",

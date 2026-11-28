@@ -23794,6 +23794,7 @@
   "console.ai.videoOutsideUs.accept": "Accept and turn on",
   "console.ai.videoOutsideUs.savedOn": "Match video AI outside the US is on",
   "console.ai.videoOutsideUs.savedOff": "Match video AI outside the US is off",
+  "console.ai.videoOutsideUs.reloadWords": "This page shows older words than the ones in use now. Reload the page to read the current words before you turn it on.",
   "console.apps.title": "Get the apps",
   "console.apps.menu": "Get the apps",
   "console.apps.body": "Academorix on your phone for the touchline, and on your Mac or Windows computer for the office. You sign in with the same account.",

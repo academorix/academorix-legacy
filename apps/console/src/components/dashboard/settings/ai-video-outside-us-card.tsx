@@ -1,5 +1,6 @@
 import type { AiSettings } from "@academorix/api";
 import { useUpdateAiSettings } from "@academorix/api/react";
+import { VIDEO_OUTSIDE_US_WORDING_VERSION } from "@academorix/domain";
 import { CircleCheck } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import { useState } from "react";
@@ -15,6 +16,7 @@ import {
   videoOutsideUsAction,
   videoOutsideUsBody,
   videoOutsideUsState,
+  videoWordsNeedReload,
 } from "./ai-video-outside-us-model";
 
 /*
@@ -24,10 +26,13 @@ import {
  * only shows and asks for it.
  *
  * Everyone who can open the page sees whether it is on; owners / admins (the server's
- * `canManage`) change it. Turning it on opens the words dialog: the versioned words the server
- * checks (`setting.ai.video.ask.outsideUs.description`, version `wordingVersion` from the server),
- * and "Accept and turn on" sends that version back, which the server records and audits (who,
- * when, which words). Turning off is reversible and saves at once. When the words changed since
+ * `canManage`) change it. Turning it on opens the words dialog: the words this build shows
+ * (`setting.ai.video.ask.outsideUs.description`) and their version, this build's
+ * `VIDEO_OUTSIDE_US_WORDING_VERSION`; "Accept and turn on" sends that version, which the server
+ * checks against its own and records and audits (who, when, which words). When the server's
+ * current words are not the ones this build shows (the console rolled out apart, or the tab was
+ * open across a deploy) there is no Accept: a note asks for a reload, and an open dialog closes.
+ * Turning off is reversible and saves at once. When the words changed since
  * they were accepted (`wordingOutdated`) the switch reads off and a notice offers the new words.
  * Per-child guardian consent (the AI yes and the Video analysis yes) is checked by the server on
  * every call, whatever this switch says.
@@ -113,6 +118,25 @@ export function AiVideoOutsideUsCard({ settings }: { settings: AiSettings }) {
         </Notice>
       )}
 
+      {videoWordsNeedReload(settings) ? (
+        <Notice
+          actions={
+            <Button
+              className="min-h-11 sm:min-h-9"
+              size="sm"
+              variant="secondary"
+              onPress={() => window.location.reload()}
+            >
+              {t("console.error.reload")}
+            </Button>
+          }
+          data-testid="ai-video-outside-us-reload"
+          kind="warning"
+        >
+          {t("console.ai.videoOutsideUs.reloadWords")}
+        </Notice>
+      ) : null}
+
       {!settings.enabled ? (
         <Notice kind="info">{t("console.ai.videoOutsideUs.aiOff")}</Notice>
       ) : null}
@@ -122,7 +146,9 @@ export function AiVideoOutsideUsCard({ settings }: { settings: AiSettings }) {
       )}
 
       <ConfirmDialog
-        isOpen={wordsOpen}
+        // Only while this page shows the server's current words: a refetch that names newer
+        // words closes it, and the reload note takes its place.
+        isOpen={wordsOpen && canTurnOnVideoOutsideUs(settings)}
         spec={{
           title: t("console.ai.videoOutsideUs.dialogTitle"),
           body: (
@@ -132,7 +158,7 @@ export function AiVideoOutsideUsCard({ settings }: { settings: AiSettings }) {
               <p>
                 {t("console.ai.videoOutsideUs.version")}{" "}
                 <span className="font-mono" dir="ltr">
-                  {video.wordingVersion}
+                  {VIDEO_OUTSIDE_US_WORDING_VERSION}
                 </span>
               </p>
             </div>

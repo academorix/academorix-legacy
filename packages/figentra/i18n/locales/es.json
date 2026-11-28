@@ -24011,6 +24011,7 @@
   "console.ai.videoOutsideUs.accept": "Aceptar y activar",
   "console.ai.videoOutsideUs.savedOn": "La IA de vídeos de partidos fuera de EE. UU. está activada",
   "console.ai.videoOutsideUs.savedOff": "La IA de vídeos de partidos fuera de EE. UU. está desactivada",
+  "console.ai.videoOutsideUs.reloadWords": "Esta página muestra un texto anterior al que está en vigor. Recarga la página para leer el texto actual antes de activarla.",
   "console.apps.title": "Descarga las apps",
   "console.apps.menu": "Descarga las apps",
   "console.apps.body": "Academorix en tu móvil para la banda y en tu Mac o Windows para la oficina. Inicias sesión con la misma cuenta.",

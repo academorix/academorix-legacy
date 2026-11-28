@@ -70,22 +70,28 @@ export interface SignInContextWireLike {
 
 const UNKNOWN: SignInContextAnswer = { outcome: "unknown_host" };
 
-const isKind = (v: unknown): v is RealmKind =>
-  typeof v === "string" && (REALM_KINDS as readonly string[]).includes(v);
-const isSurface = (v: unknown): v is RealmSurface =>
-  typeof v === "string" && (REALM_SURFACES as readonly string[]).includes(v);
+const isKind = (v: unknown): v is RealmKind => REALM_KINDS.some((k) => k === v);
+const isSurface = (v: unknown): v is RealmSurface => REALM_SURFACES.some((k) => k === v);
 const text = (v: unknown): string | null => (typeof v === "string" && v.trim() ? v : null);
 const methodsOf = (list: readonly string[] | null | undefined): SignInMethod[] =>
   (list ?? []).filter(isSignInMethod);
 const ENVIRONMENTS = ["beta", "staging", "production"] as const;
+const isEnvironment = (v: unknown): v is NonNullable<SignInContext["environment"]> =>
+  ENVIRONMENTS.some((e) => e === v);
 
+/**
+ * A provider round trip's first hop: https, or plain http only to this machine (local
+ * development's API); never a relative, protocol-relative or script address.
+ */
+const START_URL = /^(?:https:\/\/|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/)/;
 /**
  * The wire answer in the contract's words. Anything that is not a well-formed `found` (an unknown
  * kind, no realm, no host) reads as `unknown_host`: the page then says nothing about what exists.
  * Unknown method words and protocols are dropped, never guessed.
  */
 export function signInContextFromWire(w: SignInContextWireLike): SignInContextAnswer {
-  if (w.outcome !== "found" || !w.realm || !isKind(w.realm.kind) || !text(w.host)) return UNKNOWN;
+  const host = text(w.host);
+  if (w.outcome !== "found" || !w.realm || !isKind(w.realm.kind) || !host) return UNKNOWN;
   const allowed = methodsOf(w.methods?.allowed);
   const required = w.methods?.required ? methodsOf(w.methods.required) : null;
   const context: SignInContext = {
@@ -115,10 +121,8 @@ export function signInContextFromWire(w: SignInContextWireLike): SignInContextAn
     },
     discovery: w.discovery === true,
     legal: { privacyUrl: text(w.legal?.privacyUrl), termsUrl: text(w.legal?.termsUrl) },
-    environment: (ENVIRONMENTS as readonly string[]).includes(w.environment ?? "")
-      ? (w.environment as SignInContext["environment"])
-      : null,
-    host: w.host!,
+    environment: isEnvironment(w.environment) ? w.environment : null,
+    host,
   };
   return context;
 }
@@ -130,7 +134,10 @@ export interface SignInDiscoveryWireLike {
   startUrl: string | null;
 }
 
-/** `sso` only with a label, a known protocol and an https start address; anything else is `methods`. */
+/**
+ * `sso` only with a label, a known protocol and an https start address (plain http only to this
+ * machine, for local development); anything else is `methods`.
+ */
 export function signInDiscoveryFromWire(w: SignInDiscoveryWireLike): SignInDiscovery {
   const s = w.sso;
   if (
@@ -139,7 +146,7 @@ export function signInDiscoveryFromWire(w: SignInDiscoveryWireLike): SignInDisco
     !text(s.label) ||
     (s.protocol !== "saml" && s.protocol !== "oidc") ||
     !w.startUrl ||
-    !/^https?:\/\//.test(w.startUrl)
+    !START_URL.test(w.startUrl)
   )
     return { next: "methods" };
   return {

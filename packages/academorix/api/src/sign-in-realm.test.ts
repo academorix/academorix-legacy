@@ -64,7 +64,7 @@ describe("signInContextFromWire (ADR 0056)", () => {
 });
 
 describe("signInDiscoveryFromWire", () => {
-  it("is sso only with a label, a known protocol and a start address", () => {
+  it("is sso only with a label, a known protocol and an https start address", () => {
     expect(
       signInDiscoveryFromWire({
         next: "sso",
@@ -78,7 +78,21 @@ describe("signInDiscoveryFromWire", () => {
       required: true,
       startUrl: "https://api.academorix.com/public/sso/start?connection=sso_1",
     });
-    for (const startUrl of [null, "javascript:alert(1)", "//evil.example"])
+    // Plain http only to this machine (local development's API).
+    expect(
+      signInDiscoveryFromWire({
+        next: "sso",
+        sso: { label: "Okta", protocol: "oidc", required: false },
+        startUrl: "http://localhost:4000/public/sso/start?connection=sso_1",
+      }).next,
+    ).toBe("sso");
+    for (const startUrl of [
+      null,
+      "javascript:alert(1)",
+      "//evil.example",
+      "http://api.academorix.com/public/sso/start",
+      "http://localhost.evil.example/x",
+    ])
       expect(
         signInDiscoveryFromWire({
           next: "sso",

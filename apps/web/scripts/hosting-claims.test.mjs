@@ -5,7 +5,9 @@
  *
  *   1. no string of the snapshot (every document, the navigation, the site settings), as English or
  *      drafted into Arabic and Russian by their dictionaries, claims storage in the UAE;
- *   2. no Arabic or Russian dictionary entry, used or not, claims it (a dead entry is removed, not kept);
+ *   2. no Arabic or Russian dictionary entry, used or not, claims it (a dead entry is removed, not kept),
+ *      and no entry of the fourteen `public/i18n` JSON dictionaries does either, judged by its English
+ *      (stored, kept or backed up in the UAE, leaving the UAE, or on AWS me-central-1 today);
  *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae");
  *   4. the landing's components, the share pictures' words and the product bar say it nowhere, and
  *      the residency line, the founding benefit and the demo privacy line draw the Qatar flag.
@@ -36,7 +38,8 @@ const { RU } = await import(`${C}/ru/index.ts`);
 const CLAIMS = [
   {
     re: /(stored|kept|hosted|stay|stays|backed up|analysed|keeps|lives|store them)[^.;]{0,60}\b(in|inside) the (UAE|United Arab Emirates)\b/i,
-    not: /Doha|Qatar|planned|move/i,
+    // "move" as the planned move, never "Nothing moves" (the data staying put, in the UAE)
+    not: /Doha|Qatar|planned|\bmove\b/i,
   },
   { re: /Stored in the UAE|UAE hosting|Hosting region: UAE/i, not: null },
   {
@@ -50,8 +53,13 @@ const CLAIMS = [
   // A screenshot's words are claims too: backups, files or records "in the UAE", "Your region: UAE",
   // and apps "outside the UAE" (the console's switch is about the hosting region).
   {
-    re: /\b(backups?|files)\b[^.;]{0,80}\bin the (UAE|United Arab Emirates)\b|\b(Your|Hosting) region: (the )?(UAE|United Arab Emirates)|outside the (UAE|United Arab Emirates)/i,
+    re: /\b(backups?|files)\b[^.;]{0,80}\bin the (UAE|United Arab Emirates)\b|\b(Your|Hosting) region: (the )?(UAE|United Arab Emirates)|outside the (UAE|United Arab Emirates)|\b(leaves?|leaving) the (UAE|United Arab Emirates)\b|\bservers in the (UAE|United Arab Emirates)\b/i,
     not: /Doha|Qatar|planned|move/i,
+  },
+  // AWS me-central-1 (the UAE region) named as where records, files or backups are kept today
+  {
+    re: /\b(stored|hosted|kept|keeps|records|files|backups?)\b[^;]{0,80}\bme-central-1\b|\bme-central-1\b[.:,]?\s*(Records|Files|Backups|Video)\b/i,
+    not: /Doha|Qatar|planned|move|intend|opens|opening/i,
   },
   {
     re: /(نسخ احتياطي|النسخ الاحتياطية)[^.؛]{0,80}في الإمارات|منطقتك: الإمارات|خارج الإمارات/,
@@ -148,6 +156,45 @@ test("no Arabic or Russian dictionary entry claims storage in the UAE, used or n
 const UAE_WORDS =
   /UAE|United Arab Emirates|VAE|Vereinigte Arabische|EAU|Émirats|Emiratos|Emirados|BAE|Birleşik Arap|अमीरात|امارات|আমিরাত|എമിറേറ്റ്|യുഎഇ|阿联酋/;
 const I18N = join(WEB, "public/i18n");
+
+test("no public/i18n dictionary entry claims storage in the UAE, used or not", () => {
+  const found = [];
+  const names = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.equal(names.length, 14, "the twelve on-demand languages, Arabic and Russian");
+  for (const f of names) {
+    const { strings } = JSON.parse(readFileSync(join(I18N, f), "utf8"));
+    for (const [en, tr] of Object.entries(strings)) {
+      if (ALLOW.some(([re]) => re.test(en))) continue;
+      const c = claimOf(en) ?? claimOf(tr);
+      if (c) found.push(`${f}: "${en.slice(0, 80)}" (${c})`);
+    }
+  }
+  assert.deepEqual(found, []);
+});
+
+test("the storage check catches the dictionaries' old UAE and me-central-1 wording", () => {
+  for (const text of [
+    "Personal data is stored in the UAE.",
+    "Your application reaches our team as a request in our own system, stored in the UAE.",
+    "We use these details only to arrange your demo, and store them in the UAE.",
+    "No. They sign in with the same account. Nothing moves, and the data stays where it is, in the UAE.",
+    "Email addresses and ID numbers are stripped before anything leaves the UAE.",
+    "Our own support chat, which runs on our servers in the UAE. Hosted in the EU.",
+    "Stored on Amazon Web Services in me-central-1.",
+    "AWS me-central-1. Records, files, video and backups.",
+    "Records, files, photos, video and backups. AWS me-central-1.",
+  ])
+    assert.ok(claimOf(text), text);
+  for (const text of [
+    "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
+    "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
+    "Hosting in Qatar means that academy data is stored outside the UAE.",
+    "An invitation you received before the places ran out still works until {date}, UAE time.",
+    "Let adults sign in with their UAE PASS.",
+    "Built in the UAE",
+  ])
+    assert.equal(claimOf(text), null, text);
+});
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
   const found = [];

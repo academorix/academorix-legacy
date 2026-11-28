@@ -6636,6 +6636,7 @@
   "console.assistant.notice.cancel": "বাতিল করুন",
   "console.assistant.freeTextGuard": "স্বাস্থ্য বা শিশু সুরক্ষার বিবরণ দেবেন না।",
   "console.assistant.input": "অ্যাসিস্ট্যান্টকে জিজ্ঞাসা করুন",
+  "console.assistant.dictation.preparing": "ডিক্টেশন প্রস্তুত হচ্ছে…",
   "console.assistant.kind.athlete": "খেলোয়াড়",
   "console.assistant.kind.dashboard": "ড্যাশবোর্ড",
   "console.assistant.kind.page": "এই পৃষ্ঠা",

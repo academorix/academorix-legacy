@@ -6636,6 +6636,7 @@
   "console.assistant.notice.cancel": "İptal",
   "console.assistant.freeTextGuard": "Sağlık veya çocuk koruma ayrıntılarını yazmayın.",
   "console.assistant.input": "Asistana sorun",
+  "console.assistant.dictation.preparing": "Dikte hazırlanıyor…",
   "console.assistant.kind.athlete": "Sporcu",
   "console.assistant.kind.dashboard": "Gösterge paneli",
   "console.assistant.kind.page": "Bu sayfa",

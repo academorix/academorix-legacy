@@ -6635,6 +6635,7 @@
   "console.assistant.notice.cancel": "Abbrechen",
   "console.assistant.freeTextGuard": "Geben Sie keine Gesundheits- oder Kinderschutzdetails an.",
   "console.assistant.input": "Den Assistenten fragen",
+  "console.assistant.dictation.preparing": "Diktieren wird vorbereitet…",
   "console.assistant.kind.athlete": "Sportler:in",
   "console.assistant.kind.dashboard": "Dashboard",
   "console.assistant.kind.page": "Diese Seite",

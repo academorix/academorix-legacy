@@ -6636,6 +6636,7 @@
   "console.assistant.notice.cancel": "Kanselahin",
   "console.assistant.freeTextGuard": "Huwag maglagay ng mga detalye tungkol sa kalusugan o proteksyon ng bata.",
   "console.assistant.input": "Magtanong sa assistant",
+  "console.assistant.dictation.preparing": "Inihahanda ang dictation…",
   "console.assistant.kind.athlete": "Atleta",
   "console.assistant.kind.dashboard": "Dashboard",
   "console.assistant.kind.page": "Pahinang ito",

@@ -1,6 +1,6 @@
 // Academorix file contract:
-// Purpose: pure rules for the Assistant composer's "@" mention menu and on-device dictation (support check, language pack, error messages).
-// Boundary: pure functions only; a mention is inserted as plain text (the chat endpoint takes no mention field).
+// Purpose: pure rules for the Assistant composer's "@" mention menu and on-device dictation (support check, language packs fetched ahead, error messages).
+// Boundary: pure functions, plus SpeechPacks, whose browser calls come in through its env; a mention is inserted as plain text (the chat endpoint takes no mention field).
 // Runtime: node --test
 
 /** The record kinds an "@" mention can name. Never an athlete: a child is never named into a prompt by the composer (AI PII rule: by handle only). */
@@ -45,15 +45,59 @@ export function mentionHits<T extends { kind: string }>(hits: readonly T[], max 
   return hits.filter((h) => (MENTION_KINDS as readonly string[]).includes(h.kind)).slice(0, max);
 }
 
-/** Dictation is offered only when the browser can recognise speech on the device itself. */
-export function onDeviceSpeech(g: unknown): boolean {
-  const w = g as {
-    SpeechRecognition?: { prototype?: object };
-    webkitSpeechRecognition?: { prototype?: object };
-  };
-  const ctor = w.SpeechRecognition ?? w.webkitSpeechRecognition;
-  return !!ctor && !!ctor.prototype && "processLocally" in ctor.prototype;
+/*
+ * On-device dictation. No audio ever leaves the device: recognition runs with `processLocally`
+ * only, and a browser that can't do that (Safari and Firefox today) gets no microphone at all.
+ * There is no cloud path anywhere. The browser's API is experimental, so every part of it is
+ * read through the guards below, never assumed.
+ */
+
+/** An object or a function (a constructor is a function): something that can carry properties. */
+const isRecord = (v: unknown): v is object =>
+  (typeof v === "object" && v !== null) || typeof v === "function";
+
+/** The parts of the browser's `SpeechRecognition` that dictation uses. */
+export interface SpeechRecognitionLike {
+  lang: string;
+  continuous: boolean;
+  interimResults: boolean;
+  processLocally: boolean;
+  onresult:
+    | ((e: {
+        results: ArrayLike<ArrayLike<{ transcript: string }> & { isFinal: boolean }>;
+      }) => void)
+    | null;
+  /** The error event's `error` is a code such as "not-allowed" or "no-speech". */
+  addEventListener(type: "error", listener: (e: { error?: unknown }) => void): void;
+  onend: (() => void) | null;
+  start(): void;
+  stop(): void;
 }
+
+export type SpeechRecognitionCtor = new () => SpeechRecognitionLike;
+
+/** The browser's recogniser constructor, standard name first. */
+function recognitionOf(g: unknown): unknown {
+  if (!isRecord(g)) return undefined;
+  const standard = "SpeechRecognition" in g ? g.SpeechRecognition : undefined;
+  return standard ?? ("webkitSpeechRecognition" in g ? g.webkitSpeechRecognition : undefined);
+}
+
+/** A recogniser that can be told to stay on the device (`processLocally` on its prototype). */
+function isOnDeviceRecognition(v: unknown): v is SpeechRecognitionCtor {
+  if (typeof v !== "function") return false;
+  const proto: unknown = v.prototype;
+  return isRecord(proto) && "processLocally" in proto;
+}
+
+/** The recogniser to construct, or null when this browser can't recognise on the device. */
+export function onDeviceRecognition(g: unknown): SpeechRecognitionCtor | null {
+  const ctor = recognitionOf(g);
+  return isOnDeviceRecognition(ctor) ? ctor : null;
+}
+
+/** Dictation is offered only when the browser can recognise speech on the device itself. */
+export const onDeviceSpeech = (g: unknown): boolean => onDeviceRecognition(g) !== null;
 
 /** The options both on-device calls take: one language, recognised on the device only. */
 export interface OnDeviceSpeechOptions {
@@ -68,38 +112,69 @@ export interface OnDeviceSpeechPacks {
   install?: (o: OnDeviceSpeechOptions) => Promise<unknown>;
 }
 
-/**
- * The browser's language-pack check for on-device speech, or null on a browser without
- * `available()` (that browser keeps today's path: start and see).
- */
+/** The browser's language-pack check for on-device speech, or null on a browser without `available()`. */
 export function onDeviceSpeechPacks(g: unknown): OnDeviceSpeechPacks | null {
-  const w = g as { SpeechRecognition?: unknown; webkitSpeechRecognition?: unknown };
-  const ctor = (w.SpeechRecognition ?? w.webkitSpeechRecognition) as
-    | { available?: unknown; install?: unknown }
-    | undefined;
-  if (!ctor || typeof ctor.available !== "function") return null;
-  const available = ctor.available as OnDeviceSpeechPacks["available"];
-  const install = ctor.install as OnDeviceSpeechPacks["install"] | undefined;
+  const ctor = recognitionOf(g);
+  if (!isRecord(ctor) || !("available" in ctor)) return null;
+  const available = ctor.available;
+  if (typeof available !== "function") return null;
+  const install = "install" in ctor ? ctor.install : undefined;
   // Async, so a browser that throws instead of rejecting still answers with a rejection.
   return {
-    available: async (o) => available.call(ctor, o),
-    ...(typeof install === "function" ? { install: async (o) => install.call(ctor, o) } : {}),
+    available: async (o) => {
+      const answer: unknown = await available.call(ctor, o);
+      return answer;
+    },
+    ...(typeof install === "function"
+      ? {
+          install: async (o: OnDeviceSpeechOptions) => {
+            const done: unknown = await install.call(ctor, o);
+            return done;
+          },
+        }
+      : {}),
   };
 }
 
-/** The regional tag each AI locale falls back to when the browser lists none for it. */
+/** `navigator.connection.saveData`: the person asked the browser to save data. */
+export function saveDataOn(nav: unknown): boolean {
+  if (!isRecord(nav) || !("connection" in nav)) return false;
+  const connection: unknown = nav.connection;
+  return isRecord(connection) && "saveData" in connection && connection.saveData === true;
+}
+
+/**
+ * The regional tag each UI language falls back to when the browser lists none for it (language
+ * packs are regional). Keyed by the language subtag, so "zh-Hans" reads "zh".
+ */
 export const SPEECH_TAG_FALLBACK: Readonly<Record<string, string>> = {
   en: "en-US",
   ar: "ar-AE",
+  hi: "hi-IN",
+  ur: "ur-PK",
+  bn: "bn-BD",
+  ml: "ml-IN",
+  fil: "fil-PH",
+  fa: "fa-IR",
   ru: "ru-RU",
+  zh: "zh-CN",
+  fr: "fr-FR",
+  es: "es-ES",
+  pt: "pt-BR",
+  de: "de-DE",
+  tr: "tr-TR",
 };
 
 /**
- * The regional tag dictation asks for (language packs are regional): the first of the browser's
- * `navigator.languages` with a region for the AI locale ("en-GB"), else `SPEECH_TAG_FALLBACK`.
+ * The regional tag dictation asks for: a locale that names its region already is one ("pt-BR");
+ * else the first of the browser's `navigator.languages` with a region for the language ("en-GB");
+ * else `SPEECH_TAG_FALLBACK`.
  */
 export function speechLang(locale: string, languages: readonly unknown[] = []): string {
-  const base = locale.slice(0, 2).toLowerCase();
+  const [first = "", ...rest] = locale.split(/[-_]/);
+  const base = first.toLowerCase();
+  const region = rest.find((p) => /^(?:[a-z]{2}|\d{3})$/i.test(p));
+  if (region) return `${base}-${region.toUpperCase()}`;
   const hit = languages.find(
     (l): l is string => typeof l === "string" && l.toLowerCase().startsWith(`${base}-`),
   );
@@ -113,14 +188,176 @@ export const speechOptions = (lang: string): OnDeviceSpeechOptions => ({
 });
 
 /**
- * What the dictation button does with `available()`'s answer: "start" listening, "install" the
- * language first (from the press), or "hide" the button (this device can't do the language). An
- * answer it doesn't know, or a pack it can't install, keeps today's path: start.
+ * The languages to get ready ahead: the member's selected one and, when different, the academy's
+ * primary one. Never more (never all fifteen).
  */
-export function speechPlan(answer: unknown, canInstall: boolean): "start" | "install" | "hide" {
-  if (answer === "unavailable") return "hide";
-  if ((answer === "downloadable" || answer === "downloading") && canInstall) return "install";
-  return "start";
+export function prefetchTags(selected: string, academy?: string | null): string[] {
+  return academy && academy.toLowerCase() !== selected.toLowerCase()
+    ? [selected, academy]
+    : [selected];
+}
+
+/** Where one language's on-device speech pack stands. */
+export type PackStatus =
+  /** `available()` has not answered yet. */
+  | "checking"
+  /** On the device: the microphone listens. */
+  | "ready"
+  /** Can be fetched: ahead of time quietly, or from a press. */
+  | "downloadable"
+  /** The quiet fetch wanted a user gesture: it runs on the first interaction in the assistant. */
+  | "needsGesture"
+  | "downloading"
+  /** This device can't recognise the language on the device: no microphone. */
+  | "unsupported";
+
+/**
+ * A language's status from `available()`'s answer. An answer this code doesn't know, a failed
+ * check, or a pack that can't be fetched means no on-device recognition: unsupported.
+ */
+export function packStatus(answer: unknown, canInstall: boolean): PackStatus {
+  if (answer === "available") return "ready";
+  if (answer === "downloadable" && canInstall) return "downloadable";
+  if (answer === "downloading" && canInstall) return "downloading";
+  return "unsupported";
+}
+
+/** The microphone: normal, a "Getting dictation ready…" ring, or not shown ("checking" too). */
+export type MicState = "ready" | "downloading" | "unsupported" | "checking";
+
+export function micState(status: PackStatus): MicState {
+  switch (status) {
+    case "ready":
+    case "downloadable":
+    case "needsGesture":
+      return "ready";
+    case "downloading":
+      return "downloading";
+    case "checking":
+      return "checking";
+    case "unsupported":
+      return "unsupported";
+  }
+}
+
+/** A fetch the browser refused for want of a user gesture. */
+const gestureRefused = (e: unknown) => isRecord(e) && "name" in e && e.name === "NotAllowedError";
+
+export interface SpeechPackEnv {
+  /** The browser's pack check and fetch; null = no on-device recognition, so no microphone. */
+  packs: OnDeviceSpeechPacks | null;
+  /** Save-Data is on: never fetch a pack ahead of time (a press still can). */
+  saveData: boolean;
+}
+
+/** The env from the browser's globals: packs only where recognition can stay on the device. */
+export function speechPacksEnv(g: unknown, nav: unknown): SpeechPackEnv {
+  return { packs: onDeviceSpeech(g) ? onDeviceSpeechPacks(g) : null, saveData: saveDataOn(nav) };
+}
+
+/**
+ * The language packs dictation needs, got ready before the microphone is pressed. `prepare` checks
+ * each language once and quietly fetches a missing one (not with Save-Data on). A quiet fetch the
+ * browser refuses without a user gesture waits for `interact`, the first click, key or focus in
+ * the assistant. `fetchNow` is the press on a language that is not ready. One fetch per language
+ * at a time; every call keeps `processLocally`.
+ */
+export class SpeechPacks {
+  readonly #env: SpeechPackEnv;
+  readonly #status = new Map<string, PackStatus>();
+  readonly #checks = new Map<string, Promise<PackStatus>>();
+  readonly #installs = new Map<string, Promise<boolean>>();
+  readonly #listeners = new Set<() => void>();
+
+  constructor(env: SpeechPackEnv) {
+    this.#env = env;
+  }
+
+  status(tag: string): PackStatus {
+    return this.#status.get(tag) ?? "checking";
+  }
+
+  /** For `useSyncExternalStore`: called after every status change. */
+  readonly subscribe = (listener: () => void): (() => void) => {
+    this.#listeners.add(listener);
+    return () => {
+      this.#listeners.delete(listener);
+    };
+  };
+
+  /** Check each language and fetch the missing ones quietly. Known languages are left alone. */
+  async prepare(tags: readonly string[]): Promise<void> {
+    await Promise.all(
+      tags.map(async (tag) => {
+        const status = await this.#check(tag);
+        // A pack the browser is already fetching costs nothing more to wait for.
+        if (status === "downloading" || (status === "downloadable" && !this.#env.saveData))
+          await this.#install(tag, "quiet");
+      }),
+    );
+  }
+
+  /** The first interaction in the assistant: run the fetches that waited for a gesture. */
+  async interact(): Promise<void> {
+    const waiting = [...this.#status].filter(([, s]) => s === "needsGesture");
+    await Promise.all(waiting.map(([tag]) => this.#install(tag, "gesture")));
+  }
+
+  /** The press on a language that is not ready: fetch it now (the press is the gesture). */
+  fetchNow(tag: string): Promise<boolean> {
+    return this.#install(tag, "gesture");
+  }
+
+  #set(tag: string, status: PackStatus) {
+    if (this.#status.get(tag) === status) return;
+    this.#status.set(tag, status);
+    for (const listener of this.#listeners) listener();
+  }
+
+  #check(tag: string): Promise<PackStatus> {
+    const known = this.#status.get(tag);
+    if (known && known !== "checking") return Promise.resolve(known);
+    const running = this.#checks.get(tag);
+    if (running) return running;
+    const packs = this.#env.packs;
+    const check = (async () => {
+      const answer = packs
+        ? await packs.available(speechOptions(tag)).catch(() => undefined)
+        : undefined;
+      // A fetch that started meanwhile keeps its own status.
+      if (this.status(tag) === "checking") this.#set(tag, packStatus(answer, !!packs?.install));
+      return this.status(tag);
+    })();
+    this.#checks.set(tag, check);
+    return check;
+  }
+
+  #install(tag: string, how: "quiet" | "gesture"): Promise<boolean> {
+    const running = this.#installs.get(tag);
+    if (running) return running;
+    const status = this.status(tag);
+    const install = this.#env.packs?.install;
+    if (status === "ready") return Promise.resolve(true);
+    if (!install || status === "unsupported" || status === "checking")
+      return Promise.resolve(false);
+    this.#set(tag, "downloading");
+    const job = (async () => {
+      let next: PackStatus;
+      try {
+        const done = await install(speechOptions(tag));
+        // A quiet fetch the browser turned down may have wanted a gesture: one more try on the
+        // first interaction. A turned-down press leaves the pack for the next press.
+        next = done !== false ? "ready" : how === "quiet" ? "needsGesture" : "downloadable";
+      } catch (e) {
+        next = gestureRefused(e) ? "needsGesture" : "downloadable";
+      }
+      this.#installs.delete(tag);
+      this.#set(tag, next);
+      return next === "ready";
+    })();
+    this.#installs.set(tag, job);
+    return job;
+  }
 }
 
 /** What the person is told when recognition stops with an error; null = nothing (they stopped it). */

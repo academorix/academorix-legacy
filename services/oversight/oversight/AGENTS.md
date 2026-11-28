@@ -20,6 +20,16 @@ Read `README.md` first. Root `AGENTS.md` rules apply.
    the action's own `withAuthority` transaction. Never UPDATE or DELETE a line (corrections are new lines),
    never put a name, a typed reason or free text in a line: catalogue keys `oversight.audit.text.*` with
    code-like parameters, ids and masked references only. Each new key gets en, ar and ru.
+7. Default deny (ACA-883): every exposed endpoint is tagged `authority`, listed in `OVERSIGHT_ROUTE_ROLES`
+   with the roles it serves (the contract's sections) and starts with `officialFor("<name>")`
+   (route-guards.ts). An unlisted route refuses everyone; route-guards.test.ts fails on a gap.
+8. The inspection spine follows presence-rules.ts (CTO decision of 26 Nov, ACA-883): a bound device is read
+   or acted on only inside the caller's reach (never wider, never one's own rebind); a visit pack holds at
+   most five single-use challenges per offline purpose and is never cached; coordinates are kept 12
+   months; an unusable challenge or handshake code answers one code; every handshake refusal is
+   provisional until the authority settles it; `silent` is false unless the server's visit is a mystery
+   visit, and a silent stamp is audited; a public handshake token is 256 random bits stored only as
+   HMAC-SHA256 under a server key.
 
 ## PII
 

@@ -52,6 +52,26 @@ fits, so never a name or a typed reason), the academy (`one` with its register r
 written today: reading the log (`read_audit_log`) and a register import (`register_replaced`, system,
 how many academies).
 
+## Guards and the inspection spine's rules (route-guards.ts, presence-rules.ts; ACA-883)
+
+The second check of the inspection spine (`docs/oversight/INSPECTION-WAVE-1.md`, "Notes from the second
+check", items 2 to 8) left seven backend decisions; the CTO settled them protectively on 26 Nov. The
+first mystery-visit item needs counsel and the owner and is not one of them.
+
+| Decision | Rule | Where |
+| --- | --- | --- |
+| Bound devices | reach never widens: another official's device only when that official's offices, areas and sports all lie inside the caller's (whole jurisdiction sees all; an official with no recorded reach is seen by whole-jurisdiction callers only); nobody decides their own rebind | `deviceInReach`, `devicesInReach`, `mayDecideRebind` |
+| Offline challenges | a visit pack carries one to five (five by default) single-use challenges per offline purpose (`start`, `evidence`, `close`); `handshake` is online only; each lives at most a day, is stored as a SHA-256 only and the pack is never cached | `offlineChallengePlan`, `newChallengeBytes`, `challengeDigest`, `VISIT_PACK_CACHEABLE` |
+| Retention | coordinates in stamps, proposed places and help requests are kept 12 calendar months, then purged | `COORDINATE_RETENTION_MONTHS`, `coordinatesPurgeBefore`, `coordinatesExpired` |
+| Refusal codes | one code per family: every unusable challenge is `challenge_used` (unknown, used, expired, wrong purpose, visit or device); every unusable handshake code is `not_found` `handshake_not_found` | `challengeRefusal`, `HANDSHAKE_CODE_REFUSAL` |
+| Handshake refusals | every reason is recorded `provisional` (never obstruction on arrival); the authority settles it once, `obstruction` or `cleared`, as an audited decision | `provisionalRefusal`, `settleRefusal`, `refusalAudit` |
+| `stampVisit.silent` | false by default; true only when the server's own visit is a mystery visit; the client's value is a hint and never raises it; a silent stamp, or a hint the server ignored, is an audit line naming no academy | `resolveStampSilent`, `silentStampAudit` |
+| Public handshake tokens | 256 random bits (base64url, 43 characters); stored only as HMAC-SHA256 under a server-held key, bound to the handshake; compared in constant time | `newPublicHandshakeToken`, `publicTokenDigest`, `publicTokenMatches` |
+| Principal guards | default deny: `principalGuard`, then `authorityCaller()`, then the route table (`OVERSIGHT_ROUTE_ROLES`): an unlisted route refuses everyone (`oversight_not_found`), an unlisted role is `missing_permission`; the figures serve the roles with the overview or the wall, the audit log the chairman | `officialFor`, `routeRefusal` |
+
+The presence, handshake and device endpoints themselves are not in this service yet; they call these
+rules when they move in (the key for the token HMAC is declared with them).
+
 ## Not built yet (ACA-845 follow-ups)
 
 The live counters (sessions now, athletes now) and the figures fed by the academies' own figures jobs

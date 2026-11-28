@@ -1,6 +1,5 @@
 import { api, type Query } from "encore.dev/api";
 
-import { authorityCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { authorityIdOf } from "./authority-context";
 import { figuresCache } from "./cache";
@@ -13,6 +12,7 @@ import {
   type LicenceStatus,
   type ReportsThrough,
 } from "./figures";
+import { officialFor } from "./route-guards";
 import { readFigureCells, replaceRegister, workOutFigures } from "./store";
 
 /*
@@ -41,7 +41,7 @@ export const getOversightFigures = api(
   { expose: true, auth: true, method: "GET", path: "/oversight/figures", tags: ["authority"] },
   async (req: FiguresRequest): Promise<FiguresResponse> =>
     guard(async () => {
-      const { authority } = authorityCaller();
+      const { authority } = officialFor("getOversightFigures");
       const scope = req.scope?.trim() || null;
       // A malformed scope is a scope that does not exist: not_found, like one outside reach.
       if (scope !== null && !SCOPE.test(scope))

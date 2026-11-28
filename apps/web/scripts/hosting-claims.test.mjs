@@ -5,7 +5,8 @@
  *
  *   1. no string of the snapshot (every document, the navigation, the site settings), as English or
  *      drafted into Arabic and Russian by their dictionaries, claims storage in the UAE;
- *   2. no Arabic or Russian dictionary entry, used or not, claims it (a dead entry is removed, not kept);
+ *   2. no dictionary entry, used or not, claims it: Arabic, Russian and the twelve on-demand JSON
+ *      languages (a dead entry is removed, not kept);
  *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae");
  *   4. the landing's components, the share pictures' words and the product bar say it nowhere, and
  *      the residency line, the founding benefit and the demo privacy line draw the Qatar flag.
@@ -131,24 +132,53 @@ for (const [locale, dict] of Object.entries(LOCALES)) {
   });
 }
 
-test("no Arabic or Russian dictionary entry claims storage in the UAE, used or not", () => {
-  const found = [];
-  for (const [locale, dict] of [
+const I18N = join(WEB, "public/i18n");
+/** The twelve on-demand languages' JSON dictionaries (ar and ru are held from their TypeScript sources). */
+const ON_DEMAND = ["bn", "de", "es", "fa", "fil", "fr", "hi", "ml", "pt-br", "tr", "ur", "zh-hans"];
+
+test("no dictionary entry in any language claims storage in the UAE, used or not", () => {
+  // the English key decides for the twelve (a dead "stored in the UAE" key is removed, not kept;
+  // ACA-2523 dropped the last ones); Arabic and Russian are also held by their own words
+  const dictionaries = [
     ["ar", AR],
     ["ru", RU],
-  ])
+    ...ON_DEMAND.map((code) => [
+      `public/i18n/${code}.json`,
+      JSON.parse(readFileSync(join(I18N, `${code}.json`), "utf8")),
+    ]),
+  ];
+  const found = [];
+  for (const [locale, dict] of dictionaries) {
+    assert.ok(Object.keys(dict.strings).length > 1000, `${locale}: read`);
     for (const [en, tr] of Object.entries(dict.strings)) {
       if (ALLOW.some(([re]) => re.test(en))) continue;
       const c = claimOf(en) ?? claimOf(tr);
       if (c) found.push(`${locale}: "${en.slice(0, 80)}" (${c})`);
     }
+  }
   assert.deepEqual(found, []);
+});
+
+test("the dictionary guard catches the dead UAE storage keys it was written for", () => {
+  for (const en of [
+    "Personal data is stored in the UAE. AI processing in the EU or US is the one exception.",
+    "Stored in the UAE: records, files, backups",
+    "Your data stays in the UAE",
+    "Academorix keeps your records in the UAE. Xero processes what it receives in its own country, which an owner allows first.",
+    "Apps outside the UAE need an owner's yes",
+  ])
+    assert.ok(claimOf(en), en);
+  assert.equal(
+    claimOf(
+      "Personal data is hosted on Google Cloud in Doha, Qatar; a move to the UAE is planned.",
+    ),
+    null,
+  );
 });
 
 /** The UAE in each language of the twelve JSON dictionaries (and English). */
 const UAE_WORDS =
   /UAE|United Arab Emirates|VAE|Vereinigte Arabische|EAU|Émirats|Emiratos|Emirados|BAE|Birleşik Arap|अमीरात|امارات|আমিরাত|എമിറേറ്റ്|യുഎഇ|阿联酋/;
-const I18N = join(WEB, "public/i18n");
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {
   const found = [];

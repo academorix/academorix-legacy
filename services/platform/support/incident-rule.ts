@@ -53,7 +53,7 @@ const refuse = <T>(code: IncidentRefusalCode, message: string): Checked<T> => ({
 });
 
 const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
-  typeof v === "string" && (list as readonly string[]).includes(v);
+  list.some((x) => x === v);
 
 const PERSONAL =
   "Leave out email addresses, phone numbers and people's ids: incident words carry no personal data";

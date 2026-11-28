@@ -1,7 +1,7 @@
+import { initialsOf } from "@academorix/ui/web";
 import { Avatar, AvatarGroup, Button, Popover } from "@heroui/react";
 import type { ReactNode } from "react";
 
-import { initials } from "@/components/dashboard/presence/presence-avatars";
 import { useT } from "@/lib/i18n";
 
 import type { RemotePeer } from "../board-canvas";
@@ -47,7 +47,7 @@ export function PeopleOnBoard({
                   className="type-caption font-semibold text-white"
                   style={{ backgroundColor: p.colour }}
                 >
-                  {initials(p.name)}
+                  {initialsOf(p.name)}
                 </Avatar.Fallback>
               </Avatar>
             ))}
@@ -67,7 +67,7 @@ export function PeopleOnBoard({
                       className="inline-flex size-7 shrink-0 items-center justify-center rounded-full type-caption font-semibold text-white"
                       style={{ backgroundColor: p.colour }}
                     >
-                      {initials(p.name)}
+                      {initialsOf(p.name)}
                     </span>
                     <span className="min-w-0 flex-1">
                       <bdi className="block truncate type-small font-medium" dir="auto">

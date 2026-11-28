@@ -26,9 +26,14 @@ let repo;
 let bin;
 
 // A stub logs "<cwd basename> <name> <args>" and fails (rc 1) when that line matches $STUB_FAIL.
+// When the line matches $STUB_DIRTY it first appends to each file in $STUB_DIRTY_FILES, as a Next
+// build rewrites the committed next-env.d.ts.
 const STUB = `#!/usr/bin/env bash
 line="$(basename "$PWD") $(basename "$0") $*"
 printf '%s\\n' "$line" >> "$STUB_LOG"
+if [ -n "\${STUB_DIRTY:-}" ] && printf '%s' "$line" | grep -Eq -- "$STUB_DIRTY"; then
+  for f in \${STUB_DIRTY_FILES:-}; do printf '%s\\n' "// rewritten by the build" >> "$f"; done
+fi
 if [ -n "\${STUB_FAIL:-}" ] && printf '%s' "$line" | grep -Eq -- "$STUB_FAIL"; then
   echo "stub: failing on purpose: $line" >&2
   exit 1
@@ -47,6 +52,7 @@ const git = (...args) => {
     },
   );
   assert.equal(r.status, 0, r.stderr);
+  return r.stdout;
 };
 
 before(() => {
@@ -59,7 +65,10 @@ before(() => {
     mkdirSync(join(repo, "apps", app), { recursive: true });
     writeFileSync(join(repo, "apps", app, "wrangler.jsonc"), "{}\n");
   }
-  writeFileSync(join(repo, "apps/web/next-env.d.ts"), "// type reference\n");
+  for (const app of ["web", "docs", "sites"])
+    writeFileSync(join(repo, "apps", app, "next-env.d.ts"), "// type reference\n");
+  mkdirSync(join(repo, "apps/web/public/i18n"), { recursive: true });
+  writeFileSync(join(repo, "apps/web/public/i18n/en.json"), "{}\n");
   mkdirSync(join(tmp, "hooks"));
   git("init", "--quiet");
   git("config", "core.hooksPath", join(tmp, "hooks"));
@@ -75,7 +84,7 @@ before(() => {
 after(() => rmSync(tmp, { recursive: true, force: true }));
 
 let runs = 0;
-function deploy(args, fail = "") {
+function deploy(args, fail = "", env = {}) {
   const log = join(tmp, `calls-${++runs}.log`);
   writeFileSync(log, "");
   const r = spawnSync("bash", ["tools/scripts/deploy-frontends.sh", ...args], {
@@ -91,6 +100,7 @@ function deploy(args, fail = "") {
       GIT_CONFIG_GLOBAL: "/dev/null",
       STUB_LOG: log,
       STUB_FAIL: fail,
+      ...env,
     },
   });
   return { rc: r.status, out: r.stdout + r.stderr, calls: readFileSync(log, "utf8") };
@@ -165,6 +175,34 @@ test("two failures: both reported, every other step still runs", () => {
   assert.ok(summary(out, "help centre", 1), out);
   for (const step of ["console", "operator", "host routes"])
     assert.ok(summary(out, step, 0), `${step} rc=0 in:\n${out}`);
+});
+
+test("a failed landing build leaves a clean tree: the next staging sites run deploys", () => {
+  const rewritten = ["apps/web/next-env.d.ts", "apps/web/public/i18n/en.json"];
+  const first = deploy(["staging", "web"], "@academorix/web build:cf$", {
+    STUB_DIRTY: "@academorix/web build:cf$",
+    STUB_DIRTY_FILES: rewritten.map((f) => join(repo, f)).join(" "),
+  });
+  assert.equal(first.rc, 1, first.out);
+  assert.ok(summary(first.out, "landing", 1), first.out);
+  assert.doesNotMatch(first.calls, /check-worker-size\.mjs apps\/web/);
+  // The build did rewrite the files; the failed step put them back.
+  assert.equal(git("status", "--porcelain", "--untracked-files=no"), "");
+  const second = deploy(["staging", "sites"]);
+  assert.equal(second.rc, 0, second.out);
+  assert.doesNotMatch(second.out, /working tree has changes/);
+  assert.match(second.calls, /^sites pnpm exec opennextjs-cloudflare deploy --env staging$/m);
+  assert.ok(summary(second.out, "sites", 0), second.out);
+});
+
+test("a failed academy sites build puts its next-env.d.ts back too", () => {
+  const { rc, out } = deploy(["staging", "sites"], "@academorix/sites build:cf$", {
+    STUB_DIRTY: "@academorix/sites build:cf$",
+    STUB_DIRTY_FILES: join(repo, "apps/sites/next-env.d.ts"),
+  });
+  assert.equal(rc, 1, out);
+  assert.ok(summary(out, "sites", 1), out);
+  assert.equal(git("status", "--porcelain", "--untracked-files=no"), "");
 });
 
 test("an unknown target stops before any step", () => {

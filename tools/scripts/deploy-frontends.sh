@@ -167,6 +167,17 @@ build_workspace_deps() {
   pnpm turbo run build --filter="$1^..."
 }
 
+# Tracked files a Next app's build:cf can rewrite in this checkout: next build rewrites the committed
+# next-env.d.ts (a type reference only), and the landing regenerates a stale public/i18n dictionary.
+# The tree was clean (checked above), so this puts back exactly what is committed. Each Next step
+# calls it after its build on success AND on failure, so a later step or the next run of this script
+# (say "staging sites") still finds a clean tree (ACA-2030).
+restore_build_outputs() {
+  local paths=("apps/$1/next-env.d.ts")
+  if [[ $1 == web ]]; then paths+=(apps/web/public/i18n); fi
+  git -C "$root" checkout --quiet -- "${paths[@]}"
+}
+
 # A preview Worker gets versions only; the first upload needs the Worker to exist, so it is
 # deployed once (no routes, workers.dev off: only its version aliases answer).
 ensure_worker() {
@@ -229,10 +240,8 @@ deploy_web() {
   NEXT_PUBLIC_SANITY_PROJECT_ID=8h1qe8ww NEXT_PUBLIC_SANITY_DATASET=production \
   NEXT_PUBLIC_APP_ENV="$app_env" NEXT_PUBLIC_APP_VERSION="web-$sha" \
   ACADEMORIX_API_URL="$api" ACADEMORIX_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/web build:cf
-  # next build rewrites the committed apps/web/next-env.d.ts (a type reference only). Put it back, so a
-  # later step in the same checkout (the academy sites) still finds a clean tree (ACA-2030).
-  git -C "$root" checkout --quiet -- apps/web/next-env.d.ts
+    vault pnpm --filter @academorix/web build:cf || { local rc=$?; restore_build_outputs web; return "$rc"; }
+  restore_build_outputs web
   # A bundle can build and still answer 500 on every page (Next 16.4.1 + OpenNext 1.20.11 did):
   # run it under local workerd first. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
@@ -278,7 +287,8 @@ deploy_docs() {
   build_workspace_deps @academorix/docs
   NEXT_PUBLIC_SITE_URL="$help_url" \
   NEXT_PUBLIC_APP_ENV="$app_env" \
-    vault pnpm --filter @academorix/docs build:cf
+    vault pnpm --filter @academorix/docs build:cf || { local rc=$?; restore_build_outputs docs; return "$rc"; }
+  restore_build_outputs docs
   # The built Worker must serve under local workerd (English, Arabic RTL, search index, robots,
   # sitemap, 404) before it is uploaded. No network, nothing deployed. SKIP_WORKER_SMOKE=1 skips.
   # Cloudflare refuses a Worker over 64 MiB uncompressed (its only size limit): stop here, before the
@@ -305,9 +315,10 @@ deploy_sites() {
   # Runtime vars (API URL, env) live in apps/sites/wrangler.jsonc per env; the build needs none.
   # Page cache: cache-bindings.mjs finds or creates this env's KV namespace + D1 database and
   # writes their ids into wrangler.jsonc of this checkout only. The tree was clean (checked
-  # above), so the restore on the way out puts back exactly what is committed.
+  # above), so the restore on the way out puts back exactly what is committed (with next-env.d.ts,
+  # which its build rewrites), whether the step ends or fails.
   (
-    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc' EXIT
+    trap 'git -C "$root" checkout --quiet -- apps/sites/wrangler.jsonc; restore_build_outputs sites' EXIT
     # Off unless SITES_PAGE_CACHE=kv (and the bindings are uncommented in wrangler.jsonc): the
     # KV namespace and D1 database are created only once the owner turns the page cache on.
     if [ "${SITES_PAGE_CACHE:-}" = "kv" ]; then

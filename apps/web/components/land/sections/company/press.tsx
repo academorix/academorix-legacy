@@ -9,8 +9,9 @@
  *   minimum size drawn to scale (LOGO.md), do and don't;
  * - `pressPictures` — product pictures, each in the frame of what it shows (browser, phone,
  *   tablet) on a pale tile, two wide and four small, the caption under each;
- * - `pressFacts` — the company in short, the paragraph about us (copy button, counted words) and
- *   the press contact.
+ * - `pressFacts` — the company in short, the paragraph about us (copy button, counted words), the
+ *   same paragraph in English and Arabic verbatim for articles in another language, and the press
+ *   contact.
  *
  * Server components (the copy button is the one client island); every word is content.
  */
@@ -18,6 +19,7 @@ import { ArrowDownToLine, CircleCheck, CircleXmark } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { ReactNode } from "react";
 
+import { LOCALE_META } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import type {
   PressDownloadsSection,
@@ -62,6 +64,7 @@ function FileLink({
  * whatever the theme) across the row; the rest follow, each card the link.
  */
 export function PressDownloads({ section, site }: SectionProps<PressDownloadsSection>) {
+  const flat = section.items.length % 6 === 0;
   return (
     <Section section={section}>
       <Stagger as="ul" className="co-dl">
@@ -69,7 +72,15 @@ export function PressDownloads({ section, site }: SectionProps<PressDownloadsSec
           const values = pressValues(site.locale, d.file);
           const full = d.file === "full";
           return (
-            <li key={d.title} className={cn("flex min-w-0", full && "co-dl-full dark")}>
+            <li
+              key={d.title}
+              className={cn(
+                "flex min-w-0",
+                full && "co-dl-full dark",
+                // Six cards fill two and three columns evenly: the full kit takes one cell.
+                full && flat && "sm:col-auto lg:row-auto",
+              )}
+            >
               <a className="co-dl-card" download={d.download || undefined} href={d.href}>
                 <CompanyPicto icon={d.icon} size="sm" />
                 <h3 className="ld-h4 m-0 font-semibold">{d.title}</h3>
@@ -270,6 +281,9 @@ export function PressFacts({ section, site }: SectionProps<PressFactsSection>) {
   const id = section.anchor ?? section._key;
   const b = section.boilerplate;
   const words = b.text.trim().split(/\s+/).length;
+  // The English and Arabic versions, minus the one this page already shows.
+  const others = (b.languages ?? []).filter((v) => v.language !== site.locale);
+  const pageLanguage = others.length > 0 ? LOCALE_META[site.locale].label : undefined;
   return (
     <Section head={false} section={section} tone={section.tone ?? "muted"}>
       <div className="grid gap-10 min-[900px]:grid-cols-[minmax(0,5fr)_minmax(0,7fr)] min-[900px]:gap-(--ld-col-gap)">
@@ -300,10 +314,36 @@ export function PressFacts({ section, site }: SectionProps<PressFactsSection>) {
           <div className="ld-feat gap-4!">
             <div className="flex w-full flex-wrap items-center justify-between gap-3">
               <h3 className="ld-h4 font-semibold">{b.heading.replace("{count}", String(words))}</h3>
-              <CopyButton copied={b.copied} copy={b.copy} text={b.text} />
+              <CopyButton context={pageLanguage} copied={b.copied} copy={b.copy} text={b.text} />
             </div>
             <p className="ld-body text-foreground!">{b.text}</p>
           </div>
+          {others.length > 0 && b.languagesHeading ? (
+            <div className="ld-feat gap-5!">
+              <h3 className="ld-h4 font-semibold">{b.languagesHeading}</h3>
+              {others.map((v) => {
+                const meta = LOCALE_META[v.language];
+                return (
+                  <div key={v.language} className="flex w-full min-w-0 flex-col gap-2">
+                    <div className="flex w-full flex-wrap items-center justify-between gap-3">
+                      <span className="text-sm font-semibold" dir={meta.dir} lang={meta.htmlLang}>
+                        {meta.label}
+                      </span>
+                      <CopyButton
+                        context={meta.label}
+                        copied={b.copied}
+                        copy={b.copy}
+                        text={v.verbatim}
+                      />
+                    </div>
+                    <p className="ld-body text-foreground!" dir={meta.dir} lang={meta.htmlLang}>
+                      {v.verbatim}
+                    </p>
+                  </div>
+                );
+              })}
+            </div>
+          ) : null}
           <div className="ld-feat gap-3!">
             <h3 className="ld-h4 font-semibold">{section.contact.heading}</h3>
             <p className="ld-small">{section.contact.body}</p>

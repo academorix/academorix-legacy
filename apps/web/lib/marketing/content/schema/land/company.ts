@@ -455,7 +455,10 @@ export interface PressDownload {
   download?: boolean;
 }
 
-/** `pressDownloads` — the press kit's files: logo pack, product pictures, brand guide, fact sheet. */
+/**
+ * `pressDownloads` — the press kit's files: logo pack, product pictures, the colour and type sheet,
+ * brand guide, fact sheet.
+ */
 export interface PressDownloadsSection extends SectionBase {
   _type: "pressDownloads";
   items: PressDownload[];
@@ -516,6 +519,14 @@ export interface PressFactsSection extends SectionBase {
     text: string;
     copy: string;
     copied: string;
+    /**
+     * The paragraph in English and Arabic, shown verbatim on every page (never translated:
+     * `verbatim` is a technical key) so an article in either language can quote it (ACA-2341).
+     * The version in the page's own language is not repeated.
+     */
+    languages?: { language: "en" | "ar"; verbatim: string }[];
+    /** The heading over those versions ("For articles in another language"). */
+    languagesHeading?: string;
   };
   contact: { heading: string; body: string; email: string };
 }

@@ -72,7 +72,9 @@ static_checks() {
   # The legal texts (ACA-2547, CTO ruling on FIG-88): every version matches its SHA256SUMS, the served
   # modules are current, and the frozen v1.0 still renders to the exact modules production served. The
   # hash proof of v1.0 was accepted on the condition that this runs on every train.
-  run "legal-v1.mjs --check" node tools/scripts/legal-v1.mjs --check
+  # `pnpm legal:check` is `node tools/scripts/legal-v1.mjs --check`; regen-after-merge's `legal-v1` step
+  # (legal:gen) regenerates what it checks, and the drift test sees this line.
+  run "legal:check" pnpm legal:check
 }
 
 tools_tests() {

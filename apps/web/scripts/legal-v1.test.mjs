@@ -151,7 +151,11 @@ test("every train runs legal-v1.mjs --check (full-checks.sh static, run by full-
   const sh = readFileSync(resolve(ROOT, "tools/scripts/full-checks.sh"), "utf8");
   const start = sh.indexOf("static_checks() {");
   const body = sh.slice(start, sh.indexOf("\n}", start));
-  assert.match(body, /^\s*run "[^"]+" node tools\/scripts\/legal-v1\.mjs --check$/m);
+  // Through `pnpm legal:check`, which is exactly `node tools/scripts/legal-v1.mjs --check`.
+  assert.match(body, /^\s*run "legal:check" pnpm legal:check$/m);
+  const { scripts } = JSON.parse(readFileSync(resolve(ROOT, "package.json"), "utf8"));
+  assert.equal(scripts["legal:check"], "node tools/scripts/legal-v1.mjs --check");
+  assert.equal(scripts["legal:gen"], "node tools/scripts/legal-v1.mjs");
   const yml = readFileSync(resolve(ROOT, ".github/workflows/full-checks.yml"), "utf8");
   assert.match(yml, /branches: \[[^\]]*"train\/\*\*"[^\]]*\]/);
   assert.match(yml, /run: bash tools\/scripts\/full-checks\.sh static$/m);

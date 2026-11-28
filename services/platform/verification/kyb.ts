@@ -3,7 +3,7 @@ import { api, type Header } from "encore.dev/api";
 import { iam } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { tenantCaller } from "../../lib/authz";
+import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { recordAudit } from "./audit-publish";
@@ -182,6 +182,9 @@ export const openBusinessCase = api(
     guard(async () => {
       const a = ownerOrAdmin();
       const rootPath = rootPathOf(a.grantedPaths);
+      // Verifying the business is an academy-wide settings write: the permission at the academy's
+      // root, so an owner or admin of one branch only is refused (ACA-2451, CTO 28 Nov).
+      requirePermission(a, "settings.tenant.edit", rootPath);
       if (!rootPath)
         throw coded.failedPrecondition(
           "verification_academy_has_no_root_scope",
@@ -298,6 +301,8 @@ export const addBusinessParty = api(
   async (req: AddPartyRequest): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
+      // An academy-wide settings write: the permission at the academy's root (ACA-2451).
+      requirePermission(a, "settings.tenant.edit", rootPathOf(a.grantedPaths));
       if (!isPartyRole(req.role))
         throw coded.invalidArgument("verification_unknown_party_role", "unknown party role");
       const role = req.role;
@@ -388,6 +393,8 @@ export const linkBusinessParty = api(
   async (req: LinkPartyRequest): Promise<BusinessCaseWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
+      // An academy-wide settings write: the permission at the academy's root (ACA-2451).
+      requirePermission(a, "settings.tenant.edit", rootPathOf(a.grantedPaths));
       try {
         fromPublicId("verificationParty", req.partyId);
         fromPublicId("user", req.subjectUserId);

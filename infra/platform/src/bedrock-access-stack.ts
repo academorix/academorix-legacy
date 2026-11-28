@@ -9,8 +9,9 @@ import { BEDROCK_MODEL_IDS, BEDROCK_REGION, BEDROCK_USER } from "./config.ts";
  * lives in me-central-1 with the rest. The user may only:
  *
  * - run the allowed models (`BEDROCK_MODEL_IDS`: the model tiers, ACA-2616) in eu-north-1, on the
- *   `bedrock-mantle` endpoint the app calls (bedrock-mantle:CreateInference on the account's default
- *   project) and on `bedrock-runtime` (InvokeModel, InvokeModelWithResponseStream);
+ *   `bedrock-mantle` endpoint the app calls (bedrock-mantle:CreateInference on the account's Mantle
+ *   projects in eu-north-1, `project/*` until the smoke check confirms the default project's ARN)
+ *   and on `bedrock-runtime` (InvokeModel, InvokeModelWithResponseStream);
  * - authenticate with a LONG_TERM Bedrock API key on either endpoint (bedrock:CallWithBearerToken,
  *   bedrock-mantle:CallWithBearerToken);
  * - list foundation models in eu-north-1.
@@ -34,7 +35,11 @@ export class BedrockAccessStack extends Stack {
     const modelArns = BEDROCK_MODEL_IDS.map(
       (model) => `arn:aws:bedrock:${BEDROCK_REGION}::foundation-model/${model}`,
     );
-    const mantleProject = `arn:aws:bedrock-mantle:${BEDROCK_REGION}:${this.account}:project/default`;
+    // Any Mantle project of this account in this Region (ACA-2616 r2, D2): the default project's
+    // exact ARN format is not confirmed yet. Still pinned to the Region and the account. After the
+    // staging tier smoke check, narrow this to the exact default-project ARN it confirms (runbook
+    // docs/runbooks/ai-incidents.md "Model tiers: staging smoke check").
+    const mantleProjects = `arn:aws:bedrock-mantle:${BEDROCK_REGION}:${this.account}:project/*`;
 
     const policy = new iam.ManagedPolicy(this, "BedrockPolicy", {
       managedPolicyName: "academorix-bedrock-glm",
@@ -50,7 +55,7 @@ export class BedrockAccessStack extends Stack {
         new iam.PolicyStatement({
           sid: "MantleInference",
           actions: ["bedrock-mantle:CreateInference"],
-          resources: [mantleProject],
+          resources: [mantleProjects],
           conditions: regionOnly,
         }),
         new iam.PolicyStatement({

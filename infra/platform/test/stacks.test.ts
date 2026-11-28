@@ -802,10 +802,13 @@ describe("bedrock access", () => {
       ).sort(),
     );
     expect(invoke.Condition).toEqual({ StringEquals: { "aws:RequestedRegion": BEDROCK_REGION } });
-    // The app calls the bedrock-mantle endpoint: inference on the default project, this Region only.
+    // The app calls the bedrock-mantle endpoint: inference on this account's projects in this
+    // Region only (`project/*` until the smoke check confirms the default project's exact ARN).
     const mantle = allow.find((s) => s.Action === "bedrock-mantle:CreateInference");
-    expect(JSON.stringify(mantle.Resource)).toContain(`bedrock-mantle:${BEDROCK_REGION}:`);
-    expect(JSON.stringify(mantle.Resource)).toContain(":project/default");
+    expect(mantle.Resource).toEqual(expect.any(String));
+    expect(mantle.Resource).toMatch(
+      new RegExp(`^arn:aws:bedrock-mantle:${BEDROCK_REGION}:\\d{12}:project/\\*$`),
+    );
     expect(mantle.Condition).toEqual({ StringEquals: { "aws:RequestedRegion": BEDROCK_REGION } });
     const bearer = allow.find((s) => s.Action === "bedrock:CallWithBearerToken");
     expect(bearer.Condition).toEqual({ StringEquals: { "bedrock:bearerTokenType": "LONG_TERM" } });

@@ -1,5 +1,5 @@
 import { NEVER_SHARED, SHARE_FIELD_LABEL, SHARE_FIELDS, type ShareField } from "@academorix/domain";
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -12,20 +12,24 @@ import { defineForm } from "../core/define-form";
 export const personLinkRequestValues = z.object({
   personId: z
     .string()
-    .trim()
-    .regex(
-      /^(per_)?[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}$/,
-      "An Academorix ID looks like 01JZ-AIN7-F3K9",
+    .check(
+      z.trim(),
+      z.regex(
+        /^(per_)?[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}-?[0-9A-Za-z]{4}$/,
+        "An Academorix ID looks like 01JZ-AIN7-F3K9",
+      ),
     ),
-  dateOfBirth: z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the date of birth"),
+  dateOfBirth: z.string().check(z.regex(/^\d{4}-\d{2}-\d{2}$/, "Enter the date of birth")),
   fields: z
     .array(z.enum(SHARE_FIELDS as unknown as [ShareField, ...ShareField[]]))
-    .min(1, "Ask for at least one thing"),
+    .check(z.minLength(1, "Ask for at least one thing")),
   purpose: z
     .string()
-    .trim()
-    .min(10, "Tell the family why (at least 10 characters)")
-    .max(500, "Keep it under 500 characters"),
+    .check(
+      z.trim(),
+      z.minLength(10, "Tell the family why (at least 10 characters)"),
+      z.maxLength(500, "Keep it under 500 characters"),
+    ),
 });
 export type PersonLinkRequestValues = z.input<typeof personLinkRequestValues>;
 

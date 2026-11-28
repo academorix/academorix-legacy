@@ -1,4 +1,4 @@
-import type { z } from "zod";
+import type { z } from "zod/mini";
 
 /*
  * One error shape for every source: a flat map of dot paths to messages.

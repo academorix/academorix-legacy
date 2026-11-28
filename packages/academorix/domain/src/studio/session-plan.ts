@@ -4,7 +4,7 @@
  * the session; the session carries an optional `sessionPlanId`). Pure rules: totals,
  * load, ordering advice, fit against the session length, reordering.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 import type { Id, Iso } from "../ids";
 import type { SportKey } from "../sports";
@@ -21,21 +21,21 @@ export const PLAN_PHASE_LABEL: Readonly<Record<PlanPhase, string>> = {
 };
 
 export const PlanBlockSchema = z.object({
-  id: z.string().min(1).max(40),
+  id: z.string().check(z.minLength(1), z.maxLength(40)),
   phase: z.enum(PLAN_PHASES),
-  title: z.string().trim().min(1, "Name the block").max(80),
-  drillId: z.string().nullable(),
-  durationMin: z.number().int().min(1, "At least a minute").max(180),
+  title: z.string().check(z.trim(), z.minLength(1, "Name the block"), z.maxLength(80)),
+  drillId: z.nullable(z.string()),
+  durationMin: z.number().check(z.int(), z.gte(1, "At least a minute"), z.lte(180)),
   intensity: Intensity,
-  notes: z.string().max(500).nullable(),
+  notes: z.nullable(z.string().check(z.maxLength(500))),
 });
-export type PlanBlock = z.infer<typeof PlanBlockSchema>;
+export type PlanBlock = z.output<typeof PlanBlockSchema>;
 
 export const PlanContentSchema = z.object({
-  objectives: z.string().max(500),
-  blocks: z.array(PlanBlockSchema).max(40),
+  objectives: z.string().check(z.maxLength(500)),
+  blocks: z.array(PlanBlockSchema).check(z.maxLength(40)),
 });
-export type PlanContent = z.infer<typeof PlanContentSchema>;
+export type PlanContent = z.output<typeof PlanContentSchema>;
 
 export interface SessionPlan extends PlanContent {
   id: Id<"sessionPlan">;

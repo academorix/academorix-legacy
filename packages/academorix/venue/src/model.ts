@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "./zod";
 
 import { specKeysOf } from "./kinds";
 import { CONTACT_IN_NAME, holdsContact, SPEC_MAX } from "./privacy";
@@ -153,87 +153,89 @@ const LIMIT = {
   levels: 12,
   points: 200,
 };
-const metres = z.number().finite().min(-LIMIT.size).max(LIMIT.size);
-const positive = z.number().finite().positive().max(LIMIT.size);
+const metres = z.number().check(z.gte(-LIMIT.size), z.lte(LIMIT.size));
+const positive = z.number().check(z.positive(), z.lte(LIMIT.size));
 const vec2 = z.tuple([metres, metres]);
 const rect = z.tuple([metres, metres, positive, positive]);
 const id = z
   .string()
-  .min(1)
-  .max(64)
-  .regex(/^[A-Za-z0-9_.:-]+$/, "use letters, digits, - _ . or :");
+  .check(
+    z.minLength(1),
+    z.maxLength(64),
+    z.regex(/^[A-Za-z0-9_.:-]+$/, "use letters, digits, - _ . or :"),
+  );
 const noContact = (v: string) => !holdsContact(v);
 /** Free text that names a place: never an email address or a phone number (D7). */
-const text = z.string().trim().min(1).max(LIMIT.text).refine(noContact, CONTACT_IN_NAME);
-const noteText = z.string().trim().max(LIMIT.note).refine(noContact, CONTACT_IN_NAME);
-const optionalName = z
+const text = z
   .string()
-  .trim()
-  .max(LIMIT.text)
-  .refine(noContact, CONTACT_IN_NAME)
-  .optional();
+  .check(z.trim(), z.minLength(1), z.maxLength(LIMIT.text), z.refine(noContact, CONTACT_IN_NAME));
+const noteText = z
+  .string()
+  .check(z.trim(), z.maxLength(LIMIT.note), z.refine(noContact, CONTACT_IN_NAME));
+const optionalName = z.optional(
+  z.string().check(z.trim(), z.maxLength(LIMIT.text), z.refine(noContact, CONTACT_IN_NAME)),
+);
 
 const levelSchema = z.object({
   id,
   name: text,
-  short: z.string().trim().min(1).max(4),
-  height: z.number().finite().min(2).max(30),
-  enclose: z.array(rect).max(20).optional(),
-  voids: z.array(rect).max(20).optional(),
-  deck: rect.nullable().optional(),
+  short: z.string().check(z.trim(), z.minLength(1), z.maxLength(4)),
+  height: z.number().check(z.gte(2), z.lte(30)),
+  enclose: z.optional(z.array(rect).check(z.maxLength(20))),
+  voids: z.optional(z.array(rect).check(z.maxLength(20))),
+  deck: z.optional(z.nullable(rect)),
 });
 
 const buildingSchema = z.object({
   id,
   name: text,
   rect,
-  roof: z.object({ type: z.enum(["flat", "gable"]), rise: z.number().finite().min(0).max(20) }),
-  levels: z.array(levelSchema).min(1).max(LIMIT.levels),
-  cores: z
-    .array(z.object({ id, kind: z.enum(["stairs", "lift"]), rect }))
-    .max(20)
-    .default([]),
-  openings: z
-    .array(
-      z.object({
-        side: z.enum(["N", "S", "E", "W"]),
-        level: z.number().int().min(0).max(LIMIT.levels),
-        a: z.number().min(0).max(1),
-        b: z.number().min(0).max(1),
-        type: z.enum(["door", "glass", "glassfront", "gap"]),
-        sill: z.number().min(0).max(30).optional(),
-        head: z.number().min(0).max(30).optional(),
-      }),
-    )
-    .max(200)
-    .default([]),
+  roof: z.object({ type: z.enum(["flat", "gable"]), rise: z.number().check(z.gte(0), z.lte(20)) }),
+  levels: z.array(levelSchema).check(z.minLength(1), z.maxLength(LIMIT.levels)),
+  cores: z._default(
+    z.array(z.object({ id, kind: z.enum(["stairs", "lift"]), rect })).check(z.maxLength(20)),
+    [],
+  ),
+  openings: z._default(
+    z
+      .array(
+        z.object({
+          side: z.enum(["N", "S", "E", "W"]),
+          level: z.number().check(z.int(), z.gte(0), z.lte(LIMIT.levels)),
+          a: z.number().check(z.gte(0), z.lte(1)),
+          b: z.number().check(z.gte(0), z.lte(1)),
+          type: z.enum(["door", "glass", "glassfront", "gap"]),
+          sill: z.optional(z.number().check(z.gte(0), z.lte(30))),
+          head: z.optional(z.number().check(z.gte(0), z.lte(30))),
+        }),
+      )
+      .check(z.maxLength(200)),
+    [],
+  ),
 });
 
 /** A kind's numbers are sizes, counts and heights: 0 to 1000, so no number that could be a headcount or a phone. */
-const specNumber = z.number().finite().min(0).max(SPEC_MAX);
-const specValue = z.union([specNumber, z.boolean(), z.array(specNumber).max(64)]);
+const specNumber = z.number().check(z.gte(0), z.lte(SPEC_MAX));
+const specValue = z.union([specNumber, z.boolean(), z.array(specNumber).check(z.maxLength(64))]);
 
 const spaceObject = z.object({
   id,
-  resourceId: z
-    .string()
-    .regex(/^res_[A-Za-z0-9]+$/)
-    .nullable(),
+  resourceId: z.nullable(z.string().check(z.regex(/^res_[A-Za-z0-9]+$/))),
   name: text,
-  kind: z
-    .string()
-    .min(1)
-    .max(32)
-    .regex(/^[a-z0-9-]+$/),
-  use: noteText.optional(),
+  kind: z.string().check(z.minLength(1), z.maxLength(32), z.regex(/^[a-z0-9-]+$/)),
+  use: z.optional(noteText),
   rect,
-  rotation: z.number().finite().min(-360).max(360).default(0),
-  buildingId: id.nullable(),
-  level: z.number().int().min(0).max(LIMIT.levels).nullable(),
-  levels: z.array(z.number().int().min(0).max(LIMIT.levels)).max(LIMIT.levels).optional(),
-  parentId: id.nullable().optional(),
-  group: z.boolean().optional(),
-  spec: z.record(z.string().max(32), specValue).optional(),
+  rotation: z._default(z.number().check(z.gte(-360), z.lte(360)), 0),
+  buildingId: z.nullable(id),
+  level: z.nullable(z.number().check(z.int(), z.gte(0), z.lte(LIMIT.levels))),
+  levels: z.optional(
+    z
+      .array(z.number().check(z.int(), z.gte(0), z.lte(LIMIT.levels)))
+      .check(z.maxLength(LIMIT.levels)),
+  ),
+  parentId: z.optional(z.nullable(id)),
+  group: z.optional(z.boolean()),
+  spec: z.optional(z.record(z.string().check(z.maxLength(32)), specValue)),
 });
 
 /**
@@ -249,7 +251,7 @@ function stripUnknownSpec<T extends { kind: string; spec?: Record<string, unknow
   return (Object.keys(kept).length ? { ...rest, spec: kept } : rest) as T;
 }
 
-const spaceSchema = spaceObject.transform(stripUnknownSpec);
+const spaceSchema = z.pipe(spaceObject, z.transform(stripUnknownSpec));
 
 export const venueModelSchema = z
   .object({
@@ -257,51 +259,57 @@ export const venueModelSchema = z
     name: text,
     plot: z.object({
       size: z.tuple([positive, positive]),
-      outline: z.array(vec2).min(3).max(LIMIT.points),
-      pin: z
-        .object({ lat: z.number().min(-90).max(90), lng: z.number().min(-180).max(180) })
-        .nullable(),
-      bearingDeg: z.number().finite().min(-360).max(360),
-      wall: z
-        .object({
-          height: z.number().finite().min(0.3).max(10),
-          thickness: z.number().finite().min(0.05).max(2),
-        })
-        .nullable(),
-      road: z
-        .object({ edge: z.number().int().min(0), width: z.number().finite().min(3).max(60) })
-        .nullable(),
-      planting: z
-        .object({
-          palms: z.number().int().min(0).max(400),
-          shrubs: z.number().int().min(0).max(800),
-          seed: z.number().int().min(1).max(2_147_483_647),
-        })
-        .nullable(),
+      outline: z.array(vec2).check(z.minLength(3), z.maxLength(LIMIT.points)),
+      pin: z.nullable(
+        z.object({
+          lat: z.number().check(z.gte(-90), z.lte(90)),
+          lng: z.number().check(z.gte(-180), z.lte(180)),
+        }),
+      ),
+      bearingDeg: z.number().check(z.gte(-360), z.lte(360)),
+      wall: z.nullable(
+        z.object({
+          height: z.number().check(z.gte(0.3), z.lte(10)),
+          thickness: z.number().check(z.gte(0.05), z.lte(2)),
+        }),
+      ),
+      road: z.nullable(
+        z.object({
+          edge: z.number().check(z.int(), z.gte(0)),
+          width: z.number().check(z.gte(3), z.lte(60)),
+        }),
+      ),
+      planting: z.nullable(
+        z.object({
+          palms: z.number().check(z.int(), z.gte(0), z.lte(400)),
+          shrubs: z.number().check(z.int(), z.gte(0), z.lte(800)),
+          seed: z.number().check(z.int(), z.gte(1), z.lte(2_147_483_647)),
+        }),
+      ),
     }),
-    buildings: z.array(buildingSchema).max(LIMIT.buildings),
-    spaces: z.array(spaceSchema).max(LIMIT.spaces),
+    buildings: z.array(buildingSchema).check(z.maxLength(LIMIT.buildings)),
+    spaces: z.array(spaceSchema).check(z.maxLength(LIMIT.spaces)),
     paths: z
       .array(
         z.object({
           id,
-          width: z.number().finite().min(0.5).max(30),
-          points: z.array(vec2).min(2).max(LIMIT.points),
+          width: z.number().check(z.gte(0.5), z.lte(30)),
+          points: z.array(vec2).check(z.minLength(2), z.maxLength(LIMIT.points)),
         }),
       )
-      .max(LIMIT.points),
+      .check(z.maxLength(LIMIT.points)),
     gates: z
       .array(
         z.object({
           id,
           name: text,
-          note: noteText.optional(),
-          edge: z.number().int().min(0),
-          at: z.number().finite().min(0).max(LIMIT.size),
-          width: z.number().finite().min(0.8).max(40),
+          note: z.optional(noteText),
+          edge: z.number().check(z.int(), z.gte(0)),
+          at: z.number().check(z.gte(0), z.lte(LIMIT.size)),
+          width: z.number().check(z.gte(0.8), z.lte(40)),
         }),
       )
-      .max(50),
+      .check(z.maxLength(50)),
     fixtures: z
       .array(
         z.object({
@@ -311,49 +319,52 @@ export const venueModelSchema = z
           name: optionalName,
         }),
       )
-      .max(200),
+      .check(z.maxLength(200)),
   })
-  .superRefine((m, ctx) => {
-    const issue = (path: (string | number)[], message: string) =>
-      ctx.addIssue({ code: "custom", path, message });
-    const ids = new Set<string>();
-    for (const [i, s] of m.spaces.entries()) {
-      if (ids.has(s.id)) issue(["spaces", i, "id"], `two spaces share the id "${s.id}"`);
-      ids.add(s.id);
-    }
-    const resources = new Set<string>();
-    for (const [i, s] of m.spaces.entries()) {
-      if (s.resourceId) {
-        if (resources.has(s.resourceId))
-          issue(["spaces", i, "resourceId"], "a resource is drawn by one space only");
-        resources.add(s.resourceId);
+  .check(
+    z.superRefine((m, ctx) => {
+      const issue = (path: (string | number)[], message: string) =>
+        ctx.addIssue({ code: "custom", path, message });
+      const ids = new Set<string>();
+      for (const [i, s] of m.spaces.entries()) {
+        if (ids.has(s.id)) issue(["spaces", i, "id"], `two spaces share the id "${s.id}"`);
+        ids.add(s.id);
       }
-      if (s.parentId && !ids.has(s.parentId))
-        issue(["spaces", i, "parentId"], `no space "${s.parentId}" to be a part of`);
-      if (s.buildingId) {
-        const b = m.buildings.find((x) => x.id === s.buildingId);
-        if (!b) issue(["spaces", i, "buildingId"], `no building "${s.buildingId}"`);
-        else {
-          if (s.level === null || s.level >= b.levels.length)
-            issue(["spaces", i, "level"], `${b.name} has no level ${s.level ?? "(none)"}`);
-          for (const k of s.levels ?? [])
-            if (k >= b.levels.length) issue(["spaces", i, "levels"], `${b.name} has no level ${k}`);
-          if (s.rotation % 360 !== 0)
-            issue(["spaces", i, "rotation"], "a space inside a building cannot be turned yet");
+      const resources = new Set<string>();
+      for (const [i, s] of m.spaces.entries()) {
+        if (s.resourceId) {
+          if (resources.has(s.resourceId))
+            issue(["spaces", i, "resourceId"], "a resource is drawn by one space only");
+          resources.add(s.resourceId);
         }
-      } else if (s.level !== null) issue(["spaces", i, "level"], "an outdoor space has no level");
-    }
-    const bids = new Set<string>();
-    for (const [i, b] of m.buildings.entries()) {
-      if (bids.has(b.id)) issue(["buildings", i, "id"], `two buildings share the id "${b.id}"`);
-      bids.add(b.id);
-    }
-    const edges = m.plot.outline.length;
-    for (const [i, g] of m.gates.entries())
-      if (g.edge >= edges) issue(["gates", i, "edge"], `the plot has ${edges} edges`);
-    if (m.plot.road && m.plot.road.edge >= edges)
-      issue(["plot", "road", "edge"], `the plot has ${edges} edges`);
-  });
+        if (s.parentId && !ids.has(s.parentId))
+          issue(["spaces", i, "parentId"], `no space "${s.parentId}" to be a part of`);
+        if (s.buildingId) {
+          const b = m.buildings.find((x) => x.id === s.buildingId);
+          if (!b) issue(["spaces", i, "buildingId"], `no building "${s.buildingId}"`);
+          else {
+            if (s.level === null || s.level >= b.levels.length)
+              issue(["spaces", i, "level"], `${b.name} has no level ${s.level ?? "(none)"}`);
+            for (const k of s.levels ?? [])
+              if (k >= b.levels.length)
+                issue(["spaces", i, "levels"], `${b.name} has no level ${k}`);
+            if (s.rotation % 360 !== 0)
+              issue(["spaces", i, "rotation"], "a space inside a building cannot be turned yet");
+          }
+        } else if (s.level !== null) issue(["spaces", i, "level"], "an outdoor space has no level");
+      }
+      const bids = new Set<string>();
+      for (const [i, b] of m.buildings.entries()) {
+        if (bids.has(b.id)) issue(["buildings", i, "id"], `two buildings share the id "${b.id}"`);
+        bids.add(b.id);
+      }
+      const edges = m.plot.outline.length;
+      for (const [i, g] of m.gates.entries())
+        if (g.edge >= edges) issue(["gates", i, "edge"], `the plot has ${edges} edges`);
+      if (m.plot.road && m.plot.road.edge >= edges)
+        issue(["plot", "road", "edge"], `the plot has ${edges} edges`);
+    }),
+  );
 
 export type VenueModelInput = z.input<typeof venueModelSchema>;
 

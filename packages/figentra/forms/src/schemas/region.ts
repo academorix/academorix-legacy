@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 import type { FieldOption } from "../core/fields";
@@ -40,11 +40,15 @@ export const percentToBps = (percent: number) => Math.round(percent * 100);
 
 export function regionEditSchema(w: RegionFormWords) {
   return z.object({
-    name: z.string().trim().min(1, w.nameRequired).max(REGION_NAME_MAX, w.nameTooLong),
-    country: z.string().min(1, w.countryRequired),
-    currency: z.string().min(1, w.currencyRequired),
-    taxPercent: z.number({ error: w.taxInvalid }).min(0, w.taxInvalid).max(100, w.taxInvalid),
-    timezone: z.string().min(1, w.timezoneRequired),
+    name: z
+      .string()
+      .check(z.trim(), z.minLength(1, w.nameRequired), z.maxLength(REGION_NAME_MAX, w.nameTooLong)),
+    country: z.string().check(z.minLength(1, w.countryRequired)),
+    currency: z.string().check(z.minLength(1, w.currencyRequired)),
+    taxPercent: z
+      .number({ error: w.taxInvalid })
+      .check(z.gte(0, w.taxInvalid), z.lte(100, w.taxInvalid)),
+    timezone: z.string().check(z.minLength(1, w.timezoneRequired)),
   });
 }
 export type RegionEditValues = z.input<ReturnType<typeof regionEditSchema>>;

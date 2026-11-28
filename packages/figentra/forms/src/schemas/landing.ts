@@ -1,4 +1,4 @@
-import { z } from "zod";
+import { z } from "../core/zod";
 
 import { defineForm } from "../core/define-form";
 
@@ -16,7 +16,7 @@ const EMAIL = /^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/;
 const PHONE = /^\+?[\d\s()-]{7,20}$/;
 const WORK_EMAIL = "Enter a work email, like name@academy.com.";
 
-const workEmail = z.string().trim().regex(EMAIL, WORK_EMAIL);
+const workEmail = z.string().check(z.trim(), z.regex(EMAIL, WORK_EMAIL));
 
 /** Countries the landing forms offer (GCC first, then "Somewhere else"). */
 export const LANDING_COUNTRIES = [
@@ -58,11 +58,11 @@ const country = z.enum(LANDING_COUNTRIES, { error: "Choose a country." });
 // --- waitlist (/ai) ----------------------------------------------------------------------
 
 export const waitlistSchema = z.object({
-  name: z.string().trim().min(2, "Enter your name."),
+  name: z.string().check(z.trim(), z.minLength(2, "Enter your name.")),
   email: workEmail,
   /** Role ids come from the CMS section, so any non-empty id is accepted. */
-  role: z.string({ error: "Choose your role." }).min(1, "Choose your role."),
-  assistants: z.array(z.string()).min(1, "Choose at least one assistant."),
+  role: z.string({ error: "Choose your role." }).check(z.minLength(1, "Choose your role.")),
+  assistants: z.array(z.string()).check(z.minLength(1, "Choose at least one assistant.")),
   consent: z.literal(true, { error: "We need your permission to email you about the waitlist." }),
 });
 export type WaitlistInput = z.input<typeof waitlistSchema>;
@@ -117,13 +117,15 @@ export const waitlistForm = defineForm<
 export const BETA_PLATFORMS = ["ios", "android", "mac", "windows"] as const;
 
 export const betaSchema = z.object({
-  name: z.string().trim().min(2, "Enter your name."),
-  email: z.string().trim().regex(EMAIL, "Enter an email address, like name@example.com."),
+  name: z.string().check(z.trim(), z.minLength(2, "Enter your name.")),
+  email: z
+    .string()
+    .check(z.trim(), z.regex(EMAIL, "Enter an email address, like name@example.com.")),
   /** Role ids come from the CMS section, so any non-empty id is accepted. */
-  role: z.string({ error: "Choose your role." }).min(1, "Choose your role."),
+  role: z.string({ error: "Choose your role." }).check(z.minLength(1, "Choose your role.")),
   platforms: z
     .array(z.enum(BETA_PLATFORMS, { error: "Choose at least one device." }))
-    .min(1, "Choose at least one device."),
+    .check(z.minLength(1, "Choose at least one device.")),
   consent: z.literal(true, { error: "We need your permission to email you the beta invitation." }),
 });
 export type BetaRequest = z.output<typeof betaSchema>;
@@ -131,35 +133,37 @@ export type BetaRequest = z.output<typeof betaSchema>;
 // --- book a demo (/demo) -----------------------------------------------------------------
 
 export const demoSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name."),
+  name: z.string().check(z.trim(), z.minLength(2, "Enter your full name.")),
   email: workEmail,
-  phone: z
-    .string()
-    .trim()
-    .refine(
+  phone: z.string().check(
+    z.trim(),
+    z.refine(
       (v) => v === "" || PHONE.test(v),
       "Enter a phone number with digits only, or leave it empty.",
     ),
-  academy: z.string().trim().min(2, "Enter your academy's name."),
+  ),
+  academy: z.string().check(z.trim(), z.minLength(2, "Enter your academy's name.")),
   role: z.enum(ids(DEMO_ROLES), { error: "Choose your role." }),
   size: z.enum(ids(DEMO_SIZES), { error: "Choose the closest size." }),
   country,
   /** Registry sport keys, or "other". */
-  sports: z.array(z.string()).min(1, "Choose at least one sport."),
-  message: z.string().trim().max(2000, "Keep it under 2,000 characters."),
+  sports: z.array(z.string()).check(z.minLength(1, "Choose at least one sport.")),
+  message: z.string().check(z.trim(), z.maxLength(2000, "Keep it under 2,000 characters.")),
   /** Preferred time for the call (`DEMO_TIMES`); none chosen is sent as null or left out. */
-  time: z
-    .enum(ids(DEMO_TIMES), { error: "Choose a time from the list, or leave it empty." })
-    .nullish()
-    .transform((v) => v ?? undefined),
+  time: z.pipe(
+    z.nullish(
+      z.enum(ids(DEMO_TIMES), { error: "Choose a time from the list, or leave it empty." }),
+    ),
+    z.transform((v) => v ?? undefined),
+  ),
   consent: z.literal(true, { error: "We need your permission to contact you about the demo." }),
   /**
    * Marketing opt-in (ACA-2153): unticked unless the visitor ticks it. Separate from `consent`,
    * which only covers contact about this demo. Recorded with the lead; nothing is sent from it.
    */
-  marketing: z.boolean().default(false),
+  marketing: z._default(z.boolean(), false),
   /** Pricing plan the visitor came from (`/demo?plan=pro`); ids of the pricing page's plans. */
-  plan: z.enum(["starter", "pro", "business", "enterprise"]).optional(),
+  plan: z.optional(z.enum(["starter", "pro", "business", "enterprise"])),
 });
 export type DemoInput = z.input<typeof demoSchema>;
 export type DemoRequest = z.output<typeof demoSchema>;
@@ -270,12 +274,14 @@ export const ENTERPRISE_ACADEMIES = [
 ] as const;
 
 export const enterpriseSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name."),
+  name: z.string().check(z.trim(), z.minLength(2, "Enter your full name.")),
   email: workEmail,
-  organization: z.string().trim().min(2, "Enter your organization's name."),
+  organization: z.string().check(z.trim(), z.minLength(2, "Enter your organization's name.")),
   role: z.enum(ids(ENTERPRISE_ROLES), { error: "Choose your role." }),
   academies: z.enum(ids(ENTERPRISE_ACADEMIES), { error: "Choose how many academies." }),
-  message: z.string().trim().max(2000, "Keep it under 2,000 characters.").optional(),
+  message: z.optional(
+    z.string().check(z.trim(), z.maxLength(2000, "Keep it under 2,000 characters.")),
+  ),
   consent: z.literal(true, {
     error: "We need your permission to contact you about this request.",
   }),
@@ -348,16 +354,26 @@ export const OVERSIGHT_SCOPES = [
  * the page tells the visitor not to put a person in.
  */
 export const oversightSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name.").max(120, "Keep it under 120 characters."),
+  name: z
+    .string()
+    .check(
+      z.trim(),
+      z.minLength(2, "Enter your full name."),
+      z.maxLength(120, "Keep it under 120 characters."),
+    ),
   email: workEmail,
   organization: z
     .string()
-    .trim()
-    .min(2, "Enter your authority or federation.")
-    .max(200, "Keep it under 200 characters."),
+    .check(
+      z.trim(),
+      z.minLength(2, "Enter your authority or federation."),
+      z.maxLength(200, "Keep it under 200 characters."),
+    ),
   role: z.enum(ids(OVERSIGHT_ROLES), { error: "Choose your role." }),
   scope: z.enum(ids(OVERSIGHT_SCOPES), { error: "Choose what you oversee." }),
-  message: z.string().trim().max(2000, "Keep it under 2,000 characters.").optional(),
+  message: z.optional(
+    z.string().check(z.trim(), z.maxLength(2000, "Keep it under 2,000 characters.")),
+  ),
   consent: z.literal(true, {
     error: "We need your permission to contact you about this request.",
   }),
@@ -368,9 +384,9 @@ export type OversightRequest = z.output<typeof oversightSchema>;
 // --- DPA request (/trust) ----------------------------------------------------------------
 
 export const dpaSchema = z.object({
-  name: z.string().trim().min(2, "Enter your full name."),
+  name: z.string().check(z.trim(), z.minLength(2, "Enter your full name.")),
   email: workEmail,
-  organisation: z.string().trim().min(2, "Enter your organisation's name."),
+  organisation: z.string().check(z.trim(), z.minLength(2, "Enter your organisation's name.")),
   country,
   consent: z.literal(true, { error: "We need your permission to email you the DPA." }),
 });
@@ -421,14 +437,18 @@ export const CONTACT_TOPICS = [
  * leads in the CRM").
  */
 export const contactSchema = z.object({
-  name: z.string().trim().min(2, "Enter your name."),
-  email: z.string().trim().regex(EMAIL, "Enter an email address, like name@example.com."),
+  name: z.string().check(z.trim(), z.minLength(2, "Enter your name.")),
+  email: z
+    .string()
+    .check(z.trim(), z.regex(EMAIL, "Enter an email address, like name@example.com.")),
   topic: z.enum(ids(CONTACT_TOPICS), { error: "Choose what you are asking about." }),
   message: z
     .string()
-    .trim()
-    .min(2, "Write a few words so we know how to help.")
-    .max(2000, "Keep it under 2,000 characters."),
+    .check(
+      z.trim(),
+      z.minLength(2, "Write a few words so we know how to help."),
+      z.maxLength(2000, "Keep it under 2,000 characters."),
+    ),
 });
 export type ContactInput = z.input<typeof contactSchema>;
 export type ContactRequest = z.output<typeof contactSchema>;
@@ -479,7 +499,9 @@ export const NEWSLETTER_LISTS = ["letter", "releases", ...ADDON_NOTIFY_LISTS] as
  * typed the address into a form that names the list); no other field is taken.
  */
 export const newsletterSchema = z.object({
-  email: z.string().trim().regex(EMAIL, "Enter an email address, like name@example.com."),
+  email: z
+    .string()
+    .check(z.trim(), z.regex(EMAIL, "Enter an email address, like name@example.com.")),
   list: z.enum(NEWSLETTER_LISTS, { error: "Choose a list." }),
 });
 export type NewsletterInput = z.input<typeof newsletterSchema>;

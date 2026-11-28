@@ -7,7 +7,7 @@
  * drill (source `ai`). Nothing is saved: the coach keeps a drill (`acceptProposal`, one batch)
  * or adds the plan through the normal plan save.
  */
-import { z } from "zod";
+import { z } from "../zod";
 
 import { applyAiOps, StudioAiOpSchema, type StudioAiOp } from "./ai-proposal";
 import type { BoardCommand } from "./commands";
@@ -28,19 +28,21 @@ export const SESSION_DRAFT_MAX_BLOCKS = 8;
 
 export const SessionDraftBlockSchema = z.object({
   phase: z.enum(PLAN_PHASES),
-  title: z.string().min(1).max(80),
-  durationMin: z.number().int().min(1).max(90),
-  intensity: z.number().int().min(1).max(5),
+  title: z.string().check(z.minLength(1), z.maxLength(80)),
+  durationMin: z.number().check(z.int(), z.gte(1), z.lte(90)),
+  intensity: z.number().check(z.int(), z.gte(1), z.lte(5)),
   /** Coaching points for the coach (never about a named child, health or safeguarding). */
-  notes: z.string().max(300).nullable().optional(),
+  notes: z.optional(z.nullable(z.string().check(z.maxLength(300)))),
   /** The drill on the board on screen (field sports only; empty otherwise). */
-  ops: z.array(StudioAiOpSchema).max(40).optional(),
+  ops: z.optional(z.array(StudioAiOpSchema).check(z.maxLength(40))),
 });
 
 /** The tool input the model fills in. */
 export const SessionDraftToolSchema = z.object({
-  objectives: z.string().max(500),
-  blocks: z.array(SessionDraftBlockSchema).min(1).max(SESSION_DRAFT_MAX_BLOCKS),
+  objectives: z.string().check(z.maxLength(500)),
+  blocks: z
+    .array(SessionDraftBlockSchema)
+    .check(z.minLength(1), z.maxLength(SESSION_DRAFT_MAX_BLOCKS)),
 });
 
 export const sessionDraftToolInputSchema = (): Record<string, unknown> =>
@@ -87,7 +89,7 @@ export function readSessionDraft(
   let dropped = Array.isArray(o.blocks) ? Math.max(0, o.blocks.length - raw.length) : 0;
   for (const r of raw) {
     const rawOps = r && typeof r === "object" ? (r as { ops?: unknown }).ops : undefined;
-    const p = SessionDraftBlockSchema.omit({ ops: true }).safeParse(r);
+    const p = z.omit(SessionDraftBlockSchema, { ops: true }).safeParse(r);
     if (!p.success) {
       dropped++;
       continue;

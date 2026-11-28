@@ -129,6 +129,7 @@ export function AcademyCharts({ section, site }: SectionProps<AcademyChartsSecti
           <div className="hc" {...motion("rise")}>
             <MotionRuntime />
             <Shot
+              locale={site.locale}
               shot={{ ...section.shot, caption: section.shot.caption ?? section.note }}
               sizes="(max-width: 899px) 92vw, 640px"
               tray={section.shot.frame === "browser"}
@@ -313,11 +314,11 @@ export function HomeSafety({ section, site, doc }: SectionProps<HomeSafetySectio
         <figure className="ld-shot hz-figure">
           <div className="hz-card" {...motion("stagger")}>
             <PhoneCrop show={0.66} theme={shot.theme} width={340}>
-              <ShotScreen shot={shot} sizes="340px" />
+              <ShotScreen locale={site.locale} shot={shot} sizes="340px" />
             </PhoneCrop>
             {section.lift ? (
               <Lift className="hz-lift">
-                <ShotScreen shot={section.lift} sizes="390px" />
+                <ShotScreen locale={site.locale} shot={section.lift} sizes="390px" />
               </Lift>
             ) : null}
           </div>

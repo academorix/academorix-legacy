@@ -102,6 +102,7 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
               ) : (
                 <ShotScreen
                   priority
+                  locale={site.locale}
                   shot={section.shot}
                   sizes="(max-width: 767px) 1040px, 1200px"
                 />
@@ -111,7 +112,7 @@ export function HomeHero({ section, site }: SectionProps<HomeHeroSection>) {
           {(section.lifts ?? []).map((l) => (
             <Lift key={l.place} className={cn("hh-lift", `hh-lift-${l.place}`)}>
               <div aria-hidden="true">
-                <ShotScreen shot={l.shot} sizes="370px" />
+                <ShotScreen locale={site.locale} shot={l.shot} sizes="370px" />
               </div>
             </Lift>
           ))}

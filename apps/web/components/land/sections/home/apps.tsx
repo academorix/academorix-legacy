@@ -42,7 +42,7 @@ const LIFT_CLASS = ["ha-lift-a", "ha-lift-b", "ha-lift-c"] as const;
  * Motion (PAGE-TYPES 13): the phones rise 60 ms apart and the lifted part of each pops once
  * (styles/land/home.css, `.ha-lift`).
  */
-export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
+export function HomeApps({ section, site }: SectionProps<HomeAppsSection>) {
   const id = section.anchor ?? section._key;
   return (
     <Section headCenter id={id} section={section} tone={section.tone} tight>
@@ -60,11 +60,11 @@ export function HomeApps({ section }: SectionProps<HomeAppsSection>) {
             </div>
             <div className="ha-pic">
               <PhoneCrop show={0.62} theme={r.shot.theme} width={300}>
-                <ShotScreen shot={r.shot} sizes="300px" />
+                <ShotScreen locale={site.locale} shot={r.shot} sizes="300px" />
               </PhoneCrop>
               {r.lift ? (
                 <Lift className={cn("ha-lift", LIFT_CLASS[i % LIFT_CLASS.length])}>
-                  <ShotScreen shot={r.lift} sizes="352px" />
+                  <ShotScreen locale={site.locale} shot={r.lift} sizes="352px" />
                 </Lift>
               ) : null}
             </div>

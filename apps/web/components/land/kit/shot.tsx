@@ -4,6 +4,7 @@ import Image from "next/image";
 import type { ProductShot, ShipStatus } from "@/lib/marketing/content";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
+import type { Locale } from "@/lib/i18n/locale";
 import { SHOT_THEMES } from "@/lib/marketing/shot-themes";
 
 import { Cap, Status } from "./base";
@@ -51,6 +52,7 @@ export function Shot({
   flush,
   crop,
   anchor,
+  locale,
 }: {
   shot: ProductShot;
   /** Status words; without them no status chip is drawn. */
@@ -73,6 +75,8 @@ export function Shot({
   crop?: boolean | number;
   /** Browser and window frames in a card's picture area: stand on the card body (`PicArea`). */
   anchor?: FrameAnchor;
+  /** The visitor's language: a live screen reads its words from that dictionary (./live-shot). */
+  locale?: Locale;
 }) {
   const sanity = shot.image?.asset ? urlFor(shot.image).url() : null;
   const alt = shot.image?.alt || shot.alt;
@@ -80,7 +84,7 @@ export function Shot({
   // picture stays the fallback, and an image uploaded in Sanity always wins.
   const live = sanity ? null : liveShotKey(shot.src);
   const img = live ? (
-    <LiveShot alt={alt} name={live} theme={shot.theme} />
+    <LiveShot alt={alt} locale={locale} name={live} theme={shot.theme} />
   ) : (
     <Image
       alt={alt}

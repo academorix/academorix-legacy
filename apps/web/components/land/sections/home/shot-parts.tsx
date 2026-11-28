@@ -6,6 +6,7 @@
  */
 import Image from "next/image";
 
+import type { Locale } from "@/lib/i18n/locale";
 import type { ProductShot } from "@/lib/marketing/content";
 import { sanityLoader, urlFor } from "@/lib/sanity/image";
 
@@ -16,6 +17,7 @@ export function ShotScreen({
   sizes,
   priority,
   preferLive,
+  locale,
 }: {
   shot: ProductShot;
   /** `next/image` sizes for the picture fallback. */
@@ -28,12 +30,14 @@ export function ShotScreen({
    * "second phone and second tags" bug, and a live screen can never carry that.
    */
   preferLive?: boolean;
+  /** The visitor's language: a live screen reads its words from that dictionary (kit/live-shot.tsx). */
+  locale?: Locale;
 }) {
   const sanity =
     shot.image?.asset && !(preferLive && liveShotKey(shot.src)) ? urlFor(shot.image).url() : null;
   const alt = shot.image?.alt || shot.alt;
   const live = sanity ? null : liveShotKey(shot.src);
-  if (live) return <LiveShot alt={alt} name={live} theme={shot.theme} />;
+  if (live) return <LiveShot alt={alt} locale={locale} name={live} theme={shot.theme} />;
   return (
     <Image
       alt={alt}

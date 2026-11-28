@@ -21,7 +21,7 @@ import { ShotScreen } from "./shot-parts";
  * invoice turns Paid, "On duty" pulses once: styles/land/home.css, `.axl .h2-*`); a card lifts 2 px
  * on hover.
  */
-export function HomePlatform({ section }: SectionProps<HomePlatformSection>) {
+export function HomePlatform({ section, site }: SectionProps<HomePlatformSection>) {
   const id = section.anchor ?? section._key;
   const headingId = `${id}-heading`;
   return (
@@ -56,12 +56,12 @@ export function HomePlatform({ section }: SectionProps<HomePlatformSection>) {
               <div className="hm-pic">
                 <div className="hm-fr" data-lift={c.lift ? "" : undefined}>
                   <BrowserFrame anchor="body" theme={c.shot.theme} url={c.shot.url}>
-                    <ShotScreen shot={c.shot} sizes="336px" />
+                    <ShotScreen locale={site.locale} shot={c.shot} sizes="336px" />
                   </BrowserFrame>
                 </div>
                 {c.lift ? (
                   <Lift className="hm-lift">
-                    <ShotScreen shot={c.lift} sizes="160px" />
+                    <ShotScreen locale={site.locale} shot={c.lift} sizes="160px" />
                   </Lift>
                 ) : null}
               </div>

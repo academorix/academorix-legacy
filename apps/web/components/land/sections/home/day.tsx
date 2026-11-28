@@ -26,9 +26,10 @@ function TimeChip({ chip, className }: { chip: HomeTimeChip; className: string }
  * with the day thread of LandHome): the head, the busiest hour as one step scene (the console's
  * register at 17:02, the kiosk at 16:58, the family's pickup at 18:05 with the code lifted out in
  * front of the zoomed phone; the rail's step brings its frame forward, ui.md 5g.11 "Step scenes").
- * The day thread is its own section (`homeThread`) after it.
+ * The screens follow the visitor's language (`locale`, kit/live-shot.tsx). The day thread is its
+ * own section (`homeThread`) after it.
  */
-export function HomeDay({ section }: SectionProps<HomeDaySection>) {
+export function HomeDay({ section, site }: SectionProps<HomeDaySection>) {
   const id = section.anchor ?? section._key;
   const { scene } = section;
   // The rail's steps, in the order of the hour: 16:58 Kiosk, 17:02 Register, 18:05 Pickup.
@@ -74,20 +75,25 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
             <DayStep className="hd-con" id="console">
               <TimeChip chip={scene.console.chip} className="hd-time-con" />
               <BrowserFrame flush="r" theme={scene.console.shot.theme} url={scene.console.shot.url}>
-                <ShotScreen preferLive shot={scene.console.shot} sizes="720px" />
+                <ShotScreen
+                  preferLive
+                  locale={site.locale}
+                  shot={scene.console.shot}
+                  sizes="720px"
+                />
               </BrowserFrame>
             </DayStep>
             <DayStep className="hd-kiosk" id="kiosk">
               <TimeChip chip={scene.kiosk.chip} className="hd-time-kiosk" />
               {/* One border: the kiosk is a card of its own, so no tray ring around its window (owner, 16 Nov: double border). */}
               <BrowserFrame theme={scene.kiosk.shot.theme} url={scene.kiosk.shot.url}>
-                <ShotScreen preferLive shot={scene.kiosk.shot} sizes="280px" />
+                <ShotScreen preferLive locale={site.locale} shot={scene.kiosk.shot} sizes="280px" />
               </BrowserFrame>
             </DayStep>
             <DayStep className="hd-phone" id="phone">
               <TimeChip chip={scene.phone.chip} className="hd-time-phone" />
               <PhoneCrop show={0.72} theme={scene.phone.shot.theme} width={320}>
-                <ShotScreen preferLive shot={scene.phone.shot} sizes="320px" />
+                <ShotScreen preferLive locale={site.locale} shot={scene.phone.shot} sizes="320px" />
               </PhoneCrop>
             </DayStep>
             {scene.phone.lift ? (
@@ -96,6 +102,7 @@ export function HomeDay({ section }: SectionProps<HomeDaySection>) {
               <Lift className="hd-lift">
                 <ShotScreen
                   preferLive
+                  locale={site.locale}
 
                   shot={{ ...scene.phone.lift, alt: "" }}
                   sizes="332px"

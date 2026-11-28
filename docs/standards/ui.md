@@ -332,6 +332,7 @@ holds the detail; the section wins if a line here reads differently.
 | Tag | Rule | See |
 | --- | --- | --- |
 | MUST | The console first load stays inside its locked gzip budget; heavy parts load lazily | [5g.13](#5g13-performance-that-the-person-feels) |
+| MUST | Until 16 Dec 2026 a train that grows the console's deploy-like total cuts as much in the same train (no-growth rule) | [5g.13](#5g13-performance-that-the-person-feels) |
 | MUST | The landing keeps its Lighthouse budgets | [5g.13](#5g13-performance-that-the-person-feels) |
 | MUST | No layout shift; a press answers within a frame; long lists virtualise | [5g.13](#5g13-performance-that-the-person-feels) |
 
@@ -2999,6 +3000,10 @@ budget.
 - **MUST** The console's first load stays inside its gzip budget (locked at 1341 KiB and lowered 5 % per release;
   total tripwire and largest chunk in `ci/scripts/console-bundle-budget.json`). A heavy part (maps, charts, the
   editor) loads lazily on the screen that uses it.
+- **MUST** No-growth rule (CTO, 28 Nov 2026, until 16 Dec 2026): any train that grows the console's total (the
+  deploy-like measurement of `console-bundle-budget.mjs`) cuts at least as much in the same train, so the total
+  never ends a train higher than it started. Each train reports its console delta. The budget numbers, the
+  restore line and the tools do not change for this rule.
 - **MUST** The landing keeps its Lighthouse budgets (accessibility 95, SEO 100 blocking; performance and best
   practices warn under 0.9, `apps/web/figentra.yaml`).
 - **MUST** No layout shift: images, video, embeds and carousels reserve their box (width and height or an aspect
@@ -3255,6 +3260,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 | Date | Change |
 | --- | --- |
 | 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0074): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
+| 28 Nov 2026 | Console no-growth rule until 16 Dec 2026: a train that grows the console total cuts as much in the same train; no budget number or tool changed (5g.13; CTO, ACA-2653) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

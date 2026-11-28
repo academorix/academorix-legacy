@@ -4925,7 +4925,10 @@ export namespace marketing {
 
         /**
          * `POST /marketing/site/widget-connect/preview` — what the approval page asks before Allow: the
-         * shop, the academy the person is signed in to, the key's name, and whether it is still open.
+         * shop, when it asked (`requestedAt`), the academy the person is signed in to, the key's name, and
+         * whether it is still open. The ask itself is unauthenticated (a plugin's server cannot carry a
+         * Turnstile or a signed token today), so the admin sees the shop's host and when it asked before
+         * granting anything.
          * Read-only; the code is the capability, so any signed-in member holding it may read it, and the
          * server says whether this member may answer (`canManage`).
          */
@@ -6159,8 +6162,11 @@ export namespace marketing {
         /**
          * `POST /sites/connect/requests` — PUBLIC on purpose, for a plugin's server: ask to connect one
          * shop address. Answers the code for the approval address (`approveUrl`, a console page) and the
-         * poll value. Nothing is granted by this call; an admin's yes is what changes anything. The body
-         * is capped at `SITE_CONNECT_BODY_LIMIT`.
+         * poll value. Nothing is granted by this call; an admin's yes is what changes anything, and the
+         * approval page shows the shop's host and when it asked. The plugin flow cannot carry a Turnstile
+         * or a signed token, so the compensating controls are the limits per network (`START_IP`), per
+         * shop and network (`START_SHOP`) and on all asks together (`START_ALL`), the per-shop cap on
+         * waiting asks, and the body cap (`SITE_CONNECT_BODY_LIMIT`).
          */
         public async startWidgetConnect(params: StartRequest): Promise<src.WidgetConnectStartWire> {
             // Now make the actual call to the API
@@ -6518,10 +6524,15 @@ export namespace marketing {
 
         /**
          * `POST /sites/connect/left` — PUBLIC on purpose, for a plugin's server when the admin presses
-         * Disconnect there or the Shopify app is uninstalled. It only MARKS the connection ("the shop
-         * disconnected", shown on the console's card); removing the address stays an admin's action,
-         * because the key and the shop's address are both public and a public call that removed it would
-         * let anyone cut an academy's site off. Answers the same whatever it was given within
+         * Disconnect there or the Shopify app is uninstalled. ADVISORY ONLY: it records the mark
+         * (`connect_left_at`) and nothing else; removing the address stays an admin's action, because the
+         * key and the shop's address are both public and a public call that removed it would let anyone cut
+         * an academy's site off. The call proves nothing today, so the mark stays unproven
+         * (`connect_left_proven` false) and the console's card shows no warning for it
+         * (`provenShopLeftAt`, CTO 28 Nov): a warning would nudge an admin to cut a shop off on a call
+         * anyone could send. The proof (SHA-256 of a per-connection secret from the approved poll) needs a
+         * plugin release. Rate limited per network (`LEFT_IP`); the academy comes from the site host and
+         * the key must be that academy's; answers the same whatever it was given within
          * `SITE_CONNECT_BODY_LIMIT`.
          */
         public async widgetConnectionLeft(params: {

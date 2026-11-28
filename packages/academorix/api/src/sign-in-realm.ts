@@ -66,6 +66,8 @@ export interface SignInContextWireLike {
   legal: { privacyUrl: string | null; termsUrl: string | null } | null;
   environment: string | null;
   host: string | null;
+  /** An organization's live academies; older servers send none. */
+  academies?: readonly { name: string; country: string | null; logoUrl: string | null }[] | null;
 }
 
 const UNKNOWN: SignInContextAnswer = { outcome: "unknown_host" };
@@ -83,6 +85,10 @@ const isEnvironment = (v: unknown): v is NonNullable<SignInContext["environment"
  * A provider round trip's first hop: https, or plain http only to this machine (local
  * development's API); never a relative, protocol-relative or script address.
  */
+const COUNTRY = /^[A-Z]{2}$/;
+const httpsUrl = (v: unknown): string | null =>
+  typeof v === "string" && v.startsWith("https://") ? v : null;
+
 const START_URL = /^(?:https:\/\/|http:\/\/(?:localhost|127\.0\.0\.1)(?::\d+)?\/)/;
 /**
  * The wire answer in the contract's words. Anything that is not a well-formed `found` (an unknown
@@ -123,6 +129,22 @@ export function signInContextFromWire(w: SignInContextWireLike): SignInContextAn
     legal: { privacyUrl: text(w.legal?.privacyUrl), termsUrl: text(w.legal?.termsUrl) },
     environment: isEnvironment(w.environment) ? w.environment : null,
     host,
+    // An organization's academies: a name each, a two-letter country and an https logo or nothing.
+    academies:
+      w.realm.kind === "organization"
+        ? (w.academies ?? []).slice(0, 12).flatMap((a) => {
+            const name = text(a.name);
+            return name
+              ? [
+                  {
+                    name,
+                    country: a.country && COUNTRY.test(a.country) ? a.country : null,
+                    logoUrl: httpsUrl(a.logoUrl),
+                  },
+                ]
+              : [];
+          })
+        : [],
   };
   return context;
 }

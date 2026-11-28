@@ -42,6 +42,33 @@ describe("signInContextFromWire (ADR 0056)", () => {
     expect(c.host).toBe("elitegroup.academorix.com");
   });
 
+  it("lists an organization's academies, keeping only a name, a two-letter country and an https logo", () => {
+    const c = signInContextFromWire(
+      found({
+        academies: [
+          { name: "Elite Sports Academy", country: "AE", logoUrl: "https://cdn.example/a.png" },
+          { name: "Elite Sports Riyadh", country: "Saudi", logoUrl: "javascript:alert(1)" },
+          { name: "  ", country: "AE", logoUrl: null },
+        ],
+      }),
+    );
+    if (c.outcome !== "found") throw new Error("expected found");
+    expect(c.academies).toEqual([
+      { name: "Elite Sports Academy", country: "AE", logoUrl: "https://cdn.example/a.png" },
+      { name: "Elite Sports Riyadh", country: null, logoUrl: null },
+    ]);
+    // An older server sends none; any realm but an organization lists none.
+    const old = signInContextFromWire(found());
+    expect(old.outcome === "found" ? old.academies : null).toEqual([]);
+    const academy = signInContextFromWire(
+      found({
+        realm: { kind: "academy", name: "Elite", shortName: null, surface: null },
+        academies: [{ name: "Elite Sports Academy", country: "AE", logoUrl: null }],
+      }),
+    );
+    expect(academy.outcome === "found" ? academy.academies : null).toEqual([]);
+  });
+
   it("reads anything that is not a well-formed found as unknown_host", () => {
     const unknown = { outcome: "unknown_host" };
     expect(signInContextFromWire({ ...found(), outcome: "unknown_host", realm: null })).toEqual(

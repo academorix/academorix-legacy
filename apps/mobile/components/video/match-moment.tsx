@@ -35,8 +35,12 @@ import { useToast } from "@/lib/toast";
  *   the button is off and one line says why (the server refuses it too).
  * - "Ask about this match" (`ai.video.ask`): an AI action that opens the assistant on this match.
  *   Shown only when the server's availability answer says so (`videoAsk`: the flag, the platform
- *   AI gate and the caller's grants). AI is on for every academy, UAE included (owner decision
- *   2026-11-12, dpia-ai-agent-addendum §1a); this screen never decides by region itself.
+ *   AI gate, the caller's grants and the server's region rule) and the caller's role may use AI.
+ *   The region rule is the server's alone: a US academy needs nothing more; an academy in any
+ *   other data region only while its own setting `ai.video.ask.outsideUs` is on (an owner or
+ *   admin turns it on in Settings → AI after reading the words, ACA-1422); an unknown region is
+ *   always refused (dpia-ai-agent-addendum §1a, row 12). This screen never reads a region or that
+ *   setting, and names no region: when the answer is no, the action is simply not shown.
  */
 
 const STEP_MS = 5000;

@@ -48,6 +48,7 @@ import {
 } from "./domains";
 import { AccountMemberRow, TenantRow } from "./entities";
 import { realmHostRemoved } from "./events";
+import { assertSsoKeepsOwners } from "./org-lockout";
 import { getOrm } from "./orm";
 import { hubSlugHeld, lockSlugNamespace, slugHeld } from "./workspace-slug";
 
@@ -313,12 +314,21 @@ async function hasTestedSso(kind: ProfiledRealmKind, realmUuid: string): Promise
   return (await identity.ssoReady({ kind, id })).ready;
 }
 
-/** Save a profile under optimistic concurrency (`revision` must match); answers the new one. */
+/** Whether a policy requires single sign-on (its own switch or its required methods). */
+const requiresSso = (policy: SignInPolicy): boolean =>
+  policy.sso.required || !!policy.methods.required?.includes("sso");
+
+/**
+ * Save a profile under optimistic concurrency (`revision` must match); answers the new one.
+ * `mayNameMembers`: the caller may already see the organization's members, so an owner-lockout
+ * refusal names them (else it counts them).
+ */
 export async function saveProfile(
   kind: ProfiledRealmKind,
   realmUuid: string,
   input: { revision: number; policy: unknown; branding: unknown },
   by: string,
+  opts: { mayNameMembers?: boolean } = {},
 ): Promise<RealmProfile> {
   if (!Number.isInteger(input.revision) || input.revision < 0)
     throw coded.invalidArgument("tenancy_sign_in_policy_invalid", "revision: a whole number");
@@ -330,14 +340,19 @@ export async function saveProfile(
     );
   // Requiring single sign-on with no tested connection would lock everyone out, the
   // administrator included. Until the realm has one (step d), it can't be required.
-  if (
-    (parsed.policy.sso.required || parsed.policy.methods.required?.includes("sso")) &&
-    !(await hasTestedSso(kind, realmUuid))
-  )
+  if (requiresSso(parsed.policy) && !(await hasTestedSso(kind, realmUuid)))
     throw coded.failedPrecondition(
       "tenancy_sign_in_sso_not_ready",
       "connect and test single sign-on before requiring it",
     );
+  // Owner lockout (CTO ruling, 28 Nov 2026): turning it on must not make an owner or admin a guest
+  // (a guest holding those roles is refused every way in, break-glass included).
+  if (
+    kind === "organization" &&
+    requiresSso(parsed.policy) &&
+    !requiresSso((await profileOf(kind, realmUuid)).policy)
+  )
+    await assertSsoKeepsOwners(toPublicId("account", realmUuid), opts.mayNameMembers === true);
   const branding = parseSignInBranding(input.branding);
   const saved = await withGlobal(await getOrm(), async (em) => {
     const rows = await em.execute<{ revision: number }[]>(
@@ -611,7 +626,7 @@ async function orgManager(accountId: string) {
       "tenancy_permission_denied",
       "your role in this organization can't do that — ask an owner",
     );
-  return { a, uuid: r.uuid };
+  return { a, uuid: r.uuid, role: r.role };
 }
 
 /** Whether a slug is held by an academy (now or redirecting) or another organization. */
@@ -1041,7 +1056,7 @@ export const saveOrganizationSignIn = api(
     branding: SignInBranding;
   }): Promise<OrganizationSignInWire> =>
     guard(async () => {
-      const { a, uuid } = await orgManager(req.id);
+      const { a, uuid, role } = await orgManager(req.id);
       return idempotent(
         idempotencyStore,
         {
@@ -1051,7 +1066,9 @@ export const saveOrganizationSignIn = api(
           key: req.idempotencyKey,
         },
         async () => {
-          await saveProfile("organization", uuid, req, a.userID);
+          await saveProfile("organization", uuid, req, a.userID, {
+            mayNameMembers: orgCan(role, "manage_members"),
+          });
           info("organization sign-in profile changed", { organization: req.id, by: a.userID });
           return organizationSignIn(uuid);
         },

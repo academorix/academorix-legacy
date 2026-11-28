@@ -3,6 +3,7 @@ import { useAcademyUsageLedger } from "@academorix/api/react";
 import { formatMoney, money } from "@academorix/domain";
 import { CircleCheck, CircleExclamation } from "@gravity-ui/icons";
 
+import { PageState } from "@/components/platform/page-states";
 import { StatusChip, type StatusTone } from "@/components/platform/status";
 import { useI18n } from "@/lib/i18n";
 
@@ -17,7 +18,8 @@ import { SettingsCard, SettingsRow, SettingsRows } from "./kit";
  * alone), and what happens past the allowance — the usage price, the packs left, or uploads
  * stopping — then the month's estimate. Every figure is the server's (integer minor units in the
  * academy's currency, shown with `formatMoney`), never worked out here. Only for billing managers
- * on an active self-serve plan: otherwise the server answers no ledger and nothing draws.
+ * on an active self-serve plan: otherwise the server answers no ledger and nothing draws. While
+ * it loads the card shows a skeleton, and a failed read shows the error with a retry.
  */
 type Line = AcademyUsageLedger["lines"][number];
 
@@ -42,15 +44,25 @@ const GB = 1024 ** 3;
 export function UsageLedgerCard({ enabled }: { enabled: boolean }) {
   const { t } = useI18n();
   const q = useAcademyUsageLedger(enabled);
+  // The server answered "no ledger" (not a self-serve plan): nothing to draw. While the ledger
+  // loads the card shows a skeleton; when the read fails it says so with a retry (ui.md §5).
+  if (!enabled || q.data?.ledger === null) return null;
   const ledger = q.data?.ledger;
-  if (!enabled || !ledger) return null;
   return (
     <SettingsCard
       flush
       helper={t("console.billing.ledger.helper")}
       title={t("console.billing.ledger.title")}
     >
-      <UsageLedgerRows ledger={ledger} />
+      <PageState
+        error={q.error}
+        isPending={!ledger}
+        label={t("console.settings.loading")}
+        onRetry={() => void q.refetch()}
+        rows={3}
+      >
+        {ledger ? <UsageLedgerRows ledger={ledger} /> : null}
+      </PageState>
     </SettingsCard>
   );
 }

@@ -22,14 +22,16 @@
 #   3. Service accounts, no keys: tf-vision-plan (read-only; pull requests, apply-off plans),
 #      tf-vision-deploy (apply only), academorix-vision-worker (the CPU job's runtime identity) and
 #      academorix-vision-gpu (the GPU jobs' runtime identity), both with NO role here: Terraform grants
-#      them object access on one bucket prefix and the models bucket only.
+#      the worker read on raw/ and both read on the models bucket, nothing more (every derived/ write is an
+#      API-signed URL).
 #   4. Custom roles with exact permission lists, and the CI identities' grants, each limited by an IAM
 #      condition to this root's resources (buckets <project>-vision-*, key ring academorix-vision,
 #      repositories academorix-vision (me-central1) and academorix-vision-gpu (europe-west4), jobs
 #      academorix-vision-worker and academorix-vision-gpu) and the state bucket's gcp-vision/ prefix. The three runtime roles Terraform binds on single resources:
 #        academorixVisionJobRunner   run.jobs.runWithOverrides, run.executions.get, run.executions.list
 #        academorixVisionApiUploads  storage.objects.create, .get, .delete, .list
-#        academorixVisionApiResults  storage.objects.get, .delete
+#        academorixVisionApiResults  storage.objects.create, .get, .delete (derived/ only: the signed URLs
+#                                    for the blurred copy and result.json, and the cleanup)
 #   5. Prints the repository VARIABLES to set (not secrets). It never sets GCP_VISION_APPLY: that is the
 #      owner's separate yes (runbook section 5).
 set -euo pipefail
@@ -129,7 +131,7 @@ sa_create() { # name display-name
 sa_create tf-vision-plan "Terraform plan (infra-gcp-vision.yml, read-only)"
 sa_create tf-vision-deploy "Terraform apply (infra-gcp-vision.yml, gcp-vision resources only)"
 sa_create academorix-vision-worker "Vision worker job runtime (no role; bucket-prefix grants from Terraform)"
-sa_create academorix-vision-gpu "Vision GPU job runtime, EU (no role; bucket-prefix grants from Terraform)"
+sa_create academorix-vision-gpu "Vision GPU job runtime, EU (no role; weights read from Terraform)"
 run gcloud iam service-accounts add-iam-policy-binding "$PLAN_SA" --role=roles/iam.workloadIdentityUser \
   --member="principalSet://iam.googleapis.com/${POOL_ID}/attribute.gate/vision-plan" "${G[@]}"
 run gcloud iam service-accounts add-iam-policy-binding "$DEPLOY_SA" --role=roles/iam.workloadIdentityUser \
@@ -159,8 +161,8 @@ role academorixVisionJobRunner "Start the vision worker job with overrides and r
   "run.jobs.runWithOverrides,run.executions.get,run.executions.list"
 role academorixVisionApiUploads "Video uploads: open sessions, read, delete, list" \
   "storage.objects.create,storage.objects.get,storage.objects.delete,storage.objects.list"
-role academorixVisionApiResults "Video job outputs: read and delete" \
-  "storage.objects.get,storage.objects.delete"
+role academorixVisionApiResults "Video job outputs: create (signed URLs), read and delete" \
+  "storage.objects.create,storage.objects.get,storage.objects.delete"
 # The CI identities.
 role academorixVisionCreate "Create the gcp-vision resources (checked before they have a name)" \
   "storage.buckets.create,artifactregistry.repositories.create,cloudkms.keyRings.create,cloudkms.cryptoKeys.create,run.jobs.create,run.operations.get,resourcemanager.projects.get"

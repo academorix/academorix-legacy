@@ -3,13 +3,18 @@
 # servers in the EU"); every STORED byte stays in me-central1.
 #
 # Data flow (runbook section 10):
-#   1. The API starts one execution per match (run-with-overrides, the same per-job values as the CPU job).
-#   2. The worker asks the API, with its per-job enrol token, for a short-lived V4 signed URL of the one raw/
-#      object in the Doha video bucket (ADR 0045 section 2), and reads it into an in-memory volume. The GPU
-#      account itself can read NO video: it has no grant on raw/.
-#   3. It analyses on the L4, writes result.json to derived/ in Doha (create only), calls back, and deletes
-#      its in-memory copy. The volume is RAM, never a disk, and ends with the instance.
-# So no EU bucket exists: there is nothing at rest outside Doha to expire, protect or delete.
+#   1. Blur first, in Doha (owner / CTO ruling, 28 Nov): the CPU job (job.tf) reads the raw/ object, blurs
+#      every face and writes the blurred copy under derived/ by an API-signed PUT URL. Nothing leaves Doha
+#      before that copy exists; enable_gpu_job stays off until the blur pass is in, and off in production.
+#   2. The API starts one GPU execution per match (run-with-overrides, the same per-job values as the CPU job).
+#   3. The worker asks the API, with its per-job enrol token, for a short-lived V4 signed URL of the blurred
+#      derived/ object in the Doha video bucket (ADR 0045 section 2), and reads it into an in-memory volume.
+#      Never a raw/ object: the API mints no GPU URL for raw/.
+#   4. It analyses on the L4, writes result.json to derived/ in Doha by a second API-signed PUT URL, calls
+#      back, and deletes its in-memory copy. The volume is RAM, never a disk, and ends with the instance.
+# The GPU account holds NO grant on the video bucket: both signed URLs carry the API's own grants on
+# derived/ (storage.tf), and nothing else is needed. No EU bucket exists either: there is nothing at rest
+# outside Doha to expire, protect or delete.
 #
 # The CPU job in Doha (job.tf) stays as the second runner: GPU capacity without zonal redundancy is
 # best-effort, and GPU tasks are not live-migrated.
@@ -112,7 +117,8 @@ resource "google_cloud_run_v2_job" "gpu" {
         }
 
         # Plain settings only, as the CPU job (no secret; ADR 0045 section 3). No raw/ prefix: the video
-        # comes by a signed URL the API mints per attempt, never by the job's own identity.
+        # comes by a signed URL of the blurred derived/ object, minted by the API per attempt, never by the
+        # job's own identity.
         env {
           name  = "VIDEO_CALLBACK_URL"
           value = var.callback_url
@@ -165,7 +171,7 @@ resource "google_cloud_run_v2_job" "gpu" {
         }
       }
 
-      # The transient copy of the match video lives here, in RAM only (part of the 32 GiB), never on a
+      # The transient copy of the blurred video lives here, in RAM only (part of the 32 GiB), never on a
       # disk and never in an EU bucket. The worker deletes it at the end; the instance's end clears it.
       volumes {
         name = "scratch"

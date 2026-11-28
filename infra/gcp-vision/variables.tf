@@ -118,7 +118,7 @@ variable "enable_gpu_registry" {
 }
 
 variable "enable_gpu_job" {
-  description = "The GPU Cloud Run job academorix-vision-gpu in gpu_region (NVIDIA L4, 8 vCPU / 32 GiB), its IAM policy and the GPU account's grants. The CPU job in Doha stays on as the second runner, so it needs enable_worker_job, plus the GPU registry and an image pinned by digest."
+  description = "The GPU Cloud Run job academorix-vision-gpu in gpu_region (NVIDIA L4, 8 vCPU / 32 GiB), its IAM policy and the GPU account's read of the weights (no grant on the video bucket: it reads a signed URL of the blurred derived/ object). Off until the Doha face-blur pass is in (owner / CTO ruling, 28 Nov); off in production globally. The CPU job in Doha stays on as the second runner, so it needs enable_worker_job, plus the GPU registry and an image pinned by digest."
   type        = bool
   default     = false
   validation {
@@ -162,12 +162,16 @@ variable "raw_retention_days" {
 }
 
 variable "derived_retention_days" {
-  description = "The bucket deletes a job's outputs (derived/) this many days after they were written. ADR 0045 section 2: outputs never outlive the job; the app removes them when the job settles, and this is the backstop."
+  description = "The bucket deletes a job's outputs (derived/: the face-blurred copy and result.json) this many days after they were written. ADR 0045 section 2: outputs never outlive the job; the app removes them when the job settles, and this is the backstop. 2 by default: the blurred copy must outlive the GPU deadline (every attempt of a GPU task, gpu_task_timeout_hours x (max_retries + 1)), or a retry would find it gone."
   type        = number
-  default     = 1
+  default     = 2
   validation {
     condition     = var.derived_retention_days >= 1 && var.derived_retention_days <= 7 && floor(var.derived_retention_days) == var.derived_retention_days
     error_message = "derived_retention_days must be a whole number from 1 to 7."
+  }
+  validation {
+    condition     = !var.enable_gpu_job || var.derived_retention_days * 24 > var.gpu_task_timeout_hours * (var.max_retries + 1)
+    error_message = "derived_retention_days must outlive the GPU deadline (gpu_task_timeout_hours x (max_retries + 1) hours): the blurred derived/ copy the GPU job reads would be deleted under a retry."
   }
 }
 
@@ -284,6 +288,16 @@ variable "max_retries" {
   }
 }
 
+variable "cpu_scratch_gib" {
+  description = "The CPU job's working space: an in-memory volume (RAM, never a disk) of this size, inside the job's 32 GiB, mounted at VIDEO_SCRATCH_DIR. It holds one attempt's raw copy and the face-blurred copy the job writes back to derived/ before anything leaves for the GPU. The worker deletes both at the end; they are gone with the instance in any case."
+  type        = number
+  default     = 12
+  validation {
+    condition     = var.cpu_scratch_gib >= 1 && var.cpu_scratch_gib <= 16 && floor(var.cpu_scratch_gib) == var.cpu_scratch_gib
+    error_message = "cpu_scratch_gib must be a whole number from 1 to 16 (half of the job's 32 GiB at most: the rest is the analysis itself)."
+  }
+}
+
 # --- GPU job (processing only; nothing is stored in these regions) ----------------------------------
 
 variable "gpu_region" {
@@ -333,7 +347,7 @@ variable "gpu_task_timeout_hours" {
 }
 
 variable "gpu_scratch_gib" {
-  description = "The GPU job's only working space: an in-memory volume (RAM, never a disk) of this size, inside the job's 32 GiB, that holds the transient copy of the match video for one attempt. The worker deletes it at the end; it is gone with the instance in any case."
+  description = "The GPU job's only working space: an in-memory volume (RAM, never a disk) of this size, inside the job's 32 GiB, that holds the transient copy of the face-blurred video (read by a signed URL of the blurred derived/ object) for one attempt. The worker deletes it at the end; it is gone with the instance in any case."
   type        = number
   default     = 12
   validation {

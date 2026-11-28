@@ -34134,7 +34134,7 @@
   "lock.signOut": "تسجيل الخروج",
   "lock.now": "قفل",
   "lock.shortcut": "قفل الشاشة",
-  "lock.opsProduct": "Academorix Ops",
+  "lock.opsProduct": "عمليات Academorix",
   "lock.operatorRole": "مشغّل",
   "setting.security.idleLock.minutes": "قفل الشاشة بعد",
   "setting.security.idleLock.minutes.description": "عدد دقائق عدم النشاط قبل أن تُقفل الشاشة. تُفتح بخطوة التحقق الثانية، ولا يُسجَّل خروج أحد.",

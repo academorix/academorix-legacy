@@ -209,7 +209,8 @@
     "setting.option.signInMethod.uae_pass",
     "ops.requirements.source.stripe",
     "setting.option.paymentProcessor.stripe",
-    "setting.option.paymentProcessor.figentra_pay"
+    "setting.option.paymentProcessor.figentra_pay",
+    "lock.opsProduct"
   ],
   "allowIdenticalWhy": {
     "console.care.safety.kit.consentKind.ai": "brand mark: \"Academorix AI\" is the product's AI mark and name (docs/standards/ui.md \"Academorix AI\"; same reason as console.notice.word.ai)",
@@ -261,7 +262,8 @@
     "setting.option.signInMethod.uae_pass": "brand name: UAE PASS, the national digital identity's own name",
     "ops.requirements.source.stripe": "brand name: Stripe, the payments provider",
     "setting.option.paymentProcessor.stripe": "brand name: Stripe, the payments provider, not translated",
-    "setting.option.paymentProcessor.figentra_pay": "brand name: Figentra Pay, the product's own name, not translated"
+    "setting.option.paymentProcessor.figentra_pay": "brand name: Figentra Pay, the product's own name, not translated",
+    "lock.opsProduct": "product name: Academorix Ops, the operator console's own name (the same name as ops.app.title), not translated"
   },
   "allow": [
     "Academorix",

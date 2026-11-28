@@ -6654,6 +6654,8 @@
   "console.assistant.dictation.job.hide": "پنهان کردن",
   "console.assistant.dictation.job.hideLabel": "پنهان کردن {title}. دانلود ادامه می‌یابد.",
   "console.assistant.dictation.job.failedToast": "دیکتهٔ {language} دانلود نشد.",
+  "console.assistant.dictation.languageSwitch": "زبان دیکته: {language}. تغییر به {other}",
+  "console.assistant.dictation.help": "دیکته به مرورگری نیاز دارد که گفتار را روی دستگاه شما به متن تبدیل کند.",
   "console.assistant.kind.athlete": "ورزشکار",
   "console.assistant.kind.dashboard": "داشبورد",
   "console.assistant.kind.page": "این صفحه",

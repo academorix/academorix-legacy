@@ -31514,6 +31514,8 @@
   "console.assistant.dictation.job.hide": "Masquer",
   "console.assistant.dictation.job.hideLabel": "Masquer {title}. Le téléchargement continue.",
   "console.assistant.dictation.job.failedToast": "Impossible de télécharger la dictée en {language}.",
+  "console.assistant.dictation.languageSwitch": "Dictée en {language}. Passer en {other}",
+  "console.assistant.dictation.help": "La dictée nécessite un navigateur qui convertit la parole en texte sur votre appareil.",
   "console.commerce.takePayment.cardOnFile.consent": "{payer} a accepté que cette carte soit débitée de {amount} maintenant",
   "console.home.greeting.sub": "{date}. Voici ce qui vous attend aujourd’hui.",
   "mobile.walletPass.face.a11y": "Pass d’adhésion de {name}. {programme}. {academy}. {state}",

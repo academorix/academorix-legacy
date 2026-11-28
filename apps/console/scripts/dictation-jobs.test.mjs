@@ -3,7 +3,8 @@
  * The dictation pack download as a client-only background job: where its entry shows (the jobs
  * surfaces), that it reads the one SpeechPacks the microphone reads, that only a failure toasts
  * (with Retry), that no server job or API call is involved, and its words in all 15 catalogues.
- * The entry's state rules are tested in composer-model.test.ts.
+ * Also the composer's language chip and the help line in the assistant's settings. The entry's
+ * state rules and the chip's rules are tested in composer-model.test.ts.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -38,6 +39,11 @@ test("the entry shows on the existing jobs surfaces, not a new tray", () => {
   // Activity's Jobs tab (the new shell) lists it and counts it while it runs.
   assert.match(activity, /<DictationJobsSection \/>/);
   assert.match(activity, /useDictationJobsRunning\(\)/);
+  // The running number counts every download under way, hidden entries included.
+  assert.match(
+    jobs,
+    /useSyncExternalStore\(\s*packs\.subscribe,\s*\(\) => dictationJobsRunning\(packs\.jobs\(\)\)/,
+  );
   // The jobs tab isn't empty while the device has its own work.
   assert.match(activity, /empty=\{sections\.length === 0 && local === 0\}/);
   // The bell's inbox (the old shell) lists it under the running jobs, and its dot shows it.
@@ -96,5 +102,62 @@ test("every dictation job word is in all 15 catalogues, with the same placeholde
       assert.ok(l[k]?.trim(), `${name} misses ${k}`);
       assert.deepEqual(holes(l[k]), holes(en[k]), `${name} ${k} placeholders`);
     }
+  }
+});
+
+test("the language chip: shared packs, remembered per member, named in words", () => {
+  // Visibility and the language come from the model, read from the page's one SpeechPacks.
+  assert.match(voice, /dictationChoices\(uiTag, academyTag, \(x\) => packs\.status\(x\)\)/);
+  assert.match(voice, /const tag = dictationTag\(uiTag, choices, side\);/);
+  // Remembered on the device through the model's guarded read and write, keyed by the member.
+  assert.match(voice, /readDictationSide\(deviceStorage, userId\)/);
+  assert.match(voice, /writeDictationSide\(deviceStorage, userId, next\)/);
+  assert.match(voice, /const userId = useOptionalConsoleSession\(\)\?\.me\?\.user\.id \?\? null;/);
+  assert.doesNotMatch(voice, /localStorage\.(getItem|setItem)/);
+  // Its name says the current and the other language; its face is the language word.
+  assert.match(
+    voice,
+    /t\("console\.assistant\.dictation\.languageSwitch", \{\s*language,\s*other:/,
+  );
+  assert.match(voice, /aria-label=\{chipLabel\}/);
+  assert.match(voice, />\s*\{language\}\s*<\/Button>/);
+  // The panel hands the academy's language to the composer.
+  const panel = src("dashboard/assistant/assistant-panel.tsx");
+  assert.match(panel, /<DictationButton\s+academyLocale=\{academyLocale\}/);
+});
+
+test("the help line sits in the assistant's settings while dictation is on", () => {
+  const settings = src("dashboard/assistant/settings/sidekick-settings.tsx");
+  assert.match(settings, /settings\.dictation === true \?/);
+  assert.match(settings, /t\("console\.assistant\.dictation\.help"\)/);
+  assert.equal(
+    locale("en")["console.assistant.dictation.help"],
+    "Dictation needs a browser that converts speech on your device.",
+  );
+});
+
+test("the chip and help words are in all 15 catalogues, with the same placeholders", () => {
+  const en = locale("en");
+  const keys = [
+    "console.assistant.dictation.languageSwitch",
+    "console.assistant.dictation.help",
+    "setting.ai.dictation",
+  ];
+  for (const [, k] of voice.matchAll(/t\("(console\.assistant\.dictation\.[\w.]+)"/g))
+    assert.ok(en[k], `en misses ${k}`);
+  const holes = (s) => [...s.matchAll(/\{(\w+)\}/g)].map((m) => m[1]).sort();
+  assert.deepEqual(holes(en["console.assistant.dictation.languageSwitch"]), ["language", "other"]);
+  for (const name of LOCALES) {
+    const l = locale(name);
+    for (const k of keys) {
+      assert.ok(l[k]?.trim(), `${name} misses ${k}`);
+      assert.deepEqual(holes(l[k]), holes(en[k]), `${name} ${k} placeholders`);
+    }
+    if (name !== "en")
+      assert.notEqual(
+        l["console.assistant.dictation.help"],
+        en["console.assistant.dictation.help"],
+        `${name} help is untranslated`,
+      );
   }
 });

@@ -913,6 +913,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
                 <PromptInput.ToolbarEnd>
                   {dictation ? (
                     <DictationButton
+                      academyLocale={academyLocale}
                       isDisabled={busy}
                       locale={locale}
                       packs={speech}

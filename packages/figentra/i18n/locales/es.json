@@ -32870,6 +32870,8 @@
   "console.assistant.dictation.job.hide": "Ocultar",
   "console.assistant.dictation.job.hideLabel": "Ocultar {title}. La descarga continúa.",
   "console.assistant.dictation.job.failedToast": "No se pudo descargar el dictado en {language}.",
+  "console.assistant.dictation.languageSwitch": "Dictado en {language}. Cambiar a {other}",
+  "console.assistant.dictation.help": "El dictado necesita un navegador que convierta la voz en texto en tu dispositivo.",
   "console.assistant.dictation.stop": "Dejar de dictar",
   "console.match.panel.action.goal_ours": "Marcamos",
   "console.match.panel.action.goal_theirs": "Marcaron ellos",

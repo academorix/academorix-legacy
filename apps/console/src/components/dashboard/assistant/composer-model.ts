@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: pure rules for the Assistant composer's "@" mention menu and on-device dictation (support check, language packs fetched ahead, the pack download's job entry, error messages).
+// Purpose: pure rules for the Assistant composer's "@" mention menu and on-device dictation (support check, language packs fetched ahead, the language chip and its remembered choice, the pack download's job entry, error messages).
 // Boundary: pure functions, plus SpeechPacks, whose browser calls come in through its env; a mention is inserted as plain text (the chat endpoint takes no mention field).
 // Runtime: node --test
 
@@ -243,6 +243,78 @@ export function prefetchTags(selected: string, academy?: string | null): string[
     : [selected];
 }
 
+/*
+ * The language chip next to the microphone: it switches dictation between the member's UI
+ * language and the academy's primary one. Shown only when the two are different languages and
+ * both packs are on the device (one pack installed: no chip). The choice is remembered per member
+ * on this device; anything unreadable falls back to the UI language.
+ */
+
+/** Which of the two languages dictation listens in. */
+export type DictationSide = "ui" | "academy";
+
+/** The language subtag ("ar" of "ar-AE"), lower case. */
+const languageOf = (tag: string) => (tag.split("-")[0] ?? tag).toLowerCase();
+
+/**
+ * The chip's two languages, the UI's first, or null for no chip: no academy language, the same
+ * language twice (even in two regions), or either pack not on the device.
+ */
+export function dictationChoices(
+  uiTag: string,
+  academyTag: string | null,
+  status: (tag: string) => PackStatus,
+): readonly [string, string] | null {
+  if (!academyTag || languageOf(academyTag) === languageOf(uiTag)) return null;
+  return status(uiTag) === "ready" && status(academyTag) === "ready" ? [uiTag, academyTag] : null;
+}
+
+/** The tag dictation listens in: the academy's only while the chip shows and it is chosen. */
+export function dictationTag(
+  uiTag: string,
+  choices: readonly [string, string] | null,
+  side: DictationSide,
+): string {
+  return choices && side === "academy" ? choices[1] : uiTag;
+}
+
+/** The parts of `localStorage` the chip's memory uses. */
+export interface DictationSideStorage {
+  getItem(key: string): string | null;
+  setItem(key: string, value: string): void;
+}
+
+/** The storage, read through a function: reaching `window.localStorage` can itself throw. */
+export type DictationSideStore = () => DictationSideStorage | null | undefined;
+
+/** The device key holding one member's choice. */
+export const dictationSideKey = (userId: string): string =>
+  `academorix.console.assistant.dictation.side:${userId}`;
+
+/** The member's remembered choice; the UI language without a member, a saved value or storage. */
+export function readDictationSide(store: DictationSideStore, userId: string | null): DictationSide {
+  if (!userId) return "ui";
+  try {
+    return store()?.getItem(dictationSideKey(userId)) === "academy" ? "academy" : "ui";
+  } catch {
+    return "ui";
+  }
+}
+
+/** Remember the member's choice on this device; blocked storage keeps it for this visit only. */
+export function writeDictationSide(
+  store: DictationSideStore,
+  userId: string | null,
+  side: DictationSide,
+): void {
+  if (!userId) return;
+  try {
+    store()?.setItem(dictationSideKey(userId), side);
+  } catch {
+    // Storage blocked or full: the chip still switches for this visit.
+  }
+}
+
 /** Where one language's on-device speech pack stands. */
 export type PackStatus =
   /** `available()` has not answered yet. */
@@ -340,34 +412,60 @@ export function installedJobState(status: PackStatus): DictationJobState {
   }
 }
 
-/** How long "Dictation ready" stays before it goes, and the fade at the end of that time. */
+/**
+ * How long "Dictation ready" stays before it goes, and the fade at the end of that time: the
+ * motion token for closing, `--motion-snap` (200 ms), which the row's opacity transition reads.
+ */
 export const DICTATION_READY_MS = 5000;
-export const DICTATION_FADE_MS = 300;
+export const DICTATION_FADE_MS = 200;
 
 /** Still under way: counts as running work. */
 export const dictationJobRunning = (job: DictationJob): boolean =>
   job.state === "queued" || job.state === "downloading";
 
+/**
+ * How many downloads are under way: a jobs tab's running number. A hidden entry still counts,
+ * since hiding it leaves its download running.
+ */
+export const dictationJobsRunning = (jobs: readonly DictationJob[]): number =>
+  jobs.filter(dictationJobRunning).length;
+
 export type DictationJobVisibility = "shown" | "fading" | "hidden";
 
 /**
  * Whether an entry is on the list at `now`: a dismissed one never is; a ready one fades out
- * `DICTATION_READY_MS` after it got ready; every other state stays until dismissed.
+ * `DICTATION_READY_MS` after it got ready; every other state stays until dismissed. Under reduced
+ * motion there is no fade (the token is 0 ms there): the ready row stays shown, then goes at once,
+ * never an invisible row holding its space.
  */
-export function dictationJobVisibility(job: DictationJob, now: number): DictationJobVisibility {
+export function dictationJobVisibility(
+  job: DictationJob,
+  now: number,
+  reducedMotion = false,
+): DictationJobVisibility {
   if (job.dismissed) return "hidden";
   if (job.state !== "ready" || job.settledAt === null) return "shown";
   const age = now - job.settledAt;
   if (age >= DICTATION_READY_MS) return "hidden";
-  return age >= DICTATION_READY_MS - DICTATION_FADE_MS ? "fading" : "shown";
+  return !reducedMotion && age >= DICTATION_READY_MS - DICTATION_FADE_MS ? "fading" : "shown";
 }
 
-/** The milliseconds until some entry's visibility changes next (a ready one fading, then going), or null. */
-export function nextDictationJobChange(jobs: readonly DictationJob[], now: number): number | null {
+/**
+ * The milliseconds until some entry's visibility changes next (a ready one fading, then going;
+ * only going under reduced motion), or null.
+ */
+export function nextDictationJobChange(
+  jobs: readonly DictationJob[],
+  now: number,
+  reducedMotion = false,
+): number | null {
+  const changes = reducedMotion
+    ? [DICTATION_READY_MS]
+    : [DICTATION_READY_MS - DICTATION_FADE_MS, DICTATION_READY_MS];
   let next: number | null = null;
   for (const job of jobs) {
     if (job.dismissed || job.state !== "ready" || job.settledAt === null) continue;
-    for (const at of [DICTATION_READY_MS - DICTATION_FADE_MS, DICTATION_READY_MS]) {
+    for (const at of changes) {
       const wait = job.settledAt + at - now;
       if (wait > 0 && (next === null || wait < next)) next = wait;
     }
@@ -408,7 +506,7 @@ export function speechPacksEnv(g: unknown, nav: unknown): SpeechPackEnv {
  * Each download is also a job entry (`jobs()`): queued while it waits for a gesture,
  * downloading, then ready, failed (`onFailure` hears it; `retry` runs the fetch again) or not
  * supported. A language already on the device never gets an entry. `dismiss` hides an entry
- * and leaves its download running.
+ * and leaves its download running; the next download of that language shows it again.
  */
 export class SpeechPacks {
   readonly #env: SpeechPackEnv;
@@ -555,7 +653,8 @@ export class SpeechPacks {
     if (status === "ready") return Promise.resolve(true);
     if (!install || status === "unsupported" || status === "checking")
       return Promise.resolve(false);
-    this.#set(tag, "downloading", { state: "downloading", progress: null });
+    // A new download (a press after a failure, say) shows its entry again if it was hidden.
+    this.#set(tag, "downloading", { state: "downloading", progress: null, dismissed: false });
     const onProgress = (fraction: number) => {
       if (this.#jobs.get(tag)?.state === "downloading") this.#job(tag, { progress: fraction });
     };

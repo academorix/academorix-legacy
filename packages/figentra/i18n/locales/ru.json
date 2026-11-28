@@ -30942,6 +30942,8 @@
   "console.assistant.dictation.job.hide": "Скрыть",
   "console.assistant.dictation.job.hideLabel": "Скрыть «{title}». Загрузка продолжится.",
   "console.assistant.dictation.job.failedToast": "Не удалось загрузить диктовку: {language}.",
+  "console.assistant.dictation.languageSwitch": "Язык диктовки: {language}. Переключить на {other}",
+  "console.assistant.dictation.help": "Для диктовки нужен браузер, который преобразует речь в текст на вашем устройстве.",
   "console.assistant.dictation.stop": "Остановить диктовку",
   "console.match.panel.action.goal_ours": "Мы забили",
   "console.match.panel.action.goal_theirs": "Нам забили",

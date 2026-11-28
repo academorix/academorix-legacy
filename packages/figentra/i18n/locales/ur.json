@@ -27768,6 +27768,8 @@
   "console.assistant.dictation.job.hide": "چھپائیں",
   "console.assistant.dictation.job.hideLabel": "{title} چھپائیں۔ ڈاؤن لوڈ جاری رہے گا۔",
   "console.assistant.dictation.job.failedToast": "{language} کے لیے ڈکٹیشن ڈاؤن لوڈ نہیں ہو سکی۔",
+  "console.assistant.dictation.languageSwitch": "بول کر لکھنے کی زبان: {language}۔ {other} پر جائیں",
+  "console.assistant.dictation.help": "بول کر لکھنے کے لیے ایسا براؤزر چاہیے جو آپ کے ڈیوائس پر ہی آواز کو متن میں بدلے۔",
   "console.assistant.dictation.stop": "بول کر لکھنا روکیں",
   "console.match.panel.action.goal_ours": "ہم نے گول کیا",
   "console.match.panel.action.goal_theirs": "مخالف ٹیم نے گول کیا",

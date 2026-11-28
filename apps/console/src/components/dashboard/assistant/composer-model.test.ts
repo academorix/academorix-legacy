@@ -3,10 +3,14 @@ import { test } from "node:test";
 import {
   DICTATION_FADE_MS,
   DICTATION_READY_MS,
+  dictationChoices,
   dictationJobRunning,
+  dictationJobsRunning,
   dictationJobVisibility,
   dictationPercent,
   dictationProblem,
+  dictationSideKey,
+  dictationTag,
   downloadFraction,
   installedJobState,
   insertMention,
@@ -19,14 +23,18 @@ import {
   onDeviceSpeechPacks,
   packStatus,
   prefetchTags,
+  readDictationSide,
   saveDataOn,
   speechLang,
   speechLanguageName,
   speechOptions,
   speechPacksEnv,
   SpeechPacks,
+  writeDictationSide,
   type DictationJob,
+  type DictationSideStorage,
   type OnDeviceSpeechOptions,
+  type PackStatus,
 } from "./composer-model.ts";
 
 test("mentionAt finds an @ at the start or after a space", () => {
@@ -672,4 +680,174 @@ test("speechLanguageName names the language for the reader, else the tag", () =>
   assert.equal(speechLanguageName("ar-AE", "en"), "Arabic");
   assert.equal(speechLanguageName("de-DE", "de"), "Deutsch");
   assert.equal(speechLanguageName("ar-AE", "not a locale!"), "ar-AE");
+});
+
+// --- The language chip ---------------------------------------------------------------------------
+
+const statuses =
+  (known: Record<string, PackStatus>) =>
+  (tag: string): PackStatus =>
+    known[tag] ?? "checking";
+
+test("language chip: only when both packs are on the device (all four combinations)", () => {
+  const both = statuses({ "en-US": "ready", "ar-AE": "ready" });
+  assert.deepEqual(dictationChoices("en-US", "ar-AE", both), ["en-US", "ar-AE"]);
+  // One pack installed: no chip, whichever one it is.
+  for (const other of [
+    "downloadable",
+    "downloading",
+    "needsGesture",
+    "unsupported",
+    "checking",
+  ] as const) {
+    assert.equal(
+      dictationChoices("en-US", "ar-AE", statuses({ "en-US": "ready", "ar-AE": other })),
+      null,
+    );
+    assert.equal(
+      dictationChoices("en-US", "ar-AE", statuses({ "en-US": other, "ar-AE": "ready" })),
+      null,
+    );
+  }
+  // Neither installed.
+  assert.equal(
+    dictationChoices(
+      "en-US",
+      "ar-AE",
+      statuses({ "en-US": "downloadable", "ar-AE": "downloadable" }),
+    ),
+    null,
+  );
+});
+
+test("language chip: none outside an academy or when both are the same language", () => {
+  const ready = () => "ready" as const;
+  assert.equal(dictationChoices("en-US", null, ready), null);
+  assert.equal(dictationChoices("ar-AE", "ar-AE", ready), null);
+  // Two regions of one language are still one language: never "English · English".
+  assert.equal(dictationChoices("en-GB", "en-US", ready), null);
+  assert.equal(dictationChoices("en-US", "EN-gb", ready), null);
+});
+
+test("language chip: dictation listens in the academy's language only while chosen and shown", () => {
+  const choices = ["en-US", "ar-AE"] as const;
+  assert.equal(dictationTag("en-US", choices, "ui"), "en-US");
+  assert.equal(dictationTag("en-US", choices, "academy"), "ar-AE");
+  // A remembered "academy" with no chip (its pack went) falls back to the UI language.
+  assert.equal(dictationTag("en-US", null, "academy"), "en-US");
+});
+
+function memoryStorage() {
+  const data = new Map<string, string>();
+  const storage: DictationSideStorage = {
+    getItem: (key) => data.get(key) ?? null,
+    setItem: (key, value) => {
+      data.set(key, value);
+    },
+  };
+  return { data, store: () => storage };
+}
+
+test("language chip: the choice is remembered per member on the device", () => {
+  const m = memoryStorage();
+  // Nothing saved: the UI language.
+  assert.equal(readDictationSide(m.store, "usr_a"), "ui");
+  writeDictationSide(m.store, "usr_a", "academy");
+  assert.equal(m.data.get(dictationSideKey("usr_a")), "academy");
+  assert.equal(readDictationSide(m.store, "usr_a"), "academy");
+  // Another member on the same device keeps their own.
+  assert.equal(readDictationSide(m.store, "usr_b"), "ui");
+  writeDictationSide(m.store, "usr_a", "ui");
+  assert.equal(readDictationSide(m.store, "usr_a"), "ui");
+  // A value this code doesn't know is the UI language.
+  m.data.set(dictationSideKey("usr_a"), "klingon");
+  assert.equal(readDictationSide(m.store, "usr_a"), "ui");
+  // No member: nothing read or written, the UI language.
+  m.data.clear();
+  writeDictationSide(m.store, null, "academy");
+  assert.equal(m.data.size, 0);
+  assert.equal(readDictationSide(m.store, null), "ui");
+});
+
+test("language chip: storage that throws falls back to the UI language and never throws", () => {
+  const boom = () => {
+    throw new Error("SecurityError");
+  };
+  // Reaching localStorage throws (blocked site data).
+  assert.equal(readDictationSide(boom, "usr_a"), "ui");
+  assert.doesNotThrow(() => writeDictationSide(boom, "usr_a", "academy"));
+  // getItem / setItem throw (private window, quota).
+  const throwing: DictationSideStorage = { getItem: boom, setItem: boom };
+  assert.equal(
+    readDictationSide(() => throwing, "usr_a"),
+    "ui",
+  );
+  assert.doesNotThrow(() => writeDictationSide(() => throwing, "usr_a", "academy"));
+  // No storage at all.
+  assert.equal(
+    readDictationSide(() => null, "usr_a"),
+    "ui",
+  );
+  assert.doesNotThrow(() => writeDictationSide(() => undefined, "usr_a", "academy"));
+});
+
+// --- r2 follow-ups -------------------------------------------------------------------------------
+
+test("job entry: a new download of a hidden language shows its entry again", async () => {
+  const f = fakePacks({ "ar-AE": "downloadable" });
+  // Save-Data: checked ahead, fetched only from a press.
+  const p = new SpeechPacks({ packs: f.packs, saveData: true });
+  await p.prepare(["ar-AE"]);
+  const first = p.fetchNow("ar-AE");
+  f.pending[0]?.settle(false);
+  assert.equal(await first, false);
+  assert.equal(only(p, "ar-AE").state, "failed");
+  p.dismiss("ar-AE");
+  assert.equal(dictationJobVisibility(only(p, "ar-AE"), 0), "hidden");
+  // The next mic press starts a new download: the entry is back.
+  const second = p.fetchNow("ar-AE");
+  assert.equal(only(p, "ar-AE").state, "downloading");
+  assert.equal(only(p, "ar-AE").dismissed, false);
+  assert.equal(dictationJobVisibility(only(p, "ar-AE"), 0), "shown");
+  f.pending[1]?.settle(true);
+  assert.equal(await second, true);
+  assert.deepEqual(f.installs(), ["ar-AE", "ar-AE"]);
+});
+
+test("jobs tab: a hidden download that is still running still counts", async () => {
+  const f = fakePacks({ "de-DE": "downloadable", "fr-FR": "downloadable" });
+  const p = new SpeechPacks({ packs: f.packs, saveData: false });
+  const done = p.prepare(["de-DE", "fr-FR"]);
+  await tick();
+  assert.equal(dictationJobsRunning(p.jobs()), 2);
+  p.dismiss("de-DE");
+  assert.equal(dictationJobVisibility(only(p, "de-DE"), 0), "hidden");
+  assert.equal(dictationJobsRunning(p.jobs()), 2);
+  f.pending[0]?.settle(true);
+  f.pending[1]?.settle(true);
+  await done;
+  assert.equal(dictationJobsRunning(p.jobs()), 0);
+});
+
+test("reduced motion: the ready row goes at once, with no faded row left holding its space", async () => {
+  const f = fakePacks({ "tr-TR": "downloadable" });
+  const c = clock(0);
+  const p = new SpeechPacks({ packs: f.packs, saveData: false, now: c.now });
+  const done = p.prepare(["tr-TR"]);
+  await tick();
+  f.pending[0]?.settle(true);
+  await done;
+  const ready = only(p, "tr-TR");
+  const fadeStart = DICTATION_READY_MS - DICTATION_FADE_MS;
+  // Never "fading" under reduced motion: shown up to the end, then hidden.
+  assert.equal(dictationJobVisibility(ready, fadeStart, true), "shown");
+  assert.equal(dictationJobVisibility(ready, DICTATION_READY_MS - 1, true), "shown");
+  assert.equal(dictationJobVisibility(ready, DICTATION_READY_MS, true), "hidden");
+  // One timer, straight to the removal.
+  assert.equal(nextDictationJobChange([ready], 0, true), DICTATION_READY_MS);
+  assert.equal(nextDictationJobChange([ready], fadeStart, true), DICTATION_FADE_MS);
+  assert.equal(nextDictationJobChange([ready], DICTATION_READY_MS, true), null);
+  // With motion the fade still runs, on the closing token's 200 ms.
+  assert.equal(DICTATION_FADE_MS, 200);
+  assert.equal(dictationJobVisibility(ready, fadeStart), "fading");
 });

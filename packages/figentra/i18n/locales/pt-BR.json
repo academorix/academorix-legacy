@@ -31178,6 +31178,8 @@
   "console.assistant.dictation.job.hide": "Ocultar",
   "console.assistant.dictation.job.hideLabel": "Ocultar {title}. O download continua.",
   "console.assistant.dictation.job.failedToast": "Não foi possível baixar o ditado em {language}.",
+  "console.assistant.dictation.languageSwitch": "Ditado em {language}. Mudar para {other}",
+  "console.assistant.dictation.help": "O ditado precisa de um navegador que converta a fala em texto no seu dispositivo.",
   "console.assistant.dictation.stop": "Parar de ditar",
   "console.match.panel.action.goal_ours": "Nós marcamos",
   "console.match.panel.action.goal_theirs": "Eles marcaram",

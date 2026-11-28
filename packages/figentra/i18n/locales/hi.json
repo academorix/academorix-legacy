@@ -27768,6 +27768,8 @@
   "console.assistant.dictation.job.hide": "छिपाएँ",
   "console.assistant.dictation.job.hideLabel": "{title} छिपाएँ। डाउनलोड जारी रहेगा।",
   "console.assistant.dictation.job.failedToast": "{language} के लिए डिक्टेशन डाउनलोड नहीं हो सका।",
+  "console.assistant.dictation.languageSwitch": "बोलकर लिखने की भाषा: {language}। {other} पर जाएँ",
+  "console.assistant.dictation.help": "बोलकर लिखने के लिए ऐसा ब्राउज़र चाहिए जो आपके डिवाइस पर ही आवाज़ को टेक्स्ट में बदले।",
   "console.assistant.dictation.stop": "बोलकर लिखना बंद करें",
   "console.match.panel.action.goal_ours": "हमने गोल किया",
   "console.match.panel.action.goal_theirs": "उन्होंने गोल किया",

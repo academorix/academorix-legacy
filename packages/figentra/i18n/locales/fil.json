@@ -6654,6 +6654,8 @@
   "console.assistant.dictation.job.hide": "Itago",
   "console.assistant.dictation.job.hideLabel": "Itago ang {title}. Tuloy ang pag-download.",
   "console.assistant.dictation.job.failedToast": "Hindi ma-download ang dictation para sa {language}.",
+  "console.assistant.dictation.languageSwitch": "Wika ng dictation: {language}. Lumipat sa {other}",
+  "console.assistant.dictation.help": "Kailangan ng dictation ang browser na ginagawang text ang pananalita sa mismong device mo.",
   "console.assistant.kind.athlete": "Atleta",
   "console.assistant.kind.dashboard": "Dashboard",
   "console.assistant.kind.page": "Pahinang ito",

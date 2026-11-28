@@ -30942,6 +30942,8 @@
   "console.assistant.dictation.job.hide": "إخفاء",
   "console.assistant.dictation.job.hideLabel": "إخفاء {title}. يستمر التنزيل.",
   "console.assistant.dictation.job.failedToast": "تعذّر تنزيل الإملاء للغة {language}.",
+  "console.assistant.dictation.languageSwitch": "الإملاء باللغة {language}. التبديل إلى {other}",
+  "console.assistant.dictation.help": "يحتاج الإملاء الصوتي إلى متصفح يحوّل الكلام إلى نص على جهازك.",
   "console.assistant.dictation.stop": "إيقاف الإملاء",
   "console.match.panel.action.goal_ours": "سجّلنا هدفًا",
   "console.match.panel.action.goal_theirs": "سجّل الخصم هدفًا",

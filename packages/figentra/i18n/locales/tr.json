@@ -6654,6 +6654,8 @@
   "console.assistant.dictation.job.hide": "Gizle",
   "console.assistant.dictation.job.hideLabel": "{title} öğesini gizle. İndirme devam eder.",
   "console.assistant.dictation.job.failedToast": "{language} için dikte indirilemedi.",
+  "console.assistant.dictation.languageSwitch": "Dikte dili: {language}. Değiştir: {other}",
+  "console.assistant.dictation.help": "Dikte için konuşmayı cihazınızda metne dönüştüren bir tarayıcı gerekir.",
   "console.assistant.kind.athlete": "Sporcu",
   "console.assistant.kind.dashboard": "Gösterge paneli",
   "console.assistant.kind.page": "Bu sayfa",

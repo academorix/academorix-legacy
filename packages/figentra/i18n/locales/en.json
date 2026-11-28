@@ -30942,6 +30942,8 @@
   "console.assistant.dictation.job.hide": "Hide",
   "console.assistant.dictation.job.hideLabel": "Hide {title}. The download carries on.",
   "console.assistant.dictation.job.failedToast": "Dictation for {language} couldn't be downloaded.",
+  "console.assistant.dictation.languageSwitch": "Dictating in {language}. Switch to {other}",
+  "console.assistant.dictation.help": "Dictation needs a browser that converts speech on your device.",
   "console.assistant.dictation.stop": "Stop dictating",
   "console.match.panel.action.goal_ours": "We scored",
   "console.match.panel.action.goal_theirs": "They scored",

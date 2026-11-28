@@ -6654,6 +6654,8 @@
   "console.assistant.dictation.job.hide": "লুকান",
   "console.assistant.dictation.job.hideLabel": "{title} লুকান। ডাউনলোড চলতে থাকবে।",
   "console.assistant.dictation.job.failedToast": "{language}-এর ডিক্টেশন ডাউনলোড করা যায়নি।",
+  "console.assistant.dictation.languageSwitch": "ডিক্টেশনের ভাষা: {language}। {other}-এ বদলান",
+  "console.assistant.dictation.help": "ডিক্টেশনের জন্য এমন একটি ব্রাউজার দরকার যা আপনার ডিভাইসেই কথাকে লেখায় রূপান্তর করে।",
   "console.assistant.kind.athlete": "খেলোয়াড়",
   "console.assistant.kind.dashboard": "ড্যাশবোর্ড",
   "console.assistant.kind.page": "এই পৃষ্ঠা",

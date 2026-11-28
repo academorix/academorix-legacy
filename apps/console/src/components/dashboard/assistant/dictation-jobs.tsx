@@ -8,7 +8,7 @@ import { LifecycleChip, type Lifecycle } from "@/components/platform/status";
 import { useI18n, useT } from "@/lib/i18n";
 
 import {
-  dictationJobRunning,
+  dictationJobsRunning,
   dictationJobVisibility,
   dictationPercent,
   nextDictationJobChange,
@@ -44,9 +44,24 @@ export function sharedSpeechPacks(): SpeechPacks {
 
 const NONE: readonly DictationJob[] = [];
 
+const REDUCED_MOTION = "(prefers-reduced-motion: reduce)";
+
+/** The person asked for reduced motion; false on the server. */
+function useReducedMotion(): boolean {
+  return useSyncExternalStore(
+    (change) => {
+      const query = window.matchMedia(REDUCED_MOTION);
+      query.addEventListener("change", change);
+      return () => query.removeEventListener("change", change);
+    },
+    () => window.matchMedia(REDUCED_MOTION).matches,
+    () => false,
+  );
+}
+
 /**
  * The entries to show now, each with whether it is fading out; re-renders when a ready entry
- * starts to fade and when it goes.
+ * starts to fade and when it goes (under reduced motion it goes at once, with no fade).
  */
 export function useDictationJobs(): { job: DictationJob; fading: boolean }[] {
   const packs = sharedSpeechPacks();
@@ -55,12 +70,13 @@ export function useDictationJobs(): { job: DictationJob; fading: boolean }[] {
     () => packs.jobs(),
     () => NONE,
   );
+  const reduced = useReducedMotion();
   const [now, setNow] = useState(() => Date.now());
   // One timer at a time, armed for the next fade or removal, re-armed after each.
   useEffect(() => {
     let timer: number | undefined;
     const arm = () => {
-      const wait = nextDictationJobChange(jobs, Date.now());
+      const wait = nextDictationJobChange(jobs, Date.now(), reduced);
       if (wait === null) return;
       timer = window.setTimeout(() => {
         setNow(Date.now());
@@ -69,16 +85,24 @@ export function useDictationJobs(): { job: DictationJob; fading: boolean }[] {
     };
     arm();
     return () => window.clearTimeout(timer);
-  }, [jobs]);
+  }, [jobs, reduced]);
   return jobs
-    .map((job) => ({ job, visibility: dictationJobVisibility(job, now) }))
+    .map((job) => ({ job, visibility: dictationJobVisibility(job, now, reduced) }))
     .filter((e) => e.visibility !== "hidden")
     .map((e) => ({ job: e.job, fading: e.visibility === "fading" }));
 }
 
-/** How many dictation downloads are still under way (a jobs tab's running count). */
+/**
+ * How many dictation downloads are still under way (a jobs tab's running count), hidden entries
+ * included: hiding one leaves its download running.
+ */
 export function useDictationJobsRunning(): number {
-  return useDictationJobs().filter((e) => dictationJobRunning(e.job)).length;
+  const packs = sharedSpeechPacks();
+  return useSyncExternalStore(
+    packs.subscribe,
+    () => dictationJobsRunning(packs.jobs()),
+    () => 0,
+  );
 }
 
 const CHIP: Record<Exclude<DictationJobState, "downloading">, Lifecycle> = {
@@ -139,7 +163,7 @@ function DictationJobRow({ job, fading }: { job: DictationJob; fading: boolean }
   return (
     <div
       className={clsx(
-        "space-y-2 px-4 py-3 motion-safe:transition-opacity motion-safe:duration-300",
+        "space-y-2 px-4 py-3 transition-opacity duration-(--motion-snap) ease-burst",
         fading && "opacity-0",
       )}
       data-state={job.state}

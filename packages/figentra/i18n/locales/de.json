@@ -6653,6 +6653,8 @@
   "console.assistant.dictation.job.hide": "Ausblenden",
   "console.assistant.dictation.job.hideLabel": "{title} ausblenden. Der Download läuft weiter.",
   "console.assistant.dictation.job.failedToast": "Diktieren für {language} konnte nicht heruntergeladen werden.",
+  "console.assistant.dictation.languageSwitch": "Diktiersprache: {language}. Zu {other} wechseln",
+  "console.assistant.dictation.help": "Zum Diktieren brauchen Sie einen Browser, der Sprache auf Ihrem Gerät in Text umwandelt.",
   "console.assistant.kind.athlete": "Sportler:in",
   "console.assistant.kind.dashboard": "Dashboard",
   "console.assistant.kind.page": "Diese Seite",

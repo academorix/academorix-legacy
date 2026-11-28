@@ -51,6 +51,7 @@ const ROUTES: Readonly<Record<string, Routes>> = {
   wallets: { create: `${D}/wallets/adjust` },
   discounts: { create: `${D}/discounts/new`, edit: `${D}/discounts/:id` },
   "payment-plans": { create: `${D}/payment-plans/new` },
+  schools: { create: `${D}/finance/schools/new`, show: `${D}/finance/schools/:id` },
   // Finance ops
   expenses: { create: `${D}/finance/expenses/new`, show: `${D}/finance/expenses/:id` },
   payroll: {

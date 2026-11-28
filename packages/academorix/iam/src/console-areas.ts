@@ -357,6 +357,12 @@ export const CONSOLE_AREAS: readonly ConsoleArea[] = [
     anyOf: ["payment_plans.manage"],
   },
   {
+    id: "schools",
+    what: "schools that pay",
+    paths: ["/finance/schools"],
+    anyOf: ["finance.manage"],
+  },
+  {
     id: "announcements",
     what: "announcements",
     paths: ["/communication/announcements"],

@@ -65,6 +65,24 @@
   `sign_in.break_glass_alert_failed`. Membership or policy unreadable: refused ("try again"), never
   open. A new derived way in must mark its create and prove its prior session; never widen the
   allow-list by path alone.
+  **Guests** (option A, FIG-88): the rule binds the addresses on the organization's VERIFIED
+  single sign-on domains, read at each sign-in (no verified domain: no guests). An off-domain guest's
+  allow-list is exactly a passkey or an email code (plus a derived create); a guest holding owner or
+  admin is refused every way in (403 `ORGANIZATION_GUEST_ROLE_REFUSED`) and the grant is flagged in
+  tenancy (`flagOrganizationGuestRole`: `account_members.guest_flagged_at`, an audit line per
+  academy); tenancy refuses granting those roles to a guest (`tenancy_guest_cannot_hold_role`).
+- **Sign-in method** (`sign-in-method.ts`): Better Auth 1.7.25 gives the hook the route TEMPLATE;
+  OAuth answers are `/callback/:id` with the provider in `ctx.params` (`google`, `apple`, `uaepass`).
+  Map by template and provider id, never by a concrete path.
+- **Single sign-on step-up** (AuthRealmStates F, `sso-step-up.ts`): `POST /identity/me/step-up/sso`
+  starts a provider round trip for the caller's realm (organization or authority), back to a host of
+  that realm only; the answer stamps `session.ssoStepUpAt` on the session that asked, only when it
+  names the person who asked (`sso-step-up-rule.ts`). `AuthData.ssoStepUpAt`;
+  `lib/step-up.ts` `requireFreshSsoStepUp` (ten minutes) guards a named-record read. It never creates
+  a session or changes a role.
+- **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
+  organization's members' sessions (the caller's own kept unless chosen; `organization.sessions_ended`
+  security event, counts only) and reads the caller's own authority places (id and role word only).
 
 - **No takeover of an address by a pre-registered credential** (ACA-2430: wherever sign-up is open, the
   sandbox environments today). Anyone can register someone else's address with a password of their own; it can't

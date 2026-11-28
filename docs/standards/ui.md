@@ -2165,6 +2165,27 @@ The sign-in host (`auth.<apex>`) draws one page per realm; the HOST decides whic
   instead." Its page still offers a passkey, with "Owners keep a passkey for when single sign-on is down." under it:
   the owners' one break-glass way in, audited and alerted to the organization's admins. Hiding a way in is never the
   enforcement.
+- **Guests** (owner decision, option A, FIG-88). In an organization that requires single sign-on the rule binds the
+  addresses on its verified domains; anyone else it added is a guest, who signs in with a passkey or an email code and
+  is a viewer only. A guest holding owner or admin is refused (`ORGANIZATION_GUEST_ROLE_REFUSED`): "<organization>
+  doesn't let a guest hold an owner or admin role. Ask its owners to change your role."
+- **Sign everyone out now** (board `OrgSignInPolicy`, the single-sign-on section). For the organization's owners and
+  admins (the server's `canRename`) in organization settings: an outlined danger button at the end of its row, a danger
+  `ConfirmDialog` that names the organization and who is affected, "Sign me out too" unticked by default; the caller
+  keeps the session they are using unless they tick it (then the page goes to sign-in). Existing sessions otherwise
+  end by policy B.
+- **One account, several realms** (board `AuthRealmStates` E, `/realms`). After the platform's own sign-in, a person
+  with places of more than one kind sees "Choose where to go": the signed-in address, one radio card per place
+  (crest or initial, name, the role word in a soft chip, the host in mono), "Open this one first next time" (this
+  device only) and one accent "Open <name>". Each place opens on its own address and is never mixed; a place with no
+  address is shown disabled with "No address yet". One place, or academies only, go straight to the console. Only the
+  server's places (`GET /me/realms`, the caller's own); an authority place shows its public facts and the role only.
+- **A named record in the authority realm** (board `AuthRealmStates` F, Oversight). **MUST** A record that names a
+  person opens only within ten minutes of a confirmation through the authority's own single sign-on; the server
+  refuses it before (`sso_step_up_required`), so the record is never loaded behind the dialog. "Confirm it's you to
+  open this record", "This record names a person", the authority's words and window, the last confirmation as an
+  info notice, "Confirm with your <provider> account" with the new-tab mark (the provider opens in a new tab and
+  comes back to `/sso-confirmed`, which tells the asking tab), and Cancel. An authenticator code is not enough.
 
 ### Settings, split in two
 

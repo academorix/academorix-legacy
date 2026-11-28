@@ -98,6 +98,17 @@ test("on: the build keeps the cache unless SITES_PAGE_CACHE=off, and CI deploys 
   assert.match(step, /^\s*SITES_PAGE_CACHE:\s*kv\s*$/m);
 });
 
+test("on: the deploy script fills the cache ids by the build's rule, unless SITES_PAGE_CACHE=off", () => {
+  const script = readFileSync(join(ROOT, "tools", "scripts", "deploy-frontends.sh"), "utf8");
+  const sites = /^deploy_sites\(\) \{[\s\S]*?^\}/m.exec(script)?.[0];
+  assert.ok(sites, "deploy-frontends.sh has no deploy_sites");
+  assert.match(
+    sites,
+    /if \[ "\$\{SITES_PAGE_CACHE:-\}" != "off" \]; then\s+echo "== sites: cache bindings"\s+vault node apps\/sites\/scripts\/cache-bindings\.mjs "\$env_name"\s+fi/,
+  );
+  assert.doesNotMatch(sites, /SITES_PAGE_CACHE:-\}" = "kv"/);
+});
+
 test("purge: the cached resolve answer is tagged by host, and a publish expires that tag at once", () => {
   const site = code(read("lib", "site.ts"));
   // Every cached read in site.ts carries its host's tag; other tags may sit beside it.

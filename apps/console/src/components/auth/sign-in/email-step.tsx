@@ -4,8 +4,9 @@ import type { ReactNode, RefObject } from "react";
 import { Link as RouterLink } from "react-router";
 
 import { AppleMark, GoogleMark } from "@/components/auth/social-icons";
-import { Notice } from "@/components/platform";
+import { ExternalLink, Notice } from "@/components/platform";
 import { useT } from "@/lib/i18n";
+import { desktopDownloadUrl } from "@/lib/landing";
 
 import { OrDivider } from "./parts";
 
@@ -35,6 +36,8 @@ export function EmailStep({
   showPasskey = true,
   showFind = true,
   showSignUp = true,
+  continueHint = null,
+  passkeyHint = null,
   footer,
 }: {
   email: string;
@@ -63,6 +66,10 @@ export function EmailStep({
   showFind?: boolean;
   /** "Start an academy": not on an organization's or an authority's page. */
   showSignUp?: boolean;
+  /** One muted line under "Continue" (an organization: its single sign-on comes next). */
+  continueHint?: string | null;
+  /** One muted line under the passkey (an organization: whom it is for). */
+  passkeyHint?: string | null;
   /** Local development: the Dev tools button. Nothing in a production build. */
   footer?: ReactNode;
 }) {
@@ -162,6 +169,7 @@ export function EmailStep({
           <Button fullWidth isPending={busy === "identify"} type="submit">
             {t("auth.signIn.continue")}
           </Button>
+          {continueHint ? <p className="type-small text-muted">{continueHint}</p> : null}
         </form>
         {!quick && showPasskey ? (
           <Button
@@ -175,6 +183,9 @@ export function EmailStep({
             {t("auth.signIn.passkey")}
           </Button>
         ) : null}
+        {showPasskey && passkeyHint ? (
+          <p className="mt-2 type-small text-muted">{passkeyHint}</p>
+        ) : null}
         <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
           {showFind ? (
             <Link className="type-small" onPress={onFind}>
@@ -184,6 +195,10 @@ export function EmailStep({
           <Link className="type-small" onPress={onHelp}>
             {t("auth.realm.help.link")}
           </Link>
+          {/* The desktop app's own window never shows this page's methods (sign-in.tsx). */}
+          <ExternalLink className="type-small" href={desktopDownloadUrl()}>
+            {t("auth.signIn.desktopApp")}
+          </ExternalLink>
         </p>
 
         {uaePassUpgrade ? (

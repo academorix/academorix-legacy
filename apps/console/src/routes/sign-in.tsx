@@ -18,7 +18,7 @@ import {
   type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
-import { Card, Spinner } from "@heroui/react";
+import { Button, Card, Spinner } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -169,7 +169,7 @@ function WebSignInPage() {
   const { t, locale } = useI18n();
   const track = useTrack();
   const academy = useAuthAcademy();
-  const { realm, ways } = useAuthRealm();
+  const { realm, ways, retry: retryRealm } = useAuthRealm();
   const discover = useDiscoverSignIn();
   // Sign-up closed: a social sign-in for an unknown account ends in "you need an invitation".
   const availability = useSignupAvailability().data;
@@ -782,14 +782,19 @@ function WebSignInPage() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- one ceremony per visit to the email step
   }, [identifying]);
 
-  // An organization's and an authority's page names the realm (board AuthRealmSignIn).
+  // An organization's and an authority's page names the realm (board AuthRealmSignIn). While the
+  // realm is unknown (loading, or its context unreadable) the page names no kind at all: it may be
+  // an organization's or an authority's, never "Academy console".
   const named = realm.status === "found" ? (realm.shortName ?? realm.name) : "";
-  const realmTitle =
-    realm.status === "found" && realm.kind !== "academy"
+  const unsettled = realm.status === "pending" || realm.status === "unavailable";
+  const realmTitle = unsettled
+    ? t("auth.signIn.heading")
+    : realm.status === "found" && realm.kind !== "academy"
       ? t("auth.realm.signInTo", { name: realm.name })
       : t("auth.signIn.title");
-  const realmSubtitle =
-    realm.status === "found" && realm.kind === "organization"
+  const realmSubtitle = unsettled
+    ? null
+    : realm.status === "found" && realm.kind === "organization"
       ? t("auth.realm.organization.subtitle", { name: realm.name })
       : realm.status === "found" && realm.kind === "authority"
         ? t("auth.realm.authority.subtitle", { name: named })
@@ -797,8 +802,16 @@ function WebSignInPage() {
   const frame = (children: React.ReactNode) => (
     <AuthFrame context="signin" docTitle={t("auth.signIn.docTitle")}>
       <div className="space-y-2">
-        <h1 className="type-title text-[28px] leading-none italic">{realmTitle}</h1>
-        <p className="type-small text-muted">{realmSubtitle}</p>
+        <h1
+          className={
+            realm.status === "found" && realm.kind === "authority"
+              ? "font-endorse text-[28px] leading-tight font-semibold"
+              : "type-title text-[28px] leading-none italic"
+          }
+        >
+          {realmTitle}
+        </h1>
+        {realmSubtitle ? <p className="type-small text-muted">{realmSubtitle}</p> : null}
       </div>
       {children}
       <GoogleOneTapHost />
@@ -818,6 +831,21 @@ function WebSignInPage() {
           }
         />
       </AuthFrame>
+    );
+
+  // The realm's context could not be read (offline, rate-limited, a server error): no way in is
+  // drawn, only "try again". The host may be an authority's, whose officials never see a password.
+  if (realm.status === "unavailable")
+    return frame(
+      <Card className="space-y-4 p-5" data-testid="realm-unavailable">
+        <div className="space-y-1" role="alert">
+          <h2 className="type-h3">{t("auth.realm.unavailable.title")}</h2>
+          <p className="type-small text-muted">{t("auth.realm.unavailable.body")}</p>
+        </div>
+        <Button fullWidth onPress={retryRealm}>
+          {t("auth.realm.sso.tryAgain")}
+        </Button>
+      </Card>,
     );
 
   // The realm is on its way: no way in is drawn until the page knows which ones it may offer.
@@ -850,7 +878,16 @@ function WebSignInPage() {
         realm={realm}
         required={step.required}
         onBack={() => backTo({ kind: "identify" })}
+        onChange={() => {
+          setEmail(step.email);
+          backTo({ kind: "identify" });
+        }}
         onContinue={() => goSso(step.startUrl, "sso")}
+        onDifferent={() => {
+          setEmail("");
+          backTo({ kind: "identify" });
+        }}
+        onHelp={() => setStep({ kind: "help" })}
         onOther={() => void identify(step.email, { discovery: false })}
       />,
     );
@@ -1057,6 +1094,20 @@ function WebSignInPage() {
       }}
       showFind={realm.status !== "found" || realm.kind === "academy"}
       showPasskey={ways.passkey}
+      // An organization's page (board AuthRealmSignIn B) says where the email leads, and whom the
+      // passkey is for.
+      continueHint={
+        realm.status === "found" &&
+        realm.kind === "organization" &&
+        (realm.discovery || ways.sso.length > 0)
+          ? t("auth.realm.organization.ssoNext")
+          : null
+      }
+      passkeyHint={
+        realm.status === "found" && realm.kind === "organization"
+          ? t("auth.realm.organization.passkeyFor", { name: named })
+          : null
+      }
       showSignUp={realm.status !== "found" || realm.kind === "academy"}
       onFind={() => setStep({ kind: "find" })}
       onHelp={() => setStep({ kind: "help" })}

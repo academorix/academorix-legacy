@@ -41,7 +41,11 @@ import { TipLine } from "./tip-line";
  * Sign-in by realm (ADR 0056, ui.md 5e "Sign-in by realm"): the page's realm (lib/auth-realm.ts)
  * brands it the same way for an academy, an organization or an authority: its logo and name lead
  * the form column, the panel shows its lock-up, heading and welcome line with "Powered by
- * Academorix", and its accent is fed to the theme. An unknown host keeps Academorix's own look.
+ * Academorix", and its accent is fed to the theme. An organization's and an authority's panel is
+ * a band in the realm's colour (boards AuthRealmSignIn B and D); an academy keeps the Night stage
+ * with its colour as the accent bar (board A). An unknown host keeps Academorix's own look; a
+ * realm still loading, or whose context could not be read, shows a quiet stage: no tip, no slide,
+ * no kind (it may be an organization's or an authority's).
  */
 
 /** The realm a frame is drawn for: a found one, never an unknown host. */
@@ -67,6 +71,7 @@ export function AuthFrame({
 }) {
   const { realm: view } = useAuthRealm(realmHost);
   const realm = view.status === "found" ? view : null;
+  const quiet = view.status === "pending" || view.status === "unavailable";
   const { feed } = useTheme();
   // A brand reset (sign-out, expiry) must not strip a legitimate workspace brand: feed it again.
   const [resets, setResets] = useState(0);
@@ -134,7 +139,7 @@ export function AuthFrame({
             onKeyDownCapture={touch}
             onPointerDownCapture={touch}
           >
-            {realm ? null : (
+            {realm || quiet ? null : (
               <div className="lg:hidden" data-testid="auth-tip-line">
                 <TipLine slides={slides} stopped={interacted} />
               </div>
@@ -147,6 +152,7 @@ export function AuthFrame({
         </div>
         <BrandPanel
           realm={realm}
+          quiet={quiet}
           context={context === "signup" ? "signup" : "signin"}
           held={formFocused}
         />
@@ -158,15 +164,26 @@ export function AuthFrame({
 /** The desktop column beside the form: the carousel, or the realm (3.3). */
 function BrandPanel({
   realm,
+  quiet,
   context,
   held,
 }: {
   realm: Realm | null;
+  /** The realm is not known yet: the stage stays empty. */
+  quiet: boolean;
   context: AuthContextKind;
   held: boolean;
 }) {
   const { t } = useI18n();
   const slides = useSignInSlides(context);
+  // An organization's and an authority's band: their colour mixed into Night (boards B and D), so
+  // the words on it keep the dark theme's contrast. An academy keeps the Night stage (board A).
+  const band =
+    realm && realm.kind !== "academy" && realm.brand.accent
+      ? {
+          background: `color-mix(in oklab, ${realm.brand.accent} ${realm.kind === "authority" ? 45 : 36}%, var(--background))`,
+        }
+      : undefined;
   return (
     <aside
       aria-label={t("auth.frame.panel")}
@@ -178,7 +195,9 @@ function BrandPanel({
           the aside is sticky so a long form scrolls past it. */}
       <div
         className="dark auth-stage flex h-full overflow-hidden rounded-surface text-foreground ring-1 ring-foreground/5"
+        data-band={band ? realm?.kind : undefined}
         data-theme="dark"
+        style={band}
       >
         <div
           aria-hidden
@@ -187,7 +206,7 @@ function BrandPanel({
         <div className="relative mx-auto flex w-full max-w-[52rem] min-w-0 flex-col px-10 py-10 xl:px-16 xl:py-14">
           {realm ? (
             <RealmPanel realm={realm} />
-          ) : (
+          ) : quiet ? null : (
             <>
               <p className="mb-8 flex items-center gap-2.5 type-small font-semibold text-muted">
                 <Mark className="block h-4 w-1.5 -skew-x-12 bg-accent" />
@@ -261,6 +280,10 @@ function RealmPanel({ realm }: { realm: Realm }) {
       : realm.kind === "organization"
         ? t("auth.realm.organization.body")
         : t("auth.realm.authority.body", { name: named }));
+  // An authority's lock-up is its short name over its full name (board D, "NYSA / National Youth
+  // Sport Authority"); without a short name, its name over "Officials".
+  const lockName = realm.kind === "authority" && realm.shortName ? realm.shortName : realm.name;
+  const lockLine = realm.kind === "authority" && realm.shortName ? realm.name : kind;
   return (
     <div
       className="flex h-full w-full flex-col justify-between gap-8"
@@ -271,24 +294,40 @@ function RealmPanel({ realm }: { realm: Realm }) {
         <span className="rounded-surface bg-surface p-2 shadow-2xl shadow-black/25">
           <RealmLogo realm={realm} size={96} />
         </span>
-        {realm.brand.accent ? (
+        {realm.kind === "academy" && realm.brand.accent ? (
           <Mark
             className="block h-10 w-2.5 shrink-0 -skew-x-12"
             style={{ background: realm.brand.accent }}
           />
         ) : null}
         <div className="min-w-0">
-          <p className="truncate type-h3 font-semibold">{realm.name}</p>
-          {kind ? <p className="truncate type-small text-muted">{kind}</p> : null}
+          <p className="truncate type-h3 font-semibold">{lockName}</p>
+          {lockLine ? <p className="truncate type-small text-muted">{lockLine}</p> : null}
         </div>
       </div>
       <div className="max-w-[40rem] space-y-4">
-        <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">{heading}</h2>
+        {realm.kind === "authority" ? (
+          // Officials' pages speak in the endorse face, upright (board D).
+          <h2 className="font-endorse text-[clamp(2.5rem,min(4vw,7vh),3.25rem)] leading-[1.05] font-semibold">
+            {heading}
+          </h2>
+        ) : (
+          <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">{heading}</h2>
+        )}
         <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
           {welcome}
         </p>
       </div>
-      <PoweredBy testId="auth-panel-powered-by" />
+      {realm.kind === "authority" && realm.host ? (
+        <div className="flex min-w-0 flex-wrap items-center justify-between gap-3">
+          <bdi className="truncate type-small text-muted" dir="ltr">
+            {realm.host}
+          </bdi>
+          <PoweredBy testId="auth-panel-powered-by" />
+        </div>
+      ) : (
+        <PoweredBy testId="auth-panel-powered-by" />
+      )}
     </div>
   );
 }

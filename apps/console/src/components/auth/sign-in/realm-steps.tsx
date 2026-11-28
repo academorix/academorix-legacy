@@ -1,5 +1,5 @@
 import { CircleInfo, Fingerprint, ShieldCheck } from "@gravity-ui/icons";
-import { Button, Card, FieldError, Input, Label, Link, TextField } from "@heroui/react";
+import { Button, Card, FieldError, Input, InputGroup, Label, Link, TextField } from "@heroui/react";
 import type { RefObject } from "react";
 
 import { ExternalLink, Notice } from "@/components/platform";
@@ -180,7 +180,11 @@ export function AuthorityStep({
   );
 }
 
-/** Home-realm discovery found the company's single sign-on for this address. */
+/**
+ * Home-realm discovery found the company's single sign-on for this address (board
+ * AuthRealmSignIn C): the address as a read-only field with "Change", the one accent button, then
+ * "Can't sign in?" and "Use a different email" ("Use another way" too when it is not required).
+ */
 export function SsoStep({
   realm,
   email,
@@ -189,6 +193,9 @@ export function SsoStep({
   busy,
   onContinue,
   onBack,
+  onChange,
+  onDifferent,
+  onHelp,
   onOther,
 }: {
   realm: Found;
@@ -198,18 +205,29 @@ export function SsoStep({
   busy: string | null;
   onContinue: () => void;
   onBack: () => void;
+  /** Back to the email field with this address in it. */
+  onChange: () => void;
+  /** Back to an empty email field. */
+  onDifferent: () => void;
+  onHelp: () => void;
   onOther: () => void;
 }) {
   const t = useT();
   const domain = email.slice(email.lastIndexOf("@") + 1);
   return (
     <StepCard testId="sign-in-sso" onBack={onBack}>
-      <div className="min-w-0 space-y-1">
-        <h2 className="type-h3">{t("auth.realm.sso.found")}</h2>
-        <p className="type-small truncate text-muted" dir="ltr">
-          {email}
-        </p>
-      </div>
+      <h2 className="type-h3">{t("auth.realm.sso.found")}</h2>
+      <TextField fullWidth isReadOnly name="email" type="email" value={email}>
+        <Label>{t("auth.signIn.email")}</Label>
+        <InputGroup fullWidth>
+          <InputGroup.Input dir="ltr" />
+          <InputGroup.Suffix>
+            <Button size="sm" variant="ghost" onPress={onChange}>
+              {t("auth.realm.sso.change")}
+            </Button>
+          </InputGroup.Suffix>
+        </InputGroup>
+      </TextField>
       <p className="type-small">
         {t(required ? "auth.realm.sso.only" : "auth.realm.sso.offered", {
           name: realm.name,
@@ -224,13 +242,19 @@ export function SsoStep({
         </Button>
         <p className="type-small text-muted">{t("auth.realm.sso.how")}</p>
       </div>
-      {required ? null : (
-        <p className="text-center">
+      <p className="flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+        <Link className="type-small" onPress={onHelp}>
+          {t("auth.realm.help.link")}
+        </Link>
+        <Link className="type-small" onPress={onDifferent}>
+          {t("auth.realm.sso.differentEmail")}
+        </Link>
+        {required ? null : (
           <Link className="type-small" onPress={onOther}>
             {t("auth.realm.sso.other")}
           </Link>
-        </p>
-      )}
+        )}
+      </p>
     </StepCard>
   );
 }

@@ -1,11 +1,12 @@
 import {
+  useApi,
   useAcceptStaffInvite,
   useExchangeStaffInvite,
   usePendingStaffInvite,
   useSignupAvailability,
   useSwitchTenant,
 } from "@academorix/api/react";
-import { ArrowRight, Clock } from "@gravity-ui/icons";
+import { ArrowRight, Check, Clock } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
@@ -19,6 +20,8 @@ import { expiredSessionEmail, safeNext } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { readHandoff } from "@/lib/console-handoff";
+import { safeReturnOrigin } from "@/lib/sign-in-realm";
+import { CONSOLE_APEX } from "@/lib/workspace-host";
 import {
   dropHeldInvite,
   forgetInvite,
@@ -271,10 +274,22 @@ export function InviteLinkPage() {
  */
 export function CustomHostPage() {
   const { t } = useI18n();
+  const api = useApi();
   const navigate = useNavigate();
   const [params] = useSearchParams();
   // The realm behind the address (ADR 0056): the hand-off names it (board AuthRealmStates B).
   const { realm } = useAuthRealm();
+  // "Cancel and go back" only to a host the server answered `found` for, or an academy's
+  // `<slug>.<apex>`: never the raw `return` hint (lib/sign-in-realm.ts `safeReturnOrigin`).
+  const cancelTo =
+    realm.status === "found"
+      ? safeReturnOrigin(realm.host, {
+          apex: CONSOLE_APEX,
+          verified: realm.checked ? [realm.host] : [],
+        })
+      : null;
+  /** Who is being signed in (board AuthRealmStates B), when this host can say: never guessed. */
+  const [signedInAs, setSignedInAs] = useState<string | null>(null);
   const host = params.get("return") ?? "";
   const state = params.get("state") ?? "";
   const challenge = params.get("code_challenge") ?? "";
@@ -303,6 +318,11 @@ export function CustomHostPage() {
         void navigate(`/sign-in?next=${encodeURIComponent(back)}`, { replace: true });
         return;
       }
+      // The account's address, for "Signing you in as …"; the hand-off never waits for it.
+      void api.me().then(
+        (me) => mounted.current && setSignedInAs(me.user.email),
+        () => undefined,
+      );
       try {
         const { code } = await identity.authorizeCustomHost({ host, codeChallenge: challenge });
         if (!mounted.current) return;
@@ -313,7 +333,7 @@ export function CustomHostPage() {
         setFailed(true);
       }
     })();
-  }, [back, host, state, challenge, navigate]);
+  }, [back, host, state, challenge, navigate, api]);
 
   return (
     <AuthFrame context="signin" docTitle={t("auth.customHost.docTitle")}>
@@ -328,7 +348,7 @@ export function CustomHostPage() {
               <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
             </Button>
           </>
-        ) : realm.status === "found" && realm.host ? (
+        ) : realm.status === "found" && realm.host && cancelTo ? (
           <>
             <div className="space-y-1">
               <h1 className="type-h3">{t("auth.realm.handoff.title")}</h1>
@@ -336,6 +356,32 @@ export function CustomHostPage() {
                 {t("auth.realm.handoff.body", { name: realm.name, host: realm.host })}
               </p>
             </div>
+            <ul className="space-y-2" data-testid="handoff-checks">
+              {[
+                { key: "from", label: t("auth.realm.handoff.openedFrom"), value: realm.host },
+                ...(realm.checked
+                  ? [{ key: "knows", label: t("auth.realm.handoff.knows", { name: realm.name }) }]
+                  : []),
+                ...(signedInAs
+                  ? [{ key: "as", label: t("auth.realm.handoff.signingInAs"), value: signedInAs }]
+                  : []),
+              ].map((row) => (
+                <li className="flex items-start gap-2 type-small" key={row.key}>
+                  <Check aria-hidden className="mt-0.5 size-4 shrink-0 text-success" />
+                  <span className="min-w-0 break-words">
+                    {row.label}
+                    {"value" in row ? (
+                      <>
+                        {" "}
+                        <bdi className="font-semibold" dir="ltr">
+                          {row.value}
+                        </bdi>
+                      </>
+                    ) : null}
+                  </span>
+                </li>
+              ))}
+            </ul>
             <div className="flex items-center gap-3">
               <Spinner size="sm" />
               <p className="type-small" role="status">
@@ -343,11 +389,7 @@ export function CustomHostPage() {
               </p>
             </div>
             <p className="type-caption text-muted">{t("auth.realm.handoff.note")}</p>
-            <Button
-              fullWidth
-              variant="secondary"
-              onPress={() => window.location.assign(`https://${realm.host}/`)}
-            >
+            <Button fullWidth variant="secondary" onPress={() => window.location.assign(cancelTo)}>
               {t("auth.realm.handoff.cancel")}
             </Button>
           </>

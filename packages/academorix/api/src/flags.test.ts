@@ -8,6 +8,8 @@ import {
   isStrictEnv,
   MODULE_FLAGS,
   MODULE_KEYS,
+  type AppEnv,
+  type FlagKey,
   type ModuleKey,
   moduleEnabled,
   moduleFlags,
@@ -108,7 +110,7 @@ const KEPT_OFF_EVERYWHERE = new Set(["ai.credits.tokenPriced"]);
  */
 const PILOT_OFF_SET = ["community", "globalIds", "wearables", "workforce"];
 /** The seventeen modules the owner switched on on 28 Nov 2026 ("all on now", FIG-88). */
-const ALL_ON_2026_11_28 = [
+const ALL_ON_2026_11_28: readonly ModuleKey[] = [
   "awards",
   "bookings",
   "competition",
@@ -126,14 +128,16 @@ const ALL_ON_2026_11_28 = [
   "privateSessions",
   "studio",
   "trials",
-] as const;
+];
 /** The pilot-off list as plain keys (read by a module key below). */
 const PILOT_OFF: readonly string[] = PILOT_OFF_MODULES;
 /** What stays off in production after the owner's "all on now" (28 Nov 2026, FIG-88). */
-const STAY_OFF_2026_11_28 = {
+const STAY_OFF_2026_11_28: { modules: readonly ModuleKey[]; capabilities: readonly FlagKey[] } = {
   modules: ["community", "globalIds", "wearables", "workforce"],
   capabilities: ["video.analysis", "billing.packs.video"],
-} as const;
+};
+/** Every app environment, for the public help chat's defaults. */
+const APP_ENVS: readonly AppEnv[] = ["development", "staging", "production"];
 
 /** Staging and production: development keeps what it had. */
 const expectedAt = (key: string, env: "development" | "staging" | "production") =>
@@ -258,7 +262,7 @@ describe('owner decision 28 Nov 2026 ("all on now", FIG-88)', () => {
   });
 
   it("turns the public help chat on in staging and production under the 200 credits a day cap, global only", () => {
-    for (const env of ["development", "staging", "production"] as const) {
+    for (const env of APP_ENVS) {
       expect([env, defaultFlags(env)["ai.publicHelp"]]).toEqual([env, env !== "development"]);
       expect([env, defaultFlags(env)["ai.publicHelp.dailyCapCredits"]]).toEqual([env, 200]);
     }

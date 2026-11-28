@@ -51,7 +51,7 @@ export function PageHeaderHold() {
     >
       <div className="min-w-0">
         <TitleWithHelp>
-          <div className="relative w-56 max-w-full type-title text-[28px] leading-none italic">
+          <div className="relative w-56 max-w-full type-title leading-none italic">
             <span className="invisible">{LINE}</span>
             <Skeleton className="absolute inset-0 rounded-control" />
           </div>

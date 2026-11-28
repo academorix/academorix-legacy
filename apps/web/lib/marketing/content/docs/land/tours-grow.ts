@@ -1138,6 +1138,12 @@ const PRICE_TABLE: GrowPricesSection = {
   titleMark: "before you switch it on",
   lede: "Your plan decides what is included. Everything else is an add-on, and the price here is the price in Apps.",
   columns: ["Add-on", ...ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name), "Status"],
+  // the sticky plan head shows each plan's price, from the one plan catalogue (owner round 3, 382)
+  planPrices: ACADEMY_PLAN_IDS.map((p) => ({
+    kind: "price",
+    text: `${ACADEMY_PLANS[p].priceFrom ? "From " : ""}${price(`plan.${p}.month`)}`,
+    sub: "a month",
+  })),
   groups: [
     {
       title: "Your brand",

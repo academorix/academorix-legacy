@@ -412,9 +412,12 @@
   }
 
   /* ── add-on price table ──────────────────────────────────────────────────────────────────── */
+  /* one surface with one edge (ui.md "Surfaces" 3: a table is always inside a surface) */
   .tg-book {
     overflow-x: auto;
     border-radius: var(--radius-lg);
+    background: var(--surface);
+    box-shadow: inset 0 0 0 1px var(--border);
     transition: box-shadow 140ms ease-out;
   }
   .tg-book:focus-visible {
@@ -425,8 +428,13 @@
     width: 100%;
     min-width: 920px;
     border-collapse: collapse;
-    border-top: 1px solid var(--border);
     font: 400 14px/1.4 var(--font-sans);
+  }
+  .tg-book :is(th, td):first-child {
+    padding-inline-start: 20px;
+  }
+  .tg-book tbody:last-child tr:last-child > * {
+    border-bottom: 0;
   }
   .tg-book th,
   .tg-book td {
@@ -483,6 +491,44 @@
   .tg-pc.is-no .tg-pc-v {
     font-weight: 400;
     color: var(--muted);
+  }
+  /* included: a tinted chip with its check, so the three kinds of cell read apart without colour alone */
+  .tg-pc.is-inc .tg-pc-v {
+    padding: 3px 10px 3px 8px;
+    border-radius: var(--radius-full);
+    background: var(--ld-tint);
+  }
+  /* the plan head: the plan's name, its price, and "a month" under it */
+  .tg-book .tg-book-plan {
+    vertical-align: bottom;
+  }
+  .tg-book-pn {
+    display: block;
+  }
+  .tg-book-pp {
+    display: block;
+    margin-top: 6px;
+    font: 600 15px/1.25 var(--font-sans);
+    letter-spacing: 0;
+    text-transform: none;
+    color: var(--foreground);
+  }
+  .tg-book .tg-book-plan small {
+    letter-spacing: 0;
+    text-transform: none;
+  }
+  /* where the whole matrix fits (no sideways scroll), its head stays under the product bar while
+     the rows go by: the box no longer scrolls, so the head sticks to the page */
+  @media (min-width: 1100px) {
+    .tg-book {
+      overflow-x: visible;
+    }
+    .tg-book thead th {
+      position: sticky;
+      top: calc(var(--ld-stack-h, 0px) + var(--lk-pbar-h, 0px));
+      z-index: 2;
+      background: var(--surface);
+    }
   }
 
   /* ── apps and their services ─────────────────────────────────────────────────────────────── */

@@ -170,6 +170,8 @@ export interface GrowPricesSection extends SectionBase {
   _type: "growPrices";
   /** The column heads: the add-on, each plan, the status. */
   columns: string[];
+  /** Each plan column's own price, in the order of `columns` (price tokens from the plan catalogue). */
+  planPrices?: GrowPriceCell[];
   groups: {
     title: string;
     rows: {

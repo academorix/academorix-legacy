@@ -23,6 +23,7 @@ import { motion, Roll } from "../../kit/motion";
 import { Rail } from "../../kit/rail";
 import type { SectionProps } from "../types";
 import { BAND, Chip, GrowH2, GrowHead, GrowLabel, LivePic, sectionId, Tile } from "./parts";
+import { cellKind, matrixHead } from "./price-matrix";
 
 /* --------------------------------------------------------------------------------- case */
 
@@ -130,13 +131,11 @@ export function GrowSteps({ section, site }: SectionProps<GrowStepsSection>) {
 const STATUS_KIND = { live: "ok", coming: "coming", beta: "beta" } as const;
 
 function PriceCell({ cell }: { cell: GrowPriceCell }) {
+  const kind = cellKind(cell);
   return (
     <td
-      className={cn(
-        "tg-pc",
-        cell.kind === "included" && "is-inc",
-        cell.kind === "not_sold" && "is-no",
-      )}
+      className={cn("tg-pc", kind === "included" && "is-inc", kind === "not_sold" && "is-no")}
+      data-cell={kind}
     >
       <span className="tg-pc-v">
         {cell.kind === "included" ? <Check aria-hidden="true" /> : null}
@@ -147,11 +146,16 @@ function PriceCell({ cell }: { cell: GrowPriceCell }) {
   );
 }
 
+/**
+ * `growPrices` — the add-ons as a grouped matrix (owner round 3, screenshot 382): one surface, a
+ * sticky head with each plan's name and price (from the plan catalogue), a group row per area, and
+ * per plan a cell that is included (a tinted chip with a check), a price, or not sold; the status
+ * is a chip. A wide table scrolls inside its own box on a phone.
+ */
 export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
   const id = sectionId(section);
-  const [first, ...rest] = section.columns;
-  const plans = rest.slice(0, -1);
-  const statusHead = rest.at(-1);
+  const head = matrixHead(section);
+  const plans = head.plans.map((p) => p.name);
   return (
     <Section {...BAND} section={section}>
       <GrowHead section={section} settings={site.settings} />
@@ -165,13 +169,15 @@ export function GrowPrices({ section, site }: SectionProps<GrowPricesSection>) {
         <table>
           <thead>
             <tr>
-              <th scope="col">{first}</th>
-              {plans.map((p) => (
-                <th key={p} scope="col">
-                  {p}
+              <th scope="col">{head.addOn}</th>
+              {head.plans.map((p) => (
+                <th key={p.name} className="tg-book-plan" scope="col">
+                  <span className="tg-book-pn">{p.name}</span>
+                  {p.price ? <span className="tg-book-pp">{p.price.text}</span> : null}
+                  {p.price?.sub ? <small>{p.price.sub}</small> : null}
                 </th>
               ))}
-              <th scope="col">{statusHead}</th>
+              <th scope="col">{head.status}</th>
             </tr>
           </thead>
           {section.groups.map((g) => (

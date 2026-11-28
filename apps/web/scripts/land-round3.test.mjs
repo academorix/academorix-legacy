@@ -10,6 +10,8 @@
  * 3. Figures (360, 362/363, 368, 371, 374, 396, 406 to 408): every panel a screen stands on is the frame
  *    ground with no dot grid, and no tray, scene or case pane fades a screen out.
  * 4. Rows of figures (365, 370, 372, 391): one media height per row, captions on one line.
+ * 5. Add-ons (382): a grouped matrix on one surface, a sticky head with each plan's price from the plan
+ *    catalogue, included / price / not-sold cells, the status as a chip.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -320,5 +322,75 @@ describe("4 · Rows of figures: one media height, captions on one line", () => {
         `${path}: a row of two or three that the rule balances`,
       );
     }
+  });
+});
+
+describe("5 · Add-ons: a grouped matrix priced from the plan catalogue", () => {
+  const pricesSection = async () => {
+    const { DOCS } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    const found = DOCS.flatMap((d) => d.sections ?? []).filter((s) => s._type === "growPrices");
+    assert.equal(found.length, 1, "one add-ons matrix");
+    return found[0];
+  };
+
+  it("heads every plan column with that plan's price token and no typed amount", async () => {
+    const section = await pricesSection();
+    const { ACADEMY_PLAN_IDS, ACADEMY_PLANS } = await mod("lib/marketing/plan-facts.ts");
+    const { matrixHead } = await mod("components/land/sections/tours-grow/price-matrix.ts");
+    const head = matrixHead(section);
+    assert.deepEqual(
+      head.plans.map((p) => p.name),
+      ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name),
+    );
+    head.plans.forEach((p, i) => {
+      const id = ACADEMY_PLAN_IDS[i];
+      const from = ACADEMY_PLANS[id].priceFrom ? "From " : "";
+      assert.equal(
+        p.price?.text,
+        `${from}{{price:plan.${id}.month}}`,
+        `${p.name}: the catalogue's price`,
+      );
+      assert.equal(p.price?.sub, "a month");
+    });
+    assert.ok(head.addOn && head.status, "the add-on and status heads stay");
+  });
+
+  it("types no currency amount anywhere in the matrix: every price is a token", async () => {
+    const section = await pricesSection();
+    const text = JSON.stringify(section);
+    assert.doesNotMatch(text, /\b(AED|USD|SAR|QAR)\s?\d/, "no literal price");
+    for (const g of section.groups) {
+      for (const r of g.rows) {
+        for (const c of r.cells) {
+          if (
+            (c.kind ?? "price") === "price" &&
+            /\d/.test(c.text) &&
+            !/hour|athlete|included/i.test(c.text)
+          ) {
+            assert.match(c.text, /\{\{(price|amount):/, `${r.name}: ${c.text} is a price token`);
+          }
+        }
+      }
+    }
+  });
+
+  it("draws one surface, a sticky plan head, kind-marked cells and the status as a chip", () => {
+    const src = read("components/land/sections/tours-grow/blocks.tsx");
+    assert.match(src, /data-cell=\{kind\}/, "each cell says what it holds");
+    assert.match(src, /className="tg-book-plan"/);
+    assert.match(src, /<Status kind=\{STATUS_KIND\[r\.status\.kind\]\}>/, "the status is a chip");
+    const css = rulesOf(read("styles/land/tours-grow.css"));
+    const box = css.find((r) => r.selector === ".tg-book" && r.decls.background);
+    assert.equal(box.decls.background, "var(--surface)");
+    assert.equal(box.decls["box-shadow"], "inset 0 0 0 1px var(--border)");
+    const sticky = css.find((r) => r.selector === ".tg-book thead th" && r.decls.position);
+    assert.equal(sticky.decls.position, "sticky");
+    assert.match(sticky.decls.top, /--lk-pbar-h/, "under the product bar");
+    assert.equal(sticky.decls.background, "var(--surface)");
+    assert.ok(sticky.at.includes("@media (min-width: 1100px)"), "where the matrix fits");
+    const unbox = css.find((r) => r.selector === ".tg-book" && r.decls["overflow-x"] === "visible");
+    assert.ok(unbox?.at.includes("@media (min-width: 1100px)"), "the box no longer scrolls there");
+    const inc = css.find((r) => r.selector === ".tg-pc.is-inc .tg-pc-v" && r.decls.background);
+    assert.equal(inc.decls.background, "var(--ld-tint)", "included is a tinted chip");
   });
 });

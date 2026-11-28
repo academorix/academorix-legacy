@@ -5,15 +5,17 @@
 #          lefthook through LEFTHOOK_BIN, PATH, `mise which lefthook` (mise.toml) or this worktree's node_modules/.bin, bakes in
 #          no path, and when no lefthook binary is found it REFUSES the commit (lefthook's stock wrapper exited 0). Only this
 #          installer writes git hooks; `pnpm hooks:check` FAILS on a hook that would skip the checks or points into another
-#          worktree. no_auto_install below keeps `lefthook run` from putting the stock wrapper back. Test:
+#          worktree. The wrapper runs `lefthook run --no-auto-install` (and no_auto_install below says it again), so
+#          lefthook never puts the stock wrapper back, even from a worktree whose lefthook.yml is older. Test:
 #          tools/scripts/hooks-wrapper.test.mjs.
 #          gitleaks and commitlint FAIL CLOSED (CTO ruling 28 Nov): a missing tool refuses the commit, never skips the
 #          check. gitleaks comes from PATH or mise (`mise install`, pinned in mise.toml); commitlint from the workspace
 #          install (`pnpm install --frozen-lockfile --offline`). Test: tools/scripts/hooks-fail-closed.test.mjs.
 # Boundary: pre-commit never rewrites files (several agent sessions share a working tree). Bypass once with LEFTHOOK=0 only on the owner's word.
 #           LEFTHOOK_EXCLUDE is owner-only exactly like LEFTHOOK=0: excluding any job (LEFTHOOK_EXCLUDE=gitleaks above all)
-#           skips that check, so it is used only on the owner's word, never by an agent on its own; the box-green gate
-#           re-scans every train commit with gitleaks anyway (tools/scripts/scan-train-commits.sh, canary first).
+#           skips that check, so it is used only on the owner's word, never by an agent on its own; LEFTHOOK_BIN is
+#           owner-only too (any program named there runs in lefthook's place, so it can skip every check); the box-green
+#           gate re-scans every train commit with gitleaks anyway (tools/scripts/scan-train-commits.sh, canary first).
 # Runtime: node
 # Governing contract: Stackra lefthook.yml (core), ADR 0528
 
@@ -39,6 +41,7 @@ pre-commit:
       # reach any branch. A test fixture takes an obviously fake value (a fake- prefix, which the generic rule skips),
       # so new fixtures never trip CI's scan (ci/scripts/secret-scan.sh).
       # Fails closed: gitleaks from PATH, else the mise-installed one (mise.toml pin), else the commit is refused.
+      # Known gap: gitleaks skips binary files (a NUL byte in the file); see tools/scripts/scan-train-commits.sh.
       run: |
         if command -v gitleaks >/dev/null 2>&1; then
           set -- gitleaks

@@ -4,7 +4,8 @@
 // chain to `mint run`, which on a Mac is the Mintlify CLI and refuses every push. git-hooks.mjs finds such hooks,
 // and `install` moves aside the stale ones lefthook.yml no longer declares.
 // ACA-2654 (CTO hook ruling 28 Nov): lefthook's stock wrapper exits 0 when it finds no lefthook, so the check FAILS on
-// it, on a hook baked into another worktree and on one whose binary is gone; only the fail-closed wrapper passes.
+// it, on a hook baked into another worktree and on one whose binary is gone; only the fail-closed wrapper passes, and
+// only byte for byte: lines added after the marker, an older wrapper or another hook's wrapper fail too.
 // The wrapper's behaviour in a real repository is tools/scripts/hooks-wrapper.test.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,6 +15,7 @@ import {
   findProblems,
   inspectHook,
   staleToMove,
+  WRAPPER_MARKER,
   wrapperScript,
 } from "./git-hooks.mjs";
 
@@ -126,7 +128,10 @@ test("the fail-closed wrapper bakes in no path and refuses when no lefthook is f
     );
     assert.match(text, /return 1\n\}/, "no lefthook: exit 1");
     assert.doesNotMatch(text, /Can't find lefthook in PATH/);
-    assert.ok(text.trimEnd().endsWith(`call_lefthook run "${hook}" "$@"`));
+    assert.ok(
+      text.trimEnd().endsWith(`call_lefthook run --no-auto-install "${hook}" "$@"`),
+      "lefthook never rewrites the shared hooks, whatever the committing worktree's lefthook.yml says",
+    );
   }
   // The resolution order: LEFTHOOK_BIN, PATH, mise, this worktree's node_modules.
   const text = wrapperScript("pre-commit");
@@ -222,6 +227,35 @@ test("the fail-closed wrapper passes; with no lefthook reachable it warns that c
     ["warn", "warn"],
   );
   assert.match(none[0].message, /refused/);
+});
+
+test("a declared hook that is not byte for byte its wrapper fails: lines added after the marker", () => {
+  for (const tampered of [
+    wrapperScript("pre-commit").replace(WRAPPER_MARKER, `${WRAPPER_MARKER}\nexit 0`),
+    `${wrapperScript("pre-commit")}exit 0\n`,
+    wrapperScript("pre-commit").replace(" --no-auto-install", ""),
+  ]) {
+    const files = { ...wrapped(), "pre-commit": tampered };
+    assert.equal(inspectHook(tampered).failClosed, true, "it still looks like the wrapper");
+    const problems = findProblems(env(files));
+    assert.deepEqual(
+      problems.map((p) => [p.hook, p.level]),
+      [["pre-commit", "fail"]],
+      tampered,
+    );
+    assert.match(problems[0].message, /not exactly the fail-closed wrapper/);
+  }
+});
+
+test("a declared hook that is not byte for byte its wrapper fails: commit-msg's wrapper installed as pre-commit", () => {
+  const problems = findProblems(
+    env({ "pre-commit": wrapperScript("commit-msg"), "commit-msg": wrapperScript("commit-msg") }),
+  );
+  assert.deepEqual(
+    problems.map((p) => [p.hook, p.level]),
+    [["pre-commit", "fail"]],
+  );
+  assert.match(problems[0].message, /another hook's/);
 });
 
 test("install moves aside an undeclared stock hook that is dead or baked into another worktree", () => {

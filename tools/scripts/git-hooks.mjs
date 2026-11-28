@@ -17,16 +17,21 @@
 // The wrapper (wrapperScript) bakes in no path. It finds lefthook in this order: $LEFTHOOK_BIN, `lefthook` on PATH,
 // `mise which lefthook` (pinned in mise.toml), then <the CURRENT worktree>/node_modules/.bin/lefthook
 // (git rev-parse --show-toplevel). With none it exits 1 and says how to get one. LEFTHOOK=0 still skips every job:
-// the owner-only bypass (AGENTS.md rule 12), like LEFTHOOK_EXCLUDE, which lefthook itself reads.
-// lefthook.yml sets no_auto_install, so `lefthook run` never rewrites the wrapper with its own fail-open template.
+// the owner-only bypass (AGENTS.md rule 12), like LEFTHOOK_EXCLUDE, which lefthook itself reads, and LEFTHOOK_BIN
+// (any program named there runs in lefthook's place).
+// The wrapper calls `lefthook run --no-auto-install`, so lefthook never rewrites the shared hooks with its own
+// fail-open template, whatever the lefthook.yml of the worktree committing says (an older branch's lacks
+// no_auto_install, which lefthook.yml now also sets).
 //
 // install  writes the wrapper for every declared hook (a foreign hook there is moved aside to <hook>.old-<date>,
 //          never deleted); moves aside (renames to `<hook>.stale-<yyyy-mm-dd>`) a stock lefthook hook that lefthook.yml
 //          does not declare and whose baked binary is gone or inside another worktree; then prints the check. It never
 //          fails `pnpm install`: no git checkout (a Docker build, a tarball) is a note, not an error.
-// check    FAIL: core.hooksPath is set; a declared hook is missing, foreign, or lefthook's stock (fail-open) wrapper; a
-//          lefthook hook points at a binary that is gone or inside another worktree. WARNING: the wrapper cannot reach a
-//          lefthook here (commits are refused until it can); pre-push exists and is not lefthook's.
+// check    FAIL: core.hooksPath is set; a declared hook is missing, foreign, lefthook's stock (fail-open) wrapper, or
+//          anything but byte for byte the wrapper this installer writes for that hook (an edited wrapper, an older
+//          one, another hook's); a lefthook hook points at a binary that is gone or inside another worktree.
+//          WARNING: the wrapper cannot reach a lefthook here (commits are refused until it can); pre-push exists and
+//          is not lefthook's.
 //
 // Only this installer writes git hooks here. No docs tool (Mintlify, Sanity, ...) and no other package script may write
 // into the hooks folder or set core.hooksPath.
@@ -103,7 +108,8 @@ ${WRAPPER_MARKER}
 # stock wrapper only printed a note and exited 0, so every check was skipped. No absolute path is baked in: every
 # worktree of the clone shares this hooks folder.
 # Order: $LEFTHOOK_BIN, lefthook on PATH, mise which lefthook, <this worktree>/node_modules/.bin/lefthook.
-# LEFTHOOK=0 and LEFTHOOK_EXCLUDE skip checks: owner-only, on the owner's word (AGENTS.md rule 12).
+# LEFTHOOK=0, LEFTHOOK_EXCLUDE and LEFTHOOK_BIN can skip checks: owner-only, on the owner's word (AGENTS.md rule 12).
+# --no-auto-install: lefthook never rewrites these shared files, whatever the committing worktree's lefthook.yml says.
 
 if [ "$LEFTHOOK_VERBOSE" = "1" ] || [ "$LEFTHOOK_VERBOSE" = "true" ]; then
   set -x
@@ -142,19 +148,20 @@ call_lefthook()
   return 1
 }
 
-call_lefthook run "${hook}" "$@"
+call_lefthook run --no-auto-install "${hook}" "$@"
 `;
 }
 
 /**
- * What a hook file is. A lefthook hook defines `call_lefthook` and ends `call_lefthook run "<hook>"`; lefthook's stock
- * wrapper bakes its binary into the `elif /abs/path/lefthook -h` branch (absent when installed from a global binary)
- * and fails open; this installer's wrapper carries WRAPPER_MARKER and fails closed.
+ * What a hook file is. A lefthook hook defines `call_lefthook` and ends `call_lefthook run [--no-auto-install]
+ * "<hook>"`; lefthook's stock wrapper bakes its binary into the `elif /abs/path/lefthook -h` branch (absent when
+ * installed from a global binary) and fails open; this installer's wrapper carries WRAPPER_MARKER and fails closed.
+ * Only the exact text of wrapperScript(<hook>) passes the check (findProblems).
  */
 export function inspectHook(text) {
   const lefthook = /\bcall_lefthook\s*\(\)/.test(text) && /\bcall_lefthook run\b/.test(text);
   const baked = /^\s*elif (\/\S*lefthook) -h >\/dev\/null 2>&1\s*$/m.exec(text);
-  const runs = /\bcall_lefthook run "([^"]+)"/.exec(text);
+  const runs = /\bcall_lefthook run (?:--no-auto-install )?"([^"]+)"/.exec(text);
   return {
     lefthook,
     failClosed: lefthook && text.includes(WRAPPER_MARKER),
@@ -208,6 +215,14 @@ export function findProblems(env) {
         level: "fail",
         hook: name,
         message: `${name} is not lefthook's hook, so lefthook's checks never run. Run pnpm hooks:install (it moves the old one aside).`,
+      });
+    } else if (inspectHook(text).failClosed && text !== wrapperScript(name)) {
+      // Anything but the exact wrapper: lines added after the marker (an `exit 0` skips every check), an older
+      // wrapper (without --no-auto-install), or another hook's wrapper (commit-msg's checks under pre-commit).
+      out.push({
+        level: "fail",
+        hook: name,
+        message: `${name} is not exactly the fail-closed wrapper this installer writes for ${name} (edited, out of date, or another hook's), so its checks are not guaranteed. Run pnpm hooks:install.`,
       });
     }
   }

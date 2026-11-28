@@ -7,8 +7,11 @@
 //   - no lefthook in reach: a planted secret is refused by the wrapper itself, nothing is committed;
 //   - lefthook in reach (PATH, LEFTHOOK_BIN, the current worktree's node_modules/.bin): gitleaks refuses the secret;
 //   - a clean file: the commit lands, and `lefthook run` leaves the wrapper as written (no_auto_install);
-//   - hooks:check fails on a hook baked into another worktree or at a binary that is gone.
-// It also asserts the docs say LEFTHOOK_EXCLUDE is owner-only, like LEFTHOOK=0.
+//   - a commit from a second worktree whose lefthook.yml lacks no_auto_install (the one of ca3a0667d3): the wrapper
+//     runs `lefthook run --no-auto-install`, so the shared hooks stay byte for byte, and the token is still refused;
+//   - hooks:check fails on a hook baked into another worktree, at a binary that is gone, or edited after the marker.
+// It also asserts the docs say LEFTHOOK_EXCLUDE and LEFTHOOK_BIN are owner-only, like LEFTHOOK=0, and name the
+// binary-file gap of gitleaks.
 //
 // No token-shaped literal sits in this file: the planted secret is generated at run time. Needs the workspace install
 // (lefthook's binary) and gitleaks (mise.toml pin); both are found, never skipped.
@@ -22,6 +25,7 @@ import {
   mkdirSync,
   mkdtempSync,
   readFileSync,
+  readdirSync,
   realpathSync,
   rmSync,
   symlinkSync,
@@ -32,7 +36,7 @@ import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { after, test } from "node:test";
 import { fileURLToPath } from "node:url";
-import { wrapperScript } from "./git-hooks.mjs";
+import { WRAPPER_MARKER, wrapperScript } from "./git-hooks.mjs";
 
 const repoRoot = join(dirname(fileURLToPath(import.meta.url)), "../..");
 const installer = join(repoRoot, "tools/scripts/git-hooks.mjs");
@@ -180,10 +184,47 @@ test("lefthook on PATH: gitleaks refuses the planted secret; a clean file lands 
     /--edit/,
     "commit-msg ran commitlint",
   );
-  // lefthook.yml's no_auto_install: `lefthook run` never puts its fail-open template back.
+  // --no-auto-install in the wrapper (and lefthook.yml's no_auto_install): `lefthook run` never puts its fail-open
+  // template back.
   for (const hook of ["pre-commit", "commit-msg"]) {
     assert.equal(readFileSync(join(f.hooksDir, hook), "utf8"), wrapperScript(hook), hook);
   }
+});
+
+test("a commit from a worktree whose lefthook.yml lacks no_auto_install leaves the shared wrappers byte for byte", () => {
+  const f = fixture({ lefthookOnPath: true });
+  // lefthook.yml as of ca3a0667d3: this one without no_auto_install (the rest differs in comments only).
+  const withoutGuard = readFileSync(join(repoRoot, "lefthook.yml"), "utf8")
+    .split("\n")
+    .filter((line) => !line.startsWith("no_auto_install:"))
+    .join("\n");
+  assert.doesNotMatch(withoutGuard, /^no_auto_install:/m);
+  const old = join(f.dir, "old");
+  f.git(f.repo, "worktree", "add", "-q", "-b", "old", old);
+  const hookFiles = () =>
+    readdirSync(f.hooksDir)
+      .filter((name) => !name.endsWith(".sample"))
+      .sort();
+  const shared = () =>
+    Object.fromEntries(
+      hookFiles().map((name) => [name, readFileSync(join(f.hooksDir, name), "utf8")]),
+    );
+  const before = shared();
+  assert.deepEqual(before, {
+    "commit-msg": wrapperScript("commit-msg"),
+    "pre-commit": wrapperScript("pre-commit"),
+  });
+
+  const clean = f.commit("lefthook.yml", withoutGuard, {}, old);
+  assert.equal(clean.code, 0, clean.out);
+  assert.equal(clean.landed, true, "the clean commit lands");
+  assert.deepEqual(shared(), before, "lefthook did not rewrite or add a shared hook");
+
+  const leak = f.commit("notes.txt", secretFile(), {}, old);
+  assert.notEqual(leak.code, 0, leak.out);
+  assert.equal(leak.landed, false, "the token is still refused");
+  assert.match(leak.out, /a staged line looks like a secret/);
+  assert.deepEqual(shared(), before, "still byte for byte after the refused commit");
 });
 
 test("LEFTHOOK_BIN comes first; a LEFTHOOK_BIN that is not there refuses the commit", () => {
@@ -287,6 +328,21 @@ test("hooks:check fails on a hook baked into another worktree or at a missing bi
   assert.equal(r.status, 1, r.stdout);
   assert.match(r.stdout, /FAIL: pre-commit points at a lefthook that is gone/);
 
+  // The wrapper with one line added after the marker (an exit 0 would skip every check) is not the wrapper.
+  exe(
+    join(f.hooksDir, "pre-commit"),
+    wrapperScript("pre-commit").replace(WRAPPER_MARKER, `${WRAPPER_MARKER}\nexit 0`),
+  );
+  r = check();
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /FAIL: pre-commit is not exactly the fail-closed wrapper/);
+
+  // commit-msg's wrapper installed as pre-commit runs commit-msg's checks only.
+  exe(join(f.hooksDir, "pre-commit"), wrapperScript("commit-msg"));
+  r = check();
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /FAIL: pre-commit is not exactly the fail-closed wrapper/);
+
   const reinstall = spawnSync(process.execPath, [installer, "install", "--root", f.repo], {
     cwd: f.repo,
     env: f.env,
@@ -303,7 +359,7 @@ test("lefthook.yml keeps lefthook from rewriting the wrapper (no_auto_install)",
   assert.match(text, /^no_auto_install: true$/m);
 });
 
-test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) is owner-only, exactly like LEFTHOOK=0", () => {
+test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) and LEFTHOOK_BIN are owner-only, exactly like LEFTHOOK=0", () => {
   const header = readFileSync(join(repoRoot, "lefthook.yml"), "utf8")
     .split("\n")
     .filter((line) => line.startsWith("#"))
@@ -330,5 +386,23 @@ test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) is owner-only, exactly 
       /fail-closed lefthook wrapper|wrapper[^.]*fails? closed|fails? closed[^.]*wrapper/i,
       name,
     );
+    assert.match(
+      text,
+      /LEFTHOOK_BIN[^.]*owner-only|owner-only[^.]*LEFTHOOK_BIN/,
+      `${name}: LEFTHOOK_BIN is owner-only`,
+    );
+  }
+  // The known gap: gitleaks skips binary files, in the hook, the per-commit scan and secret-scan.sh.
+  const scanHeader = readFileSync(join(repoRoot, "tools/scripts/scan-train-commits.sh"), "utf8")
+    .split("\n")
+    .filter((line) => line.startsWith("#"))
+    .join(" ");
+  for (const [name, text] of [
+    ["tools/scripts/scan-train-commits.sh header", scanHeader],
+    ["docs/standards/repository-preset.md", preset],
+  ]) {
+    assert.match(text, /gitleaks skips binary files/, name);
+    assert.match(text, /NUL byte/, name);
+    assert.match(text, /secret-scan\.sh/, name);
   }
 });

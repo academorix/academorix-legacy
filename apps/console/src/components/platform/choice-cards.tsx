@@ -19,9 +19,9 @@ import {
  * group drawn as cards, each with a small preview of what the choice looks like — for choices
  * that are visual (theme, density, layout, sidebar behaviour), like Azure's Appearance page.
  * The previews are drawn from tokens, so inside an academy they take the academy accent.
- * Selection is shown by the radio dot and the accent border, never colour alone; keyboard:
- * arrows move, the group is one tab stop. The preview is decorative (`aria-hidden`); the label
- * carries the meaning.
+ * Selection is shown by the radio's filled dot (the non-colour signal) on the accent-soft fill
+ * with its 1 px accent-tint edge (`--lit-edge`); keyboard: arrows move, the group is one tab
+ * stop. The preview is decorative (`aria-hidden`); the label carries the meaning.
  */
 
 export type ChoiceCardOption<T extends string> = {
@@ -51,7 +51,7 @@ export function ChoiceCards<T extends string>({
   /**
    * `board`: the Website editor's cards: a field-filled card with a 1 px edge and the control's
    * corners, the preview in a page-coloured frame, the radio and its name under it (the name may
-   * wrap), the chosen card tinted with a 2 px mark edge. Opt in; nothing else changes.
+   * wrap), the chosen card tinted with a 1 px --lit-edge ring. Opt in; nothing else changes.
    */
   look?: "default" | "board";
 }) {

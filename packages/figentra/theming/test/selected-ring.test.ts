@@ -4,6 +4,7 @@ import { describe, expect, it } from "vitest";
 
 import {
   computeTheme,
+  contrastRatio,
   EMPTY_TENANT_THEME,
   mixOklab,
   toOklch,
@@ -24,6 +25,13 @@ import { defs } from "./fixtures";
  * thumb, its text, its ring and the focus edge are never swapped for the preset's neutral.
  *
  * The ring values are read from css/controls.css itself, so a changed mix fails here.
+ *
+ * And the chosen state is never a soft tint alone (WCAG 1.4.11; CTO ruling 28 Nov 2026): per control
+ * kind, either its fill or its ring reaches 3:1 against its neighbours (the resting fill and the
+ * surface it sits on) in light and dark under every preset, or it carries a second, non-colour signal
+ * (a heavier weight than the resting item, or a mark only the chosen item shows: a filled dot, a tick).
+ * Each look is read from the shared CSS or the component's own source, so a control that loses its
+ * weight or its mark fails here.
  */
 
 const css = readFileSync(new URL("../css/controls.css", import.meta.url), "utf8");
@@ -175,4 +183,415 @@ describe("a colour preset keeps the selected segment pair (C2/C3, NOT_NEUTRAL)",
         }
       }
     });
+});
+
+// --- the chosen state is never a soft tint alone (WCAG 1.4.11) ---------------------------------
+
+/** The shared stylesheets in the order the console imports them, so a later rule wins. */
+const SHARED_CSS = ["roles.css", "controls.css", "controls-rows.css"]
+  .map((f) => readFileSync(new URL(`../css/${f}`, import.meta.url), "utf8"))
+  .join("\n");
+const consoleSource = (path: string) =>
+  readFileSync(new URL(`../../../../apps/console/src/components/${path}`, import.meta.url), "utf8");
+
+interface Rule {
+  selector: string;
+  body: string;
+}
+
+/** The innermost `selector { body }` rules of a stylesheet, comments dropped, selectors on one line. */
+function cssRules(text: string): Rule[] {
+  return [...text.replace(/\/\*[\s\S]*?\*\//g, "").matchAll(/([^{}]+)\{([^{}]*)\}/g)].map((m) => ({
+    selector: (m[1] ?? "").replace(/\s+/g, " ").trim(),
+    body: m[2] ?? "",
+  }));
+}
+
+/** A selector list split on its top-level commas (never inside `:is(…)` or `:not(…)`). */
+function selectorList(selector: string): string[] {
+  const out: string[] = [];
+  let depth = 0;
+  let from = 0;
+  for (let i = 0; i < selector.length; i++) {
+    const ch = selector[i];
+    if (ch === "(") depth++;
+    else if (ch === ")") depth--;
+    else if (ch === "," && depth === 0) {
+      out.push(selector.slice(from, i).trim());
+      from = i + 1;
+    }
+  }
+  out.push(selector.slice(from).trim());
+  return out;
+}
+
+/** The selector without its `:not(…)` guards (focus, disabled), which never change what it paints. */
+const withoutNot = (selector: string) => selector.replace(/:not\([^()]*\)/g, "");
+
+const HEAVY = 600;
+const FILL_DECL = /(?:background-color|--[a-z-]+-bg-selected):\s*var\(--([a-z-]+)\)/;
+const RING_DECL =
+  /(?:box-shadow|--tw-shadow):\s*inset 0 0 0 1px var\(--([a-z-]+)\)|border-color:\s*var\(--([a-z-]+)\)/;
+const weightOf = (body: string): number | null => {
+  const m = /font-weight:\s*(\d+)/.exec(body);
+  return m ? Number(m[1]) : null;
+};
+
+/** What a chosen item looks like, read from its source. */
+interface SelectedLook {
+  /** The token the chosen item is filled with. */
+  fill: string;
+  /** The token of its 1 px ring, or null when it has none. */
+  ring: string | null;
+  /** Its text is heavier than the resting item's (a non-colour signal). */
+  weight: boolean;
+  /** A mark only the chosen item shows (a filled dot, a tick), or null (a non-colour signal). */
+  marker: string | null;
+}
+
+interface CssSpec {
+  /** The exact selectors (guards dropped) that paint the chosen item's fill and ring. */
+  paint: readonly string[];
+  /** The exact selectors (guards dropped) that set the chosen item's weight. */
+  text: readonly string[];
+  /** The part whose resting weight the chosen weight must beat, and the state that chooses it. */
+  part: string;
+  state: string;
+}
+
+/** A look painted by the shared CSS: the last fill, ring and weight its rules set (the cascade). */
+function cssLook(
+  rules: readonly Rule[],
+  spec: CssSpec,
+  marker: string | null = null,
+): SelectedLook {
+  const matches = (rule: Rule, list: readonly string[]) =>
+    selectorList(rule.selector).some((s) => list.includes(withoutNot(s).trim()));
+  let fill = "";
+  let edgeToken: string | null = null;
+  let chosen = 0;
+  for (const rule of rules) {
+    if (matches(rule, spec.paint)) {
+      const f = FILL_DECL.exec(rule.body);
+      if (f?.[1]) fill = f[1];
+      const r = RING_DECL.exec(rule.body);
+      const edge = r?.[1] ?? r?.[2];
+      if (edge) edgeToken = edge;
+    }
+    if (matches(rule, spec.text)) chosen = weightOf(rule.body) ?? chosen;
+  }
+  // A weight is a signal only when it changes: no rule may give the resting part the same weight.
+  const part = new RegExp(`${spec.part.replace(/[.[\]"=]/g, "\\$&")}(?![\\w-])`);
+  const restHeavy = rules.some(
+    (rule) =>
+      selectorList(rule.selector).some((s) => {
+        const bare = withoutNot(s);
+        return part.test(bare) && !bare.includes(spec.state);
+      }) && (weightOf(rule.body) ?? 0) >= HEAVY,
+  );
+  return { fill, ring: edgeToken, weight: chosen >= HEAVY && !restHeavy, marker };
+}
+
+const HEAVY_CLASS = /(?:^|\s)font-(?:semibold|bold|extrabold|black)!?(?=\s|$)/;
+
+/** A look written as utility classes: the chosen item's classes and the resting item's. */
+function classLook(chosen: string, rest: string, marker: string | null = null): SelectedLook {
+  const fill = /(?:^|\s)bg-([a-z-]+)(?=\s|$)/.exec(chosen)?.[1] ?? "";
+  const r = /shadow-\[inset_0_0_0_1px_var\(--([a-z-]+)\)\]|border-\(--([a-z-]+)\)/.exec(chosen);
+  const edgeToken = r?.[1] ?? r?.[2] ?? null;
+  return {
+    fill,
+    ring: edgeToken,
+    weight: HEAVY_CLASS.test(chosen) && !HEAVY_CLASS.test(rest),
+    marker,
+  };
+}
+
+/** Split one class string into what applies when chosen (`data-[selected=true]:`) and at rest. */
+function variantClasses(classes: string): { chosen: string; rest: string } {
+  const all = classes.split(/\s+/).filter(Boolean);
+  const prefix = "data-[selected=true]:";
+  return {
+    chosen: all
+      .filter((c) => c.startsWith(prefix))
+      .map((c) => c.slice(prefix.length))
+      .join(" "),
+    rest: all.filter((c) => !c.includes(":")).join(" "),
+  };
+}
+
+const RULES = cssRules(SHARED_CSS);
+
+/** The radio's dot: drawn only on the chosen radio (controls-rows.css). */
+const RADIO_DOT = RULES.some(
+  (r) =>
+    /\.radio\[data-selected\]/.test(r.selector) &&
+    /\.radio__indicator:empty::before/.test(r.selector),
+)
+  ? "the radio's filled dot"
+  : null;
+
+interface Control {
+  kind: string;
+  look: SelectedLook;
+  /** What the chosen item sits beside: the resting item's fill and the surface. */
+  neighbours: readonly string[];
+}
+
+/** How many pieces of each component source were found (each must be found, or the read is wrong). */
+interface Parsed {
+  radioLooks: number;
+  multiItems: number;
+  settingsTab: number;
+}
+
+function readControls(): { controls: Control[]; parsed: Parsed } {
+  const choice = consoleSource("platform/choice-cards.tsx");
+  const content = choice.slice(
+    choice.indexOf("<Radio.Content"),
+    choice.indexOf("</Radio.Content>"),
+  );
+  const looks = /board\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/.exec(content);
+  const board = variantClasses(looks?.[1] ?? "");
+  const plain = variantClasses(looks?.[2] ?? "");
+  const radioMarker = /<Radio\.Indicator\s*\/>/.test(content) ? RADIO_DOT : null;
+
+  const multi = consoleSource("platform/multi-choice-cards.tsx");
+  const items = [
+    ...multi.matchAll(/<CheckboxButtonGroup\.Item(?![A-Za-z])[\s\S]*?className="([^"]*)"/g),
+  ].map((m) => variantClasses(m[1] ?? ""));
+  const multiPaint = cssLook(RULES, {
+    paint: ['.checkbox-button-group__item[data-selected="true"]'],
+    text: [],
+    part: ".checkbox-button-group__item",
+    state: '[data-selected="true"]',
+  });
+  const multiLook = (
+    classes: { chosen: string; rest: string } | undefined,
+    marker: RegExp,
+    name: string,
+  ) => ({
+    ...multiPaint,
+    weight: HEAVY_CLASS.test(classes?.chosen ?? "") && !HEAVY_CLASS.test(classes?.rest ?? ""),
+    marker: marker.test(multi) ? name : null,
+  });
+
+  const settings = consoleSource("platform/settings-window/academy-body.tsx");
+  const tab = /active\s*\?\s*"([^"]*)"\s*:\s*"([^"]*)"/.exec(settings);
+
+  const parsed: Parsed = {
+    radioLooks: looks === null ? 0 : 2,
+    multiItems: items.length,
+    settingsTab: tab === null ? 0 : 1,
+  };
+  const controls: Control[] = [
+    {
+      kind: "segment",
+      look: cssLook(RULES, {
+        paint: [".segment__indicator"],
+        text: ['.segment__item[data-selected="true"]'],
+        part: ".segment__item",
+        state: '[data-selected="true"]',
+      }),
+      neighbours: ["field-background", "surface"],
+    },
+    {
+      kind: "tabs indicator",
+      look: cssLook(RULES, {
+        paint: [".tabs .tabs__indicator"],
+        text: ['.tabs .tabs__tab[data-selected="true"]'],
+        part: ".tabs__tab",
+        state: '[data-selected="true"]',
+      }),
+      neighbours: ["surface", "background"],
+    },
+    {
+      kind: "toggle button",
+      look: cssLook(RULES, {
+        paint: [".toggle-button", '.toggle-button[data-selected="true"]'],
+        text: ['.toggle-button[data-selected="true"]'],
+        part: ".toggle-button",
+        state: '[data-selected="true"]',
+      }),
+      neighbours: ["surface", "background"],
+    },
+    {
+      kind: "radio card",
+      look: classLook(plain.chosen, plain.rest, radioMarker),
+      neighbours: ["surface", "background"],
+    },
+    {
+      kind: "radio card (board)",
+      look: classLook(board.chosen, board.rest, radioMarker),
+      neighbours: ["field-background", "surface"],
+    },
+    {
+      kind: "multi-choice card",
+      look: multiLook(items[1], /<CheckboxButtonGroup\.Indicator\s*\/>/, "the checkbox's tick"),
+      neighbours: ["surface", "background"],
+    },
+    {
+      kind: "multi-choice chip",
+      look: multiLook(items[0], /isSelected\s*\?\s*<Check\b/, "the tick shown when chosen"),
+      neighbours: ["surface", "background"],
+    },
+    {
+      kind: "sidebar current item",
+      look: cssLook(RULES, {
+        paint: [
+          '.sidebar__menu-item[data-current="true"] .sidebar__menu-item-content',
+          '.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-item-content',
+        ],
+        text: [
+          '.sidebar .sidebar__menu-item[data-current="true"] .sidebar__menu-label',
+          '.sidebar__menu-item[data-current="true"] :is(.sidebar__menu-label, .sidebar__menu-icon, .sidebar__menu-chip)',
+        ],
+        part: ".sidebar__menu-label",
+        state: '[data-current="true"]',
+      }),
+      neighbours: ["background", "surface"],
+    },
+    {
+      kind: "settings-window tab",
+      look: classLook(tab?.[1] ?? "", tab?.[2] ?? ""),
+      neighbours: ["overlay", "surface"],
+    },
+  ];
+  return { controls, parsed };
+}
+
+const isRing = (name: string): name is (typeof RINGS)[number] =>
+  name === "lit-edge" || name === "segment-lit-edge";
+const resolve = (t: TokenMap, mode: ColorMode, name: string): Oklch =>
+  isRing(name) ? ring(t, mode, name) : token(t, name);
+
+/** Every academy input under every preset, light and dark. */
+const THEMES = INPUTS.flatMap(([label, input]) =>
+  defs.presets.ids.map((id) => ({
+    name: `${label} · ${id}`,
+    out: computeTheme(input, appearance(id), defs),
+  })),
+);
+const NON_TEXT_MIN = 3;
+
+interface Verdict {
+  /** The lowest best-of-fill-or-ring ratio against the neighbours, and where. */
+  worst: number;
+  where: string;
+  contrast: boolean;
+  signal: boolean;
+  passes: boolean;
+}
+
+function verdict(control: Control): Verdict {
+  const parts =
+    control.look.ring === null ? [control.look.fill] : [control.look.fill, control.look.ring];
+  let worst = Number.POSITIVE_INFINITY;
+  let where = "";
+  for (const theme of THEMES)
+    for (const mode of MODES) {
+      const t = theme.out[mode];
+      const ground = token(t, "background");
+      const best = Math.max(
+        ...parts.map((part) =>
+          Math.min(
+            ...control.neighbours.map((n) =>
+              contrastRatio(resolve(t, mode, part), resolve(t, mode, n), ground),
+            ),
+          ),
+        ),
+      );
+      if (best < worst) {
+        worst = best;
+        where = `${theme.name} ${mode}`;
+      }
+    }
+  const contrast = worst >= NON_TEXT_MIN;
+  const signal = control.look.weight || control.look.marker !== null;
+  return { worst, where, contrast, signal, passes: contrast || signal };
+}
+
+const describeVerdict = (c: Control, v: Verdict) =>
+  `${c.kind}: best ${v.worst.toFixed(2)}:1 at ${v.where}; weight ${c.look.weight}; mark ${c.look.marker ?? "none"}`;
+
+describe("the chosen state is never a soft tint alone (WCAG 1.4.11, CTO ruling 28 Nov 2026)", () => {
+  const { controls, parsed } = readControls();
+
+  it("reads every control kind the ruling names, from its own source", () => {
+    expect(parsed).toEqual({ radioLooks: 2, multiItems: 2, settingsTab: 1 });
+    expect(controls.map((c) => c.kind)).toEqual([
+      "segment",
+      "tabs indicator",
+      "toggle button",
+      "radio card",
+      "radio card (board)",
+      "multi-choice card",
+      "multi-choice chip",
+      "sidebar current item",
+      "settings-window tab",
+    ]);
+  });
+
+  for (const control of controls)
+    it(`${control.kind}: 3:1 against its neighbours, or a weight or mark beside the tint`, () => {
+      // The look was read: a tinted fill and its tint ring, never the dark mark.
+      expect(["accent-soft", "segment"], `${control.kind} fill`).toContain(control.look.fill);
+      expect(isRing(control.look.ring ?? ""), `${control.kind} ring: ${control.look.ring}`).toBe(
+        true,
+      );
+      const v = verdict(control);
+      expect(v.passes, describeVerdict(control, v)).toBe(true);
+    });
+
+  it("must fail: a fake control with the tint and its ring and nothing else", () => {
+    const fake: Control = {
+      kind: "tint only",
+      look: { fill: "accent-soft", ring: "lit-edge", weight: false, marker: null },
+      neighbours: ["surface", "field-background"],
+    };
+    const v = verdict(fake);
+    expect(v.contrast, describeVerdict(fake, v)).toBe(false);
+    expect(v.passes).toBe(false);
+  });
+
+  it("must fail: tint-only sources read as having no second signal", () => {
+    // CSS: the fill and the ring, no weight.
+    const fromCss = cssLook(
+      cssRules(
+        '.fake[data-selected="true"] { background-color: var(--accent-soft); box-shadow: inset 0 0 0 1px var(--lit-edge); }',
+      ),
+      {
+        paint: ['.fake[data-selected="true"]'],
+        text: ['.fake[data-selected="true"]'],
+        part: ".fake",
+        state: '[data-selected="true"]',
+      },
+    );
+    expect(fromCss).toEqual({ fill: "accent-soft", ring: "lit-edge", weight: false, marker: null });
+    expect(verdict({ kind: "fake css", look: fromCss, neighbours: ["surface"] }).passes).toBe(
+      false,
+    );
+    // CSS: a weight the resting item already has is no change.
+    const same = cssLook(
+      cssRules(
+        '.fake { font-weight: 600; } .fake[data-selected="true"] { background-color: var(--accent-soft); font-weight: 600; }',
+      ),
+      {
+        paint: ['.fake[data-selected="true"]'],
+        text: ['.fake[data-selected="true"]'],
+        part: ".fake",
+        state: '[data-selected="true"]',
+      },
+    );
+    expect(same.weight).toBe(false);
+    // Classes: tint and ring on the chosen item, the same weight at rest.
+    const cls = classLook(
+      "bg-accent-soft shadow-[inset_0_0_0_1px_var(--lit-edge)]",
+      "text-muted font-semibold",
+    );
+    expect(cls).toEqual({ fill: "accent-soft", ring: "lit-edge", weight: false, marker: null });
+    expect(verdict({ kind: "fake classes", look: cls, neighbours: ["surface"] }).passes).toBe(
+      false,
+    );
+  });
 });

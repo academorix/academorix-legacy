@@ -40,8 +40,9 @@ export const DEFAULT_LEGAL_SETTINGS: LegalSettings = {
   effectiveDate: null,
 };
 
-const isVersion = (v: string): v is LegalVersion =>
-  (LEGAL_VERSIONS as readonly string[]).includes(v);
+/** Whether a value is a legal version the site can serve (a type guard: no cast). */
+export const isLegalVersion = (v: string): v is LegalVersion =>
+  LEGAL_VERSIONS.some((known) => known === v);
 
 /** An ISO calendar date that exists (2027-02-30 does not), or `null`. */
 export function isoDate(value: string | undefined): string | null {
@@ -58,7 +59,7 @@ export function readLegalSettings(
 ): LegalSettings {
   const version = env[LEGAL_VERSION_ENV]?.trim() ?? "";
   return {
-    version: isVersion(version) ? version : DEFAULT_LEGAL_VERSION,
+    version: isLegalVersion(version) ? version : DEFAULT_LEGAL_VERSION,
     effectiveDate: isoDate(env[LEGAL_EFFECTIVE_DATE_ENV]),
   };
 }

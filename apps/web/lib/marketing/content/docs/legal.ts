@@ -620,22 +620,34 @@ const fillBlock = (b: LegalV22Block): LegalV22Block => ({
   ...(b.bullets ? { bullets: b.bullets.map(fillLegalV22) } : {}),
 });
 
-/** The v2.2 texts as the site serves them: every `{{setting}}` filled (company, legal contact). */
-export const LEGAL_V22_TEXTS: Readonly<Record<LegalV22Slug, LegalV22Doc>> = Object.fromEntries(
-  Object.entries(LEGAL_V22).map(([slug, d]) => [
-    slug,
-    {
-      title: fillLegalV22(d.title),
-      summary: fillLegalV22(d.summary),
-      contentsLabel: fillLegalV22(d.contentsLabel),
-      sections: d.sections.map((s) => ({
-        anchor: s.anchor,
-        heading: fillLegalV22(s.heading),
-        blocks: s.blocks.map(fillBlock),
-      })),
-    },
-  ]),
-) as Record<LegalV22Slug, LegalV22Doc>;
+/** A v2.2 text with every `{{setting}}` filled in (company, legal contact). */
+const fillDoc = (d: LegalV22Doc): LegalV22Doc => ({
+  title: fillLegalV22(d.title),
+  summary: fillLegalV22(d.summary),
+  contentsLabel: fillLegalV22(d.contentsLabel),
+  sections: d.sections.map((s) => ({
+    anchor: s.anchor,
+    heading: fillLegalV22(s.heading),
+    blocks: s.blocks.map(fillBlock),
+  })),
+});
+
+/**
+ * The v2.2 texts as the site serves them: every `{{setting}}` filled (company, legal contact). One
+ * entry per slug of the generated module: the `Record` type holds the list complete, so a slug the
+ * generator adds or drops fails the typecheck here.
+ */
+export const LEGAL_V22_TEXTS: Readonly<Record<LegalV22Slug, LegalV22Doc>> = {
+  terms: fillDoc(LEGAL_V22.terms),
+  "end-user-terms": fillDoc(LEGAL_V22["end-user-terms"]),
+  privacy: fillDoc(LEGAL_V22.privacy),
+  dpa: fillDoc(LEGAL_V22.dpa),
+  cookies: fillDoc(LEGAL_V22.cookies),
+  "delete-account": fillDoc(LEGAL_V22["delete-account"]),
+  "child-safety": fillDoc(LEGAL_V22["child-safety"]),
+  "responsible-ai": fillDoc(LEGAL_V22["responsible-ai"]),
+  trust: fillDoc(LEGAL_V22.trust),
+};
 
 /** v2.2's version line: its effective date from `legal.effectiveDate`, none while it is unset. */
 export function legalV22VersionLine(settings: LegalSettings): string {

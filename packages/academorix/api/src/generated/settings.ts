@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "18sigyl";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1v282u0";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -8082,9 +8082,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.accessLog",
@@ -8118,9 +8116,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.announcements",
@@ -8154,9 +8150,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.athletes",
@@ -8190,9 +8184,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.attendance",
@@ -8226,9 +8218,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.attendanceAnalytics",
@@ -8263,8 +8253,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.awards",
@@ -8299,8 +8288,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.bookings",
@@ -8334,9 +8322,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.coaches",
@@ -8371,8 +8357,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.community",
@@ -8407,8 +8392,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.competition",
@@ -8442,9 +8426,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.consents",
@@ -8478,9 +8460,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.credentials",
@@ -8514,9 +8494,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.documents",
@@ -8550,9 +8528,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.emergency",
@@ -8587,8 +8563,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.enrollment",
@@ -8623,8 +8598,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.expenses",
@@ -8658,9 +8632,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.facilities",
@@ -8694,9 +8666,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.families",
@@ -8731,8 +8701,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.financeOps",
@@ -8766,9 +8735,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.frontDesk",
@@ -8803,8 +8770,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.globalIds",
@@ -8839,8 +8805,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.goals",
@@ -8875,8 +8840,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.identityDocuments",
@@ -8910,9 +8874,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.incidents",
@@ -8946,9 +8908,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.invoices",
@@ -8983,8 +8943,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.marketing",
@@ -9018,9 +8977,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.medical",
@@ -9054,9 +9011,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.medicalRecords",
@@ -9090,9 +9045,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.memberships",
@@ -9127,8 +9080,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.messages",
@@ -9163,8 +9115,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.pathways",
@@ -9199,8 +9150,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.payments",
@@ -9235,8 +9185,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.payroll",
@@ -9271,8 +9220,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.performance",
@@ -9306,9 +9254,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.pickup",
@@ -9343,8 +9289,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.privateSessions",
@@ -9378,9 +9323,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.raiseConcern",
@@ -9414,9 +9357,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.regions",
@@ -9450,9 +9391,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.reports",
@@ -9486,9 +9425,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.rosters",
@@ -9522,9 +9459,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.safeguarding",
@@ -9558,9 +9493,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.schedule",
@@ -9594,9 +9527,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.seasons",
@@ -9630,9 +9561,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.sports",
@@ -9666,9 +9595,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.staff",
@@ -9702,9 +9629,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.structure",
@@ -9739,8 +9664,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.studio",
@@ -9774,9 +9698,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "type": "boolean",
     "default": true,
     "scopes": [
-      "platform",
-      "tenant",
-      "user"
+      "platform"
     ],
     "sensitivity": "public",
     "label": "setting.modules.teams",
@@ -9811,8 +9733,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.trials",
@@ -9847,8 +9768,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.wearables",
@@ -9883,8 +9803,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "default": true,
     "scopes": [
       "platform",
-      "tenant",
-      "user"
+      "tenant"
     ],
     "sensitivity": "public",
     "label": "setting.modules.workforce",

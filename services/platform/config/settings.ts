@@ -1,19 +1,33 @@
-import { MODULE_KEYS } from "@academorix/api";
-import { defineSettings, type SettingSpec } from "@academorix/settings";
+import { FLAG_CATALOGUE, MODULE_KEYS, type ModuleKey } from "@academorix/api";
+import { defineSettings, type SettingSpec, type WritableScope } from "@academorix/settings";
 
 /*
  * config's settings (spec 049 Definitions File; spec 042's remote-config keys) — data only,
- * imported by the Settings Service and `pnpm settings:gen`: `modules.<key>` (platform / tenant /
- * user overrides of the module catalogue), `platform.status` and `platform.release.policy`.
+ * imported by the Settings Service and `pnpm settings:gen`: `modules.<key>` (operator overrides of
+ * the module catalogue), `platform.status` and `platform.release.policy`.
  * 042's transitional override tables move here through settings' `importLegacyOverrides`.
  *
  * Every write is an operator write (042: `WriteOverrideRequest` carries the Operator Flag).
  */
 
-const moduleKey = (key: string): SettingSpec => ({
+/**
+ * The scopes a module key may be set at: the scopes config takes an override at for its flag
+ * (ACA-2583, CTO ruling 5, 28 Nov 2026). The platform always; an academy only where the flag is
+ * tenant-overridable (a server-gated module); a member never (no module flag is user-overridable).
+ * A module without a server gate refuses the academy scope here exactly as config refuses it.
+ */
+export function moduleScopes(key: ModuleKey): WritableScope[] {
+  const def = FLAG_CATALOGUE[key];
+  const scopes: WritableScope[] = ["platform"];
+  if (def.tenantOverridable) scopes.push("tenant");
+  if (def.userOverridable) scopes.push("user");
+  return scopes;
+}
+
+const moduleKey = (key: ModuleKey): SettingSpec => ({
   type: "boolean",
   default: true,
-  scopes: ["platform", "tenant", "user"],
+  scopes: moduleScopes(key),
   permission: {},
   operatorOnly: true,
   sensitivity: "public",

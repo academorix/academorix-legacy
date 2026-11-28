@@ -5,14 +5,17 @@ import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 import {
+  BASELINE_PATH,
   FLAGS_PATH,
   GATES_PATH,
+  baselineEntries,
   callsFunction,
   checkFromDisk,
   checkModuleGates,
   definitions,
   exposedEndpoints,
   gateCalls,
+  moneyEndpointsOutsideRows,
   parseModules,
   readsFlag,
 } from "./module-gates.mjs";
@@ -146,7 +149,10 @@ const GATES = {
   },
 };
 
-const run = ({ flags = FLAGS, gates = GATES, files = FILES } = {}) => {
+/** The fixture's money baseline: every money endpoint of FILES sits in a row's file. */
+const BASELINE = { endpoints: [] };
+
+const run = ({ flags = FLAGS, gates = GATES, files = FILES, baseline = BASELINE } = {}) => {
   const list = Object.entries(files).map(([path, text]) => ({ path, text }));
   const dirs = new Set(
     list.flatMap((f) => f.path.split("/").map((_, i, a) => a.slice(0, i + 1).join("/"))),
@@ -156,6 +162,7 @@ const run = ({ flags = FLAGS, gates = GATES, files = FILES } = {}) => {
     gates,
     files: list,
     exists: (p) => dirs.has(p),
+    baseline,
   });
 };
 const rules = (findings) => findings.map((f) => f.rule).sort();
@@ -201,6 +208,62 @@ test("must fail: parseModules refuses a generator that derives the overrides ano
     assert.ok(FLAGS.includes(from), from);
     assert.throws(() => parseModules(FLAGS.replace(from, to)), /MODULE_FLAG_DEFINITIONS must say/);
   }
+});
+
+test("must fail: the words in a note or a trailing comment are not the field (syntax tree, not text)", () => {
+  // CTO ruling 3 (28 Nov 2026): `tenantOverridable: false` counts only as the entry's own field
+  const inNote = FLAGS.replace(
+    'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
+    'structure: { label: "Structure", pilot: true, note: "tenantOverridable: false" },',
+  );
+  const inComment = FLAGS.replace(
+    'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
+    'structure: { label: "Structure", pilot: true }, // tenantOverridable: false',
+  );
+  const inBlockComment = FLAGS.replace(
+    'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
+    'structure: { label: "Structure", pilot: true /* tenantOverridable: false */ },',
+  );
+  for (const flags of [inNote, inComment, inBlockComment]) {
+    assert.notEqual(flags, FLAGS);
+    const structure = parseModules(flags).find((m) => m.key === "structure");
+    assert.equal(structure.tenantOverridable, true);
+    assert.deepEqual(rules(run({ flags })), ["overridable-without-gate"]);
+  }
+  // `staging: false` and `pilot` in a note are not the fields either
+  const stagingNote = FLAGS.replace(
+    'globalIds: { label: "Global", pilot: true, staging: false },',
+    'globalIds: { label: "Global", pilot: true, note: "staging: false" },',
+  );
+  assert.equal(parseModules(stagingNote).find((m) => m.key === "globalIds").staging, true);
+  assert.throws(
+    () =>
+      parseModules(
+        FLAGS.replace(
+          'trials: { label: "Trials", pilot: false },',
+          'trials: { label: "pilot: false" },',
+        ),
+      ),
+    /no pilot/,
+  );
+  // a value that is not a literal can't be read, so it is refused rather than guessed
+  assert.throws(
+    () =>
+      parseModules(
+        FLAGS.replace(
+          'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
+          'structure: { label: "Structure", pilot: true, tenantOverridable: NO },',
+        ),
+      ),
+    /tenantOverridable: true \| false/,
+  );
+  // the generator's two lines named only in a comment do not count
+  const generatorInComment = FLAGS.replace(
+    "      tenantOverridable: m.tenantOverridable ?? true,\n",
+    "      // tenantOverridable: m.tenantOverridable ?? true,\n      tenantOverridable: true,\n",
+  );
+  assert.notEqual(generatorInComment, FLAGS);
+  assert.throws(() => parseModules(generatorInComment), /MODULE_FLAG_DEFINITIONS must say/);
 });
 
 test("exposedEndpoints reads streams with type arguments and options after a comment", () => {
@@ -495,9 +558,10 @@ test("openPaths: every endpoint there is named open; a new one fails until it is
 });
 
 test("must fail: an openPaths entry that is missing, stale, malformed or also a path", () => {
+  // (the overview then sits in no row's file: a money endpoint outside the baseline too)
   assert.deepEqual(
     rules(run({ gates: withRow("financeOps", { openPaths: ["money/finance/nowhere.ts"] }) })),
-    ["open-unknown-endpoint", "path-missing"],
+    ["money-endpoint-unlisted", "open-unknown-endpoint", "path-missing"],
   );
   assert.deepEqual(
     rules(
@@ -505,9 +569,10 @@ test("must fail: an openPaths entry that is missing, stale, malformed or also a 
         gates: withRow("financeOps", { openPaths: ["academy/staff/coaches.ts"], open: {} }),
       }),
     ),
-    ["path-without-endpoints"],
+    ["money-endpoint-unlisted", "path-without-endpoints"],
   );
   assert.deepEqual(rules(run({ gates: withRow("financeOps", { openPaths: "overview" }) })), [
+    "money-endpoint-unlisted",
     "open-unknown-endpoint",
     "row-invalid",
   ]);
@@ -575,6 +640,68 @@ test("must fail: a gate call in a path its module's row does not list", () => {
   assert.deepEqual(rules(f), ["gate-call-unmapped"]);
   assert.equal(f[0].path, "services/academy/staff/roster.ts");
   assert.equal(f[0].line, 6);
+});
+
+// ---- the money catch-all (CTO ruling 6) ------------------------------------------------------
+/** FILES plus money files outside every row, and the baseline that lists them. */
+const MONEY_FILES = {
+  ...FILES,
+  "money/commerce/api-billing.ts": endpoint("adminInvoices", "") + internal("invoiceSweep"),
+  "money/finance/staff-file.ts": endpoint("staffFile", ""),
+};
+const MONEY_BASELINE = {
+  endpoints: [
+    "money/commerce/api-billing.ts#adminInvoices",
+    "money/finance/staff-file.ts#staffFile",
+  ],
+};
+
+test("the money baseline lists today's money endpoints outside every row, and they pass", () => {
+  const list = Object.entries(MONEY_FILES).map(([path, text]) => ({ path, text }));
+  assert.deepEqual(
+    moneyEndpointsOutsideRows({ gates: GATES, files: list }),
+    MONEY_BASELINE.endpoints,
+  );
+  assert.deepEqual(run({ files: MONEY_FILES, baseline: MONEY_BASELINE }), []);
+});
+
+test("must fail: a new exposed money endpoint in a new file under money/commerce or money/finance", () => {
+  for (const file of ["money/commerce/zz-new.ts", "money/finance/zz-new.ts"]) {
+    const files = { ...MONEY_FILES, [file]: endpoint("brandNewMoney", "") };
+    const f = run({ files, baseline: MONEY_BASELINE });
+    assert.deepEqual(rules(f), ["money-endpoint-unlisted"], file);
+    assert.equal(f[0].path, `services/${file}`);
+    assert.equal(f[0].line, 1);
+    assert.match(f[0].message, /`brandNewMoney`/);
+  }
+  // ...and next to a baseline endpoint in an existing file (the baseline names endpoints, not files)
+  const files = {
+    ...MONEY_FILES,
+    "money/commerce/api-billing.ts":
+      MONEY_FILES["money/commerce/api-billing.ts"] + endpoint("adminInvoicesExport", ""),
+  };
+  assert.deepEqual(rules(run({ files, baseline: MONEY_BASELINE })), ["money-endpoint-unlisted"]);
+  // an internal endpoint is not exposed, so it needs no entry
+  const quiet = { ...MONEY_FILES, "money/finance/zz-new.ts": internal("financeSweep") };
+  assert.deepEqual(run({ files: quiet, baseline: MONEY_BASELINE }), []);
+});
+
+test("must fail: a stale, missing or malformed money baseline", () => {
+  // an endpoint removed (or gated in a row's file) leaves its entry stale: the list only shrinks
+  const removed = { ...MONEY_FILES, "money/finance/staff-file.ts": internal("staffSync") };
+  const f = run({ files: removed, baseline: MONEY_BASELINE });
+  assert.deepEqual(rules(f), ["money-baseline-stale"]);
+  assert.equal(f[0].path, BASELINE_PATH);
+  for (const baseline of [null, {}, { endpoints: "all" }, { endpoints: ["academy/x.ts#y"] }])
+    assert.deepEqual(
+      rules(run({ baseline })).filter((r) => r.startsWith("money-")),
+      ["money-baseline-invalid"],
+      JSON.stringify(baseline),
+    );
+  assert.equal(
+    baselineEntries({ endpoints: ["money/finance/journal.ts#exportLedgerJournal"] }).length,
+    1,
+  );
 });
 
 // ---- the repository ---------------------------------------------------------------------------

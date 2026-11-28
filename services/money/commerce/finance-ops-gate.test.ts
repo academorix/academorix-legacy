@@ -25,7 +25,9 @@ import { makeWorld, type World } from "./test-world";
  * plans and dunning, the ledger summary, finance alerts, returns, the P&L and budget edits refuse
  * with `module_off`. Open on purpose: the finance overview and the budget list (the console's
  * Reports › Finance › Budgets tab reads them) and a family's own wallet (it pays invoices), as CTO
- * ruling Dev3 (28 Nov 2026) accepted; each keeps its own permission check while the module is off.
+ * ruling Dev3 (28 Nov 2026) accepted, and the ledger journal export (Reports) and the credit burn
+ * forecast (the finance home dashboard), CTO ruling 4 (28 Nov 2026); each keeps its own permission
+ * check while the module is off.
  * With the module on, nothing is refused by the gate.
  */
 
@@ -113,11 +115,22 @@ describe("finance-ops gate: which endpoints it covers", () => {
     expect(endpointsGatedAs([join(dir, "overview.ts")], "financeOps")).toEqual([]);
   });
 
-  it("the overview is the map's named exception (openPaths), with its reason", () => {
+  it("the overview, the ledger export and the credit forecast are the map's named exceptions (openPaths), with reasons", () => {
     const row = MODULE_SERVER_GATES.financeOps;
-    expect(row.openPaths).toEqual(["money/finance/overview.ts"]);
+    expect(row.openPaths).toEqual([
+      "money/finance/overview.ts",
+      "money/finance/journal.ts",
+      "money/commerce/entitlements/forecast.ts",
+    ]);
     expect(row.open.financeOverview).toMatch(/Reports › Finance › Budgets/);
+    expect(row.open.exportLedgerJournal).toMatch(/Reports page/);
+    expect(row.open.creditForecast).toMatch(/finance home dashboard/);
     expect(row.open.wallet).toBeTruthy();
+    // Neither file calls the gate: each is open by name, so a new endpoint there fails the check.
+    expect(endpointsGatedAs([join(__dirname, "../finance/journal.ts")], "financeOps")).toEqual([]);
+    expect(endpointsGatedAs([join(__dirname, "entitlements/forecast.ts")], "financeOps")).toEqual(
+      [],
+    );
   });
 });
 
@@ -167,6 +180,22 @@ describe("finance-ops gate: the module is off", () => {
     expect(await outcomeOf(finance.financeOverview(PERIOD, as(w.owner)))).toBe("ok");
     expect(await outcomeOf(finance.budgets({}, as(w.owner)))).toBe("ok");
     expect(await outcomeOf(commerce.wallet({}, as(w.family)))).toBe("ok");
+  });
+
+  it("the ledger export and the credit forecast are not refused by the gate", async () => {
+    expect(await outcomeOf(finance.exportLedgerJournal(PERIOD, as(w.owner)))).not.toBe(OFF);
+    expect(await outcomeOf(commerce.creditForecast(as(w.owner)))).toBe("ok");
+    expect(await outcomeOf(commerce.creditForecast(as(w.finance)))).toBe("ok");
+  });
+
+  it("the ledger export and the credit forecast keep their permission checks", async () => {
+    // The export needs reports.finance or finance.manage: a family holds neither.
+    expect(await outcomeOf(finance.exportLedgerJournal(PERIOD, as(w.family)))).toBe(
+      "finance_missing_permission_reports_finance",
+    );
+    // The forecast needs entitlements.view: a family does not hold it.
+    for (const who of [w.family, w.family2])
+      expect(await outcomeOf(commerce.creditForecast(as(who)))).toBe("missing_permission");
   });
 
   it("the open endpoints keep their own permission checks", async () => {

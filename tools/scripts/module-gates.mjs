@@ -5,10 +5,11 @@
 //   node tools/scripts/module-gates.mjs    report only
 //   ... --format json                      the findings document (lib/findings.mjs)
 //
-// Reads, with no workspace install:
+// Reads (the TypeScript parser comes from the workspace install, `pnpm install`):
 //   packages/academorix/api/src/flags.ts        the module keys, their defaults and whether config
-//                                               takes a tenant override (MODULE_FLAGS; the two
-//                                               overridable lines of MODULE_FLAG_DEFINITIONS)
+//                                               takes a tenant override (MODULE_FLAGS and how
+//                                               MODULE_FLAG_DEFINITIONS derives the overrides),
+//                                               from the syntax tree, never the text
 //   packages/academorix/api/src/flags.gates.ts  MODULE_SERVER_GATES: one row per module (Node 24
 //                                               runs the TS module directly, type stripping)
 //   services/**/*.ts                            the endpoints and the gate calls (tests excluded)
@@ -47,10 +48,20 @@
 //   path-has-endpoints      a `none` row's path holds an exposed endpoint
 //   gate-call-unmapped      a gate call for a key sits outside every path of that key's row (a
 //                           call inside a function the row lists in `calls` is mapped)
+//   money-endpoint-unlisted an exposed endpoint under money/commerce or money/finance (MONEY_DIRS)
+//                           whose file no `server` / `own` row lists (paths or openPaths) and that
+//                           is not in the baseline (BASELINE_PATH: today's such endpoints,
+//                           generated once by tools/scripts/module-gates-baseline.mjs, CTO ruling
+//                           6, 28 Nov 2026). A new money endpoint, or one in a new file, is gated
+//                           or named open in a row, never silently ungated
+//   money-baseline-stale    a baseline entry that names no such endpoint any more (removed, moved,
+//                           or now in a row's file): the list only shrinks
+//   money-baseline-invalid  the baseline file is missing or not the generator's shape
 import { existsSync, readdirSync, readFileSync, statSync } from "node:fs";
 import { dirname, join, relative, resolve, sep } from "node:path";
 import { fileURLToPath, pathToFileURL } from "node:url";
 import { finding, report } from "./lib/findings.mjs";
+import { loadTypeScript } from "./lib/handler-facts.mjs";
 
 const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
@@ -58,61 +69,144 @@ const root = resolve(here, "../..");
 export const FLAGS_PATH = "packages/academorix/api/src/flags.ts";
 export const GATES_PATH = "packages/academorix/api/src/flags.gates.ts";
 export const SERVICES = "services";
+/** The money directories whose every exposed endpoint is in a gated row or the baseline. */
+export const MONEY_DIRS = ["money/commerce", "money/finance"];
+/** Today's money endpoints outside every row, generated once (module-gates-baseline.mjs). */
+export const BASELINE_PATH = "tools/scripts/data/money-endpoints-baseline.json";
 const CHECK = "module-gates";
 const KINDS = ["server", "own", "none", "on-everywhere"];
 
+let tsModule = null;
+/** The repository's TypeScript parser (no type checker), loaded once: `pnpm install` provides it. */
+const typescript = () => (tsModule ??= loadTypeScript(root));
+
+/** `x as const`, `x satisfies T`, `(x)` and `x!` around an expression, peeled off. */
+function unwrap(ts, node) {
+  let n = node;
+  while (
+    n &&
+    (ts.isAsExpression(n) ||
+      ts.isSatisfiesExpression(n) ||
+      ts.isParenthesizedExpression(n) ||
+      ts.isNonNullExpression(n))
+  )
+    n = n.expression;
+  return n;
+}
+
+/** A property's name as written (`a`, `"a"`), or null for a computed one. */
+const propertyName = (ts, p) =>
+  p.name && (ts.isIdentifier(p.name) || ts.isStringLiteral(p.name)) ? p.name.text : null;
+
+/** The top-level `const <name> = …` declaration of a source file, and whether it is exported. */
+function topLevelConst(ts, sf, name) {
+  for (const st of sf.statements) {
+    if (!ts.isVariableStatement(st)) continue;
+    for (const d of st.declarationList.declarations)
+      if (ts.isIdentifier(d.name) && d.name.text === name)
+        return {
+          decl: d,
+          exported: (ts.getModifiers(st) ?? []).some((m) => m.kind === ts.SyntaxKind.ExportKeyword),
+        };
+  }
+  return null;
+}
+
 /**
- * The two lines of MODULE_FLAG_DEFINITIONS in flags.ts that say how a module flag takes overrides:
- * a tenant override unless the module's entry says `tenantOverridable: false`, never a user one.
- * parseModules reads each entry on that rule, so it refuses a flags.ts whose generator says
- * anything else (the reading would be stale).
+ * Does MODULE_FLAG_DEFINITIONS derive each module's overrides the one way this check reads them:
+ * an object literal inside it that says `tenantOverridable: <x>.tenantOverridable ?? true` and
+ * `userOverridable: false`? Read from the syntax tree, so a comment or a string never counts.
  */
-const OVERRIDE_RULES = [
-  /^\s*tenantOverridable:\s*m\.tenantOverridable\s*\?\?\s*true,/m,
-  /^\s*userOverridable:\s*false,/m,
-];
+function generatorDerivesOverrides(ts, decl) {
+  let found = false;
+  const visit = (node) => {
+    if (found) return;
+    if (ts.isObjectLiteralExpression(node)) {
+      const props = new Map(
+        node.properties
+          .filter((p) => ts.isPropertyAssignment(p) && propertyName(ts, p))
+          .map((p) => [propertyName(ts, p), unwrap(ts, p.initializer)]),
+      );
+      const tenant = props.get("tenantOverridable");
+      const user = props.get("userOverridable");
+      if (
+        tenant &&
+        ts.isBinaryExpression(tenant) &&
+        tenant.operatorToken.kind === ts.SyntaxKind.QuestionQuestionToken &&
+        ts.isPropertyAccessExpression(unwrap(ts, tenant.left)) &&
+        unwrap(ts, tenant.left).name.text === "tenantOverridable" &&
+        unwrap(ts, tenant.right).kind === ts.SyntaxKind.TrueKeyword &&
+        user &&
+        user.kind === ts.SyntaxKind.FalseKeyword
+      ) {
+        found = true;
+        return;
+      }
+    }
+    ts.forEachChild(node, visit);
+  };
+  visit(decl);
+  return found;
+}
 
 /**
  * The modules of MODULE_FLAGS in flags.ts, as
- * [{ key, line, pilot, staging, tenantOverridable, userOverridable }]: the entries at two-space
- * indent inside `export const MODULE_FLAGS = {`, with `pilot` (true / false), `staging` (false when
- * the entry says `staging: false`, else true) and `tenantOverridable` (false when the entry says
- * `tenantOverridable: false`, else true) read from each entry's text; `userOverridable` is false
- * for every module. Throws when the object is missing, empty, an entry has no `pilot`, or
- * MODULE_FLAG_DEFINITIONS no longer derives the overrides that way (OVERRIDE_RULES).
+ * [{ key, line, pilot, staging, tenantOverridable, userOverridable }], read from the TypeScript
+ * syntax tree (CTO ruling 3, ACA-2583, 28 Nov 2026), never from the text: each property of the
+ * object literal `export const MODULE_FLAGS = { … }` (through `as const` / `satisfies`) is a
+ * module whose own property `pilot` must be the literal true or false, `staging` is false only when
+ * the property says the literal `false`, and `tenantOverridable` is false only when the property
+ * says the literal `false` (absent or `true` = config takes the override). The same words in a
+ * note string or a comment are not a property, so they never count. `userOverridable` is false for
+ * every module. Throws when the object is missing or empty, an entry is not an object literal, has
+ * no literal `pilot`, or gives `staging` / `tenantOverridable` a value that is not a literal, or
+ * when MODULE_FLAG_DEFINITIONS no longer derives the overrides that way.
  */
 export function parseModules(text) {
-  const lines = text.split("\n");
-  const start = lines.findIndex((l) => /^export const MODULE_FLAGS\b[^=]*=\s*\{\s*$/.test(l));
-  if (start < 0) throw new Error(`${FLAGS_PATH}: \`export const MODULE_FLAGS = {\` not found`);
-  const entries = [];
-  let closed = false;
-  for (let i = start + 1; i < lines.length; i += 1) {
-    if (lines[i].startsWith("}")) {
-      closed = true;
-      break;
+  const ts = typescript();
+  const sf = ts.createSourceFile(FLAGS_PATH, text, ts.ScriptTarget.Latest, true, ts.ScriptKind.TS);
+  const flags = topLevelConst(ts, sf, "MODULE_FLAGS");
+  const object = flags?.exported ? unwrap(ts, flags.decl.initializer) : null;
+  if (!object || !ts.isObjectLiteralExpression(object))
+    throw new Error(`${FLAGS_PATH}: \`export const MODULE_FLAGS = {\` not found`);
+  const lineOf = (node) => sf.getLineAndCharacterOfPosition(node.getStart(sf)).line + 1;
+  const modules = object.properties.map((prop) => {
+    const key = ts.isPropertyAssignment(prop) ? propertyName(ts, prop) : null;
+    const line = lineOf(prop);
+    const entry = key ? unwrap(ts, prop.initializer) : null;
+    if (!key || !entry || !ts.isObjectLiteralExpression(entry))
+      throw new Error(`${FLAGS_PATH}:${line}: every MODULE_FLAGS entry is \`key: { … }\``);
+    const fields = new Map();
+    for (const p of entry.properties) {
+      const name = ts.isPropertyAssignment(p) ? propertyName(ts, p) : null;
+      if (!name)
+        throw new Error(
+          `${FLAGS_PATH}:${lineOf(p)}: module "${key}" has a field this check can't read`,
+        );
+      fields.set(name, unwrap(ts, p.initializer));
     }
-    const m = /^ {2}([A-Za-z_$][A-Za-z0-9_$]*):\s/.exec(lines[i]);
-    if (m) entries.push({ key: m[1], line: i + 1, text: lines[i] });
-    else if (entries.length) entries[entries.length - 1].text += `\n${lines[i]}`;
-  }
-  if (!closed) throw new Error(`${FLAGS_PATH}: MODULE_FLAGS is not closed`);
-  if (!entries.length) throw new Error(`${FLAGS_PATH}: MODULE_FLAGS holds no module`);
-  const modules = entries.map(({ key, line, text: t }) => {
-    const pilot = /\bpilot:\s*(true|false)\b/.exec(t);
-    if (!pilot)
+    /** A field's literal boolean, `absent` when the entry has no such field. */
+    const literal = (name, absent) => {
+      const v = fields.get(name);
+      if (v === undefined) return absent;
+      if (v.kind === ts.SyntaxKind.TrueKeyword) return true;
+      if (v.kind === ts.SyntaxKind.FalseKeyword) return false;
+      throw new Error(`${FLAGS_PATH}:${line}: module "${key}" must say ${name}: true | false`);
+    };
+    if (!fields.has("pilot"))
       throw new Error(`${FLAGS_PATH}:${line}: module "${key}" has no pilot: true | false`);
     return {
       key,
       line,
-      pilot: pilot[1] === "true",
-      staging: !/\bstaging:\s*false\b/.test(t),
-      tenantOverridable: !/\btenantOverridable:\s*false\b/.test(t),
+      pilot: literal("pilot", null),
+      staging: literal("staging", true),
+      tenantOverridable: literal("tenantOverridable", true),
       userOverridable: false,
     };
   });
-  const [generator] = definitions(text, "MODULE_FLAG_DEFINITIONS");
-  if (!generator || !OVERRIDE_RULES.every((r) => r.test(generator.text)))
+  if (!modules.length) throw new Error(`${FLAGS_PATH}: MODULE_FLAGS holds no module`);
+  const generator = topLevelConst(ts, sf, "MODULE_FLAG_DEFINITIONS");
+  if (!generator || !generatorDerivesOverrides(ts, generator.decl))
     throw new Error(
       `${FLAGS_PATH}: MODULE_FLAG_DEFINITIONS must say \`tenantOverridable: m.tenantOverridable ?? true,\` and \`userOverridable: false,\` (the overrides this check reads)`,
     );
@@ -285,7 +379,88 @@ function gateIndex(gates, files) {
  * non-test service source as [{ path, text }] (services-relative, `/` separators), `exists(path)`
  * whether a row path is a file or directory under services/.
  */
-export function checkModuleGates({ modules, gates, files, exists }) {
+/** `<services-relative file>#<endpoint>`: how the baseline names one endpoint. */
+export const endpointId = (file, name) => `${file}#${name}`;
+
+/** The files of `files` some `server` or `own` row lists, in its paths or its openPaths. */
+function rowFiles(gates, files) {
+  const listed = [];
+  for (const row of Object.values(gates)) {
+    if (!row || (row.gate !== "server" && row.gate !== "own")) continue;
+    for (const p of [
+      ...(Array.isArray(row.paths) ? row.paths : []),
+      ...(row.gate === "server" && Array.isArray(row.openPaths) ? row.openPaths : []),
+    ])
+      if (typeof p === "string") listed.push(p);
+  }
+  return new Set(files.filter((f) => listed.some((p) => within(f.path, p))).map((f) => f.path));
+}
+
+/**
+ * The exposed endpoints of MONEY_DIRS that no row covers, as sorted `endpointId`s: what the
+ * baseline holds on the day it is generated, and what the check compares it with.
+ */
+export function moneyEndpointsOutsideRows({ gates, files }) {
+  const covered = rowFiles(gates, files);
+  return files
+    .filter((f) => MONEY_DIRS.some((d) => within(f.path, d)) && !covered.has(f.path))
+    .flatMap((f) => exposedEndpoints(f.text).map((e) => endpointId(f.path, e.name)))
+    .sort();
+}
+
+/** The baseline's entries, or null when the document is not the generator's shape. */
+export function baselineEntries(doc) {
+  if (!isObject(doc) || !Array.isArray(doc.endpoints)) return null;
+  if (
+    !doc.endpoints.every(
+      (e) => typeof e === "string" && /^money\/(commerce|finance)\/.+\.ts#\w+$/.test(e),
+    )
+  )
+    return null;
+  return doc.endpoints;
+}
+
+/** money-endpoint-unlisted / money-baseline-stale / money-baseline-invalid (CTO ruling 6). */
+function checkMoneyBaseline({ gates, files, baseline, add }) {
+  const entries = baselineEntries(baseline);
+  if (!entries) {
+    add(
+      "money-baseline-invalid",
+      `${BASELINE_PATH} is missing or is not { endpoints: ["money/<dir>/<file>.ts#<endpoint>", …] }.`,
+      "Restore it from git; it is generated once (tools/scripts/module-gates-baseline.mjs) and only shrinks.",
+      BASELINE_PATH,
+    );
+    return;
+  }
+  const listed = new Set(entries);
+  const outside = moneyEndpointsOutsideRows({ gates, files });
+  const now = new Set(outside);
+  const byId = new Map();
+  for (const f of files)
+    if (MONEY_DIRS.some((d) => within(f.path, d)))
+      for (const e of exposedEndpoints(f.text)) byId.set(endpointId(f.path, e.name), e.line);
+  for (const id of outside)
+    if (!listed.has(id)) {
+      const [file, name] = id.split("#");
+      add(
+        "money-endpoint-unlisted",
+        `services/${file} exposes \`${name}\`, a money endpoint no module row covers and the baseline does not list: nothing says whether it is gated.`,
+        "Gate it with requireModule(\"<key>\", …) and list its file in that module's row, or name it in a row's `open` (openPaths) with a one-line reason. The baseline is not extended.",
+        `${SERVICES}/${file}`,
+        byId.get(id) ?? null,
+      );
+    }
+  for (const id of entries)
+    if (!now.has(id))
+      add(
+        "money-baseline-stale",
+        `${BASELINE_PATH} lists \`${id}\`, which is no longer an exposed money endpoint outside every row (removed, moved, or now in a row's file).`,
+        "Remove the entry: the baseline only shrinks.",
+        BASELINE_PATH,
+      );
+}
+
+export function checkModuleGates({ modules, gates, files, exists, baseline }) {
   const out = [];
   const add = (rule, message, fix, path = GATES_PATH, line = null) =>
     out.push(finding({ check: CHECK, rule, severity: "error", path, line, message, fix }));
@@ -535,6 +710,7 @@ export function checkModuleGates({ modules, gates, files, exists }) {
           c.line,
         );
     }
+  checkMoneyBaseline({ gates, files, baseline, add });
   return out;
 }
 
@@ -568,11 +744,20 @@ export async function checkFromDisk({ root: repoRoot = root } = {}) {
   const { MODULE_SERVER_GATES: gates } = await import(
     pathToFileURL(join(repoRoot, GATES_PATH)).href
   );
+  const baselineFile = join(repoRoot, BASELINE_PATH);
+  let baseline = null;
+  if (existsSync(baselineFile))
+    try {
+      baseline = JSON.parse(readFileSync(baselineFile, "utf8"));
+    } catch {
+      baseline = null;
+    }
   return checkModuleGates({
     modules,
     gates,
     files: readServiceFiles(repoRoot),
     exists: (p) => existsSync(join(repoRoot, SERVICES, p)),
+    baseline,
   });
 }
 

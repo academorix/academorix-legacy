@@ -28,11 +28,12 @@ describe("config isolation", () => {
     A = await configAcademy("cfia");
     B = await configAcademy("cfib");
     const op = operatorAuth();
-    // A: studio forced on, earlyAccess on. B: nothing.
+    // A: studio forced on, earlyAccess on, bookings off. B: nothing. (`bookings` is server-gated
+    // and takes a tenant override; an on-everywhere module such as `athletes` refuses one, ACA-2583.)
     for (const [key, value] of [
       ["studio", true],
       ["earlyAccess", true],
-      ["athletes", false],
+      ["bookings", false],
     ] as const)
       await config.setFlagOverride(
         {
@@ -54,7 +55,7 @@ describe("config isolation", () => {
     expect(a.flags.values["studio"]).toBe(true);
     expect(a.flags.values["earlyAccess"]).toBe(true);
     expect(a.modules.enabled).toContain("studio");
-    expect(a.modules.enabled).not.toContain("athletes");
+    expect(a.modules.enabled).not.toContain("bookings");
   });
 
   it("B's member config holds none of A's overrides or branding", async () => {
@@ -63,7 +64,7 @@ describe("config isolation", () => {
       expect(b.academy?.id).toBe(B.tenantId);
       expect(b.academy?.branding?.slug).toBe(B.slug);
       expect(b.flags.values["earlyAccess"]).toBe(false);
-      expect(b.modules.enabled).toContain("athletes");
+      expect(b.modules.enabled).toContain("bookings");
       expect(JSON.stringify(b)).not.toContain(A.tenantId);
       expect(JSON.stringify(b)).not.toContain(A.slug);
     }
@@ -71,7 +72,7 @@ describe("config isolation", () => {
 
   it("the store answers B's tenant with zero of A's rows", async () => {
     expect(Object.keys(await tenantOverrides(A.tenantId)).sort()).toEqual([
-      "athletes",
+      "bookings",
       "earlyAccess",
       "studio",
     ]);

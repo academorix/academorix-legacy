@@ -279,8 +279,9 @@ export const MODULE_SERVER_GATES = {
   // The P&L, budget edits, disputes, cases (staff and family), wallets admin, discounts, payment
   // plans, dunning, the ledger summary, finance alerts and returns (after `payments`). Open: the
   // finance overview and the budget list (the console's Reports › Finance › Budgets tab reads
-  // them, CTO ruling Dev3), the ledger export (Reports), the credit forecast (the finance home
-  // dashboard) and a family's own wallet (it pays invoices, Dev3).
+  // them, CTO ruling Dev3), the ledger export (Reports) and the credit forecast (the finance home
+  // dashboard), both openPaths files (CTO ruling 4, 28 Nov), and a family's own wallet (it pays
+  // invoices, Dev3).
   financeOps: {
     gate: "server",
     paths: [
@@ -291,13 +292,21 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/api-family.ts",
       "money/commerce/api-wallets.ts",
     ],
-    openPaths: ["money/finance/overview.ts"],
+    openPaths: [
+      "money/finance/overview.ts",
+      "money/finance/journal.ts",
+      "money/commerce/entitlements/forecast.ts",
+    ],
     open: {
       ...financeShared,
       ...commerceShared,
       budgets: "The budget list: the Reports page reads it.",
       financeOverview:
         "The P&L figures: the console's Reports › Finance › Budgets tab (reports, on) reads it.",
+      exportLedgerJournal:
+        "The ledger journal export: the Reports page's export (reports, on); reports.finance or finance.manage and a second factor decide.",
+      creditForecast:
+        "The credit burn forecast: the finance home dashboard reads it; entitlements.view decides.",
     },
   },
   // --- communication ----------------------------------------------------------------

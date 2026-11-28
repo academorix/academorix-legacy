@@ -89,6 +89,7 @@
   "console.home.finance.collectedToday": "Cobrado hoy",
   "console.home.finance.todayNotServed": "Todavía no disponible: los cobros se informan por mes, no por día.",
   "ai.status.working": "Trabajando · {seconds} s",
+  "ai.attach.photoDenied": "Permite el acceso a las fotos en Ajustes para adjuntar una foto.",
   "ai.attach.button": "Adjuntar una imagen o un PDF",
   "ai.attach.buttonPhoto": "Adjuntar una foto",
   "ai.attach.hint": "JPEG, PNG, WebP o PDF, hasta {size} cada uno, {count, plural, one {# archivo} many {# archivos} other {# archivos}} por pregunta. Los archivos de salud, protección infantil y registros quedan fuera de la IA.",

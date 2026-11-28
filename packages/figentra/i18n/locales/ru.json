@@ -89,6 +89,7 @@
   "console.home.finance.collectedToday": "Получено сегодня",
   "console.home.finance.todayNotServed": "Пока недоступно: поступления считаются по месяцам, а не по дням.",
   "ai.status.working": "В работе · {seconds} с",
+  "ai.attach.photoDenied": "Разрешите доступ к фото в настройках, чтобы прикрепить фото.",
   "ai.attach.button": "Прикрепить изображение или PDF",
   "ai.attach.buttonPhoto": "Прикрепить фото",
   "ai.attach.hint": "JPEG, PNG, WebP или PDF, до {size} каждый, {count, plural, one {# файл} few {# файла} many {# файлов} other {# файла}} на вопрос. Медицинские файлы, файлы по защите детей и документы из карточек не передаются ИИ.",

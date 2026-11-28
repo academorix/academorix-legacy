@@ -89,6 +89,7 @@
   "console.home.finance.collectedToday": "Collected today",
   "console.home.finance.todayNotServed": "Not available yet: collections are reported by month, not by day.",
   "ai.status.working": "Working · {seconds}s",
+  "ai.attach.photoDenied": "Allow photo access in Settings to attach a photo.",
   "ai.attach.button": "Attach an image or PDF",
   "ai.attach.buttonPhoto": "Attach a photo",
   "ai.attach.hint": "JPEG, PNG, WebP or PDF, up to {size} each, {count, plural, one {# file} other {# files}} per question. Health, safeguarding and records files stay out of AI.",

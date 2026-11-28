@@ -21,6 +21,7 @@
   "ai.status.paused": "En pause · {credits, plural, one {# crédit utilisé} many {# crédits utilisés} other {# crédits utilisés}}",
   "ai.status.thinking": "Réflexion…",
   "ai.status.working": "En cours · {seconds} s",
+  "ai.attach.photoDenied": "Autorisez l’accès aux photos dans les paramètres pour joindre une photo.",
   "ai.attach.button": "Joindre une image ou un PDF",
   "ai.attach.buttonPhoto": "Joindre une photo",
   "ai.attach.hint": "JPEG, PNG, WebP ou PDF, jusqu'à {size} chacun, {count, plural, one {# fichier} many {# fichiers} other {# fichiers}} par question. Les fichiers de santé, de protection de l'enfance et des dossiers restent hors de l'IA.",

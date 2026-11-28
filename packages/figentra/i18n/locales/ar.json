@@ -89,6 +89,7 @@
   "console.home.finance.collectedToday": "المُحصّل اليوم",
   "console.home.finance.todayNotServed": "غير متاح بعد: تُعرض التحصيلات بالشهر وليس باليوم.",
   "ai.status.working": "يعمل · {seconds} ث",
+  "ai.attach.photoDenied": "اسمح بالوصول إلى الصور من الإعدادات لإرفاق صورة.",
   "ai.attach.button": "إرفاق صورة أو ملف PDF",
   "ai.attach.buttonPhoto": "إرفاق صورة",
   "ai.attach.hint": "JPEG أو PNG أو WebP أو PDF، حتى {size} لكل ملف، و{count, plural, zero {لا ملفات} one {ملف واحد} two {ملفان} few {# ملفات} many {# ملفًا} other {# ملف}} لكل سؤال. ملفات الصحة والحماية والسجلات لا تصل إلى الذكاء الاصطناعي.",

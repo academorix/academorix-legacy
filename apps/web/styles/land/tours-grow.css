@@ -287,13 +287,29 @@
     margin: 0 0 6px;
     font: 600 22px/1.25 var(--font-sans);
   }
+  .tg-works-r {
+    display: flex;
+    flex-direction: column;
+    gap: 12px;
+    min-width: 0;
+  }
+  /* one row of medium tiles, a column per partner however many there are, the mark at 32 px */
   .tg-works-tiles {
     display: grid;
-    grid-template-columns: repeat(6, minmax(0, 1fr));
+    grid-auto-columns: minmax(0, 1fr);
+    grid-auto-flow: column;
     gap: 12px;
     margin: 0;
     padding: 0;
     list-style: none;
+  }
+  .tg-works-tiles .tg-tile {
+    height: 64px;
+    font-size: 15px;
+  }
+  .tg-works-tiles .tg-tile .tg-tile-i {
+    width: 32px;
+    height: 32px;
   }
 
   /* ── sample case rows ────────────────────────────────────────────────────────────────────── */
@@ -680,9 +696,6 @@
     .tg-hero-grid {
       grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
     }
-    .tg-works-tiles {
-      grid-template-columns: repeat(3, minmax(0, 1fr));
-    }
     .tg-flow {
       grid-template-columns: repeat(3, minmax(0, 1fr));
     }
@@ -714,6 +727,7 @@
       border-inline-end: 0;
     }
     .tg-works-tiles {
+      grid-auto-flow: row;
       grid-template-columns: repeat(2, minmax(0, 1fr));
     }
     .tg-flow {

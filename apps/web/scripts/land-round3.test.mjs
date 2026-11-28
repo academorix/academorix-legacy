@@ -14,6 +14,7 @@
  *    catalogue, included / price / not-sold cells, the status as a chip.
  * 6. Works with (383): a directory of category surfaces with medium logo tiles, live or coming, only
  *    for integrations the product has.
+ * 7. Marketing works with (366): one row of medium partner tiles with the endorsement line.
  */
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -442,5 +443,41 @@ describe("6 · Works with: a logo-tile directory of the real integrations", () =
     const tile = css.find((r) => r.selector === ".tg-dir-tiles .tg-tile");
     assert.equal(tile.decls["min-height"], "52px");
     assert.ok(!css.some((r) => r.selector.includes("tg-ww")), "the old row list is gone");
+  });
+});
+
+describe("7 · Marketing works with: one row of medium partner tiles, with the note", () => {
+  it("keeps the partners as tiles, with the works-with, not endorsed-by line under them", async () => {
+    const { DOCS } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    const page = DOCS.find((d) => d.path === "/product/marketing");
+    const works = page.sections.find((s) => s._type === "growWorks");
+    assert.ok(works.tiles.length >= 3, "the partners");
+    assert.equal(
+      works.note,
+      "Works with, not endorsed by",
+      "the endorsement line stays, in every dictionary",
+    );
+    const src = read("components/land/sections/tours-grow/split.tsx");
+    assert.match(
+      src,
+      /\{section\.note \? <p className="ld-fine text-muted">\{section\.note\}<\/p> : null\}/,
+    );
+  });
+
+  it("lays them in one row from tablet up, at a medium size", () => {
+    const css = rulesOf(read("styles/land/tours-grow.css"));
+    const row = css.find((r) => r.selector === ".tg-works-tiles" && r.decls.display === "grid");
+    assert.equal(row.decls["grid-auto-flow"], "column", "a column per partner, one row");
+    assert.equal(row.decls["grid-template-columns"], undefined);
+    const tablet = css.filter(
+      (r) => r.selector === ".tg-works-tiles" && r.at.some((a) => /1099px/.test(a)),
+    );
+    assert.deepEqual(tablet, [], "no tablet wrap");
+    const tile = css.find(
+      (r) => r.selector === ".tg-works-tiles .tg-tile" && r.decls.height === "64px",
+    );
+    assert.ok(tile, "medium tiles");
+    const mark = css.find((r) => r.selector === ".tg-works-tiles .tg-tile .tg-tile-i");
+    assert.equal(mark.decls.width, "32px", "bigger partner marks");
   });
 });

@@ -132,6 +132,8 @@ export interface GrowListSection extends SectionBase {
 export interface GrowWorksSection extends SectionBase {
   _type: "growWorks";
   tiles: GrowTile[];
+  /** The line under the tiles that names them as partners, not endorsers ("Works with, not endorsed by"). */
+  note?: string;
 }
 
 export interface GrowCaseSection extends SectionBase {

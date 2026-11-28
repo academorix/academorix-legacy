@@ -634,6 +634,7 @@ const MARKETING: PageDoc = {
         { name: "TikTok" },
         { name: "Google Analytics" },
       ],
+      note: "Works with, not endorsed by",
     },
     {
       _type: "growList",

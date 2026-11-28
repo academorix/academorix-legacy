@@ -228,13 +228,17 @@ export function GrowWorks({ section, site }: SectionProps<GrowWorksSection>) {
           </h3>
           {section.lede ? <p className="ld-small text-muted">{section.lede}</p> : null}
         </div>
-        <ul aria-labelledby={`${id}-heading`} className="tg-works-tiles">
-          {section.tiles.map((t) => (
-            <li key={t.name}>
-              <Tile settings={site.settings} tile={t} />
-            </li>
-          ))}
-        </ul>
+        <div className="tg-works-r">
+          {/* one row of medium partner tiles (owner round 3, screenshot 366), however many there are */}
+          <ul aria-labelledby={`${id}-heading`} className="tg-works-tiles">
+            {section.tiles.map((t) => (
+              <li key={t.name}>
+                <Tile settings={site.settings} tile={t} />
+              </li>
+            ))}
+          </ul>
+          {section.note ? <p className="ld-fine text-muted">{section.note}</p> : null}
+        </div>
       </div>
     </Section>
   );

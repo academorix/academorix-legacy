@@ -14,6 +14,8 @@ import {
   PHOTO_CONSENT_TEXT_VERSION,
   type ConsentEntry,
   type PaperFormRef,
+  ownLatestDecision,
+  pendingPaperDecision,
   standingDecision,
 } from "./consent";
 
@@ -46,6 +48,8 @@ const entry = (over: Partial<ConsentEntry>): ConsentEntry => ({
   textVersion: null,
   ...over,
 });
+
+const by = (e: ConsentEntry) => e.by;
 
 const paper = (over: Partial<ConsentEntry> = {}) =>
   entry({ basis: "paper", paperForm: form, ...over });
@@ -214,15 +218,119 @@ describe("a legacy staff yes never outranks the family (hand-over)", () => {
 
   it("a desk yes alone stands as a legacy paper record; a later guardian answer replaces it", () => {
     const desk = legacy({ kind: "transport", granted: true, at: t1 });
-    expect(standingDecision([desk])).toBe(desk);
+    expect(standingDecision([desk], by)).toBe(desk);
     const withdraw = entry({ kind: "transport", granted: false, at: t2, basis: "person" });
-    expect(standingDecision([desk, withdraw])).toBe(withdraw);
+    expect(standingDecision([desk, withdraw], by)).toBe(withdraw);
   });
 
-  it("a paper form on file (not legacy) still stands by time", () => {
+  it("a paper form received after a guardian's own no never stands over it (R1, R2)", () => {
     const own = entry({ kind: "photo", granted: false, at: t1, basis: "person" });
     const p = paper({ at: t2 });
-    expect(standingDecision([own, p])).toBe(p);
+    expect(standingDecision([own, p], by)).toBe(own);
+    expect(pendingPaperDecision([own, p], by)).toBe(p);
+  });
+});
+
+describe("CTO rules R1-R4 (ACA-2584, binding)", () => {
+  const t1 = "2026-11-01T09:00:00.000Z";
+  const t2 = "2026-11-10T09:00:00.000Z";
+  const t3 = "2026-11-20T09:00:00.000Z";
+  const t4 = "2026-11-25T09:00:00.000Z";
+  const mumNo = entry({ granted: false, by: "usr_mum", byName: "Mona", at: t1, basis: "person" });
+
+  it("R1: a desk yes after the guardian's own no stays no, whatever the dates", () => {
+    const deskLegacy = legacy({ at: t2 });
+    const deskPaper = paper({ at: t3 });
+    for (const later of [deskLegacy, deskPaper]) {
+      const c = currentConsents([mumNo, later], ath).photo;
+      expect(c).toMatchObject({ granted: false, at: t1, basis: "person" });
+      expect(canShowInMedia(ath, [mumNo, later])).toBe(false);
+    }
+    // A paper form from BEFORE the no is withdrawn by it, and is not waiting for anyone.
+    const before = paper({ at: "2026-10-01T09:00:00.000Z" });
+    expect(currentConsents([before, mumNo], ath).photo).toMatchObject({
+      granted: false,
+      pendingPaper: null,
+    });
+  });
+
+  it("R2: paper after a withdrawal is received and waiting, not a yes; the guardian's confirm makes it a yes", () => {
+    const kind = "emergency_treatment";
+    const mumYes = entry({ kind, by: "usr_mum", at: t1, basis: "person" });
+    const withdrawal = entry({ kind, granted: false, by: "usr_mum", at: t2, basis: "person" });
+    const p = paper({ kind, at: t3 });
+    const events = [mumYes, withdrawal, p];
+    const pending = currentConsents(events, ath).emergency_treatment;
+    expect(pending).toMatchObject({ granted: false, basis: "person", pendingPaper: form });
+    expect(consentInForce("emergency_treatment", pending)).toBe(false);
+    expect(consentStanding("emergency_treatment", pending)).toBe("not_given");
+    const confirm = entry({
+      kind: "emergency_treatment",
+      by: "usr_mum",
+      byName: "Mona",
+      at: t4,
+      basis: "person",
+    });
+    const after = currentConsents([...events, confirm], ath).emergency_treatment;
+    expect(after).toMatchObject({
+      granted: true,
+      basis: "person",
+      byName: "Mona",
+      pendingPaper: null,
+    });
+    expect(consentStanding("emergency_treatment", after)).toBe("given");
+  });
+
+  it("R3: guardian B's yes after guardian A's no stays no; only A lifts it", () => {
+    const dadYes = entry({ by: "usr_dad", byName: "Dad", at: t2, basis: "person" });
+    expect(currentConsents([mumNo, dadYes], ath).photo).toMatchObject({
+      granted: false,
+      byName: "Mona",
+    });
+    expect(canShowInMedia(ath, [mumNo, dadYes])).toBe(false);
+    // In either order of arrival.
+    expect(currentConsents([dadYes, mumNo], ath).photo.granted).toBe(false);
+    // A legacy or paper yes on top changes nothing.
+    expect(currentConsents([mumNo, dadYes, legacy({ at: t3 })], ath).photo.granted).toBe(false);
+    // Once A says yes themself, every guardian who answered says yes.
+    const mumYes = entry({ by: "usr_mum", at: t3, basis: "person" });
+    expect(currentConsents([mumNo, dadYes, mumYes], ath).photo.granted).toBe(true);
+    // And B's own later no wins again.
+    const dadNo = entry({ granted: false, by: "usr_dad", at: t4, basis: "person" });
+    expect(currentConsents([mumNo, dadYes, mumYes, dadNo], ath).photo.granted).toBe(false);
+  });
+
+  it("R3: a person's answer is compared with their own latest, never another guardian's", () => {
+    const dadYes = entry({ by: "usr_dad", at: t2, basis: "person" });
+    expect(ownLatestDecision([mumNo, dadYes], "usr_dad", by)).toBe(dadYes);
+    expect(ownLatestDecision([mumNo, dadYes], "usr_gran", by)).toBeNull();
+    expect(ownLatestDecision([mumNo, paper({ by: "usr_mum", at: t3 })], "usr_mum", by)).toBe(mumNo);
+  });
+
+  it("R4: an unattributed legacy tick is 'not confirmed' and never counted", () => {
+    const tick = legacy({
+      kind: "transport",
+      paperForm: {
+        ...form,
+        source: "legacy_people_link",
+        formTemplateId: null,
+        formVersion: null,
+        hasFile: false,
+        unattributed: true,
+      },
+    });
+    const c = currentConsents([tick], ath).transport;
+    expect(c.basis).toBe("paper_legacy");
+    expect(consentStanding("transport", c)).toBe("unconfirmed");
+    expect(
+      consentStanding("transport", currentConsents([legacy({ kind: "transport" })], ath).transport),
+    ).toBe("paper_legacy");
+  });
+
+  it("orders announcements by the latest decision on record, not the standing one's time", () => {
+    const c = currentConsents([mumNo, legacy({ at: t3 })], ath).photo;
+    expect(c.at).toBe(t1);
+    expect(c.decisionsThrough).toBe(t3);
   });
 });
 

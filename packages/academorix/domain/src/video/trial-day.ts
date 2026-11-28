@@ -75,6 +75,13 @@ export interface TrialVideoConsent {
   textVersion: string;
   /** Present when `givenBy` is `paper_form`. */
   paperForm?: TrialVideoPaperForm | null;
+  /**
+   * R1/R2 (ACA-2584, CTO rules): the guardian said no (or withdrew) themself in the family app, and
+   * that no still stands. Kept across every later staff write (a desk refusal, a paper form), so a
+   * paper form received after it is only "received, waiting for the guardian to confirm"
+   * (`trialVideoPaperPending`) and never a yes. Cleared only by the guardian's own yes.
+   */
+  guardianRefusal?: { userId: string; at: string } | null;
 }
 
 /**
@@ -107,12 +114,22 @@ export function trialVideoConsentState(
   age: number,
 ): TrialVideoConsentState {
   if (!c) return "missing";
-  if (c.granted !== true) return "refused";
+  // R1: the guardian's own no wins over paper or the desk, whatever their dates.
+  if (c.granted !== true || c.guardianRefusal) return "refused";
   // A paper form on file counts (its form version stands in for the consent text); a migrated
   // legacy record with no form is asked again: blur, keep, never delete (ACA-2584).
   if (c.givenBy === "paper_form") return paperFormOnFile(c.paperForm) ? "valid" : "ask_again";
   if (c.textVersion !== TRIAL_VIDEO_CONSENT_TEXT_VERSION) return "ask_again";
   return trialVideoConsentGiverError(c.givenBy, age) === null ? "valid" : "ask_again";
+}
+
+/**
+ * R2 (ACA-2584): a paper form staff put on file after the guardian's own no: stored as "received,
+ * waiting for the guardian to confirm". Video stays off (the state is `refused`) until the guardian
+ * confirms it in the family app, which makes it their own yes.
+ */
+export function trialVideoPaperPending(c: TrialVideoConsent | null | undefined): boolean {
+  return !!c && c.granted === true && c.givenBy === "paper_form" && !!c.guardianRefusal;
 }
 
 /** A paper form with its scan and the academy's form version, not a migrated legacy record. */

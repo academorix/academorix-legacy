@@ -11,6 +11,7 @@ import {
   trialVideoConsentPurges,
   trialVideoConsentState,
   trialVideoConsentValid,
+  trialVideoPaperPending,
   trialVideoPurgeAt,
   trialVideoRetentionDays,
   trialVideoStats,
@@ -86,6 +87,19 @@ describe("a trial video paper form on file (ACA-2584, CTO ruling FIG-88)", () =>
 
   it("a withdrawal over a paper form is a refusal", () => {
     expect(trialVideoConsentState(onPaper(form, false), 9)).toBe("refused");
+  });
+
+  it("R1/R2: paper after the guardian's own no is received and waiting, never a yes", () => {
+    const refusal = { userId: "usr_mum", at: "2026-11-20T09:00:00.000Z" };
+    const pending = { ...onPaper(form), guardianRefusal: refusal };
+    expect(trialVideoPaperPending(pending)).toBe(true);
+    expect(trialVideoConsentState(pending, 9)).toBe("refused");
+    expect(trialVideoConsentValid(pending, 9)).toBe(false);
+    // The guardian's own yes in the app clears the no and is valid.
+    const confirmed = consent({ recordedByUserId: "usr_mum", guardianRefusal: null });
+    expect(trialVideoPaperPending(confirmed)).toBe(false);
+    expect(trialVideoConsentState(confirmed, 9)).toBe("valid");
+    expect(trialVideoPaperPending(onPaper(form))).toBe(false);
   });
 });
 

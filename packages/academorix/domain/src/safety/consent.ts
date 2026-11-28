@@ -416,7 +416,15 @@ export interface PaperFormRef {
   hasFile: boolean;
   attestedByName: string;
   attestedAt: Iso;
+  /**
+   * R4 (ACA-2584): a migrated tick nobody's name was recorded with. It reads "Recorded by the
+   * academy, not confirmed" and is never counted in coverage (`consentStanding`: `unconfirmed`).
+   */
+  unattributed?: boolean;
 }
+
+/** The attestation version a migrated tick with no recorder is stored with (R4). */
+export const LEGACY_UNATTRIBUTED_ATTESTATION = "legacy_unattributed";
 
 /**
  * ACA-2584 (CTO ruling, FIG-88): the only kinds staff may put on file from a guardian's signed
@@ -455,19 +463,21 @@ export const PAPER_FORM_ATTESTATION_TEXT =
 /**
  * How a decision counts in coverage (ACA-2584): `given` (the person's own yes, in force),
  * `paper` (a paper form on file, in force), `paper_legacy` (a migrated staff-recorded yes, in
- * force, waiting for the guardian), or `not_given`. Reports show the first three apart.
+ * force, waiting for the guardian), `unconfirmed` (R4: a migrated tick nobody's name was recorded
+ * with, "Recorded by the academy, not confirmed", never counted), or `not_given`. Reports show
+ * them apart and count only the first three.
  */
-export type ConsentStanding = "given" | "paper" | "paper_legacy" | "not_given";
+export type ConsentStanding = "given" | "paper" | "paper_legacy" | "unconfirmed" | "not_given";
 
 export function consentStanding(
   kind: ConsentCenterKind,
   s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil"> &
-    Pick<Partial<ConsentState>, "basis">,
+    Pick<Partial<ConsentState>, "basis" | "paperForm">,
   now: Date = new Date(),
 ): ConsentStanding {
   if (!consentInForce(kind, s, now)) return "not_given";
   if (s.basis === "paper") return "paper";
-  if (s.basis === "paper_legacy") return "paper_legacy";
+  if (s.basis === "paper_legacy") return s.paperForm?.unattributed ? "unconfirmed" : "paper_legacy";
   return "given";
 }
 
@@ -507,15 +517,25 @@ export interface ConsentState {
   basis?: ConsentBasis;
   /** The paper form behind a `paper` / `paper_legacy` decision; null otherwise. */
   paperForm?: PaperFormRef | null;
+  /**
+   * R2 (ACA-2584): a signed paper form received after a guardian's own "no" that still stands:
+   * "received, waiting for the guardian to confirm". It is not a yes (`granted` stays the no);
+   * the guardian's confirmation in the app turns it into their own yes. null when there is none.
+   */
+  pendingPaper?: PaperFormRef | null;
+  /**
+   * The latest decision time on record for the kind, set-aside decisions included (null: none).
+   * Consumers that keep the answer (people's mirror) order announcements by it, never by the
+   * standing decision's own time, which can be older than a decision it outranks.
+   */
+  decisionsThrough?: Iso | null;
 }
 
 /**
  * ACA-2584 (CTO ruling, FIG-88): may this decision stand as the current answer? A staff-recorded
  * yes migrated from before the ruling (`paper_legacy`) never outranks the family: while ANY
  * decision of the person themself (`person`, whatever its answer or time) or any "no" is on record
- * for the athlete and kind, the legacy yes is history only and the latest of the others stands.
- * One guardian's own "no" therefore beats a later desk yes on another guardian's link, as the old
- * rule (every guardian link must say yes) did. Every other decision stands by time.
+ * for the athlete and kind, the legacy yes is history only (`standingDecision`).
  */
 export function outranksLegacyYes(
   e: Pick<ConsentEntry, "granted"> & Pick<Partial<ConsentEntry>, "basis">,
@@ -530,20 +550,99 @@ export function isLegacyYes(
   return e.basis === "paper_legacy" && e.granted;
 }
 
-/**
- * The decision that stands for one athlete and kind (the latest; on equal times the later one),
- * with a legacy staff yes set aside while anything outranks it (`outranksLegacyYes`); null when
- * nothing is on record. Generic over the decision's shape so people's hand-over reads it the same.
- */
-export function standingDecision<E extends { granted: boolean; at: string; basis?: ConsentBasis }>(
-  decisions: readonly E[],
-): E | null {
-  const guarded = decisions.some(outranksLegacyYes);
+/** The shape `standingDecision` reads: an answer, its time and who stands behind it. */
+export interface StandingInput {
+  granted: boolean;
+  at: string;
+  basis?: ConsentBasis;
+}
+
+/** The latest of these (on equal times the later one in the list); null for none. */
+function latestOf<E extends StandingInput>(decisions: readonly E[]): E | null {
   let out: E | null = null;
+  for (const e of decisions) if (out === null || e.at >= out.at) out = e;
+  return out;
+}
+
+/** Each person's own latest decision (`basis: person`), one per person (`byOf`). */
+function latestOwnDecisions<E extends StandingInput>(
+  decisions: readonly E[],
+  byOf: (e: E) => string | null,
+): E[] {
+  const own = new Map<string, E>();
   for (const e of decisions) {
-    if (guarded && isLegacyYes(e)) continue;
-    if (out === null || e.at >= out.at) out = e;
+    if ((e.basis ?? "person") !== "person") continue;
+    const key = byOf(e) ?? "";
+    const prev = own.get(key);
+    if (prev === undefined || e.at >= prev.at) own.set(key, e);
   }
+  return [...own.values()];
+}
+
+/**
+ * The decision that stands for one athlete and kind; null when nothing is on record. CTO rules
+ * (ACA-2584, binding):
+ *
+ * - R1: a guardian's own "no" or withdrawal ALWAYS wins over paper, a desk tick or a legacy record,
+ *   whatever their dates. Only that same person lifts it, by saying yes themself.
+ * - R3: with two or more guardians every one must say yes: one guardian's own "no" stands over
+ *   another guardian's later yes (each person's own latest decision counts, `byOf` says whose).
+ * - With no guardian's own "no" standing, the latest of the rest stands (a desk or legacy "no"
+ *   included), except that a legacy staff yes is set aside while any guardian's own decision or any
+ *   "no" is on record (`outranksLegacyYes`).
+ *
+ * Generic over the decision's shape so people's hand-over reads it exactly as safety does.
+ */
+export function standingDecision<E extends StandingInput>(
+  decisions: readonly E[],
+  byOf: (e: E) => string | null,
+): E | null {
+  const own = latestOwnDecisions(decisions, byOf);
+  const ownNo = latestOf(own.filter((e) => !e.granted));
+  if (ownNo) return ownNo;
+  const current = new Set(own);
+  const guarded = own.length > 0 || decisions.some((e) => !e.granted);
+  return latestOf(
+    decisions.filter(
+      (e) => ((e.basis ?? "person") !== "person" || current.has(e)) && !(guarded && isLegacyYes(e)),
+    ),
+  );
+}
+
+/**
+ * R2 (ACA-2584): a signed paper form received AFTER a guardian's own "no" (or withdrawal) that
+ * still stands is kept as "received, waiting for the guardian to confirm": it is not a yes and
+ * nothing it covers turns on (`standingDecision` keeps the no), until the guardian confirms it in
+ * the app (their own yes). Returns that paper decision (the latest, newer than every standing own
+ * "no"), or null when there is none. Staff and the guardian both see it.
+ */
+export function pendingPaperDecision<E extends StandingInput>(
+  decisions: readonly E[],
+  byOf: (e: E) => string | null,
+): E | null {
+  const lastNo = latestOf(latestOwnDecisions(decisions, byOf).filter((e) => !e.granted));
+  if (!lastNo) return null;
+  return latestOf(decisions.filter((e) => e.basis === "paper" && e.granted && e.at > lastNo.at));
+}
+
+/**
+ * This person's own latest decision (`basis: person`, `byOf(e) === by`), or null. Under R3 every
+ * guardian's own answer counts on its own, so a person's answer is recorded whenever it differs
+ * from THEIR own latest (never compared with another guardian's), or when it confirms a paper form
+ * or a legacy record (`confirmsPaper`).
+ */
+export function ownLatestDecision<E extends StandingInput>(
+  decisions: readonly E[],
+  by: string,
+  byOf: (e: E) => string | null,
+): E | null {
+  return latestOf(decisions.filter((e) => (e.basis ?? "person") === "person" && byOf(e) === by));
+}
+
+/** The latest decision time on record (set-aside ones included); null for none. */
+export function decisionsThrough(decisions: readonly { at: string }[]): string | null {
+  let out: string | null = null;
+  for (const e of decisions) if (out === null || e.at > out) out = e.at;
   return out;
 }
 
@@ -566,6 +665,8 @@ export function currentConsents(
       askAgain: false,
       basis: "person",
       paperForm: null,
+      pendingPaper: null,
+      decisionsThrough: null,
     };
   const byKind = new Map<ConsentCenterKind, ConsentEntry[]>();
   for (const e of entries) {
@@ -575,7 +676,9 @@ export function currentConsents(
     byKind.set(e.kind, list);
   }
   for (const list of byKind.values()) {
-    const e = standingDecision(list);
+    const e = standingDecision(list, (d) => d.by);
+    const pending = pendingPaperDecision(list, (d) => d.by);
+    const through = decisionsThrough(list);
     if (e) {
       const textVersion = e.textVersion ?? null;
       const basis = e.basis ?? "person";
@@ -587,6 +690,8 @@ export function currentConsents(
         askAgain: e.granted && !consentGrantCurrent(e.kind, { granted: true, textVersion, basis }),
         basis,
         paperForm: basis === "person" ? null : (e.paperForm ?? null),
+        pendingPaper: pending?.paperForm ?? null,
+        decisionsThrough: through,
       };
     }
   }

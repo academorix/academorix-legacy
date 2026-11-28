@@ -146,6 +146,8 @@ export interface PayProfileViewWire {
   perMatch: MoneyWire | null;
   assistantRateBps: number;
   commissionBps: number;
+  /** ACA-1346: per approved hour; zero when not paid by the hour (always sent; optional until the client contract reads it). */
+  hourlyRate?: MoneyWire;
   bank: MaskedBankWire | null;
   /** "•••• 0050" or null. */
   wpsPersonIdMasked: string | null;

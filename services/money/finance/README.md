@@ -56,6 +56,22 @@ known when tenancy's directory lists them or finance already pays them.
 and takes a submitted / confirmed register (`attendance-submitted`, kept in `registers`) as
 evidence, through the domain's `deliveredSessions`.
 
+**Hourly pay and overtime (ACA-1346, W9).** A pay profile's `hourlyRateMinor` (migration 8; 0 = not
+paid by the hour; omit it on save to keep the stored rate) pays approved hours on top of any salary,
+session rate or commission. The academy's rule is ten `finance.payroll.hours.*` settings (written
+with payroll.manage, Ops may set the platform default) with the UAE defaults of the CTO decision of
+26 Nov: 8 h a day, 48 h a week, 2 h less on the listed Ramadan dates, overtime + 25% (+ 50% from
+10 pm to 4 am), and rest-day / public-holiday work paid + 50% or owed a substitute rest day; a
+premium can't be set below its default. `rules-hours.ts` splits each person's closed timesheet
+stretches into regular, overtime, night overtime and rest-day minutes (the ISO week is counted from
+its Monday, so a week across two months is judged the same in both runs; open stretches are held
+and named on the payslip) and prices them in integer minor units; `payroll-hours.ts` feeds the
+lines through `calculatePayslip` (hours and overtime are WPS variable income) and gives them the
+line kinds `hours` / `overtime` with hours, the hourly rate and the clock event refs. Timesheets
+come from workforce's internal `timesheets` call (contract v1, hours only, never a rate); until that
+call is on this branch's base `readTimesheets` answers "not connected", and a preview or run with
+an hourly profile refuses (`finance_api_not_allowed_now`) rather than paying hourly staff nothing.
+
 Events: subscribes `attendance-submitted`; publishes `audit-recorded` (`expense.*`, `vendor.saved`,
 `pay_profile.saved`, `pay_run.*`, `settings.updated`, `staff_record.saved` / `staff_record.archived`). Crons: `finance-deliver` (5 min).
 Secrets: none.

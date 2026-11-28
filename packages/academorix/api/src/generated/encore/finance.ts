@@ -248,6 +248,11 @@ export namespace finance {
         perMatch: MoneyWire | null
         assistantRateBps: number
         commissionBps: number
+        /**
+         * ACA-1346: per approved hour; zero when not paid by the hour (always sent; optional until the client contract reads it).
+         */
+        hourlyRate?: MoneyWire
+
         bank: MaskedBankWire | null
         /**
          * "•••• 0050" or null.
@@ -420,6 +425,12 @@ export namespace finance {
         perMatchMinor: number | null
         assistantRateBps: number
         commissionBps: number
+        /**
+         * ACA-1346: per approved hour, integer minor units; 0 = not paid by the hour. Omit to keep what's
+         * stored (0 for a new profile).
+         */
+        hourlyRateMinor?: number
+
         /**
          * Omit to keep what's stored (the client never has the full IBAN to send back), null to clear,
          * or new values to replace (an empty `iban` keeps the stored one).
@@ -1273,6 +1284,7 @@ export namespace finance {
                 currency:           params.currency,
                 displayName:        params.displayName,
                 endsOn:             params.endsOn,
+                hourlyRateMinor:    params.hourlyRateMinor,
                 id:                 params.id,
                 perMatchMinor:      params.perMatchMinor,
                 perSessionMinor:    params.perSessionMinor,

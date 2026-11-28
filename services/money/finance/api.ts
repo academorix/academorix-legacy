@@ -74,6 +74,12 @@ import {
   type PayRun,
 } from "./entities";
 import { writeOp, type Caller } from "./op";
+import {
+  hourlyProfileErrors,
+  loadPeriodHours,
+  withHourlyPay,
+  type PeriodHours,
+} from "./payroll-hours";
 import { getOrm } from "./orm";
 import {
   expenseLookups,
@@ -1001,6 +1007,11 @@ interface SavePayProfileRequest extends Idem {
   assistantRateBps: number;
   commissionBps: number;
   /**
+   * ACA-1346: per approved hour, integer minor units; 0 = not paid by the hour. Omit to keep what's
+   * stored (0 for a new profile).
+   */
+  hourlyRateMinor?: number;
+  /**
    * Omit to keep what's stored (the client never has the full IBAN to send back), null to clear,
    * or new values to replace (an empty `iban` keeps the stored one).
    */
@@ -1068,21 +1079,25 @@ export const savePayProfile = api(
               : req.wpsPersonId?.trim() || null;
           const currency = req.currency ?? p0?.currency ?? d.currency;
           const allowances = req.allowances.filter((x) => x.label.trim() && x.monthlyMinor > 0);
-          const errors = validatePayProfile({
-            staffId: req.staffId as never,
-            branchScopeId: scope.id as never,
-            currency,
-            startsOn: req.startsOn,
-            endsOn: req.endsOn,
-            salaryMonthlyMinor: req.salaryMonthlyMinor,
-            allowances,
-            perSessionMinor: req.perSessionMinor,
-            perMatchMinor: req.perMatchMinor,
-            assistantRateBps: req.assistantRateBps,
-            commissionBps: req.commissionBps,
-            bank,
-            wpsPersonId,
-          });
+          const hourlyRateMinor = req.hourlyRateMinor ?? p0?.hourlyRateMinor ?? 0;
+          const errors = hourlyProfileErrors(
+            validatePayProfile({
+              staffId: req.staffId as never,
+              branchScopeId: scope.id as never,
+              currency,
+              startsOn: req.startsOn,
+              endsOn: req.endsOn,
+              salaryMonthlyMinor: req.salaryMonthlyMinor,
+              allowances,
+              perSessionMinor: req.perSessionMinor,
+              perMatchMinor: req.perMatchMinor,
+              assistantRateBps: req.assistantRateBps,
+              commissionBps: req.commissionBps,
+              bank,
+              wpsPersonId,
+            }),
+            hourlyRateMinor,
+          );
           const first = Object.values(errors)[0];
           if (first) throw coded.invalidArgument("finance_api_invalid_input", first);
           if (bank && !isValidIban(bank.iban))
@@ -1105,6 +1120,7 @@ export const savePayProfile = api(
             perMatchMinor: req.perMatchMinor,
             assistantRateBps: req.assistantRateBps,
             commissionBps: req.commissionBps,
+            hourlyRateMinor,
             bank,
             wpsPersonId,
             active: req.active ?? p0?.active ?? true,
@@ -1129,6 +1145,12 @@ export const savePayProfile = api(
                 field: "salaryMonthlyMinor",
                 before: before?.salaryMonthly.amountMinor,
                 after: after.salaryMonthly.amountMinor,
+                class: "internal",
+              },
+              {
+                field: "hourlyRateMinor",
+                before: p0 ? (before?.hourlyRate?.amountMinor ?? 0) : undefined,
+                after: after.hourlyRate?.amountMinor ?? 0,
                 class: "internal",
               },
               {
@@ -1232,6 +1254,7 @@ async function slipsFor(
   period: { start: string; end: string },
   adjustments: PayRun["adjustments"],
   sessions: Awaited<ReturnType<typeof sessionsFor>>,
+  hours: PeriodHours | null,
 ) {
   const profiles = await em.find(
     PayProfileRow,
@@ -1242,14 +1265,16 @@ async function slipsFor(
     .filter((p) => p.startsOn <= period.end && (!p.endsOn || p.endsOn >= period.start))
     .map((p) => {
       const d = sessions(p.staffId, period);
-      return calculatePayslip({
-        profile: domainProfile(p),
-        period,
-        delivered: d.delivered,
-        unconfirmed: d.unconfirmed,
-        sales: [],
-        adjustments,
-      });
+      return withHourlyPay(p, period, hours, (extra) =>
+        calculatePayslip({
+          profile: domainProfile(p),
+          period,
+          delivered: d.delivered,
+          unconfirmed: d.unconfirmed,
+          sales: [],
+          adjustments: extra.length ? [...adjustments, ...extra] : adjustments,
+        }),
+      );
     })
     .filter((s) => s.grossMinor > 0 || s.deductionsMinor > 0);
 }
@@ -1284,7 +1309,8 @@ export const payrollPreview = api(
       const tenantUuid = fromPublicId("tenant", a.tenantID);
       return read(a, async (em) => {
         const sessions = await sessionsFor(em, period.start, period.end, new Date(), tenantUuid);
-        const slips = await slipsFor(em, d.currency, period, [], sessions);
+        const hours = await loadPeriodHours(em, a.tenantID, period);
+        const slips = await slipsFor(em, d.currency, period, [], sessions, hours);
         const profiles = await profilesByStaff(em);
         return { payslips: slips.map((s) => slipView(s, d, profiles, [])) };
       });
@@ -1332,6 +1358,7 @@ export const preparePayRun = api(
       const sessions = await read(a, (em) =>
         sessionsFor(em, period.start, period.end, new Date(), tenantUuid),
       );
+      const hours = await read(a, (em) => loadPeriodHours(em, a.tenantID, period));
       const id = await writeOp(
         a,
         { op: "preparePayRun", key: req.idempotencyKey, request: req },
@@ -1348,6 +1375,7 @@ export const preparePayRun = api(
             period,
             existing?.adjustments ?? [],
             sessions,
+            hours,
           );
           const r =
             existing ??
@@ -1436,6 +1464,9 @@ export const adjustPayRun = api(
       const sessions = await read(a, (em) =>
         sessionsFor(em, r0.periodStart, r0.periodEnd, new Date(), tenantUuid),
       );
+      const hours = await read(a, (em) =>
+        loadPeriodHours(em, a.tenantID, { start: r0.periodStart, end: r0.periodEnd }),
+      );
       await writeOp(
         a,
         { op: "adjustPayRun", key: req.idempotencyKey, request: req },
@@ -1476,6 +1507,7 @@ export const adjustPayRun = api(
             { start: r.periodStart, end: r.periodEnd },
             adj,
             sessions,
+            hours,
           )) as never;
           await tx.audit({
             action: "pay_run.prepared",

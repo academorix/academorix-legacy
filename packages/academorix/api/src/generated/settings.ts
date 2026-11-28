@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1b8dekg";
+export const SETTINGS_REGISTRY_FINGERPRINT = "rkldsh";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -130,6 +130,16 @@ export type SettingKey =
   | "finance.expenses.approvalThresholdMinor"
   | "finance.expenses.receiptRequiredOverMinor"
   | "finance.expenses.vendorClaimsNeedView"
+  | "finance.payroll.hours.dailyHours"
+  | "finance.payroll.hours.holidays"
+  | "finance.payroll.hours.nightOvertimePremiumBps"
+  | "finance.payroll.hours.overtimePremiumBps"
+  | "finance.payroll.hours.ramadanPeriods"
+  | "finance.payroll.hours.ramadanReductionHours"
+  | "finance.payroll.hours.restDayPremiumBps"
+  | "finance.payroll.hours.restDayRule"
+  | "finance.payroll.hours.restDays"
+  | "finance.payroll.hours.weeklyHours"
   | "finance.payroll.wpsEmployerId"
   | "finance.payroll.wpsEmployerRoutingCode"
   | "foundingOffer.freeMonths"
@@ -534,6 +544,16 @@ export interface SettingValues {
   "finance.expenses.approvalThresholdMinor": number;
   "finance.expenses.receiptRequiredOverMinor": number;
   "finance.expenses.vendorClaimsNeedView": boolean;
+  "finance.payroll.hours.dailyHours": number;
+  "finance.payroll.hours.holidays": string[];
+  "finance.payroll.hours.nightOvertimePremiumBps": number;
+  "finance.payroll.hours.overtimePremiumBps": number;
+  "finance.payroll.hours.ramadanPeriods": string[];
+  "finance.payroll.hours.ramadanReductionHours": number;
+  "finance.payroll.hours.restDayPremiumBps": number;
+  "finance.payroll.hours.restDayRule": "premium" | "substitute";
+  "finance.payroll.hours.restDays": ("mon" | "tue" | "wed" | "thu" | "fri" | "sat" | "sun")[];
+  "finance.payroll.hours.weeklyHours": number;
   "finance.payroll.wpsEmployerId": string;
   "finance.payroll.wpsEmployerRoutingCode": string;
   "foundingOffer.freeMonths": number;
@@ -5549,6 +5569,410 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "stricterOnly": null,
     "perTenantUser": false,
     "operatorOnly": true
+  },
+  "finance.payroll.hours.dailyHours": {
+    "key": "finance.payroll.hours.dailyHours",
+    "module": "finance",
+    "type": "integer",
+    "default": 8,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.dailyHours",
+    "description": "setting.finance.payroll.hours.dailyHours.description",
+    "keywords": [
+      "hours",
+      "working day",
+      "overtime",
+      "hourly",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 1,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 12,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.holidays": {
+    "key": "finance.payroll.hours.holidays",
+    "module": "finance",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.holidays",
+    "description": "setting.finance.payroll.hours.holidays.description",
+    "keywords": [
+      "public holiday",
+      "holiday",
+      "eid",
+      "national day",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 8,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.nightOvertimePremiumBps": {
+    "key": "finance.payroll.hours.nightOvertimePremiumBps",
+    "module": "finance",
+    "type": "integer",
+    "default": 5000,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.nightOvertimePremiumBps",
+    "description": "setting.finance.payroll.hours.nightOvertimePremiumBps.description",
+    "keywords": [
+      "night",
+      "overtime",
+      "premium",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 6,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5000,
+    "max": 20000,
+    "unit": "setting.unit.basisPoints",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.overtimePremiumBps": {
+    "key": "finance.payroll.hours.overtimePremiumBps",
+    "module": "finance",
+    "type": "integer",
+    "default": 2500,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.overtimePremiumBps",
+    "description": "setting.finance.payroll.hours.overtimePremiumBps.description",
+    "keywords": [
+      "overtime",
+      "premium",
+      "rate",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 2500,
+    "max": 20000,
+    "unit": "setting.unit.basisPoints",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.ramadanPeriods": {
+    "key": "finance.payroll.hours.ramadanPeriods",
+    "module": "finance",
+    "type": "string[]",
+    "default": [],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.ramadanPeriods",
+    "description": "setting.finance.payroll.hours.ramadanPeriods.description",
+    "keywords": [
+      "ramadan",
+      "dates",
+      "hours",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 4,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.ramadanReductionHours": {
+    "key": "finance.payroll.hours.ramadanReductionHours",
+    "module": "finance",
+    "type": "integer",
+    "default": 2,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.ramadanReductionHours",
+    "description": "setting.finance.payroll.hours.ramadanReductionHours.description",
+    "keywords": [
+      "ramadan",
+      "hours",
+      "shorter day",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 0,
+    "max": 4,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.restDayPremiumBps": {
+    "key": "finance.payroll.hours.restDayPremiumBps",
+    "module": "finance",
+    "type": "integer",
+    "default": 5000,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.restDayPremiumBps",
+    "description": "setting.finance.payroll.hours.restDayPremiumBps.description",
+    "keywords": [
+      "rest day",
+      "holiday",
+      "premium",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 10,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5000,
+    "max": 20000,
+    "unit": "setting.unit.basisPoints",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.restDayRule": {
+    "key": "finance.payroll.hours.restDayRule",
+    "module": "finance",
+    "type": "enum",
+    "default": "premium",
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.restDayRule",
+    "description": "setting.finance.payroll.hours.restDayRule.description",
+    "keywords": [
+      "rest day",
+      "holiday",
+      "substitute",
+      "premium",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 9,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "premium",
+        "i18n": "setting.option.restDayRule.premium"
+      },
+      {
+        "id": "substitute",
+        "i18n": "setting.option.restDayRule.substitute"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.restDays": {
+    "key": "finance.payroll.hours.restDays",
+    "module": "finance",
+    "type": "string[]",
+    "default": [
+      "fri"
+    ],
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.restDays",
+    "description": "setting.finance.payroll.hours.restDays.description",
+    "keywords": [
+      "rest day",
+      "weekend",
+      "day off",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 7,
+    "control": "multiselect",
+    "customPage": null,
+    "options": [
+      {
+        "id": "mon",
+        "i18n": "setting.option.weekday.mon"
+      },
+      {
+        "id": "tue",
+        "i18n": "setting.option.weekday.tue"
+      },
+      {
+        "id": "wed",
+        "i18n": "setting.option.weekday.wed"
+      },
+      {
+        "id": "thu",
+        "i18n": "setting.option.weekday.thu"
+      },
+      {
+        "id": "fri",
+        "i18n": "setting.option.weekday.fri"
+      },
+      {
+        "id": "sat",
+        "i18n": "setting.option.weekday.sat"
+      },
+      {
+        "id": "sun",
+        "i18n": "setting.option.weekday.sun"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "finance.payroll.hours.weeklyHours": {
+    "key": "finance.payroll.hours.weeklyHours",
+    "module": "finance",
+    "type": "integer",
+    "default": 48,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.finance.payroll.hours.weeklyHours",
+    "description": "setting.finance.payroll.hours.weeklyHours.description",
+    "keywords": [
+      "hours",
+      "week",
+      "overtime",
+      "hourly",
+      "payroll"
+    ],
+    "page": "finance",
+    "group": "payrollHours",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 72,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
   },
   "finance.payroll.wpsEmployerId": {
     "key": "finance.payroll.wpsEmployerId",
@@ -16560,6 +16984,21 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "finance.payroll.wpsEmployerId",
           "finance.payroll.wpsEmployerRoutingCode"
         ]
+      },
+      {
+        "id": "payrollHours",
+        "keys": [
+          "finance.payroll.hours.dailyHours",
+          "finance.payroll.hours.weeklyHours",
+          "finance.payroll.hours.ramadanReductionHours",
+          "finance.payroll.hours.ramadanPeriods",
+          "finance.payroll.hours.overtimePremiumBps",
+          "finance.payroll.hours.nightOvertimePremiumBps",
+          "finance.payroll.hours.restDays",
+          "finance.payroll.hours.holidays",
+          "finance.payroll.hours.restDayRule",
+          "finance.payroll.hours.restDayPremiumBps"
+        ]
       }
     ]
   },
@@ -17765,6 +18204,26 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.finance.expenses.receiptRequiredOverMinor.description",
   "setting.finance.expenses.vendorClaimsNeedView",
   "setting.finance.expenses.vendorClaimsNeedView.description",
+  "setting.finance.payroll.hours.dailyHours",
+  "setting.finance.payroll.hours.dailyHours.description",
+  "setting.finance.payroll.hours.holidays",
+  "setting.finance.payroll.hours.holidays.description",
+  "setting.finance.payroll.hours.nightOvertimePremiumBps",
+  "setting.finance.payroll.hours.nightOvertimePremiumBps.description",
+  "setting.finance.payroll.hours.overtimePremiumBps",
+  "setting.finance.payroll.hours.overtimePremiumBps.description",
+  "setting.finance.payroll.hours.ramadanPeriods",
+  "setting.finance.payroll.hours.ramadanPeriods.description",
+  "setting.finance.payroll.hours.ramadanReductionHours",
+  "setting.finance.payroll.hours.ramadanReductionHours.description",
+  "setting.finance.payroll.hours.restDayPremiumBps",
+  "setting.finance.payroll.hours.restDayPremiumBps.description",
+  "setting.finance.payroll.hours.restDayRule",
+  "setting.finance.payroll.hours.restDayRule.description",
+  "setting.finance.payroll.hours.restDays",
+  "setting.finance.payroll.hours.restDays.description",
+  "setting.finance.payroll.hours.weeklyHours",
+  "setting.finance.payroll.hours.weeklyHours.description",
   "setting.finance.payroll.wpsEmployerId",
   "setting.finance.payroll.wpsEmployerId.description",
   "setting.finance.payroll.wpsEmployerRoutingCode",
@@ -18098,6 +18557,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.reduceMotion.full",
   "setting.option.reduceMotion.reduce",
   "setting.option.reduceMotion.system",
+  "setting.option.restDayRule.premium",
+  "setting.option.restDayRule.substitute",
   "setting.option.revenueRecognition.consumption",
   "setting.option.revenueRecognition.invoice",
   "setting.option.role.admin",

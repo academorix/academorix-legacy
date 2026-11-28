@@ -119685,7 +119685,7 @@
      "categories"
     ]
    },
-   "source": "services/money/finance/api.ts:300"
+   "source": "services/money/finance/api.ts:306"
   },
   {
    "service": "finance",
@@ -119785,7 +119785,7 @@
     ],
     "name": "ExpenseCategoryWire"
    },
-   "source": "services/money/finance/api.ts:315"
+   "source": "services/money/finance/api.ts:321"
   },
   {
    "service": "finance",
@@ -120085,7 +120085,7 @@
     ],
     "name": "ExpenseViewWire"
    },
-   "source": "services/money/finance/api.ts:541"
+   "source": "services/money/finance/api.ts:547"
   },
   {
    "service": "finance",
@@ -120177,7 +120177,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/finance/api.ts:820"
+   "source": "services/money/finance/api.ts:826"
   },
   {
    "service": "finance",
@@ -120252,7 +120252,7 @@
     ],
     "name": "BulkResultWire"
    },
-   "source": "services/money/finance/api.ts:899"
+   "source": "services/money/finance/api.ts:905"
   },
   {
    "service": "finance",
@@ -120570,7 +120570,7 @@
      "expenses"
     ]
    },
-   "source": "services/money/finance/api.ts:504"
+   "source": "services/money/finance/api.ts:510"
   },
   {
    "service": "finance",
@@ -121027,7 +121027,7 @@
     ],
     "name": "ExpenseViewWire"
    },
-   "source": "services/money/finance/api.ts:578"
+   "source": "services/money/finance/api.ts:584"
   },
   {
    "service": "finance",
@@ -121534,6 +121534,22 @@
         "commissionBps": {
          "type": "number"
         },
+        "hourlyRate": {
+         "type": "object",
+         "properties": {
+          "amountMinor": {
+           "type": "number"
+          },
+          "currency": {
+           "type": "string"
+          }
+         },
+         "required": [
+          "amountMinor",
+          "currency"
+         ],
+         "name": "MoneyWire"
+        },
         "bank": {
          "type": "object",
          "properties": {
@@ -121594,7 +121610,7 @@
      "profiles"
     ]
    },
-   "source": "services/money/finance/api.ts:977"
+   "source": "services/money/finance/api.ts:983"
   },
   {
    "service": "finance",
@@ -121725,6 +121741,15 @@
      "wireName": "commissionBps",
      "in": "body",
      "required": true,
+     "schema": {
+      "type": "number"
+     }
+    },
+    {
+     "name": "hourlyRateMinor",
+     "wireName": "hourlyRateMinor",
+     "in": "body",
+     "required": false,
      "schema": {
       "type": "number"
      }
@@ -121948,6 +121973,22 @@
      "commissionBps": {
       "type": "number"
      },
+     "hourlyRate": {
+      "type": "object",
+      "properties": {
+       "amountMinor": {
+        "type": "number"
+       },
+       "currency": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "amountMinor",
+       "currency"
+      ],
+      "name": "MoneyWire"
+     },
      "bank": {
       "type": "object",
       "properties": {
@@ -122002,7 +122043,7 @@
     ],
     "name": "PayProfileViewWire"
    },
-   "source": "services/money/finance/api.ts:1020"
+   "source": "services/money/finance/api.ts:1031"
   },
   {
    "service": "finance",
@@ -122667,7 +122708,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1398"
+   "source": "services/money/finance/api.ts:1423"
   },
   {
    "service": "finance",
@@ -123294,7 +123335,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1511"
+   "source": "services/money/finance/api.ts:1540"
   },
   {
    "service": "finance",
@@ -123359,7 +123400,7 @@
     ],
     "name": "QueuedJob"
    },
-   "source": "services/money/finance/api.ts:1641"
+   "source": "services/money/finance/api.ts:1670"
   },
   {
    "service": "finance",
@@ -123986,7 +124027,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1766"
+   "source": "services/money/finance/api.ts:1795"
   },
   {
    "service": "finance",
@@ -124602,7 +124643,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1310"
+   "source": "services/money/finance/api.ts:1333"
   },
   {
    "service": "finance",
@@ -124740,7 +124781,7 @@
      "runs"
     ]
    },
-   "source": "services/money/finance/api.ts:1295"
+   "source": "services/money/finance/api.ts:1318"
   },
   {
    "service": "finance",
@@ -125374,7 +125415,7 @@
     ],
     "name": "PayRunViewWire"
    },
-   "source": "services/money/finance/api.ts:1322"
+   "source": "services/money/finance/api.ts:1345"
   },
   {
    "service": "finance",
@@ -125763,7 +125804,7 @@
      "payslips"
     ]
    },
-   "source": "services/money/finance/api.ts:1276"
+   "source": "services/money/finance/api.ts:1298"
   },
   {
    "service": "finance",
@@ -125955,7 +125996,7 @@
      "expensesByCategory"
     ]
    },
-   "source": "services/money/finance/api.ts:1838"
+   "source": "services/money/finance/api.ts:1867"
   },
   {
    "service": "finance",
@@ -126512,7 +126553,7 @@
     ],
     "name": "FinanceSettings"
    },
-   "source": "services/money/finance/api.ts:140"
+   "source": "services/money/finance/api.ts:146"
   },
   {
    "service": "finance",
@@ -126597,7 +126638,7 @@
     ],
     "name": "FinanceSettings"
    },
-   "source": "services/money/finance/api.ts:151"
+   "source": "services/money/finance/api.ts:157"
   },
   {
    "service": "finance",
@@ -126851,7 +126892,7 @@
     ],
     "name": "FinanceSetupWire"
    },
-   "source": "services/money/finance/api.ts:227"
+   "source": "services/money/finance/api.ts:233"
   },
   {
    "service": "finance",
@@ -127906,6 +127947,22 @@
        "commissionBps": {
         "type": "number"
        },
+       "hourlyRate": {
+        "type": "object",
+        "properties": {
+         "amountMinor": {
+          "type": "number"
+         },
+         "currency": {
+          "type": "string"
+         }
+        },
+        "required": [
+         "amountMinor",
+         "currency"
+        ],
+        "name": "MoneyWire"
+       },
        "bank": {
         "type": "object",
         "properties": {
@@ -128457,7 +128514,7 @@
      "vendors"
     ]
    },
-   "source": "services/money/finance/api.ts:396"
+   "source": "services/money/finance/api.ts:402"
   },
   {
    "service": "finance",
@@ -128599,7 +128656,7 @@
     ],
     "name": "VendorViewWire"
    },
-   "source": "services/money/finance/api.ts:418"
+   "source": "services/money/finance/api.ts:424"
   },
   {
    "service": "finance",

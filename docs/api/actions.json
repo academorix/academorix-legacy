@@ -33751,7 +33751,7 @@
    },
    "output": {
     "type": null,
-    "hash": "23e2f0bc2cbd"
+    "hash": "058b455a0c1e"
    },
    "source": "services/money/finance/api.ts"
   },
@@ -34368,12 +34368,12 @@
    },
    "input": {
     "type": "SavePayProfileRequest",
-    "fields": 18,
-    "hash": "69fbd89b5085"
+    "fields": 19,
+    "hash": "f33cfb14aa7a"
    },
    "output": {
     "type": "PayProfileViewWire",
-    "hash": "305b0279db87"
+    "hash": "f14b2b312ef5"
    },
    "source": "services/money/finance/api.ts"
   },
@@ -34688,7 +34688,7 @@
    },
    "output": {
     "type": "StaffFileWire",
-    "hash": "97d6e53c896b"
+    "hash": "ec3a6e5a6aa2"
    },
    "source": "services/money/finance/staff-file.ts"
   },

@@ -327,6 +327,7 @@ export function profileView(p: PayProfile, d: Directory): PayProfileViewWire {
     perMatch: p.perMatchMinor == null ? null : money(p.perMatchMinor, p.currency),
     assistantRateBps: p.assistantRateBps,
     commissionBps: p.commissionBps,
+    hourlyRate: money(p.hourlyRateMinor, p.currency),
     bank: maskBank(p.bank),
     wpsPersonIdMasked: p.wpsPersonId ? maskTail(p.wpsPersonId) : null,
     active: p.active,

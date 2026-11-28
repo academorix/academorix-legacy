@@ -144,6 +144,8 @@ export const PayProfileRow = defineEntity({
     perMatchMinor: p.bigint("number").nullable(),
     assistantRateBps: p.integer(),
     commissionBps: p.integer(),
+    /** ACA-1346: per approved hour, minor units; 0 = not paid by the hour. */
+    hourlyRateMinor: minor(),
     bank: p.json<BankDetails>().nullable(),
     wpsPersonId: p.text().nullable(),
     active: p.boolean(),

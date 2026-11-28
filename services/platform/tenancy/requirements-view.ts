@@ -429,12 +429,7 @@ export function buildRequirements(input: RequirementsInput): RequirementsWire {
       const cur = currentAgreement(k, input.founding, input.registry);
       const registry = input.registry ?? LEGAL_REGISTRY;
       const acc = currentAcceptance(k, cur?.version ?? null, input.acceptances, registry);
-      const { previous } = agreementStanding(
-        k,
-        cur?.version ?? null,
-        input.acceptances,
-        registry.documents,
-      );
+      const { previous } = agreementStanding(k, cur?.version ?? null, input.acceptances);
       return {
         kind: k,
         status: r.status,

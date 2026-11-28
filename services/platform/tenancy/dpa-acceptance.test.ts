@@ -95,7 +95,7 @@ describe("migration 65: the backfill", () => {
             dpaAcceptedBy: null,
           });
           expect(byId.get(recorded.tenantId)).toMatchObject({
-            dpaVersionAccepted: "v1.0",
+            dpaVersionAccepted: DPA_VERSION,
             dpaAcceptedBy: "usr_dpakept",
           });
           expect(byId.get(recorded.tenantId)?.dpaAcceptedAt?.getTime()).toBe(

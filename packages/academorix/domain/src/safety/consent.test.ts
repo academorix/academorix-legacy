@@ -45,6 +45,32 @@ describe("the AI consent text", () => {
     for (const item of AI_CONSENT_ITEMS) expect(t).toContain(item);
     expect(t).not.toContain("a coach checks");
   });
+
+  it("names match video AI as the code runs it (ACA-2499)", () => {
+    const t = CONSENT_CENTER_LABELS.ai.description;
+    for (const item of [
+      // Only where the academy turned on `ai.video.ask.outsideUs`.
+      "If your academy turns it on",
+      "questions about a match analysed from video",
+      "short match summary",
+      // agent/video-ask-facts.ts: events and measured numbers, never a frame.
+      "times of match events and measured numbers",
+      "never the video, a picture or a face",
+      // Named only for a coach-confirmed track with the Video analysis yes as well.
+      "only when a coach has confirmed who is who",
+      "said yes to Video analysis",
+      '"a player of ours"',
+      "Only the coaches of your child's team can ask",
+    ])
+      expect(t).toContain(item);
+    // The passage follows the hosting text (ACA-2125): no storage claim for the UAE.
+    expect(t).not.toMatch(/\bUAE\b/);
+  });
+
+  it("is a new text version, so a yes to the words without the video passage is asked again", () => {
+    expect(AI_CONSENT_TEXT_VERSION).not.toBe("2026-11-23.1");
+    expect(AI_CONSENT_TEXT_VERSION).toBe("2026-11-28.1");
+  });
 });
 
 describe("the AI consent text version (A9)", () => {

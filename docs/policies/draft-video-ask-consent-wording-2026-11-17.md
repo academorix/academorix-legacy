@@ -1,5 +1,12 @@
 # Consent wording draft: "Ask about this match" and match summaries (DRAFT)
 
+> **Wired 28 Nov 2026 (ACA-2499).** The family passage is in the live `ai` texts (guardian and adult
+> athlete, en / ar / ru) as `AI_CONSENT_TEXT_VERSION = "2026-11-28.1"`; the final words, and how they
+> differ from section 2 below (no UAE storage sentence, legal v2.2; the academy switch condition; the
+> Video analysis yes named with the coach's confirmation), are in `ai-consent-texts.md` A11. Earlier
+> yes answers are asked again (option 2 of section 1, by the ACA-2125 rule). The console switch and
+> its words dialog are in Settings → AI. This file stays as the record of the draft.
+
 > **Decided 26 Nov 2026 (CTO, on the owner's "apply all recommendations"; ACA-1422).** Video
 > questions are allowed for academies outside the US. `ai.video.ask.outsideUs` is an academy
 > setting (not an operator flag), off by default; an owner or admin turns it on in Settings → AI

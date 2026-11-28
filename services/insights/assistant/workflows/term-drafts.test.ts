@@ -4,7 +4,7 @@ import { ai, assistant, config, safety } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs, idem } from "../../../lib/testing";
-import { careWorld, type CareWorld } from "../../../care/safety/test-world";
+import { careWorld, giveFamilyConsent, type CareWorld } from "../../../care/safety/test-world";
 import { fakeAi } from "../../../platform/ai/fake-ai";
 import { shareTermDraft, TERM_DRAFT_MAX } from "./term-drafts";
 import { termReportsForCoach } from "./term-reports";
@@ -30,11 +30,13 @@ const sources = {
     records: 2,
   }),
 };
-const consent = (granted: boolean) =>
-  safety.setConsent(
+const consent = async (granted: boolean) => {
+  await giveFamilyConsent(w.guardian); // Adam's family uses the app (first-use consent)
+  return safety.setConsent(
     { idempotencyKey: idem(), athleteId: adam, kind: "ai", granted },
     { authData: w.guardian },
   );
+};
 const mine = () => assistant.assistantTermDrafts({}, { authData: w.headCoach });
 let draftId = "";
 

@@ -8,6 +8,7 @@ import { authAs, grant, idem } from "../../lib/testing";
 import { bufferedStepSocket } from "../../lib/ai/remote-model";
 import { claimFamilyInvites, draft } from "../../academy/people/testing";
 import { joinU10, oneOff, opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import { giveFamilyConsent } from "../../care/safety/test-world";
 import { fakeAi } from "../../platform/ai/fake-ai";
 import { CACHED_CONTEXT_HEADER } from "../../platform/ai/step-call";
 import { REQUEST_TOOL_CAP } from "./agent/tool-cap";
@@ -85,6 +86,7 @@ async function familyWithChild(
     },
     { authData: world.owner },
   );
+  await giveFamilyConsent(guardian); // the family uses the app (first-use consent)
   await safety.setConsent(
     { idempotencyKey: idem(), athleteId, kind: "ai", granted: true },
     { authData: guardian },

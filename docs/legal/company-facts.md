@@ -44,3 +44,23 @@ the legal text are the guard's emirate-only exception, never an exception for a 
 Not recorded here on purpose: bank account (IBAN) — add it from the company bank letter when invoices need it;
 company phone — add when a business line exists. Licence and registration documents stay in the company's
 own records (the owner's files), not in this repository.
+
+## Where academy data lives (`DATA_LOCATION`)
+
+The same module holds `DATA_LOCATION`, the words for where academy data lives, in English, Arabic and
+Russian (CTO ruling 28 Nov 2026, ACA-2543). Marketing never says anything about where data lives that
+the legal texts do not; legal text v2.2 (owner-approved 27 Nov 2026) says:
+
+| Form | English |
+|---|---|
+| Long (a sentence) | Academy data is stored in Qatar (Doha). |
+| Consented processing | Some AI and video processing runs in the EU or the US, with consent. |
+| Short (in a sentence) | in Qatar (Doha) |
+| Label | Stored in Qatar (Doha) |
+| Outside | outside Qatar |
+
+Qatar is the only live data region; the UAE, Saudi Arabia, the EU, Kuwait, Bahrain, Oman and the US are
+planned. The website's pages, menus and settings, their Arabic and Russian dictionaries, the Studio seed
+and the academy websites build every such sentence from these words, and served copy never says
+"hosting region" (the guard `apps/web/scripts/data-location-copy.test.mjs`). Legal text itself changes
+only with a new approved legal version.

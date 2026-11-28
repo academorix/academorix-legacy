@@ -3,8 +3,8 @@
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
  * `/trust` replaces the trust page of `docs/safety.ts`: every earlier section is kept (practices,
- * residency, sub-processors, certifications, DPA, disclosure, closing band), the residency moves to
- * the UAE with its map, and the boards add a "who can see what" band. Canvas v43 (15 Nov): the
+ * residency, sub-processors, certifications, DPA, disclosure, closing band), the residency gets
+ * its map, and the boards add a "who can see what" band. Canvas v43 (15 Nov): the
  * hero is the scene of who reads the data and who helps run it (board LandSecurity), `/security`
  * and `/trust/data-residency` are light pages with their own heroes (boards LandSecurityPage and
  * LandDataResidency), each with its own one lime action.
@@ -19,6 +19,9 @@ import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { TRIAL_DAYS } from "../../../plan-facts";
 import { price } from "../../../prices/tokens";
 import type { AnyDoc, PageDoc } from "../../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 /** A per-check price from the price book: a token the content loader fills in the visitor's currency. */
 const perCheck = (key: "checks.identity" | "checks.background") => price(`meter.${key}`);
@@ -131,7 +134,7 @@ const TRUST: PageDoc = {
         {
           icon: "database",
           title: "Backups and recovery",
-          body: "Data is backed up automatically in the same hosting region, with point-in-time recovery, and restores are rehearsed rather than assumed.",
+          body: `Data is backed up automatically ${DL_EN.short}, with point-in-time recovery, and restores are rehearsed rather than assumed.`,
         },
         {
           icon: "persons",
@@ -153,7 +156,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data to another hosting region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
+      lede: `${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.`,
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -188,7 +191,7 @@ const TRUST: PageDoc = {
           body: "The console, the apps and your academy website.",
           points: [
             "What you enter is hosted on Google Cloud in Doha, Qatar",
-            "Assistant questions leave the hosting region only if your academy turns the Assistant on",
+            `Assistant questions leave ${DL_EN.country} only if your academy turns the Assistant on`,
             "Switch the Assistant off at any time: all AI processing by Anthropic in the United States stops and everything else keeps working",
           ],
         },
@@ -215,7 +218,7 @@ const TRUST: PageDoc = {
             points: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
-              "Backed up automatically in the same hosting region, with point-in-time recovery",
+              `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
             ],
             foot: "We give every academy at least 14 days' written notice before its data moves to another region.",
             listWhere: "Hosted here: Google Cloud, Doha (me-central1)",
@@ -231,17 +234,16 @@ const TRUST: PageDoc = {
             kind: "future",
             name: "United Arab Emirates",
             short: "UAE",
-            chip: "{{opens:uae}}",
-            happens:
-              "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.",
-            providerRegion: "Amazon Web Services, me-central-1",
+            chip: "Planned",
+            happens: "Nothing is stored here yet. It opens after its sign-off.",
+            providerRegion: "A region of its own",
             where:
-              "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
+              "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
             points: [],
-            listWhere: "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
+            listWhere: "A region of its own",
             listPoints: [
-              "At least 14 days' written notice before any move",
-              "Copies in the old region, backups included, deleted within 90 days of a move",
+              "An academy there keeps its records, files and backups in that region",
+              "Opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told",
             ],
           },
           {
@@ -252,8 +254,7 @@ const TRUST: PageDoc = {
             role: "AI processing",
             chip: "Processed, not used to train models",
             where: "AI processing: Anthropic, through its API",
-            happens:
-              "Processed only, not kept: the question is answered and the records stay in the hosting region.",
+            happens: `Processed only, not kept: the question is answered and the records stay ${DL_EN.short}.`,
             providerRegion: "Anthropic, through its API, United States",
             points: [
               "Only when an academy turns AI on. Off until an owner or admin switches it on",
@@ -262,7 +263,7 @@ const TRUST: PageDoc = {
               "Not used to train AI models",
               "Not used to train models by the provider",
             ],
-            foot: "The answer comes back. Your academy's records stay stored in the hosting region. Turning the Assistant off stops all AI processing in the United States.",
+            foot: `The answer comes back. Your academy's records stay stored ${DL_EN.short}. Turning the Assistant off stops all AI processing in the United States.`,
             listPoints: [
               "Only when an academy turns the Assistant on",
               "Contact details removed; never medical or safeguarding records",
@@ -436,9 +437,9 @@ const TRUST: PageDoc = {
             },
             {
               purpose:
-                "Our planned hosting in its UAE region. It receives academy data only after we move, with the notice our DPA sets out",
-              data: "No academy data until the move",
-              location: "UAE · me-central-1 · {{opens:uae}}",
+                "A planned AWS region in the UAE (me-central-1). It holds no academy data; any change comes with the notice our DPA sets out",
+              data: "No academy data",
+              location: "UAE (me-central-1), planned",
               country: "AE",
               provider: "Amazon Web Services",
             },
@@ -504,7 +505,7 @@ const TRUST: PageDoc = {
             {
               purpose:
                 "Hosting and delivery of our websites, protection against attacks, and routing of traffic to the Service, including academies' own web addresses",
-              data: "Website traffic; forms pass through to our hosting region",
+              data: `Website traffic; forms pass through to storage ${DL_EN.short}`,
               location: "Not stated in our DPA",
               provider: "Cloudflare",
             },
@@ -722,7 +723,7 @@ const SECURITY: PageDoc = {
           body: "Every read of a child's sensitive records is logged, with a reason.",
         },
         {
-          title: "Kept in one hosting region",
+          title: DL_EN.label,
           body: "Records, files, video and backups.",
           link: { label: "Where, exactly", href: "/trust/data-residency" },
         },
@@ -787,7 +788,7 @@ const SECURITY: PageDoc = {
         width: 1600,
         height: 753,
         alt: "Backups in the console's data settings: automatic backups of databases and files in Doha, Qatar, point-in-time recovery on, restore rehearsal scheduled, and encryption in transit and at rest.",
-        caption: "sit in the same hosting region as the records, with point-in-time recovery.",
+        caption: `are stored ${DL_EN.short}, like the records, with point-in-time recovery.`,
       },
       captionLead: "Backups",
     },
@@ -1042,9 +1043,10 @@ const SECURITY: PageDoc = {
 
 /**
  * `/trust/data-residency` (board LandDataResidency, canvas v43; anchors from the product bar's
- * `pages.json`): where academy data is stored, the regions, what leaves the hosting region and why, who can
- * see it, AI processing, the data tools and the questions procurement asks. A light page; its own
- * hero is the map with the UAE lit, and its one lime action is "Request our DPA" (the closing
+ * `pages.json`): where academy data is stored (`DATA_LOCATION`; the UAE is a planned region with no
+ * date: CTO ruling 28 Nov, ACA-2523), the regions, what leaves Qatar and why, who can see it, AI
+ * processing, the data tools and the questions procurement asks. A light page; its own hero is the
+ * map with Qatar lit, and its one lime action is "Request our DPA" (the closing
  * band's actions are an outline and a ghost button).
  */
 const DATA_RESIDENCY: PageDoc = {
@@ -1055,8 +1057,7 @@ const DATA_RESIDENCY: PageDoc = {
   title: "Data residency",
   seo: {
     title: "Data residency: where your children's data lives",
-    description:
-      "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves the hosting region, and why.",
+    description: `Academy records, files, video and backups are stored ${DL_EN.short}. What leaves ${DL_EN.country}, and why.`,
   },
   sections: [
     {
@@ -1064,9 +1065,9 @@ const DATA_RESIDENCY: PageDoc = {
       _key: "hero",
       eyebrow: "Data residency",
       audience: "For procurement and data protection officers",
-      title: "Where is your children's data? In Doha, Qatar, for now.",
+      title: "Where is your children's data? In Doha, Qatar.",
       titleMark: "In Doha, Qatar",
-      body: "Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. A few things leave the hosting region for a stated reason, and this page names every one.",
+      body: `Your data is stored ${DL_EN.short}. Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`,
       ctas: [
         { label: "Request our DPA", href: "/trust#dpa", variant: "primary" },
         { label: "Read the security page", href: "/security", variant: "secondary" },
@@ -1087,7 +1088,7 @@ const DATA_RESIDENCY: PageDoc = {
             facts: [
               "Encrypted in transit and at rest",
               "Each academy isolated in the app, and again by the database",
-              "Backed up automatically in the same hosting region, with point-in-time recovery",
+              `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
             ],
           },
           {
@@ -1109,7 +1110,7 @@ const DATA_RESIDENCY: PageDoc = {
               "Email addresses and ID numbers removed before sending; never medical or safeguarding records",
               "A child's data only with their family's AI consent",
               "Not used to train AI models",
-              "The answer comes back. Your academy's records stay stored in the hosting region. Turning the Assistant off stops all AI processing in the United States.",
+              `The answer comes back. Your academy's records stay stored ${DL_EN.short}. Turning the Assistant off stops all AI processing in the United States.`,
             ],
           },
         ],
@@ -1120,13 +1121,12 @@ const DATA_RESIDENCY: PageDoc = {
           close: "Close",
         },
         lift: {
-          label: "Hosting region",
+          label: "Where data is stored",
           title: "Doha, Qatar",
-          body: "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}",
+          body: "On Google Cloud (region me-central1)",
         },
         legend: [
           { key: "qa", name: "Qatar", chip: "Live", flag: "QA" },
-          { key: "uae-aws", name: "United Arab Emirates", chip: "{{opens:uae}}", flag: "AE" },
           { key: "ksa", name: "Saudi Arabia", chip: "{{opens:ksa}}" },
           { name: "US and EU", flag: "US", body: "The Assistant only, when on" },
         ],
@@ -1191,7 +1191,7 @@ const DATA_RESIDENCY: PageDoc = {
       anchor: "regions",
       eyebrow: "Regional cells",
       title: "One region per academy, a cell of its own",
-      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.",
+      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: the UAE, Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.",
       cells: [
         {
           key: "qa",
@@ -1202,17 +1202,7 @@ const DATA_RESIDENCY: PageDoc = {
           body: "Google Cloud me-central1. Records, files, video, backups and the audit log for every academy, with its own databases.",
           points: [
             "Where new academies are created",
-            "Backed up automatically in the same hosting region, with point-in-time recovery",
-          ],
-        },
-        {
-          key: "uae-aws",
-          name: "United Arab Emirates",
-          chip: "{{opens:uae}}",
-          status: "dated",
-          flag: "AE",
-          body: "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.",
-          points: [
+            `Backed up automatically ${DL_EN.short}, with point-in-time recovery`,
             "At least 14 days' written notice before any move",
             "Copies in the old region, backups included, deleted within 90 days of a move",
           ],
@@ -1248,7 +1238,7 @@ const DATA_RESIDENCY: PageDoc = {
       _type: "trustProviders",
       _key: "leaves-the-uae",
       anchor: "leaves-the-uae",
-      eyebrow: "What leaves the hosting region, and why",
+      eyebrow: `What leaves ${DL_EN.country}, and why`,
       title: "A short list, each with a reason",
       lede: "Everything else stays in the cell. These are the services that need a piece of data to do their job, and what each one receives.",
       links: [
@@ -1330,7 +1320,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           title: "Contact details removed",
-          body: "Email addresses and ID numbers are stripped before anything leaves the hosting region.",
+          body: `Email addresses and ID numbers are stripped before anything leaves ${DL_EN.country}.`,
         },
         {
           title: "Processed, not stored",
@@ -1398,7 +1388,7 @@ const DATA_RESIDENCY: PageDoc = {
         },
         {
           q: "What if we switch the Assistant off?",
-          a: "Your academy's data stays in our hosting region. If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.",
+          a: `${DL_EN.long} If your academy turns on AI features, the questions and the records needed to answer them are processed by Anthropic in the United States. One switch in your settings turns it off, and it is not used to train models.`,
         },
         {
           q: "Do you sign a data processing agreement?",

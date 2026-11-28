@@ -17,6 +17,10 @@ import {
 
 import { price as priceTok } from "../../../prices/tokens";
 import { AI_PLANS_ANSWER } from "../../docs/land/ai";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_RU = DATA_LOCATION.ru;
 
 const en = (v: number) => v.toLocaleString("en-US");
 const n = (v: number) => v.toLocaleString("ru-RU");
@@ -132,8 +136,7 @@ export const STRINGS: Record<string, string> = {
   "Requests processed by Anthropic's Claude API, not used to train models":
     "Запросы обрабатывает API Claude от Anthropic; они не используются для обучения моделей",
   Processed: "Обработка",
-  "Processing by Anthropic in the United States is the one stated exception to keeping data in our hosting region. Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.":
-    "Обработка компанией Anthropic в США — единственное заявленное исключение из хранения данных в нашем регионе размещения. Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.",
+  [`${DL_EN.long} ${DL_EN.processing} Nothing sent is used to train AI models, and every use is in the audit log with counts, never the text.`]: `${DL_RU.long} ${DL_RU.processing} Ничего из отправленного не используется для обучения моделей ИИ, а каждое использование записано в журнале аудита — в виде счётчиков, без текста.`,
   "What it never reads": "Чего он никогда не читает",
   "Medical records and the medical card": "Медицинские записи и медицинская карта",
   "Safeguarding cases and concerns": "Случаи и обращения по защите детей",
@@ -498,8 +501,7 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "Где хранятся данные",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "Данные размещены в Дохе (Катар), с одним исключением для обработки ИИ",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ {{opensOn:uae}}. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
+  [`${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`]: `${DL_RU.long} ${DL_RU.processing} Запросы ИИ идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.`,
   "AI requests processed by Anthropic in the United States, the one exception":
     "Запросы к ИИ обрабатывает Anthropic в США: это единственное исключение",
   "Match video analysed on our own servers": "Видео матчей анализируется на наших серверах",

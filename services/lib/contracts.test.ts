@@ -235,6 +235,8 @@ import type {
   ConsentReport,
   CredentialBoard,
   EmergencyAlertView,
+  FamilyConsentReport,
+  FamilyConsentStatus,
   EmergencyBroadcastView,
   FamilySafetyOverview,
   IncidentView,
@@ -276,6 +278,8 @@ describe("care wire types cover the client contract", () => {
       fits<Fits<CredentialBoard, CareSafety.CredentialBoardWire>>(true),
       fits<Fits<SafetySettings, CareSafety.SafetySettingsWire>>(true),
       fits<Fits<ConsentReport, CareSafety.ConsentReportWire>>(true),
+      fits<Fits<FamilyConsentStatus, CareSafety.FamilyConsentStatusWire>>(true),
+      fits<Fits<FamilyConsentReport, CareSafety.FamilyConsentReportWire>>(true),
       fits<Fits<EmergencyBroadcastView, CareSafety.EmergencyBroadcastWire>>(true),
       fits<Fits<MedicalCardView, CareMed.MedicalCardViewWire>>(true),
       fits<Fits<MedicalProfileView, CareMed.MedicalProfileViewWire>>(true),
@@ -286,6 +290,6 @@ describe("care wire types cover the client contract", () => {
       fits<Fits<SignatureRequestView, CareDocs.SignatureRequestWire>>(true),
       fits<Fits<SignableDocument, CareDocs.SignableDocumentWire>>(true),
       fits<Fits<TemplateView, CareDocs.TemplateWire>>(true),
-    ]).toHaveLength(23);
+    ]).toHaveLength(25);
   });
 });

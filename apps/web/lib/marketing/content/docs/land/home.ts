@@ -15,6 +15,7 @@
  */
 import { ACADEMY_PLAN_IDS, TRIAL_DAYS } from "../../../plan-facts";
 import { REGISTRY_SPORTS } from "@academorix/domain";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
 
 import { LOCALES } from "../../../../i18n/locale";
 import { price } from "../../../prices/tokens";
@@ -1307,7 +1308,7 @@ const SECTIONS: Section[] = [
       },
       {
         q: "How is children's data protected?",
-        a: "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}; AI processing in the EU or US is the one exception. The Trust centre has the detail.",
+        a: `Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DATA_LOCATION.en.long} ${DATA_LOCATION.en.processing} The Trust centre has the detail.`,
       },
       {
         q: "Can we move over from spreadsheets?",

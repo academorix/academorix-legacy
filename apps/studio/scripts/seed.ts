@@ -191,9 +191,9 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   "change-2026-11-14-home.ndjson": ["page-home"],
   // ACA-2108 (owner-approved 23 Nov 2026): terms, privacy and DPA v1.0, effective 1 December 2026
   // (docs/legal/v1.0; final in Arabic, `translationFinal: ["ar"]`, indexed), and every page, menu
-  // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
-  // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
-  // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
+  // and setting that stated hosting or the company, now as DPA v1.0 says (Google Cloud in Doha,
+  // Qatar, me-central1; at least 14 days' written notice before data goes to another region);
+  // the Trust centre's sub-processors as DPA Annex C; the company's name as
   // "Figentra Technologies LLC". Like every change set it carries each document's twin in
   // every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
   // and the twelve show the three documents in full English v1.0 (`dictionaryFor`), with the
@@ -228,7 +228,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "page-integration-quickbooks",
     "page-integration-xero",
     "page-integration-odoo",
-    // "outside the hosting region" (was "outside the UAE"), the company's name on pricing
+    // apps processing data outside the data location (was "outside the UAE"), the company's name on pricing
     "page-integrations",
     "page-product-apps",
     "page-product-finance",
@@ -251,6 +251,28 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // `free` / `after` replace `perMonth` / `listPrice`, the `closed.ended` state is gone: deploy the
   // Studio schema first), the /pricing founding section and the /founding brief in the navigation.
   "change-founding-v1.ndjson": ["page-founding", "page-pricing", "navigation-en"],
+  // ACA-2543 (CTO ruling 28 Nov 2026, legal text v2.2): every sentence that said where data lives
+  // reads `DATA_LOCATION` (`@academorix/domain/company-facts`): stored in Qatar (Doha), some AI and
+  // video processing in the EU or the US with consent. The former region wording is gone from
+  // every page, menu and setting below, in English, Arabic and Russian; the twelve languages show
+  // English for the changed sentences. Diff each live document first: `--replace` discards Studio
+  // edits made since the last import.
+  "change-data-location.ndjson": [
+    "page-trust",
+    "page-security",
+    "page-data-residency",
+    "page-enterprise",
+    "page-ai",
+    "page-integrations",
+    "page-integration-quickbooks",
+    "page-integration-xero",
+    "page-integration-odoo",
+    "page-product-apps",
+    "page-product-branches",
+    "page-product-finance",
+    "navigation-en",
+    "siteSettings-en",
+  ],
 };
 
 /** The Arabic twin's id: `siteSettings-en` → `siteSettings-ar`, `page-home` → `page-home-ar`. */

@@ -3,6 +3,11 @@
  * rules. Only strings no other part of the dictionary has: the same English text never gets two
  * translations.
  */
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
+const DL_AR = DATA_LOCATION.ar;
+
 export const STRINGS: Record<string, string> = {
   "Academorix: the operating system for sports academies":
     "Academorix: نظام التشغيل للأكاديميات الرياضية",
@@ -326,8 +331,7 @@ export const STRINGS: Record<string, string> = {
   "No VAT charged on Academorix prices": "لا تُفرض ضريبة القيمة المضافة على أسعار Academorix",
   "The operating system for sports academies: scheduling, attendance, player development, safeguarding and payments in one platform. A mobile app for coaches, families and athletes, and a web console for owners and admins.":
     "نظام التشغيل للأكاديميات الرياضية: الجدولة والحضور وتطوير اللاعبين وحماية الأطفال والمدفوعات في منصة واحدة. تطبيق جوال للمدربين والعائلات والرياضيين، ولوحة تحكم ويب للمالكين والمديرين.",
-  "Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}; AI processing in the EU or US is the one exception. The Trust centre has the detail.":
-    "يُحدَّد الوصول بحسب دور كل شخص، ولا تظهر التفاصيل الطبية إلا للموظفين المناسبين، وتستطيع العائلات معرفة من اطّلع على بيانات طفلها، وتبقى بيانات الأطفال خارج تحليلات المنتج. تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}؛ ومعالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة هي الاستثناء الوحيد. التفاصيل في مركز الثقة.",
+  [`Access is scoped to each person's role, medical details are shown only to the right staff, families can see who viewed their child's data, and child data stays out of product analytics. ${DL_EN.long} ${DL_EN.processing} The Trust centre has the detail.`]: `يُحدَّد الوصول بحسب دور كل شخص، ولا تظهر التفاصيل الطبية إلا للموظفين المناسبين، وتستطيع العائلات معرفة من اطّلع على بيانات طفلها، وتبقى بيانات الأطفال خارج تحليلات المنتج. ${DL_AR.long} ${DL_AR.processing} التفاصيل في مركز الثقة.`,
   "Set up in a day": "جاهز للعمل في يوم",
   "Start a 15-day free trial with no card, or see Academorix with your own sports, branches and squads in a 30-minute demo.":
     "ابدأ تجربة مجانية لمدة 15 يوماً دون بطاقة، أو شاهد Academorix مع رياضاتك وفروعك وفرقك في عرض توضيحي مدته 30 دقيقة.",

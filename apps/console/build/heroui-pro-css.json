@@ -168,6 +168,7 @@
     "kpi-group": "imported",
     "list-view": "via chat-list-view",
     "map": "imported",
+    "number-stepper": "imported",
     "number-value": "via kpi",
     "pie-chart": "imported",
     "prompt-input": "imported",

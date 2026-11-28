@@ -22,6 +22,14 @@ import {
   studioSectionOf,
 } from "../src/components/studio/studio-sections.ts";
 import { openThreadCount } from "../src/components/studio/board-operations.ts";
+import {
+  fitRows,
+  historyOf,
+  planTimeline,
+  pushHistory,
+  redoHistory,
+  undoHistory,
+} from "../src/components/studio/v2/plan-model.ts";
 
 const ROOT = fileURLToPath(new URL("../", import.meta.url));
 const SRC = join(ROOT, "src");
@@ -183,6 +191,97 @@ test("the frame: mode tabs are HeroUI Tabs links, the panel is a resizable split
   assert.doesNotMatch(shell, /<ul\b/, "no hand-made pill list");
   assert.match(shell, /<Resizable autoSaveId="academorix\.studio\.panel"/);
   assert.match(shell, /const tabs = focus\s*\?\s*\[\]/);
+});
+
+const block = (id, phase, durationMin) => ({ id, phase, title: id, durationMin });
+
+test("the plan timeline: segments in order, scaled to the session, and whether it fits", () => {
+  const blocks = [
+    block("w", "warm_up", 15),
+    block("d", "drill", 20),
+    block("g", "game", 30),
+    block("c", "cool_down", 10),
+  ];
+  const fits = planTimeline(blocks, 75);
+  assert.deepEqual(fits.fit, { kind: "fits", total: 75, session: 75 });
+  assert.deepEqual(
+    fits.segments.map((s) => [s.id, s.start]),
+    [
+      ["w", 0],
+      ["d", 15],
+      ["g", 35],
+      ["c", 65],
+    ],
+  );
+  assert.equal(Math.round(fits.segments.reduce((n, s) => n + s.share, 0) * 100), 100);
+  const over = planTimeline([...blocks, block("x", "drill", 10)], 75);
+  assert.deepEqual(over.fit, { kind: "over", total: 85, session: 75, by: 10 });
+  // An over-long plan fills the bar; a short one leaves the session's rest empty.
+  assert.equal(Math.round(over.segments.reduce((n, s) => n + s.share, 0) * 100), 100);
+  const short = planTimeline([block("w", "warm_up", 15)], 60);
+  assert.deepEqual(short.fit, { kind: "short", total: 15, session: 60, by: 45 });
+  assert.equal(short.segments[0].share, 0.25);
+  assert.deepEqual(planTimeline(blocks, null).fit, { kind: "noSession", total: 75 });
+  // A zero-minute block draws no segment.
+  assert.equal(planTimeline([block("z", "drill", 0)], 30).segments.length, 0);
+});
+
+test("the over-time table pairs each block's minutes now and after the fit", () => {
+  const now = [block("a", "drill", 20), block("b", "game", 30)];
+  const after = [block("a", "drill", 18), block("b", "game", 26)];
+  assert.deepEqual(fitRows(now, after), [
+    { id: "a", now: 20, after: 18 },
+    { id: "b", now: 30, after: 26 },
+  ]);
+});
+
+test("the plan's undo history: a change is a step, an identical one is not, redo after undo", () => {
+  const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+  let h = historyOf({ n: 0 });
+  h = pushHistory(h, { n: 1 }, same);
+  h = pushHistory(h, { n: 1 }, same);
+  h = pushHistory(h, { n: 2 }, same);
+  assert.equal(h.past.length, 2);
+  h = undoHistory(h);
+  assert.deepEqual(h.present, { n: 1 });
+  h = redoHistory(h);
+  assert.deepEqual(h.present, { n: 2 });
+  h = undoHistory(undoHistory(undoHistory(h)));
+  assert.deepEqual(h.present, { n: 0 });
+  // A new change after undo drops the redo branch.
+  h = pushHistory(h, { n: 9 }, same);
+  assert.equal(h.future.length, 0);
+});
+
+test("the session plan opens in the v2 frame with the flag on; the old shell stays for flag off", () => {
+  const plan = read("components/studio/plan-builder.tsx");
+  assert.match(plan, /const v2 = useFlag\("studio\.layout\.v2"\);/);
+  assert.match(plan, /if \(v2\) \{[\s\S]*<StudioShellV2[\s\S]*activeMode="plan"/);
+  assert.match(plan, /<CoachStudioShell\b/, "flag off keeps the old shell");
+  // Header: Undo / Redo from the plan's history, Save plan with ⌘S, More holds Archive plan.
+  assert.match(plan, /onUndo: \(\) => setHist\(undoHistory\)/);
+  assert.match(plan, /aria-keyshortcuts="Control\+S Meta\+S"/);
+  assert.match(plan, /console\.studio\.planV2\.archivePlan/);
+  // The canvas parts: timeline bar, block cards, the over-time table, a drill column.
+  for (const part of ["<PlanTimelineBar", "<PlanBlockCard", "<PlanFitTable", "<PlanDrillTile"])
+    assert.ok(plan.includes(part), part);
+  const parts = read("components/studio/v2/plan-parts.tsx");
+  assert.match(parts, /<NumberStepper\b/);
+  assert.match(parts, /<Slider\b[\s\S]*maxValue=\{5\}[\s\S]*minValue=\{1\}/);
+  assert.match(parts, /INTENSITY_LABEL\[intensity\]/, "intensity is said in words");
+});
+
+test("the lineup opens in the v2 frame with the Lineup tab current; flag off keeps the old shell", () => {
+  const lineup = read("components/studio/lineup-builder.tsx");
+  assert.match(lineup, /if \(v2\)\s*return \([\s\S]*<StudioShellV2[\s\S]*activeMode="lineup"/);
+  assert.match(lineup, /<CoachStudioShell\b/);
+  assert.match(lineup, /archive\.mutateAsync\(\{ kind: "lineup", id: lineup\.id \}\)/);
+  for (const f of ["plan-builder.tsx", "lineup-builder.tsx", "board-editor.tsx"])
+    assert.match(
+      read(`components/studio/${f}`),
+      /inSheet \? \(\s*<StudioEditorClose \/>/,
+      `${f} closes the modal`,
+    );
 });
 
 let server;

@@ -1,10 +1,10 @@
 import { useMySecurity } from "@academorix/api/react";
-import { CircleInfo, Lock, ShieldKeyhole } from "@gravity-ui/icons";
 import { Button, Card, Spinner } from "@heroui/react";
 import { useState } from "react";
 
 import { AuthFrame } from "@/components/auth-frame";
 import { ConfirmFactor } from "@/components/confirm-factor";
+import { SpotIllustration } from "@/components/spot-illustration";
 import { TwoStepSetup } from "@/components/two-step-setup";
 import { gatePlanFor } from "@/lib/confirm";
 import { useT } from "@/lib/i18n";
@@ -19,6 +19,10 @@ import { useT } from "@/lib/i18n";
  *
  * `locked`: the operator session sat idle past its timeout (or the operator locked it). The same
  * confirm step unlocks it in place; nothing of the console is shown behind this screen.
+ *
+ * The screen takes the place of the console, so it carries a brand drawing (docs/standards/ui.md,
+ * "Full-page states always carry a brand illustration"): the padlock (`primer-biometric`) for not
+ * on the roster and locked, the shield (`security`) for a second step. Decorative; the heading says it.
  */
 export function AccessScreen({
   access,
@@ -38,14 +42,11 @@ export function AccessScreen({
   return (
     <AuthFrame wide>
       <Card className="space-y-4 p-6">
-        <div className="flex items-start gap-3" role="status">
-          {locked ? (
-            <Lock aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
-          ) : factor ? (
-            <ShieldKeyhole aria-hidden className="mt-1 size-6 shrink-0 text-warning" />
-          ) : (
-            <CircleInfo aria-hidden className="mt-1 size-6 shrink-0 text-muted" />
-          )}
+        <SpotIllustration
+          className="pointer-events-none w-full max-w-[160px] select-none"
+          name={locked || !factor ? "primer-biometric" : "security"}
+        />
+        <div role="status">
           <div className="space-y-2">
             <h1 className="font-display text-2xl font-extrabold uppercase">
               {t(
@@ -109,7 +110,7 @@ export function AccessScreen({
           )
         ) : (
           <>
-            <ul className="list-disc space-y-1 ps-9 text-sm">
+            <ul className="list-disc space-y-1 ps-5 text-sm">
               <li>{t("ops.access.notOperatorWrong")}</li>
               <li>{t("ops.access.notOperatorAsk")}</li>
             </ul>

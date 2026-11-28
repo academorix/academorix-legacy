@@ -64,6 +64,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | An icon and its words share one line; icon-only buttons have a name and a matching tooltip | [5g.1](#5g1-foundations) |
 | MUST | Directional icons mirror in RTL, non-directional never | [5g.1](#5g1-foundations) |
 | MUST | Illustrations only from the brand set, in its grammar; none drawn in a screen | [§4](#4-visual-rules) |
+| MUST | Full-page states always carry a brand illustration: the app's shared state page (heading, one line, actions) with a drawing from the brand set, decorative, light + dark + RTL; no new art (`check-state-illustrations`) | [Full-page states](#full-page-states-always-carry-a-brand-illustration-owner-28-nov-2026) |
 | MUST | Brand patterns from `brand-pattern-*`, faded; the slash field on stages only | [5g.1](#5g1-foundations) |
 | MUST | People show their character avatar (photo where consented and allowed); initials only for a household | [§4](#4-visual-rules) |
 | MUST | Staff show the approved official photo with a verified mark; families and athletes keep drawn avatars | [5f](#5f-owner-decisions-on-every-surface-13-and-14-nov-2026) |
@@ -351,7 +352,7 @@ holds the detail; the section wins if a line here reads differently.
 
 | Tag | Rule | See |
 | --- | --- | --- |
-| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-ai-mark`, `check-links`, the corner ratchet | [§7](#7-how-it-is-enforced) |
+| MUST | Lints: `check-platform`, `check-info-icons`, `check-pickers`, `check-cursors`, `check-rtl`, `check-illustrations`, `check-state-illustrations`, `check-ai-mark`, `check-links`, the corner ratchet | [§7](#7-how-it-is-enforced) |
 | MUST | Tests: contrast pairs, field edges, density tokens, axe and RTL projects; budgets on every build | [§7](#7-how-it-is-enforced) |
 | MUST | Every UI PR carries its checklist and passes `platform-reviewer`; a MUST breach is a BLOCK | [§7](#7-how-it-is-enforced) |
 | MUST | Briefs name this file; owner decisions are written here the same day; boards follow it | [top](#ui-standard--one-look-across-every-surface) |
@@ -877,6 +878,51 @@ hears it once through a polite live region (never a per-second announcement), th
 while the tab is hidden and stops for good as soon as the person presses or types anywhere in the step.
 No animation carries meaning, so reduced motion changes nothing. A step with failures never closes
 itself.
+
+### Full-page states always carry a brand illustration (owner, 28 Nov 2026)
+
+A full-page state is one that takes the place of a whole page or screen: not found (a route, a
+record, an academy host), something went wrong (a route error boundary, a page that failed to load),
+no access, module off or not in the plan, coming soon, update required, maintenance, outage, offline
+(when it replaces the page), suspended, a link, invite or code that is gone, and the end of a public
+flow that replaces its page (paid, booked).
+
+- **MUST** It is drawn by the app's shared state page: the drawing, a heading, one line, then the
+  actions (at most one primary). Console `StatePage` (`components/platform/state-page.tsx`); Ops
+  `StatePage` (`src/components/state-page.tsx`); mobile `MessageScreen` and `QueryState` (both draw
+  through `IllustrationPanel`); landing the state screens (`ErrorScreen`, `LastResort`,
+  `SectionFailure`, `PayNotice`, `FlowHero`); academy sites `NotFoundView`, the `.st-state` block and
+  the Worker's own pages (outage, unknown host). A full-page state is never hand-made markup beside them.
+- **MUST** It carries a brand illustration from `@academorix/brand/illustrations`, through the app's
+  renderer (`SpotIllustration`, `Illustration`, `BrandIllustration`, or `illustrationSvg()` inline
+  where React cannot run: the Worker's pages, the landing's last resort). The illustration is a
+  required prop of the state page; there is no icon-only or text-only variant.
+- **MUST** Decorative: `aria-hidden` (an image has `alt=""`), no pointer events, never focusable. The
+  heading and the line carry the meaning, so neither colour nor the drawing is ever the only signal.
+- **MUST** Light, dark and right-to-left: the drawing takes the `--illustration-*` tokens of the theme
+  it sits in and mirrors in right-to-left layouts (the renderers do both).
+- **MUST** No new art: only drawings already in the set. Where the set has no subject, the state takes
+  the nearest drawing from the table below and the CTO decides before any new subject is drawn
+  (section 4, "Illustrations": a new subject goes into the set first, never into a screen).
+- **MUST** `ci/scripts/check-state-illustrations.mjs`, part of each app's `lint`, fails when a state
+  page is used without an illustration, when a state page component can render without one, and when a
+  route-level state (a `not-found`, `error` or `global-error` file, an Expo `+not-found` route, an
+  exported `ErrorBoundary`, a router `errorElement`) renders neither a state page nor an illustration.
+  It has no allow-list: a state that cannot carry one goes to the owner, never into an exception.
+- Not full-page states: a state inside a card, a list or a drawer (an empty table, a failed widget)
+  keeps `EmptyState` / `ErrorState` / `Empty` with its pictogram; banners and notices (the offline
+  strip, the past-due notice) and toasts. Auth-canvas pages on `auth.academorix.com` (signed out,
+  session expired, a sign-in, reset or invite link that is gone) follow this rule inside the auth frame;
+  the realm-auth build adds their drawings.
+
+| State with no subject of its own | Nearest drawing |
+| --- | --- |
+| Offline (replacing the page), not available in this build | `error` (no cloud-off drawing) |
+| Maintenance, outage | `error` (no wrench or cone) |
+| Update required | `onboarding` (no download or refresh) |
+| A link, invite or code that is gone | `error` (no broken link) |
+| Module off, coming soon | `onboarding` (a stopwatch about to start) |
+| No access, a private or locked page | `primer-biometric` (a padlock) |
 
 ### Record drawers: previous and next
 
@@ -2690,6 +2736,7 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
 | Loading | a skeleton of the real shape (never a full-page spinner); a spinner only inside a button or a small inline area |
 | Refreshing | the current data stays while new data loads; never a skeleton again |
 | Empty, first use | `EmptyState`: what, why, the action that fills it, the brand illustration |
+| In place of the whole page (not found, error, no access, off, offline) | the app's state page with its brand illustration ([Full-page states](#full-page-states-always-carry-a-brand-illustration-owner-28-nov-2026)) |
 | Empty, filtered | what was searched or filtered and "Clear filters" |
 | Error | `ErrorState`, classed by the error (validation, permission, network, conflict, server, not found, expired, integration) with its next step (D10) |
 | No access | a plain state that says who can see it; never an empty table and never greyed data |
@@ -3136,7 +3183,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
   console, operator and web).
 - Shared lints, part of each app's `lint`: `ci/scripts/check-rtl.mjs` (physical classes, unmirrored directional
   icons; web, console and every package), `ci/scripts/check-illustrations.mjs` (no hand-drawn `<svg>` outside the
-  allow-list), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
+  allow-list), `ci/scripts/check-state-illustrations.mjs` (every full-page state draws a brand illustration
+  through the app's state page; console, Ops, mobile, landing, academy sites), `scripts/check-ai-mark.mjs` (no stock sparkle on AI; console and mobile), the corner-class ratchet
   (5e "Radius roles"), and the mobile `check-console-paths`.
 - Repository check in CI: `ci/scripts/check-links.mjs` (`pnpm links:check`; no outside shortener, no tracking on a
   transactional or auth link, 5g.16).
@@ -3155,6 +3203,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Full-page states always carry a brand illustration through the app's shared state page (heading, one line, actions), decorative, light + dark + RTL, no new art; the nearest-drawing table; `check-state-illustrations` (section 5, owner request) |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |

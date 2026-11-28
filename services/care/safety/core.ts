@@ -81,8 +81,9 @@ export const ERASED_NAME = "Deleted user";
 const knownTenants = new Set<string>();
 
 /**
- * Record the academy in `known_tenants` (global, ids and times only), committed on its own
- * connection at once, never inside the caller's transaction (`_em` is not written through).
+ * Record the academy in `known_tenants` (global, ids and times only), committed at once. Call it
+ * BEFORE opening the transaction it precedes, never inside one: it takes its own connection, and a
+ * pooled connection asked for while a transaction holds another can starve the pool.
  *
  * The photo re-ask window (consent-policy.ts `reaskWindow`, ACA-1883) upserts the same row on its
  * own connection, and a write reads that policy inside its transaction (the session view's roster,
@@ -91,7 +92,7 @@ const knownTenants = new Set<string>();
  * good, holding its connection and the row (a desk check-in, a coach's stage mark). Committed
  * first, the row is never held by an open transaction.
  */
-export async function rememberTenant(_em: Em, tenantId: string): Promise<void> {
+export async function rememberTenant(tenantId: string): Promise<void> {
   if (knownTenants.has(tenantId)) return;
   const own = (await getOrm()).em.fork().getConnection();
   await own.execute(

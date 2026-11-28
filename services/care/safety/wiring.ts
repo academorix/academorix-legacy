@@ -33,8 +33,11 @@ import { retryOnConflict } from "@academorix/backend-kit/retry";
  *                                athlete with their own account (messaging's contacts)
  */
 
-const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) =>
-  retryOnConflict(async () => withTenant(await getOrm(), { tenantID: tenantId }, fn));
+/** One handler's transaction; the tenant is recorded first, outside it (core.ts `rememberTenant`). */
+const inTenant = async <T>(tenantId: string, fn: (em: Em) => Promise<T>) => {
+  await rememberTenant(tenantId);
+  return retryOnConflict(async () => withTenant(await getOrm(), { tenantID: tenantId }, fn));
+};
 
 export async function onStaffChanged(msg: StaffChangedV1): Promise<void> {
   if (msg.version !== 1) return;
@@ -75,7 +78,6 @@ export async function onGrantChanged(msg: GrantChangedV1): Promise<void> {
       (g) => g.role === DSL_ROLE,
     );
   await inTenant(msg.tenantId, async (em) => {
-    await rememberTenant(em, msg.tenantId);
     const cur = await em.findOne(DslRow, { userId: msg.userId as never });
     if (holds && !cur) {
       const dir = await em.findOne(DirectoryRow, { userId: msg.userId as never });
@@ -102,7 +104,6 @@ export async function onGrantChanged(msg: GrantChangedV1): Promise<void> {
 export async function onRosterChanged(msg: RosterChangedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
-    await rememberTenant(em, msg.tenantId);
     for (const j of msg.joined) {
       const known = await em.findOne(AthleteRow, { id: j.athleteId as never });
       if (!known)
@@ -129,7 +130,6 @@ export async function onRosterChanged(msg: RosterChangedV1): Promise<void> {
 export async function onAthleteUpdated(msg: AthleteUpdatedV1): Promise<void> {
   if (msg.version !== 1) return;
   await inTenant(msg.tenantId, async (em) => {
-    await rememberTenant(em, msg.tenantId);
     // Pub/Sub has no order: upsertAthlete ignores a snapshot older than or equal to the last
     // applied seq (and an unversioned one once a versioned one was applied).
     await upsertAthlete(em, msg.tenantId, {

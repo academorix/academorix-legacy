@@ -3,11 +3,11 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2057,
-  "sourceLines": 424308,
-  "testFiles": 1171,
-  "testLines": 257442,
-  "endpoints": 2429
+  "sourceFiles": 2060,
+  "sourceLines": 426043,
+  "testFiles": 1174,
+  "testLines": 258491,
+  "endpoints": 2440
  },
  "casts": {
   "services": {
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4074,
+  "coded": 4106,
   "defineEndpoint": 0,
-  "fromPublicId": 1674,
-  "guard": 2062,
-  "idempotent": 641,
-  "recordAudit": 556,
+  "fromPublicId": 1684,
+  "guard": 2073,
+  "idempotent": 644,
+  "recordAudit": 559,
   "recordSystemAudit": 75,
   "requirePermission": 341,
-  "tenantCaller": 1006,
-  "withTenant": 1739
+  "tenantCaller": 1017,
+  "withTenant": 1747
  },
  "handlers": {
-  "endpoints": 2429,
+  "endpoints": 2440,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -310,8 +310,8 @@
   },
   "isolation.test.ts": {
    "files": 43,
-   "lines": 10027,
-   "sharedLines": 2211,
+   "lines": 10155,
+   "sharedLines": 2246,
    "sharedShare": 26
   },
   "migrations.test.ts": {
@@ -1292,7 +1292,7 @@
    }
   },
   "scheduling": {
-   "sourceLines": 12122,
+   "sourceLines": 12131,
    "testLines": 6607,
    "casts": {
     "asAny": 0,
@@ -1408,8 +1408,8 @@
    }
   },
   "studio": {
-   "sourceLines": 5371,
-   "testLines": 2418,
+   "sourceLines": 7079,
+   "testLines": 3467,
    "casts": {
     "asAny": 0,
     "asNever": 80,
@@ -1418,26 +1418,26 @@
    "ceremony": {
     "apiError": 0,
     "can": 7,
-    "coded": 135,
+    "coded": 167,
     "defineEndpoint": 0,
-    "fromPublicId": 4,
-    "guard": 42,
-    "idempotent": 18,
-    "recordAudit": 14,
+    "fromPublicId": 14,
+    "guard": 53,
+    "idempotent": 21,
+    "recordAudit": 17,
     "recordSystemAudit": 0,
     "requirePermission": 0,
-    "tenantCaller": 41,
-    "withTenant": 46
+    "tenantCaller": 52,
+    "withTenant": 54
    },
    "handlers": {
-    "endpoints": 47,
-    "median": 34,
-    "p90": 118,
-    "max": 140
+    "endpoints": 58,
+    "median": 31,
+    "p90": 117,
+    "max": 161
    }
   },
   "studio-sync": {
-   "sourceLines": 529,
+   "sourceLines": 545,
    "testLines": 413,
    "casts": {
     "asAny": 0,
@@ -1553,7 +1553,7 @@
    }
   },
   "video-analysis": {
-   "sourceLines": 11137,
+   "sourceLines": 11139,
    "testLines": 7780,
    "casts": {
     "asAny": 0,

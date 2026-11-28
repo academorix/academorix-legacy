@@ -4,6 +4,8 @@ import { Button } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { useEffect, useState } from "react";
 
+import type { StripRead } from "@/components/platform/shell/strip-model";
+import { StripWords } from "@/components/platform/shell/strip-pending";
 import { analytics } from "@/lib/analytics";
 import { notify } from "@/components/platform/notify";
 import { useI18n } from "@/lib/i18n";
@@ -21,11 +23,24 @@ import {
  * viewing as, a live countdown to the session's end and "Exit support session". It cannot be
  * dismissed. While it shows, analytics replay is off and every event is tagged impersonated.
  *
- * It also watches every request of the tab: "support access ended" (the grant was revoked or
- * expired) drops the credential and returns to the operator console; a refused financial
- * write says why in the reader's language.
+ * It is the most severe banner of the app strip's one slot (`platform/shell/strip-model.ts`). A tab
+ * that loaded with a support credential is in the session from its first paint, so the strip is
+ * decided at once and the bar paints in its final shape while the session's details load.
+ *
+ * `SupportSessionWatch` (mounted with the strip, whatever the slot shows) watches every request
+ * of the tab: "support access ended" (the grant was revoked or expired) drops the credential and
+ * returns to the operator console; a refused financial write says why in the reader's language.
  */
-export function ImpersonationBanner() {
+
+/** The app strip's read: a credential in this tab, or the server's marker. */
+export function useImpersonationStripRead(): StripRead {
+  const session = useSupportSession();
+  if (SUPPORT_SESSION_AT_LOAD) return { settled: true, show: true };
+  return { settled: session.status !== "pending", show: Boolean(session.data?.actingFor) };
+}
+
+/** The tab's support-session duties: analytics tagging, the end of the session, refused writes. */
+export function SupportSessionWatch() {
   const session = useSupportSession();
   const actingFor = session.data?.actingFor ?? null;
   useSupportWatcher();
@@ -41,9 +56,48 @@ export function ImpersonationBanner() {
     if (SUPPORT_SESSION_AT_LOAD && answered && actingFor === null)
       endSupportSession({ ended: true });
   }, [answered, actingFor]);
+  return null;
+}
 
-  if (!actingFor) return null;
-  return <BannerView actingFor={actingFor} />;
+export function ImpersonationBanner() {
+  const session = useSupportSession();
+  const actingFor = session.data?.actingFor ?? null;
+  if (actingFor) return <BannerView actingFor={actingFor} />;
+  // The credential is there and the session's details are on their way: the same bar, waiting.
+  return SUPPORT_SESSION_AT_LOAD ? <BannerPending /> : null;
+}
+
+const BAR =
+  "flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-danger/40 bg-danger-soft px-3 py-2 text-danger-soft-foreground sm:px-4";
+
+/** A member's name of a usual length: it sizes the waiting bar's line, never shown. */
+const SIZER_NAME = "Xxxxxx Xxxxxxxx";
+
+/**
+ * The bar while the session's details load: the real bar's rows (the "viewing as" line, the
+ * countdown, Exit) with their words under skeletons, so on a phone it wraps as the bar will.
+ */
+function BannerPending() {
+  const { t } = useI18n();
+  return (
+    <section
+      aria-busy="true"
+      aria-label={t("console.state.loading")}
+      className={BAR}
+      data-testid="impersonation-banner"
+    >
+      <Eye aria-hidden className="size-4 shrink-0" />
+      <div className="type-small min-w-0 flex-1 font-medium">
+        <StripWords>{t("support.banner.text", { name: SIZER_NAME })}</StripWords>
+      </div>
+      <span className="type-small tabular-nums">
+        <StripWords>{t("support.banner.countdown", { time: "0:00:00" })}</StripWords>
+      </span>
+      <Button isDisabled className="min-h-11 sm:min-h-8" size="sm" variant="danger">
+        {t("support.banner.exit")}
+      </Button>
+    </section>
+  );
 }
 
 function BannerView({
@@ -74,7 +128,7 @@ function BannerView({
   return (
     <section
       aria-label={t("support.banner.text", { name: actingFor.memberName })}
-      className="flex flex-wrap items-center gap-x-3 gap-y-2 border-b border-danger/40 bg-danger-soft px-3 py-2 text-danger-soft-foreground sm:px-4"
+      className={BAR}
       data-testid="impersonation-banner"
     >
       <Eye aria-hidden className="size-4 shrink-0" />

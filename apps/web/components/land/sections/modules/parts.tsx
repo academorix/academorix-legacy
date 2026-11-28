@@ -16,6 +16,7 @@ import { BrowserFrame } from "../../kit/frames";
 import { Kanban } from "../../kit/kanban";
 import { holoLayers, type ShotHolo } from "../../kit/holo-shot";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
+import { frameFloor } from "../../kit/live-shot-fit";
 import type { ReactNode } from "react";
 
 import type {
@@ -67,6 +68,8 @@ export function Scene({
   live = true,
   fill,
   holo,
+  theme,
+  cropped,
 }: {
   shot: ProductShot;
   sizes: string;
@@ -80,15 +83,38 @@ export function Scene({
   fill?: boolean;
   /** Holo cards in place of the screen's flat cards (`Pic`). */
   holo?: ShotHolo;
+  /** The screen's theme, over the one it was captured in (`Pic`). */
+  theme?: FrameTheme;
+  /** Re-cropped, never shrunk past the frame floor (`Pic`). */
+  cropped?: boolean;
 }) {
   const mm = momentClass(shot.src);
   const also: MotionToken[] = live && mm ? ["live"] : [];
   return (
     <Wipe also={also} bg={bg} className={cn(className, live && mm)} delay={delay}>
-      <Pic fill={fill} holo={holo} priority={priority} shot={shot} sizes={sizes} />
+      <Pic
+        cropped={cropped}
+        fill={fill}
+        holo={holo}
+        priority={priority}
+        shot={shot}
+        sizes={sizes}
+        theme={theme}
+      />
     </Wipe>
   );
 }
+
+/** A frame's theme where it differs from the band around it. */
+export type FrameTheme = "light" | "dark";
+
+/**
+ * The theme of a frame in a band of `tone`: on the page's inverse stage (Night on a light page, Paper
+ * on a dark one) a product frame stays light (PAGE-TYPES 18, "Product frames stay light in both
+ * themes"); elsewhere it keeps its own.
+ */
+export const frameThemeFor = (tone: string | undefined): FrameTheme | undefined =>
+  tone === "night" ? "light" : undefined;
 
 /**
  * A screen drawn as the console's kanban (kit/kanban.tsx): the same wipe-in as a captured screen,
@@ -228,6 +254,8 @@ export function Pic({
   className,
   fill,
   holo,
+  theme,
+  cropped,
 }: {
   shot: ProductShot;
   sizes: string;
@@ -237,6 +265,14 @@ export function Pic({
   fill?: boolean;
   /** Holo cards in place of the screen's flat cards (kit/holo-shot). */
   holo?: ShotHolo;
+  /** The screen's theme, over the document's and the capture's (a light frame on the inverse stage). */
+  theme?: FrameTheme;
+  /**
+   * Re-cropped, never shrunk (PAGE-TYPES 7.2 and 7.6): the screen keeps the frame floor's scale
+   * (kit/live-shot-fit `frameFloor`) and its box cuts it at the inline end and the foot; a screen
+   * that stands whole in its panel shrinks as before.
+   */
+  cropped?: boolean;
 }) {
   // Drawn live (HTML) when the screen's markup was captured with it; the picture is the fallback.
   const live = fill ? null : liveShotKey(shot.src);
@@ -245,9 +281,10 @@ export function Pic({
       <LiveShot
         alt={shot.alt}
         className={cn("w-full", className)}
+        floor={cropped ? frameFloor(live) : undefined}
         layers={holo ? holoLayers(live, holo) : undefined}
         name={live}
-        theme={shot.theme}
+        theme={theme ?? shot.theme}
       />
     );
   return (
@@ -266,13 +303,19 @@ export function Pic({
   );
 }
 
-/** A framed screen in its tray, with the caption under it. */
+/**
+ * A figure card (PAGE-TYPES 21.1): the framed screen in the card's picture area, standing on the card
+ * body, and the caption inside the card under it (styles/land/modules.css, "figure cards"). The
+ * screen is re-cropped, never shrunk past the frame floor (`Pic`); on the inverse stage it stays light
+ * (`theme`).
+ */
 export function Figure({
   figure,
   settings,
   sizes,
   delay,
   uid,
+  theme,
 }: {
   figure: ModuleFigure;
   /** Unique id prefix of the figure on its page (the board's ids). */
@@ -281,12 +324,18 @@ export function Figure({
   sizes: string;
   /** Start the screen's wipe after this many milliseconds (figures of one row arrive 80 ms apart). */
   delay?: number;
+  /** The screen's theme where the band asks for one (`frameThemeFor`). */
+  theme?: FrameTheme;
 }) {
   const st = figure.status && figure.status !== "shipped" ? figure.status : null;
   return (
     <figure
       // every figure shows on phones too (ACA-2291: a phone loses nothing); `phoneHide` is not read
-      className={cn("mod-figure", figure.anchor && ANCHOR_CLASS)}
+      className={cn(
+        "mod-figure",
+        (figure.title || figure.body) && "has-cap",
+        figure.anchor && ANCHOR_CLASS,
+      )}
       id={figure.anchor}
     >
       {figure.board ? (
@@ -300,13 +349,22 @@ export function Figure({
       ) : (
         <Scene
           className={cn("mod-tray", figure.phoneShot && "max-md:hidden")}
+          cropped
           delay={delay}
           shot={figure.shot}
           sizes={sizes}
+          theme={theme}
         />
       )}
       {figure.phoneShot && !figure.board ? (
-        <Scene className="mod-tray md:hidden" delay={delay} shot={figure.phoneShot} sizes="94vw" />
+        <Scene
+          className="mod-tray md:hidden"
+          cropped
+          delay={delay}
+          shot={figure.phoneShot}
+          sizes="94vw"
+          theme={theme}
+        />
       ) : null}
       {figure.title || figure.body ? (
         <figcaption>

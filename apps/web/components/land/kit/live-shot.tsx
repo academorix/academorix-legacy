@@ -69,6 +69,7 @@ export async function LiveShot({
   className,
   locale,
   layers,
+  floor,
 }: {
   /** "<area>/<name>", the target given to `land-shot.mjs grab`. */
   name: string;
@@ -82,6 +83,9 @@ export async function LiveShot({
   locale?: Locale;
   /** Parts drawn with the screen, in its board coordinates (./holo-shot). */
   layers?: ShotLayers;
+  /** The smallest scale (./live-shot-fit `frameFloor`): past it the box crops the screen at its
+   *  inline end and foot instead of shrinking it, and reserves the cropped height. */
+  floor?: number;
 }) {
   const load = Object.hasOwn(LIVE_SHOTS, name)
     ? LIVE_SHOTS[name]
@@ -122,8 +126,12 @@ export async function LiveShot({
   const boxW = shot.viewW + left + right;
   // the screen keeps its own direction: it moves in from the corner its scale starts at
   const shift = fit?.reach ? ` translate(${dir === "rtl" ? -right : left}px, ${top}px)` : "";
+  const boxH = shot.viewH + top + bottom;
   const box: CSSProperties = {
-    aspectRatio: `${boxW} / ${shot.viewH + top + bottom}`,
+    aspectRatio: `${boxW} / ${boxH}`,
+    // a floored screen never reserves less than its height at the floor: the aspect ratio gives the
+    // box's height while the screen shrinks with it, this takes over once the floor holds the scale
+    ...(floor === undefined ? {} : { minHeight: `${Math.round(boxH * floor)}px` }),
     containerType: "inline-size",
     // the design width, for the one frame scale (frame-content.css)
     ["--ld-view-w" as string]: `${shot.viewW}px`,
@@ -168,11 +176,12 @@ export async function LiveShot({
       aria-label={alt || undefined}
       className={cn("relative block w-full overflow-clip", className)}
       data-fade={fit?.fade?.join(" ") || undefined}
+      data-floor={floor === undefined ? undefined : ""}
       data-ld-frame=""
       data-reach={fit?.reach ? "" : undefined}
       data-shot={base}
       dir={dir}
-      fit={{ w: boxW }}
+      fit={floor === undefined ? { w: boxW } : { w: boxW, min: floor }}
       role={alt ? "img" : undefined}
       style={box}
     >

@@ -38,11 +38,13 @@ import { Shot } from "../../kit/shot";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
 import { overviewRow } from "./overview-row";
+import { planPrice } from "./plan-price";
 import {
   ANCHOR_CLASS,
   BoardScene,
   CheckList,
   Figure,
+  frameThemeFor,
   Label,
   MarkTitle,
   momentClass,
@@ -184,6 +186,7 @@ export function ModuleOverview({ section, site }: SectionProps<ModuleOverviewSec
             figure={f}
             uid={`${section._key}-${i}`}
             settings={site.settings}
+            theme={frameThemeFor(section.tone)}
             sizes={
               layout === "wideTwo" && i === 0
                 ? "(max-width: 1279px) 94vw, 1200px"
@@ -338,12 +341,21 @@ export function ModuleSplit({ section, site }: SectionProps<ModuleSplitSection>)
       >
         <Scene
           className={cn(section.phoneShot && "max-md:hidden")}
+          cropped
           holo={holo}
           shot={section.shot}
           sizes="(max-width: 767px) 100vw, 820px"
+          theme={frameThemeFor(section.tone)}
         />
         {section.phoneShot ? (
-          <Scene className="md:hidden" holo={holo} shot={section.phoneShot} sizes="100vw" />
+          <Scene
+            className="md:hidden"
+            cropped
+            holo={holo}
+            shot={section.phoneShot}
+            sizes="100vw"
+            theme={frameThemeFor(section.tone)}
+          />
         ) : null}
       </div>
     )
@@ -406,14 +418,31 @@ export function ModulePlans({ section, site }: SectionProps<ModulePlansSection>)
     <Section {...BAND} className={boldOf(section) || undefined} section={section}>
       <ModHead layout="stack" section={section} />
       <ul className="mod-plans" {...motion("stagger")}>
-        {section.plans.map((p) => (
-          <li key={p.name} className={cn("mod-plan", p.highlight && "is-on")}>
-            <span className="ld-fine">{p.name}</span>
-            <b className="mod-plan-n">{/\d/.test(p.count) ? <Roll value={p.count} /> : p.count}</b>
-            <span className="ld-small">{p.body}</span>
-            <span className="ld-fine">{p.price}</span>
-          </li>
-        ))}
+        {section.plans.map((p) => {
+          // the plan's price is its card's second big figure (PAGE-TYPES 22): "from" before it, the
+          // period and the tax note under it
+          const price = planPrice(p.price);
+          return (
+            <li key={p.name} className={cn("mod-plan", p.highlight && "is-on")}>
+              <span className="ld-fine">{p.name}</span>
+              <b className="mod-plan-n">
+                {/\d/.test(p.count) ? <Roll value={p.count} /> : p.count}
+              </b>
+              <span className="ld-small">{p.body}</span>
+              {price.figure ? (
+                <span className="mod-plan-p">
+                  <span className="mod-plan-pv">
+                    {price.lead ? <small>{price.lead}</small> : null}
+                    <Roll value={price.figure} />
+                  </span>
+                  {price.note ? <span className="ld-fine">{price.note}</span> : null}
+                </span>
+              ) : (
+                <span className="ld-fine">{p.price}</span>
+              )}
+            </li>
+          );
+        })}
       </ul>
       {extra ? (
         <div className="mod-plans-extra">
@@ -596,7 +625,7 @@ export function ModuleFaq({ section }: SectionProps<ModuleFaqSection>) {
         <H2 section={section} />
         <Lede className="mod-p text-muted" text={section.lede} />
       </HeadWipe>
-      <Faq group={section._key} items={section.items} />
+      <Faq group={section._key} items={section.items} openFirst />
     </Section>
   );
 }

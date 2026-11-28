@@ -47,3 +47,38 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
   "tours-run/app-case": { fade: ["b"] },
   "tours-run/coach-case": { fade: ["b"] },
 };
+
+/**
+ * The smallest scale a capability page's frame is drawn at (PAGE-TYPES 7.2 and 7.6, landing B1 board
+ * parity): a frame is re-cropped, never shrunk past the point where it stops being read. The screens'
+ * common text is 12 px, so at 0.92 it renders at 11 px or more, on a phone too. A frame wider than its
+ * box at this scale keeps its natural start edge and its first line (PAGE-TYPES 21.2) and is cut at its
+ * inline end and its foot by the box; the box reserves the cropped height, so nothing moves.
+ */
+export const FRAME_FLOOR = 0.92;
+
+/**
+ * Screens that stand whole in their panel at any size (ui.md 5e "Mockups on the capability pages" 6,
+ * owner round 4): a figure's card or drawer is never cut at its foot or its end, so these shrink
+ * instead of being cropped by `FRAME_FLOOR`. Names, or a prefix ending in "-".
+ */
+const WHOLE: readonly string[] = [
+  "modules/branches-settings-",
+  "modules/branches-rollups-2",
+  "modules/branches-rollups-3",
+  "modules/branches-staff",
+  "modules/branches-switch-",
+  "modules/schedule-spaces-",
+  "modules/front-desk-door-",
+  "modules/front-desk-approvals-",
+  "modules/staff-credentials-",
+  "tours-run/pay-billing-",
+  "tours-grow/setup-import-",
+  "tours-grow/websites-overview-",
+];
+
+/** The floor a screen is drawn at in a capability frame: none for a screen that stands whole. */
+export function frameFloor(name: string): number | undefined {
+  const whole = WHOLE.some((w) => (w.endsWith("-") ? name.startsWith(w) : name === w));
+  return whole ? undefined : FRAME_FLOOR;
+}

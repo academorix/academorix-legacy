@@ -3677,6 +3677,17 @@ html[data-head="hide"] {
   color: var(--ink);
 }
 
+/* The secondary action on the lime slab is the outline (ghost) button (PAGE-TYPES 10, landing B1 board
+   parity: "Start free trial" is never filled): no face, the ink edge, a soft ink wash when pointed at
+   or pressed. Ink on lime in both themes, like the rest of the slab. */
+:is(.lk-cta, .mod-cta, .ig-close, [data-ld-lime-slab]) .button--secondary {
+  --button-bg: transparent;
+  --button-bg-hover: color-mix(in oklch, var(--ink) 10%, transparent);
+  --button-bg-pressed: color-mix(in oklch, var(--ink) 18%, transparent);
+  --button-fg: var(--ink);
+  --tw-shadow: inset 0 0 0 1.5px var(--ink);
+}
+
 /* The add-on pages' lime heroes and bands in DARK: the lime and its ink type do not change with the
    theme (PAGE-TYPES 18), so the white cards, chips and fields drawn on it must not flip either. Each
    scope re-states ink on lime, but the dark surface, soft and field tokens still reached the cards

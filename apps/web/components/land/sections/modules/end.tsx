@@ -17,7 +17,6 @@ import { motion, PRESS, Wipe } from "../../kit/motion";
 import { relatedFor } from "../../util/related-products";
 import { SmartLink } from "../../util/smart-link";
 import type { SectionProps } from "../types";
-import { MarkTitle } from "./parts";
 
 export async function ModuleSiblings({ section, doc, site }: SectionProps<ModuleSiblingsSection>) {
   const path = "path" in doc && typeof doc.path === "string" ? doc.path : undefined;
@@ -55,8 +54,9 @@ export async function ModuleSiblings({ section, doc, site }: SectionProps<Module
 
 /**
  * A closing action's look. The first is the page's lime action unless it says otherwise; the second
- * is the flat secondary button; "secondary" always means that one here, "tertiary" the quiet one.
- * ("Start free trial" is never lime: it is written as `secondary`.)
+ * is the secondary button, which the lime slab draws as the outline (ghost) button (styles/land.css,
+ * the slab block: PAGE-TYPES 10, the trial is never filled); "tertiary" is the quiet one. ("Start
+ * free trial" is never lime: it is written as `secondary`.)
  */
 function closingVariant(
   variant: "primary" | "secondary" | "tertiary" | undefined,
@@ -77,8 +77,9 @@ export function ModuleClosing({ section }: SectionProps<ModuleClosingSection>) {
         {/* the speed bars sweep behind the headline, then the buttons rise */}
         <Wipe also={["mark"]} bg="var(--volt)" className="flex flex-col items-start gap-5">
           {section.eyebrow ? <Eyebrow>{section.eyebrow}</Eyebrow> : null}
+          {/* plain ink type on the lime (PAGE-TYPES 18): no word on a marker, the slab is the colour */}
           <h2 className="ld-h1" id={`${id}-heading`}>
-            <MarkTitle look="slab" mark={section.titleMark} title={section.title} />
+            {section.title}
           </h2>
           {section.lede ? <p className="ld-lead text-muted">{section.lede}</p> : null}
         </Wipe>

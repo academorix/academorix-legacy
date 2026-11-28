@@ -36,6 +36,8 @@ export interface FitRule {
   h?: number;
   /** The largest scale. */
   max?: number;
+  /** The smallest scale: past it the drawing keeps this size and its box crops it (a frame's floor). */
+  min?: number;
 }
 
 /** The scale of one rule for a box of `width` x `height` (content box, px). */
@@ -43,6 +45,7 @@ export function fitScale(width: number, height: number, rule: FitRule): number {
   let s = width / rule.w;
   if (rule.h) s = Math.max(s, height / rule.h);
   if (rule.max !== undefined) s = Math.min(s, rule.max);
+  if (rule.min !== undefined) s = Math.max(s, rule.min);
   return s;
 }
 
@@ -101,7 +104,7 @@ export function useFitScale(
  * A `div` that measures itself and writes the scale(s) of `fit` on itself. Mark the scaled drawing
  * inside with `data-fit-in` and give it `scale(var(--shot-scale, 1))` (or the rule's own property).
  * The first rule, when it is a width rule on `--shot-scale`, also gets its CSS first paint
- * (`--fit-w`, `--fit-max`; the box must be a size container).
+ * (`--fit-w`, `--fit-max`, `--fit-min`; the box must be a size container).
  */
 export function FitBox({
   fit,
@@ -119,6 +122,7 @@ export function FitBox({
       ? {
           "--fit-w": `${first.w}px`,
           ...(first.max === undefined ? {} : { "--fit-max": String(first.max) }),
+          ...(first.min === undefined ? {} : { "--fit-min": String(first.min) }),
         }
       : {};
   return (

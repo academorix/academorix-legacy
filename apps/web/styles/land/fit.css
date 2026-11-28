@@ -23,9 +23,13 @@
 
 @supports (scale: tan(atan2(100cqw, 1px))) and (not (hanging-punctuation: first)) {
   @layer components {
-    /* a width rule (`--fit-w`, optional `--fit-max`, written by FitBox); the box is a size container */
+    /* a width rule (`--fit-w`, optional `--fit-max` and `--fit-min`, written by FitBox); the box is a
+       size container */
     [data-fit="w"]:not([data-fit-ready]) {
-      --shot-scale: min(var(--fit-max, 1000), tan(atan2(100cqw, var(--fit-w))));
+      --shot-scale: max(
+        var(--fit-min, 0),
+        min(var(--fit-max, 1000), tan(atan2(100cqw, var(--fit-w))))
+      );
     }
   }
 }

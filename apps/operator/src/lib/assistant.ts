@@ -96,11 +96,12 @@ export function callFor(c: AssistCard, e: CardEdits): CardCall | null {
   switch (c.kind) {
     case "note":
       return { hook: "tenant", input: { kind: "note", id, body: e.note.trim(), origin } };
-    case "trial":
-      return {
-        hook: "tenant",
-        input: { kind: "trial", id, reason, days: daysOf(e.days)!, origin },
-      };
+    case "trial": {
+      const days = daysOf(e.days);
+      return days === null
+        ? null
+        : { hook: "tenant", input: { kind: "trial", id, reason, days, origin } };
+    }
     case "plan":
       return c.plan
         ? { hook: "tenant", input: { kind: "plan", id, reason, plan: c.plan, origin } }

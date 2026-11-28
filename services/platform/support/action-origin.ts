@@ -16,7 +16,7 @@ export const ACTION_ORIGINS: readonly ActionOrigin[] = ["assistant"];
 
 /** The origin a request or a row names, or null (typed by the operator, or an unknown value). */
 export function originOf(v: unknown): ActionOrigin | null {
-  return (ACTION_ORIGINS as readonly unknown[]).includes(v) ? (v as ActionOrigin) : null;
+  return ACTION_ORIGINS.find((o) => o === v) ?? null;
 }
 
 /** The audit change line that marks an AI-suggested action (none for a typed one). */

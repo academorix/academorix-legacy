@@ -22,7 +22,7 @@ const code = async (p: Promise<unknown>) => {
     await p;
     return "ok";
   } catch (e) {
-    return (e as { code?: string }).code ?? String(e);
+    return e instanceof Error && "code" in e && typeof e.code === "string" ? e.code : String(e);
   }
 };
 

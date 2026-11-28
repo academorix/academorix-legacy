@@ -14,8 +14,11 @@
  * Names only: no words live here. Plain data with no app imports.
  */
 
-/** The languages that write a name in their own script, and the Unicode script they write it in. */
-export const NAME_SCRIPT = {
+/** The languages that write a name in their own script. */
+export type NameScriptLocale = "ar" | "fa" | "ur" | "ru" | "zh-hans" | "hi" | "bn" | "ml";
+
+/** The Unicode script each of them writes a name in. */
+export const NAME_SCRIPT: Readonly<Record<NameScriptLocale, string>> = {
   ar: "Arabic",
   fa: "Arabic",
   ur: "Arabic",
@@ -24,12 +27,18 @@ export const NAME_SCRIPT = {
   hi: "Devanagari",
   bn: "Bengali",
   ml: "Malayalam",
-} as const;
-
-export type NameScriptLocale = keyof typeof NAME_SCRIPT;
+};
 
 /** The languages that keep the original (Latin) name. */
-export const ORIGINAL_NAME_LOCALES = ["en", "de", "fr", "es", "pt-br", "tr", "fil"] as const;
+export const ORIGINAL_NAME_LOCALES: readonly string[] = [
+  "en",
+  "de",
+  "fr",
+  "es",
+  "pt-br",
+  "tr",
+  "fil",
+];
 
 /** Each cast name, as written in each script-writing language. */
 export const DEMO_NAMES: Readonly<Record<string, Readonly<Record<NameScriptLocale, string>>>> = {

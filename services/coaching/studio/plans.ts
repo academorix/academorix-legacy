@@ -25,57 +25,59 @@ import {
   teams,
 } from "./shared";
 import type { PlanBlockWire, StudioPlanSummaryWire, StudioPlanViewWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
-/** Session plans the caller can read (optionally one team's). */
-export const studioPlans = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/plans" },
-  async (q: { teamId?: Query<"teamId"> }): Promise<{ plans: StudioPlanSummaryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const all = await teams();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          PlanRow,
-          { archivedAt: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
-          { orderBy: { updatedAt: "desc" }, limit: 200 },
-        );
-        const readable = rows.filter((p) =>
-          canReadItem(a, {
-            teamId: p.teamId ?? null,
-            scopePath: p.scopePath ?? null,
-            ownerUserId: p.ownerUserId,
-          }),
-        );
-        // One batched read for the attached sessions' start times (never one call per plan).
-        const eventIds = [...new Set(readable.flatMap((p) => (p.eventId ? [p.eventId] : [])))];
-        const starts = new Map<string, string>();
-        if (eventIds.length) {
-          try {
-            for (const s of (await scheduling.sessionsInfo({ eventIds })).sessions)
-              starts.set(s.event.id as string, s.event.startsAt);
-          } catch (e) {
-            // A session read that fails leaves the plans undated, as a gone session does; it is
-            // logged (a code, never a name) so an empty season view is not mistaken for no plans.
-            warn("studio plans: session times unavailable", {
-              code: e instanceof Error ? e.name : "unknown",
-              plans: eventIds.length,
-            });
-          }
-        }
-        return {
-          plans: readable.map((p) =>
-            planSummary(
-              p,
-              p.teamId ? (all.get(p.teamId) ?? null) : null,
-              p.eventId ? (starts.get(p.eventId) ?? null) : null,
-            ),
-          ),
-        };
-      });
+/** Input checks of `studioPlans`: the generated wrapper runs them after the permission check. */
+export async function prepareStudioPlans(a: ActionContext["a"], _q: { teamId?: Query<"teamId"> }) {
+  requireStaff(a);
+  const all = await teams();
+  return { all };
+}
+
+/** The body of `studioPlans`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioPlansHandler(
+  { a, em }: ActionContext,
+  q: { teamId?: Query<"teamId"> },
+  { all }: Awaited<ReturnType<typeof prepareStudioPlans>>,
+): Promise<{ plans: StudioPlanSummaryWire[] }> {
+  const rows = await em.find(
+    PlanRow,
+    { archivedAt: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
+    { orderBy: { updatedAt: "desc" }, limit: 200 },
+  );
+  const readable = rows.filter((p) =>
+    canReadItem(a, {
+      teamId: p.teamId ?? null,
+      scopePath: p.scopePath ?? null,
+      ownerUserId: p.ownerUserId,
     }),
-);
+  );
+  // One batched read for the attached sessions' start times (never one call per plan).
+  const eventIds = [...new Set(readable.flatMap((p) => (p.eventId ? [p.eventId] : [])))];
+  const starts = new Map<string, string>();
+  if (eventIds.length) {
+    try {
+      for (const s of (await scheduling.sessionsInfo({ eventIds })).sessions)
+        starts.set(s.event.id as string, s.event.startsAt);
+    } catch (e) {
+      // A session read that fails leaves the plans undated, as a gone session does; it is
+      // logged (a code, never a name) so an empty season view is not mistaken for no plans.
+      warn("studio plans: session times unavailable", {
+        code: e instanceof Error ? e.name : "unknown",
+        plans: eventIds.length,
+      });
+    }
+  }
+  return {
+    plans: readable.map((p) =>
+      planSummary(
+        p,
+        p.teamId ? (all.get(p.teamId) ?? null) : null,
+        p.eventId ? (starts.get(p.eventId) ?? null) : null,
+      ),
+    ),
+  };
+}
 
 /** One plan, with its attached session. */
 export const studioPlan = api(

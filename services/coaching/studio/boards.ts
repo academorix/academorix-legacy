@@ -43,6 +43,7 @@ import type {
   StudioSquadWire,
   StudioTeamWire,
 } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
 /** Teams the caller can plan for (coach: their teams; console: every team). */
 export const studioTeams = api(
@@ -76,35 +77,36 @@ export const studioSquad = api(
     }),
 );
 
-/** Live boards the caller can read (optionally one team's). */
-export const studioBoards = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/boards" },
-  async (q: { teamId?: Query<"teamId"> }): Promise<{ boards: StudioBoardSummaryWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const all = await teams();
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(
-          BoardRow,
-          { archivedAt: null, drillId: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
-          { orderBy: { updatedAt: "desc" }, limit: 200 },
-        );
-        return {
-          boards: rows
-            .filter((b) =>
-              canReadItem(a, {
-                teamId: b.teamId ?? null,
-                scopePath: b.scopePath ?? null,
-                ownerUserId: b.ownerUserId,
-              }),
-            )
-            .map((b) => boardSummary(b, b.teamId ? (all.get(b.teamId) ?? null) : null)),
-        };
-      });
-    }),
-);
+/** Input checks of `studioBoards`: the generated wrapper runs them after the permission check. */
+export async function prepareStudioBoards(a: ActionContext["a"], _q: { teamId?: Query<"teamId"> }) {
+  requireStaff(a);
+  const all = await teams();
+  return { all };
+}
+
+/** The body of `studioBoards`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioBoardsHandler(
+  { a, em }: ActionContext,
+  q: { teamId?: Query<"teamId"> },
+  { all }: Awaited<ReturnType<typeof prepareStudioBoards>>,
+): Promise<{ boards: StudioBoardSummaryWire[] }> {
+  const rows = await em.find(
+    BoardRow,
+    { archivedAt: null, drillId: null, ...(q.teamId ? { teamId: q.teamId } : {}) },
+    { orderBy: { updatedAt: "desc" }, limit: 200 },
+  );
+  return {
+    boards: rows
+      .filter((b) =>
+        canReadItem(a, {
+          teamId: b.teamId ?? null,
+          scopePath: b.scopePath ?? null,
+          ownerUserId: b.ownerUserId,
+        }),
+      )
+      .map((b) => boardSummary(b, b.teamId ? (all.get(b.teamId) ?? null) : null)),
+  };
+}
 
 /** One board. */
 export const studioBoard = api(

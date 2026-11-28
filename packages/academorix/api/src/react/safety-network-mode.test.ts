@@ -21,7 +21,8 @@ describe("safety writes network mode (F40)", () => {
   });
 
   it("every safety write goes through that hook", () => {
-    const direct = source.match(/useMutation\(/g) ?? [];
-    expect(direct).toHaveLength(1);
+    // ACA-1813: the hook is built on the shared useIdempotentWrite; no write calls useMutation itself.
+    expect(source.match(/useMutation\(/g) ?? []).toHaveLength(0);
+    expect(source.match(/useIdempotentWrite\(/g) ?? []).toHaveLength(1);
   });
 });

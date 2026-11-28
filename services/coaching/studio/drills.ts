@@ -18,30 +18,39 @@ import {
   requireStaff,
 } from "./shared";
 import type { DrillDraftWire, StudioDrillViewWire } from "./wire";
+import type { ActionContext } from "../../lib/kit/action";
 
-/** Drills the caller can see: their own, the academy library, templates. */
-export const studioDrills = api(
-  { expose: true, auth: true, method: "GET", path: "/studio/drills" },
-  async (q: {
+/** Input checks of `studioDrills`: the generated wrapper runs them after the permission check. */
+export function prepareStudioDrills(
+  a: ActionContext["a"],
+  _q: {
     q?: Query<"q">;
     sportKey?: Query<"sportKey">;
     category?: Query<"category">;
     source?: Query<"source">;
-  }): Promise<{ drills: StudioDrillViewWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = (await em.find(DrillRow, { archivedAt: null }, { limit: 1000 })).filter((d) =>
-          canReadDrill(a, d),
-        );
-        const byId = new Map(rows.map((d) => [d.id as string, d]));
-        const shown = filterDrills(rows.map(drillOf), q as DrillQuery);
-        return { drills: shown.map((d) => drillView(a, byId.get(d.id)!)) };
-      });
-    }),
-);
+  },
+) {
+  requireStaff(a);
+}
+
+/** The body of `studioDrills`: the generated wrapper does the session, the permission, the transaction. */
+export async function studioDrillsHandler(
+  { a, em }: ActionContext,
+  q: {
+    q?: Query<"q">;
+    sportKey?: Query<"sportKey">;
+    category?: Query<"category">;
+    source?: Query<"source">;
+  },
+  _prepared: ReturnType<typeof prepareStudioDrills>,
+): Promise<{ drills: StudioDrillViewWire[] }> {
+  const rows = (await em.find(DrillRow, { archivedAt: null }, { limit: 1000 })).filter((d) =>
+    canReadDrill(a, d),
+  );
+  const byId = new Map(rows.map((d) => [d.id as string, d]));
+  const shown = filterDrills(rows.map(drillOf), q as DrillQuery);
+  return { drills: shown.map((d) => drillView(a, byId.get(d.id)!)) };
+}
 
 interface SaveDrillRequest extends DrillDraftWire {
   idempotencyKey: Header<"Idempotency-Key">;
@@ -161,80 +170,84 @@ export const saveStudioDrill = api(
     }),
 );
 
-/** Copy a template / academy drill (and its diagram) into the caller's own drills. */
-export const forkStudioDrill = api(
-  { expose: true, auth: true, method: "POST", path: "/studio/drills/:id/fork" },
-  async (req: {
+/** Input checks of `forkStudioDrill`: the generated wrapper runs them after the permission check. */
+export function prepareForkStudioDrill(
+  a: ActionContext["a"],
+  _req: {
     idempotencyKey: Header<"Idempotency-Key">;
     id: string;
-  }): Promise<StudioDrillViewWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requireStaff(a);
-      return idempotent(
-        idempotencyStore,
-        {
-          tenant: a.tenantID,
-          actor: idempotencyActor(a),
-          op: "forkStudioDrill",
-          key: req.idempotencyKey,
-        },
-        async () => {
-          const orm = await getOrm();
-          const drill = await withTenant(orm, a, async (em) => {
-            const src = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
-            if (!src || !canReadDrill(a, src))
-              throw coded.notFound("studio_drill_not_found", "drill not found");
-            const now = new Date();
-            const copy = forkDrill(
-              drillOf(src),
-              newPublicId("drill") as never,
-              a.userID as never,
-              now.toISOString(),
-            );
-            const d = em.create(DrillRow, {
-              id: copy.id,
-              tenantId: a.tenantID as never,
-              sportKey: copy.sportKey,
-              source: "own",
-              ownerUserId: a.userID,
-              boardId: null,
-              title: copy.title,
-              category: copy.category,
-              draft: src.draft,
-              version: 1,
-              updatedAt: now,
-              archivedAt: null,
-            });
-            const diagram = src.boardId
-              ? await em.findOne(BoardRow, { id: src.boardId as never, archivedAt: null })
-              : null;
-            if (diagram) {
-              const b = em.create(BoardRow, {
-                ...diagram,
-                id: newPublicId("board"),
-                ownerUserId: a.userID as never,
-                teamId: null,
-                scopePath: null,
-                drillId: d.id,
-                version: 1,
-                updatedAt: now,
-                archivedAt: null,
-              });
-              d.boardId = b.id;
-            }
-            await em.flush();
-            return d;
-          });
-          await recordAudit(a, a.tenantID, {
-            action: "drill.saved",
-            scopePath: a.grantedPaths[0] ?? "root",
-            target: { type: "drill", id: drill.id, label: drill.title },
-            changes: [{ field: "forkedFrom", after: req.id, class: "public" }],
-            idempotencyKey: req.idempotencyKey,
-          });
-          return drillView(a, drill);
-        },
-      );
-    }),
-);
+  },
+) {
+  requireStaff(a);
+}
+
+/** The body of `forkStudioDrill`: the generated wrapper does the session, the permission, the replay, the transaction and the audit line. */
+export async function forkStudioDrillHandler(
+  { a, em }: ActionContext,
+  req: {
+    idempotencyKey: Header<"Idempotency-Key">;
+    id: string;
+  },
+  _prepared: ReturnType<typeof prepareForkStudioDrill>,
+) {
+  const src = await em.findOne(DrillRow, { id: req.id as never, archivedAt: null });
+  if (!src || !canReadDrill(a, src))
+    throw coded.notFound("studio_drill_not_found", "drill not found");
+  const now = new Date();
+  const copy = forkDrill(
+    drillOf(src),
+    newPublicId("drill") as never,
+    a.userID as never,
+    now.toISOString(),
+  );
+  const d = em.create(DrillRow, {
+    id: copy.id,
+    tenantId: a.tenantID as never,
+    sportKey: copy.sportKey,
+    source: "own",
+    ownerUserId: a.userID,
+    boardId: null,
+    title: copy.title,
+    category: copy.category,
+    draft: src.draft,
+    version: 1,
+    updatedAt: now,
+    archivedAt: null,
+  });
+  const diagram = src.boardId
+    ? await em.findOne(BoardRow, { id: src.boardId as never, archivedAt: null })
+    : null;
+  if (diagram) {
+    const b = em.create(BoardRow, {
+      ...diagram,
+      id: newPublicId("board"),
+      ownerUserId: a.userID as never,
+      teamId: null,
+      scopePath: null,
+      drillId: d.id,
+      version: 1,
+      updatedAt: now,
+      archivedAt: null,
+    });
+    d.boardId = b.id;
+  }
+  await em.flush();
+  const drill = d;
+
+  return {
+    out: drill,
+    audit: {
+      scopePath: a.grantedPaths[0] ?? "root",
+      target: { type: "drill", id: drill.id, label: drill.title },
+      changes: [{ field: "forkedFrom", after: req.id, class: "public" }],
+    },
+  };
+}
+
+/** What `forkStudioDrill` does after the transaction and the audit line: its answer is the response. */
+export async function finishForkStudioDrill(
+  drill: Awaited<ReturnType<typeof forkStudioDrillHandler>>["out"],
+  a: ActionContext["a"],
+): Promise<StudioDrillViewWire> {
+  return drillView(a, drill);
+}

@@ -1134,13 +1134,21 @@ const VIDEO_HOUR = VIDEO.overage ? price("meter.video.footage_minutes") : "";
 
 /**
  * A service tile of the "works with" directory, its state from the integration catalogue (owner round 3,
- * 383: only integrations the product has, each live or coming as the catalogue says). Academorix's own
- * managed sender is the product itself and always live.
+ * 383: only integrations the product has, each live or coming as the catalogue says). A name the
+ * catalogue does not hold is a mistake, not a live tile: building the page throws.
  */
-const integration = (name: string): GrowTile =>
-  INTEGRATION_DIRECTORY.find((e) => e.name === name)?.status === "coming"
-    ? { name, coming: true }
-    : { name };
+export function integration(name: string): GrowTile {
+  const entry = INTEGRATION_DIRECTORY.find((e) => e.name === name);
+  if (!entry) {
+    throw new Error(
+      `works with: "${name}" is not in the integration catalogue (components/land/sections/integrations/catalogue.ts)`,
+    );
+  }
+  return entry.status === "coming" ? { name, coming: true } : { name };
+}
+
+/** Academorix's own managed sender: the product itself, not an integration, so always live. */
+const OWN_SENDER: GrowTile = { name: "Academorix" };
 
 const PRICE_TABLE: GrowPricesSection = {
   _type: "growPrices",
@@ -1434,7 +1442,7 @@ const APPS: PageDoc = {
           icon: "comments",
           title: "Text messages",
           body: "Free to connect your own account",
-          providers: [integration("Academorix"), integration("Unifonic"), integration("Twilio")],
+          providers: [OWN_SENDER, integration("Unifonic"), integration("Twilio")],
         },
         {
           icon: "phone",

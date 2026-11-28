@@ -25,14 +25,16 @@ const row = (key, permissionSource, roleGates, extra = {}) => ({
   source: `services/${key}.ts`,
 });
 
-// The must-fail fixture: `a.roleOnly` and `a.pendingRole` are writes gated by a role name alone.
+// The must-fail fixture: `a.roleOnly`, `a.pendingRole` and `a.flagged` are writes gated by a role
+// name alone (`a.flagged` reads permissions, but none gates the flow: "flag").
 const doc = {
   actions: [
     row("a.roleOnly", "none", ["seesAll"]),
     row("a.pendingRole", "none", ["role ==="]),
     row("a.permitted", "literal", ["isAcademyOwner"]),
     row("a.declared", "declared", ["seesAll"]),
-    row("a.onNode", "check", ["holdsRole"]),
+    row("a.onNode", "helper", ["holdsRole"]),
+    row("a.flagged", "flag", ["holdsRole"]),
     row("a.org", "org", ["organizationAdmin"]),
     row("a.ops", "none", ["holdsRole"], { actors: ["operator"] }),
     row("a.mine", "none", ["role ==="]),
@@ -52,12 +54,13 @@ const ledger = {
 test("a write gated by a role name alone fails; pending does not excuse it", () => {
   assert.deepEqual(
     roleOnlyWrites(doc, ledger).map((a) => a.key),
-    ["a.roleOnly", "a.pendingRole"],
+    ["a.roleOnly", "a.pendingRole", "a.flagged"],
   );
   const f = roleGateFindings(doc, ledger);
   assert.deepEqual(
     f.map((x) => [x.rule, x.severity]),
     [
+      ["role-name-only-write", "error"],
       ["role-name-only-write", "error"],
       ["role-name-only-write", "error"],
     ],
@@ -86,6 +89,7 @@ test("a permission, an operator guard or a written reason passes; reads and inte
       ...ledger.own,
       "a.roleOnly": "The caller's own opt-in row, keyed to the session's user id.",
       "a.pendingRole": "The caller's own consent row, keyed to the session's user id.",
+      "a.flagged": "The caller's own notification setting, keyed to the session's user id.",
     },
   });
   assert.deepEqual(green, []);
@@ -151,6 +155,203 @@ export const archive = api({ expose: true, auth: true, method: "POST", path: "/x
   );
 });
 
+// Must-fail shapes from source: each is a write whose only gate is a role name, written the ways a
+// role check hides (role-gate sweep verifier, CTO 28 Nov). Two controls pass beside them.
+const SHAPES = `import { api } from "encore.dev/api";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+import * as policy from "./policy";
+import { isAcademyOwner, seesAcademyGrants } from "./policy";
+
+function seesAll(a) {
+  return a.grants.some((g) => g.role === "owner" || g.role === "admin");
+}
+async function requireManager(a) {
+  requirePermission(a, "things.manage", a.root);
+}
+
+// (a) find-then-compare on a grant bound from a.grants: find, at, an index
+export const findThenCompare = api({ expose: true, auth: true, method: "POST", path: "/x/find" }, async () => {
+  const a = tenantCaller();
+  const g = a.grants.find((x) => x.scopePath === a.root);
+  if (g?.role !== "owner") throw new Error("only the owner");
+  return {};
+});
+export const atThenCompare = api({ expose: true, auth: true, method: "POST", path: "/x/at" }, async () => {
+  const a = tenantCaller();
+  const first = a.grants.at(0);
+  if (!first || first.role !== "admin") throw new Error("only an admin");
+  return {};
+});
+export const indexThenCompare = api({ expose: true, auth: true, method: "POST", path: "/x/index" }, async () => {
+  const a = tenantCaller();
+  const head = a.grants[0];
+  if (head.role !== "owner") throw new Error("only the owner");
+  return {};
+});
+
+// (b) a destructured grant
+export const destructured = api({ expose: true, auth: true, method: "POST", path: "/x/destructured" }, async () => {
+  const a = tenantCaller();
+  const [{ role }] = a.grants;
+  if (role !== "owner") throw new Error("only the owner");
+  return {};
+});
+
+// (c) the mapped role names asked with .includes / .has
+export const mappedIncludes = api({ expose: true, auth: true, method: "POST", path: "/x/includes" }, async () => {
+  const a = tenantCaller();
+  const roles = a.grants.map((g) => g.role);
+  if (!roles.includes("owner")) throw new Error("only the owner");
+  return {};
+});
+export const mappedHas = api({ expose: true, auth: true, method: "POST", path: "/x/has" }, async () => {
+  const a = tenantCaller();
+  if (!new Set(a.grants.map((g) => g.role)).has("admin")) throw new Error("only an admin");
+  return {};
+});
+
+// (d) a role helper called through a namespace
+export const namespaceHelper = api({ expose: true, auth: true, method: "POST", path: "/x/namespace" }, async () => {
+  const a = tenantCaller();
+  if (!policy.holdsRole(a, "owner")) throw new Error("only the owner");
+  return {};
+});
+
+// (e) a role helper handed over as a callback
+export const helperCallback = api({ expose: true, auth: true, method: "POST", path: "/x/callback" }, async () => {
+  const a = tenantCaller();
+  if (![a].every(seesAcademyGrants)) throw new Error("only an owner or admin");
+  return {};
+});
+
+// (f) a role name OR a permission in one condition: the role alone passes
+export const roleOrCan = api({ expose: true, auth: true, method: "POST", path: "/x/role-or-can" }, async () => {
+  const a = tenantCaller();
+  if (!seesAll(a) && !can(a, "things.manage", a.root)) throw new Error("no");
+  return {};
+});
+export const roleOrAllowed = api({ expose: true, auth: true, method: "POST", path: "/x/role-or-allowed" }, async () => {
+  const a = tenantCaller();
+  if (!(isAcademyOwner(a) || can(a, "things.manage", a.root))) throw new Error("no");
+  return {};
+});
+export const roleSkipsGate = api({ expose: true, auth: true, method: "POST", path: "/x/role-skips" }, async () => {
+  const a = tenantCaller();
+  if (!seesAll(a)) requirePermission(a, "things.manage", a.root);
+  return {};
+});
+
+// a role gate beside a can() that only fills a flag
+export const roleAndFlagCan = api({ expose: true, auth: true, method: "POST", path: "/x/flag" }, async () => {
+  const a = tenantCaller();
+  if (!seesAll(a)) throw new Error("only an owner or admin");
+  const canEdit = can(a, "things.manage", a.root);
+  return { canEdit };
+});
+
+// a role gate beside a permission whose refusal is swallowed
+export const roleAndSwallowed = api({ expose: true, auth: true, method: "POST", path: "/x/swallowed" }, async () => {
+  const a = tenantCaller();
+  if (!seesAll(a)) throw new Error("only an owner or admin");
+  await requireManager(a).catch(() => null);
+  return {};
+});
+
+// controls: both needed (a conjunction), and a gate beside the role
+export const roleAndCan = api({ expose: true, auth: true, method: "POST", path: "/x/role-and-can" }, async () => {
+  const a = tenantCaller();
+  if (!seesAll(a) || !can(a, "things.manage", a.root)) throw new Error("no");
+  return {};
+});
+export const roleAndGate = api({ expose: true, auth: true, method: "POST", path: "/x/role-and-gate" }, async () => {
+  const a = tenantCaller();
+  if (!seesAll(a)) throw new Error("only an owner or admin");
+  await requireManager(a);
+  return {};
+});
+`;
+const POLICY = `export function holdsRole(a, role) {
+  return a.grants.some((g) => g.role === role);
+}
+export function isAcademyOwner(a) {
+  return !!a.tenantID && holdsRole(a, "owner");
+}
+export function seesAcademyGrants(a) {
+  return !!a.tenantID && (holdsRole(a, "owner") || holdsRole(a, "admin"));
+}
+`;
+const MUST_FAIL = [
+  "findThenCompare",
+  "atThenCompare",
+  "indexThenCompare",
+  "destructured",
+  "mappedIncludes",
+  "mappedHas",
+  "namespaceHelper",
+  "helperCallback",
+  "roleOrCan",
+  "roleOrAllowed",
+  "roleSkipsGate",
+  "roleAndFlagCan",
+  "roleAndSwallowed",
+];
+
+/** The catalogue of SHAPES (services/x), read from source like the repository's. */
+function shapesCatalogue(ts) {
+  const files = { "/repo/services/x/api.ts": SHAPES, "/repo/services/x/policy.ts": POLICY };
+  const reader = createFactsReader(ts, { read: (p) => files[p] });
+  const lines = SHAPES.split("\n");
+  const names = [...SHAPES.matchAll(/^export const (\w+) = api/gm)].map((m) => m[1]);
+  const lineOf = (name) => lines.findIndex((l) => l.startsWith(`export const ${name} = api`)) + 1;
+  const pathOf = (name) => /path: "([^"]+)"/.exec(lines[lineOf(name) - 1])[1];
+  return buildCatalogue({
+    inventory: {
+      endpoints: names.map((name) => ({
+        service: "x",
+        endpoint: name,
+        kind: "typed",
+        methods: ["POST"],
+        path: pathOf(name),
+        expose: true,
+        auth: true,
+        fields: [],
+        response: null,
+        source: `services/x/api.ts:${lineOf(name)}`,
+      })),
+    },
+    factsFor: (r) => reader.factsAt("/repo/services/x/api.ts", lineOf(r.endpoint)),
+  });
+}
+
+test("must-fail shapes: every hidden role check fails; a conjunction or a real gate passes", () => {
+  const ts = loadTypeScript(root);
+  const catalogue = shapesCatalogue(ts);
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const failing = roleGateFindings(catalogue, empty).map((f) => f.message.split(" ")[0]);
+  assert.deepEqual(failing, MUST_FAIL.map((n) => `x.${n}`).sort());
+  const by = Object.fromEntries(catalogue.actions.map((a) => [a.endpoint.path, a]));
+  for (const a of catalogue.actions)
+    assert.ok(a.roleGates.length > 0, `${a.key} reads no role gate`);
+  // The role names each shape hides are read as role gates.
+  assert.deepEqual(by["/x/namespace"].roleGates, ["holdsRole", "role ==="]);
+  assert.ok(by["/x/callback"].roleGates.includes("seesAcademyGrants"));
+  assert.ok(by["/x/role-or-allowed"].roleGates.includes("isAcademyOwner"));
+  // A permission beside a role in one condition, skipped by the role, a flag or swallowed: no gate.
+  for (const path of [
+    "/x/role-or-can",
+    "/x/role-or-allowed",
+    "/x/role-skips",
+    "/x/flag",
+    "/x/swallowed",
+  ]) {
+    assert.equal(by[path].permissionSource, "flag", path);
+    assert.deepEqual(by[path].permission, [], path);
+    assert.deepEqual(by[path].permissionChecks, ["things.manage"], path);
+  }
+  for (const path of ["/x/role-and-can", "/x/role-and-gate"])
+    assert.deepEqual(by[path].permission, ["things.manage"], path);
+});
+
 test("the repository: no exposed write is gated by a role name alone", () => {
   const findings = roleGateFindings(readCatalogue(root), readLedger(root));
   assert.deepEqual(
@@ -172,10 +373,11 @@ test("--check exits 1 on a checkout with a role-name-only write, 0 once it names
     assert.equal(red.status, 1, red.stdout + red.stderr);
     assert.match(red.stderr, /role-name-only-write: a\.roleOnly/);
     assert.match(red.stderr, /role-name-only-write: a\.pendingRole/);
+    assert.match(red.stderr, /role-name-only-write: a\.flagged/);
 
     const fixed = {
       actions: doc.actions.map((a) =>
-        a.key === "a.roleOnly" || a.key === "a.pendingRole"
+        a.key === "a.roleOnly" || a.key === "a.pendingRole" || a.key === "a.flagged"
           ? { ...a, permissionSource: "literal" }
           : a,
       ),

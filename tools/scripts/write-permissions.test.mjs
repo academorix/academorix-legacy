@@ -3,9 +3,11 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
-import { dirname, join } from "node:path";
+import { dirname, join, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
+import { buildCatalogue } from "./action-catalogue.mjs";
+import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
 import {
   LEDGER_PATH,
   prune,
@@ -15,6 +17,7 @@ import {
 
 const here = dirname(fileURLToPath(import.meta.url));
 const script = join(here, "write-permissions.mjs");
+const repoRoot = resolve(here, "../..");
 
 const row = (key, permissionSource, extra = {}) => ({
   key,
@@ -35,14 +38,14 @@ const doc = {
     row("a.fresh", "none"),
     row("a.read", "none", { write: false }),
     row("a.private", "none", { endpoint: { expose: false } }),
-    row("a.either", "check"),
+    row("a.either", "flag"),
   ],
 };
 const ledger = {
   public: { "a.public": "Sign-in step: the caller has no session yet." },
   own: {
     "a.mine": "The caller's own profile: the row is the session's user, never an id sent.",
-    "a.either": "The family path: the caller's own child's record; the coach path is a check.",
+    "a.either": "The family path: the caller's own child's record; the coach path is a flag.",
   },
   operator: { "a.ops": "Ops roster only: requireOperatorFlag answers not_found to anyone else." },
   pending: ["a.old", "a.declared", "a.gone"],
@@ -68,7 +71,7 @@ test("every reasoned entry needs a real reason", () => {
     const f = writePermissionFindings(doc, {
       ...ledger,
       [list]: { [key]: "" },
-      pending: ["a.fresh", "a.old"],
+      pending: ["a.fresh", "a.old", "a.either"],
     });
     assert.deepEqual(errors(f), [`${list}-without-reason`], list);
   }
@@ -79,7 +82,7 @@ test("an own entry needs a session; an operator entry needs an operator guard", 
     public: {},
     own: { "a.public": "The caller's own records, says the entry, but there is no caller." },
     operator: { "a.mine": "Ops roster only, says the entry, but no operator guard is read." },
-    pending: ["a.fresh", "a.old", "a.ops"],
+    pending: ["a.fresh", "a.old", "a.ops", "a.either"],
   });
   assert.deepEqual(errors(f).sort(), ["operator-without-guard", "own-without-session"]);
 });
@@ -95,15 +98,26 @@ test("a key in two lists is a fixable warning", () => {
   assert.ok(twice.every((x) => x.severity === "warn" && x.fixable));
 });
 
-test("a check-only write may keep a reasoned entry; it must still fit, and goes once gated", () => {
-  const f = writePermissionFindings(doc, ledger);
-  assert.ok(!f.some((x) => x.rule === "ledger-entry-resolved" && /a\.either/.test(x.message)));
+test("a flag-only write (flags or swallowed gates, none gating) is undeclared like none", () => {
+  // A permission that only fills a flag, or whose refusal a .catch(() => null) swallows, is
+  // `permissionSource: "flag"`: the write fails unless a reasoned list names it.
+  const flagged = { actions: [row("a.flagOnly", "flag"), row("a.swallowed", "flag")] };
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const f = writePermissionFindings(flagged, empty);
+  assert.deepEqual(errors(f), ["new-write-without-permission", "new-write-without-permission"]);
+  assert.match(f[0].message, /a\.flagOnly .* declares no permission/);
+  // A reasoned entry must still fit its row, and goes once a permission gates the write.
   const wrong = writePermissionFindings(doc, {
     ...ledger,
     own: { "a.mine": ledger.own["a.mine"] },
     operator: { ...ledger.operator, "a.either": "Ops roster only, says the entry, but no guard." },
   });
   assert.ok(errors(wrong).includes("operator-without-guard"));
+  assert.ok(
+    !writePermissionFindings(doc, ledger).some(
+      (x) => x.rule === "ledger-entry-resolved" && /a\.either/.test(x.message),
+    ),
+  );
   const gated = {
     actions: doc.actions.map((a) =>
       a.key === "a.either" ? { ...a, permissionSource: "helper" } : a,
@@ -116,11 +130,71 @@ test("a check-only write may keep a reasoned entry; it must still fit, and goes 
   assert.ok(!Object.hasOwn(prune(gated, ledger).own, "a.either"));
 });
 
+test("from source: a can() used only as a flag, or a gate behind .catch(() => null), declares nothing", () => {
+  const ts = loadTypeScript(repoRoot);
+  const SRC = `import { api } from "encore.dev/api";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+
+async function requireManager(a) {
+  requirePermission(a, "things.manage", a.root);
+}
+
+export const flagOnly = api({ expose: true, auth: true, method: "POST", path: "/y/flag" }, async () => {
+  const a = tenantCaller();
+  const canEdit = can(a, "things.manage", a.root);
+  return { canEdit };
+});
+
+export const swallowed = api({ expose: true, auth: true, method: "POST", path: "/y/swallowed" }, async () => {
+  const a = tenantCaller();
+  await requireManager(a).catch(() => null);
+  return {};
+});
+
+export const gated = api({ expose: true, auth: true, method: "POST", path: "/y/gated" }, async () => {
+  const a = tenantCaller();
+  if (!can(a, "things.manage", a.root)) throw new Error("no");
+  return {};
+});
+`;
+  const file = "/repo/services/y/api.ts";
+  const reader = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const lineOf = (name) => SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1;
+  const endpoint = (name, path) => ({
+    service: "y",
+    endpoint: name,
+    kind: "typed",
+    methods: ["POST"],
+    path,
+    expose: true,
+    auth: true,
+    fields: [],
+    response: null,
+    source: `services/y/api.ts:${lineOf(name)}`,
+  });
+  const catalogue = buildCatalogue({
+    inventory: {
+      endpoints: [
+        endpoint("flagOnly", "/y/flag"),
+        endpoint("swallowed", "/y/swallowed"),
+        endpoint("gated", "/y/gated"),
+      ],
+    },
+    factsFor: (r) => reader.factsAt(file, lineOf(r.endpoint)),
+  });
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const f = writePermissionFindings(catalogue, empty).filter((x) => x.severity === "error");
+  assert.deepEqual(
+    f.map((x) => `${x.rule}: ${x.message.split(" ")[0]}`),
+    ["new-write-without-permission: y.flagOnly", "new-write-without-permission: y.swallowed"],
+  );
+});
+
 test("summary and prune", () => {
   assert.deepEqual(writePermissionSummary(doc, ledger), {
-    undeclared: 5,
+    undeclared: 6,
     public: 1,
-    own: 1,
+    own: 2,
     operator: 1,
     pending: 1,
     new: 1,

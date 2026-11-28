@@ -6,16 +6,21 @@
 //   --root <dir>                                     read another checkout
 //
 // A role-name gate (`holdsRole`, `seesAll`, `seesAcademyGrants`, `isAcademyOwner`,
-// `organizationAdmin`, `ownerOrAdmin`, or a raw `g.role === "owner"`) admits a branch-scoped owner
-// or admin as if it held the whole academy: it asks which role the caller holds somewhere, never
-// whether it holds a permission on the record. The catalogue (docs/api/actions.json, `roleGates`,
-// read by tools/scripts/lib/handler-facts.mjs) lists the role-name gates each handler reaches.
+// `organizationAdmin`, `ownerOrAdmin`, or a raw comparison on the caller's grants: `g.role ===
+// "owner"` in a callback, on a grant found / indexed / destructured from them, or their mapped role
+// names asked with .includes / .has; also such a helper reached as `ns.holdsRole(…)` or handed over
+// as a callback, `[a].every(seesAcademyGrants)`) admits a branch-scoped owner or admin as if it
+// held the whole academy: it asks which role the caller holds somewhere, never whether it holds a
+// permission on the record. The catalogue (docs/api/actions.json, `roleGates`, read by
+// tools/scripts/lib/handler-facts.mjs) lists the role-name gates each handler reaches.
 //
 // An exposed write that reaches one passes only when it also has, from the same catalogue row:
-//   - a permission read from the handler: `permissionSource` literal, helper, dynamic, org or
-//     declared (requirePermission / requireOn / a negated can() / requireOrgPermission / a
-//     declaration), or check (a can() / allowedOn() / holdsAsStaff() the handler branches on, so the
-//     role name is one path beside a permission, not the only gate);
+//   - a permission that gates the flow: `permissionSource` literal, helper, dynamic, org or
+//     declared (requirePermission / requireOn / requireOrgPermission / a declaration, or a can() /
+//     allowedOn() / holdsAsStaff() whose answer decides a throw or a return). A permission that
+//     only fills a flag, sits behind a `.catch(() => null)`, is the alternative of a role name in
+//     one condition (`if (!seesAll(a) && !can(…)) throw`: the role alone passes) or is skipped by a
+//     role holder (`if (!seesAll(a)) requirePermission(…)`) gates nothing: the row reads "flag";
 //   - an operator guard: the row's actors include "operator" (the Ops roster, ADR 0015);
 //   - or a written reason in tools/scripts/data/write-permissions.json "public", "own" or
 //     "operator" (the documented declaration mechanism: no session, the caller's own records, or
@@ -30,15 +35,8 @@ const here = dirname(fileURLToPath(import.meta.url));
 const root = resolve(here, "../..");
 const CHECK = "role-gate-guard";
 
-/** Permission sources that put a permission beside (or instead of) a role name: all but "none". */
-export const PERMISSION_SOURCES = new Set([
-  "literal",
-  "helper",
-  "dynamic",
-  "org",
-  "declared",
-  "check",
-]);
+/** Permission sources that gate the flow beside (or instead of) a role name: not "none" or "flag". */
+export const PERMISSION_SOURCES = new Set(["literal", "helper", "dynamic", "org", "declared"]);
 
 /** Whether a catalogue row's write is gated by something other than a role name. */
 export function hasNonRoleGate(a, ledger) {

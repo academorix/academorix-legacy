@@ -111,6 +111,7 @@ export function createFactsReader(ts, { read } = {}) {
     const sf = ts.createSourceFile(file, text, ts.ScriptTarget.Latest, true);
     const functions = new Map(); // local name -> function-like node
     const imports = new Map(); // local name -> { file, name }
+    const namespaces = new Map(); // `import * as ns from "./x"`: ns -> file
     const apiCalls = new Map(); // 1-based line -> call node
     const constants = new Map(); // top-level `const X = "literal"` -> the literal
     for (const st of sf.statements) {
@@ -134,6 +135,7 @@ export function createFactsReader(ts, { read } = {}) {
       ) {
         const target = resolveRelative(file, st.moduleSpecifier.text);
         const named = st.importClause.namedBindings;
+        if (target && named && ts.isNamespaceImport(named)) namespaces.set(named.name.text, target);
         if (target && named && ts.isNamedImports(named)) {
           for (const el of named.elements) {
             if (el.isTypeOnly) continue;
@@ -150,7 +152,7 @@ export function createFactsReader(ts, { read } = {}) {
       ts.forEachChild(node, visit);
     };
     visit(sf);
-    const entry = { sf, functions, imports, apiCalls, constants };
+    const entry = { sf, functions, imports, namespaces, apiCalls, constants };
     cache.set(file, entry);
     return entry;
   }
@@ -177,16 +179,17 @@ export function createFactsReader(ts, { read } = {}) {
 
   /**
    * The string literals an expression can be: a literal, a top-level constant (local or
-   * imported), a parameter bound to a literal at the call site, or either arm of `a ? b : c`.
-   * An empty list means it could not be read.
+   * imported), a parameter bound to a literal at the call site, a local `const` bound to one
+   * (`const perm = clinical ? "x.edit" : "x.manage"`), or either arm of `a ? b : c`. An empty list
+   * means it could not be read.
    */
-  function literalsOf(file, node, bindings) {
+  function literalsOf(file, node, bindings, depth = 0) {
     const n = unwrap(node);
-    if (!n) return [];
+    if (!n || depth > 4) return [];
     if (ts.isStringLiteralLike(n)) return [n.text];
     if (ts.isConditionalExpression(n)) {
-      const a = literalsOf(file, n.whenTrue, bindings);
-      const b = literalsOf(file, n.whenFalse, bindings);
+      const a = literalsOf(file, n.whenTrue, bindings, depth + 1);
+      const b = literalsOf(file, n.whenFalse, bindings, depth + 1);
       return a.length && b.length ? [...a, ...b] : [];
     }
     if (ts.isIdentifier(n)) {
@@ -196,6 +199,9 @@ export function createFactsReader(ts, { read } = {}) {
       const imported = entry?.imports.get(n.text);
       const value = imported && load(imported.file)?.constants.get(imported.name);
       if (value !== undefined) return [value];
+      const init = boundFrom(n.text, n);
+      if (init && ts.isVariableDeclaration(init.parent) && init.parent.initializer === init)
+        return literalsOf(file, init, bindings, depth + 1);
     }
     return [];
   }
@@ -283,14 +289,119 @@ export function createFactsReader(ts, { read } = {}) {
     return last === "role" || last.endsWith("Role");
   }
 
+  /** Whether binding name `b` (an identifier or a destructuring pattern) binds `name`. */
+  function bindsName(b, name) {
+    if (ts.isIdentifier(b)) return b.text === name;
+    if (ts.isObjectBindingPattern(b) || ts.isArrayBindingPattern(b))
+      return b.elements.some((el) => !ts.isOmittedExpression(el) && bindsName(el.name, name));
+    return false;
+  }
+
   /**
-   * Whether `n` reads the CALLER's grants: the role side's text names `grants`
-   * (`a.grants[0].role`), or `n` sits in a callback handed to a method of something ending in
-   * `grants` (`a.grants.some((g) => g.role === "owner")`). A role compared on any other record (a
-   * member being changed, a report's audience, a directory group) is data, not a gate.
+   * The expression a local name is bound from, searched outward from `at`: a `const` / `let`
+   * initializer (plain or destructured: `const [g] = a.grants`, `const { role } = a.grants[0]`) or
+   * the iterable of a `for…of` (`for (const g of a.grants)`). Null for a parameter or an unknown
+   * name.
+   */
+  function boundFrom(name, at) {
+    for (let p = at.parent; p; p = p.parent) {
+      if (ts.isFunctionLike(p) && (p.parameters ?? []).some((q) => bindsName(q.name, name)))
+        return null;
+      if (
+        (ts.isForOfStatement(p) || ts.isForInStatement(p)) &&
+        ts.isVariableDeclarationList(p.initializer) &&
+        p.initializer.declarations.some((d) => bindsName(d.name, name))
+      )
+        return p.expression;
+      const statements =
+        ts.isBlock(p) || ts.isSourceFile(p) || ts.isCaseClause(p) || ts.isDefaultClause(p)
+          ? p.statements
+          : null;
+      if (!statements) continue;
+      for (const st of statements) {
+        if (!ts.isVariableStatement(st)) continue;
+        for (const d of st.declarationList.declarations)
+          if (d.initializer && bindsName(d.name, name)) return d.initializer;
+      }
+    }
+    return null;
+  }
+
+  /** The identifier an access chain starts from: `g` of `g.role`, `x` of `x.list.at(0)`. */
+  function baseIdentifier(node) {
+    let n = unwrap(node);
+    while (
+      n &&
+      (ts.isPropertyAccessExpression(n) ||
+        ts.isElementAccessExpression(n) ||
+        ts.isCallExpression(n))
+    )
+      n = unwrap(n.expression);
+    return n && ts.isIdentifier(n) ? n : null;
+  }
+
+  /**
+   * Whether an expression is the caller's grants or comes from them: its text names `grants`
+   * (`a.grants`, `a.grants.find(…)`, `a.grants[0]`), or it starts from a local bound from such an
+   * expression (`const g = a.grants.at(0)`, `const [g] = a.grants`, `for (const g of a.grants)`).
+   */
+  function fromGrants(node, depth = 0) {
+    const n = unwrap(node);
+    if (!n || depth > 3) return false;
+    if (/\bgrants\b/.test(n.getText())) return true;
+    const base = baseIdentifier(n);
+    const init = base && boundFrom(base.text, base);
+    return Boolean(init && fromGrants(init, depth + 1));
+  }
+
+  /** A function a call or a reference reaches: a local, a named import or `ns.fn` of `import * as ns`. */
+  function resolveFunction(file, expr) {
+    const entry = load(file);
+    if (!entry || !expr) return null;
+    if (ts.isIdentifier(expr)) {
+      const local = entry.functions.get(expr.text);
+      if (local) return { file, fn: local };
+      const imported = entry.imports.get(expr.text);
+      const fn = imported && load(imported.file)?.functions.get(imported.name);
+      return fn ? { file: imported.file, fn } : null;
+    }
+    if (ts.isPropertyAccessExpression(expr) && ts.isIdentifier(expr.expression)) {
+      const ns = entry.namespaces.get(expr.expression.text);
+      const fn = ns && load(ns)?.functions.get(expr.name.text);
+      return fn ? { file: ns, fn } : null;
+    }
+    return null;
+  }
+
+  /**
+   * Whether an expression is the role names of the caller's grants: `a.grants.map((g) => g.role)`,
+   * `new Set(…)` of it, a local bound from it, or a helper whose body maps them (`roleKeys(a)`).
+   */
+  function rolesFromGrants(file, node, depth = 0) {
+    const n = unwrap(node);
+    if (!n || depth > 3) return false;
+    const text = n.getText();
+    if (/\bgrants\b/.test(text) && /role/i.test(text)) return true;
+    if (ts.isCallExpression(n)) {
+      const target = resolveFunction(file, n.expression);
+      const body = target?.fn.getText(load(target.file).sf) ?? "";
+      if (/\bgrants\b/.test(body) && /\.role\b/.test(body)) return true;
+    }
+    const base = baseIdentifier(n);
+    const init = base && boundFrom(base.text, base);
+    return Boolean(init && rolesFromGrants(file, init, depth + 1));
+  }
+
+  /**
+   * Whether `n` reads the CALLER's grants: the role side comes from them (`fromGrants`: the text
+   * names `grants`, or a grant bound by find / at / an index / destructuring / for…of), or `n` sits
+   * in a callback handed to a method of something that comes from them
+   * (`a.grants.some((g) => g.role === "owner")`, `a.grants.filter(…).some(({ role }) => …)`). A role
+   * compared on any other record (a member being changed, a report's audience, a directory group)
+   * is data, not a gate.
    */
   function readsCallerGrants(n, roleSide) {
-    if (/\bgrants\b/.test(roleSide.getText())) return true;
+    if (fromGrants(roleSide)) return true;
     for (let p = n.parent; p; p = p.parent) {
       if (!ts.isArrowFunction(p) && !ts.isFunctionExpression(p)) continue;
       const call = p.parent;
@@ -299,7 +410,7 @@ export function createFactsReader(ts, { read } = {}) {
         ts.isCallExpression(call) &&
         call.arguments.includes(p) &&
         ts.isPropertyAccessExpression(call.expression) &&
-        /\bgrants$/.test(unwrap(call.expression.expression)?.getText() ?? ""),
+        fromGrants(call.expression.expression),
       );
     }
     return false;
@@ -307,7 +418,9 @@ export function createFactsReader(ts, { read } = {}) {
 
   /**
    * A raw role comparison on the caller's grants: `a.grants.some((g) => g.role === "owner")` (or
-   * `!==`, either side), or `a.grants.some((g) => ["owner", "admin"].includes(g.role))`, with a
+   * `!==`, either side, or on a grant found / destructured from them),
+   * `a.grants.some((g) => ["owner", "admin"].includes(g.role))`, or the mapped role names asked
+   * for one (`a.grants.map((g) => g.role).includes("owner")`, `new Set(roles).has("admin")`), with a
    * name in ROLE_NAMES.
    */
   function isRawRoleComparison(file, n, bindings) {
@@ -330,59 +443,422 @@ export function createFactsReader(ts, { read } = {}) {
       ts.isCallExpression(n) &&
       ts.isPropertyAccessExpression(n.expression) &&
       (n.expression.name.text === "includes" || n.expression.name.text === "has") &&
-      n.arguments.length === 1 &&
-      namesRole(n.arguments[0])
+      n.arguments.length === 1
     ) {
       const receiver = unwrap(n.expression.expression);
-      return Boolean(
-        receiver &&
-        ts.isArrayLiteralExpression(receiver) &&
-        receiver.elements.some((el) =>
-          literalsOf(file, el, bindings).some((v) => ROLE_NAMES.has(v)),
-        ) &&
-        readsCallerGrants(n, n.arguments[0]),
+      if (!receiver) return false;
+      if (namesRole(n.arguments[0]))
+        return Boolean(
+          ts.isArrayLiteralExpression(receiver) &&
+          receiver.elements.some((el) =>
+            literalsOf(file, el, bindings).some((v) => ROLE_NAMES.has(v)),
+          ) &&
+          readsCallerGrants(n, n.arguments[0]),
+        );
+      return (
+        literalsOf(file, n.arguments[0], bindings).some((v) => ROLE_NAMES.has(v)) &&
+        rolesFromGrants(file, receiver)
       );
     }
     return false;
   }
 
   /**
-   * Walk `node` for the facts. `swallowed` is set below a `.catch(…)` that lets a refusal go
-   * (`swallowsRefusal`): there a permission is only a check (a fallback runs when it is refused) and
-   * a require/assert helper is no guard.
+   * Whether an expression is a caller's resolved permission set (`resolvePermissions(…)`, or a
+   * local bound from it): its `.mayHave("x")` / `.has("x")` asks a permission like can().
    */
-  function collect(file, node, out, depth, seen, bindings = new Map(), swallowed = false) {
+  function permissionSet(node, depth = 0) {
+    const n = unwrap(node);
+    if (!n || depth > 3) return false;
+    if (/\bresolvePermissions\(/.test(n.getText())) return true;
+    const base = baseIdentifier(n);
+    const init = base && boundFrom(base.text, base);
+    return Boolean(init && permissionSet(init, depth + 1));
+  }
+
+  /** The name a call is made by: `f` of `f(…)` and of `ns.f(…)`. */
+  function calleeName(call) {
+    const c = call.expression;
+    return ts.isIdentifier(c) ? c.text : ts.isPropertyAccessExpression(c) ? c.name.text : "";
+  }
+
+  const roleOnlyCache = new Map();
+  /**
+   * Whether a helper admits by a role name alone: it is one of ROLE_GATE_HELPERS, or its body
+   * compares the caller's roles (or calls such a helper), and it asks no permission itself.
+   */
+  function isRoleOnlyHelper(file, name, target, depth = 0) {
+    if (target && asksPermission(target.fn)) return false;
+    if (ROLE_GATE_HELPERS.has(name)) return true;
+    if (!target || depth > 3) return false;
+    const id = `${target.file}:${target.fn.pos}`;
+    if (roleOnlyCache.has(id)) return roleOnlyCache.get(id);
+    roleOnlyCache.set(id, false);
+    const found = containsRoleGate(target.file, target.fn, new Map(), depth + 1);
+    roleOnlyCache.set(id, found);
+    return found;
+  }
+
+  /** Whether a subtree reaches a role-name gate (a raw comparison, a role helper called or passed). */
+  function containsRoleGate(file, node, bindings, depth = 0) {
+    let found = false;
+    const find = (x) => {
+      if (found) return;
+      if (isRawRoleComparison(file, x, bindings)) found = true;
+      else if (ts.isCallExpression(x)) {
+        const name = calleeName(x);
+        if (!PERMISSION_CALLS.has(name) && name) {
+          const target = resolveFunction(file, x.expression);
+          if (isRoleOnlyHelper(file, name, target, depth)) found = true;
+        }
+        for (const arg of x.arguments)
+          if (
+            ts.isIdentifier(arg) &&
+            isRoleOnlyHelper(file, arg.text, resolveFunction(file, arg), depth)
+          )
+            found = true;
+      }
+      if (!found) ts.forEachChild(x, find);
+    };
+    find(node);
+    return found;
+  }
+
+  /**
+   * Whether one operand of a condition admits by a role name alone: it reaches a role-name gate
+   * and asks no permission (`seesAll(a)`, `a.grants.some((g) => g.role === "owner")`,
+   * `[a].every(seesAcademyGrants)`, or a local bound from one: `const owner = isAcademyOwner(a)`).
+   */
+  function isRoleOperand(file, operand, bindings, depth = 0) {
+    const n = unwrap(operand);
+    if (!n || depth > 3) return false;
+    if (ts.isIdentifier(n)) {
+      const init = boundFrom(n.text, n);
+      return Boolean(init && isRoleOperand(file, init, bindings, depth + 1));
+    }
+    let perm = false;
+    const find = (x) => {
+      if (perm) return;
+      if (ts.isCallExpression(x) && PERMISSION_CALLS.has(calleeName(x))) perm = true;
+      else ts.forEachChild(x, find);
+    };
+    find(n);
+    return !perm && containsRoleGate(file, n, bindings);
+  }
+
+  const K_AND = () => ts.SyntaxKind.AmpersandAmpersandToken;
+  const K_OR = () => ts.SyntaxKind.BarBarToken;
+  const isLogical = (n) =>
+    ts.isBinaryExpression(n) &&
+    (n.operatorToken.kind === K_AND() || n.operatorToken.kind === K_OR());
+  const isNot = (n) =>
+    ts.isPrefixUnaryExpression(n) && n.operator === ts.SyntaxKind.ExclamationToken;
+  const isWrapper = (n) =>
+    ts.isParenthesizedExpression(n) ||
+    ts.isAsExpression(n) ||
+    ts.isNonNullExpression(n) ||
+    ts.isAwaitExpression(n) ||
+    (ts.isSatisfiesExpression?.(n) ?? false);
+
+  /** Whether a role-name operand sits in `n` (through parentheses, `!`, `&&`, `||`) at a parity `ok` accepts. */
+  function roleIn(file, n, bindings, parity, ok) {
+    if (!n) return false;
+    if (isWrapper(n)) return roleIn(file, n.expression, bindings, parity, ok);
+    if (isNot(n)) return roleIn(file, n.operand, bindings, parity ^ 1, ok);
+    if (isLogical(n))
+      return (
+        roleIn(file, n.left, bindings, parity, ok) || roleIn(file, n.right, bindings, parity, ok)
+      );
+    return ok(parity) && isRoleOperand(file, n, bindings);
+  }
+
+  /**
+   * Whether a permission call is only an alternative to a role name in one condition, so the role
+   * alone passes: `if (!seesAll(a) && !can(a, "x", p)) throw`, `seesAll(a) || can(a, "x", p)`,
+   * `!(isAcademyOwner(a) || allowedOn(…))`. A conjunction (`if (!seesAll(a) || !can(…)) throw`, both
+   * needed) keeps the permission a gate.
+   */
+  function roleAlternative(file, call, bindings) {
+    let parity = 0;
+    let child = call;
+    for (let p = call.parent; p; child = p, p = p.parent) {
+      if (isWrapper(p)) continue;
+      if (isNot(p)) {
+        parity ^= 1;
+        continue;
+      }
+      // a callback's value is the call's (`nodes.every((n) => can(a, "x", n))`)
+      if (ts.isArrowFunction(p) && p.body === child) continue;
+      if (ts.isCallExpression(p) && p.arguments.includes(child) && ts.isArrowFunction(child))
+        continue;
+      if (!isLogical(p)) break;
+      const other = p.left === child ? p.right : p.left;
+      const or = p.operatorToken.kind === K_OR();
+      const here = parity;
+      if (roleIn(file, other, bindings, 0, (rp) => rp === here && (or ? here === 0 : here === 1)))
+        return true;
+    }
+    return false;
+  }
+
+  /**
+   * Whether a role holder never reaches the branch a gate sits in, inside `fn`:
+   * `if (!seesAll(a)) requirePermission(…)`, `if (isAcademyOwner(a)) {…} else requireOn(…)`.
+   */
+  function roleBypassed(file, call, bindings, fn) {
+    const skips = (cond, inThen) => {
+      const n = isWrapper(cond) ? cond.expression : cond;
+      if (!n) return false;
+      if (isWrapper(n)) return skips(n, inThen);
+      if (isNot(n)) return skips(n.operand, !inThen);
+      if (inThen && ts.isBinaryExpression(n) && n.operatorToken.kind === K_AND())
+        return skips(n.left, true) || skips(n.right, true);
+      if (!inThen && ts.isBinaryExpression(n) && n.operatorToken.kind === K_OR())
+        return skips(n.left, false) || skips(n.right, false);
+      return !inThen && isRoleOperand(file, n, bindings);
+    };
+    let child = call;
+    for (let p = call.parent; p && child !== fn; child = p, p = p.parent) {
+      if (!ts.isIfStatement(p)) continue;
+      if (p.thenStatement === child && skips(p.expression, true)) return true;
+      if (p.elseStatement === child && skips(p.expression, false)) return true;
+    }
+    return false;
+  }
+
+  /** Whether a statement leaves the flow: throw, return, continue, break (in a block or nested if). */
+  function exits(st) {
+    if (!st) return false;
+    if (
+      ts.isThrowStatement(st) ||
+      ts.isReturnStatement(st) ||
+      ts.isContinueStatement(st) ||
+      ts.isBreakStatement(st)
+    )
+      return true;
+    if (ts.isBlock(st)) return st.statements.some(exits);
+    if (ts.isIfStatement(st)) return exits(st.thenStatement) || exits(st.elseStatement);
+    return false;
+  }
+
+  /** The names an expression reads (not property names, keys or the names it declares). */
+  function readsNames(node, names) {
+    const visit = (x) => {
+      if (ts.isIdentifier(x)) {
+        const p = x.parent;
+        const declared =
+          (p && ts.isPropertyAccessExpression(p) && p.name === x) ||
+          (p && ts.isPropertyAssignment(p) && p.name === x) ||
+          (p && ts.isBindingElement(p) && (p.name === x || p.propertyName === x)) ||
+          (p && ts.isParameter(p) && p.name === x) ||
+          (p && ts.isVariableDeclaration(p) && p.name === x) ||
+          (p && (ts.isFunctionDeclaration(p) || ts.isFunctionExpression(p)) && p.name === x);
+        if (!declared) names.add(x.text);
+        return;
+      }
+      ts.forEachChild(x, visit);
+    };
+    visit(node);
+  }
+
+  const GROWS = new Set(["push", "unshift", "add", "set"]);
+  const ASSIGNS = () =>
+    new Set([
+      ts.SyntaxKind.EqualsToken,
+      ts.SyntaxKind.BarBarEqualsToken,
+      ts.SyntaxKind.AmpersandAmpersandEqualsToken,
+      ts.SyntaxKind.QuestionQuestionEqualsToken,
+    ]);
+  const rootsCache = new WeakMap();
+
+  /**
+   * The expressions of `fn` whose value decides a throw or a return: the condition of an `if`
+   * whose branch throws / returns / continues / breaks, `fn`'s own returned values when its caller
+   * guards on them (`returned`), and, followed back through the names they read, the initializers
+   * of those names, what was pushed into them and what was assigned to them. A permission asked
+   * anywhere inside one of these guards the flow; asked anywhere else it only fills a flag.
+   */
+  function guardRoots(fn, returned) {
+    let cached = rootsCache.get(fn);
+    if (!cached) rootsCache.set(fn, (cached = {}));
+    const k = returned ? "returned" : "own";
+    if (cached[k]) return cached[k];
+    const roots = new Set();
+    const decls = [];
+    const loops = [];
+    const grows = [];
+    const assigns = [];
+    const assignKinds = ASSIGNS();
+    const scan = (n) => {
+      if (ts.isIfStatement(n) && (exits(n.thenStatement) || exits(n.elseStatement)))
+        roots.add(n.expression);
+      else if (ts.isVariableDeclaration(n) && n.initializer) decls.push(n);
+      else if (
+        (ts.isForOfStatement(n) || ts.isForInStatement(n)) &&
+        ts.isVariableDeclarationList(n.initializer)
+      )
+        loops.push(n);
+      else if (
+        ts.isCallExpression(n) &&
+        ts.isPropertyAccessExpression(n.expression) &&
+        GROWS.has(n.expression.name.text) &&
+        baseIdentifier(n.expression.expression)
+      )
+        grows.push(n);
+      else if (ts.isBinaryExpression(n) && assignKinds.has(n.operatorToken.kind)) assigns.push(n);
+      ts.forEachChild(n, scan);
+    };
+    if (returned && fn.body) {
+      if (!ts.isBlock(fn.body)) roots.add(fn.body);
+      const own = (n) => {
+        if (ts.isReturnStatement(n) && n.expression) roots.add(n.expression);
+        if (!ts.isFunctionLike(n)) ts.forEachChild(n, own);
+      };
+      if (ts.isBlock(fn.body)) ts.forEachChild(fn.body, own);
+    }
+    scan(fn);
+    const names = new Set();
+    const scanned = new Set();
+    let changed = true;
+    while (changed) {
+      changed = false;
+      for (const r of roots)
+        if (!scanned.has(r)) {
+          scanned.add(r);
+          readsNames(r, names);
+        }
+      const add = (e) => {
+        if (e && !roots.has(e)) {
+          roots.add(e);
+          changed = true;
+        }
+      };
+      const bound = (b) => [...names].some((name) => bindsName(b, name));
+      for (const d of decls) if (bound(d.name)) add(d.initializer);
+      for (const l of loops)
+        if (l.initializer.declarations.some((d) => bound(d.name))) add(l.expression);
+      for (const g of grows)
+        if (names.has(baseIdentifier(g.expression.expression).text))
+          for (const arg of g.arguments) add(arg);
+      for (const a of assigns) {
+        const base = baseIdentifier(a.left);
+        if (base && names.has(base.text)) add(a.right);
+      }
+    }
+    cached[k] = roots;
+    return roots;
+  }
+
+  /** Whether `n` (inside `fn`) is part of an expression that decides a throw or a return. */
+  function guards(n, fn, returned) {
+    const roots = guardRoots(fn, returned);
+    for (let p = n; p; p = p.parent) {
+      if (roots.has(p)) return true;
+      if (p === fn) break;
+    }
+    return false;
+  }
+
+  /**
+   * Walk `node` for the facts. `swallowed` is set below a `.catch(…)` that lets a refusal go
+   * (`swallowsRefusal`): there a permission is never a gate (it is listed among the checks) and a
+   * require/assert helper is no guard. `returned` says the caller guards on what `node` returns.
+   *
+   * A permission is a gate (`required` / `requiredViaHelper`) when it is asked by
+   * requirePermission / requireOn, or by can / allowedOn / holdsAsStaff inside an expression that
+   * decides a throw or a return (`guards`). It is only a check when it fills a flag, when a
+   * refusal is swallowed, when a role name alone is its alternative in one condition
+   * (`roleAlternative`), or when a role holder never reaches it (`roleBypassed`).
+   */
+  function collect(
+    file,
+    node,
+    out,
+    depth,
+    seen,
+    bindings = new Map(),
+    swallowed = false,
+    returned = false,
+  ) {
     const entry = load(file);
     if (!entry || !node) return;
-    const gateOrCheck = (key) =>
-      swallowed
-        ? out.checks.add(key)
-        : (depth === 0 ? out.required : out.requiredViaHelper).add(key);
+    const gateOrCheck = (key, call) => {
+      if (swallowed) out.swallowed.add(key);
+      else if (roleAlternative(file, call, bindings) || roleBypassed(file, call, bindings, node))
+        out.checks.add(key);
+      else (depth === 0 ? out.required : out.requiredViaHelper).add(key);
+    };
+    const follow = (name, target, call, args) => {
+      if (!target || depth >= MAX_DEPTH) return;
+      const next = args ? bind(file, target.fn, call, bindings) : new Map();
+      const guarded = !swallowed && guards(call, node, returned);
+      const id = `${target.file}:${target.fn.pos}:${bindingKey(next)}:${swallowed}:${guarded}`;
+      if (seen.has(id)) return;
+      seen.add(id);
+      collect(target.file, target.fn, out, depth + 1, seen, next, swallowed, guarded);
+    };
     const walk = (n) => {
       if (ts.isCallExpression(n) && swallowsRefusal(file, n)) {
         // `x(…).catch(() => null)`: the receiver is walked as swallowed, the handler as it is.
-        collect(file, n.expression.expression, out, depth, seen, bindings, true);
+        collect(file, n.expression.expression, out, depth, seen, bindings, true, false);
         for (const arg of n.arguments) walk(arg);
         return;
       }
       if (isRawRoleComparison(file, n, bindings)) out.roleGates.add(RAW_ROLE_COMPARISON);
+      if (ts.isCallExpression(n)) {
+        // A helper handed over as a callback (`[a].every(seesAcademyGrants)`, `ids.map(revokeOne)`)
+        // runs as part of the call: a role helper among them is a gate, and it is walked.
+        for (const arg of n.arguments) {
+          if (!ts.isIdentifier(arg)) continue;
+          const target = resolveFunction(file, arg);
+          if (!target && !ROLE_GATE_HELPERS.has(arg.text)) continue;
+          if (ROLE_GATE_HELPERS.has(arg.text) && !(target && asksPermission(target.fn)))
+            out.roleGates.add(arg.text);
+          follow(arg.text, target, n, false);
+        }
+      }
+      if (
+        ts.isCallExpression(n) &&
+        ts.isPropertyAccessExpression(n.expression) &&
+        (n.expression.name.text === "mayHave" || n.expression.name.text === "has") &&
+        permissionSet(n.expression.expression)
+      ) {
+        // `resolvePermissions(toIamGrants(a), path).has("x")` / `.mayHave("x")`: read like can().
+        const gate = !swallowed && guards(n, node, returned);
+        for (const key of literalsOf(file, n.arguments[0], bindings)) {
+          if (gate) gateOrCheck(key, n);
+          else if (swallowed) out.swallowed.add(key);
+          else out.checks.add(key);
+        }
+      }
+      if (ts.isCallExpression(n) && ts.isPropertyAccessExpression(n.expression)) {
+        // `policy.holdsRole(a, "owner")`: a role helper reached through a namespace or an object.
+        const name = n.expression.name.text;
+        const target = resolveFunction(file, n.expression);
+        if (ROLE_GATE_HELPERS.has(name) && !(target && asksPermission(target.fn)))
+          out.roleGates.add(name);
+        if (target) {
+          if (/^(require|assert)[A-Z]/.test(name) && !swallowed) out.guards.add(name);
+          follow(name, target, n, true);
+        }
+      }
       if (ts.isCallExpression(n) && ts.isIdentifier(n.expression)) {
         const name = n.expression.text;
         if (name === "requirePermission" || name === "requireOn") {
           const keys = literalsOf(file, n.arguments[1], bindings);
-          for (const key of keys) gateOrCheck(key);
-          if (!keys.length) out.dynamicPermission = true;
+          for (const key of keys) gateOrCheck(key, n);
+          if (!keys.length && !swallowed) out.dynamicPermission = true;
         } else if (name === "can" || name === "holdsAsStaff" || name === "allowedOn") {
-          // `if (!can(a, "x")) throw …` is a gate; a bare `can(…)` only fills a flag. The same for
-          // `holdsAsStaff(a, "x")` (lib/authz.ts): `can` anywhere in the academy, or the key on the
-          // caller's own teams (a coach's `own-teams` grant); and for `allowedOn(a, "x", object)`
-          // (lib/relations.ts), the key on one object (`requireOn` is its gate, like
-          // `requirePermission`).
-          const gate =
-            ts.isPrefixUnaryExpression(n.parent) &&
-            n.parent.operator === ts.SyntaxKind.ExclamationToken;
+          // A can() whose answer decides a throw or a return is a gate (`if (!can(a, "x")) throw`,
+          // `if (!nodes.every((n) => can(a, "x", n))) throw`, a helper whose answer the caller
+          // throws on); one that only fills a flag is a check. The same for `holdsAsStaff(a, "x")`
+          // (lib/authz.ts: `can` anywhere in the academy, or the key on the caller's own teams) and
+          // `allowedOn(a, "x", object)` (lib/relations.ts, the key on one object; `requireOn` is its
+          // gate, like `requirePermission`).
+          const gate = !swallowed && guards(n, node, returned);
           for (const key of literalsOf(file, n.arguments[1], bindings)) {
-            if (gate) gateOrCheck(key);
+            if (gate) gateOrCheck(key, n);
+            else if (swallowed) out.swallowed.add(key);
             else out.checks.add(key);
           }
         } else if (name === "recordAudit" || name === "recordSystemAudit") {
@@ -398,23 +874,11 @@ export function createFactsReader(ts, { read } = {}) {
           for (const key of literalsOf(file, n.arguments.at(-1), bindings))
             out.planFeatures.add(key);
         } else {
-          const local = entry.functions.get(name);
-          const imported = entry.imports.get(name);
-          const targetFile = local ? file : imported?.file;
-          const target = local ?? (imported && load(imported.file)?.functions.get(imported.name));
-          if (ROLE_GATE_HELPERS.has(name) && !(target && asksPermission(target)))
+          const target = resolveFunction(file, n.expression);
+          if (ROLE_GATE_HELPERS.has(name) && !(target && asksPermission(target.fn)))
             out.roleGates.add(name);
           if (/^(require|assert)[A-Z]/.test(name) && !swallowed) out.guards.add(name);
-          if (depth < MAX_DEPTH) {
-            if (target) {
-              const next = bind(file, target, n, bindings);
-              const id = `${targetFile}:${target.pos}:${bindingKey(next)}:${swallowed}`;
-              if (!seen.has(id)) {
-                seen.add(id);
-                collect(targetFile, target, out, depth + 1, seen, next, swallowed);
-              }
-            }
-          }
+          follow(name, target, n, true);
         }
       }
       ts.forEachChild(n, walk);
@@ -446,6 +910,7 @@ export function createFactsReader(ts, { read } = {}) {
       required: new Set(),
       requiredViaHelper: new Set(),
       checks: new Set(),
+      swallowed: new Set(),
       audit: new Set(),
       guards: new Set(),
       roleGates: new Set(),
@@ -471,16 +936,17 @@ export function createFactsReader(ts, { read } = {}) {
         ...(org ? [`${ORG_PERMISSION_PREFIX}${org.action}`] : []),
       ]),
     );
+    // "flag": permissions were read, but none gates the flow (only flags, or swallowed refusals).
     const permissionSource = out.required.size
       ? "literal"
       : out.requiredViaHelper.size
         ? "helper"
         : out.dynamicPermission
           ? "dynamic"
-          : out.checks.size
-            ? "check"
-            : org
-              ? "org"
+          : org
+            ? "org"
+            : out.checks.size || out.swallowed.size
+              ? "flag"
               : "none";
     return {
       handlerResolved: Boolean(handler),
@@ -489,7 +955,9 @@ export function createFactsReader(ts, { read } = {}) {
       permission,
       permissionSource,
       org,
-      permissionChecks: sorted(out.checks).filter((k) => !permission.includes(k)),
+      permissionChecks: sorted(new Set([...out.checks, ...out.swallowed])).filter(
+        (k) => !permission.includes(k),
+      ),
       guards: sorted(out.guards),
       roleGates: sorted(out.roleGates),
       audit: sorted(out.audit),

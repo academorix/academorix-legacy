@@ -235,7 +235,79 @@ export const onObject = api({ expose: true, auth: true, method: "POST", path: "/
   assert.deepEqual(facts.guards, []);
 });
 
-test("a gate inside a .catch() that lets the refusal go is a check, not the permission", () => {
+test("a can() whose answer decides a throw or a return is the permission, through callbacks, helpers and locals", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { can, tenantCaller } from "../lib/authz";
+import { allowedOn } from "../lib/relations";
+import { resolvePermissions, toIamGrants } from "../lib/iam";
+
+async function options(a, teams) {
+  const out = [];
+  const mine = teams.filter((t) => allowedOn(a, "things.view", { type: "team", id: t.id, scopePath: t.path, ownerIds: [t.id] }));
+  for (const t of mine) out.push({ id: t.id });
+  return out;
+}
+function viewOf(a, r) {
+  const decide = can(a, "things.decide", r.path);
+  return { id: r.id, can: { decide } };
+}
+function checkDecision(view) {
+  return view.can.decide ? null : "you can't decide this";
+}
+
+export const everyNode = api({ expose: true, auth: true, method: "POST", path: "/g/every" }, async (req) => {
+  const a = tenantCaller();
+  if (!req.nodes.every((n) => can(a, "things.grant", n))) throw new Error("no");
+  return {};
+});
+export const listed = api({ expose: true, auth: true, method: "POST", path: "/g/listed" }, async (req) => {
+  const a = tenantCaller();
+  const opt = (await options(a, req.teams)).find((o) => o.id === req.id);
+  if (!opt) throw new Error("no");
+  return {};
+});
+export const viewed = api({ expose: true, auth: true, method: "POST", path: "/g/viewed" }, async (req) => {
+  const a = tenantCaller();
+  const view = viewOf(a, req.row);
+  const why = checkDecision(view);
+  if (why) throw new Error(why);
+  return {};
+});
+export const localKey = api({ expose: true, auth: true, method: "POST", path: "/g/local" }, async (req) => {
+  const a = tenantCaller();
+  const perm = req.clinical ? "things.edit" : "things.manage";
+  if (!can(a, perm, req.path)) throw new Error("no");
+  return {};
+});
+export const permissionSet = api({ expose: true, auth: true, method: "POST", path: "/g/set" }, async () => {
+  const a = tenantCaller();
+  if (!resolvePermissions(toIamGrants(a), null).mayHave("things.peek")) throw new Error("no");
+  return {};
+});
+export const flagged = api({ expose: true, auth: true, method: "POST", path: "/g/flag" }, async (req) => {
+  const a = tenantCaller();
+  const canEdit = can(a, "things.edit", req.path);
+  return { canEdit };
+});
+`;
+  const file = "/repo/services/g/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+  assert.deepEqual(at("everyNode").permission, ["things.grant"]);
+  assert.equal(at("everyNode").permissionSource, "literal");
+  assert.deepEqual(at("listed").permission, ["things.view"]);
+  assert.equal(at("listed").permissionSource, "helper");
+  assert.deepEqual(at("viewed").permission, ["things.decide"]);
+  assert.deepEqual(at("localKey").permission, ["things.edit", "things.manage"]);
+  assert.deepEqual(at("permissionSet").permission, ["things.peek"]);
+  const flagged = at("flagged");
+  assert.deepEqual(flagged.permission, []);
+  assert.equal(flagged.permissionSource, "flag");
+  assert.deepEqual(flagged.permissionChecks, ["things.edit"]);
+});
+
+test("a gate inside a .catch() that lets the refusal go never counts: it is listed as a check, the source is flag", () => {
   const SRC = `import { api } from "encore.dev/api";
 import { can, requirePermission, tenantCaller } from "../lib/authz";
 
@@ -284,7 +356,7 @@ export const kept = api({ expose: true, auth: true, method: "POST", path: "/k" }
 
   const swallowed = at("swallowed");
   assert.deepEqual(swallowed.permission, []);
-  assert.equal(swallowed.permissionSource, "check");
+  assert.equal(swallowed.permissionSource, "flag");
   assert.deepEqual(swallowed.permissionChecks, ["things.coach", "things.staff"]);
   assert.deepEqual(swallowed.guards, []);
 

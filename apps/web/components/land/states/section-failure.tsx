@@ -4,6 +4,7 @@ import { ArrowRotateRight, TriangleExclamation } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 
 import { ErrorPage } from "@/components/site/error-page";
+import { BrandIllustration } from "@/components/site/spot-illustration";
 import { localePath } from "@/lib/i18n/locale";
 
 import { Eyebrow, More, Title } from "../kit/base";
@@ -13,7 +14,9 @@ import { useSiteCopy } from "../util/site-copy";
  * One part of a page did not load (board LandErrorPages, "This page could not load"): the page,
  * its header and menu stay, and one card says what happened and offers a retry. With `heading` the
  * page's own eyebrow and title stay above the card (the Resources hub's), so the page keeps its
- * place. `role="alert"` announces it; nothing the visitor typed is touched.
+ * place. `role="alert"` announces it; nothing the visitor typed is touched. It takes the place of the
+ * page, so the brand illustration sits above the card (ui.md, "Full-page states always carry a brand
+ * illustration").
  */
 export function SectionFailure({
   onRetry,
@@ -36,6 +39,9 @@ export function SectionFailure({
           </Title>
         </div>
       ) : null}
+      <div aria-hidden="true" className="st-fail-art">
+        <BrandIllustration name="error" />
+      </div>
       <div className="st-fail" role="alert">
         <span aria-hidden="true" className="ld-picto st-fail-ic">
           <TriangleExclamation />

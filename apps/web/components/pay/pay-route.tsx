@@ -34,6 +34,7 @@ import type { Metadata } from "next";
 
 import { PayForm, type PayFormLabels } from "./pay-form";
 import { PayNotice } from "./pay-notice";
+import { BrandIllustration } from "@/components/site/spot-illustration";
 
 interface PayLabels {
   eyebrow: string;
@@ -230,6 +231,30 @@ export function payRoute() {
                 {labels.title}
               </Title>
             </div>
+            {state === "paid" ||
+            state === "processing" ||
+            state === "gone" ||
+            state === "error" ||
+            !view ? (
+              // The link's end states replace the form: each carries its brand illustration (ui.md,
+              // "Full-page states always carry a brand illustration"); the words carry the meaning.
+              <div
+                aria-hidden="true"
+                className="pointer-events-none w-full max-w-[200px] select-none"
+              >
+                <BrandIllustration
+                  name={
+                    state === "paid"
+                      ? "pennant-win"
+                      : state === "processing"
+                        ? "payment"
+                        : state === "gone" || !view
+                          ? "error"
+                          : "payment"
+                  }
+                />
+              </div>
+            ) : null}
             {state === "paid" ? (
               <PayNotice tone="paid" title={labels.paidTitle}>
                 {labels.paidBody}

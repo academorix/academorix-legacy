@@ -39,6 +39,18 @@
   .st-title {
     text-wrap: balance;
   }
+  /* The brand illustration over the status number: decorative, never a target. */
+  .st-side {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 16px;
+    pointer-events: none;
+    user-select: none;
+  }
+  .st-illo {
+    width: clamp(160px, 16vw, 220px);
+  }
   /* The status number: the digits arrive one after another, once. Always left to right. */
   .st-num {
     display: flex;
@@ -92,8 +104,11 @@
       padding-block: 32px 48px;
       min-height: 0;
     }
-    .st-num {
+    .st-side {
       order: -1;
+      align-items: flex-start;
+    }
+    .st-num {
       font-size: clamp(120px, 38vw, 180px);
     }
     .st-ways {
@@ -135,6 +150,12 @@
     background: var(--surface);
     box-shadow: var(--surface-shadow);
     animation: st-rise var(--motion-sweep, 420ms) var(--ease-burst) 120ms both;
+  }
+  .st-fail-art {
+    width: 200px;
+    max-width: 60%;
+    pointer-events: none;
+    user-select: none;
   }
   .st-fail .ld-picto {
     width: 48px;

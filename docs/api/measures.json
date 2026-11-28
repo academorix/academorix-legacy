@@ -4,7 +4,7 @@
  "totals": {
   "services": 48,
   "sourceFiles": 2143,
-  "sourceLines": 442842,
+  "sourceLines": 442838,
   "testFiles": 1254,
   "testLines": 280767,
   "endpoints": 2480
@@ -1263,7 +1263,7 @@
    }
   },
   "safety": {
-   "sourceLines": 11901,
+   "sourceLines": 11902,
    "testLines": 8568,
    "casts": {
     "asAny": 0,
@@ -1495,7 +1495,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 51074,
+   "sourceLines": 51069,
    "testLines": 26652,
    "casts": {
     "asAny": 0,

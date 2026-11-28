@@ -15,7 +15,9 @@ Binding rules this root keeps (and `ci/scripts/infra-gcp-vision.test.mjs` plus
   bootstrap has no region option.
 - **Processed in Doha (CPU) or the EU (GPU).** Owner decision 27 Nov (FIG-88): GPU processing outside the
   Middle East is allowed and **always disclosed**. The GPU job runs in `europe-west4` only, with
-  `us-central1` as the one declared fallback (off by default). It stores nothing there (section 10).
+  `us-central1` as the one declared fallback (off by default). It stores nothing there and reads only a
+  signed URL of the blurred `derived/` object: the face-blur pass runs in Doha before anything leaves, and
+  `enable_gpu_job` stays off until that pass is in (owner / CTO ruling, 28 Nov; section 10).
 - **Off by default.** Every resource sits behind an `enable_*` switch that defaults to `false` and is
   `false` in both tfvars. Production creates nothing before `assessment_signed = true` (the owner's signed
   video DPIA).
@@ -47,7 +49,7 @@ removed on the next apply and shows in the plan.
 
 | Bucket | Versioning, soft delete | Lifecycle | CORS |
 | --- | --- | --- | --- |
-| video | off, 0 days: a deletion is final at once (retention, consent withdrawal, academy erasure) | `raw/`: deleted at `raw_retention_days` (30, never more: a backstop to the app's 30-day timer); `derived/`: deleted at `derived_retention_days` (1; ADR 0045 section 2, outputs never outlive the job); anything else: deleted at 30 days; incomplete multipart uploads aborted after 1 day | PUT from `upload_origins` only (exact origins; Cloud Storage CORS takes no partial wildcard) |
+| video | off, 0 days: a deletion is final at once (retention, consent withdrawal, academy erasure) | `raw/`: deleted at `raw_retention_days` (30, never more: a backstop to the app's 30-day timer); `derived/` (the face-blurred copy and `result.json`): deleted at `derived_retention_days` (2, so the blurred copy outlives the GPU deadline, `gpu_task_timeout_hours` × (`max_retries` + 1), which validation checks; ADR 0045 section 2, outputs never outlive the job); anything else: deleted at 30 days; incomplete multipart uploads aborted after 1 day | PUT from `upload_origins` only (exact origins; Cloud Storage CORS takes no partial wildcard) |
 | eval | off, 0 days | everything deleted at `eval_retention_days` (30, never more) | none |
 | models | on (weights are not personal data; a swap can be rolled back) | noncurrent versions beyond 3 deleted | none |
 
@@ -55,7 +57,7 @@ Object layout of the video bucket (the contract for the GCS adapter, G-1):
 
 ```text
 raw/<academy>/<match>/<file>               uploaded match video (resumable session the API opened)
-derived/<academy>/<job>/<attempt>/<file>   one attempt's outputs (result.json only, ADR 0045)
+derived/<academy>/<job>/<attempt>/<file>   one attempt's outputs: the face-blurred copy and result.json (ADR 0045), each by an API-signed PUT URL
 ```
 
 ### Identities and grants (no project-wide role anywhere)
@@ -63,18 +65,19 @@ derived/<academy>/<job>/<attempt>/<file>   one attempt's outputs (result.json on
 | Who | On what | Role (permissions) | Condition |
 | --- | --- | --- | --- |
 | API (Encore's runtime account) | video bucket | `academorixVisionApiUploads` (objects create, get, delete, list) | `raw/` only (and the bucket itself, where listing is checked) |
-| API | video bucket | `academorixVisionApiResults` (objects get, delete) | `derived/` only |
+| API | video bucket | `academorixVisionApiResults` (objects create, get, delete): create backs the signed PUT URLs for the blurred copy and `result.json`, get the GPU job's signed GET of the blurred object, delete the cleanup | `derived/` only |
 | API | the job `academorix-vision-worker` only | `academorixVisionJobRunner` (`run.jobs.runWithOverrides`, `run.executions.get`, `run.executions.list`) | that one job (resource-level policy) |
 | worker `academorix-vision-worker@` | video bucket | `roles/storage.objectViewer` | `raw/` only |
-| worker | video bucket | `roles/storage.objectCreator` (create only: no overwrite, no delete) | `derived/` only |
 | worker | models bucket | `roles/storage.objectViewer` | the bucket holds weights only |
 | Cloud Storage service agent | each bucket key | `roles/cloudkms.cryptoKeyEncrypterDecrypter` | that key only |
 | API | the GPU jobs `academorix-vision-gpu` (EU, and US when on) | `academorixVisionJobRunner` | each job (resource-level policy) |
-| GPU account `academorix-vision-gpu@` | video bucket (Doha) | `roles/storage.objectCreator` (create only) | `derived/` only: `result.json` comes back to Doha. **No read of `raw/`.** |
+| GPU account `academorix-vision-gpu@` | video bucket (Doha) | **none** | it reads a signed URL of the blurred `derived/` object and writes `result.json` by a signed PUT URL; both carry the API's grants |
 | GPU account | models bucket (Doha) | `roles/storage.objectViewer` | the bucket holds weights only (not personal data) |
 
 The worker's and the GPU account are made by the owner's bootstrap **with no role**; everything they have is
-in the table. The API's grants exist from `enable_video_store`; the worker's only with `enable_worker_job`;
+in the table. Neither creates anything in the video bucket with its own identity: every `derived/` object
+arrives through a V4 signed PUT URL the API mints per attempt (signed with `x-goog-if-generation-match: 0`,
+so a URL can only create, never overwrite). The API's grants exist from `enable_video_store`; the worker's only with `enable_worker_job`;
 the GPU account's only with `enable_gpu_job`.
 
 ### The job
@@ -83,8 +86,10 @@ A Cloud Run **job** (no service: nothing can call into it): 8 vCPU / 32 GiB (the
 one task per match (the tracker needs the frames in order), task timeout `task_timeout_hours` (12; Cloud Run
 allows up to 168 hours for a CPU task), `max_retries` (1; 0 to 10), second-generation environment, the
 image pinned by digest from `academorix-vision`. Its environment holds plain settings only:
-`VIDEO_CALLBACK_URL`, `VIDEO_BUCKET`, `VIDEO_RAW_PREFIX`, `VIDEO_DERIVED_PREFIX`, `WEIGHTS_BUCKET`,
-`WEIGHTS_KEY`, `WEIGHTS_SHA256`. The API passes `VIDEO_JOB_ID`, `VIDEO_TENANT_ID` and `VIDEO_ENROL_TOKEN` per
+`VIDEO_CALLBACK_URL`, `VIDEO_BUCKET`, `VIDEO_RAW_PREFIX`, `VIDEO_DERIVED_PREFIX`, `VIDEO_SCRATCH_DIR`,
+`WEIGHTS_BUCKET`, `WEIGHTS_KEY`, `WEIGHTS_SHA256`. Its working space is an in-memory `empty_dir` at
+`/scratch` (`VIDEO_SCRATCH_DIR`, `cpu_scratch_gib`, 12 GiB of the 32 GiB, never above 16; RAM, never a
+disk): the raw copy and the face-blurred copy of one attempt, deleted at the end. The API passes `VIDEO_JOB_ID`, `VIDEO_TENANT_ID` and `VIDEO_ENROL_TOKEN` per
 execution in the run overrides, as `BatchRunner` does today.
 
 **The callback secret is not mounted.** ADR 0045 section 3 (safety review, 13 Nov) keeps
@@ -92,10 +97,10 @@ execution in the run overrides, as `BatchRunner` does today.
 signs `start` for one attempt. Mounting the master secret in the job would undo that, so the root creates no
 secret and no secret reference.
 
-**Reading video: direct, or by signed URL.** ADR 0045 section 2 has the worker fetch signed URLs from the API.
-On GCP the worker can instead read with its own identity (a metadata-server token, never a key in the
-environment), limited to `raw/` and to creating under `derived/`. This root grants that; if the runner
-(G-2) keeps signed URLs, the two worker grants on the video bucket can go in that change.
+**Reading direct, writing by signed URL.** The CPU job reads `raw/` with its own identity (a
+metadata-server token, never a key in the environment), limited to `raw/`. It runs the face-blur pass in
+Doha and writes the blurred copy and `result.json` under `derived/` through V4 signed PUT URLs the API mints
+(ADR 0045 section 2); it holds no create grant of its own.
 
 ## 2. CI: plan on pull requests, apply only on the owner's switch
 
@@ -246,10 +251,13 @@ This root sets the config only. The engine branch already fetches the weights fr
    `ACADEMORIX_DETECTOR_WEIGHTS`, or `WEIGHTS_KEY` differs from its `object_key`: config and register must
    name the same file, so a tfvars edit alone can never swap the weights.
 2. Read `VIDEO_SOURCE=signed-url` (GPU job): take the video only through the presigned GET the API answers
-   in `start`, never through the job's own identity.
-3. Read `VIDEO_SCRATCH_DIR` (GPU job, `/scratch`, in-memory volume) as the work root for the video copy, and
-   delete it in a `finally` at the end of every attempt, success or failure.
-4. Log `VISION_PROCESSING_REGION` in the `complete` call's metadata (no personal data), so the disclosure
+   in `start`, the signed URL of the blurred `derived/` object, never a `raw/` object and never through the
+   job's own identity.
+3. Read `VIDEO_SCRATCH_DIR` (both jobs, `/scratch`, in-memory volume) as the work root for the video copies,
+   and delete it in a `finally` at the end of every attempt, success or failure.
+4. Write every `derived/` object (the blurred copy, `result.json`) through the signed PUT URL the API
+   answers, in both jobs: neither account can create in the video bucket by itself.
+5. Log `VISION_PROCESSING_REGION` in the `complete` call's metadata (no personal data), so the disclosure
    ("Analysed on secure servers in the EU", or the US fallback) can be shown per job.
 
 ## 7. Unverified (check on the first staging apply)
@@ -265,7 +273,9 @@ This root sets the config only. The engine branch already fetches the weights fr
 - Whether Cloud KMS offers HSM keys in me-central1 (`kms_protection_level` stays `SOFTWARE` until checked).
 - GPU job (section 10): that a 2-hour GPU task timeout is accepted without a launch-stage annotation (Google
   marks long-running GPU jobs, up to 12 hours, as preview); that the in-memory `empty_dir` volume with
-  `size_limit` is accepted on a GPU job; that a signed-URL GET started before expiry finishes after it; that
+  `size_limit` is accepted on a GPU job and on the CPU job; that a signed-URL GET started before expiry
+  finishes after it; that a V4 signed PUT with `x-goog-if-generation-match: 0` creates under `derived/` with
+  only the API's `academorixVisionApiResults` grant; that
   the US job imports the EU image at deploy (Google's deploy page says Cloud Run keeps its own copy of the
   image, so a cross-region repository should only cost the import).
 
@@ -301,6 +311,11 @@ adult clip (G-4) before the owner's cost yes.
 GPU processing outside the Middle East is **allowed and always disclosed**; **stored** data stays in Doha
 (`me-central1`). The GPU job is a faster first runner; the CPU job in Doha stays as the second runner.
 
+**Blur first (owner / CTO ruling, 28 Nov).** A face-blur pass runs in Doha, in the CPU job, **before**
+anything leaves for the GPU. The GPU only ever receives the signed URL of the blurred `derived/` object.
+`enable_gpu_job` stays `false` until that pass is in; in production it stays `false` globally. No real
+children's footage anywhere in this phase: synthetic media only.
+
 ### Disclosure (product wording)
 
 - Default: **"Analysed on secure servers in the EU. Your videos are stored only in Doha (Qatar)."**
@@ -312,30 +327,42 @@ The wording goes wherever the video consent and the privacy notice describe anal
 fallback and the disclosure is live. The result screen can name the runner's region
 (`VISION_PROCESSING_REGION` in the job's environment).
 
-### Data flow: signed URL, nothing at rest outside Doha
+### Data flow: signed URL of the blurred object, nothing at rest outside Doha
 
-Choice: **a short-lived signed URL from the Doha bucket**, not a transient EU bucket.
+Choice: **a short-lived signed URL of the blurred `derived/` object in the Doha bucket**, not a transient EU
+bucket and never a `raw/` object.
 
-1. The API starts one execution of `academorix-vision-gpu` (EU; US only when the EU run cannot start) with
+1. The CPU job in Doha reads the `raw/` object with its own identity into `/scratch` (in-memory), blurs
+   every face, and writes the blurred copy under `derived/<academy>/<job>/<attempt>/` through a V4 signed
+   PUT URL the API mints (create only: `x-goog-if-generation-match: 0`). Nothing leaves Doha before this
+   copy exists.
+2. The API starts one execution of `academorix-vision-gpu` (EU; US only when the EU run cannot start) with
    the per-job values, as for the CPU job.
-2. The worker asks the API, with its per-job enrol token, for a V4 signed URL of the one `raw/` object
-   (ADR 0045 section 2: the worker fetches signed URLs from the API), valid for minutes, minted per attempt (a
-   retry gets a fresh one).
-3. It reads the video into `/scratch`, an in-memory `empty_dir` (`gpu_scratch_gib`, 12 GiB of the job's
-   32 GiB; RAM, never a disk), analyses on the L4, writes `result.json` under `derived/` in Doha (create
-   only), calls back, and deletes `/scratch`. The instance's end clears it in any case.
-4. The API deletes the outputs when the job settles; the Doha lifecycle rules are the backstop.
+3. The worker asks the API, with its per-job enrol token, for a V4 signed URL of the blurred `derived/`
+   object (ADR 0045 section 2: the worker fetches signed URLs from the API), valid for minutes, minted per
+   attempt (a retry gets a fresh one). The API mints no GPU URL for a `raw/` object.
+4. It reads the blurred video into `/scratch`, an in-memory `empty_dir` (`gpu_scratch_gib`, 12 GiB of the
+   job's 32 GiB; RAM, never a disk), analyses on the L4, writes `result.json` under `derived/` in Doha by a
+   second API-signed PUT URL, calls back, and deletes `/scratch`. The instance's end clears it in any case.
+5. The API deletes the outputs (the blurred copy and `result.json`) when the job settles; the Doha
+   lifecycle rule deletes `derived/` at `derived_retention_days` (2) as the backstop, which outlives the GPU
+   deadline (`gpu_task_timeout_hours` × (`max_retries` + 1); validation refuses a shorter retention while
+   the GPU job is on).
 
 Why not a transient EU bucket: it would put footage **at rest** outside Doha (up to its 1-day lifecycle),
 need its own CMEK key ring in the EU, a copy step and a second deletion path, and give the GPU account
-read access to stored footage. With a signed URL the GPU account reads **no** video by itself (it has no
-grant on `raw/`), each URL covers one object for minutes, and there is nothing in the EU to expire, leak or
-forget. The tests pin it: the only buckets are the three Doha ones, the GPU file creates no bucket, key or
-disk, and the GPU account's only video grant is `objectCreator` on `derived/`.
+read access to stored footage. With a signed URL of the blurred `derived/` object the GPU account holds
+**no** grant on the video bucket at all: both URLs carry the API's own `derived/` grants
+(`academorixVisionApiResults`: create, get, delete), each covers one object for minutes, and there is
+nothing in the EU to expire, leak or forget. The tests pin it: the only buckets are the three Doha ones,
+the GPU file creates no bucket, key or disk, the GPU account has no binding on the video bucket, and no
+runtime account holds `objectCreator` there.
 
 Needed outside this root: the GCS adapter (G-1) mints V4 signed URLs as Encore's runtime account, which
 needs `iam.serviceAccounts.signBlob` on itself when it has no key (owner step below, **unverified** whether
-Encore already has it); the engine branch reads `VIDEO_SOURCE=signed-url` and deletes `/scratch` at the end.
+Encore already has it); the engine branch runs the face-blur pass in the CPU job, reads
+`VIDEO_SOURCE=signed-url` on the GPU job, writes `derived/` only through signed PUT URLs and deletes
+`/scratch` at the end.
 
 ### The job (Google's docs, read 27 Nov 2026)
 
@@ -363,8 +390,8 @@ Pages read on 27 Nov 2026 (no "last updated" date shown on any of them):
 L4 without zonal redundancy: about **US$0.0001867 per GPU-second, about US$0.67 per hour**, as read on 27 Nov
 2026 from a mirror of <https://cloud.google.com/run/pricing> (the table cells did not name a region; confirm
 the `europe-west4` row before the owner's cost yes). CPU and memory are billed on top for the whole instance
-life (8 vCPU and 32 GiB at roughly the section 9 rates: about US$0.70 to 0.90 an hour). Egress of the match
-video from Doha to the EU is extra (inter-region rates, not read; a 4 GB match at about US$0.08 to 0.12 per
+life (8 vCPU and 32 GiB at roughly the section 9 rates: about US$0.70 to 0.90 an hour). Egress of the
+blurred match video from Doha to the EU is extra (inter-region rates, not read; a 4 GB match at about US$0.08 to 0.12 per
 GiB would be about US$0.30 to 0.50).
 
 | Item | Estimate |

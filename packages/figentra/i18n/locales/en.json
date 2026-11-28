@@ -31317,7 +31317,7 @@
   "mobile.cardPhoto.agreeA11y": "Agree to photos of {first}",
   "mobile.cardPhoto.agreeBody": "This is {first}'s Photos setting. Yes means a photo of {first} may appear on the player card, the card may be shared as a picture, and {first} may appear in team photos and posts that the squad's families see.",
   "mobile.cardPhoto.agreed": "Agreed",
-  "mobile.cardPhoto.agreedAddNext": "A coach or guardian can now add the photo from the player card.",
+  "mobile.cardPhoto.agreedAddNext": "A coach or guardian can add the photo from the player card once all of {first}'s guardians have agreed to photos.",
   "mobile.cardPhoto.agreedBy": "Agreed by {name}, {date}",
   "mobile.cardPhoto.agreeTitle": "Agree to photos?",
   "mobile.cardPhoto.notAgreed": "Not agreed",

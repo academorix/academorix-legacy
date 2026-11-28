@@ -27955,7 +27955,7 @@
   "mobile.auth.offline.title": "آپ آف لائن ہیں",
   "mobile.calendar.revokeFailed": "لنک منسوخ نہیں ہو سکا",
   "mobile.cardPhoto.agreed": "راضی",
-  "mobile.cardPhoto.agreedAddNext": "اب کوچ یا سرپرست پلیئر کارڈ سے تصویر شامل کر سکتا ہے۔",
+  "mobile.cardPhoto.agreedAddNext": "جب {first} کے تمام سرپرست تصاویر پر رضامند ہو جائیں گے، تو کوچ یا سرپرست پلیئر کارڈ سے تصویر شامل کر سکے گا۔",
   "mobile.cardPhoto.agreedBy": "{name} نے {date} کو اتفاق کیا",
   "mobile.cardPhoto.notAgreed": "اتفاق نہیں کیا",
   "mobile.cardPhoto.title": "کارڈ کی تصویر",

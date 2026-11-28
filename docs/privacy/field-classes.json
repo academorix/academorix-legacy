@@ -12,7 +12,7 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 374,
-  "fields": 4377,
+  "fields": 4380,
   "classed": 589,
   "missing": 0,
   "unknown": 0,
@@ -683,7 +683,7 @@
   "coaching/development": {
    "file": null,
    "entities": 36,
-   "fields": 373
+   "fields": 376
   },
   "coaching/mediaday": {
    "file": "services/coaching/mediaday/field-classes.ts",

@@ -31096,7 +31096,7 @@
   "mobile.auth.offline.title": "Нет подключения к интернету",
   "mobile.calendar.revokeFailed": "Не удалось отозвать ссылку",
   "mobile.cardPhoto.agreed": "Согласие дано",
-  "mobile.cardPhoto.agreedAddNext": "Теперь тренер или опекун может добавить фото с карточки игрока.",
+  "mobile.cardPhoto.agreedAddNext": "Тренер или опекун сможет добавить фото с карточки игрока, когда все опекуны {first} согласятся на фото.",
   "mobile.cardPhoto.agreedBy": "Согласие дал {name}, {date}",
   "mobile.cardPhoto.notAgreed": "Согласия нет",
   "mobile.cardPhoto.title": "Фото на карточке",

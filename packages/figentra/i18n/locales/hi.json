@@ -27955,7 +27955,7 @@
   "mobile.auth.offline.title": "आप ऑफ़लाइन हैं",
   "mobile.calendar.revokeFailed": "लिंक रद्द नहीं हो सका",
   "mobile.cardPhoto.agreed": "सहमति दी",
-  "mobile.cardPhoto.agreedAddNext": "अब कोच या अभिभावक प्लेयर कार्ड से फ़ोटो जोड़ सकते हैं।",
+  "mobile.cardPhoto.agreedAddNext": "जब {first} के सभी अभिभावक फ़ोटो के लिए सहमति दे देंगे, तब कोच या अभिभावक प्लेयर कार्ड से फ़ोटो जोड़ सकेंगे।",
   "mobile.cardPhoto.agreedBy": "{name} ने {date} को सहमति दी",
   "mobile.cardPhoto.notAgreed": "सहमति नहीं दी",
   "mobile.cardPhoto.title": "कार्ड फ़ोटो",

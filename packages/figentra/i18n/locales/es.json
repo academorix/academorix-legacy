@@ -27240,7 +27240,7 @@
   "mobile.auth.offline.title": "No tienes conexión",
   "mobile.calendar.revokeFailed": "No se pudo revocar el enlace",
   "mobile.cardPhoto.agreed": "Aceptado",
-  "mobile.cardPhoto.agreedAddNext": "Ahora un entrenador o tutor puede añadir la foto desde la tarjeta de jugador.",
+  "mobile.cardPhoto.agreedAddNext": "Un entrenador o tutor podrá añadir la foto desde la tarjeta de jugador cuando todos los tutores de {first} hayan aceptado las fotos.",
   "mobile.cardPhoto.agreedBy": "Aceptado por {name}, {date}",
   "mobile.cardPhoto.notAgreed": "No aceptado",
   "mobile.cardPhoto.title": "Foto de la tarjeta",

@@ -30181,7 +30181,7 @@
   "console.plans.r171.rowFirst": "Paiement",
   "console.apps.r172.results": "Applis correspondantes",
   "mobile.announcements.card.picture": "Image de l’annonce {title}",
-  "mobile.cardPhoto.agreedAddNext": "Un coach ou un parent peut maintenant ajouter la photo depuis la carte de joueur.",
+  "mobile.cardPhoto.agreedAddNext": "Un coach ou un parent pourra ajouter la photo depuis la carte de joueur une fois que tous les parents de {first} auront accepté les photos.",
   "ops.signIn.codeExpired": "Ce code a expiré. Envoyez un nouveau code et utilisez le plus récent.",
   "console.finance.r163.offer.packOpen": "{credits} séances, sans expiration définie",
   "help.page.venue.faq.f2.q": "Pourquoi indique-t-elle l’heure de mise à jour ?",

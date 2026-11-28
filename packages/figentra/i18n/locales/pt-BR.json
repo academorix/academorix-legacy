@@ -31629,7 +31629,7 @@
   "mobile.auth.offline.title": "Você está offline",
   "mobile.calendar.revokeFailed": "Não foi possível revogar o link",
   "mobile.cardPhoto.agreed": "Concordou",
-  "mobile.cardPhoto.agreedAddNext": "Agora um treinador ou responsável pode adicionar a foto pelo cartão de jogador.",
+  "mobile.cardPhoto.agreedAddNext": "Um treinador ou responsável poderá adicionar a foto pelo cartão de jogador quando todos os responsáveis de {first} tiverem concordado com as fotos.",
   "mobile.cardPhoto.agreedBy": "Aceito por {name}, {date}",
   "mobile.cardPhoto.notAgreed": "Não aceito",
   "mobile.cardPhoto.title": "Foto do cartão",

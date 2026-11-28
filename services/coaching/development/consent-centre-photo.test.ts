@@ -44,15 +44,22 @@ const card = (athleteId: string) =>
 
 const stored = async (athleteId: string) =>
   withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
-    em.findOne(DevAthleteRow, { id: athleteId as never }),
+    em.findOne(DevAthleteRow, { id: athleteId }),
   );
+
+/** The world's u10 athlete `Kid<i>`. */
+function kidAt(i: number): string {
+  const kid = W.u10.athletes[i];
+  if (!kid) throw new Error(`the test world has no u10 athlete ${i}`);
+  return kid;
+}
 
 /** people's guardian answer for a u10 athlete (`Kid<i>`), as athlete-updated would carry it. */
 const people = (i: number, photoConsent: boolean) =>
   development.syncAthlete({
     tenantId: W.tenantId,
     athlete: {
-      id: W.u10.athletes[i]!,
+      id: kidAt(i),
       firstName: `Kid${i}`,
       lastName: `Family${i}`,
       dateOfBirth: "2017-03-01",
@@ -93,7 +100,7 @@ async function photo(who: AuthData): Promise<string> {
 
 describe("a Consent Centre Photos answer reaches the player card (ACA-1207)", () => {
   it("a no takes a stored photo off the card; a later yes gives back what the guardians allow", async () => {
-    const kid = W.u10.athletes[1]!;
+    const kid = kidAt(1);
     await development.setCardPhoto(
       { idempotencyKey: idem(), athleteId: kid, photoUri: "files/fil_cc1", cutoutUri: null },
       { authData: W.coach },
@@ -123,7 +130,7 @@ describe("a Consent Centre Photos answer reaches the player card (ACA-1207)", ()
   });
 
   it("a Consent Centre yes never grants what the guardians' own answer withholds", async () => {
-    const kid = W.u10.athletes[0]!; // no guardian photo consent in the world
+    const kid = kidAt(0); // no guardian photo consent in the world
     await centre(kid, true, 30);
     expect((await card(kid)).photoConsent).toBe(false);
     const row = await stored(kid);
@@ -132,7 +139,7 @@ describe("a Consent Centre Photos answer reaches the player card (ACA-1207)", ()
   });
 
   it("other Consent Centre kinds are left to their own services", async () => {
-    const kid = W.u10.athletes[3]!;
+    const kid = kidAt(3);
     await centre(kid, false, 40, "video");
     expect((await card(kid)).photoConsent).toBe(true);
     expect((await stored(kid))?.ccPhoto).toBeNull();
@@ -149,7 +156,7 @@ describe("a Consent Centre Photos no deletes the stylised avatar (ACA-1207)", ()
   it("removes the files, the provider copy and the row, and no new avatar can be made", async () => {
     const fake = fakeAvatarProvider();
     _setAvatarProvider(fake);
-    const kid = W.u10.athletes[2]!;
+    const kid = kidAt(2);
     const out = await development.createCardAvatar(
       { idempotencyKey: idem(), athleteId: kid, photoFileId: await photo(W.coach) },
       { authData: W.coach },
@@ -158,7 +165,7 @@ describe("a Consent Centre Photos no deletes the stylised avatar (ACA-1207)", ()
 
     await centre(kid, false, 60);
     const row = await withTenant(await getOrm(), { tenantID: W.tenantId }, (em) =>
-      em.findOne(CardAvatarRow, { athleteId: kid as never }),
+      em.findOne(CardAvatarRow, { athleteId: kid }),
     );
     expect(row).toBeNull();
     expect(fake.removed).toEqual([`fake-avatar-${kid}`]);

@@ -31317,7 +31317,7 @@
   "mobile.cardPhoto.agreeA11y": "الموافقة على صور {first}",
   "mobile.cardPhoto.agreeBody": "هذا إعداد الصور الخاص بـ{first}. الموافقة تعني أنه قد تظهر صورة لـ{first} على بطاقة اللاعب، وقد تُشارَك البطاقة كصورة، وقد يظهر {first} في صور الفريق والمنشورات التي تراها عائلات الفريق.",
   "mobile.cardPhoto.agreed": "تمت الموافقة",
-  "mobile.cardPhoto.agreedAddNext": "يمكن الآن للمدرب أو ولي الأمر إضافة الصورة من بطاقة اللاعب.",
+  "mobile.cardPhoto.agreedAddNext": "يمكن للمدرب أو ولي الأمر إضافة الصورة من بطاقة اللاعب بعد أن يوافق جميع أولياء أمور {first} على الصور.",
   "mobile.cardPhoto.agreedBy": "وافق {name}، {date}",
   "mobile.cardPhoto.agreeTitle": "هل توافق على الصور؟",
   "mobile.cardPhoto.notAgreed": "لم تتم الموافقة",

@@ -23,6 +23,7 @@ import { people, scheduling } from "~encore/clients";
 import { coded } from "../../lib/errors";
 import type { ActionContext } from "../../lib/kit/action";
 import { authAs } from "../../lib/synthetic-auth";
+import { gate } from "./gate";
 import {
   allowedForAthlete,
   allowedForTeam,
@@ -298,6 +299,7 @@ export async function wearableSessionsHandler(
   q: SessionsQuery,
   _checked: SessionsQuery,
 ): Promise<SessionsRead> {
+  await gate.requireModule("wearables", a.tenantID);
   let athleteIds: string[];
   if (q.athleteId) {
     fromPublicId("athlete", q.athleteId);
@@ -392,6 +394,7 @@ export async function wearableSessionHandler(
   _req: { id: string },
   id: string,
 ): Promise<SessionRead> {
+  await gate.requireModule("wearables", a.tenantID);
   const s = await em.findOne(SessionRow, { id: id as never });
   if (!s) throw coded.notFound("wearables_session_not_found", "session not found");
   const acc = await athleteAccess(em, s.athleteId);
@@ -487,6 +490,7 @@ export async function teamLoadHandler(
   _req: { teamId: string; weeks?: Query<number> },
   window: TeamLoadWindow,
 ): Promise<TeamLoadRead> {
+  await gate.requireModule("wearables", a.tenantID);
   const { teamId, since } = window;
   const placements = await em.find(
     PlacementRow,
@@ -571,6 +575,7 @@ export async function eventLoadHandler(
   _req: { eventId: string },
   eventId: string,
 ): Promise<EventLoadRead> {
+  await gate.requireModule("wearables", a.tenantID);
   const sessions = await em.find(SessionRow, { matchEventId: eventId as never });
   const teamId = sessions[0]?.matchTeamId;
   if (!teamId) return { tenantId: a.tenantID, eventId, rows: [] };

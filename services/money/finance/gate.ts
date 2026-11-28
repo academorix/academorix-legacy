@@ -1,12 +1,24 @@
 import { config } from "~encore/clients";
 
 import { tenantCaller } from "../../lib/authz";
-import { makeMoneyGate } from "../../lib/module-gate";
+import { makeModuleGate, makeMoneyGate } from "../../lib/module-gate";
 import type { Caller } from "./op";
 
 /** Finance's money gate (ACA-2235): expenses need the `expenses` module. */
 export const moneyGate = makeMoneyGate((kind, key) =>
   kind === "module" ? config.moduleFlag({ key }) : config.capabilityFlag({ key }),
+);
+
+/**
+ * Finance's module gate (ACA-2583): `payroll` (pay profiles, the payroll preview and pay runs) and
+ * `financeOps` (the P&L and budget edits) refuse with `module_off` while off for the academy.
+ * The finance overview, the budget list and the ledger journal export stay open: the Reports page
+ * (`reports`, on at the pilot) reads them. The staff file belongs to `staff`, never `payroll`.
+ */
+export const gate = makeModuleGate((kind, key, authData) =>
+  kind === "module"
+    ? config.moduleFlag({ key }, authData ? { authData } : undefined)
+    : config.capabilityFlag({ key }),
 );
 
 /**

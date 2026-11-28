@@ -14,6 +14,7 @@ import type { AuthData } from "../../lib/auth-data";
 import { can, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { recordAudit } from "./audit-publish";
+import { moduleGate } from "./gate";
 import { getOrm } from "./orm";
 import {
   gate,
@@ -230,6 +231,7 @@ export const linksOverview = api(
     guard(async () => {
       gate();
       const a = tenantCaller();
+      await moduleGate.requireModule("globalIds", a.tenantID);
       if (!may(a, "person_links.view"))
         throw coded.permissionDenied(
           "person_registry_missing_permission_person_links_view",
@@ -347,6 +349,7 @@ export const sharedRecord = api(
     guard(async () => {
       gate();
       const a = tenantCaller();
+      await moduleGate.requireModule("globalIds", a.tenantID);
       fromPublicId("personLink", id);
       if (!may(a, "person_links.view"))
         throw coded.permissionDenied(
@@ -407,6 +410,7 @@ export const myAcademorixIds = api(
     guard(async () => {
       gate();
       const a = tenantCaller();
+      await moduleGate.requireModule("globalIds", a.tenantID);
       const rel = await relationsOf(a);
       const mine = [
         ...new Set([...(rel.childIds ?? []), ...(rel.athleteId ? [rel.athleteId] : [])]),

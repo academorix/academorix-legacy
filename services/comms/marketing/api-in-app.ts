@@ -32,6 +32,7 @@ import {
   type CampaignRecord,
 } from "./campaigns";
 import { effectiveFor } from "./consent";
+import { gate } from "./gate";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, type Caller } from "./shared";
 import { tid } from "./tenant-sql";
@@ -130,6 +131,7 @@ export const myInAppMessage = api(
   async (req: { format?: Query<"format"> }): Promise<{ message: MyInAppMessageWire | null }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       if (req.format && !DRAWN.includes(req.format as InAppFormat))
         throw coded.invalidArgument("marketing_in_app_unknown_format", "format is banner or popup");
       const formats = req.format ? [req.format] : DRAWN;
@@ -185,6 +187,7 @@ export const recordInAppEvent = api(
   async (req: InAppEventInputWire): Promise<{ recorded: boolean }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       if (!(EVENTS as readonly string[]).includes(req.kind))
         throw coded.invalidArgument(
           "marketing_in_app_unknown_event",
@@ -248,6 +251,7 @@ export const inAppCampaigns = api(
   async (): Promise<InAppCampaignsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.view", null);
       return inTenant(a, async (em) => {
         const rows = (
@@ -304,6 +308,7 @@ export const inAppResults = api(
   async ({ campaignId }: { campaignId: string }): Promise<InAppResultsWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("marketing", a.tenantID);
       requirePermission(a, "marketing.view", null);
       return inTenant(a, async (em) => {
         let c: CampaignRecord | null = null;
@@ -376,6 +381,9 @@ export const websiteBar = api(
       const host = (req.host ?? "").slice(0, 253);
       const academy = host ? (await tenancy.academyProfile({ siteHost: host })).academy : null;
       if (!academy) throw coded.notFound("marketing_site_not_found", "site not found");
+      // The module gate (ACA-2583), from the academy's own answer: with `marketing` off nothing
+      // is showing. The website asks on every page view, so this is an empty bar, not a refusal.
+      if (!(await gate.moduleOnForAcademy("marketing", academy.id))) return { bar: null };
       const locale = localeOf(req.locale);
       const rows = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
         em.execute<{ id: string; content: MarketingContent; in_app: InAppSpec }[]>(

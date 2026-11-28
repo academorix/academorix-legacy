@@ -49,8 +49,12 @@ export const MODULE_SERVER_GATES = {
   families: everywhere,
   staff: everywhere,
   coaches: everywhere,
+  // Every exposed person-registry endpoint, after the registry's own enabled check.
   globalIds: { gate: "server", paths: ["platform/person-registry"] },
   documents: everywhere,
+  // By type: writes that add, edit, replace, verify or reject an identity document (and creating an
+  // athlete with one, through documents.ts's requireIdentityModule); every other type is
+  // `documents`. Archive, delete and reads stay open (on-file records read back masked).
   identityDocuments: { gate: "server", paths: ["academy/people/documents.ts"] },
   // --- teams ------------------------------------------------------------------------
   teams: everywhere,
@@ -98,6 +102,7 @@ export const MODULE_SERVER_GATES = {
     gate: "server",
     paths: ["coaching/development/api-awards.ts", "coaching/development/api.ts"],
   },
+  // Footbar's own callback and webhook stay open (the provider calls them).
   wearables: { gate: "server", paths: ["coaching/wearables"] },
   // Curricula included (the console route moved under `studio`); a team's lineups list (the
   // schedule's matches view) and an athlete's event map (the athlete profile) stay open.
@@ -121,12 +126,20 @@ export const MODULE_SERVER_GATES = {
   payments: { gate: "server", paths: ["money/commerce"] },
   memberships: everywhere,
   expenses: { gate: "server", paths: ["money/finance"] },
+  // Pay profiles, the payroll preview and pay runs; the staff file is `staff`.
   payroll: { gate: "server", paths: ["money/finance/api.ts"] },
+  // The P&L, budget edits, disputes, cases (staff and family), wallets admin, discounts, payment
+  // plans, dunning, the ledger summary, finance alerts and returns (after `payments`). Open: the
+  // finance overview, the budget list and the ledger export (Reports reads them), the credit
+  // forecast (the finance home dashboard) and a family's own wallet (it pays invoices).
   financeOps: {
     gate: "server",
     paths: [
+      "money/finance/api.ts",
       "money/finance/budgets.ts",
+      "money/commerce/alerts.ts",
       "money/commerce/api-admin.ts",
+      "money/commerce/api-family.ts",
       "money/commerce/api-wallets.ts",
     ],
   },
@@ -145,10 +158,14 @@ export const MODULE_SERVER_GATES = {
     calls: ["gatedCaller", "requireCommunity"],
   },
   // The campaign side only: the `site-*` website files are the academy website, not this module.
+  // A member's own consent, the unsubscribe and double opt-in links stay open (api-consent.ts and
+  // imports.ts gate the staff side); public short links and the website bar read the academy's own
+  // answer.
   marketing: {
     gate: "server",
     paths: [
       "comms/marketing/api-campaigns.ts",
+      "comms/marketing/api-consent.ts",
       "comms/marketing/api-library.ts",
       "comms/marketing/api-automations.ts",
       "comms/marketing/api-in-app.ts",

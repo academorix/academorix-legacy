@@ -89,6 +89,7 @@ import {
   type TeamRef,
 } from "./entities";
 import { athleteAvatarEditor } from "./athlete-avatar";
+import { requireIdentityModule } from "./documents";
 import { markSweepDue } from "./crm/shared";
 import { inviteGuardians } from "./invites";
 import { assertAthleteRoom } from "./plan-limits";
@@ -657,6 +658,8 @@ export async function createAthleteFlow(
   a: ReturnType<typeof tenantCaller>,
   req: CreateAthleteRequest,
 ): Promise<CreateAthleteResultWire> {
+  // An identity document among the drafts needs the `identityDocuments` module (ACA-2583).
+  await requireIdentityModule(a.tenantID, ...req.documents.map((d) => d.type));
   const errors = validateAthleteDraft("all", toDraft(req), today());
   if (errors.length)
     throw withCode(

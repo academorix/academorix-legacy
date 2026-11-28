@@ -15,7 +15,7 @@
    "org": 6
   },
   "exposedWritesWithPermission": 457,
-  "exposedWritesWithGuardOnly": 198,
+  "exposedWritesWithGuardOnly": 200,
   "exposedWritesWithAudit": 482,
   "exposedWritesIdempotent": 815,
   "withRisk": 789,
@@ -59740,7 +59740,9 @@
    "permissionChecks": [
     "documents.manage"
    ],
-   "guards": [],
+   "guards": [
+    "requireIdentityModule"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -60798,7 +60800,8 @@
    ],
    "guards": [
     "assertAthleteRoom",
-    "assertPlanRoom"
+    "assertPlanRoom",
+    "requireIdentityModule"
    ],
    "risk": "L2",
    "idempotency": "required",
@@ -63043,7 +63046,8 @@
    ],
    "guards": [
     "assertAthleteRoom",
-    "assertPlanRoom"
+    "assertPlanRoom",
+    "requireIdentityModule"
    ],
    "risk": "L2",
    "idempotency": "required",
@@ -63295,7 +63299,8 @@
    ],
    "guards": [
     "assertAthleteRoom",
-    "assertPlanRoom"
+    "assertPlanRoom",
+    "requireIdentityModule"
    ],
    "risk": "L2",
    "idempotency": "required",
@@ -63386,7 +63391,9 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireIdentityModule"
+   ],
    "risk": "L2",
    "idempotency": "required",
    "audit": [
@@ -63660,7 +63667,9 @@
    "permissionChecks": [
     "documents.manage"
    ],
-   "guards": [],
+   "guards": [
+    "requireIdentityModule"
+   ],
    "risk": null,
    "idempotency": "required",
    "audit": [
@@ -65345,7 +65354,9 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireIdentityModule"
+   ],
    "risk": "L2",
    "idempotency": "required",
    "audit": [
@@ -65539,7 +65550,9 @@
    ],
    "permissionSource": "literal",
    "permissionChecks": [],
-   "guards": [],
+   "guards": [
+    "requireIdentityModule"
+   ],
    "risk": "L2",
    "idempotency": "required",
    "audit": [

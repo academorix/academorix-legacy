@@ -3,6 +3,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
 import { coded, guard } from "../../lib/errors";
+import { gate } from "./gate";
 import { tenantRoot, userActor, writeOp } from "./op";
 import { me, read, staff } from "./shared";
 
@@ -118,6 +119,7 @@ export const financeAlerts = api(
   async (): Promise<{ alerts: FinanceAlertWire[] }> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       return read(a, async (em) => {
         const rows = await em.execute<AlertRow[]>(
@@ -146,6 +148,7 @@ export const resolveFinanceAlert = api(
   }): Promise<FinanceAlertWire> =>
     guard(async () => {
       const a = me();
+      await gate.requireModule("financeOps", a.tenantID);
       staff(a, "finance.manage");
       const uuid = fromPublicId("financeAlert", req.id);
       const note = req.resolution.trim();

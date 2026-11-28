@@ -23,6 +23,7 @@ import { allowedOn, type Relations } from "../../lib/relations";
 import { safeEqual } from "@academorix/backend-kit/token-crypto";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { moduleGate } from "./gate";
 import { lookupCounter } from "./lookups";
 import { getOrm } from "./orm";
 import type { LinkRequestWire } from "./wire";
@@ -168,6 +169,7 @@ export const lookupPerson = api(
     guard(async () => {
       gate();
       const a = tenantCaller();
+      await moduleGate.requireModule("globalIds", a.tenantID);
       return { found: !!(await checkedLookup(a, req)) };
     }),
 );
@@ -290,6 +292,7 @@ export const requestLink = api(
     guard(async () => {
       gate();
       const a = tenantCaller();
+      await moduleGate.requireModule("globalIds", a.tenantID);
       if (req.requesterAthleteId) fromPublicId("athlete", req.requesterAthleteId);
       // Authorise before the helper (C-37): a replay never runs the callback. The lookup below
       // checks again; it stays in the callback because every lookup is counted and logged.
@@ -406,6 +409,7 @@ export const receivedLinks = api(
     guard(async () => {
       gate();
       const a = tenantCaller();
+      await moduleGate.requireModule("globalIds", a.tenantID);
       const orm = await getOrm();
       const rows = await withGlobal(orm, (em) =>
         em.execute<LinkDbRow[]>(

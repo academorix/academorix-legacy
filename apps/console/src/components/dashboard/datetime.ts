@@ -162,9 +162,39 @@ export const formatBps = (bps: number): string =>
 /** A date and time ("12 Oct 2026, 14:30") in the UI locale and the person's zone. */
 export const formatDateTime = (iso: string): string => `${formatDate(iso)}, ${formatTime(iso)}`;
 
-/** A timestamp in a given IANA zone, in the UI locale (schedules, facilities). */
+/**
+ * A timestamp in a given IANA zone, in the UI locale (schedules, facilities). A time of day follows
+ * the person's clock like `formatTime` (24-hour unless they chose 12-hour), unless the caller
+ * names its own cycle.
+ */
 export function formatInZone(iso: string, timeZone: string, o: Intl.DateTimeFormatOptions): string {
-  return new Intl.DateTimeFormat(locale, { timeZone, ...o }).format(new Date(iso));
+  const cycle: Intl.DateTimeFormatOptions["hourCycle"] =
+    o.hour !== undefined && o.hourCycle === undefined && o.hour12 === undefined
+      ? options.timeFormat === "h12"
+        ? "h12"
+        : "h23"
+      : undefined;
+  return new Intl.DateTimeFormat(locale, {
+    timeZone,
+    ...(cycle ? { hourCycle: cycle } : {}),
+    ...o,
+  }).format(new Date(iso));
+}
+
+/** A span of days ("9–15 Nov 2026") in the UI locale: the calendar's week heading. */
+export function formatDayRange(from: Date, to: Date): string {
+  return new Intl.DateTimeFormat(locale, {
+    day: "numeric",
+    month: "short",
+    year: "numeric",
+  }).formatRange(from, to);
+}
+
+/** A zone's short name at a moment ("GMT+4", "GST") in the UI locale, if the engine has one. */
+export function formatZoneName(timeZone: string, at: Date): string | undefined {
+  return new Intl.DateTimeFormat(locale, { timeZone, timeZoneName: "short" })
+    .formatToParts(at)
+    .find((p) => p.type === "timeZoneName")?.value;
 }
 
 /** What a caller may pass: the number style is optional (it then follows the UI language). */

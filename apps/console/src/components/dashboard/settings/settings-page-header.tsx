@@ -8,14 +8,16 @@ import { useT } from "@/lib/i18n";
 import { TitleWithHelp, useOpenPageHelp, useRouteHelp } from "../help/page-help";
 import { SETTINGS_ITEMS, settingsItem } from "./registry";
 import { ScopeEditingLine } from "./scope-line";
+import type { EditedTarget } from "./scope-line-model";
 
 /*
  * The one header of every settings page (backlog E1), drawn as the board does: the title in the
  * page-title style with its "i" (the page-info card), the page's own actions at the end of the same
  * row, then one line saying what the page controls, "Applies to the whole academy." for an
  * academy-level page, and "Learn more". A scope-level page then says what it edits: the quiet line
- * "Editing <academy> · all branches" (or the node the header shows) with "Change →", which opens the
- * header's scope switcher (ACA-2645; there is no per-page picker). No icon tile and no accent strip.
+ * naming the scope the page actually edits (its settings scope, or the framework selector a page
+ * passes as `editing`) with "Change →", which opens the header's scope switcher (ACA-2645; there is
+ * no per-page picker). No icon tile and no accent strip.
  * Sub-pages (Academorix Pay under Payments) pass `back`.
  *
  * In the settings window the header row belongs to the window (crumb, title, actions, close, ahead of
@@ -56,6 +58,7 @@ export function SettingsPageHeader({
   back,
   appliesTo: appliesToOverride,
   scopeLine: scopeLineOverride,
+  editing,
 }: {
   title: string;
   description?: ReactNode;
@@ -63,6 +66,8 @@ export function SettingsPageHeader({
   appliesTo?: ReactNode | null;
   /** Shows the "Editing … · Change →" line. Default: a scope-level page with no `appliesTo` of its own. */
   scopeLine?: boolean;
+  /** What the page edits when it is not the settings scope (a framework selector), for the scope line. */
+  editing?: EditedTarget | null;
   actions?: ReactNode;
   /** A registry id: its level decides the "applies to" line. Default: the URL's. */
   itemId?: string;
@@ -141,7 +146,7 @@ export function SettingsPageHeader({
         {actions && host.actions ? createPortal(actions, host.actions) : null}
         {backLink}
         {about}
-        {scopeLine ? <ScopeEditingLine /> : null}
+        {scopeLine ? <ScopeEditingLine edited={editing} /> : null}
       </>
     );
   }
@@ -154,7 +159,7 @@ export function SettingsPageHeader({
         {actions}
       </header>
       {about}
-      {scopeLine ? <ScopeEditingLine /> : null}
+      {scopeLine ? <ScopeEditingLine edited={editing} /> : null}
     </>
   );
 }

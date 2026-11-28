@@ -32,7 +32,7 @@ import {
   SettingsRow,
   SettingsRows,
 } from "./kit";
-import { MoneyFrameworkSections, MoneyTabs, useMoneyTabsOn } from "./money-tabs";
+import { MoneyFrameworkSections, MoneyTabs, useMoneyTabEdited, useMoneyTabsOn } from "./money-tabs";
 import { paymentsAccountLine } from "./payments-scope-model";
 import {
   heroOf,
@@ -92,10 +92,17 @@ export function PayPage() {
   // A sub-page of Payments: the sidebar keeps Payments selected, and this goes back to it.
   const back = v2 ? undefined : { to: "/settings/payments", label: t("settings.item.payments") };
   const title = v2 ? t("console.money.r119.tab.payments") : t("console.pay.title");
+  // The scope line names what the Payments tab's sections edit (ACA-2645).
+  const editing = useMoneyTabEdited("payments", v2);
 
   if (!allowed)
     return (
-      <SettingsPage back={back} itemId={v2 ? "payments" : undefined} title={title}>
+      <SettingsPage
+        back={back}
+        editing={editing}
+        itemId={v2 ? "payments" : undefined}
+        title={title}
+      >
         {v2 ? <MoneyTabs tab="payments" /> : null}
         <ReadOnlyNote>{t("console.pay.financeOnly")}</ReadOnlyNote>
       </SettingsPage>
@@ -105,6 +112,7 @@ export function PayPage() {
     <SettingsPage
       back={back}
       description={t("console.pay.description")}
+      editing={editing}
       itemId={v2 ? "payments" : undefined}
       title={title}
     >

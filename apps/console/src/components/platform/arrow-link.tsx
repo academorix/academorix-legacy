@@ -45,6 +45,8 @@ export function ArrowLink({
 /**
  * The same quiet arrow for an action that is not a page (a press, not a route): a HeroUI ghost
  * button drawn as the arrow link, so it has every state (hover, pressed, focus ring, disabled).
+ * A press that opens a popover says so (`aria-haspopup`); an accessible name longer than the words
+ * starts with them (WCAG 2.5.3). A popover anchors on a wrapper around it (`triggerRef`).
  */
 export function ArrowButton({
   onPress,
@@ -52,15 +54,21 @@ export function ArrowButton({
   size = "small",
   isDisabled,
   className,
+  "aria-label": ariaLabel,
+  "aria-haspopup": ariaHasPopup,
 }: {
   onPress: () => void;
   children: ReactNode;
   size?: "caption" | "small";
   isDisabled?: boolean;
   className?: string;
+  "aria-label"?: string;
+  "aria-haspopup"?: "dialog" | "menu" | "listbox";
 }) {
   return (
     <Button
+      aria-haspopup={ariaHasPopup}
+      aria-label={ariaLabel}
       className={clsx(
         "group h-auto w-auto min-w-0 justify-self-start gap-1 bg-transparent px-0 font-semibold text-link data-[hovered=true]:bg-transparent data-[pressed=true]:bg-transparent",
         size === "caption" ? "type-caption min-h-8" : "type-small min-h-9",

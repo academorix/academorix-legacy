@@ -12,10 +12,11 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 
 import { RowsSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
+import type { EditedTarget } from "../scope-line-model";
 import { AcademySignInsCard, SecurityEventsCard, SignInHistoryCard } from "../sign-in-history-card";
 import { kindOf, pageGroups } from "./model";
 import { settingOffered } from "./module-gate";
-import { frameworkSelectorFor } from "./scope-follow";
+import { frameworkEditedOf, frameworkSelectorFor } from "./scope-follow";
 import { SettingField } from "./setting-field";
 
 /*
@@ -31,6 +32,17 @@ export function useFrameworkScope(
 ): SettingsScopeSelector | null {
   const { path } = useActiveScope();
   return useMemo(() => frameworkSelectorFor(options, path), [options, path]);
+}
+
+/**
+ * What a page that follows `useFrameworkScope` edits, for its scope line (ACA-2645): the line names
+ * that scope (a team's page edits the nearest offered node above it), never the raw header scope.
+ */
+export function useFrameworkEdited(
+  scope: SettingsScopeSelector | null,
+  options: readonly SettingsScopeOption[],
+): EditedTarget | null {
+  return useMemo(() => frameworkEditedOf(scope, options), [scope, options]);
 }
 
 export function useScopeLabels(options: readonly SettingsScopeOption[]) {
@@ -71,6 +83,7 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
     [scopes.data, page],
   );
   const scope = useFrameworkScope(options);
+  const editing = useFrameworkEdited(scope, options);
   // A page whose keys live at the academy only edits the academy whatever the header shows: it says so
   // instead of naming the branch the header is on.
   const { path: activePath } = useActiveScope();
@@ -83,6 +96,7 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
     <SettingsPage
       appliesTo={academyOnly ? t("console.settings.header.appliesAcademy") : undefined}
       scopeLine={!academyOnly}
+      editing={editing}
       description={t.dynamic(`settingPage.${page}.description`, "") || undefined}
       itemId={page}
       title={title}

@@ -36,6 +36,7 @@ import {
   MoneyFrameworkSections,
   MoneyTabs,
   RefundAndReminderRules,
+  useMoneyTabEdited,
 } from "../settings/money-tabs";
 import { VatStatusCard } from "../settings/vat-status";
 import { ErrorNote, RowsSkeleton } from "../ui";
@@ -908,16 +909,18 @@ export function InvoicingSettingsPage() {
   const v2 = useFlag("console.shell.v2");
   const label = useLabel()("settings.item", "invoicing", TITLE);
   const title = v2 ? t("console.money.r119.tab.invoicing") : label;
+  // The scope line names what the Invoicing tab's sections edit (ACA-2645).
+  const editing = useMoneyTabEdited("invoicing", v2);
   const q = useInvoicingSettings();
   if (q.isError)
     return (
-      <SettingsPage title={title}>
+      <SettingsPage editing={editing} title={title}>
         <ErrorNote error={q.error} onRetry={() => void q.refetch()} />
       </SettingsPage>
     );
   if (!q.data)
     return (
-      <SettingsPage title={title}>
+      <SettingsPage editing={editing} title={title}>
         <RowsSkeleton label={t("console.commerce.settings.invoicing.loading")} rows={6} />
       </SettingsPage>
     );
@@ -926,7 +929,11 @@ export function InvoicingSettingsPage() {
   const saudi = s.entities.filter((e) => e.regime.eInvoicing === "zatca");
 
   return (
-    <SettingsPage description={t("console.commerce.settings.invoicing.description")} title={title}>
+    <SettingsPage
+      description={t("console.commerce.settings.invoicing.description")}
+      editing={editing}
+      title={title}
+    >
       {!s.can.edit ? (
         <ReadOnlyNote>{t("console.commerce.settings.invoicing.readOnly")}</ReadOnlyNote>
       ) : null}

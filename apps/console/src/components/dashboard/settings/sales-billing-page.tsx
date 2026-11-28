@@ -6,7 +6,7 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
 import { RowsSkeleton } from "../ui";
-import { FrameworkCards, useFrameworkScope } from "./framework/framework-page";
+import { FrameworkCards, useFrameworkEdited, useFrameworkScope } from "./framework/framework-page";
 import { SALES_SECTIONS, kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 import { LegacyValuesNotice } from "./legacy-notice";
@@ -37,11 +37,14 @@ function SalesBillingLegacy() {
     [scopes.data],
   );
   const scope = useFrameworkScope(options);
+  // The scope line names what the sections edit (ACA-2645), not the organization a coded page would.
+  const editing = useFrameworkEdited(scope, options);
   const title = t("settings.item.sales-billing");
 
   return (
     <SettingsPage
       description={t("settings.salesBilling.branchNote")}
+      editing={editing}
       itemId="sales-billing"
       title={title}
     >

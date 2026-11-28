@@ -4,11 +4,14 @@
  *
  *   1. The Academy | You toggle is the library's segmented control with two short words and their
  *      icons (never the dropdown a longer label fell back to), and the boards' footnote.
- *   2. The scope line under a settings page title: "Editing <academy> · …" with "Change", a button
- *      that opens the header's switcher (a dialog), named by the words it shows.
+ *   2. The scope line under a settings page title names the scope the page ACTUALLY edits: the
+ *      academy for a framework page at "All", the organization a coded page edits at "All" (saying
+ *      it is that organization's only), with "Change", the shared arrow button that opens the
+ *      header's switcher (a dialog), named by the words it shows.
  *   3. Per-field branch overrides (board SettingsMessages): at the academy a key a branch may hold
  *      says so; at a branch an inherited value says where it comes from with "Set own value", and a
- *      stored one says "Own value for <branch>" with "Use the academy's". No Override switch there.
+ *      stored one says "Own value for <branch>" with "Use the academy's" ("Use the value from
+ *      <branch>" at a team). No Override switch there; no promise of a level the academy lacks.
  */
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -38,6 +41,9 @@ let SettingField;
 let WindowSwitch;
 let WindowSwitchNote;
 let ScopeEditingLine;
+let SettingsScopeContext;
+let SettingsPageHeader;
+let SETTINGS_ITEMS;
 
 before(async () => {
   server = await createServer({
@@ -79,6 +85,11 @@ before(async () => {
     "/src/components/platform/settings-window/window-switch.tsx",
   ));
   ({ ScopeEditingLine } = await load("/src/components/dashboard/settings/scope-line.tsx"));
+  ({ SettingsScopeContext } = await load("/src/components/dashboard/settings/scope.tsx"));
+  ({ SettingsPageHeader } = await load(
+    "/src/components/dashboard/settings/settings-page-header.tsx",
+  ));
+  ({ SETTINGS_ITEMS } = await load("/src/components/dashboard/settings/registry.ts"));
 });
 
 after(async () => {
@@ -159,8 +170,13 @@ describe("Academy | You (1)", () => {
 });
 
 describe("The scope line (2)", () => {
-  it("says what the page edits, with Change opening the header's switcher", () => {
-    const html = render(h(ScopeEditingLine));
+  const changeButton = (html) =>
+    html.match(
+      /<span\b[^>]*data-testid="settings-scope-change"[^>]*>\s*<button\b[^>]*>[\s\S]*?<\/button>/,
+    )?.[0] ?? "";
+
+  it("a framework page at All edits the academy and says so, with Change opening the header's switcher", () => {
+    const html = render(h(ScopeEditingLine, { edited: { kind: "academy" } }));
     // No tenancy snapshot here: the academy's generic name and the fallback for "all branches".
     assert.match(
       html,
@@ -173,22 +189,81 @@ describe("The scope line (2)", () => {
         ),
       ),
     );
-    const button =
-      html.match(
-        /<button\b[^>]*data-testid="settings-scope-change"[^>]*>[\s\S]*?<\/button>/,
-      )?.[0] ?? "";
+    assert.match(html, /data-scope-line="all"/);
+    const button = changeButton(html);
+    assert.ok(button, "Change is a button inside the popover's anchor");
     assert.match(button, /aria-haspopup="dialog"/);
     assert.match(
       button,
       new RegExp(`aria-label="${esc(words("console.settings.scopeLine.changeA11y"))}"`),
     );
     assert.match(button, new RegExp(`>${esc(words("console.settings.scopeLine.change"))}<`));
+    // The shared arrow button: its arrow, hidden from assistive technology.
+    assert.match(button, /<svg\b[^>]*aria-hidden="true"/);
     // The visible word is inside the accessible name (WCAG 2.5.3).
     assert.ok(
       en["console.settings.scopeLine.changeA11y"].startsWith(
         en["console.settings.scopeLine.change"],
       ),
     );
+  });
+
+  it("a coded page at All in a two-organization academy names the organization it edits, its only", () => {
+    const org = (id, name, path) => ({
+      id,
+      kind: "organization",
+      name,
+      path,
+      organizationId: id,
+      organizationName: name,
+      ancestors: [],
+      branch: null,
+      region: null,
+    });
+    const sport = org("scp_sport", "Elite Sport", "elite.sport");
+    const value = {
+      structure: undefined,
+      ready: true,
+      scopes: [sport, org("scp_aq", "Elite Aquatics", "elite.aquatics")],
+      scope: sport,
+    };
+    const html = render(h(SettingsScopeContext.Provider, { value }, h(ScopeEditingLine)));
+    assert.match(html, /data-scope-line="only"/);
+    // No tenancy snapshot: the level word is the level's key.
+    assert.match(
+      html,
+      new RegExp(
+        esc(
+          words("console.settings.scopeLine.editingOnly", {
+            name: "Elite Sport",
+            level: "organization",
+            whole: en["common.academy"],
+          }),
+        ),
+      ),
+    );
+    assert.doesNotMatch(
+      html,
+      new RegExp(esc(en["console.settings.scopeLine.everywhere"])),
+      "never 'all branches' for one organization's settings",
+    );
+  });
+
+  it("an academy-level page is unchanged: the whole academy, and no scope line", () => {
+    const item = SETTINGS_ITEMS.find((i) => i.level === "tenant" && !i.href);
+    assert.ok(item, "the registry has an academy-level page");
+    const html = render(
+      h(SettingsPageHeader, { title: "T", itemId: item.id }),
+      `/settings/${item.id}`,
+    );
+    assert.match(html, new RegExp(esc(words("console.settings.header.appliesAcademy"))));
+    assert.doesNotMatch(html, /data-testid="settings-scope-line"/);
+  });
+
+  it("names nothing while the edited scope is not known yet, and still offers Change", () => {
+    const html = render(h(ScopeEditingLine, { edited: null }));
+    assert.doesNotMatch(html, /data-scope-line=/);
+    assert.ok(changeButton(html));
   });
 });
 
@@ -246,13 +321,13 @@ describe("Per-field branch overrides (3)", () => {
     redacted: false,
     ...over,
   });
-  const field = (scope, e) =>
+  const field = (scope, e, offered = scopes) =>
     render(
       h(SettingField, {
         meta: (meta ??= pick()),
         entry: e,
         scope,
-        scopes,
+        scopes: offered,
         sourceLabel: (source) => (source === "tenant" ? "Elite Sport" : "Marina"),
       }),
     );
@@ -261,15 +336,20 @@ describe("Per-field branch overrides (3)", () => {
     assert.ok(pick(), "SETTINGS_FORM has a public console switch at the academy and the node");
   });
 
-  it("at the academy: the key says a branch can have its own", () => {
+  it("at the academy: the key says each node of the level below can have its own", () => {
     const html = field("tenant", entry());
     assert.match(html, /data-inherit="academyMayDiffer"/);
-    // No tenancy snapshot: the level word is the level's key, "branch".
+    // No tenancy snapshot: the level word is the level's key, here the offered node's ("branch").
     assert.match(
       html,
       new RegExp(esc(words("settings.fw.inherit.academyMayDiffer", { level: "branch" }))),
     );
     assert.doesNotMatch(html, new RegExp(esc(words("settings.fw.inherit.setOwn"))));
+  });
+
+  it("at the academy with no level below it: no promise of one", () => {
+    const html = field("tenant", entry(), scopes.slice(0, 1));
+    assert.doesNotMatch(html, /data-inherit=/);
   });
 
   it("at a branch, inherited: From <academy>, the control held, Set own value; no Override switch", () => {
@@ -295,6 +375,30 @@ describe("Per-field branch overrides (3)", () => {
     assert.match(html, new RegExp(esc(words("settings.fw.inherit.own", { name: "Marina" }))));
     assert.match(html, new RegExp(`>${esc(words("settings.fw.inherit.useAcademy"))}<`));
     assert.doesNotMatch(html, new RegExp(`>${esc(words("settings.fw.reset"))}<`));
+  });
+
+  it("at a team, stored: the action names the branch it goes back to, not the academy", () => {
+    const team = {
+      kind: "node",
+      selector: "node:scp_u12",
+      id: "scp_u12",
+      name: "U12",
+      type: "team",
+      path: "root.marina.u12",
+      depth: 2,
+      canEdit: true,
+    };
+    const html = field(
+      "node:scp_u12",
+      entry({ overridden: true, source: "node", sourceRef: "scp_u12", value: false }),
+      [...scopes, team],
+    );
+    assert.match(html, new RegExp(esc(words("settings.fw.inherit.own", { name: "U12" }))));
+    assert.match(
+      html,
+      new RegExp(`>${esc(words("settings.fw.inherit.useParent", { name: "Marina" }))}<`),
+    );
+    assert.doesNotMatch(html, new RegExp(esc(words("settings.fw.inherit.useAcademy"))));
   });
 
   it("a locked value offers no action", () => {

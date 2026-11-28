@@ -22,7 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { ConfirmDialog, Field, type FieldValue, type FormField } from "../../crud";
 import { LabelAdornment } from "../../help/field-help";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
-import { inheritanceOf, nodeNameOf, SAID_BY_LINE } from "./inheritance";
+import { childLevelOf, inheritanceOf, nodeNameOf, parentOf, SAID_BY_LINE } from "./inheritance";
 import { canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";
 import { rowStates, type RowStateIcon } from "./row-states";
@@ -43,8 +43,10 @@ const ArrangeScreen = lazy(() =>
  * chooses to give it a value of its own. At Me that is the **Override** switch. At a branch (ACA-2645,
  * board SettingsMessages) the field says where its value lives, with one action: "From <academy>"
  * with "Set own value" (Save stores it at the branch), or "Own value for <branch>" with "Use the
- * academy's" (the stored value goes). At the academy a key a branch may hold says so ("Set for this
- * academy · a branch can have its own"). The level words are the academy's own (`useScopeLabel`).
+ * academy's", or "Use the value from <branch>" at a team (the stored value goes; the action names
+ * what it goes back to). At the academy a key a node may hold says so ("Set for this academy · each
+ * <level> can have its own"), only when the academy has a level below it, in the academy's word for
+ * that level (`useScopeLabel`).
  */
 
 export type Translate = (key: string, fallback?: string) => string;
@@ -136,7 +138,12 @@ export function SettingField({
   const override = overrideMode(entry, kind, meta);
   const [overriding, setOverriding] = useState(override === "on");
   const held = override !== "none" && !overriding;
-  const inherit = inheritanceOf(entry, meta, kind, override === "off" && overriding);
+  const childLevel = childLevelOf(scope, scopes);
+  const inherit = inheritanceOf(entry, meta, kind, {
+    drafting: override === "off" && overriding,
+    hasLowerLevel: childLevel !== null,
+  });
+  const parent = parentOf(scope, scopes);
 
   const dirty = !same(draft, entry.value) || enforce !== entry.enforced;
   const busy = save.isPending || reset.isPending;
@@ -208,15 +215,36 @@ export function SettingField({
     branchCount: lower.filter((o) => o.kind === "node").length,
     sourceName: sourceLabel(entry.source, entry.sourceRef),
   }).filter((st) => !inherit || !SAID_BY_LINE[inherit.id].includes(st.id));
-  const branchWord = levelWord("branch").toLocaleLowerCase(locale);
   const fieldName = tr(meta.label);
+  const ownName = nodeNameOf(scope, scopes);
   const inheritLine = !inherit
     ? null
     : inherit.id === "academyMayDiffer"
-      ? t("settings.fw.inherit.academyMayDiffer", { level: branchWord })
+      ? childLevel
+        ? t("settings.fw.inherit.academyMayDiffer", {
+            level: levelWord(childLevel).toLocaleLowerCase(locale),
+          })
+        : null
       : inherit.id === "inherited"
         ? t("settings.fw.inherit.from", { source: sourceLabel(entry.source, entry.sourceRef) })
-        : t("settings.fw.inherit.own", { name: nodeNameOf(scope, scopes) ?? branchWord });
+        : ownName
+          ? t("settings.fw.inherit.own", { name: ownName })
+          : t("settings.fw.inherit.ownHere");
+  // "Use the academy's" at a branch; at a team, the node it goes back to (its branch).
+  const backTo = !parent
+    ? {
+        label: t("settings.fw.inherit.useInherited"),
+        a11y: t("settings.fw.inherit.useInheritedA11y", { label: fieldName }),
+      }
+    : parent.kind === "academy"
+      ? {
+          label: t("settings.fw.inherit.useAcademy"),
+          a11y: t("settings.fw.inherit.useAcademyA11y", { label: fieldName }),
+        }
+      : {
+          label: t("settings.fw.inherit.useParent", { name: parent.name }),
+          a11y: t("settings.fw.inherit.useParentA11y", { name: parent.name, label: fieldName }),
+        };
 
   return (
     <div className="space-y-2 py-3" id={`setting-${meta.key}`} tabIndex={-1}>
@@ -369,13 +397,13 @@ export function SettingField({
           ) : null}
           {inherit.action === "useInherited" ? (
             <Button
-              aria-label={t("settings.fw.inherit.useAcademyA11y", { label: fieldName })}
+              aria-label={backTo.a11y}
               isDisabled={busy}
               size="sm"
               variant="ghost"
               onPress={() => toggleOverride(false)}
             >
-              {t("settings.fw.inherit.useAcademy")}
+              {backTo.label}
             </Button>
           ) : null}
         </div>

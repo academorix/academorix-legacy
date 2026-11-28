@@ -8,9 +8,10 @@ import { useI18n } from "@/lib/i18n";
 
 import { PageTabs } from "../layout";
 import { RowsSkeleton } from "../ui";
-import { FrameworkCards, useFrameworkScope } from "./framework/framework-page";
+import { FrameworkCards, useFrameworkEdited, useFrameworkScope } from "./framework/framework-page";
 import { kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsRow, SettingsRows } from "./kit";
+import type { EditedTarget } from "./scope-line-model";
 import { LegacyValuesNotice } from "./legacy-notice";
 import { MONEY_SECTIONS, MONEY_TABS, moneyTabHref, type MoneyTab } from "./money-model";
 
@@ -52,12 +53,8 @@ export function AppliesToNewInvoices({ for: scope }: { for?: "invoicing" } = {})
   return <p className="type-small text-muted">{t("console.money.r119.appliesInvoiceSettings")}</p>;
 }
 
-/**
- * The framework sections of one tab at the scope the header switcher shows (ACA-2645): the academy or
- * a branch. A branch inherits the academy's value, field by field, drawn by `FrameworkCards`.
- */
-export function MoneyFrameworkSections({ tab }: { tab: MoneyTab }) {
-  const { t } = useI18n();
+/** The scope one Money tab's framework sections edit: the header's, as the settings service offers it. */
+function useMoneyFrameworkScope(tab: MoneyTab) {
   const sections = MONEY_SECTIONS[tab];
   const scopes = useSettingsScopes();
   const options = useMemo(
@@ -68,6 +65,26 @@ export function MoneyFrameworkSections({ tab }: { tab: MoneyTab }) {
     [scopes.data, sections],
   );
   const scope = useFrameworkScope(options);
+  return { sections, scopes, options, scope };
+}
+
+/**
+ * What a Money tab edits, for its page's scope line (ACA-2645): the scope its framework sections
+ * follow, not the organization a coded page would edit. Null under the old shell (no sections).
+ */
+export function useMoneyTabEdited(tab: MoneyTab, on: boolean): EditedTarget | null | undefined {
+  const { options, scope } = useMoneyFrameworkScope(tab);
+  const edited = useFrameworkEdited(scope, options);
+  return on ? edited : undefined;
+}
+
+/**
+ * The framework sections of one tab at the scope the header switcher shows (ACA-2645): the academy or
+ * a branch. A branch inherits the academy's value, field by field, drawn by `FrameworkCards`.
+ */
+export function MoneyFrameworkSections({ tab }: { tab: MoneyTab }) {
+  const { t } = useI18n();
+  const { sections, scopes, scope } = useMoneyFrameworkScope(tab);
   const title = t(`console.money.r119.tab.${tab}`);
 
   return (

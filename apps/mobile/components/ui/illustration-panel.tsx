@@ -27,6 +27,8 @@ export interface IllustrationPanelProps {
   actionLabel?: string;
   onAction?: () => void;
   actionTestID?: string;
+  /** What a screen reader says for the action when it needs more than its label (defaults to it). */
+  actionAccessibilityLabel?: string;
   /** In a card or a section: no flex-1, tighter padding, a smaller drawing. */
   compact?: boolean;
   /** Quiet variant: no motion, smaller drawing, secondary action. */
@@ -42,6 +44,7 @@ export function IllustrationPanel({
   actionLabel,
   onAction,
   actionTestID,
+  actionAccessibilityLabel,
   compact = false,
   calm = false,
   testID = "state.empty",
@@ -91,7 +94,7 @@ export function IllustrationPanel({
           <EmptyState.Content>
             <Button
               testID={actionTestID}
-              accessibilityLabel={actionLabel}
+              accessibilityLabel={actionAccessibilityLabel ?? actionLabel}
               size={compact ? "sm" : undefined}
               variant={quietAction ? "secondary" : undefined}
               onPress={onAction}

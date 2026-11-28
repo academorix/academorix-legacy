@@ -10,7 +10,8 @@
 //        (Next alone sends an empty document for `notFound()` and draws it in the browser)
 //   nosite a host with no published academy site (unknown or unpublished: the view misses too) is
 //        answered with the neutral Academorix not-found page (lib/no-site.ts): 404, lang and dir
-//        set, light and dark, the same bytes for every such host
+//        set, light and dark, the same bytes for every such host, drawn as the Worker's state page
+//        with the brand set's `academy` drawing (lib/state-page.ts), never Next's bare 404
 //   preview  `/~preview/<token>/…` (the Website editor's draft, plan sites-builder §10) takes its
 //        own branch: the same edge rules and headers, then the R1 exception on a 200 only
 //        (lib/preview.ts); a miss is a plain 404.

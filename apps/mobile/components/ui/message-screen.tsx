@@ -1,11 +1,9 @@
 import { Stack } from "expo-router";
-import type { LucideIcon } from "lucide-react-native";
 import { Button } from "heroui-native";
 import type { ReactNode } from "react";
 import { Text, View } from "react-native";
 
-import type { SpotName } from "@/components/brand/illustration";
-import type { PictoName } from "@/components/brand/pictogram";
+import { Illustration, type SpotName } from "@/components/brand/illustration";
 import { Empty } from "@/components/ui/empty";
 import { Screen } from "@/components/ui/screen";
 
@@ -17,7 +15,6 @@ import {
   messageSecondaryTestID,
   messageShell,
   messageShellClass,
-  messageVisual,
   type MessageShell,
 } from "./message-screen-model";
 
@@ -26,6 +23,8 @@ export type MessageAction = {
   onPress: () => void;
   /** Maestro selector of the button. */
   testID?: string;
+  /** What a screen reader says when it needs more than the label ("Update Academorix"). */
+  accessibilityLabel?: string;
 };
 
 export type MessageScreenProps = {
@@ -33,12 +32,12 @@ export type MessageScreenProps = {
   title: string;
   /** One sentence under the title (not drawn in a `note`). */
   description?: string;
-  /** A brand spot illustration (`primer-kiosk`, `payment`) or a custom node. Wins over the others. */
-  illustration?: SpotName | ReactNode;
-  /** A brand pictogram, used when there is no illustration. */
-  pictogram?: PictoName;
-  /** A line icon, used when there is neither. */
-  icon?: LucideIcon;
+  /**
+   * The brand illustration (`primer-kiosk`, `payment`), always: a whole-screen message is a full-page
+   * state (docs/standards/ui.md, "Full-page states always carry a brand illustration"; the
+   * nearest-drawing table when the set has no subject of its own).
+   */
+  illustration: SpotName;
   /** The one main action; it shows only with both its label and its handler. */
   action?: MessageAction;
   /** A quiet second action under the message. */
@@ -52,8 +51,8 @@ export type MessageScreenProps = {
   /** Maestro selector of the outer shell, when the screen gives it one. */
   rootTestID?: string;
   /**
-   * `scroll` (default) a `Screen`; `plain` a flex-1 background view; `note` a centred muted
-   * sentence with one quiet button and no drawing.
+   * `scroll` (default) a `Screen`; `plain` a flex-1 background view; `note` a small drawing over a
+   * centred muted sentence with one quiet button.
    */
   shell?: MessageShell;
   /** Pull to refresh (a `scroll` shell only). */
@@ -67,8 +66,8 @@ export type MessageScreenProps = {
 };
 
 /**
- * One whole-screen message: a centred drawing, a title, one sentence and at most one action, for the
- * "off", "no access", "not found" and "not open yet" screens. It is the shell around `Empty` (which
+ * One whole-screen message: a centred brand drawing, a title, one sentence and at most one action, for
+ * the "off", "no access", "not found" and "not open yet" screens. It is the shell around `Empty` (which
  * draws the message) and decides markup only: when it shows and what it says stay with the route.
  * `calm` passes through to `Empty`, so quiet routes stay quiet.
  */
@@ -76,8 +75,6 @@ export function MessageScreen({
   title,
   description,
   illustration,
-  pictogram,
-  icon,
   action,
   secondaryAction,
   headerTitle,
@@ -101,13 +98,14 @@ export function MessageScreen({
       <View testID={rootTestID} className={messageShellClass("note", className)}>
         {bar}
         {header}
+        <Illustration name={illustration} width={112} />
         <Text className={MESSAGE_NOTE_CLASS}>{title}</Text>
         {main ? (
           <Button
             testID={main.testID}
             variant="secondary"
             onPress={main.onPress}
-            accessibilityLabel={main.label}
+            accessibilityLabel={main.accessibilityLabel ?? main.label}
           >
             <Button.Label className="font-body-semibold">{main.label}</Button.Label>
           </Button>
@@ -116,7 +114,6 @@ export function MessageScreen({
       </View>
     );
 
-  const visual = messageVisual({ illustration, pictogram, icon });
   const body = (
     <>
       {bar}
@@ -124,11 +121,12 @@ export function MessageScreen({
       <Empty
         title={title}
         {...(description !== undefined ? { description } : {})}
-        {...(visual === "illustration" ? { illustration } : {})}
-        {...(visual === "pictogram" && pictogram ? { pictogram } : {})}
-        {...(visual === "icon" && icon ? { icon } : {})}
+        illustration={illustration}
         {...(main ? { actionLabel: main.label, onAction: main.onPress } : {})}
         {...(main?.testID !== undefined ? { actionTestID: main.testID } : {})}
+        {...(main?.accessibilityLabel !== undefined
+          ? { actionAccessibilityLabel: main.accessibilityLabel }
+          : {})}
         {...(testID !== undefined ? { testID } : {})}
         calm={calm}
       />
@@ -138,7 +136,7 @@ export function MessageScreen({
             variant="ghost"
             testID={messageSecondaryTestID(testID ?? "state.empty", second.testID)}
             onPress={second.onPress}
-            accessibilityLabel={second.label}
+            accessibilityLabel={second.accessibilityLabel ?? second.label}
           >
             <Button.Label className="font-body-semibold">{second.label}</Button.Label>
           </Button>

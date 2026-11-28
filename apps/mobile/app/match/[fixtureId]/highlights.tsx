@@ -40,7 +40,7 @@ export default function HighlightsScreen() {
     return (
       <MessageScreen
         headerTitle={t("mobile.video.highlights.title")}
-        pictogram="athlete"
+        illustration="onboarding"
         testID="video.highlights.fixture.off"
         title={t("mobile.video.highlights.off.title")}
         description={t("mobile.video.highlights.off.body")}
@@ -60,7 +60,7 @@ export default function HighlightsScreen() {
           />
           {reels.length === 0 ? (
             <Empty
-              pictogram="athlete"
+              illustration="onboarding"
               title={t("mobile.video.highlights.empty.title")}
               description={t("mobile.video.highlights.empty.body")}
             />

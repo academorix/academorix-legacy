@@ -4,6 +4,8 @@ import { Button } from "@heroui/react";
 import { buttonVariants } from "@heroui/styles";
 import { useSyncExternalStore } from "react";
 
+import { BrandIllustration } from "@/components/site/spot-illustration";
+
 import {
   copyLocale,
   localeOfPath,
@@ -18,7 +20,8 @@ import {
  * can read `siteSettings`, so the few words are kept in this file in the three languages, the same
  * sentences as `siteSettings.states` (keep them in step). The caller imports the site stylesheet
  * itself (no layout above it brings it). No stack, no message, nothing personal; a reference only
- * when Next gives a digest.
+ * when Next gives a digest. Like every full-page state it carries the brand illustration (ui.md,
+ * "Full-page states always carry a brand illustration"); the caller's stylesheet brings its tokens.
  */
 const WORDS: Record<
   CopyLocale,
@@ -104,6 +107,9 @@ export function LastResort({
       dir={LOCALE_META[locale].dir}
       lang={LOCALE_META[locale].htmlLang}
     >
+      <div aria-hidden="true" className="pointer-events-none w-full max-w-[200px] select-none">
+        <BrandIllustration name="error" />
+      </div>
       <p className="ld-eyebrow">{w.eyebrow(kind)}</p>
       <h1 className="ld-display">{title}</h1>
       <p className="ld-lead text-muted">{body}</p>

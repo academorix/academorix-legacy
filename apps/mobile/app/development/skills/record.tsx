@@ -77,7 +77,7 @@ export default function RecordSkillAttempt() {
     return (
       <MessageScreen
         headerTitle={t("mobile.skills.title")}
-        pictogram="report"
+        illustration="onboarding"
         title={t("mobile.skills.off.title")}
         description={t("mobile.skills.off.body")}
       />

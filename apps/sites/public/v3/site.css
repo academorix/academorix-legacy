@@ -397,8 +397,6 @@
 .ax .st-check{display:flex;align-items:flex-start;gap:10px;font-size:var(--st-fs-small);line-height:1.45}
 .ax .st-check .cbx{margin-block-start:2px}
 .ax .st-done{display:flex;flex-direction:column;align-items:flex-start;gap:16px}
-.ax .st-done-ic{display:inline-grid;place-items:center;width:56px;height:56px;border-radius:var(--radius-full);background:var(--accent-soft);color:var(--link);flex:none}
-.ax .st-done-ic .ic{width:28px;height:28px;stroke-width:2.4}
 .ax,.ax .light{--st-map-land:oklch(0.965 0.008 100);--st-map-block:oklch(0.935 0.008 100);--st-map-water:oklch(0.86 0.055 228);--st-map-park:oklch(0.92 0.05 150);--st-map-road:oklch(1 0 0);--st-map-major:oklch(0.9 0.06 85);--st-map-label:oklch(0.5 0.01 120)}
 .ax.dark,.ax .dark{--st-map-land:oklch(0.22 0.008 125);--st-map-block:oklch(0.26 0.008 125);--st-map-water:oklch(0.3 0.05 235);--st-map-park:oklch(0.27 0.04 150);--st-map-road:oklch(0.34 0.008 125);--st-map-major:oklch(0.42 0.05 85);--st-map-label:oklch(0.7 0.01 125)}
 @media (prefers-color-scheme: dark){.ax.st-auto{--st-map-land:oklch(0.22 0.008 125);--st-map-block:oklch(0.26 0.008 125);--st-map-water:oklch(0.3 0.05 235);--st-map-park:oklch(0.27 0.04 150);--st-map-road:oklch(0.34 0.008 125);--st-map-major:oklch(0.42 0.05 85);--st-map-label:oklch(0.7 0.01 125)}}
@@ -419,10 +417,7 @@
 .ax .st-maplist{display:flex;flex-direction:column}
 .ax .st-maplist>li{display:flex;align-items:flex-start;gap:12px;padding-block:14px;border-block-end:1px solid var(--st-line-soft)}
 .ax .st-state{display:flex;flex-direction:column;align-items:flex-start;gap:16px;padding-block:calc(var(--st-sec-pad) * 1.2)}
-.ax .st-state-mark{display:inline-flex;gap:8px;height:40px}
-.ax .st-state-mark i{width:14px;height:40px;background:var(--link);transform:skewX(var(--lean))}
-.ax .st-state-mark i:nth-child(2){opacity:0.6}
-.ax .st-state-mark i:nth-child(3){opacity:0.3}
+.ax .st-state-art{width:200px;max-width:60%;pointer-events:none;user-select:none}
 .ax .st-unavail{display:flex;align-items:center;gap:10px;padding:16px 20px;border:1px solid var(--st-line);border-radius:var(--st-radius);font-size:var(--st-fs-small)}
 .ax .st-unavail .ic{width:18px;height:18px;flex:none;color:var(--muted)}
 .ax .st-fallback{display:flex;align-items:center;gap:8px;padding-block:10px;color:var(--muted);font-size:var(--st-fs-meta);border-block-end:1px solid var(--st-line-soft)}

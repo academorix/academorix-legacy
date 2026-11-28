@@ -3,7 +3,7 @@ import type { ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { Notice } from "@/components/platform";
-import { EmptyState } from "@/components/platform/empty-state";
+import { StatePage } from "@/components/platform/state-page";
 import { isSafetyPath } from "../safety/emergency-model";
 import { useConsoleSession } from "@/lib/console-session";
 import { useT } from "@/lib/i18n";
@@ -32,8 +32,8 @@ export function SuspendedGate({ children }: { children: ReactNode }) {
       </div>
     );
   return (
-    <EmptyState
-      action={
+    <StatePage
+      actions={
         <Button
           variant="secondary"
           onPress={() => void signOut().then(() => navigate("/sign-in", { replace: true }))}
@@ -41,10 +41,10 @@ export function SuspendedGate({ children }: { children: ReactNode }) {
           {t("console.shell.signOut")}
         </Button>
       }
+      body={t("academy.suspended.body", { academy: academy ?? "" })}
       className="py-20"
-      pictogram="symbol"
+      illustration="error"
       title={t("academy.suspended.title")}
-      why={t("academy.suspended.body", { academy: academy ?? "" })}
     />
   );
 }

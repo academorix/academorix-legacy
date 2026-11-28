@@ -29,7 +29,7 @@ import { GetStartedCard, PageHelpProvider } from "@/components/dashboard/help";
 import { DesktopBridge } from "@/components/dashboard/desktop-menu-lazy";
 import { ConsoleRefine } from "@/components/dashboard/refine";
 import { RouteGate } from "@/components/dashboard/route-gate";
-import { SpotIllustration } from "@/components/dashboard/spot-illustration";
+import { StatePage } from "@/components/platform/state-page";
 import { ConsoleShell } from "@/components/dashboard/shell";
 import { SetupVisitProvider } from "@/components/dashboard/setup/setup-visit";
 import { setMemoryScope } from "@/components/dashboard/crud";
@@ -92,21 +92,25 @@ declare module "react-aria-components" {
  */
 function ConfigErrorScreen({ reason }: { reason: string }) {
   return (
-    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
-      <div className="max-w-md space-y-3 text-center">
-        <h1 className="type-h2">This app isn&apos;t configured</h1>
-        <p className="type-small text-muted">
+    <StatePage
+      body={
+        <>
           This build has no backend to talk to, so it won&apos;t show demo data. Ask whoever
           deployed it to check the build settings.
-        </p>
-        <p className="type-small text-muted" dir="rtl" lang="ar">
-          هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
-        </p>
-        <p className="type-caption font-mono text-muted" dir="ltr">
-          {reason}
-        </p>
-      </div>
-    </div>
+        </>
+      }
+      fullScreen
+      illustration="error"
+      role="alert"
+      title={<>This app isn&apos;t configured</>}
+    >
+      <p className="type-small text-center text-muted" dir="rtl" lang="ar">
+        هذا الإصدار غير مرتبط بخادم، لذلك لن يعرض بيانات تجريبية.
+      </p>
+      <p className="type-caption text-center font-mono text-muted" dir="ltr">
+        {reason}
+      </p>
+    </StatePage>
   );
 }
 
@@ -505,16 +509,9 @@ export function RouteError() {
   }, [error]);
   if (import.meta.env.DEV) console.error(error);
   return (
-    <div className="grid min-h-dvh place-items-center bg-background px-4" role="alert">
-      <div className="max-w-sm space-y-3 text-center">
-        <SpotIllustration className="mx-auto mb-4 max-w-[220px]" name="error" />
-        <h1 className="type-h2">
-          {notFound ? t("console.planned.pageNotFound") : t("console.routeError.somethingWrong")}
-        </h1>
-        <p className="type-small text-muted">
-          {notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
-        </p>
-        {escape.station ? (
+    <StatePage
+      actions={
+        escape.station ? (
           <a className="font-semibold underline underline-offset-4" href={escape.to}>
             {t("console.routeError.backToStation")}
           </a>
@@ -522,8 +519,13 @@ export function RouteError() {
           <Link className="font-semibold underline underline-offset-4" to={escape.to}>
             {t("console.routeError.back")}
           </Link>
-        )}
-      </div>
-    </div>
+        )
+      }
+      body={notFound ? t("console.routeError.notFoundBody") : t("console.routeError.errorBody")}
+      fullScreen
+      illustration="error"
+      role="alert"
+      title={notFound ? t("console.planned.pageNotFound") : t("console.routeError.somethingWrong")}
+    />
   );
 }

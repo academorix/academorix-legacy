@@ -11,7 +11,7 @@ import { dismissPasskeyNudge } from "@/components/auth/passkey-nudge";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { CalmNotice } from "@/components/security/calm-notice";
 import { Title } from "@/components/ui/typography";
-import { authErrorKey } from "@/lib/auth-errors";
+import { authErrorKey, passkeyCancelled } from "@/lib/auth-errors";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { verticalScrollProps } from "@/lib/scroll";
@@ -42,6 +42,10 @@ export default function AddPasskey() {
       if (me) await dismissPasskeyNudge(me.user.id);
       router.back();
     } catch (e) {
+      // Declining the system sheet declines the offer: carry on where the person was going,
+      // quietly, as "Not now" does (ui.md 5g.8).
+      if (passkeyCancelled(e)) return router.back();
+      // A real failure: one plain sentence, no error name.
       const key = authErrorKey(e, "passkey");
       if (key) {
         void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);

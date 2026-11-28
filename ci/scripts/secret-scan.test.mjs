@@ -6,6 +6,9 @@
 // repository in a temp folder that looks like CI's checkout (refs/remotes/origin/development and origin/main, other
 // lanes' branches beside them) and runs the real script with the real .gitleaks.toml.
 //
+// r4 (CTO hook ruling 28 Nov, ACA-2654): an inline gitleaks:allow and a `git replace` no longer hide a key from the
+// train scope (history and tree).
+//
 // No key-shaped literal sits in this file: the "real-looking" value is joined at run time, so the repository's own
 // scan has nothing to report here.
 import assert from "node:assert/strict";
@@ -202,6 +205,33 @@ test("no base branch in the clone: all of HEAD's history, still no other branch"
   assert.equal(out.status, 0, out.out);
   assert.match(out.out, /no base branch in this clone/);
   assert.match(out.out, /all 2 commit\(s\) of HEAD/);
+});
+
+test("an inline gitleaks:allow hides nothing: the train fails in its history and its tree", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/t8");
+  r.commit("src/config.ts", leakLine().replace(";\n", "; // gitleaks:allow\n"), "add a key");
+  const train = r.scan("train", { SECRETS_BASE: base });
+  assert.equal(train.status, 1, train.out);
+  assert.match(train.out, /src\/config\.ts/);
+  assert.doesNotMatch(train.out, new RegExp(REAL_LOOKING), "the value is redacted");
+});
+
+test("git replace hides nothing: the commit really at HEAD is scanned, history and tree", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "clean");
+  const good = r.commit("src/config.ts", "export const apiKey = process.env.API_KEY;\n");
+  r.git("checkout", "-q", "-b", "train/t9", base);
+  const bad = r.commit("src/config.ts", leakLine(), "add a key");
+  r.git("replace", bad, good);
+  assert.match(r.git("show", "HEAD:src/config.ts"), /process\.env/, "git shows the replacement");
+  const train = r.scan("train", { SECRETS_BASE: base });
+  assert.equal(train.status, 1, train.out);
+  assert.match(train.out, /src\/config\.ts/);
 });
 
 test("an unknown scope is a usage error", (t) => {

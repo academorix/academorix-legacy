@@ -24,6 +24,11 @@
 # or example in them: `fake-...`), or, when it cannot change, a narrow, commented entry in .gitleaks.toml (an exact,
 # anchored value or line for one rule, never a path under src).
 #
+# An inline `gitleaks:allow` comment never hides a line (--ignore-gitleaks-allow on every scan), a `git replace` never
+# swaps a commit's content (GIT_NO_REPLACE_OBJECTS=1), and a `-diff` attribute never turns a line of the train's
+# history into "binary" (--text in its log options; CTO hook ruling 28 Nov, ACA-2654). Known gaps: gitleaks skips
+# binary files (a NUL byte in the file) and never reads author / committer names or file paths.
+#
 # Environment
 #   SECRETS_BASE        the bases to exclude (train scope); default: origin/development origin/main
 #   SECRETS_REPORT      a path for a redacted JSON report (all scope; the nightly workflow uploads it)
@@ -32,6 +37,8 @@
 #
 # Exit 0: no leaks. 1: leaks found or the scan failed. 2: usage, or a SECRETS_BASE ref that does not exist.
 set -uo pipefail
+# Read what is really there: a replace ref would show another commit's content under this commit's sha.
+export GIT_NO_REPLACE_OBJECTS=1
 
 mode="${1:-train}"
 case "$mode" in
@@ -64,7 +71,7 @@ fi
 
 scan_history() {
   # $1: the git log options (split on spaces by gitleaks: refs and flags only, no quoting)
-  "$gitleaks" git --config "$config" --redact -v --no-banner --log-opts="$1" .
+  "$gitleaks" git --config "$config" --ignore-gitleaks-allow --redact -v --no-banner --log-opts="--text $1" .
 }
 
 train_scope() {
@@ -112,13 +119,13 @@ train_scope() {
   GIT_INDEX_FILE="$work/index" git read-tree HEAD || exit 1
   GIT_INDEX_FILE="$work/index" git checkout-index --all --prefix="$tree/" || exit 1
   echo "secret scan, tree: the $(git ls-tree -r --name-only HEAD | wc -l | tr -d ' ') file(s) HEAD tracks"
-  (cd "$tree" && "$gitleaks" dir . --config "$config" --redact -v --no-banner) || failed=1
+  (cd "$tree" && "$gitleaks" dir . --config "$config" --ignore-gitleaks-allow --redact -v --no-banner) || failed=1
   return "$failed"
 }
 
 all_scope() {
   echo "secret scan, every ref: $(git for-each-ref refs/heads refs/remotes refs/tags | wc -l | tr -d ' ') ref(s)"
-  "$gitleaks" git --config "$config" --redact -v --no-banner --log-opts="--all" \
+  "$gitleaks" git --config "$config" --ignore-gitleaks-allow --redact -v --no-banner --log-opts="--all" \
     ${SECRETS_REPORT:+--report-format json --report-path "$SECRETS_REPORT"} .
 }
 

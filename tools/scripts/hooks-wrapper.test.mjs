@@ -9,9 +9,13 @@
 //   - a clean file: the commit lands, and `lefthook run` leaves the wrapper as written (no_auto_install);
 //   - a commit from a second worktree whose lefthook.yml lacks no_auto_install (the one of ca3a0667d3): the wrapper
 //     runs `lefthook run --no-auto-install`, so the shared hooks stay byte for byte, and the token is still refused;
-//   - hooks:check fails on a hook baked into another worktree, at a binary that is gone, or edited after the marker.
-// It also asserts the docs say LEFTHOOK_EXCLUDE and LEFTHOOK_BIN are owner-only, like LEFTHOOK=0, and name the
-// binary-file gap of gitleaks.
+//   - hooks:check fails on a hook baked into another worktree, at a binary that is gone, or edited after the marker;
+//   - r4 (the r3 verifier's probes): an inline `gitleaks:allow` on the staged line and a `-diff` path in .gitattributes
+//     no longer hide a token from the hook; LEFTHOOK_CONFIG set, a lefthook-local file (yml, .yml, .config/, json ...)
+//     or no lefthook.yml in the worktree refuses every commit, and hooks:check fails on the local file; a declared hook
+//     that is not executable (git skips it and the token lands) fails hooks:check.
+// It also asserts the docs say LEFTHOOK_EXCLUDE, LEFTHOOK_BIN and LEFTHOOK_CONFIG are owner-only, like LEFTHOOK=0, and
+// name the gaps of gitleaks (binary files, author / committer names, file paths).
 //
 // No token-shaped literal sits in this file: the planted secret is generated at run time. Needs the workspace install
 // (lefthook's binary) and gitleaks (mise.toml pin); both are found, never skipped.
@@ -354,6 +358,128 @@ test("hooks:check fails on a hook baked into another worktree or at a missing bi
   assert.equal(r.status, 0, r.stdout);
 });
 
+test("an inline gitleaks:allow on the staged line no longer hides the token (--ignore-gitleaks-allow)", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const r = f.commit("notes.txt", `deploy_token = "${plantedToken()}" # gitleaks:allow\n`);
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(r.landed, false, "the token is not committed");
+  assert.match(r.out, /a staged line looks like a secret/);
+});
+
+test("a -diff path in the tracked .gitattributes no longer hides a staged token (GIT_ATTR_SOURCE)", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const attrs = f.commit(".gitattributes", "secret.lock linguist-generated -diff\n");
+  assert.equal(attrs.code, 0, attrs.out);
+  assert.equal(
+    f.git(f.repo, "check-attr", "diff", "--", "secret.lock"),
+    "secret.lock: diff: unset",
+    "git treats the path as binary for diffs",
+  );
+  const r = f.commit("secret.lock", `{"k": "${plantedToken()}"}\n`);
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(r.landed, false, "the token is not committed");
+  assert.match(r.out, /a staged line looks like a secret/);
+});
+
+test("LEFTHOOK_CONFIG set refuses every commit, even one pointing at a config that skips nothing", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const skips = join(f.dir, "skips.yml");
+  writeFileSync(skips, "pre-commit:\n  skip: true\n");
+  const leak = f.commit("notes.txt", secretFile(), { LEFTHOOK_CONFIG: skips });
+  assert.notEqual(leak.code, 0, leak.out);
+  assert.equal(leak.landed, false, "nothing committed");
+  assert.match(leak.out, /LEFTHOOK_CONFIG is set/);
+  assert.match(leak.out, /owner-only/);
+  f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+  rmSync(join(f.repo, "notes.txt"));
+  const clean = f.commit("clean.txt", "nothing to see\n", {
+    LEFTHOOK_CONFIG: join(f.repo, "lefthook.yml"),
+  });
+  assert.notEqual(clean.code, 0, clean.out);
+  assert.equal(clean.landed, false);
+  const check = spawnSync(process.execPath, [installer, "check", "--root", f.repo], {
+    cwd: f.repo,
+    env: { ...f.env, LEFTHOOK_CONFIG: skips },
+    encoding: "utf8",
+  });
+  assert.equal(check.status, 1, check.stdout);
+  assert.match(check.stdout, /FAIL: LEFTHOOK_CONFIG is set/);
+});
+
+test("a lefthook-local file (or any lefthook config beside lefthook.yml) refuses every commit; hooks:check fails on it", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const check = () =>
+    spawnSync(process.execPath, [installer, "check", "--root", f.repo], {
+      cwd: f.repo,
+      env: f.env,
+      encoding: "utf8",
+    });
+  assert.equal(check().status, 0, check().stdout);
+  for (const [path, text] of [
+    ["lefthook-local.yml", "pre-commit:\n  skip: true\n"],
+    [".lefthook-local.yml", "pre-commit:\n  jobs:\n    - name: gitleaks\n      skip: true\n"],
+    [".config/lefthook-local.toml", "[pre-commit]\nskip = true\n"],
+    ["lefthook-local.json", '{"pre-commit": {"skip": true}}\n'],
+    [".lefthook.yml", "pre-commit:\n  skip: true\n"],
+  ]) {
+    mkdirSync(dirname(join(f.repo, path)), { recursive: true });
+    writeFileSync(join(f.repo, path), text);
+    const leak = f.commit("notes.txt", secretFile());
+    assert.notEqual(leak.code, 0, `${path}: ${leak.out}`);
+    assert.equal(leak.landed, false, `${path}: nothing committed`);
+    assert.match(leak.out, /is a lefthook config beside lefthook\.yml/, path);
+    assert.ok(leak.out.includes(join(f.repo, path)), `${path} is named`);
+    f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+    rmSync(join(f.repo, "notes.txt"));
+    const r = check();
+    assert.equal(r.status, 1, `${path}: ${r.stdout}`);
+    assert.ok(
+      r.stdout.includes(`FAIL: ${path} is a lefthook config beside lefthook.yml`),
+      r.stdout,
+    );
+    rmSync(join(f.repo, path));
+  }
+  assert.equal(check().status, 0, check().stdout);
+  const clean = f.commit("clean.txt", "nothing to see\n");
+  assert.equal(clean.code, 0, clean.out);
+  assert.equal(clean.landed, true, "with the local file gone, a clean commit lands");
+});
+
+test("a worktree without lefthook.yml refuses every commit", () => {
+  const f = fixture({ lefthookOnPath: true });
+  rmSync(join(f.repo, "lefthook.yml"));
+  const r = f.commit("clean.txt", "nothing to see\n");
+  assert.notEqual(r.code, 0, r.out);
+  assert.equal(r.landed, false);
+  assert.match(r.out, /no lefthook\.yml at the top of this worktree/);
+});
+
+test("a declared hook that is not executable fails hooks:check (git skips it, so a token would land)", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const check = () =>
+    spawnSync(process.execPath, [installer, "check", "--root", f.repo], {
+      cwd: f.repo,
+      env: f.env,
+      encoding: "utf8",
+    });
+  assert.equal(check().status, 0, check().stdout);
+  chmodSync(join(f.hooksDir, "pre-commit"), 0o644);
+  const r = check();
+  assert.equal(r.status, 1, r.stdout);
+  assert.match(r.stdout, /FAIL: pre-commit is not executable/);
+  // Why it must fail: git runs no pre-commit at all, so the token lands.
+  const leak = f.commit("notes.txt", secretFile());
+  assert.equal(leak.code, 0, leak.out);
+  assert.equal(leak.landed, true, "git skipped the non-executable hook");
+  const reinstall = spawnSync(process.execPath, [installer, "install", "--root", f.repo], {
+    cwd: f.repo,
+    env: f.env,
+    encoding: "utf8",
+  });
+  assert.equal(reinstall.status, 0, reinstall.stdout);
+  assert.equal(check().status, 0, check().stdout);
+});
+
 test("lefthook.yml keeps lefthook from rewriting the wrapper (no_auto_install)", () => {
   const text = readFileSync(join(repoRoot, "lefthook.yml"), "utf8");
   assert.match(text, /^no_auto_install: true$/m);
@@ -391,6 +517,14 @@ test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) and LEFTHOOK_BIN are ow
       /LEFTHOOK_BIN[^.]*owner-only|owner-only[^.]*LEFTHOOK_BIN/,
       `${name}: LEFTHOOK_BIN is owner-only`,
     );
+    assert.match(text, /LEFTHOOK_CONFIG[^.]*owner-only/, `${name}: LEFTHOOK_CONFIG is owner-only`);
+    assert.match(
+      text,
+      /LEFTHOOK_CONFIG[^.]*refuse/,
+      `${name}: the wrapper refuses LEFTHOOK_CONFIG`,
+    );
+    assert.match(text, /lefthook-local\.yml/, `${name} names lefthook-local.yml`);
+    assert.match(text, /\.lefthook-local\.yml/, `${name} names .lefthook-local.yml`);
   }
   // The known gap: gitleaks skips binary files, in the hook, the per-commit scan and secret-scan.sh.
   const scanHeader = readFileSync(join(repoRoot, "tools/scripts/scan-train-commits.sh"), "utf8")
@@ -404,5 +538,9 @@ test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) and LEFTHOOK_BIN are ow
     assert.match(text, /gitleaks skips binary files/, name);
     assert.match(text, /NUL byte/, name);
     assert.match(text, /secret-scan\.sh/, name);
+    assert.match(text, /author[^.]*committer names/, `${name}: names are not scanned`);
+    assert.match(text, /file paths/, `${name}: paths are not scanned`);
+    assert.match(text, /gitleaks:allow/, `${name}: inline allows are ignored`);
+    assert.match(text, /-diff/, `${name}: -diff paths`);
   }
 });

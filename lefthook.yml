@@ -7,15 +7,20 @@
 #          installer writes git hooks; `pnpm hooks:check` FAILS on a hook that would skip the checks or points into another
 #          worktree. The wrapper runs `lefthook run --no-auto-install` (and no_auto_install below says it again), so
 #          lefthook never puts the stock wrapper back, even from a worktree whose lefthook.yml is older. Test:
-#          tools/scripts/hooks-wrapper.test.mjs.
+#          tools/scripts/hooks-wrapper.test.mjs. The wrapper also REFUSES the commit when LEFTHOOK_CONFIG is set
+#          (lefthook would read that file instead of this one) or when a lefthook config file other than this
+#          lefthook.yml sits in the worktree or its .config (lefthook-local.yml and .lefthook-local.yml above all: a
+#          local override can skip every check), and hooks:check FAILs on either and on a hook that is not executable.
 #          gitleaks and commitlint FAIL CLOSED (CTO ruling 28 Nov): a missing tool refuses the commit, never skips the
 #          check. gitleaks comes from PATH or mise (`mise install`, pinned in mise.toml); commitlint from the workspace
 #          install (`pnpm install --frozen-lockfile --offline`). Test: tools/scripts/hooks-fail-closed.test.mjs.
 # Boundary: pre-commit never rewrites files (several agent sessions share a working tree). Bypass once with LEFTHOOK=0 only on the owner's word.
 #           LEFTHOOK_EXCLUDE is owner-only exactly like LEFTHOOK=0: excluding any job (LEFTHOOK_EXCLUDE=gitleaks above all)
 #           skips that check, so it is used only on the owner's word, never by an agent on its own; LEFTHOOK_BIN is
-#           owner-only too (any program named there runs in lefthook's place, so it can skip every check); the box-green
-#           gate re-scans every train commit with gitleaks anyway (tools/scripts/scan-train-commits.sh, canary first).
+#           owner-only too (any program named there runs in lefthook's place, so it can skip every check);
+#           LEFTHOOK_CONFIG is owner-only too, and the wrapper refuses it outright (the owner bypasses with LEFTHOOK=0,
+#           never with another config file); the box-green gate re-scans every train commit with gitleaks anyway
+#           (tools/scripts/scan-train-commits.sh, canary first, from an immutable base sha).
 # Runtime: node
 # Governing contract: Stackra lefthook.yml (core), ADR 0528
 
@@ -41,7 +46,13 @@ pre-commit:
       # reach any branch. A test fixture takes an obviously fake value (a fake- prefix, which the generic rule skips),
       # so new fixtures never trip CI's scan (ci/scripts/secret-scan.sh).
       # Fails closed: gitleaks from PATH, else the mise-installed one (mise.toml pin), else the commit is refused.
-      # Known gap: gitleaks skips binary files (a NUL byte in the file); see tools/scripts/scan-train-commits.sh.
+      # --ignore-gitleaks-allow: an inline `gitleaks:allow` comment never hides a staged line (an accepted finding is a
+      # narrow entry in .gitleaks.toml, reviewed). GIT_ATTR_SOURCE=<the empty tree> (git 2.42+): git ignores the
+      # tracked .gitattributes for the staged diff, so a `-diff` path (or a diff= textconv) is scanned as text; an
+      # older git ignores the variable and such a path is caught by the box scan (--text). $GIT_DIR/info/attributes
+      # and core.attributesFile still apply.
+      # Known gaps: gitleaks skips binary files (a NUL byte in the file), and never reads author / committer names or
+      # file paths; see tools/scripts/scan-train-commits.sh.
       run: |
         if command -v gitleaks >/dev/null 2>&1; then
           set -- gitleaks
@@ -53,7 +64,8 @@ pre-commit:
           echo "(export PATH=\$HOME/.local/share/mise/shims:\$PATH) or commit through mise exec -- git commit."
           exit 1
         fi
-        "$@" protect --staged --config .gitleaks.toml --no-banner --redact || {
+        GIT_ATTR_SOURCE=4b825dc642cb6eb9a060e54bf8d69288fbee4904 \
+          "$@" protect --staged --ignore-gitleaks-allow --config .gitleaks.toml --no-banner --redact || {
           echo "gitleaks: a staged line looks like a secret (or gitleaks could not run: read its output above)."
           echo "A test fixture: use an obviously fake value (fake-...). A real secret: unstage it, rotate it, read it through readAppSecret()."
           exit 1

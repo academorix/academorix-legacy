@@ -5,7 +5,9 @@
 // and `install` moves aside the stale ones lefthook.yml no longer declares.
 // ACA-2654 (CTO hook ruling 28 Nov): lefthook's stock wrapper exits 0 when it finds no lefthook, so the check FAILS on
 // it, on a hook baked into another worktree and on one whose binary is gone; only the fail-closed wrapper passes, and
-// only byte for byte: lines added after the marker, an older wrapper or another hook's wrapper fail too.
+// only byte for byte: lines added after the marker, an older wrapper or another hook's wrapper fail too. A declared
+// hook that is not executable fails (git skips it); LEFTHOOK_CONFIG set, or a lefthook config file beside lefthook.yml
+// (lefthook-local.yml, .lefthook-local.yml ...), fails, and the wrapper refuses every commit then.
 // The wrapper's behaviour in a real repository is tools/scripts/hooks-wrapper.test.mjs.
 import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
@@ -14,6 +16,7 @@ import {
   declaredHooks,
   findProblems,
   inspectHook,
+  OVERRIDE_CONFIGS,
   staleToMove,
   WRAPPER_MARKER,
   wrapperScript,
@@ -60,6 +63,9 @@ function env(files, overrides = {}) {
     hooksPath: null,
     declared: new Set(["pre-commit", "commit-msg"]),
     files: new Map(Object.entries(files)),
+    executable: new Set(Object.keys(files)),
+    overrides: [],
+    lefthookConfigEnv: false,
     exists: (path) => path === LIVE || path === OTHER,
     toplevel: "/repo",
     lefthookOnPath: false,
@@ -151,6 +157,69 @@ test("the fail-closed wrapper bakes in no path and refuses when no lefthook is f
     at,
   );
   assert.throws(() => wrapperScript("not-a-hook"));
+});
+
+test("the wrapper refuses LEFTHOOK_CONFIG, a worktree without lefthook.yml and every other lefthook config file", () => {
+  for (const hook of ["pre-commit", "commit-msg"]) {
+    const text = wrapperScript(hook);
+    // The refusals come after the owner's LEFTHOOK=0 and before lefthook is called.
+    const bypass = text.indexOf('if [ "$LEFTHOOK" = "0" ]; then');
+    const config = text.indexOf('if [ -n "$LEFTHOOK_CONFIG" ]; then\n');
+    const yml = text.indexOf('[ ! -f "$worktree/lefthook.yml" ]');
+    const local = text.indexOf('for dir in "$worktree" "$worktree/.config"; do');
+    const call = text.indexOf("call_lefthook()");
+    assert.ok(bypass > 0 && bypass < config && config < yml && yml < local && local < call, hook);
+    assert.match(text.slice(config, call), /LEFTHOOK_CONFIG is set[^]*?exit 1\n/);
+    assert.match(text, /for name in lefthook \.lefthook lefthook-local \.lefthook-local; do/);
+    assert.match(text, /for ext in yml yaml json jsonc toml; do/);
+    assert.match(text, /if \[ "\$file" != "\$worktree\/lefthook\.yml" \]/);
+  }
+  // The wrapper's loops cover exactly OVERRIDE_CONFIGS: every name lefthook 2.2.2 reads besides lefthook.yml.
+  const covered = ["", ".config/"].flatMap((dir) =>
+    ["lefthook", ".lefthook", "lefthook-local", ".lefthook-local"].flatMap((name) =>
+      ["yml", "yaml", "json", "jsonc", "toml"].map((ext) => `${dir}${name}.${ext}`),
+    ),
+  );
+  assert.deepEqual(
+    OVERRIDE_CONFIGS,
+    covered.filter((path) => path !== "lefthook.yml"),
+  );
+  for (const path of [
+    "lefthook-local.yml",
+    ".lefthook-local.yml",
+    ".config/lefthook-local.toml",
+    ".lefthook.yml",
+  ]) {
+    assert.ok(OVERRIDE_CONFIGS.includes(path), path);
+  }
+  assert.ok(!OVERRIDE_CONFIGS.includes("lefthook.yml"));
+});
+
+test("hooks:check fails on LEFTHOOK_CONFIG and on a lefthook config file beside lefthook.yml", () => {
+  const set = findProblems(env(wrapped(), { lefthookConfigEnv: true }));
+  assert.deepEqual(
+    set.map((p) => p.level),
+    ["fail"],
+  );
+  assert.match(set[0].message, /LEFTHOOK_CONFIG is set/);
+  const local = findProblems(
+    env(wrapped(), { overrides: ["lefthook-local.yml", ".lefthook-local.yml"] }),
+  );
+  assert.deepEqual(
+    local.map((p) => p.level),
+    ["fail", "fail"],
+  );
+  assert.match(local[0].message, /^lefthook-local\.yml is a lefthook config beside lefthook\.yml/);
+  assert.match(local[1].message, /^\.lefthook-local\.yml is a lefthook config/);
+});
+
+test("a declared wrapper that is not executable fails: git skips it, so no check runs", () => {
+  const problems = findProblems(env(wrapped(), { executable: new Set(["commit-msg"]) }));
+  assert.deepEqual(
+    problems.map((p) => [p.hook, p.level]),
+    [["pre-commit", "fail"]],
+  );
+  assert.match(problems[0].message, /pre-commit is not executable/);
 });
 
 test("the ACA-2147 case: a stale pre-push baked to a removed worktree fails and names mint", () => {

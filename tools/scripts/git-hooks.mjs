@@ -19,6 +19,11 @@
 // (git rev-parse --show-toplevel). With none it exits 1 and says how to get one. LEFTHOOK=0 still skips every job:
 // the owner-only bypass (AGENTS.md rule 12), like LEFTHOOK_EXCLUDE, which lefthook itself reads, and LEFTHOOK_BIN
 // (any program named there runs in lefthook's place).
+// Before lefthook runs, the wrapper REFUSES (exit 1) when lefthook would not read this worktree's lefthook.yml as it
+// is: LEFTHOOK_CONFIG set (lefthook reads that file instead), no lefthook.yml at the top of the worktree, or any
+// other lefthook config file there or in .config (OVERRIDE_CONFIGS: lefthook-local.yml and .lefthook-local.yml
+// above all, whose `pre-commit: skip: true` skipped every check). LEFTHOOK_CONFIG is owner-only like the others: the
+// owner bypasses with LEFTHOOK=0, never by pointing lefthook at another file.
 // The wrapper calls `lefthook run --no-auto-install`, so lefthook never rewrites the shared hooks with its own
 // fail-open template, whatever the lefthook.yml of the worktree committing says (an older branch's lacks
 // no_auto_install, which lefthook.yml now also sets).
@@ -29,7 +34,9 @@
 //          fails `pnpm install`: no git checkout (a Docker build, a tarball) is a note, not an error.
 // check    FAIL: core.hooksPath is set; a declared hook is missing, foreign, lefthook's stock (fail-open) wrapper, or
 //          anything but byte for byte the wrapper this installer writes for that hook (an edited wrapper, an older
-//          one, another hook's); a lefthook hook points at a binary that is gone or inside another worktree.
+//          one, another hook's) or not executable (git skips it, so no check runs); a lefthook hook points at a
+//          binary that is gone or inside another worktree; LEFTHOOK_CONFIG is set or a lefthook config file other than
+//          lefthook.yml is in the worktree (the wrapper refuses every commit then).
 //          WARNING: the wrapper cannot reach a lefthook here (commits are refused until it can); pre-push exists and
 //          is not lefthook's.
 //
@@ -41,6 +48,7 @@ import {
   chmodSync,
   constants,
   existsSync,
+  lstatSync,
   mkdirSync,
   readFileSync,
   readdirSync,
@@ -86,6 +94,20 @@ export const GIT_HOOKS = new Set([
   "post-index-change",
 ]);
 
+const CONFIG_DIRS = ["", ".config/"];
+const CONFIG_NAMES = ["lefthook", ".lefthook", "lefthook-local", ".lefthook-local"];
+const CONFIG_EXTENSIONS = ["yml", "yaml", "json", "jsonc", "toml"];
+
+/**
+ * Every lefthook config file other than lefthook.yml, relative to the worktree top. lefthook 2.2.2 reads a
+ * lefthook-local file (any of these extensions, with or without the dot, at the top or in .config) OVER lefthook.yml,
+ * so `pre-commit: skip: true` in one skipped every check; the other names stand in when lefthook.yml is gone. The
+ * wrapper refuses while one exists and the check fails (CTO hook ruling 28 Nov, ACA-2654).
+ */
+export const OVERRIDE_CONFIGS = CONFIG_DIRS.flatMap((dir) =>
+  CONFIG_NAMES.flatMap((name) => CONFIG_EXTENSIONS.map((ext) => `${dir}${name}.${ext}`)),
+).filter((path) => path !== "lefthook.yml");
+
 /** The git hook names lefthook.yml declares (its top-level keys that are hook names). */
 export function declaredHooks(lefthookYml) {
   const names = new Set();
@@ -109,6 +131,7 @@ ${WRAPPER_MARKER}
 # worktree of the clone shares this hooks folder.
 # Order: $LEFTHOOK_BIN, lefthook on PATH, mise which lefthook, <this worktree>/node_modules/.bin/lefthook.
 # LEFTHOOK=0, LEFTHOOK_EXCLUDE and LEFTHOOK_BIN can skip checks: owner-only, on the owner's word (AGENTS.md rule 12).
+# LEFTHOOK_CONFIG and any lefthook config file beside lefthook.yml (a lefthook-local file above all) are REFUSED.
 # --no-auto-install: lefthook never rewrites these shared files, whatever the committing worktree's lefthook.yml says.
 
 if [ "$LEFTHOOK_VERBOSE" = "1" ] || [ "$LEFTHOOK_VERBOSE" = "true" ]; then
@@ -118,6 +141,31 @@ fi
 if [ "$LEFTHOOK" = "0" ]; then
   exit 0
 fi
+
+# lefthook reads LEFTHOOK_CONFIG in place of lefthook.yml, and a lefthook-local file over it: either can skip every
+# check, so the git command is refused while one is there.
+if [ -n "$LEFTHOOK_CONFIG" ]; then
+  echo "LEFTHOOK_CONFIG is set: lefthook would read that file instead of lefthook.yml and could skip every check," >&2
+  echo "so this git command is refused (owner-only, like LEFTHOOK=0). Unset LEFTHOOK_CONFIG." >&2
+  exit 1
+fi
+worktree="$(git rev-parse --show-toplevel 2>/dev/null)"
+if [ -z "$worktree" ] || [ ! -f "$worktree/lefthook.yml" ]; then
+  echo "no lefthook.yml at the top of this worktree: the ${hook} checks are unknown, so this git command is refused." >&2
+  exit 1
+fi
+for dir in ${CONFIG_DIRS.map((dir) => `"$worktree${dir ? `/${dir.slice(0, -1)}` : ""}"`).join(" ")}; do
+  for name in ${CONFIG_NAMES.join(" ")}; do
+    for ext in ${CONFIG_EXTENSIONS.join(" ")}; do
+      file="$dir/$name.$ext"
+      if [ "$file" != "$worktree/lefthook.yml" ] && { [ -e "$file" ] || [ -L "$file" ]; }; then
+        echo "$file is a lefthook config beside lefthook.yml: a local override can skip every check, so this" >&2
+        echo "git command is refused. Remove it (the only bypass is LEFTHOOK=0, owner-only)." >&2
+        exit 1
+      fi
+    done
+  done
+done
 
 call_lefthook()
 {
@@ -182,6 +230,9 @@ function inside(path, toplevel) {
  * @param {string | null} env.hooksPath      core.hooksPath, or null when unset
  * @param {Set<string>} env.declared         hook names lefthook.yml declares
  * @param {Map<string, string>} env.files    hook name -> file text, for the hook files present
+ * @param {Set<string>} env.executable       hook names whose file is executable
+ * @param {string[]} env.overrides           the OVERRIDE_CONFIGS present in the worktree
+ * @param {boolean} env.lefthookConfigEnv    LEFTHOOK_CONFIG is set
  * @param {(path: string) => boolean} env.exists
  * @param {string} env.toplevel              the current worktree (git rev-parse --show-toplevel)
  * @param {boolean} env.lefthookOnPath       a `lefthook` executable is on PATH outside node_modules
@@ -198,6 +249,21 @@ export function findProblems(env) {
       level: "fail",
       hook: null,
       message: `core.hooksPath is set to ${env.hooksPath}: git ignores lefthook's hooks, so no check runs. Unset it (git config --unset core.hooksPath) and run pnpm hooks:install.`,
+    });
+  }
+  if (env.lefthookConfigEnv) {
+    out.push({
+      level: "fail",
+      hook: null,
+      message:
+        "LEFTHOOK_CONFIG is set: lefthook would read that file instead of lefthook.yml, so the wrapper refuses every commit (owner-only, like LEFTHOOK=0). Unset it.",
+    });
+  }
+  for (const path of env.overrides) {
+    out.push({
+      level: "fail",
+      hook: null,
+      message: `${path} is a lefthook config beside lefthook.yml: a local override can skip every check, so the wrapper refuses every commit. Remove it.`,
     });
   }
   const reachable =
@@ -223,6 +289,13 @@ export function findProblems(env) {
         level: "fail",
         hook: name,
         message: `${name} is not exactly the fail-closed wrapper this installer writes for ${name} (edited, out of date, or another hook's), so its checks are not guaranteed. Run pnpm hooks:install.`,
+      });
+    } else if (!env.executable.has(name)) {
+      // git skips a hook file that is not executable (with only a hint), so every check is skipped.
+      out.push({
+        level: "fail",
+        hook: name,
+        message: `${name} is not executable: git skips it, so its checks never run. Run pnpm hooks:install.`,
       });
     }
   }
@@ -334,6 +407,16 @@ function executable(path) {
   }
 }
 
+/** Something is at `path`, a dangling symlink included. */
+function present(path) {
+  try {
+    lstatSync(path);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
 /** `mise which lefthook` names an executable (mise.toml pins lefthook). */
 function miseLefthook(root) {
   const r = spawnSync("mise", ["which", "lefthook"], { cwd: root, encoding: "utf8" });
@@ -346,11 +429,13 @@ function readEnv(root) {
   const toplevel = git(root, ["rev-parse", "--show-toplevel"]) ?? root;
   const hooksDir = resolve(root, git(root, ["rev-parse", "--git-path", "hooks"]) ?? ".git/hooks");
   const files = new Map();
+  const executableHooks = new Set();
   if (existsSync(hooksDir)) {
     for (const name of readdirSync(hooksDir)) {
       const path = join(hooksDir, name);
       if (!GIT_HOOKS.has(name) || !statSync(path).isFile()) continue;
       files.set(name, readFileSync(path, "utf8"));
+      if (executable(path)) executableHooks.add(name);
     }
   }
   const lefthookYml = existsSync(join(toplevel, "lefthook.yml"))
@@ -362,6 +447,9 @@ function readEnv(root) {
     hooksPath: git(root, ["config", "--get", "core.hooksPath"]),
     declared: declaredHooks(lefthookYml),
     files,
+    executable: executableHooks,
+    overrides: OVERRIDE_CONFIGS.filter((path) => present(join(toplevel, path))),
+    lefthookConfigEnv: Boolean(process.env.LEFTHOOK_CONFIG),
     exists: existsSync,
     // A pnpm script puts node_modules/.bin on PATH; a git hook does not, so look past it.
     lefthookOnPath: onPath(

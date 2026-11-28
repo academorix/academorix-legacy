@@ -13,7 +13,11 @@
 //   - no gitleaks in reach: fails as scanner broken;
 //   - a mise shim on PATH that runs only beside mise.toml (the build box): the binary it points at is used;
 //   - a clean range passes; the train scope reads only HEAD's commits on none of the bases;
-//   - tools/scripts/full-checks.sh secrets runs it (the box gate runs that).
+//   - tools/scripts/full-checks.sh secrets runs it (the box gate runs that);
+//   - r4 (the r3 verifier's probes): an inline gitleaks:allow (patch or message), a `git replace` and a `-diff` path
+//     in a bare hub's .gitattributes no longer hide a token; the train scope refuses a ref or a short sha in
+//     SECRETS_BASE (and no SECRETS_BASE at all); a train that changes .gitleaksignore exits 4 until the owner lists
+//     its sha in SECRETS_REVIEW_OK.
 // No token-shaped literal sits in this file: the planted value is generated at run time.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
@@ -193,7 +197,7 @@ test("the base's rules: a train fingerprinting its own finding or swapping .gitl
   );
 
   repo.git("update-ref", "refs/remotes/origin/development", base);
-  const train = repo.scan([], noOverride);
+  const train = repo.scan([], { ...noOverride, SECRETS_BASE: base });
   assert.equal(train.code, 1, train.out);
   assert.match(train.out, new RegExp(`FINDING  ${leak}  rules: github-pat`));
   assert.match(train.out, new RegExp(`REVIEW   ${ignored}  changes \\.gitleaksignore`));
@@ -301,10 +305,11 @@ test("train scope: only HEAD's commits on none of the bases; a merge is scanned 
   repo.commit("src/a.txt", "nothing\n");
   repo.git("merge", "-q", "--no-ff", "-m", "chore: merge side", "side");
   const merge = repo.git("rev-parse", "HEAD");
-  const r = repo.scan();
+  const r = repo.scan([], { SECRETS_BASE: landed });
   assert.equal(r.code, 1, r.out);
-  assert.match(r.out, /HEAD on none of origin\/development/);
-  assert.ok(!r.out.includes(landed), "a landed commit is not re-judged");
+  assert.match(r.out, new RegExp(`3 commit\\(s\\) in HEAD on none of ${landed}`));
+  // The base's sha is named once, as the base; the landed commit is never judged.
+  assert.equal(r.out.split(landed).length - 1, 1, "a landed commit is not re-judged");
   assert.match(r.out, new RegExp(`FINDING  ${side}  rules: github-pat`));
   assert.match(
     r.out,
@@ -313,6 +318,122 @@ test("train scope: only HEAD's commits on none of the bases; a merge is scanned 
   );
   const named = repo.scan([], { SECRETS_BASE: "no-such-ref" });
   assert.equal(named.code, 2, named.out);
+});
+
+test("an inline gitleaks:allow hides nothing: in the patch or in the message (--ignore-gitleaks-allow)", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  const patch = repo.commit("src/a.txt", `x = "${plantedToken()}" # gitleaks:allow\n`);
+  const message = repo.commitMessage(`fix: rotate\n\nt ${plantedToken()} gitleaks:allow\n`);
+  const r = repo.scan([base, "HEAD"]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, new RegExp(`FINDING  ${patch}  rules: github-pat`));
+  assert.match(r.out, new RegExp(`FINDING  ${message}  rules: github-pat`));
+});
+
+test("git replace hides nothing: the replaced commit's own content is scanned (GIT_NO_REPLACE_OBJECTS)", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  const bad = repo.commit("src/k.txt", `x = "${plantedToken()}"\n`);
+  repo.git("checkout", "-q", "-b", "clean", base);
+  const good = repo.commit("src/k.txt", "clean\n");
+  repo.git("checkout", "-q", "main");
+  repo.git("replace", bad, good);
+  assert.equal(
+    repo.git("show", "--format=", bad, "--", "src/k.txt").includes("clean"),
+    true,
+    "with the replace ref, git shows the clean commit under the leaking sha",
+  );
+  const r = repo.scan([base, bad]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, new RegExp(`FINDING  ${bad}  rules: github-pat`));
+});
+
+test("a -diff path in a bare hub's .gitattributes hides nothing (--text)", () => {
+  const src = fixtureRepo();
+  src.commit(".gitattributes", ".flow/lock.json linguist-generated -diff\n");
+  const base = src.git("rev-parse", "HEAD");
+  const hub = join(work, `hub-${n++}.git`);
+  const wt = join(work, `hub-wt-${n++}`);
+  const git = (cwd, ...args) => {
+    const r = spawnSync("git", args, { cwd, env, encoding: "utf8" });
+    assert.equal(r.status, 0, `git ${args.join(" ")}: ${r.stderr}`);
+    return r.stdout.trim();
+  };
+  git(work, "clone", "-q", "--bare", src.dir, hub);
+  git(hub, "worktree", "add", "-q", "-b", "train", wt, base);
+  // git 2.42+ applies HEAD's .gitattributes in the bare hub too, where the scan's gitleaks reads the history.
+  assert.equal(
+    git(wt, "check-attr", "diff", "--", ".flow/lock.json"),
+    ".flow/lock.json: diff: unset",
+    "git treats the path as binary for diffs",
+  );
+  mkdirSync(join(wt, ".flow"), { recursive: true });
+  writeFileSync(join(wt, ".flow/lock.json"), `{"k": "${plantedToken()}"}\n`);
+  git(wt, "add", ".flow/lock.json");
+  git(wt, "commit", "-q", "-m", "test: lock");
+  const lock = git(wt, "rev-parse", "HEAD");
+  const r = spawnSync("bash", [script, base, "HEAD"], { cwd: wt, env, encoding: "utf8" });
+  const out = `${r.stdout}${r.stderr}`;
+  assert.equal(r.status, 1, out);
+  assert.match(out, new RegExp(`FINDING  ${lock}  rules: github-pat`));
+});
+
+test("train scope trusts no ref: no SECRETS_BASE, a ref or a short sha is refused; a full sha is scanned", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  const leak = repo.commit("src/config.txt", `deploy_token = "${plantedToken()}"\n`);
+  repo.git("update-ref", "refs/remotes/origin/development", base);
+  repo.git("branch", "development", base);
+  for (const [label, extra] of [
+    ["no SECRETS_BASE", { SECRETS_BASE: null }],
+    ["an empty SECRETS_BASE", { SECRETS_BASE: "" }],
+    ["a remote ref", { SECRETS_BASE: "origin/development" }],
+    ["a branch", { SECRETS_BASE: "development" }],
+    ["a short sha", { SECRETS_BASE: base.slice(0, 12) }],
+    ["a ref beside a sha", { SECRETS_BASE: `${base} main` }],
+    ["an upper-case sha", { SECRETS_BASE: base.toUpperCase() }],
+  ]) {
+    const r = repo.scan([], extra);
+    assert.equal(r.code, 2, `${label}: ${r.out}`);
+    assert.match(r.out, /refs are never trusted|not a full (40-hex )?commit sha/, label);
+    assert.doesNotMatch(r.out, /canary|FINDING|commit\(s\) clean/, `${label}: nothing scanned`);
+  }
+  // The trap a ref allows: moved to the tip, it empties the range (what the refusal prevents).
+  repo.git("update-ref", "refs/remotes/origin/development", leak);
+  const r = repo.scan([], { SECRETS_BASE: base });
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, new RegExp(`FINDING  ${leak}  rules: github-pat`));
+});
+
+test("a train that changes .gitleaksignore exits 4 (owner review) until SECRETS_REVIEW_OK lists its sha", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit(".gitleaksignore", "# accepted findings, by fingerprint\n");
+  repo.commit("src/a.txt", "nothing to see\n");
+  const change = repo.commit(
+    ".gitleaksignore",
+    "# accepted findings, by fingerprint\n# reviewed\n",
+  );
+  const r = repo.scan([base, "HEAD"]);
+  assert.equal(r.code, 4, r.out);
+  assert.match(
+    r.out,
+    new RegExp(`REVIEW   ${change}  changes \\.gitleaksignore .*owner review needed`),
+  );
+  assert.match(r.out, new RegExp(`OWNER REVIEW NEEDED: ${change}`));
+  const other = repo.scan([base, "HEAD"], { SECRETS_REVIEW_OK: base });
+  assert.equal(other.code, 4, `another sha does not clear it: ${other.out}`);
+  const short = repo.scan([base, "HEAD"], { SECRETS_REVIEW_OK: change.slice(0, 12) });
+  assert.equal(short.code, 2, `a short sha is refused: ${short.out}`);
+  const ok = repo.scan([base, "HEAD"], { SECRETS_REVIEW_OK: `${base} ${change}` });
+  assert.equal(ok.code, 0, ok.out);
+  assert.match(
+    ok.out,
+    new RegExp(`REVIEW   ${change}  changes \\.gitleaksignore .*read by the owner`),
+  );
+  assert.match(ok.out, /2 commit\(s\) clean/);
+  const train = repo.scan([], { SECRETS_BASE: base });
+  assert.equal(train.code, 4, train.out);
 });
 
 test("usage: one argument, or a base that is not a commit, is refused", () => {

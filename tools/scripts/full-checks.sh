@@ -25,7 +25,7 @@
 set -uo pipefail
 
 root="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
-cd "$root"
+cd "$root" || exit 1
 
 failed=()
 passed=0
@@ -93,9 +93,11 @@ tools_tests() {
 secret_scan() {
   # Every train commit on its own, canary first (CTO hook ruling 28 Nov, ACA-2654; never skipped): a token made at run
   # time must be flagged, else the scanner is broken and this fails; then each commit HEAD has on none of the bases
-  # (SECRETS_BASE, origin/development origin/main, else the local development main of the build box's clone) is
-  # scanned with gitleaks, patch and message, with the first base's .gitleaks.toml and .gitleaksignore (a train's
-  # change to either is printed as REVIEW). The box-green gate runs this function, so a commit whose hook was
+  # is scanned with gitleaks, patch and message, with the first base's .gitleaks.toml and .gitleaksignore. The bases
+  # come ONLY from SECRETS_BASE, as immutable 40-hex shas (a branch ref can be moved to the tip, emptying the range):
+  # without it this step is refused (exit 2), so the box-green step passes the base's sha and full-checks.yml
+  # resolves it from the fresh checkout. A train's change to either rule file is printed as REVIEW and exits 4 until
+  # the owner lists its sha in SECRETS_REVIEW_OK. The box-green gate runs this function, so a commit whose hook was
   # bypassed is caught here while GitHub Actions is skipped. Output names shas and rule ids only.
   run "gitleaks per train commit (canary first)" bash tools/scripts/scan-train-commits.sh
   # The train's OWN history (HEAD's commits on none of origin/development, origin/main) and the tree

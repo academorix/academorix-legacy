@@ -3,9 +3,14 @@
 # step of the box-green gate: tools/scripts/full-checks.sh secrets runs it first, and the box gate runs that.
 #
 #   tools/scripts/scan-train-commits.sh <base> <tip>   every commit in base..tip (base must be an ancestor of tip)
-#   tools/scripts/scan-train-commits.sh                the train: HEAD's commits on none of the bases (SECRETS_BASE,
-#                                                      else origin/development origin/main, else the local
-#                                                      development main the build box's clone keeps)
+#   SECRETS_BASE=<sha> tools/scripts/scan-train-commits.sh
+#                                                      the train: HEAD's commits on none of the bases in
+#                                                      SECRETS_BASE, which must be immutable 40-hex commit shas
+#
+# The train scope never trusts a ref: a branch head (origin/development, main ...) can be moved by anyone who can
+# write to the clone, and a base moved to the tip leaves the range empty, so every commit passes unscanned. Without
+# SECRETS_BASE, or with a ref or a short sha in it, the scan is refused (exit 2). The box-green step passes the sha
+# of the base the train was built on, read where an agent cannot move it (CTO hook ruling 28 Nov).
 #
 # Why, beside ci/scripts/secret-scan.sh: while GitHub Actions is skipped the CI re-scan does not run, and a commit
 # that reached a branch with its hook bypassed (LEFTHOOK=0, LEFTHOOK_EXCLUDE, LEFTHOOK_BIN, --no-verify, a missing
@@ -29,24 +34,38 @@
 # no .gitleaks.toml the tip's is used; when it has no .gitleaksignore no fingerprint applies (a train never brings its
 # own). gitleaks runs from an empty folder against the clone's git folder (GIT_DIR), so the .gitleaksignore of the
 # checked-out tree is never read. Every commit in the range that changes .gitleaks.toml or .gitleaksignore is printed
-# as REVIEW (sha and path): a person reads that change before the train lands.
+# as REVIEW (sha and path) and the step exits 4 ("owner review needed"), even when no commit has a finding, until the
+# owner has read each such change and lists its sha in SECRETS_REVIEW_OK.
 #
-# Known gap: gitleaks skips binary files (a file git treats as binary: a NUL byte in it). A token inside such a file is
-# found neither by the pre-commit hook (gitleaks protect --staged), nor by this per-commit scan, nor by
-# ci/scripts/secret-scan.sh.
+# What a train cannot hide behind:
+#   - an inline `gitleaks:allow` comment: --ignore-gitleaks-allow on every gitleaks call (an accepted finding is a
+#     narrow entry in the base's .gitleaks.toml);
+#   - `git replace`: GIT_NO_REPLACE_OBJECTS=1, so every git command here (gitleaks' own included) reads the commit
+#     that is really there, not its replacement;
+#   - a `-diff` attribute (a bare clone applies HEAD's .gitattributes to `git log -p`): --text in the log options.
+#
+# Known gaps: gitleaks skips binary files (a file with a NUL byte in it), and it never reads author / committer names
+# or file paths (only the diff's lines and, here, the message). A token in any of them is found neither by the
+# pre-commit hook (gitleaks protect --staged), nor by this per-commit scan, nor by ci/scripts/secret-scan.sh.
 #
 # Output names commit shas, paths of the rule files and rule ids only, never a value.
 #
 # Environment
-#   SECRETS_BASE        the bases of the train scope (refs or shas, space separated)
+#   SECRETS_BASE        the bases of the train scope: immutable 40-hex commit shas, space separated (required there)
+#   SECRETS_REVIEW_OK   owner-only: the full shas (space separated) of the REVIEW commits the owner has read; any
+#                       REVIEW commit not listed exits 4
 #   SECRET_SCAN_CONFIG  the gitleaks config, in place of the base's .gitleaks.toml (.gitleaksignore stays the base's)
 #   GITLEAKS            the gitleaks binary; default: gitleaks on PATH, else `mise which gitleaks` (mise.toml pin)
 #   SCAN_JOBS           commits scanned at once (default 4)
 #
-# Exit 0: canary flagged, no finding. 1: a commit has a finding. 2: usage, a base or tip that is not a commit, a base
-# that is not an ancestor of the tip, no gitleaks config. 3: the scanner is broken or missing (canary not flagged, no
-# gitleaks, gitleaks failed on a commit).
+# Exit 0: canary flagged, no finding, no REVIEW left. 1: a commit has a finding. 2: usage, a base or tip that is not a
+# commit, a base that is not an ancestor of the tip, a train scope without immutable shas in SECRETS_BASE, a
+# SECRETS_REVIEW_OK entry that is not a full sha, no gitleaks config. 3: the scanner is broken or missing (canary not
+# flagged, no gitleaks, gitleaks failed on a commit). 4: no finding, but a commit changes .gitleaks.toml or
+# .gitleaksignore and SECRETS_REVIEW_OK does not list it (owner review needed). 3 wins over 1, and 1 over 4.
 set -uo pipefail
+# Read what is really there: a replace ref would show another commit's content under this commit's sha.
+export GIT_NO_REPLACE_OBJECTS=1
 
 # One commit, run by the scan below through xargs: --one <git-dir> <sha> <out-prefix>. The patch report goes to
 # <out>.json, the message report to <out>.msg.json, each with its .log and exit code (.rc).
@@ -54,11 +73,11 @@ if [ "${1:-}" = "--one" ]; then
   gitdir="$2" sha="$3" out="$4"
   cd "$SCAN_EMPTY" || exit 3
   GIT_DIR="$gitdir" "$SCAN_GITLEAKS" git --config "$SCAN_CONFIG" --gitleaks-ignore-path "$SCAN_IGNORE" \
-    --redact --no-banner --no-color --report-format json --report-path "$out.json" \
-    --log-opts="-1 --diff-merges=first-parent $sha" "$SCAN_EMPTY" >"$out.log" 2>&1
+    --ignore-gitleaks-allow --redact --no-banner --no-color --report-format json --report-path "$out.json" \
+    --log-opts="-1 --text --diff-merges=first-parent $sha" "$SCAN_EMPTY" >"$out.log" 2>&1
   echo "$?" >"$out.rc"
   git --git-dir="$gitdir" log -1 --format=%B "$sha" 2>"$out.msg.log" |
-    "$SCAN_GITLEAKS" stdin --config "$SCAN_CONFIG" --gitleaks-ignore-path "$SCAN_IGNORE" \
+    "$SCAN_GITLEAKS" stdin --config "$SCAN_CONFIG" --gitleaks-ignore-path "$SCAN_IGNORE" --ignore-gitleaks-allow \
       --redact --no-banner --no-color --report-format json --report-path "$out.msg.json" >>"$out.msg.log" 2>&1
   echo "$?" >"$out.msg.rc"
   exit 0
@@ -105,23 +124,27 @@ if [ "$#" -eq 2 ]; then
   label="$1..$2"
   rules_base="$base"
 else
+  # Immutable shas only: a ref can be moved to the tip, which empties the range (see the header).
   bases=()
-  if [ -n "${SECRETS_BASE:-}" ]; then
-    for ref in $SECRETS_BASE; do
-      commit_of "$ref" >/dev/null || {
-        echo "scan-train-commits: SECRETS_BASE names $ref, which is not a commit here" >&2
-        exit 2
-      }
-      bases+=("$ref")
-    done
-  else
-    for ref in origin/development origin/main; do commit_of "$ref" >/dev/null && bases+=("$ref"); done
-    if [ "${#bases[@]}" -eq 0 ]; then
-      for ref in development main; do commit_of "$ref" >/dev/null && bases+=("$ref"); done
-    fi
-  fi
+  for ref in ${SECRETS_BASE:-}; do
+    case "$ref" in
+    *[!0-9a-f]*)
+      echo "scan-train-commits: SECRETS_BASE names $ref, which is not a full commit sha: refused (a ref can be moved; pass the base's 40-hex sha)" >&2
+      exit 2
+      ;;
+    esac
+    [ "${#ref}" -eq 40 ] || {
+      echo "scan-train-commits: SECRETS_BASE names $ref, which is not a full 40-hex commit sha: refused (pass the base's full sha)" >&2
+      exit 2
+    }
+    commit_of "$ref" >/dev/null || {
+      echo "scan-train-commits: SECRETS_BASE names $ref, which is not a commit here" >&2
+      exit 2
+    }
+    bases+=("$ref")
+  done
   [ "${#bases[@]}" -gt 0 ] || {
-    echo "scan-train-commits: no base (origin/development, origin/main, development, main): set SECRETS_BASE or pass <base> <tip>" >&2
+    echo "scan-train-commits: the train scope needs SECRETS_BASE=<the base's 40-hex sha> (refs are never trusted: they can be moved), or pass <base> <tip>" >&2
     exit 2
   }
   tip="$(commit_of HEAD)" || exit 2
@@ -129,6 +152,16 @@ else
   label="HEAD on none of ${bases[*]}"
   rules_base="$(commit_of "${bases[0]}")" || exit 2
 fi
+
+# The REVIEW commits the owner has read (owner-only): full shas, so no prefix can stand for another commit.
+review_ok=" "
+for sha in ${SECRETS_REVIEW_OK:-}; do
+  if [ "${#sha}" -ne 40 ] || [ -n "${sha//[0-9a-f]/}" ]; then
+    echo "scan-train-commits: SECRETS_REVIEW_OK names $sha, which is not a full 40-hex commit sha" >&2
+    exit 2
+  fi
+  review_ok="${review_ok}${sha} "
+done
 
 work="$(mktemp -d "${TMPDIR:-/tmp}/scan-train-commits.XXXXXX")" || exit 3
 # shellcheck disable=SC2064 # expand now: the folder of this run
@@ -209,8 +242,9 @@ canary="$(LC_ALL=C tr -dc 'A-Za-z0-9' </dev/urandom 2>/dev/null | head -c 36)"
 canary="gh""p_${canary}"
 
 printf 'deploy_token = "%s"\n' "$canary" |
-  (cd "$SCAN_EMPTY" && "$gitleaks" stdin --config "$config" --gitleaks-ignore-path "$ignore" --redact --no-banner \
-    --no-color --report-format json --report-path "$work/canary-stdin.json") >"$work/canary-stdin.log" 2>&1
+  (cd "$SCAN_EMPTY" && "$gitleaks" stdin --config "$config" --gitleaks-ignore-path "$ignore" --ignore-gitleaks-allow \
+    --redact --no-banner --no-color --report-format json --report-path "$work/canary-stdin.json") \
+    >"$work/canary-stdin.log" 2>&1
 stdin_rules="$(rules_of "$work/canary-stdin.json")"
 if [ -z "$stdin_rules" ]; then
   errors_of "$work/canary-stdin.log"
@@ -251,16 +285,25 @@ git rev-list --reverse "${range[@]}" >"$work/commits" || exit 2
 total="$(wc -l <"$work/commits" | tr -d ' ')"
 echo "scan-train-commits: ${total} commit(s) in ${label}, each scanned on its own (patch and message)"
 
-# A change to the scan's own rule files is a person's call: name it, whatever the verdict.
-reviews=0
+# A change to the scan's own rule files is the owner's call: name it, whatever the verdict, and hold the train (exit 4)
+# until the owner lists the sha in SECRETS_REVIEW_OK.
+reviews=0 pending=()
 while read -r sha; do
   if parent="$(git rev-parse --verify --quiet "${sha}^1")"; then
     changed="$(git diff-tree -r --name-only --no-commit-id "$parent" "$sha" -- .gitleaks.toml .gitleaksignore)"
   else
     changed="$(git diff-tree -r --root --name-only --no-commit-id "$sha" -- .gitleaks.toml .gitleaksignore)"
   fi
+  [ -n "$changed" ] || continue
+  case "$review_ok" in
+  *" $sha "*) state="read by the owner (SECRETS_REVIEW_OK)" ;;
+  *)
+    state="owner review needed"
+    pending+=("$sha")
+    ;;
+  esac
   for path in $changed; do
-    echo "REVIEW   $sha  changes $path (this scan used the base's copy; a person reads the change before it lands)"
+    echo "REVIEW   $sha  changes $path (this scan used the base's copy; ${state})"
     reviews=$((reviews + 1))
   done
 done <"$work/commits"
@@ -294,5 +337,10 @@ if [ "${#findings[@]}" -gt 0 ]; then
   echo "scan-train-commits: ${#findings[@]} of ${total} commit(s) carry a finding: ${findings[*]}"
   echo "A test fixture: an obviously fake value (fake-...). A real secret: rotate it; the commit must not land."
   exit 1
+fi
+if [ "${#pending[@]}" -gt 0 ]; then
+  echo "scan-train-commits: ${total} commit(s) clean, but OWNER REVIEW NEEDED: ${pending[*]} change the scan's rules."
+  echo "The owner reads each change, then reruns with SECRETS_REVIEW_OK=\"<those shas>\" (owner-only)."
+  exit 4
 fi
 echo "scan-train-commits: ${total} commit(s) clean"

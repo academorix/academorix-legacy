@@ -90,7 +90,14 @@ jobs:
           tar -xzf "$dir/$tgz" -C "$dir" gitleaks
           echo "$dir" >> "$GITHUB_PATH"
       - name: Secret scan
-        run: bash tools/scripts/full-checks.sh secrets
+        # tools/scripts/scan-train-commits.sh takes its bases only as immutable shas (CTO hook ruling 28 Nov, ACA-2654):
+        # resolved here, in this fresh checkout, from the branches a train lands on.
+        run: |
+          bases=""
+          for ref in origin/development origin/main; do
+            if sha="$(git rev-parse --verify --quiet "${ref}^{commit}")"; then bases="$bases $sha"; fi
+          done
+          SECRETS_BASE="${bases# }" bash tools/scripts/full-checks.sh secrets
 
   pilot:
     name: full-checks pilot

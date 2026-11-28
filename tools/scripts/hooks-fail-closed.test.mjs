@@ -5,6 +5,9 @@
 // node_modules or a shell without mise's shims committed unscanned. Each job's real `run:` text from lefthook.yml is
 // run here with /bin/sh in an empty sandbox (no node_modules) and a PATH of our choosing: no tool at all must refuse
 // the commit; a stub tool on PATH (or under mise, or in node_modules) must be run with the hook's arguments and decide.
+// gitleaks runs with --ignore-gitleaks-allow (an inline gitleaks:allow never hides a staged line) and with
+// GIT_ATTR_SOURCE set to the empty tree (a -diff path in .gitattributes is scanned as text); the real-repository proof
+// of both is tools/scripts/hooks-wrapper.test.mjs.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { chmodSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -85,6 +88,7 @@ function commitlintScript(box) {
 const gitleaksArgs = [
   "protect",
   "--staged",
+  "--ignore-gitleaks-allow",
   "--config",
   ".gitleaks.toml",
   "--no-banner",
@@ -113,6 +117,21 @@ test("gitleaks on PATH scans the staged files and a clean scan passes", () => {
   const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
   assert.equal(code, 0, out);
   assert.deepEqual(recorded(box), gitleaksArgs);
+});
+
+test("gitleaks runs with the tracked .gitattributes ignored (GIT_ATTR_SOURCE = the empty tree)", () => {
+  const box = sandbox();
+  writeFileSync(
+    join(box.bin, "gitleaks"),
+    `#!/bin/sh\nprintf '%s\\n' "attr-source=$GIT_ATTR_SOURCE" "$@" > "$RECORD"\nexit 0\n`,
+  );
+  chmodSync(join(box.bin, "gitleaks"), 0o755);
+  const { code, out } = runJob(runOf("pre-commit", "gitleaks"), box);
+  assert.equal(code, 0, out);
+  assert.deepEqual(recorded(box), [
+    "attr-source=4b825dc642cb6eb9a060e54bf8d69288fbee4904",
+    ...gitleaksArgs,
+  ]);
 });
 
 test("gitleaks on PATH that reports a leak refuses the commit", () => {

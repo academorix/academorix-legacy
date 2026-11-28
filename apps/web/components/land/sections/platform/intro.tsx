@@ -34,6 +34,10 @@ import type { SectionProps } from "../types";
 import { Lines, Tile } from "./parts";
 import { RunOnView } from "./run-client";
 
+/** Inline custom properties, typed without a cast (the Vars pattern of `kit/motion.tsx`). */
+type Vars = CSSProperties & Record<`--${string}`, string | number | undefined>;
+const vars = (v: Vars): CSSProperties => v;
+
 const VARIANT: Record<string, CtaVariant> = {
   primary: "primary",
   secondary: "secondary",
@@ -92,7 +96,7 @@ export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSec
             <RunOnView className="pf-swap">
               <ul aria-label={section.replacedLabel} className="pf-replaced">
                 {section.replaced.map((r, i) => (
-                  <li key={r} style={{ "--i": i } as CSSProperties}>
+                  <li key={r} style={vars({ "--i": i })}>
                     <span aria-hidden={itemText ? true : undefined} className="pf-was">
                       <i aria-hidden="true" className="pf-was-slash" />
                       {r}
@@ -150,7 +154,7 @@ export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSec
                 className="pf-pulse"
                 d={`M50 50 L${at.x} ${at.y}`}
                 pathLength={1}
-                style={{ "--i": i } as CSSProperties}
+                style={vars({ "--i": i })}
               />
             ))}
           </svg>
@@ -168,11 +172,7 @@ export function PlatformIntroHero({ section }: SectionProps<PlatformIntroHeroSec
           </div>
           <ul className="pf-nodes">
             {placed.map(({ area, at, i }) => (
-              <li
-                key={area.href}
-                data-side={at.side}
-                style={{ "--y": `${at.y}%`, "--i": i } as CSSProperties}
-              >
+              <li key={area.href} data-side={at.side} style={vars({ "--y": `${at.y}%`, "--i": i })}>
                 <SmartLink className="pf-node" href={area.href} icon={false}>
                   <Tile icon={area.icon} small />
                   <span className="flex min-w-0 flex-col">

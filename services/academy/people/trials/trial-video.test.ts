@@ -1,4 +1,4 @@
-import { newPublicId } from "@academorix/db";
+import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import {
   PAPER_FORM_ATTESTATION_VERSION,
   TRIAL_VIDEO_CONSENT_TEXT_VERSION,
@@ -8,14 +8,23 @@ import { config, people } from "~encore/clients";
 
 import type { AuthData } from "../../../lib/auth-data";
 import { authAs } from "../../../lib/testing";
+import type { SubmitRequest } from "../crm/registrations";
+import { getOrm } from "../orm";
 import {
   buildTestWorld,
   consentFormTemplate,
+  draft,
   idem,
   letters,
   paperScan,
   type TestWorld,
 } from "../testing";
+
+const first = <T>(xs: readonly T[]): T => {
+  const x = xs[0];
+  if (x === undefined) throw new Error("expected at least one");
+  return x;
+};
 
 /*
  * Trial-day video consent (video.trialDay): flag off → every endpoint not_found and nothing
@@ -270,5 +279,85 @@ describe("trial-day video consent (video.trialDay)", () => {
     expect(kid).toMatchObject({ outcome: "open", consentValid: false });
     expect(out.outcomes.find((o) => o.candidateId === adult)!.consentValid).toBe(true);
     expect(out.missing).toHaveLength(1);
+  });
+
+  it("the request's guardian sees the paper form, opens its scan, confirms it and withdraws it (ACA-2584)", async () => {
+    await setFlag(A.tenantId, true);
+    const kid = await fresh();
+    await record(A.frontDesk, kid, true, "guardian", { paper: true });
+    // A family account behind the trial: the guardian's own request, linked to the trialist as a
+    // converted trial would be (fixture: the conversion itself needs a session that took place).
+    const fam = await people.createAthlete(draft(A.teams.u10.id), { authData: A.frontDesk });
+    const huda = first(fam.guardians).userId;
+    await A.claim(huda);
+    const asHuda = A.guardianAuth(huda, "Huda Trial");
+    const request: SubmitRequest = {
+      idempotencyKey: idem(),
+      child: {
+        firstName: "Lina",
+        lastName: `Trial${letters()}`,
+        dateOfBirth: dob(10),
+        gender: "female",
+      },
+      guardian: {
+        firstName: "Huda",
+        lastName: "Trial",
+        email: `huda.${letters()}@example.com`,
+        phone: null,
+      },
+      sportKey: "football",
+      preferredTeamId: A.teams.u10.id,
+      marketingConsent: false,
+      acceptTerms: true,
+    };
+    const reg = await people.submitRegistration(request, { authData: asHuda });
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute("UPDATE trial_candidates SET registration_id = ? WHERE id = ?", [
+        fromPublicId("registration", reg.id),
+        fromPublicId("trialCandidate", kid),
+      ]),
+    );
+
+    // The guardian sees "Paper form on file" with the text to confirm against; a stranger sees none.
+    const mine = await people.myTrialVideoConsents({ authData: asHuda });
+    expect(mine.textVersion).toBe(TRIAL_VIDEO_CONSENT_TEXT_VERSION);
+    expect(mine.items.find((i) => i.candidateId === kid)).toMatchObject({
+      childFirstName: "Lina",
+      consent: { granted: true, givenBy: "paper_form", valid: true, paperForm: { hasFile: true } },
+    });
+    const stranger = A.guardianAuth(newPublicId("user"));
+    expect((await people.myTrialVideoConsents({ authData: stranger })).items).toEqual([]);
+
+    // The scan: the guardian and the desk get a short link; a stranger and a coach don't.
+    const scan = (who: AuthData) =>
+      people.trialVideoPaperFormFileUrl({ candidateId: kid }, { authData: who });
+    expect((await scan(asHuda)).url).toMatch(/^https?:\/\//);
+    expect((await scan(A.frontDesk)).url).toMatch(/^https?:\/\//);
+    expect(await code(scan(stranger))).toBe("not_found");
+    expect(await code(scan(A.coach))).toBe("not_found");
+
+    // Confirm: it becomes the guardian's own decision, against the current text.
+    const yes = await people.setMyTrialVideoConsent(
+      {
+        idempotencyKey: idem(),
+        candidateId: kid,
+        granted: true,
+        textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+      },
+      { authData: asHuda },
+    );
+    expect(yes).toMatchObject({ granted: true, givenBy: "guardian", valid: true });
+    expect(yes.paperForm ?? null).toBeNull();
+    // The confirmed record has no paper form any more, so there is no scan to open.
+    expect(await code(scan(asHuda))).toBe("not_found");
+
+    // Withdraw: effective at once.
+    const no = await people.setMyTrialVideoConsent(
+      { idempotencyKey: idem(), candidateId: kid, granted: false },
+      { authData: asHuda },
+    );
+    expect(no).toMatchObject({ granted: false, givenBy: "guardian", valid: false });
+    const board = await people.trialBoard({ authData: A.frontDesk });
+    expect(board.candidates.find((c) => c.id === kid)?.videoConsent?.valid).toBe(false);
   });
 });

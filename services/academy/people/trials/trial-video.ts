@@ -7,7 +7,7 @@ import {
   type TrialVideoConsentState,
   type TrialVideoOutcome,
 } from "@academorix/domain";
-import { fromPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, toPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, APIError, type Header } from "encore.dev/api";
 import { config, documents, files } from "~encore/clients";
@@ -364,6 +364,103 @@ export const setMyTrialVideoConsent = api(
           return wire;
         },
       );
+    }),
+);
+
+/** One trialist on the caller's own trial request, with the trial video consent as it stands. */
+export interface MyTrialVideoConsentWire {
+  candidateId: string;
+  childFirstName: string;
+  /** null = never asked; `givenBy: paper_form` = a paper form on file the guardian may confirm. */
+  consent: TrialVideoConsentWire | null;
+}
+
+/**
+ * `myTrialVideoConsents` (ACA-2584) — the trialists on the trial requests the caller made as the
+ * guardian, each with the trial video consent as it stands, so the family app can show "Paper form
+ * on file" and let the guardian confirm or withdraw it (`setMyTrialVideoConsent`, against
+ * `textVersion`). Only the request's own guardian account; ids, the child's first name and the
+ * consent only. Flag off: not_found, like every endpoint here.
+ */
+export const myTrialVideoConsents = api(
+  { expose: true, auth: true, method: "GET", path: "/people/trials/video-consents/mine" },
+  async (): Promise<{ items: MyTrialVideoConsentWire[]; textVersion: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await requireTrialDayOn(a);
+      const now = new Date();
+      const items = await withTenant(await getOrm(), a, async (em) => {
+        const rows = await em.execute<{ id: string }[]>(
+          `SELECT c.id FROM trial_candidates c
+             JOIN registrations r ON r.id = c.registration_id AND r.tenant_id = c.tenant_id
+            WHERE c.tenant_id = ?::uuid AND r.guardian->>'userId' = ?
+            ORDER BY c.invited_at DESC
+            LIMIT 50`,
+          [fromPublicId("tenant", a.tenantID), a.userID],
+        );
+        if (!rows.length) return [];
+        const ids = rows.map((r) => toPublicId("trialCandidate", r.id));
+        const cs = await em.find(
+          TrialCandidateRow,
+          { id: { $in: ids } },
+          { filters: { scope: false }, orderBy: { invitedAt: "desc" } },
+        );
+        return cs.map((c) => ({
+          candidateId: c.id,
+          childFirstName: c.child.firstName,
+          consent: trialVideoConsentWire(c, now),
+        }));
+      });
+      return { items, textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION };
+    }),
+);
+
+/**
+ * `trialVideoPaperFormFileUrl` (ACA-2584) — a 5-minute link to the scan of the signed trial video
+ * paper form: the request's own guardian (it is their form), or staff who may put the form on file
+ * at the trial's team. Anyone else, a legacy record with no scan, or no paper form answers
+ * not_found.
+ */
+export const trialVideoPaperFormFileUrl = api(
+  {
+    expose: true,
+    auth: true,
+    sensitive: true, // a signed link to a scan with a child's name and a guardian's signature
+    method: "GET",
+    path: "/people/trials/candidates/:candidateId/video-consent/paper-form/file",
+  },
+  async ({ candidateId }: { candidateId: string }): Promise<{ url: string; expiresAt: string }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      await requireTrialDayOn(a);
+      fromPublicId("trialCandidate", candidateId);
+      const ref = await withTenant(await getOrm(), a, async (em) => {
+        const c = await em.findOne(
+          TrialCandidateRow,
+          { id: candidateId },
+          { filters: { scope: false } },
+        );
+        if (!c) throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
+        const reg = c.registrationId
+          ? await em.findOne(
+              RegistrationRow,
+              { id: c.registrationId },
+              { filters: { scope: false } },
+            )
+          : null;
+        const t = await em.findOne(TeamRefRow, { id: c.teamId }, { filters: { scope: false } });
+        const mayRead =
+          reg?.guardian.userId === a.userID || (t !== null && recordsVideoConsent(a, t));
+        const v = c.videoConsent;
+        const scan = v?.givenBy === "paper_form" ? (v.paperForm?.fileId ?? null) : null;
+        if (!mayRead || !scan) throw coded.notFound("people_trial_video_not_found", NOT_FOUND);
+        return { scan, ownerId: c.id };
+      });
+      return files.ownedFileUrl({
+        fileId: ref.scan,
+        ownerId: ref.ownerId,
+        purpose: PAPER_FORM_PURPOSE,
+      });
     }),
 );
 

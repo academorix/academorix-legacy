@@ -15,6 +15,9 @@
  *              the policy can only ADD a step-up to today's rule, never take one away.
  */
 
+// Type only (erased): the settings definitions file still imports nothing at runtime from here.
+import type { OperatorCapability } from "@academorix/api";
+
 /** The platform setting that holds the optional actions that ask (string[], platform scope). */
 export const STEP_UP_ACTIONS_KEY = "support.operator.stepUpActions";
 
@@ -52,7 +55,9 @@ export const STEP_UP_OPTIONAL_ACTIONS = [
 export type StepUpOptionalAction = (typeof STEP_UP_OPTIONAL_ACTIONS)[number];
 
 /** The roster capability each optional action needs (least privilege: as before the policy). */
-export const STEP_UP_OPTIONAL_CAPABILITY: Readonly<Record<StepUpOptionalAction, string>> = {
+export const STEP_UP_OPTIONAL_CAPABILITY: Readonly<
+  Record<StepUpOptionalAction, OperatorCapability>
+> = {
   academyNote: "support",
   ownerEmail: "support",
   accessRequest: "support",
@@ -61,7 +66,7 @@ export const STEP_UP_OPTIONAL_CAPABILITY: Readonly<Record<StepUpOptionalAction, 
 };
 
 const isOptional = (v: unknown): v is StepUpOptionalAction =>
-  typeof v === "string" && (STEP_UP_OPTIONAL_ACTIONS as readonly string[]).includes(v);
+  STEP_UP_OPTIONAL_ACTIONS.some((a) => a === v);
 
 /**
  * The settings validator: a list of known optional actions, each once (null = valid). An unknown

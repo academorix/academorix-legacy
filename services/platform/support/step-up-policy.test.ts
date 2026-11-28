@@ -27,8 +27,9 @@ const outcome = async (p: Promise<unknown>): Promise<string> => {
     await p;
     return "ok";
   } catch (e) {
-    const err = e as { code?: string; details?: unknown };
-    return `${err.code}/${errorCodeOf(err.details) ?? "-"}`;
+    if (typeof e !== "object" || e === null) return `thrown/${String(e)}`;
+    const code = "code" in e ? String(e.code) : "-";
+    return `${code}/${errorCodeOf("details" in e ? e.details : undefined) ?? "-"}`;
   }
 };
 

@@ -1,4 +1,4 @@
-import { isApiError, SETTINGS_FORM, type SettingFormMeta } from "@academorix/api";
+import { isApiError, SETTINGS_FORM } from "@academorix/api";
 import {
   supportKeys,
   useEffectiveSettings,
@@ -49,10 +49,8 @@ import {
  */
 
 /** The setting's definition (from `pnpm settings:gen`): its options are the switches. */
-const META = (SETTINGS_FORM as Readonly<Record<string, SettingFormMeta | undefined>>)[
-  STEP_UP_ACTIONS_KEY
-];
-const OPTIONS = META?.options ?? [];
+const META = SETTINGS_FORM[STEP_UP_ACTIONS_KEY];
+const OPTIONS = META.options;
 
 export function StepUpPolicyScreen() {
   const { t, locale } = useI18n();
@@ -63,7 +61,6 @@ export function StepUpPolicyScreen() {
   const [draft, setDraft] = useState<Set<string> | null>(null);
   const [confirming, setConfirming] = useState(false);
 
-  const meta = META;
   const options = OPTIONS;
   const entry = q.data?.entries.find((e) => e.key === STEP_UP_ACTIONS_KEY);
   const saved = useMemo(() => asksOf(entry?.value, OPTIONS), [entry?.value]);
@@ -85,11 +82,11 @@ export function StepUpPolicyScreen() {
   };
 
   const confirm = (reason: string) => {
-    if (!meta || !entry || count === 0) return;
+    if (!entry || count === 0) return;
     save.mutate(
       {
         scope: "platform",
-        key: meta.key,
+        key: META.key,
         value: valueOf(current, options),
         expectedVersion: entry.rowVersion,
         reason,
@@ -174,7 +171,7 @@ export function StepUpPolicyScreen() {
           <Loading rows={3} />
         ) : q.isError ? (
           <LoadError size="sm" onRetry={() => void q.refetch()} />
-        ) : !meta || !entry ? (
+        ) : !entry ? (
           <Empty>{t("ops.stepUp.unavailable")}</Empty>
         ) : (
           <ul className="divide-y divide-separator">

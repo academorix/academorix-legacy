@@ -62,6 +62,7 @@ export * from "./person-links";
 export * from "./assistant";
 export * from "./ai-credits";
 export * from "./assistant-turns";
+export * from "./assistant-attachments";
 export * from "./activity";
 export * from "./support";
 export * from "./website";

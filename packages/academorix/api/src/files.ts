@@ -73,6 +73,9 @@ export const UPLOAD_PURPOSES = [
   // marketing (sites revamp wave 3f): a PDF the academy offers as a download section on its site
   // (`site_download`: PDF only, at most 10 MB; the site serves it at `/sites/download/<key>`).
   "site_download",
+  // assistant (ACA-1513): an image or PDF attached to one chat question (JPEG, PNG, WebP, PDF;
+  // 10 MB; removed a day after upload). Only the AI engine reads it, through a two-minute link.
+  "assistant_attachment",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

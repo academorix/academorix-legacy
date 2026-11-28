@@ -8,12 +8,25 @@
 //
 // r4 (CTO hook ruling 28 Nov, ACA-2654): an inline gitleaks:allow and a `git replace` no longer hide a key from the
 // train scope (history and tree).
+// r5: the train scope takes its bases only as immutable 40-hex shas in SECRETS_BASE (no origin/* default: a ref can be
+// moved to the tip); its rules are the first base's .gitleaks.toml and .gitleaksignore, and the train's own
+// .gitleaksignore in the tree is not read as fingerprints; a shallow repository or info/grafts is refused (exit 3);
+// repository config and attributes (color.ui=always, a textconv, diff.algorithm bogus, smudge filters and
+// working-tree-encoding for the tree) change nothing; a gitleaks that logs an ERR line or a wrong count is exit 3.
 //
 // No key-shaped literal sits in this file: the "real-looking" value is joined at run time, so the repository's own
 // scan has nothing to report here.
 import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
-import { mkdtempSync, mkdirSync, rmSync, writeFileSync } from "node:fs";
+import {
+  chmodSync,
+  mkdtempSync,
+  mkdirSync,
+  readFileSync,
+  realpathSync,
+  rmSync,
+  writeFileSync,
+} from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import { test } from "node:test";
@@ -24,6 +37,15 @@ const script = join(root, "ci/scripts/secret-scan.sh");
 const config = join(root, ".gitleaks.toml");
 
 const hasGitleaks = spawnSync("gitleaks", ["version"], { encoding: "utf8" }).status === 0;
+
+/** The real gitleaks binary (not mise's shim, which runs only beside this repository's mise.toml). */
+function gitleaksBinary() {
+  const viaMise = spawnSync("mise", ["which", "gitleaks"], { cwd: root, encoding: "utf8" });
+  if (viaMise.status === 0 && viaMise.stdout.trim()) return viaMise.stdout.trim();
+  return realpathSync(
+    spawnSync("sh", ["-c", "command -v gitleaks"], { encoding: "utf8" }).stdout.trim(),
+  );
+}
 const required = process.env.SECRET_SCAN_TEST_REQUIRE_GITLEAKS === "1";
 
 /** Skip when gitleaks is not installed, unless the caller requires it (full-checks.sh secrets does). */
@@ -103,9 +125,9 @@ test("a finding on another branch, outside the train's range, does not fail the 
   r.git("checkout", "-q", "-b", "train/t1", base);
   r.commit("src/clean.ts", "export const answer = 42;\n");
 
-  const train = r.scan("train");
+  const train = r.scan("train", { SECRETS_BASE: base });
   assert.equal(train.status, 0, train.out);
-  assert.match(train.out, /1 commit\(s\) of HEAD on none of origin\/development origin\/main/);
+  assert.match(train.out, new RegExp(`1 commit\\(s\\) of HEAD on none of ${base}`));
 
   const all = r.scan("all");
   assert.equal(all.status, 1, all.out);
@@ -122,7 +144,7 @@ test("a real-looking key inside the train's range fails it, even when a later co
   r.commit("src/config.ts", leakLine(), "add a key");
   r.commit("src/config.ts", "export const apiKey = process.env.API_KEY;\n", "read it from the env");
 
-  const train = r.scan("train");
+  const train = r.scan("train", { SECRETS_BASE: base });
   assert.equal(train.status, 1, train.out);
   assert.match(train.out, /2 commit\(s\) of HEAD/);
   assert.match(train.out, /src\/config\.ts/);
@@ -138,7 +160,7 @@ test("a key the base's history removed is out of range; a key still in the tree 
   r.remote("main", removed);
   r.git("checkout", "-q", "-b", "train/t3");
   r.commit("src/clean.ts", "export const answer = 42;\n");
-  const clean = r.scan("train");
+  const clean = r.scan("train", { SECRETS_BASE: removed });
   assert.equal(clean.status, 0, clean.out);
 
   // The same key, landed on the base and still in the files: the tree scan reports it.
@@ -147,7 +169,7 @@ test("a key the base's history removed is out of range; a key still in the tree 
   r.remote("development", kept);
   r.git("checkout", "-q", "-b", "train/t3b");
   r.commit("src/clean2.ts", "export const answer = 43;\n");
-  const tree = r.scan("train");
+  const tree = r.scan("train", { SECRETS_BASE: kept });
   assert.equal(tree.status, 1, tree.out);
   assert.match(tree.out, /src\/kept\.ts/);
 });
@@ -159,11 +181,11 @@ test("a fixture with an obviously fake value (fake- prefix) passes inside the ra
   r.remote("development", base);
   r.git("checkout", "-q", "-b", "train/t4");
   r.commit("src/fixture.test.ts", leakLine(`fake-${REAL_LOOKING}`), "a fake fixture");
-  const fake = r.scan("train");
+  const fake = r.scan("train", { SECRETS_BASE: base });
   assert.equal(fake.status, 0, fake.out);
   // The same value without the prefix is reported: the prefix is what makes it pass.
   r.commit("src/fixture.test.ts", leakLine(), "not fake any more");
-  assert.equal(r.scan("train").status, 1);
+  assert.equal(r.scan("train", { SECRETS_BASE: base }).status, 1);
 });
 
 test("HEAD already on the base: no commit to read, the tree is still scanned", (t) => {
@@ -172,13 +194,13 @@ test("HEAD already on the base: no commit to read, the tree is still scanned", (
   const head = r.commit("src/clean.ts", "export const answer = 42;\n");
   r.remote("development", head);
   r.remote("main", head);
-  const out = r.scan("train");
+  const out = r.scan("train", { SECRETS_BASE: head });
   assert.equal(out.status, 0, out.out);
   assert.match(out.out, /0 commit\(s\) of HEAD/);
   assert.match(out.out, /secret scan, tree: the 2 file\(s\) HEAD tracks/);
 });
 
-test("SECRETS_BASE names the bases; a base that is not a commit is a usage error", (t) => {
+test("SECRETS_BASE names the bases; a ref, a short sha or a sha that is not a commit is a usage error", (t) => {
   if (!needGitleaks(t)) return;
   const r = fixtureRepo(t);
   const base = r.git("rev-parse", "HEAD");
@@ -188,23 +210,38 @@ test("SECRETS_BASE names the bases; a base that is not a commit is a usage error
   const named = r.scan("train", { SECRETS_BASE: base });
   assert.equal(named.status, 1, named.out);
   assert.match(named.out, /1 commit\(s\) of HEAD on none of [0-9a-f]{40}/);
-  const bad = r.scan("train", { SECRETS_BASE: "origin/no-such-branch" });
-  assert.equal(bad.status, 2, bad.out);
-  assert.match(bad.out, /not a commit here/);
+  for (const ref of [
+    "origin/no-such-branch",
+    "main",
+    base.slice(0, 12),
+    base.toUpperCase(),
+    `${base} main`,
+  ]) {
+    const bad = r.scan("train", { SECRETS_BASE: ref });
+    assert.equal(bad.status, 2, `${ref}: ${bad.out}`);
+    assert.match(bad.out, /not a full 40-hex commit sha: refused/, ref);
+    assert.doesNotMatch(bad.out, /secret scan, history/, `${ref}: nothing scanned`);
+  }
+  const missing = r.scan("train", { SECRETS_BASE: "0".repeat(40) });
+  assert.equal(missing.status, 2, missing.out);
+  assert.match(missing.out, /not a commit here/);
 });
 
-test("no base branch in the clone: all of HEAD's history, still no other branch", (t) => {
+test("no SECRETS_BASE is refused (exit 2), even with origin/development in the clone: a ref is never the default", (t) => {
   if (!needGitleaks(t)) return;
   const r = fixtureRepo(t);
   const base = r.git("rev-parse", "HEAD");
-  r.git("checkout", "-q", "-b", "lane/other");
-  r.commit("src/other.ts", leakLine());
-  r.git("checkout", "-q", "-b", "train/t7", base);
-  r.commit("src/clean.ts", "export const answer = 42;\n");
-  const out = r.scan("train");
-  assert.equal(out.status, 0, out.out);
-  assert.match(out.out, /no base branch in this clone/);
-  assert.match(out.out, /all 2 commit\(s\) of HEAD/);
+  r.git("checkout", "-q", "-b", "train/t7");
+  const leak = r.commit("src/config.ts", leakLine());
+  // The trap a ref default allows: origin/development moved to the tip empties the range.
+  r.remote("development", leak);
+  r.remote("main", base);
+  for (const extra of [{}, { SECRETS_BASE: "" }]) {
+    const out = r.scan("train", extra);
+    assert.equal(out.status, 2, out.out);
+    assert.match(out.out, /needs SECRETS_BASE=<the bases' 40-hex shas>/);
+    assert.doesNotMatch(out.out, /secret scan, history/);
+  }
 });
 
 test("an inline gitleaks:allow hides nothing: the train fails in its history and its tree", (t) => {
@@ -232,6 +269,153 @@ test("git replace hides nothing: the commit really at HEAD is scanned, history a
   const train = r.scan("train", { SECRETS_BASE: base });
   assert.equal(train.status, 1, train.out);
   assert.match(train.out, /src\/config\.ts/);
+});
+
+test("the rules are the base's: a train fingerprinting its own key in .gitleaksignore still fails, history and tree", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  writeFileSync(join(r.dir, ".gitleaks.toml"), readFileSync(config, "utf8"));
+  r.git("add", ".gitleaks.toml");
+  const base = r.commit(".gitleaksignore", "# accepted findings\n", "the base's rules");
+  r.git("checkout", "-q", "-b", "train/t10");
+  const leak = r.commit("src/config.ts", leakLine(), "add a key");
+  // Fingerprints for the history finding and the tree finding, in the train's own .gitleaksignore.
+  r.commit(
+    ".gitleaksignore",
+    `# accepted findings\n${leak}:src/config.ts:generic-api-key:1\nsrc/config.ts:generic-api-key:1\n`,
+    "accept my own key",
+  );
+  // The fingerprints are real: with the train's .gitleaksignore, gitleaks itself lets the key through, history and tree.
+  const direct = (args) =>
+    spawnSync(gitleaksBinary(), [...args, "--config", config, "--redact", "--no-banner"], {
+      cwd: r.dir,
+      env,
+      encoding: "utf8",
+    });
+  const viaHistory = direct(["git", `--log-opts=-1 ${leak}`, "."]);
+  assert.equal(
+    viaHistory.status,
+    0,
+    `the train's fingerprint hides the history finding: ${viaHistory.stdout}${viaHistory.stderr}`,
+  );
+  const viaTree = direct(["dir", "."]);
+  assert.equal(
+    viaTree.status,
+    0,
+    `the train's fingerprint hides the tree finding: ${viaTree.stdout}${viaTree.stderr}`,
+  );
+  const train = r.scan("train", { SECRETS_BASE: base, SECRET_SCAN_CONFIG: "" });
+  assert.equal(train.status, 1, train.out);
+  assert.match(train.out, new RegExp(`rules from ${base}`));
+  assert.match(train.out, /src\/config\.ts/);
+  // The tree scan alone: from the leaking commit as the base (whose .gitleaksignore has no fingerprint), the one train
+  // commit only adds the fingerprints, so the history is clean and the key is found in the tree, where the train's
+  // .gitleaksignore is not read as fingerprints.
+  const tree = r.scan("train", { SECRETS_BASE: leak, SECRET_SCAN_CONFIG: "" });
+  assert.equal(tree.status, 1, tree.out);
+  assert.match(tree.out, /1 commit\(s\) of HEAD/);
+  assert.match(tree.out, /secret scan, tree:[\s\S]*src\/config\.ts/);
+});
+
+test("a shallow repository or info/grafts is refused (exit 3)", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/t11");
+  r.commit("src/config.ts", leakLine(), "add a key");
+  const tip = r.commit("src/clean.ts", "export const answer = 42;\n");
+  writeFileSync(join(r.dir, ".git/info/grafts"), `${tip}\n`);
+  const grafts = r.scan("train", { SECRETS_BASE: base });
+  assert.equal(grafts.status, 3, grafts.out);
+  assert.match(grafts.out, /info\/grafts/);
+  rmSync(join(r.dir, ".git/info/grafts"));
+  writeFileSync(join(r.dir, ".git/shallow"), `${tip}\n`);
+  const shallow = r.scan("train", { SECRETS_BASE: base });
+  assert.equal(shallow.status, 3, shallow.out);
+  assert.match(shallow.out, /shallow/);
+  rmSync(join(r.dir, ".git/shallow"));
+  assert.equal(r.scan("train", { SECRETS_BASE: base }).status, 1);
+});
+
+test("repository config and attributes change nothing: colour, textconv, bogus diff.algorithm, smudge, encodings", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/t12");
+  r.commit("src/config.ts", leakLine(), "add a key");
+  const hide = join(r.dir, ".git/hide.sh");
+  writeFileSync(hide, "#!/bin/sh\necho 'export const nothing = 0;'\n");
+  chmodSync(hide, 0o755);
+  const cases = [
+    ["color.ui=always", [["color.ui", "always"]], null],
+    ["color.diff=always", [["color.diff", "always"]], null],
+    ["diff.algorithm=bogus", [["diff.algorithm", "bogus"]], null],
+    ["a textconv through info/attributes", [["diff.hide.textconv", hide]], "* diff=hide\n"],
+    [
+      "a smudge filter through info/attributes (the tree)",
+      [["filter.hide.smudge", hide]],
+      "* filter=hide\n",
+    ],
+    [
+      "working-tree-encoding through info/attributes (the tree)",
+      [],
+      "*.ts working-tree-encoding=UTF-16\n",
+    ],
+  ];
+  for (const [label, pairs, attributes] of cases) {
+    for (const [key, value] of pairs) r.git("config", key, value);
+    if (attributes) {
+      mkdirSync(join(r.dir, ".git/info"), { recursive: true });
+      writeFileSync(join(r.dir, ".git/info/attributes"), attributes);
+    }
+    const out = r.scan("train", { SECRETS_BASE: base });
+    for (const [key] of pairs) r.git("config", "--unset", key);
+    rmSync(join(r.dir, ".git/info/attributes"), { force: true });
+    assert.equal(out.status, 1, `${label}: ${out.out}`);
+    assert.match(out.out, /src\/config\.ts/, label);
+    // Both scans report it: the history (a commit) and the tree (the file HEAD tracks).
+    assert.ok(
+      out.out.split("src/config.ts").length - 1 >= 2,
+      `${label}: history and tree: ${out.out}`,
+    );
+  }
+  // The train's own .gitattributes cannot re-encode or filter the tree either (GIT_ATTR_SOURCE = the empty tree).
+  r.commit(".gitattributes", "*.ts working-tree-encoding=UTF-16 -diff\n", "attributes");
+  const own = r.scan("train", { SECRETS_BASE: base });
+  assert.equal(own.status, 1, own.out);
+  assert.ok(own.out.split("src/config.ts").length - 1 >= 2, own.out);
+});
+
+test("a gitleaks that logs an ERR line or a wrong commit count is a scan that cannot be trusted (exit 3)", (t) => {
+  if (!needGitleaks(t)) return;
+  const r = fixtureRepo(t);
+  const base = r.git("rev-parse", "HEAD");
+  r.git("checkout", "-q", "-b", "train/t13");
+  r.commit("src/clean.ts", "export const answer = 42;\n");
+  assert.equal(r.scan("train", { SECRETS_BASE: base }).status, 0);
+  const real = gitleaksBinary();
+  for (const [label, sedScript, message] of [
+    [
+      "an ERR line",
+      "$a\\\n1:00PM ERR [git] hint: something went wrong",
+      /gitleaks logged an error on the history/,
+    ],
+    [
+      "a wrong count",
+      "s/ 1 commits scanned/ 0 commits scanned/",
+      /gitleaks scanned 0 commit\(s\) of the history, git log -p has 1/,
+    ],
+  ]) {
+    const wrapper = join(r.dir, `.git/gitleaks-${label.replaceAll(" ", "-")}`);
+    writeFileSync(
+      wrapper,
+      `#!/bin/sh\nout="$("${real}" "$@" 2>&1)"; rc=$?\nif [ "$1" = git ]; then printf '%s\\n' "$out" | sed '${sedScript}'; else printf '%s\\n' "$out"; fi\nexit $rc\n`,
+    );
+    chmodSync(wrapper, 0o755);
+    const out = r.scan("train", { SECRETS_BASE: base, GITLEAKS: wrapper });
+    assert.equal(out.status, 3, `${label}: ${out.out}`);
+    assert.match(out.out, message, label);
+  }
 });
 
 test("an unknown scope is a usage error", (t) => {

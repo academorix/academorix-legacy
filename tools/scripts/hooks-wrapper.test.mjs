@@ -14,6 +14,11 @@
 //     no longer hide a token from the hook; LEFTHOOK_CONFIG set, a lefthook-local file (yml, .yml, .config/, json ...)
 //     or no lefthook.yml in the worktree refuses every commit, and hooks:check fails on the local file; a declared hook
 //     that is not executable (git skips it and the token lands) fails hooks:check.
+//   - r5 (the r4 verifier's probes): a lefthook.yml that differs from HEAD (unstaged or staged) or hides an edit behind
+//     skip-worktree / assume-unchanged refuses every commit, and hooks:check fails on it; the hook reads HEAD's
+//     .gitleaks.toml and .gitleaksignore (a worktree edit or fingerprint hides nothing); info/grafts (git's hint), a
+//     global color.ui=always, a repository color.diff=always, `git -c color.ui=always`, a textconv through
+//     core.attributesFile, core.bigFileThreshold=1 with -diff, and diff.external no longer let a token land.
 // It also asserts the docs say LEFTHOOK_EXCLUDE, LEFTHOOK_BIN and LEFTHOOK_CONFIG are owner-only, like LEFTHOOK=0, and
 // name the gaps of gitleaks (binary files, author / committer names, file paths).
 //
@@ -219,7 +224,17 @@ test("a commit from a worktree whose lefthook.yml lacks no_auto_install leaves t
     "pre-commit": wrapperScript("pre-commit"),
   });
 
-  const clean = f.commit("lefthook.yml", withoutGuard, {}, old);
+  // A change to lefthook.yml is the owner's: with the hooks on it is refused (it differs from HEAD) ...
+  const edit = f.commit("lefthook.yml", withoutGuard, {}, old);
+  assert.notEqual(edit.code, 0, edit.out);
+  assert.equal(edit.landed, false);
+  assert.match(edit.out, /lefthook\.yml is not exactly HEAD's/);
+  // ... so the old lefthook.yml lands the owner's way (LEFTHOOK=0), and the worktree then commits with it.
+  const owner = f.run(old, "git", ["commit", "-q", "-m", "test: the old lefthook.yml"], {
+    LEFTHOOK: "0",
+  });
+  assert.equal(owner.code, 0, owner.out);
+  const clean = f.commit("clean.txt", "nothing to see\n", {}, old);
   assert.equal(clean.code, 0, clean.out);
   assert.equal(clean.landed, true, "the clean commit lands");
   assert.deepEqual(shared(), before, "lefthook did not rewrite or add a shared hook");
@@ -480,6 +495,167 @@ test("a declared hook that is not executable fails hooks:check (git skips it, so
   assert.equal(check().status, 0, check().stdout);
 });
 
+test("a lefthook.yml that is not exactly HEAD's refuses every commit: unstaged, staged, skip-worktree, assume-unchanged", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const good = readFileSync(join(f.repo, "lefthook.yml"), "utf8");
+  // The r4 probe: a gitleaks job set to skip, hidden from git status by skip-worktree.
+  const skipping = good.replace(
+    "    - name: gitleaks\n",
+    "    - name: gitleaks\n      skip: true\n",
+  );
+  assert.notEqual(skipping, good);
+  const check = () =>
+    spawnSync(process.execPath, [installer, "check", "--root", f.repo], {
+      cwd: f.repo,
+      env: f.env,
+      encoding: "utf8",
+    });
+  const reset = () => {
+    // Two calls: one update-index with both flags leaves a skip-worktree entry that checkout cannot find (git 2.43).
+    f.git(f.repo, "update-index", "--no-skip-worktree", "lefthook.yml");
+    f.git(f.repo, "update-index", "--no-assume-unchanged", "lefthook.yml");
+    f.git(f.repo, "checkout", "HEAD", "--", "lefthook.yml");
+  };
+  for (const [label, setUp] of [
+    ["an unstaged edit", () => writeFileSync(join(f.repo, "lefthook.yml"), skipping)],
+    [
+      "a staged edit",
+      () => {
+        writeFileSync(join(f.repo, "lefthook.yml"), skipping);
+        f.git(f.repo, "add", "lefthook.yml");
+      },
+    ],
+    [
+      "skip-worktree",
+      () => {
+        f.git(f.repo, "update-index", "--skip-worktree", "lefthook.yml");
+        writeFileSync(join(f.repo, "lefthook.yml"), skipping);
+        assert.equal(f.git(f.repo, "status", "--porcelain"), "", "git status hides the edit");
+      },
+    ],
+    [
+      "assume-unchanged",
+      () => {
+        f.git(f.repo, "update-index", "--assume-unchanged", "lefthook.yml");
+        writeFileSync(join(f.repo, "lefthook.yml"), skipping);
+      },
+    ],
+    [
+      "skip-worktree without an edit",
+      () => f.git(f.repo, "update-index", "--skip-worktree", "lefthook.yml"),
+    ],
+  ]) {
+    setUp();
+    const leak = f.commit("notes.txt", secretFile());
+    assert.notEqual(leak.code, 0, `${label}: ${leak.out}`);
+    assert.equal(leak.landed, false, `${label}: nothing committed`);
+    assert.match(leak.out, /lefthook\.yml is not exactly HEAD's/, label);
+    const r = check();
+    assert.equal(r.status, 1, `${label}: ${r.stdout}`);
+    assert.match(r.stdout, /FAIL: lefthook\.yml/, label);
+    f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+    rmSync(join(f.repo, "notes.txt"));
+    reset();
+  }
+  assert.equal(check().status, 0, check().stdout);
+  const clean = f.commit("clean.txt", "nothing to see\n");
+  assert.equal(clean.code, 0, clean.out);
+  assert.equal(clean.landed, true);
+});
+
+test("the hook reads HEAD's .gitleaks.toml and .gitleaksignore: a worktree edit or fingerprint hides nothing", () => {
+  const f = fixture({ lefthookOnPath: true });
+  writeFileSync(join(f.repo, ".gitleaks.toml"), 'title = "flags nothing"\n');
+  const edited = f.commit("notes.txt", secretFile());
+  assert.notEqual(edited.code, 0, edited.out);
+  assert.equal(edited.landed, false, "an edited worktree .gitleaks.toml hides nothing");
+  assert.match(edited.out, /a staged line looks like a secret/);
+  f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+  f.git(f.repo, "checkout", "HEAD", "--", ".gitleaks.toml");
+  // The fingerprint gitleaks gives a staged finding: path, rule, line.
+  writeFileSync(join(f.repo, ".gitleaksignore"), "notes.txt:github-pat:1\n");
+  f.git(f.repo, "add", "notes.txt");
+  const directStaged = f.run(f.repo, GITLEAKS, [
+    "protect",
+    "--staged",
+    "--config",
+    ".gitleaks.toml",
+    "--no-banner",
+    "--redact",
+  ]);
+  assert.equal(
+    directStaged.code,
+    0,
+    `the worktree fingerprint hides it from a plain protect: ${directStaged.out}`,
+  );
+  const r = f.run(f.repo, "git", ["commit", "-q", "-m", "test: add notes.txt"]);
+  assert.notEqual(r.code, 0, r.out);
+  assert.match(r.out, /a staged line looks like a secret/);
+  assert.equal(f.git(f.repo, "log", "--oneline").split("\n").length, 1, "nothing committed");
+});
+
+test("repository, global and command-line git state cannot make the hook pass a token (r4 H1, colour, textconv, ext-diff)", () => {
+  const f = fixture({ lefthookOnPath: true });
+  const hide = join(f.dir, "hide.sh");
+  exe(hide, "#!/bin/sh\nexit 0\n");
+  const attrs = join(f.dir, "attrs");
+  const globalColor = join(f.dir, "global.gitconfig");
+  writeFileSync(globalColor, "[color]\n\tui = always\n");
+  const other = f.git(
+    f.repo,
+    "commit-tree",
+    f.git(f.repo, "rev-parse", "HEAD^{tree}"),
+    "-m",
+    "other",
+  );
+  const config = (...pairs) => {
+    for (let i = 0; i < pairs.length; i += 2) f.git(f.repo, "config", pairs[i], pairs[i + 1]);
+    return () => {
+      for (let i = 0; i < pairs.length; i += 2) f.git(f.repo, "config", "--unset", pairs[i]);
+    };
+  };
+  for (const [label, apply] of [
+    [
+      "info/grafts naming an unrelated commit (git prints a hint)",
+      () => {
+        writeFileSync(join(f.repo, ".git/info/grafts"), `${other}\n`);
+        return () => rmSync(join(f.repo, ".git/info/grafts"));
+      },
+    ],
+    ["a global color.ui=always", () => ({ GIT_CONFIG_GLOBAL: globalColor })],
+    ["a repository color.diff=always", () => config("color.diff", "always")],
+    ["git -c color.ui=always", () => ({ GIT_CONFIG_PARAMETERS: "'color.ui'='always'" })],
+    [
+      "a textconv through core.attributesFile",
+      () => {
+        writeFileSync(attrs, "* diff=hide\n");
+        return config("core.attributesFile", attrs, "diff.hide.textconv", hide);
+      },
+    ],
+    [
+      "-diff through core.attributesFile + core.bigFileThreshold=1",
+      () => {
+        writeFileSync(attrs, "* -diff\n");
+        return config("core.attributesFile", attrs, "core.bigFileThreshold", "1");
+      },
+    ],
+    ["diff.external", () => config("diff.external", hide)],
+    ["GIT_EXTERNAL_DIFF", () => ({ GIT_EXTERNAL_DIFF: hide })],
+  ]) {
+    const state = apply();
+    const extra = typeof state === "function" ? {} : state;
+    const leak = f.commit("notes.txt", secretFile(), extra);
+    if (typeof state === "function") state();
+    assert.notEqual(leak.code, 0, `${label}: ${leak.out}`);
+    assert.equal(leak.landed, false, `${label}: nothing committed`);
+    f.git(f.repo, "reset", "-q", "HEAD", "notes.txt");
+    rmSync(join(f.repo, "notes.txt"));
+  }
+  const clean = f.commit("clean.txt", "nothing to see\n");
+  assert.equal(clean.code, 0, clean.out);
+  assert.equal(clean.landed, true, "with the state undone, a clean commit lands");
+});
+
 test("lefthook.yml keeps lefthook from rewriting the wrapper (no_auto_install)", () => {
   const text = readFileSync(join(repoRoot, "lefthook.yml"), "utf8");
   assert.match(text, /^no_auto_install: true$/m);
@@ -543,4 +719,14 @@ test("the docs say LEFTHOOK_EXCLUDE (gitleaks above all) and LEFTHOOK_BIN are ow
     assert.match(text, /gitleaks:allow/, `${name}: inline allows are ignored`);
     assert.match(text, /-diff/, `${name}: -diff paths`);
   }
+  // r5: the threat model and the hook's worktree-local residuals are written down.
+  for (const [name, text] of [
+    ["tools/scripts/scan-train-commits.sh header", scanHeader],
+    ["docs/standards/repository-preset.md", preset],
+  ]) {
+    assert.match(text, /hostile shell user[^.]*out of scope/i, `${name}: the threat model`);
+  }
+  assert.match(header, /fake gitleaks first on PATH/, "lefthook.yml names the PATH residual");
+  assert.match(header, /info\/attributes/, "lefthook.yml names the info/attributes residual");
+  assert.match(header, /caught by the box scan/, "lefthook.yml says the box scan catches them");
 });

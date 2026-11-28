@@ -90,8 +90,9 @@ jobs:
           tar -xzf "$dir/$tgz" -C "$dir" gitleaks
           echo "$dir" >> "$GITHUB_PATH"
       - name: Secret scan
-        # tools/scripts/scan-train-commits.sh takes its bases only as immutable shas (CTO hook ruling 28 Nov, ACA-2654):
-        # resolved here, in this fresh checkout, from the branches a train lands on.
+        # tools/scripts/scan-train-commits.sh and ci/scripts/secret-scan.sh take their bases only as immutable shas (CTO
+        # hook ruling 28 Nov, ACA-2654): resolved here, in this fresh checkout, from the branches a train lands on.
+        # full-checks.sh secrets runs both scanners as the first base (origin/development) has them, never the train's.
         run: |
           bases=""
           for ref in origin/development origin/main; do

@@ -24,6 +24,9 @@
 // other lefthook config file there or in .config (OVERRIDE_CONFIGS: lefthook-local.yml and .lefthook-local.yml
 // above all, whose `pre-commit: skip: true` skipped every check). LEFTHOOK_CONFIG is owner-only like the others: the
 // owner bypasses with LEFTHOOK=0, never by pointing lefthook at another file.
+// It REFUSES too when lefthook.yml is not exactly HEAD's (in the index or the worktree: an edit, staged or not, could drop
+// a check) or is marked skip-worktree / assume-unchanged (which hide such an edit from git status and git diff): a
+// change to lefthook.yml is the owner's (LEFTHOOK=0, on the owner's word) and the box scan holds it as REVIEW.
 // The wrapper calls `lefthook run --no-auto-install`, so lefthook never rewrites the shared hooks with its own
 // fail-open template, whatever the lefthook.yml of the worktree committing says (an older branch's lacks
 // no_auto_install, which lefthook.yml now also sets).
@@ -36,7 +39,8 @@
 //          anything but byte for byte the wrapper this installer writes for that hook (an edited wrapper, an older
 //          one, another hook's) or not executable (git skips it, so no check runs); a lefthook hook points at a
 //          binary that is gone or inside another worktree; LEFTHOOK_CONFIG is set or a lefthook config file other than
-//          lefthook.yml is in the worktree (the wrapper refuses every commit then).
+//          lefthook.yml is in the worktree, or lefthook.yml differs from HEAD or is skip-worktree / assume-unchanged
+//          (the wrapper refuses every commit then).
 //          WARNING: the wrapper cannot reach a lefthook here (commits are refused until it can); pre-push exists and
 //          is not lefthook's.
 //
@@ -131,7 +135,8 @@ ${WRAPPER_MARKER}
 # worktree of the clone shares this hooks folder.
 # Order: $LEFTHOOK_BIN, lefthook on PATH, mise which lefthook, <this worktree>/node_modules/.bin/lefthook.
 # LEFTHOOK=0, LEFTHOOK_EXCLUDE and LEFTHOOK_BIN can skip checks: owner-only, on the owner's word (AGENTS.md rule 12).
-# LEFTHOOK_CONFIG and any lefthook config file beside lefthook.yml (a lefthook-local file above all) are REFUSED.
+# LEFTHOOK_CONFIG and any lefthook config file beside lefthook.yml (a lefthook-local file above all) are REFUSED, and
+# so is a lefthook.yml that is not exactly HEAD's or is marked skip-worktree / assume-unchanged.
 # --no-auto-install: lefthook never rewrites these shared files, whatever the committing worktree's lefthook.yml says.
 
 if [ "$LEFTHOOK_VERBOSE" = "1" ] || [ "$LEFTHOOK_VERBOSE" = "true" ]; then
@@ -166,6 +171,21 @@ for dir in ${CONFIG_DIRS.map((dir) => `"$worktree${dir ? `/${dir.slice(0, -1)}` 
     done
   done
 done
+# lefthook reads lefthook.yml from this worktree as it is on disk: refused unless it is exactly HEAD's and the index's
+# (a staged or unstaged edit could drop a check) and git tracks it as usual (skip-worktree and assume-unchanged hide an
+# edit from git status and git diff). A change to lefthook.yml is the owner's: LEFTHOOK=0, on the owner's word.
+lefthook_flags="$(git -C "$worktree" ls-files -v lefthook.yml 2>/dev/null)"
+lefthook_head="$(GIT_NO_REPLACE_OBJECTS=1 git -C "$worktree" rev-parse --verify --quiet HEAD:lefthook.yml 2>/dev/null)"
+lefthook_index="$(git -C "$worktree" rev-parse --verify --quiet :lefthook.yml 2>/dev/null)"
+lefthook_file="$(git -C "$worktree" hash-object --no-filters lefthook.yml 2>/dev/null)"
+if [ "$lefthook_flags" != "H lefthook.yml" ] || [ -z "$lefthook_head" ] ||
+  [ "$lefthook_head" != "$lefthook_index" ] || [ "$lefthook_head" != "$lefthook_file" ]; then
+  echo "lefthook.yml is not exactly HEAD's (in the index or the worktree), or is marked skip-worktree /" >&2
+  echo "assume-unchanged: lefthook would not run HEAD's ${hook} checks, so this git command is refused. A change to" >&2
+  echo "lefthook.yml is the owner's (LEFTHOOK=0, owner-only); else: git update-index --no-skip-worktree lefthook.yml;" >&2
+  echo "git update-index --no-assume-unchanged lefthook.yml; git checkout HEAD -- lefthook.yml" >&2
+  exit 1
+fi
 
 call_lefthook()
 {
@@ -233,6 +253,8 @@ function inside(path, toplevel) {
  * @param {Set<string>} env.executable       hook names whose file is executable
  * @param {string[]} env.overrides           the OVERRIDE_CONFIGS present in the worktree
  * @param {boolean} env.lefthookConfigEnv    LEFTHOOK_CONFIG is set
+ * @param {string | null} [env.lefthookYml]  why lefthook.yml is not exactly HEAD's (or is skip-worktree /
+ *                                           assume-unchanged), or null
  * @param {(path: string) => boolean} env.exists
  * @param {string} env.toplevel              the current worktree (git rev-parse --show-toplevel)
  * @param {boolean} env.lefthookOnPath       a `lefthook` executable is on PATH outside node_modules
@@ -257,6 +279,13 @@ export function findProblems(env) {
       hook: null,
       message:
         "LEFTHOOK_CONFIG is set: lefthook would read that file instead of lefthook.yml, so the wrapper refuses every commit (owner-only, like LEFTHOOK=0). Unset it.",
+    });
+  }
+  if (env.lefthookYml) {
+    out.push({
+      level: "fail",
+      hook: null,
+      message: `${env.lefthookYml}: the wrapper refuses every commit until lefthook.yml is HEAD's again (a change to it is the owner's, LEFTHOOK=0). git update-index --no-skip-worktree lefthook.yml; git update-index --no-assume-unchanged lefthook.yml; git checkout HEAD -- lefthook.yml`,
     });
   }
   for (const path of env.overrides) {
@@ -380,9 +409,35 @@ export function staleToMove(env) {
   return names;
 }
 
-function git(root, args) {
-  const r = spawnSync("git", args, { cwd: root, encoding: "utf8" });
+function git(root, args, extraEnv = {}) {
+  const r = spawnSync("git", args, {
+    cwd: root,
+    encoding: "utf8",
+    env: { ...process.env, ...extraEnv },
+  });
   return r.status === 0 ? r.stdout.trim() : null;
+}
+
+/**
+ * Why lefthook.yml is not exactly HEAD's and the index's, or is marked skip-worktree / assume-unchanged (the wrapper
+ * refuses then); null when it is, or when there is no lefthook.yml.
+ */
+function lefthookYmlState(toplevel) {
+  if (!existsSync(join(toplevel, "lefthook.yml"))) return null;
+  const flags = git(toplevel, ["ls-files", "-v", "lefthook.yml"]);
+  if (!flags) return "lefthook.yml is not tracked";
+  if (flags !== "H lefthook.yml") {
+    return "lefthook.yml is marked skip-worktree or assume-unchanged (git status and git diff hide an edit to it)";
+  }
+  const head = git(toplevel, ["rev-parse", "--verify", "--quiet", "HEAD:lefthook.yml"], {
+    GIT_NO_REPLACE_OBJECTS: "1",
+  });
+  if (!head) return "lefthook.yml is not in HEAD";
+  const index = git(toplevel, ["rev-parse", "--verify", "--quiet", ":lefthook.yml"]);
+  const file = git(toplevel, ["hash-object", "--no-filters", "lefthook.yml"]);
+  if (head !== index) return "lefthook.yml in the index differs from HEAD's";
+  if (head !== file) return "lefthook.yml in the worktree differs from HEAD's";
+  return null;
 }
 
 function onPath(command, path = process.env.PATH ?? "") {
@@ -449,6 +504,7 @@ function readEnv(root) {
     files,
     executable: executableHooks,
     overrides: OVERRIDE_CONFIGS.filter((path) => present(join(toplevel, path))),
+    lefthookYml: lefthookYmlState(toplevel),
     lefthookConfigEnv: Boolean(process.env.LEFTHOOK_CONFIG),
     exists: existsSync,
     // A pnpm script puts node_modules/.bin on PATH; a git hook does not, so look past it.

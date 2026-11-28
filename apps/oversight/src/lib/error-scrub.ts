@@ -223,10 +223,24 @@ interface ApiErrorShape {
   why?: unknown;
 }
 
+/** An error's name, read with a guard (anything can be thrown). */
+function nameOf(error: object): unknown {
+  return "name" in error ? error.name : undefined;
+}
+
 function asApiError(error: unknown): ApiErrorShape | null {
   if (typeof error !== "object" || error === null) return null;
-  const e = error as { name?: unknown; code?: unknown };
-  return e.name === "ApiError" && typeof e.code === "string" ? (error as ApiErrorShape) : null;
+  if (nameOf(error) !== "ApiError" || !("code" in error) || typeof error.code !== "string")
+    return null;
+  return {
+    name: "ApiError",
+    code: error.code,
+    reason: "reason" in error ? error.reason : undefined,
+    errorCode: "errorCode" in error ? error.errorCode : undefined,
+    requestId: "requestId" in error ? error.requestId : undefined,
+    retryAfterSeconds: "retryAfterSeconds" in error ? error.retryAfterSeconds : undefined,
+    why: "why" in error ? error.why : undefined,
+  };
 }
 
 /**
@@ -236,12 +250,7 @@ function asApiError(error: unknown): ApiErrorShape | null {
  * An `unavailable` with none of those (a server fault, a call that never answered) and every other error are.
  */
 export function shouldReport(error: unknown): boolean {
-  if (
-    typeof error === "object" &&
-    error !== null &&
-    (error as { name?: unknown }).name === "AbortError"
-  )
-    return false;
+  if (typeof error === "object" && error !== null && nameOf(error) === "AbortError") return false;
   const api = asApiError(error);
   if (!api) return true;
   if (api.code !== "unavailable") return false;

@@ -338,6 +338,111 @@
       "from": "worker-auth.ts",
       "to": "src/modules/match_analysis/functions/worker-auth.function.ts",
       "purpose": "Derives the worker's enrol and attempt keys and signs and verifies a worker call (clock window, nonce)."
+    },
+    {
+      "from": "analysis-notice.function.ts",
+      "to": "src/modules/match_analysis/functions/analysis-notice.function.ts",
+      "purpose": "tells the coach who started a video analysis, once, when it is ready for review or could not finish."
+    },
+    {
+      "from": "events-api.ts",
+      "to": "src/modules/match_analysis/actions/events-api.action.ts",
+      "purpose": "the review timeline's endpoints: list a match's events, and let the coach add, correct and remove events while the analysis waits for review."
+    },
+    {
+      "from": "events-rules.ts",
+      "to": "src/modules/match_analysis/functions/events-rules.function.ts",
+      "purpose": "the pure rules an event edit must pass (kind, time, position, track), each answering a reason in words or null."
+    },
+    {
+      "from": "operator-runs-api.ts",
+      "to": "src/modules/match_analysis/actions/operator-runs-api.action.ts",
+      "purpose": "the operator's read of video analysis runs across academies (how many, how they ended, how much GPU time), served to the Ops app by support."
+    },
+    {
+      "from": "operator-runs-rules.ts",
+      "to": "src/modules/match_analysis/functions/operator-runs-rules.function.ts",
+      "purpose": "the arithmetic of the operator's runs view: one academy's grouped job counts become its row, and failures are tallied by stable code."
+    },
+    {
+      "from": "operator-runs-wire.ts",
+      "to": "src/modules/match_analysis/functions/operator-runs-wire.function.ts",
+      "purpose": "the wire shapes of the operator's view of video analysis runs and their GPU time, shared with support, which serves it to the Ops app."
+    },
+    {
+      "from": "shared-by.ts",
+      "to": "src/modules/match_analysis/services/shared-by.service.ts"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/match_analysis/actions/demo-data.action.ts"
+    },
+    {
+      "from": "demo-purge.ts",
+      "to": "src/modules/match_analysis/actions/demo-purge.action.ts"
+    },
+    {
+      "from": "field-classes.ts",
+      "to": "src/modules/match_analysis/functions/field-classes.function.ts"
+    },
+    {
+      "from": "analysis-notice.test.ts",
+      "to": "src/__tests__/analysis-notice.test.ts",
+      "purpose": "proves the coach notice reaches only the starter, names no child or team, and never repeats."
+    },
+    {
+      "from": "consent-gates.test.ts",
+      "to": "src/__tests__/consent-gates.test.ts",
+      "purpose": "proves the consent gates of video analysis: no consent, no suggestion, link or reading; a child needs both video consents; a withdrawal removes the link and everything derived from it."
+    },
+    {
+      "from": "deletion.test.ts",
+      "to": "src/__tests__/deletion.test.ts",
+      "purpose": "proves that raw match video really goes (its bytes, its file row) 30 days after upload and with its match, and that only a video consent withdrawal unlinks an athlete."
+    },
+    {
+      "from": "demo-data.test.ts",
+      "to": "src/modules/match_analysis/actions/__tests__/demo-data.action.test.ts"
+    },
+    {
+      "from": "events-rules.test.ts",
+      "to": "src/modules/match_analysis/functions/__tests__/events-rules.function.test.ts",
+      "purpose": "pins the rules an event edit must pass: kind, time, position and track."
+    },
+    {
+      "from": "events.test.ts",
+      "to": "src/__tests__/events.test.ts",
+      "purpose": "proves the review timeline: a coach lists, adds, corrects and removes events only while the match is in review, only on our side's tracks, and every edit is marked as coach-made."
+    },
+    {
+      "from": "no-faces.test.ts",
+      "to": "src/__tests__/no-faces.test.ts",
+      "purpose": "proves by reading the stored shapes that video analysis keeps no face, crop, embedding, image or frame anywhere: not in a migration, an entity or a wire type."
+    },
+    {
+      "from": "operator-runs-rules.test.ts",
+      "to": "src/modules/match_analysis/functions/__tests__/operator-runs-rules.function.test.ts",
+      "purpose": "pins the arithmetic of the operator's runs view: counts, GPU seconds, videos used and held, failures by code."
+    },
+    {
+      "from": "operator-runs.test.ts",
+      "to": "src/__tests__/operator-runs.test.ts",
+      "purpose": "proves the operator's video runs view counts runs per academy, shows failures by stable code, and answers platform operators only."
+    },
+    {
+      "from": "pilot-path.test.ts",
+      "to": "src/__tests__/pilot-path.test.ts",
+      "purpose": "one test that runs the whole pilot path locally on a synthetic clip: upload in parts, the analysis run, results stored, the review screen's reads, the coach's confirmation, approval, the family's view, the coach notice and the 30-day purge."
+    },
+    {
+      "from": "retry.test.ts",
+      "to": "src/__tests__/retry.test.ts",
+      "purpose": "proves a failed analysis can be tried again by the coach: only when failed, only while the raw video is kept, at most three jobs, once per request, never for anyone else."
+    },
+    {
+      "from": "sensitive-links.test.ts",
+      "to": "src/__tests__/sensitive-links.test.ts",
+      "purpose": "pins that every endpoint whose response carries a signed link to a child's video is `sensitive: true`, so request traces never keep the link."
     }
   ],
   "keep": [
@@ -355,6 +460,39 @@
     "migrations/5_trial_day.up.sql",
     "migrations/6_skills.up.sql",
     "migrations/7_video_batch_jobs.up.sql",
-    "migrations/8_video_job_outputs.up.sql"
-  ]
+    "migrations/8_video_job_outputs.up.sql",
+    "migrations/10_video_event_undo.up.sql",
+    "migrations/9_video_event_edits.up.sql"
+  ],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/10_video_event_undo.up.sql kept (migration)",
+      "migrations/9_video_event_edits.up.sql kept (migration)",
+      "analysis-notice.function.ts -> src/modules/match_analysis/functions/analysis-notice.function.ts",
+      "events-api.ts -> src/modules/match_analysis/actions/events-api.action.ts",
+      "events-rules.ts -> src/modules/match_analysis/functions/events-rules.function.ts",
+      "operator-runs-api.ts -> src/modules/match_analysis/actions/operator-runs-api.action.ts",
+      "operator-runs-rules.ts -> src/modules/match_analysis/functions/operator-runs-rules.function.ts",
+      "operator-runs-wire.ts -> src/modules/match_analysis/functions/operator-runs-wire.function.ts",
+      "shared-by.ts -> src/modules/match_analysis/services/shared-by.service.ts",
+      "demo-data.ts -> src/modules/match_analysis/actions/demo-data.action.ts",
+      "demo-purge.ts -> src/modules/match_analysis/actions/demo-purge.action.ts",
+      "field-classes.ts -> src/modules/match_analysis/functions/field-classes.function.ts",
+      "analysis-notice.test.ts -> src/__tests__/analysis-notice.test.ts",
+      "consent-gates.test.ts -> src/__tests__/consent-gates.test.ts",
+      "deletion.test.ts -> src/__tests__/deletion.test.ts",
+      "demo-data.test.ts -> src/modules/match_analysis/actions/__tests__/demo-data.action.test.ts",
+      "events-rules.test.ts -> src/modules/match_analysis/functions/__tests__/events-rules.function.test.ts",
+      "events.test.ts -> src/__tests__/events.test.ts",
+      "no-faces.test.ts -> src/__tests__/no-faces.test.ts",
+      "operator-runs-rules.test.ts -> src/modules/match_analysis/functions/__tests__/operator-runs-rules.function.test.ts",
+      "operator-runs.test.ts -> src/__tests__/operator-runs.test.ts",
+      "pilot-path.test.ts -> src/__tests__/pilot-path.test.ts",
+      "retry.test.ts -> src/__tests__/retry.test.ts",
+      "sensitive-links.test.ts -> src/__tests__/sensitive-links.test.ts"
+    ]
+  }
 }

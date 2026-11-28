@@ -23,7 +23,8 @@ import {
   stepForSubmitIssue,
 } from "@/components/safety/step-flow-model";
 import { KnownAthlete } from "@/components/safety/known-athlete";
-import { CONCERN_SEVERITIES, CONCERN_SEVERITY, errorText } from "@/components/safety/labels";
+import { CONCERN_SEVERITIES, CONCERN_SEVERITY } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { PhotoField } from "@/components/shared/photo-field";
 import { FormScreen } from "@/components/ui/form-screen";
 import { Eyebrow, Title } from "@/components/ui/typography";

@@ -281,6 +281,35 @@
       "from": "website.test.ts",
       "to": "src/__tests__/website.test.ts",
       "purpose": "Service-wide integration tests of promotions, status chips, providers and the public endpoints."
+    },
+    {
+      "from": "billing-catalogue.ts",
+      "to": "src/modules/public_site/actions/billing-catalogue.action.ts"
+    },
+    {
+      "from": "provider-locations.ts",
+      "to": "src/modules/providers/functions/provider-locations.function.ts",
+      "purpose": "Provider processing locations, read from each provider's own published page (ACA-1088). CTO decision of 26 Nov 2026 on the owner's \"apply all recommendations\": a location comes from the provider's published data-location or sub-processor page plus our own account's region setting; each entry names the page it was read from and the date it was read; where the provider lets us choose a region, the e"
+    },
+    {
+      "from": "demo-data.ts",
+      "to": "src/modules/site_control/actions/demo-data.action.ts"
+    },
+    {
+      "from": "demo-seed.test.ts",
+      "to": "src/__tests__/demo-seed.test.ts"
+    },
+    {
+      "from": "operator-writes.test.ts",
+      "to": "src/__tests__/operator-writes.test.ts"
+    },
+    {
+      "from": "provider-locations.test.ts",
+      "to": "src/modules/providers/functions/__tests__/provider-locations.function.test.ts"
+    },
+    {
+      "from": "reason-rule.test.ts",
+      "to": "src/__tests__/reason-rule.test.ts"
     }
   ],
   "keep": [
@@ -294,7 +323,31 @@
     "migrations/2_seed_providers_and_promotion.up.sql",
     "migrations/3_managed_sms_subprocessors.up.sql",
     "migrations/4_content.up.sql",
-    "migrations/5_owner_answers_2026_11_16.up.sql"
+    "migrations/5_owner_answers_2026_11_16.up.sql",
+    "migrations/10_provider_locations.up.sql",
+    "migrations/6_drop_intercom.up.sql",
+    "migrations/7_sport_ai_topics_live.up.sql",
+    "migrations/8_sport_ai_topics_history.up.sql",
+    "migrations/9_founding_offer_free_months.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/10_provider_locations.up.sql kept (migration)",
+      "migrations/6_drop_intercom.up.sql kept (migration)",
+      "migrations/7_sport_ai_topics_live.up.sql kept (migration)",
+      "migrations/8_sport_ai_topics_history.up.sql kept (migration)",
+      "migrations/9_founding_offer_free_months.up.sql kept (migration)",
+      "billing-catalogue.ts -> src/modules/public_site/actions/billing-catalogue.action.ts",
+      "provider-locations.ts -> src/modules/providers/functions/provider-locations.function.ts",
+      "demo-data.ts -> src/modules/site_control/actions/demo-data.action.ts",
+      "demo-seed.test.ts -> src/__tests__/demo-seed.test.ts",
+      "operator-writes.test.ts -> src/__tests__/operator-writes.test.ts",
+      "provider-locations.test.ts -> src/modules/providers/functions/__tests__/provider-locations.function.test.ts",
+      "reason-rule.test.ts -> src/__tests__/reason-rule.test.ts"
+    ]
+  }
 }

@@ -81,6 +81,31 @@ function run(cmd, args, options = {}) {
   return { status: r.status ?? 1, out: `${r.stdout ?? ""}${r.stderr ?? ""}` };
 }
 
+/** The files lefthook.yml's oxfmt job covers: the commit is refused when one of them is not formatted. */
+const HOOK_FORMATTED = /\.(ts|tsx|js|mjs|cjs|json|jsonc|md|mdx|yaml|yml|css)$/;
+
+/** Runs the formatter the hook uses (the mise-pinned oxfmt), else the workspace one; `check` only reports. Returns the tool's result. */
+function oxfmt(files, check) {
+  const flags = check ? ["--check", "--no-error-on-unmatched-pattern"] : [];
+  return run("mise", ["--version"]).status === 0
+    ? run("mise", ["exec", "npm:oxfmt", "--", "oxfmt", ...flags, ...files])
+    : run("pnpm", ["exec", "oxfmt", ...flags, ...files]);
+}
+
+/** Formats the files in place; a formatter that cannot run is an error, not a silent skip. */
+function formatFiles(files) {
+  if (!files.length) return;
+  const r = oxfmt(files, false);
+  if (r.status) throw new Error(`oxfmt could not format the files:\n${r.out}`);
+}
+
+/** The files the hook's format check would refuse, one per line, or "" when all pass. */
+function checkFormatted(files) {
+  if (!files.length) return "";
+  const r = oxfmt(files, true);
+  return r.status ? r.out.trim() : "";
+}
+
 /** `Map<"namespace.Type", true>` of the types a generated client declares, by namespace. */
 export function typeKeys(src) {
   const keys = new Set();
@@ -283,7 +308,7 @@ function main(argv) {
     const toFormat = changed.filter(
       (f) => /\.[cm]?[tj]sx?$/.test(f) && existsSync(join(repo, f)) && !isGenerated(join(repo, f)),
     );
-    if (toFormat.length) run("pnpm", ["exec", "oxfmt", ...toFormat]);
+    formatFiles(toFormat);
     const guard = run("node", ["tools/scripts/guard-queries.mjs"]);
     if (guard.status) throw new Error(`guard-queries fails after the move:\n${guard.out}`);
     const score = run("node", ["tools/scripts/unit-check.mjs", "--unit", unit, "--format", "json"]);
@@ -293,11 +318,21 @@ function main(argv) {
       mapFile,
       `${JSON.stringify({ ...map, keep, moves, keptAtRootForTheClient: kept.length ? kept : undefined, applied: { on: new Date().toISOString().slice(0, 10), by: "move-wave" } }, null, 2)}\n`,
     );
-    run("pnpm", ["exec", "oxfmt", relative(repo, mapFile)]);
     const paths = run("git", ["status", "--porcelain", "--untracked-files=no"])
       .out.split("\n")
       .filter(Boolean)
       .map((l) => l.slice(3).split(" -> ").pop()); // a rename lists old and new: the old path no longer exists, so only the new one is staged
+    // The commit goes through the pre-commit hook, which checks every staged file the formatter covers: format the map and every
+    // authored file the move changed (the generator's own output is left as it wrote it), then check them all as the hook will.
+    const hookFiles = [...new Set([...paths, relative(repo, mapFile)])].filter(
+      (f) => HOOK_FORMATTED.test(f) && existsSync(join(repo, f)),
+    );
+    formatFiles(hookFiles.filter((f) => !isGenerated(join(repo, f))));
+    const unformatted = checkFormatted(hookFiles);
+    if (unformatted)
+      throw new Error(
+        `the pre-commit hook would refuse these files as unformatted:\n${unformatted}`,
+      );
     execFileSync("git", ["add", "--", ...new Set(paths), relative(repo, mapFile)], { cwd: repo });
     const message = [
       `refactor(${service.split("/")[1]}): move to src/modules per the reviewed map`,

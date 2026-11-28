@@ -19,7 +19,7 @@ import { FilterChip } from "@/components/coach/filter-chip";
 import { AudiencePicker } from "@/components/community/audience-picker";
 import { useReachableAudiences, useRulesGate } from "@/components/community/hooks";
 import { useCommunityOn } from "@/components/community/on";
-import { errorText } from "@/components/safety/labels";
+import { errorText } from "@/lib/error-text";
 import { toastFailure } from "@/components/commerce/feedback";
 import { ButtonSpinner } from "@/components/ui/button-spinner";
 import { FormScreen } from "@/components/ui/form-screen";

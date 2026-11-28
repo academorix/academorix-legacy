@@ -137,6 +137,47 @@
       "from": "order.test.ts",
       "to": "src/__tests__/order.test.ts",
       "purpose": "Pins the order of session, input checks, replay, transaction and audit for the consent and appeal writes and the case reads."
+    },
+    {
+      "from": "policy-read.ts",
+      "to": "src/modules/cases/services/policy-read.service.ts"
+    },
+    {
+      "from": "policy.ts",
+      "to": "src/modules/cases/functions/policy.function.ts",
+      "purpose": "The KYC / KYB policy as settings (ACA-704, ID-D18; CTO decision on the owner's 26 Nov \"apply all recommendations\", replacing the open questions in docs/plans/kyc-phase-0-decisions.md): verification.countries.enabled      countries a new check may start in: UAE on at launch, Saudi Arabia configured (its document list below) but off verification.idTypes.ae / .sa       documents accepted per country:"
+    },
+    {
+      "from": "requirements.ts",
+      "to": "src/modules/cases/actions/requirements.action.ts"
+    },
+    {
+      "from": "retention-window.ts",
+      "to": "src/modules/cases/services/retention-window.service.ts"
+    },
+    {
+      "from": "settings-definitions.ts",
+      "to": "src/modules/cases/functions/settings-definitions.function.ts"
+    },
+    {
+      "from": "operator-reason.ts",
+      "to": "src/modules/cases/functions/operator-reason.function.ts"
+    },
+    {
+      "from": "requirement-domain.ts",
+      "to": "src/modules/cases/functions/requirement-domain.function.ts"
+    },
+    {
+      "from": "policy.test.ts",
+      "to": "src/modules/cases/functions/__tests__/policy.function.test.ts"
+    },
+    {
+      "from": "requirement-domain.test.ts",
+      "to": "src/modules/cases/functions/__tests__/requirement-domain.function.test.ts"
+    },
+    {
+      "from": "requirements.test.ts",
+      "to": "src/modules/cases/actions/__tests__/requirements.action.test.ts"
     }
   ],
   "keep": [
@@ -155,8 +196,29 @@
     "migrations/2_review.up.sql",
     "migrations/3_kyb_parties.up.sql",
     "migrations/4_erasure.up.sql",
-    "migrations/5_party_sources.up.sql"
+    "migrations/5_party_sources.up.sql",
+    "migrations/6_requirements.up.sql",
+    "migrations/7_requirement_asks.up.sql"
   ],
   "stubs": [],
-  "keptAtRootForTheClient": ["entities.ts", "wire.ts"]
+  "keptAtRootForTheClient": ["entities.ts", "wire.ts"],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/6_requirements.up.sql kept (migration)",
+      "migrations/7_requirement_asks.up.sql kept (migration)",
+      "policy-read.ts -> src/modules/cases/services/policy-read.service.ts",
+      "policy.ts -> src/modules/cases/functions/policy.function.ts",
+      "requirements.ts -> src/modules/cases/actions/requirements.action.ts",
+      "retention-window.ts -> src/modules/cases/services/retention-window.service.ts",
+      "settings-definitions.ts -> src/modules/cases/functions/settings-definitions.function.ts",
+      "operator-reason.ts -> src/modules/cases/functions/operator-reason.function.ts",
+      "requirement-domain.ts -> src/modules/cases/functions/requirement-domain.function.ts",
+      "policy.test.ts -> src/modules/cases/functions/__tests__/policy.function.test.ts",
+      "requirement-domain.test.ts -> src/modules/cases/functions/__tests__/requirement-domain.function.test.ts",
+      "requirements.test.ts -> src/modules/cases/actions/__tests__/requirements.action.test.ts"
+    ]
+  }
 }

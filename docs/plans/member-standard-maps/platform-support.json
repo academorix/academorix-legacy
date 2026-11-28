@@ -329,6 +329,87 @@
       "from": "tickets.test.ts",
       "to": "src/modules/help_desk/actions/__tests__/tickets.action.test.ts",
       "purpose": "Tests of the ticket endpoints."
+    },
+    {
+      "from": "erasure-ops.ts",
+      "to": "src/modules/operator_roster/actions/erasure-ops.action.ts"
+    },
+    {
+      "from": "help-links.ts",
+      "to": "src/modules/help_desk/functions/help-links.function.ts"
+    },
+    {
+      "from": "operator-requests.ts",
+      "to": "src/modules/support_access/actions/operator-requests.action.ts"
+    },
+    {
+      "from": "ops-assistant.ts",
+      "to": "src/modules/operator_ai/actions/ops-assistant.action.ts"
+    },
+    {
+      "from": "ops-bootstrap.ts",
+      "to": "src/modules/support_access/actions/ops-bootstrap.action.ts"
+    },
+    {
+      "from": "ops-releases-live.ts",
+      "to": "src/modules/operator_console/actions/ops-releases-live.action.ts"
+    },
+    {
+      "from": "ops-starter-policies.ts",
+      "to": "src/modules/operator_roster/actions/ops-starter-policies.action.ts"
+    },
+    {
+      "from": "requirements.ts",
+      "to": "src/modules/operator_roster/actions/requirements.action.ts"
+    },
+    {
+      "from": "video-operator.ts",
+      "to": "src/modules/operator_console/actions/video-operator.action.ts",
+      "purpose": "serves the Ops app's video runs view: runs per academy, how they ended and the GPU time they held."
+    },
+    {
+      "from": "ops-assistant-rule.ts",
+      "to": "src/modules/operator_ai/functions/ops-assistant-rule.function.ts"
+    },
+    {
+      "from": "academy-offers.test.ts",
+      "to": "src/__tests__/academy-offers.test.ts"
+    },
+    {
+      "from": "erasure-ops.test.ts",
+      "to": "src/modules/operator_roster/actions/__tests__/erasure-ops.action.test.ts"
+    },
+    {
+      "from": "help-links.test.ts",
+      "to": "src/modules/help_desk/functions/__tests__/help-links.function.test.ts"
+    },
+    {
+      "from": "operator-flag-reader.test.ts",
+      "to": "src/__tests__/operator-flag-reader.test.ts"
+    },
+    {
+      "from": "operator-requests.test.ts",
+      "to": "src/modules/support_access/actions/__tests__/operator-requests.action.test.ts"
+    },
+    {
+      "from": "operator-writes.test.ts",
+      "to": "src/__tests__/operator-writes.test.ts"
+    },
+    {
+      "from": "ops-assistant-rule.test.ts",
+      "to": "src/modules/operator_ai/functions/__tests__/ops-assistant-rule.function.test.ts"
+    },
+    {
+      "from": "ops-assistant.test.ts",
+      "to": "src/modules/operator_ai/actions/__tests__/ops-assistant.action.test.ts"
+    },
+    {
+      "from": "ops-bootstrap.test.ts",
+      "to": "src/modules/support_access/actions/__tests__/ops-bootstrap.action.test.ts"
+    },
+    {
+      "from": "reason-rule.test.ts",
+      "to": "src/__tests__/reason-rule.test.ts"
     }
   ],
   "keep": [
@@ -348,7 +429,36 @@
     "migrations/8_operator_trail_append_only.up.sql",
     "ops-auth.test.ts",
     "ops-jobs.test.ts",
-    "orm.ts"
+    "orm.ts",
+    "migrations/9_request_log_tenant_idx.up.sql"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "migrations/9_request_log_tenant_idx.up.sql kept (migration)",
+      "erasure-ops.ts -> src/modules/operator_roster/actions/erasure-ops.action.ts",
+      "help-links.ts -> src/modules/help_desk/functions/help-links.function.ts",
+      "operator-requests.ts -> src/modules/support_access/actions/operator-requests.action.ts",
+      "ops-assistant.ts -> src/modules/operator_ai/actions/ops-assistant.action.ts",
+      "ops-bootstrap.ts -> src/modules/support_access/actions/ops-bootstrap.action.ts",
+      "ops-releases-live.ts -> src/modules/operator_console/actions/ops-releases-live.action.ts",
+      "ops-starter-policies.ts -> src/modules/operator_roster/actions/ops-starter-policies.action.ts",
+      "requirements.ts -> src/modules/operator_roster/actions/requirements.action.ts",
+      "video-operator.ts -> src/modules/operator_console/actions/video-operator.action.ts",
+      "ops-assistant-rule.ts -> src/modules/operator_ai/functions/ops-assistant-rule.function.ts",
+      "academy-offers.test.ts -> src/__tests__/academy-offers.test.ts",
+      "erasure-ops.test.ts -> src/modules/operator_roster/actions/__tests__/erasure-ops.action.test.ts",
+      "help-links.test.ts -> src/modules/help_desk/functions/__tests__/help-links.function.test.ts",
+      "operator-flag-reader.test.ts -> src/__tests__/operator-flag-reader.test.ts",
+      "operator-requests.test.ts -> src/modules/support_access/actions/__tests__/operator-requests.action.test.ts",
+      "operator-writes.test.ts -> src/__tests__/operator-writes.test.ts",
+      "ops-assistant-rule.test.ts -> src/modules/operator_ai/functions/__tests__/ops-assistant-rule.function.test.ts",
+      "ops-assistant.test.ts -> src/modules/operator_ai/actions/__tests__/ops-assistant.action.test.ts",
+      "ops-bootstrap.test.ts -> src/modules/support_access/actions/__tests__/ops-bootstrap.action.test.ts",
+      "reason-rule.test.ts -> src/__tests__/reason-rule.test.ts"
+    ]
+  }
 }

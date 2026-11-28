@@ -637,6 +637,38 @@
       "from": "demo-world.ts",
       "to": "src/modules/data_lifecycle/actions/demo-world.action.ts",
       "purpose": "Declares the private demo endpoint that seeds drafts, threads and opt-ins into the demo academy."
+    },
+    {
+      "from": "agent/tool-cap.ts",
+      "to": "src/modules/chat/functions/tool-cap.function.ts"
+    },
+    {
+      "from": "demo-match-day.ts",
+      "to": "src/modules/capabilities/actions/demo-match-day.action.ts"
+    },
+    {
+      "from": "retention-window.ts",
+      "to": "src/modules/data_lifecycle/services/retention-window.service.ts"
+    },
+    {
+      "from": "workflows/term-drafts.ts",
+      "to": "src/modules/workflows/actions/term-drafts.action.ts"
+    },
+    {
+      "from": "agent/tool-cap.test.ts",
+      "to": "src/modules/chat/functions/__tests__/tool-cap.function.test.ts"
+    },
+    {
+      "from": "budget-message.test.ts",
+      "to": "src/__tests__/budget-message.test.ts"
+    },
+    {
+      "from": "match-report-retention.test.ts",
+      "to": "src/modules/data_lifecycle/actions/__tests__/match-report-retention.action.test.ts"
+    },
+    {
+      "from": "workflows/term-drafts.test.ts",
+      "to": "src/modules/workflows/actions/__tests__/term-drafts.action.test.ts"
     }
   ],
   "keep": [
@@ -718,7 +750,26 @@
     "migrations/9_saved_guides.up.sql",
     "billing.test.ts",
     "builders-consent.test.ts",
-    "migrations.test.ts"
+    "migrations.test.ts",
+    "agent/tools/video-outside-us.function.test.ts",
+    "agent/tools/video-outside-us.function.ts"
   ],
-  "stubs": []
+  "stubs": [],
+  "refreshed": {
+    "by": "tri2-tools-move (ACA-1831), by script; a reviewer reads the entries below",
+    "on": "2026-11-27",
+    "note": "Placed by the map's own conventions: migrations, data files and a declared service's generated roots stay; tests sit beside their subject (src/__tests__ when it stays); test helpers go to src/contracts/testing; code goes to the module its readers use, the kind folder by content.",
+    "entries": [
+      "agent/tools/video-outside-us.function.test.ts kept (its folder agent/tools/ stays)",
+      "agent/tools/video-outside-us.function.ts kept (its folder agent/tools/ stays)",
+      "agent/tool-cap.ts -> src/modules/chat/functions/tool-cap.function.ts",
+      "demo-match-day.ts -> src/modules/capabilities/actions/demo-match-day.action.ts",
+      "retention-window.ts -> src/modules/data_lifecycle/services/retention-window.service.ts",
+      "workflows/term-drafts.ts -> src/modules/workflows/actions/term-drafts.action.ts",
+      "agent/tool-cap.test.ts -> src/modules/chat/functions/__tests__/tool-cap.function.test.ts",
+      "budget-message.test.ts -> src/__tests__/budget-message.test.ts",
+      "match-report-retention.test.ts -> src/modules/data_lifecycle/actions/__tests__/match-report-retention.action.test.ts",
+      "workflows/term-drafts.test.ts -> src/modules/workflows/actions/__tests__/term-drafts.action.test.ts"
+    ]
+  }
 }

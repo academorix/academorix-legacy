@@ -1,17 +1,17 @@
 import { createMDX } from "fumadocs-mdx/next";
 
 import { sourceAliases } from "../../tools/scripts/source-aliases.mjs";
-import { articleRedirects } from "./lib/article-ids.mjs";
 import { SECURITY_HEADERS } from "./lib/edge.mjs";
+import { helpRedirects } from "./lib/redirects.mjs";
 
 /**
  * The help centre (help.academorix.com): Fumadocs + MDX, prerendered at build and served by a
  * Cloudflare Worker through OpenNext (wrangler.jsonc, custom-worker.mjs).
  *
- * URLs carry the language, English included: `/en/getting-started/owners`, `/ar/…`, `/ru/…`, one
- * route tree `app/[lang]/…`, no middleware. This is the shape the in-app Help panel already links
- * to (`<helpCentreUrl>/<lang>/…`, services/platform/support/help.ts). Unlike the landing, English
- * is not served unprefixed through a rewrite: a prerendered page reached through a rewrite
+ * URLs carry the language, English included: `/en/start/choose-your-role/owner`, `/ar/…`, `/ru/…`,
+ * one route tree `app/[lang]/…`, no middleware. This is the shape the in-app Help panel already
+ * links to (`<helpCentreUrl>/<lang>/…`, services/platform/support/help.ts). Unlike the landing,
+ * English is not served unprefixed through a rewrite: a prerendered page reached through a rewrite
  * hydrates with a different pathname than it was rendered with, and Fumadocs' sidebar, breadcrumb
  * and table of contents all read the pathname. A path without a language redirects to English.
  */
@@ -22,20 +22,10 @@ const nextConfig = {
   // The preview serves `next dev` on 127.0.0.1 and is opened as localhost through a tunnel: let the
   // hot-reload socket through (else the dev badge reports a blocked request).
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // In-app help ids, the URL move to `/<lang>/<product>/<section>/<page>` and the language default,
+  // in that order (lib/redirects.mjs; scripts/redirects.test.mjs follows every old address).
   async redirects() {
-    return [
-      // In-app help links (`<helpCentreUrl>/<lang>/articles/<id>`, lib/article-ids.mjs).
-      ...articleRedirects(),
-      // The home and any path without a language: English. Temporary, so a later language
-      // negotiation can change it without browsers having cached the answer.
-      { source: "/", destination: "/en", permanent: false },
-      {
-        source:
-          "/:path((?!ar(?:/|$)|ru(?:/|$)|en(?:/|$)|api/|_next/|\\.well-known/|brand/|og/)[^.]+)",
-        destination: "/en/:path",
-        permanent: true,
-      },
-    ];
+    return helpRedirects();
   },
   // The same headers are set again by the Worker entry on every answer. Not under `next dev`:
   // its hot reload needs eval and a websocket the policy refuses.

@@ -1,4 +1,4 @@
-# 0074 — Product apps own a path on the academy host (Venue first)
+# 0079 — Product apps own a path on the academy host (Venue first)
 
 - Status: Accepted (CTO Idris, 28 Nov 2026, FIG-88)
 - Date: 2026-11-28
@@ -9,7 +9,9 @@
 - Related: ADR 0008 (Sentry, no personal data), ADR 0014 §§2, 4, 5 and 9, ADR 0053 (the `assertApp` gate), ADR 0058
   (the Venue shape model and `@academorix/venue`), ADR 0072 (repo layout), `docs/standards/ui.md` 5k and 5g.13,
   `docs/plans/aca-2653-shared-parts.md`
-- Numbered 0074: 0073 is taken by the video-analysis ADR on the Vision branch.
+- Numbered 0079 (written as 0074, renumbered 28 Nov): 0073 is taken by the video-analysis ADR on the Vision
+  branch and 0074-0078 by ADRs on other branches (0074 in-app RTMPS broadcaster, ACA-1441; 0075 company funnel;
+  0076 device proof with WebAuthn; 0077 resident academies; 0078 billing accounts).
 
 ## Context
 

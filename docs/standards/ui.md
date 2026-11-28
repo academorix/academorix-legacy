@@ -398,7 +398,7 @@ CTO decision on the owner's "for all revamp or redesign we need to sync with the
 | Console + desktop (`apps/console`, `apps/operator`) | Console: base components from `@stackra/ui` (see "Base components" below), the rest `@heroui/react` v3 + `@heroui-pro/react`, wrapped by `components/platform/*`; Ops: `@heroui/react` v3 + `@heroui-pro/react` | Tailwind v4, tokens from `styles.css` / brand `tokens.css` (+ `stackra-bridge.css` in the console) | another UI kit, raw `<table>`/HeroUI `Table` for lists, inline styles for colour, Stackra's own theme (`@stackra/tokens/themes/*`) |
 | Shared console parts (`packages/figentra/console-kit`, `@academorix/console-kit`) | the product-neutral parts every web console uses (console, Oversight, Ops): the list order for record pagers and the media queries today, then the table, filter, header and state parts as they move one at a time (ACA-1292); an app keeps only a thin wrapper for routing or its own API | HeroUI v3 + HeroUI Pro, tokens from `@academorix/theming`; text through props or `@academorix/i18n` keys | Refine or routing, `@academorix/domain` / `@academorix/api`, product words, a second copy of a kit part in an app |
 | Academorix parts of the console and Ops (`packages/academorix/web-ui`, `@academorix/web-ui`) | the parts both apps draw, written once: the lockup today, then the auth frame, boot splash, tone chip, password and code fields and the Ops parts that do a console part's job, one per commit (ACA-1252; list in its `AGENTS.md`) | HeroUI v3 + HeroUI Pro, `@academorix/brand` tokens; the console's behaviour kept, a prop added where Ops needs one | `@stackra/ui`, a local twin left in either app |
-| Product apps on a path of the academy host (`apps/venue` at `/venue/*`, ADR 0074; section 5k) | the console's stack: `@stackra/ui` base components themed by the same bridge, `@heroui/react` v3 + `@heroui-pro/react`, shared parts from `@academorix/web-ui` and `@academorix/console-kit` | Tailwind v4, `@academorix/brand` tokens and the academy theme from `@academorix/theming`, the console's fonts | a local copy of a console part, an import from `apps/console`, a look of its own |
+| Product apps on a path of the academy host (`apps/venue` at `/venue/*`, ADR 0079; section 5k) | the console's stack: `@stackra/ui` base components themed by the same bridge, `@heroui/react` v3 + `@heroui-pro/react`, shared parts from `@academorix/web-ui` and `@academorix/console-kit` | Tailwind v4, `@academorix/brand` tokens and the academy theme from `@academorix/theming`, the console's fonts | a local copy of a console part, an import from `apps/console`, a look of its own |
 | Landing (`apps/web`) | `@heroui/react` + `@heroui-pro/react` | brand `tokens.css`, `patterns.css` | a different type scale or palette from the console |
 | Academy sites (`apps/sites`, the v3 renderer, `<slug>.academorix.com`) | none: library-free, server-rendered plain markup (page weight, no extra hydration; CTO 27 Nov 2026, ACA-972 closed as superseded) | the look comes from `@academorix/theming/site`: its tokens and compound CSS (`css/site/*.css`, imported in place by `styles/v3` and inlined by `scripts/build-css.mjs`; ACA-989, ACA-991), which is how the sites meet rule 11 ("brand package and theming tokens only") | HeroUI or HeroUI Pro, Tailwind, any other UI kit or client component library, a sites-local copy of a part the theming package has |
 | Help Centre (`apps/docs`, help.academorix.com) | Fumadocs UI (layout, search, sidebar, callouts, cards) + MDX articles | every `--color-fd-*` mapped to brand `tokens.css` + theming `theme.css` in `styles/globals.css`; brand fonts from `@fontsource`; brand wordmark and illustration set | Fumadocs' own colour presets (`neutral.css` …), hex values, another icon or illustration set, analytics or cookies |
@@ -3175,7 +3175,7 @@ Native on mobile. These are the only written exceptions; anything else is added 
 
 ## 5k. Product apps on a path (`apps/venue`)
 
-A product that leaves the console to keep the console small (owner, 28 Nov 2026; CTO ruling, ADR 0074) becomes its
+A product that leaves the console to keep the console small (owner, 28 Nov 2026; CTO ruling, ADR 0079) becomes its
 own app on a path of the same host: Venue at `/venue/*` on every console host. To the person it is still the
 console. Venue is the first; the parts list is `docs/plans/aca-2653-shared-parts.md`. Every other rule in this file
 holds there.
@@ -3203,7 +3203,7 @@ holds there.
   console never recomputes the permission. In the desktop app it opens the system browser and carries the new-tab
   mark, until the desktop shell can host the product.
 - **MUST** The product's look stays in the product. No product code, route, string or dependency stays in the
-  console bundle (ADR 0074 guards); the console keeps only the entry, the old addresses as full-document redirects
+  console bundle (ADR 0079 guards); the console keeps only the entry, the old addresses as full-document redirects
   and the sign-in round trip (`/sign-in?next=/venue/…`).
 - **SHOULD** The product's wall view (Venue: `/venue/wall`) follows Oversight's wall rules (5h): no shell, nothing
   under 18 px, no control that needs a pointer besides the way back.
@@ -3259,7 +3259,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
-| 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0074): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
+| 28 Nov 2026 | Product apps on a path of the academy host (Venue at `/venue/*`, ADR 0079): the console's look, shell and states, shared parts from `@academorix/web-ui` / `@academorix/console-kit` never copied, the console's one "Open Venue →" entry (5k, section 2, "Action links and the new-tab mark"; ACA-2653) |
 | 28 Nov 2026 | Console no-growth rule until 16 Dec 2026: a train that grows the console total cuts as much in the same train; no budget number or tool changed (5g.13; CTO, ACA-2653) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |

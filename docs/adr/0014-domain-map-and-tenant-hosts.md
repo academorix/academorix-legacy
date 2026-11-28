@@ -2,7 +2,7 @@
 
 - Status: Accepted
 - Date: 2026-10-17
-- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record); ADR 0074 (2026-11-28,
+- Amended by: ADR 0050 (2026-11-16, the website revamp: see its sections for this record); ADR 0079 (2026-11-28,
   §6: a product app may own a path on every console host, served by its own Worker; Venue at `/venue/*`)
 - Deciders: owner (confirmed 2026-10-17)
 - Amended: 2026-11-22 and 2026-11-25 (owner, ACA-2094: "remove totally the app. we only have console"): one console host, `console.academorix.com`; `app.academorix.com` only 301s to it (see "Amendment: one console host" below)

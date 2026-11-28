@@ -8,9 +8,14 @@ worker never sees an athlete id, a name or a face.
 **Status: fake detector by default; the real pipeline runs on a developer machine.** The backend's
 runner flag `video.analysis.runner` is `"fake"` everywhere. `"rfdetr"` runs this worker's real
 pipeline (`worker/real.py`: ffmpeg → RF-DETR Small → ByteTrack → PaddleOCR → calibration → stats) as
-a subprocess of a local venv, and is refused on every cloud. GPU runs in me-central-1 stay off until
-the owner signs off the video DPIA (`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector
-licence (`docs/adr/0042-object-detector-licence.md`).
+a subprocess of a local venv, and is refused on every cloud. The video is stored in Qatar (Doha) and
+processed there by the CPU job (`"cloudrun"`), or, with the owner's assessments
+(`video.privacy.assessmentSigned` and `video.privacy.gpuTransferAssessed`), by the GPU job in
+`europe-west4` (`"cloudrun-gpu"`), which keeps nothing; `us-central1` is only a declared fallback, off
+(`video.gpu.usFallback`). Every cloud run stays off until the owner signs off the video DPIA
+(`docs/policies/dpia-video-analysis.md`, DRAFT) and the detector licence
+(`docs/adr/0042-object-detector-licence.md`). The AWS Batch path below (GPUs in me-central-1) is history:
+ADR 0073 superseded it.
 
 ## Stages
 
@@ -182,11 +187,14 @@ needs its own consent purpose and DPIA row first. `family_bar.py` adds the 0.7 f
 agreement. Tests: `tests/test_eval_doha.py` (synthetic only). Design:
 `docs/plans/video-eval-doha-2026-11-27.md`.
 
-## AWS Batch (ADR 0045)
+## AWS Batch (ADR 0045; history, superseded by ADR 0073)
 
-`worker/batch.py` (`academorix-video-batch`) is the container's entrypoint on AWS Batch: its `start`
+Kept for the record: no video is stored or processed on AWS. `worker/batch.py` (`academorix-video-batch`)
+was designed as the container's entrypoint on AWS Batch, and the same signed protocol now runs the
+Cloud Run jobs below: its `start`
 call (signed with the job's enrol token, the only key in its environment, accepted once per Batch
-attempt) returns this attempt's key, the spec and presigned URLs to the video in the UAE bucket; it
+attempt) returns this attempt's key, the spec and presigned URLs to the video (on AWS that was the UAE
+bucket); it
 checks the model weights' sha256, runs `worker.main`, uploads the result through a presigned PUT,
 reports the outcome (signed with the attempt key, held in memory only) and deletes its temporary
 directory, also on Batch's SIGTERM (timeout, cancel, spot reclaim). It never holds bucket

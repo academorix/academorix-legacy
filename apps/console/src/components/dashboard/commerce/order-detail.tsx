@@ -368,14 +368,16 @@ function Timeline({ order }: { order: OrderView }) {
             key={`${s.status}-${i}`}
             aria-current={s.state === "current" ? "step" : undefined}
             className={clsx(
-              "flex min-w-[120px] flex-1 items-start gap-2 rounded-surface border px-3 py-2",
+              "group flex min-w-[120px] flex-1 items-start gap-2 rounded-surface border px-3 py-2",
               s.state === "current" ? "border-(--lit-edge) bg-accent-soft" : "border-separator",
               s.state === "skipped" && "opacity-60",
             )}
           >
             <Icon aria-hidden className="mt-0.5 size-4 shrink-0" />
             <span className="min-w-0">
-              <span className="block type-small font-medium">{L.orderStatus(s.status)}</span>
+              <span className="block type-small font-medium! group-aria-[current=step]:font-semibold!">
+                {L.orderStatus(s.status)}
+              </span>
               <span className="type-small block text-muted">
                 {s.at
                   ? formatDateTime(s.at)

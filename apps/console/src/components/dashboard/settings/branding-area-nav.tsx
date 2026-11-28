@@ -38,10 +38,10 @@ export function BrandingAreaNav() {
               <Link
                 aria-current={active ? "page" : undefined}
                 className={clsx(
-                  "type-small inline-flex min-h-8 items-center rounded-full border px-3 font-medium",
+                  "type-small inline-flex min-h-8 items-center rounded-full border px-3",
                   "focus-visible:outline-2 focus-visible:outline-focus",
                   active
-                    ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
+                    ? "border-(--lit-edge) bg-accent-soft font-semibold! text-accent-soft-foreground"
                     : "border-separator text-muted hover:bg-surface-secondary",
                 )}
                 to={to}

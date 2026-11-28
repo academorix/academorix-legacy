@@ -44,6 +44,7 @@ import { RoleAvatar } from "@/components/dashboard/role-avatar";
 import { Notice, notify, StatusChip } from "@/components/platform";
 import { ArrowLink } from "@/components/platform/arrow-link";
 import { Pressable } from "@/components/platform/pressable";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useT } from "@/lib/i18n";
 
 import { useDrawerWidth } from "./drawer-width";
@@ -1078,13 +1079,14 @@ function MediaLibrary({
               })}
               aria-pressed={selected === p.key}
               className={clsx(
-                "block w-full rounded-control border p-0.5 data-[hovered=true]:bg-surface",
+                "relative block w-full rounded-control border p-0.5 data-[hovered=true]:bg-surface",
                 selected === p.key ? "border-(--lit-edge) bg-accent-soft" : "border-transparent",
               )}
               isSelected={selected === p.key}
               onPress={() => onPick(p)}
             >
               <StoredThumb className="w-full" imageKey={p.key} />
+              <SelectedMark placement="badge" shown={selected === p.key} />
             </Pressable>
           </li>
         ))}

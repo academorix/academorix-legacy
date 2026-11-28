@@ -7,6 +7,7 @@ import {
 } from "@gravity-ui/icons";
 import { Button, Dropdown, Label } from "@heroui/react";
 import { clsx } from "clsx";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import type { ComponentType, ReactNode, SVGProps } from "react";
 
 import { activeFilterCount } from "./filter-model";
@@ -21,8 +22,8 @@ import { activeFilterCount } from "./filter-model";
  * through props, so the same row serves a map, a plan, a canvas editor or a wall.
  */
 
-/** The pressed look of a panel toggle: the accent tint (never the lime primary). */
-const TOGGLE = "aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-foreground";
+/** The pressed look of a panel toggle: the accent tint (never the lime primary) and its dot. */
+const TOGGLE = "relative aria-pressed:bg-accent-soft aria-pressed:text-accent-soft-foreground";
 
 type Icon = ComponentType<SVGProps<SVGSVGElement>>;
 
@@ -52,6 +53,7 @@ export function PanelToggle({
       onPress={onToggle}
     >
       <IconFor aria-hidden className="size-4 rtl:-scale-x-100" />
+      <SelectedMark placement="corner" shown={shown} />
     </Button>
   );
 }

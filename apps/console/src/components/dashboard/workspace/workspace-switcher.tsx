@@ -160,12 +160,7 @@ function SwitcherBody() {
                       </span>
                       {/* ADR 0046: the academy's home region, a property of the academy. */}
                       <DataRegionChip id={r.membership.tenant.dataRegion} />
-                      {current ? (
-                        <span className="type-small inline-flex shrink-0 items-center gap-1 font-medium">
-                          <CircleCheck aria-hidden className="size-4" />
-                          {t("console.care.safety.incidents.current")}
-                        </span>
-                      ) : null}
+                      {current ? <Mark label={t("console.care.safety.incidents.current")} /> : null}
                     </button>
                   </li>
                 );
@@ -211,9 +206,13 @@ export function useScopeSeasonLine(): string {
   return scopeLine(scope?.name, season?.name);
 }
 
+/** The current row's mark (ui.md "Selected / current": the tint is never the only signal). */
 function Mark({ label }: { label: string }) {
   return (
-    <span className="type-small inline-flex shrink-0 items-center gap-1 font-medium">
+    <span
+      className="type-small inline-flex shrink-0 items-center gap-1 font-medium"
+      data-selected-mark=""
+    >
       <CircleCheck aria-hidden className="size-4" />
       {label}
     </span>

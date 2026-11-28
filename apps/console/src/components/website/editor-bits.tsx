@@ -37,7 +37,11 @@ export interface EditorTab<T extends string> {
   content?: ReactNode;
 }
 
-/** The board's tab bar (`.tabs`): 14 px words, the chosen one 600 and lit (fill + 1 px tint ring). */
+/**
+ * The board's tab bar (`.tabs`): 14 px words, the chosen one 600 and lit (fill + 1 px tint ring). The
+ * type role sets the whole font, so the resting 500 is important and the chosen 600 is too: the
+ * weight is the chosen tab's non-colour signal (ui.md "Selected / current").
+ */
 export function EditorTabs<T extends string>({
   ariaLabel,
   tabs,
@@ -69,7 +73,7 @@ export function EditorTabs<T extends string>({
           {tabs.map((tab) => (
             <Tabs.Tab
               key={tab.id}
-              className="h-8 w-auto px-3 type-small font-medium! data-[selected=true]:font-semibold"
+              className="h-8 w-auto px-3 type-small font-medium! data-[selected=true]:font-semibold!"
               id={tab.id}
             >
               {tab.label}
@@ -220,7 +224,10 @@ export interface EditorSegmentOption<T extends string> {
   isDisabled?: boolean;
 }
 
-/** The board's `.seg`: a bordered group; the chosen item is the shared lit thumb (fill + tint ring). */
+/**
+ * The board's `.seg`: a bordered group; the chosen item is the shared lit thumb (fill + tint ring) and
+ * its words 600, important like the resting 500, so the weight still marks it.
+ */
 export function EditorSegment<T extends string>({
   ariaLabel,
   options,
@@ -251,7 +258,7 @@ export function EditorSegment<T extends string>({
           aria-label={o.textValue}
           className={clsx(
             "h-7! gap-1.5 rounded-control! px-2.5! type-small font-medium! whitespace-nowrap",
-            "data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
+            "data-[selected=true]:font-semibold! data-[selected=true]:text-accent-soft-foreground",
             "[&_[data-slot=segment-indicator]]:rounded-control",
           )}
           id={o.id}

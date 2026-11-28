@@ -26,6 +26,7 @@ import { OverlaySheet } from "@/components/dashboard/drawer";
 import { StaffAvatar } from "@/components/dashboard/staff-avatar";
 import { Notice, StatusChip, notify } from "@/components/platform";
 import { Pressable } from "@/components/platform/pressable";
+import { SelectedMark } from "@/components/platform/selected-mark";
 import { useT } from "@/lib/i18n";
 
 import { LangText, NATIVE_LANGUAGE, type LangProps } from "./fields";
@@ -374,7 +375,10 @@ function Screen({
                         isSelected={p.id === post.id}
                         onPress={() => void flush().then((s) => s && onOpen(p.id))}
                       >
-                        <b className="type-small font-semibold!">{heading(p)}</b>
+                        <span className="flex items-start gap-2">
+                          <b className="min-w-0 flex-1 type-small font-semibold!">{heading(p)}</b>
+                          <SelectedMark shown={p.id === post.id} />
+                        </span>
                         <span className="flex">
                           {p.shownStatus === "scheduled" && p.publishAt ? (
                             <StatusChip

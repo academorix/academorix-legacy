@@ -44,6 +44,7 @@ import { ToneChip, type ChipTone } from "../tone-chip";
 import { ErrorNote } from "../ui";
 import { useAllOfLevel } from "@academorix/tenancy";
 import { FillMeter } from "@/components/platform/fill-meter";
+import { SelectedMark } from "@/components/platform/selected-mark";
 
 /*
  * /teams/rosters — the roster of every team the caller can see, per season: players with shirt
@@ -427,8 +428,11 @@ function TeamStrip({
                     {t.branchName} · {tr(LEVEL_KEY[t.level])}
                   </span>
                 </span>
-                <span className="type-data shrink-0 type-data tabular-nums">
-                  {t.players.length}/{t.capacity}
+                <span className="flex shrink-0 items-center gap-1.5">
+                  <span className="type-data tabular-nums">
+                    {t.players.length}/{t.capacity}
+                  </span>
+                  <SelectedMark shown={on} />
                 </span>
               </span>
               <FillMeter

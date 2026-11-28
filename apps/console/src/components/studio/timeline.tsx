@@ -132,9 +132,9 @@ export function Timeline({
                 <button
                   aria-current={active === k ? "step" : undefined}
                   className={clsx(
-                    "rounded-control border px-2 py-1 type-data font-semibold tabular-nums transition-colors",
+                    "rounded-control border px-2 py-1 type-data tabular-nums transition-colors",
                     active === k
-                      ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
+                      ? "border-(--lit-edge) bg-accent-soft font-semibold! text-accent-soft-foreground"
                       : "border-border hover:bg-surface-secondary",
                   )}
                   type="button"

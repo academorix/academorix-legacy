@@ -110,7 +110,7 @@ export function AcademyBody({
                     className={clsx(
                       "inline-flex h-8 items-center rounded-control px-3 pointer-coarse:h-11 type-small whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                       active
-                        ? "bg-accent-soft font-semibold text-accent-soft-foreground shadow-[inset_0_0_0_1px_var(--lit-edge)]"
+                        ? "bg-accent-soft font-semibold! text-accent-soft-foreground shadow-[inset_0_0_0_1px_var(--lit-edge)]"
                         : "text-muted hover:bg-(--glow) hover:text-foreground",
                     )}
                     data-testid={`settings-item-${id}`}

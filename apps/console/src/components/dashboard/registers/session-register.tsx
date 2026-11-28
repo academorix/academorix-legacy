@@ -527,8 +527,7 @@ function RosterList({
                     key={s.id}
                     aria-label={`${t(s.label)}: ${name}`}
                     className={clsx(
-                      "h-9 px-3 type-small max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1",
-                      on && "font-semibold",
+                      "h-9 px-3 type-small max-sm:h-11 max-sm:min-w-0 max-sm:flex-1 max-sm:px-1 data-[selected=true]:font-semibold",
                     )}
                     id={s.id}
                     isDisabled={!canEdit}

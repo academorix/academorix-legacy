@@ -87,7 +87,7 @@ function ItemLink({ item, onNavigate }: { item: SettingsItem; onNavigate?: () =>
         className={clsx(
           "flex items-start gap-3 rounded-control px-2.5 py-2 type-small",
           "hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
-          active ? "bg-accent-soft font-semibold" : "text-foreground",
+          active ? "bg-accent-soft font-semibold!" : "text-foreground",
         )}
         state={item.href ? FROM_SETTINGS : undefined}
         to={href}

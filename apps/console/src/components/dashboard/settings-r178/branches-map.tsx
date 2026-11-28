@@ -69,7 +69,7 @@ export function BranchesMap({
                 <button
                   aria-pressed={on}
                   className={clsx(
-                    "flex w-full items-start gap-2 px-3 py-2 text-start outline-none hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus",
+                    "group flex w-full items-start gap-2 px-3 py-2 text-start outline-none hover:bg-surface-row-hover focus-visible:ring-2 focus-visible:ring-focus",
                     on && "bg-accent-soft",
                   )}
                   type="button"
@@ -81,7 +81,9 @@ export function BranchesMap({
                 >
                   <MapPin aria-hidden className="mt-0.5 size-4 shrink-0 text-muted" />
                   <span className="min-w-0">
-                    <span className="block truncate font-medium">{b.branch.name}</span>
+                    <span className="block truncate font-medium group-aria-pressed:font-semibold">
+                      {b.branch.name}
+                    </span>
                     <span className="type-small block truncate text-muted">
                       {[b.branch.address, b.branch.city].filter(Boolean).join(", ")}
                     </span>

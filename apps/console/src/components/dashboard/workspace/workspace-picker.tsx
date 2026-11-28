@@ -109,7 +109,10 @@ export function WorkspacePicker({
                 </span>
               </span>
               {current ? (
-                <span className="type-small inline-flex items-center gap-1 text-muted">
+                <span
+                  className="type-small inline-flex items-center gap-1 text-muted"
+                  data-selected-mark=""
+                >
                   <CircleCheck aria-hidden className="size-4" />{" "}
                   {t("console.care.safety.incidents.current")}
                 </span>

@@ -2,14 +2,20 @@ import { describe, expect, it } from "vitest";
 
 import {
   COMPANY_FACTS,
+  COMPANY_NAME_STEM,
+  LEGAL_FORM,
+  LEGAL_NAME,
   companyLine,
   companyRegistration,
   type CompanyFacts,
 } from "./company-facts";
 
-describe("company facts (ACA-2113)", () => {
-  it("names the company Figentra Technologies LLC", () => {
-    expect(COMPANY_FACTS.legalName).toBe("Figentra Technologies LLC");
+describe("company facts (ACA-2113, ACA-2547)", () => {
+  it("names the company by its registered name, Figentra Technologies FZ-LLC", () => {
+    // Owner decision 28 Nov 2026 (ACA-2547): the only registered entity. The unregistered
+    // "... LLC" form waits for the new licence (ACA-2113).
+    expect(COMPANY_FACTS.legalName).toBe("Figentra Technologies FZ-LLC");
+    expect(LEGAL_NAME).toBe(COMPANY_FACTS.legalName);
     expect(COMPANY_FACTS.countryCode).toBe("AE");
   });
 
@@ -18,10 +24,10 @@ describe("company facts (ACA-2113)", () => {
     expect(COMPANY_FACTS.authority).toBeNull();
     expect(COMPANY_FACTS.address).toBeNull();
     expect(companyRegistration()).toBeNull();
-    expect(companyLine()).toBe("Figentra Technologies LLC");
+    expect(companyLine()).toBe("Figentra Technologies FZ-LLC");
     // Exactly these facts: nothing of the former licence travels with the new name.
     expect(COMPANY_FACTS).toEqual({
-      legalName: "Figentra Technologies LLC",
+      legalName: "Figentra Technologies FZ-LLC",
       licenceNumber: null,
       authority: null,
       address: null,
@@ -38,8 +44,15 @@ describe("company facts (ACA-2113)", () => {
     };
     expect(companyRegistration(issued)).toBe("licence 123, Unit 1, Building 2, Dubai");
     expect(companyLine(issued)).toBe(
-      "Figentra Technologies LLC, licence 123, Unit 1, Building 2, Dubai",
+      "Figentra Technologies FZ-LLC, licence 123, Unit 1, Building 2, Dubai",
     );
+  });
+
+  it("builds the name from one switch point, the legal form", () => {
+    expect(`${COMPANY_NAME_STEM} ${LEGAL_FORM}`).toBe("Figentra Technologies FZ-LLC");
+    expect(LEGAL_NAME).toBe(`${COMPANY_NAME_STEM} ${LEGAL_FORM}`);
+    // The unregistered form is never the legal name while the licence is not issued.
+    expect(LEGAL_NAME).not.toBe(`${COMPANY_NAME_STEM} LLC`);
   });
 
   it("is frozen", () => {

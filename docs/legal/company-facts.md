@@ -6,20 +6,30 @@ through `apps/web/lib/marketing/site.ts` (`LEGAL_ENTITY`, the fallback of `siteS
 the backend, emails and PDFs import it from `@academorix/domain`. This page describes it for people;
 when a fact changes, change the code source first, then this page.
 
-Owner decision (23 Nov 2026, ACA-2113): the company is shown as "Figentra Technologies LLC" everywhere.
-The licence is being converted. Until the new licence is issued, no surface prints a licence number,
-an issuing authority or a registered address: `COMPANY_FACTS` holds them as `null`, and every surface
-that would print them leaves the line out. The former licence details are not printed
-anywhere next to the new name. The guard `apps/web/scripts/company-name.test.mjs` (and the Studio
-seed's `--check`) fails on any other form of the name.
+Owner decision (28 Nov 2026, ACA-2547, logged on FIG-88; it supersedes the 23 Nov 2026 name swap of
+ACA-2113): the legal name everywhere is **Figentra Technologies FZ-LLC**, the only registered entity, as
+the company's trade licence and its certificate of incorporation state it. The licence and the
+certificate stay in the owner's records; no licence number, issuing authority or registered address is
+printed on any surface or in this repository.
+
+LLC conversion pending (ACA-2113); switch when the new licence is issued. The name has one switch point,
+`LEGAL_FORM` in `packages/academorix/domain/src/company-facts.ts` (`COMPANY_FACTS.legalName` is built from
+it); the guard's `LEGAL_FORM` in `apps/web/scripts/company-name-rule.mjs` is pinned equal to it by
+`company-name.test.mjs`, which then lists every dictionary entry and text that types the name. Until the
+new licence is issued, the name with the plain LLC form names a company that does not
+exist yet: the guard (and the Studio seed's `--check`) fails on it, and on any other form of the name, in
+everything we serve. Dated records under `docs/` (outside `docs/legal/`) may quote it as history.
+
+`COMPANY_FACTS` holds the licence number, the issuing authority and the registered address as `null`,
+and every surface that would print them leaves the line out.
 
 | Fact | Value |
 |---|---|
-| Legal name | **Figentra Technologies LLC** |
-| Legal form | Limited Liability Company (LLC) |
-| Licence number | Pending the new licence (not printed) |
-| Issuing authority | Pending the new licence (not printed) |
-| Registered address | Pending the new licence (not printed) |
+| Legal name | **Figentra Technologies FZ-LLC** (trade licence; certificate of incorporation) |
+| Legal form | As in the legal name (a limited liability company); conversion to LLC pending (ACA-2113) |
+| Licence number | In the trade licence (owner's records; not printed) |
+| Issuing authority | In the trade licence (owner's records; not printed) |
+| Registered address | In the trade licence (owner's records; not printed) |
 | Arabic legal name | Pending the new licence (not printed) |
 | Country | United Arab Emirates (AE) |
 | Incorporated | 15 July 2026 |
@@ -31,12 +41,13 @@ seed's `--check`) fails on any other form of the name.
 | VAT / TRN | Not VAT-registered — invoices state "VAT is not currently charged" |
 | Governing law for contracts | Set in each contract (the pilot agreement, ACA-2138; legal text v1.0.1) |
 
-When the new licence is issued: set `licenceNumber`, `authority` and `address` in `COMPANY_FACTS`, add the
-Arabic legal name here, and the surfaces that print the registration line show it.
+When the new licence is issued: switch `LEGAL_FORM` (and the guard's copy), set `licenceNumber`,
+`authority` and `address` in `COMPANY_FACTS` if they are to be printed, add the Arabic legal name here, and
+update the texts the guard then lists.
 
 Legal text v1.0 (`docs/legal/v1.0`: Terms, Privacy and the DPA, English and Arabic) names
-"Figentra Technologies LLC" and no licence detail since 25 Nov 2026 (ACA-2113; `CHANGES.md` section 11,
-checked for ACA-2230). The pilot agreement (`docs/legal/pilot-agreement.md`, v1.7) does the same in its
+"Figentra Technologies FZ-LLC" and no licence detail since 28 Nov 2026 (ACA-2547; `CHANGES.md` section 13;
+the 25 Nov 2026 name of section 11 is superseded). The pilot agreement (`docs/legal/pilot-agreement.md`, v1.7) does the same in its
 header, parties clause and signature block. What still waits for legal v1.0.1 (ACA-2138) is the governing
 law and courts, a legal choice for counsel: that text, the pilot agreement and the modules generated from
 the legal text are the guard's emirate-only exception, never an exception for a form of the name.

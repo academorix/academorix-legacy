@@ -49,6 +49,20 @@ named below.
    phone's (`lib/data/services.ts`). Everything but `native.ts` and `services.ts` / `provider.tsx`
    is pure TypeScript and tested in node (`pnpm test`, property tests in `outbox.property.test.ts`).
 
+7. **The inspector's visit** (`lib/inspect/`, `app/work/`, `app/outbox.tsx`; M2, ACA-1329): a stop
+   of the inspector's own route opens its checklist from the pack the phone downloaded
+   (`syncPull`, kind `visit_pack`). Arriving, answers by type (`submitItemAnswer`), the finding of a
+   "not met" (`recordFinding`, raise-only severity), quick notes (`saveQuickNote`) and the close
+   (`closeVisit`, receipt + integrity line) are planned by `lib/inspect/actions.ts` with the
+   contract's pure rules (`@academorix/oversight-api/checklist`, the person check of
+   `@academorix/oversight-api/privacy`), kept as a row of the visit journal (`visit_journal`, store
+   step 2) and the outbox item that carries it, on the record key `visit:<id>`. The screen reads the
+   pack, the visit's row and the journal together (`deriveVisitWork`), so it reads the same with no
+   signal; each action says sent, waiting or refused. Discarding a refused item deletes its journal
+   row; a visit the phone no longer keeps, with nothing waiting, is pruned at the next pull. Not on
+   the phone yet: pictures (evidence, a quick note's photo), proof-of-place stamps, samples, the
+   stopwatch, video and voice; such an item says so and the close waits for its picture.
+
 ## Verify
 
 ```bash
@@ -67,3 +81,4 @@ pnpm --filter @academorix/oversight-mobile lint
 | Database key | SecureStore, this device only, while unlocked | never in a file, log or the database; removed at sign-out |
 | Push token | sent once to `registerPushDevice` | never kept on the phone or answered by the server; a push carries a change kind and read roots only |
 | Position | read at a visit's start or close, handed to that call | never watched, kept or sent elsewhere; foreground only |
+| Visit journal (M2): answers, notes, findings, the close's receipt and integrity line of the official's visits | the encrypted store (`visit_journal`) | the signed-in official only; never a child's name (checked on the phone and by the server); pruned when the visit leaves the phone and nothing waits; deleted with the key at sign-out |

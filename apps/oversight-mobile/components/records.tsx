@@ -1,3 +1,4 @@
+import { useSession } from "@academorix/oversight-api/react";
 import { Button, Separator, Surface, useThemeColor } from "heroui-native";
 import { useRouter } from "expo-router";
 import { Map as MapIcon, MapPin } from "lucide-react-native";
@@ -143,6 +144,27 @@ export function AcademyRecord({ item }: { item: AcademyItem }) {
   );
 }
 
+/**
+ * The way into a visit's checklist on the phone (M2): only for a stop of the caller's own route, and
+ * only when the session says they carry out visits (the server's answer, never the role's name).
+ */
+function OpenChecklist({ item }: { item: VisitItem }) {
+  const { t } = useI18n();
+  const router = useRouter();
+  const conducts = useSession().data?.can.conductInspections === true;
+  if (!conducts || item.order === null || item.status === "cancelled") return null;
+  return (
+    <Button
+      accessibilityHint={t("oversight.mobile.work.openChecklistHint")}
+      size="lg"
+      variant="primary"
+      onPress={() => router.push({ pathname: "/work/[id]", params: { id: item.id } })}
+    >
+      <Button.Label>{t("oversight.mobile.work.openChecklist")}</Button.Label>
+    </Button>
+  );
+}
+
 export function VisitRecord({ item }: { item: VisitItem }) {
   const { t, td, text } = useI18n();
   const rows: { label: string; value: ReactNode }[] = [
@@ -163,6 +185,7 @@ export function VisitRecord({ item }: { item: VisitItem }) {
       <View className="flex-row flex-wrap gap-2">
         <VisitStatusChip status={item.status} />
       </View>
+      <OpenChecklist item={item} />
       <Facts rows={rows} />
       {item.noticeToAcademy === false ? (
         <Text className="font-body text-sm text-muted">

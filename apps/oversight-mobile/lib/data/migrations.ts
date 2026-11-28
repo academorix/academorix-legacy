@@ -15,6 +15,8 @@ import { scalar, type SqlDriver } from "./sql";
  *   sync_records records kept for working without a signal (`syncPull`), as the server answered them
  *   sync_state   the cursor of the last pull and when it was
  *   files        bytes kept on the phone until sent (a photo of a place), with their SHA-256
+ *   visit_journal what the inspector did on a visit on this phone, in order (M2, ACA-1329,
+ *                `lib/inspect/journal.ts`); a row names the outbox item that carries it
  */
 
 export interface Migration {
@@ -68,6 +70,23 @@ export const MIGRATIONS: readonly Migration[] = [
         bytes BLOB NOT NULL,
         created_at INTEGER NOT NULL
       ) STRICT`,
+    ],
+  },
+  {
+    version: 2,
+    name: "visit journal",
+    statements: [
+      `CREATE TABLE visit_journal (
+        inspection_id TEXT NOT NULL,
+        seq INTEGER NOT NULL,
+        kind TEXT NOT NULL CHECK (kind IN ('start', 'answer', 'finding', 'note', 'close')),
+        item_key TEXT,
+        body TEXT NOT NULL,
+        outbox_id TEXT,
+        at INTEGER NOT NULL,
+        PRIMARY KEY (inspection_id, seq)
+      ) STRICT`,
+      "CREATE INDEX visit_journal_outbox ON visit_journal (outbox_id)",
     ],
   },
 ];

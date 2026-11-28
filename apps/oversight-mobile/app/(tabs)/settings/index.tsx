@@ -2,13 +2,13 @@ import { useSession, useSignOut } from "@academorix/oversight-api/react";
 import * as Haptics from "expo-haptics";
 import { useRouter } from "expo-router";
 import { Button, ListGroup, useThemeColor, useToast } from "heroui-native";
-import { Globe } from "lucide-react-native";
+import { Globe, Inbox } from "lucide-react-native";
 import { Alert, Text, View } from "react-native";
 
 import { ForwardChevron } from "@/components/icons";
 import { PersonAvatar } from "@/components/person-avatar";
 import { Screen, SectionLabel } from "@/components/screen";
-import { useSignOutAndForget } from "@/lib/data/provider";
+import { useOutbox, useSignOutAndForget } from "@/lib/data/provider";
 import { useI18n } from "@/lib/i18n";
 import { LOCALE_INFO } from "@/lib/locales";
 import { MAP_ATTRIBUTION } from "@/lib/map-view";
@@ -26,6 +26,7 @@ export default function Settings() {
   const router = useRouter();
   const { toast } = useToast();
   const muted = useThemeColor("muted");
+  const outbox = useOutbox();
 
   const leave = async () => {
     try {
@@ -79,6 +80,25 @@ export default function Settings() {
           <ListGroup.ItemContent>
             <ListGroup.ItemTitle>{t("oversight.mobile.language.title")}</ListGroup.ItemTitle>
             <ListGroup.ItemDescription>{LOCALE_INFO[locale].nativeLabel}</ListGroup.ItemDescription>
+          </ListGroup.ItemContent>
+          <ListGroup.ItemSuffix>
+            <ForwardChevron color={muted} />
+          </ListGroup.ItemSuffix>
+        </ListGroup.Item>
+        <ListGroup.Item
+          accessibilityHint={t("oversight.mobile.outbox.openHint")}
+          accessibilityLabel={`${t("oversight.mobile.outbox.title")}, ${t("oversight.mobile.outbox.strip.waiting", { count: outbox.pending })}`}
+          accessibilityRole="button"
+          onPress={() => router.push("/outbox")}
+        >
+          <ListGroup.ItemPrefix>
+            <Inbox color={muted} size={20} />
+          </ListGroup.ItemPrefix>
+          <ListGroup.ItemContent>
+            <ListGroup.ItemTitle>{t("oversight.mobile.outbox.title")}</ListGroup.ItemTitle>
+            <ListGroup.ItemDescription>
+              {t("oversight.mobile.outbox.strip.waiting", { count: outbox.pending })}
+            </ListGroup.ItemDescription>
           </ListGroup.ItemContent>
           <ListGroup.ItemSuffix>
             <ForwardChevron color={muted} />

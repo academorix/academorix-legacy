@@ -82,6 +82,20 @@ function RootStack() {
           name="visit/[id]"
           options={{ title: t("oversight.mobile.record.visitTitle") }}
         />
+        <Stack.Screen name="work/[id]" options={{ title: t("oversight.mobile.work.title") }} />
+        {(["work/item", "work/finding", "work/note", "work/close"] as const).map((name) => (
+          <Stack.Screen
+            key={name}
+            name={name}
+            options={{
+              presentation: "formSheet",
+              sheetAllowedDetents: [1],
+              sheetGrabberVisible: true,
+              headerShown: false,
+            }}
+          />
+        ))}
+        <Stack.Screen name="outbox" options={{ title: t("oversight.mobile.outbox.title") }} />
         <Stack.Screen
           name="language"
           options={{

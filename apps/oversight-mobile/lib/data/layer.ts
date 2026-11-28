@@ -14,6 +14,7 @@ import {
 } from "../outbox/runner";
 import { isQueueableCall, sendThrough } from "../outbox/send";
 import type { OutboxDraft, OutboxItem } from "../outbox/types";
+import { pruneVisitJournal } from "../inspect/visit-store";
 import { createFileStore, type FileStore } from "./file-store";
 import type { RandomBytes, SecretStore } from "./key-vault";
 import { text } from "./sql";
@@ -127,7 +128,12 @@ export async function openDataLayer(ownerId: string, deps: DataLayerDeps): Promi
       return item;
     },
 
-    sync: () => pullChanges(store.db, (q) => deps.api.syncPull(q), deps.now),
+    async sync() {
+      const report = await pullChanges(store.db, (q) => deps.api.syncPull(q), deps.now);
+      // A visit the phone no longer keeps, with nothing of it waiting, leaves no journal behind (M2).
+      await pruneVisitJournal(store.db, outbox.snapshot().items);
+      return report;
+    },
 
     async registerPush() {
       const device = await registerForPush(push, (input) => deps.api.registerPushDevice(input), {

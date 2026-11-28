@@ -54,7 +54,14 @@ describe("the schema's steps", () => {
     const db = await host.open("a".repeat(64));
     expect(await migrate(db)).toEqual({ from: 0, to: LATEST_VERSION });
     expect(await schemaVersion(db)).toBe(LATEST_VERSION);
-    expect(await tables(db)).toEqual(["files", "meta", "outbox", "sync_records", "sync_state"]);
+    expect(await tables(db)).toEqual([
+      "files",
+      "meta",
+      "outbox",
+      "sync_records",
+      "sync_state",
+      "visit_journal",
+    ]);
     expect(await migrate(db)).toEqual({ from: LATEST_VERSION, to: LATEST_VERSION });
     await db.close();
   });

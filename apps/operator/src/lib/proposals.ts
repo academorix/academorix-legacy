@@ -19,6 +19,10 @@ export const VALID_DAY_CHOICES = [14, 30, 60, 90] as const;
 export type ValidDays = (typeof VALID_DAY_CHOICES)[number];
 export const DEFAULT_VALID_DAYS: ValidDays = 30;
 
+/** The choice a picker's key names (`"30"` is 30 days), or null when it names none. */
+export const validDaysOf = (key: string): ValidDays | null =>
+  VALID_DAY_CHOICES.find((d) => String(d) === key) ?? null;
+
 const DAY_MS = 86_400_000;
 
 /** Today's UTC day, `YYYY-MM-DD`. */

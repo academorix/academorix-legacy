@@ -80,7 +80,11 @@ const refuse = <T>(code: ProposalRefusalCode, message: string): Checked<T> => ({
 });
 
 const isOneOf = <T extends string>(list: readonly T[], v: unknown): v is T =>
-  typeof v === "string" && (list as readonly string[]).includes(v);
+  list.some((x) => x === v);
+
+/** A plain object whose fields are still to be checked (an array or null is not one). */
+const isFields = (v: unknown): v is Readonly<Record<string, unknown>> =>
+  typeof v === "object" && v !== null && !Array.isArray(v);
 
 const DAY_MS = 86_400_000;
 const CHARGE_KEY = /^[a-z][a-z0-9_]*(?::[a-z0-9_]+)*$/;
@@ -129,13 +133,15 @@ export function cleanNote(v: unknown): Checked<string | null> {
 export function cleanAddOns(v: unknown): OpsProposalAddOn[] | null {
   if (v === undefined || v === null) return [];
   if (!Array.isArray(v) || v.length > ADD_ON_IDS.length) return null;
+  const items: readonly unknown[] = v;
   const out: OpsProposalAddOn[] = [];
-  for (const a of v as unknown[]) {
-    const x = a as { id?: unknown; units?: unknown } | null;
-    if (!x || !isOneOf(ADD_ON_IDS, x.id)) return null;
-    const units = count(x.units ?? 0, 0);
-    if (units === null || out.some((o) => o.id === x.id)) return null;
-    out.push({ id: x.id, units });
+  for (const a of items) {
+    if (!isFields(a)) return null;
+    const id = a.id;
+    if (!isOneOf(ADD_ON_IDS, id)) return null;
+    const units = count(a.units ?? 0, 0);
+    if (units === null || out.some((o) => o.id === id)) return null;
+    out.push({ id, units });
   }
   return out;
 }
@@ -143,13 +149,13 @@ export function cleanAddOns(v: unknown): OpsProposalAddOn[] | null {
 /** The quoted charges, each key once; null when one is not a charge. */
 export function cleanCharges(v: unknown): OpsProposalCharge[] | null {
   if (!Array.isArray(v) || v.length === 0 || v.length > OPS_PROPOSAL_CHARGES_MAX) return null;
+  const items: readonly unknown[] = v;
   const out: OpsProposalCharge[] = [];
-  for (const c of v as unknown[]) {
-    const x = c as { key?: unknown; cadence?: unknown; amountMinor?: unknown } | null;
-    if (!x || typeof x.key !== "string" || x.key.length > 64 || !CHARGE_KEY.test(x.key))
-      return null;
-    if (!isOneOf(OPS_PROPOSAL_CADENCES, x.cadence)) return null;
-    const amount = x.amountMinor;
+  for (const c of items) {
+    if (!isFields(c)) return null;
+    const { key, cadence, amountMinor: amount } = c;
+    if (typeof key !== "string" || key.length > 64 || !CHARGE_KEY.test(key)) return null;
+    if (!isOneOf(OPS_PROPOSAL_CADENCES, cadence)) return null;
     if (
       typeof amount !== "number" ||
       !Number.isInteger(amount) ||
@@ -157,8 +163,8 @@ export function cleanCharges(v: unknown): OpsProposalCharge[] | null {
       amount > OPS_PROPOSAL_CHARGE_MAX_MINOR
     )
       return null;
-    if (out.some((o) => o.key === x.key)) return null;
-    out.push({ key: x.key, cadence: x.cadence, amountMinor: amount });
+    if (out.some((o) => o.key === key)) return null;
+    out.push({ key, cadence, amountMinor: amount });
   }
   return out;
 }

@@ -367179,7 +367179,7 @@
     ],
     "name": "OpsProposalWire"
    },
-   "source": "services/platform/support/proposals.ts:312"
+   "source": "services/platform/support/proposals.ts:318"
   },
   {
    "service": "support",
@@ -367446,7 +367446,7 @@
     ],
     "name": "OpsProposalDetailWire"
    },
-   "source": "services/platform/support/proposals.ts:186"
+   "source": "services/platform/support/proposals.ts:192"
   },
   {
    "service": "support",
@@ -367673,7 +367673,7 @@
      "items"
     ]
    },
-   "source": "services/platform/support/proposals.ts:163"
+   "source": "services/platform/support/proposals.ts:169"
   },
   {
    "service": "support",
@@ -368078,7 +368078,7 @@
     ],
     "name": "OpsProposalWire"
    },
-   "source": "services/platform/support/proposals.ts:209"
+   "source": "services/platform/support/proposals.ts:215"
   },
   {
    "service": "support",

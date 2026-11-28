@@ -19,6 +19,7 @@ import {
 import {
   ACADEMY_PLAN_IDS,
   ACADEMY_PLANS,
+  ADD_ON_IDS,
   ADD_ONS,
   CATALOGUE_CURRENCIES,
   type AcademyPlanId,
@@ -64,6 +65,7 @@ import {
   shownStatus,
   statusTone,
   VALID_DAY_CHOICES,
+  validDaysOf,
   validUntilFor,
   type ShownStatus,
   type ValidDays,
@@ -109,13 +111,19 @@ function problemText(t: Translate, note: string): string | null {
   return p ? t(`ops.proposals.personal.${p}`) : null;
 }
 
+/** The catalogue's name for an add-on id, or `fallback` when the id is not in the catalogue. */
+function addOnName(id: string | undefined, fallback: string): string {
+  const known = ADD_ON_IDS.find((a) => a === id);
+  return known ? ADD_ONS[known].name : fallback;
+}
+
 /** A quoted line in words: the calculator's own names for its lines. */
 function itemLabel(t: Translate, key: string, billedPlan: AcademyPlanId): string {
   if (key === "plan")
     return t("ops.calculator.line.plan", { plan: ACADEMY_PLANS[billedPlan].name });
   if (key === "athletes") return t("ops.calculator.line.athletes");
-  const [kind, id] = key.split(":") as [string, AddOnId | undefined];
-  const name = (id && ADD_ONS[id]?.name) || key;
+  const [kind, id] = key.split(":");
+  const name = addOnName(id, key);
   if (key.startsWith("setup:")) return t("ops.calculator.line.setup", { name });
   if (key.endsWith(":units")) return t("ops.calculator.line.units", { name });
   return kind === "add_on" ? name : key;
@@ -535,7 +543,10 @@ function ComposeDialog({
           label: t("ops.proposals.days", { count: format.number(d) }),
         }))}
         value={String(validDays)}
-        onChange={(v) => setValidDays(Number(v) as ValidDays)}
+        onChange={(v) => {
+          const days = validDaysOf(v);
+          if (days !== null) setValidDays(days);
+        }}
       />
       <p className="text-xs text-muted">
         {t("ops.proposals.validUntilNote", { date: format.date(`${validUntil}T00:00:00Z`) })}
@@ -584,10 +595,10 @@ export function ProposalDetailScreen() {
   const addOnNames = p.addOns.map((a) =>
     a.units > 0
       ? t("ops.proposals.addOnUnits", {
-          name: ADD_ONS[a.id as AddOnId]?.name ?? a.id,
+          name: addOnName(a.id, a.id),
           units: format.number(a.units),
         })
-      : (ADD_ONS[a.id as AddOnId]?.name ?? a.id),
+      : addOnName(a.id, a.id),
   );
 
   async function copyProposal() {

@@ -32742,6 +32742,7 @@
   "console.rest.competition.meet.noSessions": "В этих соревнованиях пока нет сессий",
   "console.playerCard.share.download": "Скачать изображение",
   "setting.modules.workforce": "Персонал (график смен, обмены, отпуска, отметки прихода)",
+  "setting.modules.mediaday": "Медиадень (студийные портреты с ИИ)",
   "console.development.assessments.assess": "Оценить в карточке навыков",
   "console.dev.signInNow": "Войти сейчас",
   "console.dev.signInUnavailable": "Вход из инструментов разработчика здесь недоступен. Войдите по адресу почты.",

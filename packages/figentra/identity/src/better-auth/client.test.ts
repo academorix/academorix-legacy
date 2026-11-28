@@ -16,6 +16,8 @@ function fake(over: Partial<{ [K in keyof BetterAuthClientLike]: unknown }>): Be
         id: "s1",
         activeTenantId: "ten_elite",
         expiresAt: new Date("2026-10-01T00:00:00Z"),
+        createdAt: new Date("2026-09-30T08:00:00Z"),
+        signInMethod: "password",
       },
       user: { id: "u1", personId: "per_1" },
     },
@@ -55,6 +57,9 @@ describe("Better Auth adapter", () => {
         expiresAt: "2026-10-01T00:00:00.000Z",
         token: "tok",
         twoFactorEnabled: false,
+        // How and when the session was made, as the server recorded them (sign-in by realm).
+        signInMethod: "password",
+        signedInAt: "2026-09-30T08:00:00.000Z",
       },
     });
   });

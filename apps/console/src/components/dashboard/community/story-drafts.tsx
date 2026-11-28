@@ -21,7 +21,7 @@ import {
 } from "@heroui/react";
 import { useState } from "react";
 
-import { notify } from "@/components/platform";
+import { Figure, notify } from "@/components/platform";
 import { AiDraftLabel } from "@/components/platform/ai-draft-label";
 import { EmptyState } from "@/components/platform/empty-state";
 import { useT } from "@/lib/i18n";
@@ -134,9 +134,9 @@ function Preview({ draft }: { draft: StoryDraft }) {
           </span>
         ) : null}
         {c.score ? (
-          <span className="type-display tabular-nums">
+          <Figure className="type-display">
             {c.score.ours}–{c.score.theirs}
-          </span>
+          </Figure>
         ) : null}
         {c.label ? <span className="type-small font-semibold">{c.label}</span> : null}
         {c.result ? <span className="type-small">{c.result}</span> : null}

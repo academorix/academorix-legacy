@@ -8,10 +8,13 @@ import { iam, identity, marketing, tenancy } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { opsWorld, type OpsWorld } from "../../academy/scheduling/test-world";
+import type { AttemptStore } from "../../lib/rate-attempt";
+import { takeNetworkAttempt, type RateLimitKey } from "../../lib/rate-limit";
 import { auditRecorded } from "../../platform/audit/events";
+import { sendLimits } from "./cache";
 import { getOrm } from "./orm";
 import { VIEW_HANDLE_TTL_SECONDS, previewViews, tokenHash } from "./site-preview";
-import { SITE_ACCESS_IP_SITE } from "./site-visibility-rule";
+import { SITE_ACCESS_IP, SITE_ACCESS_IP_SITE } from "./site-visibility-rule";
 import { publishSiteV2 } from "./test-fixtures";
 
 /*
@@ -400,6 +403,34 @@ describe("password mode", () => {
     // One miss is still left in the window: the right tries were refunded.
     expect((await access(R, "one-more-guess")).outcome).toBe("wrong");
     expect((await access(R, PASSWORD)).outcome).toBe("rate_limited");
+  });
+
+  /*
+   * The cross-site cap, exactly as `siteAccess` takes it (`takeNetworkAttempt(sendLimits,
+   * SITE_ACCESS_IP, clientIp())`), driven with explicit addresses: `encore test` calls carry none,
+   * so the endpoint skips the address counts (`skipIp`).
+   */
+  it("caps every try per network across sites: rotating inside one IPv6 /64 buys nothing", async () => {
+    const g = () => randomBytes(2).toString("hex");
+    const prefix = `2001:db8:${g()}:${g()}`;
+    const at = (i: number) => `${prefix}:${g()}:${g()}:${g()}:${(i + 1).toString(16)}`;
+    for (let i = 0; i < SITE_ACCESS_IP.max; i++)
+      expect((await takeNetworkAttempt(sendLimits, SITE_ACCESS_IP, at(i))).allowed).toBe(true);
+    for (let i = SITE_ACCESS_IP.max; i < SITE_ACCESS_IP.max + 3; i++)
+      expect((await takeNetworkAttempt(sendLimits, SITE_ACCESS_IP, at(i))).allowed).toBe(false);
+    // The next /64 is another visitor.
+    const next = `2001:db8:${g()}:${g()}::1`;
+    expect((await takeNetworkAttempt(sendLimits, SITE_ACCESS_IP, next)).allowed).toBe(true);
+  });
+
+  it("the cross-site cap fails CLOSED when the cache can't count", async () => {
+    const down = async (): Promise<number> => {
+      throw new Error("cache down");
+    };
+    const broken: AttemptStore<RateLimitKey> = { increment: down, decrement: down, get: down };
+    const t = await takeNetworkAttempt(broken, SITE_ACCESS_IP, "2001:db8:dead:beef::1");
+    expect(t.allowed).toBe(false);
+    expect(t.retryAfter).toBeGreaterThan(0);
   });
 });
 

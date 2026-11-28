@@ -21,6 +21,7 @@ import {
   secondsLeft,
   spent,
   takeAttempt,
+  takeNetworkAttempt,
   writeRateLimited,
   RATE_LIMITED,
   type RateLimitKey,
@@ -323,6 +324,38 @@ describe("takeAttempt (an atomic miss-only attempt, fails closed)", () => {
   it("fails CLOSED when the cache is down (unlike consume)", async () => {
     const broken = memoryCounter({ broken: true }).counter;
     const a = await takeAttempt(broken, RULE, "site", T0);
+    expect(a.allowed).toBe(false);
+    expect(a.retryAfter).toBeGreaterThan(0);
+  });
+});
+
+describe("takeNetworkAttempt (a per-address cap counted per network, fails closed)", () => {
+  it("every address of one IPv6 /64 shares one allowance; another /64 has its own", async () => {
+    const { store, counter } = memoryCounter();
+    for (let i = 0; i < RULE.max; i++)
+      expect((await takeNetworkAttempt(counter, RULE, `2001:db8:9:9::${i + 1}`, T0)).allowed).toBe(
+        true,
+      );
+    expect((await takeNetworkAttempt(counter, RULE, "2001:db8:9:9:ffff::77", T0)).allowed).toBe(
+      false,
+    );
+    // Counted under the network's key: the one `rateLimitKey` gives the /64, never an address.
+    const net = rateLimitKey(RULE, "2001:db8:9:9::/64", T0);
+    expect(store.get(`${net.bucket}/${net.key}/${net.window}`)).toBe(RULE.max);
+    expect(store.size).toBe(1);
+    expect((await takeNetworkAttempt(counter, RULE, "2001:db8:9:a::1", T0)).allowed).toBe(true);
+  });
+
+  it("an IPv4 address and its IPv4-mapped form count as one", async () => {
+    const { counter } = memoryCounter();
+    for (let i = 0; i < RULE.max; i++)
+      await takeNetworkAttempt(counter, RULE, i % 2 ? "203.0.113.9" : "::ffff:203.0.113.9", T0);
+    expect((await takeNetworkAttempt(counter, RULE, "::ffff:cb00:7109", T0)).allowed).toBe(false);
+  });
+
+  it("fails CLOSED when the cache is down", async () => {
+    const broken = memoryCounter({ broken: true }).counter;
+    const a = await takeNetworkAttempt(broken, RULE, "2001:db8:9:9::1", T0);
     expect(a.allowed).toBe(false);
     expect(a.retryAfter).toBeGreaterThan(0);
   });

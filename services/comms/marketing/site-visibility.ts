@@ -27,9 +27,9 @@ import {
   clientIp,
   hitIp,
   limitNetworkOf,
-  retryAfterOf,
   skipIp,
   takeAttempt,
+  takeNetworkAttempt,
 } from "../../lib/rate-limit";
 import { isFormerSiteHost } from "../../lib/site-hosts";
 import { recordAudit } from "./audit-publish";
@@ -375,11 +375,12 @@ export const siteHolding = api(
 /**
  * `POST /sites/access` — PUBLIC on purpose, for the sites Worker's password form. The visitor's
  * address comes from the edge (`clientIp`, trusted only with our Worker's proof). Three limits,
- * every one FAILING CLOSED (a cache that can't count refuses): every try per visitor address,
- * across all sites (`SITE_ACCESS_IP`, before the host is even looked up); and wrong passwords per
- * network AND site and per site, each taken as ONE atomic increment before any hash is checked
- * (`takeAttempt`: concurrent guesses can't all read the same count), refunded when the password is
- * right so only misses stay counted. Once spent, the answer is `rate_limited` before any hash is
+ * every one FAILING CLOSED (a cache that can't count refuses) and every one counted per visitor
+ * NETWORK (`limitNetworkOf`: an IPv6 client is its /64, so rotating addresses inside it buys no
+ * fresh allowance): every try across all sites (`SITE_ACCESS_IP`, `takeNetworkAttempt`, before the
+ * host is even looked up, never refunded); and wrong passwords per network AND site and per site,
+ * each taken as ONE atomic increment before any hash is checked (`takeAttempt`: concurrent guesses
+ * can't all read the same count), refunded when the password is right so only misses stay counted. Once spent, the answer is `rate_limited` before any hash is
  * checked. A right password answers the signed access value and its life; nothing about the
  * password is kept, logged or traced (`sensitive`).
  */
@@ -392,11 +393,13 @@ export const siteAccess = api(
         token: null,
         maxAgeSeconds: null,
       });
-      try {
-        await hitIp(sendLimits, SITE_ACCESS_IP, Date.now(), true);
-      } catch (e) {
-        if (retryAfterOf(e) !== null) return none("rate_limited");
-        throw e;
+      // Address-less calls (`encore test`) skip the address counts; the rules are tested with
+      // explicit addresses (site-visibility.test.ts, rate-limit.test.ts).
+      const ip = clientIp();
+      const known = !skipIp(ip);
+      if (known) {
+        const anyTry = await takeNetworkAttempt(sendLimits, SITE_ACCESS_IP, ip);
+        if (!anyTry.allowed) return none("rate_limited");
       }
       const host = normalHost((req.host ?? "").slice(0, 253));
       const { academy } = host
@@ -408,8 +411,7 @@ export const siteAccess = api(
       const key = gate.row?.access_key;
       if (gate.mode !== "password" || !gate.published || !hash || !key)
         return none("not_protected");
-      const ip = clientIp();
-      const network = skipIp(ip) ? "unknown" : limitNetworkOf(ip);
+      const network = known ? limitNetworkOf(ip) : "unknown";
       const perNetwork = await takeAttempt(
         sendLimits,
         SITE_ACCESS_IP_SITE,

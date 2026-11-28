@@ -63,9 +63,10 @@ export function siteAccessValid(
 // --- the password's limits --------------------------------------------------------------------------
 
 /**
- * Every password try per visitor address, right or wrong, across every site: thirty in 15 minutes.
- * Counted before the host is looked up, so one address can't sweep many academies' forms with ten
- * guesses each. Fails closed (`hitIp` with `failClosed`).
+ * Every password try per visitor network, right or wrong, across every site: thirty in 15 minutes.
+ * Counted before the host is looked up, so one visitor can't sweep many academies' forms with ten
+ * guesses each. Counted under `limitNetworkOf` (an IPv6 client is its /64: rotating addresses inside
+ * it shares one allowance), one atomic increment per try, and fails closed (`takeNetworkAttempt`).
  */
 export const SITE_ACCESS_IP: RateLimitRule = {
   bucket: "site-access-ip",

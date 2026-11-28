@@ -2,6 +2,7 @@ import { readdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
 
+import { FAMILY_CONSENT_WORDING_KEYS } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import ar from "../../locales/ar.json";
@@ -145,6 +146,16 @@ const HOSTING_KEYS = [
   "console.signup.academy.regionHint",
 ] as const;
 
+/**
+ * The first-use family consent's storage and processing points are written in every app language
+ * (CTO ruling of 27 Nov 2026: a guardian reads where the data is stored and processed in their
+ * own language before agreeing). Each translation is pinned to the places the consent names by
+ * `family-consent-wording.test.ts`, which is stricter than falling back to English.
+ */
+const RULED_IN_EVERY_LANGUAGE: ReadonlySet<string> = new Set(
+  Object.values(FAMILY_CONSENT_WORDING_KEYS),
+);
+
 describe("the twelve newer catalogues fall back to English for hosting texts (ACA-2125)", () => {
   // The twelve languages moved out of locales/beta/ into locales/<code>.json (ACA-2062).
   const NEWER = ["bn", "de", "es", "fa", "fil", "fr", "hi", "ml", "pt-BR", "tr", "ur", "zh-Hans"];
@@ -162,7 +173,7 @@ describe("the twelve newer catalogues fall back to English for hosting texts (AC
       // A future hosting text: its English names Doha, so its translation must be read first.
       const newer = Object.keys(beta).filter((k) => {
         const v = (en as Record<string, unknown>)[k];
-        return typeof v === "string" && /\bDoha\b/.test(v);
+        return typeof v === "string" && /\bDoha\b/.test(v) && !RULED_IN_EVERY_LANGUAGE.has(k);
       });
       expect([...stale, ...newer]).toEqual([]);
     });

@@ -6,6 +6,7 @@ import {
 import { stableErrorCode } from "@academorix/api";
 import {
   FAMILY_CONSENT_VERSION,
+  FAMILY_CONSENT_WORDING_KEYS,
   familyConsentAnswerMode,
   familyConsentDocumentUrl,
   familyConsentStepMode,
@@ -45,12 +46,12 @@ const POINTS: readonly {
   {
     icon: Database,
     title: "familyConsent.point.storage.title",
-    body: "familyConsent.point.storage.body",
+    body: FAMILY_CONSENT_WORDING_KEYS.storage,
   },
   {
     icon: Globe,
     title: "familyConsent.point.processing.title",
-    body: "familyConsent.point.processing.body",
+    body: FAMILY_CONSENT_WORDING_KEYS.processing,
   },
   {
     icon: CirclePause,
@@ -69,7 +70,8 @@ const DOCUMENT_LABEL: Record<FamilyConsentDocumentKind, AcademorixMessageKey> = 
  * First-use family consent (owner decision of 27 Nov 2026, FIG-88; HIGH). A parent or guardian
  * answers it before the app opens, in the first run after the academy and profile are chosen, and
  * again whenever its version changes: what is processed, where it is stored and where AI and video
- * are processed (the catalogue's `familyConsent.point.*`), in the approved legal documents' words, with
+ * are processed (the catalogue's `familyConsent.point.*`; the storage and processing words are the
+ * one source shared with the console, `FAMILY_CONSENT_WORDING_KEYS`), with
  * the privacy notice, the DPA and its sub-processors linked. "Agree and continue" records it
  * through `useGiveFamilyConsent` (channel `mobile`) with the version of the words this build
  * carries (`FAMILY_CONSENT_VERSION`), never the server's: when the server asks for another version

@@ -2,6 +2,7 @@ import { stableErrorCode, type FamilyConsentStatus } from "@academorix/api";
 import { useFamilyConsentStatus, useGiveFamilyConsent } from "@academorix/api/react";
 import {
   FAMILY_CONSENT_VERSION,
+  FAMILY_CONSENT_WORDING_KEYS,
   familyConsentAnswerMode,
   familyConsentDocumentUrl,
   familyConsentStepMode,
@@ -21,9 +22,10 @@ import { useI18n } from "@/lib/i18n";
 /*
  * First-use family consent in the console (owner decision of 27 Nov 2026, FIG-88; HIGH). A member
  * who is a parent or guardian here sees this step before the console opens, on first use and again
- * whenever the consent version changes. It says what is processed and where (stored in Doha,
- * Qatar; AI and video in the EU or the United States), in the words of the approved legal
- * documents v1.0, and links the privacy notice, the DPA and its sub-processors. "Agree and
+ * whenever the consent version changes. It says what is processed and where it is stored and
+ * processed, in the catalogue's words (`FAMILY_CONSENT_WORDING_KEYS`, the one source shared with
+ * the mobile app), and links the privacy notice, the DPA and its sub-processors of the approved
+ * legal documents v1.0. "Agree and
  * continue" records the answer through `useGiveFamilyConsent` (channel `console`) with the version
  * of the words this bundle carries (`FAMILY_CONSENT_VERSION`), never the server's: when the server
  * asks for another version (a tab on an old bundle), the step asks to reload instead of offering
@@ -46,12 +48,12 @@ const POINTS: readonly {
   {
     icon: Database,
     title: "familyConsent.point.storage.title",
-    body: "familyConsent.point.storage.body",
+    body: FAMILY_CONSENT_WORDING_KEYS.storage,
   },
   {
     icon: Globe,
     title: "familyConsent.point.processing.title",
-    body: "familyConsent.point.processing.body",
+    body: FAMILY_CONSENT_WORDING_KEYS.processing,
   },
   {
     icon: CirclePause,

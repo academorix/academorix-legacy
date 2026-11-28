@@ -1,11 +1,11 @@
 /**
  * First-use family consent (owner decision of 27 Nov 2026, logged on FIG-88; HIGH). Every parent
  * or guardian gives it once, on first use of the mobile app or the console as a guardian, before
- * anything else: it covers the processing of their children's data and where it happens (stored
- * on Google Cloud in Doha, Qatar, region me-central1; Academorix AI on Anthropic's servers in the
- * United States; video analysis, when the academy uses it, in the EU with the US as the fallback),
- * in the approved words of the legal documents v1.0 (privacy notice, DPA and its
- * sub-processors). Until a child's family has given it, the features that process the child's
+ * anything else: it covers the processing of their children's data and where it happens (stored in
+ * Qatar, Doha; some features process data outside Qatar: AI features in Ireland on Amazon Bedrock
+ * and in the United States on Anthropic, video analysis in the Netherlands on Google Cloud, and
+ * only the results are kept, stored in Qatar; CTO ruling of 27 Nov 2026), and links the legal
+ * documents v1.0 (privacy notice, DPA and its sub-processors). Until a child's family has given it, the features that process the child's
  * data stay off for that child: video analysis, Academorix AI on the child, and wearables.
  *
  * It is recorded in the family consent ledger (services/care/safety `consents`, kind
@@ -13,8 +13,8 @@
  * the text. Like every consent kind the latest decision for a child wins, a withdrawal included,
  * and a yes to an older version is "ask again" (the feature pauses; nothing is deleted).
  *
- * Pure rules only: no I/O. The words live in the apps' catalogues (15 languages); the server
- * stores and compares versions.
+ * Pure rules only: no I/O. The words live in the apps' catalogues (15 languages), under the keys
+ * of `FAMILY_CONSENT_WORDING_KEYS`; the server stores and compares versions.
  */
 import { LEGAL_VERSION } from "../requirements";
 
@@ -91,6 +91,18 @@ export const FAMILY_CONSENT_LOCATIONS = {
   storage: { provider: "google_cloud", region: "me-central1", place: "doha_qatar" },
   ai: ["us"],
   video: ["eu", "us"],
+} as const;
+
+/**
+ * The one source of the words that say where the data is stored and processed: these two keys of
+ * the shared catalogue (`packages/figentra/i18n/locales/<lang>.json`, every app language). The
+ * console and the mobile app draw the step from them, and `docs/policies/ai-consent-texts.md` and
+ * the legal pages are checked against them (`packages/figentra/i18n/src/check/
+ * family-consent-wording.test.ts`). No other file states these places in its own words.
+ */
+export const FAMILY_CONSENT_WORDING_KEYS = {
+  storage: "familyConsent.point.storage.body",
+  processing: "familyConsent.point.processing.body",
 } as const;
 
 /** The features that stay off for a child until the family consents. */

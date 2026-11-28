@@ -1,0 +1,14 @@
+{
+  "name": "@academorix/desktop",
+  "version": "0.0.1",
+  "private": true,
+  "type": "module",
+  "description": "Academorix desktop app: the Electron shell around the console build (replaces the Tauri shell after cutover).",
+  "dependencies": {
+    "@napi-rs/keyring": "catalog:desktop"
+  },
+  "devDependencies": {
+    "electron": "catalog:desktop",
+    "electron-builder": "catalog:desktop"
+  }
+}

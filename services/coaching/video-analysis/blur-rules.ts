@@ -226,6 +226,21 @@ export function reusableBlur(blur: BlurFacts, fileId: string, now: Date): boolea
 export const heldSpecRecorded = (j: { workerSpec?: Record<string, unknown> | null }): boolean =>
   j.workerSpec !== null && j.workerSpec !== undefined;
 
+/**
+ * How long a held GPU job may wait for its spec. `recordHeld` stores it right after the row (a
+ * second at most); a row still without one an hour later lost its request half way (a crash, a
+ * deploy) and will never get one: the poll fails it `held_spec_missing` and gives its videos back
+ * instead of leaving it to the day-long deadline.
+ */
+export const HELD_SPEC_WAIT_MS = 60 * 60_000;
+export const HELD_SPEC_MISSING = "held_spec_missing";
+
+/** A held job with no stored spec, older than `HELD_SPEC_WAIT_MS`: failed by the poll. */
+export const heldSpecOverdue = (
+  j: { workerSpec?: Record<string, unknown> | null; createdAt: Date },
+  now: Date,
+): boolean => !heldSpecRecorded(j) && now.getTime() - j.createdAt.getTime() > HELD_SPEC_WAIT_MS;
+
 /** Whether a GPU job on this blur runs now (its copy is ready) or is held until it is. */
 export const blurReady = (b: Pick<BlurFacts, "status">): boolean => b.status === "succeeded";
 

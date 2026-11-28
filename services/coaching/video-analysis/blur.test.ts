@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves the Doha face-blur gate end to end against fake Cloud Run jobs: a GPU match waits on a blur job run on the Doha CPU job, the blur's result releases it, its signed start is served only the blurred copy (never the original), a GPU start without a usable blur is refused and failed, a failed blur fails its held GPU job, a held job is never released before its spec is stored, and expired copies are swept.
+// Purpose: proves the Doha face-blur gate end to end against fake Cloud Run jobs: a GPU match waits on a blur job run on the Doha CPU job, the blur's result releases it, its signed start is served only the blurred copy (never the original), a GPU start without a usable blur is refused and failed, a failed blur fails its held GPU job, a held job is never released before its spec is stored, two releases at once run it once, a spec that never came is failed after an hour, the GPU switch off stops a held or starting GPU job, and expired copies are swept.
 // Boundary: no network, no real Cloud Run, no real footage (zero bytes, synthetic); the Encore runtime and the test database only.
 // Runtime: encore test (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
@@ -15,7 +15,7 @@ import { idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { storeUpload } from "../../platform/files/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance";
-import { handleWorkerCall } from "./batch-runner";
+import { failBatchJob, handleWorkerCall } from "./batch-runner";
 import { settleHeldGpuJobs, sweepBlurs } from "./blur";
 import { VideoBlurRow, type VideoBlurStatus } from "./blur-entities";
 import {
@@ -24,6 +24,8 @@ import {
   BLUR_VERSION,
   blurWorkerSpec,
   CURRENT_BLUR_PARAMS_SHA256,
+  HELD_SPEC_MISSING,
+  HELD_SPEC_WAIT_MS,
 } from "./blur-rules";
 import { FAKE_CLOUD_RUN_TARGET, FAKE_GPU_EU_TARGET, FakeCloudRunClient } from "./cloudrun-client";
 import {
@@ -35,6 +37,7 @@ import {
 import { VideoJobRow, VideoMatchRow } from "./entities";
 // Registers the kinds' loaders (the blur's among them) as the worker endpoint does.
 import "./kind-loaders";
+import { SWITCHED_OFF } from "./kill-switch-rules";
 import { getOrm } from "./orm";
 import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { deriveEnrolKey, signWorkerCall } from "./worker-auth";
@@ -496,5 +499,143 @@ describe("a held GPU job is never released before its spec is stored (the held-j
     expect(await settleHeldGpuJobs(w.tenantId)).toBe(0);
     expect(gpu.runs.length).toBe(runs + 1);
     await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: m.id }, as());
+  });
+});
+
+describe("held GPU jobs: released once, switches read again, a lost spec swept (ACA-2506)", () => {
+  let matchId = "";
+  beforeAll(async () => {
+    const used = new Set([w.fixtureId, w.fixture2Id]);
+    const fx = w.fixtureIds.filter((id) => !used.has(id))[2];
+    if (!fx) throw new Error("test world: expected a fifth fixture");
+    matchId = (
+      await video_analysis.createVideoMatch({ idempotencyKey: idem(), fixtureId: fx }, as())
+    ).id;
+  });
+  afterAll(async () => {
+    await video_analysis.deleteVideoMatch({ idempotencyKey: idem(), id: matchId }, as());
+  });
+
+  /**
+   * A GPU job of the match on a ready blur: held (no execution, no deadline) with its spec stored,
+   * or not; or, with `execution`, already released and running on the GPU fake.
+   */
+  async function gpuJob(
+    over: { spec?: boolean; createdAt?: Date; execution?: boolean } = {},
+  ): Promise<string> {
+    const jobId = newPublicId("videoJob");
+    const blurId = newPublicId("videoBlur");
+    const run = over.execution
+      ? await gpu.runJob({
+          env: [
+            { name: "VIDEO_JOB_ID", value: jobId },
+            { name: "VIDEO_ENROL_TOKEN", value: deriveEnrolKey(SECRET, w.tenantId, jobId) },
+          ],
+          timeoutSeconds: 900,
+        })
+      : null;
+    await inW(async (em) => {
+      em.create(VideoBlurRow, {
+        id: blurId,
+        tenantId: w.tenantId,
+        ownerId: matchId,
+        fileId: newPublicId("file"),
+        blurVersion: BLUR_VERSION,
+        paramsSha256: CURRENT_BLUR_PARAMS_SHA256,
+        status: "succeeded",
+        jobId: newPublicId("videoJob"),
+        jobAttempt: 1,
+        createdAt: new Date(),
+        finishedAt: new Date(),
+        expiresAt: new Date(Date.now() + BLUR_TTL_MS),
+      });
+      em.create(VideoJobRow, {
+        id: jobId,
+        tenantId: w.tenantId,
+        matchId,
+        kind: "match",
+        ownerId: matchId,
+        stage: "frames",
+        status: "queued",
+        attempts: 0,
+        runner: "cloudrun-gpu",
+        gpuSeconds: 0,
+        credits: 0,
+        footageSeconds: 60,
+        footageMinutes: 10,
+        errorCode: null,
+        createdAt: over.createdAt ?? new Date(),
+        startedAt: null,
+        finishedAt: null,
+        externalId: run ? run.execution : null,
+        startedBy: w.coach.userID,
+        deadlineAt: run ? new Date(Date.now() + 3600_000) : null,
+        workerSpec: over.spec === false ? null : { jobId, analysisFps: 5 },
+        rosterSnapshot: null,
+        outputsClearedAt: null,
+        blurId,
+        blurVersion: BLUR_VERSION,
+      });
+      await em.flush();
+    });
+    if (run) gpu.setState(run.execution, "running");
+    return jobId;
+  }
+
+  it("two releases at once run a held GPU job exactly once", async () => {
+    const jobId = await gpuJob();
+    const runs = gpu.runs.length;
+    const settled = await Promise.all([
+      settleHeldGpuJobs(w.tenantId),
+      settleHeldGpuJobs(w.tenantId),
+    ]);
+    expect(settled.reduce((n, x) => n + x, 0)).toBe(1);
+    expect(gpu.runs.length).toBe(runs + 1);
+    const g = await job(jobId);
+    expect(g.externalId).toContain("/locations/europe-west4/");
+    // A third release finds nothing held.
+    expect(await settleHeldGpuJobs(w.tenantId)).toBe(0);
+    expect(gpu.runs.length).toBe(runs + 1);
+    await failBatchJob(w.tenantId, jobId, "cancelled", "cancelled");
+  });
+
+  it("a held job whose spec never came is failed after an hour, its videos given back; a younger one waits", async () => {
+    const old = await gpuJob({
+      spec: false,
+      createdAt: new Date(Date.now() - HELD_SPEC_WAIT_MS - 60_000),
+    });
+    const young = await gpuJob({ spec: false, createdAt: new Date(Date.now() - 10 * 60_000) });
+    const runs = gpu.runs.length;
+    expect(await settleHeldGpuJobs(w.tenantId)).toBe(1);
+    expect(await job(old)).toMatchObject({ status: "failed", errorCode: HELD_SPEC_MISSING });
+    expect(allowance).toContainEqual({ op: "release", refId: old, extra: "failed" });
+    expect(await job(young)).toMatchObject({
+      status: "queued",
+      externalId: null,
+      deadlineAt: null,
+    });
+    expect(gpu.runs.length).toBe(runs);
+    await failBatchJob(w.tenantId, young, "cancelled", "cancelled");
+  });
+
+  it("the global GPU switch off: a held job is never run, and a released job's start is told to stop", async () => {
+    const held = await gpuJob();
+    const started = await gpuJob({ execution: true });
+    const runs = gpu.runs.length;
+    await setGlobal("video.privacy.gpuTransferAssessed", null);
+    try {
+      expect(await settleHeldGpuJobs(w.tenantId)).toBe(1);
+      expect(await job(held)).toMatchObject({ status: "failed", errorCode: SWITCHED_OFF });
+      expect(allowance).toContainEqual({ op: "release", refId: held, extra: "cancelled" });
+      expect(gpu.runs.length).toBe(runs);
+      // The worker's start: a typed stop, no read link, the execution cancelled.
+      const r = await call(started, "start");
+      expect(r).toEqual({ status: 409, body: { error: "stopped", code: SWITCHED_OFF } });
+      const g = await job(started);
+      expect(g).toMatchObject({ status: "failed", errorCode: SWITCHED_OFF, attempts: 0 });
+      expect(gpu.cancelled).toContain(g.externalId);
+    } finally {
+      await setGlobal("video.privacy.gpuTransferAssessed", true);
+    }
   });
 });

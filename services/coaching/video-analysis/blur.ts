@@ -11,7 +11,7 @@ import { files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { storeSwitch } from "./access";
-import { failBatchJob } from "./batch-runner";
+import { failBatchJob, jobSwitches } from "./batch-runner";
 import { deadlineFor } from "./batch-plan";
 import { VideoBlurRow, type VideoBlur } from "./blur-entities";
 import { registerBlurForGpu } from "./blur-hold";
@@ -22,6 +22,8 @@ import {
   blurReady,
   blurWorkerSpec,
   CURRENT_BLUR_PARAMS_SHA256,
+  HELD_SPEC_MISSING,
+  heldSpecOverdue,
   heldSpecRecorded,
   parseBlurResult,
   reusableBlur,
@@ -30,6 +32,7 @@ import { cloudRunRuntime, cloudRunSelection } from "./cloudrun-config";
 import { CloudRunJobRunner } from "./cloudrun-runner";
 import { VideoJobRow, type VideoJob } from "./entities";
 import type { KindInput } from "./kind-input";
+import { SWITCHED_OFF } from "./kill-switch-rules";
 import { submitCloudRunKindJob } from "./kind-jobs";
 import { inTenant } from "./pipeline";
 import { CLOUDRUN_GPU } from "./runner-choice";
@@ -200,7 +203,11 @@ export async function failBlur(tenantId: string, job: VideoJob, code: string): P
  * removed or vanished blur fails it `blur_unavailable`; a blur still running leaves it held. A job
  * whose worker spec is not stored yet (pipeline.ts `recordHeld` runs just after the row is made)
  * is left held whatever its blur says: it is never run on a missing spec, and the next call (the
- * poll every 10 minutes) comes back to it. Returns how many jobs were run or failed.
+ * poll every 10 minutes) comes back to it; still without one after an hour it is failed
+ * `held_spec_missing` and its videos given back (blur-rules.ts `heldSpecOverdue`). Before a run
+ * the kill switches are read again (kill-switch-rules.ts): the academy's, the signed assessment
+ * and the GPU transfer assessment; off fails the job `switched_off`, unreadable leaves it held.
+ * Returns how many jobs were run or failed.
  */
 export async function settleHeldGpuJobs(tenantId: string, now = new Date()): Promise<number> {
   const held = await inTenant(tenantId, (em) =>
@@ -224,11 +231,26 @@ export async function settleHeldGpuJobs(tenantId: string, now = new Date()): Pro
   let settled = 0;
   for (const j of held) {
     // The held-job race: the spec is stored right after the row; until then, never released.
-    if (!heldSpecRecorded(j)) continue;
+    if (!heldSpecRecorded(j)) {
+      // A spec that never came (its request died half way): failed, its videos given back.
+      if (heldSpecOverdue(j, now)) {
+        await failBatchJob(tenantId, j.id, HELD_SPEC_MISSING);
+        settled++;
+      }
+      continue;
+    }
     const b = blurs.get(String(j.blurId));
     if (b && !b.deletedAt && (b.status === "queued" || b.status === "running")) continue;
     if (!b || b.deletedAt || !blurReady(b)) {
       await failBatchJob(tenantId, j.id, BLUR_UNAVAILABLE);
+      settled++;
+      continue;
+    }
+    // Switched off since it was held (the academy, the assessment, the GPU transfer): never run.
+    const off = await jobSwitches(tenantId, j);
+    if (off === "unknown") continue;
+    if (off) {
+      await failBatchJob(tenantId, j.id, SWITCHED_OFF, "cancelled");
       settled++;
       continue;
     }

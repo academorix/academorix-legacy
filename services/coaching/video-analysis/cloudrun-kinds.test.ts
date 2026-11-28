@@ -7,7 +7,7 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { video_analysis } from "~encore/clients";
+import { config, video_analysis } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { idem } from "../../lib/testing";
@@ -31,7 +31,7 @@ import { MAX_OPEN_BATCH_JOBS } from "./pipeline";
 import { runnerFor } from "./runner";
 import { CLOUDRUN_NEEDS_ASSESSMENT, CLOUDRUN_UNAVAILABLE } from "./runner-choice";
 import { CloudRunSkillRunner, skillRunnerFor } from "./skills-runner";
-import { setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
+import { operatorAuth, setTenantFlag, videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
 /*
@@ -213,6 +213,21 @@ describe("a highlight cut on the CPU job", () => {
   let matchId = "";
   let matchJobId = "";
   let jobId = "";
+  // The switches a running cut answers to (kill-switch-rules.ts): the academy's video.analysis
+  // and video.highlights, and the global signed assessment, as in any environment that cuts one.
+  const setGlobal = (key: string, value: boolean | null) =>
+    config.setFlagOverride(
+      { idempotencyKey: idem(), layer: "global", key, value, reason: "test" },
+      { authData: operatorAuth() },
+    );
+  beforeAll(async () => {
+    await setTenantFlag(w.tenantId, "video.highlights", true);
+    await setGlobal("video.privacy.assessmentSigned", true);
+  });
+  afterAll(async () => {
+    await setTenantFlag(w.tenantId, "video.highlights", null);
+    await setGlobal("video.privacy.assessmentSigned", null);
+  });
 
   it("is one execution: its row keeps the kind, the match and the first reel; no footage minutes", async () => {
     ({ matchId, matchJobId } = await storedMatch(w.fixtureId));

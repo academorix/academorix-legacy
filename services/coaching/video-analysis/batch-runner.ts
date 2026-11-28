@@ -1,7 +1,7 @@
 import { fromPublicId, tryFromPublicId } from "@academorix/db";
 import { APIError } from "encore.dev/api";
 import { warn } from "encore.dev/log";
-import { files } from "~encore/clients";
+import { config, files } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { noticeCoach } from "./analysis-notice.function";
@@ -27,6 +27,12 @@ import {
 import { kindInput } from "./kind-input";
 import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
 import { kindLoader } from "./kind-registry";
+import {
+  academySwitchesFor,
+  killSwitchReason,
+  SWITCHED_OFF,
+  type KillSwitchReason,
+} from "./kill-switch-rules";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
 import { isCloudRunRunner, rawInputAllowed } from "./runner-choice";
 import {
@@ -37,8 +43,8 @@ import {
 } from "./worker-auth";
 
 /*
- * The AWS Batch runner (ADR 0045): GPU work in the GPU stack's region, academy data never stored
- * there. The signed worker protocol, the result loading, the outputs cleanup and the poll's sweep
+ * The AWS Batch runner (ADR 0045, superseded and refused at selection): GPU work in AWS, academy
+ * data never stored there. The signed worker protocol, the result loading, the outputs cleanup and the poll's sweep
  * below also serve the Doha CPU job on Cloud Run (runner "cloudrun", ADR 0073; cloudrun-runner.ts),
  * where Cloud Run's execution view takes the place of Batch's. The flow, all of it re-checked on
  * the server:
@@ -62,6 +68,12 @@ import {
  *             job's snapshot only narrows (a withdrawal since it was created leaves), is recorded
  *             with the time it was read, and the spec answered carries only the shirt numbers of
  *             those still consented (none without a snapshot); a failed read answers 503 (retry).
+ *   switches  every call that moves a job on (`start`, `input`, `outputs`, a succeeded `complete`)
+ *             reads the kill switches again (kill-switch-rules.ts): the academy's switch for the
+ *             job's kind (`video.analysis` for a match), the global signed assessment and, for a
+ *             GPU job, the global transfer assessment. Off: 409 `stopped` / `switched_off`, the
+ *             execution cancelled, the job failed `switched_off` with no output kept and no result
+ *             loaded; unreadable: 503 (the worker retries).
  *   outputs   presigned PUT URLs (15 minutes; asked again for the files still to go when an upload
  *             outlasts them) for `result.json` and, for a job that cuts clips, the
  *             `<clip or reel id>.mp4` its own stored spec names (kind-jobs-rules.ts); nothing else.
@@ -317,6 +329,81 @@ async function loadKindJob(
   return true;
 }
 
+// --- the kill switches -------------------------------------------------------------------------
+
+/** A global switch from the store: on only when an operator set it there; null when unreadable. */
+async function globalSwitch(
+  key: "video.privacy.assessmentSigned" | "video.privacy.gpuTransferAssessed",
+): Promise<boolean | null> {
+  try {
+    const f = await config.platformCapabilityFlag({ key });
+    return f.on && f.source === "store";
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * The kill switches as they stand now for this job (kill-switch-rules.ts): why it must stop, null
+ * while every switch it answers to is on, or "unknown" when a switch can't be read (the caller
+ * retries; nothing is decided on a guess).
+ */
+export async function jobSwitches(
+  tenantId: string,
+  job: VideoJob,
+): Promise<KillSwitchReason | null | "unknown"> {
+  let blurOwner: string | null = null;
+  if (job.kind === BLUR_KIND) {
+    const b = await inTenant(tenantId, (em) => em.findOne(VideoBlurRow, { id: job.ownerId ?? "" }));
+    blurOwner = b ? b.ownerId : null;
+  }
+  const keys = academySwitchesFor(job.kind, blurOwner);
+  const who = { authData: starterCaller(tenantId, job) };
+  let academyOn = keys !== null;
+  try {
+    for (const key of keys ?? []) {
+      const f = await config.capabilityFlag({ key }, who);
+      // A catalogue default served while the store can't be read decides nothing (retry).
+      if (f.source !== "store") return "unknown";
+      if (!f.on) academyOn = false;
+    }
+  } catch {
+    return "unknown";
+  }
+  const [assessmentSigned, gpuTransferAssessed] = await Promise.all([
+    globalSwitch("video.privacy.assessmentSigned"),
+    globalSwitch("video.privacy.gpuTransferAssessed"),
+  ]);
+  if (assessmentSigned === null || gpuTransferAssessed === null) return "unknown";
+  return killSwitchReason(job.runner, { academyOn, assessmentSigned, gpuTransferAssessed });
+}
+
+/**
+ * A worker call on a job whose switch is off now: the execution is cancelled with its own runtime,
+ * the job fails `switched_off` (outputs removed, videos given back, no result loaded) and the
+ * worker is told to stop. Null while every switch is on; 503 while a switch can't be read.
+ */
+async function killSwitchStop(
+  tenantId: string,
+  job: VideoJob,
+  views: AttemptViews,
+): Promise<WorkerReply | null> {
+  const why = await jobSwitches(tenantId, job);
+  if (why === null) return null;
+  if (why === "unknown") return reply(503, { error: "not ready" });
+  warn("video: job stopped by a kill switch", { job: job.id, reason: why });
+  if (job.externalId && isCloudRunRunner(job.runner) && views.cloudRun)
+    await views.cloudRun
+      .cancelExecution(job.externalId)
+      .catch((e) => warn("video: cloud run cancel failed", { job: job.id, error: String(e) }));
+  if (job.externalId && job.runner === "batch" && views.batch)
+    await views.batch
+      .terminateJob(job.externalId, "Academorix: switched off")
+      .catch((e) => warn("video: terminate failed", { job: job.id, error: String(e) }));
+  await failBatchJob(tenantId, job.id, SWITCHED_OFF, "cancelled");
+  return reply(409, { error: "stopped", code: SWITCHED_OFF });
+}
+
 // --- the worker's signed calls ----------------------------------------------------------------
 
 export interface WorkerReply {
@@ -501,6 +588,8 @@ async function dispatchWorkerCall(
       if (settled) return reply(409, { error: "job settled", status: job.status });
       if (job.deadlineAt && job.deadlineAt.getTime() < nowS * 1000)
         return reply(409, { error: "deadline passed" });
+      const stopped = await killSwitchStop(tenantId, job, views);
+      if (stopped) return stopped;
       // The runtime's own view decides which attempt this is (5xx: the worker retries shortly).
       const seen = await runningAttempt(job, views);
       if (!("attempt" in seen)) return reply(seen.status, { error: seen.error });
@@ -562,6 +651,8 @@ async function dispatchWorkerCall(
       const seen = await runningAttempt(job, views);
       if (!("attempt" in seen)) return reply(seen.status, { error: seen.error });
       if (seen.attempt !== job.attempts) return reply(409, { error: "attempt not running" });
+      const stopped = await killSwitchStop(tenantId, job, views);
+      if (stopped) return stopped;
       const input = await attemptInput(tenantId, job, nowS);
       if ("refused" in input) return input.refused;
       return reply(200, { input: input.parts, expiresAt: input.expiresAt });
@@ -573,6 +664,9 @@ async function dispatchWorkerCall(
       // Only what this job's own stored spec allows (the result; a clip job's clips and reels).
       if (outputNamesRefusal(job.kind, job.workerSpec, names))
         return reply(400, { error: "unknown output name" });
+      // No upload link for a job whose switch is off now: it ends without writing anything.
+      const stopped = await killSwitchStop(tenantId, job, views);
+      if (stopped) return stopped;
       const out = await files.videoJobOutputUrls({
         tenantId,
         jobId,
@@ -596,6 +690,9 @@ async function dispatchWorkerCall(
       }
       if (msg.status !== "succeeded") return reply(400, { error: "malformed" });
       if (job.status !== "running") return reply(409, { error: "job not running" });
+      // Switched off since: the stored result is never loaded (the job's outputs go with it).
+      const stopped = await killSwitchStop(tenantId, job, views);
+      if (stopped) return stopped;
       try {
         if (!(await loadBatchResult(tenantId, job))) {
           await failBatchJob(tenantId, jobId, "no_result");

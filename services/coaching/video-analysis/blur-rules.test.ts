@@ -17,6 +17,9 @@ import {
   CURRENT_BLUR_PARAMS,
   CURRENT_BLUR_PARAMS_SHA256,
   gpuBlurRefusal,
+  HELD_SPEC_MISSING,
+  HELD_SPEC_WAIT_MS,
+  heldSpecOverdue,
   heldSpecRecorded,
   isJsonObject,
   parseBlurResult,
@@ -182,5 +185,20 @@ describe("a held GPU job is released only once its spec is stored", () => {
     expect(heldSpecRecorded({ workerSpec: null })).toBe(false);
     expect(heldSpecRecorded({ workerSpec: {} })).toBe(true);
     expect(heldSpecRecorded({ workerSpec: { jobId: "vjb_x", analysisFps: 5 } })).toBe(true);
+  });
+
+  it("a spec that never came: failed once the job is older than an hour, never before", () => {
+    const at = (msAgo: number) => new Date(now.getTime() - msAgo);
+    expect(HELD_SPEC_WAIT_MS).toBe(3_600_000);
+    expect(HELD_SPEC_MISSING).toBe("held_spec_missing");
+    expect(heldSpecOverdue({ workerSpec: null, createdAt: at(HELD_SPEC_WAIT_MS + 1) }, now)).toBe(
+      true,
+    );
+    expect(heldSpecOverdue({ workerSpec: null, createdAt: at(HELD_SPEC_WAIT_MS) }, now)).toBe(
+      false,
+    );
+    expect(heldSpecOverdue({ workerSpec: null, createdAt: at(60_000) }, now)).toBe(false);
+    // A stored spec is never overdue, however old the job.
+    expect(heldSpecOverdue({ workerSpec: {}, createdAt: at(86_400_000) }, now)).toBe(false);
   });
 });

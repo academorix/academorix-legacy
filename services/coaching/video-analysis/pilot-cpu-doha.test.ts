@@ -27,7 +27,12 @@ import {
 } from "./cloudrun-config";
 import { VideoJobRow } from "./entities";
 import { getOrm } from "./orm";
-import { GPU_NEEDS_TRANSFER_ASSESSMENT } from "./runner-choice";
+import {
+  cloudRunRefusal,
+  GPU_NEEDS_TRANSFER_ASSESSMENT,
+  RUNNER_FLAGS,
+  VIDEO_RUNNER_KINDS,
+} from "./runner-choice";
 import { videoWorld, type VideoWorld } from "./test-world";
 import { signWorkerCall } from "./worker-auth";
 
@@ -267,5 +272,34 @@ describe("a tenant override never turns the GPU on while the global GPU switch i
     } finally {
       await setAcademy(a, "video.analysis.runner", "cloudrun");
     }
+  });
+});
+
+describe("no academy flag can turn the GPU on while the global GPU switches are off (ACA-2506)", () => {
+  it("the GPU switches themselves can't be overridden for one academy", async () => {
+    for (const key of ["video.privacy.gpuTransferAssessed", "video.gpu.usFallback"])
+      expect(await code(setAcademy(a, key, true)), key).toBe("failed_precondition");
+    const choice = await runnerChoice({ ...a.coach, tenantID: a.tenantId }, "match");
+    expect(choice.gpuTransferAssessed).toBeUndefined();
+  });
+
+  it("every kind's runner overridden to cloudrun-gpu for the academy is still refused on the server", async () => {
+    for (const kind of VIDEO_RUNNER_KINDS) {
+      const key = RUNNER_FLAGS[kind];
+      await setAcademy(a, key, "cloudrun-gpu");
+      try {
+        const choice = await runnerChoice({ ...a.coach, tenantID: a.tenantId }, kind);
+        expect(choice, kind).toMatchObject({
+          value: "cloudrun-gpu",
+          assessmentSigned: true,
+          gpuTransferAssessed: false,
+        });
+        // A GPU job wired, the assessment signed: refused all the same.
+        expect(cloudRunRefusal(choice, true), kind).toContain(GPU_NEEDS_TRANSFER_ASSESSMENT);
+      } finally {
+        await setAcademy(a, key, kind === "match" ? "cloudrun" : null);
+      }
+    }
+    expect(gpu.runs).toHaveLength(0);
   });
 });

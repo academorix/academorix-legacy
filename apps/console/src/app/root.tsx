@@ -58,11 +58,15 @@ import { ConsoleSessionProvider, useConsoleSession } from "@/lib/console-session
 import { useLiveModulesVersion } from "@/lib/remote-config";
 import { BOOT_ACADEMY } from "@/lib/boot-academy";
 import { ConsoleTenancy } from "@/lib/tenancy";
-import { useAppActivityPing, useFlag } from "@academorix/api/react";
+import {
+  useAppActivityPing,
+  useFlag,
+  useLockSession,
+  useSessionLockState,
+} from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { clearAcademyBrand, storedBrandTenant } from "@/lib/theme";
 import { ThemeSync } from "@/lib/theme-sync";
-import { useLockSession, useSessionLockState } from "@academorix/api/react";
 import {
   CONSOLE_IDLE_LOCK_MINUTES,
   LockGate,
@@ -377,9 +381,14 @@ export function OnboardingGate() {
     if (status === "signed_out")
       void navigate(`/sign-in?next=${encodeURIComponent(pathname + search)}`, { replace: true });
   }, [status, pathname, search, navigate]);
+  // The same session lock as the console (idle and the shortcut included): a request refused with
+  // `session_locked` is held until unlock (lib/live.ts), so a journey locked here, in another tab or
+  // by the server shows the lock screen to unlock from instead of waiting on nothing.
+  useSessionLock(status === "ready", true);
   if (status !== "ready") return <FullScreenSpinner />;
   return (
-    <>
+    // Nothing of the journey is mounted behind the lock screen: its step unmounts.
+    <LockGate lockScreen={<ConsoleLockScreen />} store={sessionLock}>
       {/*
         Map S15: the journeys are fed the same theme as the console. Without these two the theme
         runtime was unfed here, so "Academy colours" painted the sign-in page's brand or the
@@ -401,7 +410,7 @@ export function OnboardingGate() {
           <Outlet />
         </Suspense>
       </ConsoleTenancy>
-    </>
+    </LockGate>
   );
 }
 

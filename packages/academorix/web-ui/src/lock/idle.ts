@@ -4,7 +4,9 @@
  * key press, pointer press, wheel or touch, here or in another tab of the app (the lock store
  * carries it across), and locks when that is older than the limit. A laptop that slept is checked
  * as soon as the page is seen again. The clock, the timers and the event source are injected, so it
- * is tested with fakes; the server applies its own limits whatever this does.
+ * is tested with fakes. For a member session this timer IS the idle lock: the server keeps no idle
+ * clock of its own for it and enforces the lock once the page has told it
+ * (`POST /identity/me/session-lock`). Only Ops's operator authority has server-side limits too.
  */
 
 /** The events that count as the person using the page. */

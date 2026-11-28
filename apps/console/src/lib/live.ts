@@ -6,7 +6,7 @@ import { API_PREFIX } from "../../worker/custom-host";
 import { desktopToken, desktopTokenStore, isDesktop, storeDesktopToken } from "./desktop-auth";
 import { desktopWebSocket, shellConnect } from "./desktop-socket";
 import { API_MODE } from "./config";
-import { sessionLock } from "./session-lock";
+import { holdUntilUnlocked } from "./session-lock";
 import { hostTenantHint, maintenanceBlock } from "./remote-config";
 import { readSupportToken } from "./support-session";
 import { activeScope } from "./tenancy";
@@ -80,13 +80,7 @@ export function createLive() {
     ...(services ? { services } : {}),
     // The session lock (ui.md "Lock screen"): a request refused with `session_locked` shows the
     // lock screen in every tab, waits, and is sent again once unlocked. Nothing else is asked.
-    stepUp: {
-      confirm: (reason) => {
-        if (reason !== "locked") return Promise.resolve(false);
-        sessionLock.markLocked();
-        return sessionLock.waitForUnlock();
-      },
-    },
+    stepUp: { confirm: holdUntilUnlocked },
   });
   return {
     baseURL,

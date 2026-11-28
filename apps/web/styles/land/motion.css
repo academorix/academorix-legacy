@@ -755,16 +755,18 @@
     transform: scaleX(var(--v1, 1));
   }
 }
+/* a line that draws rests partly drawn (12 % of its dash), never hidden: a still between plays shows
+   the line (ui.md 5e "a live moment never hides"; owner round 5) */
 @keyframes ld-mo-live-draw {
   0% {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 0.88;
   }
   8%,
   94% {
     stroke-dashoffset: 0;
   }
   100% {
-    stroke-dashoffset: 1;
+    stroke-dashoffset: 0.88;
   }
 }
 @keyframes ld-mo-live-face-b {

@@ -93,10 +93,29 @@ function lastCompound(selector) {
   return s.slice(from).trim();
 }
 
-/** How one keyframe frame hides a part: clipped, faded, or scaled to nothing ([] when it only moves it). */
-function hidesIn(decls) {
+/** A frame the loop rests on between plays (its first or last: `0%`, `from`, `100%`, `to`). */
+const restFrame = (at) => at.split(",").some((k) => /^(0%|from|100%|to)$/.test(k.trim()));
+
+/**
+ * How one keyframe frame hides a part: clipped, faded, scaled to nothing, or a stroke hidden at rest
+ * ([] when it only moves it). A `stroke-dashoffset` (a line that draws) hides the stroke only when, in
+ * a frame the loop rests on, the offset equals the length of its one dash (`stroke-dasharray`, owner
+ * round 5): then a still shows no line. Any other offset leaves part of the line drawn, a drawing
+ * effect, and a dash pattern of several values is a marching dashed line.
+ * `dash` is the target's `stroke-dasharray` (undefined when the stylesheets give it none).
+ */
+function hidesIn(decls, { at = "", dash } = {}) {
   const out = [];
   const lit = (v) => v.replace(/var\(--[\w-]+\s*,\s*([^()]+)\)/g, "$1").trim();
+  // one dash (`stroke-dasharray: 1` on a `pathLength` of 1): an offset of its whole length moves the
+  // gap over the line. A pattern of several values (`7 7`) is a dashed line that marches, never hidden.
+  const pattern = lit(dash ?? "")
+    .split(/[\s,]+/)
+    .filter(Boolean);
+  const length = pattern.length === 1 ? Number(pattern[0]) : 0;
+  const offset = Math.abs(Number(lit(decls["stroke-dashoffset"] ?? "")));
+  if (restFrame(at) && length > 0 && Math.abs(offset - length) < 1e-9)
+    out.push("stroke hidden at rest");
   if (decls["clip-path"] !== undefined) out.push("clipped");
   if (decls.opacity !== undefined && lit(decls.opacity) !== "1") out.push("faded");
   if (decls.visibility !== undefined && lit(decls.visibility) !== "visible") out.push("hidden");
@@ -127,6 +146,8 @@ function liveHides(sheets) {
   const keyframes = new Map();
   const custom = new Map();
   const restHidden = new Set();
+  /** selector → its `stroke-dasharray` (the dash a drawing line's offset is measured against) */
+  const dashes = new Map();
   const roots = sheets.map(({ file, css }) => ({ file, root: parse(css) }));
   for (const { root } of roots) {
     root.walkAtRules("keyframes", (a) => {
@@ -145,6 +166,8 @@ function liveHides(sheets) {
     root.walkDecls((d) => {
       if (d.prop.startsWith("--")) custom.set(d.prop, [...(custom.get(d.prop) ?? []), d.value]);
       const r = d.parent;
+      if (d.prop === "stroke-dasharray" && r.type === "rule")
+        for (const sel of r.selectors) dashes.set(sel.replace(/\s+/g, " ").trim(), d.value);
       if (d.prop === "opacity" && d.value.trim() === "0" && r.type === "rule") {
         for (const sel of r.selectors) {
           const key = sel.replace(/\s+/g, " ").trim();
@@ -172,9 +195,16 @@ function liveHides(sheets) {
       const names = new Set(
         values.flatMap((v) => v.split(/[\s,()]+/)).filter((t) => keyframes.has(t)),
       );
+      const own = r.nodes.find((n) => n.type === "decl" && n.prop === "stroke-dasharray")?.value;
+      const dash =
+        own ??
+        r.selectors
+          .flatMap((sel) => [sel.replace(/\s+/g, " ").trim(), lastCompound(sel)])
+          .map((key) => dashes.get(key))
+          .find(Boolean);
       for (const name of names) {
         for (const f of keyframes.get(name)) {
-          for (const how of hidesIn(f.decls)) {
+          for (const how of hidesIn(f.decls, { at: f.at, dash })) {
             out.push(`${file}:${d.source?.start?.line} ${name} ${f.at}: ${how}`);
           }
         }
@@ -244,6 +274,62 @@ describe("1 · Branches, all branches or one: the sample data always shows", () 
       @keyframes fx-move { from { translate: -14px 0; scale: 0.94; } }
       @keyframes fx-ring { to { opacity: 0; transform: scale(2); } }`;
     assert.deepEqual(liveHides(sheet(moves)), [], "a move, a pseudo ring and a rest-hidden comet");
+  });
+
+  it("counts a drawing line as hiding only when it rests fully hidden (must-fail fixture)", () => {
+    const sheet = (css) => [{ file: "fixture.css", css }];
+    const draw = `@keyframes fx-draw { 0% { stroke-dashoffset: 1; } 8%, 94% { stroke-dashoffset: 0; } 100% { stroke-dashoffset: 1; } }`;
+    assert.deepEqual(
+      liveHides(
+        sheet(
+          `[data-live] .arrow { stroke-dasharray: 1; animation: fx-draw 5s infinite; }\n${draw}`,
+        ),
+      ),
+      [
+        "fixture.css:1 fx-draw 0%: stroke hidden at rest",
+        "fixture.css:1 fx-draw 100%: stroke hidden at rest",
+      ],
+      "the offset is the whole dash: a still between plays shows no line",
+    );
+    assert.deepEqual(
+      liveHides(
+        sheet(
+          `.arrow { stroke-dasharray: 1; }\n[data-live] .arrow { animation: fx-draw 5s infinite; }\n${draw}`,
+        ),
+      ),
+      [
+        "fixture.css:2 fx-draw 0%: stroke hidden at rest",
+        "fixture.css:2 fx-draw 100%: stroke hidden at rest",
+      ],
+      "the dash set by the part's own rule",
+    );
+    assert.deepEqual(
+      liveHides(
+        sheet(
+          `[data-live] .arrow { stroke-dasharray: 100; animation: fx-draw 5s infinite; }\n${draw}`,
+        ),
+      ),
+      [],
+      "an offset of 1 on a dash of 100 leaves the line drawn: a drawing effect",
+    );
+    assert.deepEqual(
+      liveHides(
+        sheet(
+          `[data-live] .arrow { stroke-dasharray: 1; animation: fx-rest 5s infinite; }\n@keyframes fx-rest { 0%, 100% { stroke-dashoffset: 0.88; } 8%, 94% { stroke-dashoffset: 0; } }`,
+        ),
+      ),
+      [],
+      "a line that rests partly drawn is a drawing effect",
+    );
+    assert.deepEqual(
+      liveHides(
+        sheet(
+          `[data-live] .ant { stroke-dasharray: 7 7; animation: fx-march 1s infinite; }\n@keyframes fx-march { to { stroke-dashoffset: -14; } }`,
+        ),
+      ),
+      [],
+      "a dashed line that marches is never hidden",
+    );
   });
 
   it("renders the sample academy's figures and reach in the captured screens", async () => {

@@ -16,8 +16,8 @@
  * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
  * payments, financeOps, expenses, payroll, bookings, privateSessions, goals, performance,
  * pathways, awards, studio, competition, trials, enrollment, marketing and identityDocuments, plus
- * community (waits for the owner's signature), globalIds and wearables (the person registry and
- * Footbar are not set up). Staging stays on for these so testers still see them. What still
+ * community (waits for the owner's signature), globalIds (the person registry is not set up) and
+ * wearables (Footbar is configured, off until an operator turns it on). Staging stays on for these so testers still see them. What still
  * protects each module is code, not this default: restrictive RLS and the DSL rota for
  * safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
@@ -143,7 +143,7 @@ export const MODULE_FLAGS = {
     label: "Wearables (Footbar)",
     pilot: false,
     staging: false,
-    note: "off in staging and production: no Footbar client id is configured (services/lib/env-config.ts), so connect answers failed_precondition. An operator can turn it on for one academy once the Footbar account and `FootbarClientSecret` exist.",
+    note: "off in staging and production by default: the Footbar apps are registered (client ids in services/lib/env-config.ts; production app 1305 since 28 Nov 2026), so this flag is what keeps connect closed. An operator can turn it on for one academy.",
   },
   studio: {
     label: "Coach Studio",

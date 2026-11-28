@@ -1639,6 +1639,28 @@ oklch 0.95 0.08 130 in light, 0.30 0.07 130 in dark) is 1.13:1 against the light
 carries the light-mode separation, as on the web; grey notice boxes are the surface with one edge, and a Pro Table
 header sits on the surface with a hairline.
 
+**On the landing** (owner, 19 and 28 Nov 2026: "why is each not in a card or container with a white background?").
+`apps/web` draws the same ladder through its shared parts, so a page inherits it and never paints its own:
+
+- **Ground.** Only a section's heading, intro text and chrome (eyebrow, actions, a caption) sit on the page's ground.
+- **Surface.** Every content group is the kit's `Surface` (`components/land/kit/surface.tsx`, class `ld-surface`):
+  the surface token, ONE `border` edge, no shadow. A list of rows (FAQ, figures, pillars, capability columns, link
+  rows, the index columns) is a `ListGroup` (`ld-list-group`): the same surface with hairline dividers inside. The
+  light `--surface-shadow` of `styles/land.css` is the edge ring alone.
+- **Inside a surface.** A pad, cell, chip or picture ground inside a surface is the surface TINT, never grey:
+  `--ld-tint` (the accent's soft tone mixed into the surface) and `--ld-tint-strong` (one step further). Hover is
+  `--ld-hover`, pressed `--ld-pressed`, on rows, menus and cards alike (`styles/land/selection.css` reads them).
+- **Floating.** Menus, popovers and toasts: the surface plus `--overlay-shadow`, nothing else.
+- **Frames.** `BrowserFrame` and `WindowFrame` draw one ring and ONE soft shadow; `tray` draws nothing extra (no
+  ring of the ground, no second hairline); the bar is the surface; a bleed fades to `--ld-frame-ground`.
+- **Bands.** No grey band. The one full-bleed colour band is the brand's lime closing slab, drawn by the kit's
+  `BrandBand` (`data-ld-lime-slab`).
+- **Guard.** `apps/web/scripts/check-surfaces.mjs` (in the web `lint`, must-fail cases in
+  `scripts/check-surfaces.test.mjs`) fails a grey token (`surface-secondary`, `surface-tertiary`, `default`) in a
+  hand-written landing stylesheet or component, a frame tray that draws a ring, and a group framed by hairlines on
+  the ground (a rule with `border-block` hairlines and no surface). Generated captures (files that start with the
+  `GENERATED` banner) are the app's own screens inside a frame and keep the app's colours.
+
 ### One field look
 
 Every field of every kind has a 1 px edge in `--field-border`, the field fill, 4 px
@@ -1758,6 +1780,12 @@ parts, footers, marketing pages, widgets or boards.
 - **Groups get the same treatment as single controls:** tabs, segmented controls and "radio tabs" (for
   example Light / Dark / System) show hover on each unselected option and pressed on the one being pressed;
   the selected option keeps its tint while hovered.
+- **Timeline stops** (the landing's day thread and any step row whose open step is a filled marker; owner, 28 Nov:
+  a grey box on hover "reads as broken"): hover has NO fill and only on devices that hover. The time and title go
+  from muted to the foreground colour, the marker's edge turns `mark`, the title takes a 2 px `mark` underline
+  3 px below, and the marker may lift 2 px (transform only, `motion-quick`). Pressed: the marker's edge at full
+  `mark` and its face the surface tint. The open stop keeps its filled marker, ring and strong text, so hover never
+  equals open. Focus visible: the 2 px ring.
 - **Transitions** on `motion-quick` (140 ms) (owner decision 14 Nov, on recommendation), on colour, background and shadow only; no transition on
   layout; reduced motion removes the scale.
 - **Text links in footers, menus and lists** are pressable too: hover and focus as above, current page
@@ -2373,22 +2401,49 @@ neighbouring bands never share a layout. These four are offered to any landing p
 
 - **Constellation hero.** A split hero: the words on the reading-start side, and on the far side one sample record
   card with the page's areas as linked nodes around it. Each node is an anchor link to its band, so the
-  constellation is also the page's "On this page" navigation. **MUST** be real links in the server render; the lines
-  are decoration (`aria-hidden`). Motion: the nodes pop 80 ms apart and one mark-colour pulse runs from the card to
-  each node, ONCE on view (`useDemoInView`); never a loop. On a phone the nodes are a 2 × 3 grid under the card and
-  the lines are hidden.
+  constellation is also the page's "On this page" navigation. **MUST** be real links in the server render, one list
+  inside a named `nav`; the lines are decoration (`aria-hidden`). The record card is a surface with one edge and no
+  shadow. The nodes stay inside the picture's box: a node on the inline-end side holds its end edge to the box, one on
+  the inline-start side its start edge, a top or bottom node is centred, and no node is wider than 46 % of the box,
+  so nothing hangs past the column or under the section's clip. Motion: the nodes pop 80 ms apart and one
+  mark-colour pulse runs from the card to each node, ONCE on view (`useDemoInView`); never a loop; none under
+  reduced motion. On a phone the nodes are a 2 × 3 grid under the card and the lines are hidden. A new look for the
+  hub (brand lanes, the track and runner, or the record as a brand drawing) is pending the owner (28 Nov stills);
+  until the owner picks one, this is the rule.
+- **Before → after** (owner, 28 Nov: "why line-through"; it read as a bug). What the product replaces is shown as a
+  change, never as struck text: the old tools as quiet chips (muted text, one edge), each with the brand's leaning
+  slash in `mark` across its start edge (a shape, not a text decoration), then an arrow that mirrors in right to
+  left, then ONE "after" chip on the volt slab with strong text ("Replaced by one record"). Each old tool is a list
+  item whose accessible text says the change in words ("Booking tool, replaced by one record"), so meaning never
+  rides on a strike, a colour or a shape; no `<s>`, `<del>` or `line-through`. Motion: once on view the old chips
+  slide a few pixels toward the after chip and settle (transform and opacity), still under reduced motion. Every
+  word comes from the website dictionary.
 - **Bento.** A grid of linked tiles, 4 columns on a wide screen, 2 on a tablet, 1 on a phone, tiles spanning one to
   three columns and one or two rows. Each tile is one card link with a title, a line and a small real sample (a
   board, a chart, masked rows, a captured shot, a figure); never an empty placeholder block. Status chips carry a
   word and an icon. Motion: one main move per bento (a card gliding to its column), once on view; none on a phone
   or under reduced motion.
-- **Layered stack.** Full-width layers, one under the other: the layer's name on the reading-start side, its
-  content on the end side (a tree, a sample line, provider tiles, links). It shows what sits above or below what.
-  On a phone the name goes above the content. Motion: the layers rise 80 ms apart, once on view.
-- **Module index.** Every capability of the page as plain link rows in ruled columns, one column per area, the
-  column's count in its head; plan, add-on and beta chips only. **MUST** be complete and server-rendered with every
-  column visible; an area filter (`ToggleButtonGroup`, one choice) is a progressive enhancement that only hides
-  columns. No motion besides hover.
+- **Scale story** (replaces the layered stack, owner, 28 Nov: "reads as a plain table"). A band that answers a
+  scale problem ("Five academies, five logins, five sets of numbers") with one picture read top to bottom, every
+  part a surface with one edge on the page's ground: (1) the organisation card above its branch cards, joined by
+  slanted connector bars (the speed-bar shape, `aria-hidden`), each branch with three figures, and a roll-up bar
+  on the volt slab underneath with the totals: per currency, never converted, safety as counts only; pressing a
+  branch narrows the roll-up to it and the roll-up returns the totals (an example picture: local state, back as
+  drawn after 20 s); (2) the Assistant's line with the brand AI mark, the "AI-generated" label and its draft chip,
+  one `mark` edge, no glow; (3) a still rail of the live integrations: real marks only where the repo ships them,
+  others as text marks, monochrome, one height, with the "Works with, not endorsed by" note; never a coming
+  connection; (4) the trust trio as three linked surfaces. On a phone the parts stack and the branches become one
+  column. Motion: the parts rise 80 ms apart, once on view; none under reduced motion.
+- **Module index.** Every capability of the page as plain link rows, one column per area, each column a list group
+  on the surface (one edge, hairline rows) with the column's count in its head; plan, add-on and beta chips only.
+  **MUST** be complete and server-rendered with every column visible; an area filter (`ToggleButtonGroup`, one
+  choice) is a progressive enhancement that only hides columns. No motion besides hover.
+- **Timeline row** (the home's day thread). From 1100 px every stop fits in one row. From 768 to 1099 px the row is
+  its own sideways scroller inside the column: scroll snap on each stop, the kit rail's edge fade on a side that has
+  more, starting at the first stop (the inline start in every direction); it scrolls by itself only to bring a stop
+  the visitor chose into view, never during the automatic loop, and never moves the page. The row and its note
+  never widen the page (`min-inline-size: 0`, `contain: inline-size`). Below 768 px the stops are a vertical list.
+  The player is one surface (one edge, no shadow) with the note under a hairline.
 - **The one showcase.** A page has at most one auto-advancing showcase (for the overview: the tabbed day). It
   follows the carousel rules of 5g.11 on HeroUI `Tabs`, through `useDemoInView` and `useLoop`
   (`components/land/kit/in-view.ts`); every other demo on the page runs once on view and then rests.
@@ -3187,6 +3242,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Landing surfaces: the kit's `Surface`, `ListGroup` and `BrandBand`, the surface tint tokens inside a surface, tray draws nothing, and the `check-surfaces` guard (5e "Surfaces") |
+| 28 Nov 2026 | Landing band patterns: "Before → after" replaces struck tools, "Scale story" replaces the layered stack, the timeline row, index columns as list groups, constellation nodes inside the box (5g.2); timeline stop states (5e) |
 | 28 Nov 2026 | Step scenes: a step rail is a tablist whose frames are its panels; the selected frame comes forward, the others dim and are inert (5g.11 "Step scenes") |
 | 28 Nov 2026 | A timeline demo holds at its first step until wholly on screen; a demo on screen at load is settled, never redrawn (5g.11 "Loop") |
 | 28 Nov 2026 | Product pictures on the landing home speak the visitor's language: words from the website dictionary in all 15 languages, mirrored in ar / fa / ur, guarded (5e Frames) |

@@ -72,6 +72,19 @@ export interface ConsentChangedV1 {
    */
   inForce?: boolean;
   inForceUntil?: string | null;
+  /**
+   * D1 (ACA-2584): the latest decision time on record for the athlete and kind (set-aside ones
+   * included), and when the answer was read. A consumer that keeps the answer keeps the one with
+   * the greater (`decisionsThrough`, `resolvedAt`), never the greater `occurredAt`: the standing
+   * decision can be older than a decision it outranks. Absent from older events (read as
+   * `occurredAt`).
+   */
+  decisionsThrough?: string;
+  resolvedAt?: string;
+  /** R4: the answer is a migrated tick nobody's name was recorded with ("not confirmed"). */
+  unattributed?: boolean;
+  /** R2: a paper form received after a guardian's own no waits for the guardian to confirm. */
+  pendingPaper?: boolean;
   occurredAt: string;
 }
 

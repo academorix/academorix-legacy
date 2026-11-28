@@ -15,6 +15,8 @@ import {
   pickupCodeState,
   rollCall,
   rtpStatus,
+  LEGACY_UNATTRIBUTED_ATTESTATION,
+  SELF_DECIDED_CONSENT_KINDS,
   standingDecision,
   timelineSteps,
   triageDueAt,
@@ -214,6 +216,8 @@ export function paperFormRef(f: PaperForm): PaperFormRef {
     hasFile: !!f.fileId,
     attestedByName: f.attestedByName,
     attestedAt: f.attestedAt.toISOString(),
+    // R4: a migrated tick nobody's name was recorded with ("Recorded by the academy, not confirmed").
+    unattributed: f.attestationVersion === LEGACY_UNATTRIBUTED_ATTESTATION,
   };
 }
 
@@ -232,7 +236,10 @@ export function latestConsent(
   athleteId: string,
   kind: ConsentEntry["kind"],
 ): ConsentEntry | null {
-  return standingDecision(entries.filter((e) => e.athleteId === athleteId && e.kind === kind));
+  return standingDecision(
+    entries.filter((e) => e.athleteId === athleteId && e.kind === kind),
+    (e) => e.by,
+  );
 }
 
 /** The athlete fields the "ai" rule reads: age, and their own user account. */
@@ -248,9 +255,24 @@ export function consentEntriesFor(
   x: ConsentSubject,
 ): readonly ConsentEntry[] {
   if (!(ageOf(x) >= 18)) return entries;
-  const self = (x.athleteUserId as string | null | undefined) ?? null;
+  const self = x.athleteUserId ?? null;
+  // ACA-2584 (R3 reads every person's own "no"): from 18 an athlete decides their own kinds, so
+  // once they answered one, a guardian's decision from their childhood no longer counts for it.
+  const selfDecided = new Set(
+    entries
+      .filter((e) => self !== null && e.athleteId === x.id && e.by === self)
+      .map((e) => e.kind),
+  );
   return entries.filter(
-    (e) => e.athleteId !== x.id || e.kind !== "ai" || (self !== null && e.by === self),
+    (e) =>
+      e.athleteId !== x.id ||
+      (e.kind === "ai"
+        ? self !== null && e.by === self
+        : !(
+            SELF_DECIDED_CONSENT_KINDS.includes(e.kind) &&
+            selfDecided.has(e.kind) &&
+            e.by !== self
+          )),
   );
 }
 

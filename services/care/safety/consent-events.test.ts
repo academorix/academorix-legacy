@@ -39,7 +39,22 @@ describe("safety.consent-changed", () => {
       });
       // Ids, the kind and the answer only: no name, no note.
       expect(Object.keys(spy.mock.calls[0]![0]).sort()).toEqual(
-        ["athleteId", "dedupeKey", "granted", "kind", "occurredAt", "tenantId", "version"].sort(),
+        [
+          "athleteId",
+          "basis",
+          "decisionsThrough",
+          "dedupeKey",
+          "granted",
+          "inForce",
+          "inForceUntil",
+          "kind",
+          "occurredAt",
+          "pendingPaper",
+          "resolvedAt",
+          "tenantId",
+          "unattributed",
+          "version",
+        ].sort(),
       );
     } finally {
       spy.mockRestore();

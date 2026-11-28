@@ -9,6 +9,7 @@ import {
   generatePickupCode,
   isConsentCenterKind,
   guardianAccessView,
+  ownLatestDecision,
   pickupCodeState,
   summarizeAccess,
   validatePickupAuthorisation,
@@ -655,13 +656,22 @@ export const setConsent = api(
             "The consent wording changed. Reload and read it again.",
           );
         const latest = latestConsent(entries, x.id, kind);
-        const before = latest?.textVersion ?? null;
-        // ACA-2584: a yes over a paper form on file (or a migrated staff-recorded yes) is the
-        // guardian CONFIRMING it: always recorded, as their own decision, even though the answer
-        // and the (absent) wording version look the same.
+        // R3 (ACA-2584): every guardian's own answer counts on its own, so the answer is compared
+        // with the CALLER's own latest decision, never another guardian's (one guardian's no
+        // standing must not swallow a second guardian's no). A yes over a paper form on file (or a
+        // migrated staff-recorded yes) is the guardian CONFIRMING it: always recorded.
+        const mine = ownLatestDecision(
+          entries.filter((e) => e.athleteId === x.id && e.kind === kind),
+          a.userID,
+          (e) => e.by,
+        );
         if (
           confirmsPaper(latest) ||
-          !(cur.at !== null && cur.granted === req.granted && before === textVersion)
+          !(
+            mine !== null &&
+            mine.granted === req.granted &&
+            (mine.textVersion ?? null) === textVersion
+          )
         ) {
           await rememberCaller(em, a, asSelf ? "athlete" : "guardian");
           em.create(ConsentRow, {
@@ -708,16 +718,23 @@ export async function announceConsent(
   athleteId: string,
   kind: string,
   current: ConsentCenterWire["current"],
+  /** When `current` was read; consumers order equal `decisionsThrough` by it. Default: now. */
+  resolvedAt: string = new Date().toISOString(),
 ): Promise<boolean> {
   const state = current[kind as keyof ConsentCenterWire["current"]];
   if (!state || state.at === null || !isConsentCenterKind(kind)) return false;
   // What consumers keep is the answer IN FORCE (a lapsed unversioned / legacy photo yes is false),
   // with the time it stops counting on its own; `granted` stays the record.
   const window = consentInForceWindow(kind, state);
+  // D1 (ACA-2584): the standing decision can be OLDER than one it outranks (a guardian's own no at
+  // t1 over a desk yes at t2), so consumers that keep the answer order by the latest decision on
+  // record (`decisionsThrough`), then by when the answer was read (`resolvedAt`, a re-announcement
+  // after the academy's re-ask setting changed), never by `occurredAt`.
+  const through = state.decisionsThrough ?? state.at;
   try {
     await consentChanged.publish({
       version: 1,
-      dedupeKey: `consent:${athleteId}:${kind}:${state.at}`,
+      dedupeKey: `consent:${athleteId}:${kind}:${state.at}:${through}:${window.inForce}:${window.inForceUntil ?? "-"}`,
       tenantId,
       athleteId,
       kind,
@@ -725,6 +742,10 @@ export async function announceConsent(
       basis: state.basis ?? "person",
       inForce: window.inForce,
       inForceUntil: window.inForceUntil,
+      decisionsThrough: through,
+      resolvedAt,
+      unattributed: state.paperForm?.unattributed === true,
+      pendingPaper: !!state.pendingPaper,
       occurredAt: state.at,
     });
     return true;

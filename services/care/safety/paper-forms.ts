@@ -1,11 +1,13 @@
 import {
   CONSENT_CENTER_KINDS,
+  LEGACY_UNATTRIBUTED_ATTESTATION,
   PAPER_FORM_ATTESTATION_VERSION,
   confirmsPaper,
   consentInForceWindow,
   consentTextVersion,
   isConsentCenterKind,
   isPaperFormKind,
+  ownLatestDecision,
   type ConsentCenterKind,
 } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
@@ -33,7 +35,7 @@ import { AthleteRow, ConsentRow, PaperFormRow } from "./entities";
 import { announceConsent } from "./family";
 import { getOrm } from "./orm";
 import { consentEntries, consentSet, latestConsent, paperFormRef } from "./views";
-import type { PaperFormRecordedWire } from "./wire";
+import type { ConsentSetWire, PaperFormRecordedWire } from "./wire";
 
 /*
  * ACA-2584 (CTO ruling, 28 Nov 2026, FIG-88): staff can NEVER record a consent as if the guardian
@@ -50,9 +52,12 @@ import type { PaperFormRecordedWire } from "./wire";
  * never a guardian row. It shows as "Paper form on file" everywhere, counts for the consent-gated
  * features (the ruling makes paper count as on file) and is reported apart from the guardian's own
  * yes. The guardian sees it in the Consent Centre and confirms it (`setConsent` yes: their own row)
- * or withdraws it (`setConsent` no: effective at once). Once the guardian answered a kind in the
- * app, staff can't put paper over it (`safety_consent_decided_by_guardian`). Marketing, AI and
- * every other kind are never on paper (`safety_consent_kind_not_on_paper`).
+ * or withdraws it (`setConsent` no: effective at once). CTO rules (binding): a guardian's own "no"
+ * or withdrawal always wins over paper (R1); paper received after it is STORED as "received,
+ * waiting for the guardian to confirm" (`pendingPaper`, R2) and turns nothing on until that guardian
+ * confirms it in the app. Over a guardian's own yes there is nothing to add
+ * (`safety_consent_decided_by_guardian`). Marketing, AI and every other kind are never on paper
+ * (`safety_consent_kind_not_on_paper`).
  *
  * Who: `guardians.manage` at the athlete's node (the staff who managed guardian links); anyone else
  * gets not_found. The audit records ids, the kind and the form version only, never the form.
@@ -166,11 +171,15 @@ export const recordPaperConsentForm = api(
             }
             const entries = await consentEntries(em, [x.id]);
             const latest = latestConsent(entries, x.id, kind);
-            if (latest !== null && (latest.basis ?? "person") === "person")
+            const own = latest !== null && (latest.basis ?? "person") === "person";
+            if (own && latest.granted)
               throw coded.failedPrecondition(
                 "safety_consent_decided_by_guardian",
                 "The guardian has answered this consent in the app. Only they can change it.",
               );
+            // R2: after a guardian's own no (a withdrawal included) the form is kept as received,
+            // waiting for that guardian to confirm; the no stands (`standingDecision`, R1).
+            const pending = own && !latest.granted;
             const now = new Date();
             const paperFormId = newPublicId("consentPaperForm");
             const paper = em.create(PaperFormRow, {
@@ -209,8 +218,14 @@ export const recordPaperConsentForm = api(
               scopePath: x.scopePath,
               target: { type: "consent", id: x.id, label: kind, athleteId: x.id },
               changes: [
-                { field: kind, before: latest?.granted ?? false, after: true, class: "internal" },
+                {
+                  field: kind,
+                  before: latest?.granted ?? false,
+                  after: !pending,
+                  class: "internal",
+                },
                 { field: "basis", after: "paper", class: "public" },
+                { field: "pendingGuardianConfirmation", after: pending, class: "public" },
                 { field: "paperFormId", after: paperFormId, class: "public" },
                 { field: "formTemplateId", after: req.formTemplateId, class: "public" },
                 { field: "formVersion", after: req.formVersion, class: "public" },
@@ -331,7 +346,13 @@ export const importLegacyConsents = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/legacy-import" },
   async (req: {
     rows: LegacyConsentRow[];
-  }): Promise<{ imported: number; skipped: number; missingAthletes: number }> =>
+  }): Promise<{
+    imported: number;
+    skipped: number;
+    missingAthletes: number;
+    /** The current answer per athlete and kind in the request that safety knows (R5). */
+    states: (ConsentStateOut & { athleteId: string })[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       const rows = (req.rows ?? []).slice(0, 1000);
@@ -340,6 +361,7 @@ export const importLegacyConsents = api(
         if (r.byUserId !== null) fromPublicId("user", r.byUserId);
       }
       const touched = new Map<string, Set<string>>();
+      const resolvedAt = new Date().toISOString();
       const counts = await withTenant(await getOrm(), a, async (em) => {
         await rememberTenant(em, a.tenantID);
         const known = new Set(
@@ -373,7 +395,20 @@ export const importLegacyConsents = api(
           const at = new Date(r.at);
           const by = r.byUserId ?? a.userID;
           const byName = r.byUserId === null ? UNATTRIBUTED_NAME : r.byName;
-          const paperFormId = r.basis === "paper_legacy" ? newPublicId("consentPaperForm") : null;
+          // Defence in depth: a decision comes over as a person's own only when safety itself
+          // knows that person as the athlete's guardian; anything else is legacy paper (never
+          // dropped, never anyone's own).
+          const basis =
+            r.basis === "person" &&
+            r.byUserId !== null &&
+            (await isGuardianOf(em, r.byUserId, r.athleteId))
+              ? "person"
+              : "paper_legacy";
+          if (basis === "paper_legacy" && !isPaperFormKind(r.kind)) {
+            skipped++;
+            continue;
+          }
+          const paperFormId = basis === "paper_legacy" ? newPublicId("consentPaperForm") : null;
           if (paperFormId)
             em.create(PaperFormRow, {
               id: paperFormId,
@@ -387,7 +422,9 @@ export const importLegacyConsents = api(
               attestedBy: by,
               attestedByName: byName,
               attestedAt: at,
-              attestationVersion: "legacy",
+              // R4: a tick nobody's name was recorded with reads "Recorded by the academy, not
+              // confirmed" and is never counted.
+              attestationVersion: r.byUserId === null ? LEGACY_UNATTRIBUTED_ATTESTATION : "legacy",
               createdAt: new Date(),
             });
           em.create(ConsentRow, {
@@ -401,7 +438,7 @@ export const importLegacyConsents = api(
             at,
             note: null,
             textVersion: null,
-            basis: r.basis,
+            basis,
             paperFormId,
             sourceRef: r.sourceRef,
           });
@@ -428,22 +465,80 @@ export const importLegacyConsents = api(
           });
         return { imported, skipped, missingAthletes };
       });
-      // The consumers follow the current answer per touched kind (people's snapshot, community).
-      if (touched.size > 0) {
-        const policy = await unversionedPhotoPolicy(a.tenantID);
-        const current = await withTenant(await getOrm(), a, async (em) => {
-          const ids = [...touched.keys()];
-          const entries = await consentEntries(em, ids);
-          const xs = await em.find(AthleteRow, { id: { $in: ids } });
-          return xs.map((x) => ({ id: x.id, set: consentSet(entries, x.id, x, policy) }));
-        });
-        for (const c of current)
-          for (const kind of touched.get(c.id) ?? [])
-            await announceConsent(a.tenantID, c.id, kind, c.set);
+      // The answer as safety reads it now (re-ask and grace included, R5) for every athlete and
+      // kind in the request, so people's hand-over mirrors THIS, never its own raw rows (D1/D2):
+      // re-sent on a re-run, it is the same answer (a lapsed yes stays a no). The consumers are
+      // told only about what this call changed.
+      const policy = await unversionedPhotoPolicy(a.tenantID);
+      const asked = new Map<string, Set<ConsentCenterKind>>();
+      for (const r of rows) {
+        if (!isConsentCenterKind(r.kind)) continue;
+        const kinds = asked.get(r.athleteId) ?? new Set<ConsentCenterKind>();
+        kinds.add(r.kind);
+        asked.set(r.athleteId, kinds);
       }
-      return counts;
+      const current = await withTenant(await getOrm(), a, async (em) => {
+        const ids = [...asked.keys()];
+        const entries = await consentEntries(em, ids);
+        const xs = await em.find(AthleteRow, { id: { $in: ids } });
+        return xs.map((x) => ({
+          id: x.id,
+          set: consentSet(entries, x.id, x, policy),
+          by: (kind: ConsentCenterKind) => latestConsent(entries, x.id, kind)?.by ?? null,
+        }));
+      });
+      for (const c of current)
+        for (const kind of touched.get(c.id) ?? [])
+          await announceConsent(a.tenantID, c.id, kind, c.set, resolvedAt);
+      const states = current.flatMap((c) =>
+        [...(asked.get(c.id) ?? [])].flatMap((kind) => {
+          const s = c.set[kind];
+          if (s.at === null) return [];
+          return [{ athleteId: c.id, ...ownState(kind, s, c.by(kind), resolvedAt) }];
+        }),
+      );
+      return { ...counts, states };
     }),
 );
+
+/** One kind's answer as consumers keep it (people's mirror): in force, ordered, attributed. */
+export interface ConsentStateOut {
+  kind: string;
+  granted: boolean;
+  at: string | null;
+  basis: "person" | "paper" | "paper_legacy";
+  inForce: boolean;
+  inForceUntil: string | null;
+  decisionsThrough: string | null;
+  resolvedAt: string;
+  /** The person whose own decision stands; null for paper, legacy or a decision with no name. */
+  byUser: string | null;
+  unattributed: boolean;
+  pendingPaper: boolean;
+}
+
+function ownState(
+  kind: ConsentCenterKind,
+  s: ConsentSetWire[ConsentCenterKind],
+  byUser: string | null,
+  resolvedAt: string,
+): ConsentStateOut {
+  const window = consentInForceWindow(kind, s);
+  const basis = s.basis ?? "person";
+  return {
+    kind,
+    granted: s.granted,
+    at: s.at,
+    basis,
+    inForce: window.inForce,
+    inForceUntil: window.inForceUntil,
+    decisionsThrough: s.decisionsThrough ?? s.at,
+    resolvedAt,
+    byUser: basis === "person" ? byUser : null,
+    unattributed: s.paperForm?.unattributed === true,
+    pendingPaper: !!s.pendingPaper,
+  };
+}
 
 /** The attester shown for a legacy tick nobody's name was recorded with (never the guardian). */
 const UNATTRIBUTED_NAME = "Not recorded (legacy)";
@@ -474,16 +569,7 @@ export const recordOwnConsents = api(
   async (req: {
     athleteId: string;
     decisions: { kind: string; granted: boolean }[];
-  }): Promise<{
-    states: {
-      kind: string;
-      granted: boolean;
-      at: string | null;
-      basis: "person" | "paper" | "paper_legacy";
-      inForce: boolean;
-      inForceUntil: string | null;
-    }[];
-  }> =>
+  }): Promise<{ states: ConsentStateOut[] }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("athlete", req.athleteId);
@@ -508,10 +594,16 @@ export const recordOwnConsents = api(
           if (!kind) continue;
           const latest = latestConsent(entries, req.athleteId, kind);
           const textVersion = consentTextVersion(kind);
+          // R3: compared with the caller's OWN latest decision, never another guardian's.
+          const mine = ownLatestDecision(
+            entries.filter((e) => e.athleteId === req.athleteId && e.kind === kind),
+            a.userID,
+            (e) => e.by,
+          );
           const same =
-            latest !== null &&
-            latest.granted === d.granted &&
-            (latest.textVersion ?? null) === textVersion;
+            mine !== null &&
+            mine.granted === d.granted &&
+            (mine.textVersion ?? null) === textVersion;
           if (same && !confirmsPaper(latest)) continue;
           em.create(ConsentRow, {
             id: newPublicId("consentEntry"),
@@ -545,26 +637,22 @@ export const recordOwnConsents = api(
         }
         await em.flush();
         const all = await consentEntries(em, [req.athleteId]);
-        return consentSet(all, req.athleteId, x, policy);
+        // Whose own decision stands per kind (never the caller's name on another guardian's
+        // standing no).
+        const standingBy = new Map<string, string | null>();
+        for (const d of decisions)
+          if (isConsentCenterKind(d.kind))
+            standingBy.set(d.kind, latestConsent(all, req.athleteId, d.kind)?.by ?? null);
+        return { current: consentSet(all, req.athleteId, x, policy), standingBy };
       });
+      const resolvedAt = new Date().toISOString();
       // Announced by people once its mirror holds the answer (`announceConsents`), so people's
       // own subscription finds nothing new and the athlete snapshot is published once.
       return {
         states: decisions.flatMap((d) => {
           const kind = CONSENT_CENTER_KINDS.find((k) => k === d.kind);
           if (!kind) return [];
-          const s = set[kind];
-          const window = consentInForceWindow(kind, s);
-          return [
-            {
-              kind,
-              granted: s.granted,
-              at: s.at,
-              basis: s.basis ?? "person",
-              inForce: window.inForce,
-              inForceUntil: window.inForceUntil,
-            },
-          ];
+          return [ownState(kind, set.current[kind], set.standingBy.get(kind) ?? null, resolvedAt)];
         }),
       };
     }),

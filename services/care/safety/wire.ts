@@ -144,6 +144,17 @@ export interface ConsentStateWire {
   basis?: "person" | "paper" | "paper_legacy";
   /** The paper form behind a paper / paper_legacy decision; null otherwise. */
   paperForm?: PaperFormRefWire | null;
+  /**
+   * R2 (ACA-2584): a signed paper form received after a guardian's own "no" that still stands:
+   * "received, waiting for the guardian to confirm". Not a yes; the guardian's confirmation in the
+   * app makes it their own. null when there is none.
+   */
+  pendingPaper?: PaperFormRefWire | null;
+  /**
+   * The latest decision time on record for the kind (set-aside ones included); consumers that keep
+   * the answer order by it, never by `at`. null when nothing is on record.
+   */
+  decisionsThrough?: string | null;
 }
 
 /** A paper form on file, as every reader sees it: ids, version, who attested and when. */
@@ -156,6 +167,11 @@ export interface PaperFormRefWire {
   hasFile: boolean;
   attestedByName: string;
   attestedAt: string;
+  /**
+   * R4 (ACA-2584): a migrated tick nobody's name was recorded with: "Recorded by the academy, not
+   * confirmed", never counted in coverage.
+   */
+  unattributed?: boolean;
 }
 
 export interface ConsentSetWire {

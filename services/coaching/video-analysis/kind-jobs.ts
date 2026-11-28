@@ -20,6 +20,7 @@ import { blurForGpuJob } from "./blur-hold";
 import { blurReady } from "./blur-rules";
 import type { CloudRunRuntime } from "./cloudrun-config";
 import { CloudRunJobRunner } from "./cloudrun-runner";
+import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow } from "./entities";
 import { kindInput } from "./kind-input";
 import {
@@ -59,6 +60,11 @@ export interface KindJobInput {
   footageS: number | null;
   /** What the worker gets at its signed start: sizes, ids of clips and tracks, never a person. */
   workerSpec: Record<string, unknown>;
+  /**
+   * The consent read server-side for this job (V3, consent-snapshot.ts): recorded on the row with
+   * the time it was read. A trial day's analysis always carries one.
+   */
+  consent?: VideoConsentSnapshot;
 }
 
 /**
@@ -132,6 +138,8 @@ export async function submitCloudRunKindJob(
       outputsClearedAt: null,
       blurId: blur ? blur.id : null,
       blurVersion: blur ? blur.blurVersion : null,
+      consentSnapshot: input.consent ?? null,
+      consentReadAt: input.consent ? new Date() : null,
     });
     await em.flush();
     return true;

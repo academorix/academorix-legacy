@@ -201,10 +201,23 @@ describe("coach review", () => {
       em.find(VideoEventRow, { trackId: { $in: [...theirIds] } }),
     );
     expect(events).toHaveLength(0);
-    // Our side keeps its shirt numbers and metrics for the review.
+    // Our side keeps its metrics for the review, and a shirt number only where it names a
+    // consented player (V3): #4 is P3 (consented); #1 is P0 (no consent) and 6, 8, 10 and 14 are on
+    // nobody in the roster, so those tracks are anonymous, with no number.
     const ours = r.identities.filter((x) => x.teamSide === "home" && x.role !== "referee");
-    expect(ours.every((x) => x.shirtNumber !== null)).toBe(true);
+    expect(ours.length).toBeGreaterThan(1);
+    const numbered = ours.filter((x) => x.shirtNumber !== null);
+    expect(numbered.map((x) => [x.trackId, x.shirtNumber])).toEqual([["t2", 4]]);
+    expect(ours.filter((x) => x.shirtNumber === null).every((x) => x.numberConfidence === 0)).toBe(
+      true,
+    );
     expect(r.metrics.some((x) => x.trackId === "t1")).toBe(true);
+    // The job keeps the consent it ran under: ids, numbers and a count, never a name.
+    const job = (await rows()).jobs.find((j) => j.matchId === matchId)!;
+    expect(job.consentSnapshot).toMatchObject({ basis: "roster", numbers: [3, 4, 5] });
+    expect(job.consentSnapshot?.identified).toContain(w.p[3]);
+    expect(job.consentSnapshot?.identified).not.toContain(w.p[0]);
+    expect(job.consentReadAt).not.toBeNull();
     const wire = await video_analysis.matchIdentities({ id: matchId }, as());
     for (const x of wire.identities.filter((y) => !y.ours)) {
       expect(x.shirtNumber).toBeNull();

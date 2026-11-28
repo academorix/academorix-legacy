@@ -14,8 +14,9 @@ import { cloudRunExecutions } from "./cloudrun-config";
 import { workerNonces } from "./cache";
 import { VideoBlurRow } from "./blur-entities";
 import { BLUR_UNAVAILABLE, gpuBlurRefusal } from "./blur-rules";
+import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
-import { inTenant, ingestResult } from "./pipeline";
+import { consentAtStart, inTenant, ingestResult } from "./pipeline";
 import { attemptSeconds, GPU_INPUT_URL_TTL_S, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
 import { kindInput } from "./kind-input";
 import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
@@ -46,6 +47,10 @@ import {
  *             attempt's own key (signs `outputs` / `complete`), the job spec and fresh presigned GET
  *             URLs (1 hour) for the video's parts in the Doha store. A second start in the same
  *             attempt (a copied token) is refused; a spot retry's next attempt may start again.
+ *   consent   a match's `start` reads its athletes' video consent again (V3, consent-snapshot.ts): the
+ *             job's snapshot only narrows (a withdrawal since it was created leaves), is recorded
+ *             with the time it was read, and the spec answered carries only the shirt numbers of
+ *             those still consented (none without a snapshot); a failed read answers 503 (retry).
  *   outputs   presigned PUT URLs (15 minutes) for `result.json` and, for a job that cuts clips, the
  *             `<clip or reel id>.mp4` its own stored spec names (kind-jobs-rules.ts); nothing else.
  *   complete  succeeded → the result is read back, validated and loaded exactly like the fake's
@@ -430,6 +435,14 @@ async function dispatchWorkerCall(
       const seen = await runningAttempt(job, views);
       if (!("attempt" in seen)) return reply(seen.status, { error: seen.error });
       const attempt = seen.attempt;
+      // V3: a match's consent is read again before the attempt is taken (a failed read is retried).
+      let consent: VideoConsentSnapshot | null = null;
+      if (job.kind === "match")
+        try {
+          consent = await consentAtStart(starterCaller(tenantId, job), job);
+        } catch {
+          return reply(503, { error: "not ready" });
+        }
       // Once per attempt, atomically: a copied enrol token can't start the same attempt again.
       const won = await inTenant(tenantId, (em) =>
         em.nativeUpdate(
@@ -482,11 +495,29 @@ async function dispatchWorkerCall(
           ownerId: source.ownerId,
           fileId: source.fileId,
         });
+      let spec: Record<string, unknown> = job.workerSpec ?? {};
+      if (job.kind === "match") {
+        // Only the still-consented players' numbers are read (none without a snapshot); the job
+        // records the consent this attempt ran under and when it was read, with the spec it got.
+        spec = { ...spec, squadNumbers: consent ? [...consent.numbers] : [] };
+        await inTenant(tenantId, (em) =>
+          em.nativeUpdate(
+            VideoJobRow,
+            { id: jobId },
+            {
+              workerSpec: spec,
+              ...(consent
+                ? { consentSnapshot: consent, consentReadAt: new Date(nowS * 1000) }
+                : {}),
+            },
+          ),
+        );
+      }
       return reply(200, {
         // This attempt's key: in this HTTPS answer only, never stored, logged or in Batch.
         key: deriveAttemptKey(secret, tenantId, jobId, attempt),
         kind: job.kind,
-        spec: job.workerSpec ?? {},
+        spec,
         input: input.parts,
         expiresAt: input.expiresAt,
       });

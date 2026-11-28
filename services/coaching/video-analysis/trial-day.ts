@@ -26,6 +26,7 @@ import { runnerChoice, NOT_FOUND } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
 import { workerSpecOf } from "./batch-plan";
 import { purgeBlursOf } from "./blur";
+import { trialAnalysisRefusal, trialConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow } from "./entities";
 import { clipRunnerFor } from "./highlight-runner";
 import { submitCloudRunKindJob } from "./kind-jobs";
@@ -69,7 +70,9 @@ import type {
  * 2. Consent decides who exists: a trialist is linked to a track, measured or clipped only with a
  *    valid video consent recorded on the trial registration (the guardian's; an adult trialist's
  *    own). Without it they stay an anonymous, blurred track: no clips, no stats. Re-checked at
- *    linking, cutting, every read and every play.
+ *    linking, cutting, every read and every play. A session's video is analysed only when at
+ *    least one live trialist has that consent (V3, consent-snapshot.ts), read server-side when the
+ *    upload completes and kept on the analysis job.
  * 3. A trialist's clip shows that trialist only (`trialKeepTracks`): every other trialist, coach
  *    and passer-by is blurred by the clip step; `checkHighlightResult` refuses a result that left
  *    anyone else visible (nothing is stored).
@@ -530,12 +533,18 @@ export async function requestTrialUpload(
  * is refused before anything changes.
  */
 export async function trialUploaded(a: Caller, sessionId: string): Promise<TrialVideoSessionWire> {
-  const { s } = await reviewedSession(a, sessionId);
+  const { s, ctx } = await reviewedSession(a, sessionId);
   const choice = await runnerChoice(a, "trialDay");
   const runner = runnerFor(choice.value, { ...choiceGates(choice), kind: "trialDay" });
   if (s.videoState === "stored" && s.status !== "awaiting_upload")
     return sessionView(a.tenantID, s);
   if (!s.fileId) throw APIError.failedPrecondition("Upload the video first");
+  // V3: analysed only for consented trialists. The consent is read server-side now (people's
+  // trial facts as the caller); with no live trialist consented nothing changes and nothing is
+  // analysed (the coach comes back once one has). The snapshot is kept on the job.
+  const consent = trialConsentSnapshot(ctx.candidates);
+  const refused = trialAnalysisRefusal(consent);
+  if (refused) throw APIError.failedPrecondition(refused);
   const done = await files.completeVideoUpload(
     { ownerId: s.id, fileId: s.fileId },
     { authData: a },
@@ -573,6 +582,7 @@ export async function trialUploaded(a: Caller, sessionId: string): Promise<Trial
           matchId: null,
           footageS: s.durationS ?? null,
           workerSpec: workerSpecOf(spec),
+          consent,
         },
         runner.runtime,
         runner,

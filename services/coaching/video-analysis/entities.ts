@@ -2,6 +2,7 @@ import { publicIdPk, publicIdRef, tenantColumns, tenantFilters } from "@academor
 import { defineEntity, p, type InferEntity } from "@mikro-orm/core";
 
 import { BLUR_ENTITIES } from "./blur-entities";
+import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { HIGHLIGHT_ENTITIES } from "./highlight-entities";
 import type { VideoJobKind } from "./kind-jobs-rules";
 import { TRIAL_ENTITIES } from "./trial-entities";
@@ -85,8 +86,9 @@ export const VideoJobRow = defineEntity({
     // A GPU job's face-blurred input and the blur version it ran on (migration 12, blur-rules.ts).
     blurId: publicIdRef("videoBlur").nullable(),
     blurVersion: p.text().nullable(),
-    // The consent read server-side at job start: ids and codes only (migration 12).
-    consentSnapshot: p.json<Record<string, unknown>>().nullable(),
+    // The consent read server-side when the job was created and again at its signed start: ids,
+    // shirt numbers and a count only (migration 12; consent-snapshot.ts). Read back strictly.
+    consentSnapshot: p.json<VideoConsentSnapshot>().nullable(),
     consentReadAt: ts().nullable(),
   },
 });

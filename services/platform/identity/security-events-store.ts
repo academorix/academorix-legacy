@@ -18,6 +18,11 @@ export const SECURITY_ACTIONS = [
   "sign_in.break_glass",
   // Its owners and admins could not be told (the sign-in still stands): ids and the error's kind.
   "sign_in.break_glass_alert_failed",
+  // A guest found holding an owner or admin role could not be flagged in tenancy (still refused).
+  "sign_in.guest_role_flag_failed",
+  // An organization's owner or admin ended its members' sessions ("Sign everyone out now"):
+  // the organization id and the number of sessions ended.
+  "organization.sessions_ended",
   "session.revoked",
   "session.ended_by_policy",
   // The member session lock (session-lock.ts): ids and the way only.

@@ -160,6 +160,9 @@ describe("an organization that requires single sign-on", () => {
     await add(openOrg, openOwner, openMember, "viewer");
     deps = {
       memberships: liveOrgSsoDeps.memberships,
+      verifiedDomains: liveOrgSsoDeps.verifiedDomains,
+      emailOf: liveOrgSsoDeps.emailOf,
+      flagGuestRole: liveOrgSsoDeps.flagGuestRole,
       ssoRequired: async (accountId) => accountId === strictOrg,
       ssoLabel: async (accountId) => (accountId === strictOrg ? LABEL : null),
       priorSessionLive: liveOrgSsoDeps.priorSessionLive,

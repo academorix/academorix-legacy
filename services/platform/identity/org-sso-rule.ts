@@ -1,6 +1,6 @@
-import type { SignInMethod } from "@academorix/domain";
+import { guestMayHoldRole, ORG_GUEST_SIGN_IN_METHODS, type SignInMethod } from "@academorix/domain";
 
-import { signInMethodForPath } from "./sign-in-method";
+import { signInMethodFor } from "./sign-in-method";
 
 /*
  * An organization that requires single sign-on (CTO ruling, 28 Nov 2026; board OrgSignInPolicy,
@@ -32,6 +32,15 @@ import { signInMethodForPath } from "./sign-in-method";
  * `/verify-email`, a sign-up, a password change's new session, an unknown or new path, or a create
  * with no path at all) is refused for such a member. Someone in no such organization is unchanged.
  *
+ * Guests (owner decision, option A, FIG-88): the rule above binds the identities on the
+ * organization's VERIFIED single sign-on domains. A member whose address is on none of them is a
+ * guest (`isOrganizationGuest`, @academorix/domain; an organization with no verified domain has
+ * none). A guest's allow-list is exactly a passkey or an email code (`ORG_GUEST_SIGN_IN_METHODS`),
+ * plus a derived create with their own live prior session; single sign-on can't sign a guest in at
+ * all (the provider's answer must carry an address on a verified domain). A guest found holding an
+ * owner or admin role there is refused every way in (`refuse_guest_role`) and the hook flags the
+ * grant: a guest never holds those roles, and tenancy refuses granting them.
+ *
  * The console hand-off, a realm host's child session and a support impersonation never reach this
  * rule: they insert their session row directly from an existing live session (console-handoff-
  * redeem.ts, custom-host-sign-in.ts, impersonation.ts), so Better Auth's hook doesn't run.
@@ -51,8 +60,10 @@ const REISSUE_PATHS: ReadonlySet<string> = new Set([
 
 /** What the hook knows about a session create. */
 export interface OrgSsoCreate {
-  /** The Better Auth endpoint making it (`ctx.path`), or none outside an endpoint. */
+  /** The Better Auth endpoint making it (`ctx.path`, a route template), or none outside an endpoint. */
   path: string | null | undefined;
+  /** The endpoint's route parameters (`ctx.params`: an OAuth callback's provider id). */
+  params?: unknown;
   /** Identity's own mark for a derived create (desktop-sign-in.ts), or null. */
   derived: OrgSsoDerivedVia | null;
   /** The prior session it extends is live, the same person's and not an impersonation. */
@@ -72,7 +83,7 @@ export function orgSsoAttemptOf(create: OrgSsoCreate): OrgSsoAttempt {
     return { kind: "derived", via: create.derived, priorSession: create.priorSession };
   if (create.path && REISSUE_PATHS.has(create.path) && create.priorSession)
     return { kind: "derived", via: "session_reissue", priorSession: true };
-  const method = signInMethodForPath(create.path);
+  const method = signInMethodFor({ path: create.path, params: create.params });
   if (method === "sso") return { kind: "sso" };
   return { kind: "sign_in", method: method ?? "other" };
 }
@@ -95,6 +106,8 @@ export interface OrgSsoMembership {
   role: string;
   /** The organization's policy requires single sign-on (its own or the platform floor's). */
   ssoRequired: boolean;
+  /** The person's address is on none of the organization's verified domains (absent: on one). */
+  guest?: boolean;
 }
 
 export type OrgSsoVerdict =
@@ -102,7 +115,19 @@ export type OrgSsoVerdict =
   /** An owner's passkey while single sign-on is required: allowed, audited, admins alerted. */
   | { kind: "break_glass"; accountIds: string[] }
   /** Refused: the organization whose single sign-on is the only way in. */
-  | { kind: "refuse"; accountId: string; name: string };
+  | { kind: "refuse"; accountId: string; name: string }
+  /** Refused: a guest holds an owner or admin role in this organization (the grant is flagged). */
+  | { kind: "refuse_guest_role"; accountId: string; name: string; role: string };
+
+/** Whether a member may use this way in to this organization (pure; single sign-on aside). */
+function wayInAllowed(
+  m: OrgSsoMembership,
+  attempt: Extract<OrgSsoAttempt, { kind: "sign_in" }>,
+): boolean {
+  if (m.guest)
+    return attempt.method !== "other" && ORG_GUEST_SIGN_IN_METHODS.includes(attempt.method);
+  return attempt.method === "passkey" && m.role === "owner";
+}
 
 /** The verdict on a session create by someone with these memberships. */
 export function orgSsoVerdict(
@@ -115,11 +140,22 @@ export function orgSsoVerdict(
     .sort((a, b) => a.accountId.localeCompare(b.accountId));
   const first = strict[0];
   if (!first) return { kind: "allow" };
+  // A guest never holds an owner or admin role there: no way in at all while they do.
+  const privileged = strict.find((m) => m.guest && !guestMayHoldRole(m.role));
+  if (privileged)
+    return {
+      kind: "refuse_guest_role",
+      accountId: privileged.accountId,
+      name: privileged.name,
+      role: privileged.role,
+    };
   if (attempt.kind === "derived")
     return attempt.priorSession
       ? { kind: "allow" }
       : { kind: "refuse", accountId: first.accountId, name: first.name };
-  const blocker = strict.find((m) => !(attempt.method === "passkey" && m.role === "owner"));
+  const blocker = strict.find((m) => !wayInAllowed(m, attempt));
   if (blocker) return { kind: "refuse", accountId: blocker.accountId, name: blocker.name };
-  return { kind: "break_glass", accountIds: strict.map((m) => m.accountId) };
+  // Every strict organization allowed it: an owner's passkey on its domain is a break-glass one.
+  const glass = strict.filter((m) => !m.guest).map((m) => m.accountId);
+  return glass.length ? { kind: "break_glass", accountIds: glass } : { kind: "allow" };
 }

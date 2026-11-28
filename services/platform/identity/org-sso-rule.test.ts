@@ -176,3 +176,118 @@ describe("organization single sign-on: the rule", () => {
     ).toEqual({ kind: "allow" });
   });
 });
+
+describe("organization single sign-on: OAuth callbacks by template", () => {
+  it("reads Google, Apple and UAE PASS from the callback template and provider id", () => {
+    const callback = (id: string) =>
+      orgSsoAttemptOf({
+        path: "/callback/:id",
+        params: { id },
+        derived: null,
+        priorSession: false,
+      });
+    expect(callback("google")).toEqual(signIn("google"));
+    expect(callback("apple")).toEqual(signIn("apple"));
+    expect(callback("uaepass")).toEqual(signIn("uae_pass"));
+    // Whatever the provider, a strict member is refused it.
+    for (const id of ["google", "apple", "uaepass", "github"])
+      expect(orgSsoVerdict(callback(id), [strict("owner")])).toEqual(refusedBy);
+  });
+});
+
+describe("organization single sign-on: guests off the verified domains (option A)", () => {
+  const guest = (role: string, accountId = "acc_elite"): OrgSsoMembership => ({
+    ...strict(role, accountId),
+    guest: true,
+  });
+  const guestRefused = (role: string) => ({
+    kind: "refuse_guest_role",
+    accountId: "acc_elite",
+    name: "Elite Sports Group",
+    role,
+  });
+
+  it("lets an off-domain guest in with a passkey or an email code", () => {
+    expect(orgSsoVerdict(signIn("passkey"), [guest("viewer")])).toEqual({ kind: "allow" });
+    expect(orgSsoVerdict(signIn("email_code"), [guest("viewer")])).toEqual({ kind: "allow" });
+    expect(orgSsoVerdict(at("/sign-in/email-otp"), [guest("viewer")])).toEqual({ kind: "allow" });
+    expect(orgSsoVerdict(at("/email-otp/verify-email"), [guest("viewer")])).toEqual({
+      kind: "allow",
+    });
+  });
+
+  it("refuses an off-domain guest every other way in", () => {
+    for (const method of [
+      "password",
+      "email_link",
+      "google",
+      "apple",
+      "uae_pass",
+      "other",
+    ] as const)
+      expect(orgSsoVerdict(signIn(method), [guest("viewer")])).toEqual(refusedBy);
+    for (const path of UNLISTED)
+      expect(orgSsoVerdict(at(path), [guest("viewer")])).toEqual(refusedBy);
+  });
+
+  it("refuses a guest holding an owner or admin role every way in, a passkey included", () => {
+    for (const role of ["owner", "admin"])
+      for (const attempt of [signIn("passkey"), signIn("email_code"), signIn("password")])
+        expect(orgSsoVerdict(attempt, [guest(role)])).toEqual(guestRefused(role));
+    // A derived create too: the role is the problem, not the way in.
+    expect(
+      orgSsoVerdict({ kind: "derived", via: "desktop_exchange", priorSession: true }, [
+        guest("admin"),
+      ]),
+    ).toEqual(guestRefused("admin"));
+  });
+
+  it("refuses an on-domain member every path except single sign-on and the owner's break-glass", () => {
+    for (const attempt of NOT_SSO) {
+      expect(orgSsoVerdict(attempt, [strict("viewer")])).toEqual(refusedBy);
+      expect(orgSsoVerdict(attempt, [strict("admin")])).toEqual(refusedBy);
+    }
+    expect(orgSsoVerdict(signIn("email_code"), [strict("owner")])).toEqual(refusedBy);
+    expect(orgSsoVerdict(signIn("passkey"), [strict("owner")])).toEqual({
+      kind: "break_glass",
+      accountIds: ["acc_elite"],
+    });
+    expect(orgSsoVerdict({ kind: "sso" }, [strict("viewer")])).toEqual({ kind: "allow" });
+  });
+
+  it("a guest's passkey is no break-glass, beside an organization where it is one", () => {
+    const mixed = [guest("viewer", "acc_a"), strict("owner", "acc_b")];
+    expect(orgSsoVerdict(signIn("passkey"), mixed)).toEqual({
+      kind: "break_glass",
+      accountIds: ["acc_b"],
+    });
+    // An email code is a guest's way in but no owner's break-glass: refused by the other.
+    expect(orgSsoVerdict(signIn("email_code"), mixed)).toEqual({
+      kind: "refuse",
+      accountId: "acc_b",
+      name: "Elite Sports Group",
+    });
+  });
+
+  it("re-classifies with the verified domains: the same person, on then off a domain", () => {
+    expect(orgSsoVerdict(signIn("email_code"), [strict("viewer")])).toEqual(refusedBy);
+    expect(orgSsoVerdict(signIn("email_code"), [guest("viewer")])).toEqual({ kind: "allow" });
+    expect(orgSsoVerdict(signIn("passkey"), [strict("admin")])).toEqual(refusedBy);
+    expect(orgSsoVerdict(signIn("passkey"), [guest("admin")])).toEqual(guestRefused("admin"));
+  });
+
+  it("a guest in an organization that doesn't require single sign-on is unchanged", () => {
+    const relaxed: OrgSsoMembership = { ...guest("admin"), ssoRequired: false };
+    expect(orgSsoVerdict(signIn("password"), [relaxed])).toEqual({ kind: "allow" });
+  });
+
+  it("lets a guest's derived create through with their live prior session only", () => {
+    const desktop = (priorSession: boolean): OrgSsoAttempt => ({
+      kind: "derived",
+      via: "desktop_exchange",
+      priorSession,
+    });
+    expect(orgSsoVerdict(desktop(true), [guest("viewer")])).toEqual({ kind: "allow" });
+    expect(orgSsoVerdict(desktop(false), [guest("viewer")])).toEqual(refusedBy);
+  });
+});

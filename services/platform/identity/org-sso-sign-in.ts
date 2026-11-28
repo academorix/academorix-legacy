@@ -1,6 +1,7 @@
 import { AsyncLocalStorage } from "node:async_hooks";
 
 import { toPublicId } from "@academorix/db";
+import { isOrganizationGuest } from "@academorix/domain";
 import { APIError as AuthAPIError } from "better-auth/api";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
@@ -40,6 +41,13 @@ import { recordSecurityEventOrThrow, type SecurityEventInput } from "./security-
  *                 (tenancy `alertOrganizationBreakGlass`); a failed alert never fails the sign-in,
  *                 and is itself recorded (`sign_in.break_glass_alert_failed`).
  *
+ *   guest role    a guest (an address on none of the organization's verified single sign-on
+ *                 domains, option A, FIG-88) holding an owner or admin role: refused every way in
+ *                 (403 `ORGANIZATION_GUEST_ROLE_REFUSED`), recorded as `sign_in.refused`, and the
+ *                 grant is flagged in tenancy (`flagOrganizationGuestRole`: the member row is
+ *                 marked and an audit line goes to each academy, ids only). The flag is best
+ *                 effort; the refusal is not.
+ *
  * Who is a member and with which role is tenancy's (`organizationSsoMemberships`); whether an
  * organization requires single sign-on is its realm policy held to the platform floor
  * (`realmPolicyOf`, cached 30 s). When either can't be read the sign-in is refused ("try again"):
@@ -62,9 +70,26 @@ export interface BreakGlassFact {
   at: string;
 }
 
+/** A guest found holding an owner or admin role at sign-in (ids and the role word only). */
+export interface GuestRoleFact {
+  /** acc_… */
+  accountId: string;
+  /** usr_… */
+  userId: string;
+  role: string;
+  /** ISO time. */
+  at: string;
+}
+
 export interface OrgSsoDeps {
   /** The person's organization memberships (`usr_…`). */
   memberships(userId: string): Promise<OrgSsoMembershipRow[]>;
+  /** The organization's verified single sign-on domains (lower case). */
+  verifiedDomains(accountId: string): Promise<string[]>;
+  /** The Better Auth user's address, or null. */
+  emailOf(userUuid: string): Promise<string | null>;
+  /** Flag a guest's owner or admin grant in tenancy (marks the member row, audits per academy). */
+  flagGuestRole(fact: GuestRoleFact): Promise<void>;
   /** Whether the organization requires single sign-on. */
   ssoRequired(accountId: string): Promise<boolean>;
   /** The label of the organization's configured connection, or null. */
@@ -81,6 +106,19 @@ export interface OrgSsoDeps {
 
 export const liveOrgSsoDeps: OrgSsoDeps = {
   memberships: async (userId) => (await tenancy.organizationSsoMemberships({ userId })).memberships,
+  verifiedDomains: async (accountId) =>
+    (
+      await db.queryAll<{ domain: string }>`
+        SELECT d.domain FROM sso_domains d JOIN sso_connections c ON c.id = d.connection_id
+        WHERE c.realm_kind = 'organization' AND c.realm_id = ${accountId} AND d.status = 'verified'
+        ORDER BY d.domain`
+    ).map((r) => r.domain),
+  emailOf: async (userUuid) =>
+    (await db.queryRow<{ email: string }>`SELECT email FROM "user" WHERE id = ${userUuid}`)
+      ?.email ?? null,
+  flagGuestRole: async (fact) => {
+    await tenancy.flagOrganizationGuestRole(fact);
+  },
   ssoRequired: async (accountId) => {
     const policy = await realmPolicyOf("organization", accountId);
     return policy.sso.required || !!policy.methods.required?.includes("sso");
@@ -115,6 +153,8 @@ export const setOrgSsoDepsForTests = (d: OrgSsoDeps | null) => {
 
 /** The refusal Better Auth answers with: a stable code, the organization and its sign-in. */
 export const ORGANIZATION_SSO_REQUIRED = "ORGANIZATION_SSO_REQUIRED";
+/** A guest holding an owner or admin role in an organization that requires single sign-on. */
+export const ORGANIZATION_GUEST_ROLE_REFUSED = "ORGANIZATION_GUEST_ROLE_REFUSED";
 /** A break-glass sign-in whose record couldn't be written: refused, try again. */
 export const ORGANIZATION_BREAK_GLASS_UNRECORDED = "ORGANIZATION_BREAK_GLASS_UNRECORDED";
 
@@ -144,6 +184,8 @@ export function runDerivedSessionCreate<T>(
  */
 export interface OrgSsoCall {
   path?: string | null;
+  /** The endpoint's route parameters (an OAuth callback's provider id, sign-in-method.ts). */
+  params?: unknown;
   context?: { session?: { session: { id: string; userId: string } } | null };
 }
 
@@ -154,15 +196,25 @@ async function judge(
   d: OrgSsoDeps,
 ): Promise<{ attempt: OrgSsoAttempt; verdict: OrgSsoVerdict }> {
   const path = call?.path ?? null;
+  const params = call?.params;
   const mark = derivedCreates.getStore() ?? null;
-  const first = orgSsoAttemptOf({ path, derived: mark?.via ?? null, priorSession: false });
+  const first = orgSsoAttemptOf({ path, params, derived: mark?.via ?? null, priorSession: false });
   if (first.kind === "sso") return { attempt: first, verdict: { kind: "allow" } };
   const rows = await d.memberships(toPublicId("user", userUuid));
-  const memberships = await Promise.all(
+  const judged = await Promise.all(
     rows.map(async (r) => ({ ...r, ssoRequired: await d.ssoRequired(r.accountId) })),
   );
-  if (!memberships.some((m) => m.ssoRequired))
-    return { attempt: first, verdict: { kind: "allow" } };
+  if (!judged.some((m) => m.ssoRequired)) return { attempt: first, verdict: { kind: "allow" } };
+  // Option A: the rule binds the addresses on each strict organization's verified domains, read
+  // now (a domain verified or removed re-classifies this very sign-in).
+  const email = await d.emailOf(userUuid);
+  const memberships = await Promise.all(
+    judged.map(async (m) =>
+      m.ssoRequired
+        ? { ...m, guest: isOrganizationGuest(email, await d.verifiedDomains(m.accountId)) }
+        : m,
+    ),
+  );
   // A strict member: a derived create needs its prior session, found live here.
   const current = call?.context?.session?.session ?? null;
   const priorId = mark
@@ -171,7 +223,7 @@ async function judge(
       ? current.id
       : null;
   const priorSession = priorId !== null && (await d.priorSessionLive(priorId, userUuid));
-  const attempt = orgSsoAttemptOf({ path, derived: mark?.via ?? null, priorSession });
+  const attempt = orgSsoAttemptOf({ path, params, derived: mark?.via ?? null, priorSession });
   return { attempt, verdict: orgSsoVerdict(attempt, memberships) };
 }
 
@@ -226,6 +278,44 @@ export async function enforceOrganizationSso(
   }
   const { attempt, verdict } = judged;
   const actorId = toPublicId("user", userUuid);
+  if (verdict.kind === "refuse_guest_role") {
+    await d
+      .record({
+        action: "sign_in.refused",
+        actorId,
+        realm: { kind: "organization", id: verdict.accountId },
+        details: {
+          reason: "organization_guest_role",
+          method: orgSsoAttemptLabel(attempt),
+          route: routeOf(call?.path),
+        },
+      })
+      .catch((e: unknown) =>
+        warn("security event not recorded", { action: "sign_in.refused", error: errorKind(e) }),
+      );
+    const fact = {
+      accountId: verdict.accountId,
+      userId: actorId,
+      role: verdict.role,
+      at: new Date().toISOString(),
+    };
+    await d.flagGuestRole(fact).catch(async (e: unknown) => {
+      warn("guest role not flagged", { accountId: verdict.accountId, error: errorKind(e) });
+      await d
+        .record({
+          action: "sign_in.guest_role_flag_failed",
+          actorId,
+          realm: { kind: "organization", id: verdict.accountId },
+          details: { error: errorKind(e) },
+        })
+        .catch(() => undefined);
+    });
+    throw new AuthAPIError("FORBIDDEN", {
+      code: ORGANIZATION_GUEST_ROLE_REFUSED,
+      message: `${verdict.name} doesn't let a guest hold an owner or admin role. Ask its owners to change your role.`,
+      organization: verdict.name,
+    });
+  }
   if (verdict.kind === "refuse") {
     const label = await d.ssoLabel(verdict.accountId).catch(() => null);
     await d

@@ -188,6 +188,25 @@ describe("front desk isolation", () => {
       expect(info.event.status).toBe("scheduled");
     });
 
+    it("a head coach of another team in that branch can't decline it; the session's head coach decides (CTO 28 Nov)", async () => {
+      const u12Head = authAs({
+        tenantID: A.tenantId,
+        grants: [grant("head_coach", A.u12.path)],
+        name: "U12 Head",
+      });
+      const seen = await frontdesk.approvals({}, { authData: u12Head });
+      expect(seen.rows.find((r) => r.id === approvalId)?.can.decide).toBe(false);
+      const declined = await frontdesk.decideApprovals(
+        { idempotencyKey: idem(), approvalIds: [approvalId], approve: false, note: "Keep ours" },
+        { authData: u12Head },
+      );
+      expect(declined.ok).toEqual([]);
+      expect(declined.failed.map((f) => f.id)).toEqual([approvalId]);
+      // Still pending: the head coach of the session's own team may decide it.
+      const still = await frontdesk.approvals({}, { authData: A.headCoach });
+      expect(still.rows.find((r) => r.id === approvalId)?.can.decide).toBe(true);
+    });
+
     it("the requester can't decide it; approving cancels the earlier session", async () => {
       const mine = await frontdesk.decideApprovals(
         { idempotencyKey: idem(), approvalIds: [approvalId], approve: true },

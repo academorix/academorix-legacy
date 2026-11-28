@@ -36,7 +36,8 @@ import {
   type InvoiceChangedV1,
 } from "../../money/commerce/events";
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, holdsAsStaff, tenantCaller } from "../../lib/authz";
+import { allowedOn, requireOn, type CheckedObject } from "../../lib/relations";
 import type { ActionContext } from "../../lib/kit/action";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { coded, guard } from "../../lib/errors";
@@ -122,13 +123,13 @@ const inGrants = (a: AuthData, path: string | null | undefined) =>
 const HEAD_COACH = "head_coach";
 
 /**
- * The inbox is `approvals.view`; head coaches (who lack it) get the coach clashes addressed to
- * their branch only (blueprint D3).
+ * The inbox is `approvals.view`; staff who cancel their own teams' sessions (head coaches, who lack
+ * it: `events.cancel` on their teams) get the coach clashes addressed to their branch only
+ * (blueprint D3), and decide those on their own teams' sessions (`decidesClash`).
  */
 const hasInbox = (a: AuthData) => can(a, "approvals.view", null);
-const isHeadCoach = (a: AuthData) => a.grants.some((g) => g.role === HEAD_COACH);
 function requireInbox(a: AuthData) {
-  if (!hasInbox(a) && !isHeadCoach(a))
+  if (!hasInbox(a) && !holdsAsStaff(a, "events.cancel"))
     throw coded.permissionDenied(
       "front_desk_missing_permission_approvals_view",
       "missing permission approvals.view",
@@ -171,13 +172,56 @@ function rowVisible(a: AuthData, r: Approval, root: string | null = null): boole
   );
 }
 
-/** Managers at the other session, or a head coach in its branch; scheduling re-checks the write. */
-function decidesClash(a: AuthData, sessionPath: string): boolean {
-  const branch = clashBranchPath(sessionPath);
+/**
+ * Who decides a coach clash, approving or declining (CTO ruling 28 Nov 2026): a manager at the
+ * other session (`events.manage` on its node), or whoever may cancel that very session
+ * (`events.cancel` on the event, a head coach on their own team's session). A head coach elsewhere
+ * in the branch no longer declines another team's request. Scheduling re-checks an approval's
+ * move or cancel; a decline stops here, so this is its gate.
+ */
+function decidesClash(a: AuthData, r: Pick<Approval, "scopePath" | "payload">): boolean {
+  const sessionPath = r.scopePath ?? "";
+  const teamId = typeof r.payload.teamId === "string" ? r.payload.teamId : null;
   return (
     can(a, "events.manage", sessionPath) ||
-    a.grants.some((g) => g.role === HEAD_COACH && reachesBranch([g.scopePath], branch))
+    allowedOn(a, "events.cancel", {
+      type: "event",
+      id: String(r.payload.eventId ?? ""),
+      scopePath: sessionPath,
+      ownerIds: teamId ? [teamId] : [],
+    })
   );
+}
+
+/**
+ * A team's node as the object of a check. `own-teams` owns a team when one of the caller's grants
+ * covers its node (coach grants are given on the team node, lib/relations.ts `allowedOn`), so the
+ * node's path is its key; a permission held unconditionally is checked at that node.
+ */
+const teamNode = (scopePath: string): CheckedObject => ({
+  type: "team",
+  id: scopePath,
+  scopePath,
+  ownerIds: [scopePath],
+});
+
+/**
+ * Raising a request about an athlete (playing up) needs `approvals.request` on a team the athlete
+ * is enrolled on (a coach: one of their own teams), or at the athlete's node when they are on no
+ * team. The athlete and their teams are read from people, never from the request.
+ */
+async function requireRequestForAthlete(a: AuthData, athleteId: string): Promise<void> {
+  const { athletes } = await people.athleteSummaries({ ids: [athleteId] });
+  const athlete = athletes.find((x) => x.id === athleteId);
+  if (!athlete)
+    throw coded.notFound("front_desk_athlete_not_found", "that athlete isn't in this academy");
+  if (athlete.teamPaths.some((p) => allowedOn(a, "approvals.request", teamNode(p)))) return;
+  requireOn(a, "approvals.request", {
+    type: "athlete",
+    id: athleteId,
+    scopePath: athlete.scopePath,
+    ownerIds: [athleteId],
+  });
 }
 
 function approvalView(
@@ -190,7 +234,7 @@ function approvalView(
   const clash = kind === "schedule_conflict";
   const refundAt = kind === "refund" ? refundPath(r, root) : null;
   const decide = clash
-    ? decidesClash(a, r.scopePath ?? "")
+    ? decidesClash(a, r)
     : kind === "refund"
       ? refundAt !== null && can(a, DECIDE.refund, refundAt)
       : can(a, DECIDE[kind], r.scopePath ?? null);
@@ -292,15 +336,17 @@ interface RaiseRequest {
 }
 
 /**
- * Raise a playing-up, discount or leave request. Any console role may ask; the inbox shows it
- * to whoever decides it, and approving applies it in the owning module.
+ * Raise a playing-up, discount or leave request. Staff holding `approvals.request` ask (every
+ * staff role that could before the key existed; coaches on their own teams); a request about an
+ * athlete or a team also needs it on that object (`requireOn`). The inbox shows it to whoever
+ * decides it, and approving applies it in the owning module.
  */
 export const raiseApprovalRequest = api(
   { expose: true, auth: true, method: "POST", path: "/front-desk/approvals/requests" },
   async (req: RaiseRequest): Promise<ApprovalWire> =>
     guard(async () => {
       const a = tenantCaller();
-      if (!a.grants.some((g) => g.role !== "guardian" && g.role !== "athlete"))
+      if (!holdsAsStaff(a, "approvals.request"))
         throw coded.permissionDenied(
           "front_desk_only_academy_staff_raise_requests",
           "only academy staff raise requests",
@@ -322,6 +368,7 @@ export const raiseApprovalRequest = api(
             "front_desk_choose_athlete_and_older",
             "choose the athlete and the older team",
           );
+        await requireRequestForAthlete(a, req.athleteId);
         Object.assign(base, {
           title: `Play up · ${req.athleteName ?? "Athlete"}`,
           summary: `→ ${req.teamName ?? "older team"} · ${reason}`,
@@ -378,6 +425,8 @@ export const raiseApprovalRequest = api(
             "front_desk_that_team_is_not_in_your",
             "that team isn't in your grants",
           );
+        // The request is raised for the requesting team: the key on its node (a coach: their own).
+        requireOn(a, "approvals.request", teamNode(req.scopePath));
         const info = await scheduling.sessionInfo({ eventId: req.eventId });
         if (info.event.status !== "scheduled")
           throw coded.failedPrecondition(
@@ -413,6 +462,8 @@ export const raiseApprovalRequest = api(
             end: move ? req.end! : null,
             requesterBranchPath: clashBranchPath(req.scopePath),
             publicSummary,
+            // The other session's team: who may decide it on that team (`decidesClash`).
+            teamId: info.team.id,
           },
           scopePath: info.scopePath,
         });

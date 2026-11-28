@@ -361,11 +361,12 @@ export interface VerificationApi {
   requirementReview(id: string): Promise<RequirementReview>;
   /**
    * `POST /verification/review/requirements/:id/open` — a signed document link that expires
-   * within 5 minutes; the opening is recorded in the academy's audit log and the operator trail.
-   * Open it at once and never keep it.
+   * within 5 minutes: a fresh second factor and a typed reason (never the reference); the opening
+   * is recorded in the academy's audit log and the operator trail (who, which, why). The answer is
+   * `no-store`: open it at once and never keep it.
    */
   openRequirementDocument(
-    input: Idempotent & { id: string },
+    input: Idempotent & { id: string; reason: string },
   ): Promise<{ url: string; expiresAt: string; openingsToday: number }>;
   /** `GET /verification/review/requirement-openings` — "Your openings today" (since 00:00 UTC). */
   requirementOpenings(): Promise<{ count: number; since: string }>;

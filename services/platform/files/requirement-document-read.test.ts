@@ -242,7 +242,7 @@ describe("requirement_document: Ops read only through the owner service's audite
     const before = (await verification.requirementOpenings({ authData: reviewer })).count;
     audits = vi.spyOn(auditRecorded, "publish");
     const link = await verification.openRequirementDocument(
-      { id: sent.id, idempotencyKey: idem() },
+      { id: sent.id, idempotencyKey: idem(), reason: "Checking the licence holder name" },
       { authData: reviewer },
     );
     expect(link.url).toMatch(/^http/);

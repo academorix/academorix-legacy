@@ -207,8 +207,14 @@ export const VERIFICATION_ROUTES: HttpRoutes = {
   openRequirementDocument: {
     service: "verification",
     endpoint: "POST /verification/review/requirements/:id/open",
-    impl: (c) => async (i) =>
-      c.enc.verification.openRequirementDocument(i.id, { idempotencyKey: i.idempotencyKey }),
+    impl: (c) => async (i) => {
+      // The Cache-Control header is the server's; the answer is the link, its end and the count.
+      const r = await c.enc.verification.openRequirementDocument(i.id, {
+        idempotencyKey: i.idempotencyKey,
+        reason: i.reason,
+      });
+      return { url: r.url, expiresAt: r.expiresAt, openingsToday: r.openingsToday };
+    },
   },
   requirementOpenings: {
     service: "verification",

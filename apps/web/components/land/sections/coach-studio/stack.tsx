@@ -100,6 +100,12 @@ export interface StackProps {
   words?: StudioLayerWords;
   /** The lifted layer. */
   lift?: StudioLayerKey;
+  /**
+   * The active layer, as the editor's Layers panel shows the one being worked on: lime edge and
+   * fill, its plane tag on volt, its number and leader line in `mark` (ui.md "Layer stacks on a
+   * Night band"). It stays in its place; nothing else dims.
+   */
+  active?: StudioLayerKey;
   /** Layers switched off (faint, dashed, named "Hidden"). */
   hidden?: readonly StudioLayerKey[];
   /** The lifted label's line, instead of the layer's note. */
@@ -136,6 +142,7 @@ export function Stack({
   layers,
   words,
   lift,
+  active,
   hidden = [],
   liftNote,
   labels = "none",
@@ -188,7 +195,13 @@ export function Stack({
     return (
       <div
         key={l.key}
-        className={cn("csl-pl", kind, i === liftAt && "csl-on", isHidden(l.key) && "csl-off")}
+        className={cn(
+          "csl-pl",
+          kind,
+          i === liftAt && "csl-on",
+          l.key === active && i !== liftAt && "csl-act",
+          isHidden(l.key) && "csl-off",
+        )}
         style={style}
       >
         <LayerArt
@@ -243,16 +256,25 @@ export function Stack({
       // Mirrored: the column stands at the left (20 to w - lx), its text right-aligned (rtl) with the
       // number at the stack's side, and the leader runs left from the corner to its edge.
       const edge = mirror ? w - lx + 10 : lx - 10;
+      const on = l.key === active;
       lines.push(
         <g key={l.key} style={{ "--i": i } as CSSProperties}>
-          <path className="csl-ll" d={`M${r1(right.x)} ${r1(right.y)} H${r1(edge)}`} />
-          <circle className="csl-ld" cx={r1(right.x)} cy={r1(right.y)} r="3.5" />
+          <path
+            className={cn("csl-ll", on && "csl-hot")}
+            d={`M${r1(right.x)} ${r1(right.y)} H${r1(edge)}`}
+          />
+          <circle
+            className={cn("csl-ld", on && "csl-hot")}
+            cx={r1(right.x)}
+            cy={r1(right.y)}
+            r="3.5"
+          />
         </g>,
       );
       marks.push(
         <span
           key={l.key}
-          className={cn("csl-lab", mirror && "csl-end")}
+          className={cn("csl-lab", mirror && "csl-end", on && "csl-hot")}
           style={lab(mirror ? 20 : lx, right.y, w - lx - 20, i)}
         >
           <b className="csl-n" style={{ fontSize: font(22) }}>

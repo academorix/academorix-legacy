@@ -1,5 +1,5 @@
 import { LOCALE_META } from "@/lib/i18n/locale";
-import type { StudioLayersHeroSection, StudioSport } from "@/lib/marketing/content";
+import type { StudioLayerKey, StudioLayersHeroSection, StudioSport } from "@/lib/marketing/content";
 
 import { AiMark } from "../../brand/ai-mark";
 import { Title } from "../../kit/base";
@@ -14,6 +14,12 @@ import { settleFlat, Stack, type Pose } from "./stack";
 const DESK: Pose = { w: 1200, h: 760, cx: 430, cy: 564, rx: 55, rz: -40, s: 1.04, gap: 72 };
 /** The phone hero stage (board LandCoachStudioLayersPhoneP1): a still, numbered. */
 const PHONE: Pose = { w: 350, h: 360, cx: 210, cy: 242, rx: 55, rz: -40, s: 0.452, gap: 56 };
+
+/**
+ * The layer the hero shows as active, in lime (ui.md "Layer stacks on a Night band", owner round 2):
+ * the drill's runs and arrows, the layer a coach draws on. Every sport has it.
+ */
+const ACTIVE: StudioLayerKey = "runs";
 
 /** The editor bar over a stage: the compact Studio lockup, the drill and the surface. */
 function EditorBar({ sport }: { sport: StudioSport }) {
@@ -52,6 +58,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
         <>
           <div className="csl-hero-desk csl-drive">
             <Stack
+              active={ACTIVE}
               board={sport.board}
               label={sport.stackLabel}
               labels="all"
@@ -67,6 +74,7 @@ export function StudioLayersHero({ section, site }: SectionProps<StudioLayersHer
           </div>
           <div className="csl-hero-phone csl-drive">
             <Stack
+              active={ACTIVE}
               board={sport.board}
               label={sport.stackLabel}
               labels="nums"

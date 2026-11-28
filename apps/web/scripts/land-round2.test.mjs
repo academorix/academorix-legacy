@@ -9,6 +9,7 @@
  *    picture on its caption's start edge; the board is the band's own picture above the row.
  * 2. Studio hero: the Night band is an inset panel with the same gap under the product bar as below
  *    it, the standard section padding inside, and the sport tabs at the head gap from the buttons.
+ * 3. Studio layers: bright layer edges and labels, a lifted surface, one lime active layer.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -188,5 +189,69 @@ describe("2 · bands are inset panels with an equal gap", () => {
       if (p.decls["justify-content"]) assert.equal(p.decls["justify-content"], "flex-start");
     }
     assert.equal(pins[0].decls.top, "calc(var(--lk-pbar-h, 0px) + var(--ld-sec-tight))");
+  });
+});
+
+/** The share of a colour mixed in a `color-mix(in oklch, var(--x) N%, transparent)`. */
+const mixOf = (value, token) => {
+  const m = new RegExp(`var\\(--${token}\\)\\s+(\\d+)%`).exec(value ?? "");
+  return m ? Number(m[1]) : null;
+};
+
+describe("3 · Studio layers read on the Night stage", () => {
+  it("draws bright layer edges, leader lines and labels", () => {
+    const glass = rule(studioCss, ".csl-pl.csl-gl").decls["box-shadow"];
+    assert.ok(mixOf(glass, "white") >= 70, `layer edge ${glass}`);
+    assert.ok(mixOf(rule(studioCss, ".csl-ll").decls.stroke, "foreground") >= 80);
+    for (const sel of [".csl-lab small", ".csl-n", ".csl-num"]) {
+      const color = rule(studioCss, sel).decls.color;
+      assert.notEqual(color, "var(--muted)", `${sel} is never muted on the stage`);
+      assert.ok(mixOf(color, "foreground") >= 70, `${sel}: ${color}`);
+    }
+  });
+
+  it("lifts the court surface and makes one layer the lime active one", () => {
+    const surf = rule(studioCss, ".csl-pl.csl-surf").decls["box-shadow"];
+    assert.ok(mixOf(surf, "chalk") >= 60, `a chalk ring: ${surf}`);
+    assert.match(surf, /56px 72px/, "a deep drop under it");
+    const act = rule(studioCss, ".csl-pl.csl-act").decls;
+    assert.match(act["box-shadow"], /inset 0 0 0 2px var\(--volt\)/);
+    assert.match(act.background, /var\(--volt\)/);
+    assert.equal(rule(studioCss, ".csl-pl.csl-act .csl-ptag").decls.background, "var(--volt)");
+  });
+
+  it("marks the active plane and its label, and the hero picks a layer every sport has", async () => {
+    const { createElement: h } = await import("react");
+    const { renderToString } = await import("react-dom/server");
+    const { Stack } = await mod("components/land/sections/coach-studio/stack.tsx");
+    const section = await sectionOf(
+      "lib/marketing/content/docs/land/coach-studio.ts",
+      "/product/coach-studio",
+      "hero",
+    );
+    for (const sp of section.sports) {
+      assert.ok(
+        sp.layers.some((l) => l.key === "runs"),
+        `${sp.key} has the runs layer the hero shows as active`,
+      );
+    }
+    const sport = section.sports[0];
+    const html = renderToString(
+      h(Stack, {
+        active: "runs",
+        board: sport.board,
+        label: sport.stackLabel,
+        labels: "all",
+        layers: sport.layers,
+        pose: { w: 1200, h: 760, cx: 430, cy: 564, rx: 55, rz: -40, s: 1.04, gap: 72 },
+        tags: true,
+        uid: "t",
+      }),
+    );
+    assert.equal(html.match(/class="csl-pl [^"]*csl-act/g)?.length, 1, "one active plane");
+    assert.equal(html.match(/class="csl-lab csl-hot"/g)?.length, 1, "its label in mark");
+    const heroSrc = read("components/land/sections/coach-studio/hero.tsx");
+    assert.match(heroSrc, /const ACTIVE: StudioLayerKey = "runs"/);
+    assert.equal(heroSrc.match(/active=\{ACTIVE\}/g)?.length, 2, "desktop and phone stacks");
   });
 });

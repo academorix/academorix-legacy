@@ -62,6 +62,44 @@ export function holdsAsStaff(a: AuthData, permission: AcademorixPermission): boo
   );
 }
 
+/**
+ * The academy's root node: the first label of the caller's granted paths (`elite.dubai.u10` →
+ * `elite`; AuthData carries the active academy's grants only, so they share it). "" without a
+ * grant, where no permission holds. A record with no node of its own (an academy-wide setting,
+ * a saved guide, a credential) is the academy's: its writes check here, never on a null node.
+ */
+export function academyRootOf(a: Pick<AuthData, "grantedPaths">): string {
+  return (
+    [...new Set(a.grantedPaths.map((p) => p.split(".")[0] ?? "").filter(Boolean))].sort()[0] ?? ""
+  );
+}
+
+/**
+ * The node of the caller's own record (their rules acceptance, a block, their leave): a record
+ * with no branch of its own sits where its owner is a member, the path of their grant that
+ * carries `permission` unconditionally (the widest first). "" when none does.
+ */
+export function ownNodeOf(a: AuthData, permission: AcademorixPermission): string {
+  const paths = [...new Set(a.grantedPaths)].sort(
+    (x, y) => x.length - y.length || (x < y ? -1 : 1),
+  );
+  return paths.find((p) => resolvePermissions(toIamGrants(a), p).has(permission)) ?? "";
+}
+
+/**
+ * A write about a record: `permission` on the record's own node, or the caller's `notFound()`
+ * (ACA-2649, CTO 28 Nov): a record outside the caller's grant is not found, so a grant on one
+ * branch neither changes nor reveals another branch's records. Never a null node.
+ */
+export function requireOnNode(
+  a: AuthData,
+  permission: AcademorixPermission,
+  scopePath: string,
+  notFound: () => Error,
+): void {
+  if (!can(a, permission, scopePath)) throw notFound();
+}
+
 /** `can`, or `permission_denied`. */
 export function requirePermission(
   a: AuthData,

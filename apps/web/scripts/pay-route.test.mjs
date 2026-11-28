@@ -190,13 +190,19 @@ test("the plain public shell: the page asks for it, the stylesheet strips the ma
 });
 
 test("Stripe is told a language it knows, or lets the browser choose", () => {
-  const { stripeLocale, crestInitials } = state;
+  const { stripeLocale } = state;
   assert.equal(stripeLocale("ar"), "ar");
   assert.equal(stripeLocale("pt-br"), "pt-BR");
   assert.equal(stripeLocale("zh-hans"), "zh");
   for (const l of ["hi", "ur", "bn", "ml", "fa"]) assert.equal(stripeLocale(l), "auto", l);
-  assert.equal(crestInitials("Elite Sports Academy"), "ES");
-  assert.equal(crestInitials("Falcons"), "F");
+});
+
+test("the crest's letters are the one shared rule (@academorix/ui/names), not a copy", () => {
+  // An academy is not a person, so its crest keeps letters, from initialsOf (CTO, 27 Nov).
+  assert.equal("crestInitials" in state, false);
+  const route = read("components", "pay", "pay-route.tsx");
+  assert.match(route, /import \{ initialsOf \} from "@academorix\/ui\/names";/);
+  assert.match(route, /\{initialsOf\(academy\.name\)\}/);
 });
 
 test("every failure ends in a way out, and an unknown confirmation never leaves Pay live (follow-ups 9 to 11)", () => {

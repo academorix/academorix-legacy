@@ -1,14 +1,14 @@
 import { usePresenceRoom } from "@academorix/api/react";
 import { roomId, type RoomId, type RoomView } from "@academorix/collaboration";
 import { useTenant } from "@academorix/tenancy";
+import { PersonAvatar } from "@academorix/ui/web";
 import { Pencil } from "@gravity-ui/icons";
-import { Avatar, Chip } from "@heroui/react";
+import { Chip } from "@heroui/react";
 import { createContext, useContext, type ReactNode } from "react";
 
 import { PresenceLiveRegion } from "@/components/dashboard/presence/live-region";
 import {
   PresenceAvatars,
-  initials,
   participantColour,
 } from "@/components/dashboard/presence/presence-avatars";
 import { useT } from "@/lib/i18n";
@@ -114,14 +114,14 @@ export function SiteSectionMarker({ sectionId }: { sectionId: string }) {
     >
       <span aria-hidden className="flex -space-x-0.5 rtl:space-x-reverse">
         {on.slice(0, SHOWN).map((p) => (
-          <Avatar key={p.userId} className="size-5 ring-2 ring-default" size="sm">
-            <Avatar.Fallback
-              className="type-caption font-semibold! text-accent-foreground"
-              style={{ background: participantColour(p.colour) }}
-            >
-              {initials(p.name)}
-            </Avatar.Fallback>
-          </Avatar>
+          // A person, so their cast character (CTO, 27 Nov); the ring keeps their presence colour.
+          <span
+            key={p.userId}
+            className="inline-flex size-5 rounded-full"
+            style={{ boxShadow: `0 0 0 2px ${participantColour(p.colour)}` }}
+          >
+            <PersonAvatar decorative kind="staff" name={p.name} publicId={p.userId} size={20} />
+          </span>
         ))}
       </span>
       <Chip.Label aria-hidden className="font-semibold!">

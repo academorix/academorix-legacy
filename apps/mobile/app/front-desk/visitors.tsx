@@ -169,7 +169,13 @@ function VisitorList({ rows, canManage }: { rows: readonly VisitorView[]; canMan
             })}
             subtitleLines={3}
             leading={
-              <Face kind="household" size="base" firstName={firstName} lastName={lastName} />
+              <Face
+                kind="household"
+                size="base"
+                firstName={firstName}
+                lastName={lastName}
+                seed={v.id}
+              />
             }
             footer={
               v.outAt || unescorted || overstay || canOut ? (

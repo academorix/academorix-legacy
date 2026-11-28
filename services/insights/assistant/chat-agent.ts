@@ -5,7 +5,7 @@ import { ASSISTANT_MAX_PROMPT, isId } from "@academorix/domain";
 import { appMeta } from "encore.dev";
 import { APIError } from "encore.dev/api";
 import { info as logInfo, warn as logWarn } from "encore.dev/log";
-import { ai, config } from "~encore/clients";
+import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { can } from "../../lib/authz";
@@ -70,6 +70,7 @@ import {
 } from "./chat-dispatch";
 import { checkDraft, specialTerms } from "./checks";
 import { consumeConfirmation, dropConfirmation, issueConfirmation } from "./confirmations";
+import { draftAcademyName } from "./draft-placeholders";
 import { saveDraft } from "./drafts";
 import { assertNotMinorAthlete } from "./minors";
 import { aiPermissionsFor, aiPermits, assertCapabilityPermitted } from "./permissions";
@@ -295,6 +296,22 @@ export async function studioOn(a: Caller): Promise<boolean> {
  */
 export async function draftsOn(a: Caller, app: string | null): Promise<boolean> {
   return app === "console" && profileOf(a).staff && (await aiPermits(a, "messages.drafts"));
+}
+
+/**
+ * The academy's name for a message draft's sign-off (owner screenshot, 27 Nov: "[Your Academy
+ * Team]"): the caller's active tenant as tenancy resolves it from AuthData, never from the request.
+ * Null when it can't be read; the draft then simply has no named sign-off.
+ */
+export async function draftAcademyNameFor(a: Caller): Promise<string | null> {
+  try {
+    return draftAcademyName((await tenancy.context({ authData: a })).tenant.name);
+  } catch (e) {
+    logWarn("assistant: academy name unavailable for message drafts", {
+      error: e instanceof Error ? e.message : "unknown",
+    });
+    return null;
+  }
 }
 
 /**
@@ -951,6 +968,8 @@ export function agentSession(
         const screen = uiOn && Array.isArray(f.context?.uiActions) ? f.context.uiActions : [];
         const app = appOf(f.context?.app);
         const guides = await guidesOn(a);
+        const drafts = await draftsOn(a, app);
+        const academyName = drafts ? await draftAcademyNameFor(a) : null;
         const s = newTurn({
           turnId,
           locale,
@@ -961,7 +980,8 @@ export function agentSession(
             personas: personasOn(personas),
             help,
             studio: await studioOn(a),
-            drafts: await draftsOn(a, app),
+            drafts,
+            ...(academyName ? { academyName } : {}),
             ...(prefs ? { preferences: instructionPreferences(prefs) } : {}),
             ...(uiOn && screen.length ? { ui: true } : {}),
             ...(guides ? { guides: true } : {}),
@@ -973,6 +993,7 @@ export function agentSession(
           handles: onScreen ? [["r1", onScreen]] : match ? [["r1", match]] : [],
           screen,
           app,
+          academyName,
         });
         s.records = ctx?.records ?? 0;
         const meta: TurnMeta = {

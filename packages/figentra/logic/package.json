@@ -39,7 +39,8 @@
     "format:check": "oxfmt -c ../../../.oxfmtrc.jsonc --check ."
   },
   "dependencies": {
-    "@academorix/domain": "workspace:^"
+    "@academorix/domain": "workspace:^",
+    "@academorix/ui": "workspace:^"
   },
   "devDependencies": {
     "@types/react": "catalog:",

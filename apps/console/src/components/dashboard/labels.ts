@@ -23,14 +23,6 @@ export const COACH_TITLES: ReadonlySet<StaffTitle> = new Set([
   "assistant_coach",
 ]);
 
-export const initialsOf = (name: string) =>
-  name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((p) => p.charAt(0).toUpperCase())
-    .join("");
-
 /** Integer minor-unit totals per currency — never summed as floats, never across currencies. */
 export function moneyTotals(list: readonly Money[]): string {
   const by = new Map<string, number>();

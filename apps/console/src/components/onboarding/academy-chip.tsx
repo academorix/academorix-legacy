@@ -1,4 +1,5 @@
 import { useAdminStructure, useTenantTheme } from "@academorix/api/react";
+import { initialOf } from "@academorix/ui/web";
 
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { useI18n } from "@/lib/i18n";
@@ -21,7 +22,7 @@ export function AcademyChip() {
             aria-hidden
             className="grid size-5 place-items-center rounded-surface bg-accent-soft type-caption font-semibold"
           >
-            {name.slice(0, 1).toUpperCase()}
+            {initialOf(name)}
           </span>
         }
         logo={{ light: logo?.light ?? null, dark: logo?.dark ?? null }}

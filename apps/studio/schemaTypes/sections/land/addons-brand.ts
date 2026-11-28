@@ -5,7 +5,17 @@
  * `./index.ts`. Every word of the drawings is a field; prices are never here (the capsule and the
  * price table are written from the price book).
  */
-import { bool, defineSection, num, obj, objList, str, strList, text } from "../../helpers";
+import {
+  bool,
+  defineSection,
+  num,
+  obj,
+  objList,
+  RETIRED_INITIALS,
+  str,
+  strList,
+  text,
+} from "../../helpers";
 import { heroFields } from "./addons";
 
 const req = { required: true };
@@ -334,7 +344,12 @@ export const aoEmailHero = defineSection(
           "rows",
           "aoMailRow",
           [
-            str("initials", req),
+            str("initials", RETIRED_INITIALS),
+            bool("org", {
+              title: "Not one person",
+              description:
+                "An office, a school or a business: it shows letters from its name. A person shows their cast character.",
+            }),
             str("who", req),
             str("subject", req),
             text("preview", { required: true, rows: 2 }),

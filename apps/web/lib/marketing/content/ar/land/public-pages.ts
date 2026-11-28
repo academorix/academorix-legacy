@@ -230,8 +230,8 @@ export const STRINGS: Record<string, string> = {
   "Academorix has checked this academy and checks it again every year. Last checked 10 Nov 2026.":
     "فحصت Academorix هذه الأكاديمية وتعيد فحصها كل عام. آخر فحص 10 نوفمبر 2026.",
   "Leila Farouk": "ليلى فاروق",
-  "Example academy · sample names · photos drawn as initials":
-    "أكاديمية للتوضيح · أسماء تجريبية · الصور مرسومة بالأحرف الأولى",
+  "Example academy · sample names · people drawn as cast characters":
+    "أكاديمية للتوضيح · أسماء تجريبية · الأشخاص مرسومون كشخصيات",
   'Beside the academy\'s name on every page. It opens "What this means" with the day it was last checked.':
     "بجانب اسم الأكاديمية في كل صفحة. وتفتح «ماذا يعني هذا» مع تاريخ آخر فحص.",
   "On the coach card and the coach page, at the corner of the official photo. A coach with no mark simply has none: no reason is shown.":

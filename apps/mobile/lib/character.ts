@@ -2,7 +2,7 @@
  * The athlete character picker's pure rules (docs/plans/mobile-revamp-map-2026-11-16.md P3;
  * rules/ATHLETE-CHARACTERS-DAY1.md). What it builds on is in the repo: `character` on the avatar
  * config (AC-1, `@academorix/domain`), the 32-key map (AC-2, `@academorix/brand/characters`) and
- * the `character` props of `Avatar` / `Face` / `RoleAvatar`. Whether the picker can offer the grid
+ * the `character` props of `Avatar` / `Face` (drawn by `PersonAvatar`). Whether the picker can offer the grid
  * is `CHARACTER_PICKER_AVAILABLE` in `character-art.ts`: the brand pack-completeness check over the
  * generated native table, false until the image pack is copied in (ACA-1180).
  */
@@ -51,7 +51,7 @@ export function pickerChildId(
 
 /**
  * A pick replaces a character that is already stored: the app asks again first (frame 5). A first
- * pick, a pick of what is already stored, and a move back to initials from nothing never ask.
+ * pick, a pick of what is already stored, and a move back to the default from nothing never ask.
  */
 export function needsAskAgain(stored: string | null, next: string | null): boolean {
   return stored !== null && stored !== next;

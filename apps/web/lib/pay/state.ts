@@ -35,16 +35,6 @@ export function payState(returned: string | null, linkLive: boolean): PayState {
   return returned === null ? "ready" : "declined";
 }
 
-/** The two letters of an academy's crest when it has no logo ("Elite Sports Academy" is "ES"). */
-export function crestInitials(name: string): string {
-  const words = name.trim().split(/\s+/u).filter(Boolean);
-  const letters = words.length > 1 ? [words[0], words[1]] : [words[0] ?? ""];
-  return letters
-    .map((w) => Array.from(w)[0] ?? "")
-    .join("")
-    .toLocaleUpperCase("en");
-}
-
 /** The languages Stripe's Payment Element ships words for, by this site's language code. */
 const STRIPE_LOCALE: Record<string, string> = {
   en: "en",

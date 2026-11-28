@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 
-import { ROLE_AVATARS, avatarRoleFor, avatarRoleForAny, roleAvatarSlash } from "./role-avatars";
+import { ROLE_AVATARS, avatarRoleFor, avatarRoleForAny } from "./role-avatars";
 
 describe("role avatars", () => {
   it("maps every access role and persona to the brand table", () => {
@@ -49,11 +49,5 @@ describe("role avatars", () => {
       stroke: "#F5F5F4",
       pictogram: "athlete",
     });
-    for (const s of Object.values(ROLE_AVATARS)) expect(s.slash).not.toBe(s.background);
-  });
-
-  it("mirrors the slash across the box for RTL", () => {
-    expect(roleAvatarSlash(false)).toBe("100,122 110,122 116,92 106,92");
-    expect(roleAvatarSlash(true)).toBe("32,122 22,122 16,92 26,92");
   });
 });

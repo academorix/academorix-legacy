@@ -1,4 +1,5 @@
-import { Button, Heading, Link, Section, Text } from "../react-email";
+import { defaultCastId } from "@academorix/ui/person";
+import { Button, Heading, Img, Link, Section, Text } from "../react-email";
 import type { ReactNode } from "react";
 
 import { frameCopy, isRtl, type EmailLocale } from "../i18n";
@@ -170,21 +171,57 @@ export function LinkFallback({ href, locale }: { href: string; locale?: EmailLoc
   );
 }
 
-/** Up to two initials of a name, for the who row's avatar. */
-export function initialsOf(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = [words[0], words.length > 1 ? words[words.length - 1] : undefined]
-    .map((w) => (w ? [...w][0] : ""))
-    .join("");
-  return letters.toLocaleUpperCase();
+/**
+ * Where the email-safe cast heads are served: PNG copies of the cast (`apps/web/public/cast/email`,
+ * made from the shipped webp heads), since some mail clients draw no WebP.
+ */
+export const EMAIL_CAST_BASE = "https://academorix.com/cast/email";
+
+/** A person's default cast head for email, picked by their public id (never a name). */
+export function emailCastUrl(publicId: string): string {
+  return `${EMAIL_CAST_BASE}/${defaultCastId(publicId)}.png`;
 }
 
 /**
- * Who this is from, as a person: initials, name and a line under it ("Invited you"). Only where
- * the template knows a real name; the initials stand in for a photo, which is never sent.
+ * PersonAvatar for email (CTO, 27 Nov: a person never gets initials; ui.md "J PersonAvatar"): the
+ * person's default cast head, the same one the apps show for that public id, round, a static PNG.
+ * Never a photo (a photo is never sent) and never letters. The image's alt is the person's name.
  */
-export function Who({ name, line }: { name: string; line?: string | null }) {
-  const brand = useBrand();
+export function PersonAvatar({
+  name,
+  publicId,
+  size = 40,
+}: {
+  name: string;
+  publicId: string;
+  size?: number;
+}) {
+  return (
+    <Img
+      src={emailCastUrl(publicId)}
+      alt={name}
+      width={size}
+      height={size}
+      style={{ display: "block", width: size, height: size, borderRadius: "50%" }}
+    />
+  );
+}
+
+/**
+ * Who this is from, as a person: their cast head, name and a line under it ("Invited you"). Only
+ * where the template knows a real name; the head only where it also knows their public id (never
+ * initials in its place, and never a photo).
+ */
+export function Who({
+  name,
+  line,
+  publicId,
+}: {
+  name: string;
+  line?: string | null;
+  /** The person's public id (`usr_…`): picks their cast head. */
+  publicId?: string | null;
+}) {
   const rtl = useRtl();
   return (
     <Section
@@ -200,29 +237,16 @@ export function Who({ name, line }: { name: string; line?: string | null }) {
       <table role="presentation" cellPadding={0} cellSpacing={0} border={0}>
         <tbody>
           <tr>
-            <td style={{ width: 40, verticalAlign: "middle" }}>
-              <div
-                className={DARK_HOOK.soft}
-                style={{
-                  width: 40,
-                  height: 40,
-                  lineHeight: "40px",
-                  borderRadius: "50%",
-                  textAlign: "center",
-                  fontSize: 14,
-                  fontWeight: 700,
-                  backgroundColor: brand.soft,
-                  color: brand.softForeground,
-                }}
-              >
-                {initialsOf(name)}
-              </div>
-            </td>
+            {publicId ? (
+              <td style={{ width: 40, verticalAlign: "middle" }}>
+                <PersonAvatar name={name} publicId={publicId} />
+              </td>
+            ) : null}
             <td
               style={{
                 verticalAlign: "middle",
                 // rtl-physical: Outlook/Gmail have no logical padding; the gap after the avatar
-                ...(rtl ? { paddingRight: 12 } : { paddingLeft: 12 }),
+                ...(publicId ? (rtl ? { paddingRight: 12 } : { paddingLeft: 12 }) : {}),
               }}
             >
               <Text

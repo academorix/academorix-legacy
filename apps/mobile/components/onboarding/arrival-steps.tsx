@@ -267,7 +267,7 @@ function ChildrenStep({ ctx, nav }: { ctx: StepCtx; nav: Nav }) {
           character: pickedCharacter(c.athlete.avatar),
         }))}
         options={options}
-        renderCharacter={characterRenderer("", null)}
+        renderCharacter={characterRenderer()}
         onSave={async (id, key) => {
           await save.mutateAsync({
             athleteId: id as Id<"athlete">,

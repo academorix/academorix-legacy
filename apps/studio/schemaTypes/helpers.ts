@@ -42,6 +42,16 @@ function toList(list: readonly (ListOption | number)[]) {
   return list.map((v) => (typeof v === "object" ? v : { title: String(v), value: v }));
 }
 
+/**
+ * A sample person's `initials` on the landing's add-on pictures: no longer drawn (CTO, 27 Nov 2026: a
+ * person never gets initials; the landing draws their cast character from a demo id). Kept, hidden
+ * and optional, so stored documents still validate; the landing does not read it.
+ */
+export const RETIRED_INITIALS: Common = {
+  hidden: true,
+  description: "Not drawn: a person shows their cast character, never initials.",
+};
+
 /** Single-line string. `list` restricts it to the literal union it mirrors. */
 export function str(
   name: string,

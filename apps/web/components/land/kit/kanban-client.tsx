@@ -21,6 +21,7 @@
  * (kit/example-picture, ui.md "Frames"). It is still the list item's first child with `kb-card`, so
  * the glide moves it as before.
  */
+import { PersonAvatar } from "@academorix/ui/web";
 import { Tabs } from "@heroui/react";
 import { type ReactNode, useEffect, useRef, useState } from "react";
 import { Button } from "react-aria-components";
@@ -300,5 +301,31 @@ export function KanbanCardPress({
     >
       {children}
     </Button>
+  );
+}
+
+/**
+ * A person on the board (the card's owner, the session's coach): `PersonAvatar`, their cast
+ * character from the board's demo id (`kanban.tsx` `boardPeople`), never initials. Named by the
+ * person unless the name is already beside it.
+ */
+export function KanbanFace({
+  name,
+  demoId,
+  decorative = false,
+}: {
+  name: string;
+  demoId: string;
+  decorative?: boolean;
+}) {
+  return (
+    <PersonAvatar
+      className="kb-av"
+      decorative={decorative}
+      kind="staff"
+      name={name}
+      publicId={demoId}
+      size="xs"
+    />
   );
 }

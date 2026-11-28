@@ -7,7 +7,6 @@ import { EMPTY_TENANT_THEME, type TenantThemeInput } from "@academorix/theming";
 import {
   coverageOf,
   domainRows,
-  holderInitials,
   kitProgress,
   kitRows,
   passSummary,
@@ -105,10 +104,5 @@ describe("passes", () => {
     assert.equal(s.revoked, 1);
     assert.equal(s.current?.id, "wp_2");
     assert.equal(passSummary([pass({})], "ath_9").current, null);
-  });
-
-  it("takes two initials", () => {
-    assert.equal(holderInitials("  Lina  Al Mansoori "), "LA");
-    assert.equal(holderInitials(""), "");
   });
 });

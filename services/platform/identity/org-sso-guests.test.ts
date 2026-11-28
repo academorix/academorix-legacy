@@ -1,6 +1,6 @@
 import { randomBytes } from "node:crypto";
 
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, uuidv7 } from "@academorix/db";
 import { APIError as AuthAPIError } from "better-auth/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { identity, tenancy } from "~encore/clients";
@@ -252,11 +252,30 @@ describe("guests of an organization that requires single sign-on", () => {
       },
       { authData: bOwner.auth },
     );
+    // B's connection and its verified domain are real rows (r3): B's domains are read live.
+    const connectionB = uuidv7();
+    await db.exec`
+      INSERT INTO sso_connections (id, realm_kind, realm_id, protocol, label, status,
+        last_test_at, last_test_passed, created_by, updated_by)
+      VALUES (${connectionB}, 'organization', ${orgB.id}, 'oidc', 'Okta', 'configured',
+        now(), true, ${bOwner.userId}, ${bOwner.userId})`;
+    await db.exec`
+      INSERT INTO sso_domains (id, connection_id, domain, verification_token, status, verified_at)
+      VALUES (${uuidv7()}, ${connectionB}, ${guestDomain}, ${`t-${guestDomain}`}, 'verified', now())`;
+    expect(await liveOrgSsoDeps.verifiedDomains(orgB.id)).toEqual([guestDomain]);
+    // The guest's address is on B's verified domain: B's connection may sign them in.
+    const onB = await db.queryRow<{ realm_id: string }>`
+      SELECT c.realm_id FROM sso_domains d JOIN sso_connections c ON c.id = d.connection_id
+      WHERE d.domain = ${guestAdmin.email.slice(guestAdmin.email.lastIndexOf("@") + 1)}
+        AND d.status = 'verified'`;
+    expect(onB?.realm_id).toBe(orgB.id);
     const both: OrgSsoDeps = {
       ...deps,
       ssoRequired: async (accountId) => accountId === orgId || accountId === orgB.id,
       verifiedDomains: async (accountId) =>
-        accountId === orgId ? [...verified] : accountId === orgB.id ? [guestDomain] : [],
+        accountId === orgB.id
+          ? liveOrgSsoDeps.verifiedDomains(accountId)
+          : deps.verifiedDomains(accountId),
     };
     expect(
       await refusal(enforceOrganizationSso(guestAdmin.uuid, { path: "/sso/redeem" }, both)),

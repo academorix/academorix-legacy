@@ -30,8 +30,10 @@
  * me-central-1). The list is exact both ways: a new Ireland line fails, and a reworded key must
  * leave the list.
  *
- * The pitch also states no planned move of data to the UAE (`uaePlanClaim`, en / ar / ru): data is
- * hosted on Google Cloud in Doha, Qatar, and the deck promises no other place.
+ * The pitch also states no planned move of data to the UAE (`uaePlanClaim`, en / ar / ru), softer
+ * future lines included ("Coming soon: data hosted in the UAE", "Roadmap: UAE data residency"):
+ * data is hosted on Google Cloud in Doha, Qatar, and the deck promises no other place. "Built in
+ * the UAE" passes.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -262,11 +264,35 @@ const UAE_PLAN = [
   /(ОАЭ|Эмират)[^.;]{0,40}(запланир|планир)/i,
 ];
 
+/**
+ * A softer future line ("Coming soon: data hosted in the UAE", "Roadmap: UAE data residency"): a
+ * soon / next / later / roadmap word before the UAE, in a line that also speaks of data, hosting,
+ * storage or video. Without that second word ("Next: academies in the UAE") the line passes.
+ */
+const UAE_SOON = [
+  [
+    /\b(coming soon|soon|next|later|roadmap|upcoming|in the future|from next year)\b[^.;]{0,60}\b(UAE|United Arab Emirates|Emirates)\b/i,
+    /\b(data|host\w*|stor\w*|kept|keep\w*|video|residency|region|servers?|cloud)\b/i,
+  ],
+  [
+    /(قريب|لاحق|القادم|المقبل|خارطة الطريق|خريطة الطريق|مستقبل|هذا العام)[^.؛]{0,60}الإمارات/,
+    /(استضاف|مستضاف|بيانات|تخزين|مخزن|مخزّن|تُخزَّن|حفظ|يُحفظ|تُحفظ|فيديو|الفيديو|إقامة)/,
+  ],
+  [
+    /(скоро|вскоре|далее|дальше|позже|в будущем|в этом году|дорожн|следующ)[^.;]{0,60}(ОАЭ|Эмират)/i,
+    /(данн|хран|размещ|видео|хостинг|резидент|сервер|облак)/i,
+  ],
+];
+
 /** The planned-UAE words of `text`, or null. */
 export function uaePlanClaim(text) {
   for (const re of UAE_PLAN) {
     const m = text.match(re);
     if (m) return m[0];
+  }
+  for (const [re, about] of UAE_SOON) {
+    const m = text.match(re);
+    if (m && about.test(text)) return m[0];
   }
   return null;
 }
@@ -317,9 +343,25 @@ test("the planned-UAE check fails on a planned move or a planned UAE line, and p
     "مخطّط له: حفظ الفيديو داخل الإمارات",
     "Данные хранятся в Google Cloud в Дохе (Катар), переезд в AWS в ОАЭ запланирован.",
     "План: видео хранится в ОАЭ",
+    // softer future lines: soon / next / later / roadmap, with data, hosting, storage or video
+    "Coming soon: data hosted in the UAE",
+    "Next: video stays in the UAE",
+    "Roadmap: UAE data residency",
+    "Later this year, data goes to the UAE",
+    "Upcoming: academy records stored in the United Arab Emirates",
+    "قريبًا: استضافة البيانات في الإمارات",
+    "لاحقًا هذا العام: حفظ الفيديو في الإمارات",
+    "Скоро: хранение данных в ОАЭ",
+    "В будущем видео будет размещаться в ОАЭ",
   ])
     assert.ok(uaePlanClaim(text), text);
   for (const text of [
+    "Built in the UAE",
+    "Next: built with academies in the UAE",
+    "Coming soon to academies in the UAE: Arabic voice notes",
+    "قريبًا: أكاديميات جديدة في الإمارات",
+    "Скоро: академии в ОАЭ и Саудовской Аравии",
+    "Сделано в ОАЭ",
     "Built in the UAE for GCC academies",
     "Data is hosted on Google Cloud in Doha, Qatar. Every academy is isolated at the database level.",
     "Founding academies, a named onboarding contact, and a plan you can hold us to.",

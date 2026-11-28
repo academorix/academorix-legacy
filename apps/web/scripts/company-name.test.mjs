@@ -167,6 +167,41 @@ test("the pattern tells the company's name from the former forms and licence det
     assert.doesNotMatch(good, FORBIDDEN, good);
 });
 
+test("any run of whitespace between the words of the name counts as one space", () => {
+  // Double spaces, NBSP (U+00A0), narrow NBSP (U+202F) and tabs hide no other form.
+  for (const bad of [
+    "Figentra  Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra\tTechnologies LLC",
+    "Figentra Technologies\t\tLLC",
+    "© 2026 Figentra Technologies LLC. All rights reserved.",
+    "Figentra  Technologies",
+    "Figentra Technologies FZE",
+    "Figentra Technologies FZ LLC",
+    "Figentra Technologies LLC FZ",
+    "Figentra Technologies LLC (FZ)",
+    "Renamed Holdings FZ-LLC",
+  ]) {
+    assert.match(bad, COMPANY_FORMS, JSON.stringify(bad));
+    assert.match(bad, FORBIDDEN, JSON.stringify(bad));
+  }
+  // The registered name stays the registered name, however its spaces are written.
+  for (const good of [
+    "Figentra  Technologies  FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra\tTechnologies\tFZ-LLC",
+    "© 2026 Figentra Technologies FZ-LLC. All rights reserved.",
+    "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
+  ])
+    assert.doesNotMatch(good, FORBIDDEN, JSON.stringify(good));
+});
+
 test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file, by exact key", () => {
   assert.ok(V1_SENTENCE, "legal text v1.0 still names the former emirate (the governing law)");
   const translated = `translated ${COMPANY_NAME}, the laws of Ras Al Khaimah`;

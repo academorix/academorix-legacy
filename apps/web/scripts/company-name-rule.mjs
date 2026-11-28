@@ -62,11 +62,13 @@ const COMPANY_PATTERNS = [
   // Another form of the name: anything but the registered legal name (the unregistered
   // "... LLC" included).
   // A suffix in another script may follow it ("…-এর"); a Latin one ("…-FZ") may not.
-  String.raw`Figentra Technologies(?! ${FORM}(?!\w|-[a-z0-9]))`,
+  // Between the words, any run of whitespace counts as one space (`\s+`: double spaces, NBSP
+  // U+00A0, narrow NBSP U+202F, tabs), so a spacing trick hides no other form.
+  String.raw`Figentra\s+Technologies(?!\s+${FORM}(?!\w|-[a-z0-9]))`,
   // "FZ-LLC" (or "FZ LLC") anywhere but as the legal form of the registered name.
-  String.raw`(?<!Figentra Technologies )\bFZ[- ]?LLC\b`,
-  String.raw`\bLLC[- ]FZ\b`,
-  String.raw`\bLLC ?\(FZ\)`,
+  String.raw`(?<!Figentra\s+Technologies\s+)\bFZ[-\s]?LLC\b`,
+  String.raw`\bLLC[-\s]FZ\b`,
+  String.raw`\bLLC\s*\(FZ\)`,
   String.raw`\bFZE\b`,
   String.raw`\bL\.L\.C\b`,
   String.raw`ش\.م\.ح`,

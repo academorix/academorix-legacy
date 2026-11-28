@@ -210,6 +210,42 @@ export const useOperatorRequestedFile = () => {
 };
 
 /*
+ * Platform incidents (R1-108d, ACA-1054; Ops > Incidents): every operator reads, roster `support`
+ * declares and posts updates. Declaring or posting refreshes the list, the incident and the trail.
+ */
+const opsIncidents: EndpointSpec = { resource: "opsIncidents", op: "list", method: "GET" };
+const opsIncident: EndpointSpec = { resource: "opsIncidents", op: "get", method: "GET" };
+const opsIncidentWrite: EndpointSpec = {
+  resource: "opsIncidents",
+  op: "action",
+  method: "POST",
+  invalidates: ["opsIncidents", "opsTrail"],
+};
+
+export const useOperatorIncidents = (
+  q: Parameters<AcademorixClient["operatorIncidents"]>[0] = {},
+) => useEndpointQuery(opsIncidents, q ?? {}, (api, p) => api.operatorIncidents(p));
+
+/** Pass null (or undefined) until the id is known. */
+export const useOperatorIncident = (id: string | null | undefined) =>
+  useEndpointQuery(opsIncident, { id: id ?? "" }, (api, p) => api.operatorIncident(p.id), {
+    enabled: !!id,
+  });
+
+export const useDeclareOperatorIncident = () =>
+  useEndpointMutation(
+    opsIncidentWrite,
+    (api, i: Parameters<typeof api.declareOperatorIncident>[0]) => api.declareOperatorIncident(i),
+  );
+
+export const usePostOperatorIncidentUpdate = () =>
+  useEndpointMutation(
+    opsIncidentWrite,
+    (api, i: Parameters<typeof api.postOperatorIncidentUpdate>[0]) =>
+      api.postOperatorIncidentUpdate(i),
+  );
+
+/*
  * Starter policy texts (Ops > Starter policies; roster `platform_config` writes, every operator
  * reads). The list is refreshed by every write, and the trail with it. Never kept across mounts:
  * the screen asks "what is the text now".

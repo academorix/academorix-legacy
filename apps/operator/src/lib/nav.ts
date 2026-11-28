@@ -269,6 +269,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       // operator-trail source needs `roster` (the screen offers only what the server allows).
       { id: "history", to: "/history", labelKey: "ops.nav.history", icon: "history" },
       { id: "health", to: "/health", labelKey: "ops.nav.health", icon: "health" },
+      // Incidents (R1-108d, ACA-1054): every operator reads platform incidents; `support`
+      // declares them and posts updates (the screen hides the controls, the server refuses).
+      { id: "incidents", to: "/incidents", labelKey: "ops.nav.incidents", icon: "health" },
       { id: "jobs", to: "/jobs", labelKey: "ops.nav.jobs", icon: "jobs" },
     ],
   },

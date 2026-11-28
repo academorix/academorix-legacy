@@ -378,6 +378,44 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorIncidents: {
+    service: "support",
+    endpoint: "GET /support/operator/incidents",
+    impl: (c) => (q) =>
+      wire(c.enc.support.operatorIncidents(q?.state !== undefined ? { state: q.state } : {})),
+  },
+  operatorIncident: {
+    service: "support",
+    endpoint: "GET /support/operator/incidents/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorIncident(id)),
+  },
+  declareOperatorIncident: {
+    service: "support",
+    endpoint: "POST /support/operator/incidents",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.declareOperatorIncident({
+          idempotencyKey: i.idempotencyKey,
+          title: i.title,
+          severity: i.severity,
+          areas: [...i.areas],
+          body: i.body,
+        }),
+      ),
+  },
+  postOperatorIncidentUpdate: {
+    service: "support",
+    endpoint: "POST /support/operator/incidents/:id/updates",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.postOperatorIncidentUpdate(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          body: i.body,
+          ...(i.severity !== undefined ? { severity: i.severity } : {}),
+        }),
+      ),
+  },
   operatorStarterPolicies: {
     service: "support",
     endpoint: "GET /support/operator/starter-policies",

@@ -60,6 +60,19 @@ platform change tables are append-only (migration 8 adds the refusal triggers); 
 /support/operator/change-history?source=flags|settings|platform|trail` reads them (`trail` needs
 `roster`; user-layer flag rows need `platform_config`).
 
+## Platform incidents
+
+Ops > Incidents (R1-108d, ACA-1054; `incidents.ts`, rules in `incident-rule.ts`) keeps outages and
+slowdowns of Academorix itself: `GET /support/operator/incidents?state=open|resolved|all` (open
+ones first) and `GET /support/operator/incidents/:id` (with its updates, oldest first) for every
+operator; `POST /support/operator/incidents` (declare) and `POST
+/support/operator/incidents/:id/updates` (status, words, a new severity) for roster `support`, no
+step-up, each on the operator trail. `resolved` closes an incident; it takes no more updates. The
+title and the words are refused when they hold an email address, a phone number or a person's id
+(`platformIncidentTextProblem` in @academorix/api). Global tables `platform_incidents` and
+`platform_incident_updates` (migration 12; updates append-only). The public status page stays on
+Better Stack: nothing here publishes to it.
+
 Things to know when operating it:
 
 1. A cache outage locks every operator session until the cache answers again: the lock and

@@ -1613,6 +1613,55 @@ export namespace support {
         name: string
     }
 
+    export type PlatformIncidentAreaWire = "api" | "console" | "mobile" | "websites" | "payments" | "notifications" | "video" | "ops"
+
+    export interface PlatformIncidentDetailWire {
+        incident: PlatformIncidentWire
+        /**
+         * Oldest first; the first one is the declaration.
+         */
+        updates: PlatformIncidentUpdateWire[]
+    }
+
+    /**
+     * * Platform incidents (R1-108d, ACA-1054; incidents.ts). The literal lists mirror
+     * * `PLATFORM_INCIDENT_*` in @academorix/api (the contract); incident-rule.ts checks values against
+     * * those lists at run time.
+     */
+    export type PlatformIncidentSeverityWire = "minor" | "major" | "critical"
+
+    export type PlatformIncidentStatusWire = "investigating" | "identified" | "monitoring" | "resolved"
+
+    export interface PlatformIncidentUpdateWire {
+        /**
+         * evt_…
+         */
+        id: string
+
+        status: PlatformIncidentStatusWire
+        severity: PlatformIncidentSeverityWire
+        body: string
+        postedByName: string
+        postedAt: string
+    }
+
+    export interface PlatformIncidentWire {
+        /**
+         * inc_…
+         */
+        id: string
+
+        title: string
+        severity: PlatformIncidentSeverityWire
+        status: PlatformIncidentStatusWire
+        areas: PlatformIncidentAreaWire[]
+        declaredByName: string
+        declaredAt: string
+        updatedAt: string
+        resolvedAt: string | null
+        updateCount: number
+    }
+
     export interface PostMessageRequest {
         idempotencyKey: string
         body: string
@@ -2055,6 +2104,7 @@ export namespace support {
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
             this.createTicket = this.createTicket.bind(this)
+            this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
             this.discardOperatorNotificationCopyDraft = this.discardOperatorNotificationCopyDraft.bind(this)
             this.discardOperatorStarterDraft = this.discardOperatorStarterDraft.bind(this)
@@ -2088,6 +2138,8 @@ export namespace support {
             this.operatorGrowth = this.operatorGrowth.bind(this)
             this.operatorHealth = this.operatorHealth.bind(this)
             this.operatorHealthHistory = this.operatorHealthHistory.bind(this)
+            this.operatorIncident = this.operatorIncident.bind(this)
+            this.operatorIncidents = this.operatorIncidents.bind(this)
             this.operatorJobs = this.operatorJobs.bind(this)
             this.operatorLeads = this.operatorLeads.bind(this)
             this.operatorLiveReleases = this.operatorLiveReleases.bind(this)
@@ -2116,6 +2168,7 @@ export namespace support {
             this.operatorUserFlags = this.operatorUserFlags.bind(this)
             this.operatorVideoRuns = this.operatorVideoRuns.bind(this)
             this.operatorVideoSamplePurge = this.operatorVideoSamplePurge.bind(this)
+            this.postOperatorIncidentUpdate = this.postOperatorIncidentUpdate.bind(this)
             this.postTicketMessage = this.postTicketMessage.bind(this)
             this.publishOperatorNotificationCopy = this.publishOperatorNotificationCopy.bind(this)
             this.reinstateTenant = this.reinstateTenant.bind(this)
@@ -2388,6 +2441,41 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/tickets`, JSON.stringify(body), {headers})
             return await resp.json() as SupportTicketWire
+        }
+
+        /**
+         * `POST /support/operator/incidents` — declare a platform incident (roster `support`).
+         */
+        public async declareOperatorIncident(params: {
+    idempotencyKey: string
+    title: string
+    severity: PlatformIncidentSeverityWire
+    /**
+     * The parts of the platform affected; none while that is not known yet.
+     */
+    areas: PlatformIncidentAreaWire[]
+
+    /**
+     * The first update: what is happening.
+     */
+    body: string
+}): Promise<PlatformIncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                areas:    params.areas,
+                body:     params.body,
+                severity: params.severity,
+                title:    params.title,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/incidents`, JSON.stringify(body), {headers})
+            return await resp.json() as PlatformIncidentWire
         }
 
         /**
@@ -2881,6 +2969,38 @@ export namespace support {
 }
         }
 
+        /**
+         * `GET /support/operator/incidents/:id` — one incident and its updates, oldest first.
+         */
+        public async operatorIncident(id: string): Promise<PlatformIncidentDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/incidents/${encodeURIComponent(id)}`)
+            return await resp.json() as PlatformIncidentDetailWire
+        }
+
+        /**
+         * `GET /support/operator/incidents` — open ones first, then the newest (every operator).
+         */
+        public async operatorIncidents(params: {
+    /**
+     * `open`, `resolved` or `all` (the default).
+     */
+    state?: string
+}): Promise<{
+    items: PlatformIncidentWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                state: params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/incidents`, undefined, {query})
+            return await resp.json() as {
+    items: PlatformIncidentWire[]
+}
+        }
+
         public async operatorJobs(): Promise<OperatorJobsWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/jobs`)
@@ -3285,6 +3405,35 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/video/sample-purge`, JSON.stringify(body), {headers})
             return await resp.json() as video_analysis.VideoSamplePurgeWire
+        }
+
+        /**
+         * `POST /support/operator/incidents/:id/updates` — post an update (roster `support`).
+         */
+        public async postOperatorIncidentUpdate(id: string, params: {
+    idempotencyKey: string
+    status: PlatformIncidentStatusWire
+    body: string
+    /**
+     * A new severity; absent keeps the incident's.
+     */
+    severity?: PlatformIncidentSeverityWire
+}): Promise<PlatformIncidentWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                body:     params.body,
+                severity: params.severity,
+                status:   params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/incidents/${encodeURIComponent(id)}/updates`, JSON.stringify(body), {headers})
+            return await resp.json() as PlatformIncidentWire
         }
 
         public async postTicketMessage(id: string, params: PostMessageRequest): Promise<SupportTicketMessageWire> {

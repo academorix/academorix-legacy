@@ -781,3 +781,50 @@ export interface OperatorJobsWire {
   /** Roster `support`: may retry a dead letter. */
   canRetry: boolean;
 }
+
+/*
+ * Platform incidents (R1-108d, ACA-1054; incidents.ts). The literal lists mirror
+ * `PLATFORM_INCIDENT_*` in @academorix/api (the contract); incident-rule.ts checks values against
+ * those lists at run time.
+ */
+export type PlatformIncidentSeverityWire = "minor" | "major" | "critical";
+export type PlatformIncidentStatusWire = "investigating" | "identified" | "monitoring" | "resolved";
+export type PlatformIncidentAreaWire =
+  | "api"
+  | "console"
+  | "mobile"
+  | "websites"
+  | "payments"
+  | "notifications"
+  | "video"
+  | "ops";
+
+export interface PlatformIncidentWire {
+  /** inc_… */
+  id: string;
+  title: string;
+  severity: PlatformIncidentSeverityWire;
+  status: PlatformIncidentStatusWire;
+  areas: PlatformIncidentAreaWire[];
+  declaredByName: string;
+  declaredAt: string;
+  updatedAt: string;
+  resolvedAt: string | null;
+  updateCount: number;
+}
+
+export interface PlatformIncidentUpdateWire {
+  /** evt_… */
+  id: string;
+  status: PlatformIncidentStatusWire;
+  severity: PlatformIncidentSeverityWire;
+  body: string;
+  postedByName: string;
+  postedAt: string;
+}
+
+export interface PlatformIncidentDetailWire {
+  incident: PlatformIncidentWire;
+  /** Oldest first; the first one is the declaration. */
+  updates: PlatformIncidentUpdateWire[];
+}

@@ -573,6 +573,88 @@ export type SupportTicketStatus = (typeof SUPPORT_TICKET_STATUSES)[number];
 /** Server limit on one reply. */
 export const SUPPORT_TICKET_MESSAGE_MAX = 5000;
 
+/*
+ * Platform incidents (R1-108d, ACA-1054; boards OpsIncidents, OpsIncident): an outage or a
+ * degradation of Academorix itself, declared and updated by operators in Ops. Operators read them;
+ * the public status page stays on Better Stack. The words may be read outside Ops one day, so they
+ * carry no personal data: `platformIncidentTextProblem` refuses an email address, a phone number
+ * or a person's id, on the server and in the form.
+ */
+export const PLATFORM_INCIDENT_SEVERITIES = ["minor", "major", "critical"] as const;
+export type PlatformIncidentSeverity = (typeof PLATFORM_INCIDENT_SEVERITIES)[number];
+/** In the order an incident usually moves through them; `resolved` closes it. */
+export const PLATFORM_INCIDENT_STATUSES = [
+  "investigating",
+  "identified",
+  "monitoring",
+  "resolved",
+] as const;
+export type PlatformIncidentStatus = (typeof PLATFORM_INCIDENT_STATUSES)[number];
+/** The parts of the platform an incident can affect. */
+export const PLATFORM_INCIDENT_AREAS = [
+  "api",
+  "console",
+  "mobile",
+  "websites",
+  "payments",
+  "notifications",
+  "video",
+  "ops",
+] as const;
+export type PlatformIncidentArea = (typeof PLATFORM_INCIDENT_AREAS)[number];
+/** Which incidents a list asks for (open = not resolved). */
+export const PLATFORM_INCIDENT_STATES = ["open", "resolved", "all"] as const;
+export type PlatformIncidentState = (typeof PLATFORM_INCIDENT_STATES)[number];
+export const PLATFORM_INCIDENT_TITLE_MAX = 120;
+export const PLATFORM_INCIDENT_BODY_MAX = 2000;
+
+const INCIDENT_EMAIL = /[^\s@]+@[^\s@]+\.[^\s@]+/;
+const INCIDENT_PERSON_ID = /\b(?:ath|per|usr|stf|enr|doc|dcs|gdn)_[A-Za-z0-9_-]+/;
+const INCIDENT_DATE_OR_TIME = /\b\d{4}-\d{2}-\d{2}\b|\b\d{1,2}:\d{2}(?::\d{2})?\b/g;
+const INCIDENT_DIGIT_RUN = /\+?\d[\d\s().-]*\d/g;
+/** A run of this many digits (spaces, dots, dashes and brackets between them) reads as a phone number. */
+const INCIDENT_PHONE_DIGITS = 9;
+
+/**
+ * Why an incident's words may not be kept, or null when they may: an email address, a phone
+ * number (nine digits or more in one run; dates and times of day are not counted) or a person's
+ * public id (athlete, person, user, staff, enrolment, document, consent, guardian). Pure.
+ */
+export function platformIncidentTextProblem(text: string): "email" | "phone" | "person_id" | null {
+  if (INCIDENT_EMAIL.test(text)) return "email";
+  if (INCIDENT_PERSON_ID.test(text)) return "person_id";
+  const rest = text.replace(INCIDENT_DATE_OR_TIME, " ");
+  for (const m of rest.matchAll(INCIDENT_DIGIT_RUN))
+    if (m[0].replace(/\D/g, "").length >= INCIDENT_PHONE_DIGITS) return "phone";
+  return null;
+}
+
+/** One update an operator posted on a platform incident (the first one is the declaration). */
+export interface PlatformIncidentUpdate {
+  /** evt_… */
+  id: string;
+  status: PlatformIncidentStatus;
+  severity: PlatformIncidentSeverity;
+  body: string;
+  postedByName: string;
+  postedAt: Iso;
+}
+
+/** A platform incident; its status and severity are those of its latest update. */
+export interface PlatformIncident {
+  /** inc_… */
+  id: string;
+  title: string;
+  severity: PlatformIncidentSeverity;
+  status: PlatformIncidentStatus;
+  areas: readonly PlatformIncidentArea[];
+  declaredByName: string;
+  declaredAt: Iso;
+  updatedAt: Iso;
+  resolvedAt: Iso | null;
+  updateCount: number;
+}
+
 /** A ticket in "My requests" (own; owners / admins also see the academy's). */
 export interface SupportTicketSummary {
   id: string;
@@ -1292,6 +1374,40 @@ export interface SupportApi {
     channel: string;
     reason: string;
   }): Promise<OperatorCopyDetail>;
+  /**
+   * `GET /support/operator/incidents` — platform incidents, open ones first, then the newest
+   * (every operator reads; R1-108d, ACA-1054). `state` defaults to `all`.
+   */
+  operatorIncidents(q?: { state?: PlatformIncidentState }): Promise<{
+    items: readonly PlatformIncident[];
+  }>;
+  /** One platform incident and its updates, oldest first (every operator reads). */
+  operatorIncident(id: string): Promise<{
+    incident: PlatformIncident;
+    updates: readonly PlatformIncidentUpdate[];
+  }>;
+  /**
+   * Declare a platform incident (roster `support`): its title, severity, the areas affected and
+   * the first update's words. No personal data (`platformIncidentTextProblem`); on the trail.
+   */
+  declareOperatorIncident(input: {
+    idempotencyKey: string;
+    title: string;
+    severity: PlatformIncidentSeverity;
+    areas: readonly PlatformIncidentArea[];
+    body: string;
+  }): Promise<PlatformIncident>;
+  /**
+   * Post an update (roster `support`): the status it is in now, what changed and, when it
+   * changed, the severity. `resolved` closes the incident; a resolved one takes no more updates.
+   */
+  postOperatorIncidentUpdate(input: {
+    idempotencyKey: string;
+    id: string;
+    status: PlatformIncidentStatus;
+    body: string;
+    severity?: PlatformIncidentSeverity;
+  }): Promise<PlatformIncident>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**

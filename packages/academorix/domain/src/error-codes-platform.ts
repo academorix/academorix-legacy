@@ -772,6 +772,11 @@ export const PLATFORM_ERROR_CODES = [
   "support_file_request_needs_file",
   "support_file_request_already_sent",
   "support_founding_offer_not_found",
+  // ACA-1054: platform incidents (Ops > Incidents).
+  "support_incident_not_found",
+  "support_incident_invalid",
+  "support_incident_personal_data",
+  "support_incident_resolved",
   "tenancy_academy_founding_offer_changed_while_this_checkout",
   "tenancy_vat_number_not_valid",
   "tenancy_founding_grants_failed_precondition",

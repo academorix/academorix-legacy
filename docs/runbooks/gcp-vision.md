@@ -146,6 +146,8 @@ cd ~/Projects/figentra/products/academorix-legacy && gh variable set GCP_VISION_
 
 (and the same three with `PRODUCTION` / `academorix-prod`).
 
+IAM conditions (bootstrap and Terraform) use only `startsWith`, `endsWith`, `extract` and `==` on `resource.name`, e.g. `resource.name.extract("/jobs/{job}/") == "academorix-vision-gpu"`: IAM rejects `.contains()` / `.matches()` (the 28 Nov staging run stopped on it); the guard test is `ci/scripts/check-iam-conditions.test.mjs` (in `pnpm ci:scripts:test`).
+
 ### 3.1 Owner steps outside Terraform (production project)
 
 These protect children's footage at the project or organisation level, which the deploy identity is not

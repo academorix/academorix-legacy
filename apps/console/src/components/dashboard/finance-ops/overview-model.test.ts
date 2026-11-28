@@ -202,9 +202,18 @@ describe("where the overview draws the board's parts", () => {
     assert.match(view, /<SelectField/);
     assert.doesNotMatch(view, /filters=\{/);
   });
-  it("sets a budget in a drawer, never in a form on the page", () => {
-    assert.match(view, /<OverlaySheet[\s\S]*<BudgetDrawer/);
+  it("sets a budget in a route drawer (ui.md 5f), never in a form on the page", () => {
+    const router = readFileSync(new URL("../../../app/router.tsx", import.meta.url), "utf8");
+    assert.match(view, /export const BUDGET_ROUTE = "\/finance\/overview\/budgets\/new";/);
+    assert.match(view, /navigate\(\{\s*pathname: BUDGET_ROUTE/);
+    assert.match(view, /<RouteDrawer[\s\S]*<BudgetDrawer/);
     assert.match(view, /<ResourceDrawer[\s\S]*id=\{BUDGET_FORM\}/);
+    assert.match(view, /overlay\.handleSuccess\(\);/);
+    assert.doesNotMatch(view, /<OverlaySheet|useState\(false\)/);
+    assert.match(
+      router,
+      /path: "finance\/overview",[\s\S]{0,160}children: \[\{ path: "budgets\/new", element: <FinanceBudget \/> \}\]/,
+    );
   });
   it("opens the Assistant only with the person's press, and names no one", () => {
     assert.match(

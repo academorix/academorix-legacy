@@ -223,10 +223,9 @@ const FinanceReports = named(
 );
 const AttendanceAnalytics = named(attendanceAnalytics, "AttendanceAnalyticsView");
 const AthleteAttendance = named(attendanceAnalytics, "AthleteAttendanceRoute");
-const FinanceOverview = named(
-  () => import("@/components/dashboard/finance-ops/overview-view"),
-  "FinanceOverviewView",
-);
+const financeOverview = () => import("@/components/dashboard/finance-ops/overview-view");
+const FinanceOverview = named(financeOverview, "FinanceOverviewView");
+const FinanceBudget = named(financeOverview, "FinanceBudgetRoute");
 const Announcements = named(
   () => import("@/components/dashboard/announcements-view"),
   "AnnouncementsView",
@@ -1454,6 +1453,7 @@ export const routes: RouteObject[] = [
           {
             path: "finance/overview",
             element: page("console.finance.overview.title", <FinanceOverview />),
+            children: [{ path: "budgets/new", element: <FinanceBudget /> }],
           },
           {
             path: "attendance/analytics",

@@ -32,7 +32,7 @@ import {
 import { BarChart } from "@heroui-pro/react/bar-chart";
 import { Button } from "@heroui/react";
 import { useState, type ReactNode } from "react";
-import { Link } from "react-router";
+import { Link, useNavigate, useSearchParams } from "react-router";
 
 import { useOptionalAssistant } from "@/components/dashboard/assistant/assistant-context";
 import { SummaryTable } from "@/components/platform";
@@ -50,11 +50,11 @@ import { useAllOfLevel } from "@academorix/tenancy";
 
 import { KpiStrip, MetricKpi } from "../analytics";
 import { ModuleChip } from "../crud";
-import { OverlaySheet, ResourceDrawer, useOverlayLayer } from "../drawer";
+import { ResourceDrawer, RouteDrawer, useRouteOverlay } from "../drawer";
 import { PageShell, ViewSegment } from "../layout";
 import { SelectField } from "../pickers/select-field";
 import { programmeColor, programmeOf } from "../programme";
-import { ErrorNote, Panel, KpiSkeleton } from "../ui";
+import { ErrorNote, Panel, KpiSkeleton, RowsSkeleton } from "../ui";
 import { Bound, NoAccess, Pill, useCommerceToasts } from "../commerce/kit";
 import { academyToday } from "../datetime";
 import { formatDate } from "../format";
@@ -1020,9 +1020,13 @@ function CreditForecastPanel() {
   );
 }
 
+/** Where "Set budget" opens: a route drawer over this page (ui.md 5f), with the page's branch. */
+export const BUDGET_ROUTE = "/finance/overview/budgets/new";
+
 /**
- * Budget vs actual for the period, most over budget first. A budget is set in a drawer (ui.md 5f:
- * create and edit open as drawers, never as a form on a read page).
+ * Budget vs actual for the period, most over budget first. A budget is set in a route drawer
+ * (ui.md 5f: create and edit open as route drawers, never as a form on a read page), so a reload or
+ * a shared link reopens it over this page.
  */
 function BudgetPanel({
   overview,
@@ -1041,12 +1045,17 @@ function BudgetPanel({
     (setup?.categories ?? []).map((c) => [expenseAccount(c.code), c.name]),
   );
   const lines = overview.budgets ?? [];
-  const [setting, setSetting] = useState(false);
+  const navigate = useNavigate();
+  const setBudget = () =>
+    void navigate({
+      pathname: BUDGET_ROUTE,
+      search: branch ? `?${new URLSearchParams({ branch }).toString()}` : "",
+    });
   return (
     <Panel
       action={
         canEdit.can && setup ? (
-          <Button size="sm" variant="secondary" onPress={() => setSetting(true)}>
+          <Button size="sm" variant="secondary" onPress={setBudget}>
             {t("console.finance.overview.budgets.set")}
           </Button>
         ) : undefined
@@ -1106,17 +1115,44 @@ function BudgetPanel({
       ) : (
         <p className="text-muted">{t("console.finance.overview.budgets.none")}</p>
       )}
-      {canEdit.can && setup ? (
-        <OverlaySheet
-          ariaLabel={t("console.finance.overview.budgets.form.title")}
-          isOpen={setting}
-          size="sm"
-          onOpenChange={setSetting}
-        >
-          <BudgetDrawer key={branch ?? "all"} branch={branch} setup={setup} />
-        </OverlaySheet>
-      ) : null}
     </Panel>
+  );
+}
+
+/**
+ * /finance/overview/budgets/new: the budget form as a route drawer over the overview. `?branch=`
+ * preselects the branch the page was showing; one the academy doesn't have is ignored.
+ */
+export function FinanceBudgetRoute() {
+  const t = useT();
+  const canEdit = useFinanceCan("expenses.manage");
+  const setup = useFinanceSetup();
+  const [params] = useSearchParams();
+  const asked = params.get("branch");
+  const s = setup.data;
+  const branch = asked && s?.branches.some((b) => b.id === asked) ? asked : null;
+  return (
+    <RouteDrawer
+      ariaLabel={t("console.finance.overview.budgets.form.title")}
+      kind="finance-budget"
+      size="md"
+    >
+      {!canEdit.can ? (
+        <ResourceDrawer title={t("console.finance.overview.budgets.form.title")}>
+          <NoAccess what={t("console.finance.overview.noAccessWhat")} />
+        </ResourceDrawer>
+      ) : setup.isError ? (
+        <ResourceDrawer title={t("console.finance.overview.budgets.form.title")}>
+          <ErrorNote error={setup.error} onRetry={() => void setup.refetch()} />
+        </ResourceDrawer>
+      ) : s ? (
+        <BudgetDrawer key={branch ?? "all"} branch={branch} setup={s} />
+      ) : (
+        <ResourceDrawer title={t("console.finance.overview.budgets.form.title")}>
+          <RowsSkeleton />
+        </ResourceDrawer>
+      )}
+    </RouteDrawer>
   );
 }
 
@@ -1131,7 +1167,7 @@ const BUDGET_FORM = "finance-budget-form";
 
 function BudgetDrawer({ setup, branch }: { setup: FinanceSetup; branch: string | null }) {
   const t = useT();
-  const layer = useOverlayLayer();
+  const overlay = useRouteOverlay();
   const monthLabel = useMonthLabel();
   const { toastError } = useCommerceToasts();
   const save = useSaveBudget();
@@ -1165,8 +1201,7 @@ function BudgetDrawer({ setup, branch }: { setup: FinanceSetup; branch: string |
           ? t("console.finance.overview.budgets.form.cleared")
           : t("console.finance.overview.budgets.form.saved"),
       );
-      setV({ ...v, amountMinor: null });
-      layer.forceClose();
+      overlay.handleSuccess();
     } catch (err) {
       toastError(err);
     }

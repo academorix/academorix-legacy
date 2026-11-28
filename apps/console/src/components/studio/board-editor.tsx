@@ -163,6 +163,7 @@ import { AiAction } from "@/components/platform/ai-action";
 import { AiStatus } from "@/components/platform/ai-status";
 
 import { AiAvatars } from "./v2/ai-presence";
+import { AiDraftBar } from "./v2/ai-draft-bar";
 import { BoardOverlay } from "./v2/board-overlay";
 import { ContextBar } from "./v2/context-bar";
 import { SessionStrip } from "./v2/session-strip";
@@ -2615,6 +2616,22 @@ function BoardEditor({
               onFit={() => canvas.current?.fit()}
               onZoom={(f) => canvas.current?.zoom(f)}
             />
+            {!readOnly ? (
+              <AiDraftBar
+                changed={ai.drafts.filter((d) => d.status === "changed").length}
+                ready={ai.keepableIds.length}
+                onDiscard={() => {
+                  for (const id of ai.keepableIds) ai.discard(id);
+                  setAiPreview(null);
+                }}
+                onKeep={() => {
+                  const kept = keepDrafts(ai.drafts.filter((d) => ai.keepableIds.includes(d.id)));
+                  if (kept.length) ai.markKept(kept);
+                  setAiPreview(null);
+                }}
+                onReview={() => setPanelTabV2("ai")}
+              />
+            ) : null}
           </div>
           {announcement ? (
             <p className="sr-only" role="status">

@@ -338,6 +338,23 @@ test("the context bar: shapes as a Pro Segment and the step being edited", () =>
   );
 });
 
+test("the Assistant's draft on the canvas: an ActionBar with Keep, Review and Discard, never automatic", () => {
+  const bar = read("components/studio/v2/ai-draft-bar.tsx");
+  assert.match(bar, /<ActionBar\b[\s\S]*isAttached/);
+  assert.match(bar, /<AiMark\b/, "the brand mark, never a sparkle");
+  assert.match(bar, /isDisabled=\{!ready\}/, "a changed draft waits; Keep only what is ready");
+  const editor = read("components/studio/board-editor.tsx");
+  assert.match(editor, /<AiDraftBar\b[\s\S]*ready=\{ai\.keepableIds\.length\}/);
+  assert.match(
+    editor,
+    /const kept = keepDrafts\(ai\.drafts\.filter\(\(d\) => ai\.keepableIds\.includes\(d\.id\)\)\);/,
+  );
+  // The hand-off from the docked Assistant only fills the box: the coach presses Send.
+  const panel = read("components/studio/v2/studio-ai-panel.tsx");
+  assert.match(panel, /useState\(initialInstruction\?\.trim\(\)\.slice\(0, 500\) \?\? ""\)/);
+  assert.doesNotMatch(panel, /useEffect\([^)]*initialInstruction/);
+});
+
 let server;
 let React;
 let renderToStaticMarkup;

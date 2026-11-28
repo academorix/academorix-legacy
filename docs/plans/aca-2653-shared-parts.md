@@ -2,7 +2,7 @@
 
 - Date: 2026-11-28 (R0, docs only)
 - Issue: ACA-2653 (HIGH, due 12 Dec 2026). Decision: [ADR 0079](../adr/0079-product-apps-own-a-path-on-the-academy-host.md).
-  Look and shell: [ui.md 5k](../standards/ui.md#5k-product-apps-on-a-path-appsvenue).
+  Look and shell: [ui.md 5k](../standards/ui.md#5k-product-apps-on-a-path).
 - Base read: `70e4baf4b5`. Every path below is under `apps/console/src/` unless it starts with `packages/`.
 
 Venue leaves the console for `apps/venue` (`@academorix/venue-app`). Its views import about twenty console parts. In

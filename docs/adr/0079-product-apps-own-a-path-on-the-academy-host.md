@@ -2,6 +2,9 @@
 
 - Status: Accepted (CTO Idris, 28 Nov 2026, FIG-88)
 - Date: 2026-11-28
+- Amended: 2026-11-28, "Amendment 2026-11-28: every product app owns a path prefix (the Website editor at
+  `/website/*`)" below (owner yes via CTO Idris, FIG-88): decision 1's fixed list becomes one table of product apps,
+  with the rule for adding a row
 - Deciders: the owner (28 Nov 2026, FIG-88: Venue leaves the console and becomes its own app on the same sign-in);
   Idris (CTO: the path design, the 12 Dec scope, desktop in the system browser); Claude (write-up)
 - Issue: ACA-2653 (HIGH, due 12 Dec 2026); related ACA-2643 (console bundle diet)
@@ -123,3 +126,93 @@
 
 Revisit when the Electron desktop shell can carry the web session to a second app (then the desktop hosts Venue
 in-window), or when a product needs its own registrable host for data residency (ADR 0046).
+
+## Amendment 2026-11-28: every product app owns a path prefix (the Website editor at `/website/*`)
+
+- Decided: the owner (28 Nov 2026, via CTO Idris, FIG-88: the Website editor leaves the console as the reserve size
+  cut, on the Venue pattern, built straight after Venue); Claude (write-up)
+- Issue: the Website editor move (the new ACA issue "Move the Website editor out of the console into its own app";
+  ACA-2653 until it has its id); related ACA-2643 (console bundle diet)
+- Plan: rounds W0 (these docs) to W5b (staging), production 19 Dec 2026, linked on the issue
+
+### What changes
+
+1. **Decision 1 is generalised.** Any product app, not only Venue, may own a path prefix on every console host
+   (the same hosts as decision 1). The owned prefixes are one list in code, `PRODUCT_APPS`, with one row per app;
+   the console Worker's forward (decision 2), both guards (decision 6), the console's service worker denylist, the
+   console's link handling and the sign-in round trip all read that list, so no second copy of a prefix exists. A
+   row is added only by an amendment to this record that fills every column of the table below.
+2. **The rows today.**
+
+   | Prefix | App (folder, package) | Worker, binding | Console entry, and who sees it | Catalogue part, canvas |
+   | --- | --- | --- | --- | --- |
+   | `/venue` | `apps/venue`, `@academorix/venue-app` | `academorix-venue`, `env.VENUE` | "Open Venue →" (Today rail, Schedule, ⌘K); `facilities.view` and the `facilities` module | `venue`, `venue-canvas` |
+   | `/website` | `apps/website-editor`, `@academorix/website-editor` | `academorix-website-editor`, `env.WEBSITE_EDITOR` | "Open Website editor →" (Settings → Website, the old-page notice, the Teams page) and "Open Website widgets →" (the settings registry, the connect page); the server opens the `website` area (`site.content.edit`), with the `sites.builder` flag for the editor and `sites.widgets` for widgets | `website`, `sites-canvas` |
+
+   The forward table in the Worker is that data, for example
+   `PRODUCT_APPS = [{ prefix: "/venue", binding: "VENUE" }, { prefix: "/website", binding: "WEBSITE_EDITOR" }]`;
+   the match stays exact per row (`/website` and `/website/…`, never `/websites`, `/website-…`, `/settings/website`
+   or `/teams/website`).
+3. **The rule for adding a prefix.** A new row is accepted only when all of these hold; otherwise it is a new ADR,
+   not an amendment.
+   - **The name.** One lowercase path segment, the product's plain name as people say it (`/venue`, `/website`),
+     matched exactly. It is not a segment the console still routes at the top level, not `/api`, `/assets`,
+     `/sign-in`, `/connect`, `/.well-known` or any path the Worker answers itself, and not a prefix of another row.
+   - **Live addresses kept.** The console's current addresses for the product either sit under the prefix already
+     (the Website editor keeps `/website`, its widgets, the notification deep links and bookmarks) or redirect to it
+     with a full-document load kept by the console (`/teams/website` → `/website/teams`).
+   - **Same origin, nothing new on the server.** No new host, DNS record, certificate, cookie, CORS origin, realm or
+     endpoint; the sign-in, tenant hint, scope, lock, step-up and support session carry over as in decision 3.
+     Sockets stay under `/api`, never under the prefix; the forward passes a `101` untouched (a Worker test pins it).
+   - **Own build under the prefix.** Vite `base` is `/<prefix>/`, so assets live under `/<prefix>/assets/` and never
+     collide with the console's `/assets/` or another product's. Its own bundle budget and measurement in CI.
+   - **Guards.** One row in each guard of decision 6: the dependencies and import specifiers the console must not
+     have, and the module paths the build output must not hold. The row is in place before the console's copy is
+     deleted.
+   - **Browser data named.** The product's `localStorage` and IndexedDB keys are a row in
+     `PRODUCT_LOCAL_STORES` (`@academorix/logic`); the console clears them by name on sign-out importing no product
+     code, and the product purges another person's keys at boot before it renders.
+   - **Entries and links.** One "Open <product> →" entry per place, gated by the server's answer (decision 5,
+     ui.md 5k). Every client-side link the console builds (notification inbox, ⌘K, help) goes through one
+     `isProductPath(path)` check over `PRODUCT_APPS` and becomes a full-document load; the console keeps a
+     `<prefix>/*` stub that only calls `window.location.replace`. The sign-in `next` accepts any path under a
+     listed prefix plus a bounded query (`?tab|page|section|view=[\w-]{1,64}`); anything else lands on the prefix's
+     root.
+   - **Deploy order.** `frontends.yml` and `deploy-frontends.sh` gain the target; `all` deploys every product
+     Worker before the console (decision 9).
+   - **Look.** The product follows `docs/standards/ui.md` 5k and section 2; its shared parts are listed, file by
+     file, in a `docs/plans/<issue>-shared-parts.md` before the views move (decision 7).
+4. **The Website editor's own points.**
+   - **Realtime.** The editor opens two sockets, presence (`/presence`) and the co-edit draft (`/website/sync`,
+     `sites.coedit`), both under the API (`/api/website/sync` on same-origin hosts). The shared web factory
+     (`@academorix/api/http`, web entry) returns the realtime client for this app as well; only the desktop shell's
+     socket stays console-only.
+   - **Preview end.** Leaving the app is a document unload, not an unmount, so the app ends the site preview on
+     `pagehide` with a keep-alive `DELETE /sites/preview` and on its own sign-out. The console's call on sign-out
+     and its test go; the server's preview TTL stays the backstop.
+   - **Unsaved work.** The editor's `beforeunload` warning already covers every full-document link back to the
+     console; no extra guard.
+   - **Browser data.** `academorix.website.editor.panel`, `academorix.website.editor.panel.unsent`,
+     `academorix.widgets.preview` and `academorix.widgets.narrow` (`PRODUCT_LOCAL_STORES.website`); widget set-up
+     drafts are already person-scoped. No IndexedDB.
+   - **What stays in the console.** The connect approval page (`/connect/:platform`), because the plugin contract
+     (`integrations/CONNECT-CONTRACT.md`) fixes it on the console host and in the sign-in round trip; the website
+     chip on the dashboard; the `/teams/website` redirect and the `/website/*` stub.
+   - **Guard row.** Dependencies `@tiptap/*`, `prosemirror-*` and `@academorix/website-editor`; imports of the same
+     and of the `website` catalogue part; module paths `apps/console/src/components/website/`, `@tiptap/` and
+     `prosemirror-`. The console's one rich-text editor (the platform `RichTextEditor`, ui.md 5g.6) uses none of
+     them.
+   - **Gate.** No `assertApp` gate (ADR 0053): the Website editor is in every plan; the seam stays.
+   - **Desktop.** Decision 8 applies as written: the entries open the system browser in the desktop app.
+   - **Scope.** The move and parity with today's editor, in the `sites-canvas` boards' shell (the same ruling as
+     Venue's).
+
+### Consequences of the amendment
+
+- The console loses about 399 KiB gzip with the Website editor (about 274 KiB if the news posts move to the
+  platform rich-text editor first, ACA-2643 cut 4); with Venue, PostHog after consent and ACA-2643 the plan's end
+  state is about 3561 KiB, about 339 KiB under the 3900 KiB restore budget.
+- Three Workers deploy in order (Venue, the Website editor, then the console); a preview console binds to both
+  product Workers' live versions.
+- Studio is not moved by this amendment. Studio, or any later product, joins with one amendment that adds one row
+  and passes the rule in point 3.

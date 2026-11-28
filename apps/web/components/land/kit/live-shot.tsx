@@ -8,7 +8,7 @@ import { LIVE_SHOTS } from "@/lib/marketing/live-shots";
 import { realFlags } from "./live-shot-flags";
 import { hostedHere } from "./live-shot-hosting";
 import { LIVE_SHOT_FIT } from "./live-shot-fit";
-import { FitBox } from "./fit-scale";
+import { FitBox, type FitRule } from "./fit-scale";
 import type { ShotLayers } from "./holo-shot";
 import { LIVE_SHOT_VARIANTS } from "./live-shot-variants";
 import { characterHeads } from "./live-shot-heads";
@@ -29,6 +29,13 @@ const SAFE_HTML = new Map<string, string>();
  * trig form of the ratio to a wrong number. Where the art
  * runs past the board's frame (`LIVE_SHOT_FIT`, ./live-shot-fit) the box reserves that reach too and
  * the screen moves in by it, so the art is shown whole; a crop the board draws on purpose can fade.
+ *
+ * A capability frame never shrinks past legibility (./live-shot-fit): with `floor` (`frameFloor`)
+ * the scale stops at the floor at every width and the box crops the screen at its inline end and
+ * foot, reserving the cropped height; with `phoneFloor` (a screen that stands whole) it shrinks
+ * whole on a tablet or desktop, and on a phone stops at the phone floor while the box, reserving that
+ * height, scrolls sideways and snaps (styles/land/mockup-system.css section 6), so the screen stays
+ * whole and its smallest text renders at 11 px or more. A screen takes one of the two, never both.
  *
  * The screen is decoration for assistive technology (`aria-hidden`, `inert`: nothing inside can
  * be focused or pressed); pass `alt` to give the box `role="img"` and its description. Its anchors
@@ -70,6 +77,7 @@ export async function LiveShot({
   locale,
   layers,
   floor,
+  phoneFloor,
 }: {
   /** "<area>/<name>", the target given to `land-shot.mjs grab`. */
   name: string;
@@ -86,6 +94,10 @@ export async function LiveShot({
   /** The smallest scale (./live-shot-fit `frameFloor`): past it the box crops the screen at its
    *  inline end and foot instead of shrinking it, and reserves the cropped height. */
   floor?: number;
+  /** The smallest scale on a phone (./live-shot-fit `phoneFloor`, a screen that stands whole): past
+   *  it the box scrolls sideways instead of shrinking it, and reserves the floor's height. Ignored
+   *  with `floor`. */
+  phoneFloor?: number;
 }) {
   const load = Object.hasOwn(LIVE_SHOTS, name)
     ? LIVE_SHOTS[name]
@@ -127,6 +139,14 @@ export async function LiveShot({
   // the screen keeps its own direction: it moves in from the corner its scale starts at
   const shift = fit?.reach ? ` translate(${dir === "rtl" ? -right : left}px, ${top}px)` : "";
   const boxH = shot.viewH + top + bottom;
+  // one floor per screen: the crop's at every width, else the whole screen's on a phone
+  const phone = floor === undefined ? phoneFloor : undefined;
+  const rule: FitRule =
+    floor !== undefined
+      ? { w: boxW, min: floor }
+      : phone !== undefined
+        ? { w: boxW, phoneMin: phone }
+        : { w: boxW };
   const box: CSSProperties = {
     aspectRatio: `${boxW} / ${boxH}`,
     // a floored screen never reserves less than its height at the floor: the aspect ratio gives the
@@ -135,6 +155,8 @@ export async function LiveShot({
     containerType: "inline-size",
     // the design width, for the one frame scale (frame-content.css)
     ["--ld-view-w" as string]: `${shot.viewW}px`,
+    // the box's board height: on a phone it reserves this at the phone floor (mockup-system.css 6)
+    ...(phone === undefined ? {} : { "--ld-box-h": `${boxH}px` }),
   } as CSSProperties;
   // the screen's own box and scale, shared by the layers drawn with it
   const place: CSSProperties = {
@@ -178,10 +200,11 @@ export async function LiveShot({
       data-fade={fit?.fade?.join(" ") || undefined}
       data-floor={floor === undefined ? undefined : ""}
       data-ld-frame=""
+      data-phone-floor={phone === undefined ? undefined : ""}
       data-reach={fit?.reach ? "" : undefined}
       data-shot={base}
       dir={dir}
-      fit={floor === undefined ? { w: boxW } : { w: boxW, min: floor }}
+      fit={rule}
       role={alt ? "img" : undefined}
       style={box}
     >

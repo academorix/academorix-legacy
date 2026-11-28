@@ -31,6 +31,17 @@
         min(var(--fit-max, 1000), tan(atan2(100cqw, var(--fit-w))))
       );
     }
+    /* a whole screen's phone floor (`--fit-phone-min`, round 7c) holds on a phone only, like the
+       script's `PHONE_QUERY` */
+    @media (max-width: 767px) {
+      [data-fit="w"]:not([data-fit-ready]) {
+        --shot-scale: max(
+          var(--fit-min, 0),
+          var(--fit-phone-min, 0),
+          min(var(--fit-max, 1000), tan(atan2(100cqw, var(--fit-w))))
+        );
+      }
+    }
   }
 }
 

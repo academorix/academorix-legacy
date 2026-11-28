@@ -120,14 +120,16 @@ describe("2 · re-cropped, never shrunk", () => {
     const scale = read("components/land/kit/fit-scale.tsx");
     assert.match(
       scale,
-      /if \(rule\.min !== undefined\) s = Math\.max\(s, rule\.min\);\n\s+return s;/,
+      /if \(rule\.min !== undefined\) s = Math\.max\(s, rule\.min\);\n\s+if \(phone && rule\.phoneMin !== undefined\) s = Math\.max\(s, rule\.phoneMin\);\n\s+return s;/,
     );
     assert.match(scale, /"--fit-min": String\(first\.min\)/);
     const fit = read("styles/land/fit.css");
     assert.match(fit, /--shot-scale: max\(\s*var\(--fit-min, 0\),/);
     const shot = read("components/land/kit/live-shot.tsx");
     assert.match(shot, /minHeight: `\$\{Math\.round\(boxH \* floor\)\}px`/);
-    assert.match(shot, /fit=\{floor === undefined \? \{ w: boxW \} : \{ w: boxW, min: floor \}\}/);
+    // one rule: the crop's floor at every width when given, else a whole screen's phone floor (7c)
+    assert.match(shot, /floor !== undefined\n\s+\? \{ w: boxW, min: floor \}/);
+    assert.match(shot, /fit=\{rule\}/);
   });
 
   it("the template's figures and scenes ask for the crop, the heroes do not", () => {

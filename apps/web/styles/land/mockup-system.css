@@ -12,7 +12,8 @@
      3. no fade: a screen the board cuts ends on its own edge;
      4. one media height per row of figures, the captions on one line;
      5. a card whole in its panel: a figure's card or window is never cut at its foot or its end
-        (round 4).
+        (round 4);
+     6. a whole screen on a phone keeps its phone floor and scrolls sideways (round 7c).
    ════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── 1 · one shadow, on the floating tier only ───────────────────────────────────────────────────── */
@@ -243,4 +244,45 @@
   inset: auto;
   zoom: var(--ld-window-fit, 1);
   border-radius: 12px !important;
+}
+
+/* ── 6 · a whole screen on a phone scrolls, never shrinks past legibility ────────────────────────── */
+/* Round 7c (CTO, 28 Nov, design map rule 8): a screen that stands whole in its panel (section 5,
+   kit/live-shot-fit `WHOLE`) shrinks with its box on a tablet or desktop, but on a phone it stops at
+   its phone floor (`phoneFloor`: its smallest text at 11 px or more) and its box becomes a strip that
+   scrolls sideways and snaps to the screen's start and to its card, so the screen stays whole and is
+   never cut. The box reserves the floor's height (`--ld-box-h` x `--fit-phone-min`), so nothing moves
+   when the script measures it; while the screen is wider than the box, the box takes the keyboard
+   focus a scrolling region needs (kit/fit-scale). The inner fit zooms that leave room round a card
+   for its shadow on a wide panel (section 5) go back to 1 here, as the phone floor counts them out:
+   on a phone the card is drawn at its board size and the strip is its room. */
+@media (max-width: 767px) {
+  [data-ld-frame][data-phone-floor] {
+    min-height: calc(var(--ld-box-h) * var(--fit-phone-min, 1));
+    overflow-x: auto;
+    overflow-y: clip;
+    overscroll-behavior-inline: contain;
+    scroll-snap-type: inline proximity;
+    scrollbar-width: thin;
+  }
+  [data-ld-frame][data-phone-floor]:focus-visible {
+    outline: 2px solid var(--focus);
+    outline-offset: 2px;
+  }
+  [data-ld-frame][data-phone-floor] > .axl {
+    scroll-snap-align: start;
+  }
+  [data-ld-frame][data-phone-floor] :is(.axl, .axl.axb) :is(.br-crop, .fr-browser) {
+    scroll-snap-align: center;
+  }
+  [data-ld-frame][data-phone-floor][data-shot] {
+    --ld-card-fit: 1;
+    --ld-window-fit: 1;
+  }
+  [data-ld-frame][data-phone-floor][data-shot="modules/branches-staff"]
+    :is(.axl, .axl.axb)
+    .br-over
+    > :nth-child(2) {
+    scale: 1;
+  }
 }

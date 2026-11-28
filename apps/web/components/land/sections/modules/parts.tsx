@@ -16,7 +16,7 @@ import { BrowserFrame } from "../../kit/frames";
 import { Kanban } from "../../kit/kanban";
 import { holoLayers, type ShotHolo } from "../../kit/holo-shot";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
-import { frameFloor } from "../../kit/live-shot-fit";
+import { frameFloor, phoneFloor } from "../../kit/live-shot-fit";
 import type { ReactNode } from "react";
 
 import type {
@@ -270,7 +270,8 @@ export function Pic({
   /**
    * Re-cropped, never shrunk (PAGE-TYPES 7.2 and 7.6): the screen keeps the frame floor's scale
    * (kit/live-shot-fit `frameFloor`) and its box cuts it at the inline end and the foot; a screen
-   * that stands whole in its panel shrinks as before.
+   * that stands whole in its panel shrinks whole on a tablet or desktop and keeps its phone floor on
+   * a phone, where its box scrolls sideways (`phoneFloor`, round 7c).
    */
   cropped?: boolean;
 }) {
@@ -284,6 +285,7 @@ export function Pic({
         floor={cropped ? frameFloor(live) : undefined}
         layers={holo ? holoLayers(live, holo) : undefined}
         name={live}
+        phoneFloor={cropped ? phoneFloor(live) : undefined}
         theme={theme ?? shot.theme}
       />
     );

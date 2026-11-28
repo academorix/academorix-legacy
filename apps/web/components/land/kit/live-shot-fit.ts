@@ -51,34 +51,60 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
 /**
  * The smallest scale a capability page's frame is drawn at (PAGE-TYPES 7.2 and 7.6, landing B1 board
  * parity): a frame is re-cropped, never shrunk past the point where it stops being read. The screens'
- * common text is 12 px, so at 0.92 it renders at 11 px or more, on a phone too. A frame wider than its
- * box at this scale keeps its natural start edge and its first line (PAGE-TYPES 21.2) and is cut at its
- * inline end and its foot by the box; the box reserves the cropped height, so nothing moves.
+ * common text is 12 px, so at 0.92 it renders at 11 px or more at every width. A frame wider than its
+ * box at this scale keeps its natural start edge and its first line (PAGE-TYPES 21.2) and is cut at
+ * its inline end and its foot by the box; the box reserves the cropped height, so nothing moves.
+ * Screens that stand whole (`WHOLE` below) take no floor on a tablet or desktop and the phone floor
+ * (`phoneFloor`) below 768 px.
  */
 export const FRAME_FLOOR = 0.92;
 
+/** The smallest text a frame may render at on a phone, in px (round 7c, CTO 28 Nov, design map rule 8). */
+export const PHONE_TEXT_MIN = 11;
+
+/** The widest viewport that is a phone for the phone floor, in px (the site's `max-md`). */
+export const PHONE_MAX_WIDTH = 767;
+
 /**
- * Screens that stand whole in their panel at any size (ui.md 5e "Mockups on the capability pages" 6,
- * owner round 4): a figure's card or drawer is never cut at its foot or its end, so these shrink
- * instead of being cropped by `FRAME_FLOOR`. Names, or a prefix ending in "-".
+ * Screens that stand whole in their panel (ui.md 5e "Mockups on the capability pages" 6, owner round
+ * 4): a figure's card or drawer is never cut at its foot or its end, so on a tablet or desktop these
+ * shrink with their box instead of being cropped by `FRAME_FLOOR`. Names, or a prefix ending in "-",
+ * each with the smallest text its screens draw at board size, in px, with the frame's own zoom
+ * (`--fr-k`): the phone floor reads it, and scripts/land-round7c.test.mjs checks it against the
+ * captured markup and the live-shot styles (it may never be larger than the text really drawn).
  */
-const WHOLE: readonly string[] = [
-  "modules/branches-settings-",
-  "modules/branches-rollups-2",
-  "modules/branches-rollups-3",
-  "modules/branches-staff",
-  "modules/branches-switch-",
-  "modules/schedule-spaces-",
-  "modules/front-desk-door-",
-  "modules/front-desk-approvals-",
-  "modules/staff-credentials-",
-  "tours-run/pay-billing-",
-  "tours-grow/setup-import-",
-  "tours-grow/websites-overview-",
+const WHOLE: readonly (readonly [name: string, smallestText: number])[] = [
+  ["modules/branches-settings-", 12.1],
+  ["modules/branches-rollups-2", 13.2],
+  ["modules/branches-rollups-3", 13.2],
+  ["modules/branches-staff", 12.1],
+  ["modules/branches-switch-", 12],
+  ["modules/schedule-spaces-", 11.5],
+  ["modules/front-desk-door-", 11],
+  ["modules/front-desk-approvals-", 12],
+  ["modules/staff-credentials-", 11],
+  ["tours-run/pay-billing-", 12],
+  ["tours-grow/setup-import-", 12.1],
+  ["tours-grow/websites-overview-", 13.2],
 ];
+
+const wholeEntry = (name: string) =>
+  WHOLE.find(([w]) => (w.endsWith("-") ? name.startsWith(w) : name === w));
 
 /** The floor a screen is drawn at in a capability frame: none for a screen that stands whole. */
 export function frameFloor(name: string): number | undefined {
-  const whole = WHOLE.some((w) => (w.endsWith("-") ? name.startsWith(w) : name === w));
-  return whole ? undefined : FRAME_FLOOR;
+  return wholeEntry(name) ? undefined : FRAME_FLOOR;
+}
+
+/**
+ * The floor a whole screen is drawn at on a phone (round 7c, CTO 28 Nov): the scale that keeps its
+ * smallest text at `PHONE_TEXT_MIN` or more. Below 768 px the screen keeps that scale and its box
+ * becomes a strip that scrolls sideways and snaps (styles/land/mockup-system.css section 6), so the
+ * screen is still whole, never cut; its inner fit zooms (`--ld-card-fit`, `--ld-window-fit`, the
+ * staff drawer's scale) go back to 1 there, as the smallest text counts them out. None for a
+ * cropped screen, which `FRAME_FLOOR` already holds.
+ */
+export function phoneFloor(name: string): number | undefined {
+  const entry = wholeEntry(name);
+  return entry ? Math.ceil((PHONE_TEXT_MIN / entry[1]) * 100) / 100 : undefined;
 }

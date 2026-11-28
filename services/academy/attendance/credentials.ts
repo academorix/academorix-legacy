@@ -5,7 +5,7 @@ import { CacheKeyExists } from "encore.dev/storage/cache";
 import { people, scheduling, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { can, requireOnNode, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -44,8 +44,13 @@ import { lateAfterMinutes } from "./settings-read";
 type Caller = AuthData & { tenantID: string };
 type Session = Awaited<ReturnType<typeof scheduling.sessionInfo>>;
 
-function requireDesk(a: AuthData): void {
-  if (!can(a, "reception.checkin", null))
+/**
+ * `reception.checkin` on `scopePath`. Credentials are academy-wide (scoped to the root), so their
+ * writes check on the academy root: a desk grant on one branch never issues or changes a band
+ * that opens every branch's gates (ACA-2649). Without `scopePath`, held anywhere (the door).
+ */
+function requireDesk(a: AuthData, scopePath: string | null): void {
+  if (!can(a, "reception.checkin", scopePath))
     throw coded.permissionDenied(
       "attendance_your_role_cannot_manage_check",
       "your role can't manage check-in credentials",
@@ -195,12 +200,13 @@ export const issueCredential = api(
   }): Promise<CredentialWire> =>
     guard(async () => {
       const a = tenantCaller();
-      requireDesk(a);
+      requireDesk(a, null);
       const uid = parseUid(req.uid);
       if (!(CREDENTIAL_KINDS as readonly string[]).includes(req.kind))
         throw coded.invalidArgument("attendance_kind_is_nfc_or_qr", "kind is nfc or qr");
-      await checkHolder(req.holderKind, req.holderId);
       const root = await tenancy.rootScope();
+      requireDesk(a, root.path);
+      await checkHolder(req.holderKind, req.holderId);
       const { result, fresh } = await durable(
         a,
         "issueCredential",
@@ -231,12 +237,15 @@ export const issueCredential = api(
     }),
 );
 
+const credentialNotFound = () =>
+  coded.notFound("attendance_credential_not_found", "credential not found");
+
 async function transition(
   action: CredentialAction,
   req: { idempotencyKey: string; id: string; uid?: string },
 ): Promise<CredentialWire> {
   const a = tenantCaller();
-  requireDesk(a);
+  requireDesk(a, null);
   fromPublicId("accessCredential", req.id);
   const newUid = action === "replace" ? parseUid(req.uid ?? "") : null;
   const root = action === "replace" ? await tenancy.rootScope() : null;
@@ -250,7 +259,9 @@ async function transition(
         { id: req.id as never },
         { filters: { scope: false } },
       );
-      if (!c) throw coded.notFound("attendance_credential_not_found", "credential not found");
+      if (!c) throw credentialNotFound();
+      // On the credential's own node (the root): outside the caller's grant it is not found.
+      requireOnNode(a, "reception.checkin", c.scopePath, credentialNotFound);
       const next = nextCredentialStatus(c.status, action);
       if (next === null)
         throw coded.failedPrecondition(

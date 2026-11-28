@@ -20,7 +20,6 @@ import {
   type ReplayFigure,
 } from "./replay-model";
 import { SelectInput, toastError } from "./studio-kit";
-import { exportVideo } from "./video-export";
 
 /*
  * Studio Replay (row 12.24): the filtered events replayed on a 2.5D court with a camera
@@ -88,6 +87,8 @@ export function ReplayView({
   const exportClip = async () => {
     setExporting(true);
     try {
+      // The encoder loads when the export is asked for, not with the replay.
+      const { exportVideo } = await import("./video-export");
       const ok = await exportVideo({
         svgAt: (at) => replaySvg(config, ordered, at, camera),
         durationMs: duration,

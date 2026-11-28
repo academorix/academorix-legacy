@@ -58878,10 +58878,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit"
+    "notifications.providers.manage"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "settings.tenant.edit"
+   ],
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
@@ -58904,7 +58906,7 @@
    },
    "output": {
     "type": "SmsProviderViewWire",
-    "hash": "fbf8de202cbd"
+    "hash": "b71224903596"
    },
    "source": "services/platform/notifications/sms-api.ts"
   },
@@ -59146,7 +59148,9 @@
     "settings.tenant.edit"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "notifications.providers.manage"
+   ],
    "guards": [],
    "risk": "L3",
    "idempotency": "none",
@@ -59167,7 +59171,7 @@
    },
    "output": {
     "type": "SmsProviderViewWire",
-    "hash": "fbf8de202cbd"
+    "hash": "b71224903596"
    },
    "source": "services/platform/notifications/sms-api.ts"
   },
@@ -59622,7 +59626,9 @@
     "settings.tenant.edit"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "notifications.providers.manage"
+   ],
    "guards": [],
    "risk": "L3",
    "idempotency": "required",
@@ -59645,7 +59651,7 @@
    },
    "output": {
     "type": "SmsProviderViewWire",
-    "hash": "fbf8de202cbd"
+    "hash": "b71224903596"
    },
    "source": "services/platform/notifications/sms-api.ts"
   },

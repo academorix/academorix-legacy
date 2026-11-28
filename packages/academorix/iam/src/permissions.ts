@@ -28,6 +28,16 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
   },
   "settings.billing.manage": { group: "Settings", label: "Manage the academy's plan and billing" },
   "settings.ownership.transfer": { group: "Settings", label: "Transfer academy ownership" },
+  // ACA-2676: the academy's own SMS provider credentials (Unifonic / Twilio, write-only) are split
+  // from `settings.tenant.edit` and from `notifications.settings.edit`. In the Settings group, so a
+  // custom role reaches it exactly as it reached the credentials before (Settings: Full); guests of
+  // an organization that requires single sign-on never hold it (iam org-guest-grant-rule.ts).
+  "notifications.providers.manage": {
+    group: "Settings",
+    label: "Set the academy's SMS provider credentials",
+    description:
+      "Write-only: the credentials are sealed on save and never shown again. Owners and admins by default.",
+  },
   "iam.grants.view": { group: "Users & access", label: "See staff and their access" },
   "iam.grants.manage": { group: "Users & access", label: "Give, change and revoke access" },
   "audit.view": { group: "Users & access", label: "Read the audit log" },

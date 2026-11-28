@@ -132,8 +132,8 @@ async function refused(
  *   - the inbox is per user: mark/act touch the caller's own rows only;
  *   - mandatory categories (safeguarding, account) cannot be switched off on in_app/push/email;
  *   - delivery log + retry: notifications.deliveries.retry (owner admin branchManager);
- *   - SMS provider config: settings.tenant.edit writes, marketing.view reads; credentials are
- *     write-only and never echoed.
+ *   - SMS provider config: settings.tenant.edit writes, marketing.view reads; credentials need
+ *     notifications.providers.manage (owner, admin), are write-only and never echoed.
  * Channels used by tests are in_app only, so no email/SMS/push leaves the machine.
  */
 const ghost = (id: string): string => id.slice(0, -1) + (id.endsWith("0") ? "1" : "0");
@@ -1247,6 +1247,7 @@ test.describe("notifications: admin settings, delivery log, SMS provider", () =>
       managedAvailable: "object",
       credentialFields: "array",
       canEdit: "boolean",
+      canEditCredentials: "boolean",
       version: "number",
     });
     // provider / sender are null until the academy configures SMS (status "unconfigured").

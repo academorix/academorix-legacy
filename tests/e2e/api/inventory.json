@@ -260505,6 +260505,9 @@
      "canEdit": {
       "type": "boolean"
      },
+     "canEditCredentials": {
+      "type": "boolean"
+     },
      "version": {
       "type": "number"
      }
@@ -260521,11 +260524,12 @@
      "managedAvailable",
      "credentialFields",
      "canEdit",
+     "canEditCredentials",
      "version"
     ],
     "name": "SmsProviderViewWire"
    },
-   "source": "services/platform/notifications/sms-api.ts:249"
+   "source": "services/platform/notifications/sms-api.ts:255"
   },
   {
    "service": "notifications",
@@ -260582,7 +260586,7 @@
      "message"
     ]
    },
-   "source": "services/platform/notifications/sms-api.ts:317"
+   "source": "services/platform/notifications/sms-api.ts:323"
   },
   {
    "service": "notifications",
@@ -260724,6 +260728,9 @@
      "canEdit": {
       "type": "boolean"
      },
+     "canEditCredentials": {
+      "type": "boolean"
+     },
      "version": {
       "type": "number"
      }
@@ -260740,11 +260747,12 @@
      "managedAvailable",
      "credentialFields",
      "canEdit",
+     "canEditCredentials",
      "version"
     ],
     "name": "SmsProviderViewWire"
    },
-   "source": "services/platform/notifications/sms-api.ts:104"
+   "source": "services/platform/notifications/sms-api.ts:109"
   },
   {
    "service": "notifications",
@@ -260932,6 +260940,9 @@
      "canEdit": {
       "type": "boolean"
      },
+     "canEditCredentials": {
+      "type": "boolean"
+     },
      "version": {
       "type": "number"
      }
@@ -260948,11 +260959,12 @@
      "managedAvailable",
      "credentialFields",
      "canEdit",
+     "canEditCredentials",
      "version"
     ],
     "name": "SmsProviderViewWire"
    },
-   "source": "services/platform/notifications/sms-api.ts:142"
+   "source": "services/platform/notifications/sms-api.ts:147"
   },
   {
    "service": "notifications",
@@ -261009,7 +261021,7 @@
      "items"
     ]
    },
-   "source": "services/platform/notifications/sms-api.ts:119"
+   "source": "services/platform/notifications/sms-api.ts:124"
   },
   {
    "service": "notifications",

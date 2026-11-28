@@ -214,7 +214,8 @@ async function moveLegacy(
 
 /**
  * Store the academy's credentials for `provider` as the calling member (inside their request:
- * settings checks `settings.tenant.edit`, dedupes on the Idempotency-Key and audits it masked).
+ * settings checks `notifications.providers.manage`, dedupes on the Idempotency-Key and audits it
+ * masked).
  */
 export async function writeSecret(
   em: EntityManager,

@@ -13,7 +13,9 @@
  *      only the generator, its module and the tests name the v2.2 folder, and no glob copies it;
  *   2. no tracked file anywhere else is a copy of it (same bytes), so no `public/` folder serves it;
  *   3. the generator reads the nine `.en.md` and nothing else of the folder;
- *   4. wherever the record is tracked, it is the approved copy, byte for byte.
+ *   4. wherever the record is tracked, it is the approved copy, byte for byte;
+ *   5. the formatter (`.oxfmtrc.jsonc`) skips the record by its exact path and nothing else of
+ *      `docs/legal`: its bytes are the evidence, so it is never reformatted (CTO, 28 Nov 2026).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -21,7 +23,7 @@ import assert from "node:assert/strict";
 import { createHash } from "node:crypto";
 import { execFileSync } from "node:child_process";
 import { existsSync, readFileSync, statSync } from "node:fs";
-import { dirname, resolve } from "node:path";
+import { dirname, matchesGlob, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
@@ -140,5 +142,35 @@ test("4: wherever the record is tracked, it is the approved copy, byte for byte"
     const p = resolve(ROOT, f);
     assert.equal(statSync(p).size, RECORD_BYTES, f);
     assert.equal(sha256(p), RECORD_SHA256, f);
+  }
+});
+
+test("5: the formatter ignores the record by its exact path, and no other legal path", () => {
+  // CTO, 28 Nov 2026: the signed record's bytes are the evidence, so oxfmt never rewrites it. The
+  // ignore entry names that one file; a folder or glob entry, or any other legal-specific entry,
+  // fails here. Repo-wide extension rules (Markdown, YAML) are not legal entries.
+  const config = readFileSync(resolve(ROOT, ".oxfmtrc.jsonc"), "utf8")
+    .split("\n")
+    .filter((l) => !l.trim().startsWith("//"))
+    .join("\n")
+    .replace(/,(\s*[\]}])/g, "$1");
+  const { ignorePatterns } = JSON.parse(config);
+  assert.deepEqual(
+    ignorePatterns.filter((p) => /legal/i.test(p)),
+    [RECORD],
+    "the only legal entry is the record's exact path",
+  );
+  const REPO_WIDE = new Set(["**/*.md", "**/*.yaml", "**/*.yml"]);
+  const legal = git("ls-files", "-z", "--", "docs/legal").split("\0").filter(Boolean);
+  assert.ok(legal.includes(RECORD), "the record is tracked under docs/legal");
+  for (const f of legal) {
+    const hits = ignorePatterns.filter((p) => matchesGlob(f, p));
+    if (f === RECORD) assert.deepEqual(hits, [RECORD], `${f} is ignored by its exact entry only`);
+    else
+      assert.deepEqual(
+        hits.filter((p) => !REPO_WIDE.has(p)),
+        [],
+        `${f} is ignored by a legal-specific or wider entry`,
+      );
   }
 });

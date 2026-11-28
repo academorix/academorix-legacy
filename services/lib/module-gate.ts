@@ -5,9 +5,10 @@ import { can } from "./authz";
 import { coded } from "./errors";
 
 /*
- * The money pilot gate (owner decision D2, ACA-2011; ACA-2235): for the Oryx pilot the `payments`
- * module (orders, refunds, returns) and the `expenses` module are off, and the server refuses
- * them. Every gated endpoint refuses with `failed_precondition` / `money_module_off` while the
+ * The money module gate (owner decision D2, ACA-2011; ACA-2235): D2 switched the `payments` module
+ * (orders, refunds, returns) and the `expenses` module off for the Oryx pilot; both are on again by
+ * default since the owner's "all on now" (28 Nov 2026, FIG-88), and an operator can still switch
+ * one off per academy. Every gated endpoint refuses with `failed_precondition` / `money_module_off` while the
  * module is off for the caller's academy, whatever a client shows. The answer is the server's own
  * flag state read with the request's AuthData (catalogue default for the environment, then the
  * operator's global and tenant overrides), kept 30 seconds per tenant and user. When config can't

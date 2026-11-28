@@ -10,7 +10,11 @@
 - Everything served passes `assertNoSecret` (sentinel.ts). Keep `DECLARED_SECRET_NAMES` in step
   with the tree (`sentinel.test.ts` fails otherwise). Never put a `secret()` value in a payload;
   the publishable key lives in `lib/env-config.ts`.
-- Do not seed: an absent row is the built-in default, in every environment.
+- Do not seed: an absent row is the built-in default, in every environment. The one exception is
+  a decision the owner made for every academy, written as global overrides with their history
+  rows and nothing else: migration 3 (`3_owner_all_on_2026_11_28.up.sql`, owner "all on now",
+  28 Nov 2026, FIG-88; system actor = the nil user; idempotent). `migrations.test.ts` and
+  `owner-all-on.test.ts` hold it to that.
 - These tables move to 049 settings-framework; keep `layerFlags` the single resolution function.
 
 ## PII

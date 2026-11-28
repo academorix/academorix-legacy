@@ -6,7 +6,9 @@
  * with nothing to report or erase, because no customer, order or product of any shop ever reaches
  * this Worker (the app asks for no access scopes). The only thing kept for a shop is one metafield
  * on its own app installation, holding PUBLIC values (the academy's website address and its
- * publishable key), which Shopify removes with the installation.
+ * publishable key) and the connection's left proof SEALED with the app's client secret (`seal.ts`),
+ * which Shopify removes with the installation; the uninstall subscription's address carries the same
+ * public values and the same seal.
  *
  * Routes
  *   GET  /                      the embedded screen (needs ?shop=<name>.myshopify.com from Shopify)
@@ -14,9 +16,11 @@
  *   GET  /api/status            session token: is this shop connected? (and the shop's address)
  *   POST /api/connection        session token: store the approved connection for the theme blocks
  *                               (only for the session's own shop address or its primary domain)
- *   POST /api/disconnect        session token: Leave (clear the metafield, tell Academorix)
+ *   POST /api/disconnect        session token: Leave (clear the metafield, tell Academorix with the
+ *                               connection's left proof)
  *   POST /webhooks/compliance   the three privacy webhooks (HMAC), answered 200, nothing stored
- *   POST /webhooks/uninstalled  app/uninstalled (HMAC): tells Academorix the shop left
+ *   POST /webhooks/uninstalled  app/uninstalled (HMAC): tells Academorix the shop left (with the
+ *                               left proof opened from the address's seal)
  *   GET  /health                answers whether the Worker is configured (names only)
  * The page itself talks to Academorix' public connect endpoints (request a code, poll the answer);
  * see README.md and integrations/CONNECT-CONTRACT.md.
@@ -48,6 +52,7 @@ import {
   writeConnection,
   type AdminSession,
 } from "./shopify.ts";
+import { openLeftProof, sealLeftProof } from "./seal.ts";
 import { pickLang } from "./texts.ts";
 import { verifyWebhook } from "./webhooks.ts";
 
@@ -161,13 +166,18 @@ async function admin(
   }
 }
 
-/** The address Shopify calls when this shop's app is uninstalled, carrying what `left` needs. */
+/**
+ * The address Shopify calls when this shop's app is uninstalled, carrying what `left` needs: the
+ * connection's public values and, when there is one, its left proof SEALED (`p`, `seal.ts`), never
+ * the proof itself.
+ */
 export function uninstalledCallback(origin: string, shop: string, c: StoredConnection): string {
   const url = new URL("/webhooks/uninstalled", origin);
   url.searchParams.set("d", shop);
   url.searchParams.set("h", new URL(c.site).hostname);
   url.searchParams.set("k", c.key);
   url.searchParams.set("s", c.shop);
+  if (c.leftSeal) url.searchParams.set("p", c.leftSeal);
   return url.toString();
 }
 
@@ -236,23 +246,31 @@ async function connectRoute(
   if (!shopBelongsToSession(answer.connection.shop, session.shop, primary))
     return fail(403, "shop_mismatch");
 
+  // The left proof is kept only sealed with the client secret, bound to this connection.
+  const connection: StoredConnection = answer.leftProof
+    ? {
+        ...answer.connection,
+        leftSeal: await sealLeftProof(answer.leftProof, config.apiSecret, answer.connection),
+      }
+    : answer.connection;
+
   try {
     const { installationId } = await readConnection(deps.fetch, session);
-    await writeConnection(deps.fetch, session, installationId, answer.connection);
+    await writeConnection(deps.fetch, session, installationId, connection);
     // Best effort: without it an uninstall is simply not marked in the console.
     let uninstallHook = true;
     try {
       await subscribeUninstalled(
         deps.fetch,
         session,
-        uninstalledCallback(new URL(request.url).origin, session.shop, answer.connection),
+        uninstalledCallback(new URL(request.url).origin, session.shop, connection),
       );
     } catch {
       uninstallHook = false;
     }
     return json(200, {
       state: "connected",
-      connection: publicView(answer.connection),
+      connection: publicView(connection),
       health: "ok",
       uninstallHook,
     });
@@ -275,7 +293,8 @@ async function disconnectRoute(
     if (connection) {
       await clearConnection(deps.fetch, session, installationId);
       await unsubscribeUninstalled(deps.fetch, session).catch(() => undefined);
-      await tellLeft(deps.fetch, config.apiOrigin, connection);
+      const leftProof = await openLeftProof(connection.leftSeal, config.apiSecret, connection);
+      await tellLeft(deps.fetch, config.apiOrigin, connection, leftProof);
     }
     return json(200, { ok: true });
   } catch (error) {
@@ -348,8 +367,17 @@ async function uninstalled(
   const k = q.get("k") ?? "";
   const s = httpsOrigin(q.get("s"));
   // Well-formed public values (the connection's own, which the body cannot carry); else just 200.
-  if (SITE_HOST_PATTERN.test(h) && KEY_PATTERN.test(k) && s)
-    await tellLeft(deps.fetch, config.apiOrigin, { site: `https://${h}`, key: k, shop: s });
+  // The left proof is opened from its seal for this very key and shop; a seal that does not open
+  // (another connection's, changed, or none) sends no proof, and the mark is recorded unproven.
+  if (SITE_HOST_PATTERN.test(h) && KEY_PATTERN.test(k) && s) {
+    const leftProof = await openLeftProof(q.get("p"), config.apiSecret, { key: k, shop: s });
+    await tellLeft(
+      deps.fetch,
+      config.apiOrigin,
+      { site: `https://${h}`, key: k, shop: s },
+      leftProof,
+    );
+  }
   return plain(200, "ok");
 }
 

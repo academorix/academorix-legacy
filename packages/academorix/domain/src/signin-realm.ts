@@ -427,15 +427,37 @@ export interface OrgLockoutMember {
   role: string;
 }
 
+/** A domain list as the rule reads it: lower case, trimmed, blanks left out. */
+const domainsOf = (list: readonly string[]): string[] =>
+  list.map((d) => d.trim().toLowerCase()).filter(Boolean);
+
+/**
+ * Whether a domain change (or a lapse) takes an organization that had verified domains to none
+ * (auth realm r4). Single sign-on signs in only addresses on a verified domain, so while it is
+ * required that change locks out every owner and admin, though nobody "becomes a guest".
+ * `before` null (turning single sign-on on) is not a domain change.
+ */
+export function leavesNoVerifiedDomain(
+  after: readonly string[],
+  before: readonly string[] | null,
+): boolean {
+  return before !== null && domainsOf(before).length > 0 && domainsOf(after).length === 0;
+}
+
 /**
  * The owners and admins a change would lock out: a guest under the domains `after`, and not one
  * under `before` (`null`: the rule did not bind them yet, as when single sign-on is turned on).
+ * A change that leaves no verified domain (`leavesNoVerifiedDomain`, auth realm r4) locks out
+ * every owner and admin: single sign-on then signs nobody in, and every other way in is refused
+ * to a member it binds (the owners' break-glass passkey aside).
  */
 export function guestLockout(
   members: readonly OrgLockoutMember[],
   after: readonly string[],
   before: readonly string[] | null,
 ): OrgLockoutMember[] {
+  if (leavesNoVerifiedDomain(after, before))
+    return members.filter((m) => !guestMayHoldRole(m.role));
   return members.filter(
     (m) =>
       !guestMayHoldRole(m.role) &&
@@ -450,10 +472,11 @@ export type OrgLockoutChange = "require_sso" | "domains";
 /**
  * The refusal for a lockout, or null when nobody would be locked out. `mayName`: the caller may
  * already see the organization's members, so the people are named; otherwise only counted.
+ * `noDomainLeft`: the change leaves no verified domain (`leavesNoVerifiedDomain`), which says why.
  */
 export function guestLockoutProblem(
   locked: readonly OrgLockoutMember[],
-  opts: { mayName: boolean; change: OrgLockoutChange },
+  opts: { mayName: boolean; change: OrgLockoutChange; noDomainLeft?: boolean },
 ): string | null {
   if (locked.length === 0) return null;
   const n = locked.length;
@@ -463,6 +486,8 @@ export function guestLockoutProblem(
     .filter(Boolean)
     .sort((a, b) => a.localeCompare(b));
   const who = opts.mayName && names.length === n ? `${counted} (${names.join(", ")})` : counted;
+  if (opts.noDomainLeft)
+    return `This domain change would leave no verified domain while single sign-on is required, which would lock out ${who}: single sign-on only signs in addresses on a verified domain. Verify another domain first, or stop requiring single sign-on, then try again.`;
   const what =
     opts.change === "require_sso"
       ? "Requiring single sign-on now would lock out"
@@ -506,8 +531,43 @@ export function privilegedHolders(
  * in, break-glass included. Then the domain stays verified with a warning (`lapsed_protected`),
  * the organization's owners and admins and Ops are told, and nothing is reclassified until a human
  * acts (re-proves the record, or moves the people off the domain, after which the next check
- * drops it).
+ * drops it). The organization's last verified domain locks out every owner and admin when it goes
+ * (`leavesNoVerifiedDomain`, auth realm r4), so it is always protected while single sign-on is
+ * required.
+ *
+ * CTO ruling (28 Nov 2026, auth realm r4): a `lapsed_protected` domain keeps ONLY the lockout
+ * protection, the single sign-on requirement and its existing members' access. Everything else it
+ * grants is suspended (identity sso.ts / scim.ts): no new account is made or taken over through
+ * it, no one joins through it without an invitation; whoever buys the lapsed domain gains nothing.
+ * The owners and admins are warned daily; Ops gets a high alert once it has lasted
+ * `DOMAIN_LAPSE_HIGH_ALERT_DAYS`; it is never removed automatically.
  */
+
+/** Days a protected lapse lasts before Ops gets a high alert (CTO ruling, 28 Nov 2026). */
+export const DOMAIN_LAPSE_HIGH_ALERT_DAYS = 14;
+
+/**
+ * How long a protected lapse has lasted (whole days since `since`, at least 0) and whether Ops
+ * gets the high alert for it. A lapse with no start recorded counts from now.
+ */
+export function domainLapseAge(
+  since: Date | string | null,
+  now: number = Date.now(),
+): { days: number; high: boolean } {
+  const at = since === null ? Number.NaN : new Date(since).getTime();
+  const days = Number.isFinite(at) ? Math.max(0, Math.floor((now - at) / 86_400_000)) : 0;
+  return { days, high: days >= DOMAIN_LAPSE_HIGH_ALERT_DAYS };
+}
+
+/**
+ * Whether single sign-on through a `lapsed_protected` domain may go on (CTO ruling, 28 Nov 2026):
+ * only for someone who already belongs to the realm. A new account, an account not yet in the realm,
+ * or a group mapping that would make a newcomer a member is refused: the domain grants no joins
+ * while it lapses. A domain in good standing grants as before.
+ */
+export function lapsedDomainAllows(input: { lapsed: boolean; existingMember: boolean }): boolean {
+  return !input.lapsed || input.existingMember;
+}
 
 /** What the re-check does with a domain that failed its checks. */
 export type DomainLapseVerdict = { kind: "drop" } | { kind: "protect"; locked: OrgLockoutMember[] };

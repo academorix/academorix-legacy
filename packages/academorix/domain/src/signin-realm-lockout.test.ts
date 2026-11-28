@@ -2,10 +2,15 @@ import { describe, expect, it } from "vitest";
 
 import {
   defaultSignInPolicy,
+  DOMAIN_LAPSE_HIGH_ALERT_DAYS,
+  domainLapseAge,
   domainLapseVerdict,
   guestLockout,
   guestLockoutProblem,
   guestMoveProblem,
+  isOrganizationGuest,
+  lapsedDomainAllows,
+  leavesNoVerifiedDomain,
   policyWithoutSsoRequired,
   privilegedHolders,
   type OrgLockoutMember,
@@ -41,8 +46,21 @@ describe("who a change would lock out", () => {
   it("removing a domain: the owners and admins who were on it and are on no other", () => {
     const before = ["elitegroup.ae", "auditors.ae"];
     expect(guestLockout(ALL, ["elitegroup.ae"], before)).toEqual([admin]);
-    // Removing the last domain leaves no guests at all: nobody becomes one.
-    expect(guestLockout(ALL, [], ["elitegroup.ae"])).toEqual([]);
+  });
+
+  it("removing the last domain locks out every owner and admin, never a viewer (auth realm r4)", () => {
+    // Nobody "becomes a guest" with no domain left, but single sign-on then signs nobody in.
+    expect(leavesNoVerifiedDomain([], ["elitegroup.ae"])).toBe(true);
+    expect(guestLockout(ALL, [], ["elitegroup.ae"])).toEqual([founder, admin, onDomain]);
+    expect(guestLockout(ALL, [" "], ["elitegroup.ae", "auditors.ae"])).toEqual([
+      founder,
+      admin,
+      onDomain,
+    ]);
+    // Not a domain change: turning single sign-on on, or an organization that never had one.
+    expect(leavesNoVerifiedDomain([], null)).toBe(false);
+    expect(leavesNoVerifiedDomain([], [])).toBe(false);
+    expect(leavesNoVerifiedDomain(["elitegroup.ae"], ["elitegroup.ae", "auditors.ae"])).toBe(false);
   });
 
   it("verifying the first domain: everyone off it becomes a guest", () => {
@@ -55,6 +73,24 @@ describe("who a change would lock out", () => {
 });
 
 describe("the refusal names who and says what to do", () => {
+  it("a change leaving no verified domain says why, and names or counts as the caller may see", () => {
+    const named = guestLockoutProblem([founder, onDomain], {
+      mayName: true,
+      change: "domains",
+      noDomainLeft: true,
+    });
+    expect(named).toContain("would leave no verified domain while single sign-on is required");
+    expect(named).toContain("would lock out 2 owners or admins (Huda, Khalid)");
+    expect(named).toContain("Verify another domain first, or stop requiring single sign-on");
+    const counted = guestLockoutProblem([founder], {
+      mayName: false,
+      change: "domains",
+      noDomainLeft: true,
+    });
+    expect(counted).toContain("would lock out 1 owner or admin:");
+    expect(counted).not.toContain("Khalid");
+  });
+
   it("names the people for a caller who may already see the members", () => {
     const problem = guestLockoutProblem([founder, admin], { mayName: true, change: "require_sso" });
     expect(problem).toContain("Requiring single sign-on now would lock out 2 owners or admins");
@@ -141,15 +177,15 @@ describe("the daily DNS re-check never locks out an owner or admin (auth realm r
     ).toEqual({ kind: "protect", locked: [admin] });
   });
 
-  it("the last verified domain drops: with no domain left nobody is a guest", () => {
+  it("the last verified domain is protected: with none left every owner and admin is locked out (r4)", () => {
     expect(
       domainLapseVerdict({
         ssoRequired: true,
-        members: [onDomain],
+        members: [onDomain, viewer],
         verified: ["elitegroup.ae"],
         domain: "elitegroup.ae",
       }),
-    ).toEqual({ kind: "drop" });
+    ).toEqual({ kind: "protect", locked: [onDomain] });
   });
 
   it("an organization that doesn't require single sign-on has nobody to lock out", () => {
@@ -198,5 +234,47 @@ describe("undoing a refused 'require single sign-on' after a later save (auth re
     });
     expect(undone.methods.required).toBeNull();
     expect(undone.sso.required).toBe(false);
+  });
+});
+
+describe("the r3 verifier's last-domain probe, as a guard (auth realm r4)", () => {
+  // zz-verify-r3-lastdomain.test.ts: one verified domain, everyone on it, single sign-on required.
+  const a = member("A", "a@d1.com", "admin");
+  const o = member("O", "o@d1.com", "owner");
+
+  it("its lapse is protected, naming every owner and admin, and a manual removal locks them out", () => {
+    expect(
+      domainLapseVerdict({
+        ssoRequired: true,
+        members: [a, o],
+        verified: ["d1.com"],
+        domain: "d1.com",
+      }),
+    ).toEqual({ kind: "protect", locked: [a, o] });
+    expect(guestLockout([a, o], [], ["d1.com"])).toEqual([a, o]);
+  });
+
+  it("while it stays verified they are not guests, so single sign-on still signs them in", () => {
+    expect(isOrganizationGuest(a.email, ["d1.com"])).toBe(false);
+    expect(isOrganizationGuest(o.email, ["d1.com"])).toBe(false);
+  });
+});
+
+describe("a lapsed_protected domain keeps only the lockout protection (CTO ruling, r4)", () => {
+  it("lets an existing member through and refuses anyone new", () => {
+    expect(lapsedDomainAllows({ lapsed: true, existingMember: true })).toBe(true);
+    expect(lapsedDomainAllows({ lapsed: true, existingMember: false })).toBe(false);
+    expect(lapsedDomainAllows({ lapsed: false, existingMember: false })).toBe(true);
+  });
+
+  it("counts whole days and raises the high alert from day 14", () => {
+    const now = Date.parse("2026-11-28T12:00:00Z");
+    expect(DOMAIN_LAPSE_HIGH_ALERT_DAYS).toBe(14);
+    expect(domainLapseAge("2026-11-15T12:00:01Z", now)).toEqual({ days: 12, high: false });
+    expect(domainLapseAge("2026-11-14T12:00:00Z", now)).toEqual({ days: 14, high: true });
+    expect(domainLapseAge(new Date("2026-10-01T00:00:00Z"), now).high).toBe(true);
+    // No start recorded, or a start in the future: day zero.
+    expect(domainLapseAge(null, now)).toEqual({ days: 0, high: false });
+    expect(domainLapseAge("2026-12-01T00:00:00Z", now)).toEqual({ days: 0, high: false });
   });
 });

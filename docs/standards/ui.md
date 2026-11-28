@@ -1464,6 +1464,51 @@ Console `components/studio/v2`, mobile `components/studio`.
   its own field and keeps its own toolbar; its AI drafts card has Keep / Preview / Discard / Stop and
   the same conflict mark.
 
+#### Coach Studio on the approved canvas (CoachStudioMap, StudioMap2, CoachStudioBoard, 28 Nov 2026)
+
+The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`, `CoachStudioLive`,
+`StudioSessionPlan`, `StudioDrills`, `StudioComments`) add these patterns to the frame above.
+
+- **MUST** Studio lives under Teams. Its pages share one hub frame, `StudioPage`
+  (`components/studio/studio-page.tsx`): the one `PageHeader` (title, one line, the page's actions) and
+  the Studio section tabs under it, HeroUI `Tabs` used as links (each changes the address, the current
+  one `aria-current="page"`): Boards and plans `/studio`, Drill library `/studio/drills`, Curricula
+  `/studio/curricula`, Season plan `/studio/season/:team`, Formations `/studio/formations`, Event maps
+  `/studio/event-map`. A hand-made pill bar of links is not used. The old `/development/drills` and
+  `/development/curricula` addresses redirect to the Studio ones.
+- **MUST** A person the server refuses Studio to (a viewer) sees the Studio no-access state in the hub
+  frame: "Coach Studio is for coaches and academy staff" and "Ask an owner or admin of <academy> for
+  Studio access", never an empty list. It reads the server's refusal, never a role name.
+- **MUST** The editors (board, session plan, lineup) open as a focus modal over Coach Studio
+  (`StudioEditorSheet` on `RouteFocusSheet`), a child route of `/studio` with its own address, so Back
+  and Close return to Coach Studio and a shared link rebuilds the hub, then the editor. The header starts
+  with an icon button named "Close the editor. The board is saved" (or "… The plan is saved"); with
+  unsaved changes outside a live board it asks first, as every editor does.
+- **MUST** The header's mode tabs are HeroUI `Tabs` used as links (`StudioModeTabs`), never a hand-made
+  list. A mode the board has no record for yet links to where that record is made (Studio home's plans
+  or lineups); a board never guesses another record's id.
+- **MUST** Header actions, in this order: Present (secondary button, ⇧P), Share, Export, More, Save. More
+  holds Duplicate board, Preview as a player, Version history, Print (⌘P), Focus (F), Shortcuts and
+  Archive board (danger, last, after a separator). An item whose server action does not exist yet is
+  left out, never shown disabled without a reason. The save chip on a live board reads "Live · changes
+  saved automatically"; offline it reads "Offline · N changes" (warning tone, icon and words) and a
+  page-level notice names the time the connection dropped; a reader sees "Read-only · live" and a rail
+  cut down to Select and Pan.
+- **MUST** Zoom on the board is one HeroUI `ButtonGroup`: Zoom out, the percentage (a button that fits
+  the board, key 0), Zoom in, Fit. The legend stays beside it.
+- **MUST** The side panel's tab names carry their count where there is one ("Comments 2") as words plus
+  a count chip, never a dot alone.
+- **MUST** The session plan uses the same frame: Plan tab current, Undo / Redo, Export, Save plan (⌘S),
+  More (Archive plan, Shortcuts); the plan timeline bar is proportional segments with each block's
+  phase in words and the total "75 of 75 min · Fits the session" (or "runs 10 min over", warning tone);
+  minutes are a Pro `NumberStepper`; intensity is a HeroUI `Slider` of five steps, its value said in
+  words. The lineup uses the same frame with the Lineup tab current.
+- **MUST** The drill library is a hub page: a Pro `Segment` (All · Mine · Academy · Starter set; "Template"
+  is called Starter set), filters beside it, a count line, drill cards with a drawn preview (field
+  boards draw the board; set and sequence boards say what they hold in words) and a detail pane.
+- **MUST** Board comments say "Only staff can see comments" in the panel head and filter with a Pro
+  `Segment` Open · Resolved · All.
+
 ## 5a. Inline help (the info icon)
 
 An info icon that explains a field or a section is rendered only by `InlineHelp` / `LabelWithHelp`
@@ -3214,6 +3259,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Coach Studio on the approved canvas: the `StudioPage` hub frame and its section tabs, the Studio no-access state, editors as a focus modal over Studio, mode tabs as links, the header order and More menu, the offline and read-only save chips, zoom as one button group, counts on panel tabs, the plan and drill library frames, the comments head (Coach Studio v2) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

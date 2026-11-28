@@ -7,8 +7,9 @@ import { Mark } from "@/components/platform/mark";
 import { BrandLogo } from "@/components/appearance/brand-logo";
 import { PoweredBy as ThemePoweredBy } from "@/components/appearance/powered-by";
 import { Wordmark } from "@academorix/web-ui";
-import { useAuthAcademy, type AuthAcademy } from "@/lib/auth-branding";
+import { useAuthRealm } from "@/lib/auth-realm";
 import { useI18n } from "@/lib/i18n";
+import type { RealmView } from "@/lib/sign-in-realm";
 import { useTheme } from "@/lib/theme";
 import { BRAND_RESET_EVENT } from "@/lib/theme-reset";
 
@@ -36,7 +37,15 @@ import { TipLine } from "./tip-line";
  * The academy's theme on these pages is spec 043's: the bootstrap payload's `academy` (logo,
  * brand colour) is fed to the theme runtime, so buttons, focus rings and links wear the academy's
  * colour before anyone signs in. Once signed in, `<ThemeSync>` replaces it with the full theme.
+ *
+ * Sign-in by realm (ADR 0056, ui.md 5e "Sign-in by realm"): the page's realm (lib/auth-realm.ts)
+ * brands it the same way for an academy, an organization or an authority: its logo and name lead
+ * the form column, the panel shows its lock-up, heading and welcome line with "Powered by
+ * Academorix", and its accent is fed to the theme. An unknown host keeps Academorix's own look.
  */
+
+/** The realm a frame is drawn for: a found one, never an unknown host. */
+type Realm = Extract<RealmView, { status: "found" }>;
 
 export type AuthFrameContext = AuthContextKind | "recovery";
 
@@ -44,6 +53,7 @@ export function AuthFrame({
   context,
   docTitle,
   wide,
+  realmHost,
   children,
 }: {
   /** Which slides the panel shows: sign-in tips (also recovery) or the sign-up offers. */
@@ -51,9 +61,12 @@ export function AuthFrame({
   docTitle: string;
   /** A denser step (sign-up's academy step) gets a wider form column. */
   wide?: boolean;
+  /** The realm host when the page's address does not carry it (the single sign-on return). */
+  realmHost?: string | null;
   children: ReactNode;
 }) {
-  const academy = useAuthAcademy();
+  const { realm: view } = useAuthRealm(realmHost);
+  const realm = view.status === "found" ? view : null;
   const { feed } = useTheme();
   // A brand reset (sign-out, expiry) must not strip a legitimate workspace brand: feed it again.
   const [resets, setResets] = useState(0);
@@ -63,15 +76,15 @@ export function AuthFrame({
     return () => window.removeEventListener(BRAND_RESET_EVENT, on);
   }, []);
   useEffect(() => {
-    if (!academy) return;
+    if (!realm) return;
     feed({
       tenantInput: readTenantTheme({
-        logo: academy.logo,
-        primary: academy.brandColor,
+        logo: realm.brand.logo,
+        primary: realm.brand.accent,
       }),
     });
-    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `resets` is the trigger: a brand reset feeds the academy theme again (auth: logic left as it is)
-  }, [academy, feed, resets]);
+    // oxlint-disable-next-line react/exhaustive-effect-dependencies -- `resets` is the trigger: a brand reset feeds the realm theme again (auth: logic left as it is)
+  }, [realm, feed, resets]);
   const slides = useSignInSlides(context === "signup" ? "signup" : "signin");
   const [interacted, setInteracted] = useState(false);
   // Focus inside the form holds the carousel (it resumes when focus leaves the form).
@@ -92,7 +105,7 @@ export function AuthFrame({
             ? "lg:grid-cols-[minmax(0,3fr)_minmax(0,2fr)] xl:grid-cols-2 2xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]"
             : "lg:grid-cols-2 xl:grid-cols-[minmax(0,5fr)_minmax(0,7fr)]",
         )}
-        data-auth-frame={academy ? "academy" : context}
+        data-auth-frame={realm ? realm.kind : context}
         id="main"
       >
         {/* Desktop app, macOS: the empty top edge drags the window (hidden everywhere else). */}
@@ -105,11 +118,7 @@ export function AuthFrame({
             data-testid="auth-pattern"
           />
           <header className="flex items-center justify-between gap-3">
-            {academy ? (
-              <AcademyHeading academy={academy} />
-            ) : (
-              <Wordmark className="h-7 text-[28px]" />
-            )}
+            {realm ? <RealmHeading realm={realm} /> : <Wordmark className="h-7 text-[28px]" />}
             <LanguageMenu />
           </header>
           <div
@@ -125,7 +134,7 @@ export function AuthFrame({
             onKeyDownCapture={touch}
             onPointerDownCapture={touch}
           >
-            {academy ? null : (
+            {realm ? null : (
               <div className="lg:hidden" data-testid="auth-tip-line">
                 <TipLine slides={slides} stopped={interacted} />
               </div>
@@ -134,10 +143,10 @@ export function AuthFrame({
           </div>
           {/* Spec 043, 4.1: without Academy Context the last academy's stored theme decides
               whether the themed "Powered by" mark shows (it renders nothing for the baseline). */}
-          {academy ? <PoweredBy /> : <ThemePoweredBy className="self-center" signedOut />}
+          {realm ? <PoweredBy /> : <ThemePoweredBy className="self-center" signedOut />}
         </div>
         <BrandPanel
-          academy={academy}
+          realm={realm}
           context={context === "signup" ? "signup" : "signin"}
           held={formFocused}
         />
@@ -146,13 +155,13 @@ export function AuthFrame({
   );
 }
 
-/** The desktop column beside the form: the carousel, or the academy (3.3). */
+/** The desktop column beside the form: the carousel, or the realm (3.3). */
 function BrandPanel({
-  academy,
+  realm,
   context,
   held,
 }: {
-  academy: AuthAcademy | null;
+  realm: Realm | null;
   context: AuthContextKind;
   held: boolean;
 }) {
@@ -176,8 +185,8 @@ function BrandPanel({
           className="brand-pattern-slash-field pointer-events-none absolute inset-0 -z-10 opacity-50 [mask-image:radial-gradient(ellipse_60%_50%_at_88%_0%,black,transparent_80%)] rtl:[mask-image:radial-gradient(ellipse_60%_50%_at_12%_0%,black,transparent_80%)]"
         />
         <div className="relative mx-auto flex w-full max-w-[52rem] min-w-0 flex-col px-10 py-10 xl:px-16 xl:py-14">
-          {academy ? (
-            <AcademyPanel academy={academy} />
+          {realm ? (
+            <RealmPanel realm={realm} />
           ) : (
             <>
               <p className="mb-8 flex items-center gap-2.5 type-small font-semibold text-muted">
@@ -193,76 +202,104 @@ function BrandPanel({
   );
 }
 
-function AcademyLogo({ academy, size }: { academy: AuthAcademy; size: number }) {
+function RealmLogo({ realm, size }: { realm: Realm; size: number }) {
   // Per-mode logo; a lone logo on a tile that contrasts with it, never a forced white (#16).
   return (
     <BrandLogo
-      fallback={<AcademyInitial academy={academy} size={size} />}
-      logo={academy.logo}
+      fallback={<RealmInitial realm={realm} size={size} />}
+      logo={realm.brand.logo}
       size={size}
     />
   );
 }
 
-function AcademyInitial({ academy, size }: { academy: AuthAcademy; size: number }) {
+function RealmInitial({ realm, size }: { realm: Realm; size: number }) {
   return (
     <span
       aria-hidden
       className="grid shrink-0 place-items-center rounded-surface bg-surface-secondary font-semibold text-surface-secondary-foreground"
       style={{ width: size, height: size, fontSize: size * 0.42 }}
     >
-      {academy.name.trim().charAt(0).toUpperCase()}
+      {realm.name.trim().charAt(0).toUpperCase()}
     </span>
   );
 }
 
-function AcademyHeading({ academy }: { academy: AuthAcademy }) {
+function RealmHeading({ realm }: { realm: Realm }) {
   return (
     <div className="flex min-w-0 items-center gap-3">
-      <AcademyLogo academy={academy} size={36} />
-      <span className="truncate type-body-lg font-semibold">{academy.name}</span>
+      <RealmLogo realm={realm} size={36} />
+      <span className="truncate type-body-lg font-semibold">{realm.name}</span>
     </div>
   );
 }
 
-/** Academy Context on the panel: logo, name and the academy's colour as an accent bar. */
-function AcademyPanel({ academy }: { academy: AuthAcademy }) {
+/**
+ * The realm on the panel: its lock-up (logo, name, what it is), its own heading and welcome line
+ * (or ours for its kind), its colour as an accent bar, and "Powered by Academorix" at the foot.
+ */
+function RealmPanel({ realm }: { realm: Realm }) {
   const { t } = useI18n();
+  const named = realm.shortName ?? realm.name;
+  const kind =
+    realm.kind === "organization"
+      ? t("auth.realm.kind.organization")
+      : realm.kind === "authority"
+        ? t("auth.realm.kind.authority")
+        : null;
+  const heading =
+    realm.heading ??
+    (realm.kind === "academy"
+      ? t("auth.frame.academyWelcome", { name: realm.name })
+      : realm.kind === "organization"
+        ? t("auth.realm.organization.heading")
+        : realm.name);
+  const welcome =
+    realm.welcome ??
+    (realm.kind === "academy"
+      ? t("auth.frame.academyBody")
+      : realm.kind === "organization"
+        ? t("auth.realm.organization.body")
+        : t("auth.realm.authority.body", { name: named }));
   return (
     <div
-      className="flex h-full w-full flex-col justify-center gap-8"
+      className="flex h-full w-full flex-col justify-between gap-8"
+      data-realm={realm.kind}
       data-testid="auth-academy-context"
     >
-      <div className="flex items-center gap-5">
+      <div className="flex min-w-0 items-center gap-5">
         <span className="rounded-surface bg-surface p-2 shadow-2xl shadow-black/25">
-          <AcademyLogo academy={academy} size={96} />
+          <RealmLogo realm={realm} size={96} />
         </span>
-        {academy.brandColor ? (
+        {realm.brand.accent ? (
           <Mark
-            className="block h-10 w-2.5 -skew-x-12"
-            style={{ background: academy.brandColor }}
+            className="block h-10 w-2.5 shrink-0 -skew-x-12"
+            style={{ background: realm.brand.accent }}
           />
         ) : null}
+        <div className="min-w-0">
+          <p className="truncate type-h3 font-semibold">{realm.name}</p>
+          {kind ? <p className="truncate type-small text-muted">{kind}</p> : null}
+        </div>
       </div>
       <div className="max-w-[40rem] space-y-4">
-        <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">
-          {t("auth.frame.academyWelcome", { name: academy.name })}
-        </h2>
+        <h2 className="auth-hero text-[clamp(2.75rem,min(4.4vw,7.5vh),4.75rem)]">{heading}</h2>
         <p className="max-w-[34rem] type-body-lg leading-relaxed text-muted xl:type-h3">
-          {t("auth.frame.academyBody")}
+          {welcome}
         </p>
       </div>
+      <PoweredBy testId="auth-panel-powered-by" />
     </div>
   );
 }
 
-/** "Powered by Academorix" — replaces the wordmark under Academy Context (2.6). */
-function PoweredBy() {
+/** "Powered by Academorix": replaces the wordmark under a realm (2.6), and closes its panel. */
+function PoweredBy({ testId = "auth-powered-by" }: { testId?: string }) {
   const { t } = useI18n();
   return (
     <p
       className="type-caption flex items-center justify-center gap-1.5 text-muted"
-      data-testid="auth-powered-by"
+      data-testid={testId}
     >
       {t("auth.frame.poweredBy")}
       <Wordmark className="h-3.5 text-[14px]" />

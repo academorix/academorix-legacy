@@ -1,15 +1,24 @@
 import { isApiError } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
-import { themingKeys, useApi, useFlag, useSignupAvailability } from "@academorix/api/react";
+import {
+  themingKeys,
+  useApi,
+  useDiscoverSignIn,
+  useFlag,
+  useSignupAvailability,
+} from "@academorix/api/react";
 import {
   isIdentityError,
+  isPasskeyCancel,
   isUaePassSop1Error,
+  passkeyErrorName,
   routeLookup,
   uaePassAuthorizationParams,
   validateTenantSwitch,
   type SignInMethod,
   type SocialProvider,
 } from "@academorix/identity";
+import { Card, Spinner } from "@heroui/react";
 import { useQueryClient } from "@tanstack/react-query";
 import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useLocation, useNavigate, useSearchParams } from "react-router";
@@ -37,12 +46,19 @@ import {
   type Step,
 } from "@/components/auth/sign-in/model";
 import { PasskeyOffer, passkeyOfferDue } from "@/components/auth/sign-in/passkey-offer";
+import {
+  AuthorityStep,
+  HelpStep,
+  SsoStep,
+  UnknownRealmCard,
+} from "@/components/auth/sign-in/realm-steps";
 import { notify } from "@/components/platform/notify";
 import type { CodeStatus } from "@/components/platform";
 import { clearDeviceStationSignOutNote, deviceStationSignOutNote } from "@/lib/kiosk-guard";
 import { isDesktop } from "@/lib/desktop-env";
 import { academyThemeInput } from "@/lib/academy-theme";
 import { useAuthAcademy } from "@/lib/auth-branding";
+import { useAuthRealm } from "@/lib/auth-realm";
 import { safeNext, useConsoleSession, type ConsoleSignIn } from "@/lib/console-session";
 import { holdsConsoleSession, takeSignedOutNote } from "@/lib/session-status";
 import { useTheme } from "@/lib/theme";
@@ -52,12 +68,15 @@ import { turnstileMode, turnstileRefusalCode } from "@/lib/turnstile";
 import { isNetworkFailure } from "@/lib/network-error";
 import { pendingInvite } from "@/lib/invite-flow";
 import { markUaePassSession } from "@/lib/uae-pass-session";
+import { encodeSsoNote, helpCentreUrl, narrowLookup, SSO_NOTE_KEY } from "@/lib/sign-in-realm";
 import { lookupWorkspaces, markWorkspaceActive, type Workspace } from "@/lib/workspace-directory";
 import {
   afterSignInUrl,
+  CONSOLE_APEX,
   currentCustomDomainHint,
   currentWorkspaceHint,
 } from "@/lib/workspace-host";
+import { authHost } from "../../worker/hosts";
 import { TurnstileField } from "@/components/signup/turnstile-field";
 
 // Desktop app only: its screen and its words load with it.
@@ -89,6 +108,13 @@ const DevTools = __DEV_TOOLS__ ? lazy(() => import("@/components/dev/dev-tools-d
  * uses the mobile app" is said only after a successful sign-in.
  *
  * Local development only: the dev seed's accounts live in the Dev tools drawer.
+ *
+ * Sign-in by realm (ADR 0056, ui.md 5e "Sign-in by realm"): the host the page is for decides its
+ * realm (lib/auth-realm.ts). An academy keeps every way in; an organization offers what its
+ * policy allows and, after the email, its single sign-on when the address's domain has one
+ * (home-realm discovery); an authority's officials get its single sign-on or a passkey and never a
+ * password. An unknown host is one plain page. Every way back goes to the person's own address
+ * (`?workspace=` kept through the emailed link and the providers; a realm host's hand-off).
  */
 
 /**
@@ -143,6 +169,8 @@ function WebSignInPage() {
   const { t, locale } = useI18n();
   const track = useTrack();
   const academy = useAuthAcademy();
+  const { realm, ways } = useAuthRealm();
+  const discover = useDiscoverSignIn();
   // Sign-up closed: a social sign-in for an unknown account ends in "you need an invitation".
   const availability = useSignupAvailability().data;
   const signupClosed = availability?.open === false;
@@ -192,7 +220,10 @@ function WebSignInPage() {
   );
   // After a station sign-out no quick sign-in is offered at all (Google, Apple, UAE PASS): the
   // station's browser must not turn "Forgot the PIN" into one click back into the console (R1).
-  const providers: readonly SocialProvider[] = afterStation ? [] : offeredProviders;
+  // A realm offers only the providers its policy allows (an authority none, ADR 0056).
+  const providers: readonly SocialProvider[] = afterStation
+    ? []
+    : offeredProviders.filter((p) => ways.providers.includes(p));
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
   const emailRef = useRef<HTMLInputElement>(null);
@@ -209,6 +240,19 @@ function WebSignInPage() {
       surface: "console",
       has_academy_context: Boolean(academy),
     });
+
+  /**
+   * Where an emailed link or a provider brings the person back: this page with the same
+   * destination and, on the sign-in host, the academy or organization it was opened for, so the
+   * sign-in still ends on the person's own address (ADR 0014 §1).
+   */
+  const returnHere = () => {
+    const q = new URLSearchParams();
+    if (next !== "/") q.set("next", next);
+    if (hint) q.set("workspace", hint);
+    const search = q.toString();
+    return `${window.location.origin}/sign-in${search ? `?${search}` : ""}`;
+  };
 
   /** Into the console: on the sign-in host (`auth.`), across to the academy host or `app.`. */
   const proceed = () => {
@@ -245,12 +289,44 @@ function WebSignInPage() {
     setStep(to);
   };
 
-  async function identify(address: string) {
+  async function identify(address: string, { discovery = true }: { discovery?: boolean } = {}) {
     setBusy("identify");
     setError(null);
     setNotice(null);
     setAppOnly(null);
     try {
+      // An organization's (or an academy's) single sign-on for this address's domain, first.
+      if (
+        discovery &&
+        realm.status === "found" &&
+        realm.host &&
+        (realm.discovery || ways.sso.length > 0)
+      ) {
+        const found = await discover
+          .mutateAsync({ host: realm.host, email: address })
+          // Unreadable: the realm's other ways in; the server still refuses them where the
+          // realm requires its single sign-on.
+          .catch(() => null);
+        if (found?.next === "sso") {
+          step$("email", "none", "success");
+          setStep({
+            kind: "sso",
+            email: address,
+            label: found.label,
+            required: found.required,
+            startUrl: found.startUrl,
+          });
+          return;
+        }
+        // Single sign-on is the realm's only way in, and this address has none here.
+        if (ways.ssoOnly) {
+          step$("email", "none", "failure");
+          setError(
+            found ? t("auth.realm.sso.workEmail", { name: realm.name }) : t("auth.error.network"),
+          );
+          return;
+        }
+      }
       const result = await lookupWorkspaces(address);
       const workspaces = result.workspaces;
       const offered = result.socialProviders.filter(
@@ -277,6 +353,67 @@ function WebSignInPage() {
       const m = authErrors(e, "signIn");
       const key = m.fields.email ?? m.form ?? "auth.signIn.error.generic";
       setError(t.dynamic(key, key));
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  /**
+   * To the realm's identity provider. The tab keeps where to continue (the realm host, `next`,
+   * this sign-in's address) for `/sso/complete`; without storage the return opens this console.
+   */
+  function goSso(url: string, busyKey: string) {
+    if (realm.status !== "found" || !realm.host) return;
+    setBusy(busyKey);
+    try {
+      sessionStorage.setItem(
+        SSO_NOTE_KEY,
+        encodeSsoNote({
+          host: realm.host,
+          next,
+          back: `${location.pathname}${location.search}`,
+        }),
+      );
+    } catch {
+      /* storage blocked: the return still signs in, then opens this console */
+    }
+    window.location.assign(url);
+  }
+
+  /**
+   * An official's passkey (ADR 0057): identity directly, never the console session (an official
+   * holds no academy), then on to the authority host's hand-off (`next`, `/custom-host?…`). A
+   * closed prompt is one neutral line (ui.md 5g.8).
+   */
+  async function officialPasskey() {
+    const address = email.trim();
+    if (!address) return setError(t("auth.signIn.error.email"));
+    setBusy("passkey");
+    setError(null);
+    setNotice(null);
+    try {
+      const out = await identity.signInPasskey({ email: address });
+      if (out.status === "two_factor_required") {
+        setCode("");
+        setCodeStatus("idle");
+        setStep({
+          kind: "two-factor",
+          factor: "totp",
+          email: address,
+          workspace: null,
+          workspaces: [],
+        });
+        return;
+      }
+      if (out.status !== "signed_in") throw new Error("no session");
+      step$("method", "passkey", "success");
+      window.location.assign(next);
+    } catch (e) {
+      step$("method", "passkey", "failure");
+      const name = passkeyErrorName(e);
+      if (isPasskeyCancel(name)) setNotice(t("auth.realm.authority.passkeyNotUsed"));
+      else if (isNetworkFailure(e)) setError(t("auth.error.network"));
+      else setError(t(`auth.passkey.error.${name}`));
     } finally {
       setBusy(null);
     }
@@ -393,6 +530,7 @@ function WebSignInPage() {
     value = code,
   ) {
     if (!value.trim()) return setError(t("auth.twoFactor.empty"));
+    if (!ways.console) return verifyOfficialFactor(factor, value);
     setBusy("two-factor");
     setError(null);
     setCodeStatus("verifying");
@@ -426,6 +564,36 @@ function WebSignInPage() {
     await enter(target, true);
   }
 
+  /** An official's second step: identity directly, then the authority host's hand-off. */
+  async function verifyOfficialFactor(factor: "totp" | "backup_code", value: string) {
+    setBusy("two-factor");
+    setError(null);
+    setCodeStatus("verifying");
+    const screen = factor === "totp" ? "two_factor" : "backup_code";
+    try {
+      const out = await identity.verify2FA({ factor, code: value, trustDevice: trust });
+      if (out.status !== "signed_in") throw new Error("no session");
+      setCodeStatus("valid");
+      step$(screen, factor, "success");
+      window.location.assign(next);
+    } catch (e) {
+      step$(screen, factor, "failure");
+      const network = isNetworkFailure(e);
+      setCodeStatus(network ? "idle" : "invalid");
+      setError(
+        isIdentityError(e, "rate_limited")
+          ? t("auth.twoFactor.rateLimited")
+          : isIdentityError(e, "invalid_code") || isIdentityError(e, "invalid_credentials")
+            ? t("auth.twoFactor.invalid")
+            : network
+              ? t("auth.error.network")
+              : t("auth.signIn.error.generic"),
+      );
+    } finally {
+      setBusy(null);
+    }
+  }
+
   /**
    * One email: the sign-in link (its page confirms by a POST, ACA-2199) and, for an existing
    * account, the six-digit code that works only in this browser (identity sign-in-code.ts).
@@ -441,8 +609,8 @@ function WebSignInPage() {
       await identity.requestMagicLink({
         ...(captcha === "on" && turnstileToken ? { turnstileToken } : {}),
         email: target.email,
-        // Back to this page with the same destination (spec 044, 1.5).
-        callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+        // Back to this page with the same destination (spec 044, 1.5) and realm.
+        callbackURL: returnHere(),
       });
       step$("magic_sent", "magic_link", "shown");
       setCode("");
@@ -549,9 +717,9 @@ function WebSignInPage() {
     try {
       const r = await identity.signInSocial({
         provider,
-        errorCallbackURL: `${window.location.origin}/sign-in`,
-        // Back to this page with the same destination, like the magic link.
-        callbackURL: `${window.location.origin}/sign-in${next !== "/" ? `?next=${encodeURIComponent(next)}` : ""}`,
+        errorCallbackURL: returnHere(),
+        // Back to this page with the same destination and realm, like the magic link.
+        callbackURL: returnHere(),
         // UAE PASS pages in this page's language (EN / AR), the web login level.
         ...(provider === "uaepass"
           ? { authorizationParams: uaePassAuthorizationParams(locale) }
@@ -573,7 +741,7 @@ function WebSignInPage() {
   const anonymous: Chosen<Workspace> = { email: "", workspace: null, workspaces: [] };
   const identifying = step.kind === "identify" && status !== "ready";
   useGoogleOneTap(
-    identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID),
+    identifying && !afterStation && Boolean(GOOGLE_CLIENT_ID) && ways.providers.includes("google"),
     (idToken) => {
       void (async () => {
         setBusy("google");
@@ -591,7 +759,8 @@ function WebSignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
-    if (!identifying || afterStation) return;
+    // Officials sign in through identity alone, and a realm still loading may be an authority.
+    if (!identifying || afterStation || !ways.console || realm.status === "pending") return;
     let live = true;
     void (async () => {
       try {
@@ -613,16 +782,78 @@ function WebSignInPage() {
     // oxlint-disable-next-line react-hooks/exhaustive-deps -- one ceremony per visit to the email step
   }, [identifying]);
 
+  // An organization's and an authority's page names the realm (board AuthRealmSignIn).
+  const named = realm.status === "found" ? (realm.shortName ?? realm.name) : "";
+  const realmTitle =
+    realm.status === "found" && realm.kind !== "academy"
+      ? t("auth.realm.signInTo", { name: realm.name })
+      : t("auth.signIn.title");
+  const realmSubtitle =
+    realm.status === "found" && realm.kind === "organization"
+      ? t("auth.realm.organization.subtitle", { name: realm.name })
+      : realm.status === "found" && realm.kind === "authority"
+        ? t("auth.realm.authority.subtitle", { name: named })
+        : t("auth.signIn.subtitle");
   const frame = (children: React.ReactNode) => (
     <AuthFrame context="signin" docTitle={t("auth.signIn.docTitle")}>
       <div className="space-y-2">
-        <h1 className="type-title text-[28px] leading-none italic">{t("auth.signIn.title")}</h1>
-        <p className="type-small text-muted">{t("auth.signIn.subtitle")}</p>
+        <h1 className="type-title text-[28px] leading-none italic">{realmTitle}</h1>
+        <p className="type-small text-muted">{realmSubtitle}</p>
       </div>
       {children}
       <GoogleOneTapHost />
     </AuthFrame>
   );
+
+  // An address nobody signs in at: one plain page (board AuthRealmStates A), nothing disclosed.
+  if (realm.status === "unknown")
+    return (
+      <AuthFrame context="signin" docTitle={t("auth.realm.unknown.docTitle")}>
+        <UnknownRealmCard
+          help={helpCentreUrl(CONSOLE_APEX)}
+          onPlatform={() =>
+            window.location.assign(
+              CONSOLE_APEX ? `https://${authHost(CONSOLE_APEX)}/sign-in` : "/sign-in",
+            )
+          }
+        />
+      </AuthFrame>
+    );
+
+  // The realm is on its way: no way in is drawn until the page knows which ones it may offer.
+  if (realm.status === "pending")
+    return frame(
+      <Card className="flex-row items-center gap-3 p-5" data-testid="realm-pending">
+        <Spinner size="sm" />
+        <p className="type-small" role="status">
+          {t("auth.realm.loading")}
+        </p>
+      </Card>,
+    );
+
+  if (step.kind === "help")
+    return frame(
+      <HelpStep
+        realm={realm}
+        ways={ways}
+        onBack={() => backTo({ kind: "identify" })}
+        onFind={() => setStep({ kind: "find" })}
+      />,
+    );
+
+  if (step.kind === "sso" && realm.status === "found")
+    return frame(
+      <SsoStep
+        busy={busy}
+        email={step.email}
+        label={step.label}
+        realm={realm}
+        required={step.required}
+        onBack={() => backTo({ kind: "identify" })}
+        onContinue={() => goSso(step.startUrl, "sso")}
+        onOther={() => void identify(step.email, { discovery: false })}
+      />,
+    );
 
   if (step.kind === "passkey-offer") return frame(<PasskeyOffer onDone={proceed} />);
 
@@ -664,7 +895,7 @@ function WebSignInPage() {
         factor={step.factor}
         status={codeStatus}
         trust={trust}
-        onBack={() => backTo({ kind: "method", ...chosen })}
+        onBack={() => backTo(ways.console ? { kind: "method", ...chosen } : { kind: "identify" })}
         onCode={(v) => {
           setCode(v);
           setError(null);
@@ -736,7 +967,12 @@ function WebSignInPage() {
         chosen={chosen}
         error={error}
         password={password}
-        plan={methodPlan({ methods, providers, quick })}
+        plan={methodPlan({
+          methods: narrowLookup(ways, { methods, providers }).methods,
+          providers,
+          quick,
+          password: ways.password,
+        })}
         turnstile={linkTurnstile}
         onBack={() =>
           backTo(
@@ -759,6 +995,30 @@ function WebSignInPage() {
   }
 
   // --- identify ---
+  // Officials (board AuthRealmSignIn D): single sign-on, or a passkey for an invited reviewer.
+  if (realm.status === "found" && realm.kind === "authority")
+    return frame(
+      <AuthorityStep
+        busy={busy}
+        email={email}
+        error={error}
+        inputRef={emailRef}
+        notice={notice}
+        realm={realm}
+        ways={ways}
+        onEmail={(v) => {
+          setEmail(v);
+          setError(null);
+          setNotice(null);
+        }}
+        onHelp={() => setStep({ kind: "help" })}
+        onPasskey={() => void officialPasskey()}
+        onSso={(key) =>
+          goSso(identity.ssoStartUrl({ connection: key, host: realm.host ?? "" }), `sso:${key}`)
+        }
+      />,
+    );
+
   return frame(
     <EmailStep
       busy={busy}
@@ -795,7 +1055,11 @@ function WebSignInPage() {
         setError(null);
         setNotice(null);
       }}
+      showFind={realm.status !== "found" || realm.kind === "academy"}
+      showPasskey={ways.passkey}
+      showSignUp={realm.status !== "found" || realm.kind === "academy"}
       onFind={() => setStep({ kind: "find" })}
+      onHelp={() => setStep({ kind: "help" })}
       onPasskey={() => void complete("passkey", anonymous)}
       onSocial={(p) => void signInSocial(p)}
       onSubmit={() => {

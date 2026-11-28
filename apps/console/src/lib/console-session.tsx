@@ -65,6 +65,8 @@ const SIGN_IN_PAGES = new Set([
   "/session-expired",
   "/signed-out",
   "/custom-host",
+  // A realm's single sign-on return: it routes the person to their own address (ADR 0056).
+  "/sso/complete",
   // The desktop app's sign-in, in the browser: it shows who continues and hands back to the app.
   DESKTOP_AUTHORIZE_PATH,
 ]);

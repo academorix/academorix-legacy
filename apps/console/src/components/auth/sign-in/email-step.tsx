@@ -31,6 +31,10 @@ export function EmailStep({
   signupClosed,
   uaePassUpgrade,
   onFind,
+  onHelp,
+  showPasskey = true,
+  showFind = true,
+  showSignUp = true,
   footer,
 }: {
   email: string;
@@ -51,6 +55,14 @@ export function EmailStep({
   signupClosed: boolean;
   uaePassUpgrade: boolean;
   onFind: () => void;
+  /** "Can't sign in?" (board AuthRecovery). */
+  onHelp: () => void;
+  /** The realm allows a passkey (ADR 0056; every academy does). */
+  showPasskey?: boolean;
+  /** "Find your academy": the platform and academies, never an organization's own page. */
+  showFind?: boolean;
+  /** "Start an academy": not on an organization's or an authority's page. */
+  showSignUp?: boolean;
   /** Local development: the Dev tools button. Nothing in a production build. */
   footer?: ReactNode;
 }) {
@@ -101,15 +113,17 @@ export function EmailStep({
                   {t("auth.signIn.apple")}
                 </Button>
               ) : null}
-              <Button
-                fullWidth
-                isPending={busy === "passkey"}
-                variant="secondary"
-                onPress={onPasskey}
-              >
-                <Fingerprint aria-hidden className="size-4" />
-                {t("auth.signIn.passkey")}
-              </Button>
+              {showPasskey ? (
+                <Button
+                  fullWidth
+                  isPending={busy === "passkey"}
+                  variant="secondary"
+                  onPress={onPasskey}
+                >
+                  <Fingerprint aria-hidden className="size-4" />
+                  {t("auth.signIn.passkey")}
+                </Button>
+              ) : null}
             </div>
             <OrDivider className="my-4" />
           </>
@@ -149,7 +163,7 @@ export function EmailStep({
             {t("auth.signIn.continue")}
           </Button>
         </form>
-        {!quick ? (
+        {!quick && showPasskey ? (
           <Button
             fullWidth
             className="mt-3"
@@ -161,9 +175,14 @@ export function EmailStep({
             {t("auth.signIn.passkey")}
           </Button>
         ) : null}
-        <p className="mt-4 text-center">
-          <Link className="type-small" onPress={onFind}>
-            {t("auth.signIn.findAcademy")}
+        <p className="mt-4 flex flex-wrap items-center justify-center gap-x-4 gap-y-1">
+          {showFind ? (
+            <Link className="type-small" onPress={onFind}>
+              {t("auth.signIn.findAcademy")}
+            </Link>
+          ) : null}
+          <Link className="type-small" onPress={onHelp}>
+            {t("auth.realm.help.link")}
           </Link>
         </p>
 
@@ -179,15 +198,17 @@ export function EmailStep({
         ) : null}
       </Card>
 
-      <p className="type-small text-center text-muted">
-        {t("auth.signIn.noAccount")}{" "}
-        <RouterLink
-          className="font-semibold text-link underline-offset-4 hover:underline"
-          to="/sign-up"
-        >
-          {t("auth.signIn.createAcademy")}
-        </RouterLink>
-      </p>
+      {showSignUp ? (
+        <p className="type-small text-center text-muted">
+          {t("auth.signIn.noAccount")}{" "}
+          <RouterLink
+            className="font-semibold text-link underline-offset-4 hover:underline"
+            to="/sign-up"
+          >
+            {t("auth.signIn.createAcademy")}
+          </RouterLink>
+        </p>
+      ) : null}
       {footer}
     </>
   );

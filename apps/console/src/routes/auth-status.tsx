@@ -14,6 +14,7 @@ import { Navigate, useNavigate, useParams, useSearchParams } from "react-router"
 import { AuthFrame } from "@/components/auth/auth-frame";
 import { authErrors } from "@/components/auth/field-errors";
 import { useAuthAcademy } from "@/lib/auth-branding";
+import { useAuthRealm } from "@/lib/auth-realm";
 import { expiredSessionEmail, safeNext } from "@/lib/console-session";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
@@ -272,6 +273,8 @@ export function CustomHostPage() {
   const { t } = useI18n();
   const navigate = useNavigate();
   const [params] = useSearchParams();
+  // The realm behind the address (ADR 0056): the hand-off names it (board AuthRealmStates B).
+  const { realm } = useAuthRealm();
   const host = params.get("return") ?? "";
   const state = params.get("state") ?? "";
   const challenge = params.get("code_challenge") ?? "";
@@ -323,6 +326,29 @@ export function CustomHostPage() {
             <Button fullWidth onPress={() => window.location.assign("/")}>
               {t("auth.customHost.goToApp")}
               <ArrowRight aria-hidden className="size-4 rtl:-scale-x-100" />
+            </Button>
+          </>
+        ) : realm.status === "found" && realm.host ? (
+          <>
+            <div className="space-y-1">
+              <h1 className="type-h3">{t("auth.realm.handoff.title")}</h1>
+              <p className="type-small text-muted">
+                {t("auth.realm.handoff.body", { name: realm.name, host: realm.host })}
+              </p>
+            </div>
+            <div className="flex items-center gap-3">
+              <Spinner size="sm" />
+              <p className="type-small" role="status">
+                {t("auth.customHost.opening")}
+              </p>
+            </div>
+            <p className="type-caption text-muted">{t("auth.realm.handoff.note")}</p>
+            <Button
+              fullWidth
+              variant="secondary"
+              onPress={() => window.location.assign(`https://${realm.host}/`)}
+            >
+              {t("auth.realm.handoff.cancel")}
             </Button>
           </>
         ) : (

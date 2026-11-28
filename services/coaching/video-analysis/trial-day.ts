@@ -20,7 +20,7 @@ import { warn } from "encore.dev/log";
 import { ai, config, files, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can } from "../../lib/authz";
+import { academyRootOf, can } from "../../lib/authz";
 import { authAs } from "../../lib/synthetic-auth";
 import { runnerValue, NOT_FOUND } from "./access";
 import { recordAudit, recordSystemAudit } from "./audit-publish";
@@ -122,7 +122,8 @@ export async function retentionDaysOf(tenantId: string): Promise<number> {
   return trialVideoRetentionDays(row?.retentionDays);
 }
 
-const editsSettings = (a: Caller) => can(a, "settings.tenant.edit", null);
+/** Trial video retention is an academy setting: edited on the academy root (ACA-2649). */
+const editsSettings = (a: Caller) => can(a, "settings.tenant.edit", academyRootOf(a));
 
 export async function trialSettings(a: Caller): Promise<TrialVideoSettingsWire> {
   if (!editsSettings(a) && !can(a, "registrations.review", null))

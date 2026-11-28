@@ -12,6 +12,7 @@ import {
   bedrockModelFrom,
   bedrockRegionFrom,
 } from "./bedrock-policy";
+import { bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
 import { operatorOnly } from "./credits-api";
 import {
   BEDROCK_NOTICE_FROM,
@@ -22,6 +23,7 @@ import {
   type AiProviderId,
 } from "./provider-policy";
 import {
+  bedrockRouteProblems,
   switchChanges,
   switchFromOverrides,
   switchOf,
@@ -117,13 +119,19 @@ export const aiProviderSwitchPlan = api(
       ]);
       const current = switchFromOverrides(overrides);
       const version = switchVersion(current);
-      const environmentDefault = environmentDefaultProvider(appMeta().environment.name);
+      const envName = appMeta().environment.name;
+      const environmentDefault = environmentDefaultProvider(envName);
       const namesBedrock = noticeNamesBedrock(AI_NOTICE_VERSION);
+      const legalVersion = liveLegalVersion();
       const bedrockFlagOn = flagOnFromStore({
         on: values.on["ai.provider.bedrock"] === true,
         source: values.source,
       });
-      const bedrockAllowed = namesBedrock && bedrockFlagOn;
+      // As the engine decides it (api.ts `bedrockAllowed`), the ACA-2523 route gate included.
+      const bedrockAllowed =
+        namesBedrock &&
+        bedrockFlagOn &&
+        bedrockRouteOpen(envName, { region: values.text["ai.bedrock.region"], legalVersion });
       const plan: ProviderSwitchPlan = {
         current,
         version,
@@ -155,7 +163,10 @@ export const aiProviderSwitchPlan = api(
           "the provider switch changed since it was read: reload and try again",
         );
       const next = switchOf(req.next);
-      const [problem] = switchProblems(next, AI_NOTICE_VERSION);
+      const [problem] = [
+        ...switchProblems(next, AI_NOTICE_VERSION),
+        ...bedrockRouteProblems(next, legalVersion),
+      ];
       if (problem) {
         const r = switchRefusal(problem, next);
         throw coded.failedPrecondition(r.code, r.message);

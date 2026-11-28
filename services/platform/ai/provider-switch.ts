@@ -22,6 +22,11 @@
  * The order of the writes is part of the rule: switching Bedrock OFF is written first and ON last,
  * so a half-applied change (one flag write failed) never runs Bedrock on a model, Region or
  * default the operator had not finished choosing.
+ *
+ * The Bedrock route gate (ACA-2523, bedrock-route-gate.ts): turning Bedrock on is also refused
+ * unless the Region it would run in is eu-west-1 (Ireland) AND the legal version in force is 2.2
+ * or later (`bedrockRouteProblems`). The switch is the one door for its flags: the operator
+ * console's generic flag write refuses them (`switchOnlyWrite`), except switching Bedrock off.
  */
 import type { ErrorCode } from "@academorix/domain";
 import { createHash } from "node:crypto";
@@ -36,6 +41,11 @@ import {
   BEDROCK_MODEL,
   BEDROCK_REGION,
 } from "./bedrock-policy";
+import {
+  BEDROCK_ROUTE_LEGAL_FIRST,
+  BEDROCK_ROUTE_REGION_REFUSED,
+  bedrockRouteRefusal,
+} from "./bedrock-route-gate";
 import {
   byCapabilityFrom,
   CAPABILITY_KEY,
@@ -101,6 +111,8 @@ export type SwitchInput = Omit<OpsProviderSwitch, "platformDefault" | "byCapabil
 /** Why a switch is refused (a stable code each; `switchRefusal` words it). */
 export type SwitchProblem =
   | "bedrock_notice_first"
+  | "bedrock_region_not_ireland"
+  | "bedrock_legal_first"
   | "model_refused"
   | "region_refused"
   | "model_not_in_region"
@@ -181,6 +193,34 @@ export function switchProblems(
   return problems;
 }
 
+/**
+ * The Bedrock route gate (ACA-2523): what stops `next` from turning Bedrock on, given the legal
+ * version in force (`liveLegalVersion()`). Empty while Bedrock stays off, so the rest of the
+ * switch can always be saved and Bedrock can always be switched off.
+ */
+export function bedrockRouteProblems(
+  next: SwitchInput,
+  legalVersion: string | null | undefined,
+): SwitchProblem[] {
+  if (!next.bedrock) return [];
+  const refusal = bedrockRouteRefusal({ region: next.bedrockRegion, legalVersion });
+  return refusal ? [refusal] : [];
+}
+
+/**
+ * A write through the operator console's generic flag door that only the switch may make: any of
+ * `SWITCH_KEYS`, except switching Bedrock off (an explicit false, or removing the override; the
+ * catalogue default is off everywhere). The switch holds the checks and the safe write order.
+ */
+export function switchOnlyWrite(key: string, value: boolean | number | string | null): boolean {
+  if (!SWITCH_KEYS.some((k) => k === key)) return false;
+  return !(key === "ai.provider.bedrock" && (value === false || value === null));
+}
+
+/** The generic flag door's refusal for a `switchOnlyWrite`. */
+export const SWITCH_ONLY_WRITE =
+  "this AI provider flag is set through the Ops provider switch only (Ops → AI provider)";
+
 /** The refusal's stable error code and its English sentence (the screen words its own). */
 export function switchRefusal(
   problem: SwitchProblem,
@@ -191,6 +231,10 @@ export function switchRefusal(
   switch (problem) {
     case "bedrock_notice_first":
       return { code: "ai_bedrock_notice_first", message: BEDROCK_SWITCH_NOTICE_FIRST };
+    case "bedrock_region_not_ireland":
+      return { code: "ai_bedrock_route_region_refused", message: BEDROCK_ROUTE_REGION_REFUSED };
+    case "bedrock_legal_first":
+      return { code: "ai_bedrock_route_legal_first", message: BEDROCK_ROUTE_LEGAL_FIRST };
     case "model_refused":
       return { code: "ai_bedrock_model_refused", message: bedrockModelRefused(model) };
     case "region_refused":

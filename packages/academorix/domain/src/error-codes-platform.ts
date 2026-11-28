@@ -818,6 +818,10 @@ export const PLATFORM_ERROR_CODES = [
   "ai_bedrock_model_not_in_region",
   "ai_provider_switch_capability_invalid",
   "ai_provider_switch_stale",
+  // the Bedrock route gate (ACA-2523): Ireland + legal v2.2, and the switch as the one door
+  "ai_bedrock_route_region_refused",
+  "ai_bedrock_route_legal_first",
+  "ai_provider_switch_only",
   "ai_cap_must_be_whole_number_from_0",
   "ai_credits_paused",
   "ai_gpu_not_priced",

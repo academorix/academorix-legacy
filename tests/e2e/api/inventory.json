@@ -2706,7 +2706,7 @@
     ],
     "name": "GenerateResult"
    },
-   "source": "services/platform/ai/api.ts:1070"
+   "source": "services/platform/ai/api.ts:1079"
   },
   {
    "service": "ai",
@@ -3421,7 +3421,7 @@
     ],
     "name": "ModelCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1819"
+   "source": "services/platform/ai/api.ts:1828"
   },
   {
    "service": "ai",
@@ -3519,7 +3519,7 @@
     ],
     "name": "ProviderHealthWire"
    },
-   "source": "services/platform/ai/api.ts:1883"
+   "source": "services/platform/ai/api.ts:1892"
   },
   {
    "service": "ai",
@@ -3784,7 +3784,7 @@
     ],
     "name": "AiProviderCheckWire"
    },
-   "source": "services/platform/ai/api.ts:1771"
+   "source": "services/platform/ai/api.ts:1780"
   },
   {
    "service": "ai",
@@ -4002,7 +4002,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1498"
+   "source": "services/platform/ai/api.ts:1507"
   },
   {
    "service": "ai",
@@ -4289,7 +4289,7 @@
     ],
     "name": "AiSettingsWire"
    },
-   "source": "services/platform/ai/api.ts:1529"
+   "source": "services/platform/ai/api.ts:1538"
   },
   {
    "service": "ai",
@@ -4507,7 +4507,7 @@
    "idempotencyKey": false,
    "fields": [],
    "response": null,
-   "source": "services/platform/ai/api.ts:1243"
+   "source": "services/platform/ai/api.ts:1252"
   },
   {
    "service": "ai",
@@ -4545,7 +4545,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:1160"
+   "source": "services/platform/ai/api.ts:1169"
   },
   {
    "service": "ai",
@@ -4630,7 +4630,7 @@
      "message"
     ]
    },
-   "source": "services/platform/ai/api.ts:1133"
+   "source": "services/platform/ai/api.ts:1142"
   },
   {
    "service": "ai",
@@ -5111,7 +5111,7 @@
     ],
     "name": "ProviderFeaturesResult"
    },
-   "source": "services/platform/ai/api.ts:1205"
+   "source": "services/platform/ai/api.ts:1214"
   },
   {
    "service": "ai",
@@ -5452,7 +5452,7 @@
     ],
     "name": "ProviderSwitchPlan"
    },
-   "source": "services/platform/ai/provider-switch-api.ts:109"
+   "source": "services/platform/ai/provider-switch-api.ts:111"
   },
   {
    "service": "ai",
@@ -5653,7 +5653,7 @@
      "on"
     ]
    },
-   "source": "services/platform/ai/api.ts:1177"
+   "source": "services/platform/ai/api.ts:1186"
   },
   {
    "service": "ai",
@@ -341525,7 +341525,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:970"
+   "source": "services/platform/support/operator-console.ts:975"
   },
   {
    "service": "support",
@@ -341620,7 +341620,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:985"
+   "source": "services/platform/support/operator-console.ts:990"
   },
   {
    "service": "support",
@@ -342029,7 +342029,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:831"
+   "source": "services/platform/support/operator-console.ts:832"
   },
   {
    "service": "support",
@@ -342138,7 +342138,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:900"
+   "source": "services/platform/support/operator-console.ts:905"
   },
   {
    "service": "support",
@@ -342629,7 +342629,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:1039"
+   "source": "services/platform/support/operator-console.ts:1044"
   },
   {
    "service": "support",
@@ -342947,7 +342947,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:792"
+   "source": "services/platform/support/operator-console.ts:793"
   },
   {
    "service": "support",
@@ -345204,7 +345204,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:691"
+   "source": "services/platform/support/operator-console.ts:692"
   },
   {
    "service": "support",
@@ -345457,7 +345457,7 @@
      "appliesTo"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:591"
+   "source": "services/platform/support/operator-console.ts:592"
   },
   {
    "service": "support",
@@ -345528,7 +345528,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:548"
+   "source": "services/platform/support/operator-console.ts:549"
   },
   {
    "service": "support",
@@ -345918,7 +345918,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:908"
+   "source": "services/platform/support/operator-console.ts:913"
   },
   {
    "service": "support",
@@ -346044,7 +346044,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:481"
+   "source": "services/platform/support/operator-console.ts:482"
   },
   {
    "service": "support",
@@ -346106,7 +346106,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:415"
+   "source": "services/platform/support/operator-console.ts:416"
   },
   {
    "service": "support",
@@ -346190,7 +346190,7 @@
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/operator-console.ts:328"
+   "source": "services/platform/support/operator-console.ts:329"
   },
   {
    "service": "support",
@@ -346257,7 +346257,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:637"
+   "source": "services/platform/support/operator-console.ts:638"
   },
   {
    "service": "support",
@@ -346385,7 +346385,7 @@
     ],
     "name": "OperatorTenantPaymentsWire"
    },
-   "source": "services/platform/support/operator-console.ts:296"
+   "source": "services/platform/support/operator-console.ts:297"
   },
   {
    "service": "support",
@@ -346452,7 +346452,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:444"
+   "source": "services/platform/support/operator-console.ts:445"
   },
   {
    "service": "support",
@@ -346749,7 +346749,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:381"
+   "source": "services/platform/support/operator-console.ts:382"
   },
   {
    "service": "support",
@@ -347389,7 +347389,7 @@
     ],
     "name": "OperatorTenantDetailWire"
    },
-   "source": "services/platform/support/operator-console.ts:183"
+   "source": "services/platform/support/operator-console.ts:184"
   },
   {
    "service": "support",
@@ -348303,7 +348303,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:935"
+   "source": "services/platform/support/operator-console.ts:940"
   },
   {
    "service": "support",
@@ -348423,7 +348423,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:951"
+   "source": "services/platform/support/operator-console.ts:956"
   },
   {
    "service": "support",

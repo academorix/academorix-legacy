@@ -130,6 +130,11 @@ message, `unavailable` when the provider fails.
   model and Region are locked (`bedrock-policy.ts`: `zai.glm-5`, `eu-north-1`; anything else is
   refused). What each provider can do: `provider-features.ts` (web search, vision and prompt
   caching are the Claude API's). Each `ai_usage` row records the Bedrock Region (`region`).
+- Bedrock route gate (ACA-2523, `bedrock-route-gate.ts`): live routing never disagrees with the
+  legal text in force (`LEGAL_VERSION`, today v1.0: the Claude API only). The Ops switch refuses
+  to turn Bedrock on unless the Region is eu-west-1 (Ireland) AND the legal version is 2.2 or
+  later; the operator console's generic flag write can't set the switch's flags (only switch
+  Bedrock off); production re-checks the gate on every provider decision. Default: Bedrock off.
 - Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
   path the real Bedrock Mantle SDK over `lib/ai/bedrock-mantle-fake.ts` (`fakeAi().scriptBedrock`).
   `request-shape.test.ts` pins the exact request each provider receives.

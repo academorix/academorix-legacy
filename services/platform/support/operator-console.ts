@@ -6,6 +6,7 @@ import { api, type Header } from "encore.dev/api";
 import { info, warn } from "encore.dev/log";
 import { commerce, config, iam, identity, notifications, tenancy } from "~encore/clients";
 
+import { SWITCH_ONLY_WRITE, switchOnlyWrite } from "../ai/provider-switch";
 import type { AuthData } from "../../lib/auth-data";
 import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
@@ -868,6 +869,8 @@ type FlagWritten = { key: string; value: boolean | number | string | null };
  * factor (the callers' `operatorWith`), a reason of the `ops.reason.*` length; config validates
  * the key, the layer and the value's shape, keeps `override_history` and audits an academy
  * override in the academy's log; the operator trail keeps the operator's side with before / after.
+ * The AI provider switch's flags are written through that switch only (ACA-2523, its checks and
+ * write order live there); switching Bedrock off stays possible here as well.
  */
 async function writeFlag(
   a: AuthData,
@@ -875,6 +878,8 @@ async function writeFlag(
   req: FlagWrite,
   subject: { tenantId?: string; userId?: string } = {},
 ): Promise<FlagWritten> {
+  if (switchOnlyWrite(req.key, req.value))
+    throw coded.failedPrecondition("ai_provider_switch_only", SWITCH_ONLY_WRITE);
   const reason = await reasonOf(req.reason);
   const r = await config.setFlagOverride({
     idempotencyKey: req.idempotencyKey,

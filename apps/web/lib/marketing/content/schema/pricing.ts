@@ -30,7 +30,8 @@ export type PricingCurrency = CoreCurrency | GulfCurrency;
 
 /**
  * An amount per currency, in integer minor units (fils, halalas, cents; 3-decimal dinars / rial):
- * 50 = USD 0.50. A missing Gulf amount displays the USD one (`priceIn`), never an FX conversion.
+ * 50 = USD 0.50. A missing amount displays the AED one (`priceIn`), never an FX conversion; the
+ * loader replaces the plan cards' tables with the price book's (`lib/marketing/prices/plans.ts`).
  */
 export type PriceTable = Record<CoreCurrency, number> & Partial<Record<GulfCurrency, number>>;
 

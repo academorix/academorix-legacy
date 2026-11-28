@@ -108,7 +108,29 @@ describe("staffCover", () => {
 
   it("never carries a reference, an issuer or a name", async () => {
     const r = await safety.staffCover({ userIds: [aider, lapsed, lead] }, as(A.owner));
-    expect(JSON.stringify(r)).not.toMatch(/1234|Test issuer|Aida|Lars|Lea/);
+    // Every string VALUE in the answer is checked against the whole forbidden set, on word boundaries: a value "Lea" or
+    // "Lea Lead" still fails, while a key such as `safeguardingLead` is not a value and does not match.
+    // The answer carries that key since 18354999d7 "feat(workforce): the insight board for today and a period, safety
+    // staffCover (ACA-1358)" (safety internal.ts StaffCoverWire), which a match on the whole JSON text caught.
+    const forbidden = /\b(1234|Test issuer|Aida|Lars|Lea)\b/;
+    const values: string[] = [];
+    const walk = (v: unknown): void => {
+      if (typeof v === "string") values.push(v);
+      else if (Array.isArray(v)) v.forEach(walk);
+      else if (v && typeof v === "object") Object.values(v).forEach(walk);
+    };
+    walk(r);
+    expect(values.length).toBeGreaterThan(0);
+    expect(values.filter((v) => forbidden.test(v))).toEqual([]);
+    // Words, booleans and dates only, pinned structurally: no other field can carry a name, an issuer or a reference.
+    expect(Object.keys(r)).toEqual(["staff"]);
+    expect(r.staff).toHaveLength(3);
+    for (const s of r.staff) {
+      expect(Object.keys(s).sort()).toEqual(["firstAid", "lapsing", "safeguardingLead", "userId"]);
+      for (const l of s.lapsing)
+        expect(Object.keys(l).sort()).toEqual(["expiresOn", "kind", "status"]);
+    }
+    expect(r.staff.flatMap((s) => s.lapsing)).toHaveLength(2);
   });
 
   it("answers false for another academy's people: no facts cross academies", async () => {

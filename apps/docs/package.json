@@ -15,6 +15,7 @@
     "build:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build",
     "smoke:cf": "node scripts/worker-smoke.mjs",
     "preview:cf": "node scripts/check-worker-entry.mjs && opennextjs-cloudflare build && opennextjs-cloudflare preview",
+    "facts:gen": "node --no-warnings --experimental-transform-types --import ../../tools/scripts/ts-resolve.mjs scripts/product-facts-gen.mjs",
     "og:cards": "node --experimental-transform-types --no-warnings --import ../../tools/scripts/ts-resolve.mjs scripts/og-cards.mjs",
     "test": "node --test scripts/*.test.mjs",
     "screenshots": "node scripts/screenshots.mjs"

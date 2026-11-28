@@ -2,6 +2,7 @@
 {
   "extends": "../../tools/typescript-config/next-app.json",
   "compilerOptions": {
+    "allowImportingTsExtensions": true,
     "paths": {
       "@/*": ["./*"],
       "fumadocs-mdx:collections/*": ["./.source/*"]

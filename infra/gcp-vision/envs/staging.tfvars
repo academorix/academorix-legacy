@@ -31,7 +31,8 @@ enable_gpu_us_fallback = false
 
 # OWNER INPUT 2 and 3 (stage 2): the two worker images, pinned by DIGEST (a tag is refused by validation
 # and by `ci.sh ready`), pushed once stage 1 has made the registries; the digest is the one the push
-# prints. The same pull request sets enable_worker_job = true and enable_gpu_job = true:
+# prints. The same pull request sets enable_worker_job = true; enable_gpu_job stays false until the Doha
+# face-blur pass is in (owner / CTO ruling, 28 Nov: nothing leaves for the GPU unblurred):
 #   worker_image     = "<region>-docker.pkg.dev/academorix-staging/academorix-vision/worker@sha256:<64 hex>"
 #   gpu_worker_image = "<gpu_region>-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu@sha256:<64 hex>"
 
@@ -50,12 +51,13 @@ weights_sha256   = "d81979a9213a2109345158ce9232668df4c1ae52e9b8db3f2ec0a8cbad95
 upload_origins = ["https://staging.console.academorix.com", "https://staging.academorix.com"]
 
 raw_retention_days     = 30
-derived_retention_days = 1
+derived_retention_days = 2
 eval_retention_days    = 30
 kms_rotation_days      = 90
 
 task_timeout_hours = 12
 max_retries        = 1
+cpu_scratch_gib    = 12
 
 gpu_task_timeout_hours = 2
 gpu_scratch_gib        = 12

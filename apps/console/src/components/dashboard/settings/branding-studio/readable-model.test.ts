@@ -10,6 +10,7 @@ import {
   meetsAA,
   readableChecks,
   readableSummary,
+  roleState,
   wcagRatio,
 } from "./readable-model";
 
@@ -67,15 +68,48 @@ describe("readableChecks", () => {
     assert.deepEqual(readableSummary(checks), { total: 6, toCheck: 0 });
   });
 
-  it("deep blue main colour: white name text passes as chosen, white words on buttons", () => {
+  it("deep blue main colour: white name text passes as chosen; the sky accent's buttons take dark words", () => {
     const input = { primary: "#0f2f4a", accent: "#3399cc", logo: NO_LOGO };
     const name = check("name", input);
     assert.equal(name.state, "passes");
     assert.equal(name.reason, "white");
     assert.ok((name.ratio ?? 0) >= AA_TEXT);
+    // Colour roles: buttons wear the accent, never the main colour (board BrandStudio).
     const buttons = check("buttons", input);
     assert.equal(buttons.state, "passes");
-    assert.equal(buttons.reason, "white");
+    assert.equal(buttons.reason, "dark");
+    assert.ok((buttons.ratio ?? 0) >= AA_TEXT);
+  });
+
+  it("each check names the colour role it reads", () => {
+    const roles = Object.fromEntries(
+      readableChecks({ primary: "#0f2f4a", accent: "#3399cc", logo: NO_LOGO }).map((c) => [
+        c.id,
+        c.role,
+      ]),
+    );
+    assert.deepEqual(roles, {
+      name: "main",
+      buttons: "accent",
+      link: "accent",
+      dark: "accent",
+      status: null,
+      crest: null,
+    });
+  });
+
+  it("buttons read the accent in light and dark, and a deep main colour never changes them", () => {
+    const a = check("buttons", { primary: "#0f2f4a", accent: "#0b3d5c", logo: NO_LOGO });
+    const b = check("buttons", { primary: "#9ad0f5", accent: "#0b3d5c", logo: NO_LOGO });
+    assert.deepEqual(a, b);
+    assert.equal(a.reason, "white");
+    assert.ok((a.ratio ?? 0) >= AA_TEXT, "the lower of the two modes still holds 4.5:1");
+  });
+
+  it("with no accent, the main colour stands in for the accent's checks", () => {
+    const own = check("link", { primary: "#3399cc", accent: null, logo: NO_LOGO });
+    const chosen = check("link", { primary: null, accent: "#3399cc", logo: NO_LOGO });
+    assert.deepEqual(own, chosen);
   });
 
   it("a light main colour gets the dark ink on buttons and a deepened band behind the name", () => {
@@ -149,5 +183,30 @@ describe("readableChecks", () => {
   it("an unreadable colour counts as not chosen", () => {
     const checks = readableChecks({ primary: "nope", accent: "also nope", logo: NO_LOGO });
     assert.ok(checks.every((c) => c.state === "passes"));
+  });
+});
+
+describe("roleState (the readable line under each colour)", () => {
+  it("deep blue main passes; the sky accent was fixed for links and the dark page", () => {
+    const checks = readableChecks({ primary: "#0f2f4a", accent: "#3399cc", logo: NO_LOGO });
+    assert.equal(roleState(checks, "main"), "passes");
+    assert.equal(roleState(checks, "accent"), "fixed");
+  });
+
+  it("a pale main colour is fixed (a deeper band), whatever the accent", () => {
+    const checks = readableChecks({ primary: "#fde047", accent: "#0b3d5c", logo: NO_LOGO });
+    assert.equal(roleState(checks, "main"), "fixed");
+  });
+
+  it("a moved status colour does not count against either colour", () => {
+    const checks = readableChecks({ primary: "#0f2f4a", accent: "#d0302a", logo: NO_LOGO });
+    assert.equal(checks.find((c) => c.id === "status")?.state, "fixed");
+    assert.equal(roleState(checks, "main"), "passes");
+  });
+
+  it("nothing chosen passes for both", () => {
+    const checks = readableChecks({ primary: null, accent: null, logo: NO_LOGO });
+    assert.equal(roleState(checks, "main"), "passes");
+    assert.equal(roleState(checks, "accent"), "passes");
   });
 });

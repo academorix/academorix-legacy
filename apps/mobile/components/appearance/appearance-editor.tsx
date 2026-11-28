@@ -55,7 +55,8 @@ function Choice<T extends string>({
 export function AppearanceEditor() {
   const { t } = useI18n();
   const { appearance, setAppearance, modeLocked, output } = useAppTheme();
-  const academyFill = toHex(toOklch(output.light["academy-accent"]));
+  // The academy's own accent (colour roles), which a person's colour preset never moves.
+  const academyFill = toHex(toOklch(output.light["chart-accent"]));
   const presets = [
     { id: "academy", label: t("theming.preset.academy"), hint: t("theming.preset.academyHint") },
     ...THEME_DEFS.presets.ids.map((id) => ({

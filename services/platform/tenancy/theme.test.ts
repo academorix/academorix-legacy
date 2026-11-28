@@ -137,8 +137,9 @@ describe("academy theme", () => {
       details?: { findings?: { code: string; subject: string; expected: string | null }[] };
     };
     const before = await tenancy.tenantTheme(A.owner);
+    // A mid grey: neither white nor the dark ink holds 4.5:1 on the key.
     const err = await tenancy
-      .saveTenantTheme({ idempotencyKey: idem(), theme: theme({ accent: "#d9f99d" }) }, A.owner)
+      .saveTenantTheme({ idempotencyKey: idem(), theme: theme({ accent: "#7a7a7a" }) }, A.owner)
       .then(
         () => null,
         (e: unknown) => e as Refusal,
@@ -147,12 +148,20 @@ describe("academy theme", () => {
     const f = err?.details?.findings?.[0];
     expect(f?.code).toBe("CONTRAST_UNRESOLVABLE");
     expect(f?.subject).toBe("accent");
-    expect(f?.expected).toMatch(/^3:1 key ledge/);
-    expect(err?.message).toMatch(/key ledge/);
+    expect(f?.expected).toMatch(/^4\.5:1 key text on key face/);
+    expect(err?.message).toMatch(/key text/);
     // The refusal stored nothing: the academy's theme reads exactly as before (lead, wave 9).
     expect(await tenancy.tenantTheme(A.owner)).toEqual(before);
     const saved = await tenancy.saveTenantTheme(
       { idempotencyKey: idem(), theme: theme({ accent: "#0b6e4f" }) },
+      A.owner,
+    );
+    expect(saved.theme?.accent).toContain("oklch");
+  });
+
+  it("accepts a pale accent: the key's ledge and the links are deeper shades of it (colour roles)", async () => {
+    const saved = await tenancy.saveTenantTheme(
+      { idempotencyKey: idem(), theme: theme({ accent: "#d9f99d" }) },
       A.owner,
     );
     expect(saved.theme?.accent).toContain("oklch");

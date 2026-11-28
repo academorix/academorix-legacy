@@ -11,6 +11,9 @@
  *   4. The crest: one drop zone per image with the limits in words; none for a read-only viewer.
  *   5. The wall's samples speak their own language (Arabic) while the console around them stays English.
  *   6. Replace / Cancel: the accessible name holds the words the button shows in both states (WCAG 2.5.3).
+ *   7. Colour roles (CTO 28 Nov): each colour says where it shows and how it reads; the demo academy's
+ *      sign-in and kiosk samples draw the band in its main colour and the buttons in its accent, in
+ *      light and in dark.
  */
 import assert from "node:assert/strict";
 import { join } from "node:path";
@@ -42,6 +45,12 @@ let CrestSlotActions;
 let en;
 let SampleLocale;
 let useI18n;
+let previewTheme;
+let normaliseColor;
+let toOklch;
+let THEME_DEFS;
+let SignInSample;
+let KioskSample;
 
 before(async () => {
   server = await createServer({
@@ -80,7 +89,12 @@ before(async () => {
   ({ ThemeProvider } = await load("/src/lib/theme.tsx"));
   ({ TenantProvider } = await load("@academorix/tenancy"));
   ({ ACADEMORIX_SCOPE_TYPES } = await load("@academorix/domain"));
-  ({ EMPTY_TENANT_THEME } = await load("@academorix/theming"));
+  ({ EMPTY_TENANT_THEME, previewTheme, normaliseColor, toOklch } =
+    await load("@academorix/theming"));
+  ({ THEME_DEFS } = await load("/src/lib/theme-defs.ts"));
+  ({ SignInSample, KioskSample } = await load(
+    "/src/components/dashboard/settings/branding-studio/wall-samples.tsx",
+  ));
   ({ BrandingEditor } = await load(
     "/src/components/dashboard/settings/branding-editor/editor.tsx",
   ));
@@ -348,4 +362,45 @@ describe("Replace and Cancel keep their visible words in the name (6)", () => {
     assert.match(cancel ?? "", new RegExp(`>${words("console.onb.branding.logos.cancel")}<`));
     assert.match(remove ?? "", /aria-label="Remove the crest: On light backgrounds"/);
   });
+});
+
+describe("Colour roles (7)", () => {
+  it("says where each colour shows, with its readable line, beside each picker", () => {
+    const page = render(h(BrandingEditor, { saved: SAVED(), canEdit: true }));
+    assert.match(page, new RegExp(words("console.brand.studio.colours.main.description")));
+    assert.match(page, new RegExp(words("console.brand.studio.colours.accent.description")));
+    // Deep blue reads as chosen; the sky accent takes a deeper shade for links (a word, not a colour).
+    const main = byTestId(page, "readable-role-main");
+    assert.match(main, new RegExp(words("console.brand.studio.readable.state.passes")));
+    assert.match(main, new RegExp(words("console.brand.studio.colours.readable.passes")));
+    const accent = byTestId(page, "readable-role-accent");
+    assert.match(accent, new RegExp(words("console.brand.studio.readable.state.fixed")));
+    assert.match(accent, new RegExp(words("console.brand.studio.colours.readable.fixed")));
+  });
+
+  for (const mode of ["light", "dark"]) {
+    it(`the demo academy in ${mode}: the band is the main colour, the buttons the accent`, () => {
+      const output = previewTheme(SAVED(), null, THEME_DEFS);
+      const t = output[mode];
+      const main = toOklch(normaliseColor("#0f2f4a"));
+      assert.ok(Math.abs(toOklch(t.band).h - main.h) < 1, "the band carries the main colour's hue");
+      assert.notEqual(t.band, t.accent, "the band is never the accent");
+      if (mode === "light") assert.equal(t.accent, normaliseColor("#3399cc"));
+      const props = { output, mode, academyName: "Elite Sports Academy" };
+      for (const html of [
+        render(h(SignInSample, props)),
+        render(h(KioskSample, { ...props, words: { team: "Swimming" } })),
+      ]) {
+        // The frame declares the draft's tokens for its own mode, band and accent apart.
+        assert.ok(html.includes(`--band:${t.band}`), "the frame carries the band token");
+        assert.ok(html.includes(`--accent:${t.accent}`), "the frame carries the accent token");
+        assert.match(
+          html,
+          /data-band="true" style="background:var\(--band\);color:var\(--band-foreground\)"/,
+        );
+      }
+      // Continue, the sign-in page's one main action, wears the accent, never the band.
+      assert.match(render(h(SignInSample, props)), /class="bg-accent [^"]*text-accent-foreground"/);
+    });
+  }
 });

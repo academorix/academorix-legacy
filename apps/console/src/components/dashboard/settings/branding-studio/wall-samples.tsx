@@ -1,5 +1,4 @@
-import { baselineTokens, type ThemeOutput } from "@academorix/theming";
-import { toEmailPalette } from "@academorix/theming/email";
+import type { ThemeOutput } from "@academorix/theming";
 import { Check } from "@gravity-ui/icons";
 import type { CSSProperties } from "react";
 
@@ -13,19 +12,15 @@ import type { SampleWords } from "../branding-editor/sample-words";
  * The preview wall's own samples (ACA-2644, board BrandPreview): the sign-in page and the kiosk
  * check-in, beside the console, email, invoice and family app samples the editor already draws.
  * Each paints the UNSAVED draft from `output` through the token classes the real screens use; the
- * band behind the academy's name is the colour emails and invoices get (`toEmailPalette`). Static
+ * band behind the academy's name is the theme's `band` (the main colour), as emails and invoices. Static
  * pictures of a screen: nothing in them can be pressed.
  */
 
-/** The band behind the academy's name, as emails, invoices and the sign-in page draw it. */
-function useBand(output: ThemeOutput): { background: string; color: string } {
-  const night = baselineTokens("dark");
-  const palette = toEmailPalette(output, night.background);
-  return {
-    background: palette?.band ?? night.background,
-    color: palette?.bandForeground ?? night.foreground,
-  };
-}
+/**
+ * The band behind the academy's name, as emails, invoices and the sign-in page draw it: the theme's
+ * `band` pair (colour roles: the main colour, deepened for white text), in the frame's own mode.
+ */
+const BAND: CSSProperties = { background: "var(--band)", color: "var(--band-foreground)" };
 
 /** "Powered by Academorix" on the surface the theme keeps for it, in the Academorix colours. */
 export function SamplePoweredBy({ output, mode }: { output: ThemeOutput; mode: PreviewMode }) {
@@ -56,11 +51,10 @@ export function SignInSample({
   academyName: string;
 }) {
   const { t } = useI18n();
-  const band = useBand(output);
   return (
     <Frame mode={mode} output={output}>
       <div className="grid min-h-[260px] grid-cols-[2fr_3fr]">
-        <div className="flex flex-col gap-3 p-3" style={band}>
+        <div className="flex flex-col gap-3 p-3" data-band style={BAND}>
           <Crest academyName={academyName} mode={mode} output={output} size={28} />
           <span className="type-caption font-semibold">{academyName}</span>
           <span className="mt-auto font-display type-small leading-tight font-black uppercase italic">
@@ -125,11 +119,10 @@ export function KioskSample({
   words: SampleWords;
 }) {
   const { t } = useI18n();
-  const band = useBand(output);
   return (
     <Frame mode={mode} output={output}>
       <div className="flex min-h-[260px] flex-col">
-        <div className="flex items-center gap-2 px-3 py-2.5" style={band}>
+        <div className="flex items-center gap-2 px-3 py-2.5" data-band style={BAND}>
           <Crest academyName={academyName} mode={mode} output={output} size={24} />
           <span className="min-w-0 flex-1">
             <span className="block truncate type-caption font-semibold">{academyName}</span>

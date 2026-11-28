@@ -29,7 +29,8 @@ export function ColourSwatches({
       id: "academy",
       label: t("theming.preset.academy"),
       hint: t("theming.preset.academyHint"),
-      fill: output.light["academy-accent"],
+      // The academy's own accent, which a person's colour preset never moves (ACA-2372, colour roles).
+      fill: output.light["chart-accent"],
       image: undefined,
     },
     ...THEME_DEFS.presets.ids.map((id) => ({

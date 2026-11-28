@@ -1,10 +1,10 @@
 /*
  * computeTheme: Tenant Theme Input + Appearance Preference → Theme Output. Pure.
  *
- * Layer order (design): baseline → tenant (accent family, academy accent, tinted neutrals,
- * radius, font) → chart accent (the academy's accent, kept) → user preset (accent | focus | link
- * only, ACA-2372) →
- * locked semantics → contrast gate. Mode is resolved by the renderer from the output's
+ * Layer order (design): baseline → tenant (the accent's family, focus, link, mark and keyline; the
+ * main colour's tinted neutrals, academy family and band; radius, font) → chart accent (the
+ * academy's accent, kept) → user preset (accent | focus | link only, ACA-2372) → locked semantics →
+ * contrast gate. Mode is resolved by the renderer from the output's
  * `light` / `dark` maps and `mode`.
  */
 
@@ -14,11 +14,12 @@ import { autoAdjust, gate } from "./contrast";
 import { BASELINE_DECLARED } from "./baseline";
 import {
   accentFamily,
+  bandFor,
   completeDerived,
-  deriveAccent,
   enforceDarkLadder,
   focusFor,
   followFocusAndForeground,
+  keylineFor,
   linkFor,
   separateFieldFill,
   keepNeutral,
@@ -43,6 +44,7 @@ import {
   TOKEN_NAMES,
   type ColorMode,
   type ModePreference,
+  type TokenGroup,
   type TokenMap,
   type TokenName,
 } from "./tokens";
@@ -80,6 +82,8 @@ export interface ThemeDefinitions {
 }
 
 const MODES: readonly ColorMode[] = ["light", "dark"];
+/** The neutral groups the main colour tints with its hue (grounds, surfaces, edges, fields). */
+const TINTED_GROUPS: readonly TokenGroup[] = ["surfaces", "default", "fields"];
 const LOCKED: ReadonlySet<TokenName> = new Set(SEMANTIC_TOKENS);
 /** Tokens in the neutral groups that carry the accent, so the neutral band leaves them alone. */
 const NOT_NEUTRAL: ReadonlySet<TokenName> = new Set<TokenName>([
@@ -171,10 +175,15 @@ export function computeTheme(
     if (problems.some((f) => f.severity === "error")) throw new ThemeInputError(problems);
     findings.push(...problems);
 
+    // Colour roles (CTO 28 Nov, FIG-88): the ACCENT drives `accent` (primary buttons, the current
+    // page, focus and selected marks) with its readable forms `link`, `mark` and `keyline`; the MAIN
+    // colour drives the academy's brand surfaces (the tinted neutrals, its own `academy-accent` family
+    // and the band behind its name) and never a button. With no accent given, the accent role falls
+    // back to the main colour, so a one-colour academy keeps its colour on its buttons.
     const primaryRaw = normaliseColor(input.primary);
     const primary = primaryRaw ? toOklch(primaryRaw) : null;
     const accentRaw = normaliseColor(input.accent);
-    const accent = accentRaw ? toOklch(accentRaw) : primary ? deriveAccent(primary) : null;
+    const accent = accentRaw ? toOklch(accentRaw) : primary;
     if (!accentRaw && primary)
       findings.push({
         code: "BRAND_TENANT_LINK_DERIVED",
@@ -186,22 +195,26 @@ export function computeTheme(
     for (const mode of MODES) {
       const t = out[mode];
       if (primary) {
-        const fam = accentFamily(primary, mode);
-        setFamily(t, "accent", fam);
-        t.focus = formatOklch(focusFor(fam, mode));
-        for (const g of ["surfaces", "default", "fields"] as const)
-          for (const n of TOKEN_GROUPS[g]) t[n] = tint(t[n], primary);
-        // The selected segment thumb is the academy's own accent-soft pair, set after the tint so
-        // the surfaces' chroma limit does not wash it out (derive.ts: "the academy's own pair").
-        t.segment = t["accent-soft"];
-        t["segment-foreground"] = t["accent-soft-foreground"];
+        for (const g of TINTED_GROUPS) for (const n of TOKEN_GROUPS[g]) t[n] = tint(t[n], primary);
+        setFamily(t, "academy-accent", accentFamily(primary, mode));
+        const band = bandFor(primary, {
+          band: toOklch(BASELINE[mode].band),
+          foreground: toOklch(BASELINE[mode]["band-foreground"]),
+        });
+        t.band = formatOklch(band.band);
+        t["band-foreground"] = formatOklch(band.foreground);
       }
       if (accent) {
         const fam = accentFamily(accent, mode);
-        setFamily(t, "academy-accent", fam);
+        setFamily(t, "accent", fam);
+        t.focus = formatOklch(focusFor(fam, mode));
+        // The selected segment thumb is the accent's own soft pair, set after the main colour's tint
+        // so the surfaces' chroma limit does not wash it out (derive.ts: "the academy's own pair").
+        t.segment = t["accent-soft"];
+        t["segment-foreground"] = t["accent-soft-foreground"];
         t.link = formatOklch(linkFor(fam.base, mode));
         t.mark = t.link;
-        t.keyline = formatOklch(fam.base);
+        t.keyline = formatOklch(keylineFor(accent, mode));
       }
     }
   }

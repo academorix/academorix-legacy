@@ -10,11 +10,15 @@ export * from "./core/input";
 export * from "./core/contrast";
 export {
   accentFamily,
+  BAND_MAX_L,
+  bandFor,
   darkVariant,
   deriveAccent,
   foregroundFor,
   inkFor,
+  keylineFor,
   LIGHT_ACCENT,
+  linkFor,
   DARK_MIN_L,
 } from "./core/derive";
 export * from "./core/compute";

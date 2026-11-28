@@ -47,8 +47,9 @@ export function BrandingReadOnly() {
                   source={{ uri: logo }}
                 />
               ) : null}
-              {swatch(t("theming.branding.primary"), output.light.accent)}
-              {swatch(t("theming.branding.accent"), output.light["academy-accent"])}
+              {/* Colour roles: the main colour is the academy family, the accent the academy's own accent. */}
+              {swatch(t("theming.branding.primary"), output.light["academy-accent"])}
+              {swatch(t("theming.branding.accent"), output.light["chart-accent"])}
             </View>
             <ListGroup.ItemDescription className="font-body">
               {t("theming.branding.mobileReadOnly")}

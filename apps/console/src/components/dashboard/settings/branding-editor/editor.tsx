@@ -29,7 +29,7 @@ import { SettingsHeaderHostContext } from "../settings-page-header";
 import { CrestCard } from "../branding-studio/crest-card";
 import { LiveSampleRail } from "../branding-studio/live-sample";
 import { PreviewWall } from "../branding-studio/preview-wall";
-import { ReadableCard } from "../branding-studio/readable-card";
+import { ReadableCard, RoleReadable } from "../branding-studio/readable-card";
 import {
   STARTS_IN,
   STUDIO_TABS,
@@ -218,25 +218,32 @@ export function BrandingEditor({
         }
         title={t("theming.branding.colours.title")}
       >
+        {/* Colour roles (CTO 28 Nov): each colour says where it shows and how it reads there. */}
         <div className="grid gap-5 sm:grid-cols-2">
-          <ColorControl
-            description={t("console.brand.studio.colours.main.description")}
-            emptyLabel={t("theming.branding.default")}
-            findings={at("primary")}
-            isDisabled={!canEdit}
-            label={t("console.brand.studio.colours.main")}
-            value={draft.primary}
-            onChange={(primary) => set({ primary })}
-          />
-          <ColorControl
-            description={t("console.brand.studio.colours.accent.description")}
-            emptyLabel={t("theming.branding.derived")}
-            findings={at("accent")}
-            isDisabled={!canEdit}
-            label={t("console.brand.studio.colours.accent")}
-            value={draft.accent}
-            onChange={(accent) => set({ accent })}
-          />
+          <div className="space-y-2">
+            <ColorControl
+              description={t("console.brand.studio.colours.main.description")}
+              emptyLabel={t("theming.branding.default")}
+              findings={at("primary")}
+              isDisabled={!canEdit}
+              label={t("console.brand.studio.colours.main")}
+              value={draft.primary}
+              onChange={(primary) => set({ primary })}
+            />
+            <RoleReadable input={draft} role="main" />
+          </div>
+          <div className="space-y-2">
+            <ColorControl
+              description={t("console.brand.studio.colours.accent.description")}
+              emptyLabel={t("theming.branding.derived")}
+              findings={at("accent")}
+              isDisabled={!canEdit}
+              label={t("console.brand.studio.colours.accent")}
+              value={draft.accent}
+              onChange={(accent) => set({ accent })}
+            />
+            <RoleReadable input={draft} role="accent" />
+          </div>
         </div>
         <BrandStatusNote colours={[draft.primary, draft.accent]} />
       </SettingsCard>

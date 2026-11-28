@@ -8,6 +8,8 @@ import { SettingsCard } from "../kit";
 import {
   readableChecks,
   readableSummary,
+  roleState,
+  type ColourRole,
   type ReadableCheck,
   type ReadableInput,
   type ReadableState,
@@ -116,5 +118,28 @@ export function ReadableCard({ input }: { input: ReadableInput }) {
         ))}
       </ul>
     </SettingsCard>
+  );
+}
+
+/**
+ * The readable line under one colour's picker (colour roles): that colour's state across the checks
+ * that read it, as a chip with an icon and a word and a sentence pointing to "Readable everywhere".
+ */
+export function RoleReadable({ input, role }: { input: ReadableInput; role: ColourRole }) {
+  const { t } = useI18n();
+  const state = roleState(readableChecks(input), role);
+  const s = STATE[state];
+  return (
+    <div
+      className="flex flex-wrap items-center gap-x-2 gap-y-1 type-small text-muted"
+      data-testid={`readable-role-${role}`}
+    >
+      <StatusChip
+        icon={s.icon}
+        label={t(`console.brand.studio.readable.state.${state}`)}
+        tone={s.tone}
+      />
+      <span className="min-w-0 flex-1">{t(`console.brand.studio.colours.readable.${state}`)}</span>
+    </div>
   );
 }

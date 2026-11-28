@@ -25,17 +25,23 @@ describe("accentGateFindings (UI standard L22)", () => {
     expect(accentGateFindings(theme(null, "#0b6e4f"))).toEqual([]);
   });
 
-  it("refuses a pale accent with the pair and the ratio, never moving it", () => {
-    for (const c of ["#d9f99d", "#ffffff", "#facc15"]) {
-      const f = accentGateFindings(theme(null, c));
-      expect(f.length, c).toBeGreaterThan(0);
-      for (const x of f) {
-        expect(x.severity).toBe("error");
-        expect(x.resolved).toBe(false);
-        expect(x.subject).toBe("accent");
-        expect(x.expected).toMatch(/^3:1 key ledge/);
-        expect(Number(x.actual)).toBeLessThan(3);
-      }
+  it("accepts a pale accent: its ledge and mark are deeper shades of it (colour roles)", () => {
+    // The accent is the key's face; on paper the key's ledge is `keylineFor` (a deeper shade, as
+    // graphite is for Volt) and the mark is the link, so a light accent is readable, never refused.
+    for (const c of ["#d9f99d", "#ffffff", "#facc15"])
+      expect(accentGateFindings(theme(null, c)), c).toEqual([]);
+  });
+
+  it("refuses a mid-grey accent no words read on, with the pair and the ratio, never moving it", () => {
+    // Neither white nor the dark ink holds 4.5:1 on a mid grey key: refused, not moved.
+    const f = accentGateFindings(theme(null, "#7a7a7a"));
+    expect(f.length).toBeGreaterThan(0);
+    for (const x of f) {
+      expect(x.severity).toBe("error");
+      expect(x.resolved).toBe(false);
+      expect(x.subject).toBe("accent");
+      expect(x.expected).toMatch(/^4\.5:1 key text on key face/);
+      expect(Number(x.actual)).toBeLessThan(4.5);
     }
   });
 
@@ -56,7 +62,7 @@ function defs() {
 }
 
 describe("a primary alone", () => {
-  it("is judged on its text pairs only; the derived accent is not refused", () => {
+  it("stands in as the accent and is not refused", () => {
     expect(accentGateFindings(theme("#1f6feb"))).toEqual([]);
   });
 });

@@ -53,9 +53,12 @@ export function controlOf(
     s === "favicon"
   )
     return s;
-  // Contrast findings name a token pair: the academy-accent family, links and keylines come
-  // from the accent colour; everything else (accent family, focus, tinted neutrals) from primary.
-  return /^token:(academy-accent|link|mark|keyline)/.test(s) ? "accent" : "primary";
+  // Contrast findings name a token pair (colour roles): the accent family, focus, links, marks,
+  // keylines and the segment come from the accent; everything else (the academy family, the band,
+  // tinted neutrals) from the main colour.
+  return /^token:(accent|focus|link|mark|keyline|segment-foreground)/.test(s)
+    ? "accent"
+    : "primary";
 }
 
 /** V.46 / spec 057 O2: what still stops the academy looking like itself; icon + text, never colour alone. */

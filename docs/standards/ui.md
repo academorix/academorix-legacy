@@ -500,6 +500,17 @@ Emoji picker (community reactions): built from HeroUI components (search field +
 - **Brand identity.** Volt accent on Paper (light) / Night (dark), Graphite/Chalk text, Amber for signal.
   Academy accent replaces Volt inside an academy; **the Academorix logo never takes the academy colour**
   (rules in `LOGO.md`).
+- **Colour roles** (CTO, 28 Nov 2026, FIG-88; boards BrandStudio and BrandPreview). An academy chooses two
+  colours and each has one job, in light and dark. The **accent** is `--accent` and its family: primary
+  buttons, the current page, focus and selected marks, with its readable forms `focus`, `link`, `mark` and
+  `keyline` (on a light page the key's ledge and the current page's bar are a deeper shade of the accent,
+  never the accent itself). The **main colour** is the academy's brand surfaces: the tinted neutrals, its own
+  `academy-accent` family (the crest's fill, brand chips) and `band` / `band-foreground`, the band behind its
+  name on sign-in, emails, invoices and the app's and kiosk's headers (the main colour, deepened for white
+  text); it is **never a button**. With no accent chosen the main colour stands in for it. Where a chosen
+  colour cannot hold the contrast rule, the engine (`computeTheme`) draws a readable shade of it; the colour
+  itself is kept. Settings → Branding says where each colour shows and shows each colour's readable state
+  under its picker.
 - **Brand colour and status colours (theming).** An academy's brand colour is never refused for being
   close to a status colour (warning, danger, success, info). It is refused only when it cannot be parsed
   or cannot be made readable, which the generated palette (tints, shades, contrast gate) makes effectively
@@ -2928,7 +2939,7 @@ budget.
   An academy never chooses corners (5e).
 - **MUST** A person's colour preset (Your settings, Appearance) recolours their accent surfaces only, through the
   `accent`, `focus` and `link` tokens (ACA-2372; a field's focus edge is the focus colour). It never changes pages,
-  fields, the academy's second colour (`academy-*`, `mark`, `keyline`), chart series (`--chart-*` follow
+  fields, the academy's main colour (`academy-*`, `band`), the accent's marks (`mark`, `keyline`), chart series (`--chart-*` follow
   `chart-accent`, the academy's accent), the Branding preview (its tabs and switch wear the academy's accent) or the
   status colours. On the dark page its accent is lifted to 3:1; in light it is a fill like Volt (section 4,
   "Readable accent"); in both modes the text on it holds 4.5:1 (the accent moves, not the text), the link 4.5:1 and the
@@ -3214,6 +3225,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Colour roles (CTO, FIG-88): the accent drives `--accent` (buttons, the current page, focus) and its readable forms; the main colour drives brand surfaces and the `band` behind the academy's name, never a button; readable shades for both, in light and dark (section 4) |
 | 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
 | 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |

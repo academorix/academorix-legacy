@@ -47,6 +47,8 @@ export const PAIRS: readonly ContrastPair[] = [
   p("accent-soft-foreground", "accent-soft"),
   p("academy-accent-foreground", "academy-accent"),
   p("academy-accent-soft-foreground", "academy-accent-soft"),
+  // The academy's name on its band (the main colour, colour roles): text, 4.5:1.
+  p("band-foreground", "band"),
   p("link", "background"),
   p("link", "surface"),
   // Amber text, icons and a count's digits (R1-22), on the page and on a card.

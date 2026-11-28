@@ -4,8 +4,8 @@
  * what css/controls.css draws with, in both modes:
  *   key face        `accent-foreground` on `accent` (4.5:1)
  *   soft fill       `accent-soft-foreground` on `accent-soft` (4.5:1)
- *   key ledge       `--key-edge` on the page and on the card (3:1): light = the keyline (the accent),
- *                   dark = the accent mixed 55% toward black
+ *   key ledge       `--key-edge` on the page and on the card (3:1): light = the keyline (a deeper
+ *                   shade of the accent, `keylineFor`), dark = the accent mixed 55% toward black
  *   mark on soft    the mark (`--mark`, the link) on `accent-soft` (3:1, light): the readable accent
  *                   that sits on a lit fill (a check, a tick). It is not the selected ring: that is
  *                   `--lit-edge`, an accent tint mixed into the fill (ui.md "Selected / current"),
@@ -19,7 +19,7 @@
 
 import { contrastRatio, toOklch, type Oklch } from "./color";
 import { pairMin } from "./contrast";
-import { accentFamily, deriveAccent, linkFor, type AccentFamily } from "./derive";
+import { accentFamily, keylineFor, linkFor, type AccentFamily } from "./derive";
 import { baselineTokens } from "./compute";
 import type { Finding } from "./findings";
 import { normaliseColor, type TenantThemeInput } from "./input";
@@ -35,18 +35,13 @@ interface Check {
   min: number;
 }
 
-function checksFor(
-  face: AccentFamily,
-  edgeBase: AccentFamily,
-  mode: ColorMode,
-  edges: boolean,
-): Check[] {
+function checksFor(face: AccentFamily, mode: ColorMode, edges: boolean): Check[] {
   const base = baselineTokens(mode);
   const page = toOklch(base.background);
   const card = toOklch(base.surface);
-  const edge = mode === "light" ? edgeBase.base : dim(face.base, 0.55);
+  const edge = mode === "light" ? keylineFor(face.base, mode) : dim(face.base, 0.55);
   // The mark (the link) in light mode; dark edges are not gated (above), so its dark value is unused.
-  const mark = mode === "light" ? linkFor(edgeBase.base, mode) : dim(face.base, 0.82);
+  const mark = mode === "light" ? linkFor(face.base, mode) : dim(face.base, 0.82);
   // Every threshold comes from the declared PAIRS (contrast.ts), never a number of its own here.
   const edgeChecks: Check[] = [
     {
@@ -89,21 +84,18 @@ export function accentGateFindings(input: TenantThemeInput | null): Finding[] {
   if (!input) return [];
   const p = normaliseColor(input.primary);
   const a = normaliseColor(input.accent);
-  const primary = p ? toOklch(p) : null;
-  const accent = a ? toOklch(a) : primary ? deriveAccent(primary) : null;
-  if (!primary && !accent) return [];
+  const main = p ? toOklch(p) : null;
+  // Colour roles (CTO 28 Nov): the accent is the key (its face, fills, ledge and mark); with none
+  // given the main colour stands in. The main colour's own family (the crest's fill, brand chips) is
+  // judged on its text pairs only: it is never a key, so it has no ledge.
+  const accent = a ? toOklch(a) : main;
+  if (!accent) return [];
   const out: Finding[] = [];
-  for (const mode of MODES) {
-    // The key's face and fills follow the primary; the keyline (light ledge) the accent.
-    const face = primary ? accentFamily(primary, mode) : null;
-    const edge = accent ? accentFamily(accent, mode) : null;
-    // Only what the academy set is judged: a derived accent (none given) is not refused, and the
-    // primary's family is judged on its text pairs (its ledge is the accent's, below).
-    const runs: ["primary" | "accent", AccentFamily, boolean][] = [];
-    if (face) runs.push(["primary", face, false]);
-    if (edge && a) runs.push(["accent", edge, true]);
-    for (const [subject, f, edges] of runs)
-      for (const c of checksFor(f, f, mode, edges))
+  const runs: ["primary" | "accent", Oklch, boolean][] = [[a ? "accent" : "primary", accent, true]];
+  if (main && a) runs.push(["primary", main, false]);
+  for (const mode of MODES)
+    for (const [subject, colour, edges] of runs)
+      for (const c of checksFor(accentFamily(colour, mode), mode, edges))
         if (c.ratio < c.min)
           out.push({
             code: "CONTRAST_UNRESOLVABLE",
@@ -114,6 +106,5 @@ export function accentGateFindings(input: TenantThemeInput | null): Finding[] {
             actual: (Math.floor(c.ratio * 100) / 100).toString(),
             resolved: false,
           });
-  }
   return out;
 }

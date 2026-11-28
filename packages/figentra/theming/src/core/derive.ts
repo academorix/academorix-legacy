@@ -77,6 +77,41 @@ export function linkFor(c: Oklch, mode: ColorMode): Oklch {
   return c.l < 0.75 ? { ...c, l: 0.78, c: Math.min(c.c, 0.14) } : c;
 }
 
+/**
+ * The key's ledge and the current page's bar (the `keyline`) from the accent (colour roles, CTO 28
+ * Nov). On a light page it is a deeper shade of the accent, never the accent itself: the accent is
+ * the key's face, so a ledge in the same colour draws nothing, and a light accent (sky blue, lime) is
+ * too faint on paper for a 3:1 edge. The baseline does the same with Volt and graphite. On a dark page
+ * it is the accent as drawn there (lifted by `darkVariant`).
+ */
+export function keylineFor(accent: Oklch, mode: ColorMode): Oklch {
+  if (mode === "dark") return darkVariant(accent);
+  return {
+    ...accent,
+    l: clamp(Math.min(accent.l - 0.15, 0.45), 0.15, 1),
+    c: Math.min(accent.c, 0.14),
+  };
+}
+
+/** Below this lightness a band reads as "dark" (brand kit header-band rule): white text holds on it. */
+export const BAND_MAX_L = 0.35;
+
+/**
+ * The band behind the academy's name (sign-in, emails, invoices, the app's and the kiosk's header)
+ * from the main colour (colour roles, CTO 28 Nov): the main colour, deepened to `BAND_MAX_L` when it
+ * is lighter, with white text. When even that cannot hold 4.5:1 the band is `fallback` (the
+ * Academorix night) with its own text. The same in light and dark: a band is a brand surface, not a
+ * ground, so a dark page keeps it.
+ */
+export function bandFor(
+  main: Oklch,
+  fallback: { band: Oklch; foreground: Oklch },
+): { band: Oklch; foreground: Oklch; kind: "asIs" | "deepened" | "night" } {
+  const band: Oklch = main.l <= BAND_MAX_L ? main : { ...main, l: BAND_MAX_L };
+  if (contrastRatio(WHITE, band) < 4.5) return { ...fallback, kind: "night" };
+  return { band, foreground: WHITE, kind: band === main ? "asIs" : "deepened" };
+}
+
 /** The academy accent when none is given: the primary's hue, moved 0.25 in lightness. */
 export function deriveAccent(primary: Oklch): Oklch {
   return { ...primary, l: clamp(primary.l > 0.6 ? primary.l - 0.25 : primary.l + 0.25, 0.2, 0.9) };

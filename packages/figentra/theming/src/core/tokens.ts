@@ -43,12 +43,20 @@ export const TOKEN_GROUPS = {
   ],
   focus: ["focus"],
   link: ["link"],
-  /** The academy's second colour (keyline, mark, chips). Tenant-owned; presets leave it. */
+  /**
+   * The academy's own colours, tenant-owned; presets leave them (colour roles, CTO 28 Nov):
+   * `academy-accent-*` and `band` / `band-foreground` are the MAIN colour's brand surfaces (the
+   * crest's fill, brand chips, the band behind the academy's name), never a button; `mark` and
+   * `keyline` are the readable forms of the ACCENT (a mark on a lit fill, the key's ledge and the
+   * current page's bar), which also drives `accent`, `focus` and `link`.
+   */
   academy: [
     "academy-accent",
     "academy-accent-foreground",
     "academy-accent-soft",
     "academy-accent-soft-foreground",
+    "band",
+    "band-foreground",
     "mark",
     "keyline",
   ],

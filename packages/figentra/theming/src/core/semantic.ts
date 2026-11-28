@@ -116,6 +116,10 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     link: P["volt-700"],
     mark: P["volt-700"],
     keyline: P.graphite,
+    // The band behind the academy's name (colour roles, CTO 28 Nov): the academy's main colour,
+    // deepened for white text; without one the Academorix night band, in both modes.
+    band: P.night,
+    "band-foreground": P.chalk,
     success: "oklch(0.37 0.067 180)",
     "success-foreground": P.white,
     "success-soft": "oklch(0.95 0.03 180)",
@@ -181,6 +185,8 @@ export const SEMANTIC_TOKENS_BY_MODE: Record<ColorMode, Partial<Record<TokenName
     mark: P.volt,
     // The main action's dark edge: a volt ring on a volt key draws nothing (mobile C list, landing OK).
     keyline: "oklch(0.52 0.15 134)",
+    band: P.night,
+    "band-foreground": P.chalk,
     success: "oklch(0.74 0.13 178)",
     "success-foreground": P.ink,
     "success-soft": "oklch(0.3 0.05 178)",

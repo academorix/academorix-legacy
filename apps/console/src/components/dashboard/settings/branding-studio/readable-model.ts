@@ -1,31 +1,36 @@
 import {
   SEMANTIC_TOKENS_BY_MODE,
   accentFamily,
+  bandFor,
   collidingStatuses,
   contrastRatio,
   darkVariant,
-  deriveAccent,
+  linkFor,
   parseColor,
   toHex,
   toOklch,
   type Oklch,
   type StatusName,
 } from "@academorix/theming";
-import { BAND_MAX_L } from "@academorix/theming/email";
 
 /*
  * "Readable everywhere" (ACA-2644, board BrandStudio): six checks on the academy's two colours, in
  * light and dark, as the theme will really draw them. Pure. Every check mirrors the theme's own rule
  * (the same functions `computeTheme` and the email palette use), so "Fixed for you" only appears
- * where the theme does change a shade, and the shade shown is the one it uses:
+ * where the theme does change a shade, and the shade shown is the one it uses. Each check belongs to
+ * the colour role it reads (colour roles, CTO 28 Nov): the MAIN colour is the band behind the
+ * academy's name, the ACCENT the buttons, the current page and links (with no accent, the main
+ * colour stands in, as in the theme):
  *
- *   name     white text on the band behind the academy's name (sign-in, email, invoice): the main
- *            colour, deepened to the dark-band lightness when lighter (the email rule)
- *   buttons  the words on a main button: white or the dark ink, whichever the theme picks
- *   link     the accent as a link on a white card: deepened when light (the link rule)
- *   dark     the accent on the dark page: lifted when too dark (the dark-mode rule)
- *   status   a colour next to red, amber or green moves that status colour, never the brand
- *   crest    the crest on dark pages: its dark version, or the light one on a pale plate
+ *   name     main    white text on the band behind the academy's name (sign-in, email, invoice, the
+ *                    app's header), light and dark: the main colour, deepened to the dark-band
+ *                    lightness when lighter (the band rule)
+ *   buttons  accent  the words on a main button, light and dark: white or the dark ink, whichever the
+ *                    theme picks (the lower of the two modes is shown)
+ *   link     accent  the accent as a link on a white card: deepened when light (the link rule)
+ *   dark     accent  the accent on the dark page: lifted when too dark (the dark-mode rule)
+ *   status   both    a colour next to red, amber or green moves that status colour, never the brand
+ *   crest    -       the crest on dark pages: its dark version, or the light one on a pale plate
  *
  * Ratios are WCAG 2.2: 4.5:1 for text, 3:1 for large text and for marks on a page.
  */
@@ -36,6 +41,8 @@ export const AA_TEXT = 4.5;
 export const AA_LARGE = 3;
 
 export type ReadableId = "name" | "buttons" | "link" | "dark" | "status" | "crest";
+/** The academy's two colours, each with its own job (colour roles). */
+export type ColourRole = "main" | "accent";
 export const READABLE_IDS: readonly ReadableId[] = [
   "name",
   "buttons",
@@ -54,6 +61,8 @@ export type ReadableState = "passes" | "fixed" | "check";
 
 export interface ReadableCheck {
   id: ReadableId;
+  /** The colour this check reads; null for the crest and the status colours (both colours). */
+  role: ColourRole | null;
   state: ReadableState;
   /** Which sentence explains it (a catalogue key part). */
   reason: string;
@@ -74,7 +83,6 @@ export interface ReadableInput {
   logo: { light: string | null; dark: string | null };
 }
 
-const WHITE: Oklch = { l: 1, c: 0, h: 0, alpha: 1 };
 const round2 = (n: number) => Math.round(n * 100) / 100;
 const opaque = (c: Oklch): Oklch => ({ ...c, alpha: 1 });
 const hex = (c: Oklch) => toHex(opaque(c));
@@ -99,34 +107,65 @@ export function meetsAA(ratio: number, size: "text" | "large"): boolean {
 /** A ratio's state when nothing moved it: passes at the target, else the person should look. */
 const plain = (ratio: number, min: number): ReadableState => (ratio >= min ? "passes" : "check");
 
+const NIGHT = {
+  band: toOklch(SEMANTIC_TOKENS_BY_MODE.dark.background ?? "oklch(0 0 0)"),
+  foreground: toOklch(SEMANTIC_TOKENS_BY_MODE.dark.foreground ?? "oklch(1 0 0)"),
+};
+
 function nameCheck(primary: Oklch | null): ReadableCheck {
-  const base: Pick<ReadableCheck, "id" | "min"> = { id: "name", min: AA_TEXT };
+  const base: Pick<ReadableCheck, "id" | "role" | "min"> = {
+    id: "name",
+    role: "main",
+    min: AA_TEXT,
+  };
   if (!primary) return { ...base, state: "passes", reason: "default", ratio: null };
-  // The email rule: a band lighter than BAND_MAX_L is deepened so white text reads on it.
-  const band: Oklch = primary.l <= BAND_MAX_L ? primary : { ...primary, l: BAND_MAX_L };
-  const ratio = round2(contrastRatio(WHITE, opaque(band)));
-  if (ratio < AA_TEXT) return { ...base, state: "fixed", reason: "night", ratio: null };
-  return band === primary
+  // The band rule (theming `bandFor`): one band for light and dark, deepened for white text.
+  const band = bandFor(opaque(primary), NIGHT);
+  if (band.kind === "night") return { ...base, state: "fixed", reason: "night", ratio: null };
+  const ratio = round2(contrastRatio(band.foreground, band.band));
+  return band.kind === "asIs"
     ? { ...base, state: "passes", reason: "white", ratio }
-    : { ...base, state: "fixed", reason: "darkened", ratio, from: hex(primary), to: hex(band) };
+    : {
+        ...base,
+        state: "fixed",
+        reason: "darkened",
+        ratio,
+        from: hex(primary),
+        to: hex(band.band),
+      };
 }
 
-function buttonsCheck(primary: Oklch | null): ReadableCheck {
-  const base: Pick<ReadableCheck, "id" | "min"> = { id: "buttons", min: AA_TEXT };
-  if (!primary) return { ...base, state: "passes", reason: "default", ratio: null };
-  const fam = accentFamily(opaque(primary), "light");
-  const ratio = round2(contrastRatio(fam.foreground, fam.base));
-  const white = fam.foreground.l > 0.99 && fam.foreground.c < 0.01;
+function buttonsCheck(accent: Oklch | null): ReadableCheck {
+  const base: Pick<ReadableCheck, "id" | "role" | "min"> = {
+    id: "buttons",
+    role: "accent",
+    min: AA_TEXT,
+  };
+  if (!accent) return { ...base, state: "passes", reason: "default", ratio: null };
+  // The key in both modes: the dark page lifts a dark accent, which can turn its words to ink.
+  const light = accentFamily(opaque(accent), "light");
+  const dark = accentFamily(opaque(accent), "dark");
+  const ratio = round2(
+    Math.min(
+      contrastRatio(light.foreground, light.base),
+      contrastRatio(dark.foreground, dark.base),
+    ),
+  );
+  const white = light.foreground.l > 0.99 && light.foreground.c < 0.01;
   const state = plain(ratio, AA_TEXT);
   return { ...base, state, reason: state === "check" ? "low" : white ? "white" : "dark", ratio };
 }
 
 function linkCheck(accent: Oklch | null): ReadableCheck {
-  const base: Pick<ReadableCheck, "id" | "min"> = { id: "link", min: AA_TEXT };
+  const base: Pick<ReadableCheck, "id" | "role" | "min"> = {
+    id: "link",
+    role: "accent",
+    min: AA_TEXT,
+  };
   if (!accent) return { ...base, state: "passes", reason: "default", ratio: null };
   const surface = token("light", "surface");
-  // The link rule (derive.ts `linkFor`, light): a colour lighter than L 0.5 is deepened.
-  const link: Oklch = accent.l > 0.5 ? { ...accent, l: 0.45, c: Math.min(accent.c, 0.14) } : accent;
+  // The link rule (theming `linkFor`, light): a colour lighter than L 0.5 is deepened.
+  const link = linkFor(accent, "light");
   const ratio = round2(contrastRatio(opaque(link), surface, surface));
   if (ratio < AA_TEXT) return { ...base, state: "check", reason: "low", ratio };
   return link === accent
@@ -135,7 +174,11 @@ function linkCheck(accent: Oklch | null): ReadableCheck {
 }
 
 function darkCheck(accent: Oklch | null): ReadableCheck {
-  const base: Pick<ReadableCheck, "id" | "min"> = { id: "dark", min: AA_LARGE };
+  const base: Pick<ReadableCheck, "id" | "role" | "min"> = {
+    id: "dark",
+    role: "accent",
+    min: AA_LARGE,
+  };
   if (!accent) return { ...base, state: "passes", reason: "default", ratio: null };
   const page = token("dark", "background");
   const shown = darkVariant(opaque(accent));
@@ -147,8 +190,9 @@ function darkCheck(accent: Oklch | null): ReadableCheck {
 }
 
 function statusCheck(colours: readonly Oklch[]): ReadableCheck {
-  const base: Pick<ReadableCheck, "id" | "ratio" | "min"> = {
+  const base: Pick<ReadableCheck, "id" | "role" | "ratio" | "min"> = {
     id: "status",
+    role: null,
     ratio: null,
     min: null,
   };
@@ -163,8 +207,9 @@ function statusCheck(colours: readonly Oklch[]): ReadableCheck {
 }
 
 function crestCheck(logo: ReadableInput["logo"]): ReadableCheck {
-  const base: Pick<ReadableCheck, "id" | "state" | "ratio" | "min"> = {
+  const base: Pick<ReadableCheck, "id" | "role" | "state" | "ratio" | "min"> = {
     id: "crest",
+    role: null,
     state: "passes",
     ratio: null,
     min: null,
@@ -177,12 +222,12 @@ function crestCheck(logo: ReadableInput["logo"]): ReadableCheck {
 export function readableChecks(input: ReadableInput): ReadableCheck[] {
   const primary = input.primary ? parseColor(input.primary) : null;
   const chosenAccent = input.accent ? parseColor(input.accent) : null;
-  // The theme's rule: no accent given, the main colour's hue moved 0.25 in lightness.
-  const accent = chosenAccent ?? (primary ? deriveAccent(opaque(primary)) : null);
+  // The theme's rule (colour roles): no accent given, the main colour stands in as the accent.
+  const accent = chosenAccent ?? primary;
   const colours = [primary, chosenAccent].filter((c): c is Oklch => c !== null);
   return [
     nameCheck(primary),
-    buttonsCheck(primary),
+    buttonsCheck(accent),
     linkCheck(accent),
     darkCheck(accent),
     statusCheck(colours),
@@ -196,4 +241,16 @@ export function readableSummary(checks: readonly ReadableCheck[]): {
   toCheck: number;
 } {
   return { total: checks.length, toCheck: checks.filter((c) => c.state === "check").length };
+}
+
+const WORST: readonly ReadableState[] = ["check", "fixed", "passes"];
+
+/**
+ * One colour's readability across the checks that read it (shown under its picker): "check" when
+ * any needs the person to look, else "fixed" when the theme moved a shade, else "passes". A moved
+ * status colour is information about both colours, not about reading one, so it does not count.
+ */
+export function roleState(checks: readonly ReadableCheck[], role: ColourRole): ReadableState {
+  const states = checks.filter((c) => c.role === role).map((c) => c.state);
+  return WORST.find((s) => states.includes(s)) ?? "passes";
 }

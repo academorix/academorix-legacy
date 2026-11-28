@@ -66,7 +66,10 @@
 - Batched delivery (ACA-2242 on today's `fanout.ts`). Every bulk sender (`emitIntents`,
   announcements, `deliverMarketing` per send time) records through `fanout.ts` `deliverIntents`;
   never loop `deliverIntent` over recipients.
-  - `emitIntents` (the emergency fan-out) dispatches each chunk inside the call, in groups (above).
+  - `emitIntents` (the emergency fan-out) dispatches inside the call (ACA-2249): each chunk's
+    emergency pushes (priority 0) as soon as the chunk is written, then every chunk's other rows;
+    50 notifications a claim, up to `notifications.dispatch.concurrency` sends at once (each in its
+    send slot). An email to a recipient the batch knows has no address takes no provider token.
     Announcements and marketing pass `lanes`: the rows are recorded the same way, nothing is sent
     inside the call, and the dispatch lanes are woken (urgent first). While a provider is paused
     (429 / throttle), `emitIntents` hands its chunk to the lanes too instead of waiting on it.

@@ -210,6 +210,49 @@ describe("emergency first (CTO 1)", () => {
   }, 120_000);
 });
 
+describe("1,200-recipient emergency dispatch (ACA-2249)", () => {
+  it("every one of 1,200 emergency pushes is dispatched within 30 s, the first within 10 s, each once", async () => {
+    capture();
+    asLive();
+    const users = people_(1_200);
+    await withDevices(A, users);
+    const id = newPublicId("emergencyBroadcast");
+    // Time from Send to each priority-0 provider call (an emergency push), counted per delivery.
+    const pushes = new Map<string, number>();
+    let firstPushAt: number | null = null;
+    let lastPushAt: number | null = null;
+    dispatchHooks.providerCall = (delivery, channel) => {
+      if (channel !== "push") return;
+      pushes.set(delivery, (pushes.get(delivery) ?? 0) + 1);
+      const at = performance.now();
+      firstPushAt ??= at;
+      lastPushAt = at;
+    };
+    const t0 = performance.now();
+    // As `emitIntents` sends it (no `lanes`): inside the request, pushes first, then the emails.
+    const r = await record(A.tenantId, emergency(id, users));
+    const callMs = performance.now() - t0;
+    expect(r.filter((x) => !x.duplicate)).toHaveLength(1_200);
+    expect(lanes).toEqual([]);
+    const push = await rowsOf(A, "broadcastId", id);
+    expect(count(push, "sent")).toBe(1_200);
+    expect(push.find((x) => x.status === "sent")?.attempts).toBe(1);
+    expect(pushes.size).toBe(1_200);
+    expect([...pushes.values()].every((n) => n === 1)).toBe(true);
+    // The emails (no address for these people) are settled too, nothing left for the next test.
+    const email = await rowsOf(A, "broadcastId", id, "email");
+    expect(count(email, "queued") + count(email, "sending")).toBe(0);
+    const firstMs = firstPushAt! - t0;
+    const allMs = lastPushAt! - t0;
+    // Proof numbers for box 2's isolated run: stated bounds, asserted.
+    console.info(
+      `ACA-2249 load: 1,200 recipients, first push ${Math.round(firstMs)} ms, every push dispatched in ${Math.round(allMs)} ms, call ${Math.round(callMs)} ms`,
+    );
+    expect(firstMs).toBeLessThanOrEqual(10_000);
+    expect(allMs).toBeLessThanOrEqual(30_000);
+  }, 240_000);
+});
+
 describe("durable, exactly once (CTO 2, 3)", () => {
   it("a dispatcher killed half-way, then restarted, sends each message exactly once", async () => {
     capture();

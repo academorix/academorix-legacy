@@ -24,12 +24,12 @@
 //             permission, or an entry moved to a reasoned list, leaves it (`--prune`), and nothing
 //             new may join it.
 //
-// "Declares nothing" is the catalogue's `permissionSource: "none"`: no permission was read from
-// the handler (a guard alone, such as requireOperator, does not count; name the permission or
-// write the reason). Raw endpoints are not typed writes in the catalogue and are not counted.
-// A write whose permission is read only as a check (`permissionSource: "check"`: it chooses a path,
-// it gates none, as on a coach-or-family read) may also carry a reasoned entry naming the path no
-// permission gates; that entry stays while the row is check-only.
+// "Declares nothing" is the catalogue's `permissionSource: "none"` (no permission was read from
+// the handler; a guard alone, such as requireOperator, does not count: name the permission or
+// write the reason) or `"flag"` (permissions were read, but none gates the flow: each one only
+// fills a flag, is swallowed by a `.catch(() => null)`, is the alternative of a role name in one
+// condition, or is skipped by a role holder; tools/scripts/lib/handler-facts.mjs). Raw endpoints
+// are not typed writes in the catalogue and are not counted.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
@@ -45,17 +45,13 @@ export const REASONED = ["public", "own", "operator"];
 const CHECK = "write-permissions";
 const byCodePoint = (a, b) => (a < b ? -1 : a > b ? 1 : 0);
 
-/** The exposed typed writes that declare no permission. */
+/** Permission sources that gate nothing: no permission read, or only flags / swallowed refusals. */
+export const UNDECLARED_SOURCES = new Set(["none", "flag"]);
+
+/** The exposed typed writes that declare no permission (none gates the flow). */
 export function undeclaredWrites(doc) {
   return doc.actions.filter(
-    (a) => a.endpoint.expose && a.write === true && a.permissionSource === "none",
-  );
-}
-
-/** The exposed typed writes whose permission is only a check: a path of them no permission gates. */
-export function checkOnlyWrites(doc) {
-  return doc.actions.filter(
-    (a) => a.endpoint.expose && a.write === true && a.permissionSource === "check",
+    (a) => a.endpoint.expose && a.write === true && UNDECLARED_SOURCES.has(a.permissionSource),
   );
 }
 
@@ -110,16 +106,6 @@ export function writePermissionFindings(doc, ledger) {
     );
   }
 
-  // A check-only write named in a reasoned list: the entry must fit its row like any other.
-  const checkOnly = new Set();
-  for (const a of checkOnlyWrites(doc)) {
-    const list = listOf(ledger, a.key);
-    if (!list) continue;
-    checkOnly.add(a.key);
-    const bad = misfit(list, a);
-    if (bad) out.push(finding({ check: CHECK, severity: "error", path: LEDGER_PATH, ...bad }));
-  }
-
   const seen = new Map();
   for (const list of REASONED)
     for (const [key, reason] of Object.entries(ledger[list] ?? {})) {
@@ -151,7 +137,7 @@ export function writePermissionFindings(doc, ledger) {
     }
 
   for (const key of new Set([...pending, ...seen.keys()])) {
-    if (undeclared.has(key) || (checkOnly.has(key) && !pending.has(key))) continue;
+    if (undeclared.has(key)) continue;
     const a = byKey.get(key);
     out.push(
       finding({
@@ -185,12 +171,11 @@ export function writePermissionSummary(doc, ledger) {
 /** The ledger without resolved entries. Pure. */
 export function prune(doc, ledger) {
   const undeclared = new Set(undeclaredWrites(doc).map((a) => a.key));
-  const kept = new Set([...undeclared, ...checkOnlyWrites(doc).map((a) => a.key)]);
   const next = { ...ledger };
   for (const list of REASONED)
     next[list] = Object.fromEntries(
       Object.entries(ledger[list] ?? {})
-        .filter(([k]) => kept.has(k) && listOf(ledger, k) === list)
+        .filter(([k]) => undeclared.has(k) && listOf(ledger, k) === list)
         .sort(([a], [b]) => byCodePoint(a, b)),
     );
   next.pending = (ledger.pending ?? [])

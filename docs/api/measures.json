@@ -5,8 +5,8 @@
   "services": 48,
   "sourceFiles": 2061,
   "sourceLines": 425280,
-  "testFiles": 1176,
-  "testLines": 260064,
+  "testFiles": 1177,
+  "testLines": 260460,
   "endpoints": 2431
  },
  "casts": {
@@ -394,7 +394,7 @@
   },
   "assistant": {
    "sourceLines": 20086,
-   "testLines": 12821,
+   "testLines": 12924,
    "casts": {
     "asAny": 0,
     "asNever": 53,
@@ -858,7 +858,7 @@
   },
   "identity": {
    "sourceLines": 21253,
-   "testLines": 16966,
+   "testLines": 17259,
    "casts": {
     "asAny": 0,
     "asNever": 12,

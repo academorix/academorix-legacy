@@ -369,6 +369,19 @@ export namespace website {
 
     export type ProductStatus = "live" | "coming"
 
+    /**
+     * A promotion's sentence per currency; `text` is the one in the asked currency.
+     */
+    export interface PromotionTextByCurrency {
+        AED?: string
+        SAR?: string
+        USD?: string
+        QAR?: string
+        KWD?: string
+        BHD?: string
+        OMR?: string
+    }
+
     export interface PromotionUpdateResult {
         promotion: PromotionWire
         /**
@@ -585,6 +598,13 @@ export namespace website {
          * Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one.
          */
         dismissKey: string
+
+        /**
+         * The sentence in each currency the site prices in (ACA-2488), placeholders filled like `text`:
+         * the landing draws the visitor's currency from ONE read. A currency whose sentence cannot be
+         * written (a placeholder with no value there) is absent.
+         */
+        textByCurrency: PromotionTextByCurrency
     }
 
     export interface PublicPromotions {
@@ -1954,7 +1974,7 @@ export namespace website {
 
     locale?: string
     /**
-     * AED (default), SAR or USD: the currency {price} is written in.
+     * AED (default), SAR, USD, QAR, KWD, BHD or OMR: the currency `text`'s prices are written in.
      */
     currency?: string
 }): Promise<PublicPromotions> {

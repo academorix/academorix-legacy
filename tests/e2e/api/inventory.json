@@ -413208,7 +413208,7 @@
     ],
     "name": "PlaceholderPreview"
    },
-   "source": "services/platform/website/promotions.ts:731"
+   "source": "services/platform/website/promotions.ts:732"
   },
   {
    "service": "website",
@@ -413529,7 +413529,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:690"
+   "source": "services/platform/website/promotions.ts:691"
   },
   {
    "service": "website",
@@ -413850,7 +413850,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:710"
+   "source": "services/platform/website/promotions.ts:711"
   },
   {
    "service": "website",
@@ -413945,7 +413945,7 @@
      "changes"
     ]
    },
-   "source": "services/platform/website/promotions.ts:260"
+   "source": "services/platform/website/promotions.ts:261"
   },
   {
    "service": "website",
@@ -414266,7 +414266,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:700"
+   "source": "services/platform/website/promotions.ts:701"
   },
   {
    "service": "website",
@@ -414587,7 +414587,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:695"
+   "source": "services/platform/website/promotions.ts:696"
   },
   {
    "service": "website",
@@ -414908,7 +414908,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:705"
+   "source": "services/platform/website/promotions.ts:706"
   },
   {
    "service": "website",
@@ -415220,7 +415220,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:685"
+   "source": "services/platform/website/promotions.ts:686"
   },
   {
    "service": "website",
@@ -415523,7 +415523,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:212"
+   "source": "services/platform/website/promotions.ts:213"
   },
   {
    "service": "website",
@@ -416040,7 +416040,7 @@
     ],
     "name": "PromotionUpdateResult"
    },
-   "source": "services/platform/website/promotions.ts:460"
+   "source": "services/platform/website/promotions.ts:461"
   },
   {
    "service": "website",
@@ -416405,7 +416405,7 @@
      "canEdit"
     ]
    },
-   "source": "services/platform/website/promotions.ts:179"
+   "source": "services/platform/website/promotions.ts:180"
   },
   {
    "service": "website",
@@ -416907,7 +416907,7 @@
     ],
     "name": "PromotionWire"
    },
-   "source": "services/platform/website/promotions.ts:375"
+   "source": "services/platform/website/promotions.ts:376"
   },
   {
    "service": "website",
@@ -421372,7 +421372,7 @@
     ],
     "name": "PublicCatalogue"
    },
-   "source": "services/platform/website/public.ts:189"
+   "source": "services/platform/website/public.ts:209"
   },
   {
    "service": "website",
@@ -421628,6 +421628,33 @@
         },
         "dismissKey": {
          "type": "string"
+        },
+        "textByCurrency": {
+         "type": "object",
+         "properties": {
+          "AED": {
+           "type": "string"
+          },
+          "SAR": {
+           "type": "string"
+          },
+          "USD": {
+           "type": "string"
+          },
+          "QAR": {
+           "type": "string"
+          },
+          "KWD": {
+           "type": "string"
+          },
+          "BHD": {
+           "type": "string"
+          },
+          "OMR": {
+           "type": "string"
+          }
+         },
+         "name": "PromotionTextByCurrency"
         }
        },
        "required": [
@@ -421642,7 +421669,8 @@
         "dismissLabel",
         "ariaLabel",
         "endsAt",
-        "dismissKey"
+        "dismissKey",
+        "textByCurrency"
        ],
        "name": "PublicPromotion"
       }
@@ -421662,7 +421690,7 @@
     ],
     "name": "PublicPromotions"
    },
-   "source": "services/platform/website/public.ts:147"
+   "source": "services/platform/website/public.ts:167"
   },
   {
    "service": "website",
@@ -421781,7 +421809,7 @@
     ],
     "name": "PublicProviders"
    },
-   "source": "services/platform/website/public.ts:269"
+   "source": "services/platform/website/public.ts:289"
   },
   {
    "service": "website",
@@ -421963,7 +421991,7 @@
     ],
     "name": "PublicStatuses"
    },
-   "source": "services/platform/website/public.ts:229"
+   "source": "services/platform/website/public.ts:249"
   },
   {
    "service": "workforce",

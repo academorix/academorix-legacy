@@ -16,9 +16,10 @@ import {
 } from "./authority";
 import { idempotencyStore } from "./cache";
 import { ChangeRow, PromotionRow, type PromotionEntity } from "./entities";
+import { billingCatalogueAt } from "./billing-catalogue";
 import { catalogueInForce } from "./catalogue-resolver";
 import { getOrm } from "./orm";
-import { placeholderValues } from "./placeholders";
+import { placeholderValues, promotionCurrencyOf, valuesMap } from "./placeholders";
 import { placesLeftOf } from "./public-values";
 import {
   asLocale,
@@ -738,11 +739,14 @@ export const websitePlaceholders = api(
     guard(async () => {
       await operatorToRead();
       const offerKey = req.offerKey ?? "founding_2026";
-      const currency =
-        (["AED", "SAR", "USD"] as const).find((c) => c === (req.currency ?? "AED").toUpperCase()) ??
-        "AED";
+      // ACA-2488: the Gulf currencies the site prices in too (QAR, KWD, BHD, OMR), from the price books.
+      const currency = promotionCurrencyOf(req.currency);
       const locale = asLocale(req.locale);
-      const { book, meta } = await catalogueInForce();
+      const now = new Date();
+      const [{ book, meta }, { versions }] = await Promise.all([
+        catalogueInForce(now),
+        billingCatalogueAt(now),
+      ]);
       if (!book.foundingOffers[offerKey])
         throw coded.invalidArgument(
           "website_promotion_invalid",
@@ -753,7 +757,9 @@ export const websitePlaceholders = api(
         offerKey,
         locale,
         currency,
-        values: placeholderValues(book, offerKey, locale, currency, left) as Record<string, string>,
+        values: valuesMap(
+          placeholderValues(book, offerKey, locale, currency, left, null, { versions, at: now }),
+        ),
         placesLeft: left,
         source: meta.source,
         version: meta.version,

@@ -93,6 +93,20 @@ export type PromotionState = "draft" | "submitted" | "approved" | "rejected" | "
 /** What it is doing now: scheduled and live come from the clock. */
 export type PromotionShownState = PromotionState | "scheduled" | "live";
 export type WebsiteCurrency = "AED" | "SAR" | "USD";
+/**
+ * The currencies a promotion's prices are written in (ACA-2488): the catalogue's (AED, SAR, USD)
+ * and the other Gulf currencies the landing prices in, from the price books billing charges.
+ */
+export type PromotionCurrency = WebsiteCurrency | "QAR" | "KWD" | "BHD" | "OMR";
+export const PROMOTION_CURRENCIES: readonly PromotionCurrency[] = [
+  "AED",
+  "SAR",
+  "USD",
+  "QAR",
+  "KWD",
+  "BHD",
+  "OMR",
+];
 
 export interface PromotionCopyLocale {
   /** The lime tag (at most 24 characters). */
@@ -204,6 +218,11 @@ export interface PublicPromotion {
   endsAt: string | null;
   /** Changes when the promotion is revised: a visitor who dismissed an earlier one sees the new one. */
   dismissKey: string;
+  /**
+   * The sentence in each promotion currency, placeholders filled like `text` (ACA-2488); a currency
+   * it cannot be written in is absent. Optional: an older backend does not send it.
+   */
+  textByCurrency?: Partial<Record<PromotionCurrency, string>>;
 }
 
 export interface PublicPromotions {
@@ -531,7 +550,7 @@ export interface WebsiteApi {
   websitePlaceholders(q?: {
     offerKey?: string;
     locale?: WebsiteLocale;
-    currency?: WebsiteCurrency;
+    currency?: PromotionCurrency;
   }): Promise<WebsitePlaceholderPreview>;
   createWebsitePromotion(
     input: WebsitePromotionInput & { idempotencyKey: string; key: string },
@@ -657,7 +676,7 @@ export interface WebsiteApi {
   publicWebsitePromotions(q: {
     path: string;
     locale?: WebsiteLocale;
-    currency?: WebsiteCurrency;
+    currency?: PromotionCurrency;
   }): Promise<PublicPromotions>;
   publicWebsiteCatalogue(): Promise<PublicCatalogue>;
   publicWebsiteStatuses(): Promise<{ statuses: PublicStatus[]; cacheControl: string }>;

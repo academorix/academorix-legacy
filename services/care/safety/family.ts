@@ -665,8 +665,12 @@ export const setConsent = api(
           a.userID,
           (e) => e.by,
         );
+        // A guardian's "no" while a paper form waits for them (R2) dismisses it: recorded even
+        // when it repeats their own no, so the paper form no longer waits (it is history only).
+        const dismissed = req.granted ? null : (cur.pendingPaper ?? null);
         if (
           confirmsPaper(latest) ||
+          dismissed !== null ||
           !(
             mine !== null &&
             mine.granted === req.granted &&
@@ -693,7 +697,7 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
-              ...consentChangeDetails(latest, textVersion),
+              ...consentChangeDetails(latest, textVersion, dismissed?.id ?? null),
             ],
             idempotencyKey: req.idempotencyKey,
           });
@@ -704,8 +708,9 @@ export const setConsent = api(
       // Assistant forgets its stored drafts about the child on an AI withdrawal, C9; video-analysis
       // unlinks on a video_analysis withdrawal and drops skills attempts on a skills_challenges one).
       // On every call — a change, a retry served from the idempotency cache, or a no-op — so a
-      // publish that was lost is repeated by the next request; consumers keep the latest by
-      // `occurredAt` (the decision row's own time). Never fatal: the guardian's consent is saved,
+      // publish that was lost is repeated by the next request; consumers keep the answer with the
+      // greater (`decisionsThrough`, `resolvedAt`), never the greater `occurredAt` (D1). Never
+      // fatal: the guardian's consent is saved,
       // and community's periodic re-read of `mediaConsents` catches an event that never arrives.
       await announceConsent(a.tenantID, out.athleteId, req.kind, out.current);
       return out;

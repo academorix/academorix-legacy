@@ -392,16 +392,21 @@ export const importLegacyConsents = api(
             missingAthletes++;
             continue;
           }
-          const at = new Date(r.at);
+          // Never later than now: a future-dated legacy row would otherwise outrank every
+          // decision made after the hand-over (the latest wins, and it orders announcements).
+          const at = new Date(Math.min(Date.parse(r.at), Date.now()));
           const by = r.byUserId ?? a.userID;
           const byName = r.byUserId === null ? UNATTRIBUTED_NAME : r.byName;
-          // Defence in depth: a decision comes over as a person's own only when safety itself
-          // knows that person as the athlete's guardian; anything else is legacy paper (never
-          // dropped, never anyone's own).
+          // Defence in depth: a YES comes over as a person's own only when safety itself knows
+          // that person as the athlete's guardian; otherwise it is legacy paper (never dropped,
+          // never anyone's own). A NO stays protective (D-B): people marks a decision `person`
+          // only when the link's own user recorded it, so a no from a guardian safety doesn't know
+          // yet (its sync is behind) comes over as that guardian's own no, attributed to the link's
+          // user. It is never a grant, it stands over paper (R1), only that guardian lifts it by
+          // saying yes themself, and holding it back would stall the academy's whole hand-over.
+          const ownBy = r.basis === "person" ? r.byUserId : null;
           const basis =
-            r.basis === "person" &&
-            r.byUserId !== null &&
-            (await isGuardianOf(em, r.byUserId, r.athleteId))
+            ownBy !== null && (!r.granted || (await isGuardianOf(em, ownBy, r.athleteId)))
               ? "person"
               : "paper_legacy";
           if (basis === "paper_legacy" && !isPaperFormKind(r.kind)) {

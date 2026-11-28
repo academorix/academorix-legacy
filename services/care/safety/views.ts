@@ -20,7 +20,6 @@ import {
   standingDecision,
   timelineSteps,
   triageDueAt,
-  unversionedPhotoGraceUntil,
   type ConsentBasis,
   type ConsentCenterKind,
   type ConsentEntry,
@@ -667,46 +666,80 @@ export async function ratioFor(
   return { ratio: { ...r, rule: r.rule ? { ...r.rule } : null }, staff, creds };
 }
 
+/** The Consent Centre kinds community and the academy's website follow. */
+const MEDIA_KINDS: readonly ConsentCenterKind[] = ["photo", "video", "marketing"];
+
+/** Athletes resolved per read of their decisions (`latestMediaConsents`). */
+const MEDIA_PAGE = 500;
+
+/** One athlete's resolved photo, video or marketing answer, as `mediaConsents` answers it. */
+export interface MediaConsentDecision {
+  athleteId: string;
+  kind: string;
+  /** The answer IN FORCE now (`consentInForce` under the academy's re-ask policy), never a raw row. */
+  granted: boolean;
+  /** The standing decision's own time. */
+  at: string;
+  /** The latest decision on record for the athlete and kind, set-aside ones included (D1). */
+  decisionsThrough: string;
+  /** When safety read the answer; orders answers with the same `decisionsThrough` (D4). */
+  resolvedAt: string;
+}
+
 /**
- * The latest explicit photo, video and marketing decision per athlete, read with one query (not
- * the whole history). For community's backfill and periodic reconciliation. A photo yes with no
- * wording version past the academy's 30 days (ACA-1883) is reported as a no at the time it
- * stopped counting, so community takes the photos down within one reconcile run.
+ * The current photo, video and marketing answer per athlete, for community's backfill and periodic
+ * reconciliation and the academy website's pictures. ACA-2584 (D-A): the SAME resolved answer the
+ * Consent Centre shows and announces (`currentConsents`: a guardian's own no wins over paper, a desk
+ * tick or a legacy record whatever their dates (R1); every guardian must say yes (R3); paper after a
+ * guardian's no only waits (R2); a migrated staff yes is set aside), in force now
+ * (`consentInForce`: a photo yes with no wording version, or a legacy staff photo yes, counts only
+ * inside the academy's grace; paper is never read as unversioned), never the newest raw row.
+ * Consumers keep the answer with the greater (`decisionsThrough`, `resolvedAt`), as they keep the
+ * `consent-changed` announcements, never the greater `at`: the standing decision can be older than
+ * a decision it outranks. Athletes with no decision for a kind are left out (no decision = no).
  */
 export async function latestMediaConsents(
   em: Em,
   photo: UnversionedPhotoPolicy,
-): Promise<{ athleteId: string; kind: string; granted: boolean; at: string }[]> {
-  const rows = await em.execute<
-    {
-      athlete_id: string;
-      kind: string;
-      granted: boolean;
-      at: Date | string;
-      text_version: string | null;
-    }[]
-  >(
-    `SELECT DISTINCT ON (athlete_id, kind) athlete_id::text AS athlete_id, kind, granted, at,
-            text_version
-       FROM consents
-      WHERE kind IN ('photo', 'video', 'marketing')
-        AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
-      ORDER BY athlete_id, kind, at DESC`,
-  );
-  const now = new Date();
-  const lapsedAt = photo.reask ? unversionedPhotoGraceUntil(photo, now) : null;
-  return rows.map((r) => {
-    const lapsed =
-      lapsedAt !== null &&
-      r.kind === "photo" &&
-      r.granted &&
-      r.text_version === null &&
-      now.getTime() >= Date.parse(lapsedAt);
-    return {
-      athleteId: toPublicId("athlete", r.athlete_id),
-      kind: r.kind,
-      granted: lapsed ? false : r.granted,
-      at: lapsed ? lapsedAt : new Date(r.at).toISOString(),
-    };
-  });
+  now: Date = new Date(),
+): Promise<MediaConsentDecision[]> {
+  const ids = (
+    await em.execute<{ athlete_id: string }[]>(
+      `SELECT DISTINCT athlete_id::text AS athlete_id
+         FROM consents
+        WHERE kind IN ('photo', 'video', 'marketing')
+          AND tenant_id = NULLIF(current_setting('app.tenant_id', true), '')::uuid
+        ORDER BY 1`,
+    )
+  ).map((r) => toPublicId("athlete", r.athlete_id));
+  const resolvedAt = now.toISOString();
+  const out: MediaConsentDecision[] = [];
+  for (let i = 0; i < ids.length; i += MEDIA_PAGE) {
+    const page = ids.slice(i, i + MEDIA_PAGE);
+    const byAthlete = new Map<string, ConsentEntry[]>();
+    for (const e of await consentEntries(em, page)) {
+      const list = byAthlete.get(e.athleteId) ?? [];
+      list.push(e);
+      byAthlete.set(e.athleteId, list);
+    }
+    for (const athleteId of page) {
+      const set = currentConsents(byAthlete.get(athleteId) ?? [], athleteId, {
+        unversionedPhoto: photo,
+        now,
+      });
+      for (const kind of MEDIA_KINDS) {
+        const s = set[kind];
+        if (s.at === null) continue;
+        out.push({
+          athleteId,
+          kind,
+          granted: consentInForce(kind, s, now),
+          at: s.at,
+          decisionsThrough: s.decisionsThrough ?? s.at,
+          resolvedAt,
+        });
+      }
+    }
+  }
+  return out;
 }

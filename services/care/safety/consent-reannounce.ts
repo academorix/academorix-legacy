@@ -3,7 +3,7 @@ import { toPublicId, withTenant } from "@academorix/db";
 import { warn } from "encore.dev/log";
 import { Subscription } from "encore.dev/pubsub";
 
-import { settingsChanged } from "../../platform/settings/events";
+import { settingsChanged, type SettingsChangedV1 } from "../../platform/settings/events";
 import { dropConsentPolicy, unversionedPhotoPolicy } from "./consent-policy";
 import { AthleteRow } from "./entities";
 import { announceConsent } from "./family";
@@ -80,20 +80,23 @@ async function knownTenants(): Promise<string[]> {
   return rows.map((r) => toPublicId("tenant", r.tenant_id));
 }
 
-export const _consentReannounce = new Subscription(settingsChanged, "safety-consent-reannounce", {
-  handler: async (e) => {
-    if (e.key !== PHOTO_REASK_SETTING) return;
-    const tenants = e.tenantId === null ? await knownTenants() : [e.tenantId];
-    for (const tenantId of tenants) {
-      try {
-        await reannouncePhotoConsents(tenantId);
-      } catch (err) {
-        // Ids and the error class only; the next delivery of a change tries again.
-        warn("safety: photo consent re-announcement failed", {
-          tenantId,
-          error: err instanceof Error ? err.name : "unknown",
-        });
-      }
+/** `settings-changed` → the photo answers announced again on a re-ask change. Exported for tests. */
+export async function onPhotoReaskChanged(e: SettingsChangedV1): Promise<void> {
+  if (e.key !== PHOTO_REASK_SETTING) return;
+  const tenants = e.tenantId === null ? await knownTenants() : [e.tenantId];
+  for (const tenantId of tenants) {
+    try {
+      await reannouncePhotoConsents(tenantId);
+    } catch (err) {
+      // Ids and the error class only; the next delivery of a change tries again.
+      warn("safety: photo consent re-announcement failed", {
+        tenantId,
+        error: err instanceof Error ? err.name : "unknown",
+      });
     }
-  },
+  }
+}
+
+export const _consentReannounce = new Subscription(settingsChanged, "safety-consent-reannounce", {
+  handler: onPhotoReaskChanged,
 });

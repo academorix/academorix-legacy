@@ -10,6 +10,7 @@ import { safety } from "~encore/clients";
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, idem } from "../../lib/testing";
 import { consentFormTemplate, paperScan, pendingPaperScan } from "../../academy/people/testing";
+import { answersFrom } from "../../comms/marketing/site-images";
 import { reannouncePhotoConsents } from "./consent-reannounce";
 import * as events from "./events";
 import { getOrm } from "./orm";
@@ -308,7 +309,7 @@ describe("what staff can't do", () => {
     });
   });
 
-  it("R1: a photo paper form after the guardian's no keeps photos off", async () => {
+  it("R1: a medical sharing paper form after the guardian's no keeps medical sharing off", async () => {
     const kid = athlete(A, 0);
     await safety.setConsent(
       { idempotencyKey: idem(), athleteId: kid, kind: "medical_sharing", granted: false },
@@ -666,4 +667,214 @@ describe("recordOwnConsents checks the guardian itself (ACA-2584)", () => {
     if (!x) throw new Error("no report row for Kid1");
     return x.current;
   };
+});
+
+/** A new athlete on A's U12, known to safety with these guardians (as people's sync would add). */
+const freshKid = async (first: string, guardians: { userId: string; name: string }[]) => {
+  const id = newPublicId("athlete");
+  await safety.syncAthlete(
+    {
+      athleteId: id,
+      scopePath: A.u12.path,
+      firstName: first,
+      lastName: "Fresh",
+      dateOfBirth: `${new Date().getUTCFullYear() - 11}-01-15`,
+      athleteUserId: null,
+      guardians: guardians.map((g, n) => ({ ...g, isPrimary: n === 0 })),
+      teams: [{ teamId: A.u12.id, teamName: "U12 Girls", teamPath: A.u12.path }],
+    },
+    { authData: A.owner },
+  );
+  return id;
+};
+
+const sara = () => ({ userId: A.guardian.userID, name: "Sara Parent" });
+const khalid = () => ({ userId: A.otherGuardian.userID, name: "Khalid Parent" });
+const handOver = () => authAs({ tenantID: A.tenantId, name: "Consent hand-over" });
+const decide = (by: AuthData, athleteId: string, kind: string, granted: boolean) =>
+  safety.setConsent({ idempotencyKey: idem(), athleteId, kind, granted }, { authData: by });
+const media = async (athleteId: string) =>
+  (await safety.mediaConsents({ authData: A.owner })).decisions.filter(
+    (d) => d.athleteId === athleteId,
+  );
+const legacy = (
+  athleteId: string,
+  ref: string,
+  over: { kind: string; granted: boolean; at: string; byUserId: string; byName: string },
+  basis: "person" | "paper_legacy",
+) => ({
+  sourceRef: `r4:${athleteId}:${ref}`,
+  athleteId,
+  ...over,
+  basis,
+  source: "legacy_people_link",
+});
+
+describe("D-A: mediaConsents is the Consent Centre's resolved answer (ACA-2584)", () => {
+  it("guardian B's yes after guardian A's no, for video and marketing: no, and the website keeps the picture private", async () => {
+    const kid = await freshKid("TwoGuardians", [sara(), khalid()]);
+    // Photo: both guardians said yes. Video and marketing: Sara said no, Khalid yes later.
+    await decide(A.guardian, kid, "photo", true);
+    await decide(A.otherGuardian, kid, "photo", true);
+    for (const kind of ["video", "marketing"]) {
+      await decide(A.guardian, kid, kind, false);
+      const v = await decide(A.otherGuardian, kid, kind, true);
+      const yes = v.history.find((h) => h.kind === kind && h.by === A.otherGuardian.userID);
+      if (!yes) throw new Error(`no ${kind} yes from the second guardian`);
+      // The standing decision is Sara's older no; the decisions run through Khalid's later yes.
+      const d = (await media(kid)).find((x) => x.kind === kind);
+      expect(d).toMatchObject({ granted: false, decisionsThrough: yes.at });
+      expect(Date.parse(d?.at ?? "")).toBeLessThan(Date.parse(yes.at));
+    }
+    expect((await media(kid)).map((d) => [d.kind, d.granted]).sort()).toEqual([
+      ["marketing", false],
+      ["photo", true],
+      ["video", false],
+    ]);
+    // The academy's website (marketing site-images) reads the same answers: not public.
+    const answers = answersFrom(
+      [kid],
+      [{ athleteId: kid, photoConsent: true, status: "active" }],
+      (await safety.mediaConsents({ authData: A.owner })).decisions,
+    );
+    expect(answers.get(kid)).toMatchObject({ allowed: false, centreNo: true });
+  });
+
+  it("a paper photo form after a guardian's no: no", async () => {
+    const kid = await freshKid("PaperAfterNo", [sara()]);
+    await decide(A.guardian, kid, "photo", false);
+    const out = await paper(A, kid, "photo");
+    expect(out.current.photo.pendingPaper).not.toBeNull();
+    expect((await media(kid)).find((d) => d.kind === "photo")).toMatchObject({ granted: false });
+    const allowed = await safety.photoConsents({ athleteIds: [kid] }, { authData: A.coach });
+    expect(allowed.allowed).toEqual([]);
+  });
+
+  it("a legacy staff yes after a guardian's no: no", async () => {
+    const kid = await freshKid("LegacyAfterNo", [sara()]);
+    const t1 = "2026-03-01T09:00:00.000Z";
+    const t2 = "2026-05-01T09:00:00.000Z";
+    await safety.importLegacyConsents(
+      {
+        rows: [
+          legacy(
+            kid,
+            "no",
+            {
+              kind: "photo",
+              granted: false,
+              at: t1,
+              byUserId: A.guardian.userID,
+              byName: "Sara Parent",
+            },
+            "person",
+          ),
+          legacy(
+            kid,
+            "desk",
+            {
+              kind: "photo",
+              granted: true,
+              at: t2,
+              byUserId: A.frontDesk.userID,
+              byName: "Hessa Desk",
+            },
+            "paper_legacy",
+          ),
+        ],
+      },
+      { authData: handOver() },
+    );
+    expect((await media(kid)).find((d) => d.kind === "photo")).toMatchObject({
+      granted: false,
+      at: t1,
+      decisionsThrough: t2,
+    });
+  });
+});
+
+describe("ACA-2584 r4: the legacy hand-over and a repeated no", () => {
+  it("D-B: a person's no from a guardian safety doesn't know yet stays a no; paper after it only waits", async () => {
+    const kid = await freshKid("UnknownGuardianNo", []);
+    const out = await safety.importLegacyConsents(
+      {
+        rows: [
+          legacy(
+            kid,
+            "no",
+            {
+              kind: "transport",
+              granted: false,
+              at: "2026-03-01T09:00:00.000Z",
+              byUserId: A.otherGuardian.userID,
+              byName: "Khalid Parent",
+            },
+            "person",
+          ),
+        ],
+      },
+      { authData: handOver() },
+    );
+    expect(out.imported).toBe(1);
+    expect(out.states.find((x) => x.athleteId === kid && x.kind === "transport")).toMatchObject({
+      granted: false,
+      inForce: false,
+      basis: "person",
+    });
+    const later = await paper(A, kid, "transport");
+    expect(later.current.transport).toMatchObject({ granted: false, basis: "person" });
+    expect(later.current.transport.pendingPaper).not.toBeNull();
+  });
+
+  it("a future-dated legacy decision is taken at the hand-over time: a later no outranks it", async () => {
+    const kid = await freshKid("FutureDated", [sara()]);
+    const future = new Date(Date.now() + 365 * 86_400_000).toISOString();
+    const out = await safety.importLegacyConsents(
+      {
+        rows: [
+          legacy(
+            kid,
+            "yes",
+            {
+              kind: "emergency_treatment",
+              granted: true,
+              at: future,
+              byUserId: A.guardian.userID,
+              byName: "Sara Parent",
+            },
+            "person",
+          ),
+        ],
+      },
+      { authData: handOver() },
+    );
+    const st = out.states.find((x) => x.athleteId === kid && x.kind === "emergency_treatment");
+    expect(Date.parse(st?.at ?? "")).toBeLessThanOrEqual(Date.now());
+    const v = await decide(A.guardian, kid, "emergency_treatment", false);
+    expect(v.current.emergency_treatment).toMatchObject({ granted: false, basis: "person" });
+    expect(
+      v.history
+        .filter((h) => h.kind === "emergency_treatment")
+        .every((h) => Date.parse(h.at) <= Date.now()),
+    ).toBe(true);
+  });
+
+  it("the guardian's no again dismisses a paper form waiting for them, and is recorded", async () => {
+    const kid = await freshKid("DismissPaper", [sara()]);
+    await decide(A.guardian, kid, "transport", false);
+    const out = await paper(A, kid, "transport");
+    expect(out.current.transport.pendingPaper).not.toBeNull();
+    const v = await decide(A.guardian, kid, "transport", false);
+    expect(v.current.transport).toMatchObject({
+      granted: false,
+      basis: "person",
+      pendingPaper: null,
+    });
+    expect(
+      v.history.filter((h) => h.kind === "transport" && h.by === A.guardian.userID && !h.granted),
+    ).toHaveLength(2);
+    // With nothing waiting any more, the same no again is not recorded a third time.
+    const again = await decide(A.guardian, kid, "transport", false);
+    expect(again.history.filter((h) => h.kind === "transport" && !h.granted)).toHaveLength(2);
+  });
 });

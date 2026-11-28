@@ -8417,6 +8417,14 @@
      "sample": {
       "type": "boolean"
      },
+     "processedIn": {
+      "type": "string",
+      "enum": [
+       "eu",
+       "us"
+      ],
+      "nullable": true
+     },
      "credits": {
       "type": "number",
       "nullable": true
@@ -8444,6 +8452,7 @@
      "structure",
      "actions",
      "sample",
+     "processedIn",
      "credits",
      "remaining",
      "allowance",
@@ -8451,7 +8460,7 @@
     ],
     "name": "AssistantRunWire"
    },
-   "source": "services/insights/assistant/run.ts:119"
+   "source": "services/insights/assistant/run.ts:124"
   },
   {
    "service": "assistant",
@@ -10699,6 +10708,13 @@
              "channels"
             ],
             "name": "MessageDraftWire"
+           },
+           "processedIn": {
+            "type": "string",
+            "enum": [
+             "eu",
+             "us"
+            ]
            }
           },
           "required": [

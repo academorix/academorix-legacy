@@ -2870,7 +2870,7 @@
    },
    "output": {
     "type": "AssistantRunWire",
-    "hash": "b94648181bcf"
+    "hash": "07afd43d59a3"
    },
    "source": "services/insights/assistant/run.ts"
   },
@@ -2954,7 +2954,7 @@
    },
    "output": {
     "type": null,
-    "hash": "8661390fd24b"
+    "hash": "c8262e7a79fb"
    },
    "source": "services/insights/assistant/threads.ts"
   },
@@ -31054,9 +31054,9 @@
     "default": false
    },
    "input": {
-    "type": "{ tenantId: string; ownerId: string; fileId: string; }",
-    "fields": 3,
-    "hash": "6469f95da4c1"
+    "type": "{ tenantId: string; ownerId: string; fileId: string; /** Seconds the URLs live: shorter than the hour only (60 to 3,600); the hour when unset. */ ttlSeconds?: number; }",
+    "fields": 4,
+    "hash": "029ec1f4ff99"
    },
    "output": {
     "type": null,
@@ -87234,7 +87234,7 @@
    },
    "output": {
     "type": "HighlightReelWire",
-    "hash": "c368d9faf635"
+    "hash": "7877e8c78fe2"
    },
    "source": "services/coaching/video-analysis/highlights-api.ts"
   },
@@ -87282,7 +87282,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "a1f29324a501"
+    "hash": "234cf10d5653"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -87416,7 +87416,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "a1f29324a501"
+    "hash": "234cf10d5653"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -87548,7 +87548,7 @@
    },
    "output": {
     "type": "TrialVideoSessionWire",
-    "hash": "6654b941fb64"
+    "hash": "8faced132b9b"
    },
    "source": "services/coaching/video-analysis/trial-day-api.ts"
   },
@@ -87593,7 +87593,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "a1f29324a501"
+    "hash": "234cf10d5653"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -87817,7 +87817,7 @@
    },
    "output": {
     "type": "FixtureHighlightsWire",
-    "hash": "5443972e6cee"
+    "hash": "4471eb0cd026"
    },
    "source": "services/coaching/video-analysis/highlights-api.ts"
   },
@@ -87861,7 +87861,7 @@
    },
    "output": {
     "type": null,
-    "hash": "cb77a253db6a"
+    "hash": "26e4b7b4c076"
    },
    "source": "services/coaching/video-analysis/highlights-api.ts"
   },
@@ -87949,7 +87949,7 @@
    },
    "output": {
     "type": "HighlightReviewWire",
-    "hash": "0833e05e8273"
+    "hash": "aba994baeec0"
    },
    "source": "services/coaching/video-analysis/highlights-api.ts"
   },
@@ -88089,7 +88089,7 @@
    },
    "output": {
     "type": "FixtureHighlightsWire",
-    "hash": "5443972e6cee"
+    "hash": "4471eb0cd026"
    },
    "source": "services/coaching/video-analysis/highlights-internal.ts"
   },
@@ -88133,7 +88133,7 @@
    },
    "output": {
     "type": "VideoIdentitiesWire",
-    "hash": "e5d7484576d7"
+    "hash": "2d5e51717f08"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -88177,7 +88177,7 @@
    },
    "output": {
     "type": "VideoMomentWire",
-    "hash": "e559340c959c"
+    "hash": "fdf290973cf3"
    },
    "source": "services/coaching/video-analysis/moment.ts"
   },
@@ -88222,7 +88222,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "a1f29324a501"
+    "hash": "234cf10d5653"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -88442,7 +88442,7 @@
    },
    "output": {
     "type": "HighlightReelWire",
-    "hash": "c368d9faf635"
+    "hash": "7877e8c78fe2"
    },
    "source": "services/coaching/video-analysis/highlights-api.ts"
   },
@@ -88747,7 +88747,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "a1f29324a501"
+    "hash": "234cf10d5653"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -88791,7 +88791,7 @@
    },
    "output": {
     "type": "SkillAttemptWire",
-    "hash": "29741e3029a5"
+    "hash": "c433dc8b846a"
    },
    "source": "services/coaching/video-analysis/skills-api.ts"
   },
@@ -88975,7 +88975,7 @@
    },
    "output": {
     "type": "TrialVideoSlotWire",
-    "hash": "9441ea013dae"
+    "hash": "7f1ce4aa6286"
    },
    "source": "services/coaching/video-analysis/trial-day-api.ts"
   },
@@ -89017,7 +89017,7 @@
    },
    "output": {
     "type": "SkillChallengeDetailWire",
-    "hash": "bb2fc1965499"
+    "hash": "f28b8e890b56"
    },
    "source": "services/coaching/video-analysis/skills-api.ts"
   },
@@ -89101,7 +89101,7 @@
    },
    "output": {
     "type": "SkillAttemptWire",
-    "hash": "29741e3029a5"
+    "hash": "c433dc8b846a"
    },
    "source": "services/coaching/video-analysis/skills-api.ts"
   },
@@ -89187,7 +89187,7 @@
    },
    "output": {
     "type": "SkillAttemptWire",
-    "hash": "29741e3029a5"
+    "hash": "c433dc8b846a"
    },
    "source": "services/coaching/video-analysis/skills-api.ts"
   },
@@ -89452,7 +89452,7 @@
    },
    "output": {
     "type": "TrialVideoSlotWire",
-    "hash": "9441ea013dae"
+    "hash": "7f1ce4aa6286"
    },
    "source": "services/coaching/video-analysis/trial-day-api.ts"
   },
@@ -89496,7 +89496,7 @@
    },
    "output": {
     "type": "TrialVideoSessionWire",
-    "hash": "6654b941fb64"
+    "hash": "8faced132b9b"
    },
    "source": "services/coaching/video-analysis/trial-day-api.ts"
   },
@@ -89538,7 +89538,7 @@
    },
    "output": {
     "type": "TrialistLookupWire",
-    "hash": "51d495c150df"
+    "hash": "73d445d33db6"
    },
    "source": "services/coaching/video-analysis/trial-day-api.ts"
   },
@@ -89626,7 +89626,7 @@
    },
    "output": {
     "type": "VideoEventsWire",
-    "hash": "f6b8ba702d03"
+    "hash": "6a058235cec8"
    },
    "source": "services/coaching/video-analysis/events-api.ts"
   },
@@ -89670,7 +89670,7 @@
    },
    "output": {
     "type": "VideoMatchWire",
-    "hash": "a1f29324a501"
+    "hash": "234cf10d5653"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -89716,7 +89716,7 @@
    },
    "output": {
     "type": "VideoMatchEventsWire",
-    "hash": "1769414983d1"
+    "hash": "f2a292e05a89"
    },
    "source": "services/coaching/video-analysis/ask.ts"
   },
@@ -89762,7 +89762,7 @@
    },
    "output": {
     "type": "VideoSummaryWire",
-    "hash": "89f1e31c37d7"
+    "hash": "3b58afc1b6ea"
    },
    "source": "services/coaching/video-analysis/internal.ts"
   },
@@ -89806,7 +89806,7 @@
    },
    "output": {
     "type": null,
-    "hash": "611f29132fb1"
+    "hash": "5ffe9f329c2e"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },
@@ -89892,7 +89892,7 @@
    },
    "output": {
     "type": "VideoSummaryWire",
-    "hash": "89f1e31c37d7"
+    "hash": "3b58afc1b6ea"
    },
    "source": "services/coaching/video-analysis/api.ts"
   },

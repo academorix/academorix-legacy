@@ -11,8 +11,8 @@ import {
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum, owner decision 27 Nov 2026:
  * GPU processing in the EU, US fallback, always disclosed). The console draws `ProcessedInNotice`
  * from the server's `processedIn` beside every video analysis output (match review, highlight
- * reels, skills scores, trial-day results), and nothing for Doha, the demo engine or a run that has
- * not succeeded. Console tests run under node:test without a JSX transform, so the surfaces are
+ * reels, skills scores, trial-day results, assistant answers built from video output), and nothing
+ * for Doha, the demo engine or a run that has not succeeded. Console tests run under node:test without a JSX transform, so the surfaces are
  * pinned by their source and the words by the catalogues.
  */
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -84,6 +84,29 @@ describe("ProcessedInNotice", () => {
       assert.match(src, mark, file);
       assert.doesNotMatch(src, /runner === "cloudrun-gpu"/, file);
     });
+});
+
+describe("the assistant's answer (built from video output, so it discloses too)", () => {
+  it("shows the notice from the server's processed_in block, beside the sample notice", () => {
+    const src = read("../assistant/answer-blocks.tsx");
+    assert.ok(
+      src.includes(
+        'import { ProcessedInNotice } from "@/components/dashboard/video/processed-in-notice";',
+      ),
+    );
+    assert.match(
+      src,
+      /const processedIn = blocks\.find\(\(x\) => x\.kind === "processed_in"\)\?\.processedIn;/,
+    );
+    assert.match(
+      src,
+      /<SampleResultNotice sample=\{sample\} \/>\s*<ProcessedInNotice processedIn=\{processedIn\} \/>/,
+    );
+    // The mark is a notice, never a block of its own; an answer with only the mark still renders.
+    assert.match(src, /\["source", "sample", "processed_in"\]/);
+    assert.match(src, /!sample && !processedIn\) return null;/);
+    assert.doesNotMatch(src, /runner === "cloudrun-gpu"/, "a screen never works the place out");
+  });
 });
 
 describe("processedAbroad (the place a screen discloses)", () => {

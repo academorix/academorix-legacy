@@ -5,6 +5,7 @@ import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes } from "../../ai-consent";
 import type { BuiltContext } from "../../context";
 import type { ReadTool } from "../types";
+import { placedToolResult } from "../processed-in-facts";
 import { videoStatsFacts } from "../video-stats-facts";
 import { coded } from "../../../../lib/errors";
 
@@ -17,7 +18,9 @@ import { coded } from "../../../../lib/errors";
  * athlete without it is counted, never named or measured in the prompt. Numbers in a summary come
  * from here, never from model text. No frame, clip or image ever reaches the model. The demo
  * engine's numbers carry video-analysis' `sample` mark through to the model (told to say so) and
- * to the answer's "Sample result" label (`../sample-facts.ts`).
+ * to the answer's "Sample result" label (`../sample-facts.ts`); a result processed outside Doha
+ * carries its place to the answer's processing notice and the summary draft
+ * (`../processed-in-facts.ts`).
  */
 
 type Caller = AuthData & { tenantID: string; userID: string };
@@ -30,13 +33,18 @@ export async function videoSummariesOn(a: AuthData): Promise<boolean> {
   return (await config.capabilityFlag({ key: "ai.video.summaries" }, { authData: a })).on;
 }
 
-/** The allow-listed facts for one fixture's approved video numbers. */
-export async function videoMatchFacts(a: AuthData, fixtureId: string): Promise<BuiltContext> {
+/** One fixture's approved video numbers as the model's facts, with their sample and place. */
+async function videoMatchRead(a: AuthData, fixtureId: string) {
   const s = await video_analysis.videoMatchStats({ fixtureId }, { authData: a });
   const ids = s.matches.flatMap((m) => m.athletes.map((x) => x.athleteId));
   const allowed = await aiAllowedAthletes(ids, a);
-  const { facts, records, sample } = videoStatsFacts(s, allowed);
-  return { facts, records, sample };
+  return videoStatsFacts(s, allowed);
+}
+
+/** The allow-listed facts for one fixture's approved video numbers. */
+export async function videoMatchFacts(a: AuthData, fixtureId: string): Promise<BuiltContext> {
+  const { facts, records, sample, processedIn } = await videoMatchRead(a, fixtureId);
+  return { facts, records, sample, processedIn };
 }
 
 /** The capability's context builder: refused while `ai.video.summaries` is off. */
@@ -57,8 +65,7 @@ export function videoTools(a: Caller): ReadTool[] {
       input: z.object({ fixtureId: z.string().regex(/^fxt_[A-Za-z0-9_-]{4,40}$/) }).strict(),
       run: async (i) => {
         const { fixtureId } = i as { fixtureId: string };
-        const c = await videoMatchFacts(a, fixtureId);
-        return { model: c.facts, raw: c.facts, records: c.records };
+        return placedToolResult(await videoMatchRead(a, fixtureId));
       },
     },
   ];

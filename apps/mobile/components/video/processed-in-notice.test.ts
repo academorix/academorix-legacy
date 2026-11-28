@@ -6,7 +6,8 @@ import { describe, expect, it } from "vitest";
  * "Analysed on secure servers in the EU" (ADR 0073 EU GPU addendum, owner decision 27 Nov 2026:
  * GPU processing in the EU, US fallback, always disclosed). Every phone screen that shows a video
  * analysis output of any kind (match results, who is who, the family summary, highlight reels,
- * skills scores) draws `ProcessedInNotice` from the server's `processedIn`, and nothing for Doha,
+ * skills scores, assistant answers built from video output) draws `ProcessedInNotice` from the
+ * server's `processedIn`, and nothing for Doha,
  * the demo engine or a run that has not succeeded. Screens are pinned by their source; the words by
  * the catalogues.
  */
@@ -44,6 +45,12 @@ const SURFACES: readonly (readonly [string, RegExp])[] = [
   [
     "../../app/development/skills/record.tsx",
     /<ProcessedInNotice processedIn=\{x\.processedIn\} \/>/,
+  ],
+  // The assistant's answer built from video output: the server's processed_in block, beside the
+  // sample notice (blocks-model.ts `processedInOfBlocks`).
+  [
+    "../ai/chat/answer-blocks.tsx",
+    /<SampleResultNotice sample=\{sample\} \/>\s*<ProcessedInNotice processedIn=\{processedIn\} \/>/,
   ],
 ];
 

@@ -689,6 +689,63 @@ export interface OperatorStarterPolicies {
   canEdit: boolean;
 }
 
+/** One version of the platform's default wording for a notification (draft, published or withdrawn). */
+export interface OperatorCopyVersion {
+  version: number;
+  status: "draft" | "published" | "withdrawn";
+  subject: string | null;
+  body: string;
+  changeNote: string;
+  editedBy: string;
+  editedByName: string;
+  editedAt: Iso;
+  publishedBy: string | null;
+  publishedByName: string;
+  publishedAt: Iso | null;
+  /** The text filled with the sample values. */
+  preview: { subject: string | null; body: string };
+}
+
+/** One channel of a notification in one language: what is served, what waits, what was. */
+export interface OperatorCopyChannel {
+  channel: "push" | "sms" | "whatsapp" | "email";
+  hasSubject: boolean;
+  /** False where the wording is fixed by the privacy rules (`fixedReason`). */
+  editable: boolean;
+  fixedReason: "email_fixed" | "text_fixed" | null;
+  draft: OperatorCopyVersion | null;
+  /** What academies without their own copy get now; null = the code's text. */
+  published: OperatorCopyVersion | null;
+  history: readonly OperatorCopyVersion[];
+}
+
+export interface OperatorCopyDetail {
+  key: string;
+  locale: "en" | "ar" | "ru";
+  name: string;
+  description: string;
+  variables: readonly { name: string; sample: string }[];
+  channels: readonly OperatorCopyChannel[];
+  /** The caller may write (roster `platform_config`); the server re-checks. */
+  canEdit: boolean;
+}
+
+export interface OperatorCopyOverview {
+  templates: readonly {
+    key: string;
+    category: string;
+    name: string;
+    description: string;
+    /** The channels that can have platform wording (the fixed ones are left out). */
+    channels: readonly string[];
+    /** Language and channel pairs served from a platform version now. */
+    served: number;
+    /** Pairs with a draft waiting. */
+    drafts: number;
+  }[];
+  canEdit: boolean;
+}
+
 /** A ticket in the operator inbox (ACA-505): the summary plus academy, member id and client. */
 export interface OperatorTicket extends SupportTicketSummary {
   tenantId: string;
@@ -1174,6 +1231,46 @@ export interface SupportApi {
     body: string;
   }): Promise<SupportTicketMessage>;
   operatorResolveTicket(input: { idempotencyKey: string; id: string }): Promise<OperatorTicket>;
+  /** `GET /support/operator/notification-copy` — the catalogue with what the platform has set (every operator). */
+  operatorNotificationCopy(): Promise<OperatorCopyOverview>;
+  operatorNotificationCopyOne(input: {
+    key: string;
+    locale: "en" | "ar" | "ru";
+  }): Promise<OperatorCopyDetail>;
+  /** Roster `platform_config`, a fresh second factor; `changeNote` (10–500) says why. */
+  saveOperatorNotificationCopyDraft(input: {
+    idempotencyKey: string;
+    key: string;
+    locale: "en" | "ar" | "ru";
+    channel: string;
+    subject?: string | null;
+    body: string;
+    changeNote: string;
+  }): Promise<OperatorCopyDetail>;
+  discardOperatorNotificationCopyDraft(input: {
+    idempotencyKey: string;
+    key: string;
+    locale: "en" | "ar" | "ru";
+    channel: string;
+    reason: string;
+  }): Promise<OperatorCopyDetail>;
+  /** Publish the draft version: academies without their own copy get it. A reason (10–500). */
+  publishOperatorNotificationCopy(input: {
+    idempotencyKey: string;
+    key: string;
+    locale: "en" | "ar" | "ru";
+    channel: string;
+    version: number;
+    reason: string;
+  }): Promise<OperatorCopyDetail>;
+  /** Back to the code's wording for this language and channel. A reason (10–500). */
+  withdrawOperatorNotificationCopy(input: {
+    idempotencyKey: string;
+    key: string;
+    locale: "en" | "ar" | "ru";
+    channel: string;
+    reason: string;
+  }): Promise<OperatorCopyDetail>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**

@@ -8,6 +8,7 @@ import { EMAIL_LOCALES, type EmailLocale } from "@academorix/emails";
 import type { EntityManager } from "@mikro-orm/postgresql";
 
 import { formatInstant, type FamilyContext } from "./family-copy";
+import { publishedPlatformCopy } from "./platform-copy";
 import { NOTIFICATION_TEMPLATES } from "./templates";
 
 /*
@@ -175,7 +176,7 @@ export interface CopyContext {
 
 /**
  * The text one channel sends for a notification: the academy's published copy in the
- * recipient's language, else the producer's. `context` is only resolved when an override
+ * recipient's language, else the platform's published default, else the producer's. `context` is only resolved when an override
  * exists, so academies without overrides pay one indexed query and no cross-service call.
  */
 export async function renderCopy(
@@ -185,10 +186,15 @@ export async function renderCopy(
   context: () => Promise<CopyContext>,
 ): Promise<{ title: string; body: string; overridden: boolean }> {
   const key = `${n.category}.${n.kind}`;
-  const rows = await publishedCopy(em, key, channel);
-  if (rows.length === 0) {
-    // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
-    // seat-only booking notice shares the key but has no built-in wording: the producer's text.
+  // The academy's own published copy, else the platform's default wording (Ops), else the code's.
+  // Per language: an academy's own row for a language wins; the platform's wording fills the
+  // languages the academy has not written (never another language's text).
+  const own = await publishedCopy(em, key, channel);
+  const platform = await publishedPlatformCopy(em, key, channel);
+  const rows = [...own, ...platform.filter((p) => !own.some((o) => o.locale === p.locale))];
+  // Spec 058 E.29: kinds with built-in copy speak the recipient's language (en / ar / ru). A
+  // seat-only booking notice shares the key but has no built-in wording: the producer's text.
+  const standard = async (): Promise<{ title: string; body: string; overridden: boolean }> => {
     const data = (n.data ?? {}) as Record<string, unknown>;
     if (!BUILT_IN_COPY_KEYS.has(key) || !ENTITLEMENT_NOTICE_COPY[entitlementCopyKey(key, data)])
       return { title: n.title, body: n.body, overridden: false };
@@ -197,8 +203,12 @@ export async function renderCopy(
     return built
       ? { ...built, overridden: false }
       : { title: n.title, body: n.body, overridden: false };
-  }
+  };
+  if (rows.length === 0) return standard();
   const c = await context();
+  // Rows exist, but none in the recipient's language: the standard wording in that language (a
+  // platform or academy row for English only never hides the built-in Arabic or Russian text).
+  if (!rows.some((r) => r.locale === c.locale)) return standard();
   const out = applyCopy(
     n,
     rows,
@@ -206,5 +216,5 @@ export async function renderCopy(
     c.academyName,
     c.timeZone ? { timeZone: c.timeZone, digits: c.digits ?? "latn" } : undefined,
   );
-  return { ...out, overridden: rows.some((r) => r.locale === c.locale) };
+  return { ...out, overridden: true };
 }

@@ -81,6 +81,7 @@ const ICONS: Record<NavIcon, Icon> = {
   history: Clock,
   ai: AiMark,
   tours: CirclePlay,
+  copy: Comment,
   website: LayoutHeader,
 };
 

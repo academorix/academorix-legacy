@@ -32,6 +32,10 @@
 //        cookie (the only Set-Cookie an academy site sends) and goes back to the page. On every
 //        other request only that cookie's value travels on to the app, in an internal header the
 //        Worker sets itself; the API checks it on every read (the Worker decides nothing).
+//   body   every request body (any method but GET / HEAD, any content type: the forms' posts, the
+//        password form, the purge) is counted as it streams and refused with 413 past the cap
+//        (lib/edge-request.ts `withBodyCap`), a chunked body with no length included; the password
+//        form holds its own smaller cap (lib/site-access.ts).
 // `.open-next/worker.js` is written by `opennextjs-cloudflare build`; scripts/check-worker-entry.mjs
 // fails the build when this file is not the entry.
 import openNext from "./.open-next/worker.js";
@@ -42,6 +46,8 @@ import {
   isNotFoundViewPath,
   isRscRequest,
   notFoundViewRequest,
+  tooLarge,
+  withBodyCap,
   withSiteAccess,
   withoutCredentials,
   withoutSetCookie,
@@ -74,7 +80,16 @@ const accessFor = (env, host, key, edge) => {
 };
 
 export default {
-  async fetch(arrived, env, ctx) {
+  async fetch(incoming, env, ctx) {
+    // Every body is counted as it streams, before anything reads it: past the cap (a chunked body
+    // with no length included) the answer is 413 and nothing downstream sees it.
+    const arrived = await withBodyCap(incoming).catch(() => null);
+    if (!arrived)
+      return withResponseHeaders(
+        tooLarge(),
+        env.ACADEMORIX_APP_ENV,
+        new URL(incoming.url).pathname,
+      );
     // The request as the rest of this entry handles it: as it arrived, plus the site's own access
     // value (a password-mode site, lib/site-access.ts) in the internal header the Worker alone sets.
     // The Cookie itself still goes in `withoutCredentials` below, like every credential.

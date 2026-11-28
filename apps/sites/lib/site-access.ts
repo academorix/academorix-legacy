@@ -1,4 +1,4 @@
-import { SITE_ACCESS_VALUE, withAccessCookie } from "./edge-request.ts";
+import { SITE_ACCESS_VALUE, readCappedBody, withAccessCookie } from "./edge-request.ts";
 
 /*
  * A password-mode academy site at the edge (Website → Visibility; marketing site-visibility.ts).
@@ -33,11 +33,25 @@ export {
   withSiteAccess,
 } from "./edge-request.ts";
 
+/**
+ * The header the app's API calls carry for a password-mode site's visitor: their access value from
+ * the internal header the Worker set (`raw`), well formed only, as `X-Site-Access`; else nothing.
+ * The pictures' and files' routes (`/~img`, `/~dl`) forward it like a page does, so a visitor the
+ * API lets in loads them and anyone else gets the same miss as for a page.
+ */
+export function siteAccessHeaders(raw: string | null | undefined): Record<string, string> {
+  const v = raw?.trim();
+  return v && SITE_ACCESS_VALUE.test(v) ? { "X-Site-Access": v } : {};
+}
+
 /** The form's address (no language prefix: the form carries the page to go back to). */
 export const SITE_ACCESS_PATH = "/~site-access";
 
-/** The longest form body the Worker reads (a password is at most 128 characters). */
-const MAX_FORM_BYTES = 4096;
+/**
+ * The longest form body the Worker reads (a password is at most 128 characters): counted as it
+ * streams, so a chunked body with no length is held to it too (`readCappedBody`).
+ */
+export const MAX_FORM_BYTES = 4096;
 
 /** The outcomes of `POST /sites/access` (domain SiteAccessOutcome). */
 type Outcome = "ok" | "wrong" | "rate_limited" | "not_protected";
@@ -111,12 +125,15 @@ export async function handleSiteAccess(
   // A form posted from another site is refused (the browser names the page's origin).
   const origin = request.headers.get("origin");
   if (origin && origin !== url.origin) return new Response(null, { status: 403 });
-  const length = Number(request.headers.get("content-length") ?? "0");
-  if (!Number.isFinite(length) || length > MAX_FORM_BYTES)
-    return new Response(null, { status: 413 });
+  // Counted while it streams: a declared length over the cap, and a chunked body that grows past
+  // it, are both refused before the form is parsed.
+  const bytes = await readCappedBody(request, MAX_FORM_BYTES).catch(() => null);
+  if (!bytes) return new Response(null, { status: 413, headers: { "Cache-Control": "no-store" } });
   let form: FormData;
   try {
-    form = await request.formData();
+    form = await new Response(bytes, {
+      headers: { "content-type": request.headers.get("content-type") ?? "" },
+    }).formData();
   } catch {
     return redirect("/");
   }

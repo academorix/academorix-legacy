@@ -102,8 +102,19 @@ export async function requestHost(): Promise<string | null> {
 /**
  * The last answer of each host, kept for an outage (this isolate). Its words are kept per host too
  * (lib/last-good-words.ts): one academy's words are never drawn on another academy's site.
+ *
+ * Only a PUBLIC (live) answer is ever kept, and it is forgotten the moment the host stops being
+ * public (site-visibility): when the API answers the host is not live (a miss, or its holding
+ * page), and when the academy's visibility change purges its hosts (`forgetSite`, /api/revalidate).
+ * So a site switched to coming soon, password or maintenance never serves its old public copy
+ * during an outage.
  */
 const lastGood = new Map<string, ResolvedSite>();
+
+/** Drop the kept outage copy of `host` (a mode switch or publish purged it; it is not live). */
+export function forgetSite(host: string): void {
+  lastGood.delete(host);
+}
 
 /** The API's 404 for a host: thrown out of the cached lookup, so a miss is never stored. */
 class NoSite extends Error {}
@@ -196,9 +207,11 @@ async function lookupSite(host: string | null): Promise<PublicSite | null> {
       if (!kept) throw e;
       raw = kept;
     } else {
-      // Not live for the public (site-visibility): a password-mode site answers a visitor whose
-      // access value the API accepts. That answer is theirs: never cached, never kept for an
-      // outage, and drawn as "don't index".
+      // Not live for the public (site-visibility): the copy kept for an outage goes at once (a
+      // site switched away from live never serves it again). A password-mode site answers a
+      // visitor whose access value the API accepts. That answer is theirs: never cached, never
+      // kept for an outage, and drawn as "don't index".
+      forgetSite(host);
       const access = await requestAccess();
       const unlocked = access ? await unlockedSite(origin, host, ip, proof, access) : null;
       if (!unlocked) return null;
@@ -326,6 +339,8 @@ export const getHolding = cache(async (host: string | null): Promise<HoldingSite
     if (e instanceof NoSite) return null;
     throw e;
   }
+  // The host has a holding page, so it is not live: never its old public copy in an outage.
+  forgetSite(host);
   // The words of this host only (never another academy's); none is an outage (the outage page).
   const words = wordsForHost(host, held.words);
   if (!words) throw new Error("sites/holding answered without the word catalogue");

@@ -10,18 +10,25 @@ import { dirname, join } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
-import { withoutCredentials } from "../lib/edge-request.ts";
+import {
+  BODY_MAX_BYTES,
+  readCappedBody,
+  withBodyCap,
+  withoutCredentials,
+} from "../lib/edge-request.ts";
 import { robotsFile, siteOpen } from "../lib/seo.ts";
 import {
   SITE_ACCESS_COOKIE,
   SITE_ACCESS_HEADER,
   SITE_ACCESS_PATH,
+  MAX_FORM_BYTES,
   accessCookieOf,
   accessSetCookie,
   handleSiteAccess,
   isAccessNotice,
   isSiteAccessPath,
   safeNext,
+  siteAccessHeaders,
   withNotice,
   withSiteAccess,
 } from "../lib/site-access.ts";
@@ -274,4 +281,156 @@ test("the holding page says noindex and is drawn on every path", () => {
   // The password goes only to the Worker's route, by POST; the notify form is the site's own form.
   assert.match(holding, /<form action=\{SITE_ACCESS_PATH\} className="st-form" method="post">/);
   assert.match(holding, /<EnquiryWidgetBody/);
+});
+
+// --- round 2 (security review): body caps, pictures and files, the outage copy -----------------------
+
+/** A body sent in `chunks` pieces of `size` bytes with no Content-Length (chunked). */
+function chunked(chunks, size) {
+  let sent = 0;
+  return new ReadableStream({
+    pull(controller) {
+      if (sent >= chunks) return controller.close();
+      sent += 1;
+      controller.enqueue(new Uint8Array(size).fill(97));
+    },
+  });
+}
+
+const streamed = (url, method, body, headers = {}) =>
+  new Request(url, { method, body, headers, duplex: "half" });
+
+test("a body is counted as it streams: a chunked body past the cap is refused, unread past it", async () => {
+  let pulled = 0;
+  const stream = new ReadableStream({
+    pull(controller) {
+      pulled += 1;
+      if (pulled > 100) return controller.close();
+      controller.enqueue(new Uint8Array(1024));
+    },
+  });
+  const req = streamed(`${HOST}/trial`, "POST", stream);
+  assert.equal(req.headers.get("content-length"), null);
+  assert.equal(await readCappedBody(req, 4096), null);
+  // It stopped at the first chunk past the cap; the rest was never read.
+  assert.ok(pulled <= 7, `read ${pulled} chunks`);
+  // Under the cap, the bytes come back whole.
+  const ok = await readCappedBody(streamed(`${HOST}/trial`, "POST", chunked(3, 1000)), 4096);
+  assert.equal(ok?.byteLength, 3000);
+  // A declared length over the cap is refused before anything is read; a malformed one too.
+  const declared = new Request(`${HOST}/trial`, {
+    method: "POST",
+    body: "x",
+    headers: { "content-length": "999999" },
+  });
+  assert.equal(await readCappedBody(declared, 4096), null);
+});
+
+test("every method with a body and every content type is held to the Worker's cap", async () => {
+  const big = BODY_MAX_BYTES / 1024 + 1;
+  for (const method of ["POST", "PUT", "PATCH", "DELETE"])
+    for (const type of [
+      "application/x-www-form-urlencoded",
+      "multipart/form-data; boundary=x",
+      "text/plain;charset=UTF-8",
+      "application/json",
+    ]) {
+      const req = streamed(`${HOST}/register`, method, chunked(big, 1024), {
+        "content-type": type,
+      });
+      assert.equal(await withBodyCap(req), null, `${method} ${type}`);
+    }
+  // Under the cap the app gets the same body, counted, with its true length.
+  const small = await withBodyCap(
+    streamed(`${HOST}/register`, "POST", chunked(2, 512), {
+      "content-type": "text/plain;charset=UTF-8",
+      "next-action": "abc",
+    }),
+  );
+  assert.ok(small);
+  assert.equal(small.headers.get("content-length"), "1024");
+  assert.equal(small.headers.get("next-action"), "abc");
+  assert.equal((await small.arrayBuffer()).byteLength, 1024);
+  // An empty post stays a post.
+  const empty = await withBodyCap(new Request(`${HOST}/register`, { method: "POST" }));
+  assert.equal(empty?.method, "POST");
+  // GET and HEAD carry no body and pass through untouched.
+  const get = new Request(`${HOST}/`);
+  assert.equal(await withBodyCap(get), get);
+});
+
+test("the Worker counts every body before anything reads it, and answers 413 past the cap", () => {
+  const entry = read("custom-worker.mjs");
+  const cap = entry.indexOf("const arrived = await withBodyCap(incoming)");
+  assert.ok(cap > 0, "the body is capped at the entry");
+  assert.ok(cap < entry.indexOf("const request = withSiteAccess(arrived)"));
+  assert.ok(cap < entry.indexOf("handleSiteAccess(arrived, env)"));
+  assert.match(entry, /withResponseHeaders\(\s*tooLarge\(\)/);
+});
+
+test("the password form refuses a chunked body past its own cap, before the API is asked", async () => {
+  const { calls, fetchImpl } = api({ outcome: "ok", token: VALUE, maxAgeSeconds: 604800 });
+  const big = streamed(`${HOST}${SITE_ACCESS_PATH}`, "POST", chunked(6, 1024), {
+    "content-type": "application/x-www-form-urlencoded",
+    origin: HOST,
+  });
+  const res = await handleSiteAccess(big, ENV, fetchImpl);
+  assert.equal(res.status, 413);
+  assert.equal(res.headers.has("set-cookie"), false);
+  assert.equal(calls.length, 0);
+  assert.ok(MAX_FORM_BYTES <= 4096);
+  // A chunked form under the cap is read as before.
+  const body = new TextEncoder().encode(
+    new URLSearchParams({ password: "Falcons-preview-2026", next: "/ru" }).toString(),
+  );
+  const small = streamed(
+    `${HOST}${SITE_ACCESS_PATH}`,
+    "POST",
+    new ReadableStream({
+      start(c) {
+        c.enqueue(body.slice(0, 10));
+        c.enqueue(body.slice(10));
+        c.close();
+      },
+    }),
+    { "content-type": "application/x-www-form-urlencoded", origin: HOST },
+  );
+  const ok = await handleSiteAccess(small, ENV, fetchImpl);
+  assert.equal(ok.status, 303);
+  assert.equal(ok.headers.get("location"), "/ru");
+  assert.equal(JSON.parse(calls[0].init.body).password, "Falcons-preview-2026");
+});
+
+test("pictures and files carry the visitor's access value to the API, like a page", () => {
+  assert.deepEqual(siteAccessHeaders(VALUE), { "X-Site-Access": VALUE });
+  for (const bad of [null, undefined, "", "forged", `${VALUE}x`])
+    assert.deepEqual(siteAccessHeaders(bad), {}, String(bad));
+  for (const route of ["app/site-image/[key]/route.ts", "app/site-download/[key]/route.ts"]) {
+    const src = read(route);
+    assert.match(src, /\.\.\.siteAccessHeaders\(req\.headers\.get\(SITE_ACCESS_HEADER\)\)/, route);
+    // A refusal is the same uniform miss as any other (the API decides, the route does not).
+    assert.match(
+      src,
+      /if \(api\.status !== 30|else if \(api\.status !== 200\) return miss\(\)/,
+      route,
+    );
+  }
+});
+
+test("a site that stops being live never serves its old public copy in an outage", () => {
+  const src = read("lib/site.ts");
+  // Forgotten when the API says the host is not live (a miss; a holding page) and on a purge.
+  const miss = src.slice(src.indexOf("} else {", src.indexOf("lastGood.set(host, raw)")));
+  assert.match(miss.slice(0, 600), /forgetSite\(host\);/);
+  const holding = src.slice(src.indexOf("export const getHolding"));
+  assert.match(holding, /forgetSite\(host\);/);
+  assert.match(
+    src,
+    /export function forgetSite\(host: string\): void \{\n  lastGood\.delete\(host\);/,
+  );
+  const purge = read("app/api/revalidate/route.ts");
+  assert.match(
+    purge,
+    /revalidateTag\(siteTag\(host\), \{ expire: 0 \}\);\n    forgetSite\(host\);/,
+  );
 });

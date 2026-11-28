@@ -42,6 +42,73 @@ export function withoutCredentials(req: Request): Request {
   return new Request(req, { headers });
 }
 
+// --- request bodies: a cap that also holds for a chunked body -------------------------------------
+
+/**
+ * The most bytes a request body may carry into the app: the website's forms (server actions: a
+ * family's typed fields, a few kilobytes) and the publish purge's host list. Every method, every
+ * content type (form-encoded, multipart, text, JSON): a form body is a body like any other.
+ */
+export const BODY_MAX_BYTES = 64 * 1024;
+
+/**
+ * The body of `request`, read to at most `max` bytes, or null when it is larger. A declared
+ * `Content-Length` over the cap is refused before a byte is read; a body with no length (chunked)
+ * or a length that lies is COUNTED as it streams and refused at the first chunk past the cap (the
+ * rest is cancelled, never read). A request with no body is an empty one.
+ */
+export async function readCappedBody(
+  request: Request,
+  max: number,
+): Promise<Uint8Array<ArrayBuffer> | null> {
+  const declared = request.headers.get("content-length");
+  if (declared !== null && (!/^\d+$/.test(declared.trim()) || Number(declared) > max)) {
+    await request.body?.cancel().catch(() => undefined);
+    return null;
+  }
+  if (!request.body) return new Uint8Array(0);
+  const reader = request.body.getReader();
+  const chunks: Uint8Array[] = [];
+  let total = 0;
+  for (;;) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    total += value.byteLength;
+    if (total > max) {
+      await reader.cancel().catch(() => undefined);
+      return null;
+    }
+    chunks.push(value);
+  }
+  const out = new Uint8Array(total);
+  let at = 0;
+  for (const c of chunks) {
+    out.set(c, at);
+    at += c.byteLength;
+  }
+  return out;
+}
+
+/**
+ * `request` with its body read under the cap (`readCappedBody`) and carried as the counted bytes,
+ * or null when it is over the cap (the Worker answers 413). GET and HEAD carry no body and pass
+ * through untouched; every other method is counted, whatever its content type.
+ */
+export async function withBodyCap(request: Request, max = BODY_MAX_BYTES): Promise<Request | null> {
+  if (request.method === "GET" || request.method === "HEAD") return request;
+  const bytes = await readCappedBody(request, max);
+  if (!bytes) return null;
+  const headers = new Headers(request.headers);
+  headers.delete("transfer-encoding");
+  headers.set("content-length", String(bytes.byteLength));
+  // Always the counted bytes (an empty body too): the original stream has been read.
+  return new Request(request, { method: request.method, body: bytes, headers });
+}
+
+/** The answer to a body over the cap: 413, nothing stored, nothing echoed. */
+export const tooLarge = (): Response =>
+  new Response(null, { status: 413, headers: { "Cache-Control": "no-store" } });
+
 // --- a password-mode site's access cookie (Website → Visibility; lib/site-access.ts) ----------------
 
 /** The site's one cookie: `__Host-` binds it to this exact host (Secure, Path=/, no Domain). */

@@ -7,6 +7,8 @@
  *
  * 1. Enrolment, "Leads and trials": the overview is one media row of three, every figure with its
  *    picture on its caption's start edge; the board is the band's own picture above the row.
+ * 2. Studio hero: the Night band is an inset panel with the same gap under the product bar as below
+ *    it, the standard section padding inside, and the sport tabs at the head gap from the buttons.
  */
 import assert from "node:assert/strict";
 import { existsSync, readFileSync, statSync } from "node:fs";
@@ -127,5 +129,64 @@ describe("1 · Leads and trials: one media row", () => {
     assert.equal(figure.decls["align-items"], "stretch");
     const css = read("styles/land/modules.css");
     assert.doesNotMatch(css, /\.mod-figs\.is-row[^{]*\{[^}]*text-align:\s*center/);
+  });
+});
+
+const landCss = rulesOf(read("styles/land.css"));
+const studioCss = rulesOf(read("styles/land/coach-studio.css"));
+/** Rules whose selector, with its whitespace folded, contains every given part. */
+const rulesWith = (rules, ...parts) =>
+  rules.filter((r) => parts.every((p) => r.selector.replace(/\s+/g, " ").includes(p)));
+
+describe("2 · bands are inset panels with an equal gap", () => {
+  it("keeps the panel gap on every side of a Night or lime band", () => {
+    const [panel] = rulesWith(
+      landCss,
+      "#main >",
+      "[data-ld-lime-slab]",
+      ".ld-band.dark",
+      ":first-child",
+    );
+    assert.ok(panel, "the panel rule");
+    assert.equal(panel.decls.margin, "var(--ld-panel-gap)", "one gap token on every side");
+    assert.equal(panel.decls["border-radius"], "var(--ld-panel-radius)");
+  });
+
+  it("detaches the first panel under the product bar by the same gap", () => {
+    const [under] = rulesWith(
+      landCss,
+      "#main > .lk-pbar +",
+      ".ld-band.dark",
+      "[data-ld-lime-slab]",
+    );
+    assert.ok(under, "a rule for the panel right after the bar");
+    assert.equal(
+      under.decls["margin-block-start"],
+      "calc(var(--lk-pbar-h) + var(--ld-panel-gap))",
+      "the bar's height, then the same gap the panel keeps below",
+    );
+    assert.equal(
+      under.decls["--lk-pbar-over"],
+      "0px",
+      "the panel's padding no longer clears the bar",
+    );
+    assert.doesNotMatch(under.selector, /:has\(/, "no :has() that would re-style the page");
+    assert.deepEqual(under.at, [], "unlayered, like the panel rule it refines");
+  });
+
+  it("gives the Studio hero the standard rhythm: equal padding, tabs at the head gap", () => {
+    const hero = rule(studioCss, ".csl-hero").decls;
+    assert.equal(
+      hero["padding-block"],
+      "calc(var(--lk-pbar-over, var(--lk-pbar-h, 0px)) + var(--ld-sec)) var(--ld-sec)",
+    );
+    assert.equal(rule(studioCss, ".csl-hero-wrap").decls.gap, "var(--ld-head-gap)");
+    const pins = rulesWith(studioCss, ".csl-scrub > .csl-scrub-pin");
+    assert.ok(pins.length >= 1);
+    for (const p of pins) {
+      assert.equal(p.decls["min-height"], undefined, "no screen-tall pin pushing the tabs away");
+      if (p.decls["justify-content"]) assert.equal(p.decls["justify-content"], "flex-start");
+    }
+    assert.equal(pins[0].decls.top, "calc(var(--lk-pbar-h, 0px) + var(--ld-sec-tight))");
   });
 });

@@ -257,19 +257,18 @@
     position: relative;
     /* clip, not hidden: the sport switch's pin is sticky inside this band (hidden would stop it) */
     overflow: clip;
-    /* the product bar (56px, 48px on a phone) lies over the top of the page */
-    padding-block: calc(56px + 32px) 96px;
-  }
-  @media (max-width: 767px) {
-    .csl-hero {
-      padding-block: calc(48px + 24px) 64px;
-    }
+    /* The standard section rhythm, the same above and below (ui.md "Band inset rhythm", owner round
+       2). On a light page the hero is an inset panel under the product bar, which then lies on the
+       page's ground (`--lk-pbar-over: 0px`, styles/land.css 0d); in dark the band is the ground and
+       the bar still lies over its top, so its height is added. */
+    padding-block: calc(var(--lk-pbar-over, var(--lk-pbar-h, 0px)) + var(--ld-sec)) var(--ld-sec);
   }
   .csl-hero-wrap {
     position: relative;
     display: flex;
     flex-direction: column;
-    gap: 40px;
+    /* a section head to its content: the sport tabs follow the buttons at the standard gap */
+    gap: var(--ld-head-gap);
   }
   .csl-hero-head {
     display: flex;
@@ -1505,28 +1504,29 @@
     display: block;
     height: var(--csl-run);
   }
+  /* The pin is as tall as its chips and stage (owner round 2: no screen-tall box that pushed the tabs
+     away from the buttons): it starts right under the hero's head at the standard gap, and pinned it
+     keeps the tight section rhythm from the bar and from the screen's foot (ui.md "Band inset
+     rhythm"). */
   .csl-scrub > .csl-scrub-pin {
     position: sticky;
-    top: calc(var(--lk-pbar-h, 0px) + 12px);
+    top: calc(var(--lk-pbar-h, 0px) + var(--ld-sec-tight));
     z-index: 1;
-    /* the pin is the screen under the bar, the chips and the stage in its middle */
-    min-height: calc(100svh - var(--lk-pbar-h, 0px) - 24px);
-    justify-content: center;
+    justify-content: flex-start;
   }
   @media (max-width: 899px) {
     .csl-scrub {
       --csl-run: 60svh;
     }
-    /* a phone keeps the chips right under the bar; the stage follows */
-    .csl-scrub > .csl-scrub-pin {
-      justify-content: flex-start;
-      min-height: 0;
-    }
   }
-  /* the desktop stage keeps to the screen's height, so the chips and the whole stage are in view */
+  /* the desktop stage keeps to the screen's height, so the chips and the whole stage are in view with
+     the tight rhythm above and below (the chips, 44 px, and their 40 px gap come off too) */
   @media (min-width: 900px) {
     .csl-scrub .csl-hero-desk {
-      max-width: min(1200px, calc((100svh - var(--lk-pbar-h, 0px) - 150px) * 1200 / 760));
+      max-width: min(
+        1200px,
+        calc((100svh - var(--lk-pbar-h, 0px) - var(--ld-sec-tight) * 2 - 84px) * 1200 / 760)
+      );
     }
   }
   .csl-scrub .csl-drive {

@@ -237,6 +237,25 @@ html[data-head="hide"] {
   ):not(.ld-hero, .ov-sec, .en-band, .ov-next, .en-next) {
   margin-block-start: 0;
 }
+/* The first panel under the product bar (ui.md "Band inset rhythm", owner round 2: "detach it, the
+   same gap as the lime band above the footer"): the bar lies on a strip of the page's ground and the
+   panel starts --ld-panel-gap under it, the same gap it keeps below. `--lk-pbar-over: 0px` tells the
+   panel's own padding that the bar no longer lies over it (a hero adds `--lk-pbar-over`, falling back
+   to `--lk-pbar-h` where the bar does, as on the Night ground in dark). No `:has()`: the panel is the
+   bar's next sibling, so nothing re-styles the page on a change. */
+#main
+  > .lk-pbar
+  + :is(
+    [data-ld-stage],
+    .lk-cta,
+    .mod-cta,
+    .ig-close,
+    [data-ld-lime-slab],
+    .ld-band.dark:where(:root:not(.dark, [data-theme="dark"]) *)
+  ):not(.ld-hero, .ov-sec, .en-band, .ov-next, .en-next) {
+  --lk-pbar-over: 0px;
+  margin-block-start: calc(var(--lk-pbar-h) + var(--ld-panel-gap));
+}
 /* the picture band in dark: a lifted surface panel with a hairline, so it reads on the Night ground */
 /* the picture band is a surface panel in both themes (ui.md "Surfaces": no grey band; it was a grey
    full-bleed band in light on /product) */

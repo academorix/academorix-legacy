@@ -1,4 +1,10 @@
-import { PlanContentSchema, planGroupProblem, type PlanContent } from "@academorix/domain";
+import {
+  PlanContentSchema,
+  planGroupProblem,
+  prunePlanGroups,
+  type PlanContent,
+  type PlanSquad,
+} from "@academorix/domain";
 import { newPublicId, withTenant } from "@academorix/db";
 import { api, type Header, type Query } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -17,6 +23,7 @@ import {
   canEditTeam,
   canReadItem,
   checkVersion,
+  planSquad,
   planSummary,
   planView,
   requireStaff,
@@ -116,27 +123,18 @@ interface SavePlanRequest {
   objectives: string;
   blocks: PlanBlockWire[];
   /**
-   * Squad groups and their coaches (row 26). Left out on an update, the plan keeps the groups it
-   * has (an editor that doesn't show groups never drops them) unless it moves to another team.
+   * Squad groups and their coaches (row 26), checked strictly against the team. Left out on an
+   * update, the plan keeps the groups it has (an editor that doesn't show groups never drops them)
+   * unless it moves to another team; kept groups lose a player who has left the roster and a coach
+   * who no longer coaches the team, so a save is never refused for a change made elsewhere.
    */
   groups?: PlanGroupWire[];
   version?: number;
 }
 
 /** A plan's groups checked against its team (players on the roster, coaches of the team). */
-function checkGroups(
-  c: PlanContent,
-  t: { roster: { athleteId: string }[]; coachStaffIds: string[] } | null,
-) {
-  const problem = planGroupProblem(
-    c,
-    t
-      ? {
-          athleteIds: new Set(t.roster.map((r) => r.athleteId)),
-          coachStaffIds: new Set(t.coachStaffIds),
-        }
-      : null,
-  );
+function checkGroups(c: PlanContent, squad: PlanSquad | null) {
+  const problem = planGroupProblem(c, squad);
   if (problem) throw coded.invalidArgument("studio_plan_groups_invalid", problem);
 }
 
@@ -215,11 +213,14 @@ export const saveStudioPlan = api(
               checkVersion(plan, req.version, "plan");
               const stored = PlanContentSchema.safeParse(plan.content);
               const sameTeam = (t?.id ?? null) === (plan.teamId ?? null);
+              const squad = planSquad(t);
+              // Sent groups are checked as sent; kept ones drop whoever has left since they were
+              // saved (a player off the roster, a coach no longer on the team) rather than refuse.
               const content: PlanContent =
                 req.groups || !sameTeam || !stored.success || !stored.data.groups
                   ? parsed.data
-                  : { ...parsed.data, groups: stored.data.groups };
-              checkGroups(content, t);
+                  : { ...parsed.data, groups: prunePlanGroups(stored.data.groups, squad) };
+              checkGroups(content, squad);
               Object.assign(plan, {
                 title,
                 sportKey: req.sportKey,
@@ -237,7 +238,7 @@ export const saveStudioPlan = api(
                 "studio_you_cannot_plan_for_this_team",
                 "you can't plan for this team",
               );
-            checkGroups(parsed.data, t);
+            checkGroups(parsed.data, planSquad(t));
             const plan = em.create(PlanRow, {
               id: newPublicId("sessionPlan"),
               tenantId: a.tenantID as never,

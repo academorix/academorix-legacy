@@ -1,4 +1,4 @@
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { messaging, scheduling, studio } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
@@ -7,7 +7,8 @@ import { careWorld, type CareWorld } from "../../care/safety/test-world";
 /*
  * Row 26: a session plan's squad groups and coaches, and "Send to assistant coaches". Groups keep
  * ids only (players of the team's roster, coaches of the team), checked on every save; names are
- * read per request from Schedule's team read. The send goes through Messages as the caller.
+ * read per request from Schedule's team read. The send goes through Messages as the caller. A
+ * player who leaves the roster, or a coach who leaves the team, drops out of the kept groups.
  */
 
 const code = async (p: Promise<unknown>) => {
@@ -33,10 +34,10 @@ const block = (id: string, groupIds?: string[]) => ({
 let w: CareWorld;
 let planId = "";
 let version = 0;
-beforeAll(async () => {
-  w = await careWorld("studioplanstaff");
-  // The U10 coaches with their logins (the world's head coach and assistant).
-  await scheduling.syncTeam(
+
+/** U10's coaches: the given staff of the world's head coach and assistant, with their logins. */
+const setU10Coaches = (staffIds: string[]) =>
+  scheduling.syncTeam(
     {
       teamId: w.u10.id,
       name: "U10 Boys",
@@ -44,7 +45,7 @@ beforeAll(async () => {
       ageGroup: "U10",
       branchScopeId: w.branch.id,
       branchName: "Downtown",
-      coachStaffIds: [w.staff.head, w.staff.assistant],
+      coachStaffIds: staffIds,
       coaches: [
         {
           staffId: w.staff.head,
@@ -60,10 +61,36 @@ beforeAll(async () => {
           title: "Assistant coach",
           role: "assistant",
         },
-      ],
+      ].filter((c) => staffIds.includes(c.staffId)),
     },
     { authData: w.owner },
   );
+
+/** U10's roster without the given athletes (the world's names, as opsWorld syncs them). */
+const setU10RosterWithout = (left: string[]) =>
+  scheduling.syncRoster(
+    {
+      teamId: w.u10.id,
+      members: w.u10.athletes.flatMap((athleteId, i) =>
+        left.includes(athleteId)
+          ? []
+          : [
+              {
+                athleteId,
+                firstName: i === 0 ? "Adam" : `Kid${i}`,
+                lastName: i === 0 ? "Haddad" : `Family${i}`,
+                dateOfBirth: "2017-03-01",
+              },
+            ],
+      ),
+    },
+    { authData: w.owner },
+  );
+
+beforeAll(async () => {
+  w = await careWorld("studioplanstaff");
+  // The U10 coaches with their logins (the world's head coach and assistant).
+  await setU10Coaches([w.staff.head, w.staff.assistant]);
   const [a0 = "", a1 = "", a2 = ""] = w.u10.athletes;
   const p = await studio.saveStudioPlan(
     {
@@ -211,5 +238,146 @@ describe("send to assistant coaches", () => {
         ),
       ),
     ).not.toBe("ok");
+  });
+});
+
+describe("a player or a coach who leaves the team", () => {
+  let leaversPlanId = "";
+  let leaversVersion = 0;
+  const athletes = () => {
+    const [a0 = "", a1 = "", a2 = ""] = w.u10.athletes;
+    return { a0, a1, a2 };
+  };
+  const saveWithoutGroups = () =>
+    studio.saveStudioPlan(
+      {
+        idempotencyKey: idem(),
+        id: leaversPlanId,
+        version: leaversVersion,
+        title: "Rondo groups",
+        sportKey: "football",
+        teamId: w.u10.id,
+        objectives: "Keep the ball",
+        blocks: [block("b1"), block("b2", ["g1"])],
+      },
+      { authData: w.headCoach },
+    );
+
+  beforeAll(async () => {
+    const { a0, a1, a2 } = athletes();
+    const p = await studio.saveStudioPlan(
+      {
+        idempotencyKey: idem(),
+        title: "Rondo groups",
+        sportKey: "football",
+        teamId: w.u10.id,
+        objectives: "Keep the ball",
+        blocks: [block("b1"), block("b2", ["g1"])],
+        groups: [
+          { id: "g1", name: "Bibs", coachStaffId: w.staff.assistant, athleteIds: [a0, a1] },
+          { id: "g2", name: "No bibs", coachStaffId: w.staff.head, athleteIds: [a2] },
+        ],
+      },
+      { authData: w.headCoach },
+    );
+    leaversPlanId = p.id;
+    leaversVersion = p.version;
+    // Kid1 leaves the team (enrollment's ended feed replaces Schedule's roster).
+    await setU10RosterWithout([a1]);
+  });
+
+  afterAll(async () => {
+    await setU10RosterWithout([]);
+    await setU10Coaches([w.staff.head, w.staff.assistant]);
+  });
+
+  it("the plan view and the staff view leave the player who left out", async () => {
+    const { a0, a2 } = athletes();
+    const p = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
+    expect(p.groups.map((g) => [g.id, g.athleteIds])).toEqual([
+      ["g1", [a0]],
+      ["g2", [a2]],
+    ]);
+    const s = await studio.studioPlanStaff({ id: leaversPlanId }, { authData: w.headCoach });
+    expect(s.groups[0]?.players.map((x) => x.label)).toEqual(["Adam H."]);
+  });
+
+  it("still refuses groups an editor sends that name the player who left", async () => {
+    const { a0, a1 } = athletes();
+    expect(
+      await code(
+        studio.saveStudioPlan(
+          {
+            idempotencyKey: idem(),
+            id: leaversPlanId,
+            version: leaversVersion,
+            title: "Rondo groups",
+            sportKey: "football",
+            teamId: w.u10.id,
+            objectives: "Keep the ball",
+            blocks: [block("b1")],
+            groups: [{ id: "g1", name: "Bibs", coachStaffId: null, athleteIds: [a0, a1] }],
+          },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("invalid_argument");
+  });
+
+  it("a save without groups succeeds and the stored groups no longer hold the player", async () => {
+    const { a0, a1, a2 } = athletes();
+    const p = await saveWithoutGroups();
+    leaversVersion = p.version;
+    expect(p.groups.map((g) => [g.id, g.coachStaffId, g.athleteIds])).toEqual([
+      ["g1", w.staff.assistant, [a0]],
+      ["g2", w.staff.head, [a2]],
+    ]);
+    expect(p.blocks.map((b) => b.groupIds ?? [])).toEqual([[], ["g1"]]);
+    // Back on the roster, Kid1 is still out of the group: the stored copy was pruned, not hidden.
+    await setU10RosterWithout([]);
+    const again = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
+    expect(again.groups.find((g) => g.id === "g1")?.athleteIds).toEqual([a0]);
+    expect(again.groups.flatMap((g) => g.athleteIds)).not.toContain(a1);
+  });
+
+  it("a coach reassigned off the team drops out of the stored groups the same way", async () => {
+    const { a0 } = athletes();
+    await setU10Coaches([w.staff.head]);
+    const view = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
+    expect(view.groups.map((g) => [g.id, g.coachStaffId])).toEqual([
+      ["g1", null],
+      ["g2", w.staff.head],
+    ]);
+    expect(
+      await code(
+        studio.saveStudioPlan(
+          {
+            idempotencyKey: idem(),
+            id: leaversPlanId,
+            version: leaversVersion,
+            title: "Rondo groups",
+            sportKey: "football",
+            teamId: w.u10.id,
+            objectives: "Keep the ball",
+            blocks: [block("b1")],
+            groups: [{ id: "g1", name: "Bibs", coachStaffId: w.staff.assistant, athleteIds: [a0] }],
+          },
+          { authData: w.headCoach },
+        ),
+      ),
+    ).toBe("invalid_argument");
+    const p = await saveWithoutGroups();
+    leaversVersion = p.version;
+    expect(p.groups.map((g) => [g.id, g.coachStaffId])).toEqual([
+      ["g1", null],
+      ["g2", w.staff.head],
+    ]);
+    // Back on the team, the assistant no longer runs Bibs: the stored copy was pruned.
+    await setU10Coaches([w.staff.head, w.staff.assistant]);
+    const again = await studio.studioPlan({ id: leaversPlanId }, { authData: w.headCoach });
+    expect(again.groups.map((g) => [g.id, g.coachStaffId])).toEqual([
+      ["g1", null],
+      ["g2", w.staff.head],
+    ]);
   });
 });

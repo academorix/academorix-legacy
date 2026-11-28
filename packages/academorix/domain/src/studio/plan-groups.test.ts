@@ -5,6 +5,7 @@ import {
   PLAN_MAX_GROUPS,
   PlanContentSchema,
   planGroupProblem,
+  prunePlanGroups,
   PLAN_SHARE_BODY_MAX,
   planShareMessage,
   type PlanBlock,
@@ -95,6 +96,18 @@ describe("plan groups", () => {
       planGroupProblem(plan({ groups: [group("g1", [])], blocks: [block("b1", ["g1"])] }), null),
     ).toBeNull();
     expect(planGroupProblem(plan(), null)).not.toBeNull();
+  });
+
+  it("prunes a player who left and a coach who no longer coaches, keeping the groups", () => {
+    const left = {
+      athleteIds: new Set(["ath_1", "ath_3"]),
+      coachStaffIds: new Set(["stf_head"]),
+    };
+    const pruned = prunePlanGroups(plan().groups ?? [], left);
+    expect(pruned).toEqual([group("g1", ["ath_1"], null), group("g2", ["ath_3"], "stf_head")]);
+    expect(planGroupProblem(plan({ groups: pruned }), left)).toBeNull();
+    expect(prunePlanGroups(plan().groups ?? [], null)).toEqual([group("g1", []), group("g2", [])]);
+    expect(prunePlanGroups(plan().groups ?? [], team)).toEqual(plan().groups);
   });
 
   it("answers a block's players from its groups, or the whole squad", () => {

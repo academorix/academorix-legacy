@@ -3,9 +3,11 @@ import {
   BoardParseError,
   parseBoardContent,
   planTotals,
+  prunePlanGroups,
   type BoardContent,
   type Drill,
   type PlanContent,
+  type PlanSquad,
 } from "@academorix/domain";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { warn } from "encore.dev/log";
@@ -245,6 +247,25 @@ export function planSummary(
   };
 }
 
+/**
+ * A team as a plan's groups are checked and pruned against: its roster (Schedule's read model)
+ * and its coaches' staff ids; null for a plan without a team.
+ */
+export function planSquad(
+  t: { roster: { athleteId: string }[]; coachStaffIds: string[] } | null,
+): PlanSquad | null {
+  return t
+    ? {
+        athleteIds: new Set(t.roster.map((r) => r.athleteId)),
+        coachStaffIds: new Set(t.coachStaffIds),
+      }
+    : null;
+}
+
+/**
+ * A plan as its readers see it. Its groups leave out a player who left the team and a coach who no
+ * longer coaches it (`prunePlanGroups`), so an editor's round-trip never sends a leaver back.
+ */
 export function planView(
   a: AuthData,
   p: Plan,
@@ -261,7 +282,7 @@ export function planView(
     ownerUserId: p.ownerUserId,
     objectives: c.objectives,
     blocks: c.blocks.map((b) => ({ ...b })),
-    groups: (c.groups ?? []).map((g) => ({ ...g, athleteIds: [...g.athleteIds] })),
+    groups: prunePlanGroups(c.groups ?? [], planSquad(team)),
     version: p.version,
     updatedAt: p.updatedAt.toISOString(),
     archivedAt: iso(p.archivedAt),

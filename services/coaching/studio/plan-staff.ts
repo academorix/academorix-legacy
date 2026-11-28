@@ -3,6 +3,7 @@ import {
   PLAN_SHARE_NOTE_MAX,
   PlanContentSchema,
   planShareMessage,
+  prunePlanGroups,
   type PlanContent,
 } from "@academorix/domain";
 import { api, type Header } from "encore.dev/api";
@@ -16,7 +17,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { PlanRow, type Plan } from "./entities";
 import { getOrm } from "./orm";
-import { canEditItem, canReadItem, requireStaff, teams, type TeamInfo } from "./shared";
+import { canEditItem, canReadItem, planSquad, requireStaff, teams, type TeamInfo } from "./shared";
 
 /*
  * A session plan's people (row 26): the team's coaches and the plan's squad groups with their
@@ -64,7 +65,11 @@ interface Coach {
   role: string;
 }
 
-/** The plan as the caller may read it, with its team (null for a personal plan). */
+/**
+ * The plan as the caller may read it, with its team (null for a personal plan). Its groups leave
+ * out a player who left the team and a coach who no longer coaches it, as the plan view does, so
+ * the staff view and the message to coaches never name or count a leaver.
+ */
 async function readablePlan(
   a: ReturnType<typeof tenantCaller>,
   id: string,
@@ -86,8 +91,12 @@ async function readablePlan(
   )
     throw coded.notFound("studio_session_plan_not_found", "session plan not found");
   const parsed = PlanContentSchema.safeParse(p.content);
-  const content = parsed.success ? parsed.data : { objectives: "", blocks: [] };
   const team = p.teamId ? ((await teams()).get(p.teamId) ?? null) : null;
+  if (!parsed.success) return { p, content: { objectives: "", blocks: [] }, team };
+  const { groups, ...rest } = parsed.data;
+  const content: PlanContent = groups
+    ? { ...rest, groups: prunePlanGroups(groups, planSquad(team)) }
+    : rest;
   return { p, content, team };
 }
 

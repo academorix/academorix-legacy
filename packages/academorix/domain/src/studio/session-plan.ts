@@ -57,6 +57,12 @@ export const PlanContentSchema = z.object({
 });
 export type PlanContent = z.infer<typeof PlanContentSchema>;
 
+/** A team as a plan's groups are checked against: its roster's athlete ids and its coaches. */
+export interface PlanSquad {
+  athleteIds: ReadonlySet<string>;
+  coachStaffIds: ReadonlySet<string>;
+}
+
 /**
  * Why a plan's groups can't be saved, or null. Group ids are unique, a player sits in one group,
  * a block names only this plan's groups, and — checked against the plan's team — every player is
@@ -65,7 +71,7 @@ export type PlanContent = z.infer<typeof PlanContentSchema>;
  */
 export function planGroupProblem(
   c: Pick<PlanContent, "blocks" | "groups">,
-  team: { athleteIds: ReadonlySet<string>; coachStaffIds: ReadonlySet<string> } | null,
+  team: PlanSquad | null,
 ): string | null {
   const groups = c.groups ?? [];
   const ids = new Set(groups.map((g) => g.id));
@@ -84,6 +90,21 @@ export function planGroupProblem(
     if ((b.groupIds ?? []).some((id) => !ids.has(id)))
       return `"${b.title}" is for a group this plan doesn't have`;
   return null;
+}
+
+/**
+ * A plan's stored groups with whoever has left the team taken out: a player no longer on its
+ * roster, and a coach who no longer coaches it (the group keeps its id, name and blocks, run by no
+ * one). Against no team every player and coach goes, as a plan without a team holds none. Stored
+ * groups are read and kept through this, so a leaver is never shown or sent back; groups an editor
+ * sends are checked strictly by `planGroupProblem` instead.
+ */
+export function prunePlanGroups(groups: readonly PlanGroup[], team: PlanSquad | null): PlanGroup[] {
+  return groups.map((g) => ({
+    ...g,
+    coachStaffId: g.coachStaffId && team?.coachStaffIds.has(g.coachStaffId) ? g.coachStaffId : null,
+    athleteIds: g.athleteIds.filter((a) => team?.athleteIds.has(a) ?? false),
+  }));
 }
 
 /** Which players each block is for: its groups' players, or null for the whole squad. */

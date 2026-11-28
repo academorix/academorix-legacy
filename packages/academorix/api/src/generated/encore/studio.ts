@@ -418,8 +418,10 @@ export namespace studio {
         objectives: string
         blocks: PlanBlockWire[]
         /**
-         * Squad groups and their coaches (row 26). Left out on an update, the plan keeps the groups it
-         * has (an editor that doesn't show groups never drops them) unless it moves to another team.
+         * Squad groups and their coaches (row 26), checked strictly against the team. Left out on an
+         * update, the plan keeps the groups it has (an editor that doesn't show groups never drops them)
+         * unless it moves to another team; kept groups lose a player who has left the roster and a coach
+         * who no longer coaches the team, so a save is never refused for a change made elsewhere.
          */
         groups?: PlanGroupWire[]
 

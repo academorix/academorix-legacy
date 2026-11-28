@@ -3,7 +3,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { scheduling } from "~encore/clients";
 
 import { clearStaff } from "../../care/safety/testing";
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { renderFeedIcs } from "./feeds";
 import { at, dayFromNow, oneOff, opsWorld, TZ, weekdayOf, type OpsWorld } from "./test-world";
 import type { SessionDraftWire } from "./wire";
@@ -552,6 +552,53 @@ describe("ICS feeds", () => {
     expect(feeds.find((f) => f.id === a.feed.id)!.active).toBe(false);
     expect(feeds.find((f) => f.id === b.feed.id)!.active).toBe(true);
     expect(await renderFeedIcs(a.feed.id, `${tokenOf(a.url)}.ics`)).toBeNull();
+  });
+
+  it("a team feed needs teams.view on that team: a branch elsewhere or a coach of another team is refused (CTO 28 Nov)", async () => {
+    const teamOf = async (who: ReturnType<typeof authAs>, teamId: string) =>
+      (await scheduling.calendarFeeds({ authData: who })).options.find(
+        (o) => o.owner.kind === "team" && o.owner.teamId === teamId,
+      );
+    // The root owner subscribes to U12.
+    const u12 = await teamOf(w.owner, w.u12.id);
+    if (!u12) throw new Error("the root owner is offered U12");
+    const created = await scheduling.createCalendarFeed(
+      { idempotencyKey: idem(), owner: u12.owner },
+      { authData: w.owner },
+    );
+    expect(created.feed.owner).toEqual(u12.owner);
+    // An owner of another branch, and U10's coach who is also a guardian at the academy's root,
+    // are neither offered U12 nor able to subscribe to it.
+    const elsewhere = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("owner", `${w.rootPath}.branch_two`)],
+    });
+    const coachGuardian = authAs({
+      tenantID: w.tenantId,
+      grants: [grant("coach", w.u10.path), grant("guardian", w.rootPath)],
+    });
+    for (const who of [elsewhere, coachGuardian]) {
+      expect(await teamOf(who, w.u12.id)).toBeUndefined();
+      expect(
+        await failure(
+          scheduling.createCalendarFeed(
+            { idempotencyKey: idem(), owner: u12.owner },
+            { authData: who },
+          ),
+        ),
+      ).toMatch(/^permission_denied/);
+    }
+    // The coach still subscribes to their own team.
+    const u10 = await teamOf(coachGuardian, w.u10.id);
+    if (!u10) throw new Error("the coach is offered their own team");
+    expect(
+      (
+        await scheduling.createCalendarFeed(
+          { idempotencyKey: idem(), owner: u10.owner },
+          { authData: coachGuardian },
+        )
+      ).feed.owner,
+    ).toEqual(u10.owner);
   });
 
   it("a coach feed has their sessions; nobody subscribes to another family", async () => {

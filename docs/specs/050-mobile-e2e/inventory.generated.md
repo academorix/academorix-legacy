@@ -168,7 +168,7 @@
 | `/security/required` | MySecurity | — | — |
 | `/security/two-factor` | MySecurity | — | — |
 | `/security` | MySecurity | — | — |
-| `/settings` | AssistantAvailability, DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyQuoteAsks, MyReferral, MySecurity, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
+| `/settings` | AssistantAvailability, ConsentCenter, DataExportStatus, DeviceTours, EffectiveSettings, LogoUrl, MyQuoteAsks, MyReferral, MySecurity, OnboardingSummary, SampleData | — | RequestDataExport, SaveSetting, SetToursAutoplay |
 | `/share-academy` | — | — | — |
 | `/shop/basket` | — | — | — |
 | `/shop/checkout` | — | — | — |

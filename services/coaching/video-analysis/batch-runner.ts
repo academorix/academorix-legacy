@@ -725,6 +725,31 @@ export async function cancelOpenBatchJobs(tenantId: string, matchId: string): Pr
       status: { $in: ["queued", "running"] },
     }),
   );
+  return cancelOpenJobs(
+    tenantId,
+    open.map((j) => j.id),
+    "Academorix: analysis deleted",
+  );
+}
+
+/**
+ * Stop these remote jobs if they are still open (read again here, so a job that settled meanwhile
+ * is left alone): terminate or cancel each one's execution with its own runtime, fail it
+ * `cancelled` (its outputs go, its videos are given back). Returns how many were stopped.
+ */
+export async function cancelOpenJobs(
+  tenantId: string,
+  jobIds: readonly string[],
+  note: string,
+): Promise<number> {
+  if (!jobIds.length) return 0;
+  const open = await inTenant(tenantId, (em) =>
+    em.find(VideoJobRow, {
+      id: { $in: [...jobIds] },
+      runner: { $in: [...REMOTE_RUNNERS] },
+      status: { $in: ["queued", "running"] },
+    }),
+  );
   if (!open.length) return 0;
   const rt = batchRuntime();
   // Each execution goes to its own job's client (the CPU job, the EU or the US GPU job).
@@ -732,7 +757,7 @@ export async function cancelOpenBatchJobs(tenantId: string, matchId: string): Pr
   for (const j of open) {
     if (j.runner === "batch" && rt && j.externalId)
       await rt.client
-        .terminateJob(j.externalId, "Academorix: analysis deleted")
+        .terminateJob(j.externalId, note)
         .catch((e) => warn("video: terminate failed", { job: j.id, error: String(e) }));
     if (isCloudRunRunner(j.runner) && cr && j.externalId)
       await cr
@@ -741,4 +766,31 @@ export async function cancelOpenBatchJobs(tenantId: string, matchId: string): Pr
     await failBatchJob(tenantId, j.id, "cancelled", "cancelled");
   }
   return open.length;
+}
+
+/**
+ * Settled remote jobs whose outputs are not confirmed gone yet (the sweep waits 20 minutes for a
+ * late upload): remove them now and record it. A consent withdrawal never waits for the sweep.
+ */
+export async function clearJobOutputsNow(
+  tenantId: string,
+  jobIds: readonly string[],
+  now = new Date(),
+): Promise<number> {
+  if (!jobIds.length) return 0;
+  const due = await inTenant(tenantId, (em) =>
+    em.find(VideoJobRow, {
+      id: { $in: [...jobIds] },
+      runner: { $in: [...REMOTE_RUNNERS] },
+      status: { $in: ["succeeded", "failed"] },
+      outputsClearedAt: null,
+    }),
+  );
+  for (const j of due) {
+    await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
+    await inTenant(tenantId, (em) =>
+      em.nativeUpdate(VideoJobRow, { id: j.id }, { outputsClearedAt: now }),
+    );
+  }
+  return due.length;
 }

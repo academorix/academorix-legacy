@@ -12,6 +12,8 @@ import { coachedFixture, requireVideoOn, NOT_FOUND } from "./access";
 import { summaryFor } from "./api";
 import { recordSystemAudit } from "./audit-publish";
 import { purgeBlursOf } from "./blur";
+import { purgeMatchesShowing } from "./consent-purge";
+import { consentPurgeAudit, type ConsentPurgeCounts } from "./consent-purge-rules";
 import { VideoEventRow, VideoJobRow, VideoMatchRow } from "./entities";
 import { getOrm } from "./orm";
 import { inTenant, ingestResult, RAW_RETENTION_MS, unlinkAthlete } from "./pipeline";
@@ -64,14 +66,35 @@ export const videoMatchStats = api(
 
 // --- consent withdrawal -----------------------------------------------------------------------
 
+const NOTHING: ConsentPurgeCounts = {
+  matchIds: [],
+  jobsCancelled: 0,
+  blursRemoved: 0,
+  outputsRemoved: 0,
+};
+
 /**
- * `safety.consent-changed`: a `video_analysis` (or, for a child, `video`) withdrawal unlinks the
- * athlete's tracks in every match, deletes the linked tracks' derived metrics, and has
- * development forget their video readings. Idempotent: a redelivery unlinks nothing new.
+ * `safety.consent-changed`: a `video_analysis` (or, for a child, `video`) withdrawal first removes,
+ * at once, every face-blurred copy and job output in `derived/` of every match that can show the
+ * athlete and cancels its open jobs (consent-purge.ts; never the bucket's 2-day backstop), audited
+ * with ids and counts only; then it unlinks the athlete's tracks in every match, deletes the
+ * linked tracks' derived metrics, and has development forget their video readings. Idempotent: a
+ * redelivery removes and unlinks nothing new.
  */
-export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ unlinked: number }> {
-  if (msg.version !== 1 || msg.granted) return { unlinked: 0 };
-  if (msg.kind !== "video_analysis" && msg.kind !== "video") return { unlinked: 0 };
+export async function onConsentChanged(
+  msg: ConsentChangedV1,
+): Promise<{ unlinked: number; purged: ConsentPurgeCounts }> {
+  if (msg.version !== 1 || msg.granted) return { unlinked: 0, purged: NOTHING };
+  if (msg.kind !== "video_analysis" && msg.kind !== "video")
+    return { unlinked: 0, purged: NOTHING };
+  // Before the unlink: a linked or suggested track is one way a match is known to show them.
+  const purged = await purgeMatchesShowing(msg.tenantId, msg.athleteId);
+  if (purged.matchIds.length)
+    await recordSystemAudit(
+      msg.tenantId,
+      "video-analysis",
+      consentPurgeAudit(msg.tenantId, msg, purged),
+    );
   const unlinked = await inTenant(msg.tenantId, (em) => unlinkAthlete(em, msg.athleteId));
   await development.forgetVideoMeasurements({ tenantId: msg.tenantId, athleteId: msg.athleteId });
   if (unlinked)
@@ -82,7 +105,7 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<{ unlinke
       changes: [{ field: "tracks", after: unlinked, class: "internal" }],
       dedupeKey: `video-consent:${msg.tenantId}:${msg.athleteId}:${msg.occurredAt}`,
     });
-  return { unlinked };
+  return { unlinked, purged };
 }
 
 export const _consentChanged = new Subscription(consentChanged, "video-analysis-consent", {

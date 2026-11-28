@@ -1,5 +1,5 @@
 // Academorix file contract:
-// Purpose: proves a skills attempt's face-blurred copies (the Doha blur pass, ADR 0073 phase B) go with the attempt at once, never 20 hours later: on a consent withdrawal (onSkillsConsentChanged), on the attempt's deletion (deleteSkillAttempt) and when its raw clip is purged (purgeClip, the retention path); another attempt's copy stays.
+// Purpose: proves a skills attempt's face-blurred copies (the Doha blur pass, ADR 0073 phase B) go with the attempt at once, never 20 hours later: on a consent withdrawal (onSkillsConsentChanged), on the attempt's deletion (deleteSkillAttempt) and when its raw clip is purged (purgeClip, the retention path); another attempt's copy stays; a withdrawal also cancels the athlete's open scoring and blur jobs on their own runtime (ACA-2506).
 // Boundary: no network, no real footage (zero bytes, synthetic); the Encore runtime, the test database and the local fake storage only.
 // Runtime: encore test (video-analysis)
 // Governing contract: docs/adr/0073-video-analysis-cpu-doha.md (Addendum: phase B)
@@ -14,6 +14,9 @@ import { careFiles } from "../../platform/files/bucket";
 import { storeUpload } from "../../platform/files/upload";
 import { VideoBlurRow } from "./blur-entities";
 import { BLUR_TTL_MS, BLUR_VERSION, CURRENT_BLUR_PARAMS_SHA256 } from "./blur-rules";
+import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
+import { setCloudRunRuntimeForTests } from "./cloudrun-config";
+import { VideoJobRow } from "./entities";
 import { getOrm } from "./orm";
 import { SkillAttemptRow } from "./skills-entities";
 import { onSkillsConsentChanged } from "./skills-internal";
@@ -161,5 +164,87 @@ describe("a skills attempt's blurred copies go with it", () => {
     expect(await careFiles.exists(blurredKey(c.jobId))).toBe(true);
     expect(await blursOf(p3)).toBe(1);
     await video_analysis.deleteSkillAttempt({ idempotencyKey: idem(), id: p3 }, as(w.g3));
+  });
+});
+
+describe("a skills withdrawal stops the athlete's open jobs (ACA-2506)", () => {
+  const cpu = new FakeCloudRunClient(FAKE_CLOUD_RUN_TARGET);
+  beforeAll(() => {
+    setCloudRunRuntimeForTests({
+      client: cpu,
+      target: FAKE_CLOUD_RUN_TARGET,
+      secret: "test-video-callback-secret-skills-purge",
+      callbackUrl: "https://api.example.test/video/worker/callback",
+    });
+  });
+  afterAll(() => setCloudRunRuntimeForTests(undefined));
+
+  /** An open job of this kind for this owner, running on the Doha CPU fake. */
+  async function openJob(kind: "skills" | "blur", ownerId: string): Promise<string> {
+    const id = newPublicId("videoJob");
+    const run = await cpu.runJob({
+      env: [{ name: "VIDEO_JOB_ID", value: id }],
+      timeoutSeconds: 900,
+    });
+    cpu.setState(run.execution, "running");
+    await inW(async (em) => {
+      em.create(VideoJobRow, {
+        id,
+        tenantId: w.tenantId,
+        matchId: null,
+        kind,
+        ownerId,
+        stage: "frames",
+        status: "running",
+        attempts: 1,
+        runner: "cloudrun",
+        gpuSeconds: 0,
+        credits: 0,
+        footageSeconds: 30,
+        footageMinutes: 0,
+        errorCode: null,
+        createdAt: new Date(),
+        startedAt: new Date(),
+        finishedAt: null,
+        externalId: run.execution,
+        startedBy: null,
+        deadlineAt: new Date(Date.now() + 3600_000),
+        workerSpec: {},
+        rosterSnapshot: null,
+        outputsClearedAt: null,
+      });
+      await em.flush();
+    });
+    return id;
+  }
+  const jobOf = (id: string) => inW((em) => em.findOneOrFail(VideoJobRow, { id }));
+
+  it("the scoring job of each attempt and the blur job of its blur are cancelled; another athlete's job runs on", async () => {
+    // P4 withdrew above: P3's attempt is the one that goes here; the other job is not P3's.
+    const mine = await recorded(w.g3, w.p[3] ?? "");
+    const { blurId } = await blurOf(mine);
+    const scoring = await openJob("skills", mine);
+    const blurJob = await openJob("blur", blurId);
+    const other = await openJob("skills", newPublicId("skillAttempt"));
+    const r = await onSkillsConsentChanged({
+      version: 1,
+      dedupeKey: "test-skills-jobs-consent",
+      tenantId: w.tenantId,
+      athleteId: w.p[3] ?? "",
+      kind: "skills_challenges",
+      granted: false,
+      occurredAt: new Date().toISOString(),
+    });
+    expect(r.removed).toBe(1);
+    for (const id of [scoring, blurJob]) {
+      const j = await jobOf(id);
+      expect(j).toMatchObject({ status: "failed", errorCode: "cancelled" });
+      expect(cpu.cancelled).toContain(j.externalId);
+      // Its outputs were cleared now, not left for the sweep.
+      expect(j.outputsClearedAt).not.toBeNull();
+    }
+    const left = await jobOf(other);
+    expect(left).toMatchObject({ status: "running", errorCode: null });
+    expect(cpu.cancelled).not.toContain(left.externalId);
   });
 });

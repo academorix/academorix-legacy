@@ -142,6 +142,7 @@ export function SessionMarks({
  * for AA by the theme.
  */
 function EventBody({ session, timeZone }: { session: BoardSession; timeZone: string }) {
+  const t = useT();
   return (
     <span className="flex h-full min-w-0 flex-col" data-session-id={session.eventId}>
       <span className="flex min-w-0 items-center gap-1">
@@ -149,9 +150,18 @@ function EventBody({ session, timeZone }: { session: BoardSession; timeZone: str
           {session.teamName}
         </span>
         <SessionMarks onFill session={session} />
+        <span className="sr-only">{sport(session.sportKey).name}</span>
       </span>
-      <span className="bidi-name truncate text-[11px]" dir="auto">
-        {formatClock(session.start, timeZone)} · {sport(session.sportKey).name} · {session.venue}
+      <span className="flex min-w-0 flex-col text-[11px]">
+        <span className="truncate tabular-nums">
+          {t("console.ops.schedule.fromTo", {
+            from: formatClock(session.start, timeZone),
+            to: formatClock(session.end, timeZone),
+          })}
+        </span>
+        <span className="bidi-name truncate" dir="auto">
+          {session.venue}
+        </span>
       </span>
     </span>
   );

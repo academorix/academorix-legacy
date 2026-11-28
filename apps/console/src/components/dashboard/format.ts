@@ -18,6 +18,8 @@ export {
   formatBps,
   formatDateTime,
   formatInZone,
+  formatDayRange,
+  formatZoneName,
   setFormatLocale,
   type FormatOptions,
 } from "./datetime";

@@ -1203,6 +1203,13 @@
   }
 
   /* Agenda: readable today, month and all-day pills (colour is not the only signal: the edge and the dash stay). */
+  .agenda {
+    --agenda-current-time-color: var(--accent);
+  }
+  .agenda__day-column[data-weekend],
+  .agenda__month-cell[data-weekend] {
+    background-color: transparent;
+  }
   .agenda__month-cell[data-outside-month="true"] {
     opacity: 1;
   }
@@ -1215,8 +1222,8 @@
   .agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date[data-today="true"],
   .agenda__month-cell:not([data-outside-month="true"]) > .agenda__month-cell-date[data-today="true"]:hover,
   .agenda__current-time-label {
-    background-color: var(--danger-soft);
-    color: var(--danger-soft-foreground);
+    background-color: var(--accent);
+    color: var(--accent-foreground);
   }
   .agenda__all-day-event,
   .agenda__month-spanning-event {

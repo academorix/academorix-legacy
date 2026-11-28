@@ -133,8 +133,17 @@ function mapError(e: {
   code?: string;
   message?: string;
   details?: unknown;
+  organization?: unknown;
+  sso?: unknown;
 }): IdentityError {
   const code = (e.code ?? "").toUpperCase();
+  // Identity's organization rule (org-sso-sign-in.ts): the organization signs in only through its
+  // single sign-on; the answer names it and its connection so the page can say which way to use.
+  if (code === "ORGANIZATION_SSO_REQUIRED")
+    return new IdentityError("sso_required", e.message, e.code, {
+      name: typeof e.organization === "string" ? e.organization : "",
+      sso: typeof e.sso === "string" && e.sso.trim() ? e.sso : null,
+    });
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.
@@ -238,6 +247,8 @@ export function fromBetterAuthClient(
       expiresAt: str(s["expiresAt"]),
       token: opts.bearer ? await opts.bearer.get() : null,
       twoFactorEnabled: u["twoFactorEnabled"] === true,
+      signInMethod: str(s["signInMethod"]),
+      signedInAt: str(s["createdAt"]),
     };
   }
 

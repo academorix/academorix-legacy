@@ -59,6 +59,35 @@ describe("Better Auth adapter", () => {
     });
   });
 
+  it("a refusal for an organization that signs in only through its single sign-on names it", async () => {
+    const refused = {
+      status: 403,
+      code: "ORGANIZATION_SSO_REQUIRED",
+      message: "Elite Sports Group signs in with Microsoft Entra ID only.",
+      organization: "Elite Sports Group",
+      sso: "Microsoft Entra ID",
+    };
+    const id = fromBetterAuthClient(
+      fake({
+        signIn: {
+          email: async () => ({ data: null, error: refused }),
+          passkey: async () => ({ data: null, error: { ...refused, sso: " " } }),
+        },
+      }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.signInPassword({ email: "a@b.c", password: "pw" })).rejects.toSatisfy(
+      (e) =>
+        isIdentityError(e, "sso_required") &&
+        e.realm?.name === "Elite Sports Group" &&
+        e.realm.sso === "Microsoft Entra ID",
+    );
+    // No usable label: the organization is still named, the label is left out.
+    await expect(id.signInPasskey()).rejects.toSatisfy(
+      (e) => isIdentityError(e, "sso_required") && e.realm?.sso === null,
+    );
+  });
+
   it("social sign-in with disableRedirect becomes a redirect outcome", async () => {
     const id = fromBetterAuthClient(
       fake({

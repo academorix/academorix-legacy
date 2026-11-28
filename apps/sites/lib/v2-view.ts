@@ -210,9 +210,12 @@ export type SiteRadius = "none" | "sm" | "md" | "lg" | "full";
 const RADII: readonly SiteRadius[] = ["none", "sm", "md", "lg", "full"];
 
 /**
- * The shape of a redesigned site, from the academy's theme: its radius step, set on <html> as
- * `data-radius` (public/v3/site.css maps each step). null (no theme, or a value we don't know)
- * keeps the preset's own corners.
+ * The picture shape of a redesigned site, from the academy's theme: its radius step, set on <body> as
+ * the class `st-r-<step>` by siteTheme (lib/site-theme.ts; public/v3/site.css part 1d maps each step
+ * to `--st-radius-media`). It shapes picture areas only (imagery, card and post media, the gallery,
+ * coach pictures, the map); controls 4 px, surfaces 6 px and chips as pills keep their role (lead
+ * ruling SITE-T17: an academy never chooses them). null (no theme, or a value we don't know) keeps
+ * the preset's own picture corners.
  */
 export const radiusStep = (radius: unknown): SiteRadius | null =>
   RADII.includes(radius as SiteRadius) ? (radius as SiteRadius) : null;

@@ -10,7 +10,7 @@
   overflow: hidden;
   aspect-ratio: 16 / 9;
   max-width: 960px;
-  border-radius: var(--st-radius);
+  border-radius: var(--st-radius-media);
   background: var(--st-ground-2);
   color: var(--paper);
 }
@@ -235,7 +235,7 @@
   display: block;
   height: 150px;
   overflow: hidden;
-  border-radius: var(--st-radius-c);
+  border-radius: var(--st-radius-media);
   background: var(--st-ground-2);
 }
 .ax .sx-postpic > img,

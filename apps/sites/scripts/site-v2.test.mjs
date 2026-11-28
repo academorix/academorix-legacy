@@ -351,16 +351,73 @@ test("dark-mode buttons: the layout sets the fill only on the redesigned site", 
   assert.equal(/data-radius|--v2-|--tenant-|darkFill|siteTheme/.test(classic), false);
 });
 
-test("shape follows the theme radius; anything unknown keeps the preset's corners", () => {
+test("the radius step shapes picture corners only; controls, surfaces and chips keep their role", () => {
   for (const step of ["none", "sm", "md", "lg", "full"]) assert.equal(radiusStep(step), step);
   for (const bad of [null, undefined, "", "xl", "MD", 8, "0px; color: red"])
     assert.equal(radiusStep(bad), null, String(bad));
   const css = read("public", "v3", "site.css");
   for (const step of ["none", "sm", "md", "lg", "full"])
     assert.ok(css.includes(`.ax .st-r-${step}{`), step);
-  // The radius rules come after the preset's, so the academy's theme wins.
+  // The radius rules come after the preset's, so the academy's theme wins (for the picture corner).
   assert.ok(css.indexOf(".ax .st-r-none{") > css.indexOf(".ax .st-clean{"));
   assert.match(read("lib", "site-theme.ts"), /step \? `st-r-\$\{step\}` : null/);
+  // Lead ruling SITE-T17 (19 Nov; ui.md "Radius roles"): controls 4 px, surfaces 6 px, chips pills
+  // on every academy site, set once in the kit's base block; no preset, mode or step sets them.
+  // Every source, the separate sheets' folders (blocks, results …) included.
+  const sources = readdirSync(join(SITES, "styles", "v3"), { recursive: true })
+    .map(String)
+    .filter((f) => f.endsWith(".css"))
+    .sort()
+    .map((f) => read("styles", "v3", f))
+    .join("\n")
+    .replace(/\/\*[\s\S]*?\*\//g, "");
+  const setters = [...sources.matchAll(/--st-radius(-c|-chip)?\s*:\s*([^;]+);/g)].map(
+    ([, role, value]) => `${role ?? ""}=${value.trim()}`,
+  );
+  assert.deepEqual(setters, ["=6px", "-c=4px", "-chip=var(--radius-full)"]);
+  assert.match(css, /--st-radius:6px;--st-radius-c:4px;--st-radius-chip:var\(--radius-full\);/);
+  // The step and the Clean preset set only the picture token.
+  const steps = { none: "0px", sm: "4px", md: "8px", lg: "12px", full: "16px" };
+  for (const [step, value] of Object.entries(steps)) {
+    const rule = sources.match(new RegExp(`\\n\\.ax \\.st-r-${step} \\{([^}]*)\\}`));
+    assert.ok(rule, step);
+    assert.equal(rule[1].trim(), `--st-radius-media: ${value};`, step);
+  }
+  const clean = sources.match(/\n\.ax\.st-clean \{([^}]*)\}/);
+  assert.ok(clean);
+  assert.equal(clean[1].trim(), "--st-radius-media: 10px;");
+  // Only picture areas read the picture token: hero and block imagery, card and post media, the
+  // gallery, coach and athlete pictures, news shots and the map.
+  const pictures = [
+    ".ax .st-ph",
+    ".ax .st-face",
+    ".ax .st-map",
+    ".ax .w9-gal a",
+    ".ax .w9-av > img,\n.ax .w9-av > svg",
+    ".ax .w4-shot",
+    ".ax .st-shot",
+    ".ax .sx-postpic",
+  ];
+  const readers = [
+    ...sources.matchAll(/(?:^|\})\s*([^{}]+?)\s*\{[^}]*border-radius:\s*var\(--st-radius-media/g),
+  ].map(([, sel]) => sel.trim());
+  assert.deepEqual([...readers].sort(), [...pictures].sort());
+  // Controls, surfaces and chips read their role token.
+  for (const [sel, token] of [
+    [".ax .st-btn", "--st-radius-c"],
+    [".ax .st-site .input", "--st-radius-c"],
+    [".ax .st-card", "--st-radius"],
+    [".ax .st-wdialog", "--st-radius"],
+    [".ax .st-site .chip", "--st-radius-chip"],
+  ]) {
+    const at = sources.indexOf(`\n${sel} {`);
+    assert.ok(at >= 0, sel);
+    assert.match(
+      sources.slice(at, sources.indexOf("}", at)),
+      new RegExp(`border-radius: var\\(${token}\\);`),
+      sel,
+    );
+  }
 });
 
 test("branch sports: registry names in the visited language, each once, unknown keys left out", () => {

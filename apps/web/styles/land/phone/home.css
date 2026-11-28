@@ -42,14 +42,12 @@
     height: 470px;
     margin-top: 32px;
   }
+  /* The board inside the frame takes the page's direction (it mirrors in ar, fa and ur), so the frame
+     keeps its inline-start edge on the column in every language (home.css): the screen's start, its
+     title row and "who's in", shows, and it runs out past the inline end. Never pinned to a physical
+     side (phone-rtl-frames.test.mjs). */
   .hh-fr {
     top: 36px;
-  }
-  /* The console inside the frame is a left-to-right screen in every language, so Arabic shows its
-     first panel too (title row and "who's in"), not the venue chips at its far end: the frame keeps
-     its inline-end edge (the left, in Arabic) on the column and runs out past the start. */
-  [dir="rtl"] .hh-fr {
-    inset-inline: auto 0;
   }
   .hh-lift-top {
     top: -18px;
@@ -114,20 +112,20 @@
   .hd-scene {
     gap: 28px;
   }
-  /* The console fades out at its far edge and at its foot (two masks, both must be opaque), and the
-     kiosk card rises over that faded foot as the board stacks them; the phone keeps the board's size. */
+  /* The console fades out at its far (inline-end) edge and at its foot (two masks, both must be
+     opaque), and the kiosk card rises over that faded foot as the board stacks them; the phone keeps
+     the board's size. The screen mirrors in ar, fa and ur, so its start (the title and the sessions)
+     sits on the inline start and the fade follows the direction (`--hd-end`). */
   .hd-con {
-    --hd-fade-x: linear-gradient(to right, black calc(100% - 64px), transparent);
+    --hd-fade-x: linear-gradient(to var(--hd-end, right), black calc(100% - 64px), transparent);
     --hd-fade-y: linear-gradient(to bottom, black calc(100% - 56px), transparent);
     -webkit-mask-image: var(--hd-fade-x), var(--hd-fade-y);
     -webkit-mask-composite: source-in;
     mask-image: var(--hd-fade-x), var(--hd-fade-y);
     mask-composite: intersect;
   }
-  /* The console is a left-to-right screen in Arabic too: show its first columns (the title and the
-     sessions) and fade its far (right) edge, as in English, not its venue chips with the title cut. */
-  [dir="rtl"] .hd-con > .ld-browser {
-    margin-inline-start: calc(100% - 640px);
+  [dir="rtl"] .hd-con {
+    --hd-end: left;
   }
   .hd-kiosk {
     margin-block-start: -64px;

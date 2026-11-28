@@ -1,0 +1,56 @@
+/* ═══ Mockup system · mockup-system.css ══════════════════════════════════════════════════════════════
+   One system for every picture of a capability page (`/product/*`, the grow and run tours): ui.md 5e
+   "Mockups on the capability pages" (owner, 28 Nov, round 3, screenshots 359 to 410: "heavy mixed
+   shadows and grey fades", "phone cut, three tints", "empty mockups").
+
+   The generated sheets (live-shots.css, live-shots-box.css) carry the design canvas's own depth: a
+   four-layer drop on every lifted card, a glow behind a hero's cards, grey mats with dot grids, and the
+   kit fades a cut screen into its ground. This file is loaded after them and after frame-edge.css,
+   unlayered like them, and outranks their selectors by one class, so a re-grab keeps the system:
+     1. ONE shadow, on the floating tier only (`--overlay-shadow`: the ring and one soft drop);
+     2. one surface: every panel a screen stands on is the frame ground, with no dot grid;
+     3. no fade: a screen the board cuts ends on its own edge;
+     4. one media height per row of figures, the captions on one line.
+   ════════════════════════════════════════════════════════════════════════════════════════════════════ */
+
+/* ── 1 · one shadow, on the floating tier only ───────────────────────────────────────────────────── */
+/* The lifted parts of a hero, a split scene and a sample case: cards, chips, pills, toasts and the
+   windows that stand on the scene. */
+:is(.mod-hero, .mod-split-s, .tg-split-s, .mod-case-s)
+  :is(.axl, .axl.axb)
+  :is(
+    .hx-card,
+    .hx-fl,
+    .hx-toast,
+    .hx-chip,
+    .hx-lift,
+    .lk-lift,
+    .lh-win,
+    .lh-card,
+    .lh-pill,
+    .bh-card,
+    .bh-reach,
+    .bh-pin,
+    .pay-card,
+    .ap-shelf,
+    .ap-inv,
+    .fr-browser,
+    .fr-window
+  ) {
+  box-shadow: var(--overlay-shadow);
+}
+/* a window inside a lifted part is drawn by the part: no second shadow under the first */
+:is(.mod-hero, .mod-split-s, .tg-split-s, .mod-case-s)
+  :is(.axl, .axl.axb)
+  :is(.lh-win, .lh-card, .hx-card, .lk-lift)
+  :is(.fr-browser, .fr-window) {
+  box-shadow: none;
+}
+/* no glow behind a hero's cards */
+:is(.mod-hero, .mod-split-s, .tg-split-s) :is(.axl, .axl.axb) .hx-scene::before {
+  content: none;
+}
+/* no fade in a hero scene: the screen the board cuts ends on its own edge */
+:is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after {
+  content: none;
+}

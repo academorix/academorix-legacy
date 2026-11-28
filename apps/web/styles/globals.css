@@ -109,6 +109,9 @@
 @import "./land/frame-content.css";
 /* One edge per product picture: a frame's screen root never draws a second edge (owner, 26 Nov). */
 @import "./land/frame-edge.css";
+/* One mockup system on the capability pages: one shadow on the floating tier, one surface, no fade, one
+   media height per row (owner round 3; ui.md 5e "Mockups on the capability pages"). */
+@import "./land/mockup-system.css";
 
 @source "../node_modules/@heroui-pro/react/dist";
 /* @academorix/analytics/web — the consent card (a workspace package: Tailwind's automatic

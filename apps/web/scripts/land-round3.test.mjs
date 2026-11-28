@@ -118,3 +118,70 @@ describe("1 · Branches, all branches or one: the sample data always shows", () 
     );
   });
 });
+
+const systemSrc = read("styles/land/mockup-system.css");
+const system = rulesOf(systemSrc);
+/** The rule of mockup-system.css that sets `prop`, by a part of its selector. */
+const sets = (part, prop) =>
+  system.filter(
+    (r) => r.selector.replace(/\s+/g, " ").includes(part) && r.decls[prop] !== undefined,
+  );
+
+describe("2 · Heroes: one shadow on the floating tier, no glow, no fade", () => {
+  it("loads after the generated sheets and the frame edge", () => {
+    const globals = read("styles/globals.css");
+    const at = (f) => globals.indexOf(`@import "./land/${f}"`);
+    assert.ok(at("mockup-system.css") > at("frame-edge.css"), "after frame-edge.css");
+    assert.ok(at("frame-edge.css") > at("live-shots-box.css"), "the generated sheets come first");
+    for (const r of system) assert.deepEqual(r.at, [], `${r.selector}: unlayered`);
+  });
+
+  it("gives every lifted part of a hero, split scene and case the overlay shadow alone", () => {
+    const [lift] = sets(".hx-card,", "box-shadow");
+    assert.ok(lift, "the floating tier rule");
+    assert.equal(lift.decls["box-shadow"], "var(--overlay-shadow)");
+    const sel = lift.selector.replace(/\s+/g, " ");
+    for (const scope of [".mod-hero", ".mod-split-s", ".tg-split-s", ".mod-case-s"]) {
+      assert.ok(sel.includes(scope), `scoped to ${scope}`);
+    }
+    for (const part of [
+      ".hx-card",
+      ".hx-toast",
+      ".lh-win",
+      ".lh-card",
+      ".bh-card",
+      ".lk-lift",
+      ".fr-browser",
+    ]) {
+      assert.ok(sel.includes(part), `${part} floats on the one shadow`);
+    }
+    // every shadow this file sets is the floating tier or none: never a stack of drops
+    for (const r of system) {
+      const v = r.decls["box-shadow"];
+      if (v !== undefined)
+        assert.match(
+          v,
+          /^(var\(--overlay-shadow\)|none|inset 0 0 0 1px var\(--border\))$/,
+          r.selector,
+        );
+    }
+  });
+
+  it("outranks the capture's drop on a hero card and a window inside a lifted part", () => {
+    // the generated `.axl.axb:where(...) .lh-win .fr-browser` has four classes; ours has five
+    const box = read("styles/land/live-shots-box.css");
+    assert.match(box, /\.axl\.axb:where\([^)]*\) \.lh-win \.fr-browser \{/);
+    const [inner] = sets(":is(.fr-browser, .fr-window)", "box-shadow");
+    assert.equal(inner.decls["box-shadow"], "none");
+  });
+
+  it("draws no glow behind the cards and no fade in a hero scene", () => {
+    const [glow] = sets(".hx-scene::before", "content");
+    assert.equal(glow.decls.content, "none");
+    const [fade] = sets(
+      ":is(.mod-hero-scene, .tg-hero-scene) [data-ld-frame][data-fade] > .axl::after",
+      "content",
+    );
+    assert.equal(fade.decls.content, "none");
+  });
+});

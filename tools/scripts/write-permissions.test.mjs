@@ -461,6 +461,64 @@ test("the repository ledger: the 22 line's last seven writes are declared where 
   assert.deepEqual(bad, []);
 });
 
+test("the repository ledger: the 22c line's seven writes are declared where their gate is (ACA-2654)", () => {
+  const real = readLedger(repoRoot);
+  const declared = {
+    // The sites Worker's password form: no account; the site's password is the credential.
+    public: ["marketing.siteAccess"],
+    // A guardian's own first-use family consent: the session's own children, byUser = the caller.
+    own: ["safety.giveFamilyConsent", "safety.withdrawFamilyConsent"],
+    // Ops roster only: operatorWith("platform_config", { stepUp: true }) and a typed reason.
+    operator: [
+      "support.discardOperatorNotificationCopyDraft",
+      "support.publishOperatorNotificationCopy",
+      "support.saveOperatorNotificationCopyDraft",
+      "support.withdrawOperatorNotificationCopy",
+    ],
+  };
+  const keys = Object.values(declared).flat();
+  for (const [list, names] of Object.entries(declared))
+    for (const key of names) {
+      assert.ok(Object.hasOwn(real[list], key), `${key} is declared ${list}`);
+      assert.ok(!real.pending.includes(key), `${key} is not pending`);
+    }
+  for (const key of declared.operator)
+    assert.match(real.operator[key], /operatorWith\("platform_config", \{ stepUp: true \}\)/);
+  // The catalogue rows these writes have on the 22c line (train tip eeb92f079d): each declaration
+  // fits its row, so none of the seven is new, misfit or listed twice.
+  const site = { method: "POST", path: "/sites/access", auth: false };
+  const rows = [
+    row("marketing.siteAccess", "none", { endpoint: site, actors: ["anonymous"] }),
+    row("safety.giveFamilyConsent", "none", { actors: ["user"] }),
+    row("safety.withdrawFamilyConsent", "none", { actors: ["user"] }),
+    ...declared.operator.map((key) => row(key, "none", { actors: ["operator"] })),
+  ];
+  const mine = (f) => keys.some((k) => f.message.startsWith(`${k} `));
+  const shaped = writePermissionFindings({ actions: rows }, real).filter(
+    (f) => mine(f) && f.severity !== "info",
+  );
+  assert.deepEqual(shaped, []);
+  // Against the repository catalogue: wherever a row is there (the 22c merge and after), it fits.
+  const catalogue = readCatalogue(repoRoot);
+  const by = new Map(catalogue.actions.map((a) => [a.key, a]));
+  for (const key of declared.own.filter((k) => by.has(k))) {
+    assert.equal(by.get(key).endpoint.auth, true, `${key} needs a session`);
+    assert.ok(!by.get(key).actors.includes("operator"), `${key} is no operator write`);
+  }
+  for (const key of declared.operator.filter((k) => by.has(k))) {
+    assert.ok(by.get(key).actors.includes("operator"), `${key} shows the operator guard`);
+    assert.ok(by.get(key).guards.includes("requireOperatorStepUp"), `${key} asks a fresh factor`);
+  }
+  if (by.has("marketing.siteAccess")) {
+    assert.equal(by.get("marketing.siteAccess").endpoint.auth, false);
+    assert.equal(by.get("marketing.siteAccess").endpoint.path, "/sites/access");
+  }
+  const bad = writePermissionFindings(catalogue, real).filter(
+    (f) => f.severity === "error" && mine(f),
+  );
+  assert.deepEqual(bad, []);
+});
+
 test("from source: a helper whose catch returns lets the refusal go unless the caller guards on it", () => {
   // Inside a helper a catch that leaves by `return` ends only the helper (r5 verifier defect 1):
   // the caller's work goes on, so the gate is swallowed ("flag") unless the caller guards on the

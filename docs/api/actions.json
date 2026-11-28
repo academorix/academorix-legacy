@@ -8,17 +8,17 @@
   "exposedWritesByPermissionSource": {
    "declared": 35,
    "dynamic": 3,
-   "flag": 7,
-   "helper": 366,
-   "literal": 242,
+   "flag": 19,
+   "helper": 359,
+   "literal": 237,
    "none": 286,
    "org": 10
   },
-  "exposedWritesWithPermission": 652,
-  "exposedWritesWithGuardOnly": 153,
+  "exposedWritesWithPermission": 631,
+  "exposedWritesWithGuardOnly": 157,
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
-  "withRisk": 1093,
+  "withRisk": 999,
   "withResource": 331,
   "withApp": 20,
   "live": 241,
@@ -3066,11 +3066,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "facilities.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertAiConsent",
     "assertCancelAllowed",
@@ -3083,7 +3083,7 @@
    "roleGates": [
     "role ==="
    ],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -6260,7 +6260,8 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "requireDesk"
+    "requireDesk",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L2",
@@ -6734,15 +6735,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reception.checkin",
     "reception.use"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "gateCredentials",
@@ -7348,7 +7349,8 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "requireDesk"
+    "requireDesk",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L2",
@@ -7395,7 +7397,8 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "requireDesk"
+    "requireDesk",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L2",
@@ -7444,7 +7447,8 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "requireDesk"
+    "requireDesk",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L2",
@@ -7816,19 +7820,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "athletes.view",
-    "audit.view"
-   ],
-   "permissionSource": "literal",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
+    "athletes.view",
     "audit.reveal_pii",
     "audit.reveal_special",
+    "audit.view",
     "safeguarding.cases.read"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -7910,16 +7913,17 @@
     "user"
    ],
    "permission": [
-    "audit.reveal_pii",
-    "audit.reveal_special",
-    "audit.view",
-    "safeguarding.cases.read"
+    "audit.view"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "audit.reveal_pii",
+    "audit.reveal_special",
+    "safeguarding.cases.read"
+   ],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": "L1",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -14714,14 +14718,14 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reports.finance"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -17468,15 +17472,15 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "discounts.manage",
     "finance.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -18893,7 +18897,8 @@
     "community.post"
    ],
    "guards": [
-    "requireCommunity"
+    "requireCommunity",
+    "requireMember"
    ],
    "roleGates": [],
    "risk": "L0",
@@ -18994,14 +18999,14 @@
    ],
    "permission": [
     "community.moderate",
-    "community.post",
-    "community.view"
+    "community.post"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.live",
     "community.oversee",
-    "community.participate"
+    "community.participate",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -19045,21 +19050,20 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19151,15 +19155,15 @@
     "user"
    ],
    "permission": [
-    "community.publish_external",
-    "community.view"
+    "community.publish_external"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -19203,24 +19207,23 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.publish_external",
-    "community.view",
-    "settings.tenant.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.publish_external",
+    "community.view",
+    "settings.tenant.view"
    ],
    "guards": [
     "requireCommunity",
     "requireInsight"
    ],
    "roleGates": [],
-   "risk": "L4",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19260,21 +19263,22 @@
    ],
    "permission": [
     "community.live",
+    "community.post"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "community.oversee",
     "community.participate",
-    "community.post",
     "community.publish_external",
     "community.view",
     "settings.tenant.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireCommunity",
     "requireInsight"
    ],
    "roleGates": [],
-   "risk": "L4",
+   "risk": "L3",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19314,14 +19318,14 @@
    ],
    "permission": [
     "community.moderate",
-    "community.post",
-    "community.view"
+    "community.post"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.live",
     "community.oversee",
-    "community.participate"
+    "community.participate",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -19365,21 +19369,20 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19417,23 +19420,22 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.moderate",
     "community.oversee",
     "community.participate",
     "community.post",
-    "community.publish_external"
+    "community.publish_external",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19514,22 +19516,21 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.moderate",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -19569,22 +19570,21 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.moderate",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -19677,15 +19677,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "community.moderate",
     "settings.tenant.view"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19723,22 +19723,21 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.moderate",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19776,21 +19775,20 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -19829,15 +19827,15 @@
     "user"
    ],
    "permission": [
-    "community.post",
-    "community.view"
+    "community.post"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.live",
     "community.moderate",
     "community.oversee",
-    "community.participate"
+    "community.participate",
+    "community.view"
    ],
    "guards": [
     "requireCommunity",
@@ -19885,15 +19883,15 @@
     "user"
    ],
    "permission": [
-    "community.moderate",
-    "community.view"
+    "community.moderate"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -20149,14 +20147,14 @@
     "user"
    ],
    "permission": [
-    "community.live",
-    "community.view"
+    "community.live"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -20258,16 +20256,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.moderate",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -20276,7 +20273,7 @@
     "isAcademyOwner",
     "role ==="
    ],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -20315,15 +20312,15 @@
     "user"
    ],
    "permission": [
-    "community.moderate",
-    "community.view"
+    "community.moderate"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
@@ -20371,14 +20368,15 @@
    ],
    "permission": [
     "community.live",
+    "community.post",
+    "community.publish_external"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "community.oversee",
     "community.participate",
-    "community.post",
-    "community.publish_external",
     "community.view"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [
     "requireCommunity",
     "requireReady"
@@ -20808,7 +20806,8 @@
     "community.post"
    ],
    "guards": [
-    "requireCommunity"
+    "requireCommunity",
+    "requireMember"
    ],
    "roleGates": [],
    "risk": "L0",
@@ -20958,15 +20957,15 @@
     "user"
    ],
    "permission": [
-    "community.live",
-    "community.view"
+    "community.live"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
     "community.moderate",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity",
@@ -21016,21 +21015,20 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "community.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "community.live",
     "community.oversee",
     "community.participate",
-    "community.post"
+    "community.post",
+    "community.view"
    ],
    "guards": [
     "requireCommunity"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -21177,12 +21175,13 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage",
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -21225,13 +21224,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
@@ -21279,12 +21278,13 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage",
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -21381,12 +21381,13 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage",
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -21431,13 +21432,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
@@ -21482,13 +21483,12 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "competitions.manage",
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "competitions.results.enter"
+    "competitions.manage",
+    "competitions.results.enter",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -21530,17 +21530,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "competitions.manage",
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "competitions.results.enter"
+    "competitions.manage",
+    "competitions.results.enter",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "competition",
@@ -21579,14 +21578,15 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
     "teams.view"
    ],
    "permissionSource": "declared",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
@@ -21633,13 +21633,12 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "competitions.manage",
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "competitions.results.enter"
+    "competitions.manage",
+    "competitions.results.enter",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -21784,12 +21783,13 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage",
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -21834,13 +21834,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
@@ -21885,17 +21885,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "competitions.manage",
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "competitions.results.enter"
+    "competitions.manage",
+    "competitions.results.enter",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "competition",
@@ -21933,17 +21932,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "competitions.manage",
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "competitions.results.enter"
+    "competitions.manage",
+    "competitions.results.enter",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "competition",
@@ -21981,13 +21979,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
@@ -22217,14 +22215,15 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
     "teams.view"
    ],
    "permissionSource": "declared",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -22309,13 +22308,13 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
     "competitions.match.score",
     "medical.status.read",
     "teams.view"
    ],
    "permissionSource": "declared",
    "permissionChecks": [
+    "competitions.manage",
     "competitions.results.enter"
    ],
    "guards": [],
@@ -22489,18 +22488,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "ladder.player_removed"
@@ -22542,13 +22541,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
@@ -22595,13 +22594,12 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "competitions.manage",
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "competitions.results.enter"
+    "competitions.manage",
+    "competitions.results.enter",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -22649,11 +22647,12 @@
    ],
    "permission": [
     "competitions.manage",
-    "site.content.edit",
-    "teams.view"
+    "site.content.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -22741,17 +22740,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "site.content.edit",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -22833,14 +22832,15 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
     "teams.view"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -22928,17 +22928,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "site.content.edit",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -22976,13 +22976,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireManager"
    ],
@@ -23030,14 +23030,15 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
     "competitions.match.score",
     "competitions.results.enter",
     "medical.status.read",
     "teams.view"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -23085,12 +23086,13 @@
     "user"
    ],
    "permission": [
-    "competitions.manage",
-    "competitions.results.enter",
-    "teams.view"
+    "competitions.results.enter"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "competitions.manage",
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -23133,13 +23135,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "competitions.manage",
     "competitions.results.enter",
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L1",
@@ -24006,11 +24008,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -24053,16 +24056,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "scouting.panel",
     "scouting.read",
     "scouting.write"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "scouting_note.added"
@@ -24102,11 +24105,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -24147,14 +24150,13 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
     "goals.manage",
     "goals.propose",
-    "goals.view"
+    "goals.view",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -24241,12 +24243,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "playercard.assess"
+    "playercard.assess",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -24288,11 +24289,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -24335,11 +24336,12 @@
    ],
    "permission": [
     "awards.issue",
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -24384,11 +24386,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -24476,11 +24478,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [
     "requireEditable"
    ],
@@ -24568,11 +24571,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -24614,12 +24617,13 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
+    "goals.manage"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "goals.view",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -24666,12 +24670,12 @@
     "user"
    ],
    "permission": [
-    "goals.view",
-    "teams.view"
+    "goals.view"
    ],
-   "permissionSource": "helper",
+   "permissionSource": "literal",
    "permissionChecks": [
-    "goals.manage"
+    "goals.manage",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -24718,12 +24722,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "playercard.assess"
+    "playercard.assess",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -24766,11 +24769,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [
     "requireEditable"
    ],
@@ -24816,11 +24820,12 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -24866,11 +24871,12 @@
    ],
    "permission": [
     "awards.issue",
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -24916,13 +24922,14 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
+    "goals.manage"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "goals.propose",
     "goals.view",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -24970,11 +24977,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -25017,14 +25025,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "share_link.created"
@@ -25067,11 +25075,12 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -25116,11 +25125,12 @@
     "user"
    ],
    "permission": [
-    "development.pb.approve",
-    "teams.view"
+    "development.pb.approve"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -25208,11 +25218,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -25297,11 +25307,12 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -25346,12 +25357,13 @@
     "user"
    ],
    "permission": [
-    "awards.issue",
+    "awards.issue"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "awards.manage",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -25395,11 +25407,12 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
-    "teams.view"
+    "goals.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -25575,13 +25588,13 @@
     "user"
    ],
    "permission": [
-    "goals.manage",
-    "goals.propose",
-    "teams.view"
+    "goals.manage"
    ],
    "permissionSource": "declared",
    "permissionChecks": [
-    "goals.view"
+    "goals.propose",
+    "goals.view",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -25666,13 +25679,12 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "goals.view",
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "goals.settings"
+    "goals.settings",
+    "goals.view",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -25757,11 +25769,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -25802,11 +25814,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -25936,16 +25948,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "scouting.panel",
     "scouting.read",
     "scouting.write"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "prospect.invited"
@@ -25986,12 +25998,12 @@
     "user"
    ],
    "permission": [
-    "awards.issue",
-    "teams.view"
+    "awards.issue"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
-    "awards.manage"
+    "awards.manage",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -26123,11 +26135,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireReader"
    ],
@@ -26170,18 +26182,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "development.pathways.manage"
+    "development.pathways.manage",
+    "teams.view"
    ],
    "guards": [
     "requireReader"
    ],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -26219,16 +26230,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "development.pb.approve"
+    "development.pb.approve",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -26266,12 +26276,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "playercard.assess"
+    "playercard.assess",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -26313,17 +26322,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "awards.issue",
-    "playercard.assess"
+    "playercard.assess",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "playerCard",
@@ -26406,14 +26414,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "development.pathways.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "athlete.promoted"
@@ -26714,12 +26722,13 @@
     "user"
    ],
    "permission": [
-    "development.pathways.manage",
-    "development.tests.record",
-    "teams.view"
+    "development.tests.record"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "development.pathways.manage",
+    "teams.view"
+   ],
    "guards": [
     "requireReader"
    ],
@@ -26806,11 +26815,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [
     "requireEditable"
    ],
@@ -26900,11 +26910,12 @@
     "user"
    ],
    "permission": [
-    "development.tests.record",
-    "teams.view"
+    "development.tests.record"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -27033,15 +27044,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "awards.manage",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "award.revoked"
@@ -27081,15 +27092,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "awards.manage",
     "teams.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "share_link.revoked"
@@ -27175,11 +27186,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -27222,14 +27234,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "awards.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "award_template.saved"
@@ -27366,14 +27378,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "development.pathways.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "pathway.saved"
@@ -27462,16 +27474,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "scouting.panel",
     "scouting.read",
     "scouting.write"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "prospect.saved"
@@ -27511,16 +27523,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "scouting.panel",
     "scouting.read",
     "scouting.write"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "watch_list.saved"
@@ -27560,12 +27572,12 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "scouting.panel",
     "scouting.read"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -27606,12 +27618,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "scouting.panel",
-    "scouting.read"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
+    "scouting.panel",
+    "scouting.read",
     "scouting.write"
    ],
    "guards": [],
@@ -27789,11 +27800,12 @@
    ],
    "permission": [
     "awards.issue",
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -27840,11 +27852,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -27887,16 +27900,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "scouting.panel",
     "scouting.read",
     "scouting.write"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "required",
    "audit": [
     "watch_list.saved"
@@ -27936,11 +27949,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -27982,11 +27995,12 @@
     "service"
    ],
    "permission": [
-    "development.tests.record",
-    "teams.view"
+    "development.tests.record"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -28245,13 +28259,12 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "goals.view",
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "goals.manage"
+    "goals.manage",
+    "goals.view",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -28293,11 +28306,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -28381,11 +28394,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "teams.view"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L0",
@@ -28426,12 +28439,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
-    "development.tests.record"
+    "development.tests.record",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
@@ -28519,11 +28531,12 @@
     "user"
    ],
    "permission": [
-    "playercard.assess",
-    "teams.view"
+    "playercard.assess"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "teams.view"
+   ],
    "guards": [
     "requireEditable"
    ],
@@ -28568,16 +28581,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "teams.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "development.pb.approve"
+    "development.pb.approve",
+    "teams.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -28892,11 +28904,12 @@
     "user"
    ],
    "permission": [
-    "documents.signatures.send",
     "documents.templates.manage"
    ],
    "permissionSource": "declared",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "documents.signatures.send"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -29616,11 +29629,11 @@
     "user"
    ],
    "permission": [
-    "facilities.book",
-    "facilities.book_public"
+    "facilities.book"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
+    "facilities.book_public",
     "facilities.manage"
    ],
    "guards": [
@@ -29668,11 +29681,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "facilities.book_public"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireMember"
    ],
@@ -30252,11 +30265,11 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "facilities.book_public"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireMember"
    ],
@@ -32508,8 +32521,11 @@
     "user"
    ],
    "permission": [
+    "console.workspace"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "cases.manage",
-    "console.workspace",
     "disputes.manage",
     "documents.manage",
     "expenses.view",
@@ -32519,11 +32535,9 @@
     "settings.tenant.view",
     "studio.use"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -32777,8 +32791,11 @@
     "user"
    ],
    "permission": [
+    "console.workspace"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "cases.manage",
-    "console.workspace",
     "disputes.manage",
     "documents.manage",
     "expenses.view",
@@ -32788,11 +32805,9 @@
     "settings.tenant.view",
     "studio.use"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -34823,19 +34838,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "expenses.submit",
-    "expenses.view"
-   ],
-   "permissionSource": "literal",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "expenses.approve",
     "expenses.approve_large",
-    "expenses.pay"
+    "expenses.pay",
+    "expenses.submit",
+    "expenses.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -34873,19 +34887,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "expenses.submit",
-    "expenses.view"
-   ],
-   "permissionSource": "literal",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "expenses.approve",
     "expenses.approve_large",
-    "expenses.pay"
+    "expenses.pay",
+    "expenses.submit",
+    "expenses.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -34923,17 +34936,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "finance.manage",
     "reports.finance"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireEnrolledSecondFactor"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -35471,15 +35484,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "finance.manage",
     "reports.finance"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -35785,12 +35798,13 @@
     "service"
    ],
    "permission": [
-    "finance.manage",
-    "payroll.export",
-    "reports.finance"
+    "payroll.export"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "finance.manage",
+    "reports.finance"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L4",
@@ -36238,22 +36252,21 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "payroll.view",
-    "structure.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "expenses.approve",
     "expenses.approve_large",
     "expenses.pay",
     "expenses.view",
     "payroll.manage",
-    "structure.edit"
+    "payroll.view",
+    "structure.edit",
+    "structure.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -36891,15 +36904,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "approvals.view",
-    "events.cancel"
-   ],
+   "permission": [],
    "permissionSource": "declared",
    "permissionChecks": [
+    "approvals.view",
     "athletes.view",
     "discounts.manage",
     "entitlements.view",
+    "events.cancel",
     "events.manage",
     "invoices.refund",
     "leave.approve",
@@ -36911,7 +36923,7 @@
     "requireInbox"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -37142,17 +37154,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "reception.use",
     "visitors.manage"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireDeskOrVisitors"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -37190,17 +37202,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "reception.use",
     "visitors.manage"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireDeskOrVisitors"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -37239,20 +37251,21 @@
     "user"
    ],
    "permission": [
+    "events.cancel",
+    "events.manage",
+    "invoices.refund",
+    "refunds.request"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "approvals.view",
     "athletes.view",
     "discounts.manage",
     "entitlements.view",
-    "events.cancel",
-    "events.manage",
-    "invoices.refund",
     "leave.approve",
     "orders.manage",
-    "reception.use",
-    "refunds.request"
+    "reception.use"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireInbox"
    ],
@@ -38268,17 +38281,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "finance.manage",
     "payments.record_desk"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireTillReader"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -38316,17 +38329,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "finance.manage",
     "payments.record_desk"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireTillReader"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -38364,17 +38377,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "finance.manage",
     "payments.record_desk"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [
     "requireTillReader"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -38412,17 +38425,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reception.use",
     "visitors.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "requireDeskOrVisitors"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -47864,15 +47877,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "marketing.view",
     "registrations.review"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -48047,15 +48060,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "marketing.view",
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -50018,15 +50031,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "marketing.view",
     "registrations.review"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -50613,11 +50626,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "site.content.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "settings.tenant.edit"
+   ],
    "guards": [
     "requireBetaConfirmed",
     "requireBuilder",
@@ -51307,11 +51321,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "site.content.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "settings.tenant.edit"
+   ],
    "guards": [
     "requireBuilder",
     "requireFreshSecondFactor"
@@ -52089,14 +52104,14 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "site.draft_saved"
@@ -52276,11 +52291,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "site.content.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "settings.tenant.edit"
+   ],
    "guards": [
     "requireBuilder"
    ],
@@ -53015,11 +53031,12 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.edit",
     "site.content.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "settings.tenant.edit"
+   ],
    "guards": [
     "requireBuilder"
    ],
@@ -53283,14 +53300,14 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -53328,14 +53345,14 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -53420,14 +53437,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -53555,14 +53572,14 @@
    "actors": [
     "anonymous"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -53647,14 +53664,14 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "site.content.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -55385,7 +55402,9 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "assertModuleOn"
+    "assertAthleteNode",
+    "assertModuleOn",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -55428,16 +55447,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "mediaday.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -55475,16 +55494,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "mediaday.manage"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -55571,7 +55590,9 @@
    "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [
-    "assertModuleOn"
+    "assertAthleteNode",
+    "assertModuleOn",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -55993,17 +56014,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "medical.status.read"
-   ],
-   "permissionSource": "literal",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "medical.clearance.manage",
-    "medical.profile.read"
+    "medical.profile.read",
+    "medical.status.read"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -57018,12 +57038,12 @@
     "user"
    ],
    "permission": [
-    "messages.oversee",
-    "messages.send"
+    "messages.oversee"
    ],
    "permissionSource": "helper",
    "permissionChecks": [
-    "messages.broadcast"
+    "messages.broadcast",
+    "messages.send"
    ],
    "guards": [
     "requireMessaging"
@@ -57478,11 +57498,12 @@
     "user"
    ],
    "permission": [
-    "messages.oversee",
-    "messages.send"
+    "messages.oversee"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "messages.send"
+   ],
    "guards": [
     "requireMessaging"
    ],
@@ -57530,11 +57551,12 @@
     "user"
    ],
    "permission": [
-    "messages.oversee",
-    "messages.send"
+    "messages.oversee"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "messages.send"
+   ],
    "guards": [
     "requireMessaging"
    ],
@@ -57678,11 +57700,12 @@
     "user"
    ],
    "permission": [
-    "messages.oversee",
-    "messages.send"
+    "messages.oversee"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "messages.send"
+   ],
    "guards": [
     "requireMessaging"
    ],
@@ -58977,15 +59000,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "marketing.view",
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -60792,15 +60815,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "marketing.view",
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -62099,14 +62122,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "declared",
+   "permissionChecks": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "declared",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -67153,14 +67176,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "leads.manage"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -69379,12 +69402,16 @@
     "user"
    ],
    "permission": [
-    "planning.plan",
-    "planning.view"
+    "planning.plan"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
-   "guards": [],
+   "permissionChecks": [
+    "planning.view"
+   ],
+   "guards": [
+    "assertPlansOn",
+    "requireOnNode"
+   ],
    "roleGates": [],
    "risk": "L2",
    "idempotency": "none",
@@ -69473,15 +69500,16 @@
     "user"
    ],
    "permission": [
-    "facilities.view",
+    "facilities.view"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "planning.plan",
     "planning.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [
     "venue_plan.created"
@@ -69521,15 +69549,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "planning.plan",
     "planning.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -69567,15 +69595,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "planning.plan",
     "planning.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -69614,15 +69642,16 @@
     "user"
    ],
    "permission": [
-    "facilities.view",
+    "facilities.view"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "planning.plan",
     "planning.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [
     "venue_plan.updated"
@@ -69748,17 +69777,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "reports.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
     "leads.manage",
-    "reports.finance"
+    "reports.finance",
+    "reports.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -69886,15 +69914,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reports.finance",
     "reports.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -69977,14 +70005,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reports.view"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -70022,17 +70050,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "leads.manage",
-    "reports.view"
-   ],
-   "permissionSource": "literal",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "reports.finance"
+    "leads.manage",
+    "reports.finance",
+    "reports.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -70167,16 +70194,15 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "reports.view"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "reports.finance"
+    "reports.finance",
+    "reports.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -70434,15 +70460,16 @@
     "user"
    ],
    "permission": [
-    "reports.export",
-    "reports.finance",
     "reports.view"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "reports.export",
+    "reports.finance"
+   ],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -70612,12 +70639,13 @@
     "user"
    ],
    "permission": [
-    "reports.finance",
     "reports.view",
     "structure.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionSource": "helper",
+   "permissionChecks": [
+    "reports.finance"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -70708,17 +70736,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
-    "reports.export"
-   ],
-   "permissionSource": "literal",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
+    "reports.export",
     "reports.finance",
     "reports.view"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -70757,12 +70784,13 @@
     "user"
    ],
    "permission": [
-    "reports.export",
-    "reports.finance",
     "reports.view"
    ],
    "permissionSource": "declared",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "reports.export",
+    "reports.finance"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -70803,16 +70831,16 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reports.export",
     "reports.finance",
     "reports.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -70850,16 +70878,16 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "reports.export",
     "reports.finance",
     "reports.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -71044,7 +71072,7 @@
     "reports.view",
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
@@ -71089,12 +71117,13 @@
     "user"
    ],
    "permission": [
-    "reports.export",
+    "reports.export"
+   ],
+   "permissionSource": "literal",
+   "permissionChecks": [
     "reports.finance",
     "reports.view"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -71945,15 +71974,16 @@
     "user"
    ],
    "permission": [
-    "attendance.take",
+    "attendance.take"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "console.access",
     "safety.manage"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "incident.rtp_updated"
@@ -72173,14 +72203,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "safeguarding.cases.read"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -72588,14 +72618,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "console.access"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -72814,11 +72844,12 @@
     "user"
    ],
    "permission": [
-    "attendance.take",
-    "console.access"
+    "attendance.take"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "console.access"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -72862,11 +72893,12 @@
     "user"
    ],
    "permission": [
-    "attendance.take",
-    "console.access"
+    "attendance.take"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "console.access"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -72909,14 +72941,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "attendance.take"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -73658,16 +73690,17 @@
     "user"
    ],
    "permission": [
-    "attendance.take",
+    "attendance.take"
+   ],
+   "permissionSource": "helper",
+   "permissionChecks": [
     "console.access",
     "safeguarding.cases.read",
     "safeguarding.concern.raise"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": "L2",
    "idempotency": "required",
    "audit": [
     "safeguarding_case.raised"
@@ -73795,11 +73828,12 @@
    ],
    "permission": [
     "attendance.take",
-    "console.access",
     "safety.manage"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "console.access"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -74291,14 +74325,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "safeguarding.cases.read"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": null,
    "idempotency": "none",
    "audit": [
     "record.viewed"
@@ -74338,14 +74372,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "safeguarding.cases.read"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -74384,14 +74418,15 @@
     "user"
    ],
    "permission": [
-    "attendance.take",
-    "safeguarding.cases.read"
+    "attendance.take"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "safeguarding.cases.read"
+   ],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": "L2",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -74942,11 +74977,12 @@
     "user"
    ],
    "permission": [
-    "attendance.take",
-    "console.access"
+    "attendance.take"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "console.access"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L2",
@@ -76850,14 +76886,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "facilities.book"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L2",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "privateSessions",
@@ -82136,16 +82172,17 @@
     "user"
    ],
    "permission": [
-    "studio.team.edit",
     "studio.use"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "studio.team.edit"
+   ],
    "guards": [
     "requireStaff"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -82570,16 +82607,17 @@
     "user"
    ],
    "permission": [
-    "studio.team.edit",
     "studio.use"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "studio.team.edit"
+   ],
    "guards": [
     "requireStaff"
    ],
    "roleGates": [],
-   "risk": "L2",
+   "risk": "L1",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -82715,16 +82753,15 @@
    "actors": [
     "service"
    ],
-   "permission": [
-    "studio.use"
-   ],
-   "permissionSource": "helper",
+   "permission": [],
+   "permissionSource": "flag",
    "permissionChecks": [
-    "studio.team.edit"
+    "studio.team.edit",
+    "studio.use"
    ],
    "guards": [],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -88183,14 +88220,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "settings.billing.manage"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -88272,14 +88309,15 @@
     "user"
    ],
    "permission": [
-    "settings.tenant.view",
-    "site.content.edit"
+    "settings.tenant.view"
    ],
    "permissionSource": "literal",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "site.content.edit"
+   ],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -89599,7 +89637,7 @@
    "permission": [
     "structure.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "helper",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
@@ -90568,14 +90606,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "settings.ownership.transfer"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L4",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "academyClosure",
@@ -94955,14 +94993,14 @@
    "actors": [
     "service"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -97226,14 +97264,14 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "structure.view"
    ],
-   "permissionSource": "literal",
-   "permissionChecks": [],
    "guards": [],
    "roleGates": [],
-   "risk": "L0",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -104514,11 +104552,12 @@
     "user"
    ],
    "permission": [
-    "registrations.review",
     "settings.tenant.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "registrations.review"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -105114,11 +105153,12 @@
     "user"
    ],
    "permission": [
-    "registrations.review",
     "settings.tenant.edit"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "registrations.review"
+   ],
    "guards": [],
    "roleGates": [],
    "risk": "L3",
@@ -110478,7 +110518,9 @@
     "assertCanWork",
     "assertModuleOn",
     "assertStaff",
-    "assertVenueReach"
+    "assertVenueReach",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L1",
@@ -110520,13 +110562,15 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertModuleOn",
+    "assertStaffWrite",
     "assertWithinBalance"
    ],
    "roleGates": [],
@@ -110572,16 +110616,19 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertCanWork",
     "assertModuleOn",
     "assertStaff",
-    "assertVenueReach"
+    "assertVenueReach",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -110671,15 +110718,17 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertCanWork",
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -110772,14 +110821,16 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -110920,14 +110971,17 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertStaffWrite",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -111020,14 +111074,16 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -111071,13 +111127,15 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertModuleOn",
+    "assertStaffWrite",
     "assertWithinBalance"
    ],
    "roleGates": [],
@@ -111170,18 +111228,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.self",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -111219,17 +111277,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "workforceBoard",
@@ -111267,17 +111325,17 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": "workforceBoard",
@@ -111315,18 +111373,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.self",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -111364,18 +111422,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.self",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -111413,18 +111471,18 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.self",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -111462,16 +111520,16 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L1",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -111509,19 +111567,19 @@
    "actors": [
     "user"
    ],
-   "permission": [
+   "permission": [],
+   "permissionSource": "flag",
+   "permissionChecks": [
     "workforce.manage",
     "workforce.self",
     "workforce.view"
    ],
-   "permissionSource": "helper",
-   "permissionChecks": [],
    "guards": [
     "assertCanWork",
     "assertModuleOn"
    ],
    "roleGates": [],
-   "risk": "L3",
+   "risk": null,
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -111607,14 +111665,17 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
     "assertModuleOn",
-    "assertVenueReach"
+    "assertVenueReach",
+    "assertVenueWrite",
+    "requireOnNode"
    ],
    "roleGates": [],
    "risk": "L3",
@@ -111756,13 +111817,15 @@
     "user"
    ],
    "permission": [
-    "workforce.manage",
-    "workforce.view"
+    "workforce.manage"
    ],
    "permissionSource": "helper",
-   "permissionChecks": [],
+   "permissionChecks": [
+    "workforce.view"
+   ],
    "guards": [
-    "assertModuleOn"
+    "assertModuleOn",
+    "assertStaffWrite"
    ],
    "roleGates": [],
    "risk": "L3",

@@ -8,6 +8,8 @@ import {
   onSessionHistoryImported,
   onSessionHistoryUndone,
 } from "./subscriptions";
+import type { AttendanceHistoryUndoneV1 } from "../../academy/attendance/events";
+import type { SessionHistoryUndoneV1 } from "../../academy/scheduling/events";
 import { RptSessionRow } from "./entities";
 import { getOrm } from "./orm";
 import { reportsWorld } from "./test-world";
@@ -31,7 +33,8 @@ describe("history import feeds", () => {
     const w = await reportsWorld("rpthi");
     const before = await reports.attendanceStats({ teamId: w.u10.id }, { authData: w.owner });
     const [p, q] = w.u10.athletes;
-    const events = [newPublicId("event"), newPublicId("event")];
+    const first = newPublicId("event");
+    const events = [first, newPublicId("event")];
 
     await onSessionHistoryImported({
       version: 1,
@@ -98,11 +101,12 @@ describe("history import feeds", () => {
 describe("undo of a history import (MS-1e)", () => {
   it("the undone sessions stop counting, the others stay, and a redelivery changes nothing", async () => {
     const w = await reportsWorld("rpthu");
-    const events = [newPublicId("event"), newPublicId("event")];
+    const first = newPublicId("event");
+    const events = [first, newPublicId("event")];
     // The sessions rows themselves are what the undo retracts (the attendance figures count sessions that have marks).
     const rows = async () =>
       withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
-        em.count(RptSessionRow, { eventId: { $in: events as never[] } }),
+        em.count(RptSessionRow, { eventId: { $in: events } }),
       );
     await onSessionHistoryImported({
       version: 1,
@@ -121,11 +125,11 @@ describe("undo of a history import (MS-1e)", () => {
     });
     expect(await rows()).toBe(2);
 
-    const undo = {
-      version: 1 as const,
+    const undo: SessionHistoryUndoneV1 = {
+      version: 1,
       dedupeKey: "hist-u-undo",
       tenantId: w.tenantId,
-      eventIds: [events[0]!],
+      eventIds: [first],
       occurredAt: new Date().toISOString(),
     };
     await onSessionHistoryUndone(undo);
@@ -138,6 +142,7 @@ describe("undo of a history import (MS-1e)", () => {
   it("the undone marks stop counting, once", async () => {
     const w = await reportsWorld("rpthm");
     const [p, q] = w.u10.athletes;
+    if (!p || !q) throw new Error("the reports world has two athletes on U10");
     const eventId = newPublicId("event");
     await onSessionHistoryImported({
       version: 1,
@@ -165,17 +170,17 @@ describe("undo of a history import (MS-1e)", () => {
         {
           eventId,
           marks: [
-            { athleteId: p!, status: "present" },
-            { athleteId: q!, status: "absent" },
+            { athleteId: p, status: "present" },
+            { athleteId: q, status: "absent" },
           ],
         },
       ],
     });
-    const undo = {
-      version: 1 as const,
+    const undo: AttendanceHistoryUndoneV1 = {
+      version: 1,
       dedupeKey: "hist-m-undo",
       tenantId: w.tenantId,
-      marks: [{ eventId, athleteId: p! }],
+      marks: [{ eventId, athleteId: p }],
       occurredAt: new Date().toISOString(),
     };
     await expect(onAttendanceHistoryUndone(undo)).resolves.toBeUndefined();

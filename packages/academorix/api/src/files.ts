@@ -75,6 +75,9 @@ export const UPLOAD_PURPOSES = [
   "site_download",
   // support (ACA-949): a file support asked for inside a case; read by support through the request.
   "support_file",
+  // Media day (services/coaching/mediaday): a child's reference photo and a kit photo.
+  "portrait_reference",
+  "portrait_kit",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

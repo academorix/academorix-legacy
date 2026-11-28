@@ -32640,6 +32640,7 @@
   "console.coachNotes.add.title": "Adicione uma observação",
   "console.coachNotes.add.visibility": "Quem pode ler",
   "setting.modules.workforce": "Equipe (escala de trabalho, trocas, folgas, ponto)",
+  "setting.modules.mediaday": "Dia de mídia (retratos de estúdio com IA)",
   "setting.foundingOffer.places": "Vagas de academias fundadoras",
   "console.coachNotes.add.visibilityHint.coach": "A equipe que acompanha o time pode ler. A família não.",
   "setting.unit.meters": "metros",

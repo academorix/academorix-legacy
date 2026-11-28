@@ -23,6 +23,7 @@ export * from "./encore/documents";
 export * from "./encore/medical";
 export * from "./encore/safety";
 export * from "./encore/development";
+export * from "./encore/mediaday";
 export * from "./encore/studio";
 export * from "./encore/studio_sync";
 export * from "./encore/video_analysis";

@@ -21,6 +21,7 @@ import { documents } from "./documents";
 import { medical } from "./medical";
 import { safety } from "./safety";
 import { development } from "./development";
+import { mediaday } from "./mediaday";
 import { studio } from "./studio";
 import { studio_sync } from "./studio_sync";
 import { video_analysis } from "./video_analysis";
@@ -73,6 +74,7 @@ export default class Client {
     public readonly medical: medical.ServiceClient
     public readonly safety: safety.ServiceClient
     public readonly development: development.ServiceClient
+    public readonly mediaday: mediaday.ServiceClient
     public readonly studio: studio.ServiceClient
     public readonly studio_sync: studio_sync.ServiceClient
     public readonly video_analysis: video_analysis.ServiceClient
@@ -134,6 +136,7 @@ export default class Client {
         this.medical = new medical.ServiceClient(base)
         this.safety = new safety.ServiceClient(base)
         this.development = new development.ServiceClient(base)
+        this.mediaday = new mediaday.ServiceClient(base)
         this.studio = new studio.ServiceClient(base)
         this.studio_sync = new studio_sync.ServiceClient(base)
         this.video_analysis = new video_analysis.ServiceClient(base)

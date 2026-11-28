@@ -45,14 +45,17 @@ export function SettingsPage({
   itemId,
   back,
   appliesTo,
+  scopeLine,
   wide,
 }: {
   title: string;
   /** A wider column for a two-pane page (the Branding editor); outside the window only. */
   wide?: boolean;
   description?: ReactNode;
-  /** Replaces the "applies to" line; `null` hides it (a page with its own scope switcher). */
+  /** Replaces the "applies to" line; `null` hides it. */
   appliesTo?: ReactNode | null;
+  /** The "Editing … · Change →" line (default: a scope-level page; ACA-2645). */
+  scopeLine?: boolean;
   actions?: ReactNode;
   children: ReactNode;
   /** A registry id (default: the one the URL is on): its level sets the "applies to" line. */
@@ -76,6 +79,7 @@ export function SettingsPage({
         actions={actions}
         appliesTo={appliesTo}
         back={back}
+        scopeLine={scopeLine}
         description={description}
         itemId={itemId}
         title={title}

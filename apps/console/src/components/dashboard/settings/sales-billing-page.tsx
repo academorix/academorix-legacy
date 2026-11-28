@@ -1,14 +1,12 @@
 import { useSettingsScopes } from "@academorix/api/react";
-import type { SettingsScopeSelector } from "@academorix/api";
 import { useMemo } from "react";
 import { Navigate } from "react-router";
 
 import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
-import { EnumCombobox } from "../pickers";
 import { RowsSkeleton } from "../ui";
-import { FrameworkCards, useFrameworkScope, useScopeLabels } from "./framework/framework-page";
+import { FrameworkCards, useFrameworkScope } from "./framework/framework-page";
 import { SALES_SECTIONS, kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsPage, SettingsRow, SettingsRows } from "./kit";
 import { LegacyValuesNotice } from "./legacy-notice";
@@ -18,8 +16,9 @@ import { useMoneyTabsOn } from "./money-tabs";
 /*
  * Settings → Sales & billing (settings audit §5.2): invoices, tax, currency, payment methods,
  * refunds, PDFs and finance emails, all drawn by the Shared Renderer from the Form Metadata.
- * The scope switcher picks the academy or a branch; a branch inherits the academy's value and
- * shows where it came from. Domain data (entities, ZATCA) stays on its own page, linked below.
+ * The page edits the scope the header switcher shows (ACA-2645): the academy or a branch; a branch
+ * inherits the academy's value and shows where it came from. Domain data (entities, ZATCA) stays
+ * on its own page, linked below.
  */
 export function SalesBillingPage() {
   // Under the new shell Sales & invoicing is the Invoicing tab of Money; the address still lands.
@@ -37,28 +36,11 @@ function SalesBillingLegacy() {
       ),
     [scopes.data],
   );
-  const [scope, setScope] = useFrameworkScope(options);
-  const labels = useScopeLabels(scopes.data ?? []);
+  const scope = useFrameworkScope(options);
   const title = t("settings.item.sales-billing");
 
   return (
     <SettingsPage
-      actions={
-        options.length > 1 ? (
-          <div className="w-56">
-            <EnumCombobox
-              label={t("settings.fw.scope.label")}
-              options={options.map((o) => ({
-                id: o.selector,
-                label: labels.optionLabel(o),
-                ...(labels.groupOf(o) ? { group: labels.groupOf(o) } : {}),
-              }))}
-              value={scope}
-              onChange={(id) => id && setScope(id as SettingsScopeSelector)}
-            />
-          </div>
-        ) : null
-      }
       description={t("settings.salesBilling.branchNote")}
       itemId="sales-billing"
       title={title}

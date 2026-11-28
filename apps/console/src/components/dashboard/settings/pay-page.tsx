@@ -7,6 +7,7 @@ import {
 import type { ConnectStatus } from "@academorix/api";
 import { ACADEMY_PLANS } from "@academorix/domain";
 import { roleCan } from "@academorix/iam";
+import { useActiveScope, useTenant } from "@academorix/tenancy";
 import { CreditCard, Wallet } from "@gravity-ui/icons";
 import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
@@ -32,6 +33,7 @@ import {
   SettingsRows,
 } from "./kit";
 import { MoneyFrameworkSections, MoneyTabs, useMoneyTabsOn } from "./money-tabs";
+import { paymentsAccountLine } from "./payments-scope-model";
 import {
   heroOf,
   isBusinessVerified,
@@ -56,6 +58,10 @@ import {
  * `GET /commerce/admin/connect` (`finance.manage`, refreshed from Stripe on every read) and the
  * balance and payouts reads; nothing is worked out here beyond how to word the state. Nothing on
  * this page switches Academorix Pay on: only the owner pressing a Stripe button does.
+ *
+ * The account is the academy's in the session (ACA-2645): the header switcher picks the academy, and
+ * with it the account read here. At a branch the page says the branch takes payments through the
+ * academy's account; a branch has none of its own.
  */
 
 /** `individual.verification.document` → "Individual verification document". */
@@ -132,6 +138,13 @@ function PayBody({ status: s, onRetry }: { status: ConnectStatus; onRetry: () =>
     !isBusinessVerified(business.data.businessCase?.status) &&
     s.state === "not_started";
   const due = s.currentlyDue.slice(0, MAX_DUE);
+  const { tenant } = useTenant();
+  const { scope } = useActiveScope();
+  const owner = paymentsAccountLine({
+    academy: tenant?.name ?? t("common.academy"),
+    node: scope ? { name: scope.name } : null,
+    connected: s.connected,
+  });
 
   return (
     <>
@@ -241,7 +254,7 @@ function PayBody({ status: s, onRetry }: { status: ConnectStatus; onRetry: () =>
         </SettingsCard>
       ) : null}
 
-      <SettingsCard flush helper={t("console.pay.account.helper")} title={t("console.pay.account")}>
+      <SettingsCard flush helper={t(owner.key, owner.values)} title={t("console.pay.account")}>
         <StripeConnectRows />
       </SettingsCard>
     </>

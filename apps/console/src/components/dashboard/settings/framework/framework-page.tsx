@@ -1,7 +1,7 @@
 import type { SettingsScopeOption, SettingsScopeSelector } from "@academorix/api";
 import { useEffectiveSettings, useSettingsScopes } from "@academorix/api/react";
-import { useTenant } from "@academorix/tenancy";
-import { useEffect, useMemo, useState } from "react";
+import { useActiveScope, useTenant } from "@academorix/tenancy";
+import { useEffect, useMemo } from "react";
 import { useLocation, useParams } from "react-router";
 
 import { AudienceNote } from "@/components/platform/audience-note";
@@ -10,44 +10,27 @@ import { moduleOn } from "@/lib/config";
 import { useI18n } from "@/lib/i18n";
 import { useLiveModulesVersion } from "@/lib/remote-config";
 
-import { EnumCombobox } from "../../pickers";
 import { RowsSkeleton } from "../../ui";
 import { SettingsCard, SettingsPage } from "../kit";
 import { AcademySignInsCard, SecurityEventsCard, SignInHistoryCard } from "../sign-in-history-card";
 import { kindOf, pageGroups } from "./model";
 import { settingOffered } from "./module-gate";
+import { frameworkSelectorFor } from "./scope-follow";
 import { SettingField } from "./setting-field";
 
 /*
  * A settings-framework page (spec 049): the Shared Renderer. Groups and controls come from the
- * build-time Form Metadata; the server sends values and provenance only. The scope switcher
- * (Academy · each branch / team the caller holds grants on · Me) is remembered per browser.
+ * build-time Form Metadata; the server sends values and provenance only. The page edits the scope the
+ * header switcher shows (ACA-2645): the academy at "All", else the branch or team, each field saying
+ * whether it inherits or holds its own value. No picker of its own; the server checks the scope again.
  */
 
-const SCOPE_KEY = "academorix.settings.fwScope";
-
-function readScope(): SettingsScopeSelector | null {
-  try {
-    return (window.localStorage.getItem(SCOPE_KEY) as SettingsScopeSelector | null) ?? null;
-  } catch {
-    return null;
-  }
-}
-
-/** The selected scope, kept to one the caller can see (falls back to the first entry). */
-export function useFrameworkScope(options: readonly SettingsScopeOption[]) {
-  const [stored, setStored] = useState<SettingsScopeSelector | null>(readScope);
-  const selected =
-    options.find((o) => o.selector === stored)?.selector ?? options[0]?.selector ?? null;
-  const choose = (s: SettingsScopeSelector) => {
-    setStored(s);
-    try {
-      window.localStorage.setItem(SCOPE_KEY, s);
-    } catch {
-      /* storage blocked */
-    }
-  };
-  return [selected, choose] as const;
+/** The scope a framework page edits: the header's active scope, as the settings service offers it. */
+export function useFrameworkScope(
+  options: readonly SettingsScopeOption[],
+): SettingsScopeSelector | null {
+  const { path } = useActiveScope();
+  return useMemo(() => frameworkSelectorFor(options, path), [options, path]);
 }
 
 export function useScopeLabels(options: readonly SettingsScopeOption[]) {
@@ -87,29 +70,19 @@ export function FrameworkSettingsPage({ page: fixedPage }: { page?: string }) {
     () => (scopes.data ?? []).filter((o) => pageGroups(page, kindOf(o.selector)).length > 0),
     [scopes.data, page],
   );
-  const [scope, setScope] = useFrameworkScope(options);
-  const labels = useScopeLabels(scopes.data ?? []);
+  const scope = useFrameworkScope(options);
+  // A page whose keys live at the academy only edits the academy whatever the header shows: it says so
+  // instead of naming the branch the header is on.
+  const { path: activePath } = useActiveScope();
+  const branchable = options.some((o) => o.kind === "node");
+  const academyOnly =
+    !branchable || (scope !== null && kindOf(scope) === "tenant" && activePath !== null);
 
   const title = t.dynamic(`settingPage.${page}`, page);
   return (
     <SettingsPage
-      actions={
-        options.length > 1 ? (
-          <div className="w-56">
-            <EnumCombobox
-              label={t("settings.fw.scope.label")}
-              options={options.map((o) => ({
-                id: o.selector,
-                label: labels.optionLabel(o),
-                ...(labels.groupOf(o) ? { group: labels.groupOf(o) } : {}),
-              }))}
-              value={scope}
-              onChange={(id) => id && setScope(id as SettingsScopeSelector)}
-            />
-          </div>
-        ) : null
-      }
-      appliesTo={null}
+      appliesTo={academyOnly ? t("console.settings.header.appliesAcademy") : undefined}
+      scopeLine={!academyOnly}
       description={t.dynamic(`settingPage.${page}.description`, "") || undefined}
       itemId={page}
       title={title}

@@ -43,6 +43,7 @@ import {
 } from "./model";
 import { SettingsNav, type FrameworkHit } from "./settings-nav";
 import { useSettingsAccess } from "./use-settings-access";
+import { WindowSwitchNote } from "./window-switch";
 import { YouBody } from "./you-body";
 
 /*
@@ -188,6 +189,8 @@ function Window({ backdrop }: { backdrop: ReactNode }) {
                     onKind={onKind}
                     onQuery={setQuery}
                   />
+                  {/* The boards' footnote under the list: who sees the Academy side. */}
+                  {access.academy ? <WindowSwitchNote /> : null}
                 </aside>
                 <DraftCountContext.Provider value={draftCounts}>
                   <SaveBarHostContext.Provider value={saveHost}>

@@ -1,5 +1,4 @@
 import { useCommerceSettings, useFlag, useSettingsScopes } from "@academorix/api/react";
-import type { SettingsScopeSelector } from "@academorix/api";
 import { formatMoney } from "@academorix/domain";
 import { useMemo } from "react";
 import { useNavigate } from "react-router";
@@ -8,9 +7,8 @@ import { EmptyState } from "@/components/platform/empty-state";
 import { useI18n } from "@/lib/i18n";
 
 import { PageTabs } from "../layout";
-import { EnumCombobox } from "../pickers";
 import { RowsSkeleton } from "../ui";
-import { FrameworkCards, useFrameworkScope, useScopeLabels } from "./framework/framework-page";
+import { FrameworkCards, useFrameworkScope } from "./framework/framework-page";
 import { kindOf, pageGroups } from "./framework/model";
 import { SettingsCard, SettingsRow, SettingsRows } from "./kit";
 import { LegacyValuesNotice } from "./legacy-notice";
@@ -55,8 +53,8 @@ export function AppliesToNewInvoices({ for: scope }: { for?: "invoicing" } = {})
 }
 
 /**
- * The framework sections of one tab, under one scope switcher (the academy or a branch). A branch
- * inherits the academy's value and keeps its "overridden here" badge, drawn by `FrameworkCards`.
+ * The framework sections of one tab at the scope the header switcher shows (ACA-2645): the academy or
+ * a branch. A branch inherits the academy's value, field by field, drawn by `FrameworkCards`.
  */
 export function MoneyFrameworkSections({ tab }: { tab: MoneyTab }) {
   const { t } = useI18n();
@@ -69,27 +67,12 @@ export function MoneyFrameworkSections({ tab }: { tab: MoneyTab }) {
       ),
     [scopes.data, sections],
   );
-  const [scope, setScope] = useFrameworkScope(options);
-  const labels = useScopeLabels(scopes.data ?? []);
+  const scope = useFrameworkScope(options);
   const title = t(`console.money.r119.tab.${tab}`);
 
   return (
     <div className="space-y-4">
       <LegacyValuesNotice />
-      {options.length > 1 ? (
-        <div className="w-56">
-          <EnumCombobox
-            label={t("settings.fw.scope.label")}
-            options={options.map((o) => ({
-              id: o.selector,
-              label: labels.optionLabel(o),
-              ...(labels.groupOf(o) ? { group: labels.groupOf(o) } : {}),
-            }))}
-            value={scope}
-            onChange={(id) => id && setScope(id as SettingsScopeSelector)}
-          />
-        </div>
-      ) : null}
       {scopes.isError ? (
         <p className="type-small text-danger">{t("settings.fw.loadError")}</p>
       ) : !scopes.data ? (

@@ -8,6 +8,7 @@ import {
 } from "@academorix/api";
 import { useTrack } from "@academorix/analytics/react";
 import { useResetSetting, useSaveSetting } from "@academorix/api/react";
+import { useScopeLabel } from "@academorix/tenancy";
 import { CircleCheck, Eye, Lock, Pencil, Star } from "@gravity-ui/icons";
 import { Button, Checkbox, Chip } from "@heroui/react";
 import { notify } from "@/components/platform/notify";
@@ -21,6 +22,7 @@ import { useI18n } from "@/lib/i18n";
 import { ConfirmDialog, Field, type FieldValue, type FormField } from "../../crud";
 import { LabelAdornment } from "../../help/field-help";
 import { biggerUnit, FieldInfo, rangeText } from "./field-info";
+import { inheritanceOf, nodeNameOf, SAID_BY_LINE } from "./inheritance";
 import { canReset, kindOf, lowerScopes } from "./model";
 import { overrideMode } from "./override";
 import { rowStates, type RowStateIcon } from "./row-states";
@@ -37,9 +39,12 @@ const ArrangeScreen = lazy(() =>
  * Whether the caller may edit comes from the server (`editable`) — never recomputed here.
  * The parent keys this component by the set version, so a fresh value remounts the draft.
  *
- * Row 20.25: at a lower scope (a node, Me) an inherited value shows read-only with one
- * **Override** switch. Switching it on unlocks the control (Save stores the override here);
- * switching it off on a stored override resets to the inherited value.
+ * Row 20.25: at a lower scope (a node, Me) an inherited value shows read-only until the person
+ * chooses to give it a value of its own. At Me that is the **Override** switch. At a branch (ACA-2645,
+ * board SettingsMessages) the field says where its value lives, with one action: "From <academy>"
+ * with "Set own value" (Save stores it at the branch), or "Own value for <branch>" with "Use the
+ * academy's" (the stored value goes). At the academy a key a branch may hold says so ("Set for this
+ * academy · a branch can have its own"). The level words are the academy's own (`useScopeLabel`).
  */
 
 export type Translate = (key: string, fallback?: string) => string;
@@ -116,7 +121,8 @@ export function SettingField({
   scopes: readonly SettingsScopeOption[];
   sourceLabel: (source: string, ref: string | null) => string;
 }) {
-  const { t } = useI18n();
+  const { t, locale } = useI18n();
+  const levelWord = useScopeLabel();
   const shellV2 = useShellV2();
   const tr: Translate = (key, fallback) => t.dynamic(key, fallback ?? key);
   const save = useSaveSetting();
@@ -130,6 +136,7 @@ export function SettingField({
   const override = overrideMode(entry, kind, meta);
   const [overriding, setOverriding] = useState(override === "on");
   const held = override !== "none" && !overriding;
+  const inherit = inheritanceOf(entry, meta, kind, override === "off" && overriding);
 
   const dirty = !same(draft, entry.value) || enforce !== entry.enforced;
   const busy = save.isPending || reset.isPending;
@@ -200,7 +207,16 @@ export function SettingField({
     kind,
     branchCount: lower.filter((o) => o.kind === "node").length,
     sourceName: sourceLabel(entry.source, entry.sourceRef),
-  });
+  }).filter((st) => !inherit || !SAID_BY_LINE[inherit.id].includes(st.id));
+  const branchWord = levelWord("branch").toLocaleLowerCase(locale);
+  const fieldName = tr(meta.label);
+  const inheritLine = !inherit
+    ? null
+    : inherit.id === "academyMayDiffer"
+      ? t("settings.fw.inherit.academyMayDiffer", { level: branchWord })
+      : inherit.id === "inherited"
+        ? t("settings.fw.inherit.from", { source: sourceLabel(entry.source, entry.sourceRef) })
+        : t("settings.fw.inherit.own", { name: nodeNameOf(scope, scopes) ?? branchWord });
 
   return (
     <div className="space-y-2 py-3" id={`setting-${meta.key}`} tabIndex={-1}>
@@ -326,9 +342,48 @@ export function SettingField({
         )}
       </LabelAdornment>
 
+      {inherit && inheritLine ? (
+        <div
+          className="flex flex-wrap items-center gap-x-3 gap-y-1"
+          data-inherit={inherit.id}
+          data-testid={`setting-inherit-${meta.key}`}
+        >
+          <span className="type-small inline-flex items-center gap-1.5 text-muted">
+            {inherit.id === "own" ? (
+              <Pencil aria-hidden className="size-3.5 shrink-0" />
+            ) : (
+              <CircleCheck aria-hidden className="size-3.5 shrink-0" />
+            )}
+            {inheritLine}
+          </span>
+          {inherit.action === "setOwn" ? (
+            <Button
+              aria-label={t("settings.fw.inherit.setOwnA11y", { label: fieldName })}
+              isDisabled={busy}
+              size="sm"
+              variant="ghost"
+              onPress={() => toggleOverride(true)}
+            >
+              {t("settings.fw.inherit.setOwn")}
+            </Button>
+          ) : null}
+          {inherit.action === "useInherited" ? (
+            <Button
+              aria-label={t("settings.fw.inherit.useAcademyA11y", { label: fieldName })}
+              isDisabled={busy}
+              size="sm"
+              variant="ghost"
+              onPress={() => toggleOverride(false)}
+            >
+              {t("settings.fw.inherit.useAcademy")}
+            </Button>
+          ) : null}
+        </div>
+      ) : null}
+
       {entry.editable && meta.sensitivity !== "secret" && !meta.customPage ? (
         <div className="flex flex-wrap items-center gap-3">
-          {override !== "none" ? (
+          {override !== "none" && kind !== "node" ? (
             <SettingSwitch
               className="basis-full"
               isDisabled={busy}
@@ -348,7 +403,7 @@ export function SettingField({
             </Checkbox>
           ) : null}
           <span className="flex-1" />
-          {canReset(entry) ? (
+          {canReset(entry) && inherit?.action !== "useInherited" ? (
             <Button isDisabled={busy} size="sm" variant="ghost" onPress={doReset}>
               {t("settings.fw.reset")}
             </Button>

@@ -1,14 +1,16 @@
 import type { AdminStructure, StructureBranch } from "@academorix/api";
 import { isWithin, type Id, type Region, type ScopeNode } from "@academorix/domain";
-import { useCan, useTenancyContext } from "@academorix/tenancy";
-import { createContext, useCallback, useContext, useMemo, useState, type ReactNode } from "react";
+import { useActiveScope, useCan, useTenancyContext } from "@academorix/tenancy";
+import { createContext, useContext, useMemo, type ReactNode } from "react";
 
 import { useStructure } from "../refine";
+import { settingsScopeFor } from "./scope-model";
 
 /*
- * The scope the scope-level settings apply to — an organization or a branch — picked in
- * the settings sidebar's scope block. Remembered per device; the list comes from the
- * structure read model (so only scopes the session can see).
+ * The scope the scope-level settings apply to — an organization or a branch. There is one scope
+ * switcher, the one in the header (ACA-2645, AGENTS.md rule 10): settings follow the active scope
+ * read through `useActiveScope`, and the server checks it again. No page keeps a picker or a stored
+ * choice of its own. The list comes from the structure read model (so only scopes the session can see).
  */
 
 export interface SettingsScope {
@@ -31,22 +33,13 @@ interface ScopeState {
   /** False only while the structure read model is still loading. */
   ready: boolean;
   scopes: readonly SettingsScope[];
+  /** The organization or branch of the header's active scope (the academy's first one at "All"). */
   scope: SettingsScope | null;
-  setScope(id: string): void;
 }
 
 const Ctx = createContext<ScopeState | null>(null);
 /** For headers that read the scope when there is one (never throws outside the shell). */
 export const SettingsScopeContext = Ctx;
-const KEY = "academorix.settings.scope";
-
-function read(): string | null {
-  try {
-    return window.localStorage.getItem(KEY);
-  } catch {
-    return null;
-  }
-}
 
 export function scopesOf(s: AdminStructure): SettingsScope[] {
   return s.organizations.flatMap((o) => [
@@ -119,7 +112,7 @@ export function SettingsScopeProvider({ children }: { children: ReactNode }) {
   const structure = q.data;
   // Settled: loaded, failed (pages render without it), or not the caller's to read.
   const ready = !!model && (!canReadStructure || structure !== undefined || q.isError);
-  const [id, setId] = useState<string | null>(read);
+  const { scope: active } = useActiveScope();
   const scopes = useMemo(
     () =>
       structure
@@ -129,18 +122,10 @@ export function SettingsScopeProvider({ children }: { children: ReactNode }) {
           : scopesFromNodes(model.scopes, model.grantedPaths),
     [structure, canReadStructure, model],
   );
-  const scope = scopes.find((s) => s.id === id) ?? scopes[0] ?? null;
-  const setScope = useCallback((next: string) => {
-    setId(next);
-    try {
-      window.localStorage.setItem(KEY, next);
-    } catch {
-      /* storage blocked */
-    }
-  }, []);
+  const scope = useMemo(() => settingsScopeFor(scopes, active), [scopes, active]);
   const value = useMemo(
-    () => ({ structure, ready, scopes, scope, setScope }),
-    [structure, ready, scopes, scope, setScope],
+    () => ({ structure, ready, scopes, scope }),
+    [structure, ready, scopes, scope],
   );
   return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
 }

@@ -20,9 +20,8 @@ import { useLiveModulesVersion } from "@/lib/remote-config";
 import { useI18n, useLabel, useT } from "@/lib/i18n";
 
 import { useMediaQuery } from "../crud";
-import { initialsOf } from "../labels";
 import { TitleWithHelp } from "../help/page-help";
-import { InitialsAvatar, FormSkeleton } from "../ui";
+import { FormSkeleton } from "../ui";
 import {
   SETTINGS_GROUPS,
   SETTINGS_ITEMS,
@@ -32,7 +31,6 @@ import {
 } from "./registry";
 import { SettingsScopeProvider, useSettingsScope } from "./scope";
 import { settingsItemIdOf } from "./settings-page-header";
-import { EnumCombobox } from "../pickers";
 import {
   FRAMEWORK_PAGES,
   SALES_SECTIONS,
@@ -45,8 +43,8 @@ import { lastRoute } from "./last-route";
 /*
  * The settings shell (Shopify-admin style). ≥ 900px: the primary sidebar collapses to its
  * icon rail (ConsoleShell does that for /settings/*) and this secondary sidebar sits next
- * to it — back link, search, the tenant block (owners/admins only), the scope block, the
- * user. Content is a centred ≤ 1024px column (launch feedback #47). Below 900px the sidebar IS the /settings
+ * to it — back link, search, the tenant block (owners/admins only), the user. The scope is the
+ * header switcher's (ACA-2645): each page says what it edits under its title, with "Change". Content is a centred ≤ 1024px column (launch feedback #47). Below 900px the sidebar IS the /settings
  * index page and each item pushes its own page.
  */
 
@@ -193,12 +191,11 @@ function GroupDisclosure({
 }
 
 function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
-  const { structure, scopes, scope, setScope } = useSettingsScope();
   const tenantAccess = useCan({ resource: "tenant-settings", action: "list" });
   const [filter, setFilter] = useState("");
   const q = filter.trim().toLowerCase();
   const { pathname } = useLocation();
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const label = useLabel();
   const showTenant = tenantAccess.data?.can ?? false;
   const canOpen = useCanOpen();
@@ -206,9 +203,8 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
   // Sections of a module switched off here, whose reads need a permission the person lacks
   // (the shared map in @academorix/iam's CONSOLE_AREAS), or whose plan capability is off.
   const visible = SETTINGS_ITEMS.filter((i) => canOpen(settingsHref(i)) && flagOn(i));
-  // Account-level items are the owner's and admin's; scope-level ones follow the picked scope.
+  // Account-level items are the owner's and admin's; scope-level ones follow the header's scope.
   const shown = visible.filter((i) => (i.level === "scope" || showTenant) && matches(i, q, label));
-  const branchCount = structure?.organizations.reduce((n, o) => n + o.branches.length, 0) ?? 0;
   const modulesVersion = useLiveModulesVersion();
   // Spec 049 search: individual settings by label / description / keywords, in this language.
   const hits = useMemo(
@@ -282,46 +278,6 @@ function SettingsNav({ variant }: { variant: "sidebar" | "index" }) {
           <SearchField.ClearButton />
         </SearchField.Group>
       </SearchField>
-
-      <section
-        aria-label={t("console.settings.scopePicker")}
-        className={
-          variant === "index" ? "rounded-surface border border-separator bg-surface p-4" : undefined
-        }
-      >
-        <p className="type-caption px-1 pb-1 font-semibold text-muted">
-          {t("console.settings.appliesTo")}
-        </p>
-        {scope ? (
-          <div className="mb-2 flex items-center gap-2.5 px-1.5">
-            <InitialsAvatar className="size-8 rounded-surface" text={initialsOf(scope.name)} />
-            <span className="min-w-0">
-              <span className="block truncate type-small font-semibold">{scope.name}</span>
-              <span className="type-caption block text-muted tabular-nums">
-                {t("scope.count", {
-                  count: branchCount,
-                  level: t("scope.branch.one").toLocaleLowerCase(locale),
-                  levelPlural: t("scope.branch.other").toLocaleLowerCase(locale),
-                })}
-              </span>
-            </span>
-          </div>
-        ) : null}
-        {scopes.length > 1 ? (
-          <EnumCombobox
-            hideLabel
-            label={t("console.settings.scopePicker")}
-            options={scopes.map((s) => ({
-              id: s.id,
-              label: s.name,
-              // The academy's own level words, never a hard-coded "Branches" (AGENTS.md rule 10).
-              group: s.kind === "branch" ? t("scope.branch.other") : t("scope.academy.one"),
-            }))}
-            value={scope?.id ?? null}
-            onChange={(k) => k !== null && setScope(k)}
-          />
-        ) : null}
-      </section>
 
       {SETTINGS_GROUPS.map((g) => {
         const items = shown.filter((i) => i.group === g);

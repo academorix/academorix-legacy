@@ -238,15 +238,18 @@ export function buildAddOnDocs(list: readonly AddOnWords[]): AnyDoc[] {
           }),
     };
     sections.push(needsB(slug, brandNeeds(slug, needs)));
-    sections.push({
-      _type: "addOnPricing",
-      _key: "pricing",
-      anchor: "pricing",
-      label: "Price by plan",
-      title: "What it costs on each plan",
-      titleMark: "on each plan",
-      table: tableOf(slug),
-    });
+    // A Coming add-on has no price on any plan (every cell would say "Not on sale yet"), so its page
+    // shows no price table; its page navigation leaves Pricing out too (`AddOnSubnav`).
+    if (!coming)
+      sections.push({
+        _type: "addOnPricing",
+        _key: "pricing",
+        anchor: "pricing",
+        label: "Price by plan",
+        title: "What it costs on each plan",
+        titleMark: "on each plan",
+        table: tableOf(slug),
+      });
     sections.push({
       _type: "addOnQuestions",
       _key: "faq",

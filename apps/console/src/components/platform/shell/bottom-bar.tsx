@@ -106,7 +106,7 @@ function PhoneBar(): JSX.Element {
       {feeds}
       <nav
         aria-label={t("console.shell.bottomBar")}
-        className="fixed inset-x-0 bottom-0 z-30 border-t border-separator bg-background/95 pb-[env(safe-area-inset-bottom)] backdrop-blur contrast-more:bg-background [@media(prefers-reduced-transparency:reduce)]:bg-background [@media(prefers-reduced-transparency:reduce)]:backdrop-blur-none sm:hidden"
+        className="glass fixed inset-x-0 bottom-0 z-30 border-t pb-[env(safe-area-inset-bottom)] sm:hidden"
         data-testid="bottom-bar"
       >
         <ul

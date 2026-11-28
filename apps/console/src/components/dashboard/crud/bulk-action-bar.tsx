@@ -315,7 +315,7 @@ export function BulkActionBar<T>({
           aria-label={label}
           className={clsx(
             "mx-3 mb-[env(safe-area-inset-bottom)] max-w-[calc(100vw-1.5rem)]",
-            glass && "border border-separator/60 bg-surface/70 backdrop-blur-xl",
+            glass && "glass is-floating border",
           )}
           isOpen={count > 0}
         >

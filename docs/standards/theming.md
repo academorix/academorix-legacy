@@ -119,6 +119,13 @@ Example: an "info" colour.
 A component knob (step 1, third kind) is not a theme variable: set it in the theme's component layer, on
 the component's class.
 
+**The glass of the floating tier** (ui.md 5e "Glass, on the floating tier only", 28 Nov 2026) is one material,
+not a colour role: `GLASS` in `semantic.ts` gives the six `--glass-*` variables (ground, mix, blur, saturate,
+highlight, edge) for light and dark. They are generated into `css/theme.css` and `css/native.css` with the same
+names on both platforms (mobile gets written colours), listed as `GLASS_VARIABLE_NAMES` for the contract test,
+and read only by the `glass` utility (`css/roles.css` on the web, `css/native.css` for Uniwind). No app sets
+them and no screen writes a backdrop blur itself (`pnpm glass:check`).
+
 ## 5. Where a change goes
 
 | I want to change | Do this | Not this |

@@ -211,7 +211,7 @@ export function ResourceDrawer({
               <Button
                 isIconOnly
                 aria-label={backLabel ?? t("console.drawer.back")}
-                className="bg-background/70 backdrop-blur"
+                className="bg-surface"
                 size="sm"
                 variant="ghost"
                 onPress={() => (onBack ? onBack() : layer.requestClose())}
@@ -225,7 +225,7 @@ export function ResourceDrawer({
                 <Button
                   isIconOnly
                   aria-label={closeLabel ?? t("console.drawer.close")}
-                  className="bg-background/70 backdrop-blur"
+                  className="bg-surface"
                   size="sm"
                   variant="ghost"
                   onPress={() => layer.requestClose()}

@@ -513,7 +513,7 @@ export function ConsoleShell({ children }: { children: ReactNode }) {
               asideMobile="sheet"
               defaultAsideOpen={false}
               navbar={
-                <div className="bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur">
+                <div className="glass pt-[env(safe-area-inset-top)]">
                   {/* The Impersonation Banner (spec 046) sits above the top bar and sticks with it, so
                     it stays on screen on every page while a support session is active. */}
                   <ImpersonationBanner />

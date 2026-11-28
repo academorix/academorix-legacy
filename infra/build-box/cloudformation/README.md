@@ -1,0 +1,64 @@
+# Build box stack: `AcademorixBuildBox` (ACA-2388)
+
+`build-box.yaml` is the CloudFormation template of build box 1 (eu-west-1, Figentra account): VPC, one public
+subnet, a security group with no inbound rule, the Session-Manager-only instance role, the instance, the retained
+`/work` data disk and its snapshot policy. Until ACA-2388 it lived outside the repo as a hand-written mirror of a CDK
+stack that was never deployed; this file is now the source for the live stack.
+
+| File | What it is |
+| --- | --- |
+| `build-box.yaml` | the template |
+| `change-set.sh` | prepares a change set from the template and fails unless nothing is replaced; never executes it |
+| `test_build_box_template.py` | offline checks of the template and the script (no AWS call) |
+
+```bash
+python3 -m unittest discover -s infra/build-box/cloudformation -p 'test_*.py' -v
+```
+
+## Drift it fixes (state of the box on 28 Nov 2026)
+
+| What | Was in the stack | On the box | Template now |
+| --- | --- | --- | --- |
+| AMI | SSM parameter, resolves again on every update (a newer image replaces the instance) | `ami-0b27c8d40b81d75ef` | `UbuntuAmi` pinned to `ami-0b27c8d40b81d75ef` |
+| `/work` data disk | `DataGb` 440 | 2,048 GB (grown 25 Nov, `modify-volume` + `resize2fs`) | `DataGb` 2048 |
+| Root disk | `RootGb` 60 | 1,024 GB (grown 24 Nov) | `RootGb` 1024, recorded (see below) |
+| Cloudflare Tunnel egress | not in the stack | 4 rules on port 7844 (tcp + udp, `198.41.192.0/24`, `198.41.200.0/24`), added by hand | the same 4 rules |
+
+**Why `RootGb` does not feed the instance.** CloudFormation cannot grow a root disk in place: any change to an
+`AWS::EC2::Instance` `BlockDeviceMappings` entry other than `DeleteOnTermination` replaces the instance. So the
+launch mapping reads `RootGbAtLaunch` (60, the launch size, never changed for this instance) and `RootGb` records the
+real size (1024) as a parameter and an output. Grow the root disk with `ec2 modify-volume` + `growpart` +
+`resize2fs`, then update `RootGb`.
+
+## Preparing the change set
+
+Needs an AWS session for the Figentra account that can read the stack and EC2 instances and create change sets (the
+box's instance role cannot). The script:
+
+1. reads the pinned AMI from the template and stops if the instance runs a different image;
+2. reads the stack's deployed root size (`RootGb` before this change, `RootGbAtLaunch` after) and passes it as
+   `RootGbAtLaunch`, so the launch mapping is unchanged;
+3. creates the change set with `UbuntuAmi` = the pinned id, `DataGb` 2048, `RootGb` 1024, every other parameter
+   kept (`UsePreviousValue`);
+4. prints the changes and exits 1 if any `Modify` has `Replacement` other than `False`, or anything is removed.
+
+```bash
+infra/build-box/cloudformation/change-set.sh      # STACK / AWS_REGION / CHANGE_SET_NAME optional
+```
+
+Expected changes, all `Replacement: False`: `Sg` (4 egress rules added), `DataVolume` (size 440 to 2048). The
+parameter type change on `UbuntuAmi` resolves to the same image id, so `Instance` should not be listed; if it is,
+the script stops.
+
+## Before executing (a separate go on the stack, not done by agents)
+
+- **The 7844 rules already exist on the group.** CloudFormation adds the rules it did not have before, and EC2 can
+  refuse an egress rule that already exists (`InvalidPermission.Duplicate`), which fails the update and rolls it back.
+  Remove the 4 hand-added 7844 rules from the group just before executing (the preview tunnel drops for the length of
+  the update), or execute and, on that error, do so and run the script again.
+- **`DataVolume` already has 2,048 GB.** The update asks EC2 to modify the volume to the size it already has. If EC2
+  refuses a no-op modification the update rolls back with nothing changed; report it on ACA-2388 before trying
+  anything else.
+- The volume's provisioned performance (12,000 IOPS, 500 MB/s) is not in the template; the update does not change
+  it, but a new volume made from this template would get gp3 defaults.
+- The 6 h EBS modification window applies: no other `modify-volume` on the data disk in the 6 h before.

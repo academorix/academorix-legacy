@@ -1,0 +1,269 @@
+AWSTemplateFormatVersion: "2010-09-09"
+Description: >-
+  Academorix build box (eu-west-1, Figentra account). Ubuntu 24.04 x86_64, Session Manager only, NO inbound rule,
+  IMDSv2 only, encrypted disks, daily snapshot of the data disk. Stack AcademorixBuildBox. Source of truth for the
+  live stack (ACA-2388): the AMI is pinned and the disk sizes match the box, so an update replaces nothing.
+
+Parameters:
+  InstanceType:
+    Type: String
+    Default: m7i.8xlarge
+    Description: x86 on purpose (CI runs ubuntu-latest, x86_64). Resize later with stop, change, start.
+  RootGb:
+    Type: Number
+    Default: 1024
+    Description: >-
+      Size of the root disk on the box today (grown online from 60 GB on 24 Nov 2026). Recorded only: CloudFormation
+      cannot grow a root disk in place, any change to the instance's BlockDeviceMappings replaces the instance. Grow it
+      with ec2 modify-volume + growpart + resize2fs, then update this number.
+  RootGbAtLaunch:
+    Type: Number
+    Default: 60
+    Description: >-
+      Root disk size the instance was launched with. It feeds BlockDeviceMappings and must stay at the launch value for
+      the life of this instance: changing it replaces the instance.
+  DataGb:
+    Type: Number
+    Default: 2048
+    Description: >-
+      Size of the /work data disk (grown from 440 GB to 2048 GB on 25 Nov 2026, ec2 modify-volume + resize2fs). An
+      AWS::EC2::Volume size change is applied in place (no replacement); it can only grow.
+  VpcCidr:
+    Type: String
+    Default: 10.77.0.0/24
+  SnapshotHourUtc:
+    Type: String
+    Default: "03:00"
+  AllowTestbed:
+    Type: String
+    AllowedValues: ["false", "true"]
+    Default: "false"
+    Description: >-
+      "true" lets the box's role run jobs on the existing testbed (tools/testbed): start its boxes (autoscaling SetDesiredCapacity on
+      stackra-testbed-* groups), list them, and open SSM sessions to boxes tagged stackra:testbed. Off until the owner says yes.
+  DataSnapshotId:
+    Type: String
+    Default: ""
+    Description: Start the data disk from a snapshot (golden image, second box). Empty = a blank disk.
+  UbuntuAmi:
+    Type: AWS::EC2::Image::Id
+    Default: ami-0b27c8d40b81d75ef
+    Description: >-
+      Pinned Ubuntu 24.04 image the box runs (read from the instance metadata on 28 Nov 2026). It was Canonical's SSM
+      parameter, which resolves again on every update: a newer image would have replaced the instance. Change it only
+      for a planned rebuild of the box.
+
+Conditions:
+  TestbedOn: !Equals [!Ref AllowTestbed, "true"]
+  FromSnapshot: !Not [!Equals [!Ref DataSnapshotId, ""]]
+
+Resources:
+  Vpc:
+    Type: AWS::EC2::VPC
+    Properties:
+      CidrBlock: !Ref VpcCidr
+      EnableDnsSupport: true
+      EnableDnsHostnames: true
+      Tags: [{ Key: Name, Value: academorix-build }]
+  Igw:
+    Type: AWS::EC2::InternetGateway
+    Properties:
+      Tags: [{ Key: Name, Value: academorix-build }]
+  IgwAttach:
+    Type: AWS::EC2::VPCGatewayAttachment
+    Properties:
+      VpcId: !Ref Vpc
+      InternetGatewayId: !Ref Igw
+  Subnet:
+    Type: AWS::EC2::Subnet
+    Properties:
+      VpcId: !Ref Vpc
+      CidrBlock: !Ref VpcCidr
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      MapPublicIpOnLaunch: false
+      Tags: [{ Key: Name, Value: academorix-build-public }]
+  Routes:
+    Type: AWS::EC2::RouteTable
+    Properties:
+      VpcId: !Ref Vpc
+      Tags: [{ Key: Name, Value: academorix-build }]
+  DefaultRoute:
+    Type: AWS::EC2::Route
+    DependsOn: IgwAttach
+    Properties:
+      RouteTableId: !Ref Routes
+      DestinationCidrBlock: 0.0.0.0/0
+      GatewayId: !Ref Igw
+  RouteAssoc:
+    Type: AWS::EC2::SubnetRouteTableAssociation
+    Properties:
+      SubnetId: !Ref Subnet
+      RouteTableId: !Ref Routes
+
+  Sg:
+    Type: AWS::EC2::SecurityGroup
+    Properties:
+      GroupDescription: Academorix build box - no inbound, HTTPS and HTTP out
+      VpcId: !Ref Vpc
+      SecurityGroupEgress:
+        - { IpProtocol: tcp, FromPort: 443, ToPort: 443, CidrIp: 0.0.0.0/0, Description: "HTTPS: GitHub, npm, Docker Hub, Encore, Infisical, SSM, Anthropic" }
+        - { IpProtocol: tcp, FromPort: 80, ToPort: 80, CidrIp: 0.0.0.0/0, Description: "HTTP: Ubuntu package mirrors" }
+        # Cloudflare Tunnel for preview.academorix.online (owner yes, 25 Nov 2026): Cloudflare's tunnel ranges only,
+        # http2 (tcp) and QUIC (udp). Added to the live group by hand on 25 Nov; recorded here by ACA-2388.
+        - { IpProtocol: tcp, FromPort: 7844, ToPort: 7844, CidrIp: 198.41.192.0/24, Description: "Cloudflare Tunnel (preview.academorix.online)" }
+        - { IpProtocol: tcp, FromPort: 7844, ToPort: 7844, CidrIp: 198.41.200.0/24, Description: "Cloudflare Tunnel (preview.academorix.online)" }
+        - { IpProtocol: udp, FromPort: 7844, ToPort: 7844, CidrIp: 198.41.192.0/24, Description: "Cloudflare Tunnel QUIC (preview.academorix.online)" }
+        - { IpProtocol: udp, FromPort: 7844, ToPort: 7844, CidrIp: 198.41.200.0/24, Description: "Cloudflare Tunnel QUIC (preview.academorix.online)" }
+      Tags: [{ Key: Name, Value: academorix-build }]
+
+  InstanceRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AcademorixBuildBoxInstance
+      Description: Academorix build box - Session Manager only. Cannot assume other roles or reach IAM, S3, Secrets Manager, KMS, EC2.
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: ec2.amazonaws.com }, Action: "sts:AssumeRole" }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/AmazonSSMManagedInstanceCore
+      Policies:
+        - PolicyName: NothingThatReachesOtherSystems
+          PolicyDocument:
+            Version: "2012-10-17"
+            Statement:
+              - Effect: Deny
+                Action: !If
+                  - TestbedOn
+                  - ["sts:AssumeRole", "iam:*", "organizations:*", "secretsmanager:*", "s3:*", "kms:*"]
+                  - ["sts:AssumeRole", "iam:*", "organizations:*", "secretsmanager:*", "ec2:*", "s3:*", "kms:*"]
+                Resource: "*"
+        - !If
+          - TestbedOn
+          - PolicyName: TestbedClient
+            PolicyDocument:
+              Version: "2012-10-17"
+              Statement:
+                - Effect: Allow
+                  Action: ssm:StartSession
+                  Resource: !Sub "arn:aws:ec2:*:${AWS::AccountId}:instance/*"
+                  Condition: { StringLike: { "ssm:resourceTag/stackra:testbed": ["heavy", "light"] } }
+                - Effect: Allow
+                  Action: ssm:StartSession
+                  Resource: "arn:aws:ssm:*::document/AWS-StartSSHSession"
+                - Effect: Allow
+                  Action: ["ssm:TerminateSession", "ssm:ResumeSession"]
+                  Resource: "arn:aws:ssm:*:*:session/${aws:userid}-*"
+                - Effect: Allow
+                  Action: ["ec2:DescribeInstances", "autoscaling:DescribeAutoScalingGroups"]
+                  Resource: "*"
+                - Effect: Allow
+                  Action: autoscaling:SetDesiredCapacity
+                  Resource: !Sub "arn:aws:autoscaling:*:${AWS::AccountId}:autoScalingGroup:*:autoScalingGroupName/stackra-testbed-*"
+          - !Ref "AWS::NoValue"
+  InstanceProfile:
+    Type: AWS::IAM::InstanceProfile
+    Properties:
+      InstanceProfileName: AcademorixBuildBox
+      Roles: [!Ref InstanceRole]
+
+  DataVolume:
+    Type: AWS::EC2::Volume
+    DeletionPolicy: Retain
+    UpdateReplacePolicy: Retain
+    Properties:
+      AvailabilityZone: !Select [0, !GetAZs ""]
+      Size: !Ref DataGb
+      VolumeType: gp3
+      Encrypted: true
+      SnapshotId: !If [FromSnapshot, !Ref DataSnapshotId, !Ref "AWS::NoValue"]
+      Tags:
+        - { Key: Name, Value: academorix-build-data }
+        - { Key: backup, Value: build-box-daily }
+
+  Instance:
+    Type: AWS::EC2::Instance
+    Properties:
+      ImageId: !Ref UbuntuAmi
+      InstanceType: !Ref InstanceType
+      IamInstanceProfile: !Ref InstanceProfile
+      EbsOptimized: true
+      Monitoring: false
+      DisableApiTermination: true
+      InstanceInitiatedShutdownBehavior: stop
+      MetadataOptions:
+        HttpEndpoint: enabled
+        HttpTokens: required
+        HttpPutResponseHopLimit: 1
+        InstanceMetadataTags: disabled
+      BlockDeviceMappings:
+        # Launch size only (RootGbAtLaunch). Any change here other than DeleteOnTermination replaces the instance.
+        - DeviceName: /dev/sda1
+          Ebs: { VolumeSize: !Ref RootGbAtLaunch, VolumeType: gp3, Encrypted: true, DeleteOnTermination: true }
+      NetworkInterfaces:
+        - DeviceIndex: "0"
+          AssociatePublicIpAddress: true
+          SubnetId: !Ref Subnet
+          GroupSet: [!Ref Sg]
+      UserData:
+        Fn::Base64: !Sub |
+          #!/bin/bash
+          set -eu
+          install -d -m 0755 /etc/academorix-build-box
+          printf 'DATA_VOLUME_ID=%s\nAWS_REGION=%s\n' '${DataVolume}' '${AWS::Region}' > /etc/academorix-build-box/instance.env
+          hostnamectl set-hostname academorix-build
+      Tags: [{ Key: Name, Value: academorix-build }]
+  DataAttachment:
+    Type: AWS::EC2::VolumeAttachment
+    Properties:
+      Device: /dev/sdf
+      InstanceId: !Ref Instance
+      VolumeId: !Ref DataVolume
+
+  SnapshotRole:
+    Type: AWS::IAM::Role
+    Properties:
+      RoleName: AcademorixBuildBoxDlm
+      AssumeRolePolicyDocument:
+        Version: "2012-10-17"
+        Statement:
+          - { Effect: Allow, Principal: { Service: dlm.amazonaws.com }, Action: "sts:AssumeRole" }
+      ManagedPolicyArns:
+        - arn:aws:iam::aws:policy/service-role/AWSDataLifecycleManagerServiceRole
+  DailySnapshots:
+    Type: AWS::DLM::LifecyclePolicy
+    Properties:
+      Description: Academorix build box data disk every 4 h (12 kept) and daily (7 kept)
+      State: ENABLED
+      ExecutionRoleArn: !GetAtt SnapshotRole.Arn
+      PolicyDetails:
+        ResourceTypes: [VOLUME]
+        TargetTags: [{ Key: backup, Value: build-box-daily }]
+        # TagsToAdd must not repeat a key the volume already carries (CopyTags copies `component`): the old
+        # `component` tag put the policy in ERROR ("Duplicate tag key 'component'") and no snapshot was ever taken.
+        Schedules:
+          - Name: every-4h
+            CopyTags: true
+            CreateRule: { Interval: 4, IntervalUnit: HOURS, Times: [!Ref SnapshotHourUtc] }
+            RetainRule: { Count: 12 }
+            TagsToAdd: [{ Key: snapshot-of, Value: build-box-4h }]
+          - Name: daily
+            CopyTags: true
+            CreateRule: { Interval: 24, IntervalUnit: HOURS, Times: [!Ref SnapshotHourUtc] }
+            RetainRule: { Count: 7 }
+            TagsToAdd: [{ Key: snapshot-of, Value: build-box-daily }]
+
+Outputs:
+  InstanceId:
+    Value: !Ref Instance
+  DataVolumeId:
+    Value: !Ref DataVolume
+  RootGb:
+    Description: Root disk size on the box (recorded; see the RootGb parameter).
+    Value: !Ref RootGb
+  DataGb:
+    Value: !Ref DataGb
+  ImageId:
+    Value: !Ref UbuntuAmi
+  Region:
+    Value: !Ref AWS::Region

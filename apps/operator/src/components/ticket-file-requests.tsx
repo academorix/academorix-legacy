@@ -1,7 +1,7 @@
 import { SUPPORT_TICKET_MESSAGE_MAX, type SupportFileRequest } from "@academorix/api";
 import { useOperatorRequestedFile, useOperatorRequestFile } from "@academorix/api/react";
 import { CircleCheck, Clock } from "@gravity-ui/icons";
-import { Button, buttonVariants, Label, TextArea, TextField } from "@heroui/react";
+import { Button, buttonVariants, Label, Link, TextArea, TextField } from "@heroui/react";
 import { useState } from "react";
 
 import { ToneChip } from "@/components/tone-chip";
@@ -41,15 +41,16 @@ export function TicketFileRequest({
       />
       {open ? null : link.data ? (
         // The signed link lives five minutes: shown once asked for, never stored.
-        <a
+        <Link
           className={buttonVariants({ size: "sm", variant: "primary" })}
           href={link.data.url}
           rel="noopener noreferrer"
           target="_blank"
-          onClick={() => link.reset()}
+          onPress={() => link.reset()}
         >
           {t("ops.tickets.fileRequest.openFile")}
-        </a>
+          <span className="sr-only">{t("ops.access.newTab")}</span>
+        </Link>
       ) : (
         <Button
           isPending={link.isPending}

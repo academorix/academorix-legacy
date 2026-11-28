@@ -176,6 +176,17 @@ export namespace identity {
         status?: "active" | "suspended"
     }
 
+    export interface ConfirmWebDeletionRequest {
+        /**
+         * From the emailed link (`/delete-account/<token>`).
+         */
+        token: string
+    }
+
+    export interface ConfirmWebDeletionResponse {
+        outcome: WebDeletionOutcome
+    }
+
     export interface CreateApiKeyRequest {
         idempotencyKey: string
         name: string
@@ -1080,6 +1091,30 @@ export namespace identity {
         updatedAt: string
     }
 
+    /**
+     * What the confirm did:
+     * requested             the account is marked for deletion (or already was): sessions ended;
+     * owner_must_transfer   the account owns an academy: transfer ownership in the console first;
+     * operator_must_sign_in an Ops operator: sign in with a second factor and delete it there.
+     */
+    export type WebDeletionOutcome = "requested" | "owner_must_transfer" | "operator_must_sign_in"
+
+    export interface WebDeletionRequest {
+        /**
+         * The address of the account to delete.
+         */
+        email: string
+
+        /**
+         * The site language the visitor asked in: the email and the page it links to use it.
+         */
+        locale?: string
+    }
+
+    export interface WebDeletionRequestResponse {
+        status: "link_sent"
+    }
+
     export class ServiceClient {
         private baseClient: BaseClient
 
@@ -1099,6 +1134,7 @@ export namespace identity {
             this.authorizeRealmHostCode = this.authorizeRealmHostCode.bind(this)
             this.betterAuth = this.betterAuth.bind(this)
             this.changeAuthorityMember = this.changeAuthorityMember.bind(this)
+            this.confirmWebDeletion = this.confirmWebDeletion.bind(this)
             this.createApiKey = this.createApiKey.bind(this)
             this.createConsoleHandoff = this.createConsoleHandoff.bind(this)
             this.dataExportStatus = this.dataExportStatus.bind(this)
@@ -1137,6 +1173,7 @@ export namespace identity {
             this.removeAuthorityMember = this.removeAuthorityMember.bind(this)
             this.requestDataExport = this.requestDataExport.bind(this)
             this.requestDeletion = this.requestDeletion.bind(this)
+            this.requestWebDeletion = this.requestWebDeletion.bind(this)
             this.resendVerification = this.resendVerification.bind(this)
             this.resetPassword = this.resetPassword.bind(this)
             this.revokeApiKey = this.revokeApiKey.bind(this)
@@ -1358,6 +1395,12 @@ export namespace identity {
             return await resp.json() as {
     member: AuthorityMemberWire
 }
+        }
+
+        public async confirmWebDeletion(params: ConfirmWebDeletionRequest): Promise<ConfirmWebDeletionResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/deletion-requests/confirm`, JSON.stringify(params))
+            return await resp.json() as ConfirmWebDeletionResponse
         }
 
         /**
@@ -1855,14 +1898,15 @@ export namespace identity {
         }
 
         /**
-         * `POST /identity/me/deletion` — request account deletion.
+         * `POST /identity/me/deletion` — request account deletion (the app's Me > Settings > Delete
+         * account and the console's Sign-in & security > Delete your account).
          * 
-         * Sets `deletion_requested_at = now()` for the caller (from AuthData, never from input),
-         * deletes all the caller's sessions, and publishes `account-deletion-requested`.
-         * A second call is a no-op (200). Sign-in is refused for users with this flag set.
-         * A daily cron erases the account data 30 days later. An academy owner is refused
-         * (`failed_precondition`, {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the
-         * console, so no academy is left without an owner.
+         * Marks the caller (from AuthData, never from input) for deletion through
+         * {@link markDeletionRequested}: every session is deleted, `account-deletion-requested` is
+         * published, sign-in is refused from now on and the account data is erased within 30 days. A
+         * second call is a no-op (200). An academy owner is refused (`failed_precondition`,
+         * {@link OWNER_DELETION_REFUSED}) until ownership is transferred in the console, so no academy is
+         * left without an owner.
          */
         public async requestDeletion(params: {
     idempotencyKey: string
@@ -1873,6 +1917,12 @@ export namespace identity {
             })
 
             await this.baseClient.callTypedAPI("POST", `/identity/me/deletion`, undefined, {headers})
+        }
+
+        public async requestWebDeletion(params: WebDeletionRequest): Promise<WebDeletionRequestResponse> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/identity/deletion-requests`, JSON.stringify(params))
+            return await resp.json() as WebDeletionRequestResponse
         }
 
         public async resendVerification(params: ResendRequest): Promise<{

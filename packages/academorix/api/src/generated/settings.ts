@@ -13192,7 +13192,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "customPage": null,
     "options": [],
     "min": 30,
-    "max": 90,
+    "max": 30,
     "unit": "setting.unit.days",
     "surfaces": [
       "console"

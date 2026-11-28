@@ -370,7 +370,13 @@ export const setConsents = api(
                   byUser: s.basis === "person" ? a.userID : null,
                 });
           });
-          // Publish first (consent is the most sensitive field): an audit failure must not skip it.
+          // The mirror holds the answer now, so the Consent Centre may tell its consumers
+          // (community, people's own mirror sees nothing new), then the snapshot follows.
+          await safety.announceConsents({
+            athleteId: athlete.id,
+            kinds: decisions.map((d) => d.kind),
+          });
+          // Consent is the most sensitive field: published before anything else can fail.
           await publishAthleteUpdated(a.tenantID, athlete.id);
           await liveAthlete(a.tenantID, athlete);
           return viewOf(a.tenantID, athlete.id, a.userID);

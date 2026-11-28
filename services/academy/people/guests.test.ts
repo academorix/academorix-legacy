@@ -25,7 +25,9 @@ describe("guest athletes", () => {
       gender: "female",
     },
     guardian: { email: `guest-${Math.random().toString(16).slice(2)}@example.com` },
-    consent: { version: "guest-2026-11", terms: true, photo: false, medical: true },
+    // ACA-2584 (CTO ruling, FIG-88): the desk no longer ticks the guardian's photo or medical
+    // consent (this fixture used to send medical: true); only the visitor terms are accepted here.
+    consent: { version: "guest-2026-11", terms: true, photo: false, medical: false },
     ...over,
   });
 
@@ -41,7 +43,8 @@ describe("guest athletes", () => {
     expect(r.guest).toMatchObject({
       athleteId: guestId,
       photoConsent: false,
-      medicalConsent: true,
+      // ACA-2584: nobody decided yet; the family answers in the Consent Centre (or paper on file).
+      medicalConsent: false,
       consentVersion: "guest-2026-11",
     });
     const { guests } = await people.guestAthletesInternal(
@@ -49,6 +52,19 @@ describe("guest athletes", () => {
       { authData: A.frontDesk },
     );
     expect(guests.map((g) => g.athleteId)).toEqual([guestId]);
+  });
+
+  it("refuses the desk recording the guardian's photo or medical consent (ACA-2584)", async () => {
+    for (const ticks of [
+      { photo: true, medical: false },
+      { photo: false, medical: true },
+    ])
+      await expect(
+        people.registerGuestAthlete(
+          request({ consent: { version: "guest-2026-11", terms: true, ...ticks } }),
+          { authData: A.frontDesk },
+        ),
+      ).rejects.toMatchObject({ code: "permission_denied" });
   });
 
   it("refuses a guest whose guardian did not accept the visitor terms", async () => {

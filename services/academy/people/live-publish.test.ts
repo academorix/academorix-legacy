@@ -139,16 +139,14 @@ describe("live-publish: guardians and transfers (row 15.26)", () => {
     const W = await buildTestWorld("lg");
     const r = await people.createAthlete(draft(W.teams.u10.id), { authData: W.owner });
     const mona = r.guardians[0]!.userId;
+    // ACA-2584 (CTO ruling, FIG-88): the owner used to record Mona's consent on her behalf; staff
+    // can't any more, so Mona (her invite claimed) records her own decision.
+    await W.claim(mona);
     spy.mockClear();
 
     await people.setConsents(
-      {
-        idempotencyKey: idem(),
-        athleteId: r.athlete.id,
-        consents: { transport: true },
-        guardianUserId: mona,
-      },
-      { authData: W.owner },
+      { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { transport: true } },
+      { authData: W.guardianAuth(mona, "Mona Nasser") },
     );
     expect(sent("athlete")).toEqual([
       expect.objectContaining({

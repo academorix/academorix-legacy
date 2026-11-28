@@ -5,7 +5,12 @@ import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { marketing, notifications, people, settings } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  recipientMarketingConsent,
+  type TestWorld,
+} from "../../academy/people/testing";
 import { dispatchDue, sendDigests } from "./core";
 import { DeliveryRow, NotificationRow } from "./entities";
 import { getOrm } from "./orm";
@@ -660,18 +665,8 @@ describe("delivery through the port (Property 1, 9; 6.4, 7.7, 7.8)", () => {
   });
 
   it("an inbound Arabic STOP opts the guardian out and is confirmed once (TwiML)", async () => {
-    const s = await marketing.marketingSettings({ authData: W.owner });
-    await marketing.recordMarketingConsent(
-      {
-        idempotencyKey: idem(),
-        userId: guardian,
-        channels: ["sms"],
-        value: "opt_in",
-        source: "console_staff",
-        textVersion: s.consentTextVersion,
-      },
-      { authData: W.owner },
-    );
+    // ACA-2584 (CTO ruling, FIG-88): staff can't record an opt-in; the guardian opts in.
+    await recipientMarketingConsent(W, guardian, ["sms"]);
     const body = new URLSearchParams({
       MessageSid: "SMin1",
       SmsStatus: "received",

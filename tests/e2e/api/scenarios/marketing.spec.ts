@@ -168,35 +168,39 @@ async function contactId(owner: ApiClient, q: string): Promise<string | undefine
   );
 }
 
-/** Opt the named guardians in to in_app and withdraw it in cleanup. Returns their user ids. */
-async function optIn(owner: ApiClient, cleanup: Cleanup, names: string[]): Promise<string[]> {
-  const settings = obj((await owner.get("/marketing/settings")).json);
+/**
+ * Opt the named guardians in to in_app and withdraw it in cleanup; returns their user ids.
+ * ACA-2584 (CTO ruling, FIG-88): staff can't record a marketing opt-in any more, so only a
+ * guardian who signs in here (the seeded guardian persona) opts in, as themself; a named guardian
+ * with no login here stays as they are and is left out of the answer.
+ */
+async function optIn(
+  as: (p: PersonaKey) => Promise<ApiClient>,
+  cleanup: Cleanup,
+  names: string[],
+): Promise<string[]> {
+  const owner = await as("owner");
+  const g = await as("guardian");
+  const me = obj((await g.get("/identity/me")).json);
+  const self = str(obj(me.user).id) || str(me.userId);
+  const version = str(obj((await owner.get("/marketing/settings")).json).consentTextVersion);
   const out: string[] = [];
   for (const n of names) {
     const userId = await contactId(owner, n);
-    if (!userId) continue;
+    if (!userId || userId !== self) continue;
     must(
-      await owner.post("/marketing/consent", {
-        userId,
-        channels: ["in_app"],
+      await g.put("/me/marketing-consent", {
+        channel: "in_app",
         value: "opt_in",
-        source: "console_staff",
-        textVersion: settings.consentTextVersion,
-        evidence: "e2e",
+        textVersion: version,
       }),
       "2xx",
-      "recordMarketingConsent",
-      "owner",
-      `opt in ${n}`,
+      "setMyMarketingConsent",
+      "guardian",
+      `opt in ${n} (their own)`,
     );
     cleanup.add(`opt out ${n}`, () =>
-      owner.post("/marketing/consent", {
-        userId,
-        channels: ["in_app"],
-        value: "opt_out",
-        source: "console_staff",
-        textVersion: settings.consentTextVersion,
-      }),
+      g.put("/me/marketing-consent", { channel: "in_app", value: "opt_out", textVersion: version }),
     );
     out.push(userId);
   }
@@ -772,33 +776,40 @@ test.describe("marketing: consent", () => {
       textVersion: version,
       evidence: "e2e: said yes at the desk",
     };
-    cleanup.add("withdraw", () => owner.post("/marketing/consent", { ...body, value: "opt_out" }));
+    // ACA-2584 (CTO ruling, FIG-88): this test used to record the opt-in as staff capture; staff
+    // can't give marketing consent any more, so it is refused and nothing is written. Staff still
+    // record an opt-out the person asked for (a withdrawal is never a consent).
+    must(
+      await owner.post("/marketing/consent", body),
+      403,
+      "recordMarketingConsent",
+      "owner",
+      "staff can't record an opt-in",
+      body,
+    );
+    const stop = { ...body, value: "opt_out", evidence: "e2e: asked by phone to stop" };
     const key = randomUUID();
     const r = must(
-      await owner.post("/marketing/consent", body, { idempotencyKey: key }),
+      await owner.post("/marketing/consent", stop, { idempotencyKey: key }),
       "2xx",
       "recordMarketingConsent",
       "owner",
-      "opt in",
-      body,
+      "opt out",
+      stop,
     );
-    expect(list(obj(r.json).channels).find((c) => c.channel === "in_app")?.value).toBe("opt_in");
+    expect(list(obj(r.json).channels).find((c) => c.channel === "in_app")?.value).toBe("opt_out");
     expect(list(obj(r.json).history), "one ledger row per channel").toHaveLength(h0 + 1);
     expect(obj(list(obj(r.json).history)[0]).source, "newest first").toBe("console_staff");
     const replay = must(
-      await owner.post("/marketing/consent", body, { idempotencyKey: key }),
+      await owner.post("/marketing/consent", stop, { idempotencyKey: key }),
       "2xx",
       "recordMarketingConsent",
       "owner",
-      "opt in replay",
+      "opt out replay",
     );
     expect(list(obj(replay.json).history), "same key, no duplicate row").toHaveLength(h0 + 1);
     const out = must(
-      await owner.post("/marketing/consent", {
-        ...body,
-        value: "opt_out",
-        textVersion: "stale-version",
-      }),
+      await owner.post("/marketing/consent", { ...stop, textVersion: "stale-version" }),
       "2xx",
       "recordMarketingConsent",
       "owner",
@@ -813,8 +824,9 @@ test.describe("marketing: consent", () => {
       ["bad value", { ...body, value: "maybe" }, "4xx"],
       ["pending_double_opt_in from staff", { ...body, value: "pending_double_opt_in" }, "4xx"],
       ["self-service source from staff", { ...body, source: "mobile_self" }, "4xx"],
-      ["stale consent text on opt-in", { ...body, textVersion: "stale-version" }, 412],
-      ["unknown person", { ...body, userId: "usr_00000000000000000000000000" }, 404],
+      // ACA-2584: any opt-in from staff is refused before its text is read.
+      ["opt-in from staff, stale text or not", { ...body, textVersion: "stale-version" }, 403],
+      ["unknown person", { ...stop, userId: "usr_00000000000000000000000000" }, 404],
       [
         "missing user",
         { channels: ["in_app"], value: "opt_in", source: "console_staff", textVersion: version },
@@ -860,7 +872,8 @@ test.describe("marketing: consent", () => {
         source: "console_staff",
         textVersion: version,
       }),
-      404,
+      // ACA-2584 (CTO ruling): every staff opt-in is refused now (it used to be not_found here).
+      403,
       "recordMarketingConsent",
       "owner",
       "staff opt-in for a minor",
@@ -1375,7 +1388,7 @@ test.describe("marketing: campaigns", () => {
 
   test("schedule, then cancel; closed campaigns refuse everything", async ({ as }) => {
     const owner = await as("owner");
-    const ids = await optIn(owner, cleanup, ["Sara", "Khalid"]);
+    const ids = await optIn(as, cleanup, ["Sara", "Khalid"]);
     test.skip(ids.length === 0, "no seeded guardians to opt in");
     const settings = obj((await owner.get("/marketing/settings")).json);
     const c = await make(owner);
@@ -1509,7 +1522,7 @@ test.describe("marketing: campaigns", () => {
   test("over the approval threshold: a different member approves", async ({ as }) => {
     const owner = await as("owner");
     const admin = await as("admin");
-    const ids = await optIn(owner, cleanup, ["Sara", "Khalid"]);
+    const ids = await optIn(as, cleanup, ["Sara", "Khalid"]);
     test.skip(ids.length < 2, "need two seeded guardians");
     const cur = obj((await owner.get("/marketing/settings")).json);
     cleanup.add("restore threshold", async () => {
@@ -1612,7 +1625,7 @@ test.describe("marketing: campaigns", () => {
 
   test("editing an awaiting-approval campaign sends it back to draft", async ({ as }) => {
     const owner = await as("owner");
-    const ids = await optIn(owner, cleanup, ["Sara", "Khalid"]);
+    const ids = await optIn(as, cleanup, ["Sara", "Khalid"]);
     test.skip(ids.length < 2, "need two seeded guardians");
     const cur = obj((await owner.get("/marketing/settings")).json);
     cleanup.add("restore threshold", async () => {

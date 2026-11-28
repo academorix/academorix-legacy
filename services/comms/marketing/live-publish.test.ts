@@ -4,7 +4,12 @@ import { marketing, people } from "~encore/clients";
 import { idem } from "../../lib/testing";
 import { emptyAudience, type MarketingContent } from "@academorix/domain";
 import { recordChanged } from "../../platform/live/events";
-import { buildTestWorld, draft, type TestWorld } from "../../academy/people/testing";
+import {
+  buildTestWorld,
+  draft,
+  recipientMarketingConsent,
+  type TestWorld,
+} from "../../academy/people/testing";
 
 /*
  * Live publish tests for marketing: each write publishes a record-changed v1 notice
@@ -41,19 +46,8 @@ beforeAll(async () => {
   const kid = await people.createAthlete(draft(W.teams.u10.id) as never, { authData: W.frontDesk });
   const guardian = kid.guardians[0]!.userId;
   await W.claim(guardian);
-  const s = await marketing.marketingSettings({ authData: W.owner });
-  await marketing.recordMarketingConsent(
-    {
-      idempotencyKey: idem(),
-      userId: guardian,
-      channels: ["in_app"],
-      value: "opt_in",
-      source: "console_staff",
-      textVersion: s.consentTextVersion,
-      evidence: "Paper form",
-    },
-    { authData: W.owner },
-  );
+  // ACA-2584 (CTO ruling, FIG-88): staff can't record an opt-in; the guardian opts in.
+  await recipientMarketingConsent(W, guardian, ["in_app"]);
 });
 
 describe("live publish: campaign", () => {

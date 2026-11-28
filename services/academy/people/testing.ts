@@ -1,11 +1,13 @@
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
 import { SQLDatabase } from "encore.dev/storage/sqldb";
-import { people, tenancy } from "~encore/clients";
+import { documents, files, marketing, people, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
-import { GuardianLinkRow } from "./entities";
+import { GuardianLinkRow, LeadRow } from "./entities";
 import type { TeamSyncWire } from "./internal";
+import { careFiles } from "../../platform/files/bucket";
+import { onFileUploaded } from "../../platform/files/scan";
 import { getOrm as peopleOrm } from "./orm";
 
 /*
@@ -202,7 +204,7 @@ export function draft(teamId: string | null, over: Record<string, unknown> = {})
         email,
         phone: "+971 50 111 2222",
         relationship: "mother",
-        consents: { photo: true, medical: true },
+        // ACA-2584 (CTO ruling, FIG-88): staff never record a guardian's consent; none is sent.
         communication: { channels: ["whatsapp", "email"], language: "ar" },
       },
     ],
@@ -281,4 +283,85 @@ export async function linkedAthletes(
   const pool = Array.from({ length: n }, () => newPublicId("athlete"));
   await linkFamily(tenantId, userId, pool);
   return { next: () => pool.shift() ?? newPublicId("athlete") };
+}
+
+/*
+ * Paper consent forms (ACA-2584): a clean scan of a signed form (purpose `consent_paper_form`,
+ * uploaded by the staff member who puts it on file) and the academy's consent form (a documents
+ * template of kind `consent`). Tests only.
+ */
+
+/** A clean `consent_paper_form` upload by `by` in `tenantId`. */
+export async function paperScan(tenantId: string, by: AuthData): Promise<string> {
+  const purpose = "consent_paper_form";
+  const up = await files.requestUpload(
+    { idempotencyKey: idem(), purpose, name: "form.pdf", mime: "application/pdf", sizeBytes: 5 },
+    { authData: by },
+  );
+  const key = `${fromPublicId("tenant", tenantId)}/${fromPublicId("file", up.file.id)}`;
+  await careFiles.upload(key, Buffer.from("%PDF-"), { contentType: "application/pdf" });
+  await files.completeUpload({ idempotencyKey: idem(), fileId: up.file.id }, { authData: by });
+  await onFileUploaded({
+    version: 1,
+    dedupeKey: up.file.id,
+    tenantId,
+    fileId: up.file.id,
+    purpose,
+    ownerId: null,
+    mime: "application/pdf",
+    sizeBytes: 5,
+    occurredAt: new Date().toISOString(),
+  });
+  return up.file.id;
+}
+
+/** The academy's printed consent form, version 1 (saved by `owner`). */
+export async function consentFormTemplate(
+  owner: AuthData,
+): Promise<{ id: string; version: number }> {
+  const t = await documents.saveDocumentTemplate(
+    {
+      idempotencyKey: idem(),
+      kind: "consent",
+      title: "Photo, medical and transport consent",
+      body: "I agree to team photos, emergency treatment and transport to fixtures for my child.",
+      validForMonths: null,
+      requiredForRegistration: false,
+    },
+    { authData: owner },
+  );
+  return { id: t.id, version: t.version };
+}
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88): marketing consent is never given by staff. A test that needs an
+ * opted-in recipient has the person opt in (or out) themselves (`PUT /me/marketing-consent`,
+ * source `mobile_self`), one call per channel, against the academy's current consent text.
+ */
+export async function recipientMarketingConsent(
+  w: Pick<TestWorld, "guardianAuth">,
+  userId: string,
+  channels: readonly string[],
+  value: "opt_in" | "opt_out" = "opt_in",
+) {
+  const as = { authData: w.guardianAuth(userId) };
+  const text = (await marketing.myMarketingConsent(as)).consentText.version;
+  for (const channel of channels)
+    await marketing.setMyMarketingConsent(
+      { idempotencyKey: idem(), channel, value, textVersion: text },
+      as,
+    );
+}
+
+/**
+ * ACA-2584: a lead's marketing consent is the family's own tick on the website form (staff can't
+ * record one any more). Stands in for that form in tests: the lead's consent as the web form saves
+ * it (`via: web_form`).
+ */
+export async function familyLeadMarketingConsent(tenantId: string, leadId: string): Promise<void> {
+  await withTenant(await peopleOrm(), { tenantID: tenantId }, async (em) => {
+    const l = await em.findOneOrFail(LeadRow, { id: leadId }, { filters: { scope: false } });
+    l.consent = { marketing: true, recordedAt: new Date().toISOString(), via: "web_form" };
+    await em.flush();
+  });
 }

@@ -1610,16 +1610,24 @@ test.describe("enrollment", () => {
           sourceDetail: "Open day 2",
           followUpOn: daysFromNow(5),
           contact: { firstName: "Lina", lastName: l.lastName, email: l.email, phone: null },
-          marketingConsent: true,
         },
       },
     });
     expect(rec(p.json).sourceDetail).toBe("Open day 2");
     expect(rec(rec(p.json).contact).firstName).toBe("Lina");
     expect(rec(rec(p.json).contact).phone ?? null).toBeNull();
-    expect(rec(rec(p.json).consent).marketing).toBe(true);
-    const log = arr(rec((await owner.get(`/people/leads/${l.id}`)).json).activities);
-    expect(log.length, "a consent change is logged on the lead").toBeGreaterThan(acts.length);
+    // ACA-2584 (CTO ruling, FIG-88): this step used to record the lead's marketing opt-in as
+    // staff; staff can't give marketing consent any more, so the opt-in is refused and an opt-out
+    // they were asked for is what gets logged on the lead.
+    verdict(
+      await owner.patch(`/people/leads/${l.id}`, { patch: { marketingConsent: true } }),
+      "owner",
+      [403],
+      "staff can't record a lead's marketing opt-in",
+    );
+    expect(rec(rec((await owner.get(`/people/leads/${l.id}`)).json).lead).consent).toMatchObject({
+      marketing: false,
+    });
     expect(
       ids(await owner.get("/people/leads", { query: { q: l.lastName, followUp: "due" } }), "leads"),
       "follow-up moved into the future",
@@ -1836,7 +1844,24 @@ test.describe("enrollment", () => {
   }) => {
     const owner = await as("owner");
     const l = await makeLead(owner, cleanup, { marketingConsent: false });
-    const m = await makeLead(owner, cleanup, { marketingConsent: true });
+    // ACA-2584 (CTO ruling, FIG-88): staff can't create a lead with a marketing opt-in any more
+    // (this test used to); the family's own opt-in is covered by people's enrollment.test.ts.
+    verdict(
+      await owner.post("/people/leads", {
+        source: "walk_in",
+        contact: {
+          firstName: `Lia${alpha(5)}`,
+          lastName: `Sentinel${alpha()}`,
+          email: `e2e-${hex()}@e2e.invalid`,
+        },
+        child: { firstName: `Kid${alpha(5)}`, dateOfBirth: `${YEAR - 9}-04-04` },
+        marketingConsent: true,
+      }),
+      "owner",
+      [403],
+      "staff can't create a lead with a marketing opt-in",
+    );
+    const m = await makeLead(owner, cleanup, { marketingConsent: false });
 
     // trial booking
     const sessions = arr(
@@ -1944,7 +1969,8 @@ test.describe("enrollment", () => {
         },
       },
     );
-    expect(rec(sent.json).sent, "only the lead with consent is messaged").toEqual([m.id]);
+    // ACA-2584: neither lead has the family's own opt-in, so neither is messaged.
+    expect(rec(sent.json).sent, "no lead without consent is messaged").toEqual([]);
     expect(arr(rec(sent.json).skipped).map((s) => s.leadId)).toContain(l.id);
     expect(str(arr(rec(sent.json).skipped).find((s) => s.leadId === l.id)?.reason)).toMatch(
       /consent|opted/i,

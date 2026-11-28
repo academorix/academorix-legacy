@@ -25,6 +25,7 @@ import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
+import { consentChangeDetails } from "./consent-audit";
 import { visibleKindsFor } from "./consent-features";
 import { consentChanged } from "./events";
 import { idempotencyStore } from "./cache";
@@ -680,19 +681,7 @@ export const setConsent = api(
             target: { type: "consent", id: x.id, label: req.kind, athleteId: x.id },
             changes: [
               { field: req.kind, before: cur.granted, after: req.granted, class: "internal" },
-              ...(confirmsPaper(latest)
-                ? [
-                    {
-                      field: "basis",
-                      before: latest?.basis ?? null,
-                      after: "person",
-                      class: "public" as const,
-                    },
-                  ]
-                : []),
-              ...(textVersion
-                ? [{ field: "textVersion", before, after: textVersion, class: "public" as const }]
-                : []),
+              ...consentChangeDetails(latest, textVersion),
             ],
             idempotencyKey: req.idempotencyKey,
           });

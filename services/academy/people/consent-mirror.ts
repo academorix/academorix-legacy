@@ -49,7 +49,7 @@ export interface MirroredDecision {
 
 /**
  * Upsert one kind's current answer; an older decision never overwrites a newer one, and an
- * identical one writes nothing (no snapshot republish for a redelivery).
+ * identical one writes nothing (no snapshot republish for a redelivery). True when it wrote.
  */
 export async function mirrorDecision(
   em: EntityManager,
@@ -57,8 +57,8 @@ export async function mirrorDecision(
   athleteId: string,
   kind: MirroredKind,
   d: MirroredDecision,
-): Promise<void> {
-  await em.execute(
+): Promise<boolean> {
+  const r = await em.execute<{ affectedRows?: number }>(
     `INSERT INTO athlete_consents
        (tenant_id, athlete_id, kind, granted, basis, decided_at, by_user, updated_at)
      VALUES (?::uuid, ?::uuid, ?, ?, ?, ?::timestamptz, ?::uuid, now())
@@ -80,7 +80,9 @@ export async function mirrorDecision(
       d.decidedAt,
       d.byUser ? fromPublicId("user", d.byUser) : null,
     ],
+    "run",
   );
+  return (r.affectedRows ?? 0) > 0;
 }
 
 /** The mirror rows of these athletes, by athlete (inside withTenant). */

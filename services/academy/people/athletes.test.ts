@@ -221,7 +221,6 @@ describe("athlete reads (mobile)", () => {
           email: `khalid.${idem()}@example.com`,
         },
         relationship: "father",
-        consents: { transport: false },
       },
       { authData: W.frontDesk },
     );
@@ -235,21 +234,35 @@ describe("athlete reads (mobile)", () => {
       addDocument: true,
       editAvatar: true,
     });
-    // Khalid's decision (recorded by staff) is the latest on transport.
-    expect(p.consents.transport).toMatchObject({
-      granted: false,
-      by: W.frontDesk.userID,
-      byName: "Hessa Desk",
-    });
+    // ACA-2584 (CTO ruling, FIG-88): this test used to have the desk record Khalid's transport
+    // decision on his behalf; staff can no longer record a guardian's consent, so nobody has
+    // decided transport yet and the desk's attempt is refused.
+    expect(p.consents.transport).toMatchObject({ granted: false, by: null });
+    expect(
+      await code(
+        people.upsertGuardianLink(
+          {
+            idempotencyKey: idem(),
+            athleteId: r.athlete.id,
+            guardian: { userId: khalid },
+            relationship: "father",
+            consents: { transport: false },
+          },
+          { authData: W.frontDesk },
+        ),
+      ),
+    ).toBe("permission_denied");
     await people.setConsents(
       { idempotencyKey: idem(), athleteId: r.athlete.id, consents: { transport: true } },
       { authData: asMona },
     );
     const after = await people.athleteProfile({ id: r.athlete.id }, { authData: asMona });
+    // The guardian's own decision, kept by the Consent Centre (the one store) and mirrored here.
     expect(after.consents.transport).toMatchObject({
       granted: true,
       by: mona,
       byName: "Mona Nasser",
+      basis: "person",
     });
     // Someone else's decision on your own child: denied.
     expect(
@@ -946,7 +959,7 @@ describe("athlete's own login (self)", () => {
             email: `mona.${idem()}@example.com`,
             phone: "+971 50 111 2222",
             relationship: "mother",
-            consents: { photo: true, medical: true },
+            // ACA-2584 (CTO ruling, FIG-88): staff never record a guardian's consent; none is sent.
             communication: { channels: ["whatsapp", "email"], language: "ar" },
             custodyNote: "Collect only by the mother; the father has no access",
             canPickUp: true,
@@ -1497,7 +1510,7 @@ describe("athlete's own login (self)", () => {
 });
 
 describe("create flow", () => {
-  it("creates athlete + guardians + consents + documents + enrollment atomically and asks for the membership", async () => {
+  it("creates athlete + guardians + documents + enrollment atomically and asks for the membership", async () => {
     const r = await create({
       enrollment: { teamId: W.teams.u10.id, jerseyNumber: 44 },
       membership: { planId: "pln_" + "1".repeat(26), payer: 0 },
@@ -1506,7 +1519,9 @@ describe("create flow", () => {
     expect(r.guardians[0]).toMatchObject({
       isPrimary: true,
       order: 1,
-      consents: { photo: true, medical: true, transport: false },
+      // ACA-2584 (CTO ruling, FIG-88): the create flow used to record the desk's consent ticks as
+      // the guardian's; staff can't any more, so the new guardian has decided nothing yet.
+      consents: { photo: false, medical: false, transport: false },
       isPayer: true,
     });
     expect(r.guardians[0]!.communication).toEqual({

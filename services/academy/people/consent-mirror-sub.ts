@@ -17,7 +17,7 @@ import { getOrm } from "./orm";
 export async function onConsentChanged(msg: ConsentChangedV1): Promise<void> {
   if (msg.version !== 1 || !isMirroredKind(msg.kind)) return;
   const kind = msg.kind;
-  await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
+  const changed = await withTenant(await getOrm(), { tenantID: msg.tenantId }, (em) =>
     mirrorDecision(em, msg.tenantId, msg.athleteId, kind, {
       granted: msg.granted,
       basis: basisOf(msg.basis ?? "person"),
@@ -25,8 +25,10 @@ export async function onConsentChanged(msg: ConsentChangedV1): Promise<void> {
       byUser: null,
     }),
   );
-  // A photo answer is part of the snapshot (development's player card, avatars, shares).
-  await publishAthleteUpdated(msg.tenantId, msg.athleteId);
+  // A photo answer is part of the snapshot (development's player card, avatars, shares). Only
+  // when this delivery changed the mirror: a write people made itself (the guardian through
+  // `setConsents`) was published by that request; the owed marker covers a lost publish.
+  if (changed) await publishAthleteUpdated(msg.tenantId, msg.athleteId);
 }
 
 export const _consentMirror = new Subscription(consentChanged, "people-consent-mirror", {

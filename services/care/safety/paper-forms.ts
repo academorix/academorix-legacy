@@ -16,6 +16,7 @@ import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { readOnlyError } from "../../lib/read-only";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
+import { consentChangeDetails } from "./consent-audit";
 import { unversionedPhotoPolicy } from "./consent-policy";
 import {
   athleteOr404,
@@ -421,7 +422,8 @@ const PEOPLE_KINDS: ReadonlySet<string> = new Set<ConsentCenterKind>([
  * caller; there is no field to name anyone else). people owns guardian links and has checked the
  * caller is an active guardian of the athlete; staff never reach this (people refuses them). The
  * same answer to the same words is not recorded again, except a yes over a paper form on file,
- * which is the guardian confirming it (`confirmsPaper`). Each change is audited and announced.
+ * which is the guardian confirming it (`confirmsPaper`). Each change is audited; people announces
+ * the answer afterwards (`announceConsents`).
  */
 export const recordOwnConsents = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/own" },
@@ -487,26 +489,7 @@ export const recordOwnConsents = api(
                 after: d.granted,
                 class: "internal",
               },
-              ...(confirmsPaper(latest)
-                ? [
-                    {
-                      field: "basis",
-                      before: latest?.basis ?? null,
-                      after: "person",
-                      class: "public" as const,
-                    },
-                  ]
-                : []),
-              ...(textVersion
-                ? [
-                    {
-                      field: "textVersion",
-                      before: latest?.textVersion ?? null,
-                      after: textVersion,
-                      class: "public" as const,
-                    },
-                  ]
-                : []),
+              ...consentChangeDetails(latest, textVersion),
             ],
           });
         }
@@ -516,7 +499,8 @@ export const recordOwnConsents = api(
           ? consentSet(all, req.athleteId, x, policy)
           : consentSet(all, req.athleteId, undefined, policy);
       });
-      for (const d of decisions) await announceConsent(a.tenantID, req.athleteId, d.kind, set);
+      // Announced by people once its mirror holds the answer (`announceConsents`), so people's
+      // own subscription finds nothing new and the athlete snapshot is published once.
       return {
         states: decisions.flatMap((d) => {
           const kind = CONSENT_CENTER_KINDS.find((k) => k === d.kind);
@@ -533,3 +517,27 @@ export const READ_ONLY_GRANTABLE_KINDS: ReadonlySet<string> = new Set<ConsentCen
   "medical_sharing",
   "emergency_treatment",
 ]);
+
+/**
+ * Internal (people's `setConsents`, ACA-2584): announce the current answer for these kinds
+ * (`consent-changed`), once people's mirror holds it. Ids, kinds and the answer only.
+ */
+export const announceConsents = api(
+  { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/announce" },
+  async (req: { athleteId: string; kinds: string[] }): Promise<{ announced: number }> =>
+    guard(async () => {
+      const a = tenantCaller();
+      fromPublicId("athlete", req.athleteId);
+      const kinds = [...new Set(req.kinds ?? [])].filter((k) => PEOPLE_KINDS.has(k));
+      const policy = await unversionedPhotoPolicy(a.tenantID);
+      const set = await withTenant(await getOrm(), a, async (em) => {
+        const x = await em.findOne(AthleteRow, { id: req.athleteId });
+        const entries = await consentEntries(em, [req.athleteId]);
+        return consentSet(entries, req.athleteId, x ?? undefined, policy);
+      });
+      let announced = 0;
+      for (const kind of kinds)
+        if (await announceConsent(a.tenantID, req.athleteId, kind, set)) announced++;
+      return { announced };
+    }),
+);

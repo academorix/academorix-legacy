@@ -8,8 +8,11 @@
  * Whether the tour is done lives on the member's personal journey run: the `tour` step is
  * completed (the member saw it) or skipped (`tourDone` in `@academorix/domain`), written through
  * `useJourney`, so it follows them to every device. Never localStorage. The member's server-side
- * dismissals keep one id per tour step seen (resume where they stopped) and the old whole-tour id
- * (members who finished the tour before it was a journey step are not shown it again).
+ * dismissals keep one id per tour step seen and the whole-tour id.
+ *
+ * Shown once per member (ACA-2646): opening the tour writes the whole-tour id to the member's
+ * dismissals (settings, user scope) before the first step paints, so a reload, another page or another
+ * device never opens it again, however it was left (finished, skipped, closed or the tab reloaded).
  */
 
 export type TourStep = "scope" | "search" | "help";
@@ -17,6 +20,8 @@ export type TourStep = "scope" | "search" | "help";
 export const TOUR_STEPS: readonly TourStep[] = ["scope", "search", "help"];
 export const TOUR_DONE_KEY = "welcome:tour";
 export const tourStepKey = (step: TourStep) => `welcome:tour:${step}`;
+/** What opening the tour records on the member's dismissals: the whole-tour id, so it never opens twice. */
+export const TOUR_SEEN_ON_OPEN = TOUR_DONE_KEY;
 
 /** The scope step only exists when the header shows a scope switcher (two or more scopes). */
 export function tourSteps(opts: { hasScopeSwitcher: boolean }): TourStep[] {

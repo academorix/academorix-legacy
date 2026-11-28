@@ -15,6 +15,7 @@ import {
 } from "react";
 import { useLocation } from "react-router";
 
+import { DictationJobToasts } from "./dictation-jobs";
 import type { AssistantHandoff } from "./handoff-model";
 
 /*
@@ -82,7 +83,13 @@ export function AssistantProvider({ children }: { children: ReactNode }) {
     () => ({ isOpen, request, open, close, toggle }),
     [isOpen, request, open, close, toggle],
   );
-  return <Ctx.Provider value={value}>{children}</Ctx.Provider>;
+  return (
+    <Ctx.Provider value={value}>
+      {children}
+      {/* A dictation pack download that fails says so, even after the assistant closed. */}
+      <DictationJobToasts />
+    </Ctx.Provider>
+  );
 }
 
 export function useAssistant(): AssistantState {

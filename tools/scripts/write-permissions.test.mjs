@@ -9,8 +9,13 @@ import { fileURLToPath } from "node:url";
 import { buildCatalogue } from "./action-catalogue.mjs";
 import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
 import {
+  BY_DESIGN,
   LEDGER_PATH,
+  pendingGrowth,
   prune,
+  readCatalogue,
+  readLedger,
+  readLedgerAt,
   writePermissionFindings,
   writePermissionSummary,
 } from "./write-permissions.mjs";
@@ -333,12 +338,168 @@ export const tryPredicateGuarded = api({ expose: true, auth: true, method: "POST
     assert.deepEqual(by[`z.${n}`].permission, ["things.manage"], n);
 });
 
+test("a byDesign write is declared; it needs a reason, a ruling and a write that exists (FIG-88, 28 Nov)", () => {
+  const entry = {
+    write: "a.fresh",
+    reason: "the connect code is the credential; the preview shows only public content",
+    ruling: "FIG-88, 28 Nov",
+  };
+  const ok = writePermissionFindings(doc, { ...ledger, [BY_DESIGN]: [entry] });
+  assert.deepEqual(errors(ok), []);
+  assert.equal(writePermissionSummary(doc, { ...ledger, [BY_DESIGN]: [entry] }).byDesign, 1);
+
+  // Must fail: a missing (or blank) reason, a missing ruling, and an entry whose write is gone.
+  const noReason = { write: entry.write, ruling: entry.ruling };
+  assert.deepEqual(errors(writePermissionFindings(doc, { ...ledger, [BY_DESIGN]: [noReason] })), [
+    "by-design-without-reason",
+  ]);
+  const blankReason = { ...entry, reason: "  " };
+  assert.deepEqual(
+    errors(writePermissionFindings(doc, { ...ledger, [BY_DESIGN]: [blankReason] })),
+    ["by-design-without-reason"],
+  );
+  const noRuling = { write: entry.write, reason: entry.reason };
+  assert.deepEqual(errors(writePermissionFindings(doc, { ...ledger, [BY_DESIGN]: [noRuling] })), [
+    "by-design-without-ruling",
+  ]);
+  const gone = { ...entry, write: "a.vanished" };
+  const goneFindings = writePermissionFindings(doc, { ...ledger, [BY_DESIGN]: [entry, gone] });
+  assert.deepEqual(errors(goneFindings), ["by-design-write-gone"]);
+  assert.match(goneFindings.find((x) => x.severity === "error").message, /a\.vanished/);
+
+  // In pending as well it is listed twice; prune keeps a live entry and drops a gone one.
+  const twice = writePermissionFindings(doc, {
+    ...ledger,
+    [BY_DESIGN]: [entry],
+    pending: [...ledger.pending, "a.fresh"],
+  });
+  assert.ok(twice.some((x) => x.rule === "listed-twice" && /a\.fresh/.test(x.message)));
+  assert.deepEqual(prune(doc, { ...ledger, [BY_DESIGN]: [gone, entry] })[BY_DESIGN], [entry]);
+});
+
+test("pending only grows by failing: a key the base ledger did not have in pending is an error", () => {
+  const grown = { ...ledger, pending: [...ledger.pending, "a.fresh"] };
+  // Listed in pending, a.fresh passes the ledger check alone; against the base it fails.
+  assert.deepEqual(errors(writePermissionFindings(doc, grown)), []);
+  const f = pendingGrowth(ledger, grown);
+  assert.deepEqual(errors(f), ["pending-grew"]);
+  assert.match(f[0].message, /a\.fresh joined pending/);
+  assert.deepEqual(pendingGrowth(ledger, { ...ledger, pending: ["a.old"] }), []);
+  assert.deepEqual(pendingGrowth(ledger, ledger), []);
+});
+
+test("the repository ledger: byDesign entries carry a reason and a ruling; pending matches HEAD's or shrinks", () => {
+  const real = readLedger(repoRoot);
+  const entries = real[BY_DESIGN] ?? [];
+  assert.ok(entries.some((e) => e.write === "marketing.previewWidgetConnect"));
+  for (const e of entries) {
+    assert.ok(typeof e.reason === "string" && e.reason.trim().length > 0, e.write);
+    assert.ok(typeof e.ruling === "string" && e.ruling.trim().length > 0, e.write);
+    assert.ok(!real.pending.includes(e.write), e.write);
+  }
+  const findings = writePermissionFindings(readCatalogue(repoRoot), real);
+  assert.deepEqual(
+    findings.filter((x) => x.rule.startsWith("by-design-")),
+    [],
+    "every byDesign entry is whole and names an exposed write",
+  );
+  assert.deepEqual(errors(pendingGrowth(readLedgerAt("HEAD", repoRoot), real)), []);
+});
+
+test("from source: a helper whose catch returns lets the refusal go unless the caller guards on it", () => {
+  // Inside a helper a catch that leaves by `return` ends only the helper (r5 verifier defect 1):
+  // the caller's work goes on, so the gate is swallowed ("flag") unless the caller guards on the
+  // helper's answer (`if (!check(a)) throw …`).
+  const ts = loadTypeScript(repoRoot);
+  const SRC = `import { api } from "encore.dev/api";
+import { requirePermission, tenantCaller } from "../lib/authz";
+
+function check(a) {
+  try {
+    requirePermission(a, "settings.tenant.edit", a.root);
+  } catch {
+    return;
+  }
+}
+function checkAnswer(a) {
+  try {
+    requirePermission(a, "settings.tenant.edit", a.root);
+  } catch {
+    return false;
+  }
+  return true;
+}
+
+export const helperReturn = api({ expose: true, auth: true, method: "POST", path: "/h/return" }, async () => {
+  const a = tenantCaller();
+  check(a);
+  await sideEffect(a);
+  return {};
+});
+export const helperAnswerIgnored = api({ expose: true, auth: true, method: "POST", path: "/h/ignored" }, async () => {
+  const a = tenantCaller();
+  checkAnswer(a);
+  await sideEffect(a);
+  return {};
+});
+export const helperGuarded = api({ expose: true, auth: true, method: "POST", path: "/h/guarded" }, async () => {
+  const a = tenantCaller();
+  if (!check(a)) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+export const helperAnswerGuarded = api({ expose: true, auth: true, method: "POST", path: "/h/answer-guarded" }, async () => {
+  const a = tenantCaller();
+  if (!checkAnswer(a)) throw new Error("no");
+  await sideEffect(a);
+  return {};
+});
+`;
+  const file = "/repo/services/h/api.ts";
+  const reader = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const lines = SRC.split("\n");
+  const names = [...SRC.matchAll(/^export const (\w+) = api/gm)].map((m) => m[1]);
+  const lineOf = (name) => lines.findIndex((l) => l.startsWith(`export const ${name} = api`)) + 1;
+  const catalogue = buildCatalogue({
+    inventory: {
+      endpoints: names.map((name) => ({
+        service: "h",
+        endpoint: name,
+        kind: "typed",
+        methods: ["POST"],
+        path: /path: "([^"]+)"/.exec(lines[lineOf(name) - 1])[1],
+        expose: true,
+        auth: true,
+        fields: [],
+        response: null,
+        source: `services/h/api.ts:${lineOf(name)}`,
+      })),
+    },
+    factsFor: (r) => reader.factsAt(file, lineOf(r.endpoint)),
+  });
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const f = writePermissionFindings(catalogue, empty).filter((x) => x.severity === "error");
+  const mustFail = ["helperAnswerIgnored", "helperReturn"];
+  assert.deepEqual(
+    f.map((x) => `${x.rule}: ${x.message.split(" ")[0]}`),
+    mustFail.map((n) => `new-write-without-permission: h.${n}`),
+  );
+  const by = Object.fromEntries(catalogue.actions.map((a) => [a.key, a]));
+  for (const n of mustFail) {
+    assert.equal(by[`h.${n}`].permissionSource, "flag", n);
+    assert.deepEqual(by[`h.${n}`].permissionChecks, ["settings.tenant.edit"], n);
+  }
+  for (const n of ["helperGuarded", "helperAnswerGuarded"])
+    assert.deepEqual(by[`h.${n}`].permission, ["settings.tenant.edit"], n);
+});
+
 test("summary and prune", () => {
   assert.deepEqual(writePermissionSummary(doc, ledger), {
     undeclared: 6,
     public: 1,
     own: 2,
     operator: 1,
+    byDesign: 0,
     pending: 1,
     new: 1,
   });

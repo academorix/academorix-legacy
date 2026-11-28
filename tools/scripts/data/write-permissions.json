@@ -4,7 +4,8 @@
     "packages/academorix/iam, or is listed with the written reason it needs none: public (no session is needed),",
     "own (member self-service: the server keeps it to the caller's own records) or operator (Ops roster writes;",
     "operators hold no academy grant). pending holds the writes that declared none when the check started; it",
-    "only shrinks (--prune), and a new write may not join it."
+    "only shrinks (--prune), and a new write may not join it.",
+    "byDesign holds writes that need no permission by design, each { write, reason, ruling } naming the ruling that decided it; such a write is declared."
   ],
   "public": {
     "assistant.publicHelp": "Public help chat on the website (ai.publicHelp, off everywhere): anyone may ask, no account, academy or tool is reached, and each visitor is rate limited.",
@@ -188,6 +189,13 @@
     "website.updateWebsitePromotion": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor.",
     "website.updateWebsiteRedirect": "Ops roster write (ADR-0015): operatorToWrite (website/authority.ts) answers not_found unless the caller is an operator holding the roster capability website; a change a visitor sees also needs a fresh second factor."
   },
+  "byDesign": [
+    {
+      "write": "marketing.previewWidgetConnect",
+      "reason": "the connect code is the credential; the preview shows only public widget content",
+      "ruling": "FIG-88, 28 Nov"
+    }
+  ],
   "pending": [
     "activity.appPing",
     "ai.checkModels",
@@ -251,7 +259,6 @@
     "identity.saveAuthoritySso",
     "identity.testAuthoritySso",
     "marketing.endSitePreview",
-    "marketing.previewWidgetConnect",
     "marketing.setMyMarketingConsent",
     "medical.postponeMedicalCardPrompt",
     "medical.updateMedicalCard",

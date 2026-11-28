@@ -51120,8 +51120,7 @@
    "permissionSource": "none",
    "permissionChecks": [],
    "guards": [
-    "requireQuotesApproved",
-    "requireShareImagesAllowed"
+    "requireQuotesApproved"
    ],
    "roleGates": [],
    "risk": null,

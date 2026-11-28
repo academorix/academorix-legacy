@@ -18,6 +18,68 @@ const norm = (h: string) =>
 // Kept dependency-free so scripts/import-mapping.test.mjs can load it under node:test.
 export const csvCell = (v: string) => (/[",\n\r]/.test(v) ? `"${v.replace(/"/g, '""')}"` : v);
 
+const DELIMITERS = [",", ";", "\t"] as const;
+
+/**
+ * The cells of `text` split on `delimiter`, quotes honoured. Blank lines are dropped unless
+ * `keepBlank` (a pasted spreadsheet block keeps them: they are rows of empty cells).
+ */
+export function splitDelimited(text: string, delimiter: string, keepBlank = false): string[][] {
+  const rows: string[][] = [];
+  let row: string[] = [];
+  let cell = "";
+  let quoted = false;
+  const endRow = () => {
+    row.push(cell);
+    cell = "";
+    if (keepBlank || row.length > 1 || row[0]!.trim() !== "") rows.push(row);
+    row = [];
+  };
+  for (let i = 0; i < text.length; i++) {
+    const c = text[i]!;
+    if (quoted) {
+      if (c !== '"') cell += c;
+      else if (text[i + 1] === '"') {
+        cell += '"';
+        i++;
+      } else quoted = false;
+    } else if (c === '"' && cell === "") quoted = true;
+    else if (c === delimiter) {
+      row.push(cell);
+      cell = "";
+    } else if (c === "\n" || c === "\r") {
+      if (c === "\r" && text[i + 1] === "\n") i++;
+      endRow();
+    } else cell += c;
+  }
+  if (cell !== "" || row.length) endRow();
+  return rows;
+}
+
+/** The delimiter the header line uses (outside quotes); a comma when it is a tie or there is none. */
+function detectDelimiter(text: string): string {
+  const counts = new Map<string, number>(DELIMITERS.map((d) => [d, 0]));
+  let quoted = false;
+  for (const c of text) {
+    if (c === '"') quoted = !quoted;
+    else if (!quoted && (c === "\n" || c === "\r")) break;
+    else if (!quoted && counts.has(c)) counts.set(c, counts.get(c)! + 1);
+  }
+  return DELIMITERS.reduce((best, d) => (counts.get(d)! > counts.get(best)! ? d : best), ",");
+}
+
+/**
+ * What a person drops or pastes as comma CSV: an Excel range is tab-separated and many regional
+ * exports are semicolon-separated, so the header line decides the delimiter and the text is rewritten
+ * as comma CSV (quoted where needed). A BOM is dropped; a comma file is returned as it is.
+ */
+export function normaliseDelimited(text: string): string {
+  const clean = text.replace(/^\uFEFF/, "");
+  const delimiter = detectDelimiter(clean);
+  if (delimiter === ",") return clean;
+  return rowsToCsv(splitDelimited(clean, delimiter));
+}
+
 /** Match each field to the first column whose header equals its key or label. */
 export function autoMap(headers: readonly string[], fields: readonly ImportField[]): ImportMapping {
   const used = new Set<number>();

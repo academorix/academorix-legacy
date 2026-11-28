@@ -225,6 +225,31 @@ sets the threads; `ACADEMORIX_DETECTOR_DEVICE=cpu` keeps PyTorch on the CPU.
   clip of ADR 0042 only (it refuses anything else and never downloads a video). Owner command and
   the results table: `docs/runbooks/video-worker.md` "The Doha CPU job".
 
+## EU GPU job (Cloud Run in europe-west4, ADR 0073 addendum)
+
+Owner decision 27 Nov 2026: GPU processing in the EU (a US fallback in us-central1, off by default) is
+allowed and always disclosed; every stored byte stays in Doha. The same entrypoint runs as the GPU
+Cloud Run job from `Dockerfile.gpu` (CUDA 13.2, `requirements-gpu.txt`, ffmpeg, tini, non-root), with
+`VIDEO_RUNNER=cloudrun-gpu`, `WEIGHTS_STORE=gcs`, `VIDEO_SOURCE=signed-url` and
+`VIDEO_SCRATCH_DIR=/scratch` baked in (the job sets them too; the worker refuses any other combination
+for `cloudrun-gpu`).
+
+- **Signed-url mode.** The job's own service account can read no video. `start` answers ONE 15-minute
+  V4 signed URL of the one `raw/` object (minted keylessly by the API per attempt); the worker refuses
+  several parts, plain http or any host but `storage.googleapis.com` (`input_unavailable`, nothing read).
+- **RAM only.** The work directory, the downloaded video, the weights copy and the analysis processes'
+  frames (`TMPDIR`) all live under `/scratch`, an in-memory `emptyDir`. Only `result.json` (and a clip
+  job's named MP4s) leave it, through the API's signed PUT URLs to the job's outputs in Doha; an upload
+  URL under a `raw/` path is refused (`upload_failed`).
+- **Deleted at the end.** Every entry under `/scratch` is deleted in the run's `finally`, on success, on
+  failure, on a crash and on Cloud Run's SIGTERM; a missing volume stops the job before `start`.
+- Tests: `tests/test_batch.py` (signed-url settings, success and failure leave `/scratch` empty and
+  nothing beside it, one Cloud Storage URL only, never a `raw/` write, links never followed).
+- **Build context.** `.dockerignore` keeps footage, weights, data and `.env*` files out of every image's
+  build context; `tests/test_build_context.py` fails if any could reach `docker build`, or a Dockerfile
+  copies anything but code. **No weights ship in any image** (the generic COCO RF-DETR Small checkpoint,
+  Apache-2.0, is downloaded at job start from the Doha models bucket).
+
 ## GPU seconds per video hour (ACA-874, analysis machine only)
 
 `worker/evaluation/gpu_cost.py` measures what one real job costs on the GPU: `run` times the whole

@@ -449,3 +449,201 @@ def test_the_cpu_image_runs_under_an_init_without_cuda():
     pins = [line.split("==")[0] for line in reqs.splitlines() if line and not line.startswith("#")]
     assert "torch==2.15.0+cpu" in reqs and "onnxruntime" in pins
     assert not any("gpu" in p or "cuda" in p or p.startswith("nvidia") for p in pins)
+
+
+# --- the EU GPU job: one signed URL into RAM scratch (ADR 0073 addendum) -------------------------
+
+GPU_ENV = {
+    **CLOUDRUN_ENV,
+    "VIDEO_RUNNER": "cloudrun-gpu",
+    "VIDEO_SOURCE": "signed-url",
+    "VIDEO_SCRATCH_DIR": "/scratch",
+}
+RAW_URL = "https://storage.googleapis.com/academorix-video-prod/raw/ten-uuid/vid.mp4?X-Goog-Signature=fake"
+PUT_URL = "https://storage.googleapis.com/academorix-care-files/ten-uuid/video-jobs/job-uuid/result.json?X-Goog-Signature=fake"
+
+
+class GcsService(FakeService):
+    """The API for the GPU job: one signed GET of the raw/ object, a signed PUT for the result."""
+
+    def __init__(self, input_urls=(RAW_URL,), put_url=PUT_URL, **kw):
+        super().__init__(parts=((1, b"video-bytes"),), **kw)
+        self.input_urls, self.put_url = list(input_urls), put_url
+        self.downloads: list[str] = []
+        self.uploads: list[str] = []
+
+    def post(self, url, body, headers):
+        status, raw = super().post(url, body, headers)
+        msg = json.loads(body)
+        if msg["action"] == "start" and status == 200:
+            started = json.loads(raw)
+            started["input"] = [
+                {"partNumber": i + 1, "url": u, "sizeBytes": len(self.parts[1])}
+                for i, u in enumerate(self.input_urls)
+            ]
+            return status, json.dumps(started).encode()
+        if msg["action"] == "outputs" and status == 200:
+            return 200, json.dumps({"urls": [{"name": "result.json", "url": self.put_url}]}).encode()
+        return status, raw
+
+    def download(self, url, dest, expected):
+        self.downloads.append(url)
+        dest.write(self.parts[1])
+        return len(self.parts[1])
+
+    def upload(self, url, path, content_type):
+        self.uploads.append(url)
+        with open(path, "rb") as fh:
+            self.uploaded[url] = fh.read()
+        return 200
+
+
+def gpu_settings(scratch, **kw) -> batch.Settings:
+    return settings(
+        scratch,
+        runner="cloudrun-gpu",
+        weights_store="gcs",
+        source="signed-url",
+        scratch_dir=str(scratch),
+        **kw,
+    )
+
+
+@pytest.fixture
+def volume(tmp_path):
+    """A scratch volume with a stale entry, next to a directory that must stay untouched."""
+    scratch = tmp_path / "scratch"
+    scratch.mkdir()
+    (scratch / "stale-from-an-earlier-attempt").write_bytes(b"x")
+    (tmp_path / "outside").mkdir()
+    return tmp_path, scratch
+
+
+def test_settings_for_the_gpu_job():
+    s = batch.Settings.from_env(GPU_ENV)
+    assert (s.runner, s.weights_store, s.source, s.scratch_dir) == ("cloudrun-gpu", "gcs", "signed-url", "/scratch")
+    # Everything it writes goes to the volume, whatever WORK_ROOT says.
+    assert batch.Settings.from_env({**GPU_ENV, "WORK_ROOT": "/work"}).work_root == "/scratch"
+    assert batch.io_for(s).fetch_weights is batch.gcs_fetch_weights
+    # The CPU job keeps the parts.
+    assert batch.Settings.from_env(CLOUDRUN_ENV).source == "parts"
+
+
+def test_the_gpu_job_refuses_anything_but_a_signed_url_into_ram():
+    with pytest.raises(SystemExit, match="signed URL"):
+        batch.Settings.from_env({**GPU_ENV, "VIDEO_SOURCE": "parts"})
+    with pytest.raises(SystemExit, match="signed URL"):
+        batch.Settings.from_env({k: v for k, v in GPU_ENV.items() if k != "VIDEO_SOURCE"})
+    with pytest.raises(SystemExit, match="WEIGHTS_STORE=gcs"):
+        batch.Settings.from_env({**GPU_ENV, "WEIGHTS_STORE": "s3"})
+    with pytest.raises(SystemExit, match="VIDEO_SOURCE"):
+        batch.Settings.from_env({**GPU_ENV, "VIDEO_SOURCE": "bucket"})
+    for bad in ("", "scratch", "/", "/scratch/../etc", "/scratch/"):
+        with pytest.raises(SystemExit, match="VIDEO_SCRATCH_DIR"):
+            batch.Settings.from_env({**GPU_ENV, "VIDEO_SCRATCH_DIR": bad})
+
+
+def test_gpu_job_success_deletes_the_scratch_and_writes_nothing_outside_it(volume, monkeypatch):
+    root, scratch = volume
+    monkeypatch.delenv("TMPDIR", raising=False)
+    svc, seen = GcsService(), {}
+
+    def analyse(job, out, w):
+        seen.update(job=job, out=out, weights=w, tmp=os.environ.get("TMPDIR"))
+        frames = os.path.join(os.environ["TMPDIR"], "frame-0001.jpg")
+        open(frames, "wb").write(b"frame")
+        json.dump({"schemaVersion": 1, "gpuSeconds": 1, "runner": "fake"}, open(out, "w"))
+        return 0
+
+    assert batch.run(gpu_settings(scratch), make_io(svc, analyse=analyse)) == 0
+    # The one signed URL was read; everything the job wrote was inside the volume.
+    assert svc.downloads == [RAW_URL]
+    for k in ("job", "out", "weights", "tmp"):
+        assert batch.within(str(scratch), seen[k]), k
+    # Only the result left, to Doha's job outputs, never to raw/.
+    assert svc.uploads == [PUT_URL]
+    assert not any("/raw/" in u for u in svc.uploads)
+    result = json.loads(svc.uploaded[PUT_URL])
+    assert result["runner"] == "cloudrun-gpu"
+    # The volume is empty (the stale entry too), nothing was written beside it, TMPDIR is restored.
+    assert os.listdir(scratch) == []
+    assert sorted(os.listdir(root)) == ["outside", "scratch"] and os.listdir(root / "outside") == []
+    assert "TMPDIR" not in os.environ
+
+
+def test_gpu_job_failure_deletes_the_scratch_too(volume, monkeypatch):
+    root, scratch = volume
+    monkeypatch.setenv("TMPDIR", "/tmp")
+    svc = GcsService()
+    assert batch.run(gpu_settings(scratch), make_io(svc, analyse=lambda j, o, w: 3)) == 4
+    assert svc.calls[-1]["errorCode"] == "worker_failed"
+    assert svc.uploads == []
+    assert os.listdir(scratch) == []
+    assert sorted(os.listdir(root)) == ["outside", "scratch"]
+    assert os.environ["TMPDIR"] == "/tmp"
+
+
+def test_gpu_job_crash_still_deletes_the_scratch(volume):
+    _, scratch = volume
+
+    def crash(job, out, w):
+        open(os.path.join(os.path.dirname(job), "partial.bin"), "wb").write(b"half")
+        raise RuntimeError("the analysis crashed")
+
+    with pytest.raises(RuntimeError):
+        batch.run(gpu_settings(scratch), make_io(GcsService(), analyse=crash))
+    assert os.listdir(scratch) == []
+
+
+@pytest.mark.parametrize(
+    "urls",
+    [
+        (RAW_URL, RAW_URL),
+        ("http://storage.googleapis.com/academorix-video-prod/raw/x.mp4",),
+        ("https://evil.example/raw/x.mp4",),
+        ("https://storage.googleapis.com.evil.example/raw/x.mp4",),
+        ("https://user@storage.googleapis.com/academorix-video-prod/raw/x.mp4",),
+    ],
+)
+def test_gpu_job_reads_only_one_signed_cloud_storage_url(volume, urls):
+    _, scratch = volume
+    svc = GcsService(input_urls=urls)
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.downloads == [], "nothing is downloaded"
+    assert svc.calls[-1]["errorCode"] == "input_unavailable"
+    assert os.listdir(scratch) == []
+
+
+def test_gpu_job_never_writes_to_the_raw_prefix(volume):
+    _, scratch = volume
+    svc = GcsService(put_url="https://storage.googleapis.com/academorix-video-prod/raw/ten-uuid/vid.mp4?sig=x")
+    assert batch.run(gpu_settings(scratch), make_io(svc)) == 4
+    assert svc.uploads == []
+    assert svc.calls[-1]["errorCode"] == "upload_failed"
+    assert os.listdir(scratch) == []
+    assert batch.is_raw_url("https://storage.googleapis.com/b/raw/x") is True
+    assert batch.is_raw_url("https://storage.googleapis.com/b/t/video-jobs/j/result.json") is False
+
+
+def test_gpu_job_without_its_volume_reads_nothing(tmp_path):
+    svc = GcsService()
+    io = make_io(svc)
+    io.download = lambda *a: pytest.fail("no video without the in-memory volume")
+    assert batch.run(gpu_settings(tmp_path / "missing"), io) == 4
+    assert svc.calls == [], "not even start"
+
+
+def test_clear_scratch_empties_the_volume_without_following_links(tmp_path):
+    scratch, keep = tmp_path / "scratch", tmp_path / "keep"
+    scratch.mkdir()
+    keep.mkdir()
+    (keep / "precious").write_bytes(b"p")
+    (scratch / "a").mkdir()
+    (scratch / "a" / "frame.jpg").write_bytes(b"f")
+    (scratch / "video").write_bytes(b"v")
+    os.symlink(keep, scratch / "link")
+    batch.clear_scratch(str(scratch))
+    assert os.listdir(scratch) == []
+    assert (keep / "precious").read_bytes() == b"p", "a link is removed, never followed"
+    batch.clear_scratch(None)
+    batch.clear_scratch(str(tmp_path / "nope"))

@@ -114,8 +114,8 @@ class ReelResult(_Strict):
 
 class HighlightResultV1(_Strict):
     schema_version: Literal[1] = Field(alias="schemaVersion")
-    # "cloudrun": the Doha CPU job (ADR 0073 decision 13).
-    runner: Literal["fake", "batch", "cloudrun"]
+    # "cloudrun": the Doha CPU job (ADR 0073 decision 13); "cloudrun-gpu": the EU GPU job (addendum).
+    runner: Literal["fake", "batch", "cloudrun", "cloudrun-gpu"]
     gpu_seconds: int = Field(alias="gpuSeconds", ge=0, le=24 * 3600)
     reels: list[ReelResult] = Field(max_length=40)
 
@@ -427,7 +427,7 @@ def run_highlights(
     video: Path,
     boxes: TrackBoxes,
     out_dir: Path,
-    runner: Literal["fake", "batch", "cloudrun"] = "batch",
+    runner: Literal["fake", "batch", "cloudrun", "cloudrun-gpu"] = "batch",
     ffmpeg: str = "ffmpeg",
     ffprobe: str = "ffprobe",
     gpu_seconds: Optional[int] = None,

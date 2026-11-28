@@ -1,4 +1,4 @@
-"""Entrypoint for one video analysis job: the Doha CPU Cloud Run job (ADR 0073) or AWS Batch (ADR 0045).
+"""Entrypoint for one video analysis job: the Cloud Run jobs (ADR 0073 and its EU GPU addendum) or AWS Batch (ADR 0045).
 
     academorix-video-batch            # run the job named by the environment
     academorix-video-batch --self-check [--gpu]
@@ -6,7 +6,9 @@
 The same signed protocol serves both runners. ``VIDEO_RUNNER`` names which one started the
 container: ``cloudrun`` (the CPU job in GCP me-central1, image ``Dockerfile.cpu``; the service runs
 the job with per-execution overrides and Cloud Run's own execution view decides the attempt) or
-``batch`` (the superseded GPU path, image ``Dockerfile``). ``WEIGHTS_STORE`` says where the weights
+``batch`` (the superseded GPU path, image ``Dockerfile``), or ``cloudrun-gpu`` (the GPU job in
+europe-west4, the EU, or its US fallback in us-central1; image ``Dockerfile.gpu``; ADR 0073 addendum,
+storage stays in Doha). ``WEIGHTS_STORE`` says where the weights
 are: ``gcs`` (the Doha models bucket, read with the job's own service account from the metadata
 server; no key) or ``s3`` (the GPU region's bucket). A Cloud Run job reads its weights from GCS only.
 
@@ -39,6 +41,16 @@ the re-run's tracks are not the ones the service sent (``expectTracks``), then c
    exits through the same cleanup before Batch's SIGKILL (30 s later). Nothing is kept on the
    instance, and nothing about the video is logged: log lines name a step and a code,
    never a URL, a spec field or a number from the result.
+
+Signed-URL mode (``VIDEO_SOURCE=signed-url``, the GPU job; required for ``cloudrun-gpu``): the job's
+own identity can read no video. ``start`` answers ONE short-lived V4 signed URL (15 minutes) of the one
+``raw/`` object in the Doha video bucket, minted by the API per attempt; the worker refuses anything
+else (several parts, plain http, another host). Everything the job writes lives under
+``VIDEO_SCRATCH_DIR`` (``/scratch``, an in-memory ``emptyDir``: RAM, never a disk): the work
+directory, and ``TMPDIR`` for the analysis processes (frames). Only ``result.json`` (and a clip job's
+named MP4s) leave it, through the API's signed PUT URLs to Doha, never to a ``raw/`` path. When the
+job ends, success or failure (also on SIGTERM), every entry under ``VIDEO_SCRATCH_DIR`` is deleted in
+the same ``finally``; the volume itself ends with the instance.
 
 Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(key, ``<ts>\\n<nonce>\\n<sha256
 of the body>``). The service refuses a stale timestamp (5 minutes) and a nonce it has seen, so a
@@ -78,8 +90,13 @@ from .detectors.weights import (
 
 CHUNK = 1024 * 1024
 MAX_GPU_SECONDS = 86_400
-RUNNERS = ("batch", "cloudrun")
+RUNNERS = ("batch", "cloudrun", "cloudrun-gpu")
 WEIGHTS_STORES = ("s3", "gcs")
+#: Where the video comes from: the presigned parts (the CPU job, AWS Batch) or ONE signed URL into the
+#: in-memory scratch volume (the GPU job, ADR 0073 addendum).
+SOURCES = ("parts", "signed-url")
+#: The only host a signed-url input may come from: Cloud Storage (the Doha video bucket).
+SIGNED_URL_HOST = "storage.googleapis.com"
 #: A GCS bucket name (lowercase letters, digits, dashes, underscores, dots; 3-63 characters).
 GCS_BUCKET = re.compile(r"[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]")
 METADATA_TOKEN = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
@@ -129,6 +146,9 @@ class Settings:
     # Which runner started this container, and where its weights are (module docstring).
     runner: str = "batch"
     weights_store: str = "s3"
+    # Where the video comes from, and (signed-url) the in-memory volume everything is written to.
+    source: str = "parts"
+    scratch_dir: Optional[str] = None
 
     @staticmethod
     def from_env(env: dict[str, str]) -> "Settings":
@@ -157,9 +177,20 @@ class Settings:
         store = env.get("WEIGHTS_STORE", "s3")
         if store not in WEIGHTS_STORES:
             raise SystemExit(f"WEIGHTS_STORE must be one of {', '.join(WEIGHTS_STORES)}")
-        # The Doha job never reaches outside GCP for its weights.
-        if runner == "cloudrun" and store != "gcs":
+        # The Cloud Run jobs never reach outside GCP for their weights.
+        if runner in ("cloudrun", "cloudrun-gpu") and store != "gcs":
             raise SystemExit("a Cloud Run job reads its weights from GCS (WEIGHTS_STORE=gcs)")
+        source = env.get("VIDEO_SOURCE", "parts")
+        if source not in SOURCES:
+            raise SystemExit(f"VIDEO_SOURCE must be one of {', '.join(SOURCES)}")
+        # The GPU job runs outside Doha: it reads one signed URL into RAM, never the parts.
+        if runner == "cloudrun-gpu" and source != "signed-url":
+            raise SystemExit("the GPU job reads its video by signed URL (VIDEO_SOURCE=signed-url)")
+        scratch = None
+        if source == "signed-url":
+            scratch = env.get("VIDEO_SCRATCH_DIR", "")
+            if not is_scratch_path(scratch):
+                raise SystemExit("VIDEO_SCRATCH_DIR must be an absolute directory below / (the in-memory volume)")
         if store == "gcs" and not GCS_BUCKET.fullmatch(env["WEIGHTS_BUCKET"]):
             raise SystemExit("WEIGHTS_BUCKET is not a GCS bucket name")
         # An unknown detector backend stops the job here, before the service is called.
@@ -177,11 +208,63 @@ class Settings:
             weights_key=env["WEIGHTS_KEY"],
             weights_sha256=env["WEIGHTS_SHA256"].lower(),
             detector=env.get("WORKER_DETECTOR", "rf-detr"),
-            work_root=env.get("WORK_ROOT") or None,
+            # Signed-url: the work directory is inside the in-memory volume, whatever WORK_ROOT says.
+            work_root=scratch if scratch else (env.get("WORK_ROOT") or None),
             detector_weights=rec.key,
             runner=runner,
             weights_store=store,
+            source=source,
+            scratch_dir=scratch,
         )
+
+
+def is_scratch_path(path: str) -> bool:
+    """An absolute, normalised directory path that is not ``/`` itself (the scratch volume's mount)."""
+    return bool(path) and path.startswith("/") and path != "/" and os.path.normpath(path) == path
+
+
+def within(root: str, path: str) -> bool:
+    """True when ``path`` is ``root`` or below it (symlinks resolved)."""
+    root_real = os.path.realpath(root)
+    real = os.path.realpath(path)
+    return real == root_real or real.startswith(root_real + os.sep)
+
+
+def clear_scratch(scratch: Optional[str]) -> None:
+    """Delete every entry under the scratch volume (never the mount itself, never through a link).
+
+    Called in ``run``'s ``finally`` in signed-url mode, success or failure: the transient copy of the
+    video, its frames, the spec and the result are gone before the process exits."""
+    if not scratch or not os.path.isdir(scratch) or os.path.islink(scratch):
+        return
+    for entry in os.scandir(scratch):
+        try:
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path, ignore_errors=True)
+            else:
+                os.unlink(entry.path)
+        except OSError:
+            pass
+
+
+def signed_url_input(parts: list) -> list[dict]:
+    """Signed-url mode: exactly one https URL on Cloud Storage, else ``input_unavailable``.
+
+    The GPU job may read one object, through the URL the API minted for this attempt; several parts,
+    plain http or another host mean something is wrong, and nothing is downloaded."""
+    if len(parts) != 1 or not isinstance(parts[0], dict):
+        raise JobError("input_unavailable")
+    url = str(parts[0].get("url") or "")
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or u.hostname != SIGNED_URL_HOST or u.username or u.port not in (None, 443):
+        raise JobError("input_unavailable")
+    return [{**parts[0], "partNumber": 1}]
+
+
+def is_raw_url(url: str) -> bool:
+    """A URL whose object path has a ``raw`` segment: the stored video's prefix, never written."""
+    path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+    return "raw" in [seg for seg in path.split("/") if seg]
 
 
 def sign(key_hex: str, ts: str, nonce: str, body: bytes) -> str:
@@ -549,8 +632,17 @@ def _score(io: IO, work: str, spec: dict) -> str:
 def run(s: Settings, io: IO) -> int:
     """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
     cb = Callback(s, io)
-    work = tempfile.mkdtemp(prefix="vjob-", dir=s.work_root)
+    signed = s.source == "signed-url"
+    if signed and not (s.scratch_dir and os.path.isdir(s.scratch_dir) and not os.path.islink(s.scratch_dir)):
+        # No in-memory volume: nothing may be read, so not even start is called (the poll settles it).
+        io.log("video-batch: no scratch volume")
+        return 4
+    work = tempfile.mkdtemp(prefix="vjob-", dir=s.scratch_dir if signed else s.work_root)
     os.chmod(work, 0o700)
+    # Signed-url: the analysis processes write their frames into the volume too (TMPDIR).
+    old_tmp = os.environ.get("TMPDIR")
+    if signed:
+        os.environ["TMPDIR"] = work
     try:
         io.log("video-batch: start")
         started = cb.start()
@@ -564,7 +656,10 @@ def run(s: Settings, io: IO) -> int:
             io.log("video-batch: weights")
             weights = _fetch_weights(s, io, work)
         video = os.path.join(work, "input.video")
-        _stream_input(io, list(started.get("input") or []), video)
+        parts = list(started.get("input") or [])
+        if signed:
+            parts = signed_url_input(parts)
+        _stream_input(io, parts, video)
         t0 = io.monotonic()
         if kind in CLIP_KINDS:
             files = _cut(s, io, work, spec, video, weights)
@@ -599,6 +694,10 @@ def run(s: Settings, io: IO) -> int:
             target = by_name.get(name)
             if not target:
                 raise JobError("upload_failed")
+            # Signed-url: only Doha's job outputs, never the stored video's raw/ prefix, and only a
+            # file this job made inside the volume.
+            if signed and (is_raw_url(str(target.get("url") or "")) or not within(work, files[name])):
+                raise JobError("upload_failed")
             content_type = "application/json" if name == "result.json" else "video/mp4"
             try:
                 status = io.upload(str(target["url"]), files[name], content_type)
@@ -618,6 +717,12 @@ def run(s: Settings, io: IO) -> int:
         return 4
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        if signed:
+            clear_scratch(s.scratch_dir)
+            if old_tmp is None:
+                os.environ.pop("TMPDIR", None)
+            else:
+                os.environ["TMPDIR"] = old_tmp
 
 
 def self_check(gpu: bool) -> int:

@@ -212,6 +212,10 @@ const PRIVATE_PREFIXES = [
   "/safety/concern",
   // The coach's session safety page: pickup verification, incidents and concerns.
   "/safety/session",
+  // A child's live session tracker: who collected them, and their pickup codes.
+  "/safety/tracker",
+  // The front-desk pickup release (staff desk tab): the child's name and the verified collector.
+  "/staff/pickup",
   // Staff mode's Incidents tab (spec 054 D3), an incident opened from a staff push, and the
   // medical clearance screen (row 15.12).
   "/staff/incidents",
@@ -221,4 +225,13 @@ const PRIVATE_PREFIXES = [
 
 export function needsPrivacyCover(path: string, lockOn: boolean): boolean {
   return lockOn || PRIVATE_PREFIXES.some((pre) => path.startsWith(pre));
+}
+
+/**
+ * Whether the app's content is kept out of the recent-apps snapshot right now (the Android side of
+ * the privacy cover, `modules/privacy-screen`). Set while the screen is open, not when the app
+ * leaves: Android snapshots before JS hears about it. Signed out, nothing is hidden.
+ */
+export function hideInRecents(path: string, signedIn: boolean, coverAll: boolean): boolean {
+  return signedIn && needsPrivacyCover(path, coverAll);
 }

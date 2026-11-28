@@ -49,7 +49,7 @@ const NIL_USER = "00000000-0000-0000-0000-000000000000";
 /** Plain views of the catalogue and the pilot-off list, read by a key from the SQL text. */
 const CATALOGUE: Readonly<Record<string, { kind: string }>> = FLAG_CATALOGUE;
 const PILOT_OFF: readonly string[] = PILOT_OFF_MODULES;
-const REASON = "owner decision 28 Nov, all on (FIG-88)";
+const REASON = "owner decision 28 Nov, all on (FIG-88), system actor";
 
 /** The keys in the `wanted (key) AS (VALUES …)` list. */
 function wantedKeys(sql: string): string[] {

@@ -32,7 +32,7 @@ const SQL = readFileSync(
   "utf8",
 );
 const NIL_USER = "00000000-0000-0000-0000-000000000000";
-const REASON = "owner decision 28 Nov, all on (FIG-88)";
+const REASON = "owner decision 28 Nov, all on (FIG-88), system actor";
 const ALL_ON = [
   "awards",
   "bookings",

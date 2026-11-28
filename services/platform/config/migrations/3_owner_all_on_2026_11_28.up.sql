@@ -47,6 +47,6 @@ created AS (
 INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor,
   idempotency_key, at)
 SELECT gen_random_uuid(), 'global', NULL, c.key, NULL, c.value,
-       'owner decision 28 Nov, all on (FIG-88)',
+       'owner decision 28 Nov, all on (FIG-88), system actor',
        '00000000-0000-0000-0000-000000000000'::uuid, NULL, now()
   FROM created c;

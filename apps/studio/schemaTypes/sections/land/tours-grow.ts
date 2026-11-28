@@ -167,10 +167,21 @@ export const growList = defineSection(
   },
 );
 
-export const growWorks = defineSection("growWorks", "Works-with strip", [tiles("tiles")], {
-  requireTitle: true,
-  description: "A strip of provider tiles under a short head.",
-});
+export const growWorks = defineSection(
+  "growWorks",
+  "Works-with strip",
+  [
+    tiles("tiles"),
+    str("note", {
+      description:
+        'The line under the tiles that names them as partners, not endorsers ("Works with, not endorsed by").',
+    }),
+  ],
+  {
+    requireTitle: true,
+    description: "A strip of provider tiles under a short head.",
+  },
+);
 
 export const growCase = defineSection(
   "growCase",
@@ -214,6 +225,20 @@ export const growSteps = defineSection(
   { description: "Numbered steps in a row under the head." },
 );
 
+/** One plan's cell in the price table: the words, a quiet line, and how it reads. */
+const priceCellFields = [
+  str("text", req),
+  str("sub"),
+  str("kind", {
+    list: [
+      { title: "Included", value: "included" },
+      { title: "Not sold", value: "not_sold" },
+      { title: "Price", value: "price" },
+    ],
+    radio: true,
+  }),
+];
+
 export const growPrices = defineSection(
   "growPrices",
   "Add-on price table",
@@ -221,6 +246,11 @@ export const growPrices = defineSection(
     strList("columns", {
       required: true,
       description: "The column heads: the add-on, each plan, the status.",
+    }),
+    objList("planPrices", "growPlanPrice", priceCellFields, {
+      description:
+        "Each plan column's own price, in the order of the plan columns (price tokens from the plan catalogue).",
+      preview: { select: { title: "text", subtitle: "sub" } },
     }),
     objList(
       "groups",
@@ -233,23 +263,10 @@ export const growPrices = defineSection(
           [
             str("name", req),
             str("note"),
-            objList(
-              "cells",
-              "growPriceCell",
-              [
-                str("text", req),
-                str("sub"),
-                str("kind", {
-                  list: [
-                    { title: "Included", value: "included" },
-                    { title: "Not sold", value: "not_sold" },
-                    { title: "Price", value: "price" },
-                  ],
-                  radio: true,
-                }),
-              ],
-              { required: true, preview: { select: { title: "text", subtitle: "sub" } } },
-            ),
+            objList("cells", "growPriceCell", priceCellFields, {
+              required: true,
+              preview: { select: { title: "text", subtitle: "sub" } },
+            }),
             obj("status", [
               str("kind", {
                 required: true,

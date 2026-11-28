@@ -144,6 +144,12 @@ export namespace safety {
         basis?: "person" | "paper" | "paper_legacy"
 
         paperForm?: PaperFormRefWire | null
+        /**
+         * ACA-2584 (CTO ruling, 28 Nov): from 18 the athlete's own decision supersedes a guardian's
+         * decision from their childhood for that kind; on the athlete's first own decision, the id of the
+         * guardian's decision it superseded. Ids only; null or absent otherwise.
+         */
+        supersedes?: string | null
     }
 
     export interface ConsentReportRowWire {
@@ -237,7 +243,9 @@ export namespace safety {
 
         /**
          * ACA-1883: a photo yes with no wording version that is asked again still counts until this
-         * time, then counts as no until it is answered again. Absent otherwise.
+         * time, then counts as no until it is answered again. R4 (ACA-2584, CTO ruling 28 Nov): also an
+         * unattributed legacy tick of any kind but emergency treatment, whatever the re-ask setting.
+         * Absent otherwise.
          */
         graceUntil?: string | null
 
@@ -499,9 +507,15 @@ export namespace safety {
         attestedAt: string
         /**
          * R4 (ACA-2584): a migrated tick nobody's name was recorded with: "Recorded by the academy, not
-         * confirmed", never counted in coverage.
+         * confirmed", never counted in coverage. For every kind but emergency treatment it counts only
+         * through its grace (`graceUntil` on the state), then as not given until a guardian confirms.
          */
         unattributed?: boolean
+
+        /**
+         * When the record was put on file in the Consent Centre (a migrated tick: its hand-over).
+         */
+        filedAt?: string
     }
 
     export interface PickupCodeWire {

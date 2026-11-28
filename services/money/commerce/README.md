@@ -150,6 +150,7 @@ Data model and admin only. A **school** (later a company or a sponsor) that pays
 - A purchase order's `cap_minor` is a **stored limit only**: nothing enforces it. The amount consumed will be derived from invoices later, never stored.
 - The billing contact is a person at the school, not a user: personal data, audited by field name only, kept while the account exists, deleted with the academy. An archived account takes no new athletes or purchase orders; its data stays readable.
 - The currency of an account cannot change while it holds a fixed share or a capped purchase order.
+- **Scope and privacy:** the three tables carry no scope path (a school account is academy-wide), so every endpoint requires `finance.manage` at the ACADEMY root: a finance manager limited to one branch is refused. A write's answer is kept in `financial_idempotency.response` (the repo-wide replay record), which therefore holds a copy of the contact name, email and tax number until the academy is erased; an update that leaves a contact field out keeps it (an empty string clears it).
 
 **Open owner questions:** is the split a percent, a fixed amount or both per child? Is a purchase order a hard cap (refuse invoices past it) or a reference with a budget? Who is the school's contact (a bare person as here, or a user with a login)? Is a school, a company and a sponsor one account kind with one flow?
 

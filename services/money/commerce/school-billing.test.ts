@@ -2,7 +2,7 @@ import { beforeAll, describe, expect, it } from "vitest";
 import { commerce, people } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
+import { authAs, grant, idem } from "../../lib/testing";
 import { makeWorld, type World } from "./test-world";
 
 /*
@@ -100,6 +100,56 @@ beforeAll(async () => {
 });
 
 describe("school billing accounts", () => {
+  it("a finance manager limited to one branch is refused: school accounts are academy-wide and hold a contact's personal data", async () => {
+    const acc = await saveAccount(A.finance, { legalName: "Branch limit school" });
+    const branchOnly = authAs({
+      tenantID: A.tenantId,
+      grants: [grant("finance", A.dubai.path)],
+      name: "Branch finance",
+    });
+    await expect(commerce.adminBillingAccounts({ authData: branchOnly })).rejects.toMatchObject({
+      code: "permission_denied",
+    });
+    await expect(saveAccount(branchOnly)).rejects.toMatchObject({ code: "permission_denied" });
+    await expect(
+      commerce.billingAccountAthletes({ id: acc.id }, { authData: branchOnly }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
+    // The academy-wide finance role still reads it.
+    expect(
+      (await commerce.adminBillingAccounts({ authData: A.finance })).accounts.map((x) => x.id),
+    ).toContain(acc.id);
+  });
+
+  it("an update that leaves the contact fields out keeps them; an empty string clears them", async () => {
+    const acc = await saveAccount(A.finance, { legalName: "Keep contact school" });
+    expect(acc.contactEmail).toBe("bursar@alnoor.example");
+    const kept = await commerce.saveBillingAccount(
+      {
+        idempotencyKey: idem(),
+        id: acc.id,
+        legalName: "Keep contact school two",
+        currency: "AED",
+      } as never,
+      { authData: A.finance },
+    );
+    expect(kept).toMatchObject({
+      contactName: "Mariam Bursar",
+      contactEmail: "bursar@alnoor.example",
+    });
+    const cleared = await commerce.saveBillingAccount(
+      {
+        idempotencyKey: idem(),
+        id: acc.id,
+        legalName: "Keep contact school two",
+        currency: "AED",
+        contactName: "",
+        contactEmail: "",
+      } as never,
+      { authData: A.finance },
+    );
+    expect(cleared).toMatchObject({ contactName: null, contactEmail: null });
+  });
+
   it("creates an account with defaults, tidies the contact, and lists it with counts", async () => {
     const acc = await saveAccount(A.finance);
     expect(acc).toMatchObject({

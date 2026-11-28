@@ -6,7 +6,7 @@ import { people } from "~encore/clients";
 
 import { guard, coded } from "../../lib/errors";
 import { tenantRoot, userActor, writeOp } from "./op";
-import { me, read, staff } from "./shared";
+import { me, read, staff, type Caller } from "./shared";
 import { isIsoDay, splitProblem, splitTotalOk, windowProblem, type SplitRow } from "./school-split";
 import type { BillingAccountAthleteWire, BillingAccountWire, PurchaseOrderWire } from "./wire";
 
@@ -131,13 +131,23 @@ async function loadAccount(em: EntityManager, uuid: string, lock = false): Promi
   return row;
 }
 
+/**
+ * School billing accounts are academy-wide and hold personal data (a school's billing contact):
+ * unlike invoices they carry no scope path, so the permission is required at the ACADEMY root, not
+ * "anywhere the caller holds a grant": a finance manager limited to one branch cannot list or edit
+ * every school (review, ACA-783).
+ */
+function schoolStaff(a: Caller): void {
+  staff(a, "finance.manage", a.grantedPaths[0]?.split(".")[0] ?? null);
+}
+
 /** `GET /commerce/admin/billing-accounts` — every account with its athlete and order counts. */
 export const adminBillingAccounts = api(
   { expose: true, auth: true, method: "GET", path: "/commerce/admin/billing-accounts" },
   async (): Promise<{ accounts: BillingAccountWire[] }> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       return read(a, async (em) => {
         const rows = await em.execute<AccountRow[]>(
           `SELECT ${ACCOUNT_SELECT} FROM billing_accounts a
@@ -175,7 +185,7 @@ export const saveBillingAccount = api(
   async (req: SaveBillingAccountRequest): Promise<BillingAccountWire> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       const bad = (message: string) =>
         coded.invalidArgument("commerce_billing_account_input_invalid", message);
       if (req.kind !== undefined && req.kind !== "school")
@@ -236,9 +246,11 @@ export const saveBillingAccount = api(
             }
             const next = {
               legalName,
-              taxNumber,
-              contactName,
-              contactEmail,
+              // Absent means unchanged; an empty string or null clears (personal data is never
+              // wiped by a client that simply leaves the field out).
+              taxNumber: req.taxNumber === undefined ? current.tax_number : taxNumber,
+              contactName: req.contactName === undefined ? current.contact_name : contactName,
+              contactEmail: req.contactEmail === undefined ? current.contact_email : contactEmail,
               termsDays: req.termsDays ?? Number(current.terms_days),
               currency,
               status: req.status ?? current.status,
@@ -324,7 +336,7 @@ export const billingAccountAthletes = api(
   async (req: { id: string }): Promise<{ athletes: BillingAccountAthleteWire[] }> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       const uuid = fromPublicId("billingAccount", req.id);
       return read(a, async (em) => {
         await loadAccount(em, uuid);
@@ -367,7 +379,7 @@ export const attachBillingAccountAthlete = api(
   async (req: AttachAthleteRequest): Promise<BillingAccountAthleteWire> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       const accountUuid = fromPublicId("billingAccount", req.id);
       const athleteUuid = fromPublicId("athlete", req.athleteId);
       const splitBad = splitProblem(req.splitKind, req.splitValue);
@@ -498,7 +510,7 @@ export const detachBillingAccountAthlete = api(
   async (req: DetachAthleteRequest): Promise<{ detached: number }> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       const accountUuid = fromPublicId("billingAccount", req.id);
       const athleteUuid = fromPublicId("athlete", req.athleteId);
       const validFrom = req.validFrom ?? null;
@@ -554,7 +566,7 @@ export const adminPurchaseOrders = api(
   async (req: { id: string }): Promise<{ purchaseOrders: PurchaseOrderWire[] }> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       const uuid = fromPublicId("billingAccount", req.id);
       return read(a, async (em) => {
         await loadAccount(em, uuid);
@@ -597,7 +609,7 @@ export const savePurchaseOrder = api(
   async (req: SavePurchaseOrderRequest): Promise<PurchaseOrderWire> =>
     guard(async () => {
       const a = me();
-      staff(a, "finance.manage");
+      schoolStaff(a);
       const accountUuid = fromPublicId("billingAccount", req.id);
       const bad = (message: string) =>
         coded.invalidArgument("commerce_purchase_order_input_invalid", message);

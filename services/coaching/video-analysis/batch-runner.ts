@@ -17,7 +17,13 @@ import { BLUR_UNAVAILABLE, gpuBlurRefusal } from "./blur-rules";
 import type { VideoConsentSnapshot } from "./consent-snapshot";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { consentAtStart, inTenant, ingestResult } from "./pipeline";
-import { attemptSeconds, GPU_INPUT_URL_TTL_S, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
+import {
+  attemptSeconds,
+  GPU_INPUT_URL_TTL_S,
+  isRemoteRunner,
+  REMOTE_RUNNERS,
+  WORKER_URL_TTL_S,
+} from "./batch-plan";
 import { kindInput } from "./kind-input";
 import { BLUR_KIND, isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
 import { kindLoader } from "./kind-registry";
@@ -44,14 +50,20 @@ import {
  *             `start` only, and
  *   start     is accepted ONCE per AWS Batch attempt, only while Batch itself reports that attempt
  *             starting or running: `running`, attempts = Batch's attempt number, and in return the
- *             attempt's own key (signs `outputs` / `complete`), the job spec and fresh presigned GET
- *             URLs (1 hour) for the video's parts in the Doha store. A second start in the same
- *             attempt (a copied token) is refused; a spot retry's next attempt may start again.
+ *             attempt's own key (signs `input` / `outputs` / `complete`), the job spec and fresh
+ *             signed GET URLs (15 minutes, WORKER_URL_TTL_S) for the video in the Doha store. A
+ *             second start in the same attempt (a copied token) is refused; a spot retry's next
+ *             attempt may start again.
+ *   input     (V4) fresh read links for the same attempt, with the same checks as `start` (the
+ *             stored file, a GPU job's usable blur), only while the runtime still runs that
+ *             attempt: no worker link lives longer than 15 minutes, so a read that outlasts its
+ *             links asks again instead of holding a long-lived URL.
  *   consent   a match's `start` reads its athletes' video consent again (V3, consent-snapshot.ts): the
  *             job's snapshot only narrows (a withdrawal since it was created leaves), is recorded
  *             with the time it was read, and the spec answered carries only the shirt numbers of
  *             those still consented (none without a snapshot); a failed read answers 503 (retry).
- *   outputs   presigned PUT URLs (15 minutes) for `result.json` and, for a job that cuts clips, the
+ *   outputs   presigned PUT URLs (15 minutes; asked again for the files still to go when an upload
+ *             outlasts them) for `result.json` and, for a job that cuts clips, the
  *             `<clip or reel id>.mp4` its own stored spec names (kind-jobs-rules.ts); nothing else.
  *   complete  succeeded → the result is read back, validated and loaded exactly like the fake's
  *             (pipeline.ts `ingestResult`, as the coach who started it: a server-built caller with
@@ -414,6 +426,53 @@ async function runningAttempt(
   return { attempt: (view.attemptsEnded ?? 0) + 1 };
 }
 
+/**
+ * The one file this attempt reads, as fresh signed links (`start`, and the worker's `input`
+ * refresh): the match video, the trial session's video or the skills clip, from our rows; gone (the
+ * raw video's 30 days ended) fails the job. A GPU job reads ONLY the face-blurred copy of THIS file,
+ * made in Doha by a blur the rules vouch for (ADR 0073 phase B); every link lives 15 minutes.
+ */
+async function attemptInput(
+  tenantId: string,
+  job: VideoJob,
+  nowS: number,
+): Promise<
+  | { parts: { partNumber: number; url: string; sizeBytes: number }[]; expiresAt: string }
+  | { refused: WorkerReply }
+> {
+  const source = await kindInput(tenantId, job);
+  if (!source) {
+    await failBatchJob(tenantId, job.id, "input_unavailable");
+    return { refused: reply(409, { error: "video not stored" }) };
+  }
+  if (job.runner !== CLOUDRUN_GPU)
+    return files.videoJobInputUrls({
+      tenantId,
+      ownerId: source.ownerId,
+      fileId: source.fileId,
+      ttlSeconds: WORKER_URL_TTL_S,
+    });
+  const blur = job.blurId
+    ? await inTenant(tenantId, (em) => em.findOne(VideoBlurRow, { id: job.blurId }))
+    : null;
+  const refused = gpuBlurRefusal(blur, source.fileId, new Date(nowS * 1000));
+  if (refused || !blur?.jobId || !blur.jobAttempt) {
+    warn("video: gpu job refused without a usable blur", { job: job.id, reason: refused });
+    await failBatchJob(tenantId, job.id, BLUR_UNAVAILABLE);
+    return { refused: reply(409, { error: "blur unavailable" }) };
+  }
+  // The per-job log: the blur version this attempt ran on.
+  await inTenant(tenantId, (em) =>
+    em.nativeUpdate(VideoJobRow, { id: job.id }, { blurVersion: blur.blurVersion }),
+  );
+  return files.videoJobDerivedInputUrl({
+    tenantId,
+    jobId: blur.jobId,
+    attempt: blur.jobAttempt,
+    ttlSeconds: GPU_INPUT_URL_TTL_S,
+  });
+}
+
 async function dispatchWorkerCall(
   tenantId: string,
   jobId: string,
@@ -456,45 +515,8 @@ async function dispatchWorkerCall(
         ),
       );
       if (won !== 1) return reply(409, { error: "attempt already started" });
-      // The one file this kind reads, from our rows (the match video, the trial session's video
-      // or the skills clip); gone (the raw video's 30 days ended) fails the job.
-      const source = await kindInput(tenantId, job);
-      if (!source) {
-        await failBatchJob(tenantId, jobId, "input_unavailable");
-        return reply(409, { error: "video not stored" });
-      }
-      let input: {
-        parts: { partNumber: number; url: string; sizeBytes: number }[];
-        expiresAt: string;
-      };
-      if (job.runner === CLOUDRUN_GPU) {
-        // The GPU job reads outside Doha: only the face-blurred copy of THIS file, made in Doha by
-        // a blur that the rules vouch for; its one signed URL lives 15 minutes (ADR 0073 addendum).
-        const blur = job.blurId
-          ? await inTenant(tenantId, (em) => em.findOne(VideoBlurRow, { id: job.blurId }))
-          : null;
-        const refused = gpuBlurRefusal(blur, source.fileId, new Date(nowS * 1000));
-        if (refused || !blur?.jobId || !blur.jobAttempt) {
-          warn("video: gpu job refused without a usable blur", { job: jobId, reason: refused });
-          await failBatchJob(tenantId, jobId, BLUR_UNAVAILABLE);
-          return reply(409, { error: "blur unavailable" });
-        }
-        // The per-job log: the blur version this attempt ran on.
-        await inTenant(tenantId, (em) =>
-          em.nativeUpdate(VideoJobRow, { id: jobId }, { blurVersion: blur.blurVersion }),
-        );
-        input = await files.videoJobDerivedInputUrl({
-          tenantId,
-          jobId: blur.jobId,
-          attempt: blur.jobAttempt,
-          ttlSeconds: GPU_INPUT_URL_TTL_S,
-        });
-      } else
-        input = await files.videoJobInputUrls({
-          tenantId,
-          ownerId: source.ownerId,
-          fileId: source.fileId,
-        });
+      const input = await attemptInput(tenantId, job, nowS);
+      if ("refused" in input) return input.refused;
       let spec: Record<string, unknown> = job.workerSpec ?? {};
       if (job.kind === "match") {
         // Only the still-consented players' numbers are read (none without a snapshot); the job
@@ -521,6 +543,19 @@ async function dispatchWorkerCall(
         input: input.parts,
         expiresAt: input.expiresAt,
       });
+    }
+    case "input": {
+      // V4: fresh read links for the attempt that is running, never for another one (the key is
+      // this attempt's; the runtime must still run it). Same checks as start, same 15 minutes.
+      if (job.status !== "running") return reply(409, { error: "job not running" });
+      if (job.deadlineAt && job.deadlineAt.getTime() < nowS * 1000)
+        return reply(409, { error: "deadline passed" });
+      const seen = await runningAttempt(job, views);
+      if (!("attempt" in seen)) return reply(seen.status, { error: seen.error });
+      if (seen.attempt !== job.attempts) return reply(409, { error: "attempt not running" });
+      const input = await attemptInput(tenantId, job, nowS);
+      if ("refused" in input) return input.refused;
+      return reply(200, { input: input.parts, expiresAt: input.expiresAt });
     }
     case "outputs": {
       if (job.status !== "running") return reply(409, { error: "job not running" });

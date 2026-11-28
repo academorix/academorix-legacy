@@ -15,6 +15,7 @@ import { idem } from "../../lib/testing";
 import { careFiles } from "../../platform/files/bucket";
 import { storeUpload } from "../../platform/files/upload";
 import { setVideoAllowanceForTests, type VideoAllowanceHook } from "./allowance";
+import { WORKER_URL_TTL_S } from "./batch-plan";
 import { handleWorkerCall } from "./batch-runner";
 import { FAKE_CLOUD_RUN_TARGET, FakeCloudRunClient } from "./cloudrun-client";
 import { setCloudRunRuntimeForTests, type CloudRunRuntime } from "./cloudrun-config";
@@ -238,6 +239,27 @@ describe("cloudrun runner", () => {
     expect(stale).toEqual({ status: 401, body: { error: "bad_signature" } });
   });
 
+  it("input: fresh read links of 15 minutes at most, for the running attempt only (V4)", async () => {
+    // start's links live 15 minutes too: no worker link is long-lived.
+    const before = Date.now();
+    const r = await call(jobId, "input").run();
+    expect(r.status).toBe(200);
+    const parts = r.body.input;
+    expect(Array.isArray(parts) && parts.length > 0).toBe(true);
+    const ttl = Date.parse(String(r.body.expiresAt)) - before;
+    expect(ttl).toBeGreaterThan(0);
+    expect(ttl).toBeLessThanOrEqual(WORKER_URL_TTL_S * 1000 + 5000);
+    // Only what start answers again: no key, no spec.
+    expect(Object.keys(r.body).sort()).toEqual(["expiresAt", "input"]);
+    // The runtime moved on to another attempt: this attempt's key gets no links.
+    fake.setState(await execution(jobId), "running", 2);
+    expect(await call(jobId, "input").run()).toEqual({
+      status: 409,
+      body: { error: "attempt not running" },
+    });
+    fake.setState(await execution(jobId), "running", 1);
+  });
+
   it("complete: the stored result is loaded like the fake's and the allowance settled", async () => {
     const result = {
       ...JSON.parse(JSON.stringify(VIDEO_FAKE_RESULT_V1)),
@@ -253,6 +275,11 @@ describe("cloudrun runner", () => {
     expect((await video_analysis.videoMatch({ id: matchId }, as())).status).toBe("review");
     expect(allowance).toContainEqual({ op: "settle", refId: jobId });
     expect(await careFiles.exists(resultKey(jobId))).toBe(false);
+    // A settled job gets no more read links.
+    expect(await call(jobId, "input").run()).toEqual({
+      status: 409,
+      body: { error: "job not running" },
+    });
   });
 
   it("the poll: a failed execution fails the job with Cloud Run's code mapped, videos released", async () => {

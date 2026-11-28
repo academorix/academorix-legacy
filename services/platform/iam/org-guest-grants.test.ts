@@ -1,3 +1,4 @@
+import { toPublicId, uuidv7 } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { iam, identity, tenancy } from "~encore/clients";
 
@@ -16,7 +17,8 @@ import { devInviteCode } from "./invites";
  * direct grant, a staff invite and its acceptance. An on-domain person may hold them, and an
  * ordinary role is never checked. The sign-in read lists what such a person holds. Editing a custom
  * role a guest holds into a forbidden one is refused too (auth realm r3), and the lockout read lists
- * the academy-level holders.
+ * the academy-level holders. Neither read slices its academies (auth realm r4): more than it takes
+ * is refused, so no check passes the holders it left out.
  */
 
 async function person(label: string, domain: string) {
@@ -273,5 +275,27 @@ describe("guests in academies of an organization that requires single sign-on", 
     expect(
       await code(iam.acceptStaffInvite({ idempotencyKey: idem(), cookie }, { authData: me })),
     ).toBe("failed_precondition");
+  });
+});
+
+describe("the lockout and sign-in reads never slice their academies (auth realm r4)", () => {
+  const tenants = (n: number) => Array.from({ length: n }, () => toPublicId("tenant", uuidv7()));
+
+  it("refuses 501 academies for the lockout read, never answering for the first 500", async () => {
+    expect(await code(iam.academyPrivilegedHolders({ tenantIds: tenants(501) }))).toBe(
+      "resource_exhausted",
+    );
+    // A handful passes (unknown academies hold nothing).
+    expect(await iam.academyPrivilegedHolders({ tenantIds: tenants(3) })).toEqual({ holders: [] });
+  });
+
+  it("refuses 201 academies for the sign-in read", async () => {
+    const someone = toPublicId("user", uuidv7());
+    expect(
+      await code(iam.guestForbiddenAcademyGrants({ userId: someone, tenantIds: tenants(201) })),
+    ).toBe("resource_exhausted");
+    expect(
+      await iam.guestForbiddenAcademyGrants({ userId: someone, tenantIds: tenants(2) }),
+    ).toEqual({ grants: [] });
   });
 });

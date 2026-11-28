@@ -3,6 +3,7 @@ import { api } from "encore.dev/api";
 import { tenancy } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
+import { LOCKOUT_ACADEMIES_MAX, SIGN_IN_ACADEMIES_MAX, withinCap } from "../../lib/id-batches";
 import { customRoleIdOf, isCustomRole } from "./custom-roles-core";
 import {
   academyGrantWord,
@@ -35,6 +36,11 @@ import { getOrm } from "./orm";
  *                grant in these academies, for tenancy's owner-lockout checks (requiring single
  *                sign-on, a domain change, the daily DNS re-check) and an academy's move into a
  *                strict organization. Ids, role words and the grant's organization only.
+ *
+ * Neither read slices its academies (auth realm r4): a lockout or sign-in check over the first few
+ * would pass the holders in the rest. More academies than a read takes (lib/id-batches.ts) is
+ * refused (`resource_exhausted`, `iam_guest_check_too_many_academies`); its callers (tenancy
+ * org-lockout.ts, identity org-sso-sign-in.ts) read in chunks, so this only catches one that forgets.
  */
 
 /** The custom role's permissions in this academy, or none (a deleted role grants nothing). */
@@ -123,8 +129,12 @@ export interface PrivilegedHolderWire {
   originAccountId: string | null;
 }
 
-/** At most this many academies per lockout read (an organization's academies). */
-const MAX_LOCKOUT_ACADEMIES = 500;
+/** The refusal for a read over more academies than it takes (fail closed, never a slice). */
+const tooManyAcademies = (cap: number) =>
+  coded.resourceExhausted(
+    "iam_guest_check_too_many_academies",
+    `The guest check reads at most ${cap} academies at once, so nothing was changed. Contact Academorix support.`,
+  );
 
 /**
  * Who holds a grant a guest may not hold in these academies (`ten_…`): every grant not revoked and
@@ -137,7 +147,10 @@ export const academyPrivilegedHolders = api(
     guard(async () => {
       const out: PrivilegedHolderWire[] = [];
       const orm = await getOrm();
-      for (const tenantId of [...new Set(req.tenantIds)].slice(0, MAX_LOCKOUT_ACADEMIES)) {
+      const tenantIds = withinCap(req.tenantIds, LOCKOUT_ACADEMIES_MAX, () =>
+        tooManyAcademies(LOCKOUT_ACADEMIES_MAX),
+      );
+      for (const tenantId of tenantIds) {
         const tenantUuid = tryFromPublicId("tenant", tenantId);
         if (!tenantUuid) continue;
         const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>
@@ -181,9 +194,6 @@ export const academyPrivilegedHolders = api(
     }),
 );
 
-/** At most this many academies per call (a person's academies in strict organizations). */
-const MAX_ACADEMIES = 200;
-
 /**
  * The person's live grants that a guest may not hold, in these academies (identity's sign-in
  * check; internal). Ids and role words only.
@@ -197,9 +207,12 @@ export const guestForbiddenAcademyGrants = api(
     guard(async () => {
       const userUuid = tryFromPublicId("user", req.userId);
       if (!userUuid) return { grants: [] };
+      const tenantIds = withinCap(req.tenantIds, SIGN_IN_ACADEMIES_MAX, () =>
+        tooManyAcademies(SIGN_IN_ACADEMIES_MAX),
+      );
       const out: { tenantId: string; role: string }[] = [];
       const orm = await getOrm();
-      for (const tenantId of [...new Set(req.tenantIds)].slice(0, MAX_ACADEMIES)) {
+      for (const tenantId of tenantIds) {
         const tenantUuid = tryFromPublicId("tenant", tenantId);
         if (!tenantUuid) continue;
         const rows = await withTenant(orm, { tenantID: tenantId }, (em) =>

@@ -6,6 +6,7 @@ import { APIError as AuthAPIError } from "better-auth/api";
 import { warn } from "encore.dev/log";
 import { iam, tenancy } from "~encore/clients";
 
+import { ACADEMY_ORGANIZATIONS_MAX, SIGN_IN_ACADEMIES_MAX, inChunks } from "../../lib/id-batches";
 import { db } from "./db";
 import { activeMembershipsOf } from "./membership-store";
 import {
@@ -138,20 +139,27 @@ async function liveSsoRequired(accountId: string): Promise<boolean> {
  * The person's academies (identity's own memberships), the organizations they belong to
  * (tenancy), and only for organizations that require single sign-on, the grants iam says a guest
  * may not hold there. No call to iam when none of their academies is in such an organization.
+ * Both reads go in chunks (auth realm r4): tenancy and iam refuse a longer list, and every academy
+ * the person belongs to is checked, however many.
  */
 async function liveAcademyRoles(userId: string): Promise<OrgSsoAcademyRoleRow[]> {
   const tenantIds = [...new Set((await activeMembershipsOf(userId)).map((m) => m.tenantId))];
   if (tenantIds.length === 0) return [];
-  const { academies } = await tenancy.academyOrganizations({ tenantIds });
+  const academies = await inChunks(
+    tenantIds,
+    ACADEMY_ORGANIZATIONS_MAX,
+    async (chunk) => (await tenancy.academyOrganizations({ tenantIds: chunk })).academies,
+  );
   const strict = new Map<string, boolean>();
   for (const accountId of new Set(academies.map((a) => a.accountId)))
     strict.set(accountId, await liveSsoRequired(accountId));
   const inStrict = academies.filter((a) => strict.get(a.accountId) === true);
   if (inStrict.length === 0) return [];
-  const { grants } = await iam.guestForbiddenAcademyGrants({
-    userId,
-    tenantIds: inStrict.map((a) => a.tenantId),
-  });
+  const grants = await inChunks(
+    inStrict.map((a) => a.tenantId),
+    SIGN_IN_ACADEMIES_MAX,
+    async (chunk) => (await iam.guestForbiddenAcademyGrants({ userId, tenantIds: chunk })).grants,
+  );
   const academyOf = new Map(inStrict.map((a) => [a.tenantId, a]));
   return grants.flatMap((g) => {
     const a = academyOf.get(g.tenantId);

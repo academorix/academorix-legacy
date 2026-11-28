@@ -1,9 +1,20 @@
-import { guestMayHoldRole, guestMoveProblem, isOrganizationGuest } from "@academorix/domain";
+import {
+  guestMayHoldRole,
+  guestMoveProblem,
+  isOrganizationGuest,
+  type SignInPolicy,
+} from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { iam, identity } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
+import {
+  ACADEMY_ORGANIZATIONS_MAX,
+  USER_DIRECTORY_MAX,
+  inChunks,
+  withinCap,
+} from "../../lib/id-batches";
 import { guestGrantProblem } from "./org-guests-rule";
 import { getOrm } from "./orm";
 import { profileOf } from "./realms";
@@ -35,6 +46,12 @@ import { profileOf } from "./realms";
  * `assertMoveMakesNoGuests` (organizations.ts moveAcademyToOrganization, auth realm r3; CTO
  * default 5, pending confirmation) refuses the move while any holder of a grant a guest may not
  * hold there would be its guest (`tenancy_move_would_make_guests`, counted).
+ *
+ * "Requires single sign-on" here is what identity enforces (auth realm r4): the saved policy held
+ * to the platform floor (Ops' `security.signIn.*`, identity `signInFloorInternal`), so an Ops floor
+ * that requires single sign-on binds the grant, academy-guest and move checks as it binds sign-in.
+ * Lists of people or academies are never sliced: more than a check can read is refused
+ * (`tenancy_guest_check_too_many`), and addresses are read from identity in chunks.
  */
 
 export interface OrgGuestDeps {
@@ -44,11 +61,32 @@ export interface OrgGuestDeps {
   verifiedDomains(accountId: string): Promise<string[]>;
 }
 
+/** A saved policy held to the platform floor (identity's `tightenToFloor`); tests pin it. */
+type FloorHold = (policy: SignInPolicy) => Promise<SignInPolicy>;
+
+const liveFloorHold: FloorHold = async (policy) =>
+  (await identity.signInFloorInternal({ policy })).policy;
+
+let holdToFloor: FloorHold = liveFloorHold;
+
+/** Tests pin the platform floor (null puts identity's back). */
+export const setSignInFloorForTests = (f: FloorHold | null) => {
+  holdToFloor = f ?? liveFloorHold;
+};
+
+/**
+ * Whether the organization (`acc_…`) requires single sign-on as identity enforces it: its saved
+ * policy held to the platform floor, its own switch or `sso` among the required methods. Throws
+ * when the floor can't be read (the guest checks then refuse: never fail open).
+ */
+export async function organizationRequiresSso(accountId: string): Promise<boolean> {
+  const { policy } = await profileOf("organization", fromPublicId("account", accountId));
+  const held = await holdToFloor(policy);
+  return held.sso.required || !!held.methods.required?.includes("sso");
+}
+
 export const liveOrgGuestDeps: OrgGuestDeps = {
-  ssoRequired: async (accountId) => {
-    const { policy } = await profileOf("organization", fromPublicId("account", accountId));
-    return policy.sso.required || !!policy.methods.required?.includes("sso");
-  },
+  ssoRequired: organizationRequiresSso,
   verifiedDomains: async (accountId) =>
     (await identity.organizationVerifiedDomains({ accountId })).domains,
 };
@@ -88,18 +126,28 @@ export interface AcademyOrganization {
   name: string;
 }
 
-/** The organizations of these academies (`ten_…`, at most 500); an academy in none is left out. */
+/** The refusal for a guest check over more than it can read (fail closed, never a slice). */
+const tooMany = (what: string, cap: number) =>
+  coded.resourceExhausted(
+    "tenancy_guest_check_too_many",
+    `The guest check reads at most ${cap} ${what} at once, so nothing was changed. Contact Academorix support.`,
+  );
+
+/**
+ * The organizations of these academies (`ten_…`, at most 500, else refused: a sign-in check over
+ * a slice would skip the rest; identity reads a person's in chunks); an academy in none is left out.
+ */
 async function organizationsOfAcademies(
   tenantIds: readonly string[],
 ): Promise<AcademyOrganization[]> {
-  const uuids = [
-    ...new Set(
-      tenantIds.flatMap((id) => {
-        const uuid = tryFromPublicId("tenant", id);
-        return uuid ? [uuid] : [];
-      }),
-    ),
-  ].slice(0, 500);
+  const uuids = withinCap(
+    tenantIds.flatMap((id) => {
+      const uuid = tryFromPublicId("tenant", id);
+      return uuid ? [uuid] : [];
+    }),
+    ACADEMY_ORGANIZATIONS_MAX,
+    () => tooMany("academies", ACADEMY_ORGANIZATIONS_MAX),
+  );
   if (uuids.length === 0) return [];
   const rows = await withGlobal(await getOrm(), (em) =>
     em.execute<{ id: string; account_id: string; name: string | null }[]>(
@@ -158,20 +206,25 @@ const MAX_PEOPLE = 5000;
 /**
  * Which of these people (`usr_…`) are guests of the organization (`acc_…`) while it requires single
  * sign-on: none when it doesn't, or when it has no verified domain. Addresses are read from
- * identity per call, never kept.
+ * identity per call (500 at a time), never kept. More than `MAX_PEOPLE` is refused, never sliced.
  */
 export async function guestsOfOrganization(
   accountId: string,
   userIds: readonly string[],
 ): Promise<string[]> {
-  const ids = [...new Set(userIds.filter((id) => tryFromPublicId("user", id) !== null))].slice(
-    0,
+  const ids = withinCap(
+    userIds.filter((id) => tryFromPublicId("user", id) !== null),
     MAX_PEOPLE,
+    () => tooMany("people", MAX_PEOPLE),
   );
   if (ids.length === 0 || !(await deps.ssoRequired(accountId))) return [];
   const domains = await deps.verifiedDomains(accountId);
   if (domains.length === 0) return [];
-  const { users } = await identity.userDirectory({ userIds: ids });
+  const users = await inChunks(
+    ids,
+    USER_DIRECTORY_MAX,
+    async (chunk) => (await identity.userDirectory({ userIds: chunk })).users,
+  );
   const emailOf = new Map(users.map((u) => [u.userId, u.email]));
   return ids.filter((id) => isOrganizationGuest(emailOf.get(id) ?? null, domains));
 }

@@ -9,6 +9,7 @@ import { api } from "encore.dev/api";
 import { iam, identity } from "~encore/clients";
 
 import { coded, guard } from "../../lib/errors";
+import { LOCKOUT_ACADEMIES_MAX, USER_DIRECTORY_MAX, inChunks } from "../../lib/id-batches";
 import { organizationAcademyIds, organizationMembers } from "./org-access";
 
 /*
@@ -29,26 +30,40 @@ import { organizationAcademyIds, organizationMembers } from "./org-access";
  *                                                            only), for identity's domain checks
  */
 
-/** The organization's (`acc_…`) owners and admins and its academies' privileged holders. */
+/**
+ * The organization's (`acc_…`) owners and admins and its academies' privileged holders. iam reads
+ * at most 500 academies per call (and refuses more), so they are read in chunks (auth realm r4):
+ * every academy counts, however many the organization has.
+ */
 export async function privilegedMembersOf(
   accountId: string,
 ): Promise<{ userId: string; role: string }[]> {
   const members = await organizationMembers(accountId);
   const academyIds = await organizationAcademyIds(accountId);
-  const { holders } = academyIds.length
-    ? await iam.academyPrivilegedHolders({ tenantIds: academyIds })
-    : { holders: [] };
+  const holders = await inChunks(
+    academyIds,
+    LOCKOUT_ACADEMIES_MAX,
+    async (tenantIds) => (await iam.academyPrivilegedHolders({ tenantIds })).holders,
+  );
   return privilegedHolders(
     members.map((m) => ({ userId: m.userId, role: m.role })),
     holders,
   );
 }
 
-/** The owners and admins with the names and addresses identity holds (read per check, never kept). */
+/**
+ * The owners and admins with the names and addresses identity holds (read per check, never kept).
+ * The directory answers at most 500 ids per call, so they are read in chunks (auth realm r4): a
+ * holder past the 500th would otherwise have no address and be counted a guest.
+ */
 async function lockoutMembers(accountId: string): Promise<OrgLockoutMember[]> {
   const privileged = await privilegedMembersOf(accountId);
   if (privileged.length === 0) return [];
-  const { users } = await identity.userDirectory({ userIds: privileged.map((m) => m.userId) });
+  const users = await inChunks(
+    privileged.map((m) => m.userId),
+    USER_DIRECTORY_MAX,
+    async (userIds) => (await identity.userDirectory({ userIds })).users,
+  );
   const byId = new Map(users.map((u) => [u.userId, u]));
   return privileged.map((m) => ({
     userId: m.userId,

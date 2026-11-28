@@ -263,6 +263,10 @@ describe("the floating tier carries the one shadow", () => {
     const [toast] = exact(rules(LAND), ".lk-toast");
     assert.equal(decl(toast.body, "box-shadow"), "var(--overlay-shadow)");
     assert.equal(decl(toast.body, "border"), "1px solid var(--fb-edge)");
+    // Logical sides, so the toast mirrors in RTL: 12 above and below, 14 at the start, 12 at the end.
+    assert.equal(decl(toast.body, "padding"), null);
+    assert.equal(decl(toast.body, "padding-block"), "12px");
+    assert.equal(decl(toast.body, "padding-inline"), "14px 12px");
   });
 });
 
@@ -341,7 +345,11 @@ describe("the in-frame drawer (B)", () => {
   });
 
   it("has a 16/16/12/20 header, a 14/20 body, a footer row and a 36 px close with a 46 px target", () => {
-    assert.equal(decl(exact(live, ".ld-ex-dhead")[0].body, "padding"), "16px 16px 12px 20px");
+    // Logical sides, so the header mirrors in RTL: 16 above, 12 below, 20 at the start, 16 at the end.
+    const head = exact(live, ".ld-ex-dhead")[0].body;
+    assert.equal(decl(head, "padding"), null);
+    assert.equal(decl(head, "padding-block"), "16px 12px");
+    assert.equal(decl(head, "padding-inline"), "20px 16px");
     assert.equal(decl(exact(live, ".ld-ex-dbody")[0].body, "padding"), "14px 20px");
     assert.ok(exact(live, ".ld-ex-dfoot")[0], "the footer row");
     const [close] = exact(live, ".ld-ex-close");

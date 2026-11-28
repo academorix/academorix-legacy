@@ -472,7 +472,8 @@
   align-items: flex-start;
   justify-content: space-between;
   gap: 12px;
-  padding: 16px 16px 12px 20px;
+  padding-block: 16px 12px;
+  padding-inline: 20px 16px;
   border-block-end: 1px solid var(--separator);
 }
 .ld-ex-dtitle {

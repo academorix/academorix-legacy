@@ -1218,7 +1218,8 @@ html[data-head="hide"] {
     align-items: flex-start;
     gap: 12px;
     max-inline-size: 460px;
-    padding: 12px 12px 12px 14px;
+    padding-block: 12px;
+    padding-inline: 14px 12px;
     border: 1px solid var(--fb-edge);
     border-radius: var(--radius-surface-size, 6px);
     background: var(--fb-fill);

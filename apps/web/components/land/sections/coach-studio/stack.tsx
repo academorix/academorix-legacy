@@ -175,18 +175,18 @@ export function Stack({
   const isHidden = (k: StudioLayerKey) => hidden.includes(k);
 
   // the pose `--p` = 1 stands in: the flat board (hero), the closed-up stack (`to`), or the pose itself
-  const end = settle ? null : (to ?? pose);
+  const closed = settle ? null : (to ?? pose);
   const iso = {
     "--ax": q(pose.cx),
     "--ay": q(pose.cy),
-    "--bx": settle ? q(settle.x) : q(end?.cx ?? pose.cx),
-    "--by": settle ? `calc(${q(settle.y)} + ${settle.ypx}px)` : q(end?.cy ?? pose.cy),
+    "--bx": settle ? q(settle.x) : q(closed?.cx ?? pose.cx),
+    "--by": settle ? `calc(${q(settle.y)} + ${settle.ypx}px)` : q(closed?.cy ?? pose.cy),
     "--rx": `${pose.rx}deg`,
     "--rz": `${pose.rz}deg`,
-    "--rx2": settle ? "0deg" : `${end?.rx ?? pose.rx}deg`,
-    "--rz2": settle ? "0deg" : `${end?.rz ?? pose.rz}deg`,
+    "--rx2": settle ? "0deg" : `${closed?.rx ?? pose.rx}deg`,
+    "--rz2": settle ? "0deg" : `${closed?.rz ?? pose.rz}deg`,
     "--s": pose.s,
-    "--s2": settle ? r1(settle.s * 1000) / 1000 : (end?.s ?? pose.s),
+    "--s2": settle ? r1(settle.s * 1000) / 1000 : (closed?.s ?? pose.s),
   } as CSSProperties;
   /** How far plane `i` moves as `--p` goes to 1 when the stack closes up (`to`). */
   const closeBy = (i: number) => (to && !settle && liftAt < 0 ? i * (to.gap - pose.gap) : 0);

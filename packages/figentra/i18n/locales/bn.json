@@ -22630,6 +22630,8 @@
   "ops.ai.tiers.confirmTitle": "মডেল বদলাবেন?",
   "ops.ai.tiers.confirmBody": "{tier}: {from} থেকে {to}। নতুন কলগুলো সঙ্গে সঙ্গে এটি ব্যবহার করে।",
   "ops.ai.tiers.save": "মডেল বদলান",
+  "ops.ai.tiers.eol": "পরিষেবা শেষ {date}",
+  "ops.ai.tiers.eolNote": "AWS এই তারিখে {model} বন্ধ করবে। তার আগে এই স্তরের জন্য অন্য একটি মডেল বেছে নিন।",
   "ops.dash.issueInvite": "একটি একাডেমি আমন্ত্রণ ইস্যু করুন",
   "ops.dash.academies": "একাডেমি",
   "ops.dash.leadsActivated": "{count, plural, one {#টি ট্রায়াল ব্যবহারে আছে} other {#টি ট্রায়াল ব্যবহারে আছে}}",

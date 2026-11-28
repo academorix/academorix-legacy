@@ -9,6 +9,7 @@ import {
   MODEL_TIER_FLAG,
   MODEL_TIERS,
   VISION_TEXT_FALLBACK,
+  bedrockModelEolWarning,
   bedrockModelLabel,
   bedrockOfferedIn,
   flagValueProblem,
@@ -563,9 +564,12 @@ const textOf = (flag: OperatorFlag | undefined): string =>
  * (ui.md: "Not available yet"). Choosing one opens the reason dialog; the write goes through the
  * same flag door as every flag (`platform_config`, a fresh second factor, a reason, config's
  * history and the operator trail), and the server checks the allow-list and the Region again.
+ * A model in effect within 60 days of its end of life (bedrock-offers.ts `eol`, GLM-4.7 Flash:
+ * 2027-03-30) carries a warning beside its tier, date-driven from the catalogue (ACA-2616 r3).
  */
 function ModelTiers({ flags, canEdit }: { flags: readonly OperatorFlag[]; canEdit: boolean }) {
   const { t } = useI18n();
+  const [now] = useState(() => new Date());
   const set = useSetGlobalFlag();
   const [target, setTarget] = useState<{ tier: ModelTier; model: string } | null>(null);
   const regionText = textOf(flags.find((f) => f.key === "ai.bedrock.region"));
@@ -606,6 +610,7 @@ function ModelTiers({ flags, canEdit }: { flags: readonly OperatorFlag[]; canEdi
           const fallback = to !== undefined && bedrockOfferedIn(to, region) ? to : null;
           const fallbackKey =
             tier === "vision" ? "ops.ai.tiers.visionFallback" : "ops.ai.tiers.fallback";
+          const eol = bedrockModelEolWarning(model, now);
           return (
             <li key={tier} className="space-y-1">
               <Picker
@@ -625,6 +630,14 @@ function ModelTiers({ flags, canEdit }: { flags: readonly OperatorFlag[]; canEdi
               <code className="type-caption text-muted" dir="ltr">
                 {MODEL_TIER_FLAG[tier]} = {model}
               </code>
+              {eol ? (
+                <div className="flex flex-wrap items-center gap-2" role="status">
+                  <ToneChip label={t("ops.ai.tiers.eol", { date: eol.eol })} tone="warning" />
+                  <span className="type-caption text-muted">
+                    {t("ops.ai.tiers.eolNote", { model: bedrockModelLabel(model) })}
+                  </span>
+                </div>
+              ) : null}
             </li>
           );
         })}

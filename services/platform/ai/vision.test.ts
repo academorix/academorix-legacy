@@ -6,6 +6,7 @@ import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { PROVIDER_FAILED } from "./api";
 import { promptFor } from "./engine";
 import { AiUsageRow } from "./entities";
 import { fakeAi } from "./fake-ai";
@@ -69,6 +70,21 @@ const JPEG = Buffer.concat([Buffer.from([0xff, 0xd8, 0xff, 0xe0]), Buffer.alloc(
   "base64",
 );
 const receipt: AiImageInput = { mediaType: "image/png", data: PNG, kind: "receipt" };
+/**
+ * A photo of one athlete whose photo consent and AI consent are both given (`allowPictured`): the
+ * image the vision-tier tests send. No capability is a no-person source yet (image-input.ts
+ * `NO_PERSON_IMAGE_CAPABILITIES`), so every image they send is a photo with its consent read.
+ */
+const pictured: AiImageInput = {
+  mediaType: "image/png",
+  data: PNG,
+  kind: "photo",
+  athleteIds: ["ath_pictured"],
+};
+const allowPictured = () => {
+  consent.photo.add("ath_pictured");
+  consent.ai.add("ath_pictured");
+};
 const photoOf = (athleteIds: string[]): AiImageInput => ({
   mediaType: "image/jpeg",
   data: JPEG,
@@ -144,11 +160,13 @@ const count = () => withTenant(orm, { tenantID: tenantId }, (em) => em.count(AiU
 const sentImage = (i: number) => JSON.stringify(llm.bedrockCalls()[i]?.body ?? {}).includes(PNG);
 
 describe("a call with an image runs on the vision tier", () => {
+  beforeEach(allowPictured);
+
   it("whatever its capability's tier: Kimi K2.5 gets the image; ai_usage says vision", async () => {
     for (const capability of ["coach.brief", "assistant.chat", "assistant.title"]) {
       llm.scriptBedrock([{ text: "A receipt for cones." }]);
       const before = await count();
-      const r = await gen(capability, [receipt]);
+      const r = await gen(capability, [pictured]);
       expect(r, capability).toMatchObject({ provider: "bedrock", model: "moonshotai.kimi-k2.5" });
       expect(r.notices, capability).toBeUndefined();
       expect(
@@ -165,7 +183,7 @@ describe("a call with an image runs on the vision tier", () => {
     await globalFlag("ai.routing.smallModel", false);
     try {
       llm.scriptBedrock([{ text: "ok" }]);
-      expect((await gen("assistant.title", [receipt])).model).toBe("moonshotai.kimi-k2.5");
+      expect((await gen("assistant.title", [pictured])).model).toBe("moonshotai.kimi-k2.5");
     } finally {
       await globalFlag("ai.routing.smallModel", true);
     }
@@ -185,10 +203,12 @@ describe("a call with an image runs on the vision tier", () => {
 });
 
 describe("Kimi K2.5 throttled or down: GLM-5 answers WITHOUT the image, with a notice", () => {
+  beforeEach(allowPictured);
+
   it("a throttle (429) moves to GLM-5; no image reaches it; the answer says so", async () => {
     llm.scriptBedrock([{ fail: 429 }, { text: "From the text alone." }]);
     const before = await count();
-    const r = await gen("assistant.chat", [receipt]);
+    const r = await gen("assistant.chat", [pictured]);
     expect(r).toMatchObject({ model: "zai.glm-5", notices: ["ai_image_not_read"] });
     expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["moonshotai.kimi-k2.5", "zai.glm-5"]);
     expect(sentImage(0)).toBe(true);
@@ -208,15 +228,16 @@ describe("Kimi K2.5 throttled or down: GLM-5 answers WITHOUT the image, with a n
 
   it("an outage (5xx) too; when GLM-5 fails as well the call fails, nothing else is tried", async () => {
     llm.scriptBedrock([{ fail: 503 }, { fail: 503 }, { text: "should not run" }]);
-    await expect(gen("assistant.chat", [receipt])).rejects.toMatchObject({ code: "unavailable" });
+    await expect(gen("assistant.chat", [pictured])).rejects.toMatchObject({ code: "unavailable" });
     expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["moonshotai.kimi-k2.5", "zai.glm-5"]);
     expect(sentImage(1)).toBe(false);
   });
 
   it("never on a request the model rejected (4xx)", async () => {
     llm.scriptBedrock([{ fail: 400 }, { text: "should not run" }]);
-    await expect(gen("assistant.chat", [receipt])).rejects.toMatchObject({
-      code: expect.any(String),
+    await expect(gen("assistant.chat", [pictured])).rejects.toMatchObject({
+      code: "unavailable",
+      message: PROVIDER_FAILED,
     });
     expect(llm.bedrockCalls()).toHaveLength(1);
   });
@@ -292,10 +313,25 @@ describe("a photo goes only with BOTH the photo consent and the AI consent of ev
     expect(llm.bedrockCalls()).toHaveLength(0);
   });
 
-  it("a document or receipt needs no athlete consent (safety is not asked)", async () => {
-    llm.scriptBedrock([{ text: "ok" }]);
-    await gen("assistant.chat", [receipt, { ...receipt, kind: "document" }]);
+  it("a document or receipt from a capability not on the no-person list is treated as a photo", async () => {
+    // No capability is a no-person source yet: the caller's "receipt" / "document" label never
+    // skips the rule. Naming nobody, it is refused before safety is asked or anything is spent.
+    llm.scriptBedrock([{ text: "should not run" }]);
+    const before = await count();
+    for (const image of [receipt, { ...receipt, kind: "document" }])
+      await expect(gen("assistant.chat", [image])).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: AI_IMAGE_CONSENT_MESSAGE,
+      });
     expect(consent.asked).toEqual([]);
+    expect(llm.bedrockCalls()).toHaveLength(0);
+    expect(await count()).toBe(before);
+    // A "document" that names a child without both consents is refused like any photo of them.
+    await expect(
+      gen("assistant.chat", [{ ...receipt, kind: "document", athleteIds: ["ath_kid"] }]),
+    ).rejects.toMatchObject({ code: "failed_precondition", message: AI_IMAGE_CONSENT_MESSAGE });
+    expect(consent.asked.sort()).toEqual(["ai:ath_kid", "photo:ath_kid"]);
+    expect(llm.bedrockCalls()).toHaveLength(0);
   });
 
   it("a malformed image is refused as invalid", async () => {

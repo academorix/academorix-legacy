@@ -1,4 +1,3 @@
-import { appMeta } from "encore.dev";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { getAuthData } from "~encore/auth";
@@ -18,16 +17,9 @@ import {
   tierModelFrom,
   type ModelTier,
 } from "./bedrock-policy";
-import {
-  BEDROCK_ROUTE_LEGAL_FIRST,
-  BEDROCK_ROUTE_REGION_REFUSED,
-  bedrockRouteGateApplies,
-  bedrockRouteRefusal,
-  liveLegalVersion,
-} from "./bedrock-route-gate";
 import { callCounter } from "./cache";
 import { PROVIDER_SECRET, providerConfigured } from "./config";
-import { ModelRefusedError, engineFor, providerFailure } from "./engine";
+import { ModelRefusedError, assertRouteApproved, engineFor, providerFailure } from "./engine";
 import { flags, withFlagReads } from "./flag-reads";
 import type { InferenceGeo } from "./inference-geo";
 import { classifyProviderFailure, statusAfter } from "./provider-status";
@@ -47,9 +39,10 @@ import { classifyProviderFailure, statusAfter } from "./provider-status";
  * a key or the provider's text.
  *
  * It does not need `ai.provider.bedrock` on (a fixed "ping" carries no personal data), but it holds
- * the kill switch (`ai.engine`), needs the Bedrock secret, and in production obeys the Bedrock
- * route gate (ACA-2523) like every call. Three runs per operator per 10 minutes. How to run it:
- * docs/runbooks/ai-incidents.md "Model tiers: staging smoke check" (tools/scripts/ai-tier-smoke.mjs).
+ * the kill switch (`ai.engine`), needs the Bedrock secret, and obeys the AI route gate
+ * (bedrock-route-gate.ts: the legal text in force names the Region) like every call. Three runs
+ * per operator per 10 minutes. How to run it: docs/runbooks/ai-incidents.md "Model tiers: staging
+ * smoke check" (tools/scripts/ai-tier-smoke.mjs).
  * Under `encore test` the engine is the Mantle fake, so nothing reaches AWS.
  */
 
@@ -231,20 +224,10 @@ export const tierSmoke = api(
             "ai_bedrock_region_refused",
             bedrockRegionRefused(regionValue.trim()),
           );
-        // Production obeys the Bedrock route gate (ACA-2523) here too.
-        if (bedrockRouteGateApplies(appMeta().environment.name)) {
-          const refusal = bedrockRouteRefusal({ region, legalVersion: liveLegalVersion() });
-          if (refusal === "bedrock_region_not_ireland")
-            throw coded.failedPrecondition(
-              "ai_bedrock_route_region_refused",
-              BEDROCK_ROUTE_REGION_REFUSED,
-            );
-          if (refusal === "bedrock_legal_first")
-            throw coded.failedPrecondition(
-              "ai_bedrock_route_legal_first",
-              BEDROCK_ROUTE_LEGAL_FIRST,
-            );
-        }
+        // The AI route gate (bedrock-route-gate.ts): Bedrock runs only where the legal text in
+        // force names it, in every environment, so a refused Region is refused here with the
+        // Ops sentence before any model is called.
+        assertRouteApproved("bedrock", region, await inferenceGeo());
         await hit(callCounter, SMOKE_RULE, a.userID);
         const [deep, main, fast, vision] = await Promise.all([
           flags.capabilityText({ key: "ai.model.deep" }),

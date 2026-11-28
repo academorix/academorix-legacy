@@ -451,6 +451,11 @@ export const FLAG_META: Readonly<Record<string, FlagMeta>> = {
     permanent: true,
     reason: "kill switch for the deep and fast model tiers (off = the main model for everything)",
   },
+  "ai.fallback.crossProvider": {
+    owner: "ai",
+    permanent: true,
+    reason: "kill switch for the provider fallback between Amazon Bedrock and the Claude API",
+  },
   "ai.anthropic.smallModel": {
     owner: "ai",
     permanent: true,

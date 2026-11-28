@@ -26802,6 +26802,8 @@
   "ops.ai.tiers.confirmTitle": "Сменить модель?",
   "ops.ai.tiers.confirmBody": "{tier}: с {from} на {to}. Новые вызовы сразу используют её.",
   "ops.ai.tiers.save": "Сменить модель",
+  "ops.ai.tiers.eol": "Окончание поддержки {date}",
+  "ops.ai.tiers.eolNote": "AWS прекращает работу {model} в эту дату. Выберите другую модель для этого уровня заранее.",
   "ops.dash.issueInvite": "Выдать приглашение академии",
   "ops.dash.academies": "Академии",
   "ops.dash.leadsActivated": "{count, plural, one {# пробный период в работе} few {# пробных периода в работе} many {# пробных периодов в работе} other {# пробного периода в работе}}",

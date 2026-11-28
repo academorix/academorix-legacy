@@ -23808,6 +23808,8 @@
   "ops.ai.tiers.confirmTitle": "मॉडल बदलें?",
   "ops.ai.tiers.confirmBody": "{tier}: {from} से {to}। नई कॉल तुरंत इसका इस्तेमाल करती हैं।",
   "ops.ai.tiers.save": "मॉडल बदलें",
+  "ops.ai.tiers.eol": "सपोर्ट समाप्त {date}",
+  "ops.ai.tiers.eolNote": "AWS इस तारीख को {model} बंद कर देगा। उससे पहले इस स्तर के लिए कोई दूसरा मॉडल चुनें।",
   "ops.dash.issueInvite": "अकादमी आमंत्रण जारी करें",
   "ops.dash.academies": "अकादमियाँ",
   "ops.dash.leadsActivated": "{count, plural, one {# ट्रायल इस्तेमाल में} other {# ट्रायल इस्तेमाल में}}",

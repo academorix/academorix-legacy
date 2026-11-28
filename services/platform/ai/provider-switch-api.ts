@@ -150,7 +150,7 @@ export const aiProviderSwitchPlan = api(
         on: values.on["ai.provider.bedrock"] === true,
         source: values.source,
       });
-      // As the engine decides it (api.ts `bedrockAllowed`), the ACA-2523 route gate included.
+      // As the engine decides it (api.ts `bedrockAllowed`), the AI route gate included.
       const bedrockAllowed =
         namesBedrock &&
         bedrockFlagOn &&
@@ -206,7 +206,7 @@ export const aiProviderSwitchPlan = api(
         ...bedrockRouteProblems(next, legalVersion),
       ];
       if (problem) {
-        const r = switchRefusal(problem, next, tierModels);
+        const r = switchRefusal(problem, next, tierModels, legalVersion);
         throw coded.failedPrecondition(r.code, r.message);
       }
       return {

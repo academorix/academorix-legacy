@@ -22630,6 +22630,8 @@
   "ops.ai.tiers.confirmTitle": "Modell wechseln?",
   "ops.ai.tiers.confirmBody": "{tier}: von {from} zu {to}. Neue Aufrufe nutzen es sofort.",
   "ops.ai.tiers.save": "Modell wechseln",
+  "ops.ai.tiers.eol": "Supportende {date}",
+  "ops.ai.tiers.eolNote": "AWS stellt {model} an diesem Datum ein. Wählen Sie vorher ein anderes Modell für diese Stufe.",
   "ops.dash.issueInvite": "Akademie-Einladung ausstellen",
   "ops.dash.academies": "Akademien",
   "ops.dash.leadsActivated": "{count, plural, one {# Testphase in Nutzung} other {# Testphasen in Nutzung}}",

@@ -26984,6 +26984,8 @@
   "ops.ai.tiers.confirmTitle": "Trocar o modelo?",
   "ops.ai.tiers.confirmBody": "{tier}: de {from} para {to}. Novas chamadas passam a usá-lo na hora.",
   "ops.ai.tiers.save": "Trocar modelo",
+  "ops.ai.tiers.eol": "Fim da vida útil {date}",
+  "ops.ai.tiers.eolNote": "A AWS desativa o {model} nesta data. Escolha outro modelo para este nível antes disso.",
   "ops.dash.issueInvite": "Emitir um convite de academia",
   "ops.dash.academies": "Academias",
   "ops.dash.leadsActivated": "{count, plural, one {# teste em uso} many {# testes em uso} other {# testes em uso}}",

@@ -111,7 +111,7 @@ describe("the Ops provider switch (ACA-1386)", () => {
         defaultModel: "zai.glm-5",
       },
       fast: {
-        allowed: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+        allowed: ["zai.glm-4.7-flash", "minimax.minimax-m2.5", "openai.gpt-oss-20b"],
         defaultModel: "zai.glm-4.7-flash",
       },
       vision: { allowed: ["moonshotai.kimi-k2.5"], defaultModel: "moonshotai.kimi-k2.5" },

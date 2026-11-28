@@ -12,6 +12,7 @@ import {
   type MantleSeen,
 } from "../../lib/ai/bedrock-mantle-fake";
 import { BEDROCK_REGION, bedrockAdapterOf, type BedrockAdapter } from "./bedrock-policy";
+import { liveLegalVersion, routeOf, routeRefusalOf } from "./bedrock-route-gate";
 import {
   MODEL_ID,
   PROVIDER_SECRET,
@@ -311,8 +312,25 @@ function providerOptionsFor(p: AiProvider, geo: InferenceGeo, modelId: string) {
 }
 
 /**
+ * The AI route gate (bedrock-route-gate.ts, ACA-2616 r3) as a refusal: throws `failed_precondition`
+ * with the Ops sentence when the legal text in force does not name where this call would process
+ * (Amazon Bedrock's Region, the Claude API's inference location), or when the legal version in
+ * force has no approved list at all. Every environment; before any key is read or SDK loaded.
+ */
+export function assertRouteApproved(
+  p: AiProvider,
+  region: string | null | undefined,
+  geo: InferenceGeo,
+): void {
+  const refusal = routeRefusalOf(routeOf(p, region, geo), liveLegalVersion());
+  if (refusal) throw coded.failedPrecondition(refusal.code, refusal.message);
+}
+
+/**
  * The engine for a provider and model id. The model id comes from the `ai.<provider>.model`
  * flag (operator-set, read per call in api.ts); MODEL_ID is the default when none is given.
+ * Every engine passes the AI route gate first (`assertRouteApproved`): nothing is built, faked
+ * or called for a provider and place the legal text in force does not name.
  */
 export function engineFor(
   p: AiProvider,
@@ -322,6 +340,7 @@ export function engineFor(
   /** The academy's own key (academy-keys.ts, AI-D11); absent = the platform's secret. */
   academyKey?: string,
 ): TextEngine {
+  assertRouteApproved(p, region, geo);
   if (p === "bedrock" && mantleOverride && isTestEnv())
     return sdkEngine(p, fakeBedrockModel(modelId, region), modelId, geo);
   if (engineOverride) return engineOverride;

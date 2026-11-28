@@ -1039,6 +1039,22 @@ export const CAPABILITY_FLAGS = {
     userOverridable: false,
   },
   /**
+   * The provider fallback across providers (AI-D9; switch since ACA-2616 r3): on, a call that failed
+   * on the provider's side (timeout, overload, 5xx) may run once more on the other provider (Amazon
+   * Bedrock ↔ the Claude API), only where the legal text in force names it and the academy's AI
+   * consent holds. Off: a call never moves between the two providers; the Bedrock model fallback
+   * inside one provider and tier still runs. On by default (today's behaviour). Global only; set on
+   * Ops → Flags through the audited flag door (a reason, a fresh second factor, config's history).
+   */
+  "ai.fallback.crossProvider": {
+    label: "Academorix AI: fall back across providers (Bedrock ↔ Claude API)",
+    kind: "capability",
+    type: "boolean",
+    default: { development: true, staging: true, production: true },
+    tenantOverridable: false,
+    userOverridable: false,
+  },
+  /**
    * The Claude API model id for the small tier (used only while `ai.routing.smallModel` is on).
    * Haiku-class models take no server-side fallback, so a refusal there is final and every
    * small task keeps a non-AI default. Global only.

@@ -13,7 +13,11 @@ import type { AiProviderId } from "./provider-policy";
  *              consent (safety `aiConsents`), read on every call. A photo that names no athlete is
  *              refused (who is in it can't be checked, so it is never assumed to show no child).
  *              Kinds "document" and "receipt" (a form, a letter, a till slip: no person) need no
- *              athlete consent. Anything else is refused with a typed error, never sent.
+ *              athlete consent, but ONLY from a capability on `NO_PERSON_IMAGE_CAPABILITIES`
+ *              (ACA-2616 r3, the r2 verifier's note): the kind is the calling service's word, so a
+ *              child's photo labelled "document" must not skip the rule. From any other capability
+ *              a "document" or "receipt" is treated as a "photo" (`effectiveImageKind`). Anything
+ *              else is refused with a typed error, never sent.
  *   3. Model   a text-only model is NEVER sent an image (`imagesFitModel`): on Bedrock a call with an
  *              image runs on the vision tier (routing.ts), and the engine refuses an image for any
  *              model whose model card does not take images (engine.ts, the last check before the SDK).
@@ -32,6 +36,28 @@ export type ImageMediaType = (typeof IMAGE_MEDIA_TYPES)[number];
 export const IMAGE_KINDS = ["document", "receipt", "photo"] as const;
 export type ImageKind = (typeof IMAGE_KINDS)[number];
 
+/**
+ * The capabilities whose images are documents or receipts by construction (a no-person source:
+ * the image comes from a document or receipt flow, never a camera roll of people). Only these may
+ * send kind "document" or "receipt"; every other capability's image is a "photo". Empty today: no
+ * capability sends a document or receipt to the engine yet, so every image is treated as a photo.
+ * Adding one is a privacy decision: name its source and why it never shows a person.
+ */
+export const NO_PERSON_IMAGE_CAPABILITIES: readonly string[] = [];
+
+/**
+ * The kind an image is TREATED as: "document" or "receipt" only from a capability on `allowed`
+ * (exact name), else "photo", so the photo + AI consent rule applies. "photo" stays "photo".
+ */
+export function effectiveImageKind(
+  kind: ImageKind,
+  capability: string | null | undefined,
+  allowed: readonly string[] = NO_PERSON_IMAGE_CAPABILITIES,
+): ImageKind {
+  if (kind === "photo") return "photo";
+  return allowed.includes((capability ?? "").trim()) ? kind : "photo";
+}
+
 export const MAX_IMAGES = 4;
 /** Per image, decoded (Kimi K2.5's model card: max image payload 3 MB). */
 export const MAX_IMAGE_BYTES = 3_000_000;
@@ -46,7 +72,10 @@ export interface AiImageInput {
   data: string;
   /** document | receipt | photo ("photo": it may show a person, so `athleteIds` is required). */
   kind: string;
-  /** For a photo: every athlete (public id) it may show. Ignored for documents and receipts. */
+  /**
+   * For a photo: every athlete (public id) it may show. Ignored for a document or receipt from a
+   * no-person capability (`NO_PERSON_IMAGE_CAPABILITIES`); from any other capability it is a photo.
+   */
   athleteIds?: string[];
 }
 
@@ -96,9 +125,16 @@ const isKind = (v: unknown): v is ImageKind => IMAGE_KINDS.some((k) => k === v);
 const decodedBytes = (b64: string): number =>
   Math.floor((b64.length * 3) / 4) - (b64.endsWith("==") ? 2 : b64.endsWith("=") ? 1 : 0);
 
-/** The images of a request, checked for shape; the first problem otherwise. */
+/**
+ * The images of a request, checked for shape; the first problem otherwise. Each image's kind is
+ * the kind it is treated as for `capability` (`effectiveImageKind`): a "document" or "receipt"
+ * from a capability not on `noPersonCapabilities` comes back a "photo", keeping the athletes it
+ * names, so the consent rule applies to it.
+ */
 export function checkImages(
   v: readonly AiImageInput[] | null | undefined,
+  capability: string | null | undefined,
+  noPersonCapabilities: readonly string[] = NO_PERSON_IMAGE_CAPABILITIES,
 ): { ok: true; images: CheckedImage[] } | { ok: false; problem: ImageShapeProblem } {
   if (v === undefined || v === null || v.length === 0) return { ok: true, images: [] };
   if (v.length > MAX_IMAGES) return { ok: false, problem: "too_many" };
@@ -111,12 +147,13 @@ export function checkImages(
     if (decodedBytes(data) > MAX_IMAGE_BYTES) return { ok: false, problem: "too_large" };
     if (!startsLike(i.mediaType, Buffer.from(data.slice(0, 24), "base64")))
       return { ok: false, problem: "not_an_image" };
+    const kind = effectiveImageKind(i.kind, capability, noPersonCapabilities);
     const athleteIds =
-      i.kind === "photo"
+      kind === "photo"
         ? [...new Set((i.athleteIds ?? []).filter((id) => typeof id === "string" && id !== ""))]
         : [];
     if (athleteIds.length > MAX_IMAGE_ATHLETES) return { ok: false, problem: "too_many_athletes" };
-    images.push({ mediaType: i.mediaType, data, kind: i.kind, athleteIds });
+    images.push({ mediaType: i.mediaType, data, kind, athleteIds });
   }
   return { ok: true, images };
 }

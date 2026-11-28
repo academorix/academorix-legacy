@@ -24,10 +24,11 @@
  * so a half-applied change (one flag write failed) never runs Bedrock on a Region or default the
  * operator had not finished choosing.
  *
- * The Bedrock route gate (ACA-2523, bedrock-route-gate.ts): turning Bedrock on is also refused
- * unless the Region it would run in is eu-west-1 (Ireland) AND the legal version in force is 2.2
- * or later (`bedrockRouteProblems`). The switch is the one door for its flags: the operator
- * console's generic flag write refuses them (`switchOnlyWrite`), except switching Bedrock off.
+ * The AI route gate (ACA-2523, reshaped by ACA-2616 r3; bedrock-route-gate.ts): turning Bedrock on
+ * is also refused unless the legal text in force names the Region it would run in (legal v1.0 and
+ * v1.0.1: eu-north-1 only), and refused outright while the legal version in force has no approved
+ * list (`bedrockRouteProblems`). The switch is the one door for its flags: the operator console's
+ * generic flag write refuses them (`switchOnlyWrite`), except switching Bedrock off.
  */
 import type { ErrorCode } from "@academorix/domain";
 import { createHash } from "node:crypto";
@@ -45,11 +46,7 @@ import {
   MODEL_TIERS,
   type ModelTier,
 } from "./bedrock-policy";
-import {
-  BEDROCK_ROUTE_LEGAL_FIRST,
-  BEDROCK_ROUTE_REGION_REFUSED,
-  bedrockRouteRefusal,
-} from "./bedrock-route-gate";
+import { liveLegalVersion, routeOf, routeRefusal, routeRefusalOf } from "./bedrock-route-gate";
 import {
   byCapabilityFrom,
   CAPABILITY_KEY,
@@ -114,8 +111,8 @@ export type SwitchInput = Omit<OpsProviderSwitch, "platformDefault" | "byCapabil
 /** Why a switch is refused (a stable code each; `switchRefusal` words it). */
 export type SwitchProblem =
   | "bedrock_notice_first"
-  | "bedrock_region_not_ireland"
-  | "bedrock_legal_first"
+  | "bedrock_region_not_approved"
+  | "legal_version_unknown"
   | "region_refused"
   | "tier_not_in_region"
   | "default_invalid"
@@ -203,17 +200,19 @@ export function switchProblems(
 }
 
 /**
- * The Bedrock route gate (ACA-2523): what stops `next` from turning Bedrock on, given the legal
- * version in force (`liveLegalVersion()`). Empty while Bedrock stays off, so the rest of the
- * switch can always be saved and Bedrock can always be switched off.
+ * The AI route gate (bedrock-route-gate.ts): what stops `next` from turning Bedrock on, given the
+ * legal version in force (`liveLegalVersion()`): a Region its text does not name, or a version
+ * with no approved list. Empty while Bedrock stays off, so the rest of the switch can always be
+ * saved and Bedrock can always be switched off.
  */
 export function bedrockRouteProblems(
   next: SwitchInput,
   legalVersion: string | null | undefined,
 ): SwitchProblem[] {
   if (!next.bedrock) return [];
-  const refusal = bedrockRouteRefusal({ region: next.bedrockRegion, legalVersion });
-  return refusal ? [refusal] : [];
+  const refusal = routeRefusal(routeOf("bedrock", next.bedrockRegion, ""), legalVersion);
+  if (refusal === "legal_version_unknown") return ["legal_version_unknown"];
+  return refusal === "route_not_approved" ? ["bedrock_region_not_approved"] : [];
 }
 
 /**
@@ -230,20 +229,28 @@ export function switchOnlyWrite(key: string, value: boolean | number | string | 
 export const SWITCH_ONLY_WRITE =
   "this AI provider flag is set through the Ops provider switch only (Ops → AI provider)";
 
-/** The refusal's stable error code and its English sentence (the screen words its own). */
+/**
+ * The refusal's stable error code and its English sentence (the screen words its own). A route
+ * refusal names the legal version in force and the Regions its text allows (`legalVersion`).
+ */
 export function switchRefusal(
   problem: SwitchProblem,
   next: OpsProviderSwitch,
   tiers: TierModels,
+  legalVersion: string | null | undefined = liveLegalVersion(),
 ): { code: ErrorCode; message: string } {
   const region = next.bedrockRegion ?? BEDROCK_REGION;
   switch (problem) {
     case "bedrock_notice_first":
       return { code: "ai_bedrock_notice_first", message: BEDROCK_SWITCH_NOTICE_FIRST };
-    case "bedrock_region_not_ireland":
-      return { code: "ai_bedrock_route_region_refused", message: BEDROCK_ROUTE_REGION_REFUSED };
-    case "bedrock_legal_first":
-      return { code: "ai_bedrock_route_legal_first", message: BEDROCK_ROUTE_LEGAL_FIRST };
+    case "bedrock_region_not_approved":
+    case "legal_version_unknown":
+      return (
+        routeRefusalOf(routeOf("bedrock", next.bedrockRegion, ""), legalVersion) ?? {
+          code: "ai_bedrock_route_region_refused",
+          message: `Amazon Bedrock can't be switched on in ${region}`,
+        }
+      );
     case "region_refused":
       return { code: "ai_bedrock_region_refused", message: bedrockRegionRefused(region) };
     case "tier_not_in_region": {

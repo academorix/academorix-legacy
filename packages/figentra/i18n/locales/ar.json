@@ -26802,6 +26802,8 @@
   "ops.ai.tiers.confirmTitle": "تغيير النموذج؟",
   "ops.ai.tiers.confirmBody": "{tier}: من {from} إلى {to}. تستخدمه الطلبات الجديدة فورًا.",
   "ops.ai.tiers.save": "تغيير النموذج",
+  "ops.ai.tiers.eol": "نهاية الدعم {date}",
+  "ops.ai.tiers.eolNote": "توقف AWS النموذج {model} في هذا التاريخ. اختر نموذجًا آخر لهذه الفئة قبل ذلك.",
   "ops.dash.issueInvite": "إصدار دعوة أكاديمية",
   "ops.dash.academies": "الأكاديميات",
   "ops.dash.leadsActivated": "{count, plural, zero {لا تجارب قيد الاستخدام} one {تجربة واحدة قيد الاستخدام} two {تجربتان قيد الاستخدام} few {# تجارب قيد الاستخدام} many {# تجربة قيد الاستخدام} other {# تجربة قيد الاستخدام}}",

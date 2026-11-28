@@ -253,13 +253,24 @@ describe("the model fallback on a throttle or an outage (recorded on ai_usage)",
     ]);
   });
 
-  it("fast: GLM-4.7 Flash's fallback (gpt-oss-20b) has no offer yet, so a throttle is final", async () => {
-    llm.scriptBedrock([{ fail: 429 }, { text: "should not run" }]);
+  it("fast (ACA-2616 r3): a throttled GLM-4.7 Flash runs once more on MiniMax M2.5", async () => {
+    llm.scriptBedrock([{ fail: 429 }, { text: "Week one recap" }]);
     const before = await count();
     const { frames } = await step("assistant.title");
-    expect(frames.at(-1)).toMatchObject({ t: "error", code: "unavailable" });
-    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual(["zai.glm-4.7-flash"]);
-    expect(await rowsSince(before)).toHaveLength(1);
+    expect(frames.some((f) => f.t === "error")).toBe(false);
+    expect(frames.at(-1)).toMatchObject({ t: "done", model: "minimax.minimax-m2.5" });
+    // gpt-oss-20b (no offer, greyed out on Ops) is never tried.
+    expect(llm.bedrockCalls().map((c) => c.modelId)).toEqual([
+      "zai.glm-4.7-flash",
+      "minimax.minimax-m2.5",
+    ]);
+    const rows = await rowsSince(before);
+    expect(
+      rows.map((r) => [r.outcome, r.model, r.tier, r.region, r.fallbackFrom, r.fallbackTrigger]),
+    ).toEqual([
+      ["error", "zai.glm-4.7-flash", "fast", "eu-north-1", null, null],
+      ["ok", "minimax.minimax-m2.5", "fast", "eu-north-1", "zai.glm-4.7-flash", "throttle"],
+    ]);
   });
 
   it("never on a request the model refused or rejected (4xx)", async () => {
@@ -310,7 +321,7 @@ describe("the staging smoke check (POST /ai/operator/tier-smoke)", () => {
     expect(r.tiers).toEqual([
       { tier: "deep", model: "moonshotai.kimi-k2.5", fallback: "zai.glm-5" },
       { tier: "main", model: "zai.glm-5", fallback: "minimax.minimax-m2.5" },
-      { tier: "fast", model: "zai.glm-4.7-flash", fallback: null },
+      { tier: "fast", model: "zai.glm-4.7-flash", fallback: "minimax.minimax-m2.5" },
       // The vision tier's fallback is GLM-5 answering without the image.
       { tier: "vision", model: "moonshotai.kimi-k2.5", fallback: "zai.glm-5" },
     ]);

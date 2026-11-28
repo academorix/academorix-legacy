@@ -22630,6 +22630,8 @@
   "ops.ai.tiers.confirmTitle": "Model değiştirilsin mi?",
   "ops.ai.tiers.confirmBody": "{tier}: {from} yerine {to}. Yeni çağrılar onu hemen kullanır.",
   "ops.ai.tiers.save": "Modeli değiştir",
+  "ops.ai.tiers.eol": "Destek sonu {date}",
+  "ops.ai.tiers.eolNote": "AWS bu tarihte {model} modelini kullanımdan kaldırıyor. Bu katman için daha önce başka bir model seçin.",
   "ops.dash.issueInvite": "Akademi daveti oluştur",
   "ops.dash.academies": "Akademiler",
   "ops.dash.leadsActivated": "{count, plural, one {# deneme kullanımda} other {# deneme kullanımda}}",

@@ -24273,6 +24273,8 @@
   "ops.ai.tiers.confirmTitle": "Changer de modèle ?",
   "ops.ai.tiers.confirmBody": "{tier} : de {from} à {to}. Les nouveaux appels l'utilisent aussitôt.",
   "ops.ai.tiers.save": "Changer de modèle",
+  "ops.ai.tiers.eol": "Fin de vie {date}",
+  "ops.ai.tiers.eolNote": "AWS retire {model} à cette date. Choisissez un autre modèle pour ce niveau avant cette date.",
   "ops.announce.banner": "Bandeau",
   "ops.announce.clear": "Retirer le bandeau",
   "ops.announce.confirm": "Activer la maintenance",

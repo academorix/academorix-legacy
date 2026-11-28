@@ -10,10 +10,13 @@ import {
   MODEL_TIER_PARKED,
   MODEL_TIERS,
   TEXT_MODEL_TIERS,
+  EOL_WARNING_DAYS,
   VISION_TEXT_FALLBACK,
   bedrockAdapterOf,
+  bedrockModelEolWarning,
   bedrockOfferedIn,
   bedrockTakesImages,
+  tierEolWarnings,
   tierModelFrom,
 } from "./bedrock-offers";
 import {
@@ -34,7 +37,7 @@ describe("tier allow-lists (owner's final call, 28 Nov 2026)", () => {
     expect(MODEL_TIER_ALLOW).toEqual({
       deep: ["moonshotai.kimi-k2.5", "zai.glm-5"],
       main: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
-      fast: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+      fast: ["zai.glm-4.7-flash", "minimax.minimax-m2.5", "openai.gpt-oss-20b"],
       vision: ["moonshotai.kimi-k2.5"],
     });
     expect(MODEL_TIER_DEFAULT).toEqual({
@@ -127,10 +130,22 @@ describe("input modalities (Idris r2: from the AWS model cards)", () => {
 });
 
 describe("tier fallbacks", () => {
-  it("the owner's three: Kimi → GLM-5, GLM-5 → MiniMax M2.5, GLM-4.7 Flash → gpt-oss-20b", () => {
+  it("the owner's three: Kimi → GLM-5, GLM-5 → MiniMax M2.5, GLM-4.7 Flash → MiniMax M2.5", () => {
     expect(MODEL_TIER_FALLBACK.deep["moonshotai.kimi-k2.5"]).toBe("zai.glm-5");
     expect(MODEL_TIER_FALLBACK.main["zai.glm-5"]).toBe("minimax.minimax-m2.5");
-    expect(MODEL_TIER_FALLBACK.fast["zai.glm-4.7-flash"]).toBe("openai.gpt-oss-20b");
+    expect(MODEL_TIER_FALLBACK.fast["zai.glm-4.7-flash"]).toBe("minimax.minimax-m2.5");
+  });
+
+  it("fast (ACA-2616 r3): MiniMax M2.5 is the fallback that runs; gpt-oss-20b stays greyed out", () => {
+    // MiniMax M2.5 is offered (so priced) in eu-north-1: the fast tier's fallback really runs.
+    expect(bedrockOfferedIn("minimax.minimax-m2.5", "eu-north-1")).toBe(true);
+    expect(MODEL_TIER_FALLBACK.fast["minimax.minimax-m2.5"]).toBe("zai.glm-4.7-flash");
+    // gpt-oss-20b stays on the fast list with no offer (Ops shows it, greyed), and nothing falls
+    // back to it.
+    expect(MODEL_TIER_ALLOW.fast).toContain("openai.gpt-oss-20b");
+    expect(BEDROCK_OFFERS.some((o) => o.model === "openai.gpt-oss-20b")).toBe(false);
+    for (const t of MODEL_TIERS)
+      expect(Object.values(MODEL_TIER_FALLBACK[t]), t).not.toContain("openai.gpt-oss-20b");
   });
 
   it("every allowed text-tier model has one fallback, inside its own tier and never itself", () => {
@@ -143,6 +158,57 @@ describe("tier fallbacks", () => {
         expect(to).not.toBe(from);
       }
     }
+  });
+});
+
+describe("end of life (ACA-2616 r3): Ops warns 60 days before, from the catalogue", () => {
+  it("GLM-4.7 Flash carries its model card's end of life, 2027-03-30, with its source note", () => {
+    const flash = BEDROCK_MODEL_INFO.find((m) => m.id === "zai.glm-4.7-flash");
+    expect(flash?.eol?.date).toBe("2027-03-30");
+    expect(flash?.eol?.note).toMatch(/model card lifecycle: Legacy/);
+    expect(EOL_WARNING_DAYS).toBe(60);
+    // Only GLM-4.7 Flash has an end of life announced today.
+    expect(BEDROCK_MODEL_INFO.filter((m) => m.eol).map((m) => m.id)).toEqual(["zai.glm-4.7-flash"]);
+  });
+
+  it("no warning before 2027-01-29 (a fixed clock)", () => {
+    for (const at of ["2026-11-28T12:00:00Z", "2027-01-01T00:00:00Z", "2027-01-28T23:59:59Z"])
+      expect(bedrockModelEolWarning("zai.glm-4.7-flash", new Date(at)), at).toBeNull();
+  });
+
+  it("warns from 2027-01-29, 60 days before, through and after the day itself", () => {
+    expect(bedrockModelEolWarning("zai.glm-4.7-flash", new Date("2027-01-29T00:00:00Z"))).toEqual({
+      eol: "2027-03-30",
+      daysLeft: 60,
+    });
+    expect(bedrockModelEolWarning("zai.glm-4.7-flash", new Date("2027-03-01T09:00:00Z"))).toEqual({
+      eol: "2027-03-30",
+      daysLeft: 29,
+    });
+    for (const at of ["2027-03-30T00:00:00Z", "2027-04-15T00:00:00Z"])
+      expect(bedrockModelEolWarning("zai.glm-4.7-flash", new Date(at)), at).toEqual({
+        eol: "2027-03-30",
+        daysLeft: 0,
+      });
+  });
+
+  it("Ops warns wherever GLM-4.7 Flash runs a tier, and nowhere else", () => {
+    const at = new Date("2027-02-01T00:00:00Z");
+    expect(tierEolWarnings(MODEL_TIER_DEFAULT, at)).toEqual([
+      { tier: "fast", model: "zai.glm-4.7-flash", eol: "2027-03-30", daysLeft: 57 },
+    ]);
+    // Before the window, the same tiers carry no warning.
+    expect(tierEolWarnings(MODEL_TIER_DEFAULT, new Date("2027-01-28T00:00:00Z"))).toEqual([]);
+    // The fast tier switched to MiniMax M2.5: nothing to warn about.
+    expect(tierEolWarnings({ ...MODEL_TIER_DEFAULT, fast: "minimax.minimax-m2.5" }, at)).toEqual(
+      [],
+    );
+  });
+
+  it("never for a model with no end of life, or one not in the catalogue", () => {
+    const late = new Date("2027-03-15T00:00:00Z");
+    for (const id of ["zai.glm-5", "moonshotai.kimi-k2.5", "minimax.minimax-m2.5", "x.unknown"])
+      expect(bedrockModelEolWarning(id, late), id).toBeNull();
   });
 });
 

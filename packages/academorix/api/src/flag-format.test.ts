@@ -50,7 +50,8 @@ describe("flagValueProblem", () => {
       expect(flagValueProblem(deep, ok), ok).toBeNull();
     for (const ok of ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5", ""])
       expect(flagValueProblem(main, ok), ok).toBeNull();
-    for (const ok of ["zai.glm-4.7-flash", "openai.gpt-oss-20b", ""])
+    // MiniMax M2.5 is on the fast list too (ACA-2616 r3: the fast tier's fallback).
+    for (const ok of ["zai.glm-4.7-flash", "minimax.minimax-m2.5", "openai.gpt-oss-20b", ""])
       expect(flagValueProblem(fast, ok), ok).toBeNull();
     // The vision tier takes Kimi K2.5 only (the one allow-listed model that reads images).
     for (const ok of ["moonshotai.kimi-k2.5", ""])

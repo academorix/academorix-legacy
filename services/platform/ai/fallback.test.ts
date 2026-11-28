@@ -94,41 +94,165 @@ describe("fallbackTrigger: only a timeout, an overload or a server error moves a
   });
 });
 
+/**
+ * Everything else a provider fallback needs, all open: the cross-provider switch on (its default),
+ * the academy's AI consent, legal v1.0 with Bedrock in eu-north-1 (the default Region) and the
+ * Claude API in the United States.
+ */
+const OPEN = {
+  crossProvider: true,
+  academyConsent: true,
+  legalVersion: "1.0",
+  bedrockRegion: "",
+  inferenceGeo: "us",
+} as const;
+
 describe("fallbackProvider: the other provider, never one the academy turned down", () => {
   it("has nothing to fall back to while Bedrock is not allowed", () => {
     for (const primary of ["anthropic", "bedrock"] as const)
-      expect(fallbackProvider({ primary, stored: "default", bedrockAllowed: false })).toBeNull();
+      expect(
+        fallbackProvider({ ...OPEN, primary, stored: "default", bedrockAllowed: false }),
+      ).toBeNull();
   });
 
   it("moves a call that follows the platform default to the other provider", () => {
     expect(
-      fallbackProvider({ primary: "anthropic", stored: "default", bedrockAllowed: true }),
+      fallbackProvider({ ...OPEN, primary: "anthropic", stored: "default", bedrockAllowed: true }),
     ).toBe("bedrock");
-    expect(fallbackProvider({ primary: "bedrock", stored: "default", bedrockAllowed: true })).toBe(
-      "anthropic",
-    );
-    expect(fallbackProvider({ primary: "anthropic", stored: null, bedrockAllowed: true })).toBe(
-      "bedrock",
-    );
+    expect(
+      fallbackProvider({ ...OPEN, primary: "bedrock", stored: "default", bedrockAllowed: true }),
+    ).toBe("anthropic");
+    expect(
+      fallbackProvider({ ...OPEN, primary: "anthropic", stored: null, bedrockAllowed: true }),
+    ).toBe("bedrock");
     // A missing or unknown stored value follows the platform (provider-policy.ts choiceOf).
-    expect(fallbackProvider({ primary: "bedrock", stored: "garbled", bedrockAllowed: true })).toBe(
-      "anthropic",
-    );
+    expect(
+      fallbackProvider({ ...OPEN, primary: "bedrock", stored: "garbled", bedrockAllowed: true }),
+    ).toBe("anthropic");
   });
 
   it("never moves an academy's call off the provider it chose", () => {
     expect(
-      fallbackProvider({ primary: "anthropic", stored: "anthropic", bedrockAllowed: true }),
+      fallbackProvider({
+        ...OPEN,
+        primary: "anthropic",
+        stored: "anthropic",
+        bedrockAllowed: true,
+      }),
     ).toBeNull();
     expect(
-      fallbackProvider({ primary: "bedrock", stored: "bedrock", bedrockAllowed: true }),
+      fallbackProvider({ ...OPEN, primary: "bedrock", stored: "bedrock", bedrockAllowed: true }),
     ).toBeNull();
   });
 
   it("may move a call an operator override ran elsewhere back to the academy's own choice", () => {
     expect(
-      fallbackProvider({ primary: "anthropic", stored: "bedrock", bedrockAllowed: true }),
+      fallbackProvider({ ...OPEN, primary: "anthropic", stored: "bedrock", bedrockAllowed: true }),
     ).toBe("bedrock");
+  });
+});
+
+describe("the cross-provider switch (ai.fallback.crossProvider, ACA-2616 r3)", () => {
+  it("on (the default): a call that follows the platform default moves to the other provider", () => {
+    expect(
+      fallbackProvider({ ...OPEN, primary: "anthropic", stored: "default", bedrockAllowed: true }),
+    ).toBe("bedrock");
+    expect(
+      fallbackProvider({ ...OPEN, primary: "bedrock", stored: "default", bedrockAllowed: true }),
+    ).toBe("anthropic");
+  });
+
+  it("off: a call never moves between Amazon Bedrock and the Claude API, either way", () => {
+    for (const primary of ["anthropic", "bedrock"] as const)
+      for (const stored of ["default", null, "anthropic", "bedrock"])
+        expect(
+          fallbackProvider({
+            ...OPEN,
+            crossProvider: false,
+            primary,
+            stored,
+            bedrockAllowed: true,
+          }),
+          `${primary} ${String(stored)}`,
+        ).toBeNull();
+  });
+});
+
+describe("a provider fallback passes the route gate and the academy's consent like a first call", () => {
+  it("is refused to a Bedrock Region the legal version in force does not name", () => {
+    for (const bedrockRegion of ["us-east-1", "us-west-2", "eu-west-1", "me-central-1"])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          bedrockRegion,
+          primary: "anthropic",
+          stored: "default",
+          bedrockAllowed: true,
+        }),
+        bedrockRegion,
+      ).toBeNull();
+    // eu-north-1, named by legal v1.0, by value or as the empty default.
+    for (const bedrockRegion of ["eu-north-1", "", null])
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          bedrockRegion,
+          primary: "anthropic",
+          stored: "default",
+          bedrockAllowed: true,
+        }),
+      ).toBe("bedrock");
+  });
+
+  it("is refused to the Claude API on an inference location the legal text does not name", () => {
+    expect(
+      fallbackProvider({
+        ...OPEN,
+        inferenceGeo: "global",
+        primary: "bedrock",
+        stored: "default",
+        bedrockAllowed: true,
+      }),
+    ).toBeNull();
+  });
+
+  it("is refused under a legal version with no approved list (unknown, future, malformed)", () => {
+    for (const legalVersion of ["1.0.2", "2.2", "9.0.0", "", null, "garbled"])
+      for (const primary of ["anthropic", "bedrock"] as const)
+        expect(
+          fallbackProvider({
+            ...OPEN,
+            legalVersion,
+            primary,
+            stored: "default",
+            bedrockAllowed: true,
+          }),
+          `${String(legalVersion)} ${primary}`,
+        ).toBeNull();
+    // v1.0.1 names the same as v1.0.
+    expect(
+      fallbackProvider({
+        ...OPEN,
+        legalVersion: "1.0.1",
+        primary: "anthropic",
+        stored: "default",
+        bedrockAllowed: true,
+      }),
+    ).toBe("bedrock");
+  });
+
+  it("is refused without the academy's AI consent", () => {
+    for (const primary of ["anthropic", "bedrock"] as const)
+      expect(
+        fallbackProvider({
+          ...OPEN,
+          academyConsent: false,
+          primary,
+          stored: "default",
+          bedrockAllowed: true,
+        }),
+        primary,
+      ).toBeNull();
   });
 });
 

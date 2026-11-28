@@ -22630,6 +22630,8 @@
   "ops.ai.tiers.confirmTitle": "Palitan ang model?",
   "ops.ai.tiers.confirmBody": "{tier}: mula {from} papuntang {to}. Gagamitin agad ito ng mga bagong tawag.",
   "ops.ai.tiers.save": "Palitan ang model",
+  "ops.ai.tiers.eol": "Katapusan ng suporta {date}",
+  "ops.ai.tiers.eolNote": "Ititigil ng AWS ang {model} sa petsang ito. Pumili ng ibang model para sa tier na ito bago noon.",
   "ops.dash.issueInvite": "Mag-isyu ng imbitasyon sa akademya",
   "ops.dash.academies": "Mga akademya",
   "ops.dash.leadsActivated": "{count, plural, one {# trial ang ginagamit} other {# trial ang ginagamit}}",

@@ -47,7 +47,13 @@ import {
   type CheckedImage,
   type EngineImage,
 } from "./image-input";
-import { bedrockRouteGateApplies, bedrockRouteOpen, liveLegalVersion } from "./bedrock-route-gate";
+import {
+  bedrockRouteGateApplies,
+  bedrockRouteOpen,
+  liveLegalVersion,
+  routeOf as aiRouteOf,
+  routeRefusalOf,
+} from "./bedrock-route-gate";
 import { inferenceGeoFrom, type InferenceGeo } from "./inference-geo";
 import { providerHealth, type ProviderHealth } from "./provider-health";
 import {
@@ -85,6 +91,7 @@ import {
 } from "./config";
 import {
   ModelRefusedError,
+  assertRouteApproved,
   engineFor,
   providerFailure,
   type EngineTool,
@@ -165,9 +172,11 @@ export async function platformAiOn(): Promise<boolean> {
  * and the guardians' consent say Bedrock in the EU, the flag has no effect and saving "bedrock"
  * is refused. Every provider decision (calls, Settings → AI, a save) goes through here.
  *
- * In production the Bedrock route gate (ACA-2523, bedrock-route-gate.ts) is re-checked per call
- * too: Bedrock runs only in eu-west-1 (Ireland) under legal v2.2 or later, so a flag set any other
- * way than the Ops switch still never routes production against the legal text in force.
+ * In production the AI route gate (bedrock-route-gate.ts, ACA-2523 / ACA-2616 r3) is part of this
+ * decision too: Bedrock is picked only in a Region the legal text in force names (legal v1.0:
+ * eu-north-1 only), so a flag set any other way than the Ops switch routes production to the
+ * Claude API instead. In every environment the hard gate (`pickFor`, engine.ts `engineFor`)
+ * refuses a call the legal text does not allow, whatever decided it.
  */
 async function bedrockAllowed(): Promise<boolean> {
   if (!noticeNamesBedrock(AI_NOTICE_VERSION) || !(await bedrockFlagOn())) return false;
@@ -329,12 +338,16 @@ async function pickFor(
   // The model must be offered in that Region (AI-D7): a pair off the allow-list never runs.
   if (region !== null && !bedrockOffered(model, region))
     throw coded.failedPrecondition("ai_bedrock_model_refused", bedrockOfferRefused(model, region));
+  // The AI route gate (bedrock-route-gate.ts): the legal text in force names this provider in this
+  // place (Bedrock's Region, the Claude API's inference location), or nothing is spent or sent.
+  const geo = await inferenceGeo();
+  assertRouteApproved(provider, region, geo);
   if (!own.has(provider) && !providerConfigured(provider))
     throw coded.failedPrecondition(
       "ai_provider_is_not_configured_set_secret",
       `AI provider ${provider} is not configured: set the ${PROVIDER_SECRET[provider]} secret`,
     );
-  return { provider, model, inferenceGeo: await inferenceGeo(), region, tier };
+  return { provider, model, inferenceGeo: geo, region, tier };
 }
 
 /**
@@ -488,9 +501,10 @@ export interface GenerateRequest {
   needs?: string[];
   /**
    * Images for the model (generate and stream; Idris r2, image-input.ts): at most 4, each a PNG,
-   * JPEG, WebP or GIF as base64, at most 3 MB, with its kind: "document" or "receipt" (no person),
-   * or "photo" (it may show a child: `athleteIds` names everyone it may show, and each needs BOTH a
-   * photo consent in force AND a current AI consent, else the call is refused with
+   * JPEG, WebP or GIF as base64, at most 3 MB, with its kind: "document" or "receipt" (no person;
+   * honoured only from a capability on `NO_PERSON_IMAGE_CAPABILITIES`, empty today, else treated as
+   * a photo), or "photo" (it may show a child: `athleteIds` names everyone it may show, and each
+   * needs BOTH a photo consent in force AND a current AI consent, else the call is refused with
    * `ai_image_consent_missing` before anything is spent or sent). On Bedrock a call with an image
    * runs on the vision tier (`ai.model.vision`); a text-only model is never sent one.
    */
@@ -872,7 +886,7 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
     );
   // Images enter the engine here (Idris r2, image-input.ts): shape, then the photo + AI consent of
   // everyone a photo may show, before any credit, limit or provider is touched.
-  const checked = checkImages(req.images);
+  const checked = checkImages(req.images, req.capability);
   if (!checked.ok)
     throw coded.invalidArgument("ai_image_invalid", IMAGE_SHAPE_REFUSED[checked.problem]);
   await assertImageConsent(checked.images);
@@ -907,8 +921,9 @@ async function prepare(req: GenerateRequest): Promise<Prepared> {
  * The privacy rule for images (image-input.ts `imageConsentProblem`), with the consents read from
  * safety on every call as the caller, in the caller's academy (so a withdrawal applies to the very
  * next call): a photo goes to AI only when everyone it may show has BOTH a photo consent in force
- * AND a current AI consent; a photo that names nobody is refused. Documents and receipts need no
- * athlete consent. Fails closed: a safety error refuses the call.
+ * AND a current AI consent; a photo that names nobody is refused. Documents and receipts from a
+ * no-person capability need no athlete consent; from any other capability `checkImages` already
+ * made them photos. Fails closed: a safety error refuses the call.
  */
 async function assertImageConsent(images: readonly CheckedImage[]): Promise<void> {
   if (!images.some((i) => i.kind === "photo")) return;
@@ -1138,7 +1153,11 @@ const NO_USAGE: EngineUsage = { inputTokens: 0, outputTokens: 0 };
  *     unchanged. Only to a model offered (so priced) in the Region, priced when token pricing is
  *     on, and not remembered as failing.
  *  2. The provider fallback (AI-D9, ACA-1388): only on a timeout, an overload or a server error
- *     (never a 429), only to the other provider and never to one the academy turned down.
+ *     (never a 429), only to the other provider and never to one the academy turned down; only
+ *     while the operator's `ai.fallback.crossProvider` switch is on (default on, ACA-2616 r3); and
+ *     only when it passes what a first call passes (`fallbackProvider`): the AI route gate for the
+ *     place the other provider would run in, and the academy's AI consent read again (AI on and
+ *     the current notice accepted).
  *
  * Both go through the same checks as the first pick: the kill switch and the capability switch,
  * the features the call needs, the model and Region allow-list, the price (token pricing on), the
@@ -1184,10 +1203,22 @@ export async function fallbackFor(
     if (x.route.images || x.route.needs.includes("vision")) return null;
     const trigger = fallbackTrigger(e);
     if (!trigger) return null;
+    const [picked, crossProvider, academyConsent, regionFlag, geo] = await Promise.all([
+      providerFlags(),
+      crossProviderFallbackOn(),
+      academyAiConsent(x.a),
+      flags.capabilityText({ key: "ai.bedrock.region" }),
+      inferenceGeo(),
+    ]);
     const target = fallbackProvider({
       primary: x.provider,
       stored: x.route.stored,
-      bedrockAllowed: (await providerFlags()).bedrockAllowed,
+      bedrockAllowed: picked.bedrockAllowed,
+      crossProvider,
+      academyConsent,
+      legalVersion: liveLegalVersion(),
+      bedrockRegion: regionFlag.value,
+      inferenceGeo: geo,
     });
     if (!target) return null;
     const pick = await pickFor(target, x.route.tier, x.route.needs, new Set(), x.route.capability);
@@ -1204,6 +1235,30 @@ export async function fallbackFor(
     return { pick, trigger, kind: "provider", dropsImages: false };
   } catch {
     return null;
+  }
+}
+
+/**
+ * The operator's cross-provider fallback switch (`ai.fallback.crossProvider`, ACA-2616 r3): on by
+ * default; off, a failed call never moves between Amazon Bedrock and the Claude API (the Bedrock
+ * model fallback inside one provider still runs). Read from the store only: an outage reads as off.
+ */
+async function crossProviderFallbackOn(): Promise<boolean> {
+  return flagOnFromStore(await flags.capabilityFlag({ key: "ai.fallback.crossProvider" }));
+}
+
+/**
+ * The academy's AI consent as a first call reads it (`admit`): its switch on and the current AI
+ * notice accepted, read again for a provider fallback. Fails closed: an error reads as no consent.
+ */
+async function academyAiConsent(a: AuthData & { tenantID: string }): Promise<boolean> {
+  try {
+    const legacy = await withTenant(await getOrm(), a, async (em) =>
+      legacyOf(await em.findOne(AiSettingsRow, {})),
+    );
+    return aiRuns(await aiConfig(a.tenantID, legacy));
+  } catch {
+    return false;
   }
 }
 
@@ -1953,17 +2008,21 @@ async function checkProviderModel(provider: AiProvider): Promise<ModelCheckResul
     provider === "bedrock"
       ? bedrockRegionFrom((await flags.capabilityText({ key: "ai.bedrock.region" })).value)
       : null;
+  const geo = await inferenceGeo();
   let out: ModelCheckResult;
   if (
     provider === "bedrock" &&
     (tierModelFrom("main", model) === null || region === null || !bedrockOffered(model, region))
   )
     out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
+  // Where the legal text in force does not name it (the AI route gate): never called either.
+  else if (routeRefusalOf(aiRouteOf(provider, region, geo), liveLegalVersion()) !== null)
+    out = { provider, model, status: "not_callable", httpStatus: 0, errorType: null };
   else if (!providerConfigured(provider))
     out = { provider, model, status: "not_configured", httpStatus: 0, errorType: null };
   else
     try {
-      await engineFor(provider, model, await inferenceGeo(), region ?? undefined).generate({
+      await engineFor(provider, model, geo, region ?? undefined).generate({
         system: "Reply with one word.",
         prompt: "ping",
         maxOutputTokens: 16,

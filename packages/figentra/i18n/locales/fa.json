@@ -22630,6 +22630,8 @@
   "ops.ai.tiers.confirmTitle": "مدل عوض شود؟",
   "ops.ai.tiers.confirmBody": "{tier}: از {from} به {to}. درخواست‌های تازه فوراً از آن استفاده می‌کنند.",
   "ops.ai.tiers.save": "تغییر مدل",
+  "ops.ai.tiers.eol": "پایان پشتیبانی {date}",
+  "ops.ai.tiers.eolNote": "AWS در این تاریخ {model} را کنار می‌گذارد. پیش از آن مدل دیگری برای این سطح انتخاب کنید.",
   "ops.dash.issueInvite": "صدور دعوت‌نامه‌ی آکادمی",
   "ops.dash.academies": "آکادمی‌ها",
   "ops.dash.leadsActivated": "{count, plural, one {# دوره‌ی آزمایشی در حال استفاده} other {# دوره‌ی آزمایشی در حال استفاده}}",

@@ -26,7 +26,7 @@
  * Stockholm prices (Standard, on-demand):
  *   - Moonshot AI Kimi K2.5 `moonshotai.kimi-k2.5`, In-Region in eu-north-1, priced there;
  *   - Z.ai GLM-4.7 Flash `zai.glm-4.7-flash`, In-Region in eu-north-1, priced there (lifecycle
- *     "Legacy" on its card, EOL 2027-03-30);
+ *     "Legacy" on its card, EOL 2027-03-30: `eol` below, Ops warns from 2027-01-29);
  *   - MiniMax M2.5 `minimax.minimax-m2.5`, In-Region in eu-north-1, priced there;
  *   - OpenAI gpt-oss-20b, Mantle id `openai.gpt-oss-20b` (bedrock-runtime's is
  *     `openai.gpt-oss-20b-1:0`): In-Region in eu-north-1 on its card, but NO Stockholm price on the
@@ -101,6 +101,12 @@ export interface BedrockModelInfo {
   input: readonly BedrockModality[];
   /** The AWS model card the id and the input modalities were read from. */
   source: string;
+  /**
+   * The model's end of life on Bedrock (ISO date, UTC), from its model card's lifecycle, with where
+   * and when it was read. Ops warns from `EOL_WARNING_DAYS` before it wherever the model runs a
+   * tier (`bedrockModelEolWarning`). Absent: no end of life announced.
+   */
+  eol?: { date: string; note: string };
 }
 
 /** Every Bedrock model the engine can call (an offer is still needed to run it anywhere). */
@@ -139,6 +145,10 @@ export const BEDROCK_MODEL_INFO: readonly BedrockModelInfo[] = [
     input: ["text"],
     source:
       "https://docs.aws.amazon.com/bedrock/latest/userguide/model-card-zai-glm-4-7-flash.html",
+    eol: {
+      date: "2027-03-30",
+      note: "model card lifecycle: Legacy, end of life 2027-03-30 (read 2026-11-28, ACA-2616)",
+    },
   },
   {
     id: "openai.gpt-oss-20b",
@@ -224,7 +234,7 @@ export const MODEL_TIER_FLAG = {
 export const MODEL_TIER_ALLOW: Readonly<Record<ModelTier, readonly string[]>> = {
   deep: ["moonshotai.kimi-k2.5", "zai.glm-5"],
   main: ["zai.glm-5", "minimax.minimax-m2.5", "moonshotai.kimi-k2.5"],
-  fast: ["zai.glm-4.7-flash", "openai.gpt-oss-20b"],
+  fast: ["zai.glm-4.7-flash", "minimax.minimax-m2.5", "openai.gpt-oss-20b"],
   vision: ["moonshotai.kimi-k2.5"],
 };
 
@@ -239,7 +249,8 @@ export const MODEL_TIER_DEFAULT: Readonly<Record<ModelTier, string>> = {
 /**
  * The one model a tier's call moves to when its model is throttled (429) or fails on Bedrock's
  * side (timeout, overload, 5xx), always inside the same tier's allow-list. The owner set the three
- * defaults' fallbacks; the rest follow the same rule (the tier's next model, never one off its
+ * defaults' fallbacks (fast: MiniMax M2.5 since ACA-2616 r3, as gpt-oss-20b has no offer yet and
+ * stays greyed out on Ops); the rest follow the same rule (the tier's next model, never one off its
  * list). A fallback runs only if it is offered (so priced) in the Region in effect.
  */
 export const MODEL_TIER_FALLBACK: Readonly<Record<ModelTier, Readonly<Record<string, string>>>> = {
@@ -249,7 +260,11 @@ export const MODEL_TIER_FALLBACK: Readonly<Record<ModelTier, Readonly<Record<str
     "minimax.minimax-m2.5": "zai.glm-5",
     "moonshotai.kimi-k2.5": "zai.glm-5",
   },
-  fast: { "zai.glm-4.7-flash": "openai.gpt-oss-20b", "openai.gpt-oss-20b": "zai.glm-4.7-flash" },
+  fast: {
+    "zai.glm-4.7-flash": "minimax.minimax-m2.5",
+    "minimax.minimax-m2.5": "zai.glm-4.7-flash",
+    "openai.gpt-oss-20b": "zai.glm-4.7-flash",
+  },
   // No same-tier fallback: the vision tier has one model. Its fallback is `VISION_TEXT_FALLBACK`.
   vision: {},
 };
@@ -301,6 +316,52 @@ export const bedrockAdapterOf = (model: string): BedrockAdapter =>
  */
 export const bedrockTakesImages = (model: string): boolean =>
   BEDROCK_MODEL_INFO.find((m) => m.id === model)?.input.includes("image") ?? false;
+
+/** How long before a model's end of life Ops starts warning (ACA-2616 r3: 60 days). */
+export const EOL_WARNING_DAYS = 60;
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The end-of-life warning for a model at `now`, or null: from `EOL_WARNING_DAYS` before its `eol`
+ * date (GLM-4.7 Flash, EOL 2027-03-30: from 2027-01-29) and after it, date-driven from the
+ * catalogue above. `daysLeft` is 0 on and after the day itself. Null for a model with no end of
+ * life or an id not in the catalogue.
+ */
+export function bedrockModelEolWarning(
+  model: string,
+  now: Date,
+): { eol: string; daysLeft: number } | null {
+  const eol = BEDROCK_MODEL_INFO.find((m) => m.id === model)?.eol;
+  if (!eol) return null;
+  const end = Date.parse(`${eol.date}T00:00:00Z`);
+  if (Number.isNaN(end)) return null;
+  const left = end - now.getTime();
+  if (left > EOL_WARNING_DAYS * DAY_MS) return null;
+  return { eol: eol.date, daysLeft: Math.max(0, Math.ceil(left / DAY_MS)) };
+}
+
+/** One tier whose model in effect is near or past its end of life (what Ops warns about). */
+export interface TierEolWarning {
+  tier: ModelTier;
+  model: string;
+  eol: string;
+  daysLeft: number;
+}
+
+/**
+ * The end-of-life warnings for the models in effect, one per tier that runs such a model (Ops →
+ * Flags → AI model tiers shows each beside its tier), in tier order. Empty when none.
+ */
+export function tierEolWarnings(
+  models: Readonly<Record<ModelTier, string>>,
+  now: Date,
+): TierEolWarning[] {
+  return MODEL_TIERS.flatMap((tier) => {
+    const w = bedrockModelEolWarning(models[tier], now);
+    return w ? [{ tier, model: models[tier], ...w }] : [];
+  });
+}
 
 /** What Ops shows for a model id (the id itself when it is not in the catalogue). */
 export const bedrockModelLabel = (model: string): string =>

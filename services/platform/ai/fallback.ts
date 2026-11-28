@@ -1,3 +1,5 @@
+import { routeOf, routeRefusal } from "./bedrock-route-gate";
+import type { InferenceGeo } from "./inference-geo";
 import { providerOf, type AiProviderId } from "./provider-policy";
 
 /*
@@ -23,6 +25,12 @@ import { providerOf, type AiProviderId } from "./provider-policy";
  * in the same Region and tier, so the academy's provider choice and the place its data goes never
  * change. Only when no model fallback can run does the provider fallback above get its turn, and
  * never on a 429. Either way a call takes at most one fallback.
+ *
+ * The provider fallback passes what a first call passes (ACA-2616 r3, Idris's rulings 28 Nov):
+ * the operator's `ai.fallback.crossProvider` switch must be on (default on; off, a call never moves
+ * between Amazon Bedrock and the Claude API), the place the other provider would run in must be
+ * named by the legal text in force (the AI route gate, bedrock-route-gate.ts), and the academy's AI
+ * consent must hold (its switch on and the current AI notice accepted), read again for the move.
  */
 
 export type FallbackTrigger = "timeout" | "overload" | "server_error" | "throttle";
@@ -121,19 +129,33 @@ export interface FallbackInputs {
   stored: string | null | undefined;
   /** `ai.provider.bedrock` on AND the current notice names Bedrock (provider-policy.ts). */
   bedrockAllowed: boolean;
+  /** The operator's `ai.fallback.crossProvider` switch (read from the store; an outage is off). */
+  crossProvider: boolean;
+  /** The academy's AI consent as a first call reads it: AI on and the current notice accepted. */
+  academyConsent: boolean;
+  /** The legal version in force (bedrock-route-gate.ts `liveLegalVersion`). */
+  legalVersion: string | null | undefined;
+  /** `ai.bedrock.region` as stored (empty = the default Region). */
+  bedrockRegion: string | null | undefined;
+  /** Where the Claude API would run (`ai.anthropic.inferenceGeo` read through `inferenceGeo`). */
+  inferenceGeo: InferenceGeo;
 }
 
 /**
  * The provider a failed call may fall back to, or null. There are two providers, so it is the
- * other one, and only while both may be used at all (Bedrock allowed). An academy that chose a
- * provider itself never has a call moved to the one it turned down: data never goes to a provider
- * or a country the academy did not choose (provider-policy.ts). An academy that follows the
- * platform default was told about both (the notice names both before Bedrock is allowed).
+ * other one, and only while both may be used at all (Bedrock allowed) and the operator's
+ * cross-provider switch is on. An academy that chose a provider itself never has a call moved to
+ * the one it turned down: data never goes to a provider or a country the academy did not choose
+ * (provider-policy.ts). An academy that follows the platform default was told about both (the
+ * notice names both before Bedrock is allowed). Like a first call, the move needs the academy's AI
+ * consent and a place the legal text in force names for the other provider; else null.
  */
 export function fallbackProvider(i: FallbackInputs): AiProviderId | null {
-  if (!i.bedrockAllowed) return null;
+  if (!i.crossProvider || !i.bedrockAllowed || !i.academyConsent) return null;
   const other: AiProviderId = i.primary === "anthropic" ? "bedrock" : "anthropic";
   const chosen = providerOf(i.stored);
   if (chosen !== null && chosen !== other) return null;
+  const route = routeOf(other, i.bedrockRegion, i.inferenceGeo);
+  if (routeRefusal(route, i.legalVersion) !== null) return null;
   return other;
 }

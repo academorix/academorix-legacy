@@ -4,7 +4,9 @@ import { describe, expect, it } from "vitest";
 import {
   MAX_IMAGE_BYTES,
   MAX_IMAGES,
-  checkImages,
+  NO_PERSON_IMAGE_CAPABILITIES,
+  checkImages as checkImagesFor,
+  effectiveImageKind,
   imageConsentProblem,
   imagesFitModel,
   photoSubjects,
@@ -36,6 +38,14 @@ const photo = (athleteIds: string[]): AiImageInput => ({
   kind: "photo",
   athleteIds,
 });
+
+/**
+ * A fixture no-person capability (a document flow), so the shape and consent rules for documents
+ * and receipts are tested as they apply to a listed capability. The real list is empty today.
+ */
+const DOCS = "test.document-scan";
+const NO_PERSON: readonly string[] = [DOCS];
+const checkImages = (v: AiImageInput[] | null | undefined) => checkImagesFor(v, DOCS, NO_PERSON);
 
 const checked = (v: AiImageInput[]): CheckedImage[] => {
   const r = checkImages(v);
@@ -97,6 +107,51 @@ describe("the shape of the images a call carries", () => {
       ok: false,
       problem: "too_many_athletes",
     });
+  });
+});
+
+describe("the image kind is the caller's word: documents and receipts only from a no-person source", () => {
+  it("no capability is a no-person source today, so every image is treated as a photo", () => {
+    expect(NO_PERSON_IMAGE_CAPABILITIES).toEqual([]);
+    for (const kind of ["document", "receipt", "photo"] as const)
+      expect(effectiveImageKind(kind, "assistant.chat"), kind).toBe("photo");
+  });
+
+  it("a non-listed capability sending kind document is treated as a photo: the consent rule applies", () => {
+    const r = checkImagesFor([doc({ athleteIds: ["ath_kid"] })], "assistant.chat", NO_PERSON);
+    if (!r.ok) throw new Error(r.problem);
+    expect(r.images.map((i) => [i.kind, i.athleteIds])).toEqual([["photo", ["ath_kid"]]]);
+    expect(photoSubjects(r.images)).toEqual(["ath_kid"]);
+    // Without both consents for the child it shows, it never goes to AI.
+    expect(imageConsentProblem(r.images, { photo: new Set(), ai: new Set() })).toBe(
+      "image_consent_missing",
+    );
+    expect(
+      imageConsentProblem(r.images, { photo: new Set(["ath_kid"]), ai: new Set(["ath_kid"]) }),
+    ).toBeNull();
+  });
+
+  it("a document or receipt that names nobody, from a non-listed capability, is refused", () => {
+    for (const kind of ["document", "receipt"]) {
+      const r = checkImagesFor([doc({ kind })], "coach.player-summary", NO_PERSON);
+      if (!r.ok) throw new Error(r.problem);
+      expect(r.images[0]?.kind, kind).toBe("photo");
+      expect(imageConsentProblem(r.images, { photo: new Set(), ai: new Set() }), kind).toBe(
+        "image_subjects_required",
+      );
+    }
+    // With the real (empty) list, no capability keeps a document as a document.
+    const real = checkImagesFor([doc()], DOCS);
+    expect(real.ok && real.images[0]?.kind).toBe("photo");
+  });
+
+  it("a listed capability keeps its document or receipt; a parent name is not enough", () => {
+    expect(effectiveImageKind("document", DOCS, NO_PERSON)).toBe("document");
+    expect(effectiveImageKind("receipt", ` ${DOCS} `, NO_PERSON)).toBe("receipt");
+    expect(effectiveImageKind("photo", DOCS, NO_PERSON)).toBe("photo");
+    expect(effectiveImageKind("document", "test", NO_PERSON)).toBe("photo");
+    expect(effectiveImageKind("document", `${DOCS}.child`, NO_PERSON)).toBe("photo");
+    expect(effectiveImageKind("document", null, NO_PERSON)).toBe("photo");
   });
 });
 

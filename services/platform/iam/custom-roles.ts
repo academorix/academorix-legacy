@@ -19,6 +19,7 @@ import {
 import { CustomRoleRow, type CustomRole } from "./entities";
 import { bumpVersion } from "./grants";
 import { getOrm } from "./orm";
+import type { ActionContext } from "../../lib/kit/action";
 
 export interface CustomRoleWire {
   id: string;
@@ -63,21 +64,15 @@ export function refuseAbove(a: AuthData, permissions: readonly string[], path: s
     );
 }
 
-/** `GET /iam/custom-roles` — the academy's custom roles. `iam.grants.view`. */
-export const listCustomRoles = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/custom-roles" },
-  async (): Promise<{ items: CustomRoleWire[] }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "iam.grants.view", null);
-      const orm = await getOrm();
-      return withTenant(orm, a, async (em) => {
-        const rows = await em.find(CustomRoleRow, {}, { orderBy: { name: "asc" } });
-        const counts = await holderCounts(em, a.tenantID);
-        return { items: rows.map((r) => wire(r, counts.get(customRoleKey(r.id)) ?? 0)) };
-      });
-    }),
-);
+/** The body of `listCustomRoles`: the generated wrapper does the session, the permission, the transaction. */
+export async function listCustomRolesHandler({
+  a,
+  em,
+}: ActionContext): Promise<{ items: CustomRoleWire[] }> {
+  const rows = await em.find(CustomRoleRow, {}, { orderBy: { name: "asc" } });
+  const counts = await holderCounts(em, a.tenantID);
+  return { items: rows.map((r) => wire(r, counts.get(customRoleKey(r.id)) ?? 0)) };
+}
 
 interface CreateRequest extends CustomRoleInput {
   idempotencyKey: Header<"Idempotency-Key">;

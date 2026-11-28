@@ -52,6 +52,7 @@ import { publishGrant } from "./events";
 import { staffLoginUserIds } from "./founder";
 import { bumpVersion, restrictedIn, type GrantWire } from "./grants";
 import { getOrm } from "./orm";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * Staff invites (BE-2, 2026-09-30). Pilot scope: an owner / admin (`iam.grants.manage` on the
@@ -228,34 +229,26 @@ export async function assertInviteRoom(em: EntityManager, tenantUuid: string, ad
   assertPlanRoom(plan, "staffLogins", used, adding, status);
 }
 
-/** `GET /iam/invites` — pending and past invites, and the plan's staff-login room. */
-export const staffInvites = api(
-  { expose: true, auth: true, method: "GET", path: "/iam/invites" },
-  async (): Promise<{
-    invites: StaffInviteWire[];
-    staffLogins: { used: number; pending: number };
-    canInvite: boolean;
-  }> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "iam.grants.view", null);
-      return withTenant(await getOrm(), a, async (em) => {
-        const tenantUuid = fromPublicId("tenant", a.tenantID);
-        const rows = await em.execute<InviteRow[]>(
-          `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid ORDER BY created_at DESC LIMIT 200`,
-          [tenantUuid],
-        );
-        return {
-          invites: rows.map(wire),
-          staffLogins: {
-            used: (await staffLoginUserIds(em)).size,
-            pending: await pendingCount(em, tenantUuid),
-          },
-          canInvite: can(a, "iam.grants.manage", a.grantedPaths[0] ?? null),
-        };
-      });
-    }),
-);
+/** The body of `staffInvites`: the generated wrapper does the session, the permission, the transaction. */
+export async function staffInvitesHandler({ a, em }: ActionContext): Promise<{
+  invites: StaffInviteWire[];
+  staffLogins: { used: number; pending: number };
+  canInvite: boolean;
+}> {
+  const tenantUuid = fromPublicId("tenant", a.tenantID);
+  const rows = await em.execute<InviteRow[]>(
+    `SELECT ${COLS} FROM staff_invites WHERE tenant_id = ?::uuid ORDER BY created_at DESC LIMIT 200`,
+    [tenantUuid],
+  );
+  return {
+    invites: rows.map(wire),
+    staffLogins: {
+      used: (await staffLoginUserIds(em)).size,
+      pending: await pendingCount(em, tenantUuid),
+    },
+    canInvite: can(a, "iam.grants.manage", a.grantedPaths[0] ?? null),
+  };
+}
 
 /** `POST /iam/invites` — invite a coach / head coach (on teams) or front desk (academy-wide). */
 export const createStaffInvite = api(

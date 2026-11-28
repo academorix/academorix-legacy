@@ -9,7 +9,7 @@ import { getOrm } from "./orm";
 
 // Subscription handlers (direct call, no Pub/Sub delivery in `encore test`)
 import { onGuardianLinked, onInviteeVerified } from "./subscriptions";
-import { onScopeMoved } from "./api";
+import { onScopeMoved } from "./endpoints";
 
 /** Helper to provision a tenant with minimal viable parameters. */
 async function provisionTenant(label: string) {

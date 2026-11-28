@@ -82,6 +82,7 @@ export * from "./console-pages";
 export * from "./signup";
 export * from "./access";
 export * from "./flags";
+export * from "./attestations";
 export * from "./bedrock-offers";
 export * from "./config";
 export * from "./family-invites";

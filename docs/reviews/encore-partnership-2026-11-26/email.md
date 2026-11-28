@@ -53,4 +53,4 @@ We are happy to show you the generator and the workflow library on a call, if th
 
 Thank you,
 [Owner name]
-Academorix (Figentra Technologies LLC)
+Academorix (Figentra Technologies FZ-LLC)

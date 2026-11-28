@@ -153,7 +153,7 @@ const REPLACE_EN = new Set([
   "solution-gyms-and-activity-centres",
   "solution-schools",
   "solution-swim-schools",
-  // 2026-09-29: legal drafts for counsel review (Figentra Technologies LLC), each with the
+  // 2026-09-29: legal drafts for counsel review (Figentra Technologies FZ-LLC), each with the
   // "Pending legal review — English prevails" notice; About gained "Who we are".
   "legal-terms",
   "legal-privacy",
@@ -194,7 +194,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
   // and setting that stated hosting or the company, now as the DPA says: Google Cloud in Doha,
   // Qatar (me-central1), a planned move to AWS UAE (me-central-1) with at least 14 days' written
   // notice; the Trust centre's sub-processors as DPA Annex C; the company's name as
-  // "Figentra Technologies LLC". Like every change set it carries each document's twin in
+  // "Figentra Technologies FZ-LLC". Like every change set it carries each document's twin in
   // every language and the complete metadata (`changeSet`): Arabic is the approved v1.0; Russian
   // and the twelve show the three documents in full English v1.0 (`dictionaryFor`), with the
   // notice and noindex. It supersedes the former `cutover-uae-residency.ndjson`, whose UAE
@@ -203,7 +203,7 @@ const CHANGE_SETS: Readonly<Record<string, readonly string[]>> = {
     "legal-terms",
     "legal-privacy",
     "legal-dpa",
-    // the company's name only (Figentra Technologies LLC); both stay drafts
+    // the company's name only (Figentra Technologies FZ-LLC); both stay drafts
     "legal-cookies",
     "legal-delete-account",
     "page-legal",
@@ -750,7 +750,7 @@ for (const [file, ids] of Object.entries(CHANGE_SETS)) {
     }
   }
 }
-// The company is "Figentra Technologies LLC" (ACA-2113, `COMPANY_FACTS`): no document of any file
+// The company is "Figentra Technologies FZ-LLC" (ACA-2113, `COMPANY_FACTS`): no document of any file
 // names it another way or prints the former licence (its authority, numbers or address).
 // Legal text v1.0 is the one exception until v1.0.1 (ACA-2138). Same rule as the web app's
 // `company-name.test.mjs` (`company-name-rule.mjs`).

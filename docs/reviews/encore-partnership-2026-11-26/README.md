@@ -184,7 +184,7 @@ these against the repository and the plans before sending.
 | Number of questions | Five, plus two optional (preview environments, regions). | Six, including event versioning; no optional questions. |
 | Licence question | Generated files outside MPL-2.0; licence and contributor agreement for upstream contributions; `@figentra/encore-*` names and "for Encore". | Which parts MPL-2.0 covers (runtime, compiler / CLI, parser, generated code); imported or generated code not covered; "encore" in names and descriptions, preferred wording; partner or ecosystem programme. |
 | Subject line | "Academorix on Encore.ts: five questions before we build anything upstream" | "Academorix on Encore.ts: extension points, workflows and licence questions" |
-| Signature | "Academorix (Figentra Technologies LLC)" | "Academorix" |
+| Signature | "Academorix (Figentra Technologies FZ-LLC)" | "Academorix" |
 
 ---
 

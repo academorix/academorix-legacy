@@ -4,7 +4,7 @@
 
 If a translation differs from the English version, the English version prevails.
 
-The agreement between Figentra Technologies LLC, which operates Academorix, and the academies that use it.
+The agreement between Figentra Technologies FZ-LLC, which operates Academorix, and the academies that use it.
 
 ## Contents
 
@@ -35,7 +35,7 @@ The agreement between Figentra Technologies LLC, which operates Academorix, and 
 >
 > A plain summary to help you read the rest. It is not a substitute for the full text.
 >
-> - These terms are a contract between your academy and Figentra Technologies LLC, which operates Academorix.
+> - These terms are a contract between your academy and Figentra Technologies FZ-LLC, which operates Academorix.
 > - Your academy owns its data. We process athlete, family and staff data only to run the service for you.
 > - Families and athletes use the apps free of charge. The academy pays for its plan.
 > - A new academy gets a 15-day free trial. If no plan is chosen by then, its account becomes read-only and nothing is deleted.
@@ -46,7 +46,7 @@ The agreement between Figentra Technologies LLC, which operates Academorix, and 
 
 ## 1. About these terms
 
-These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies LLC.
+These terms of service (the “Terms”) govern access to and use of Academorix. Academorix is a brand of Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates. Its company details are in the Contact section at the end. In these Terms, “Figentra”, “we”, “us” and “our” mean Figentra Technologies FZ-LLC.
 
 The Terms form a contract between us and the organisation that opens an Academorix account or signs an order form with us (the “Academy” or “you”). The person who accepts them confirms that they are authorised to bind the Academy.
 
@@ -92,7 +92,7 @@ Yearly plans are billed once a year at a lower per-month price. Monthly plans ca
 
 On Starter, Pro and Business, each active athlete above your plan's allowance is billed monthly at your plan's extra-athlete rate. An active athlete is one with an active membership in that month.
 
-Prices exclude VAT and other taxes. Figentra Technologies LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.
+Prices exclude VAT and other taxes. Figentra Technologies FZ-LLC is not currently registered for VAT. If it registers, VAT will be added to fees where applicable and we will issue tax invoices. If the law requires you to withhold tax from a payment to us, you will pay the extra amount needed for us to receive the full fee, unless your Order Form says otherwise.
 
 Card and other online payments for plan fees are processed by Stripe. Enterprise plans can be invoiced on an annual contract, payable within 30 days of the invoice date unless the Order Form says otherwise.
 
@@ -292,6 +292,6 @@ Either party may ask a competent court for urgent interim relief.
 
 ## 21. Contact
 
-Figentra Technologies LLC, a limited liability company in the United Arab Emirates.
+Figentra Technologies FZ-LLC, a limited liability company in the United Arab Emirates.
 
 Legal notices: legal@academorix.com. Privacy requests: privacy@academorix.com. Security reports, including suspected unauthorised access: security@academorix.com.

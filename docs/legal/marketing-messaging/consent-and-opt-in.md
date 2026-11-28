@@ -68,7 +68,7 @@ TO CONFIRM (counsel):
   to it?
 - Must it state a frequency ("at most a few messages a week")? The cap is an academy setting (1 to
   7 per channel per week), so a fixed number could be wrong for some academies.
-- Is the academy the only controller named, or must Academorix (Figentra Technologies LLC) be named
+- Is the academy the only controller named, or must Academorix (Figentra Technologies FZ-LLC) be named
   as the processor sending on its behalf?
 - Is a link to the academy's privacy notice required inside the text? The app has no per-academy
   privacy link next to the switches today.

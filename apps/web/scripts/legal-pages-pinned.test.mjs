@@ -20,7 +20,7 @@
  *      the twelve other languages: the English `.md`), whose SHA256SUMS and generated modules are
  *      current (`tools/scripts/legal-v1.mjs --check`); the drafts (cookies, delete-account, child
  *      safety) and the /legal index are exactly the repo snapshot drafted by the language's dictionary;
- *   4. English names the company "Figentra Technologies LLC".
+ *   4. English names the company by its legal name, "Figentra Technologies FZ-LLC" (ACA-2547).
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -75,8 +75,11 @@ const { render, OUT_EN, OUT_AR, SLUGS } = await import("../../../tools/scripts/l
 
 /* ------------------------------------------------------------------- the stale Sanity stub */
 
-/** A former company form, built here so this file itself never spells one. */
-const FORMER = COMPANY_NAME.replace(/ LLC$/, ` ${["FZ", "LLC"].join("-")}`);
+/**
+ * Another company form, built here so this file itself never spells one: the unregistered "LLC"
+ * form the dataset may still hold (ACA-2547).
+ */
+const FORMER = [...COMPANY_NAME.split(" ").slice(0, 2), "LLC"].join(" ");
 /** The hosting sentence the dataset's DPA, privacy policy and terms still carry, per language. */
 const STALE_HOSTING = {
   en: "Customer Personal Data is hosted in the European Union (Encore Cloud, Ireland region).",

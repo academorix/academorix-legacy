@@ -2,7 +2,7 @@
  * The footer's two legal lines, `footer.copyright` and `footer.legalNotice`, are served from code on
  * every page and in every language, never from the dataset (ACA-2113, ACA-2547).
  *
- * The company is "Figentra Technologies LLC" (`@academorix/domain` `COMPANY_FACTS`), and until the new
+ * The company is "Figentra Technologies FZ-LLC" (`@academorix/domain` `COMPANY_FACTS`), and until the new
  * licence is issued no surface prints a licence number, an issuing authority or a registered address.
  * The snapshot builds both lines from `LEGAL_ENTITY.legalName` (`content/docs/site.ts`), the same way
  * ACA-2173 serves the Organization's `legalName`. A Sanity `siteSettings` document can still hold an

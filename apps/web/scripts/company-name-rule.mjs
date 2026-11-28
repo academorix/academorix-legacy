@@ -2,15 +2,19 @@
  * The company-name rule (ACA-2113), shared by `company-name.test.mjs` and the Studio seed's
  * `--check` (`apps/studio/scripts/seed.ts`): one pattern, one scope, one allowlist.
  *
- * The company is "Figentra Technologies LLC" (owner, 23 Nov 2026; `@academorix/domain`
- * `COMPANY_FACTS`). Until the new licence is issued no surface prints a licence number, an issuing
- * authority or a registered address, and never the former free-zone details. So nothing we ship
- * names the company another way ("… FZ-LLC", "… FZE", "… L.L.C.") or carries the former licence
- * (its authority, its numbers, its registered address, its emirate or its free zone).
+ * The company is "Figentra Technologies FZ-LLC", its only registered entity (owner, 28 Nov 2026,
+ * ACA-2547 / ACA-2113, logged on FIG-88; `@academorix/domain` `COMPANY_FACTS`, whose `LEGAL_FORM`
+ * is the one switch point of the name). Until the new licence is issued no surface prints a licence
+ * number, an issuing authority or a registered address. So nothing we ship names the company
+ * another way: not the unregistered "LLC" form (an LLC conversion is pending and no such company
+ * exists yet), nor "… FZE", "… FZ LLC", "… L.L.C."; and nothing carries the licence details (its
+ * authority, its numbers, its registered address, its emirate or "free zone company licensed by").
+ * "FZ-LLC" itself is allowed only as the end of the legal name, or as the legal form standing alone
+ * in a string literal (`LEGAL_FORM = "FZ-LLC"`).
  *
  * The legal text v1.0 (`docs/legal/v1.0`) follows the same rule since 25 Nov 2026 (owner, ACA-2113):
- * it names the company "Figentra Technologies LLC" and no licence detail. The one thing in it that
- * still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah (Terms
+ * it names the company "Figentra Technologies FZ-LLC" (since 28 Nov 2026) and no licence detail.
+ * The one thing in it that still matches the pattern is the governing law and courts of the Emirate of Ras Al Khaimah (Terms
  * clause 20 and its short version): a legal choice for counsel (legal v1.0.1, ACA-2138), not a
  * company detail. So the exception is the EMIRATE only, never a form of the name, a licence
  * number, an authority, an address or a free zone, and only where the text lives, by path and by
@@ -30,19 +34,23 @@ import { readFileSync, readdirSync } from "node:fs";
 import { dirname, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-export const COMPANY_NAME = "Figentra Technologies LLC";
+/** The legal name: `COMPANY_FACTS.legalName` (the guard's test holds the two equal). */
+export const COMPANY_NAME = "Figentra Technologies FZ-LLC";
 
-/** Another form of the company's name, a detail of the former free-zone licence, or a free zone. */
+/** Another form of the company's name, a detail of the licence, or a free zone. */
 const COMPANY_PATTERNS = [
-  // Another form of the name.
-  String.raw`Figentra Technologies(?! LLC\b)`,
-  String.raw`\bFZ[- ]?LLC\b`,
+  // Another form of the name: the unregistered "… LLC" included (ACA-2547). The switch point
+  // composes the name from its legal form (`Figentra Technologies ${LEGAL_FORM}`).
+  String.raw`Figentra Technologies(?! FZ-LLC\b| \$\{LEGAL_FORM\})`,
+  // "FZ-LLC" only after the company's name or as the legal form alone in a string ("FZ-LLC").
+  String.raw`(?<!Figentra Technologies |")\bFZ-LLC\b`,
+  String.raw`\bFZ ?LLC\b`,
   String.raw`\bLLC[- ]FZ\b`,
   String.raw`\bLLC ?\(FZ\)`,
   String.raw`\bFZE\b`,
   String.raw`\bL\.L\.C\b`,
   String.raw`ش\.م\.ح`,
-  // The former licence: its authority, numbers and registered address.
+  // The licence: its authority, numbers and registered address (never in served copy).
   String.raw`\bRAKEZ\b`,
   String.raw`(?<!\p{L})راكز(?!\p{L})`, // not the plural مراكز ("centres", "positions")
   String.raw`\b47034892\b`,
@@ -144,7 +152,7 @@ export const ALLOWLIST = {
  */
 export const EMIRATE_ONLY = {
   "docs/legal/v1.0/":
-    "the legal text v1.0 (SHA256SUMS-pinned): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (legal v1.0.1, ACA-2138); the company is Figentra Technologies LLC",
+    "the legal text v1.0 (SHA256SUMS-pinned): the governing law and courts are the Emirate of Ras Al Khaimah until counsel decides otherwise (legal v1.0.1, ACA-2138); the company is Figentra Technologies FZ-LLC",
   "docs/legal/pilot-agreement.md":
     "the pilot agreement names its governing law and courts (Ras Al Khaimah); owned by legal v1.0.1 (ACA-2138), not edited here",
   "apps/web/lib/marketing/content/docs/legal-v1.generated.ts":

@@ -57,7 +57,7 @@
 >
 > Kind regards,
 > [Your name]
-> Academorix, Figentra Technologies LLC
+> Academorix, Figentra Technologies FZ-LLC
 
 <div dir="rtl" lang="ar">
 
@@ -101,7 +101,7 @@
 >
 > مع خالص التحية،
 > [اسمك]
-> Academorix، Figentra Technologies LLC
+> Academorix، Figentra Technologies FZ-LLC
 
 </div>
 

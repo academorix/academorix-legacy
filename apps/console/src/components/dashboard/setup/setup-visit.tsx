@@ -1,78 +1,39 @@
-import { createContext, useCallback, useContext, useEffect, useMemo, useState } from "react";
-import type { ReactNode } from "react";
-import { useLocation } from "react-router";
+import { useStripDecision } from "@/components/platform/shell/strip-context";
 
-import { BOOT_WAIT_MS } from "@/lib/boot-wait";
-import { useConsoleSession } from "@/lib/console-session";
-
-import { nextSetupVisit, setupVisitKey, type SetupVisit } from "./setup-visit-model";
 import { useSetup } from "./use-setup";
 
 /*
- * The console's one set-up mode decision per page visit (`setup-visit-model.ts`), shared by the
- * set-up strip (shell) and the role home (its boot, the set-up card, the band). Provided once
- * around the console's shell; until the first visit is decided the provider shows `hold` (the
- * console's loading screen), so the strip is in place from the shell's first paint.
+ * Set-up mode, decided once per page visit (R1-45; CTO 27 Nov, ui.md 5g.13: no layout shift). The
+ * set-up strip sits above the top bar, and the role home shows the set-up card and the taller band
+ * in set-up mode: if either followed the readiness read live, its answer would push painted content
+ * down. So the console takes one decision per page visit beside the app strip's
+ * (`platform/shell/strip-model.ts`, `strip-state.tsx`) and every part reads it here:
+ *
+ *   - A repeat visit takes the answer this device kept for the member and academy at once; a read
+ *     that disagrees inside the boot wait corrects it (rare).
+ *   - A member's first visit here waits for the read, at most the boot wait.
+ *   - A later page takes the read's answer in the same render as the page. Once taken, a visit's
+ *     decision never changes after the wait: going live (or a slow answer) shows on the next page.
+ *     Meanwhile the set-up guide at the rail's foot, outside the page, follows the read live, so
+ *     the way to finish set-up is always there.
  */
 
 export interface SetupVisitValue {
   /** Set-up mode on this page visit; null while it is being decided (at most the boot wait). */
   decided: boolean | null;
-  /** Ends this visit's wait now (the role home's own boot wait ran out first): undecided means not in set-up mode. */
+  /** Ends the boot wait now (the role home's own boot wait ran out first): undecided means not in set-up mode. */
   close(): void;
 }
 
-const SetupVisitContext = createContext<SetupVisitValue | null>(null);
-
-export function SetupVisitProvider({ hold, children }: { hold: ReactNode; children: ReactNode }) {
-  const { status } = useConsoleSession();
-  const visit = useSetupVisitState(status === "ready");
-  // Children are props: a readiness refetch re-renders this provider, never the shell under it.
-  return visit.booted ? (
-    <SetupVisitContext.Provider value={visit.value}>{children}</SetupVisitContext.Provider>
-  ) : (
-    hold
-  );
-}
-
-function useSetupVisitState(ready: boolean): { booted: boolean; value: SetupVisitValue } {
-  const { pathname } = useLocation();
-  const { me } = useConsoleSession();
-  const setup = useSetup();
-  const [waitedFor, setWaitedFor] = useState<number | null>(null);
-  const [kept, setKept] = useState<SetupVisit | null>(null);
-  const next = nextSetupVisit(kept, {
-    visit: setupVisitKey(me?.activeTenantId ?? null, pathname),
-    // Before the session is ready the read is not even made: nothing is known yet.
-    settled: ready && setup.settled,
-    active: setup.active,
-    waitedFor,
-  });
-  if (next !== kept) setKept(next);
-  const n = next.n;
-  const open = ready && next.decided === null;
-  useEffect(() => {
-    if (!open) return;
-    const id = window.setTimeout(() => setWaitedFor(n), BOOT_WAIT_MS);
-    return () => window.clearTimeout(id);
-  }, [open, n]);
-  const close = useCallback(() => setWaitedFor(n), [n]);
-  const value = useMemo<SetupVisitValue>(
-    () => ({ decided: next.decided, close }),
-    [next.decided, close],
-  );
-  return { booted: next.booted, value };
-}
-
 /**
- * This page visit's set-up mode decision. Outside the provider (a test, a page shown on its own)
- * it follows the read: undecided until it answers.
+ * This page visit's set-up mode decision. Outside the console's shell (a test, a page shown on its
+ * own) it follows the read: undecided until it answers.
  */
 export function useSetupVisit(): SetupVisitValue {
-  const shared = useContext(SetupVisitContext);
+  const shared = useStripDecision();
   const setup = useSetup();
-  const own = setup.settled ? setup.active : null;
-  return shared ?? { decided: own, close: noop };
+  if (shared) return { decided: shared.setup, close: shared.close };
+  return { decided: setup.settled ? setup.active : null, close: noop };
 }
 
 const noop = () => undefined;

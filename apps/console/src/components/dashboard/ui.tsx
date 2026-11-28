@@ -34,6 +34,38 @@ export function PageHeader({
   );
 }
 
+/** A line's height without words: a hold keeps the real line box of its type. */
+const LINE = "\u00a0";
+
+/**
+ * Where a `PageHeader` with a description and actions will paint, at its height: the same rows
+ * (the title's line and help button, the description's line, the actions) with skeletons in them,
+ * so the header that replaces it moves nothing below. Inert: nothing in it can be reached.
+ */
+export function PageHeaderHold() {
+  return (
+    <header
+      inert
+      className="flex flex-wrap items-end justify-between gap-4"
+      data-testid="page-header-hold"
+    >
+      <div className="min-w-0">
+        <TitleWithHelp>
+          <div className="relative w-56 max-w-full type-title leading-none italic">
+            <span className="invisible">{LINE}</span>
+            <Skeleton className="absolute inset-0 rounded-control" />
+          </div>
+        </TitleWithHelp>
+        <div className="relative mt-2 w-40 max-w-full type-small">
+          <span className="invisible">{LINE}</span>
+          <Skeleton className="absolute inset-x-0 inset-y-1 rounded-control" />
+        </div>
+      </div>
+      <Skeleton className="h-8 w-28 rounded-control" />
+    </header>
+  );
+}
+
 /** Card section with a title row. */
 export function Panel({
   title,

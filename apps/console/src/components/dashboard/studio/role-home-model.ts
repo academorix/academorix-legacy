@@ -111,9 +111,10 @@ export function greetingPeriod(hour: number): "morning" | "afternoon" | "evening
  *   - the Today card's presence (`useTodayBootSettled`): the body (band, Today, Needs you, widgets)
  *     waits for it too.
  * Set-up mode is the console's one decision for this page visit (`setup/setup-visit.tsx`), the
- * same one the set-up strip above the top bar shows, taken before the shell first paints and kept
- * for the visit: the card, the band's height and the strip never change after paint (going live
- * shows on the next page; the set-up guide at the rail's foot follows the read live). Needs you
+ * same one the set-up strip above the top bar shows: at once on a repeat visit (the answer kept on
+ * this device), and kept for the visit past the boot wait: the card, the band's height and the
+ * strip never change after it (going live shows on the next page; the set-up guide at the rail's
+ * foot follows the read live). Needs you
  * does not gate the page (ui.md: one widget never blocks a page); its body reserves a fixed height
  * instead. The first-run cards below it, and the person's layout, are waited for by the dashboard
  * within the same wait (`first-run-model.ts`).

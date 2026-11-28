@@ -1,7 +1,7 @@
 import { useJobFileDownload } from "@academorix/api/react";
 import { jobPercent, type BackgroundJob } from "@academorix/domain";
 import { ArrowDownToLine } from "@gravity-ui/icons";
-import { Button, Label, ProgressBar } from "@heroui/react";
+import { Button, Label, ProgressBar, Skeleton } from "@heroui/react";
 
 import { errorSentence, notify } from "@/components/platform/notify";
 import { useT } from "@/lib/i18n";
@@ -45,6 +45,47 @@ export function JobProgress({ job }: { job: BackgroundJob }) {
         <ProgressBar.Fill />
       </ProgressBar.Track>
     </ProgressBar>
+  );
+}
+
+/** A stand-in job for `JobProgressHold`: indeterminate, so its row has the bar and the "working" line. */
+const holdJob = (label: string): BackgroundJob => ({
+  id: "",
+  kind: "sample_data",
+  label,
+  status: "running",
+  done: 0,
+  total: null,
+  step: null,
+  link: null,
+  fileId: null,
+  error: null,
+  startedAt: "",
+  finishedAt: null,
+  attempts: 1,
+  retryable: false,
+});
+
+/**
+ * A job row's box without the job, at `JobProgress`'s height at every width (it is one, invisible):
+ * `pending` while the job read is out (a skeleton over it, busy), `kept` once it answered with no job
+ * of the person's (empty and hidden), so the row a banner reserved never moves what is around it.
+ */
+export function JobProgressHold({ label, shape }: { label: string; shape: "pending" | "kept" }) {
+  const pending = shape === "pending";
+  return (
+    <div
+      inert
+      aria-busy={pending ? true : undefined}
+      aria-hidden={pending ? undefined : true}
+      className="relative"
+      data-job-shape={shape}
+    >
+      <div className="invisible">
+        <JobProgress job={holdJob(label)} />
+      </div>
+      {pending ? <Skeleton className="absolute inset-0 rounded-control" /> : null}
+    </div>
   );
 }
 

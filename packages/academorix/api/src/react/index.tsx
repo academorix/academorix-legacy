@@ -579,6 +579,7 @@ export * from "./private-sessions";
 export * from "./registers";
 export * from "./memberships";
 export * from "./signup";
+export * from "./sign-in-realm";
 export * from "./access";
 export * from "./config";
 

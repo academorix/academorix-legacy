@@ -385,6 +385,37 @@ describe("walk-in lookup (people)", () => {
     const left = await frontdesk.approvals({}, { authData: P.owner });
     expect(left.rows.map((row) => row.id)).not.toContain(req.id);
   });
+
+  it("a playing-up request needs approvals.request on the athlete's team: its coach may, staff elsewhere may not (CTO 28 Nov)", async () => {
+    const r = await people.createAthlete(
+      { ...draft(P.teams.u10.id), documents: [] },
+      { authData: P.owner },
+    );
+    const raise = (who: ReturnType<typeof authAs>) =>
+      frontdesk.raiseApprovalRequest(
+        {
+          idempotencyKey: idem(),
+          kind: "playing_up",
+          reason: "Ready for the older group",
+          athleteId: r.athlete.id,
+          teamId: P.teams.u12.id,
+          scopePath: P.teams.u12.scopePath,
+        },
+        { authData: who },
+      );
+    // An admin of the other branch, and the coach of a team the athlete is not on, are refused.
+    const otherBranch = authAs({ tenantID: P.tenantId, grants: [grant("admin", P.branch2.path)] });
+    const u10bCoach = authAs({
+      tenantID: P.tenantId,
+      grants: [grant("coach", P.teams.u10b.scopePath)],
+    });
+    for (const who of [otherBranch, u10bCoach])
+      expect(await code(raise(who))).toBe("permission_denied");
+    // U10's coach raises it for their own player; so does the admin at the academy's root.
+    expect((await raise(P.coach)).id).toMatch(/^playing_up:/);
+    const rootAdmin = authAs({ tenantID: P.tenantId, grants: [grant("admin", P.rootPath)] });
+    expect((await raise(rootAdmin)).id).toMatch(/^playing_up:/);
+  });
 });
 
 describe("visitor log", () => {

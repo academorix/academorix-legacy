@@ -25,6 +25,7 @@ import {
   announceTicket,
   notifyReply,
   privilegedTicket,
+  requireActOnTicket,
   requireSupportOperator,
   visibleTicket,
 } from "./tickets";
@@ -215,6 +216,8 @@ export const sendRequestedFile = api(
           const now = new Date();
           const out = await withTenant(await getOrm(), a, async (em) => {
             const t = await visibleTicket(em, a, req.id);
+            // Sending into another member's ticket is acting on it (ACA-2451): the filer always may.
+            requireActOnTicket(a, t);
             const row = await lockedFileRequest(em, t.id, ruuid);
             if (!row) throw NOT_FOUND();
             const refused = sendRefusal({

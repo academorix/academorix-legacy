@@ -35,8 +35,8 @@ interface World extends OpsWorld {
   host: string;
 }
 
-async function world(tag: string): Promise<World> {
-  const w = await opsWorld(tag);
+async function world(tag: string, flags: Record<string, boolean> = {}): Promise<World> {
+  const w = await opsWorld(tag, { flags });
   // The staff declaration: an author shows on the public page only after the academy confirmed it.
   await declareStaff(w.tenantId);
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
@@ -110,7 +110,10 @@ let A: World;
 let B: World;
 
 beforeAll(async () => {
-  A = await world("nwa");
+  // A is a demo-seeded academy (tenants.flags.demoWorld), as the demo verification marks need (SI30):
+  // setSiteDemoMarks refuses any other academy, and that guard stays. Rule: 53c3a66b3a
+  // "fix(marketing,tenancy): demo marks need a demo-seeded academy; production guard tested (SI30)".
+  A = await world("nwa", { demoWorld: true });
   B = await world("nwb");
 });
 
@@ -402,6 +405,25 @@ describe("news in the editor", () => {
     });
     expect(
       (await marketing.resolveSite({ host: A.host, accept: "v2" })).academyMark,
+    ).toBeUndefined();
+  });
+
+  it("demo marks are refused for an academy the demo seed did not make (SI30)", async () => {
+    // Rule: 53c3a66b3a "fix(marketing,tenancy): demo marks need a demo-seeded academy; production
+    // guard tested (SI30)".
+    expect((await tenancy.demoWorldTenant({ tenantId: A.tenantId })).demoWorld).toBe(true);
+    expect((await tenancy.demoWorldTenant({ tenantId: B.tenantId })).demoWorld).toBe(false);
+    expect(
+      await code(
+        marketing.setSiteDemoMarks({
+          tenantId: B.tenantId,
+          academy: { verified: true, checkedOn: "2026-11-10" },
+          coaches: [],
+        }),
+      ),
+    ).toBe("failed_precondition");
+    expect(
+      (await marketing.resolveSite({ host: B.host, accept: "v2" })).academyMark,
     ).toBeUndefined();
   });
 

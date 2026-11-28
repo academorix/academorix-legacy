@@ -24,6 +24,7 @@ import {
   seedSignIn,
   SeedSignInRefused,
 } from "./dev-seed-sign-in";
+import { activeMembershipsOf } from "./membership-store";
 
 /*
  * Dev tools "Sign in now" (dev-seed-sign-in.ts): seed accounts only, test environments only,
@@ -53,6 +54,29 @@ const devSignIns = (spy: { mock: { calls: unknown[][] } }) =>
 /** Tenancy answers these as the demo seed's academies (a seeded database's answer). */
 const asDemo = (...tenantIds: string[]) =>
   vi.spyOn(tenancy, "demoTenantIds").mockResolvedValue({ tenantIds });
+
+/*
+ * Tenancy's own answer, read before any mock. The suite shares its database with the tests that run the demo seed
+ * (tenancy dev-seed, demo-topup, website demo-seed), and the seed gives every seed account a membership at its demo
+ * academies (Elite, ...). Those are demo academies by the seed's own policy, so a stand-in answer is the real demo set
+ * plus this file's test academy: every one of the account's academies must still be a demo academy.
+ * Rule from 8d4ddec6da "feat(identity): seed sign-in also requires the account's academies to be demo academies"
+ * (onlyDemoAcademies over every active membership); the seed's memberships come from 8b8fefdee8 "feat(backend): 15-day
+ * trial + read-only, demo seed in the backend, ported fixture tests" (tenancy dev-seed.ts addMembership).
+ */
+const tenancyDemoTenantIds = tenancy.demoTenantIds;
+const realDemoTenantIds = async (): Promise<string[]> => {
+  try {
+    return (await tenancyDemoTenantIds()).tenantIds;
+  } catch {
+    return [];
+  }
+};
+/** The real demo academies plus these test academies, read afresh on every call (the seed may run meanwhile). */
+const asDemoWithReal = (...tenantIds: string[]) =>
+  vi.spyOn(tenancy, "demoTenantIds").mockImplementation(async () => ({
+    tenantIds: [...(await realDemoTenantIds()), ...tenantIds],
+  }));
 
 /** A test academy (a fresh slug: never one of the demo world's). */
 const provision = async (label: string) =>
@@ -133,9 +157,9 @@ beforeAll(async () => {
     .sign(privateKey);
 });
 
-// The test academy stands in for a seeded demo academy; a test that needs otherwise says so.
+// The test academy stands in for a seeded demo academy, beside the real ones; a test that needs otherwise says so.
 beforeEach(() => {
-  asDemo(tenantId);
+  asDemoWithReal(tenantId);
 });
 
 afterEach(() => {
@@ -272,12 +296,20 @@ describe("Dev tools seed sign-in: who may be signed in", () => {
     const real = await provision("seedsi-real");
     await identity.addMembership({ userId: otherId, tenantId, personas: ["family"] });
     await identity.addMembership({ userId: otherId, tenantId: real, personas: ["family"] });
-    const demoOf = (ids: string[]) => ({ demoTenantIds: async () => ids });
+    const demoOf = (ids: string[]) => ({
+      demoTenantIds: async () => [...(await realDemoTenantIds()), ...ids],
+    });
     expect(
       await refusalOf(seedSignIn(LOCAL, other.email, await adapter(), demoOf([tenantId]))),
     ).toBe("not_demo_academy");
     const out = await seedSignIn(LOCAL, other.email, await adapter(), demoOf([tenantId, real]));
-    expect([...out.tenantIds].sort()).toEqual([tenantId, real].sort());
+    // Exactly the account's academies: the two test academies plus any real demo academy the seed put it in
+    // (8d4ddec6da: seedSignIn answers every active membership's academy, each one a demo academy).
+    const demoNow = await realDemoTenantIds();
+    const seeded = (await activeMembershipsOf(otherId))
+      .map((m) => m.tenantId)
+      .filter((t) => demoNow.includes(t));
+    expect([...out.tenantIds].sort()).toEqual([...new Set([...seeded, tenantId, real])].sort());
   });
 
   it("onlyDemoAcademies: at least one academy, and every one a demo academy", () => {

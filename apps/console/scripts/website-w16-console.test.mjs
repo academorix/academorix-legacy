@@ -31,6 +31,11 @@ test("the approval page shows the region and sends the name only when it is tick
   assert.match(s, /showApproverName: showName/);
   assert.match(s, /preview\.requestRegion/);
   assert.match(s, /connect\.ask\.regionUnknown/);
+  // The ask is unauthenticated: the page names the shop's host and when it asked (ACA-2451).
+  assert.match(
+    s,
+    /connect\.ask\.asked", \{\s*shop: host,\s*date: formatDateTime\(preview\.requestedAt\)/,
+  );
   const hooks = readFileSync(
     new URL("../../../packages/academorix/api/src/react/website-revamp.tsx", import.meta.url),
     "utf8",

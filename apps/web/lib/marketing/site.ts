@@ -48,7 +48,7 @@ export interface LegalEntity {
  * The registered company behind the brand, read from the one company-facts source
  * (`@academorix/domain` `COMPANY_FACTS`, ACA-2113). The name is never read from Sanity
  * (`legalEntityOf`, ACA-2173); the country is the fallback of `siteSettings.legalEntity`. The footer's legal notice and the
- * pages state the same name ("Academorix is a brand of Figentra Technologies LLC"). In the
+ * pages state the same name ("Academorix is a brand of Figentra Technologies FZ-LLC"). In the
  * Organization JSON-LD (SEO audit L13) Academorix is the node, this is its `legalName` and seat,
  * and the company is also named as its `parentOrganization`. Until the new licence is issued the
  * facts hold no registered address, so no city is stated.
@@ -107,7 +107,7 @@ export const SOCIAL_PROFILES: readonly string[] = [
 ];
 
 /**
- * The parent company's pages (Figentra Technologies LLC), sent by the owner on 2026-11-12.
+ * The parent company's pages (Figentra Technologies FZ-LLC), sent by the owner on 2026-11-12.
  * Published as the `sameAs` of the `parentOrganization` node only — they describe Figentra, not
  * the Academorix brand, so they never join `SOCIAL_PROFILES`.
  */

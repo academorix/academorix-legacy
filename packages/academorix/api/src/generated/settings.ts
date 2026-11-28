@@ -2483,7 +2483,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
   },
   "avatars.kitsInOurColours": {
     "key": "avatars.kitsInOurColours",
-    "module": "config",
+    "module": "people",
     "type": "boolean",
     "default": true,
     "scopes": [

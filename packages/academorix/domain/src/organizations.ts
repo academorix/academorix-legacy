@@ -40,7 +40,16 @@ export type OrgAction =
   /** Move one of its academies to another organization, or receive one. */
   | "move_academy"
   /** The count of safeguarding concerns raised lately (a number, never a case). */
-  | "view_safeguarding_count";
+  | "view_safeguarding_count"
+  /**
+   * Connect and manage the organization's single sign-on: the connection, its email domains, the
+   * group-to-role mapping, sign-in tests, directory sync and the security events. An admin holds it
+   * only when they reach every academy (`orgMayTake`): it decides how everyone in every academy
+   * signs in.
+   */
+  | "manage_sso"
+  /** Turn on directory sync (SCIM) and mint its bearer token: owners only. */
+  | "mint_scim_token";
 
 const ACTIONS: Readonly<Record<OrgAction, readonly OrgRole[]>> = {
   view: ["owner", "admin", "viewer"],
@@ -49,11 +58,66 @@ const ACTIONS: Readonly<Record<OrgAction, readonly OrgRole[]>> = {
   manage_members: ["owner", "admin"],
   move_academy: ["owner"],
   view_safeguarding_count: ["owner", "admin"],
+  manage_sso: ["owner", "admin"],
+  mint_scim_token: ["owner"],
 };
+
+/** The actions that reach the whole organization: an admin holds them only with every academy. */
+const WHOLE_ORGANIZATION: ReadonlySet<OrgAction> = new Set<OrgAction>([
+  "manage_sso",
+  "mint_scim_token",
+]);
+
+export const isOrgAction = (v: unknown): v is OrgAction =>
+  typeof v === "string" && Object.hasOwn(ACTIONS, v);
 
 /** Whether an organization role may take an action. `null` (no organization role) may nothing. */
 export function orgCan(role: OrgRole | null | undefined, action: OrgAction): boolean {
   return !!role && ACTIONS[action].includes(role);
+}
+
+/**
+ * Whether an organization member (role AND reach) may take an action: `orgCan`, and for an action
+ * that reaches the whole organization (single sign-on) an admin must reach every academy
+ * (`academyIds === null`). `null` (no membership) may nothing. The organization guard asks this.
+ */
+export function orgMayTake(member: OrgReach | null | undefined, action: OrgAction): boolean {
+  if (!member || !orgCan(member.role, action)) return false;
+  if (!WHOLE_ORGANIZATION.has(action) || member.role === "owner") return true;
+  return member.academyIds === null;
+}
+
+/** A directory group's organization role, as single sign-on and SCIM give it. */
+export interface GroupRoleGrant {
+  role: OrgRole;
+  /** Chosen academies (`ten_…`); null = every academy. */
+  academyIds: readonly string[] | null;
+}
+
+/**
+ * Why a group-to-role mapping is refused for the member who saves it, or null when it is allowed:
+ * a group never gives more than the saver holds. Never an owner (single sign-on makes no owner);
+ * never a role above the saver's own; never an academy outside the saver's reach (`reach`: the
+ * academies of the organization the saver reaches, `academiesInReach`), and "every academy" only
+ * from a saver who reaches every academy.
+ */
+export function groupRoleProblem(
+  saver: OrgReach,
+  reach: readonly string[],
+  group: GroupRoleGrant,
+): string | null {
+  if (group.role === "owner") return "a directory group can't make an owner";
+  if (ORG_ROLE_RANK[group.role] < ORG_ROLE_RANK[saver.role])
+    return "a directory group can't give a role above your own";
+  const wholeOrganization = saver.role === "owner" || saver.academyIds === null;
+  if (group.academyIds === null)
+    return wholeOrganization
+      ? null
+      : "a directory group can give every academy only when you reach every academy";
+  const mine = new Set(reach);
+  if (group.academyIds.some((id) => !mine.has(id)))
+    return "a directory group can give only academies of this organization that you reach";
+  return null;
 }
 
 /** The iam role an organization role materialises as on each academy root. Same key. */

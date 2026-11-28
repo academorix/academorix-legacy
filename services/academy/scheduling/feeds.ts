@@ -19,7 +19,7 @@ import type { EntityManager } from "@mikro-orm/postgresql";
 import { api, type Header } from "encore.dev/api";
 
 import type { AuthData } from "../../lib/auth-data";
-import { can, tenantCaller } from "../../lib/authz";
+import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import {
@@ -31,7 +31,7 @@ import {
   spent,
   type RateLimitRule,
 } from "../../lib/rate-limit";
-import { coversPath } from "../../lib/relations";
+import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { feedCounters, idempotencyStore } from "./cache";
 import {
@@ -143,11 +143,16 @@ async function feedOptions(
     });
   for (const s of links.staffIds)
     out.push({ owner: { kind: "coach", staffId: s as Id<"staff"> }, name: a.displayName });
-  const teams = (await em.find(TeamRow, { status: "active" })).filter(
-    (t) =>
-      coversPath(a, t.scopePath) &&
-      (can(a, "teams.view", t.scopePath) ||
-        a.grants.some((g) => g.role === "coach" || g.role === "head_coach")),
+  // A team's feed publishes that team's whereabouts: `teams.view` on the team itself (CTO ruling
+  // 28 Nov 2026), so a coach reaches their own teams only and a grant elsewhere (a guardian's root
+  // grant, a branch) never widens it.
+  const teams = (await em.find(TeamRow, { status: "active" })).filter((t) =>
+    allowedOn(a, "teams.view", {
+      type: "team",
+      id: String(t.id),
+      scopePath: t.scopePath,
+      ownerIds: [String(t.id)],
+    }),
   );
   for (const t of teams)
     out.push({ owner: { kind: "team", teamId: t.id as Id<"team"> }, name: t.name });

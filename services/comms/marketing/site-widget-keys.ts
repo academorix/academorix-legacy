@@ -38,7 +38,7 @@ import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../lib/authz";
+import { can, requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { clientIp, hit, hitIp } from "../../lib/rate-limit";
@@ -48,6 +48,7 @@ import { idempotencyStore, sendLimits } from "./cache";
 import { knownTenants } from "./campaigns";
 import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
+import { requireBodyWithin, SITE_SEEN_BODY_LIMIT, sitesWorkerAuthorised } from "./site-worker-auth";
 import { tid } from "./tenant-sql";
 
 /*
@@ -126,12 +127,28 @@ export interface KeyRow {
   connect_by?: string | null;
   connect_at?: Date | null;
   connect_left_at?: Date | null;
+  /** True only when the shop's `left` call proved the connection (never yet: see `shopLeftAt`). */
+  connect_left_proven?: boolean;
 }
 
 export const COLUMNS = `id, name, kind, key, sites, dismissed, grace_until, rotated_at, rotated_to,
   rotated_by::text AS rotated_by, revoked_at, revoked_by::text AS revoked_by, last_used_at,
   created_by::text AS created_by, created_at, connect_platform, connect_shop,
-  connect_by::text AS connect_by, connect_at, connect_left_at`;
+  connect_by::text AS connect_by, connect_at, connect_left_at, connect_left_proven`;
+
+/**
+ * When the shop said it left, for the console's card: ONLY a proven signal (CTO 28 Nov). The public
+ * `POST /sites/connect/left` is unauthenticated, so an unproven call is recorded
+ * (`connect_left_at`) and shows nothing: no warning nudges an admin to cut a shop off on a call
+ * anyone could send. The proof (a per-connection secret from the approved poll) needs a plugin
+ * release; until then this is always null.
+ */
+export const provenShopLeftAt = (
+  r: Pick<KeyRow, "connect_left_at" | "connect_left_proven">,
+): string | null =>
+  r.connect_left_proven === true && r.connect_left_at
+    ? new Date(r.connect_left_at).toISOString()
+    : null;
 
 /** Works now: not revoked, and either never rotated or still inside its grace. */
 export const WORKING_SQL = `revoked_at IS NULL AND (rotated_at IS NULL OR grace_until > now())`;
@@ -161,13 +178,9 @@ export function editor(): Caller {
   return a;
 }
 
+/** Whether the caller may edit the website: the `canManage` answer (writes gate with `editor()`). */
 export function mayEdit(a: Caller): boolean {
-  try {
-    requirePermission(a, "site.content.edit", null);
-    return true;
-  } catch {
-    return false;
-  }
+  return can(a, "site.content.edit", null);
 }
 
 export async function requireWidgets(): Promise<void> {
@@ -341,7 +354,7 @@ export function keysView(
       approvedByName: name(r.connect_by ?? r.created_by),
       approvedById: userRef(r.connect_by ?? r.created_by),
       approvedAt: iso(r.connect_at)!,
-      shopLeftAt: iso(r.connect_left_at),
+      shopLeftAt: provenShopLeftAt(r),
       ending: !!r.rotated_at,
     }));
   return {
@@ -1146,6 +1159,8 @@ export async function countWidgetEvent(input: {
 }
 
 interface SeenRequest {
+  /** The sites Worker's bearer (`SitesFormsToken`), as on the forms. */
+  workerToken?: Header<"X-Sites-Forms-Token">;
   host: string;
   key: string;
   widget: string;
@@ -1155,14 +1170,26 @@ interface SeenRequest {
 }
 
 /**
- * `POST /sites/widget-seen` — PUBLIC on purpose, for the sites Worker: one frame render (or a
- * timetable filter) on an embedding site, counted per key, site, widget and day. Answers the same
- * whatever it was given (nothing to learn from it); never stores an IP or a visitor id.
+ * `POST /sites/widget-seen` — no sign-in, for the sites Worker only: one frame render (or a
+ * timetable filter) on an embedding site, counted per key, site, widget and day. Accepted only
+ * with the Worker's bearer (`X-Sites-Forms-Token`, the forms' `SitesFormsToken`; anything else
+ * answers not_found like an unknown site, CTO ruling 28 Nov), within `SITE_SEEN_BODY_LIMIT`, rate
+ * limited per network and per key, the academy read from the site host. With the bearer it answers
+ * the same whatever it was given (nothing to learn from it); never stores an IP or a visitor id.
  */
 export const widgetSeen = api(
-  { expose: true, auth: false, method: "POST", path: "/sites/widget-seen" },
+  {
+    expose: true,
+    auth: false,
+    method: "POST",
+    path: "/sites/widget-seen",
+    bodyLimit: 8192, // 2 × SITE_SEEN_BODY_LIMIT (a literal: Encore reads the options statically)
+  },
   async (req: SeenRequest): Promise<{ ok: true }> =>
     guard(async () => {
+      if (!sitesWorkerAuthorised(req.workerToken))
+        throw coded.notFound("marketing_site_not_found", "site not found");
+      requireBodyWithin(req, SITE_SEEN_BODY_LIMIT);
       await hitIp(sendLimits, SEEN_IP);
       const key = String(req.key ?? "");
       if (!widgetKeyKind(key)) return { ok: true };

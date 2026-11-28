@@ -9,6 +9,7 @@ export * from "../tenancy";
 export * from "../people";
 export * from "../entities";
 export * from "../requirements";
+export * from "../legal-acceptance";
 export * from "../gap-intents";
 export * from "../notification-policy";
 export * from "../notifications";

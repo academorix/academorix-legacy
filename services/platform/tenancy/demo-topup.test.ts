@@ -68,13 +68,17 @@ describe("top-up: where it may run (the demo world's own policy, never weakened)
     { name: "production", type: "production", cloud: "aws" },
     { name: "prod", type: "production", cloud: "encore" },
     { name: "prod", type: "development", cloud: "encore" },
+    // Plain `staging`, the old environment awaiting deletion, is refused whatever its type (ACA-2016, CTO 24 Nov).
+    // Rule: a47ab79530 "fix(seed): staging-gcp and staging-aws only; plain staging refused; production named (ACA-2016)".
+    { name: "staging", type: "production", cloud: "aws" },
+    { name: "staging", type: "development", cloud: "encore" },
   ];
   const allowed: SeedEnvironment[] = [
     { name: "local", type: "development", cloud: "local" },
     { name: "test", type: "test", cloud: "local" },
     { name: "dev", type: "development", cloud: "encore" },
     { name: "pr-12", type: "ephemeral", cloud: "encore" },
-    { name: "staging", type: "production", cloud: "aws" },
+    { name: "staging-gcp", type: "production", cloud: "gcp" },
     { name: "staging-aws", type: "development", cloud: "aws" },
   ];
 
@@ -87,6 +91,9 @@ describe("top-up: where it may run (the demo world's own policy, never weakened)
     const unknown = { name: "ci", type: "test", cloud: "aws" };
     expect(topUpAllowed(unknown)).toBe(false);
     expect(opsAdmitted(unknown, "top-up", key, key)).toBe(false);
+    // Exact names only (a47ab79530): a look-alike of staging-gcp / staging-aws is refused too.
+    for (const name of ["staging-gcp-2", "staging-eu"])
+      expect(topUpAllowed({ name, type: "development", cloud: "gcp" }), name).toBe(false);
   });
 
   it("is allowed exactly where the demo world is, and then only with the valid key", () => {

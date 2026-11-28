@@ -37,6 +37,7 @@ export const CHECKS = [
   { id: "measures", module: "./checks/measures.mjs" },
   { id: "product-boundaries", module: "./checks/product-boundaries.mjs" },
   { id: "queries-guard", command: ["node", "tools/scripts/guard-queries.mjs"] },
+  { id: "role-gates", module: "./checks/role-gates.mjs" },
   { id: "structure", command: ["node", "tools/scripts/check-package-shape.mjs"] },
   { id: "tidy", module: "./checks/tidy.mjs" },
   { id: "write-permissions", module: "./checks/write-permissions.mjs" },

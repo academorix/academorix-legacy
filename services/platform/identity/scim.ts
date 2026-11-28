@@ -2,16 +2,18 @@ import { createHash, randomBytes } from "node:crypto";
 import type { IncomingMessage, ServerResponse } from "node:http";
 
 import { toPublicId, tryFromPublicId } from "@academorix/db";
+import { orgMayTake } from "@academorix/domain";
 import { normalizeEmail } from "@academorix/identity";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
 import { identity, tenancy } from "~encore/clients";
 
-import { authorityCaller, caller } from "../../lib/authz";
+import { authorityCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { hitIp, type RateLimitRule } from "../../lib/rate-limit";
 import { signupAttempts } from "./cache";
 import { db } from "./db";
+import { requireOrgPermission } from "./org-guard";
 import { recordSecurityEvent } from "./security-events-store";
 import { applyRole, roleFromGroups, secureClaimedAccount } from "./sso";
 
@@ -54,6 +56,12 @@ async function setScim(kind: "organization" | "authority", id: string, on: boole
   return { enabled: on, token };
 }
 
+/**
+ * Switch an organization's directory sync on (a new token, shown once) or off. Single sign-on
+ * management (`manage_sso`: owners, and admins who reach every academy); minting the token is the
+ * owners' alone (`mint_scim_token`, CTO ruling 28 Nov 2026): a directory token provisions people
+ * into every academy of the organization.
+ */
 export const organizationScim = api(
   { expose: true, auth: true, method: "POST", path: "/organizations/:id/sso/scim" },
   async (req: {
@@ -61,17 +69,14 @@ export const organizationScim = api(
     enabled: boolean;
   }): Promise<{ enabled: boolean; token: string | null }> =>
     guard(async () => {
-      const a = caller();
-      const { role } = tryFromPublicId("account", req.id)
-        ? await tenancy.organizationRoleOf({ accountId: req.id, userId: a.userID })
-        : { role: null };
-      if (!role) throw coded.notFound("identity_sso_not_found", "not found");
-      if (role !== "owner" && role !== "admin")
+      const org = await requireOrgPermission(req.id, "manage_sso");
+      const on = req.enabled === true;
+      if (on && !orgMayTake(org.member, "mint_scim_token"))
         throw coded.permissionDenied(
-          "identity_sso_admin_only",
-          "only owners and admins can do that",
+          "identity_scim_owner_only",
+          "only the organization's owners can turn on directory sync and mint its token",
         );
-      return setScim("organization", req.id, req.enabled === true, a.userID);
+      return setScim("organization", req.id, on, org.a.userID);
     }),
 );
 

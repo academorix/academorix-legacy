@@ -20,7 +20,7 @@ import {
   writeDecision,
 } from "./action-catalogue.mjs";
 import { declaredIndex, readDeclarations, readDeclarationsFrom } from "./lib/declaration-facts.mjs";
-import { createFactsReader, loadTypeScript } from "./lib/handler-facts.mjs";
+import { createFactsReader, loadTypeScript, ROLE_NAMES } from "./lib/handler-facts.mjs";
 
 const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const ts = loadTypeScript(root);
@@ -191,6 +191,249 @@ test("constants, bound helper parameters, ternaries and a negated can() are all 
   assert.equal(facts.permissionSource, "literal");
   assert.deepEqual(facts.permissionChecks, []);
   assert.deepEqual(facts.audit, ["thing.x", "thing.y"]);
+});
+
+test("holdsAsStaff() is read like can(): a negated one is the permission, a bare one a check", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { holdsAsStaff, tenantCaller } from "../lib/authz";
+
+export const coach = api({ expose: true, auth: true, method: "POST", path: "/c" }, async () => {
+  const a = tenantCaller();
+  if (!holdsAsStaff(a, "things.enter")) throw new Error("no");
+  return { peek: holdsAsStaff(a, "things.peek") };
+});
+`;
+  const file = "/repo/services/c/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const line = SRC.split("\n").findIndex((l) => l.includes("export const coach")) + 1;
+  const facts = r.factsAt(file, line);
+  assert.deepEqual(facts.permission, ["things.enter"]);
+  assert.equal(facts.permissionSource, "literal");
+  assert.deepEqual(facts.permissionChecks, ["things.peek"]);
+});
+
+test("allowedOn() is read like can() on an object; requireOn() is its gate", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { tenantCaller } from "../lib/authz";
+import { allowedOn, requireOn } from "../lib/relations";
+
+export const onObject = api({ expose: true, auth: true, method: "POST", path: "/o" }, async () => {
+  const a = tenantCaller();
+  const team = { type: "team", id: "t", scopePath: "x.t", ownerIds: ["t"] };
+  requireOn(a, "things.request", team);
+  if (!allowedOn(a, "things.edit", team)) throw new Error("no");
+  return { peek: allowedOn(a, "things.peek", team) };
+});
+`;
+  const file = "/repo/services/o/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const line = SRC.split("\n").findIndex((l) => l.includes("export const onObject")) + 1;
+  const facts = r.factsAt(file, line);
+  assert.deepEqual(facts.permission, ["things.edit", "things.request"]);
+  assert.equal(facts.permissionSource, "literal");
+  assert.deepEqual(facts.permissionChecks, ["things.peek"]);
+  assert.deepEqual(facts.guards, []);
+});
+
+test("a can() whose answer decides a throw or a return is the permission, through callbacks, helpers and locals", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { can, tenantCaller } from "../lib/authz";
+import { allowedOn } from "../lib/relations";
+import { resolvePermissions, toIamGrants } from "../lib/iam";
+
+async function options(a, teams) {
+  const out = [];
+  const mine = teams.filter((t) => allowedOn(a, "things.view", { type: "team", id: t.id, scopePath: t.path, ownerIds: [t.id] }));
+  for (const t of mine) out.push({ id: t.id });
+  return out;
+}
+function viewOf(a, r) {
+  const decide = can(a, "things.decide", r.path);
+  return { id: r.id, can: { decide } };
+}
+function checkDecision(view) {
+  return view.can.decide ? null : "you can't decide this";
+}
+
+export const everyNode = api({ expose: true, auth: true, method: "POST", path: "/g/every" }, async (req) => {
+  const a = tenantCaller();
+  if (!req.nodes.every((n) => can(a, "things.grant", n))) throw new Error("no");
+  return {};
+});
+export const listed = api({ expose: true, auth: true, method: "POST", path: "/g/listed" }, async (req) => {
+  const a = tenantCaller();
+  const opt = (await options(a, req.teams)).find((o) => o.id === req.id);
+  if (!opt) throw new Error("no");
+  return {};
+});
+export const viewed = api({ expose: true, auth: true, method: "POST", path: "/g/viewed" }, async (req) => {
+  const a = tenantCaller();
+  const view = viewOf(a, req.row);
+  const why = checkDecision(view);
+  if (why) throw new Error(why);
+  return {};
+});
+export const localKey = api({ expose: true, auth: true, method: "POST", path: "/g/local" }, async (req) => {
+  const a = tenantCaller();
+  const perm = req.clinical ? "things.edit" : "things.manage";
+  if (!can(a, perm, req.path)) throw new Error("no");
+  return {};
+});
+export const permissionSet = api({ expose: true, auth: true, method: "POST", path: "/g/set" }, async () => {
+  const a = tenantCaller();
+  if (!resolvePermissions(toIamGrants(a), null).mayHave("things.peek")) throw new Error("no");
+  return {};
+});
+export const flagged = api({ expose: true, auth: true, method: "POST", path: "/g/flag" }, async (req) => {
+  const a = tenantCaller();
+  const canEdit = can(a, "things.edit", req.path);
+  return { canEdit };
+});
+`;
+  const file = "/repo/services/g/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+  assert.deepEqual(at("everyNode").permission, ["things.grant"]);
+  assert.equal(at("everyNode").permissionSource, "literal");
+  assert.deepEqual(at("listed").permission, ["things.view"]);
+  assert.equal(at("listed").permissionSource, "helper");
+  assert.deepEqual(at("viewed").permission, ["things.decide"]);
+  assert.deepEqual(at("localKey").permission, ["things.edit", "things.manage"]);
+  assert.deepEqual(at("permissionSet").permission, ["things.peek"]);
+  const flagged = at("flagged");
+  assert.deepEqual(flagged.permission, []);
+  assert.equal(flagged.permissionSource, "flag");
+  assert.deepEqual(flagged.permissionChecks, ["things.edit"]);
+});
+
+test("a gate inside a .catch() that lets the refusal go never counts: it is listed as a check, the source is flag", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { can, requirePermission, tenantCaller } from "../lib/authz";
+
+async function coachOnly(a) {
+  if (!can(a, "things.coach")) throw new Error("no");
+  requireCoachRoster(a);
+  return a;
+}
+async function staffOnly(a) {
+  requirePermission(a, "things.staff");
+  return a;
+}
+const ignore = () => undefined;
+const rethrow = (e) => {
+  throw e;
+};
+
+export const swallowed = api({ expose: true, auth: true, method: "POST", path: "/s" }, async () => {
+  const a = tenantCaller();
+  const coach = await coachOnly(a).catch(() => null);
+  const staff = await staffOnly(a).catch(ignore);
+  return { coach, staff };
+});
+
+export const logged = api({ expose: true, auth: true, method: "POST", path: "/l" }, async () => {
+  const a = tenantCaller();
+  return coachOnly(a).catch((e) => {
+    console.log(e);
+    return null;
+  });
+});
+
+export const kept = api({ expose: true, auth: true, method: "POST", path: "/k" }, async () => {
+  const a = tenantCaller();
+  await staffOnly(a).catch(rethrow);
+  return coachOnly(a).catch((e) => {
+    if (e) throw e;
+    return null;
+  });
+});
+`;
+  const file = "/repo/services/c/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+
+  const swallowed = at("swallowed");
+  assert.deepEqual(swallowed.permission, []);
+  assert.equal(swallowed.permissionSource, "flag");
+  assert.deepEqual(swallowed.permissionChecks, ["things.coach", "things.staff"]);
+  assert.deepEqual(swallowed.guards, []);
+
+  const logged = at("logged");
+  assert.deepEqual(logged.permission, []);
+  assert.deepEqual(logged.permissionChecks, ["things.coach"]);
+
+  // A handler that throws the refusal on keeps the gate.
+  const kept = at("kept");
+  assert.deepEqual(kept.permission, ["things.coach", "things.staff"]);
+  assert.equal(kept.permissionSource, "helper");
+  assert.deepEqual(kept.guards, ["requireCoachRoster"]);
+});
+
+test("role-name gates are read as roleGates; a role on another record or a permission helper is not", () => {
+  const SRC = `import { api } from "encore.dev/api";
+import { can, resolvePermissions, tenantCaller } from "../lib/authz";
+
+const OWNER = "owner";
+function holdsRole(a, role) {
+  return a.grants.some((g) => g.role === role);
+}
+const seesAll = (a) => resolvePermissions(a, null).has("teams.view");
+const ownerOrAdmin = (a) => a.grants.some((g) => ["owner", "admin"].includes(g.role));
+
+export const byHelper = api({ expose: true, auth: true, method: "POST", path: "/h" }, async () => {
+  const a = tenantCaller();
+  if (!holdsRole(a, "admin")) throw new Error("no");
+  return {};
+});
+
+export const byRaw = api({ expose: true, auth: true, method: "POST", path: "/r" }, async () => {
+  const a = tenantCaller();
+  if (!a.grants.some((g) => OWNER === g.role)) throw new Error("no");
+  if (a.grants[0].role !== "coach") throw new Error("no");
+  return {};
+});
+
+export const byList = api({ expose: true, auth: true, method: "POST", path: "/l" }, async () => {
+  const a = tenantCaller();
+  if (!ownerOrAdmin(a)) throw new Error("no");
+  return {};
+});
+
+export const data = api({ expose: true, auth: true, method: "POST", path: "/d" }, async (req) => {
+  const a = tenantCaller();
+  const owners = req.members.filter((m) => m.role === "owner").length;
+  const chat = req.history.filter((h) => h.role === "user");
+  if (!seesAll(a)) throw new Error("no");
+  return { owners, chat };
+});
+`;
+  const file = "/repo/services/r/api.ts";
+  const r = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const at = (name) =>
+    r.factsAt(file, SRC.split("\n").findIndex((l) => l.includes(`export const ${name}`)) + 1);
+
+  // The helper by name, and the raw comparison inside it (its role bound to "admin" at the call).
+  assert.deepEqual(at("byHelper").roleGates, ["holdsRole", "role ==="]);
+  assert.equal(at("byHelper").permissionSource, "none");
+  // A constant on either side, and a role read straight off the caller's grants.
+  assert.deepEqual(at("byRaw").roleGates, ["role ==="]);
+  // A role-gate helper with a role list.
+  assert.deepEqual(at("byList").roleGates, ["ownerOrAdmin", "role ==="]);
+  // A member being counted, a chat turn's role, and a `seesAll` that asks a permission: none is a
+  // role-name gate on the caller.
+  assert.deepEqual(at("data").roleGates, []);
+});
+
+test("ROLE_NAMES covers every iam role in roles.ts", () => {
+  const text = readFileSync(resolve(root, "packages/academorix/iam/src/roles.ts"), "utf8");
+  const body = text.slice(text.indexOf("export const ACADEMORIX_ROLES"));
+  const keys = [...body.slice(0, body.indexOf("\n});")).matchAll(/^ {2}([a-z_]+): \{/gm)].map(
+    (m) => m[1],
+  );
+  assert.ok(keys.includes("owner") && keys.includes("admin") && keys.length >= 10, keys.join());
+  for (const k of keys) assert.ok(ROLE_NAMES.has(k), `${k} is missing from ROLE_NAMES`);
 });
 
 test("actors: user, anonymous, service, operator", () => {

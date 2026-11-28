@@ -1,7 +1,7 @@
 import {
   academiesInReach,
   isOrgRole,
-  orgCan,
+  orgMayTake,
   type OrgAction,
   type OrgRole,
 } from "@academorix/domain";
@@ -17,7 +17,8 @@ import { getOrm } from "./orm";
  * The organization guard (BL 2.12, ADR 0030). An organization write is admitted by the caller's
  * organization role, never by an academy grant: the role is read from `account_members` by the
  * caller's own user id (AuthData), and the organization id in the path is only the organization
- * the caller asks about. Who may do what is `orgCan` (@academorix/domain organizations.ts); which
+ * the caller asks about. Who may do what is `orgMayTake` (@academorix/domain organizations.ts: the
+ * role table `orgCan`, and for single sign-on an admin must reach every academy); which
  * academies they act on is `academiesInReach` (owners: every academy; admins and viewers: every
  * academy or the ones chosen for them).
  *
@@ -93,7 +94,8 @@ export async function requireOrgPermission(
 ): Promise<OrgAuthority> {
   const a = caller();
   const { org, me } = await membership(a, accountId);
-  if (!isOrgRole(me.role) || !orgCan(me.role, action))
+  const academyIds = me.academyIds ? [...me.academyIds] : null;
+  if (!isOrgRole(me.role) || !orgMayTake({ role: me.role, academyIds }, action))
     throw coded.permissionDenied(
       "tenancy_permission_denied",
       action === "view"
@@ -103,7 +105,7 @@ export async function requireOrgPermission(
   const academies = await academiesOf(accountId);
   const reach = new Set(
     academiesInReach(
-      { role: me.role, academyIds: me.academyIds ? [...me.academyIds] : null },
+      { role: me.role, academyIds },
       academies.map((t) => t.id),
     ),
   );

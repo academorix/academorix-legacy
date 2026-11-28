@@ -1,4 +1,4 @@
-import { withGlobal } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { WIDGET_CONNECT_SECRET_PATTERN, WIDGET_KEY_PATTERN } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import { identity, marketing, tenancy } from "~encore/clients";
@@ -10,6 +10,7 @@ import { getOrm } from "./orm";
 import { hit } from "../../lib/rate-limit";
 import { sendLimits } from "./cache";
 import { START_ALL, sweepConnectRequests } from "./site-widget-connect";
+import { SITE_CONNECT_BODY_LIMIT, SITE_POLL_BODY_LIMIT } from "./site-worker-auth";
 
 /*
  * Connecting a WordPress plugin or a Shopify app (boards EmbedWordPress, EmbedShopify;
@@ -175,8 +176,12 @@ describe("the poll needs the code and the poll value", () => {
 
 describe("the admin's yes (console)", () => {
   it("Allow makes a new live key with the shop's address; the poll hands it to the plugin", async () => {
+    const asked = Date.now();
     const r = await ask(SHOP, "wordpress", "/wp-admin/options-general.php?page=academorix");
     const preview = await marketing.previewWidgetConnect({ code: r.code }, as(A.owner));
+    // The admin sees the shop's host and when it asked before granting anything (ACA-2451).
+    expect(Math.abs(Date.parse(preview.requestedAt) - asked)).toBeLessThan(60_000);
+    expect(Date.parse(preview.requestedAt)).toBeLessThan(Date.parse(preview.expiresAt));
     expect(preview).toMatchObject({
       platform: "wordpress",
       shop: SHOP,
@@ -428,8 +433,20 @@ describe("disconnecting", () => {
   });
 });
 
+/** The `left` mark as stored (tenant-scoped read, as the service does). */
+async function leftMark(w: World, keyId: string) {
+  const rows = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
+    em.execute<{ left_at: Date | null; proven: boolean }[]>(
+      `SELECT connect_left_at AS left_at, connect_left_proven AS proven
+         FROM site_widget_keys WHERE tenant_id = ?::uuid AND id = ?`,
+      [fromPublicId("tenant", w.tenantId), keyId],
+    ),
+  );
+  return rows[0] ?? null;
+}
+
 describe("the shop says it left (public, advisory)", () => {
-  it("marks the connection for the console and removes nothing", async () => {
+  it("records an unproven left but shows no warning on the console's card (CTO 28 Nov)", async () => {
     const r = await ask("https://gone.elitesports.example", "shopify");
     const c = await allow(A, r);
     const { key } = (await keys(A)).keys.find((k) => k.id === c.keyId)!;
@@ -453,8 +470,21 @@ describe("the shop says it left (public, advisory)", () => {
         shop: "https://gone.elitesports.example",
       }),
     ).toEqual({ ok: true });
-    const marked = (await keys(A)).connections[0]!;
-    expect(marked.shopLeftAt).toBeTruthy();
+    // Recorded, unproven: the call proves nothing, so the card says nothing.
+    const mark = await leftMark(A, c.keyId);
+    expect(mark?.left_at).toBeTruthy();
+    expect(mark?.proven).toBe(false);
+    const card = (await keys(A)).connections.find((x) => x.keyId === c.keyId);
+    expect(card?.shopLeftAt).toBeNull();
+    // Only a proven signal reaches the card (the plugin release brings the proof).
+    await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+      em.execute(
+        `UPDATE site_widget_keys SET connect_left_proven = true WHERE tenant_id = ?::uuid AND id = ?`,
+        [fromPublicId("tenant", A.tenantId), c.keyId],
+      ),
+    );
+    const proven = (await keys(A)).connections.find((x) => x.keyId === c.keyId);
+    expect(proven?.shopLeftAt).toBeTruthy();
     // Access is untouched: only an admin removes the address.
     expect(await access(A.host, key)).toEqual({
       sites: ["https://gone.elitesports.example"],
@@ -500,5 +530,55 @@ describe("a ceiling on all connect asks (follow-up 16)", () => {
     // The real rule counts all asks together under one key: a shop's own allowance is START_SHOP's job.
     expect(START_ALL.max).toBeGreaterThan(100);
     expect(START_ALL.bucket).not.toContain("shop");
+  });
+});
+
+describe("the poll's body cap (ACA-2451)", () => {
+  it("an oversized poll is refused; the plugin's own poll still reads its answer", async () => {
+    const r = await ask("https://cap.elitesports.example");
+    expect(
+      await code(
+        marketing.pollWidgetConnect({
+          code: r.code,
+          poll: `${r.poll}${"x".repeat(SITE_POLL_BODY_LIMIT)}`,
+        }),
+      ),
+    ).toBe("invalid_argument");
+    expect((await poll(r)).state).toBe("pending");
+  });
+});
+
+describe("the start's and the leave's body cap (ACA-2451)", () => {
+  const pad = "x".repeat(SITE_CONNECT_BODY_LIMIT);
+  const shop = "https://capped.elitesports.example";
+
+  it("an oversized start makes no request", async () => {
+    const pending = async () => {
+      const rows = await withGlobal(await getOrm(), (em) =>
+        em.execute<{ n: number }[]>(
+          `SELECT count(*)::int AS n FROM site_connect_requests WHERE shop = ?`,
+          [shop],
+        ),
+      );
+      return rows[0]?.n ?? 0;
+    };
+    expect(
+      await code(
+        marketing.startWidgetConnect({ platform: "wordpress", shop, returnPath: `/${pad}` }),
+      ),
+    ).toBe("invalid_argument");
+    expect(await pending()).toBe(0);
+  });
+
+  it("an oversized leave records nothing", async () => {
+    const r = await ask(shop, "shopify");
+    const c = await allow(A, r);
+    const key = (await keys(A)).keys.find((k) => k.id === c.keyId)?.key ?? "";
+    expect(key).not.toBe("");
+    expect(
+      await code(marketing.widgetConnectionLeft({ host: A.host, key, shop: `${shop}/${pad}` })),
+    ).toBe("invalid_argument");
+    expect((await leftMark(A, c.keyId))?.left_at).toBeNull();
+    await revokeAll(A);
   });
 });

@@ -6,7 +6,7 @@
 /* jshint ignore:start */
 /*jslint-disable*/
 
-import { makeRecord, BaseClient, type CallParameters } from "./base";
+import { makeRecord, mustBeSet, BaseClient, type CallParameters } from "./base";
 
 /**
  * verification — provider-neutral identity verification orchestration (backlog 17, KYC first):
@@ -153,6 +153,19 @@ export namespace verification {
          * ISO 3166-1 alpha-2 country of the document, as claimed.
          */
         country?: string
+    }
+
+    /**
+     * `POST /verification/review/requirements/:id/open`: the link, when it stops, today's count.
+     */
+    export interface OpenedDocument {
+        url: string
+        expiresAt: string
+        openingsToday: number
+        /**
+         * `Cache-Control` on the answer (`DOCUMENT_LINK_CACHE_CONTROL`), never a body field.
+         */
+        cacheControl: string
     }
 
     /**
@@ -777,23 +790,31 @@ export namespace verification {
      * keep a signed link there): each call is a new opening, signed and recorded.
      */
     idempotencyKey: string
-}): Promise<{
-    url: string
-    expiresAt: string
-    openingsToday: number
-}> {
+
+    /**
+     * Why (the live operator reason rule, 10–500 by default); kept in the audit record and the
+     * operator trail. A reason that carries the reference is refused
+     * (`verification_reason_contains_reference`), as on the reveal.
+     */
+    reason: string
+}): Promise<OpenedDocument> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
             })
 
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/open`, undefined, {headers})
-            return await resp.json() as {
-    url: string
-    expiresAt: string
-    openingsToday: number
-}
+            const resp = await this.baseClient.callTypedAPI("POST", `/verification/review/requirements/${encodeURIComponent(id)}/open`, JSON.stringify(body), {headers})
+
+            //Populate the return object from the JSON body and received headers
+            const rtn = await resp.json() as OpenedDocument
+            rtn.cacheControl = mustBeSet("Header `cache-control`", resp.headers.get("cache-control"))
+            return rtn
         }
 
         public async recordConsent(id: string, params: ConsentRequest): Promise<VerificationCaseWire> {
@@ -816,7 +837,10 @@ export namespace verification {
         /**
          * An owner / admin asks a member to verify (17.6: staff onboarding check, guardian step-up). The
          * policy runs on the member's own grants from iam, never on client input; the member still
-         * consents and starts the session themselves.
+         * consents and starts the session themselves. Who may ask is scoped to the member (CTO ruling
+         * 28 Nov 2026): a staff onboarding check needs `iam.grants.manage` on every node the member holds a
+         * staff grant on, a guardian step-up `guardians.manage` on every node of their family grants, so a
+         * branch admin asks only for the people of their branch.
          */
         public async requestCheck(params: RequestCheckRequest): Promise<VerificationCaseWire> {
             // Convert our params into the objects we need for the request

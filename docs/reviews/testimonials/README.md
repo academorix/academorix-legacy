@@ -36,7 +36,7 @@ published as real.
 - **Sales rules** (`docs/sales/README.md`, `docs/sales/case-study-template.md`): figures carry a source and a date;
   quotes are at most two sentences and approved by the person quoted.
 - **Contacts**: `hello@academorix.com` (team inbox, published on the landing) and `privacy@academorix.com`
-  (privacy policy v1.0). Company name "Figentra Technologies LLC" (`docs/legal/company-facts.md`); no licence
+  (privacy policy v1.0). Company name "Figentra Technologies FZ-LLC" (`docs/legal/company-facts.md`); no licence
   number is printed until the new licence is issued.
 
 ## Open questions (all repeated where they apply)

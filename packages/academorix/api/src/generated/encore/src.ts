@@ -4676,6 +4676,11 @@ export namespace src {
          */
         state: "pending" | "approved" | "declined" | "expired"
 
+        /**
+         * When the shop asked (the unauthenticated ask): shown with the shop's host before Allow.
+         */
+        requestedAt: string
+
         expiresAt: string
         /**
          * The academy the person is signed in to: where the key would be made.
@@ -4744,7 +4749,8 @@ export namespace src {
         approvedById: string | null
         approvedAt: string
         /**
-         * When the shop said it disconnected itself (the admin then removes its address); else null.
+         * When the shop PROVED it disconnected itself (the admin then removes its address); else null.
+         * An unproven `left` call is recorded but never shown: anyone could send one (CTO 28 Nov).
          */
         shopLeftAt: string | null
 

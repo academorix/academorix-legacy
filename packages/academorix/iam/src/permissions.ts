@@ -381,6 +381,15 @@ export const ACADEMORIX_PERMISSIONS = definePermissions({
     label: "See the approvals inbox",
     description: "Deciding still needs the owning module's permission (refunds, transfers, …).",
   },
+  // Raising a request for someone else to decide (playing up, a discount, leave, a coach clash).
+  // Every staff role that could raise one before the key existed holds it (CTO ruling 28 Nov
+  // 2026); coaches on their own teams only.
+  "approvals.request": {
+    group: "Front desk",
+    label: "Raise an approval request",
+    description:
+      "Ask for a playing-up move, a discount, leave or a coach-clash change; someone with the owning module's permission decides it.",
+  },
   "leave.approve": { group: "Staff", label: "Approve staff leave requests" },
   // Staff official photos (owner decision 2026-11-14): owners / admins through "*"; not
   // restricted, so an academy may add it to a custom role. Adding one's own photo needs no

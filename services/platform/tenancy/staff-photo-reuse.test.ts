@@ -1,14 +1,15 @@
 import { stableCodeIn } from "@academorix/domain";
 import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
-import { beforeAll, describe, expect, it } from "vitest";
+import { afterEach, beforeAll, describe, expect, it } from "vitest";
 import { files, iam, identity, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { careFiles } from "../files/bucket";
 import { FileRow } from "../files/entities";
 import { getOrm as filesOrm } from "../files/orm";
 import { getOrm } from "./orm";
-import { REUSE_CONSENT_VERSION } from "./staff-photo-reuse";
+import { _staffPhotoReuseFault, REUSE_CONSENT_VERSION } from "./staff-photo-reuse";
 import { onStaffPhotoAccountErased } from "./staff-photos";
 
 /*
@@ -16,7 +17,17 @@ import { onStaffPhotoAccountErased } from "./staff-photos";
  * person starts it (a reviewer or an admin can't, for anyone), it needs their consent, it lands in B
  * as a WAITING photo for B's review, A's row is untouched, nothing links the copies, and erasing
  * either copy leaves the other as it is. Tests written for box-green (encore test).
+ *
+ * CTO ruling 28 Nov: the yes counts only for the wording in force (`consentVersion`), the consent
+ * row is written before the copy, and a failed consent, copy or audit leaves nothing in B. The
+ * photos are real bytes in the bucket, so the real copy, consent and erasure paths run.
  */
+
+/** A real 1×1 PNG. */
+const PNG = Buffer.from(
+  "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNkYPhfDwAChwGA60e6kgAAAABJRU5ErkJggg==",
+  "base64",
+);
 
 const as = (a: AuthData) => ({ authData: a });
 
@@ -77,6 +88,14 @@ async function markClean(who: AuthData, id: string) {
   });
 }
 
+/** The stored object key of a file. */
+const objectKeyOf = async (who: AuthData, id: string) =>
+  withTenant(await filesOrm(), who, async (em) => {
+    const row = await em.findOneOrFail(FileRow, { id: id as never });
+    return row.objectKey;
+  });
+
+/** A clean staff photo of `who`'s, its bytes (a real PNG) in the bucket like a finished upload. */
 async function upload(who: AuthData): Promise<string> {
   const r = await files.requestUpload(
     {
@@ -84,10 +103,11 @@ async function upload(who: AuthData): Promise<string> {
       purpose: "staff_official_photo",
       name: "me.png",
       mime: "image/png",
-      sizeBytes: 4,
+      sizeBytes: PNG.length,
     },
     as(who),
   );
+  await careFiles.upload(await objectKeyOf(who, r.file.id), PNG, { contentType: "image/png" });
   await markClean(who, r.file.id);
   return r.file.id;
 }
@@ -114,6 +134,21 @@ const rowOf = async (t: Academy, staffId: string) =>
     );
     return r ?? null;
   });
+
+/** The staff photo files `userId` uploaded in `t` (a copy is one of them). */
+const photoFiles = async (t: Academy, userId: string) =>
+  withTenant(await filesOrm(), { tenantID: t.tenantId }, async (em) =>
+    (await em.find(FileRow, { uploadedBy: userId as never, purpose: "staff_official_photo" })).map(
+      (f) => f.id as string,
+    ),
+  );
+
+/** How many objects the bucket holds for academy `t`. */
+async function objectsIn(t: Academy): Promise<number> {
+  let n = 0;
+  for await (const _ of careFiles.list({ prefix: `${fromPublicId("tenant", t.tenantId)}/` })) n++;
+  return n;
+}
 
 const consents = async (t: Academy, userId: string) =>
   withTenant(await getOrm(), { tenantID: t.tenantId }, (em) =>
@@ -143,6 +178,10 @@ beforeAll(async () => {
   sourceA = await approvedPhoto(coachA, adminA);
 });
 
+afterEach(() => {
+  _staffPhotoReuseFault.at = undefined;
+});
+
 describe("photos elsewhere", () => {
   it("lists the caller's own approved photo in their other academy, by name", async () => {
     const r = await tenancy.photosElsewhere(as(coachB));
@@ -164,7 +203,12 @@ describe("use this photo", () => {
     expect(
       await fail(
         tenancy.reuseMyStaffPhoto(
-          { idempotencyKey: idem(), fromAcademyId: A.tenantId, consent: false },
+          {
+            idempotencyKey: idem(),
+            fromAcademyId: A.tenantId,
+            consent: false,
+            consentVersion: REUSE_CONSENT_VERSION,
+          },
           as(coachB),
         ),
       ),
@@ -174,12 +218,142 @@ describe("use this photo", () => {
     });
   });
 
+  it("refuses a missing or older consent wording, and writes nothing", async () => {
+    const filesBefore = await photoFiles(B, coachUser);
+    const objectsBefore = await objectsIn(B);
+    for (const consentVersion of [undefined, "2026-01-01.v0"])
+      expect(
+        await fail(
+          tenancy.reuseMyStaffPhoto(
+            { idempotencyKey: idem(), fromAcademyId: A.tenantId, consent: true, consentVersion },
+            as(coachB),
+          ),
+        ),
+      ).toMatchObject({
+        code: "failed_precondition",
+        stable: "tenancy_staff_photo_reuse_consent_changed",
+      });
+    // A yes to an older wording is never stored as current: no consent, no copy.
+    expect(await consents(B, coachUser)).toEqual([]);
+    expect(await photoFiles(B, coachUser)).toEqual(filesBefore);
+    expect(await objectsIn(B)).toBe(objectsBefore);
+  });
+
+  it("a failed consent write leaves no copy in B", async () => {
+    const filesBefore = await photoFiles(B, coachUser);
+    const objectsBefore = await objectsIn(B);
+    _staffPhotoReuseFault.at = async (point, tenantId) => {
+      if (point === "consent" && tenantId === B.tenantId) throw new Error("consent write failed");
+    };
+    expect(
+      (
+        await fail(
+          tenancy.reuseMyStaffPhoto(
+            {
+              idempotencyKey: idem(),
+              fromAcademyId: A.tenantId,
+              consent: true,
+              consentVersion: REUSE_CONSENT_VERSION,
+            },
+            as(coachB),
+          ),
+        )
+      ).code,
+    ).not.toBe("ok");
+    expect(await consents(B, coachUser)).toEqual([]);
+    expect(await photoFiles(B, coachUser)).toEqual(filesBefore);
+    expect(await objectsIn(B)).toBe(objectsBefore);
+    expect((await tenancy.myStaffPhoto(as(coachB))).status).toBe("missing");
+  });
+
+  it("a failed audit removes the copy and the consent again", async () => {
+    const filesBefore = await photoFiles(B, coachUser);
+    const objectsBefore = await objectsIn(B);
+    let copied = false;
+    _staffPhotoReuseFault.at = async (point, tenantId) => {
+      if (point !== "audit" || tenantId !== B.tenantId) return;
+      // The consent row and the copy exist by now (consent first, then the copy).
+      expect(await consents(B, coachUser)).toHaveLength(1);
+      expect((await photoFiles(B, coachUser)).length).toBe(filesBefore.length + 1);
+      copied = true;
+      throw new Error("audit failed");
+    };
+    expect(
+      (
+        await fail(
+          tenancy.reuseMyStaffPhoto(
+            {
+              idempotencyKey: idem(),
+              fromAcademyId: A.tenantId,
+              consent: true,
+              consentVersion: REUSE_CONSENT_VERSION,
+            },
+            as(coachB),
+          ),
+        )
+      ).code,
+    ).not.toBe("ok");
+    expect(copied).toBe(true);
+    // Nothing of the attempt stays in B: no consent, no file row, no object.
+    expect(await consents(B, coachUser)).toEqual([]);
+    expect(await photoFiles(B, coachUser)).toEqual(filesBefore);
+    expect(await objectsIn(B)).toBe(objectsBefore);
+    expect((await tenancy.myStaffPhoto(as(coachB))).status).toBe("missing");
+  });
+
+  it("a copy whose source object is gone is files_file_not_found, and leaves nothing", async () => {
+    const other = await academy("rud");
+    const user = newPublicId("user");
+    const inA = (await member(A, "coach", "Dan", user)).auth;
+    const inD = (await member(other, "coach", "Dan", user)).auth;
+    const src = await approvedPhoto(inA, adminA);
+    const objectsBefore = await objectsIn(other);
+    await careFiles.remove(await objectKeyOf(inA, src.fileId));
+    expect(
+      await fail(
+        files.copyStaffPhoto(
+          {
+            idempotencyKey: idem(),
+            sourceTenantId: A.tenantId,
+            sourceOwnerId: src.staffId,
+            sourceFileId: src.fileId,
+          },
+          as(inD),
+        ),
+      ),
+    ).toMatchObject({ code: "not_found", stable: "files_file_not_found" });
+    // Through the reuse: refused, and no consent or copy stays in the academy.
+    expect(
+      (
+        await fail(
+          tenancy.reuseMyStaffPhoto(
+            {
+              idempotencyKey: idem(),
+              fromAcademyId: A.tenantId,
+              consent: true,
+              consentVersion: REUSE_CONSENT_VERSION,
+            },
+            as(inD),
+          ),
+        )
+      ).code,
+    ).toBe("not_found");
+    expect(await consents(other, user)).toEqual([]);
+    expect(await photoFiles(other, user)).toEqual([]);
+    expect(await objectsIn(other)).toBe(objectsBefore);
+  });
+
   it("a reviewer or admin can't start it: they reach only their own photos", async () => {
     // B's admin is not a member of A: not found, nothing about the coach's photo is touched.
     expect(
       await fail(
         tenancy.reuseMyStaffPhoto(
-          { idempotencyKey: idem(), fromAcademyId: A.tenantId, consent: true },
+          {
+            idempotencyKey: idem(),
+            fromAcademyId: A.tenantId,
+            consent: true,
+            consentVersion: REUSE_CONSENT_VERSION,
+          },
           as(adminB),
         ),
       ),
@@ -189,7 +363,12 @@ describe("use this photo", () => {
     expect(
       await fail(
         tenancy.reuseMyStaffPhoto(
-          { idempotencyKey: idem(), fromAcademyId: A.tenantId, consent: true },
+          {
+            idempotencyKey: idem(),
+            fromAcademyId: A.tenantId,
+            consent: true,
+            consentVersion: REUSE_CONSENT_VERSION,
+          },
           as(adminA),
         ),
       ),
@@ -201,19 +380,30 @@ describe("use this photo", () => {
     const before = await rowOf(A, sourceA.staffId);
     const key = idem();
     const mine = await tenancy.reuseMyStaffPhoto(
-      { idempotencyKey: key, fromAcademyId: A.tenantId, consent: true },
+      {
+        idempotencyKey: key,
+        fromAcademyId: A.tenantId,
+        consent: true,
+        consentVersion: REUSE_CONSENT_VERSION,
+      },
       as(coachB),
     );
     expect(mine.status).toBe("pending");
     expect(mine.approved).toBeNull();
     // A retry is the same reuse: one copy, one consent.
     await tenancy.reuseMyStaffPhoto(
-      { idempotencyKey: key, fromAcademyId: A.tenantId, consent: true },
+      {
+        idempotencyKey: key,
+        fromAcademyId: A.tenantId,
+        consent: true,
+        consentVersion: REUSE_CONSENT_VERSION,
+      },
       as(coachB),
     );
     const rows = await consents(B, coachUser);
     expect(rows).toHaveLength(1);
     expect(rows[0]!.text_version).toBe(REUSE_CONSENT_VERSION);
+    expect(await photoFiles(B, coachUser)).toHaveLength(1);
     expect(rows[0]!.consent_text).toContain(A.name);
     expect(rows[0]!.consent_text).toContain(B.name);
     // A's row is exactly as it was (no write, no version bump).
@@ -251,6 +441,9 @@ describe("use this photo", () => {
       fromPublicId("file", sourceA.fileId),
     );
     expect((await files.fileInfo({ fileIds: [sourceA.fileId] }, as(coachA))).files).toHaveLength(1);
+    // The real objects: B's copy is gone from the bucket, A's stays.
+    expect(await careFiles.exists(await objectKeyOf(coachA, sourceA.fileId))).toBe(true);
+    expect(await objectsIn(B)).toBe(0);
   });
 
   it("account erasure deletes the consent records", async () => {
@@ -260,7 +453,12 @@ describe("use this photo", () => {
     const inC = (await member(other, "coach", "Eve", user)).auth;
     await approvedPhoto(inA, adminA);
     await tenancy.reuseMyStaffPhoto(
-      { idempotencyKey: idem(), fromAcademyId: A.tenantId, consent: true },
+      {
+        idempotencyKey: idem(),
+        fromAcademyId: A.tenantId,
+        consent: true,
+        consentVersion: REUSE_CONSENT_VERSION,
+      },
       as(inC),
     );
     expect(await consents(other, user)).toHaveLength(1);

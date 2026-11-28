@@ -10,6 +10,7 @@ import {
   isVerified,
   maskedLast4,
   requirementRows,
+  satisfyingAcceptance,
   requirementsKindOf,
   type AcceptanceAuthority,
   type AcceptanceMethod,
@@ -264,7 +265,10 @@ export interface AgreementWire {
   available: boolean;
   /** The documents of that version, one per language. */
   documents: AgreementDocumentWire[];
-  /** The acceptance of the current version; null = to do (an older version's acceptance does not count). */
+  /**
+   * The acceptance that satisfies the current version, as recorded (its own version and hash); null =
+   * to do. An older version's acceptance counts only across non-material corrections (v1.0 → v1.0.1).
+   */
   acceptance: AgreementAcceptanceWire | null;
   /** Re-acceptance (T16): set while only an earlier version is accepted; null otherwise. */
   renewal: AgreementRenewalWire | null;
@@ -313,18 +317,19 @@ export interface RequirementsInput {
   registry?: LegalRegistry;
 }
 
-/** The acceptance that counts: the latest one at the version accepted now. */
+/**
+ * The acceptance that counts: the latest one whose version satisfies the version accepted now. A
+ * non-material correction (v1.0.1 of the terms, DPA and privacy notice) keeps an acceptance of the
+ * version it corrects; a material version, or the founding agreement at any other version, does
+ * not (`satisfyingAcceptance`, `LEGAL_VERSIONS` in `@academorix/domain`). The record keeps the
+ * version and hash the person accepted.
+ */
 function currentAcceptance(
   kind: AgreementKind,
   version: string | null,
   acceptances: readonly AcceptanceRecord[],
 ): AcceptanceRecord | null {
-  if (!version) return null;
-  return (
-    acceptances
-      .filter((a) => a.kind === kind && a.version === version)
-      .sort((a, b) => b.acceptedAt.localeCompare(a.acceptedAt))[0] ?? null
-  );
+  return satisfyingAcceptance(kind, version, acceptances, kind !== "founding_agreement");
 }
 
 /** The status of every key the academy owes, before the rows are built (the input to `requirementRows`). */

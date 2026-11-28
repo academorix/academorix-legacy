@@ -1525,6 +1525,11 @@ export namespace marketing {
     }
 
     export interface SeenRequest {
+        /**
+         * The sites Worker's bearer (`SitesFormsToken`), as on the forms.
+         */
+        workerToken?: string
+
         host: string
         key: string
         widget: string
@@ -4858,7 +4863,9 @@ export namespace marketing {
          * poll value. A wrong code, a wrong poll value and an ended request all answer `expired`, so
          * nothing can be learned by guessing. An approved answer carries the publishable key (public by
          * design), the academy's name and the website's address until the request ends, and who said yes
-         * (`approvedByName`) only when the approver chose to show their name (`showApproverName`).
+         * (`approvedByName`) only when the approver chose to show their name (`showApproverName`). The
+         * academy is the one whose admin said yes in the console (the request row), never a value in the
+         * body; the body is capped at `SITE_POLL_BODY_LIMIT`.
          */
         public async pollWidgetConnect(params: {
     code: string
@@ -4918,7 +4925,10 @@ export namespace marketing {
 
         /**
          * `POST /marketing/site/widget-connect/preview` — what the approval page asks before Allow: the
-         * shop, the academy the person is signed in to, the key's name, and whether it is still open.
+         * shop, when it asked (`requestedAt`), the academy the person is signed in to, the key's name, and
+         * whether it is still open. The ask itself is unauthenticated (a plugin's server cannot carry a
+         * Turnstile or a signed token today), so the admin sees the shop's host and when it asked before
+         * granting anything.
          * Read-only; the code is the capability, so any signed-in member holding it may read it, and the
          * server says whether this member may answer (`canManage`).
          */
@@ -6152,7 +6162,11 @@ export namespace marketing {
         /**
          * `POST /sites/connect/requests` — PUBLIC on purpose, for a plugin's server: ask to connect one
          * shop address. Answers the code for the approval address (`approveUrl`, a console page) and the
-         * poll value. Nothing is granted by this call; an admin's yes is what changes anything.
+         * poll value. Nothing is granted by this call; an admin's yes is what changes anything, and the
+         * approval page shows the shop's host and when it asked. The plugin flow cannot carry a Turnstile
+         * or a signed token, so the compensating controls are the limits per network (`START_IP`), per
+         * shop and network (`START_SHOP`) and on all asks together (`START_ALL`), the per-shop cap on
+         * waiting asks, and the body cap (`SITE_CONNECT_BODY_LIMIT`).
          */
         public async startWidgetConnect(params: StartRequest): Promise<src.WidgetConnectStartWire> {
             // Now make the actual call to the API
@@ -6510,10 +6524,16 @@ export namespace marketing {
 
         /**
          * `POST /sites/connect/left` — PUBLIC on purpose, for a plugin's server when the admin presses
-         * Disconnect there or the Shopify app is uninstalled. It only MARKS the connection ("the shop
-         * disconnected", shown on the console's card); removing the address stays an admin's action,
-         * because the key and the shop's address are both public and a public call that removed it would
-         * let anyone cut an academy's site off. Answers the same whatever it was given.
+         * Disconnect there or the Shopify app is uninstalled. ADVISORY ONLY: it records the mark
+         * (`connect_left_at`) and nothing else; removing the address stays an admin's action, because the
+         * key and the shop's address are both public and a public call that removed it would let anyone cut
+         * an academy's site off. The call proves nothing today, so the mark stays unproven
+         * (`connect_left_proven` false) and the console's card shows no warning for it
+         * (`provenShopLeftAt`, CTO 28 Nov): a warning would nudge an admin to cut a shop off on a call
+         * anyone could send. The proof (SHA-256 of a per-connection secret from the approved poll) needs a
+         * plugin release. Rate limited per network (`LEFT_IP`); the academy comes from the site host and
+         * the key must be that academy's; answers the same whatever it was given within
+         * `SITE_CONNECT_BODY_LIMIT`.
          */
         public async widgetConnectionLeft(params: {
     host: string
@@ -6530,15 +6550,32 @@ export namespace marketing {
         }
 
         /**
-         * `POST /sites/widget-seen` — PUBLIC on purpose, for the sites Worker: one frame render (or a
-         * timetable filter) on an embedding site, counted per key, site, widget and day. Answers the same
-         * whatever it was given (nothing to learn from it); never stores an IP or a visitor id.
+         * `POST /sites/widget-seen` — no sign-in, for the sites Worker only: one frame render (or a
+         * timetable filter) on an embedding site, counted per key, site, widget and day. Accepted only
+         * with the Worker's bearer (`X-Sites-Forms-Token`, the forms' `SitesFormsToken`; anything else
+         * answers not_found like an unknown site, CTO ruling 28 Nov), within `SITE_SEEN_BODY_LIMIT`, rate
+         * limited per network and per key, the academy read from the site host. With the bearer it answers
+         * the same whatever it was given (nothing to learn from it); never stores an IP or a visitor id.
          */
         public async widgetSeen(params: SeenRequest): Promise<{
     ok: true
 }> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "x-sites-forms-token": params.workerToken,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                event:  params.event,
+                host:   params.host,
+                key:    params.key,
+                parent: params.parent,
+                widget: params.widget,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("POST", `/sites/widget-seen`, JSON.stringify(params))
+            const resp = await this.baseClient.callTypedAPI("POST", `/sites/widget-seen`, JSON.stringify(body), {headers})
             return await resp.json() as {
     ok: true
 }

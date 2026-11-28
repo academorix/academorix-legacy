@@ -34,7 +34,7 @@ The assessment covers what a Founding Academy uses in the pilot (pilot agreement
 ## 2. Roles
 
 - **Controller:** the academy (pilot agreement 6.1; DPA section 2).
-- **Processor:** Figentra Technologies LLC, which operates Academorix.
+- **Processor:** Figentra Technologies FZ-LLC, which operates Academorix.
 - **Sub-processors:** `docs/policies/sub-processors.md`.
 - **Data protection officer:** none appointed today (DPA section 18 says so). Section 8 asks whether one is needed.
 

@@ -15,8 +15,9 @@ import { defineService } from "../../lib/kit/declaration";
  * `secrets.ts`, `apple.ts` and `google.ts` are not touched by the generator.
  *
  * Both generated writes and reads are for any member of the academy: the rule is on the row (the
- * holder, or an owner / admin), so `permission` is "member"; revokePass reads that rule in its
- * `prepare` (caller, async), in front of the replay (C-37, ACA-830).
+ * holder; for someone else's pass a permission scoped to that person, passes.ts), so `permission`
+ * is "member"; revokePass reads that rule in its `prepare` (caller, async), in front of the replay
+ * (C-37, ACA-830).
  */
 export const declaration = defineService({
   name: "wallet",

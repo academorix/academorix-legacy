@@ -33943,5 +33943,9 @@
   "console.website.results.teams": "دکھانے کے لیے ٹیمیں",
   "console.media.takedown.title": "یہ تصویر اتار دیں؟",
   "console.video.events.removeBody": "یہ اس ٹائم لائن، ریلز، لمحات اور جوابات سے ہٹ جاتا ہے۔ یہ 30 دن تک ہسٹری میں رہتا ہے، اس لیے آپ اسے واپس لا سکتے ہیں۔",
-  "ops.video.runs.runner.rfdetr": "ڈیولپر مشین"
+  "ops.video.runs.runner.rfdetr": "ڈیولپر مشین",
+  "console.website.widgets.connect.ask.asked": "{shop} نے {date} کو درخواست کی۔",
+  "ops.requirements.doc.openConfirm": "دستاویز کھولیں",
+  "ops.requirements.doc.openBody": "بتائیں کہ آپ کو یہ دستاویز کیوں کھولنی ہے۔ کھولنا آپ کے نام، وقت اور آپ کی وجہ کے ساتھ ریکارڈ ہوتا ہے؛ لنک 5 منٹ تک چلتا ہے اور کبھی محفوظ نہیں کیا جاتا۔ حوالہ وجہ میں پیسٹ نہ کریں۔",
+  "ops.requirements.doc.openTitle": "دستاویز کھولیں"
 }

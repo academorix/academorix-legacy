@@ -328,6 +328,54 @@ describe("families", () => {
     ).toEqual([reel.id]);
   });
 
+  it("two explicit paths: the team's coach plays waiting and approved reels, a family only its own", async () => {
+    const approved = await reelOf(w.p[3] ?? "");
+    const waiting = await reelOf(w.p[2] ?? "");
+    if (!approved || !waiting) throw new Error("the reels of P3 and P2 were not cut");
+    expect(approved.status).toBe("approved");
+    expect(waiting.status).toBe("pending_approval");
+    const av = fakeScan();
+    try {
+      for (const f of await highlightFiles([approved.id, waiting.id]))
+        await onFileUploaded({
+          version: 1,
+          dedupeKey: `t:${f.id}`,
+          tenantId: w.tenantId,
+          fileId: f.id,
+          purpose: f.purpose,
+          ownerId: f.ownerId ?? null,
+          mime: f.mime,
+          sizeBytes: f.sizeBytes,
+          occurredAt: new Date().toISOString(),
+        });
+    } finally {
+      av.restore();
+    }
+    // The coach path: the team's coach, for the approved reel and the one waiting for approval.
+    for (const id of [approved.id, waiting.id]) {
+      const play = await video_analysis.playHighlight({ id }, as());
+      expect(play.url).toBeTruthy();
+      expect(Date.parse(play.expiresAt) - Date.now()).toBeLessThanOrEqual(5 * 60_000 + 1000);
+    }
+    // Another team's coach and another academy's coach are refused on the coach path; the
+    // refusal is not turned into the family path's answer.
+    for (const who of [w.otherCoach, B.coach])
+      for (const id of [approved.id, waiting.id])
+        expect(await code(video_analysis.playHighlight({ id }, { authData: who }))).toBe(
+          "not_found",
+        );
+    // The family path: their own child's approved reel, never one still waiting.
+    expect(
+      (await video_analysis.playHighlight({ id: approved.id }, { authData: w.g3 })).url,
+    ).toEqual(expect.any(String));
+    expect(await code(video_analysis.playHighlight({ id: waiting.id }, { authData: w.g3 }))).toBe(
+      "not_found",
+    );
+    expect(
+      await code(video_analysis.playHighlight({ id: waiting.id }, { authData: w.adult })),
+    ).toBe("not_found");
+  });
+
   it("the notification names no child and carries nothing from the reel", async () => {
     const inbox = await notifications.notifications({ category: "progress" }, { authData: w.g3 });
     const note = inbox.items.find((n) => n.title === HIGHLIGHT_NOTIFICATION.title);

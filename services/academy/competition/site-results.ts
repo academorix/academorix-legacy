@@ -12,12 +12,11 @@ import { IntKeyspace, expireInHours } from "encore.dev/storage/cache";
 import { warn } from "encore.dev/log";
 import { tenancy } from "~encore/clients";
 
-import { toIamGrants, tenantCaller } from "../../lib/authz";
+import { can, toIamGrants, tenantCaller } from "../../lib/authz";
 import { cluster } from "../../lib/cache-cluster";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { hit, type RateLimitKey } from "../../lib/rate-limit";
-import { allowedOn } from "../../lib/relations";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import {
@@ -136,10 +135,17 @@ function mayRead(a: Caller): boolean {
   );
 }
 
-/** A team's switches change for its competition managers and the academy's website editors. */
-const mayChange = (a: Caller, t: CompTeam) =>
-  allowedOn(a, "competitions.manage", teamObject(t)) ||
-  allowedOn(a, "site.content.edit", teamObject(t));
+/**
+ * A team's switches change for its competition managers and the academy's website editors: either
+ * permission held unconditionally over the team's node (`can` at the team's path). No built-in
+ * role holds either one on a condition and a custom role carries no conditions (ADR 0032 §4), so
+ * for every role this is the answer the relation check gave; a grant limited by a condition
+ * (`own-teams`) does not change what the public website shows (ACA-2451).
+ */
+const mayChange = (a: Caller, t: CompTeam) => {
+  const at = teamObject(t).scopePath;
+  return can(a, "competitions.manage", at) || can(a, "site.content.edit", at);
+};
 
 // --- the team's season ------------------------------------------------------------------------
 

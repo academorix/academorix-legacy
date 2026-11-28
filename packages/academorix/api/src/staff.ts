@@ -342,11 +342,12 @@ export interface StaffApi {
   /**
    * `POST /tenancy/staff/me/photo/reuse` — "Use this photo": a fresh copy of the caller's own
    * approved photo from `fromAcademyId` arrives here as their WAITING photo, after they agreed to
-   * the consent sentence (`consent: true`). Only the person starts it; the other academy is never
-   * told and nothing links the copies.
+   * the consent sentence (`consent: true`) in the wording `consentVersion` (the version the client
+   * showed: a missing or older one is `failed_precondition`, ask again). Only the person starts it;
+   * the other academy is never told and nothing links the copies.
    */
   reuseMyStaffPhoto(
-    input: Idempotent & { fromAcademyId: Id<"tenant">; consent: boolean },
+    input: Idempotent & { fromAcademyId: Id<"tenant">; consent: boolean; consentVersion: string },
   ): Promise<MyStaffPhoto>;
   /** `GET /tenancy/staff/photos` — the review queue (`staff.photos.review`); default `needed`. */
   staffPhotoQueue(input?: { status?: StaffPhotoQueueFilter }): Promise<StaffPhotoQueue>;

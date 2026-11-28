@@ -2,14 +2,18 @@ import { describe, expect, it } from "vitest";
 
 import {
   academiesInReach,
+  groupRoleProblem,
+  isOrgAction,
   isOrgRole,
   memberChangeProblem,
   orgCan,
+  orgMayTake,
   reachProblem,
   rollupStale,
   rollupTotals,
   ROLLUP_MAX_AGE_MS,
   type AcademyRollup,
+  type OrgReach,
 } from "./organizations";
 
 const ALL = ["ten_a", "ten_b", "ten_c"];
@@ -23,6 +27,41 @@ describe("organization roles", () => {
     expect(orgCan("viewer", "create_academy")).toBe(false);
     expect(orgCan("viewer", "view_safeguarding_count")).toBe(false);
     expect(orgCan(null, "view")).toBe(false);
+  });
+
+  it("single sign-on: owners, and admins who reach every academy; SCIM tokens: owners only", () => {
+    expect(orgMayTake({ role: "owner", academyIds: null }, "manage_sso")).toBe(true);
+    expect(orgMayTake({ role: "admin", academyIds: null }, "manage_sso")).toBe(true);
+    expect(orgMayTake({ role: "admin", academyIds: ["ten_a"] }, "manage_sso")).toBe(false);
+    expect(orgMayTake({ role: "viewer", academyIds: null }, "manage_sso")).toBe(false);
+    expect(orgMayTake({ role: "owner", academyIds: null }, "mint_scim_token")).toBe(true);
+    expect(orgMayTake({ role: "admin", academyIds: null }, "mint_scim_token")).toBe(false);
+    expect(orgMayTake(null, "manage_sso")).toBe(false);
+    // Other actions keep the role table: a chosen-academy admin still renames.
+    expect(orgMayTake({ role: "admin", academyIds: ["ten_a"] }, "rename")).toBe(true);
+    expect(isOrgAction("manage_sso")).toBe(true);
+    expect(isOrgAction("delete_everything")).toBe(false);
+  });
+
+  it("a directory group never gives more than the member who maps it holds", () => {
+    const owner: OrgReach = { role: "owner", academyIds: null };
+    const wideAdmin: OrgReach = { role: "admin", academyIds: null };
+    const narrowAdmin: OrgReach = { role: "admin", academyIds: ["ten_a"] };
+    const viewer: OrgReach = { role: "viewer", academyIds: null };
+    expect(groupRoleProblem(owner, ALL, { role: "admin", academyIds: null })).toBeNull();
+    expect(groupRoleProblem(owner, ALL, { role: "owner", academyIds: null })).toMatch(/owner/);
+    expect(groupRoleProblem(wideAdmin, ALL, { role: "admin", academyIds: ["ten_b"] })).toBeNull();
+    expect(groupRoleProblem(wideAdmin, ALL, { role: "viewer", academyIds: null })).toBeNull();
+    expect(groupRoleProblem(viewer, ALL, { role: "admin", academyIds: null })).toMatch(/above/);
+    expect(groupRoleProblem(narrowAdmin, ["ten_a"], { role: "viewer", academyIds: null })).toMatch(
+      /every academy/,
+    );
+    expect(
+      groupRoleProblem(narrowAdmin, ["ten_a"], { role: "viewer", academyIds: ["ten_b"] }),
+    ).toMatch(/reach/);
+    expect(groupRoleProblem(owner, ALL, { role: "viewer", academyIds: ["ten_x"] })).toMatch(
+      /reach/,
+    );
   });
 
   it("recognises role keys only", () => {

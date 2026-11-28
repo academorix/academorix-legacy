@@ -268,6 +268,7 @@ describe("requirement register routes (ACA-2444)", () => {
         url: "https://files.example/signed",
         expiresAt: "2026-11-26T00:05:00Z",
         openingsToday: 1,
+        cacheControl: "private, no-cache, no-store, max-age=0",
       })),
       requirementOpenings: vi.fn(async () => ({ count: 1, since: "2026-11-26T00:00:00Z" })),
       revealRequirementReference: vi.fn(async () => ({ reference: "CN-1" })),
@@ -317,13 +318,26 @@ describe("requirement register routes (ACA-2444)", () => {
     expect(r).toEqual({ items: [item], nextCursor: null });
   });
 
-  it("open and reveal: the id in the path, the key (and reason) in the body", async () => {
+  it("open and reveal: the id in the path, the key and the reason in the body", async () => {
     const { c, v } = reqCtx();
-    await VERIFICATION_ROUTES.openRequirementDocument!.impl(c)({
+    const openRoute = VERIFICATION_ROUTES.openRequirementDocument;
+    expect(openRoute).toBeDefined();
+    if (!openRoute) throw new Error("openRequirementDocument is not a verification route");
+    const opened = await openRoute.impl(c)({
       idempotencyKey: "k2",
       id: "vrq_1",
+      reason: "Checking the holder's name",
     });
-    expect(v.openRequirementDocument).toHaveBeenCalledWith("vrq_1", { idempotencyKey: "k2" });
+    expect(v.openRequirementDocument).toHaveBeenCalledWith("vrq_1", {
+      idempotencyKey: "k2",
+      reason: "Checking the holder's name",
+    });
+    // The Cache-Control header stays a header: the answer is the link, its end and the count.
+    expect(opened).toEqual({
+      url: "https://files.example/signed",
+      expiresAt: "2026-11-26T00:05:00Z",
+      openingsToday: 1,
+    });
     await VERIFICATION_ROUTES.revealRequirementReference!.impl(c)({
       idempotencyKey: "k3",
       id: "vrq_1",

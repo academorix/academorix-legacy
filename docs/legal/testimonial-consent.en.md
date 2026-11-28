@@ -19,7 +19,7 @@
 ## Permission to quote [Academy name] and show its logo
 
 <!-- key: c01-intro -->
-Figentra Technologies LLC runs Academorix ("we"). We would like to share what your academy says about Academorix.
+Figentra Technologies FZ-LLC runs Academorix ("we"). We would like to share what your academy says about Academorix.
 This form lets you choose exactly what we may use, and where. Nothing is published until you have signed it and
 approved the final words.
 
@@ -117,7 +117,7 @@ approved content without further approval?
 <!-- key: c13-sign -->
 ### 11. Signatures
 
-| | Academy (authorised signatory) | Person quoted (if a different person) | Figentra Technologies LLC |
+| | Academy (authorised signatory) | Person quoted (if a different person) | Figentra Technologies FZ-LLC |
 | --- | --- | --- | --- |
 | Name | | | |
 | Title | | | |

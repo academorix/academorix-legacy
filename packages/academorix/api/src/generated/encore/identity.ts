@@ -1730,6 +1730,12 @@ export namespace identity {
             return await resp.json() as PasskeySummaryWire
         }
 
+        /**
+         * Switch an organization's directory sync on (a new token, shown once) or off. Single sign-on
+         * management (`manage_sso`: owners, and admins who reach every academy); minting the token is the
+         * owners' alone (`mint_scim_token`, CTO ruling 28 Nov 2026): a directory token provisions people
+         * into every academy of the organization.
+         */
         public async organizationScim(id: string, params: {
     enabled: boolean
 }): Promise<{
@@ -1745,7 +1751,8 @@ export namespace identity {
         }
 
         /**
-         * `GET /organizations/:id/security-events` — the organization's (owners / admins).
+         * `GET /organizations/:id/security-events` — the organization's: single sign-on management
+         * (`manage_sso`: owners, and admins who reach every academy).
          */
         public async organizationSecurityEvents(id: string, params: {
     before?: string

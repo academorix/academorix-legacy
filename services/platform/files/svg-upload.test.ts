@@ -177,12 +177,22 @@ describe("SVG academy logos (branding.svgLogo)", () => {
         { authData: w.owner },
       )
     ).files;
-    // The public address of an SVG logo is its email PNG copy.
-    expect(attached!.url).toBe(brandAssets.publicUrl(variantKey(row.objectKey, "email")));
+    // The public address of an SVG logo is its email PNG copy, and it is answered only once the scan
+    // says clean (ACA-1081, CTO 26 Nov): a logo still scanning has no address. The upload itself
+    // starts the scan (Pub/Sub is delivered in tests), so the verdict may already be in by now; the
+    // wire must then carry exactly the address, and otherwise exactly none. Rule: 7d91474094
+    // "fix(files): no logo address until the scan says clean; tenancy fills it in then (ACA-1081)".
+    const publicUrl = brandAssets.publicUrl(variantKey(row.objectKey, "email"));
+    expect(attached!.url).toBe(attached!.status === "clean" ? publicUrl : null);
 
     await scanned(r.file.id, w.tenantId);
     const made = await deriveFile(w.tenantId, r.file.id);
     expect(made).toEqual(["256", "1024", ...LOGO_ICON_VARIANTS]);
+
+    // Clean now: the wire answers the email PNG copy as the public address.
+    const after = await files.fileStatus({ fileId: r.file.id }, { authData: w.owner });
+    expect(after.status).toBe("clean");
+    expect(after.url).toBe(publicUrl);
 
     // Nothing vector is public.
     expect(await brandAssets.exists(row.objectKey)).toBe(false);

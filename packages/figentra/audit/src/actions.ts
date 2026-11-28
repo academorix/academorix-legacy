@@ -476,6 +476,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "user",
     "delete",
   ),
+  // The member's website asks, quotes and documents erased (comms/marketing/site-asks-erasure.ts):
+  // counts only
+  "site_asks.account_erased": a("Member's website asks erased", "settings", "user", "delete"),
   "special_card.awarded": a("Special card awarded", "development", "athlete", "create"),
   "card_photo.set": a("Player card photo set", "development", "athlete", "update"),
   "card_photo.removed": a("Player card photo removed", "development", "athlete", "update"),
@@ -1145,6 +1148,11 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "ai_settings.changed": a("AI settings changed", "settings", "ai_settings", "update"),
   // AI credits (ADR 0038): an owner set one member's monthly cap (ids and numbers only)
   "ai_member_cap.changed": a("Member AI credit cap changed", "settings", "ai_settings", "update"),
+  // The academy's own AI provider key (ACA-1390 / AI-D11, services/platform/ai/academy-key.ts): the
+  // provider and the field name or test status only, never the key
+  "ai.academy_key_set": a("Own AI key set", "settings", "ai_settings", "update"),
+  "ai.academy_key_removed": a("Own AI key removed", "settings", "ai_settings", "delete"),
+  "ai.academy_key_tested": a("Own AI key tested", "settings", "ai_settings", "update"),
   // An operator read AI feedback with draft text inside a support session (ids and counts only)
   "ai_feedback.reviewed": a(
     "AI feedback reviewed in a support session",
@@ -1357,6 +1365,9 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "lead.updated": a("Lead updated", "enrollment", "lead", "update"),
   "lead.moved": a("Lead moved", "enrollment", "lead", "transition"),
   "lead.messaged": a("Leads messaged", "enrollment", "lead", "create"),
+  // Unconverted website leads past the retention period deleted by the daily purge
+  // (academy/people/crm/website-lead.ts, follow-up 38): the count and the months only
+  "website_lead.purged": a("Website leads purged (retention)", "enrollment", "lead", "delete"),
   "trial_booking.saved": a("Trial booked / recorded", "enrollment", "trial_booking", "update"),
   "registration.submitted": a("Registration requested", "enrollment", "registration", "create"),
   "registration.decided": a("Registration decided", "enrollment", "registration", "transition"),
@@ -2495,6 +2506,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
     "Main website address cleared",
     "settings",
     "custom_domain",
+    "transition",
+  ),
+  // An erased academy's organisation website hub handed to the heir academy (platform/tenancy
+  // erasure-handlers.ts, follow-up 36): counts of hubs unlisted and domains moved only
+  "org_site_hub.kept_after_erasure": a(
+    "Organisation website hub kept after erasure",
+    "settings",
+    "settings",
     "transition",
   ),
   // services/lib/workflow-runs.ts: an operator cancels a background workflow run

@@ -751,13 +751,35 @@ describe("restoring a version (offers and camps)", () => {
 
   it("website-only staff keep the plans the draft already shows when they restore", async () => {
     const C = await fresh("sofw");
-    await recordVersion(C, doc(C));
+    // No programmes section, as the sibling website-only tests: a team needs teams.view (below).
+    // Rule: a restore leaves out what tenancy.siteChoicesAllowed refuses the caller since
+    // a2ed501ac0 "feat(sites): the revamp by subject, part 9 of 29: 09-marketing-code-1"; a team
+    // needs teams.view there since afb252add6 "feat(tenancy,scheduling,commerce): whitelisted
+    // internal reads for the academy website's live data".
+    await recordVersion(C, doc(C, {}, {}, false));
     const r = await restore(C, C.web);
     expect(r.restored.leftOutRecords).toBe(0);
     const fees = r.draft.pages[0]!.sections.find((s) => s.kind === "fees") as unknown as {
       items: { ref: string }[];
     };
     // At the tip every fees plan was stripped for a caller without fee rights.
+    expect(fees.items.map((i) => i.ref)).toEqual([C.plan]);
+  });
+
+  it("website-only staff restoring a version that names a team get the team left out", async () => {
+    const C = await fresh("sofwt");
+    await recordVersion(C, doc(C));
+    const r = await restore(C, C.web);
+    // site.content.edit alone does not choose teams (tenancy siteChoicesAllowed needs teams.view):
+    // a2ed501ac0 (restore asks the caller's choices) and afb252add6 (teams.view), as above.
+    expect(r.restored.leftOutRecords).toBe(1);
+    const progs = r.draft.pages[0]!.sections.find((s) => s.kind === "programmes") as unknown as {
+      items: { ref: string }[];
+    };
+    expect(progs.items).toEqual([]);
+    const fees = r.draft.pages[0]!.sections.find((s) => s.kind === "fees") as unknown as {
+      items: { ref: string }[];
+    };
     expect(fees.items.map((i) => i.ref)).toEqual([C.plan]);
   });
 });

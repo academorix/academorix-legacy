@@ -5,7 +5,7 @@ import { info, warn } from "encore.dev/log";
 import { identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { caller, tenantCaller } from "../../lib/authz";
+import { caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { announce, recordChange } from "../../lib/realtime/changes";
@@ -44,6 +44,8 @@ import type {
  *   GET  /support/tickets/:id                ticket + thread (not_found outside visibility)
  *   POST /support/tickets/:id/messages       reply; reopens a waiting / resolved ticket
  *   PUT  /support/tickets/:id/close          idempotent; audited with ids only
+ *   (on another member's ticket both need settings.tenant.edit at the academy's root; the filer
+ *   always acts on their own)
  *
  * Operator side (Operator Flag + second factor + roster `support`; anyone else not_found).
  * These are the platform's explicitly privileged cross-academy reads (like the open-grants
@@ -162,6 +164,18 @@ export async function visibleTicket(em: EntityManager, a: AuthData, id: string):
   return t;
 }
 
+/**
+ * Acting on a ticket that is not the caller's own (a reply, a close, a requested file sent) is
+ * managing the academy's support: there is no support management permission, so it needs the
+ * academy-wide settings permission at the academy's root (ACA-2451, CTO 28 Nov). Seeing the ticket
+ * (owner or admin at any node) is not enough: an owner or admin of one branch only is refused. The
+ * filer always acts on their own ticket.
+ */
+export function requireActOnTicket(a: AuthData, t: Pick<Ticket, "userId">): void {
+  if (t.userId === a.userID) return;
+  requirePermission(a, "settings.tenant.edit", rootPathOf(a.grantedPaths));
+}
+
 export async function announceTicket(a: AuthData, id: string): Promise<void> {
   await announce(
     recordChanged.publish(
@@ -247,6 +261,7 @@ export const postTicketMessage = api(
           const now = new Date();
           await withTenant(await getOrm(), a, async (em) => {
             const t = await visibleTicket(em, a, req.id);
+            requireActOnTicket(a, t);
             const status = statusAfterMessage(t.status, "member");
             em.create(SupportTicketMessageRow, {
               id: id as never,
@@ -292,6 +307,7 @@ export const closeTicket = api(
       const now = new Date();
       const { t, changed, messages } = await withTenant(await getOrm(), a, async (em) => {
         const found = await visibleTicket(em, a, req.id);
+        requireActOnTicket(a, found);
         // PUT: closing a closed ticket is a no-op 200.
         if (found.status === "closed") return { t: found, changed: false, messages: 0 };
         await em.nativeUpdate(

@@ -1,3 +1,6 @@
+import { createHash } from "node:crypto";
+
+import { STAFF_PHOTO_REUSE_CONSENT_VERSION } from "@academorix/domain";
 import { fromPublicId, toPublicId, tryFromPublicId, withGlobal, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { warn } from "encore.dev/log";
@@ -15,6 +18,7 @@ import {
   STAFF_PHOTO_PURPOSE,
   isStaffNowFor,
   myStaffPhotoView,
+  ownStaffRecordFor,
   submitOwnStaffPhoto,
   type MyStaffPhotoWire,
 } from "./staff-photos";
@@ -36,14 +40,37 @@ import {
  *                        their OTHER academies, by academy name, read across their own
  *                        memberships only (identity `myMemberships`), each as a 5-minute link to
  *                        its derived 256 px copy for them alone.
- *   reuseMyStaffPhoto    POST /tenancy/staff/me/photo/reuse — "use this photo" with `consent: true`.
+ *   reuseMyStaffPhoto    POST /tenancy/staff/me/photo/reuse — "use this photo" with `consent: true`
+ *                        and the `consentVersion` of the wording the client showed.
  *
  * Stored in B: `staff_photo_reuse_consents` (who, their staff record, the text version and the
  * exact sentence they agreed to, when). The audit records the staff id and the consent id only.
+ *
+ * Consent comes first (CTO ruling 28 Nov): a yes to another wording than the current one is
+ * refused (`failed_precondition`, the client asks again), and the consent row is written BEFORE
+ * the copy, in the same idempotent unit. If the copy or the audit fails, the copy (object and
+ * file row) and the consent row are removed again, so nothing of the attempt stays in B.
  */
 
-/** The consent sentence's version; a change to `reuseConsentText` bumps it. */
-export const REUSE_CONSENT_VERSION = "2026-11-27.v1";
+/**
+ * The consent sentence's version; a change to `reuseConsentText` (and the console's
+ * `console.staffPhoto.reuse.consentBody`) bumps it in `@academorix/domain`.
+ */
+export const REUSE_CONSENT_VERSION = STAFF_PHOTO_REUSE_CONSENT_VERSION;
+
+/** Steps a test can fail on purpose (`_staffPhotoReuseFault`). */
+export type StaffPhotoReuseFaultPoint = "consent" | "audit";
+
+/**
+ * Test seam, never set in production: awaited just before the consent row is inserted (inside its
+ * transaction) and just before the reuse is audited, so a test can make that step throw.
+ */
+export const _staffPhotoReuseFault: {
+  at?: (point: StaffPhotoReuseFaultPoint, tenantId: string) => Promise<void>;
+} = {};
+const faultAt = async (point: StaffPhotoReuseFaultPoint, tenantId: string) => {
+  await _staffPhotoReuseFault.at?.(point, tenantId);
+};
 
 /** Academies read per request (a person belongs to a handful). */
 const MAX_ACADEMIES = 50;
@@ -192,13 +219,18 @@ export const photosElsewhere = api(
 /**
  * `POST /tenancy/staff/me/photo/reuse` — "Use this photo": copy the caller's own approved photo
  * from `fromAcademyId` (one of their memberships) into this academy as their WAITING photo, after
- * they agreed to the consent sentence (`consent: true`). Needs a staff role here. Another
- * academy's id, one they don't belong to, or one where they have no approved photo is `not_found`
- * (no existence leak). The answer is the caller's photo here as it is now (a retry included).
+ * they agreed to the consent sentence (`consent: true`) in the wording `consentVersion` (the
+ * version the client showed). A missing or older version is `failed_precondition`
+ * (`tenancy_staff_photo_reuse_consent_changed`): the client shows the current wording and asks
+ * again. Needs a staff role here. Another academy's id, one they don't belong to, or one where
+ * they have no approved photo is `not_found` (no existence leak). The answer is the caller's photo
+ * here as it is now (a retry included).
  */
 export const reuseMyStaffPhoto = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/staff/me/photo/reuse" },
-  async (req: Idem & { fromAcademyId: string; consent: boolean }): Promise<MyStaffPhotoWire> =>
+  async (
+    req: Idem & { fromAcademyId: string; consent: boolean; consentVersion?: string },
+  ): Promise<MyStaffPhotoWire> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("tenant", req.fromAcademyId);
@@ -206,6 +238,12 @@ export const reuseMyStaffPhoto = api(
         throw coded.invalidArgument(
           "tenancy_staff_photo_reuse_consent_needed",
           "Agree to copying the photo before using it here",
+        );
+      // A yes counts only for the wording in force: never stored against another version.
+      if (req.consentVersion !== REUSE_CONSENT_VERSION)
+        throw coded.failedPrecondition(
+          "tenancy_staff_photo_reuse_consent_changed",
+          "The consent wording has changed. Read it again and agree to use this photo",
         );
       if (req.fromAcademyId === a.tenantID)
         throw coded.invalidArgument(
@@ -227,7 +265,7 @@ export const reuseMyStaffPhoto = api(
           key: req.idempotencyKey,
         },
         async () => {
-          await reuse(a, req.fromAcademyId, req.idempotencyKey);
+          await reuse(a, req.fromAcademyId, req.consentVersion!, req.idempotencyKey);
           return { done: true };
         },
       );
@@ -235,7 +273,26 @@ export const reuseMyStaffPhoto = api(
     }),
 );
 
-async function reuse(a: Caller, fromAcademyId: string, idempotencyKey: string) {
+/**
+ * The consent row's id for one "Use this photo" (the caller and its idempotency key), so a retry
+ * of the same request finds the row it wrote instead of writing a second one: the cache that
+ * replays a stored answer is best-effort, the row is not.
+ */
+function consentIdFor(a: Caller, idempotencyKey: string): string {
+  const h = createHash("sha256")
+    .update(`staff-photo-reuse-consent\u0000${a.tenantID}\u0000${a.userID}\u0000${idempotencyKey}`)
+    .digest("hex");
+  // A name-based uuid (version 5 layout, RFC 4122 variant).
+  const v = ((parseInt(h[16]!, 16) & 0x3) | 0x8).toString(16);
+  return `${h.slice(0, 8)}-${h.slice(8, 12)}-5${h.slice(13, 16)}-${v}${h.slice(17, 20)}-${h.slice(20, 32)}`;
+}
+
+async function reuse(
+  a: Caller,
+  fromAcademyId: string,
+  consentVersion: string,
+  idempotencyKey: string,
+) {
   const notFound = () =>
     coded.notFound("tenancy_staff_photo_reuse_not_found", "No approved photo of yours there");
   // One of the caller's own memberships, and only theirs.
@@ -245,39 +302,90 @@ async function reuse(a: Caller, fromAcademyId: string, idempotencyKey: string) {
   const from = names.get(fromAcademyId);
   const to = names.get(a.tenantID);
   if (!source || !from || !to) throw notFound();
-  const { fileId } = await files.copyStaffPhoto({
-    idempotencyKey,
-    sourceTenantId: source.tenantId,
-    sourceOwnerId: source.staffId,
-    sourceFileId: source.fileId,
-  });
-  // The ordinary submit: the staff record (made if this is their first photo here), the waiting
-  // photo, B's reviewers told, the audit `staff_photo.submitted`.
-  const staffId = await submitOwnStaffPhoto(a, fileId, idempotencyKey);
-  const consentId = await withTenant(await getOrm(), a, async (em) => {
-    const [r] = await em.execute<{ id: string }[]>(
+  const orm = await getOrm();
+  // Their staff record here (made if this is their first photo here): the consent row names it.
+  const staffId = await ownStaffRecordFor(a);
+  // 1. The consent, FIRST: the version they agreed to and the exact words, naming A and B.
+  const consentId = consentIdFor(a, idempotencyKey);
+  await withTenant(orm, a, async (em) => {
+    await faultAt("consent", a.tenantID);
+    await em.execute(
       `INSERT INTO staff_photo_reuse_consents
-         (tenant_id, staff_id, user_id, text_version, consent_text)
-       VALUES (?::uuid, ?::uuid, ?::uuid, ?, ?) RETURNING id::text`,
+         (tenant_id, id, staff_id, user_id, text_version, consent_text)
+       VALUES (?::uuid, ?::uuid, ?::uuid, ?::uuid, ?, ?)
+       ON CONFLICT (tenant_id, id) DO NOTHING`,
       [
         fromPublicId("tenant", a.tenantID),
+        consentId,
         fromPublicId("staff", staffId),
         fromPublicId("user", a.userID),
-        REUSE_CONSENT_VERSION,
+        consentVersion,
         reuseConsentText(from, to),
       ],
     );
-    return r!.id;
   });
-  await recordAudit(a, a.tenantID, {
-    action: "staff_photo.reused",
-    scopePath: a.grantedPaths[0]?.split(".")[0] ?? "",
-    // Ids only: the staff record and the consent record; never the other academy or a file.
-    target: { type: "staff", id: staffId },
-    changes: [
-      { field: "consentId", after: consentId, class: "internal" },
-      { field: "consentVersion", after: REUSE_CONSENT_VERSION, class: "public" },
-    ],
-    idempotencyKey,
-  });
+  // 2. The copy, 3. its audit, 4. the ordinary submit (the waiting photo, B's reviewers told, the
+  // audit `staff_photo.submitted`). A failure removes the copy and the consent again, unless the
+  // copy is already B's photo (a retry after a lost answer): then both stay and a retry finishes.
+  let fileId: string | null = null;
+  try {
+    const copy = await files.copyStaffPhoto({
+      idempotencyKey,
+      sourceTenantId: source.tenantId,
+      sourceOwnerId: source.staffId,
+      sourceFileId: source.fileId,
+    });
+    fileId = copy.fileId;
+    await faultAt("audit", a.tenantID);
+    await recordAudit(a, a.tenantID, {
+      action: "staff_photo.reused",
+      scopePath: a.grantedPaths[0]?.split(".")[0] ?? "",
+      // Ids only: the staff record and the consent record; never the other academy or a file.
+      target: { type: "staff", id: staffId },
+      changes: [
+        { field: "consentId", after: consentId, class: "internal" },
+        { field: "consentVersion", after: consentVersion, class: "public" },
+      ],
+      idempotencyKey,
+    });
+    await submitOwnStaffPhoto(a, copy.fileId, idempotencyKey);
+  } catch (e) {
+    if (!fileId || !(await isPhotoOf(a, staffId, fileId))) await undo(a, consentId, idempotencyKey);
+    throw e;
+  }
+}
+
+/** Whether `fileId` is the staff record's waiting or approved photo here. */
+async function isPhotoOf(a: Caller, staffId: string, fileId: string): Promise<boolean> {
+  const [r] = await withTenant(await getOrm(), a, (em) =>
+    em.execute<{ n: number }[]>(
+      `SELECT 1 AS n FROM staff_official_photos
+        WHERE staff_id = ?::uuid AND (pending_file_id = ?::uuid OR approved_file_id = ?::uuid)`,
+      [fromPublicId("staff", staffId), fromPublicId("file", fileId), fromPublicId("file", fileId)],
+    ),
+  );
+  return !!r;
+}
+
+/**
+ * A failed reuse leaves nothing in B: the copy (object and file row) goes first, then the consent
+ * row. A copy that could not be removed keeps its consent row (a copy never stays without one);
+ * the request's own error is what the caller sees either way.
+ */
+async function undo(a: Caller, consentId: string, idempotencyKey: string) {
+  try {
+    await files.discardStaffPhotoCopy({ idempotencyKey });
+  } catch (e) {
+    warn("staff photo reuse: copy not removed after a failure", {
+      reason: e instanceof Error ? e.name : "unknown",
+    });
+    return;
+  }
+  await withTenant(await getOrm(), a, (em) =>
+    em.execute(`DELETE FROM staff_photo_reuse_consents WHERE id = ?::uuid`, [consentId]),
+  ).catch((e: unknown) =>
+    warn("staff photo reuse: consent not removed after a failure", {
+      reason: e instanceof Error ? e.name : "unknown",
+    }),
+  );
 }

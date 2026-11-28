@@ -6,8 +6,8 @@
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { VIDEO_FAKE_RESULT_V1 } from "@academorix/domain";
-import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { video_analysis } from "~encore/clients";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+import { competition, video_analysis } from "~encore/clients";
 
 import { idem } from "../../lib/testing";
 import { storeUpload } from "../../platform/files/upload";
@@ -134,6 +134,21 @@ describe("adding an event", () => {
   it("only the coach adds", async () => {
     for (const who of [w.otherCoach, w.guardian, w.g3])
       expect(await code(add({}, { authData: who }))).toBe("not_found");
+  });
+
+  it("a family member never holds competitions.results.enter: refused before competition is asked", async () => {
+    const asked = vi.spyOn(competition, "fixture");
+    try {
+      for (const who of [w.guardian, w.g3])
+        expect(await code(add({}, { authData: who }))).toBe("not_found");
+      expect(asked).not.toHaveBeenCalled();
+      // The coach holds it on their own teams, so competition is asked about this fixture's team
+      // (a read, so the timeline the later cases count is unchanged).
+      expect((await list()).editable).toBe(true);
+      expect(asked).toHaveBeenCalled();
+    } finally {
+      asked.mockRestore();
+    }
   });
 });
 

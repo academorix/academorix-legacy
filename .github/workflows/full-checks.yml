@@ -3,7 +3,8 @@
 #   checks   the repository, catalogue and generator checks (catalog:check, repo:check, structure:check,
 #            settings:gen:check, gen:service:check (every service declaration), gen:client:check,
 #            api:registry:check, the API / action / event
-#            catalogues, field classes ...) and the tools' own tests (repo:check:test ...)
+#            catalogues, field classes, legal:check (the legal versions, frozen v1.0 included) ...)
+#            and the tools' own tests (repo:check:test ...)
 #   secrets  gitleaks with .gitleaks.toml over the train's OWN history (the pushed commit's commits on
 #            none of origin/development, origin/main) and the tree it tracks, never another branch
 #            (ACA-2237; ci/scripts/secret-scan.sh train). Every ref is scanned by secrets-all-refs.yml,

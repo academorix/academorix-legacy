@@ -93,3 +93,11 @@ export const STAFF_PHOTO_PURGE_DAYS = 30;
 export function photoBlockedMessage(name: string): string {
   return `${name} can't be assigned: official photo not approved`;
 }
+
+/**
+ * The version of the wording a staff member agrees to when they reuse their own approved photo
+ * from another academy (ACA-1473): the server sentence (tenancy `reuseConsentText`) and the
+ * console's `console.staffPhoto.reuse.consentBody`. A change to either wording bumps it; the server
+ * then refuses a yes given to the older wording (CTO ruling 28 Nov).
+ */
+export const STAFF_PHOTO_REUSE_CONSENT_VERSION = "2026-11-27.v1";

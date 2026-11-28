@@ -1,50 +1,87 @@
 /**
- * Guardrail (ACA-2113, flipping ACA-2108's): the company is "Figentra Technologies LLC"
- * (`@academorix/domain` `COMPANY_FACTS`). No file we ship, and no document of the Sanity change
- * set, names it another way ("… FZ-LLC", "… FZE", "… L.L.C.") or prints the former free-zone
- * licence (its authority, numbers, registered address or emirate). The rule, its scope and its
- * allowlist live in `company-name-rule.mjs` (the Studio seed's `--check` uses the same):
+ * Guardrail (ACA-2113; flipped by the owner's ruling of 28 Nov 2026, ACA-2547, logged on FIG-88):
+ * the company is "Figentra Technologies FZ-LLC", its only registered entity (`@academorix/domain`
+ * `COMPANY_FACTS`, whose `LEGAL_FORM` is the one switch point). No file we ship, and no document
+ * of the Sanity change set, names it another way (the unregistered "… LLC" form, "… FZE",
+ * "… FZ LLC", "… L.L.C.") or prints the licence details (its authority, numbers, registered
+ * address, emirate or "free zone company licensed by"). The rule, its scope and its allowlist live
+ * in `company-name-rule.mjs` (the Studio seed's `--check` uses the same):
  *
  *   1. every tracked text file (shell, Python and Go scripts included, ACA-2174) of every app,
  *      every package, the services, docs, .github, LICENSE, README.md, AGENTS.md and
  *      REMAINING-TASKS.md;
  *   2. `apps/studio/seed/change-legal-v1.ndjson` when the seed has written it (it is not committed).
  *
- * Legal text v1.0 follows the rule too (25 Nov 2026): it holds no company form. Its governing law
- * (the Emirate of Ras Al Khaimah, counsel's choice for v1.0.1, ACA-2138) is the one thing that may
- * still match, by path and by exact string only, and never next to a company form: see
- * `EMIRATE_ONLY`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`.
+ * The served legal text (v1.0.1, ACA-2547) follows the rule too: it holds no company form. Its
+ * governing law (the Emirate of Ras Al Khaimah, counsel's choice, ACA-2138) is the one thing that
+ * may still match, by path and by exact string only, and never next to a company form: see
+ * `EMIRATE_ONLY`, `LEGAL_TEXT_PATHS` and `isLegalTextDocument`. Dated evidence is exempt by exact
+ * path only (`HISTORY_EXEMPT`, CTO ruling on FIG-88): those three paths and the rule's own two files
+ * (`RULE_FILES`, which hold the patterns) are the only files not read. The history folders
+ * (`HISTORY_SCOPE`) may quote the unregistered name and nothing else. The place files
+ * (`PLACES_ONLY`: a city list, customers' free zones) are read, and may name a free zone or the
+ * emirate, never a form of the name or a licence detail. A form split over two lines is caught too.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
 import assert from "node:assert/strict";
 import { execFileSync } from "node:child_process";
-import { existsSync, readFileSync, readdirSync, statSync } from "node:fs";
+import {
+  appendFileSync,
+  copyFileSync,
+  existsSync,
+  mkdtempSync,
+  readFileSync,
+  readdirSync,
+  rmSync,
+  statSync,
+} from "node:fs";
+import { tmpdir } from "node:os";
 import { dirname, join, relative, resolve } from "node:path";
 import { test } from "node:test";
 import { fileURLToPath } from "node:url";
 
+import "../../../tools/scripts/ts-resolve.mjs";
+
 import {
-  ALLOWLIST,
   COMPANY_FORMS,
   COMPANY_NAME,
   EMIRATE,
   EMIRATE_ONLY,
   FORBIDDEN,
+  HISTORY_EXEMPT,
+  HISTORY_SCOPE,
   LEGAL_TEXT_PATHS,
+  LICENCE_DETAILS,
+  NAME_OR_LICENCE,
+  PLACES_ONLY,
+  RULE_FILES,
   SCOPE,
   TEXT,
   documentViolations,
   holdsLegalText,
   isAllowlisted,
   isEmirateOnly,
+  isHistory,
+  isHistoryExempt,
   isLegalTextDocument,
   isLegalTranslation,
+  isPlacesOnly,
   legalTextStrings,
+  stripHistory,
   violations,
 } from "./company-name-rule.mjs";
 
+const { COMPANY_FACTS, LEGAL_FORM } = await import("@academorix/domain/company-facts");
+
 const ROOT = resolve(dirname(fileURLToPath(import.meta.url)), "../../..");
+/** The unregistered form (ACA-2547): no such company exists until the LLC conversion. */
+const UNREGISTERED = "Figentra Technologies LLC";
+/** The served legal text (v1.0.1) and the frozen one production served (v1.0, exempt). */
+const SERVED = "docs/legal/v1.0.1";
+const FROZEN = "docs/legal/v1.0";
+/** The switch point of the name (`LEGAL_FORM`). */
+const SWITCH_POINT = "packages/academorix/domain/src/company-facts.ts";
 const CHANGE_SET = resolve(ROOT, "apps/studio/seed/change-legal-v1.ndjson");
 const I18N = resolve(ROOT, "apps/web/public/i18n");
 const SKIP = new Set([
@@ -89,15 +126,21 @@ function scopeFiles() {
   }
 }
 
-test("the pattern tells the company's name from the former forms and licence details", () => {
+test("the pattern tells the company's name from the other forms and licence details", () => {
   for (const bad of [
-    "Figentra Technologies FZ-LLC",
+    // The unregistered form (ACA-2547), however it is written.
+    UNREGISTERED,
+    "FIGENTRA TECHNOLOGIES LLC",
+    "figentra technologies llc",
+    `© 2026 ${UNREGISTERED}. All rights reserved.`,
+    `Academorix is a brand of ${UNREGISTERED}, United Arab Emirates.`,
+    `${UNREGISTERED}-এর`,
     "Figentra Technologies L.L.C.",
     "Figentra Technologies FZE",
     "Figentra Technologies",
-    "FIGENTRA TECHNOLOGIES FZ-LLC",
-    "figentra technologies fz-llc",
+    "Figentra Technologies FZ-LLCX",
     "Figentra Technologies FZ LLC",
+    "Figentra Technologies FZLLC",
     "Figentra Technologies LLC-FZ",
     "Figentra Technologies LLC (FZ)",
     "a free zone company registered with RAKEZ",
@@ -108,7 +151,12 @@ test("the pattern tells the company's name from the former forms and licence det
     "licence 47034892",
     "registration 0000004092655",
     "VUNE3340, Compass Building, Al Hulaila",
+    `${COMPANY_NAME}, a free zone company licensed by the authority`,
+    `${COMPANY_NAME}, licence 47034892`,
+    `${COMPANY_NAME} (RAKEZ)`,
+    `${COMPANY_NAME}, Compass Building`,
     "Renamed Holdings FZ-LLC",
+    "Academorix FZ-LLC",
     "Example L.L.C",
     // Ras Al Khaimah as the site's languages write it.
     "Ras Al Khaimah, United Arab Emirates",
@@ -131,7 +179,16 @@ test("the pattern tells the company's name from the former forms and licence det
     assert.match(bad, FORBIDDEN, bad);
   for (const good of [
     COMPANY_NAME,
+    "Figentra Technologies FZ-LLC",
+    "FIGENTRA TECHNOLOGIES FZ-LLC",
     `© 2026 ${COMPANY_NAME}. All rights reserved.`,
+    "© {year} Figentra Technologies FZ-LLC. All rights reserved.",
+    "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
+    // The switch point: the legal form alone in a string, and the name built from it.
+    'export const LEGAL_FORM = "FZ-LLC";',
+    "  legalName: `Figentra Technologies ${LEGAL_FORM}`,",
+    " * LLC conversion pending (ACA-2113); switch when the new licence is issued.",
     `Academorix is a brand of ${COMPANY_NAME}, United Arab Emirates.`,
     `${COMPANY_NAME}-এর`,
     `${COMPANY_NAME}'nin`,
@@ -141,6 +198,41 @@ test("the pattern tells the company's name from the former forms and licence det
     "a zone free of clutter",
   ])
     assert.doesNotMatch(good, FORBIDDEN, good);
+});
+
+test("any run of whitespace between the words of the name counts as one space", () => {
+  // Double spaces, NBSP (U+00A0), narrow NBSP (U+202F) and tabs hide no other form.
+  for (const bad of [
+    "Figentra  Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra Technologies LLC",
+    "Figentra\tTechnologies LLC",
+    "Figentra Technologies\t\tLLC",
+    "© 2026 Figentra Technologies LLC. All rights reserved.",
+    "Figentra  Technologies",
+    "Figentra Technologies FZE",
+    "Figentra Technologies FZ LLC",
+    "Figentra Technologies LLC FZ",
+    "Figentra Technologies LLC (FZ)",
+    "Renamed Holdings FZ-LLC",
+  ]) {
+    assert.match(bad, COMPANY_FORMS, JSON.stringify(bad));
+    assert.match(bad, FORBIDDEN, JSON.stringify(bad));
+  }
+  // The registered name stays the registered name, however its spaces are written.
+  for (const good of [
+    "Figentra  Technologies  FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra Technologies FZ-LLC",
+    "Figentra\tTechnologies\tFZ-LLC",
+    "© 2026 Figentra Technologies FZ-LLC. All rights reserved.",
+    "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.",
+  ])
+    assert.doesNotMatch(good, FORBIDDEN, JSON.stringify(good));
 });
 
 test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file, by exact key", () => {
@@ -166,11 +258,7 @@ test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file,
     [1],
   );
   // The exemption is the emirate only: a company form in the translation of a v1.0 sentence fails.
-  for (const bad of [
-    "Figentra Technologies FZ-LLC",
-    "RAKEZ licence 47034892",
-    "a free zone company",
-  ])
+  for (const bad of [UNREGISTERED, "RAKEZ licence 47034892", "a free zone company"])
     assert.deepEqual(
       violations(
         `    ${JSON.stringify(V1_SENTENCE)}: ${JSON.stringify(`${bad} ${COMPANY_NAME}`)},`,
@@ -182,7 +270,7 @@ test("a dictionary entry of legal text v1.0 is exempt only in a dictionary file,
     );
   assert.deepEqual(
     violations(
-      `  "Academorix is a brand of Figentra Technologies FZ-LLC.": "x",`,
+      `  "Academorix is a brand of ${UNREGISTERED}.": "x",`,
       LEGAL,
       "apps/web/public/i18n/de.json",
     ),
@@ -224,7 +312,7 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
     legalEntity,
   });
   for (const legalEntity of [
-    { legalName: "Figentra Technologies FZ-LLC", addressCountry: "AE" },
+    { legalName: UNREGISTERED, addressCountry: "AE" },
     { legalName: COMPANY_NAME, authority: "RAKEZ", addressCountry: "AE" },
     { legalName: COMPANY_NAME, streetAddress: "VUNE3340, Compass Building", addressCountry: "AE" },
     { legalName: COMPANY_NAME, addressLocality: "Ras Al Khaimah", addressCountry: "AE" },
@@ -253,14 +341,8 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
     const edited = { ...doc, summary: `${V1_SENTENCE} Licence 47034892.` };
     assert.equal(documentViolations(edited, LEGAL).length, 1, _id);
     // Not even a string of legal text may hold a company form.
-    const legal = new Set([
-      ...LEGAL,
-      "Figentra Technologies FZ-LLC runs Academorix, in Ras Al Khaimah.",
-    ]);
-    const former = {
-      ...doc,
-      summary: "Figentra Technologies FZ-LLC runs Academorix, in Ras Al Khaimah.",
-    };
+    const legal = new Set([...LEGAL, `${UNREGISTERED} runs Academorix, in Ras Al Khaimah.`]);
+    const former = { ...doc, summary: `${UNREGISTERED} runs Academorix, in Ras Al Khaimah.` };
     assert.equal(documentViolations(former, legal).length, 1, _id);
   }
   // The draft documents (cookies, delete account) are held to the rule in full.
@@ -269,41 +351,332 @@ test("in Sanity, only the terms, privacy and DPA documents may hold legal text v
   assert.equal(documentViolations(cookies, LEGAL).length, 1);
 });
 
-test("legal text v1.0 holds no company form: only its governing-law emirate is left", () => {
+test("the served legal text holds no company form: only its governing-law emirate is left", () => {
   assert.ok(LEGAL.size > 500, "the legal modules are read");
   const formed = [...LEGAL].filter((s) => COMPANY_FORMS.test(s));
-  assert.deepEqual(formed, [], "a legal v1.0 string names a former company form");
+  assert.deepEqual(formed, [], "a served legal string names a former company form");
   const mentionsCompany = [...LEGAL].filter((s) => s.includes(COMPANY_NAME));
-  assert.ok(mentionsCompany.length >= 10, "the text names Figentra Technologies LLC");
+  assert.ok(mentionsCompany.length >= 10, `the text names ${COMPANY_NAME}`);
   // Its sources, in both languages, hold no company form on any line (the emirate may stay).
-  for (const f of readdirSync(resolve(ROOT, "docs/legal/v1.0")).filter((n) => n.endsWith(".md"))) {
-    if (f === "CHANGES.md") continue;
-    const text = readFileSync(resolve(ROOT, "docs/legal/v1.0", f), "utf8");
-    assert.deepEqual(violations(text, LEGAL, `docs/legal/v1.0/${f}`), [], f);
-    assert.equal(text.includes("FZ-LLC"), false, f);
+  for (const f of readdirSync(resolve(ROOT, SERVED)).filter((n) => n.endsWith(".md"))) {
+    const text = readFileSync(resolve(ROOT, SERVED, f), "utf8");
+    assert.deepEqual(violations(text, LEGAL, `${SERVED}/${f}`), [], f);
+    assert.equal(text.includes(UNREGISTERED), false, f);
+    assert.ok(text.includes(COMPANY_NAME), f);
   }
   // A planted company form in a legal source fails, where the emirate alone does not.
-  const terms = readFileSync(resolve(ROOT, "docs/legal/v1.0/terms.en.md"), "utf8");
-  const planted = terms.replace(COMPANY_NAME, "Figentra Technologies FZ-LLC");
+  const terms = readFileSync(resolve(ROOT, SERVED, "terms.en.md"), "utf8");
+  const planted = terms.replace(COMPANY_NAME, UNREGISTERED);
   assert.notEqual(planted, terms);
-  assert.equal(violations(planted, LEGAL, "docs/legal/v1.0/terms.en.md").length >= 1, true);
+  assert.equal(violations(planted, LEGAL, `${SERVED}/terms.en.md`).length >= 1, true);
   assert.deepEqual(
-    violations("the courts of the Emirate of Ras Al Khaimah", LEGAL, "docs/legal/v1.0/terms.en.md"),
+    violations("the courts of the Emirate of Ras Al Khaimah", LEGAL, `${SERVED}/terms.en.md`),
     [],
   );
 });
 
-test("the allowlists give a reason for every path and keep legal v1.0 and the pilot agreement out", () => {
+test("the frozen v1.0 texts are exempt evidence and hold no licence number, authority or address", () => {
+  // What production served and academies accepted: never edited, so never read by the rule.
+  for (const f of readdirSync(resolve(ROOT, FROZEN))) {
+    assert.equal(isAllowlisted(`${FROZEN}/${f}`), true, f);
+    assert.equal(isHistoryExempt(`${FROZEN}/${f}`), true, f);
+  }
+  // The six texts themselves carry no licence detail (only CHANGES.md, the drafting log, quotes
+  // the former licence as the history of the draft).
+  const texts = readdirSync(resolve(ROOT, FROZEN)).filter(
+    (n) => n.endsWith(".md") && n !== "CHANGES.md",
+  );
+  assert.equal(texts.length, 6);
+  for (const f of texts) {
+    const lines = readFileSync(resolve(ROOT, FROZEN, f), "utf8").split("\n");
+    assert.deepEqual(
+      lines.flatMap((l, i) => (LICENCE_DETAILS.test(l) ? [i + 1] : [])),
+      [],
+      `${FROZEN}/${f}`,
+    );
+  }
+  for (const bad of ["RAKEZ", "licence 47034892", "0000004092655", "VUNE3340", "Compass Building"])
+    assert.match(bad, LICENCE_DETAILS, bad);
+  assert.doesNotMatch("للصالات ومراكز الأنشطة", LICENCE_DETAILS);
+});
+
+test("the exemptions are exactly the CTO-ruled paths and the two history folders", () => {
+  // CTO ruling on FIG-88 (28 Nov 2026): exact paths only, each with a one-line reason.
+  assert.deepEqual(Object.keys(HISTORY_EXEMPT), [
+    "docs/runbooks/owner-decisions-2026-11-10.md",
+    "docs/legal/review-pack-aca-2326.md",
+    "docs/legal/v1.0/",
+  ]);
+  assert.deepEqual(Object.keys(HISTORY_SCOPE), ["docs/reviews/", "docs/history/"]);
   for (const [path, reason] of [
-    ...Object.entries(ALLOWLIST),
+    ...Object.entries(HISTORY_EXEMPT),
+    ...Object.entries(HISTORY_SCOPE),
+  ]) {
+    assert.ok(reason.length > 20, path);
+    assert.equal(reason.includes("\n"), false, `${path}: one line`);
+  }
+  // The place files (a city list, customers' free zones) are exact files, no folder and no legal
+  // text, and they are READ: never skipped whole like the dated evidence (see the next tests).
+  for (const path of Object.keys(PLACES_ONLY)) {
+    assert.equal(path.endsWith("/"), false, path);
+    assert.equal(/^docs\/legal\/v\d/.test(path), false, path);
+    assert.equal(isAllowlisted(path), false, path);
+  }
+  // Exact: a sibling of an exempt file, or the served v1.0.1 folder, is read in full.
+  assert.equal(isHistoryExempt("docs/runbooks/owner-decisions-2026-11-11.md"), false);
+  assert.equal(isHistoryExempt("docs/legal/review-pack-aca-2327.md"), false);
+  assert.equal(isHistoryExempt(`${SERVED}/terms.en.md`), false);
+  assert.equal(isAllowlisted(`${SERVED}/CHANGES.md`), false);
+  assert.equal(isAllowlisted("docs/runbooks/mobile-release.md"), false);
+  assert.equal(isHistory("docs/reviews/testimonials/README.md"), true);
+  assert.equal(isHistory("docs/history/MOBILE-UI-AUDIT.md"), true);
+  assert.equal(isHistory("docs/plans/stackra-and-brand-engine-recommendation.md"), false);
+  assert.equal(isHistory("docs/adr/0006-research-pay-go-live-checks.md"), false);
+});
+
+test("only the dated evidence and the rule's own two files are skipped whole", () => {
+  // CTO ruling on FIG-88: whole-file skips are the three dated-evidence paths, plus the rule and its
+  // test because they hold the patterns. Nothing else, a place file included, is skipped whole.
+  assert.deepEqual(Object.keys(RULE_FILES), [
+    "apps/web/scripts/company-name-rule.mjs",
+    "apps/web/scripts/company-name.test.mjs",
+  ]);
+  for (const path of Object.keys(RULE_FILES))
+    assert.ok(existsSync(resolve(ROOT, path)), `${path} exists`);
+  const skipped = scopeFiles().filter((f) => isAllowlisted(f));
+  for (const f of skipped)
+    assert.ok(
+      Object.keys(HISTORY_EXEMPT).some((p) => (p.endsWith("/") ? f.startsWith(p) : f === p)) ||
+        Object.hasOwn(RULE_FILES, f),
+      `${f} is skipped whole but is neither dated evidence nor the rule`,
+    );
+  for (const path of [
+    "docs/runbooks/owner-decisions-2026-11-10.md",
+    "docs/legal/review-pack-aca-2326.md",
+    ...Object.keys(RULE_FILES),
+  ])
+    assert.ok(skipped.includes(path), `${path} is skipped`);
+  assert.ok(
+    skipped.some((f) => f.startsWith("docs/legal/v1.0/")),
+    "the frozen v1.0 texts are skipped",
+  );
+  // Every place file is in the repository scan and is read.
+  const scanned = scopeFiles().filter((f) => TEXT.test(f.split("/").pop()) && !isAllowlisted(f));
+  for (const path of Object.keys(PLACES_ONLY)) {
+    assert.ok(scanned.includes(path), `${path} is read by the repository scan`);
+    assert.equal(isPlacesOnly(path), true, path);
+  }
+  // A place file is never also legal text: the emirate exception there is its own rule.
+  for (const path of Object.keys(PLACES_ONLY)) {
+    assert.equal(isEmirateOnly(path), false, path);
+    assert.equal(holdsLegalText(path), false, path);
+  }
+});
+
+test("a place file may name a free zone or the emirate, never a form of the name or a licence detail", () => {
+  // Must fail, in every place file: a form of the name, or any licence detail.
+  for (const path of Object.keys(PLACES_ONLY)) {
+    for (const bad of [
+      UNREGISTERED,
+      `© 2026 ${UNREGISTERED}.`,
+      "Figentra Technologies FZE",
+      "Figentra Technologies L.L.C.",
+      "RAKEZ",
+      "راكز",
+      "licence 47034892",
+      "registration 0000004092655",
+      "VUNE3340",
+      "Compass Building",
+      "Al Hulaila Industrial Zone",
+      `${COMPANY_NAME}, a free zone company licensed by RAKEZ`,
+    ])
+      assert.deepEqual(violations(bad, LEGAL, path), [1], `${path}: ${bad}`);
+    // ... split over two lines too.
+    assert.deepEqual(violations("a brand of Figentra\nTechnologies LLC", LEGAL, path), [1], path);
+    assert.deepEqual(violations("Compass\nBuilding", LEGAL, path), [1], path);
+    // Must pass: a third party's free zone and the emirate as a place.
+    for (const good of [
+      "Verify a customer's company licensed in a UAE free zone (DMCC, JAFZA).",
+      "Free-zone licences go to manual review.",
+      "Ras Al Khaimah",
+      "رأس الخيمة",
+      "المنطقة الحرة",
+      COMPANY_NAME,
+    ])
+      assert.deepEqual(violations(good, LEGAL, path), [], `${path}: ${good}`);
+  }
+  // A place file in a history folder gets the place allowance, not the history one.
+  const wordList = "docs/reviews/community-word-lists/make.mjs";
+  assert.equal(isHistory(wordList), true);
+  assert.deepEqual(violations(`The site said ${UNREGISTERED}.`, LEGAL, wordList), [1]);
+  assert.deepEqual(violations(`The site said ${UNREGISTERED}.`, LEGAL, "docs/reviews/x.md"), []);
+  assert.match(UNREGISTERED, NAME_OR_LICENCE);
+  assert.match("VUNE3340", NAME_OR_LICENCE);
+  assert.doesNotMatch("a UAE free zone, Ras Al Khaimah", NAME_OR_LICENCE);
+  // Outside a place file the same free-zone sentence fails, as before.
+  assert.equal(isPlacesOnly("docs/runbooks/mobile-release.md"), false);
+  assert.deepEqual(
+    violations("licensed in a UAE free zone", LEGAL, "docs/runbooks/mobile-release.md"),
+    [1],
+  );
+});
+
+test("planted: the old name and licence details in temp copies of place files fail", () => {
+  const dir = mkdtempSync(join(tmpdir(), "company-name-"));
+  /** A temp copy of `path` with `line` appended: the violations and the appended line's number. */
+  const plant = (path, line) => {
+    const copy = join(dir, path.replaceAll("/", "__"));
+    copyFileSync(resolve(ROOT, path), copy);
+    const base = readFileSync(copy, "utf8");
+    if (!base.endsWith("\n")) appendFileSync(copy, "\n");
+    appendFileSync(copy, `${line}\n`);
+    const text = readFileSync(copy, "utf8");
+    return { found: violations(text, LEGAL, path), at: text.split("\n").length - 1 };
+  };
+  try {
+    const plants = [
+      [
+        "docs/adr/0006-research-pay-go-live-checks.md",
+        `Payout to ${UNREGISTERED}, RAKEZ licence 47034892.`,
+      ],
+      ["docs/EAS-REACT-NATIVE-PLAYBOOK.md", `${UNREGISTERED}, Compass Building.`],
+      ["packages/academorix/domain/src/cities.ts", `export const OWNER = "${UNREGISTERED}";`],
+      ["docs/plans/kyc-phase-0-decisions.md", `Our own licence: ${UNREGISTERED}, VUNE3340.`],
+    ];
+    for (const [path, line] of plants) {
+      assert.equal(isPlacesOnly(path), true, path);
+      // The real file is clean as committed.
+      assert.deepEqual(
+        violations(readFileSync(resolve(ROOT, path), "utf8"), LEGAL, path),
+        [],
+        path,
+      );
+      const { found, at } = plant(path, line);
+      assert.deepEqual(found, [at], `${path}: ${line}`);
+    }
+    // Must pass: a third party's free zone appended to a place file.
+    const { found } = plant(
+      "docs/adr/0006-research-pay-go-live-checks.md",
+      "A connected account licensed in a UAE free zone (DMCC, JAFZA) passes the same checks.",
+    );
+    assert.deepEqual(found, []);
+  } finally {
+    rmSync(dir, { recursive: true, force: true });
+  }
+});
+
+test("a history folder may quote the unregistered name, and nothing else of the rule", () => {
+  const path = "docs/reviews/example/notes.md";
+  assert.deepEqual(violations(`The site said ${UNREGISTERED} until 28 Nov.`, LEGAL, path), []);
+  assert.deepEqual(violations(`The site said ${UNREGISTERED.toUpperCase()}.`, LEGAL, path), []);
+  assert.equal(stripHistory(`a ${UNREGISTERED} b`).includes("Figentra"), false);
+  // Never another form, a licence detail, a free zone or the emirate, even next to the quote.
+  for (const bad of [
+    `${UNREGISTERED}, RAKEZ licence 47034892`,
+    "Figentra Technologies LLC-FZ",
+    "Figentra Technologies LLC (FZ)",
+    "Figentra Technologies FZE",
+    "VUNE3340, Compass Building, Al Hulaila",
+    "a free zone company",
+    "registered in Ras Al Khaimah",
+  ])
+    assert.deepEqual(violations(bad, LEGAL, path), [1], bad);
+  // Outside the history folders the quote fails: living documents name the registered company.
+  for (const p of [
+    "docs/plans/stackra-and-brand-engine-recommendation.md",
+    "docs/legal/company-facts.md",
+    "docs/runbooks/mobile-release.md",
+  ])
+    assert.deepEqual(violations(`copyright ${UNREGISTERED}`, LEGAL, p), [1], p);
+});
+
+test("the two living documents name the company by its registered name", () => {
+  for (const p of [
+    "docs/adr/0006-research-pay-go-live-checks.md",
+    "docs/plans/stackra-and-brand-engine-recommendation.md",
+  ]) {
+    const text = readFileSync(resolve(ROOT, p), "utf8");
+    assert.ok(text.includes(COMPANY_NAME), p);
+    assert.equal(/Figentra\s+Technologies\s+LLC\b/i.test(text), false, p);
+  }
+});
+
+test("a name split over two lines is read as one line", () => {
+  const path = "apps/web/lib/marketing/x.ts";
+  // Must fail: the unregistered form (and other forms) split between two lines.
+  for (const [text, want] of [
+    ["Academorix is a brand of Figentra\nTechnologies LLC, United Arab Emirates.", [1]],
+    ["Academorix is a brand of Figentra   \n   Technologies LLC.", [1]],
+    ["© 2026 Figentra\r\nTechnologies LLC.", [1]],
+    ["© 2026 FIGENTRA\nTECHNOLOGIES LLC.", [1]],
+    ["intro\nAcademorix is a brand of Figentra\nTechnologies, a UAE company.", [2]],
+    ["a free\nzone company", [1]],
+    ["registered in Ras Al\nKhaimah", [1]],
+  ])
+    assert.deepEqual(violations(text, LEGAL, path), want, JSON.stringify(text));
+  // A split company form fails even where the emirate is allowed (legal text, dictionaries).
+  assert.deepEqual(
+    violations("brand of Figentra\nTechnologies LLC", LEGAL, `${SERVED}/terms.en.md`),
+    [1],
+  );
+  assert.deepEqual(
+    violations(
+      '  "x": "brand of Figentra\n  Technologies LLC",',
+      LEGAL,
+      "apps/web/public/i18n/de.json",
+    ),
+    [1],
+  );
+  // A line that breaks the rule alone is reported once, on its own line (not again as a join).
+  assert.deepEqual(violations(`${UNREGISTERED}\nnext`, LEGAL, path), [1]);
+  assert.deepEqual(violations(`first\n${UNREGISTERED}`, LEGAL, path), [2]);
+  // ... and in a comment, where the next line starts with its comment or quote marker.
+  for (const text of [
+    "/**\n * Academorix is a brand of Figentra\n * Technologies LLC.\n */",
+    "// brand of Figentra\n// Technologies LLC",
+    "# brand of Figentra\n# Technologies LLC",
+    "> brand of Figentra\n> Technologies LLC",
+  ])
+    assert.equal(violations(text, LEGAL, path).length, 1, JSON.stringify(text));
+  // Must pass: the registered name split over two lines, at either word.
+  for (const text of [
+    " * the processor is Figentra Technologies\n * FZ-LLC, the controller the academy",
+    "Academorix is a brand of Figentra\nTechnologies FZ-LLC, United Arab Emirates.",
+    "Academorix is a brand of Figentra Technologies\nFZ-LLC, United Arab Emirates.",
+    "© 2026 Figentra  \n  Technologies   FZ-LLC. All rights reserved.",
+    "Figentra Technologies\r\nFZ-LLC",
+  ])
+    assert.deepEqual(violations(text, LEGAL, path), [], JSON.stringify(text));
+  // ... but a neighbour that breaks the rule itself never clears a line.
+  assert.deepEqual(
+    violations("Figentra Technologies\nFZ-LLC and Renamed Holdings FZ-LLC", LEGAL, path),
+    [1, 2],
+  );
+  // In a history folder a split quote of the unregistered name is history, like a whole one.
+  assert.deepEqual(
+    violations("the site said Figentra\nTechnologies LLC until 28 Nov", LEGAL, "docs/reviews/x.md"),
+    [],
+  );
+  assert.deepEqual(
+    violations("registered with\nRAKEZ, licence 47034892", LEGAL, "docs/reviews/x.md"),
+    [2],
+  );
+});
+
+test("the allowlists give a reason for every path and keep the served legal text and the pilot agreement in", () => {
+  for (const [path, reason] of [
+    ...Object.entries(RULE_FILES),
+    ...Object.entries(PLACES_ONLY),
     ...Object.entries(EMIRATE_ONLY),
     ...Object.entries(LEGAL_TEXT_PATHS),
   ])
     assert.ok(reason.length > 20, path);
-  // Only the drafting log is skipped; the legal text itself is read, with the emirate allowed.
-  assert.equal(isAllowlisted("docs/legal/v1.0/CHANGES.md"), true);
-  assert.equal(isAllowlisted("docs/legal/v1.0/terms.en.md"), false);
-  assert.equal(isEmirateOnly("docs/legal/v1.0/terms.en.md"), true);
+  // The frozen v1.0 folder is exempt evidence; the served v1.0.1 text is read, the emirate allowed.
+  assert.equal(isAllowlisted(`${FROZEN}/CHANGES.md`), true);
+  assert.equal(isAllowlisted(`${FROZEN}/terms.en.md`), true);
+  assert.equal(isAllowlisted(`${SERVED}/terms.en.md`), false);
+  assert.equal(isEmirateOnly(`${SERVED}/terms.en.md`), true);
+  assert.equal(isEmirateOnly(`${FROZEN}/terms.en.md`), false);
   assert.equal(isAllowlisted("docs/legal/pilot-agreement.md"), false);
   assert.equal(isEmirateOnly("docs/legal/pilot-agreement.md"), true);
   assert.equal(isEmirateOnly("apps/web/lib/marketing/content/docs/legal-v1.generated.ts"), true);
@@ -413,10 +786,7 @@ test("ACA-2174: a translation of a v1.0 sentence names the emirate only where th
     [2],
   );
   // A translation never stands as legal text when it holds a company form or its key is not v1.0.
-  assert.equal(
-    isLegalTranslation(V1_SENTENCE, "Figentra Technologies FZ-LLC, Ras Al Khaimah", LEGAL),
-    false,
-  );
+  assert.equal(isLegalTranslation(V1_SENTENCE, `${UNREGISTERED}, Ras Al Khaimah`, LEGAL), false);
   assert.equal(isLegalTranslation(V1_PLAIN, "المنطقة الحرة", LEGAL), false);
   assert.equal(isLegalTranslation("Not a sentence of legal text v1.0.", "x", LEGAL), false);
   assert.equal(isLegalTranslation(V1_PLAIN, "Übersetzung", LEGAL), true);
@@ -456,7 +826,7 @@ test("ACA-2174: the Arabic for 'free zone' is a company form", () => {
     assert.doesNotMatch(good, FORBIDDEN, good);
   // Planted: the old form in an Arabic dictionary fails, even under a v1.0 key, and in Sanity.
   const planted = "أكاديموريكس علامة تجارية لشركة مسجّلة في المنطقة الحرة";
-  for (const key of ["Academorix is a brand of Figentra Technologies LLC.", V1_PLAIN, V1_SENTENCE])
+  for (const key of [`Academorix is a brand of ${COMPANY_NAME}.`, V1_PLAIN, V1_SENTENCE])
     assert.deepEqual(
       violations(
         `    ${JSON.stringify(key)}: ${JSON.stringify(planted)},`,
@@ -467,7 +837,7 @@ test("ACA-2174: the Arabic for 'free zone' is a company form", () => {
       key,
     );
   assert.deepEqual(violations(planted, LEGAL, "apps/web/lib/marketing/content/ar/pages.ts"), [1]);
-  assert.deepEqual(violations(planted, LEGAL, "docs/legal/v1.0/terms.ar.md"), [1]);
+  assert.deepEqual(violations(planted, LEGAL, `${SERVED}/terms.ar.md`), [1]);
   assert.equal(
     documentViolations({ _type: "siteSettings", _id: "siteSettings-ar", legalName: planted }, LEGAL)
       .length,
@@ -493,9 +863,9 @@ test("ACA-2174: shell, Python and Go files are read, and a planted old form in o
       `the repository scan reads .${ext} files`,
     );
   const plant = {
-    sh: 'echo "© 2026 Figentra Technologies FZ-LLC"',
-    py: 'COMPANY = "Figentra Technologies FZ-LLC"  # RAKEZ licence 47034892',
-    go: 'const company = "Figentra Technologies FZ-LLC, Ras Al Khaimah"',
+    sh: `echo "© 2026 ${UNREGISTERED}"`,
+    py: `COMPANY = "${COMPANY_NAME}"  # RAKEZ licence 47034892`,
+    go: `const company = "${UNREGISTERED}, Ras Al Khaimah"`,
   };
   // Every committed script is clean as it stands; the planted line is the one that fails.
   for (const f of scripts) {
@@ -512,6 +882,66 @@ test("ACA-2174: shell, Python and Go files are read, and a planted old form in o
     violations("الشركة مرخّصة في المنطقة الحرة", LEGAL, "tools/scripts/example.py"),
     [1],
   );
+});
+
+test("ACA-2547: the rule's name is the company facts' name, built at the one switch point", () => {
+  assert.equal(COMPANY_FACTS.legalName, COMPANY_NAME);
+  assert.equal(COMPANY_FACTS.legalName, `Figentra Technologies ${LEGAL_FORM}`);
+  const facts = readFileSync(resolve(ROOT, SWITCH_POINT), "utf8");
+  assert.match(facts, /^export const LEGAL_FORM = "FZ-LLC";$/m);
+  assert.match(
+    facts,
+    /LLC conversion pending \(ACA-2113\); switch when the new licence is issued\./,
+  );
+  assert.match(facts, /^ {2}legalName: `Figentra Technologies \$\{LEGAL_FORM\}`,$/m);
+  // The switch point is clean as committed; written out with the unregistered form, it fails.
+  assert.deepEqual(violations(facts, LEGAL, SWITCH_POINT), []);
+  const planted = facts.replace("`Figentra Technologies ${LEGAL_FORM}`", `"${UNREGISTERED}"`);
+  assert.notEqual(planted, facts);
+  assert.equal(violations(planted, LEGAL, SWITCH_POINT).length, 1);
+});
+
+test("ACA-2547: served copy passes with the legal name and fails with the unregistered one", () => {
+  for (const path of [
+    "apps/web/lib/marketing/content/docs/land/company.ts",
+    "apps/web/lib/marketing/content/ar/site.ts",
+    "apps/web/lib/marketing/content/ru/site.ts",
+    "apps/web/public/i18n/de.json",
+    "apps/web/public/i18n/ar.json",
+    "apps/mobile/store.config.json",
+    "LICENSE",
+    `${SERVED}/terms.en.md`,
+    `${SERVED}/privacy.ar.md`,
+  ]) {
+    const text = readFileSync(resolve(ROOT, path), "utf8");
+    assert.ok(text.includes(COMPANY_NAME), `${path} names ${COMPANY_NAME}`);
+    assert.deepEqual(violations(text, LEGAL, path), [], `${path} as committed`);
+    // Must fail: every name written as the unregistered form.
+    const planted = text.replaceAll(COMPANY_NAME, UNREGISTERED);
+    assert.ok(violations(planted, LEGAL, path).length >= 1, `${path} with the unregistered form`);
+  }
+  // Must fail: licence details next to the legal name, wherever they are written.
+  for (const detail of [
+    "RAKEZ",
+    "licence 47034892",
+    "registration 0000004092655",
+    "VUNE3340",
+    "Compass Building",
+    "Al Hulaila Industrial Zone",
+    "a free zone company licensed by the authority",
+  ])
+    assert.deepEqual(
+      violations(`  body: "${COMPANY_NAME}, ${detail}.",`, LEGAL, "apps/web/lib/marketing/x.ts"),
+      [1],
+      detail,
+    );
+  // Must pass: the footer's two lines and the brand line, in English and Arabic.
+  for (const line of [
+    `  copyright: "© {year} ${COMPANY_NAME}. All rights reserved.",`,
+    `  legalNotice: "Academorix is a brand of ${COMPANY_NAME}, United Arab Emirates.",`,
+    `  "x": "Academorix علامة تجارية لشركة ${COMPANY_NAME}، الإمارات العربية المتحدة.",`,
+  ])
+    assert.deepEqual(violations(line, LEGAL, "apps/web/lib/marketing/x.ts"), [], line);
 });
 
 test(`the repository names the company only as ${COMPANY_NAME}`, () => {

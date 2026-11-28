@@ -22,6 +22,7 @@ import { can } from "../../lib/authz";
 import { allowedOn } from "../../lib/relations";
 import { pushToStaff } from "../../lib/staff-push";
 import { recordAudit } from "./audit-publish";
+import { getOrm } from "./orm";
 import {
   AccessRow,
   AthleteRow,
@@ -76,11 +77,29 @@ export const ERASED_NAME = "Deleted user";
 
 // --- tenants ----------------------------------------------------------------------------------
 
-export async function rememberTenant(em: Em, tenantId: string): Promise<void> {
-  await em.execute(
+/** Tenants whose `known_tenants` row this process has committed (the insert is then skipped). */
+const knownTenants = new Set<string>();
+
+/**
+ * Record the academy in `known_tenants` (global, ids and times only), committed at once. Call it
+ * BEFORE opening the transaction it precedes, never inside one: it takes its own connection, and a
+ * pooled connection asked for while a transaction holds another can starve the pool.
+ *
+ * The photo re-ask window (consent-policy.ts `reaskWindow`, ACA-1883) upserts the same row on its
+ * own connection, and a write reads that policy inside its transaction (the session view's roster,
+ * a consent answer). With the row inserted, uncommitted, by the write's own transaction, that
+ * upsert waited for a commit that was waiting for it: an academy's first safety write hung for
+ * good, holding its connection and the row (a desk check-in, a coach's stage mark). Committed
+ * first, the row is never held by an open transaction.
+ */
+export async function rememberTenant(tenantId: string): Promise<void> {
+  if (knownTenants.has(tenantId)) return;
+  const own = (await getOrm()).em.fork().getConnection();
+  await own.execute(
     "INSERT INTO known_tenants (tenant_id, first_seen_at) VALUES (?, now()) ON CONFLICT DO NOTHING",
     [fromPublicId("tenant", tenantId)],
   );
+  knownTenants.add(tenantId);
 }
 
 // --- settings ---------------------------------------------------------------------------------

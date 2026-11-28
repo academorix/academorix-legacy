@@ -29,6 +29,7 @@ import {
   type PriceBookId,
   type PriceQuote,
   foundingOffer,
+  isFoundingOfferKey,
   offerActive,
   offerFirstChargeAt,
   offerIsFree,
@@ -759,7 +760,8 @@ export const devExpireTrial = api(
  * trialing academy is on the standard 15-day trial.
  *
  * ACA-2189: "holds a founding offer" means the catalogue still recognises the stored key, the same
- * test `offerStatusOf` / `offerWire` make (`foundingOffer`). A retired or unknown key falls back to
+ * test `offerStatusOf` / `offerWire` make (`isFoundingOfferKey`, the key check inside `foundingOffer`;
+ * no terms are read, so the code's defaults never decide it). A retired or unknown key falls back to
  * the normal trial kind, so the banner, the onboarding copy and the sweep's reminders never promise
  * founding months the Ops view and checkout no longer honour.
  */
@@ -767,7 +769,7 @@ export function trialKindOf(
   s: Pick<PlanState, "status" | "offer"> | null | undefined,
 ): "trial" | "founding" | null {
   if (s?.status !== "trialing") return null;
-  return foundingOffer(s.offer ?? null) ? "founding" : "trial";
+  return isFoundingOfferKey(s.offer) ? "founding" : "trial";
 }
 
 /**

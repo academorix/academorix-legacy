@@ -7,7 +7,7 @@ import { error as logError } from "encore.dev/log";
 import { files, iam, notifications, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { tenantCaller } from "../../lib/authz";
+import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireOperatorStepUp } from "../../lib/operator-authority";
@@ -65,9 +65,14 @@ import { reviewer, withPrivileged } from "./review";
  *                                                        first (`escalated`: the senior queue)
  *   GET  /verification/review/requirements/:id           the item, its history and "What the
  *                                                        academy sees" (the read is audited)
- *   POST /verification/review/requirements/:id/open      a signed document link for 5 minutes,
- *                                                        recorded in the academy's audit log
- *                                                        (`record.viewed`) and the operator trail
+ *   POST /verification/review/requirements/:id/open      a signed document link for 5 minutes
+ *                                                        (private bucket, `no-store`): step-up
+ *                                                        and a typed reason without the
+ *                                                        reference; recorded in the academy's
+ *                                                        audit log (`record.viewed`: who, the
+ *                                                        requirement, its kind, the reason) and
+ *                                                        the operator trail, never a file name
+ *                                                        or its contents
  *   GET  /verification/review/requirement-openings       "Your openings today" (since 00:00 UTC,
  *                                                        read from the operator trail)
  *   POST /verification/review/requirements/:id/reveal    the full reference, once: step-up and a
@@ -273,6 +278,9 @@ export const submitRequirement = api(
   async (req: SubmitRequirementRequest): Promise<AcademyRequirementWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
+      // Sending the academy's documents is an academy-settings write: the owner / admin rule
+      // above, and the academy-wide settings permission at the academy's root (ACA-2451).
+      requirePermission(a, "settings.tenant.edit", rootPathOf(a.grantedPaths));
       if (!isRequirementKind(req.kind))
         throw coded.invalidArgument("verification_unknown_requirement_kind", "unknown kind");
       const kind = req.kind;
@@ -500,6 +508,21 @@ export const requirementReview = api(
 /** The operator trail action of a document opening ("Your openings today" counts these). */
 export const OPENING_ACTION = "requirement.document_opened";
 
+/**
+ * The opening's answer carries a signed link (a credential for 5 minutes): no browser, proxy or
+ * phone URL cache keeps it (CTO 28 Nov).
+ */
+export const DOCUMENT_LINK_CACHE_CONTROL = "private, no-cache, no-store, max-age=0";
+
+/** `POST /verification/review/requirements/:id/open`: the link, when it stops, today's count. */
+interface OpenedDocument {
+  url: string;
+  expiresAt: string;
+  openingsToday: number;
+  /** `Cache-Control` on the answer (`DOCUMENT_LINK_CACHE_CONTROL`), never a body field. */
+  cacheControl: Header<"Cache-Control">;
+}
+
 async function openingsToday(a: AuthData, now = new Date()) {
   const since = startOfUtcDay(now).toISOString();
   const { count } = await support.operatorActionCount(
@@ -523,10 +546,21 @@ export const openRequirementDocument = api(
      * keep a signed link there): each call is a new opening, signed and recorded.
      */
     idempotencyKey: Header<"Idempotency-Key">;
-  }): Promise<{ url: string; expiresAt: string; openingsToday: number }> =>
+    /**
+     * Why (the live operator reason rule, 10–500 by default); kept in the audit record and the
+     * operator trail. A reason that carries the reference is refused
+     * (`verification_reason_contains_reference`), as on the reveal.
+     */
+    reason: string;
+  }): Promise<OpenedDocument> =>
     guard(async () => {
       const a = await reviewer();
+      // Opening the whole private document (a criminal-record certificate, a proof of address) is
+      // at least as sensitive as revealing its reference: a second factor proved in the last few
+      // minutes, asked after the capability and before anything is read or signed (CTO 28 Nov).
+      requireOperatorStepUp(a);
       const id = requirementId(req.id);
+      const reason = await operatorReason(req.reason);
       const r = await withPrivileged((em) =>
         em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),
       );
@@ -536,6 +570,9 @@ export const openRequirementDocument = api(
           "verification_requirement_has_no_document",
           "this requirement has no document",
         );
+      // The reason goes into the audit record and the trail, which never hold the reference: a
+      // reason that carries it is refused before anything is signed or recorded (CTO 28 Nov).
+      reasonWithoutReference(reason, r.reference);
       const tenantId = r.tenantId as string;
       const fileId = r.documentFileId as string;
       // Signed per opening by files, as the academy that holds the file (its private bucket):
@@ -551,16 +588,22 @@ export const openRequirementDocument = api(
         rootPath: r.rootPath,
       };
       // Recorded before the link is handed over: no opening goes unrecorded. The academy's audit
-      // log (`record.viewed`, never the URL) and the operator trail.
-      await recordAudit(a, tenantId, openingAudit(facts, fileId));
+      // log (`record.viewed`: who, the requirement, its kind and the reason; never the URL, a file
+      // name or the contents) and the operator trail.
+      await recordAudit(a, tenantId, openingAudit(facts, fileId, reason));
       await support.recordOperatorAction(
-        { tenantId, action: OPENING_ACTION, body: trailBody(facts, "opened") },
+        { tenantId, action: OPENING_ACTION, body: trailBody(facts, "opened", reason) },
         { authData: a },
       );
       const ttlEnd = Date.now() + DOCUMENT_LINK_TTL_S * 1000;
       const expiresAt = new Date(Math.min(Date.parse(signed.expiresAt) || ttlEnd, ttlEnd));
       const { count } = await openingsToday(a);
-      return { url: signed.url, expiresAt: expiresAt.toISOString(), openingsToday: count };
+      return {
+        url: signed.url,
+        expiresAt: expiresAt.toISOString(),
+        openingsToday: count,
+        cacheControl: DOCUMENT_LINK_CACHE_CONTROL,
+      };
     }),
 );
 

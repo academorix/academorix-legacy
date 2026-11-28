@@ -4,6 +4,8 @@ import type { SiteLiveData } from "@academorix/domain";
 import { headers } from "next/headers";
 import { cache } from "react";
 
+import { requestAccess } from "./site";
+
 /**
  * The public live data of a redesigned site (`GET /sites/data?host=`, plan §6.1): what the
  * academy chose to show from its records, already whitelisted by the API. The host is the only
@@ -20,9 +22,14 @@ export const getLiveData = cache(async (host: string | null): Promise<SiteLiveDa
   if (mode.mode !== "http" || !host) return null;
   // Per visitor IP, like resolve: the edge-set address, never the Worker's own.
   const ip = (await headers()).get("cf-connecting-ip")?.trim();
+  // A password-mode site's visitor: their access value, checked by the API (lib/site-access.ts).
+  const access = await requestAccess();
   try {
     const res = await fetch(`${mode.baseURL}/sites/data?host=${encodeURIComponent(host)}`, {
-      headers: ip ? { "X-Forwarded-For": ip } : undefined,
+      headers: {
+        ...(ip ? { "X-Forwarded-For": ip } : {}),
+        ...(access ? { "X-Site-Access": access } : {}),
+      },
       cache: "no-store",
     });
     // Nothing is logged here (the app logs nothing, ADR-0021 §4): a failure is visible as

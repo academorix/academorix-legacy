@@ -32,6 +32,7 @@ import { getOrm } from "./orm";
 import { inTenant, me, namesOf, rootOf, type Caller } from "./shared";
 import { liveDocument } from "./site-live-document";
 import { purgeSiteCache } from "./site-purge";
+import { siteAccessOf, siteOpenTo } from "./site-visibility-gate";
 import { tid } from "./tenant-sql";
 
 /*
@@ -412,16 +413,20 @@ export function shownDownloadKeys(doc: SiteDocumentV2): Map<string, string> {
  * What `GET /sites/download/:key` answers (exported for tests): a signed URL of the PDF, or the
  * same `not_found` for every miss — a malformed key, an unknown host, a site not live or live on
  * the classic renderer, a file no visible download section names, a file removed or not a clean
- * PDF. `budget` counts the academy's allowance once the host resolved (false: over it).
+ * PDF, or a site whose visibility keeps it from this visitor (`q.access`, their access value;
+ * site-visibility-gate.ts). `budget` counts the academy's allowance once the host resolved (false:
+ * over it).
  */
 export async function serveSiteDownload(
-  q: { host: string; key: string },
+  q: { host: string; key: string; access?: string | null },
   budget: (tenantId: string) => Promise<boolean> = async () => true,
 ): Promise<DownloadServe> {
   const host = q.host.slice(0, 253);
   if (!host || !isSiteDownloadKey(q.key)) return NOT_FOUND;
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return NOT_FOUND;
+  // The site's visibility first, as for a page: closed to this visitor is the same miss.
+  if (!(await siteOpenTo(academy.id, q.access?.slice(0, 80) ?? null))) return NOT_FOUND;
   const [row] = await withTenant(await getOrm(), { tenantID: academy.id }, (em) =>
     em.execute<Parameters<typeof liveDocument>[0][]>(
       `SELECT published, published_at, published_renderer, classic_published
@@ -460,7 +465,10 @@ function writeNotFound(res: ServerResponse): void {
  * `GET /sites/download/:key?host=` — PUBLIC on purpose: a PDF the academy put on its live
  * website. 302 to a signed URL that lives a few minutes, `Cache-Control: private, max-age=60`,
  * and `X-Site-Download-Name` (the file name, URI-encoded) for the Worker's
- * `Content-Disposition`. Rate-limited per IP and per academy; never sets or reads a cookie.
+ * `Content-Disposition`. A password-mode site's file only with the visitor's access value
+ * (`X-Site-Access`, forwarded by the Worker's `/~dl` route), else the same 404 as any miss; no
+ * audience header, so the Worker never caches it. Rate-limited per IP and per academy; never sets
+ * or reads a cookie.
  */
 export const siteDownload = api.raw(
   { expose: true, auth: false, method: "GET", path: "/sites/download/:key" },
@@ -479,7 +487,11 @@ export const siteDownload = api.raw(
       }
       let retryAfter = 0;
       const r = await serveSiteDownload(
-        { host: u.searchParams.get("host") ?? "", key },
+        {
+          host: u.searchParams.get("host") ?? "",
+          key,
+          access: siteAccessOf(req.headers["x-site-access"]),
+        },
         async (tenantId) => {
           const d = await consume(sendLimits, DOWNLOAD_TENANT, tenantId);
           retryAfter = d.retryAfter;

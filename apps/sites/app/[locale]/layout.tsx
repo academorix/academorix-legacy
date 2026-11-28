@@ -1,3 +1,4 @@
+import type { SiteDesign, SiteLocale } from "@academorix/domain";
 import type { Metadata, Viewport } from "next";
 import { notFound } from "next/navigation";
 import type { CSSProperties, ReactNode } from "react";
@@ -12,7 +13,7 @@ import { requestState } from "@/lib/request-state";
 import { appleBanner } from "@/lib/app-links";
 import { exactLocale, firstPaintFonts, scriptSheetHref } from "@/lib/locales";
 import { localeEnabled, siteIcon, siteOrigin } from "@/lib/seo";
-import { currentSite, type PublicSite } from "@/lib/site";
+import { currentHolding, currentSite, type HoldingSite, type PublicSite } from "@/lib/site";
 import { dirFor, httpsUrl, localeFor, safeColor } from "@/lib/site-url";
 import { THEME_SCRIPT, siteTheme, themeSwitchOn } from "@/lib/site-theme";
 
@@ -35,12 +36,17 @@ const V2_STYLESHEET = "/v3/site.css?v=1";
 type Props = { children: ReactNode; params: Promise<{ locale: string }> };
 
 /** The academy's brand colour, checked safe for CSS; null when it set none we can use. */
-const brandOf = (found: PublicSite | null): string | null =>
+const brandOf = (found: PublicSite | HoldingSite | null): string | null =>
   safeColor(found?.academy.theme?.primary) ?? safeColor(found?.academy.brandColor);
+
+/** The site, else the holding page of a site that is not live (site visibility), else null. */
+async function siteOrHolding(): Promise<PublicSite | HoldingSite | null> {
+  return (await currentSite()) ?? (await currentHolding());
+}
 
 /** `theme-color` is the academy's brand colour (the browser bar matches the site). */
 export async function generateViewport(): Promise<Viewport> {
-  const brand = brandOf(await currentSite());
+  const brand = brandOf(await siteOrHolding());
   return {
     width: "device-width",
     initialScale: 1,
@@ -52,21 +58,116 @@ export async function generateViewport(): Promise<Viewport> {
 /** Always an icon: the academy's favicon, else its logo, else the neutral default. */
 export async function generateMetadata(): Promise<Metadata> {
   const found = await currentSite();
+  const shown = found ?? (await currentHolding());
   return {
     // A page of the site's own sets its address as the app's argument; here the site's home.
     ...(found ? appleBanner(found.v2?.app, `${siteOrigin(found.primaryHost)}/`) : {}),
     icons: {
       icon: siteIcon(
-        httpsUrl(found?.academy.theme?.favicon ?? null),
-        httpsUrl(found?.academy.logoUrl ?? null),
+        httpsUrl(shown?.academy.theme?.favicon ?? null),
+        httpsUrl(shown?.academy.logoUrl ?? null),
       ),
     },
   };
 }
 
+/**
+ * The redesigned site's document root: the kit's classes and the academy's colours as `--tenant-*`
+ * on <html> (lib/site-theme.ts), lang and dir on <body> too, its own static stylesheet and the first
+ * paint's fonts. A published redesigned site and a holding page (site visibility) share it.
+ */
+function RevampedRoot({
+  theme,
+  design,
+  locale,
+  children,
+}: {
+  theme: ReturnType<typeof siteTheme>;
+  design: SiteDesign;
+  locale: SiteLocale;
+  children: ReactNode;
+}) {
+  const switchOn = themeSwitchOn(design);
+  const scriptSheet = scriptSheetHref(locale);
+  return (
+    <html
+      className={theme.htmlClass}
+      data-mode={design.mode}
+      data-preset={design.preset}
+      data-site="v2"
+      data-theme-switch={switchOn ? "on" : undefined}
+      dir={dirFor(locale)}
+      lang={locale}
+      style={theme.style}
+      suppressHydrationWarning
+    >
+      {switchOn ? (
+        <head>
+          {/* The visitor's own choice (localStorage), applied before first paint. */}
+          <script>{THEME_SCRIPT}</script>
+        </head>
+      ) : null}
+      <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
+        <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
+        <PrefsSheet />
+        {scriptSheet ? <link href={scriptSheet} precedence="default" rel="stylesheet" /> : null}
+        {firstPaintFonts(locale).map((file) => (
+          <link
+            as="font"
+            crossOrigin="anonymous"
+            href={`/v3/fonts/${file}.woff2`}
+            key={file}
+            rel="preload"
+            type="font/woff2"
+          />
+        ))}
+        {children}
+        <RouteEffects locale={locale} />
+      </body>
+    </html>
+  );
+}
+
+/** The holding page's root (a site that is not live): the redesigned frame in the academy's brand. */
+function HoldingRoot({
+  held,
+  segment,
+  children,
+}: {
+  held: HoldingSite;
+  segment: string;
+  children: ReactNode;
+}) {
+  const locale = localeFor(exactLocale(segment) ?? segment, held.academy.defaultLocale);
+  if (!locale) notFound();
+  requestState().locale = locale;
+  const design: SiteDesign = { preset: "bold", mode: "system" };
+  const theme = siteTheme({
+    primary: held.academy.theme?.primary,
+    brandColor: held.academy.brandColor,
+    radius: held.academy.theme?.radius,
+    design,
+  });
+  return (
+    <RevampedRoot design={design} locale={locale} theme={theme}>
+      {children}
+    </RevampedRoot>
+  );
+}
+
 export default async function SiteRootLayout({ children, params }: Props) {
   const { locale: segment } = await params;
   const found = await currentSite();
+  // A site that is not live (Website → Visibility): the holding page's frame instead.
+  if (!found) {
+    const held = await currentHolding();
+    if (held)
+      return (
+        <HoldingRoot held={held} segment={segment}>
+          {children}
+        </HoldingRoot>
+      );
+  }
   // A code in another case (`/zh-hans`) draws in the language it names; the page redirects it to the
   // exact code (the Worker does so first, in production).
   const exact = exactLocale(segment);
@@ -107,45 +208,10 @@ export default async function SiteRootLayout({ children, params }: Props) {
       radius: found.academy.theme?.radius,
       design: found.v2.design,
     });
-    const switchOn = themeSwitchOn(found.v2.design);
     return (
-      <html
-        className={theme.htmlClass}
-        data-mode={found.v2.design.mode}
-        data-preset={found.v2.design.preset}
-        data-site="v2"
-        data-theme-switch={switchOn ? "on" : undefined}
-        dir={dirFor(locale)}
-        lang={locale}
-        style={theme.style}
-        suppressHydrationWarning
-      >
-        {switchOn ? (
-          <head>
-            {/* The visitor's own choice (localStorage), applied before first paint. */}
-            <script>{THEME_SCRIPT}</script>
-          </head>
-        ) : null}
-        <body className={theme.bodyClass} dir={dirFor(locale)} lang={locale}>
-          <link href={V2_STYLESHEET} precedence="default" rel="stylesheet" />
-          <PrefsSheet />
-          {scriptSheetHref(locale) ? (
-            <link href={scriptSheetHref(locale)!} precedence="default" rel="stylesheet" />
-          ) : null}
-          {firstPaintFonts(locale).map((file) => (
-            <link
-              as="font"
-              crossOrigin="anonymous"
-              href={`/v3/fonts/${file}.woff2`}
-              key={file}
-              rel="preload"
-              type="font/woff2"
-            />
-          ))}
-          {children}
-          <RouteEffects locale={locale} />
-        </body>
-      </html>
+      <RevampedRoot design={found.v2.design} locale={locale} theme={theme}>
+        {children}
+      </RevampedRoot>
     );
   }
   return (

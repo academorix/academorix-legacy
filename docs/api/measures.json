@@ -3,15 +3,15 @@
  "version": 1,
  "totals": {
   "services": 48,
-  "sourceFiles": 2057,
-  "sourceLines": 424308,
-  "testFiles": 1171,
-  "testLines": 257442,
-  "endpoints": 2429
+  "sourceFiles": 2063,
+  "sourceLines": 425337,
+  "testFiles": 1176,
+  "testLines": 258796,
+  "endpoints": 2433
  },
  "casts": {
   "services": {
-   "asAny": 6,
+   "asAny": 8,
    "asNever": 3674,
    "asUnknownAs": 102
   },
@@ -201,19 +201,19 @@
  "ceremony": {
   "apiError": 385,
   "can": 422,
-  "coded": 4074,
+  "coded": 4086,
   "defineEndpoint": 0,
-  "fromPublicId": 1674,
-  "guard": 2062,
-  "idempotent": 641,
-  "recordAudit": 556,
+  "fromPublicId": 1675,
+  "guard": 2066,
+  "idempotent": 642,
+  "recordAudit": 557,
   "recordSystemAudit": 75,
-  "requirePermission": 341,
+  "requirePermission": 342,
   "tenantCaller": 1006,
-  "withTenant": 1739
+  "withTenant": 1740
  },
  "handlers": {
-  "endpoints": 2429,
+  "endpoints": 2433,
   "unmeasured": 2,
   "median": 32,
   "p90": 88,
@@ -310,13 +310,13 @@
   },
   "isolation.test.ts": {
    "files": 43,
-   "lines": 10027,
-   "sharedLines": 2211,
+   "lines": 10037,
+   "sharedLines": 2213,
    "sharedShare": 26
   },
   "migrations.test.ts": {
    "files": 44,
-   "lines": 2763,
+   "lines": 2765,
    "sharedLines": 636,
    "sharedShare": 28
   },
@@ -915,29 +915,29 @@
    }
   },
   "marketing": {
-   "sourceLines": 32134,
-   "testLines": 20535,
+   "sourceLines": 33009,
+   "testLines": 21673,
    "casts": {
-    "asAny": 4,
+    "asAny": 6,
     "asNever": 5,
     "asUnknownAs": 15
    },
    "ceremony": {
     "apiError": 9,
     "can": 22,
-    "coded": 346,
+    "coded": 358,
     "defineEndpoint": 0,
-    "fromPublicId": 143,
-    "guard": 168,
-    "idempotent": 94,
-    "recordAudit": 50,
+    "fromPublicId": 144,
+    "guard": 172,
+    "idempotent": 95,
+    "recordAudit": 51,
     "recordSystemAudit": 11,
-    "requirePermission": 37,
+    "requirePermission": 38,
     "tenantCaller": 1,
-    "withTenant": 95
+    "withTenant": 96
    },
    "handlers": {
-    "endpoints": 216,
+    "endpoints": 220,
     "median": 39,
     "p90": 85,
     "max": 201
@@ -1495,7 +1495,7 @@
    }
   },
   "tenancy": {
-   "sourceLines": 50366,
+   "sourceLines": 50372,
    "testLines": 26059,
    "casts": {
     "asAny": 0,
@@ -1758,8 +1758,8 @@
    }
   },
   "@lib": {
-   "sourceLines": 18593,
-   "testLines": 8808,
+   "sourceLines": 18741,
+   "testLines": 9024,
    "casts": {
     "asAny": 0,
     "asNever": 0,

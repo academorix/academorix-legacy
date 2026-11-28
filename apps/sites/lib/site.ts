@@ -1,7 +1,10 @@
+import { randomUUID } from "node:crypto";
+
 import { resolveAppEnv } from "@academorix/api";
 import { resolveApiMode } from "@academorix/api/http";
 import {
   cleanAcademyMark,
+  type SiteHoldingWire,
   type PublicPolicies,
   type PublicSiteDocument,
   type SiteAcademyMark,
@@ -14,9 +17,11 @@ import { headers } from "next/headers";
 import { cache } from "react";
 
 import { rememberOutageWords } from "./outage";
+import { outageCopies, withOutageCopy } from "./outage-copy";
 import { keptWordsFor, wordsForHost } from "./last-good-words";
 import { siteTag, WORDS_TAG } from "./revalidate";
 import { indexableEnv } from "./seo";
+import { SITE_ACCESS_HEADER, SITE_ACCESS_VALUE } from "./site-access";
 import { normalizeHost } from "./site-url";
 import { classicShell } from "./v2-view";
 import type { SiteWordsData } from "./words";
@@ -100,8 +105,39 @@ export async function requestHost(): Promise<string | null> {
 /**
  * The last answer of each host, kept for an outage (this isolate). Its words are kept per host too
  * (lib/last-good-words.ts): one academy's words are never drawn on another academy's site.
+ *
+ * Only a PUBLIC (live) answer is ever kept, and never served once the host may have stopped being
+ * public (site-visibility), in ANY isolate: each copy is kept under the host's stamp in the shared
+ * data cache (`siteStamp`, lib/outage-copy.ts), which every purge of the host makes anew, so a copy
+ * kept before a mode switch's purge is dropped wherever it is, not only in the one isolate the
+ * purge reached. It is also forgotten at once when the API answers the host is not live (a miss,
+ * or its holding page) and when a purge reaches this isolate (`forgetSite`, /api/revalidate). With
+ * no shared data cache (the page cache off: every read makes a new stamp) no copy is ever served:
+ * an outage shows the outage page. So a site switched to coming soon, password or maintenance never
+ * serves its old public copy during an outage.
  */
-const lastGood = new Map<string, ResolvedSite>();
+const lastGood = outageCopies<ResolvedSite>();
+
+/**
+ * The host's stamp (lib/outage-copy.ts): a random value the shared data cache keeps under the
+ * host's tag only (`site:<host>`, never the words tag), made anew whenever a purge expires that tag
+ * or the entry is gone. Null when the shared cache can't be read: no copy is then kept or served.
+ */
+async function siteStamp(origin: string, host: string): Promise<string | null> {
+  try {
+    return await unstable_cache(async () => randomUUID(), ["sites-stamp", origin, host], {
+      revalidate: false,
+      tags: [siteTag(host)],
+    })();
+  } catch {
+    return null;
+  }
+}
+
+/** Drop the kept outage copy of `host` (a mode switch or publish purged it; it is not live). */
+export function forgetSite(host: string): void {
+  lastGood.delete(host);
+}
 
 /** The API's 404 for a host: thrown out of the cached lookup, so a miss is never stored. */
 class NoSite extends Error {}
@@ -119,8 +155,34 @@ type ResolvedSite = Omit<
   renderer?: string;
 };
 
+/**
+ * This visitor's access value for a password-mode site: set by the Worker from the site's one
+ * cookie (lib/site-access.ts), a well-formed value only. The API checks it; this app never does.
+ */
+export async function requestAccess(): Promise<string | null> {
+  const v = (await headers()).get(SITE_ACCESS_HEADER)?.trim();
+  return v && SITE_ACCESS_VALUE.test(v) ? v : null;
+}
+
+/** The body of a found `/sites/resolve` answer (the cached lookup and the unlocked read share it). */
+const readResolved = async (res: Response): Promise<ResolvedSite> =>
+  (await res.json()) as ResolvedSite;
+
+/**
+ * A site this visitor sees only through their access value (password mode) is never listed: it
+ * is drawn as "don't index" everywhere (pages, robots.txt, the sitemap, llms.txt, JSON-LD), which
+ * every one of those already reads from `seo.noIndex`.
+ */
+function unlisted(raw: ResolvedSite): ResolvedSite {
+  return { ...raw, site: { ...raw.site, seo: { ...raw.site.seo, noIndex: true } } };
+}
+
 /** One lookup per request (layout, metadata and page share it). */
-export const getSite = cache(async (host: string | null): Promise<PublicSite | null> => {
+export const getSite = cache(async (host: string | null): Promise<PublicSite | null> =>
+  lookupSite(host),
+);
+
+async function lookupSite(host: string | null): Promise<PublicSite | null> {
   const origin = apiOrigin();
   if (!origin || !host) return null;
   // The API rate-limits /sites/resolve per visitor IP; a Worker subrequest names none, so pass
@@ -151,22 +213,30 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
       if (res.status === 404) throw new NoSite();
       // Anything else is an outage: a 500 (not a 404) so search engines keep the pages.
       if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
-      return (await res.json()) as ResolvedSite;
+      return readResolved(res);
     },
     ["sites-resolve", origin, host],
     { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host), WORDS_TAG] },
   );
+  // The stamp is read BEFORE the answer: a purge between the two leaves the kept copy with the
+  // older stamp, so it is dropped, never kept as current (lib/outage-copy.ts).
+  const stamp = await siteStamp(origin, host);
   let raw: ResolvedSite;
   try {
-    raw = await lookup();
-    lastGood.set(host, raw);
+    // An outage serves the last good copy this Worker holds while the host's stamp is unchanged
+    // (no purge since: still public); else, or with none, it is a 500 as before.
+    raw = await withOutageCopy(lastGood, host, stamp, lookup, (e) => !(e instanceof NoSite));
   } catch (e) {
-    if (e instanceof NoSite) return null;
-    // An outage serves the last good copy this Worker holds (the cache keeps its own beside it);
-    // with none, it is a 500 as before.
-    const kept = lastGood.get(host);
-    if (!kept) throw e;
-    raw = kept;
+    if (!(e instanceof NoSite)) throw e;
+    // Not live for the public (site-visibility): the copy kept for an outage goes at once (a
+    // site switched away from live never serves it again). A password-mode site answers a
+    // visitor whose access value the API accepts. That answer is theirs: never cached, never
+    // kept for an outage, and drawn as "don't index".
+    forgetSite(host);
+    const access = await requestAccess();
+    const unlocked = access ? await unlockedSite(origin, host, ip, proof, access) : null;
+    if (!unlocked) return null;
+    raw = unlisted(unlocked);
   }
   // The words ride with the document. An answer without them (an older API) is an outage for this
   // host: its own last good copy, else a 500 (the outage page). Never another host's words.
@@ -192,10 +262,118 @@ export const getSite = cache(async (host: string | null): Promise<PublicSite | n
     // Only the mark and its day survive; anything else, or an older API's silence, is no chip.
     academyMark: v2 ? cleanAcademyMark(found.academyMark) : null,
   };
-});
+}
+
+/**
+ * A password-mode site for this visitor: `GET /sites/resolve` with their access value, which the
+ * API checks (signature, expiry, academy, the current password). Never cached (the answer is this
+ * visitor's) and never kept for an outage; null when the API refuses it.
+ */
+async function unlockedSite(
+  origin: string,
+  host: string,
+  ip: string | undefined,
+  proof: string | undefined,
+  access: string,
+): Promise<ResolvedSite | null> {
+  const res = await fetch(`${origin}/sites/resolve?host=${encodeURIComponent(host)}&accept=v2`, {
+    headers: {
+      ...(ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : {}),
+      "X-Site-Access": access,
+    },
+    // A redirect must never carry the proof header or the access value to another host.
+    redirect: "manual",
+    cache: "no-store",
+  });
+  if (res.status === 404) return null;
+  if (!res.ok) throw new Error(`sites/resolve answered ${res.status}`);
+  return readResolved(res);
+}
 
 /** The site for the current request. */
 export const currentSite = async () => getSite(await requestHost());
+
+// --- the holding page (site visibility) ------------------------------------------------------------
+
+/**
+ * A site that is not live (coming soon, password, maintenance; marketing site-visibility.ts): what
+ * its holding page shows. `/sites/holding` answers only the academy's public branding, its sport
+ * keys and the contact details typed for this page; the words as for a site.
+ */
+export type HoldingSite = Omit<SiteHoldingWire, "words"> & { words: SiteWordsData };
+
+const HOLDING_MODES: readonly string[] = ["coming_soon", "password", "maintenance"];
+
+const isRecord = (v: unknown): v is Record<string, unknown> => typeof v === "object" && v !== null;
+
+/** The answer is a holding page this app can draw (checked, never assumed). */
+function isHoldingWire(v: unknown): v is SiteHoldingWire {
+  if (!isRecord(v) || !isRecord(v.academy) || !isRecord(v.contact)) return false;
+  return (
+    typeof v.mode === "string" &&
+    HOLDING_MODES.includes(v.mode) &&
+    typeof v.academy.slug === "string" &&
+    typeof v.academy.name === "string" &&
+    typeof v.academy.brandColor === "string" &&
+    typeof v.academy.defaultLocale === "string" &&
+    typeof v.primaryHost === "string" &&
+    typeof v.timeZone === "string" &&
+    typeof v.notify === "boolean" &&
+    typeof v.moved === "boolean" &&
+    Array.isArray(v.sports) &&
+    v.sports.every((x) => typeof x === "string") &&
+    isRecord(v.words)
+  );
+}
+
+/**
+ * The holding page of a host whose site is not live, else null (a live site, an unknown host, an
+ * older API without the route). Cached per host like the site itself and purged with it (the
+ * academy's mode change purges its hosts). One lookup per request.
+ */
+export const getHolding = cache(async (host: string | null): Promise<HoldingSite | null> => {
+  const origin = apiOrigin();
+  if (!origin || !host) return null;
+  const ip = (await headers()).get("cf-connecting-ip")?.trim();
+  const proof = process.env.EDGE_WORKER_SHARED_SECRET;
+  const lookup = unstable_cache(
+    async (): Promise<SiteHoldingWire> => {
+      const res = await fetch(`${origin}/sites/holding?host=${encodeURIComponent(host)}`, {
+        headers: ip && proof ? { "X-Forwarded-For": ip, "X-Academorix-Edge-Proof": proof } : {},
+        redirect: "manual",
+      });
+      if (res.status === 404) throw new NoSite();
+      if (!res.ok) throw new Error(`sites/holding answered ${res.status}`);
+      const body: unknown = await res.json();
+      if (!isHoldingWire(body))
+        throw new Error("sites/holding answered a shape this site can't draw");
+      return body;
+    },
+    ["sites-holding", origin, host],
+    { revalidate: REVALIDATE_SECONDS, tags: [siteTag(host), WORDS_TAG] },
+  );
+  let held: SiteHoldingWire;
+  try {
+    held = await lookup();
+  } catch (e) {
+    if (e instanceof NoSite) return null;
+    throw e;
+  }
+  // The host has a holding page, so it is not live: never its old public copy in an outage.
+  forgetSite(host);
+  // The words of this host only (never another academy's); none is an outage (the outage page).
+  const words = wordsForHost(host, held.words);
+  if (!words) throw new Error("sites/holding answered without the word catalogue");
+  rememberOutageWords(words.words);
+  return { ...held, words };
+});
+
+/** The holding page for the current request, when its site is not live (else null). */
+export async function currentHolding(): Promise<HoldingSite | null> {
+  const host = await requestHost();
+  if (await getSite(host)) return null;
+  return getHolding(host);
+}
 
 /**
  * The words, money terms and policies of a host that has no published site to carry them (the

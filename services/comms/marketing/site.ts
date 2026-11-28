@@ -44,7 +44,9 @@ import { publicHub } from "./site-hub";
 import { siteExtrasFor } from "./site-words";
 import { liveDocument, type LiveRow } from "./site-live-document";
 import { siteImageLookup } from "./site-images";
+import { publicFavicon } from "./site-favicon";
 import { purgeSiteCache } from "./site-purge";
+import { siteOpenTo } from "./site-visibility";
 import { tid } from "./tenant-sql";
 
 /*
@@ -405,20 +407,7 @@ const normalHost = (raw: string): string =>
 /** Per visitor IP (apps/sites forwards it) — the Worker caches, so this is generous. */
 const RESOLVE_IP = { bucket: "site-resolve-ip", max: 600, windowMs: 600_000 };
 
-/**
- * The favicon as a visitor's browser can load it. An uploaded favicon is a `fil_…` ref in the
- * theme, which only a member's signed URL opens; the public site gets its `brand-assets` copy
- * (files answers it only for a clean logo attached to this academy), else none. A typed `https`
- * favicon passes through as before. `tenantId` is the academy the host resolved to.
- */
-export async function publicFavicon(
-  tenantId: string,
-  favicon: string | null | undefined,
-): Promise<string | null> {
-  if (!favicon) return null;
-  if (!favicon.startsWith("fil_")) return favicon;
-  return (await files.publicBrandAsset({ tenantId, fileId: favicon })).url;
-}
+export { publicFavicon } from "./site-favicon";
 
 export { liveDocument, type LiveRow } from "./site-live-document";
 
@@ -456,10 +445,19 @@ async function publicLookups(
   };
 }
 
-/** The live site for a host, or null (unknown host, inactive academy, never published). */
-export async function publicSite(host: string, acceptV2 = false): Promise<PublicSiteWire | null> {
+/**
+ * The live site for a host, or null (unknown host, inactive academy, never published, or a site
+ * whose visibility keeps it from this visitor: coming soon, maintenance, or password without a
+ * valid `access` value; site-visibility.ts). The visibility is enforced here, on the API.
+ */
+export async function publicSite(
+  host: string,
+  acceptV2 = false,
+  access?: string,
+): Promise<PublicSiteWire | null> {
   const { academy } = await tenancy.academyProfile({ siteHost: host });
   if (!academy) return null;
+  if (!(await siteOpenTo(academy.id, access))) return null;
   const live = await withTenant(await getOrm(), { tenantID: academy.id }, async (em) => {
     const [r] = await em.execute<LiveRow[]>(
       `SELECT published, published_at, published_renderer, classic_published, data_salt
@@ -521,7 +519,10 @@ export async function publicSite(host: string, acceptV2 = false): Promise<Public
 /**
  * `GET /sites/resolve?host=` — PUBLIC on purpose: the academy's published website, which is
  * public content. Answers `not_found` for anything that isn't a live academy site, without
- * saying why. Rate-limited per IP.
+ * saying why: a site in a holding mode (coming soon, maintenance, password without access) is a
+ * miss here too, and the Worker then asks `/sites/holding`. A password-mode site is answered only
+ * with the visitor's access value (`X-Site-Access`, from the cookie the Worker set after a right
+ * password; checked here, never trusted from the Worker). Rate-limited per IP.
  */
 export const resolveSite = api(
   { expose: true, auth: false, method: "GET", path: "/sites/resolve" },
@@ -529,13 +530,18 @@ export const resolveSite = api(
     host: Query<"host">;
     /** `v2` from a sites Worker that can draw the redesigned site (plan §5.2); else classic. */
     accept?: Query<"accept">;
+    /** The visitor's access value for a password-mode site (site-visibility.ts). */
+    siteAccess?: Header<"X-Site-Access">;
   }): Promise<PublicSiteWire> =>
     guard(async () => {
       await hitIp(sendLimits, RESOLVE_IP);
       const host = (req.host ?? "").slice(0, 253);
       const v2 = req.accept === "v2";
+      const access = req.siteAccess?.slice(0, 80);
       // A host that is no academy site may be an organisation's hub page (site-hub.ts).
-      const site = host ? ((await publicSite(host, v2)) ?? (await publicHub(host, v2))) : null;
+      const site = host
+        ? ((await publicSite(host, v2, access)) ?? (await publicHub(host, v2)))
+        : null;
       if (!site) throw coded.notFound("marketing_site_not_found", "site not found");
       return site;
     }),

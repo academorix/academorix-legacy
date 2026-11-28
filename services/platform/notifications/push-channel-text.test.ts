@@ -9,7 +9,7 @@ import { channelText } from "./core";
 import { getOrm } from "./orm";
 import {
   at,
-  GOAL_LEAK,
+  NAME_LEAK,
   goalNotices,
   guardians,
   LEAK,
@@ -143,11 +143,14 @@ describe("push text names no child (channelText)", () => {
 });
 
 /*
- * Owner decision (28 Nov), through the real render path: the goal push names the scorer only to
- * the scorer's own guardians and the scorer themself (`matchIntents` addresses them the named
- * kind); another family's guardian and staff get kind-only words.
+ * ACA-368 (CTO ruling, 28 Nov), through the real render path: the goal push names the scorer only
+ * to the scorer's own guardians and the scorer themself (`matchIntents` addresses them the named
+ * kind); another family's guardian and staff get "Goal! <team> <score>", no child's name or id,
+ * also when the academy published its own push wording for the team-family goal.
  */
 describe("goal push by recipient (channelText)", () => {
+  const GOAL_LOCALES: EmailLocale[] = [...LOCALES, "fr"];
+
   const goalPushFor = async (userId: string, locale: EmailLocale) => {
     const mine = goalNotices().filter((n) => n.recipientUserId === userId);
     expect(mine, userId).toHaveLength(1);
@@ -161,20 +164,58 @@ describe("goal push by recipient (channelText)", () => {
       ]);
   });
 
-  it("another family's guardian and staff get kind-only words, no name, team or score", async () => {
-    for (const other of [OTHER_GUARDIAN, STAFF_MEMBER]) {
-      expect(await goalPushFor(other, "en"), other).toEqual([
-        {
-          title: "Goal scored",
-          body: "A goal was scored in your team's match. Open the app for the score.",
-          overridden: false,
-        },
-      ]);
-      for (const locale of LOCALES)
-        for (const push of await goalPushFor(other, locale)) {
-          expect(push.title, `${other} ${locale}`).not.toMatch(GOAL_LEAK);
-          expect(push.body, `${other} ${locale}`).not.toMatch(GOAL_LEAK);
+  it("another family's guardian and staff get team and score, never the child", async () => {
+    for (const other of [OTHER_GUARDIAN, STAFF_MEMBER])
+      for (const locale of GOAL_LOCALES) {
+        const push = await goalPushFor(other, locale);
+        expect(push, `${other} ${locale}`).toEqual([
+          { title: "Goal! U10 Lions 2–1", body: "34'", overridden: false },
+        ]);
+        for (const p of push) {
+          expect(p.title, `${other} ${locale}`).not.toMatch(NAME_LEAK);
+          expect(p.body, `${other} ${locale}`).not.toMatch(NAME_LEAK);
         }
+      }
+  });
+
+  it("an academy's own goal push wording can't place the scorer's name or athlete id", async () => {
+    const orm = await getOrm();
+    const actor = fromPublicId("user", newPublicId("user"));
+    await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+      em.execute(
+        `INSERT INTO notification_template_overrides (tenant_id, key, channel, locale, status, subject, body, version, updated_by, updated_at)
+         VALUES (NULLIF(current_setting('app.tenant_id', true), '')::uuid, 'schedule.match_goal', 'push', 'en', 'published', ?, ?, 1, ?, now())
+         ON CONFLICT DO NOTHING`,
+        [
+          "{{defaultTitle}} {{scorerFirstName}} {{athleteFirstName}}",
+          "{{academyName}}: {{defaultBody}} {{athleteId}} {{teamName}}",
+          actor,
+        ],
+      ),
+    );
+    try {
+      for (const other of [OTHER_GUARDIAN, STAFF_MEMBER]) {
+        // A notice whose data was tampered with to carry the scorer still reads no name.
+        const [n] = goalNotices().filter((x) => x.recipientUserId === other);
+        if (!n) throw new Error("no goal sample");
+        const push = await pushOf(
+          { ...n, data: { ...n.data, athleteId: "ath_layla", scorerFirstName: "Layla" } },
+          "en",
+        );
+        expect(push, other).toEqual({
+          title: "Goal! U10 Lions 2–1",
+          body: "Riverside: 34'",
+          overridden: true,
+        });
+        expect(push.title, other).not.toMatch(NAME_LEAK);
+        expect(push.body, other).not.toMatch(NAME_LEAK);
+      }
+    } finally {
+      await withTenant(orm, { tenantID: W.tenantId }, (em) =>
+        em.execute(
+          `DELETE FROM notification_template_overrides WHERE key = 'schedule.match_goal' AND channel = 'push'`,
+        ),
+      );
     }
   });
 });

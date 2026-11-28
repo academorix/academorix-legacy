@@ -197,25 +197,25 @@ export function namedNotices(): NamedNotice[] {
 }
 
 /*
- * Match Day goal (owner decision, 28 Nov): the scorer's own guardian and the scorer themself get
- * the one named push; another family's guardian and a staff member get the kind-only goal push.
- * Everyone here turned on "Live match alerts".
+ * Match Day goal (ACA-368, CTO ruling 28 Nov): the scorer's own guardian and the scorer themself
+ * get the one named push; another family's guardian and a staff member get the team-family goal
+ * push, team and score with no child's name. Everyone here turned on "Live match alerts".
  */
 export const SCORER_GUARDIAN = "usr_guardian";
 export const SCORER_SELF = "usr_layla_self";
 export const OTHER_GUARDIAN = "usr_other_guardian";
 export const STAFF_MEMBER = "usr_coach";
-/** What a kind-only goal push must not show: the child, the team, the score or the minute. */
-export const GOAL_LEAK = /Layla|U10 Lions|ath_layla|\d/;
+/** What only the scorer's guardians and the scorer may see: the child's name or athlete id. */
+export const NAME_LEAK = /Layla|ath_layla/;
 
-/** One goal by Layla, as `matchIntents` addresses it to each recipient. */
-export function goalNotices(): NotificationIntent[] {
+/** One goal by Layla (or by the other team), as `matchIntents` addresses it to each recipient. */
+export function goalNotices(side: "ours" | "theirs" = "ours"): NotificationIntent[] {
   return matchIntents({
     kind: "goal",
     eventId: "mle_2",
     fixtureId: "fix_1",
-    side: "ours",
-    athleteId,
+    side,
+    athleteId: side === "ours" ? athleteId : null,
     teamName: "U10 Lions",
     ours: 2,
     theirs: 1,

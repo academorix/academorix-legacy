@@ -1604,9 +1604,10 @@ export async function fallbackAfterAsyncFailure(
  * collected them: it sends the kind-only words (`pushNotice`), and an academy's own push wording
  * fills its `{{defaultTitle}}` / `{{defaultBody}}` with those words and reads none of the notice's
  * data. Built-in family copy (name-free) still wins where the kind has it. A team family's goal
- * push (`schedule.match_goal`) is kind-only the same way; only the scorer's own guardians and the
- * scorer themself are addressed the named `schedule.match_goal_own_child` (`matchIntents`, owner
- * decision 28 Nov).
+ * push (`schedule.match_goal`) sends its own words, team and score with no child's name or id, and
+ * an academy's wording for it may place only the common slots (`copy.ts` `LISTED_VARIABLES_ONLY`);
+ * only the scorer's own guardians and the scorer themself are addressed the named
+ * `schedule.match_goal_own_child` (`matchIntents`, ACA-368 CTO ruling 28 Nov).
  */
 export async function channelText(
   em: EntityManager,

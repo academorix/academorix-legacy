@@ -279,7 +279,7 @@ export interface NotificationPayloads {
     // --- Match Day (plan ai-full-scope §16): live alerts, in-app + push only ---
     /**
      * A goal in a live match, to the team's families who turned on live match alerts. No child name,
-     * no opponent; its push is kind-only words (no team or score).
+     * no athlete id, no opponent; its push reads "Goal! <team> <score>" (ACA-368).
      */
     match_goal: {
       fixtureId: string;

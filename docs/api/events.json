@@ -4,7 +4,7 @@
  "totals": {
   "topics": 127,
   "subscriptions": 282,
-  "cronJobs": 116,
+  "cronJobs": 117,
   "services": 47
  },
  "topics": [
@@ -3835,6 +3835,13 @@
    "schedule": "20 3 * * *",
    "every": null,
    "source": "services/coaching/studio/jobs.ts"
+  },
+  {
+   "name": "support-api-request-log-retention",
+   "service": "support",
+   "schedule": "35 3 * * *",
+   "every": null,
+   "source": "services/platform/support/jobs.ts"
   },
   {
    "name": "support-grant-expiry",

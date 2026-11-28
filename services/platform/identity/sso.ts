@@ -15,6 +15,7 @@ import { appMeta } from "encore.dev";
 import { api, type Header } from "encore.dev/api";
 import { secret } from "encore.dev/config";
 import { CronJob } from "encore.dev/cron";
+import { warn } from "encore.dev/log";
 import { createRemoteJWKSet, jwtVerify } from "jose";
 import { identity, tenancy } from "~encore/clients";
 
@@ -33,7 +34,11 @@ import { isOperatorCached } from "./impersonation";
 import { activeMembershipsOf } from "./membership-store";
 import { recordSecurityEvent } from "./security-events-store";
 import { academySignInPolicy } from "./sign-in-policy";
-import { assertDomainChangeKeepsOwners } from "./org-sso-lockout";
+import {
+  assertDomainChangeHeld,
+  assertDomainChangeKeepsOwners,
+  lapseVerdictFor,
+} from "./org-sso-lockout";
 import { applyForceReauth, authnInstantOf, authTimeOf } from "./sso-step-up-rule";
 export { mintHandoff, takeHandoff } from "./sso-handoff";
 import { authPage } from "./mailer";
@@ -291,8 +296,14 @@ async function connectionWire(row: ConnectionRow): Promise<SsoConnectionWire> {
   }>`
     SELECT group_name, role, reach FROM sso_group_roles WHERE connection_id = ${row.id}
     ORDER BY position, group_name`;
-  const domains = await db.queryAll<{ domain: string; status: string; verification_token: string }>`
-    SELECT domain, status, verification_token FROM sso_domains WHERE connection_id = ${row.id}
+  const domains = await db.queryAll<{
+    domain: string;
+    status: string;
+    verification_token: string;
+    failed_checks: number;
+  }>`
+    SELECT domain, status, verification_token, failed_checks FROM sso_domains
+    WHERE connection_id = ${row.id}
     ORDER BY domain`;
   const cert =
     row.idp_cert_fingerprint && row.idp_cert_not_after
@@ -334,7 +345,7 @@ async function connectionWire(row: ConnectionRow): Promise<SsoConnectionWire> {
     groupToRole: groups.map((g) => ({ group: g.group_name, role: g.role, reach: json(g.reach) })),
     domains: domains.map((d) => ({
       domain: d.domain,
-      status: d.status,
+      status: domainStatusWord(d),
       txtName: txtNameOf(d.domain),
       txtValue: txtValueOf(d.verification_token),
     })),
@@ -606,6 +617,28 @@ async function addDomain(realm: SsoRealm, raw: string): Promise<SsoConnectionWir
   return connectionWire(conn);
 }
 
+/** An `sso_domains` row as a removal returns it (to put it back). */
+interface DomainRow {
+  id: string;
+  connection_id: string;
+  domain: string;
+  verification_token: string;
+  status: string;
+  verified_at: Date | null;
+  failed_checks: number;
+  last_checked_at: Date | null;
+}
+
+/**
+ * The status a domain shows: `lapsed_protected` for a verified domain past its failed checks that
+ * stays verified because dropping it would lock out an owner or admin (`recheckDomains`).
+ */
+export function domainStatusWord(d: { status: string; failed_checks: number }): string {
+  return d.status === "verified" && d.failed_checks >= DOMAIN_FAILURES
+    ? "lapsed_protected"
+    : d.status;
+}
+
 /** TXT lookups, injectable for tests. */
 export type TxtResolver = (name: string) => Promise<string[]>;
 
@@ -632,8 +665,14 @@ export async function verifyDomain(
   const conn = await connectionOf(realm);
   const domain = (raw ?? "").trim().toLowerCase();
   const row = conn
-    ? await db.queryRow<{ id: string; verification_token: string }>`
-        SELECT id, verification_token FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}`
+    ? await db.queryRow<{
+        id: string;
+        verification_token: string;
+        status: string;
+        verified_at: Date | null;
+      }>`
+        SELECT id, verification_token, status, verified_at FROM sso_domains
+        WHERE connection_id = ${conn.id} AND domain = ${domain}`
     : null;
   if (!conn || !row) throw coded.notFound("identity_sso_domain_not_found", "domain not found");
   const found = (await txt(txtNameOf(domain))).some(
@@ -645,14 +684,13 @@ export async function verifyDomain(
       "the TXT record was not found yet",
     );
   const before = await verifiedDomainsOf(conn);
-  if (!before.includes(domain))
-    await assertDomainChangeKeepsOwners(realm, before, [...before, domain], actorUserId);
+  const adds = !before.includes(domain);
+  if (adds) await assertDomainChangeKeepsOwners(realm, before, [...before, domain], actorUserId);
   try {
     await db.exec`
       UPDATE sso_domains SET status = 'verified', verified_at = coalesce(verified_at, now())
       WHERE id = ${row.id}`;
     await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${row.id}`;
-    await recordSecurityEvent({ action: "sso.domain.verified", realm, details: { domain } });
   } catch (e) {
     if ((e as { code?: string }).code === "23505" || /unique|duplicate/i.test(String(e)))
       throw coded.alreadyExists(
@@ -661,6 +699,21 @@ export async function verifyDomain(
       );
     throw e;
   }
+  // Checked again after the commit (auth realm r3; org-sso-lockout.ts): a concurrent "require
+  // single sign-on" can't turn this verify into a lockout.
+  if (adds)
+    await assertDomainChangeHeld(
+      realm,
+      before,
+      () => verifiedDomainsOf(conn),
+      actorUserId,
+      async () => {
+        await db.exec`
+          UPDATE sso_domains SET status = ${row.status}, verified_at = ${row.verified_at}
+          WHERE id = ${row.id}`;
+      },
+    );
+  await recordSecurityEvent({ action: "sso.domain.verified", realm, details: { domain } });
   return connectionWire(conn);
 }
 
@@ -677,14 +730,36 @@ async function removeDomain(
   if (!conn) throw coded.notFound("identity_sso_domain_not_found", "domain not found");
   const domain = (raw ?? "").trim().toLowerCase();
   const before = await verifiedDomainsOf(conn);
-  if (before.includes(domain))
+  const drops = before.includes(domain);
+  if (drops)
     await assertDomainChangeKeepsOwners(
       realm,
       before,
       before.filter((d) => d !== domain),
       actorUserId,
     );
-  await db.exec`DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}`;
+  const removed = await db.queryAll<DomainRow>`
+    DELETE FROM sso_domains WHERE connection_id = ${conn.id} AND domain = ${domain}
+    RETURNING id, connection_id, domain, verification_token, status, verified_at, failed_checks,
+      last_checked_at`;
+  // Checked again after the commit (auth realm r3; org-sso-lockout.ts): a concurrent "require
+  // single sign-on" can't turn this removal into a lockout. Undone by putting the row back.
+  if (drops)
+    await assertDomainChangeHeld(
+      realm,
+      before,
+      () => verifiedDomainsOf(conn),
+      actorUserId,
+      async () => {
+        for (const r of removed)
+          await db.exec`
+            INSERT INTO sso_domains (id, connection_id, domain, verification_token, status,
+              verified_at, failed_checks, last_checked_at)
+            VALUES (${r.id}, ${r.connection_id}, ${r.domain}, ${r.verification_token}, ${r.status},
+              ${r.verified_at}, ${r.failed_checks}, ${r.last_checked_at})
+            ON CONFLICT DO NOTHING`;
+      },
+    );
   await recordSecurityEvent({
     action: "sso.domain.removed",
     realm,
@@ -1579,41 +1654,103 @@ export const DOMAIN_FAILURES = 3;
  * Daily: every verified domain's TXT record is checked again. A record that seems gone (a lookup
  * failure reads the same) counts a failure; after DOMAIN_FAILURES in a row the domain goes back
  * to pending, so a lapsed domain stops trusting its provider and its next owner can prove it.
+ *
+ * Unless dropping it would lock out an owner or admin (organization- or academy-level) of an
+ * organization that requires single sign-on (auth realm r3; CTO default 3, pending confirmation;
+ * org-sso-lockout.ts `lapseVerdictFor`): then it stays verified with a warning (`lapsed_protected`:
+ * verified, failed checks kept counting), nobody is reclassified, the organization's owners and
+ * admins are told in-app (tenancy `alertOrganizationDomainLapsed`, once a day while it lasts) and
+ * Ops gets a log alert. It ends when a human acts: the record proved again (a check passes, or the
+ * domain is verified again), or the people moved off it, after which the next check drops it. A
+ * policy that can't be read keeps the domain too (never a lockout on an outage).
  */
 export async function recheckDomains(
   txt: TxtResolver = systemResolverTxt,
-): Promise<{ checked: number; dropped: number }> {
+  /** Only these connections' domains (tests); every connection by default. */
+  connectionIds: readonly string[] | null = null,
+): Promise<{ checked: number; dropped: number; kept: number }> {
+  const only = connectionIds ? [...connectionIds] : null;
   const due = await db.queryAll<{
     id: string;
     domain: string;
     verification_token: string;
     failed_checks: number;
+    connection_id: string;
+    realm_kind: string;
+    realm_id: string;
   }>`
-    SELECT id, domain, verification_token, failed_checks FROM sso_domains
-    WHERE status = 'verified' ORDER BY last_checked_at NULLS FIRST LIMIT 500`;
+    SELECT d.id, d.domain, d.verification_token, d.failed_checks, d.connection_id,
+      c.realm_kind, c.realm_id
+    FROM sso_domains d JOIN sso_connections c ON c.id = d.connection_id
+    WHERE d.status = 'verified'
+      AND (${only === null}::boolean OR d.connection_id::text = ANY(${only ?? []}::text[]))
+    ORDER BY d.last_checked_at NULLS FIRST LIMIT 500`;
   let dropped = 0;
+  let kept = 0;
   for (const d of due) {
     const ok = (await txt(txtNameOf(d.domain))).some(
       (v) => v.trim() === txtValueOf(d.verification_token),
     );
     if (ok) {
       await db.exec`UPDATE sso_domains SET failed_checks = 0, last_checked_at = now() WHERE id = ${d.id}`;
-    } else if (d.failed_checks + 1 >= DOMAIN_FAILURES) {
+      continue;
+    }
+    if (d.failed_checks + 1 < DOMAIN_FAILURES) {
+      await db.exec`
+        UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now() WHERE id = ${d.id}`;
+      continue;
+    }
+    const realm = { kind: d.realm_kind, id: d.realm_id };
+    const verified = (
+      await db.queryAll<{ domain: string }>`
+        SELECT domain FROM sso_domains WHERE connection_id = ${d.connection_id} AND status = 'verified'`
+    ).map((r) => r.domain);
+    const verdict = await lapseVerdictFor(realm, verified, d.domain);
+    if (verdict.kind === "drop") {
       await db.exec`
         UPDATE sso_domains SET status = 'pending', verified_at = NULL, failed_checks = 0,
           last_checked_at = now() WHERE id = ${d.id}`;
       dropped++;
-    } else {
-      await db.exec`
-        UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now() WHERE id = ${d.id}`;
+      continue;
     }
+    await db.exec`
+      UPDATE sso_domains SET failed_checks = failed_checks + 1, last_checked_at = now() WHERE id = ${d.id}`;
+    kept++;
+    const people = verdict.locked.length;
+    // The ops alert: a stable message for the log-based alert rule (ids, the domain and a count).
+    warn("ops alert: sso domain lapse kept verified", {
+      realmKind: d.realm_kind,
+      realmId: d.realm_id,
+      domain: d.domain,
+      people,
+    });
+    await recordSecurityEvent({
+      action: "sso.domain.lapse_protected",
+      realm,
+      details: { domain: d.domain.slice(0, 64), people },
+    });
+    if (people > 0)
+      await tenancy
+        .alertOrganizationDomainLapsed({
+          accountId: d.realm_id,
+          domain: d.domain,
+          people,
+          at: new Date().toISOString(),
+        })
+        .catch((e: unknown) =>
+          warn("lapsed domain alert not sent", {
+            realmId: d.realm_id,
+            error: e instanceof Error ? e.name : "error",
+          }),
+        );
   }
-  return { checked: due.length, dropped };
+  return { checked: due.length, dropped, kept };
 }
 
 export const sweepSsoDomains = api(
   { expose: false, method: "POST", path: "/internal/identity/sso-domains/sweep" },
-  async (): Promise<{ checked: number; dropped: number }> => guard(() => recheckDomains()),
+  async (): Promise<{ checked: number; dropped: number; kept: number }> =>
+    guard(() => recheckDomains()),
 );
 
 export const _ssoDomainSweep = new CronJob("identity-sso-domain-sweep", {

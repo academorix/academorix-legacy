@@ -37,6 +37,9 @@ export const SECURITY_ACTIONS = [
   "sso.domain.added",
   "sso.domain.verified",
   "sso.domain.removed",
+  // A lapsed domain kept verified so no owner or admin is locked out (sso.ts recheckDomains):
+  // the domain and how many people dropping it would lock out.
+  "sso.domain.lapse_protected",
   "sso.scim.enabled",
   "sso.scim.disabled",
   "sso.sign_in.refused",

@@ -9,16 +9,16 @@
    "check": 96,
    "declared": 35,
    "dynamic": 3,
-   "helper": 243,
-   "literal": 218,
-   "none": 336,
+   "helper": 245,
+   "literal": 221,
+   "none": 331,
    "org": 6
   },
-  "exposedWritesWithPermission": 479,
-  "exposedWritesWithGuardOnly": 204,
+  "exposedWritesWithPermission": 484,
+  "exposedWritesWithGuardOnly": 202,
   "exposedWritesWithAudit": 479,
   "exposedWritesIdempotent": 812,
-  "withRisk": 826,
+  "withRisk": 831,
   "withResource": 330,
   "withApp": 20,
   "live": 240,
@@ -48027,7 +48027,7 @@
    },
    "output": {
     "type": "WidgetConnectPreviewWire",
-    "hash": "17ec635ba253"
+    "hash": "49e680f1702a"
    },
    "source": "services/comms/marketing/site-widget-connect.ts"
   },
@@ -79988,11 +79988,15 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
-   "guards": [],
-   "risk": null,
+   "guards": [
+    "requireActOnTicket"
+   ],
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "support_ticket.closed"
@@ -82903,11 +82907,15 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "helper",
    "permissionChecks": [],
-   "guards": [],
-   "risk": null,
+   "guards": [
+    "requireActOnTicket"
+   ],
+   "risk": "L3",
    "idempotency": "required",
    "audit": [],
    "resource": null,
@@ -96434,13 +96442,15 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [
     "requireVerifiableMember"
    ],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "verification_case.opened",
@@ -97007,13 +97017,15 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [
     "requireVerifiableMember"
    ],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "verification_case.opened",
@@ -97138,11 +97150,13 @@
    "actors": [
     "user"
    ],
-   "permission": [],
-   "permissionSource": "none",
+   "permission": [
+    "settings.tenant.edit"
+   ],
+   "permissionSource": "literal",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L3",
    "idempotency": "required",
    "audit": [
     "verification_case.opened",
@@ -97250,13 +97264,13 @@
     "default": false
    },
    "input": {
-    "type": "{ id: string; /** * Every write carries one; an opening is never replayed from the idempotency store (that would * keep a signed link there): each call is a new opening, signed and recorded. */ idempotencyKey: Header<\"Idempotency-Key\">; }",
-    "fields": 2,
-    "hash": "7fc9be68bbca"
+    "type": "{ id: string; /** * Every write carries one; an opening is never replayed from the idempotency store (that would * keep a signed link there): each call is a new opening, signed and recorded. */ idempotencyKey: Header<\"Idempotency-Key\">; /** * Why (the live operator reason rule, 10–500 by default); kept in the audit record and the * operator trail. A reason that carries the reference is refused * (`verification_reason_contains_reference`), as on the reveal. */ reason: string; }",
+    "fields": 3,
+    "hash": "08972dfdb701"
    },
    "output": {
-    "type": null,
-    "hash": "8a5c90b87433"
+    "type": "OpenedDocument",
+    "hash": "d5f48c9052ad"
    },
    "source": "services/platform/verification/requirements.ts"
   },

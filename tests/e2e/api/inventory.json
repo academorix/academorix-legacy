@@ -150910,7 +150910,7 @@
      "deleted"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:659"
+   "source": "services/comms/marketing/site-widget-connect.ts:675"
   },
   {
    "service": "marketing",
@@ -150938,7 +150938,7 @@
      "tenants"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1219"
+   "source": "services/comms/marketing/site-widget-keys.ts:1235"
   },
   {
    "service": "marketing",
@@ -217318,7 +217318,7 @@
     ],
     "name": "WidgetCheckWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:978"
+   "source": "services/comms/marketing/site-widget-keys.ts:994"
   },
   {
    "service": "marketing",
@@ -217417,7 +217417,7 @@
     ],
     "name": "WidgetConnectionWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:402"
+   "source": "services/comms/marketing/site-widget-connect.ts:412"
   },
   {
    "service": "marketing",
@@ -217464,7 +217464,7 @@
      "declined"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:501"
+   "source": "services/comms/marketing/site-widget-connect.ts:511"
   },
   {
    "service": "marketing",
@@ -217513,6 +217513,9 @@
        "pending"
       ]
      },
+     "requestedAt": {
+      "type": "string"
+     },
      "expiresAt": {
       "type": "string"
      },
@@ -217541,6 +217544,7 @@
      "platform",
      "shop",
      "state",
+     "requestedAt",
      "expiresAt",
      "academyName",
      "keyName",
@@ -217551,7 +217555,7 @@
     ],
     "name": "WidgetConnectPreviewWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:349"
+   "source": "services/comms/marketing/site-widget-connect.ts:358"
   },
   {
    "service": "marketing",
@@ -217838,7 +217842,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:552"
+   "source": "services/comms/marketing/site-widget-connect.ts:562"
   },
   {
    "service": "marketing",
@@ -217986,7 +217990,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:678"
+   "source": "services/comms/marketing/site-widget-keys.ts:694"
   },
   {
    "service": "marketing",
@@ -218282,7 +218286,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:622"
+   "source": "services/comms/marketing/site-widget-keys.ts:638"
   },
   {
    "service": "marketing",
@@ -218430,7 +218434,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:546"
+   "source": "services/comms/marketing/site-widget-keys.ts:562"
   },
   {
    "service": "marketing",
@@ -218587,7 +218591,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:488"
+   "source": "services/comms/marketing/site-widget-keys.ts:504"
   },
   {
    "service": "marketing",
@@ -218853,7 +218857,7 @@
     ],
     "name": "WidgetKeysWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:392"
+   "source": "services/comms/marketing/site-widget-keys.ts:408"
   },
   {
    "service": "marketing",
@@ -219015,7 +219019,7 @@
     ],
     "name": "WidgetKeyWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:411"
+   "source": "services/comms/marketing/site-widget-keys.ts:427"
   },
   {
    "service": "marketing",
@@ -219205,7 +219209,7 @@
     ],
     "name": "WidgetUsageWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:807"
+   "source": "services/comms/marketing/site-widget-keys.ts:823"
   },
   {
    "service": "marketing",
@@ -229617,7 +229621,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:618"
+   "source": "services/comms/marketing/site-widget-connect.ts:633"
   },
   {
    "service": "marketing",
@@ -229697,7 +229701,7 @@
     ],
     "name": "WidgetConnectPollWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:267"
+   "source": "services/comms/marketing/site-widget-connect.ts:273"
   },
   {
    "service": "marketing",
@@ -229766,7 +229770,7 @@
     ],
     "name": "WidgetConnectStartWire"
    },
-   "source": "services/comms/marketing/site-widget-connect.ts:185"
+   "source": "services/comms/marketing/site-widget-connect.ts:191"
   },
   {
    "service": "marketing",
@@ -242627,7 +242631,7 @@
     ],
     "name": "WidgetAccessWire"
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1054"
+   "source": "services/comms/marketing/site-widget-keys.ts:1070"
   },
   {
    "service": "marketing",
@@ -242718,7 +242722,7 @@
      "ok"
     ]
    },
-   "source": "services/comms/marketing/site-widget-keys.ts:1168"
+   "source": "services/comms/marketing/site-widget-keys.ts:1184"
   },
   {
    "service": "marketing",
@@ -347714,7 +347718,7 @@
     ],
     "name": "SupportTicketMessageWire"
    },
-   "source": "services/platform/support/tickets.ts:399"
+   "source": "services/platform/support/tickets.ts:415"
   },
   {
    "service": "support",
@@ -347833,7 +347837,7 @@
     ],
     "name": "OperatorTicketWire"
    },
-   "source": "services/platform/support/tickets.ts:458"
+   "source": "services/platform/support/tickets.ts:474"
   },
   {
    "service": "support",
@@ -347994,7 +347998,7 @@
      "messages"
     ]
    },
-   "source": "services/platform/support/tickets.ts:381"
+   "source": "services/platform/support/tickets.ts:397"
   },
   {
    "service": "support",
@@ -348145,7 +348149,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/support/tickets.ts:344"
+   "source": "services/platform/support/tickets.ts:360"
   },
   {
    "service": "support",
@@ -349093,7 +349097,7 @@
     ],
     "name": "SupportTicketSummaryWire"
    },
-   "source": "services/platform/support/tickets.ts:276"
+   "source": "services/platform/support/tickets.ts:291"
   },
   {
    "service": "support",
@@ -349192,7 +349196,7 @@
     ],
     "name": "SupportTicketMessageWire"
    },
-   "source": "services/platform/support/tickets.ts:223"
+   "source": "services/platform/support/tickets.ts:237"
   },
   {
    "service": "support",
@@ -349338,7 +349342,7 @@
     ],
     "name": "SupportTicketDetailWire"
    },
-   "source": "services/platform/support/tickets.ts:202"
+   "source": "services/platform/support/tickets.ts:216"
   },
   {
    "service": "support",
@@ -349464,7 +349468,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/support/tickets.ts:172"
+   "source": "services/platform/support/tickets.ts:186"
   },
   {
    "service": "support",
@@ -385840,7 +385844,7 @@
      "requiredBefore"
     ]
    },
-   "source": "services/platform/verification/kyb.ts:346"
+   "source": "services/platform/verification/kyb.ts:351"
   },
   {
    "service": "verification",
@@ -386149,7 +386153,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:381"
+   "source": "services/platform/verification/kyb.ts:386"
   },
   {
    "service": "verification",
@@ -386360,7 +386364,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:296"
+   "source": "services/platform/verification/kyb.ts:299"
   },
   {
    "service": "verification",
@@ -386543,7 +386547,7 @@
     ],
     "name": "BusinessCaseWire"
    },
-   "source": "services/platform/verification/kyb.ts:248"
+   "source": "services/platform/verification/kyb.ts:251"
   },
   {
    "service": "verification",
@@ -387598,7 +387602,7 @@
      "items"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:246"
+   "source": "services/platform/verification/requirements.ts:251"
   },
   {
    "service": "verification",
@@ -387741,7 +387745,7 @@
     ],
     "name": "AcademyRequirementWire"
    },
-   "source": "services/platform/verification/requirements.ts:271"
+   "source": "services/platform/verification/requirements.ts:276"
   },
   {
    "service": "verification",
@@ -387988,7 +387992,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:831"
+   "source": "services/platform/verification/requirements.ts:867"
   },
   {
    "service": "verification",
@@ -388837,7 +388841,7 @@
      "total"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:973"
+   "source": "services/platform/verification/requirements.ts:1009"
   },
   {
    "service": "verification",
@@ -388869,7 +388873,7 @@
      "since"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:574"
+   "source": "services/platform/verification/requirements.ts:610"
   },
   {
    "service": "verification",
@@ -389116,7 +389120,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:653"
+   "source": "services/platform/verification/requirements.ts:689"
   },
   {
    "service": "verification",
@@ -389152,6 +389156,15 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "reason",
+     "wireName": "reason",
+     "in": "body",
+     "required": true,
+     "schema": {
+      "type": "string"
+     }
     }
    ],
    "response": {
@@ -389165,15 +389178,22 @@
      },
      "openingsToday": {
       "type": "number"
+     },
+     "cacheControl": {
+      "type": "string",
+      "in": "header",
+      "wireName": "Cache-Control"
      }
     },
     "required": [
      "url",
      "expiresAt",
-     "openingsToday"
-    ]
+     "openingsToday",
+     "cacheControl"
+    ],
+    "name": "OpenedDocument"
    },
-   "source": "services/platform/verification/requirements.ts:515"
+   "source": "services/platform/verification/requirements.ts:535"
   },
   {
    "service": "verification",
@@ -389231,7 +389251,7 @@
      "reference"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:580"
+   "source": "services/platform/verification/requirements.ts:616"
   },
   {
    "service": "verification",
@@ -389442,7 +389462,7 @@
     ],
     "name": "RequirementReviewWire"
    },
-   "source": "services/platform/verification/requirements.ts:483"
+   "source": "services/platform/verification/requirements.ts:488"
   },
   {
    "service": "verification",
@@ -389582,7 +389602,7 @@
      "nextCursor"
     ]
    },
-   "source": "services/platform/verification/requirements.ts:455"
+   "source": "services/platform/verification/requirements.ts:460"
   },
   {
    "service": "verification",

@@ -375,6 +375,9 @@ catalogs:
     '@shopify/react-native-skia':
       specifier: 2.14.0
       version: 2.14.0
+    '@simplewebauthn/server':
+      specifier: 13.3.3
+      version: 13.3.3
     '@size-limit/file':
       specifier: 14.3.0
       version: 14.3.0
@@ -2979,6 +2982,9 @@ importers:
       '@react-pdf/renderer':
         specifier: 'catalog:'
         version: 4.9.0(react@19.3.1)
+      '@simplewebauthn/server':
+        specifier: 'catalog:'
+        version: 13.3.3
       ai:
         specifier: 'catalog:'
         version: 7.0.173(zod@4.6.7)

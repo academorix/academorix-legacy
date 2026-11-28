@@ -18,7 +18,11 @@
 /** The footer fields that are legal text: always the code's value, never the dataset's. */
 export const LEGAL_FOOTER_FIELDS = ["copyright", "legalNotice"] as const;
 
-type LegalFooter = Record<(typeof LEGAL_FOOTER_FIELDS)[number], string>;
+/**
+ * The two fields as the content schema types them (`FooterCopy`): `legalNotice` is optional there
+ * (a dataset document may leave it out); the snapshot this copies from always carries both.
+ */
+type LegalFooter = { copyright: string; legalNotice?: string };
 
 /**
  * `settings` with the footer's legal lines of `local` (the snapshot's settings drafted into the

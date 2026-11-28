@@ -88,8 +88,11 @@ redaction in section 2; and storage does not move.
   - **GLM-5 is text-only on Bedrock** (text in, text out; no image input). So web search (row 7), any
     image or vision step (including the video keyframe step, if it is ever approved), and prompt
     caching (row 5's cached help corpus) stay on the Claude API even while Bedrock is on.
-  - Video GPU processing (phase 5): me-central-1 if AWS offers suitable GPUs there, otherwise
-    eu-west-1. See `docs/policies/dpia-video-analysis.md` section 7.
+  - Video processing (phase 5, ADR 0073 and its EU GPU addendum): the CPU job in Qatar (Doha, GCP
+    me-central1), or, with the owner's assessments, the GPU job in the EU (europe-west4); the
+    us-central1 fallback is off. The stored video stays in Doha and only a temporary copy is
+    processed, then deleted. History: this line first said AWS GPUs in me-central-1, otherwise
+    eu-west-1 (ADR 0045, superseded). See `docs/policies/dpia-video-analysis.md` section 7.
 - **Storage stays in the UAE.** Records, AI drafts, saved conversations, usage rows and the audit stay
   in the UAE region. Only the request a model needs leaves it; nothing else is copied out. How long
   the provider may hold a request follows the retention terms below.

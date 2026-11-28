@@ -4,6 +4,7 @@ import type { AuthData } from "../../../../lib/auth-data";
 import { aiAllowedAthletes } from "../../ai-consent";
 import { callerIsMinorAthlete, MINOR_AI_OFF } from "../../minors";
 import type { ReadTool } from "../types";
+import { placedToolResult } from "../processed-in-facts";
 import { videoAskFacts, videoAskInput } from "../video-ask-facts";
 import { coded } from "../../../../lib/errors";
 import {
@@ -30,7 +31,8 @@ import {
  *   own AI switch);
  * - the caller is not an athlete under 18 (C10).
  * Per-child AI consent (C9) and the naming rules are in `video-ask-facts.ts` (only a named player
- * has a shirt number or stats), with the demo engine's `sample` mark passed on. No
+ * has a shirt number or stats), with the demo engine's `sample` mark passed on, and a match
+ * processed outside Doha gives the answer its processing notice (`../processed-in-facts.ts`). No
  * special-category data: the read carries events and numbers only.
  */
 
@@ -112,8 +114,7 @@ export function videoAskTools(a: Caller, deps: VideoAskDeps = {}): ReadTool[] {
           .map((t) => t.athleteId)
           .filter((x): x is string => !!x);
         const allowed = await aiAllowedAthletes(named, a);
-        const f = videoAskFacts(read, allowed, filters);
-        return { model: f.facts, raw: f.facts, records: f.records };
+        return placedToolResult(videoAskFacts(read, allowed, filters));
       },
     },
   ];

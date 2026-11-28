@@ -28,6 +28,7 @@ import { Rise } from "@/components/ui/rise";
 import { Card } from "@/components/ui/section";
 import { StripeRow } from "@/components/ui/stripe-row";
 import { handOffStudioInstruction } from "@/components/studio/studio-handoff";
+import { ProcessedInNotice } from "@/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { DataNum, Eyebrow } from "@/components/ui/typography";
 import { dayLabel, formatNumber, time } from "@/lib/format";
@@ -38,6 +39,7 @@ import {
   groupBlocks,
   hasSampleBlock,
   kpiChange,
+  processedInOfBlocks,
   studioProposalRoute,
   toolKey,
   type BlockRoute,
@@ -59,6 +61,8 @@ import {
  *   source       Chips naming the tools the answer used
  *   sample       the server's mark that the answer used the demo engine's video output: the
  *                "Sample result" notice first (docs/standards/ui.md "Sample results")
+ *   processed_in the server's mark that the answer used video output processed in the EU or the
+ *                US: `ProcessedInNotice` beside it (docs/standards/ui.md "Processing location")
  */
 
 const KIND_ICON: Readonly<Record<string, LucideIcon>> = {
@@ -86,10 +90,12 @@ export function AnswerBlocks({
   const { t } = useI18n();
   const { groups, sources, pages } = groupBlocks(blocks);
   const sample = hasSampleBlock(blocks);
-  if (!groups.length && !sources.length && !pages.length && !sample) return null;
+  const processedIn = processedInOfBlocks(blocks);
+  if (!groups.length && !sources.length && !pages.length && !sample && !processedIn) return null;
   return (
     <View className="gap-3">
       <SampleResultNotice sample={sample} />
+      <ProcessedInNotice processedIn={processedIn} />
       {groups.map((g, i) => {
         const b = g[0]!;
         // Each block arrives in order (Rise): the catalogue's pieces, one after the other.

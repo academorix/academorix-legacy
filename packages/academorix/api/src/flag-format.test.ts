@@ -72,11 +72,22 @@ describe("flagValueProblem", () => {
     for (const ok of ["anthropic", "bedrock"]) expect(flagValueProblem(provider, ok)).toBeNull();
     expect(flagValueProblem(provider, "openai")).not.toBeNull();
     const runner = def("video.analysis.runner");
-    for (const ok of ["fake", "rfdetr", "batch"]) expect(flagValueProblem(runner, ok)).toBeNull();
+    for (const ok of ["fake", "rfdetr", "batch", "cloudrun"])
+      expect(flagValueProblem(runner, ok)).toBeNull();
     expect(flagValueProblem(runner, "gpu")).not.toBeNull();
+    for (const key of [
+      "video.highlights.runner",
+      "video.skills.runner",
+      "video.trialDay.runner",
+    ] as const) {
+      for (const ok of ["fake", "cloudrun"]) expect(flagValueProblem(def(key), ok)).toBeNull();
+      expect(flagValueProblem(def(key), "rfdetr")).not.toBeNull();
+    }
     const storage = def("video.storage.provider");
-    for (const ok of ["fake", "s3"]) expect(flagValueProblem(storage, ok)).toBeNull();
-    expect(flagValueProblem(storage, "gcs")).not.toBeNull();
+    // "gcs" is the Doha bucket (ADR 0073); anything else is refused.
+    for (const ok of ["fake", "gcs", "s3"]) expect(flagValueProblem(storage, ok)).toBeNull();
+    for (const bad of ["GCS", "gcs-europe", "azure"])
+      expect(flagValueProblem(storage, bad)).not.toBeNull();
 
     const by = def("ai.provider.byCapability");
     expect(flagValueProblem(by, "")).toBeNull();

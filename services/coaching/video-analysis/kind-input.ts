@@ -1,0 +1,53 @@
+// Academorix file contract:
+// Purpose: which stored file a remote video job's worker reads, by the job's kind: the match video, the trial session's video or the skills clip.
+// Boundary: reads our own rows only (tenant from the job's row); never a URL, never input from the worker.
+// Runtime: encore service (video-analysis)
+// Governing contract: docs/adr/0073-video-analysis-cpu-doha.md
+
+import { withTenant } from "@academorix/db";
+
+import { VideoMatchRow, type VideoJob } from "./entities";
+import { getOrm } from "./orm";
+import { SkillAttemptRow } from "./skills-entities";
+import { TrialVideoSessionRow } from "./trial-entities";
+
+/** The file a job's worker reads: its owner (the files service's slot owner) and file id. */
+export interface KindInput {
+  ownerId: string;
+  fileId: string;
+}
+
+/**
+ * Which stored file this job reads, from our rows only: the match video (a match, a highlight
+ * cut), the trial session's video, or the skills attempt's clip. Null when it is gone (the raw
+ * video's 30 days ended, the clip was removed): the job then fails `input_unavailable`.
+ */
+export async function kindInput(tenantId: string, job: VideoJob): Promise<KindInput | null> {
+  return withTenant(await getOrm(), { tenantID: tenantId }, async (em) => {
+    switch (job.kind) {
+      case "match":
+      case "highlights": {
+        const m = await em.findOne(VideoMatchRow, { id: job.matchId as never });
+        return m?.fileId && m.videoState === "stored" ? { ownerId: m.id, fileId: m.fileId } : null;
+      }
+      case "trial_analysis":
+      case "trial_clips": {
+        const s = await em.findOne(TrialVideoSessionRow, { id: trialSessionOf(job) as never });
+        return s?.fileId && s.videoState === "stored" ? { ownerId: s.id, fileId: s.fileId } : null;
+      }
+      case "skills": {
+        const x = await em.findOne(SkillAttemptRow, { id: job.ownerId as never });
+        return x?.fileId && x.clipState === "stored" ? { ownerId: x.id, fileId: x.fileId } : null;
+      }
+      default:
+        return null;
+    }
+  });
+}
+
+/** A trial job's session: the analysis works for the session; a clip job's spec names it. */
+export function trialSessionOf(job: Pick<VideoJob, "kind" | "ownerId" | "workerSpec">): string {
+  if (job.kind === "trial_analysis") return job.ownerId ?? "";
+  const s = (job.workerSpec as { sessionId?: unknown } | null)?.sessionId;
+  return typeof s === "string" ? s : "";
+}

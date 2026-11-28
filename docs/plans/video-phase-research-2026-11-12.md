@@ -345,7 +345,7 @@ section 10 in the scope.
 | --- | --- | --- |
 | Upload | Resumable multipart upload straight to a private S3 bucket in `me-central-1` (new path; finding 6), malware scan per ADR 0004 | AWS |
 | Queue and jobs | Encore event → AWS Batch job on `g6.xlarge`, container image in ECR (`me-central-1`) | AWS |
-| Decode and frames | ffmpeg on the GPU worker (NVDEC) | LGPL build (no GPL-only codecs). Check the build flags. |
+| Decode and frames | ffmpeg on the GPU worker (NVDEC) | LGPL build (no GPL-only codecs). Check the build flags. (Corrected 27 Nov 2026: the image's Ubuntu ffmpeg is a GPL build; ADR 0073.) |
 | Detection | RF-DETR Medium or Large, fine-tuned (RT-DETRv2 as the challenger) | Apache-2.0 |
 | Ball | Tiled pass plus a ball tracker that fills short gaps | our code; check the licence of any slicing library before use |
 | Tracking | Roboflow `trackers`: ByteTrack, then BoT-SORT with ReID | Apache-2.0 (ByteTrack and BoT-SORT originals are MIT) |

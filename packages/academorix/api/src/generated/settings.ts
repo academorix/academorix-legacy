@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "18sigyl";
+export const SETTINGS_REGISTRY_FINGERPRINT = "rljjgl";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -399,6 +399,8 @@ export type SettingKey =
   | "verification.kyb.requiredBefore"
   | "verification.kyc.childContactStaff"
   | "verification.kyc.subjects"
+  | "video.metering.cloudRunMicrosPerHour"
+  | "video.metering.footageMinutePrice"
   | "video.teamAccess.ownerAdminView"
   | "website.editor.panels"
   | "workforce.clock.earlyMinutes"
@@ -800,6 +802,8 @@ export interface SettingValues {
   "verification.kyb.requiredBefore": ("first_payout" | "connect_paid_plan")[];
   "verification.kyc.childContactStaff": boolean;
   "verification.kyc.subjects": ("academy_owner" | "payout_beneficiary" | "signatory")[];
+  "video.metering.cloudRunMicrosPerHour": unknown;
+  "video.metering.footageMinutePrice": unknown;
   "video.teamAccess.ownerAdminView": "owner_admin_logged" | "coaches_and_families_only";
   "website.editor.panels": string;
   "workforce.clock.earlyMinutes": number;
@@ -15826,6 +15830,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "video.metering.cloudRunMicrosPerHour": {
+    "key": "video.metering.cloudRunMicrosPerHour",
+    "module": "video-analysis",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.metering.cloudRunMicrosPerHour",
+    "description": "setting.video.metering.cloudRunMicrosPerHour.description",
+    "keywords": [
+      "video",
+      "cpu",
+      "cloud run",
+      "cost",
+      "rate",
+      "metering"
+    ],
+    "page": "platform",
+    "group": "video",
+    "order": 11,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "video.metering.footageMinutePrice": {
+    "key": "video.metering.footageMinutePrice",
+    "module": "video-analysis",
+    "type": "json",
+    "default": null,
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.video.metering.footageMinutePrice",
+    "description": "setting.video.metering.footageMinutePrice.description",
+    "keywords": [
+      "video",
+      "footage",
+      "minute",
+      "price",
+      "metering",
+      "billing"
+    ],
+    "page": "platform",
+    "group": "video",
+    "order": 10,
+    "control": "custom",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "video.teamAccess.ownerAdminView": {
     "key": "video.teamAccess.ownerAdminView",
     "module": "video-analysis",
@@ -17045,6 +17123,13 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "verification.idTypes.sa",
           "verification.kyc.subjects",
           "verification.kyb.requiredBefore"
+        ]
+      },
+      {
+        "id": "video",
+        "keys": [
+          "video.metering.footageMinutePrice",
+          "video.metering.cloudRunMicrosPerHour"
         ]
       },
       {
@@ -18296,6 +18381,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.verification.kyc.childContactStaff.description",
   "setting.verification.kyc.subjects",
   "setting.verification.kyc.subjects.description",
+  "setting.video.metering.cloudRunMicrosPerHour",
+  "setting.video.metering.cloudRunMicrosPerHour.description",
+  "setting.video.metering.footageMinutePrice",
+  "setting.video.metering.footageMinutePrice.description",
   "setting.video.teamAccess.ownerAdminView",
   "setting.video.teamAccess.ownerAdminView.description",
   "setting.website.editor.panels",

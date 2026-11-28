@@ -62,11 +62,20 @@ describe("checkDraft (the server's checks, before the request)", () => {
     assert.equal(team.ok && team.value.trackId, null);
   });
   it("names the first reason per field", () => {
-    const r = checkDraft({ kind: "goal", clock: "99:99", trackId: "", xM: "abc", yM: "-1" }, match);
+    const r = checkDraft(
+      { kind: "header", clock: "99:99", trackId: "", xM: "abc", yM: "-1" },
+      match,
+    );
     assert.deepEqual(r, {
       ok: false,
       errors: { kind: "kind", clock: "clock", xM: "number", yM: "offPitch" },
     });
+  });
+  it("goal and save are kinds the coach can add or correct (G-10)", () => {
+    for (const kind of ["goal", "save"]) {
+      const r = checkDraft({ ...good, kind }, match);
+      assert.equal(r.ok && r.value.kind, kind);
+    }
   });
   it("the spot is optional: both blank is no spot, one blank is a mistake", () => {
     const none = checkDraft({ ...good, xM: "", yM: "" }, match);

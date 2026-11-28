@@ -22,6 +22,19 @@ export namespace video_analysis {
         reels: HighlightReelWire[]
     }
 
+    /**
+     * Spelled out (not derived from the list): the shape reaches an API wire Encore parses.
+     */
+    export type FootageCurrency = "AED" | "SAR" | "USD"
+
+    /**
+     * A footage minute's price: ISO currency and integer minor units (fils, halalas, cents).
+     */
+    export interface FootageMinutePrice {
+        currency: FootageCurrency
+        minor: number
+    }
+
     export interface HighlightClipWire {
         id: string
         ord: number
@@ -50,6 +63,11 @@ export namespace video_analysis {
         created: number
 
         /**
+         * Reels the Doha CPU job is cutting now (they wait for the coach once it finishes).
+         */
+        cutting: number
+
+        /**
          * Consented, confirmed players without a confident moment of a clip kind.
          */
         withoutMoments: number
@@ -58,6 +76,11 @@ export namespace video_analysis {
          * Reels the clip step's result was refused for (nothing of them is kept).
          */
         failed: number
+
+        /**
+         * The clip step's whole result was refused (nothing of it kept). Absent otherwise.
+         */
+        refused?: boolean
     }
 
     export interface HighlightPlayWire {
@@ -103,6 +126,14 @@ export namespace video_analysis {
          * or the match analysis it was cut from was a sample. The apps show "Sample result".
          */
         sample: boolean
+
+        /**
+         * Where it was processed (`processing-place.ts`): the succeeded match analysis its moments came
+         * from and the succeeded cut that made its clips, the farthest from Doha of the two; null for the
+         * demo engine or before either succeeded. The apps say "Analysed on secure servers in the EU" (or
+         * "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface HighlightReviewWire {
@@ -155,6 +186,13 @@ export namespace video_analysis {
          * result". Server-set from the runner that scored it; a client never works it out.
          */
         sample: boolean
+
+        /**
+         * Where the clip was scored (`processing-place.ts`): the succeeded job that scored it, Doha, the
+         * EU or the US; null for the demo engine or before it was scored. The apps say "Analysed on secure
+         * servers in the EU" (or "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface SkillBoardRowWire {
@@ -192,6 +230,12 @@ export namespace video_analysis {
          * The leaderboard ranks at least one score the demo engine made ("Sample result").
          */
         sample: boolean
+
+        /**
+         * Where the scores the leaderboard ranks were processed: the farthest from Doha of them (see
+         * `SkillAttemptWire.processedIn`); null when none was scored on a real job.
+         */
+        processedIn: "doha" | "eu" | "us" | null
 
         /**
          * Coaches: every attempt; families: their own athletes' attempts.
@@ -290,6 +334,14 @@ export namespace video_analysis {
             url: string
             sizeBytes: number
         }[]
+        /**
+         * The Doha bucket's one resumable session (then `parts` is empty); keep it in memory only.
+         */
+        resumable?: {
+            url: string
+            chunkBytes: number
+        }
+
         expiresAt: string
     }
 
@@ -299,6 +351,11 @@ export namespace video_analysis {
          * Assessments cut now.
          */
         created: number
+
+        /**
+         * Assessments the Doha CPU job is cutting now (ready once it finishes).
+         */
+        cutting: number
 
         /**
          * Linked, consented trialists without a confident moment of a clip kind.
@@ -329,6 +386,13 @@ export namespace video_analysis {
          * Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`).
          */
         sample: boolean
+
+        /**
+         * Where the clips were processed (`processing-place.ts`): the session's succeeded analysis and
+         * the succeeded cut, the farthest from Doha of the two; null for the demo engine or before either
+         * succeeded. The apps say "Analysed on secure servers in the EU" (or "in the US") from it.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface TrialClipPlayWire {
@@ -389,6 +453,12 @@ export namespace video_analysis {
          * The session's tracks and stats were made by the demo engine ("Sample result").
          */
         sample: boolean
+
+        /**
+         * Where the session's tracks and stats were processed (`processing-place.ts`): its succeeded
+         * analysis job; null for the demo engine or before the analysis succeeded.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface TrialVideoSettingsWire {
@@ -473,6 +543,12 @@ export namespace video_analysis {
          * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
          */
         sample: boolean
+
+        /**
+         * Where this trialist's stats and clips were processed (see `TrialAssessmentWire.processedIn`);
+         * null without a valid consent, a track, or a succeeded analysis on a real job.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoActivityJobWire {
@@ -628,6 +704,11 @@ export namespace video_analysis {
          * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoHeatmapWire {
@@ -659,6 +740,11 @@ export namespace video_analysis {
          * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoIdentityWire {
@@ -770,6 +856,14 @@ export namespace video_analysis {
          * Server-set from the runner that produced it; a client never works it out.
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed when outside Doha (`processing-place.ts`): "eu" (the GPU job in
+         * europe-west4) or "us" (its fallback); null for the CPU job in Doha, the demo engine or before a
+         * run ("doha" is never sent). The apps say
+         * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoMetricWire {
@@ -846,6 +940,11 @@ export namespace video_analysis {
          * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
          */
         sample: boolean
+
+        /**
+         * Where the result was analysed (see `VideoMatchWire.processedIn`).
+         */
+        processedIn: "doha" | "eu" | "us" | null
     }
 
     export interface VideoOperatorRunsWire {
@@ -856,8 +955,14 @@ export namespace video_analysis {
         days: number
 
         academies: VideoRunsAcademyWire[]
+        /**
+         * Runs, footage minutes and compute seconds per kind of work in the window.
+         */
+        kinds: VideoRunsKindWire[]
+
         failures: VideoRunFailureWire[]
         recent: VideoRunWire[]
+        rates: VideoRunsRatesWire
     }
 
     export interface VideoRosterEntryWire {
@@ -886,9 +991,19 @@ export namespace video_analysis {
         tenantId: string
         name: string
         /**
-         * fake | rfdetr | batch
+         * fake | rfdetr | batch | cloudrun
          */
         runner: string
+
+        /**
+         * match | highlights | skills | trial_analysis | trial_clips
+         */
+        kind: string
+
+        /**
+         * Footage minutes the run is metered for (0 for the fake and for work on metered footage).
+         */
+        footageMinutes: number
 
         /**
          * queued | running | succeeded | failed
@@ -903,9 +1018,9 @@ export namespace video_analysis {
         attempts: number
         gpuSeconds: number
         /**
-         * An estimate in micro-US$ from the GPU seconds.
+         * An estimate in micro-US$ from the compute seconds; null while the runner has no rate (cloudrun).
          */
-        estimatedCostMicros: number
+        estimatedCostMicros: number | null
 
         createdAt: string
         finishedAt: string | null
@@ -950,9 +1065,41 @@ export namespace video_analysis {
         videosHeld: number
 
         /**
-         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill).
+         * GPU seconds x the GPU's hourly price, in micro-US$ (an estimate, not a bill); priced runners only.
          */
         estimatedCostMicros: number
+
+        /**
+         * Runs of a runner with no price yet (the CPU Cloud Run job), left out of the estimate.
+         */
+        unpricedRuns: number
+
+        /**
+         * Footage minutes metered on the runs (the catalogue's per-job rounding; the fake never).
+         */
+        footageMinutes: number
+
+        /**
+         * Those minutes at the owner's price per footage minute, integer minor units; null: no price set.
+         */
+        footageAmountMinor: number | null
+    }
+
+    /**
+     * The runs of one kind of work across the academies in the window.
+     */
+    export interface VideoRunsKindWire {
+        /**
+         * match | highlights | skills | trial_analysis | trial_clips
+         */
+        kind: string
+
+        runs: number
+        footageMinutes: number
+        /**
+         * GPU seconds, or CPU seconds for the Doha job.
+         */
+        computeSeconds: number
     }
 
     /**
@@ -967,12 +1114,37 @@ export namespace video_analysis {
         spendMicros: number
         budgetMicros: number
         /**
+         * Footage minutes metered this month, across the academies.
+         */
+        footageMinutes: number
+
+        /**
+         * Those minutes at the owner's price, integer minor units; null while no price is set.
+         */
+        footageAmountMinor: number | null
+
+        /**
          * The last 14 days, oldest first: `YYYY-MM-DD` and the runs started that day.
          */
         perDay: {
             day: string
             runs: number
         }[]
+    }
+
+    /**
+     * The rates the view used: both set by an operator, neither has a default.
+     */
+    export interface VideoRunsRatesWire {
+        /**
+         * The owner's price of a footage minute (integer minor units), or null: no price set.
+         */
+        footagePrice: FootageMinutePrice | null
+
+        /**
+         * The CPU job's cost per job-hour in micro-US$, or null: CPU runs are not priced.
+         */
+        cloudRunMicrosPerHour: number | null
     }
 
     export interface VideoSamplePurgeAcademyWire {
@@ -1105,6 +1277,11 @@ export namespace video_analysis {
              * Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`).
              */
             sample: boolean
+
+            /**
+             * Where the result was analysed (see `VideoMatchWire.processedIn`).
+             */
+            processedIn: "doha" | "eu" | "us" | null
         }[]
     }
 
@@ -1117,6 +1294,15 @@ export namespace video_analysis {
             url: string
             sizeBytes: number
         }[]
+        /**
+         * The Doha bucket's one resumable session (then `parts` is empty): send the bytes to `url` in
+         * order, `chunkBytes` at a time. A bearer URL: keep it in memory only.
+         */
+        resumable?: {
+            url: string
+            chunkBytes: number
+        }
+
         expiresAt: string
     }
 

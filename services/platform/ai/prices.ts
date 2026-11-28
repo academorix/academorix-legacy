@@ -142,9 +142,10 @@ export const PRICE_TABLES: readonly PriceTable[] = [
     gpuSecondMicros: null,
   },
   // Video analysis (slice 10, ADR 0041 rule 7): the same model prices, plus GPU seconds.
-  // Owner item: US$1.08 per GPU hour is a planning figure for one L4 (AWS g6.xlarge on demand in
-  // me-central-1, to confirm against the region's price list before the video DPIA sign-off);
-  // only the local fake runs before then, so nothing real is charged at it.
+  // Owner item: US$1.08 per GPU hour is a planning figure for one L4, first priced as AWS g6.xlarge
+  // on demand in me-central-1 (history, ADR 0045); the GPU job now runs on Cloud Run in europe-west4
+  // (ADR 0073 EU GPU addendum), to confirm against that price list before the video DPIA sign-off.
+  // Only the local fake runs before then, so nothing real is charged at it.
   {
     // The owner's provider set (2026-11-12): the Claude API (prices unchanged) and Z.ai GLM-5 on
     // Amazon Bedrock in eu-north-1. Claude on Bedrock is no longer a path, so its ids are gone.

@@ -2,6 +2,7 @@ import { formatMoney, sport, type Money } from "@academorix/domain";
 import { attendance, commerce, people, scheduling, wearables } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import type { ProcessedAbroad } from "./agent/processed-in-facts";
 import {
   aiAllowedAthletes,
   assertAiConsent,
@@ -61,6 +62,11 @@ export interface BuiltContext {
    * so the answer is labelled "Sample result" (agent/sample-facts.ts).
    */
   sample?: boolean;
+  /**
+   * video.match-summary: the numbers were processed outside Qatar (Doha), so the draft carries the
+   * processing notice (agent/processed-in-facts.ts). Null or absent: nothing to disclose.
+   */
+  processedIn?: ProcessedAbroad | null;
 }
 
 /**

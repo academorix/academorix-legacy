@@ -49,6 +49,7 @@ import { EventsTimelinePanel } from "./events-timeline";
 import { AnalysingPanel, FailedRetryPanel } from "./failed-retry";
 import { AskAboutMatch, StudioMomentPanel } from "./moment";
 import { PlayerStatsPanel } from "./player-stats";
+import { ProcessedInNotice } from "./processed-in-notice";
 import { SampleResultNotice } from "./sample-result-notice";
 
 /*
@@ -119,6 +120,8 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
   };
 
   const m = match.data;
+  // Results show only in review and once approved; the analysis place is disclosed only there.
+  const hasResults = m?.status === "review" || m?.status === "approved";
   return (
     <div className="space-y-6">
       <PageHeader
@@ -147,6 +150,9 @@ export function MatchReview({ fixtureId }: { fixtureId: Id<"fixture"> }) {
       {/* A page notice: every result on this page (identities, stats, plan against actual, the
           events timeline, moments) comes from the same run, which the server marked. */}
       {m ? <SampleResultNotice sample={m.sample} /> : null}
+      {/* Where that run was analysed: the EU or the US GPU job (the server's answer, from the
+          succeeded run whose results this page shows; Doha says nothing). Only beside results. */}
+      {m && hasResults ? <ProcessedInNotice processedIn={m.processedIn} /> : null}
       {!m ? (
         <Panel title={t("console.video.howTitle")}>
           <p className="type-small text-muted">{t("console.video.howBody")}</p>

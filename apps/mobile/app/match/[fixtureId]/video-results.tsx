@@ -13,6 +13,7 @@ import { Text, View } from "react-native";
 import { AiMark } from "@/components/ui/ai-mark";
 import { IdentityReview } from "@/components/video/identity-review";
 import { AskAboutMatch, MatchMomentSection } from "@/components/video/match-moment";
+import { ProcessedInNotice } from "@/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import { Empty } from "@/components/ui/empty";
 import { Pill } from "@/components/ui/pill";
@@ -136,6 +137,8 @@ function Results({
             <MatchHeader fixtureId={fixtureId} />
             {/* Every number and moment on this screen comes from the run the server marked. */}
             <SampleResultNotice sample={d.sample} />
+            {/* Where that run was analysed: the EU or the US GPU job (the server's answer). */}
+            <ProcessedInNotice processedIn={d.processedIn} />
             {reviewing ? (
               <IdentityReview
                 fixtureId={fixtureId}

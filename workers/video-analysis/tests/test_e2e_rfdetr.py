@@ -1,8 +1,9 @@
 """Opt-in end to end run of the real pipeline on this machine (runner "rfdetr").
 
 Skipped unless all of these exist (none of them is ever committed):
-- the fine-tuned weights: ``ACADEMORIX_RFDETR_WEIGHTS`` or
-  ``~/.cache/academorix/video-models/rfdetr-small-football-v2/weights.pt``;
+- the generic RF-DETR Small COCO weights (the default register record, ADR 0073; its SHA-256 is
+  checked): ``ACADEMORIX_RFDETR_WEIGHTS`` or
+  ``~/.cache/academorix/video-models/rfdetr-small-coco/rf-detr-small.pth``;
 - the PaddleOCR recogniser: ``ACADEMORIX_PADDLEOCR_REC_DIR`` or
   ``~/.cache/academorix/video-models/paddleocr/PP-OCRv5_mobile_rec_infer``;
 - the adult-football sample: ``ACADEMORIX_VIDEO_SAMPLE`` or
@@ -24,7 +25,7 @@ from pathlib import Path
 import pytest
 
 CACHE = Path.home() / ".cache" / "academorix"
-WEIGHTS = Path(os.environ.get("ACADEMORIX_RFDETR_WEIGHTS", CACHE / "video-models/rfdetr-small-football-v2/weights.pt"))
+WEIGHTS = Path(os.environ.get("ACADEMORIX_RFDETR_WEIGHTS", CACHE / "video-models/rfdetr-small-coco/rf-detr-small.pth"))
 SAMPLE = Path(os.environ.get("ACADEMORIX_VIDEO_SAMPLE", CACHE / "video-samples/sample-adult-football-17s.webm"))
 OCR_DIR = Path(
     os.environ.get("ACADEMORIX_PADDLEOCR_REC_DIR", CACHE / "video-models/paddleocr/PP-OCRv5_mobile_rec_infer")

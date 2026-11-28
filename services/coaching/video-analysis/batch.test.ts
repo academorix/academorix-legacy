@@ -318,6 +318,9 @@ describe("batch runner", () => {
     expect(m.sample).toBe(false);
     expect((await video_analysis.matchIdentities({ id: matchId }, as())).sample).toBe(false);
     expect((await video_analysis.videoEvents({ id: matchId }, as())).sample).toBe(false);
+    // The superseded batch seam names no processing place (only the Cloud Run jobs do).
+    expect(m.processedIn).toBeNull();
+    expect((await video_analysis.videoEvents({ id: matchId }, as())).processedIn).toBeNull();
     const ids = await withTenant(await getOrm(), { tenantID: w.tenantId }, (em) =>
       em.count(VideoTrackIdentityRow, { matchId: matchId as never }),
     );

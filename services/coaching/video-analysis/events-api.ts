@@ -22,7 +22,7 @@ import {
 } from "./entities";
 import { getOrm } from "./orm";
 import { kindReason, trackIsOurs, trackShapeReason, whenReason, whereReason } from "./events-rules";
-import { isOurs, matchSample } from "./pipeline";
+import { isOurs, matchResultFacts } from "./pipeline";
 import type { VideoEventWire, VideoEventsWire } from "./wire";
 
 /*
@@ -36,6 +36,9 @@ import type { VideoEventWire, VideoEventsWire } from "./wire";
  * one of OUR side's tracks of this match, or none (a team-level event): an opponent, a referee or
  * an unsided track never gets an event (DPIA section 6). An event a coach added or corrected has
  * confidence 1 and `source` says so, so the review and the assistant can tell it from a detection.
+ * A detected goal or save is a guess below the family floor (goals-saves.ts, G-10): the coach
+ * confirms it with a correction that keeps its kind, and only confirmed or added ones count at
+ * approval.
  */
 
 export const MAX_EVENTS = 3000;
@@ -216,7 +219,8 @@ export const videoEvents = api(
             removedAt: e.removedAt?.toISOString() ?? null,
           })),
           editable: m.status === "review",
-          sample: await matchSample(em, m.id),
+          // `sample` and `processedIn` of the run whose result these events are.
+          ...(await matchResultFacts(em, m.id)),
         };
       });
     }),
@@ -252,7 +256,7 @@ export const addVideoEvent = api(
             throw APIError.failedPrecondition(`A match holds at most ${MAX_EVENTS} events`);
           const job = await em.findOne(
             VideoJobRow,
-            { matchId: m.id as never, status: "succeeded" },
+            { matchId: m.id as never, kind: "match", status: "succeeded" },
             { orderBy: { createdAt: "desc" } },
           );
           if (!job) throw APIError.failedPrecondition(NOT_REVIEWABLE);

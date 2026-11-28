@@ -1,6 +1,6 @@
 // Academorix file contract:
-// Purpose: uploads a match video from the browser in parts: parallel, retried, resumable with fresh links under one idempotency key.
-// Boundary: framework-free; the bytes go straight to the signed part links, never through our API; slices a Blob, never reads the whole file.
+// Purpose: uploads a match video from the browser in parts (parallel, retried, resumable with fresh links under one idempotency key) or, for the Doha bucket, in order through one GCS resumable session.
+// Boundary: framework-free; the bytes go straight to the signed part links or the session, never through our API; slices a Blob, never reads the whole file; a session URL lives in memory only.
 // Runtime: browser, react-native
 // Governing contract: docs/adr/0041-video-analysis-pipeline.md
 
@@ -19,13 +19,37 @@
  *
  * Resuming after a final failure is the same call again with the same key: whatever the storage
  * already holds is not sent twice. The file is never read whole: parts are `Blob.slice`s.
+ *
+ * The Doha bucket (ADR 0073) answers one GCS resumable session (`resumable`) and no parts. Then the
+ * bytes go to the session in order, `chunkBytes` at a time, each with its `Content-Range`:
+ *
+ *   308 + Range: bytes=0-N               → the storage holds N + 1 bytes; carry on from there
+ *   200 / 201                            → the object is complete
+ *   a blip (network, 5xx, 408, 429)      → back off, ask the session where it stands
+ *                                          (`Content-Range: bytes * /size`), carry on
+ *   404 / 410 (session gone) or 412      → request again with the SAME key: a new session (from
+ *                                          the start), or no session when the object is complete
+ *   any other 4xx                        → final
+ *
+ * The session URL is a bearer credential: it stays in this function's memory, never in storage.
  */
 import { VIDEO_MAX_UPLOAD_BYTES, VIDEO_UPLOAD_MIMES, type Id } from "@academorix/domain";
 
 import { ApiError } from "./errors";
-import { putWithProgress, UploadAbortedError, type PutBytes } from "./files";
+import {
+  newXhr,
+  PutStatusError,
+  putWithProgress,
+  UploadAbortedError,
+  type PutBytes,
+} from "./files";
 import type { Idempotent } from "./idempotency";
-import type { VideoAnalysisApi, VideoMatchView, VideoUploadStart } from "./video";
+import type {
+  VideoAnalysisApi,
+  VideoMatchView,
+  VideoResumableSession,
+  VideoUploadStart,
+} from "./video";
 
 /** Parts in flight at once. */
 export const VIDEO_UPLOAD_CONCURRENCY = 3;
@@ -100,6 +124,8 @@ export interface MatchUploadInput {
 
 export interface MatchUploadOptions {
   put?: PutBytes;
+  /** The chunk PUT of a resumable session (the Doha bucket). */
+  putChunk?: PutChunk;
   concurrency?: number;
   retries?: number;
   maxResigns?: number;
@@ -145,6 +171,64 @@ const asApiError = (e: unknown): Error =>
     ? e
     : new ApiError("unavailable", "The upload didn't go through — try again");
 
+/** GCS wants every chunk but the last to be a multiple of 256 KiB. */
+const CHUNK_QUANTUM = 256 * 1024;
+
+/** What a resumable session answered a chunk PUT: its status and its `Range` header, if any. */
+export interface ChunkAnswer {
+  status: number;
+  range: string | null;
+}
+
+/**
+ * One PUT to a resumable session with the given headers (`Content-Range`); `body` null asks where
+ * the session stands. Resolves with any HTTP answer (308 included); rejects only when nothing
+ * came back (an `ApiError`) or on abort (`UploadAbortedError`).
+ */
+export type PutChunk = (
+  url: string,
+  body: Blob | null,
+  headers: Record<string, string>,
+  opts: { onProgress?: (fraction: number) => void; signal?: AbortSignal },
+) => Promise<ChunkAnswer>;
+
+/**
+ * The chunk PUT over XMLHttpRequest (upload progress; no credentials: the session URL is the
+ * authorisation). A 308 without `Location` is GCS's "incomplete" answer and comes back as is.
+ */
+export const putChunkWithProgress: PutChunk = (url, body, headers, { onProgress, signal }) =>
+  new Promise<ChunkAnswer>((resolve, reject) => {
+    if (signal?.aborted) return reject(new UploadAbortedError());
+    const xhr = newXhr();
+    const onAbort = () => xhr.abort();
+    const settle = () => signal?.removeEventListener("abort", onAbort);
+    xhr.open("PUT", url);
+    for (const [k, v] of Object.entries(headers)) xhr.setRequestHeader(k, v);
+    xhr.upload.addEventListener("progress", (e) => {
+      if (e.lengthComputable && e.total > 0) onProgress?.(e.loaded / e.total);
+    });
+    xhr.addEventListener("load", () => {
+      settle();
+      resolve({ status: xhr.status, range: xhr.getResponseHeader("range") });
+    });
+    xhr.addEventListener("error", () => {
+      settle();
+      reject(new ApiError("unavailable", "The upload didn't go through — try again"));
+    });
+    xhr.addEventListener("abort", () => {
+      settle();
+      reject(new UploadAbortedError());
+    });
+    signal?.addEventListener("abort", onAbort, { once: true });
+    xhr.send(body);
+  });
+
+/** The byte count a session holds from its `Range` answer (`bytes=0-N` → N + 1; none → 0). */
+export function heldBytes(range: string | null): number {
+  const m = /^bytes=0-(\d+)$/.exec((range ?? "").trim());
+  return m ? Number(m[1]) + 1 : 0;
+}
+
 /** What the part uploader needs of one upload, whichever record it belongs to. */
 export interface PartsUploadInput {
   file: Blob & { name: string; type: string };
@@ -184,6 +268,16 @@ export async function uploadVideoPartsVia(
   aborted();
   const start: VideoUploadStart = await request();
   aborted();
+  if (start.resumable)
+    return sendResumable(request, start, start.resumable, input, {
+      putChunk: opts.putChunk ?? putChunkWithProgress,
+      retries,
+      maxResigns,
+      backoff,
+      sleep,
+      now,
+      margin,
+    });
 
   // Everything the file is made of, known from the parts the server listed (parts it omitted are
   // already stored). `urls` holds the current link of every part still to send.
@@ -332,6 +426,159 @@ export async function uploadVideoPartsVia(
   }
   aborted();
   if (failure) throw failure;
+}
+
+/** Session answers that mean "this session is gone": ask the server again with the same key. */
+const sessionGone = (s: number | null) => s === 404 || s === 410 || s === 412;
+
+/**
+ * The Doha bucket's sequential upload through one resumable session (see the header). Resolves
+ * when the storage holds the whole file; throws the last error once retries or renewals run out,
+ * `UploadAbortedError` on abort. The session URL never leaves this function.
+ */
+async function sendResumable(
+  request: () => Promise<VideoUploadStart>,
+  start: VideoUploadStart,
+  first: VideoResumableSession,
+  input: PartsUploadInput,
+  o: {
+    putChunk: PutChunk;
+    retries: number;
+    maxResigns: number;
+    backoff: (attempt: number) => number;
+    sleep: (ms: number, signal?: AbortSignal) => Promise<void>;
+    now: () => number;
+    margin: number;
+  },
+): Promise<void> {
+  const { file, signal } = input;
+  const total = file.size;
+  const chunk = Math.max(CHUNK_QUANTUM, first.chunkBytes - (first.chunkBytes % CHUNK_QUANTUM));
+  const partsTotal = Math.max(1, Math.ceil(total / chunk));
+  let session: VideoResumableSession | null = first;
+  let expiresAt = Date.parse(start.expiresAt);
+  let offset = 0;
+  let resigns = 0;
+  let retrying = false;
+  let renewing = false;
+  let lastFraction = 0;
+  const sendStatus = () =>
+    input.onStatus?.({
+      partsDone: offset >= total ? partsTotal : Math.floor(offset / chunk),
+      partsTotal,
+      retrying,
+      renewing,
+    });
+  const sendProgress = (bytes: number) => {
+    const fraction = total > 0 ? Math.min(1, bytes / total) : 1;
+    if (fraction > lastFraction) {
+      lastFraction = fraction;
+      input.onProgress?.(fraction);
+    }
+  };
+  const aborted = () => {
+    if (signal?.aborted) throw new UploadAbortedError();
+  };
+  /** A new session from the server (same key); false once the budget is spent. */
+  const renew = async (): Promise<boolean> => {
+    if (resigns >= o.maxResigns) return false;
+    resigns++;
+    renewing = true;
+    sendStatus();
+    let up: VideoUploadStart;
+    try {
+      up = await request();
+    } finally {
+      renewing = false;
+    }
+    aborted();
+    expiresAt = Date.parse(up.expiresAt);
+    // No session and no parts: the storage already holds the whole object.
+    if (!up.resumable && up.parts.length === 0) {
+      session = null;
+      offset = total;
+    } else if (!up.resumable) {
+      throw new ApiError("unavailable", "The upload didn't go through — try again");
+    } else {
+      session = up.resumable;
+      offset = 0;
+    }
+    sendStatus();
+    return true;
+  };
+
+  sendStatus();
+  let attempt = 0;
+  for (;;) {
+    // `renew` may replace the session (or end the upload): read it afresh on every turn.
+    const current: VideoResumableSession | null = session;
+    if (!current || offset >= total) break;
+    aborted();
+    if (o.now() >= expiresAt - o.margin && resigns < o.maxResigns) {
+      await renew();
+      continue;
+    }
+    const url = current.url;
+    const from = offset;
+    const to = Math.min(total, from + chunk);
+    try {
+      const r = await o.putChunk(
+        url,
+        file.slice(from, to),
+        { "content-range": `bytes ${from}-${to - 1}/${total}` },
+        {
+          ...(signal ? { signal } : {}),
+          onProgress: (f) => sendProgress(from + Math.min(1, f) * (to - from)),
+        },
+      );
+      if (r.status === 200 || r.status === 201) {
+        offset = total;
+      } else if (r.status === 308) {
+        offset = heldBytes(r.range);
+        attempt = 0;
+      } else
+        throw new PutStatusError(
+          r.status,
+          r.status >= 500 ? "unavailable" : "failed_precondition",
+          "The upload didn't go through — try again",
+        );
+      sendProgress(offset);
+      sendStatus();
+    } catch (e) {
+      if (signal?.aborted) throw new UploadAbortedError();
+      const s = statusOf(e);
+      if (sessionGone(s)) {
+        if (await renew()) continue;
+        throw asApiError(e);
+      }
+      if (finalRefusal(e) || attempt >= o.retries) throw asApiError(e);
+      attempt++;
+      retrying = true;
+      sendStatus();
+      try {
+        await o.sleep(o.backoff(attempt), signal);
+      } finally {
+        retrying = false;
+      }
+      // After a blip, ask the session how much it holds before sending again.
+      try {
+        const q = await o.putChunk(
+          url,
+          null,
+          { "content-range": `bytes */${total}` },
+          signal ? { signal } : {},
+        );
+        if (q.status === 200 || q.status === 201) offset = total;
+        else if (q.status === 308) offset = heldBytes(q.range);
+      } catch {
+        // Nothing came back: the next send tries again (its failure counts against the retries).
+      }
+      sendStatus();
+    }
+  }
+  aborted();
+  sendProgress(total);
+  sendStatus();
 }
 
 /** The match video's parts (see `uploadVideoPartsVia`): refuses a wrong file before any request. */

@@ -55,6 +55,13 @@ export interface VideoMatchWire {
    * Server-set from the runner that produced it; a client never works it out.
    */
   sample: boolean;
+  /**
+   * Where the result was analysed when outside Doha (`processing-place.ts`): "eu" (the GPU job in
+   * europe-west4) or "us" (its fallback); null for the CPU job in Doha, the demo engine or before a
+   * run ("doha" is never sent). The apps say
+   * "Analysed on secure servers in the EU" (or "in the US") from it; never worked out by a client.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface VideoMetricWire {
@@ -112,6 +119,8 @@ export interface VideoIdentitiesWire {
   playerStats: boolean;
   /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
   sample: boolean;
+  /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface VideoCalibrationPointWire {
@@ -142,6 +151,11 @@ export interface VideoUploadStartWire {
   uploadId: string;
   partSize: number;
   parts: { partNumber: number; url: string; sizeBytes: number }[];
+  /**
+   * The Doha bucket's one resumable session (then `parts` is empty): send the bytes to `url` in
+   * order, `chunkBytes` at a time. A bearer URL: keep it in memory only.
+   */
+  resumable?: { url: string; chunkBytes: number };
   expiresAt: string;
 }
 
@@ -165,6 +179,8 @@ export interface VideoSummaryWire {
     athletes: VideoSummaryAthleteWire[];
     /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
     sample: boolean;
+    /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+    processedIn: "doha" | "eu" | "us" | null;
   }[];
 }
 
@@ -199,6 +215,8 @@ export interface VideoMomentWire {
   keyMoments: { tMs: number; kind: string }[];
   /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
   sample: boolean;
+  /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface VideoMomentBoardWire {
@@ -243,6 +261,8 @@ export interface VideoMatchEventsWire {
     eventsLeftOut: number;
     /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
     sample: boolean;
+    /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+    processedIn: "doha" | "eu" | "us" | null;
   } | null;
 }
 
@@ -277,4 +297,6 @@ export interface VideoEventsWire {
   editable: boolean;
   /** Made by the demo engine, not from the video ("Sample result"; see `VideoMatchWire.sample`). */
   sample: boolean;
+  /** Where the result was analysed (see `VideoMatchWire.processedIn`). */
+  processedIn: "doha" | "eu" | "us" | null;
 }

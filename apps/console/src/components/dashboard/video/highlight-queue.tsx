@@ -19,6 +19,7 @@ import { useT } from "@/lib/i18n";
 
 import { formatDate, formatNumber } from "../format";
 import { DetailSkeleton, ErrorNote, PageHeader, Panel } from "../ui";
+import { ProcessedInNotice } from "./processed-in-notice";
 import { SampleResultNotice } from "./sample-result-notice";
 
 /*
@@ -98,6 +99,8 @@ function ReelCard({ reel: r }: { reel: HighlightReelView }) {
     >
       {/* A section notice: each reel carries its own server marker. */}
       <SampleResultNotice className="mb-3" sample={r.sample} />
+      {/* Where this reel was processed (its analysis and its cut): the server's answer. */}
+      <ProcessedInNotice className="mb-3" processedIn={r.processedIn} />
       <ul aria-label={t("console.video.highlights.clipsLabel")} className="flex flex-wrap gap-2">
         {r.clips.map((c) => (
           <li key={c.id}>

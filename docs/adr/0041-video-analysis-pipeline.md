@@ -1,5 +1,13 @@
 # 0041 — Video analysis pipeline: deterministic computer vision first, language only over structured stats
 
+> **Superseded by ADR 0073** (`docs/adr/0073-video-analysis-cpu-doha.md`) for where video is stored and
+> processed. Today the video is stored in Qatar (Doha, GCP me-central1) and processed there on the CPU
+> job, or, with the owner's assessments, on the GPU job in the EU (europe-west4), with us-central1 only
+> as a declared fallback (off by default); nothing is kept where it is processed, and every result says
+> where it was processed. Every AWS / me-central-1 / UAE line below is history, kept as the record of
+> the earlier plan. The rest of this ADR (the stages, the identity rules, consent, retention) still
+> holds.
+
 - Status: Proposed
 - Date: 2026-11-12
 - Deciders: the owner (pending); drafted by Claude
@@ -15,9 +23,10 @@
   merge this with wearables (Footbar today in `services/coaching/wearables`; heart rate later).
 - This is the highest-risk data in the product: video of children. Owner decisions so far: no face
   recognition; a separate per-child consent for video analysis; video storage proposed in the UAE
-  (AWS me-central-1); raw video kept 30 days (proposed); an Apache-licensed detector unless an
+  (AWS me-central-1; history, see the note at the top); raw video kept 30 days (proposed); an Apache-licensed detector unless an
   Ultralytics licence is bought (ADR 0042); under-18 athletes see results only through their guardian.
-- The backend runs in eu-west-1 today (ADR 0004, ADR 0007); a move to me-central-1 is planned.
+- (History.) The backend ran in eu-west-1 when this was written (ADR 0004, ADR 0007), with a move to
+  me-central-1 planned.
 - The language side already exists: the engine (`services/platform/ai`) with its kill switch,
   allow-lists, redaction, US inference and metering, and the assistant's agent loop with tools.
 - Community video (ADR 0034, spec 055) chose Cloudflare Stream for short clips and live streams, with
@@ -34,7 +43,7 @@
 
    | Stage | Decision |
    | --- | --- |
-   | Ingest (5a) | The coach uploads a recorded match straight to a private S3 bucket in me-central-1 with a signed multipart upload; the bytes never pass through our API. Live ingest (SRT / RTMP) waits for 5b. |
+   | Ingest (5a) | The coach uploads a recorded match straight to a private bucket with a signed upload; the bytes never pass through our API (history: an S3 bucket in me-central-1; today the Doha bucket, ADR 0073). Live ingest (SRT / RTMP) waits for 5b. |
    | Consent gate | Before any processing, the match has a roster. Only athletes with a current guardian "yes" for video analysis (or an adult athlete's own "yes") can be identified. Everyone else stays unidentified. |
    | Frames | ffmpeg on the GPU worker decodes 5–10 frames per second for analysis. Full frame rate is used only to cut clips. Frames are temporary files, deleted when the job ends. |
    | Detection | One object detector for players, goalkeepers, referees, ball and goals, chosen under ADR 0042, behind a `Detector` interface (frames in, boxes with class and score out). |
@@ -59,7 +68,8 @@
 5. **Retention and withdrawal.** Raw video: 30 days (proposed). Frames: deleted at the end of each job.
    Derived stats: the academy's retention. Clips: deleted when the consent is withdrawn; the athlete's
    tracks are then unlinked from their identity.
-6. **Region.** Raw video, frames, clips and GPU jobs stay in me-central-1. AWS Batch and GPU instances
+6. **Region (history; superseded by ADR 0073, see the note at the top).** As first decided: raw video,
+   frames, clips and GPU jobs stay in me-central-1. AWS Batch and GPU instances
    (`g5`, `g6`, `g6e`; no `g4dn`) are available there (`docs/plans/video-phase-research-2026-11-12.md`
    §6); GPU work runs as AWS Batch jobs on EC2 GPUs. Derived stats live where the backend database
    lives (eu-west-1 today) and move with the backend.
@@ -87,7 +97,7 @@
 | Vectors | Later and small: pgvector for consented clip search |
 | vLLM / self-hosted LLM | No: language on the Claude API (US); revisit only for a UAE-only requirement or volume |
 | Vision models | Self-hosted, open licences (RF-DETR, ByteTrack, PaddleOCR, RTMPose) as batch jobs (PyTorch / ONNX / TensorRT); Triton only for live (5b / 5c) |
-| Python | One video worker only: a container in ECR, AWS Batch on `g6` GPUs in me-central-1; a worker, not a web service; the Encore backend owns API, permissions, tenancy, consent and credits |
+| Python | One video worker only, a worker, not a web service; the Encore backend owns API, permissions, tenancy, consent and credits (history: a container in ECR, AWS Batch on `g6` GPUs in me-central-1; today Cloud Run jobs, ADR 0073) |
 | Kafka | No: Encore pub/sub and an AWS Batch queue; live video on MediaConnect → MediaLive → MediaPackage; revisit Kinesis Data Streams or MSK Serverless only at 5b if per-frame events need many real-time consumers |
 | LangChain / LangGraph | No |
 | Time series | Postgres; TimescaleDB only if volume needs it |
@@ -143,7 +153,8 @@ drivers, vLLM, Ultralytics and BoxMOT fail the build in any `package.json` or th
 ## Revival trigger
 
 - The owner signs off the video DPIA and the detector licence (ADR 0042): start 5a.
-- The backend moves to me-central-1: derived stats move with it, and this ADR's region line is updated.
+- (History.) The backend moves to me-central-1: derived stats move with it, and this ADR's region line
+  is updated. ADR 0073 settled the region instead.
 - A vendor offers UAE-region processing with our identity rules: compare it again.
 
 ## Addendum, 17 Nov 2026: the storage seam, the privacy switch, the coach notice
@@ -160,7 +171,8 @@ Built by lane `video-day1`; nothing here is switched on or deployed.
 - **The privacy switch fails closed.** The real storage answers a request only when the global flag
   `video.privacy.assessmentSigned` is on (off in every environment; an operator sets it after the owner
   signs the video privacy assessment), the environment has its bucket (`VIDEO_BUCKET_BY_ENV_NAME`,
-  empty today; region `me-central-1` fixed) and both secrets exist. An unreadable flag store, an
+  empty today; region `me-central-1` fixed, history: the Doha bucket replaced it, ADR 0073) and both
+  secrets exist. An unreadable flag store, an
   unknown provider or any missing condition is a refusal, never a fall back to the fake.
 - **Deleting never needs the switch.** A purge, a removed file and tenant erasure go through
   `videoDeletionStorage()`: the provider's storage and, whenever it is set up, the real bucket too, so

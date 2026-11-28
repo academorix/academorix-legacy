@@ -1,7 +1,7 @@
 import type { Iso, RegistrationId } from "@academorix/domain";
 
 import type { TrialCandidateId, TrialSlotId } from "./trials";
-import type { VideoUploadStart } from "./video";
+import type { VideoProcessedIn, VideoUploadStart } from "./video";
 
 import type { Idempotent } from "./idempotency";
 
@@ -64,11 +64,15 @@ export interface TrialistVideo {
     purgeAt: Iso;
     /** Server-set: cut by the demo engine or from a sample session. */
     sample: boolean;
+    /** Server-set: where the clips were processed (the analysis and the cut). */
+    processedIn: VideoProcessedIn;
   } | null;
   stats: readonly TrialVideoStat[];
   clips: readonly TrialClipView[];
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface TrialVideoTrack {
@@ -95,6 +99,8 @@ export interface TrialVideoSession {
   createdAt: Iso;
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the result was analysed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface TrialVideoSlot {
@@ -118,6 +124,8 @@ export interface TrialistLookup {
 export interface TrialAssessCut {
   sessionId: TrialVideoSessionId;
   created: number;
+  /** Assessments the Doha CPU job is cutting now (ready once it finishes). */
+  cutting: number;
   withoutMoments: number;
   failed: number;
 }

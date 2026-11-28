@@ -1,6 +1,13 @@
 import { SKILL_CLIP_RETENTION_DAYS } from "@academorix/domain";
 import { defineSettings } from "@academorix/settings";
 
+import {
+  CLOUDRUN_RATE_KEY,
+  cloudRunRateError,
+  FOOTAGE_PRICE_KEY,
+  footagePriceError,
+} from "./metering-rules";
+
 /*
  * video-analysis' settings for skills challenges (spec 049 Definitions File — data only; the
  * Settings Service's registry and `pnpm settings:gen` import it). Read at runtime through
@@ -11,6 +18,14 @@ import { defineSettings } from "@academorix/settings";
  *                                 stay anonymous. Default off.
  *   skills.clips.retentionDays    days a raw skills clip is kept after scoring (1–30, default 30);
  *                                 results are kept.
+ *
+ * And two platform rates the operator's video runs view reads (ADR 0073 decision 14), both with NO
+ * default value (null: nothing is priced):
+ *
+ *   video.metering.footageMinutePrice     the price of one footage minute, `{ currency, minor }`
+ *                                         in integer minor units: the owner's decision (D5).
+ *   video.metering.cloudRunMicrosPerHour  the Doha CPU job's cost per job-hour (8 vCPU, 32 GiB) in
+ *                                         micro-US$, read from Google's me-central1 list price.
  */
 
 const EDIT = { tenant: "settings.tenant.edit" } as const;
@@ -85,6 +100,42 @@ export default defineSettings("video-analysis", {
     group: "skills",
     order: 2,
     ui: { min: 1, max: SKILL_CLIP_RETENTION_DAYS, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
+  [FOOTAGE_PRICE_KEY]: {
+    type: "json",
+    default: null,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: footagePriceError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.video.metering.footageMinutePrice",
+      description: "setting.video.metering.footageMinutePrice.description",
+    },
+    keywords: ["video", "footage", "minute", "price", "metering", "billing"],
+    page: "platform",
+    group: "video",
+    order: 10,
+    surfaces: ["console"],
+  },
+  [CLOUDRUN_RATE_KEY]: {
+    type: "json",
+    default: null,
+    scopes: ["platform"],
+    permission: {},
+    operatorOnly: true,
+    validate: cloudRunRateError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.video.metering.cloudRunMicrosPerHour",
+      description: "setting.video.metering.cloudRunMicrosPerHour.description",
+    },
+    keywords: ["video", "cpu", "cloud run", "cost", "rate", "metering"],
+    page: "platform",
+    group: "video",
+    order: 11,
     surfaces: ["console"],
   },
 });

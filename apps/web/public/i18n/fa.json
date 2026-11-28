@@ -4214,7 +4214,6 @@
     "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.": "منطقه شما، شامل هر 3 شعبه، که هنگام ثبت‌نام توسط مالک انتخاب شده و فقط با مهاجرت همراه ما تغییر می‌کند؛ پیوندهایی برای صدور همه داده‌های آکادمی، دانلود گزارش داده و دیدن اینکه چه کسی چه چیزی را دیده است.",
     "Regional cells": "سلول‌های منطقه‌ای",
     "One region per academy, a cell of its own": "یک منطقه برای هر آکادمی، یک سلول مستقل",
-    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.": "هر منطقه پایگاه‌های داده، فایل‌ها و نسخه‌های پشتیبان خودش را دارد. بین مناطق فقط فهرستی از نشانی‌های وب و منطقه هرکدام را به اشتراک می‌گذاریم، بدون نام و بدون افراد.",
     "AWS me-central-1. Records, files, video, backups and the audit log for every academy, with its own databases.": "AWS me-central-1. سوابق، فایل‌ها، ویدیو، نسخه‌های پشتیبان و گزارش ممیزی همه آکادمی‌ها، با پایگاه‌های داده مستقل خودش.",
     "Where new academies are created": "جایی که آکادمی‌های جدید ایجاد می‌شوند",
     "Academies on our earlier environment move by agreement, and each is told first": "آکادمی‌های محیط قبلی ما با توافق منتقل می‌شوند و به هرکدام پیشاپیش خبر داده می‌شود",

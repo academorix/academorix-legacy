@@ -4062,7 +4062,6 @@
     "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.": "您的区域，涵盖全部 3 个分部，由所有者在注册时选择，只能与我们一起通过迁移更改；链接可导出全部学院数据、下载数据报告并查看谁查看了什么。",
     "Regional cells": "区域单元",
     "One region per academy, a cell of its own": "每个学院一个区域，一个独立的单元",
-    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.": "每个区域都有自己的数据库、文件和备份。区域之间我们只共享一份网址列表以及各网址所属的区域，不含姓名，也不含任何人。",
     "AWS me-central-1. Records, files, video, backups and the audit log for every academy, with its own databases.": "AWS me-central-1. 每个学院的档案、文件、视频、备份和审计日志，各有独立的数据库。",
     "Where new academies are created": "新学院创建的位置",
     "Academies on our earlier environment move by agreement, and each is told first": "使用我们早期环境的学院经协商后迁移，并且每个学院都会事先得到通知",

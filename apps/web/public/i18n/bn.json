@@ -4214,7 +4214,6 @@
     "Your region, covering all 3 branches, chosen at sign-up by the owner and changed only by migration with us; links to export all academy data, download the data report and see who viewed what.": "আপনার রিজিয়ন, সব 3টি শাখা নিয়ে, সাইন আপের সময় মালিক বেছে নিয়েছেন এবং শুধু আমাদের সঙ্গে মাইগ্রেশনের মাধ্যমে বদলানো যায়; সব একাডেমির ডেটা এক্সপোর্ট করা, ডেটা রিপোর্ট ডাউনলোড করা এবং কে কী দেখেছে তা দেখার লিংক আছে।",
     "Regional cells": "রিজিয়নাল সেল",
     "One region per academy, a cell of its own": "প্রতিটি একাডেমির জন্য একটি রিজিয়ন, নিজস্ব একটি সেল",
-    "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.": "প্রতিটি রিজিয়নের নিজস্ব ডেটাবেস, ফাইল ও ব্যাকআপ আছে। রিজিয়নগুলোর মধ্যে আমরা শুধু ওয়েব ঠিকানার একটি তালিকা এবং প্রতিটি কোন রিজিয়নের তা ভাগ করি, কোনো নাম বা ব্যক্তির তথ্য ছাড়া।",
     "AWS me-central-1. Records, files, video, backups and the audit log for every academy, with its own databases.": "AWS me-central-1. প্রতিটি একাডেমির রেকর্ড, ফাইল, ভিডিও, ব্যাকআপ ও অডিট লগ, নিজস্ব ডেটাবেসসহ।",
     "Where new academies are created": "যেখানে নতুন একাডেমি তৈরি হয়",
     "Academies on our earlier environment move by agreement, and each is told first": "আমাদের আগের পরিবেশে থাকা একাডেমিগুলো সম্মতিক্রমে সরে আসে, এবং প্রতিটিকে আগে জানানো হয়",

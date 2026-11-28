@@ -501,8 +501,7 @@ export const STRINGS: Record<string, string> = {
   "Where data lives": "Где хранятся данные",
   "Hosted in Doha, Qatar, with one exception for AI processing":
     "Данные размещены в Дохе (Катар), с одним исключением для обработки ИИ",
-  "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception: requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.":
-    "Персональные данные размещены в Google Cloud в Дохе (Катар), перенос в ОАЭ {{opensOn:uae}}. Единственное исключение: обработка ИИ в ЕС или США. Запросы идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.",
+  [`${DL_EN.long} ${DL_EN.processing} AI requests go to Anthropic's Claude API in the United States, and nothing is used to train AI models.`]: `${DL_RU.long} ${DL_RU.processing} Запросы ИИ идут в Claude API компании Anthropic в США, и ничего не используется для обучения моделей ИИ.`,
   "AI requests processed by Anthropic in the United States, the one exception":
     "Запросы к ИИ обрабатывает Anthropic в США: это единственное исключение",
   "Match video analysed on our own servers": "Видео матчей анализируется на наших серверах",

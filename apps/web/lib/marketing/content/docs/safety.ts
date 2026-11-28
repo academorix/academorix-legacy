@@ -85,7 +85,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.",
+      lede: `Academy records, files and backups are stored ${DL_EN.short}. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.`,
       stores: ["Athlete and family records", "Files and media", "Backups", "Audit log"],
       points: [
         {

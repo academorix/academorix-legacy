@@ -39,6 +39,9 @@ import { PRESS_FILES } from "../../../press-files";
 import { DEMO_HREF, LEGAL_ENTITY, REGISTERED_IN, START_TRIAL_HREF } from "../../../site";
 import type { AnyDoc, PageDoc, PlayerCardData, PlayerCardLabels } from "../../schema";
 import { REGISTRY_SPORT_COUNT } from "../../sport-counts";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 const HELLO = "hello@academorix.com";
 /** The Help Centre (the separate docs app). */
@@ -817,7 +820,7 @@ const CONTACT: PageDoc = {
         },
         {
           title: "Where your data lives",
-          body: "Personal data is hosted on Google Cloud in Doha, Qatar, with a planned move to the UAE. AI processing in the EU or US is the one exception.",
+          body: `${DL_EN.long} ${DL_EN.processing}`,
           flags: ["QA"],
           icon: "database",
           link: { label: "Data residency", href: "/trust#data-residency" },

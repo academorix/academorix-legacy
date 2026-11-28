@@ -3,8 +3,8 @@
  * the Sanity dataset). A document here with the same type and slug as an earlier one replaces it.
  *
  * `/trust` replaces the trust page of `docs/safety.ts`: every earlier section is kept (practices,
- * residency, sub-processors, certifications, DPA, disclosure, closing band), the residency moves to
- * the UAE with its map, and the boards add a "who can see what" band. Canvas v43 (15 Nov): the
+ * residency, sub-processors, certifications, DPA, disclosure, closing band), the residency gets
+ * its map, and the boards add a "who can see what" band. Canvas v43 (15 Nov): the
  * hero is the scene of who reads the data and who helps run it (board LandSecurity), `/security`
  * and `/trust/data-residency` are light pages with their own heroes (boards LandSecurityPage and
  * LandDataResidency), each with its own one lime action.
@@ -156,7 +156,7 @@ const TRUST: PageDoc = {
       eyebrow: "Data residency",
       title: "Your data is hosted in Doha, Qatar",
       titleMark: "Doha, Qatar",
-      lede: "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.",
+      lede: `${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.`,
       stores: [
         "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs",
       ],
@@ -235,16 +235,15 @@ const TRUST: PageDoc = {
             name: "United Arab Emirates",
             short: "UAE",
             chip: "{{opens:uae}}",
-            happens:
-              "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.",
-            providerRegion: "Amazon Web Services, me-central-1",
+            happens: "Nothing is stored here yet. It opens {{opensOn:uae}}, after its sign-off.",
+            providerRegion: "A region of its own",
             where:
-              "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.",
+              "A region of its own: an academy there keeps its records, files and backups in that region. It opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told.",
             points: [],
-            listWhere: "Amazon Web Services, me-central-1, opening {{opensOn:uae}}",
+            listWhere: "A region of its own",
             listPoints: [
-              "At least 14 days' written notice before any move",
-              "Copies in the old region, backups included, deleted within 90 days of a move",
+              "An academy there keeps its records, files and backups in that region",
+              "Opens after its storage, its outside services and a privacy assessment are signed off. Academies can ask to be told",
             ],
           },
           {
@@ -1057,7 +1056,7 @@ const DATA_RESIDENCY: PageDoc = {
   title: "Data residency",
   seo: {
     title: "Data residency: where your children's data lives",
-    description: `Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves ${DL_EN.country}, and why.`,
+    description: `Academy records, files, video and backups are stored ${DL_EN.short}. What leaves ${DL_EN.country}, and why.`,
   },
   sections: [
     {
@@ -1065,9 +1064,9 @@ const DATA_RESIDENCY: PageDoc = {
       _key: "hero",
       eyebrow: "Data residency",
       audience: "For procurement and data protection officers",
-      title: "Where is your children's data? In Doha, Qatar, for now.",
+      title: "Where is your children's data? In Doha, Qatar.",
       titleMark: "In Doha, Qatar",
-      body: `Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`,
+      body: `${DL_EN.long} Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`,
       ctas: [
         { label: "Request our DPA", href: "/trust#dpa", variant: "primary" },
         { label: "Read the security page", href: "/security", variant: "secondary" },
@@ -1123,7 +1122,7 @@ const DATA_RESIDENCY: PageDoc = {
         lift: {
           label: "Where data is stored",
           title: "Doha, Qatar",
-          body: "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}",
+          body: "On Google Cloud (region me-central1)",
         },
         legend: [
           { key: "qa", name: "Qatar", chip: "Live", flag: "QA" },
@@ -1192,7 +1191,7 @@ const DATA_RESIDENCY: PageDoc = {
       anchor: "regions",
       eyebrow: "Regional cells",
       title: "One region per academy, a cell of its own",
-      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.",
+      lede: "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: the UAE ({{opens:uae}}), Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.",
       cells: [
         {
           key: "qa",
@@ -1212,10 +1211,11 @@ const DATA_RESIDENCY: PageDoc = {
           chip: "{{opens:uae}}",
           status: "dated",
           flag: "AE",
-          body: "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.",
+          body: "A cell of its own for academies in the UAE.",
           points: [
-            "At least 14 days' written notice before any move",
-            "Copies in the old region, backups included, deleted within 90 days of a move",
+            "Opens {{opensOn:uae}}",
+            "Opens when its storage, outside services and privacy assessment are signed off",
+            "Academies can ask to be told when it opens",
           ],
         },
         {

@@ -50,8 +50,7 @@ export const STRINGS: Record<string, string> = {
   [`Data is backed up automatically ${DL_EN.short}, with point-in-time recovery, and restores are rehearsed rather than assumed.`]: `Резервные копии создаются автоматически ${DL_RU.short}, с восстановлением на любой момент; восстановление мы репетируем, а не предполагаем.`,
   "Accounts support two-step sign-in and passkeys, and academies can require two-step sign-in for every admin.":
     "Аккаунты поддерживают двухэтапный вход и ключи доступа, а академия может сделать двухэтапный вход обязательным для каждого администратора.",
-  "Academy data, including backups, is hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move it to Amazon Web Services in the United Arab Emirates (region me-central-1) {{opensOn:uae}}, and we give academies at least 14 days' written notice before we move their data. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.":
-    "Данные академий, включая резервные копии, размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) {{opensOn:uae}} и письменно уведомляем академии не менее чем за 14 дней до переноса их данных. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей.",
+  [`${DL_EN.long} We give academies at least 14 days' written notice before we move their data to another region. If an academy turns the Assistant on, its questions are processed in the United States or the EU. They are not used to train models.`]: `${DL_RU.long} Мы письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион. Если академия включает Ассистента, его вопросы обрабатываются в США или ЕС и не используются для обучения моделей.`,
   "Athlete, family and staff records, files, photos and media, video and video analysis, backups, activity logs":
     "Записи спортсменов, семей и сотрудников, файлы, фото и медиа, видео и видеоанализ, резервные копии, журналы активности",
   "No silent moves.": "Никаких тихих переносов.",
@@ -422,9 +421,9 @@ export const STRINGS: Record<string, string> = {
   "Send us your security questionnaire": "Пришлите нам свой опросник по безопасности",
   "Data residency: where your children's data lives":
     "Размещение данных: где живут данные ваших детей",
-  [`Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves ${DL_EN.country}, and why.`]: `Записи академии, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), перенос в AWS в ОАЭ {{opensOn:uae}}. Что покидает ${DL_RU.country} и почему.`,
+  [`Academy records, files, video and backups are stored ${DL_EN.short}. What leaves ${DL_EN.country}, and why.`]: `Записи академии, файлы, видео и резервные копии хранятся ${DL_RU.short}. Что покидает ${DL_RU.country} и почему.`,
   "For procurement and data protection officers": "Для закупок и ответственных за защиту данных",
-  [`Records, files, video and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1) {{opensOn:uae}}, with at least 14 days' written notice. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`]: `Записи, файлы, видео и резервные копии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) {{opensOn:uae}} с письменным уведомлением не менее чем за 14 дней. ${DL_RU.processing} Эта страница называет всё, что покидает ${DL_RU.country}, и почему.`,
+  [`${DL_EN.long} Records, files, video and backups stay there. ${DL_EN.processing} This page names everything that leaves ${DL_EN.country}, and why.`]: `${DL_RU.long} Записи, файлы, видео и резервные копии остаются там. ${DL_RU.processing} Эта страница называет всё, что покидает ${DL_RU.country}, и почему.`,
   "Read the security page": "Читать страницу о безопасности",
   "A map of where data lives: Doha, Qatar is live, Saudi Arabia opens {{opensOn:ksa}}, and the Assistant processes in the United States or the EU only when an academy turns it on":
     "Карта того, где живут данные: Доха (Катар) работает, Саудовская Аравия откроется {{opensOn:ksa}}, а Ассистент обрабатывает данные в США или ЕС только когда академия его включает",
@@ -456,8 +455,8 @@ export const STRINGS: Record<string, string> = {
     "Данные размещены в Google Cloud в Дохе, Катар, для всех 3 филиалов; место задано владельцем при регистрации и меняется только переносом вместе с нами; со ссылками, чтобы выгрузить все данные академии, скачать отчёт о данных и увидеть, кто что просматривал.",
   "Regional cells": "Региональные ячейки",
   "One region per academy, a cell of its own": "Один регион на академию, у каждого своя ячейка",
-  "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people.":
-    "У каждого региона свои базы данных, файлы и резервные копии. Между регионами мы делимся только списком веб-адресов и регионом каждого из них, без имён и без людей.",
+  "Each region has its own databases, files and backups. Between regions we share only a list of web addresses and the region each belongs to, with no names and no people. Planned regions: the UAE ({{opens:uae}}), Saudi Arabia ({{opens:ksa}}), the EU ({{opens:eu}}), Kuwait, Bahrain, Oman and the US. Academies can ask to be told when one opens.":
+    "У каждого региона свои базы данных, файлы и резервные копии. Между регионами мы делимся только списком веб-адресов и регионом каждого из них, без имён и без людей. Запланированные регионы: ОАЭ ({{opens:uae}}), Саудовская Аравия ({{opens:ksa}}), ЕС ({{opens:eu}}), Кувейт, Бахрейн, Оман и США. Академии могут попросить сообщить им, когда один из них откроется.",
   "Google Cloud me-central1. Records, files, video, backups and the audit log for every academy, with its own databases.":
     "Google Cloud me-central1. Записи, файлы, видео, резервные копии и журнал аудита каждой академии, со своими базами данных.",
   "Where new academies are created": "Где создаются новые академии",
@@ -600,12 +599,8 @@ export const STRINGS: Record<string, string> = {
   "Hosted here: Google Cloud, Doha (me-central1)":
     "Размещены здесь: Google Cloud, Доха (me-central1)",
   Planned: "Запланировано",
-  "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.":
-    "Здесь пока ничего не хранится. Это запланированное место для данных академий, открытие {{opensOn:uae}}.",
-  "Amazon Web Services in the UAE (region me-central-1), opening {{opensOn:uae}}. We move academy data here only after at least 14 days' written notice, and delete the copies in the old region, backups included, within 90 days.":
-    "Amazon Web Services в ОАЭ (регион me-central-1), открытие {{opensOn:uae}}. Мы переносим сюда данные академий только после письменного уведомления не менее чем за 14 дней и удаляем копии в прежнем регионе, включая резервные, в течение 90 дней.",
-  "Amazon Web Services, me-central-1, opening {{opensOn:uae}}":
-    "Amazon Web Services, me-central-1, открытие {{opensOn:uae}}",
+  "Nothing is stored here yet. It opens {{opensOn:uae}}, after its sign-off.":
+    "Здесь пока ничего не хранится. Регион откроется {{opensOn:uae}}, после утверждения.",
   "At least 14 days' written notice before any move":
     "Письменное уведомление не менее чем за 14 дней до любого переноса",
   "Copies in the old region, backups included, deleted within 90 days of a move":
@@ -647,20 +642,17 @@ export const STRINGS: Record<string, string> = {
     "Academorix AI (Claude API), только когда академия его включает. Не используется для обучения моделей ИИ",
   "Before we add or replace a sub-processor, we update this list and give the notice our DPA sets out.":
     "Прежде чем добавить или заменить субобработчика, мы обновляем этот список и направляем уведомление, предусмотренное нашим соглашением об обработке данных.",
-  "Where is your children's data? In Doha, Qatar, for now.":
-    "Где данные ваших детей? Пока в Дохе (Катар).",
+  "Where is your children's data? In Doha, Qatar.": "Где данные ваших детей? Они в Дохе (Катар).",
   "Where data is stored": "Где хранятся данные",
   "Doha, Qatar": "Доха (Катар)",
-  "Google Cloud today; moving to AWS in the UAE {{opensOn:uae}}":
-    "Сейчас Google Cloud; перенос в AWS в ОАЭ {{opensOn:uae}}",
+  "On Google Cloud (region me-central1)": "В Google Cloud (регион me-central1)",
   "We give an academy at least 14 days' written notice before its data moves to another region.":
     "Мы письменно уведомляем академию не менее чем за 14 дней до переноса её данных в другой регион.",
-  "Amazon Web Services, me-central-1: our planned home for academy data, opening {{opensOn:uae}}.":
-    "Amazon Web Services, me-central-1: запланированное место для данных академий, открытие {{opensOn:uae}}.",
+  "A cell of its own for academies in the UAE.": "Своя отдельная ячейка для академий в ОАЭ.",
+  "Opens {{opensOn:uae}}": "Откроется {{opensOn:uae}}",
   // ACA-2108: hosting on Google Cloud in Doha, Qatar; sub-processors as DPA v1.0 Annex C
   [`Data is backed up automatically ${DL_EN.short}.`]: `Резервные копии создаются автоматически ${DL_RU.short}.`,
-  "Academy records, files and backups are hosted on Google Cloud in Doha, Qatar (region me-central1). We intend to move them to Amazon Web Services in the UAE (region me-central-1), with at least 14 days' written notice. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.":
-    "Записи, файлы и резервные копии академии размещены в Google Cloud в Дохе (Катар), регион me-central1. Мы планируем перенести их в Amazon Web Services в ОАЭ (регион me-central-1) с письменным уведомлением не менее чем за 14 дней. Если академия включает ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Клиенты Enterprise могут обсудить с нами другие места хранения данных.",
+  [`Academy records, files and backups are stored ${DL_EN.short}. If an academy turns AI on, the questions and the records needed to answer them are processed by Anthropic's Claude API in the United States. Enterprise customers can discuss other data locations with us.`]: `Записи, файлы и резервные копии академии хранятся ${DL_RU.short}. Если академия включает ИИ, вопросы и записи, нужные для ответа, обрабатывает Claude API компании Anthropic в США. Клиенты Enterprise могут обсудить с нами другие места хранения данных.`,
   "Doha, Qatar (me-central1)": "Доха, Катар (me-central1)",
   "Planned hosting, after at least 14 days' written notice":
     "Запланированное размещение, после письменного уведомления не менее чем за 14 дней",
@@ -673,5 +665,5 @@ export const MARKS: Record<string, string> = {
   "Know who sees your data": "ваши данные",
   "One bug must never open another academy's records": "записи другой академии",
   "Your data is hosted in Doha, Qatar": "в Дохе (Катар)",
-  "Where is your children's data? In Doha, Qatar, for now.": "в Дохе (Катар)",
+  "Where is your children's data? In Doha, Qatar.": "в Дохе (Катар)",
 };

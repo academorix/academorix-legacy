@@ -7,10 +7,12 @@
  * Enterprise lead the landing DID email goes to the same endpoint after the response, marked
  * `emailed: true`, with the edge proof, so the backend can pass it to the Twenty CRM (platform flag
  * `marketing.crm.twenty`, which also needs Twenty's keys: the owner's). It is never emailed or
- * acknowledged twice. The switch is ON by default in PRODUCTION (the owner's rule, 20 Nov: every
- * feature is on from day 1; production's API runs in the UAE, where a lead may go) and off elsewhere,
- * where the hand-off would send every lead to the API's current region for nothing; `CRM_HANDOFF`
- * set to on or off overrides the default in either direction.
+ * acknowledged twice. The default reads the app environment (`ACADEMORIX_APP_ENV`), never a
+ * region: ON in production (the owner's rule, 20 Nov: every feature is on from day 1) and off in
+ * staging and development, so their test leads never reach the sales CRM; `CRM_HANDOFF` set to on
+ * or off overrides the default in either direction. The hand-off sends nothing new: the same request
+ * as the backend fallback, and the backend passes a lead on only with the edge proof and while
+ * `marketing.crm.twenty` is on (off by default in every environment).
  *
  * The API origin is `ACADEMORIX_API_URL` (as for share links). Only what the visitor typed, the
  * form kind, a reference, the page's language and their IP (for the backend's rate limit) leave
@@ -160,7 +162,8 @@ export const CRM_FORMS: readonly FormKind[] = ["demo", "dpa", "enterprise"];
 
 /**
  * The landing's switch for the CRM hand-off: `CRM_HANDOFF` on (`on`, `1`, `true`) or off (anything else
- * that is set) when it is set; when it is unset or empty, ON in production and off elsewhere.
+ * that is set) when it is set; when it is unset or empty, ON when `ACADEMORIX_APP_ENV` resolves to
+ * production and off in every other environment.
  */
 export const crmHandoffOn = (env: Record<string, string | undefined> = process.env): boolean => {
   const set = (env.CRM_HANDOFF ?? "").trim().toLowerCase();

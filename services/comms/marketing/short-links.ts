@@ -354,6 +354,16 @@ export async function resolveShortCode(code: string, now = new Date()): Promise<
 const GONE_BODY = "This link is no longer available.";
 
 /**
+ * The HTTP status a resolved code answers with: 302 to the target when active, 404 for a code
+ * nobody issued, 410 when expired, revoked or the academy has `marketing` off (ACA-2583, CTO
+ * ruling Dev2). Exported for the gate test.
+ */
+export function shortLinkHttpStatus(r: ResolveResult): 302 | 404 | 410 {
+  if (r.status === "active") return 302;
+  return r.status === "not_found" ? 404 : 410;
+}
+
+/**
  * `GET /public/marketing/l/:code` — PUBLIC (no sign-in by design): a scanned or clicked short
  * link. 302 to the target when active; 410 when expired, revoked or the academy has the
  * `marketing` module off; 404 otherwise. Never
@@ -389,8 +399,6 @@ async function serveShortLink(req: IncomingMessage, res: ServerResponse): Promis
     return;
   }
   res
-    .writeHead(r.status === "not_found" ? 404 : 410, {
-      "Content-Type": "text/plain; charset=utf-8",
-    })
+    .writeHead(shortLinkHttpStatus(r), { "Content-Type": "text/plain; charset=utf-8" })
     .end(GONE_BODY);
 }

@@ -13,7 +13,9 @@ export const moneyGate = makeMoneyGate((kind, key) =>
  * Finance's module gate (ACA-2583): `payroll` (pay profiles, the payroll preview and pay runs) and
  * `financeOps` (the P&L and budget edits) refuse with `module_off` while off for the academy.
  * The finance overview, the budget list and the ledger journal export stay open: the Reports page
- * (`reports`, on at the pilot) reads them. The staff file belongs to `staff`, never `payroll`.
+ * (`reports`, on at the pilot; its Finance › Budgets tab reads the overview) reads them, and the
+ * overview is a named exception in flags.gates.ts (CTO ruling Dev3, 28 Nov 2026). The staff file
+ * belongs to `staff`, never `payroll`.
  */
 export const gate = makeModuleGate((kind, key, authData) =>
   kind === "module"

@@ -1,3 +1,4 @@
+import { newPublicId } from "@academorix/db";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { config, people } from "~encore/clients";
 
@@ -17,9 +18,11 @@ import { buildTestWorld, draft, idem, type TestWorld } from "./testing";
  * The identity documents module gate (ACA-2583), by document type: with `identityDocuments` off
  * for an academy, adding, editing, replacing, verifying or rejecting a passport, a national /
  * Emirates / GCC ID or a birth certificate refuses with `module_off`, as does creating an athlete
- * with one among its drafts. Every other type is the `documents` module and keeps working, and an
- * identity record on file can still be archived (taking it off file is always allowed). With the
- * module on, nothing is refused by the gate.
+ * with one among its drafts. Every other type is the `documents` module and keeps working. CTO
+ * ruling Dev1 (28 Nov 2026, writes only): an identity record on file still reads back masked and
+ * can still be archived and deleted (taking it off file is always allowed), and those three keep
+ * their own permission checks while the module is off. With the module on, nothing is refused by
+ * the gate.
  */
 
 const OFF = "module_off";
@@ -113,6 +116,31 @@ describe("identity documents gate: the module is off", () => {
     });
   });
 
+  it("an identity record on file still reads back masked, to the last 4", async () => {
+    const r = await people.getAthlete({ id: athleteId }, as(w.owner));
+    const passport = r.documents.find((d) => d.id === passportId);
+    expect(passport).toMatchObject({ type: "passport", numberMasked: "•••• 0123" });
+    expect(JSON.stringify(r)).not.toContain("N5550123");
+  });
+
+  it("read, archive and delete keep their permission checks while the module is off", async () => {
+    const doc = { idempotencyKey: idem(), documentId: passportId };
+    // The athlete's coach reads the athlete, but holds no documents.manage.
+    expect({
+      archive: await outcomeOf(people.archiveDocument({ ...doc, archived: true }, as(w.coach))),
+      delete: await outcomeOf(people.deleteDocument(doc, as(w.coach))),
+    }).toEqual({
+      archive: "people_your_role_cannot_archive_documents",
+      delete: "people_only_staff_can_delete_this_document",
+    });
+    // A guardian of nobody here never reads the athlete page (nor its documents).
+    expect(
+      await outcomeOf(
+        people.getAthlete({ id: athleteId }, as(w.guardianAuth(newPublicId("user")))),
+      ),
+    ).toMatch(/^people_(missing_permission_athletes_view|athlete_not_found)$/);
+  });
+
   it("every other type keeps working, and an identity record can still be archived", async () => {
     expect(
       await outcomeOf(
@@ -130,6 +158,16 @@ describe("identity documents gate: the module is off", () => {
         ),
       ),
     ).toBe("ok");
+  });
+
+  it("an identity record on file can still be deleted", async () => {
+    expect(
+      await outcomeOf(
+        people.deleteDocument({ idempotencyKey: idem(), documentId: passportId }, as(w.owner)),
+      ),
+    ).toBe("ok");
+    const r = await people.getAthlete({ id: athleteId }, as(w.owner));
+    expect(r.documents.map((d) => d.id)).not.toContain(passportId);
   });
 });
 

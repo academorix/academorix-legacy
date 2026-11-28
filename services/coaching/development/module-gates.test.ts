@@ -16,13 +16,15 @@ import {
   outcomeOf,
 } from "../../lib/testing";
 import { gate } from "./gate";
-import { devWorld, type DevWorld } from "./test-world";
+import { daysAgo, devWorld, type DevWorld } from "./test-world";
 
 /*
  * Development's module gates (ACA-2583): `goals`, `performance`, `pathways` and `awards` each
  * refuse every exposed endpoint of their own with `module_off` while the module is off for the
  * academy, for every role, before anything is read or written; the player card, assessments,
- * the card-suggestion queue and gradings belong to none of them and keep answering. With the
+ * the card-suggestion queue and gradings belong to none of them and keep answering. The queue
+ * (pbSuggestions, decidePbSuggestion, wearableSuggestions) serves the mobile assess sheet and stays
+ * open with `performance` off (CTO ruling Dev3, 28 Nov 2026), its own checks unchanged. With the
  * module on, nothing is refused by the gate.
  */
 
@@ -257,5 +259,75 @@ describe.each(CASES)("development gate $key: the module is on", ({ key, calls, o
 
   it("a read answers", async () => {
     expect(await outcomeOf(onRead(w))).toBe("ok");
+  });
+});
+
+describe("development gate performance: the card-suggestion queue stays open, its checks apply", () => {
+  let w: DevWorld;
+  let suggestionId = "";
+
+  beforeAll(async () => {
+    w = await devWorld("pbqoff");
+    // A PB (baseline, then a better time) and a wearable proposal, queued while the module was on.
+    await setModule(w.tenantId, "performance", true);
+    const athleteId = w.u10.athletes[0] ?? "";
+    const times: { days: number; value: number }[] = [
+      { days: 30, value: 4.2 },
+      { days: 10, value: 3.7 },
+    ];
+    for (const { days, value } of times)
+      await development.recordTestResults(
+        {
+          idempotencyKey: idem(),
+          teamId: w.u10.id,
+          testedOn: daysAgo(days),
+          results: [{ athleteId, testKey: "sprint_20m", value }],
+        },
+        as(w.coach),
+      );
+    await development.proposeCardSuggestion(
+      {
+        athleteId,
+        enrollmentId: w.u10.enrollments[0] ?? "",
+        source: "wearable",
+        attribute: "pac",
+        to: 72,
+        basis: "Best sprint 8.4 m/s",
+      },
+      as(w.owner),
+    );
+    await setModule(w.tenantId, "performance", false);
+    const q = await development.pbSuggestions({ status: "pending" }, as(w.coach));
+    suggestionId = q.suggestions.find((s) => s.source === "test")?.id ?? "";
+  });
+
+  afterAll(async () => {
+    await setModule(w.tenantId, "performance", null);
+  });
+
+  it("the athlete's coach still reads both queues", async () => {
+    expect(suggestionId).not.toBe("");
+    expect((await development.wearableSuggestions({}, as(w.coach))).suggestions.length).toBe(1);
+  });
+
+  it("families never see a draft; another team's coach sees none of these", async () => {
+    for (const who of [w.guardian, w.otherCoach]) {
+      expect((await development.pbSuggestions({}, as(who))).suggestions).toEqual([]);
+      expect((await development.wearableSuggestions({}, as(who))).suggestions).toEqual([]);
+    }
+  });
+
+  it("only the athlete's coach decides", async () => {
+    const decide = (who: AuthData) =>
+      development.decidePbSuggestion(
+        { idempotencyKey: idem(), suggestionId, decision: "approve" },
+        as(who),
+      );
+    for (const who of [w.guardian, w.otherCoach])
+      expect({ who: who.displayName, c: await outcomeOf(decide(who)) }).toEqual({
+        who: who.displayName,
+        c: "development_suggestion_not_found",
+      });
+    expect(await outcomeOf(decide(w.coach))).toBe("ok");
   });
 });

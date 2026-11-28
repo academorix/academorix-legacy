@@ -1,7 +1,7 @@
 import { join } from "node:path";
 
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
-import { config, marketing } from "~encore/clients";
+import { config, marketing, tenancy } from "~encore/clients";
 
 import { buildTestWorld, type TestWorld } from "../../academy/people/testing";
 import type { AuthData } from "../../lib/auth-data";
@@ -16,14 +16,16 @@ import {
   outcomeOf,
 } from "../../lib/testing";
 import { gate } from "./gate";
-import { resolveShortCode } from "./short-links";
+import { resolveShortCode, shortLinkHttpStatus } from "./short-links";
 
 /*
  * The marketing module gate (ACA-2583): with `marketing` off for an academy, every exposed
  * endpoint of the campaign side (campaigns, automations, audiences, templates, reports, settings,
  * in-app messages, referrals, contact imports, short links and the staff consent ledger) refuses
  * with `module_off`, and a printed short link stops resolving. A member's own consent keeps
- * answering (a withdrawal always works). With the module on, nothing is refused by the gate.
+ * answering (a withdrawal always works). The public endpoints answer as CTO ruling Dev2 (28 Nov
+ * 2026) accepted: a short link is 410 and the website bar is `{ bar: null }` while the academy has
+ * the module off, never a refusal. With the module on, nothing is refused by the gate.
  */
 
 const OFF = "module_off";
@@ -128,8 +130,20 @@ describe("marketing gate: the module is off", () => {
     });
   });
 
-  it("a printed short link no longer resolves", async () => {
-    expect(await resolveShortCode(linkCode)).toEqual({ status: "module_off" });
+  it("a printed short link no longer resolves: 410, like a revoked one", async () => {
+    const r = await resolveShortCode(linkCode);
+    expect(r).toEqual({ status: "module_off" });
+    expect(shortLinkHttpStatus(r)).toBe(410);
+  });
+
+  it("the public website bar answers an empty bar, not a refusal", async () => {
+    const profile = await tenancy.academyProfile({ tenantId: w.tenantId });
+    const slug = profile.academy?.slug ?? "";
+    expect(slug).not.toBe("");
+    expect(await gate.moduleOnForAcademy("marketing", w.tenantId)).toBe(false);
+    expect(await marketing.websiteBar({ host: `${slug}.sites.academorix.test` })).toEqual({
+      bar: null,
+    });
   });
 
   it("a member's own consent still answers", async () => {

@@ -1,12 +1,15 @@
 import { join } from "node:path";
 
+import { MODULE_SERVER_GATES } from "@academorix/api";
 import { afterAll, beforeAll, describe, expect, it } from "vitest";
 import { commerce, config, finance } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import {
+  authAs,
   endpointsGatedAs,
   gateTestOperator,
+  idem,
   moduleEndpoints,
   moduleFiles,
   moduleOverride,
@@ -20,9 +23,10 @@ import { makeWorld, type World } from "./test-world";
  * The finance-ops module gate (ACA-2583): with `financeOps` off for an academy, disputes,
  * resolution cases (staff and family), wallet adjustments and the wallets list, discounts, payment
  * plans and dunning, the ledger summary, finance alerts, returns, the P&L and budget edits refuse
- * with `module_off`. Open on purpose: the finance overview and the budget list (the Reports page
- * reads them) and a family's own wallet (it pays invoices). With the module on, nothing is refused
- * by the gate.
+ * with `module_off`. Open on purpose: the finance overview and the budget list (the console's
+ * Reports › Finance › Budgets tab reads them) and a family's own wallet (it pays invoices), as CTO
+ * ruling Dev3 (28 Nov 2026) accepted; each keeps its own permission check while the module is off.
+ * With the module on, nothing is refused by the gate.
  */
 
 const OFF = "module_off";
@@ -108,6 +112,13 @@ describe("finance-ops gate: which endpoints it covers", () => {
     expect(endpointsGatedAs([join(dir, "budgets.ts")], "financeOps")).toEqual(["saveBudget"]);
     expect(endpointsGatedAs([join(dir, "overview.ts")], "financeOps")).toEqual([]);
   });
+
+  it("the overview is the map's named exception (openPaths), with its reason", () => {
+    const row = MODULE_SERVER_GATES.financeOps;
+    expect(row.openPaths).toEqual(["money/finance/overview.ts"]);
+    expect(row.open.financeOverview).toMatch(/Reports › Finance › Budgets/);
+    expect(row.open.wallet).toBeTruthy();
+  });
 });
 
 describe("finance-ops gate: the module is off", () => {
@@ -115,6 +126,19 @@ describe("finance-ops gate: the module is off", () => {
 
   beforeAll(async () => {
     w = await makeWorld("fogate");
+    // A family's wallet credit granted while the module was on.
+    await setModule(w.tenantId, true);
+    await commerce.adjustWallet(
+      {
+        idempotencyKey: idem(),
+        payerUserId: w.family.userID,
+        amountMinor: 5_000,
+        source: "make_up",
+        reason: "Make-up session credit",
+        expiresOn: new Date(Date.now() + 60 * 86_400_000).toISOString().slice(0, 10),
+      },
+      as(w.finance),
+    );
     await setModule(w.tenantId, false);
   });
 
@@ -143,6 +167,19 @@ describe("finance-ops gate: the module is off", () => {
     expect(await outcomeOf(finance.financeOverview(PERIOD, as(w.owner)))).toBe("ok");
     expect(await outcomeOf(finance.budgets({}, as(w.owner)))).toBe("ok");
     expect(await outcomeOf(commerce.wallet({}, as(w.family)))).toBe("ok");
+  });
+
+  it("the open endpoints keep their own permission checks", async () => {
+    // The finance overview needs finance.manage: the front desk and a family hold none.
+    for (const who of [w.frontDesk, w.family])
+      expect(await outcomeOf(finance.financeOverview(PERIOD, as(who)))).toBe("missing_permission");
+    // A wallet is only ever the caller's own: another family sees none of this credit.
+    expect((await commerce.wallet({}, as(w.family))).balance.amountMinor).toBeGreaterThan(0);
+    expect((await commerce.wallet({}, as(w.family2))).balance.amountMinor).toBe(0);
+    // ...and it needs an academy signed in to.
+    expect(await outcomeOf(commerce.wallet({}, as(authAs({ tenantID: null }))))).toBe(
+      "no_active_tenant",
+    );
   });
 });
 

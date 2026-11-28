@@ -6,13 +6,14 @@ import { error as logError, info as logInfo } from "encore.dev/log";
 import {
   CLEARED_EMAIL,
   CLEARED_NAME,
-  CLOSED_QUOTE_STATUSES,
+  type ClearedCounts,
+  clearedAuditChanges,
   contactCutoff,
   HIRE_CONTACT_RETENTION_MONTHS,
-  OPEN_QUOTE_STATUSES,
   runIsDry,
 } from "./hire-contact-retention-rule";
 import { getOrm } from "./orm";
+import { recordSystemAudit } from "./system-audit";
 
 /*
  * Retention of an outside hirer's contact (V7, ACA-749; CTO decision 26 Nov 2026): the hirer's name, email and phone
@@ -21,9 +22,9 @@ import { getOrm } from "./orm";
  * the series, the quote, every amount (quote lines, VAT, totals, the booking's frozen price, deposits), the number, the
  * dates and the status stay, and so do `version` and `updated_at`: clearing is not an edit.
  *
- * - quotes (`hire_quotes`): see `quoteClockStart` in the rule file: a quote naming a hire window waits for the hire's
- *   end; a closed quote counts from when it closed (or its validity's end if earlier), an open one from its validity's
- *   end, so a quote still inside its validity is never touched.
+ * - quotes (`hire_quotes`): see `quoteClockStart` in the rule file: 24 months after the end of the hire the quote names,
+ *   or after its created date when it names none (a sponsorship, a group deal, another one-off); a quote still inside
+ *   its validity is never touched.
  * - external bookings (`facility_bookings`, `customer_kind = 'external'`): 24 months after `ends_at`.
  * - external hire series (`facility_hire_series`): once on file 24 months with no occurrence ending in the last 24.
  * A member's hire is not touched: a member's contact belongs to the account and leaves with it.
@@ -31,9 +32,14 @@ import { getOrm } from "./orm";
  * Backfill after a dry run: the very first run only COUNTS what is due (the backlog included) and logs the counts;
  * clearing starts with the next run, and only ever after a recorded dry run (`hire_contact_retention_runs`). Each
  * academy is swept inside its own tenant transaction (RLS), from the ids-only list `hire_known_tenants`. Counts only in
- * the log and the run record, never a name, an address or a number; no audit line (the sibling retention jobs write
- * none). A row already cleared is skipped, so a second run clears nothing.
+ * the log, the run record and the audit, never a name, an address or a number: each academy where a clearing run
+ * cleared something gets one `hire.contacts_cleared` audit line (actor: the system) carrying the three counts, written
+ * in the same transaction as the clearing. A dry run writes no audit line (it changes nothing). A row already cleared
+ * is skipped, so a second run clears nothing and writes no line.
  */
+
+/** The audit actor's name for the daily job (role `system`, no user). */
+const AUDIT_ACTOR = "Hirer contact retention";
 
 /** The academy holds an outside hirer's contact: the daily retention job visits it. Ids only; call inside withTenant. */
 export async function noteHirerTenant(em: EntityManager): Promise<void> {
@@ -44,22 +50,16 @@ export async function noteHirerTenant(em: EntityManager): Promise<void> {
   );
 }
 
-const marks = (list: readonly string[]) => list.map(() => "?").join(", ");
-
 /** One table's "due" condition and its parameters (shared by the dry count and the clearing update). */
 interface Due {
   where: string;
   params: unknown[];
 }
 
-const quotesDue = (cutoff: Date): Due => ({
-  // GREATEST ignores a NULL ends_at (a quote with no hire window), so the clock is the close or the validity's end.
-  where: `hirer_name <> ?
-      AND (
-        (status IN (${marks(CLOSED_QUOTE_STATUSES)}) AND GREATEST(LEAST(updated_at, valid_until), ends_at) < ?)
-        OR (status IN (${marks(OPEN_QUOTE_STATUSES)}) AND GREATEST(valid_until, ends_at) < ?)
-      )`,
-  params: [CLEARED_NAME, ...CLOSED_QUOTE_STATUSES, cutoff, ...OPEN_QUOTE_STATUSES, cutoff],
+const quotesDue = (cutoff: Date, now: Date): Due => ({
+  // The clock: the hire's end, or the created date when the quote names no hire window (CTO decision 26 Nov 2026).
+  where: `hirer_name <> ? AND COALESCE(ends_at, created_at) < ? AND valid_until < ?`,
+  params: [CLEARED_NAME, cutoff, now],
 });
 
 const bookingsDue = (cutoff: Date): Due => ({
@@ -73,13 +73,7 @@ const seriesDue = (cutoff: Date): Due => ({
   params: [CLEARED_NAME, cutoff, cutoff],
 });
 
-interface Counts {
-  quotes: number;
-  bookings: number;
-  series: number;
-}
-
-async function countDue(em: EntityManager, cutoff: Date): Promise<Counts> {
+async function countDue(em: EntityManager, cutoff: Date, now: Date): Promise<ClearedCounts> {
   const n = async (from: string, due: Due) => {
     const [r] = await em.execute<{ n: number }[]>(
       `SELECT count(*)::int AS n FROM ${from} WHERE ${due.where}`,
@@ -88,14 +82,14 @@ async function countDue(em: EntityManager, cutoff: Date): Promise<Counts> {
     return r?.n ?? 0;
   };
   return {
-    quotes: await n("hire_quotes", quotesDue(cutoff)),
+    quotes: await n("hire_quotes", quotesDue(cutoff, now)),
     bookings: await n("facility_bookings", bookingsDue(cutoff)),
     series: await n("facility_hire_series s", seriesDue(cutoff)),
   };
 }
 
-async function clearDue(em: EntityManager, cutoff: Date): Promise<Counts> {
-  const q = quotesDue(cutoff);
+async function clearDue(em: EntityManager, cutoff: Date, now: Date): Promise<ClearedCounts> {
+  const q = quotesDue(cutoff, now);
   const quotes = await em.execute<{ id: string }[]>(
     `UPDATE hire_quotes
         SET hirer_name = ?, hirer_email = ?, hirer_organisation = NULL, hirer_phone = NULL
@@ -121,6 +115,29 @@ async function clearDue(em: EntityManager, cutoff: Date): Promise<Counts> {
     [CLEARED_NAME, ...b.params],
   );
   return { quotes: quotes.length, bookings: bookings.length, series: series.length };
+}
+
+/**
+ * Clear what is due in one academy (inside its tenant transaction) and, when something was cleared, record the counts
+ * in its audit log in that same transaction: a failed audit rolls the clearing back, and the next run tries again.
+ */
+async function clearAndAudit(
+  em: EntityManager,
+  tenantID: string,
+  cutoff: Date,
+  now: Date,
+): Promise<ClearedCounts> {
+  const n = await clearDue(em, cutoff, now);
+  const changes = clearedAuditChanges(n);
+  if (changes.length)
+    await recordSystemAudit(tenantID, AUDIT_ACTOR, {
+      action: "hire.contacts_cleared",
+      scopePath: "",
+      target: { type: "settings", id: "hire_contact_retention", label: null },
+      changes,
+      reason: `contact kept ${HIRE_CONTACT_RETENTION_MONTHS} months after the hire`,
+    });
+  return n;
 }
 
 export interface HirerContactRun {
@@ -166,7 +183,7 @@ export const purgeHirerContacts = api(
       const tenantID = toPublicId("tenant", uuid);
       try {
         const n = await withTenant(orm, { tenantID }, (em) =>
-          dryRun ? countDue(em, cutoff) : clearDue(em, cutoff),
+          dryRun ? countDue(em, cutoff, now) : clearAndAudit(em, tenantID, cutoff, now),
         );
         out.quotes += n.quotes;
         out.bookings += n.bookings;

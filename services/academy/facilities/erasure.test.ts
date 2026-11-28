@@ -66,7 +66,8 @@ const knownTenant = (tenantId: string) =>
       "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
       [fromPublicId("tenant", tenantId)],
     );
-    return r!.n;
+    // undefined (no row) matches no expected count, so the assertions stay exact
+    return r?.n;
   });
 
 const quoteRows = (tenantId: string) =>

@@ -1499,6 +1499,14 @@ export const AUDIT_ACTIONS = defineAuditActions({
   "hire.extra_created": a("Hire extra added", "facilities", "hire_extra", "create"),
   "hire.extra_updated": a("Hire extra changed", "facilities", "hire_extra", "update"),
   "hire.extra_switched": a("Hire extra switched on or off", "facilities", "hire_extra", "update"),
+  // Hirer-contact retention (ACA-749): the daily job cleared outside hirers' contacts 24 months after the hire; the
+  // record carries the counts of quotes, bookings and series cleared, never a name, an address or a number
+  "hire.contacts_cleared": a(
+    "Hirers' contact details cleared (retention)",
+    "facilities",
+    "settings",
+    "delete",
+  ),
   "hire.quote_created": a("Hire quote drafted", "facilities", "hire_quote", "create", "financial"),
   "hire.quote_status": a(
     "Hire quote status changed",

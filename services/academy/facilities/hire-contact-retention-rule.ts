@@ -1,8 +1,9 @@
 /*
  * The pure half of the hirer-contact retention (hire-contact-retention.ts; V7, ACA-749). CTO decision 26 Nov 2026: an
- * outside hirer's name, email and phone are kept 24 months from the end of the hire, then cleared by a daily job; the
- * booking, the quote and every amount stay. The job's first run is a dry run that only logs the counts; the backlog
- * (the backfill) is cleared from the next run on. No I/O here, so plain vitest runs it.
+ * outside hirer's name, email and phone are kept 24 months from the end of the hire (its created date when it names
+ * no end), then cleared by a daily job; the booking, the quote and every amount stay. The job's first run is a dry
+ * run that only logs the counts; the backlog (the backfill) is cleared from the next run on. The audit records the
+ * counts, never a value. No I/O here, so plain vitest runs it.
  */
 
 /** How long an outside hirer's contact is kept after the hire ends (CTO decision, 26 Nov 2026). Not an academy setting. */
@@ -11,14 +12,6 @@ export const HIRE_CONTACT_RETENTION_MONTHS = 24;
 /** What a cleared row shows in its required name and email columns (organisation and phone become empty). */
 export const CLEARED_NAME = "[removed]";
 export const CLEARED_EMAIL = "removed@removed.invalid";
-
-/** Quote statuses with no way out: the quote is closed. */
-export const CLOSED_QUOTE_STATUSES = ["accepted", "declined", "expired", "replaced"] as const;
-/**
- * Quote statuses still being worked on. Expiry is lazy (a lapsed quote becomes `expired` only when somebody reads it),
- * so an open quote whose validity ended is ABANDONED, and its clock starts at the end of its validity.
- */
-export const OPEN_QUOTE_STATUSES = ["draft", "sent", "viewed"] as const;
 
 /** The instant before which a hire's end makes its contact due: `months` calendar months before `now` (UTC). */
 export function contactCutoff(now: Date, months = HIRE_CONTACT_RETENTION_MONTHS): Date {
@@ -33,34 +26,26 @@ export function contactCutoff(now: Date, months = HIRE_CONTACT_RETENTION_MONTHS)
 
 /** The fields of a quote the clock reads (the SQL in hire-contact-retention.ts says the same thing). */
 export interface QuoteClockInput {
-  status: string;
-  /** The last change: for a closed quote, the moment it closed. */
-  updatedAt: Date;
+  createdAt: Date;
   validUntil: Date;
   /** The hire's end; null for a sponsorship, a group deal or another one-off. */
   endsAt: Date | null;
 }
 
 /**
- * When a quote's retention clock starts, or null while it never runs out (an unknown status). A quote that names a hire
- * window is never cleared before the hire has ended (the CTO's "from hire end"). Beside that: a closed quote counts from
- * when it closed, or from the end of its validity if that is earlier (an `expired` quote is settled lazily, so its last
- * change is a later read, not the lapse); an open quote counts from the end of its validity, so one still inside its
- * validity never runs out.
+ * When a quote's retention clock starts, as the CTO decision says: the end of the hire it names, or its created date
+ * when it names none (a sponsorship, a group deal, another one-off).
  */
-export function quoteClockStart(q: QuoteClockInput): Date | null {
-  let from: Date;
-  if ((CLOSED_QUOTE_STATUSES as readonly string[]).includes(q.status))
-    from = q.updatedAt < q.validUntil ? q.updatedAt : q.validUntil;
-  else if ((OPEN_QUOTE_STATUSES as readonly string[]).includes(q.status)) from = q.validUntil;
-  else return null;
-  return q.endsAt && q.endsAt > from ? q.endsAt : from;
+export function quoteClockStart(q: QuoteClockInput): Date {
+  return q.endsAt ?? q.createdAt;
 }
 
-/** Is this quote's hirer contact due to be cleared at `now`? */
+/**
+ * Is this quote's hirer contact due to be cleared at `now`? Its clock ran out, and the quote is no longer open to its
+ * hirer: an offer still inside its validity is never cleared under the hirer's eyes.
+ */
 export function quoteContactDue(q: QuoteClockInput, now: Date): boolean {
-  const start = quoteClockStart(q);
-  return start !== null && start < contactCutoff(now);
+  return quoteClockStart(q) < contactCutoff(now) && q.validUntil < now;
 }
 
 /** Is an external booking's hirer contact due? Its clock starts when the hire ends (cancelled hires too). */
@@ -84,4 +69,26 @@ export function seriesContactDue(createdAt: Date, lastEnd: Date | null, now: Dat
  */
 export function runIsDry(explicit: boolean | undefined, hadDryRun: boolean): boolean {
   return explicit === true || !hadDryRun;
+}
+
+/** The counts one academy's clearing produced (never a value). */
+export interface ClearedCounts {
+  quotes: number;
+  bookings: number;
+  series: number;
+}
+
+/**
+ * The audit line's changes for one academy's clearing: counts only, never a name, an address or a number (the CTO
+ * decision: "the audit records the count, never a value"). Empty when nothing was cleared, so no line is written.
+ */
+export function clearedAuditChanges(
+  c: ClearedCounts,
+): { field: string; after: number; class: "internal" }[] {
+  if (c.quotes + c.bookings + c.series === 0) return [];
+  return [
+    { field: "quotesCleared", after: c.quotes, class: "internal" },
+    { field: "bookingsCleared", after: c.bookings, class: "internal" },
+    { field: "seriesCleared", after: c.series, class: "internal" },
+  ];
 }

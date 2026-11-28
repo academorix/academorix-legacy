@@ -80,10 +80,15 @@ export const VIDEO_MOMENT_STEP_MS = 1000;
 /** Remote jobs (GPU batch or Doha CPU) one academy may have queued or running at once: the cost cap. */
 export const MAX_OPEN_BATCH_JOBS = 2;
 /** Remote jobs of every kind count (a highlight cut on the CPU job holds a slot like a match). */
+/**
+ * The academy's open remote jobs against the cap. A Doha blur pass is not counted on its own: it is
+ * started only for a GPU job that passed the cap first, and counts with that job (blur.ts).
+ */
 export const openRemoteJobs = (em: Em) =>
   em.count(VideoJobRow, {
     runner: { $in: [...REMOTE_RUNNERS] },
     status: { $in: ["queued", "running"] },
+    kind: { $ne: "blur" },
   });
 export const tooManyOpenJobs = () =>
   APIError.resourceExhausted(

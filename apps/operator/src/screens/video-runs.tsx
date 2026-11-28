@@ -61,6 +61,7 @@ const KIND_KEY: Record<VideoRunKind, AcademorixMessageKey> = {
   skills: "ops.video.runs.kind.skills",
   trial_analysis: "ops.video.runs.kind.trialAnalysis",
   trial_clips: "ops.video.runs.kind.trialClips",
+  blur: "ops.video.runs.kind.blur",
 };
 
 /** Which machine ran it, as words (a closed set, so every runner has its catalogue key). */

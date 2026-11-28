@@ -89,7 +89,14 @@ export interface VideoRunsAcademy {
 }
 
 /** What kind of work a run was (ADR 0073 decision 13). */
-export type VideoRunKind = "match" | "highlights" | "skills" | "trial_analysis" | "trial_clips";
+export type VideoRunKind =
+  | "match"
+  | "highlights"
+  | "skills"
+  | "trial_analysis"
+  | "trial_clips"
+  // The Doha face-blur pass a GPU job waits on (ADR 0073 phase B).
+  | "blur";
 
 /** The runs of one kind of work across the academies in the window. */
 export interface VideoRunsKind {

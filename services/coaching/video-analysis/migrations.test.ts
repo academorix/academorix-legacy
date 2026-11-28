@@ -22,6 +22,8 @@ const TENANT_TABLES = [
   // skills challenges (6_skills.up.sql)
   "skill_challenges",
   "skill_attempts",
+  // the Doha face-blur pass before any GPU job (12_video_blurs.up.sql)
+  "video_blurs",
 ];
 
 describe("video-analysis migrations", () => {

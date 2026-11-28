@@ -33951,6 +33951,7 @@
   "ops.video.runs.kind.skills": "Skills clip",
   "ops.video.runs.kind.trialAnalysis": "Trial day analysis",
   "ops.video.runs.kind.trialClips": "Trial day clips",
+  "ops.video.runs.kind.blur": "Face blur (Doha)",
   "ops.video.runs.kindsTitle": "By kind of work",
   "ops.video.runs.monthFootage": "Footage this month: {minutes} minutes · {amount}",
   "ops.video.runs.noPrice": "No price set",

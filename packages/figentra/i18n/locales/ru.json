@@ -33416,6 +33416,7 @@
   "ops.video.runs.kind.skills": "Клип навыков",
   "ops.video.runs.kind.trialAnalysis": "Анализ дня просмотра",
   "ops.video.runs.kind.trialClips": "Клипы дня просмотра",
+  "ops.video.runs.kind.blur": "Размытие лиц (Доха)",
   "ops.video.runs.kindsTitle": "По виду работы",
   "ops.video.runs.monthFootage": "Видео за этот месяц: {minutes} мин · {amount}",
   "ops.video.runs.noPrice": "Цена не задана",

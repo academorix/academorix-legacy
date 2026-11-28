@@ -755,4 +755,6 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_trial_video_paper_form_required",
   "people_guest_consent_paper_only",
   "people_lead_marketing_consent_family_only",
+  "safety_paper_form_file_in_use",
+  "people_trial_video_decided_by_guardian",
 ] as const;

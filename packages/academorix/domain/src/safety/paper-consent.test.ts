@@ -4,13 +4,17 @@ import {
   canShowInMedia,
   confirmsPaper,
   consentInForce,
+  consentInForceWindow,
   consentStanding,
   currentConsents,
+  includesValue,
+  isConsentCenterKind,
   isPaperFormKind,
   PAPER_FORM_KINDS,
   PHOTO_CONSENT_TEXT_VERSION,
   type ConsentEntry,
   type PaperFormRef,
+  standingDecision,
 } from "./consent";
 
 /*
@@ -168,5 +172,106 @@ describe("a legacy staff-recorded yes (no form attached)", () => {
   it("a legacy no stays a no", () => {
     const c = currentConsents([legacy({ kind: "transport", granted: false })], ath).transport;
     expect(consentStanding("transport", c, now)).toBe("not_given");
+  });
+});
+
+describe("a legacy staff yes never outranks the family (hand-over)", () => {
+  const t1 = "2026-03-01T09:00:00.000Z";
+  const t2 = "2026-05-01T09:00:00.000Z";
+  const t3 = "2026-07-01T09:00:00.000Z";
+
+  it("a guardian's own no at t1 and a later desk yes at t2: the answer is no", () => {
+    const own = entry({
+      kind: "transport",
+      granted: false,
+      by: "usr_mum",
+      at: t1,
+      basis: "person",
+    });
+    const desk = legacy({ kind: "transport", granted: true, at: t2 });
+    const c = currentConsents([own, desk], ath).transport;
+    expect(c).toMatchObject({ granted: false, at: t1, basis: "person" });
+  });
+
+  it("a guardian's own yes and a later desk yes: the guardian's yes stands, never the desk's", () => {
+    const own = entry({ kind: "transport", granted: true, by: "usr_mum", at: t1, basis: "person" });
+    const desk = legacy({ kind: "transport", granted: true, at: t3 });
+    const c = currentConsents([desk, own], ath).transport;
+    expect(c).toMatchObject({ granted: true, at: t1, basis: "person", paperForm: null });
+  });
+
+  it("two guardians: one said no, the other link has a later desk yes: the answer is no", () => {
+    const mumNo = entry({ kind: "photo", granted: false, by: "usr_mum", at: t1, basis: "person" });
+    const dadDesk = legacy({ kind: "photo", granted: true, by: "usr_staff", at: t3 });
+    expect(currentConsents([mumNo, dadDesk], ath).photo.granted).toBe(false);
+  });
+
+  it("a legacy no on one link and a later legacy yes on another: the answer is no", () => {
+    const no = legacy({ kind: "emergency_treatment", granted: false, at: t1 });
+    const yes = legacy({ kind: "emergency_treatment", granted: true, at: t2 });
+    expect(currentConsents([no, yes], ath).emergency_treatment.granted).toBe(false);
+  });
+
+  it("a desk yes alone stands as a legacy paper record; a later guardian answer replaces it", () => {
+    const desk = legacy({ kind: "transport", granted: true, at: t1 });
+    expect(standingDecision([desk])).toBe(desk);
+    const withdraw = entry({ kind: "transport", granted: false, at: t2, basis: "person" });
+    expect(standingDecision([desk, withdraw])).toBe(withdraw);
+  });
+
+  it("a paper form on file (not legacy) still stands by time", () => {
+    const own = entry({ kind: "photo", granted: false, at: t1, basis: "person" });
+    const p = paper({ at: t2 });
+    expect(standingDecision([own, p])).toBe(p);
+  });
+});
+
+describe("the in-force window consumers keep (people's mirror, the snapshot)", () => {
+  const policy = { reask: true, openedAt: "2026-11-28T00:00:00.000Z" };
+  const inside = new Date("2026-12-10T00:00:00.000Z");
+  const after = new Date("2027-01-30T00:00:00.000Z");
+
+  it("an unversioned or legacy photo yes counts until its grace ends, then not at all", () => {
+    for (const e of [legacy(), entry({ basis: "person" })]) {
+      const s = currentConsents([e], ath, { unversionedPhoto: policy, now: inside }).photo;
+      expect(consentInForceWindow("photo", s, inside)).toEqual({
+        inForce: true,
+        inForceUntil: "2026-12-28T00:00:00.000Z",
+      });
+      const late = currentConsents([e], ath, { unversionedPhoto: policy, now: after }).photo;
+      expect(consentInForceWindow("photo", late, after)).toEqual({
+        inForce: false,
+        inForceUntil: null,
+      });
+    }
+  });
+
+  it("a photo yes to the current words, or with the re-ask off, has no end", () => {
+    const current = entry({ basis: "person", textVersion: PHOTO_CONSENT_TEXT_VERSION });
+    const s = currentConsents([current], ath, { unversionedPhoto: policy, now: after }).photo;
+    expect(consentInForceWindow("photo", s, after)).toEqual({ inForce: true, inForceUntil: null });
+    const off = currentConsents([legacy()], ath, {
+      unversionedPhoto: { reask: false, openedAt: null },
+      now: after,
+    }).photo;
+    expect(consentInForceWindow("photo", off, after)).toEqual({
+      inForce: true,
+      inForceUntil: null,
+    });
+  });
+
+  it("a no is never in force", () => {
+    const s = currentConsents([entry({ granted: false })], ath).photo;
+    expect(consentInForceWindow("photo", s)).toEqual({ inForce: false, inForceUntil: null });
+  });
+});
+
+describe("kind guards", () => {
+  it("narrow a string to a listed kind without a cast", () => {
+    expect(isConsentCenterKind("transport")).toBe(true);
+    expect(isConsentCenterKind("selfie")).toBe(false);
+    expect(includesValue(["a", "b"], "b")).toBe(true);
+    expect(includesValue(["a", "b"], "c")).toBe(false);
+    expect(isPaperFormKind("marketing")).toBe(false);
   });
 });

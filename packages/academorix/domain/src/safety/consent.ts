@@ -355,6 +355,24 @@ export function consentInForce(
   return consentGrantCurrent(kind, s);
 }
 
+/**
+ * The current answer as its consumers must read it (ACA-2584, ACA-1883): `inForce` is
+ * `consentInForce` now, and `inForceUntil` the time an in-force yes stops counting on its own (a
+ * photo yes with no wording version that is asked again, at the end of its grace); null when it
+ * counts until someone answers again. A consumer that keeps the answer (people's mirror, the
+ * athlete snapshot) stores both and reads `inForce && (until === null || now < until)`.
+ */
+export function consentInForceWindow(
+  kind: ConsentCenterKind,
+  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil"> &
+    Pick<Partial<ConsentState>, "basis">,
+  now: Date = new Date(),
+): { inForce: boolean; inForceUntil: Iso | null } {
+  const inForce = consentInForce(kind, s, now);
+  const lapses = inForce && kind === "photo" && (s.textVersion ?? null) === null && !!s.askAgain;
+  return { inForce, inForceUntil: lapses ? (s.graceUntil ?? null) : null };
+}
+
 /** One decision. Never edited or deleted; the latest per kind wins. */
 export interface ConsentEntry {
   id: string; // cns_…
@@ -413,8 +431,17 @@ export const PAPER_FORM_KINDS: readonly ConsentCenterKind[] = [
   "transport",
 ];
 
+/** Is `value` one of `list` (a type guard over a list of string literals, no widening cast). */
+export function includesValue<T extends string>(list: readonly T[], value: string): value is T {
+  return list.some((k) => k === value);
+}
+
 export function isPaperFormKind(kind: string): kind is ConsentCenterKind {
-  return (PAPER_FORM_KINDS as readonly string[]).includes(kind);
+  return includesValue(PAPER_FORM_KINDS, kind);
+}
+
+export function isConsentCenterKind(kind: string): kind is ConsentCenterKind {
+  return includesValue(CONSENT_CENTER_KINDS, kind);
 }
 
 /**
@@ -482,6 +509,44 @@ export interface ConsentState {
   paperForm?: PaperFormRef | null;
 }
 
+/**
+ * ACA-2584 (CTO ruling, FIG-88): may this decision stand as the current answer? A staff-recorded
+ * yes migrated from before the ruling (`paper_legacy`) never outranks the family: while ANY
+ * decision of the person themself (`person`, whatever its answer or time) or any "no" is on record
+ * for the athlete and kind, the legacy yes is history only and the latest of the others stands.
+ * One guardian's own "no" therefore beats a later desk yes on another guardian's link, as the old
+ * rule (every guardian link must say yes) did. Every other decision stands by time.
+ */
+export function outranksLegacyYes(
+  e: Pick<ConsentEntry, "granted"> & Pick<Partial<ConsentEntry>, "basis">,
+): boolean {
+  return (e.basis ?? "person") === "person" || !e.granted;
+}
+
+/** Is this a migrated staff-recorded yes (see `outranksLegacyYes`)? */
+export function isLegacyYes(
+  e: Pick<ConsentEntry, "granted"> & Pick<Partial<ConsentEntry>, "basis">,
+): boolean {
+  return e.basis === "paper_legacy" && e.granted;
+}
+
+/**
+ * The decision that stands for one athlete and kind (the latest; on equal times the later one),
+ * with a legacy staff yes set aside while anything outranks it (`outranksLegacyYes`); null when
+ * nothing is on record. Generic over the decision's shape so people's hand-over reads it the same.
+ */
+export function standingDecision<E extends { granted: boolean; at: string; basis?: ConsentBasis }>(
+  decisions: readonly E[],
+): E | null {
+  const guarded = decisions.some(outranksLegacyYes);
+  let out: E | null = null;
+  for (const e of decisions) {
+    if (guarded && isLegacyYes(e)) continue;
+    if (out === null || e.at >= out.at) out = e;
+  }
+  return out;
+}
+
 export function currentConsents(
   entries: readonly ConsentEntry[],
   athleteId: string,
@@ -502,10 +567,16 @@ export function currentConsents(
       basis: "person",
       paperForm: null,
     };
+  const byKind = new Map<ConsentCenterKind, ConsentEntry[]>();
   for (const e of entries) {
     if (e.athleteId !== athleteId) continue;
-    const cur = out[e.kind];
-    if (cur.at === null || e.at >= cur.at) {
+    const list = byKind.get(e.kind) ?? [];
+    list.push(e);
+    byKind.set(e.kind, list);
+  }
+  for (const list of byKind.values()) {
+    const e = standingDecision(list);
+    if (e) {
       const textVersion = e.textVersion ?? null;
       const basis = e.basis ?? "person";
       out[e.kind] = {

@@ -62,6 +62,7 @@ import {
 } from "./entities";
 import { bookingCancelled, bookingCreated, facilityOccupancyChanged } from "./events";
 import { getOrm } from "./orm";
+import { noteHirerTenant } from "./hire-contact-retention";
 import { readFacilitySettings, writeFacilitySettings } from "./settings";
 import { announce, recordChange } from "../../lib/realtime/changes";
 import { recordChanged } from "../../platform/live/events";
@@ -1235,6 +1236,8 @@ async function createBooking(
       customer.kind === "member" &&
       !!p.quote &&
       p.quote.totalMinor + p.depositMinor > 0;
+    // An outside hirer's contact is kept 24 months after the hire (hire-contact-retention.ts): note the academy.
+    if (customer.kind === "external") await noteHirerTenant(em);
     const created = em.create(BookingRow, {
       id: newPublicId("facilityBooking"),
       tenantId: a.tenantID as never,

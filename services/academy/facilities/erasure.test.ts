@@ -1,9 +1,10 @@
-import { fromPublicId, newPublicId, withTenant } from "@academorix/db";
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
 import type { MikroORM } from "@mikro-orm/postgresql";
 import { beforeAll, describe, expect, it } from "vitest";
 
 import type { TenantErasureRequestedV1 } from "../../platform/tenancy/events";
 import { onTenantErasure } from "./erasure";
+import { noteHirerTenant } from "./hire-contact-retention";
 import { getOrm } from "./orm";
 
 /*
@@ -54,6 +55,18 @@ const seedQuote = (tenantId: string) =>
        ON CONFLICT DO NOTHING`,
       [t],
     );
+    // the retention job's list of academies holding a hirer's contact (global, ids only), as a quote insert writes it
+    await noteHirerTenant(em);
+  });
+
+/** Is this academy still in the hirer-contact retention job's list? (a global table: read without a tenant) */
+const knownTenant = (tenantId: string) =>
+  withGlobal(orm, async (em) => {
+    const [r] = await em.execute<{ n: number }[]>(
+      "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
+      [fromPublicId("tenant", tenantId)],
+    );
+    return r!.n;
   });
 
 const quoteRows = (tenantId: string) =>
@@ -87,6 +100,7 @@ describe("facilities tenant erasure", () => {
     await onTenantErasure(msg(A, "cancelled"));
     expect(await count(A)).toBe(1);
     expect(await quoteRows(A)).toEqual({ quotes: 1, counters: 1 });
+    expect(await knownTenant(A)).toBe(1); // the retention list is left alone too
   });
 
   it("due erases this academy only, and a redelivery is a no-op", async () => {
@@ -98,5 +112,8 @@ describe("facilities tenant erasure", () => {
     expect(await count(A)).toBe(0);
     expect(await count(B)).toBe(1);
     expect(await quoteRows(B)).toEqual({ quotes: 1, counters: 1 });
+    // the erased academy leaves the retention job's list; another academy's row stays
+    expect(await knownTenant(A)).toBe(0);
+    expect(await knownTenant(B)).toBe(1);
   });
 });

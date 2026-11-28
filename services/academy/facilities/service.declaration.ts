@@ -37,17 +37,25 @@ against scheduling's sessions by the same conflict engine.`,
   },
   idempotency: { keyspace: "idempotencyStore", hours: 24 },
   audit: { recorders: ["recordAudit"] },
-  erasure: {
-    mode: "standard",
-    summary: `facilities' part of tenant erasure (docs/policies/tenant-erasure.md): on \`due\`, hard-delete
-every tenant-owned table — venues, resources and their settings are operational data.
-\`requested\` / \`cancelled\` change nothing. Idempotent: a redelivery deletes zero rows.`,
-  },
+  // by hand (./erasure.ts): it also removes the academy's row in the global `hire_known_tenants` (ACA-749)
+  erasure: { mode: "hand" },
   resources: {
     topics: [
       { name: "facility-occupancy-changed", export: "facilityOccupancyChanged", file: "./events" },
       { name: "booking-created", export: "bookingCreated", file: "./events" },
       { name: "booking-cancelled", export: "bookingCancelled", file: "./events" },
+    ],
+  },
+  generated: {
+    crons: [
+      {
+        name: "facilities-hire-contact-retention",
+        export: "_hireContactRetention",
+        title:
+          "Clear an outside hirer's name, email and phone 24 months after the hire (first run: dry run)",
+        schedule: "20 3 * * *",
+        endpoint: { file: "./hire-contact-retention", export: "purgeHirerContactsDaily" },
+      },
     ],
   },
   order: [
@@ -159,6 +167,10 @@ every tenant-owned table — venues, resources and their settings are operationa
       { export: "replaceHireQuote", file: "./hire-quotes" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "siteSpaceAvailability", file: "./hire-availability" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "purgeHirerContacts", file: "./hire-contact-retention" },
+      // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
+      { export: "purgeHirerContactsDaily", file: "./hire-contact-retention" },
     ],
   },
 });

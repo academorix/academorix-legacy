@@ -51,6 +51,7 @@ import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { BookingRow, HireSeriesRow, type Booking, type HireSeries } from "./entities";
 import { getOrm } from "./orm";
+import { noteHirerTenant } from "./hire-contact-retention";
 
 type Caller = AuthData & { tenantID: string };
 
@@ -408,6 +409,8 @@ export const createFacilityHireSeries = api(
                 "facilities_confirm_to_book_anyway",
                 `confirm to book anyway: ${warned.o.date}: ${warned.p.check.reason}`,
               );
+            // An outside hirer's contact is kept 24 months after the hire (hire-contact-retention.ts).
+            if (customer.kind === "external") await noteHirerTenant(em);
             const now = new Date();
             const series = em.create(HireSeriesRow, {
               id: newPublicId("hireSeries"),

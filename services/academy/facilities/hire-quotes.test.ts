@@ -1,4 +1,4 @@
-import { withTenant } from "@academorix/db";
+import { fromPublicId, withGlobal, withTenant } from "@academorix/db";
 import {
   ERROR_CODE_FIELD,
   hireQuoteLines,
@@ -1027,6 +1027,18 @@ describe("hire income: quotes", () => {
     expect(listed).not.toContain(sponsorship.id);
     // and the owner, who manages everything, still gets the page limit
     expect((await facilities.hireQuotes({}, owner())).quotes).toHaveLength(100);
+  });
+
+  it("a stored quote puts the academy on the hirer-contact retention list once, by id only (ACA-749)", async () => {
+    await make();
+    const n = await withGlobal(await getOrm(), async (em) => {
+      const [r] = await em.execute<{ n: number }[]>(
+        "SELECT count(*)::int AS n FROM hire_known_tenants WHERE tenant_id = ?::uuid",
+        [fromPublicId("tenant", w.tenantId)],
+      );
+      return r!.n;
+    });
+    expect(n).toBe(1);
   });
 
   it("flag off again: the same academy is not_found once more, and what was stored stays untouched", async () => {

@@ -6,6 +6,7 @@
   "development": ["known_tenants", "share_tokens"],
   "documents": ["known_tenants"],
   "files": ["export_expiry", "object_cleanup", "scan_queue"],
+  "facilities": ["hire_known_tenants"],
   "finance": ["known_tenants"],
   "frontdesk": ["desk_tenants"],
   "marketing": ["known_tenants", "site_connect_requests", "site_schedule_due"],

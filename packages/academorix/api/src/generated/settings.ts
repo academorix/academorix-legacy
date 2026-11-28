@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1oklv8w";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1xebky1";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -162,9 +162,14 @@ export type SettingKey =
   | "invoicing.numbering.orderPrefix"
   | "invoicing.numbering.receiptPrefix"
   | "invoicing.numbering.sequence"
+  | "legal.endOfService.from"
   | "legal.foundingAgreement.path"
   | "legal.foundingAgreement.sha256"
   | "legal.foundingAgreement.version"
+  | "legal.gates.clinicalNotes"
+  | "legal.gates.under13Accounts"
+  | "legal.privacyLead.email"
+  | "legal.privacyLead.name"
   | "locale.calendar"
   | "locale.dateFormat"
   | "locale.numberFormat"
@@ -222,6 +227,7 @@ export type SettingKey =
   | "modules.incidents"
   | "modules.invoices"
   | "modules.marketing"
+  | "modules.mediaday"
   | "modules.medical"
   | "modules.medicalRecords"
   | "modules.memberships"
@@ -345,6 +351,7 @@ export type SettingKey =
   | "safety.region"
   | "security.factor.graceDays"
   | "security.factor.requireFor"
+  | "security.idleLock.minutes"
   | "security.password.breachCheck"
   | "security.password.minLength"
   | "security.session.maxAgeHours"
@@ -570,9 +577,14 @@ export interface SettingValues {
   "invoicing.numbering.orderPrefix": string;
   "invoicing.numbering.receiptPrefix": string;
   "invoicing.numbering.sequence": "tenant" | "entity" | "node";
+  "legal.endOfService.from": string;
   "legal.foundingAgreement.path": string;
   "legal.foundingAgreement.sha256": string;
   "legal.foundingAgreement.version": string;
+  "legal.gates.clinicalNotes": "default" | "on" | "off";
+  "legal.gates.under13Accounts": "default" | "on" | "off";
+  "legal.privacyLead.email": string;
+  "legal.privacyLead.name": string;
   "locale.calendar": "gregory" | "islamic-umalqura";
   "locale.dateFormat": "locale" | "d-mon-y" | "dmy" | "mdy" | "ymd";
   "locale.numberFormat": "locale" | "comma-dot" | "dot-comma" | "space-comma";
@@ -630,6 +642,7 @@ export interface SettingValues {
   "modules.incidents": boolean;
   "modules.invoices": boolean;
   "modules.marketing": boolean;
+  "modules.mediaday": boolean;
   "modules.medical": boolean;
   "modules.medicalRecords": boolean;
   "modules.memberships": boolean;
@@ -753,6 +766,7 @@ export interface SettingValues {
   "safety.region": string;
   "security.factor.graceDays": number;
   "security.factor.requireFor": ("owner" | "admin" | "branch_manager" | "front_desk" | "finance" | "medical" | "coach")[];
+  "security.idleLock.minutes": number;
   "security.password.breachCheck": boolean;
   "security.password.minLength": number;
   "security.session.maxAgeHours": number;
@@ -6791,6 +6805,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "legal.endOfService.from": {
+    "key": "legal.endOfService.from",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.endOfService.from",
+    "description": "setting.legal.endOfService.from.description",
+    "keywords": [
+      "trial",
+      "retention",
+      "archive",
+      "delete",
+      "export",
+      "legal",
+      "lifecycle"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 4,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "legal.foundingAgreement.path": {
     "key": "legal.foundingAgreement.path",
     "module": "tenancy",
@@ -6886,6 +6938,179 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "page": "platform",
     "group": "legal",
     "order": 1,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.gates.clinicalNotes": {
+    "key": "legal.gates.clinicalNotes",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "default",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.gates.clinicalNotes",
+    "description": "setting.legal.gates.clinicalNotes.description",
+    "keywords": [
+      "legal",
+      "gate",
+      "pause",
+      "production",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 5,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "default",
+        "i18n": "setting.option.legalGate.default"
+      },
+      {
+        "id": "on",
+        "i18n": "setting.option.legalGate.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.legalGate.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.gates.under13Accounts": {
+    "key": "legal.gates.under13Accounts",
+    "module": "tenancy",
+    "type": "enum",
+    "default": "default",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.gates.under13Accounts",
+    "description": "setting.legal.gates.under13Accounts.description",
+    "keywords": [
+      "legal",
+      "gate",
+      "pause",
+      "production",
+      "privacy"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 6,
+    "control": "select",
+    "customPage": null,
+    "options": [
+      {
+        "id": "default",
+        "i18n": "setting.option.legalGate.default"
+      },
+      {
+        "id": "on",
+        "i18n": "setting.option.legalGate.on"
+      },
+      {
+        "id": "off",
+        "i18n": "setting.option.legalGate.off"
+      }
+    ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.privacyLead.email": {
+    "key": "legal.privacyLead.email",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.privacyLead.email",
+    "description": "setting.legal.privacyLead.email.description",
+    "keywords": [
+      "privacy",
+      "privacy lead",
+      "dpo",
+      "data protection",
+      "email",
+      "contact",
+      "legal"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 8,
+    "control": "text",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "legal.privacyLead.name": {
+    "key": "legal.privacyLead.name",
+    "module": "tenancy",
+    "type": "string",
+    "default": "",
+    "scopes": [
+      "platform"
+    ],
+    "sensitivity": "public",
+    "label": "setting.legal.privacyLead.name",
+    "description": "setting.legal.privacyLead.name.description",
+    "keywords": [
+      "privacy",
+      "privacy lead",
+      "dpo",
+      "data protection",
+      "contact",
+      "legal"
+    ],
+    "page": "platform",
+    "group": "legal",
+    "order": 7,
     "control": "text",
     "customPage": null,
     "options": [],
@@ -9007,6 +9232,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
       "module",
       "flag",
       "marketing"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
+  "modules.mediaday": {
+    "key": "modules.mediaday",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.mediaday",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "mediaday"
     ],
     "page": "modules",
     "group": "catalogue",
@@ -13724,6 +13985,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": false
   },
+  "security.idleLock.minutes": {
+    "key": "security.idleLock.minutes",
+    "module": "identity",
+    "type": "integer",
+    "default": 15,
+    "scopes": [
+      "platform",
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.security.idleLock.minutes",
+    "description": "setting.security.idleLock.minutes.description",
+    "keywords": [
+      "lock",
+      "idle",
+      "timeout",
+      "screen lock"
+    ],
+    "page": "security",
+    "group": "session",
+    "order": 2,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 5,
+    "max": 60,
+    "unit": "setting.unit.minutes",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
   "security.password.breachCheck": {
     "key": "security.password.breachCheck",
     "module": "identity",
@@ -16974,6 +17271,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.incidents",
           "modules.invoices",
           "modules.marketing",
+          "modules.mediaday",
           "modules.medical",
           "modules.medicalRecords",
           "modules.memberships",
@@ -17238,7 +17536,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "legal.foundingAgreement.version",
           "legal.foundingAgreement.sha256",
-          "legal.foundingAgreement.path"
+          "legal.foundingAgreement.path",
+          "legal.endOfService.from",
+          "legal.gates.clinicalNotes",
+          "legal.gates.under13Accounts",
+          "legal.privacyLead.name",
+          "legal.privacyLead.email"
         ]
       },
       {
@@ -17521,7 +17824,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
       {
         "id": "session",
         "keys": [
-          "security.session.maxAgeHours"
+          "security.session.maxAgeHours",
+          "security.idleLock.minutes"
         ]
       },
       {
@@ -17979,12 +18283,22 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.invoicing.numbering.receiptPrefix.description",
   "setting.invoicing.numbering.sequence",
   "setting.invoicing.numbering.sequence.description",
+  "setting.legal.endOfService.from",
+  "setting.legal.endOfService.from.description",
   "setting.legal.foundingAgreement.path",
   "setting.legal.foundingAgreement.path.description",
   "setting.legal.foundingAgreement.sha256",
   "setting.legal.foundingAgreement.sha256.description",
   "setting.legal.foundingAgreement.version",
   "setting.legal.foundingAgreement.version.description",
+  "setting.legal.gates.clinicalNotes",
+  "setting.legal.gates.clinicalNotes.description",
+  "setting.legal.gates.under13Accounts",
+  "setting.legal.gates.under13Accounts.description",
+  "setting.legal.privacyLead.email",
+  "setting.legal.privacyLead.email.description",
+  "setting.legal.privacyLead.name",
+  "setting.legal.privacyLead.name.description",
   "setting.locale.calendar",
   "setting.locale.calendar.description",
   "setting.locale.dateFormat",
@@ -18049,6 +18363,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.incidents",
   "setting.modules.invoices",
   "setting.modules.marketing",
+  "setting.modules.mediaday",
   "setting.modules.medical",
   "setting.modules.medicalRecords",
   "setting.modules.memberships",
@@ -18197,6 +18512,9 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.option.lateFeeMode.fixed",
   "setting.option.lateFeeMode.off",
   "setting.option.lateFeeMode.percent",
+  "setting.option.legalGate.default",
+  "setting.option.legalGate.off",
+  "setting.option.legalGate.on",
   "setting.option.locale.ar",
   "setting.option.locale.bn",
   "setting.option.locale.de",
@@ -18456,6 +18774,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.security.factor.graceDays.description",
   "setting.security.factor.requireFor",
   "setting.security.factor.requireFor.description",
+  "setting.security.idleLock.minutes",
+  "setting.security.idleLock.minutes.description",
   "setting.security.password.breachCheck",
   "setting.security.password.breachCheck.description",
   "setting.security.password.minLength",

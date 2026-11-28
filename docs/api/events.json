@@ -3,9 +3,9 @@
  "version": 1,
  "totals": {
   "topics": 130,
-  "subscriptions": 285,
-  "cronJobs": 117,
-  "services": 47
+  "subscriptions": 287,
+  "cronJobs": 120,
+  "services": 48
  },
  "topics": [
   {
@@ -100,6 +100,11 @@
      "name": "marketing-site-ops-erased",
      "service": "marketing",
      "source": "services/comms/marketing/site-ops-erasure.ts"
+    },
+    {
+     "name": "mediaday-account-erased",
+     "service": "mediaday",
+     "source": "services/coaching/mediaday/member-erasure.ts"
     },
     {
      "name": "medical-account-erased",
@@ -2867,6 +2872,11 @@
      "source": "services/comms/marketing/erasure.ts"
     },
     {
+     "name": "mediaday-tenant-erasure",
+     "service": "mediaday",
+     "source": "services/coaching/mediaday/erasure.ts"
+    },
+    {
      "name": "medical-tenant-erasure",
      "service": "medical",
      "source": "services/care/medical/erasure.ts"
@@ -3684,6 +3694,20 @@
    "source": "services/comms/marketing/site-widget-keys.ts"
   },
   {
+   "name": "mediaday-meter-jobs",
+   "service": "mediaday",
+   "schedule": null,
+   "every": "10m",
+   "source": "services/coaching/mediaday/jobs.ts"
+  },
+  {
+   "name": "mediaday-run-jobs",
+   "service": "mediaday",
+   "schedule": null,
+   "every": "1m",
+   "source": "services/coaching/mediaday/jobs.ts"
+  },
+  {
    "name": "medical-alert-flag-republish",
    "service": "medical",
    "schedule": "15 * * * *",
@@ -3954,6 +3978,13 @@
    "service": "tenancy",
    "schedule": null,
    "every": "1h",
+   "source": "services/platform/tenancy/jobs.ts"
+  },
+  {
+   "name": "tenancy-erasure-tombstone-sweep",
+   "service": "tenancy",
+   "schedule": null,
+   "every": "24h",
    "source": "services/platform/tenancy/jobs.ts"
   },
   {

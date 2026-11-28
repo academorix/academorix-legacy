@@ -43,7 +43,8 @@ flag allows a per-user override.
 | `ai.anthropic.model` | Operator, global only, **owner decides** | Changes the model id. Run the model check first. |
 | `ai.anthropic.inferenceGeo` | Operator, global only, **owner decides** | `us` by owner decision. Never change it to work around an incident. |
 | `ai.provider.bedrock`, `ai.provider.default`, `ai.provider.byCapability`, `ai.bedrock.region` | Operator, global only, **owner decides** | Bedrock off by default. When on, it runs the model tiers in eu-north-1 (models and Region locked to allow-lists; anything else is refused). No web search, vision or prompt caching there. Not an incident fallback (`docs/AI.md` §11). |
-| `ai.model.deep` / `.main` / `.fast` (Ops → Flags → AI model tiers) | Operator, global only, **owner decides** | Which Bedrock model each tier runs (deep: Kimi K2.5 or GLM-5; main: GLM-5, MiniMax M2.5 or Kimi K2.5; fast: GLM-4.7 Flash, or gpt-oss-20b once priced). A throttled or failing model moves once to its tier's fallback by itself. To take a misbehaving model out, set its tier to another allowed model. |
+| `ai.model.deep` / `.main` / `.fast` (Ops → Flags → AI model tiers) | Operator, global only, **owner decides** | Which Bedrock model each tier runs (deep: Kimi K2.5 or GLM-5; main: GLM-5, MiniMax M2.5 or Kimi K2.5; fast: GLM-4.7 Flash, MiniMax M2.5, or gpt-oss-20b once priced). A throttled or failing model moves once to its tier's fallback by itself (fast: GLM-4.7 Flash → MiniMax M2.5). To take a misbehaving model out, set its tier to another allowed model. From 2027-01-29 Ops warns beside any tier still on GLM-4.7 Flash (end of life 2027-03-30). |
+| `ai.fallback.crossProvider` (Ops → Flags) | Operator, global only | On by default: a call that failed on the provider's side may run once more on the other provider (Bedrock ↔ Claude API), only where the legal text in force names it. Off: no call moves between providers (the model fallback inside Bedrock still runs). |
 | Planned flags (phases 2 and 3) | Operator | `ai.helpDocs`, `ai.webSearch` + `ai.webSearch.allowedDomains`, `ai.workflows.coachBrief` / `familyWeekly` / `termReports`, `ai.studio.agent`, `ai.promptCaching`, `ai.routing.smallModel`. Each can be switched off on its own once it lands. |
 | Rollback | On-call, `incident.md` §3 | For a bad prompt or code release. |
 
@@ -63,8 +64,17 @@ HTTP status and the provider's error type, never its text) or `skipped` (`not_of
 price, in the Region; such a model is never called), plus each tier's model in effect and its fallback.
 `pass: true` means every tier has a model and every model in effect, and every offered fallback, passed.
 It is not metered (no `ai_usage` row, no credit) and records each outcome for the provider health line
-and the fallback. It needs `ai.engine` on and the Bedrock secret set, not `ai.provider.bedrock`; in
-production it obeys the Bedrock route gate (ACA-2523). Three runs per operator per 10 minutes.
+and the fallback. It needs `ai.engine` on and the Bedrock secret set, not `ai.provider.bedrock`; it
+obeys the AI route gate (legal v1.0: Bedrock in eu-north-1 only) in every environment. Three runs per
+operator per 10 minutes.
+
+**"Academorix AI is stopped: legal version … has no approved list"** (`ai_route_legal_version_unknown`):
+the legal version in force (`LEGAL_VERSION`) has no entry in `LEGAL_AI_ROUTES`
+(`services/platform/ai/bedrock-route-gate.ts`), so every AI call fails closed. Add the version's
+approved provider and Region list, exactly as its approved text names them, and deploy. A refusal
+naming a Region or an inference location (`ai_bedrock_route_region_refused`, `ai_claude_route_refused`)
+means a flag points outside what the legal text names: put `ai.bedrock.region` back to eu-north-1 or
+`ai.anthropic.inferenceGeo` back to `us`.
 
 How to run it, from the repo root (an operator's own session token, copied from the signed-in Ops
 console after a fresh second factor; never paste it into a file or a chat):

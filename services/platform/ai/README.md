@@ -139,12 +139,14 @@ message, `unavailable` when the provider fails.
   | --------------------------- | ----- | ------------------------------------------------------------------------------ | ----------------------- |
   | `ai.model.deep`             | Opus  | `moonshotai.kimi-k2.5`, `zai.glm-5`                                            | `zai.glm-5`             |
   | `ai.model.main`             | Sonnet | `zai.glm-5`, `minimax.minimax-m2.5`, `moonshotai.kimi-k2.5`                   | `minimax.minimax-m2.5`  |
-  | `ai.model.fast`             | Haiku | `zai.glm-4.7-flash`, `openai.gpt-oss-20b` (no offer until priced)              | `openai.gpt-oss-20b` (skipped until offered) |
+  | `ai.model.fast`             | Haiku | `zai.glm-4.7-flash`, `minimax.minimax-m2.5`, `openai.gpt-oss-20b` (no offer until priced, greyed) | `minimax.minimax-m2.5` |
   | `ai.model.vision`           | (any call with an image) | `moonshotai.kimi-k2.5` only                                 | `zai.glm-5` WITHOUT the image, notice `ai_image_not_read` |
 
   Which capability runs on which text tier is code (`routing.ts` `TIER_MAP`: planning → deep, the
   chat, help and answers from records → main, summaries / wording / labels / classification / short
-  translations → fast). EVERY capability the engine is called with has its own entry:
+  translations → fast). GLM-4.7 Flash is Legacy on its AWS model card (end of life 2027-03-30,
+  `BEDROCK_MODEL_INFO.eol`): Ops → Flags → AI model tiers warns beside any tier running it from 60
+  days before (2027-01-29, `bedrockModelEolWarning`). EVERY capability the engine is called with has its own entry:
   `routing.test.ts` reads them from the source (the AI permission map, the assistant's
   `CAPABILITIES`, every `capability: "…"` literal and `…CAPABILITY` constant or map; the GPU meters in
   `external.ts` excluded) and fails on one with no tier. Deep and fast run only while
@@ -162,8 +164,11 @@ message, `unavailable` when the provider fails.
   Privacy: a `photo` must name every athlete it may show (`athleteIds`), and each needs BOTH a photo
   consent in force (`safety.photoConsents`) AND a current AI consent (`safety.aiConsents`), read on
   every call where the image enters the engine (`api.ts` `prepare`); otherwise the call is refused
-  with `ai_image_consent_missing` before anything is spent or sent. Documents and receipts need no
-  athlete consent. Images are never redacted, stored, logged or audited. No Bedrock video or audio.
+  with `ai_image_consent_missing` before anything is spent or sent. The kind is the calling
+  service's word, so `document` and `receipt` (no athlete consent) are honoured only from a
+  capability on `NO_PERSON_IMAGE_CAPABILITIES` (empty today); from any other capability they are
+  treated as a `photo` and the rule above applies. Images are never redacted, stored, logged or
+  audited. No Bedrock video or audio.
   The Claude API keeps today's rule (the product's `small` hint → `ai.anthropic.smallModel`).
   Operators pick each tier's model on Ops → Flags → AI model tiers (only the tier's models are
   listed; a model with no offer in the Region is greyed); the write needs `platform_config`, a fresh
@@ -175,6 +180,9 @@ message, `unavailable` when the provider fails.
   is throttled (429), times out, is overloaded or gets a 5xx moves once to its tier's fallback model
   (`MODEL_TIER_FALLBACK`), same Region and tier, if that model is offered, priced and not remembered
   as failing; otherwise the provider fallback (never on a 429) may run. Never more than one per call.
+  The provider fallback (Bedrock ↔ the Claude API) runs only while `ai.fallback.crossProvider` is on
+  (default on; Ops → Flags, the audited flag door), and only where a first call could run: the AI
+  route gate for the other provider's place and the academy's AI consent, read again.
   The fallback's `ai_usage` row carries the fallback model in `model`, the first model in
   `fallback_from` and why in `fallback_trigger`.
 - Claude on Bedrock is PARKED (not granted by AWS on our account). The slot is data only:
@@ -186,11 +194,16 @@ message, `unavailable` when the provider fails.
 - Staging smoke check: `POST /ai/operator/tier-smoke` (`tier-smoke.ts`; operators with a second
   factor) calls every allowed model once through the real Bedrock path and reports pass / fail /
   skipped per model. How to run it: `docs/runbooks/ai-incidents.md` §2.
-- Bedrock route gate (ACA-2523, `bedrock-route-gate.ts`): live routing never disagrees with the
-  legal text in force (`LEGAL_VERSION`, today v1.0: the Claude API only). The Ops switch refuses
-  to turn Bedrock on unless the Region is eu-west-1 (Ireland) AND the legal version is 2.2 or
-  later; the operator console's generic flag write can't set the switch's flags (only switch
-  Bedrock off); production re-checks the gate on every provider decision. Default: Bedrock off.
+- AI route gate (ACA-2523, reshaped by ACA-2616 r3; `bedrock-route-gate.ts`): where each provider
+  may process follows the legal version in force (`LEGAL_VERSION`), as data (`LEGAL_AI_ROUTES`:
+  legal version → approved provider and place). Legal v1.0 and v1.0.1: Amazon Bedrock in
+  eu-north-1 only, the Claude API in the United States (`inference_geo` "us") only. Versions are
+  compared in full (1.0.1 ≠ 1.0.2); a version with no entry runs nothing (every call answers
+  `ai_route_legal_version_unknown`), so a new legal version needs its approved list added here when
+  it takes effect. Every engine is built through the gate (`engine.ts` `engineFor`) and every pick
+  and provider fallback checks it; the Ops switch refuses to turn Bedrock on in a Region the text
+  does not name; the operator console's generic flag write can't set the switch's flags (only
+  switch Bedrock off); in production the provider decision reads it too. Default: Bedrock off.
 - Tests never call a provider: the Claude path uses the fake engine / scripted steps, the Bedrock
   path the real Bedrock Mantle SDK over `lib/ai/bedrock-mantle-fake.ts` (`fakeAi().scriptBedrock`).
   `request-shape.test.ts` pins the exact request each provider receives.

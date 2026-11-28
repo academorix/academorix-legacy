@@ -1177,6 +1177,17 @@ a new price table with its regional price, and the entry. Pointing `ai.bedrock.r
 eu-north-1 changes the processing location: the public sub-processor text and the DPIA name it
 first (owner step).
 
+**The AI route gate (ACA-2616 r3, `services/platform/ai/bedrock-route-gate.ts`).** An offer only
+makes a Region possible; where Academorix AI may actually process follows the legal version in force
+(`LEGAL_VERSION`, @academorix/domain), as data: `LEGAL_AI_ROUTES` maps a full legal version
+(major.minor.patch) to the providers and places its approved text names. Legal v1.0 and v1.0.1:
+Amazon Bedrock in eu-north-1 only and the Claude API in the United States only; nothing else runs,
+and a refused call answers `failed_precondition` with a sentence naming the version and what it
+allows. A version with no entry (unknown, future, malformed) runs nothing. A later version gets its
+entry only with its approved text, and with exactly what that text names. The cross-provider
+fallback (`ai.fallback.crossProvider`, default on) passes the same gate and the academy's AI consent
+as a first call; switched off, a call never moves between the two providers.
+
 **Modalities and the vision tier (ACA-2616 r2, Idris r2 + addendum).** Each allow-listed model
 carries its input modalities from its AWS model card (`BEDROCK_MODEL_INFO.input`, read 2026-11-28):
 Kimi K2.5 takes text and images (3 MB per image); GLM-5, GLM-4.7 Flash, MiniMax M2.5 and
@@ -1193,7 +1204,9 @@ Kimi is throttled or down, GLM-5 answers WITHOUT the image and the answer carrie
 > caller, in the caller's academy, at the point the image enters the engine (`ai.generate` /
 > `ai.stream`). A photo that names no athlete, or any athlete without both consents, is refused with
 > `ai_image_consent_missing` (one message for both, naming no child) before any credit, limit or
-> provider is touched. Images of kind `document` or `receipt` (no person) need no athlete consent.
+> provider is touched. Images of kind `document` or `receipt` (no person) need no athlete consent,
+> but only from a capability on the no-person list (`NO_PERSON_IMAGE_CAPABILITIES`, empty today):
+> the kind is the calling service's word, so from any other capability the image is a `photo`.
 > A safety error refuses the call. Images are never redacted, stored, logged or audited, and an
 > image call never moves to the other provider.
 

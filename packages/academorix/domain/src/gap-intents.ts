@@ -670,6 +670,30 @@ export function organizationBreakGlassIntent(input: {
   });
 }
 
+/**
+ * A verified single sign-on domain of the organization lapsed, and dropping it would lock out
+ * `people` of its owners and admins (auth realm r3): it stays verified with a warning until someone
+ * acts. Each of the organization's owners and admins, in-app (mandatory, account security). The
+ * domain and the count only, never who. One notice per domain and day.
+ */
+export function organizationDomainLapsedIntent(input: {
+  recipientUserId: string;
+  /** acc_… */
+  accountId: string;
+  domain: string;
+  people: number;
+  at: Iso;
+}): NotificationIntent {
+  return notificationIntent("account", "organization_domain_lapsed", {
+    recipientUserId: input.recipientUserId,
+    dedupeKey: `organization-domain-lapsed:${input.accountId}:${input.domain}:${input.at.slice(0, 10)}`,
+    createdAt: input.at,
+    title: "A sign-in domain needs your attention",
+    body: "Its DNS record is gone. It stays verified so no owner is locked out: fix it now.",
+    data: { domain: input.domain, people: input.people },
+  });
+}
+
 /** The words for a requirement kind in a notice (ACA-2444); an unknown kind reads "document". */
 const REQUIREMENT_KIND_WORDS: Readonly<Record<string, string>> = {
   trade_licence: "trade licence",

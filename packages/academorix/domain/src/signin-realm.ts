@@ -474,6 +474,91 @@ export function guestLockoutProblem(
   return `${what} ${who}: their address is on none of the organization's verified domains, and a guest can't hold an owner or admin role. ${fix}`;
 }
 
+/**
+ * A privileged holder as the lockout checks count them (auth realm r3): an organization's owners
+ * and admins AND the academy-level holders of a grant a guest may not hold (the academy's owner or
+ * admin role, a custom role ranking at admin or holding a management permission, a management
+ * permission) in each of its academies. A guest holding either is refused every way in, so both
+ * count. One entry per person: the academy word is folded to the organization's (`owner` for an
+ * academy owner, else `admin`), so `guestLockout` binds them like an organization's own.
+ */
+export function privilegedHolders(
+  organization: readonly { userId: string; role: string }[],
+  academy: readonly { userId: string; role: string }[],
+): { userId: string; role: string }[] {
+  const out = new Map<string, string>();
+  for (const m of organization) if (!guestMayHoldRole(m.role)) out.set(m.userId, m.role);
+  for (const h of academy) {
+    const role = h.role === "owner" ? "owner" : "admin";
+    const known = out.get(h.userId);
+    if (!known || (known !== "owner" && role === "owner")) out.set(h.userId, role);
+  }
+  return [...out.entries()]
+    .map(([userId, role]) => ({ userId, role }))
+    .sort((a, b) => a.userId.localeCompare(b.userId));
+}
+
+/*
+ * The daily DNS re-check of a verified single sign-on domain (auth realm r3; CTO default 3, pending
+ * confirmation). After its failed checks a lapsed domain drops to pending, unless dropping it would
+ * lock out an owner or admin (organization- or academy-level) of an organization that requires
+ * single sign-on: nobody chose that change, and a guest holding those roles is refused every way
+ * in, break-glass included. Then the domain stays verified with a warning (`lapsed_protected`),
+ * the organization's owners and admins and Ops are told, and nothing is reclassified until a human
+ * acts (re-proves the record, or moves the people off the domain, after which the next check
+ * drops it).
+ */
+
+/** What the re-check does with a domain that failed its checks. */
+export type DomainLapseVerdict = { kind: "drop" } | { kind: "protect"; locked: OrgLockoutMember[] };
+
+export function domainLapseVerdict(input: {
+  /** The realm is an organization whose policy requires single sign-on. */
+  ssoRequired: boolean;
+  /** Its privileged holders (`privilegedHolders`), with the addresses read now. */
+  members: readonly OrgLockoutMember[];
+  /** Its verified domains now, the lapsed one included. */
+  verified: readonly string[];
+  /** The lapsed domain. */
+  domain: string;
+}): DomainLapseVerdict {
+  if (!input.ssoRequired) return { kind: "drop" };
+  const lapsed = input.domain.trim().toLowerCase();
+  const after = input.verified.filter((d) => d.trim().toLowerCase() !== lapsed);
+  const locked = guestLockout(input.members, after, input.verified);
+  return locked.length ? { kind: "protect", locked } : { kind: "drop" };
+}
+
+/**
+ * The refusal for moving an academy into an organization that requires single sign-on while
+ * `count` of the academy's privileged holders would be its guests (counted, never named: the caller
+ * may not see the academy's grants). Null when nobody would be.
+ */
+export function guestMoveProblem(count: number, organization: string): string | null {
+  if (!Number.isInteger(count) || count <= 0) return null;
+  const org = organization.trim() || "That organization";
+  const who =
+    count === 1
+      ? "1 person holding an owner, admin or settings-managing role"
+      : `${count} people holding owner, admin or settings-managing roles`;
+  return `${org} requires single sign-on, and moving this academy into it would make ${who} here a guest: their address is on none of its verified domains, and a guest can't hold those roles. Give them an address on a verified domain, or change their roles, then move the academy.`;
+}
+
+/**
+ * The policy with single sign-on no longer required (its switch off, `sso` out of the required
+ * methods; none left = any allowed method), every other value kept. Undoing a "require single
+ * sign-on" whose after-commit lockout check failed when someone saved the profile since (auth realm
+ * r3, tenancy realms.ts): their other changes stay, only the lockout goes.
+ */
+export function policyWithoutSsoRequired(policy: SignInPolicy): SignInPolicy {
+  const required = policy.methods.required?.filter((m) => m !== "sso") ?? null;
+  return {
+    ...policy,
+    methods: { ...policy.methods, required: required && required.length > 0 ? required : null },
+    sso: { ...policy.sso, required: false },
+  };
+}
+
 /** Whether a session made with `method` satisfies the policy's required methods. */
 export function methodSatisfies(policy: SignInPolicy, method: SignInMethod | null): boolean {
   if (!method || !policy.methods.allowed.includes(method)) return false;

@@ -410,6 +410,15 @@ export const NOTIFICATION_TEMPLATES: readonly (Omit<
     emailTemplate: null,
   },
   {
+    key: "account.organization_domain_lapsed",
+    category: "account",
+    name: "Sign-in domain lapsed",
+    description:
+      "Owners and admins: a verified single sign-on domain lapsed but stays verified so no owner or admin is locked out",
+    channels: ["in_app"],
+    emailTemplate: null,
+  },
+  {
     key: "account.requirement_requested",
     category: "account",
     name: "Document asked for",

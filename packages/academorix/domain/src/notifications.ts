@@ -698,6 +698,13 @@ export interface NotificationPayloads {
      */
     organization_break_glass: { via: "passkey" };
     /**
+     * A verified single sign-on domain lapsed (its TXT record failed the daily checks), but
+     * dropping it would lock out owners or admins of an organization that requires single sign-on,
+     * so it stays verified with a warning (auth realm r3): to the organization's owners and admins.
+     * The domain and a count only, never who.
+     */
+    organization_domain_lapsed: { domain: string; people: number };
+    /**
      * Academorix asked the academy for a document (ACA-2444, the requirement register): to owners
      * and admins. The requirement id and its kind only: never a value, a document or the reviewer's
      * reason.
@@ -1925,6 +1932,7 @@ export const NEEDS_YOU: {
     invite_expiring: { deadline: "expiresAt" },
     organization_member_changed: false,
     organization_break_glass: false,
+    organization_domain_lapsed: true, // re-prove the record, or move the people off the domain
     requirement_requested: true, // send the document the academy was asked for
     ai_credits_low: false,
     ai_credits_used_up: false,

@@ -56,6 +56,7 @@ import { WorkspaceLogo } from "../workspace/workspace-picker";
 import { toEditPatch, toVars, type EntityEditValues, type EntityValues } from "./entity-form-model";
 import { ContextualSaveBar, ReadOnlyNote, SettingsCard, SettingsFields, SettingsPage } from "./kit";
 import { OrganizationMembersCard, OrganizationOverviewCard } from "./organization-overview";
+import { OrganizationSessionsCard } from "./organization-sessions-card";
 import { VatStatusCard } from "./vat-status";
 import { EnumCombobox } from "../pickers";
 import { ViewSegment } from "../layout";
@@ -567,6 +568,7 @@ export function OrganizationSettingsPage() {
         academyNames={Object.fromEntries((academies.data ?? []).map((a) => [a.id, a.name]))}
         organizationId={account.result?.id}
       />
+      <OrganizationSessionsCard organizationId={account.result?.id} />
 
       <SettingsCard
         action={

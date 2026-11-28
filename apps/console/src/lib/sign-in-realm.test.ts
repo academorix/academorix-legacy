@@ -8,6 +8,7 @@ import {
   decodeSsoNote,
   encodeSsoNote,
   narrowLookup,
+  orgGuestRoleRefusal,
   orgSsoRefusal,
   readSsoAnswer,
   realmHostOf,
@@ -436,5 +437,21 @@ describe("single sign-on round trip", () => {
       }),
       "/",
     );
+  });
+});
+
+describe("a guest holding an owner or admin role (option A)", () => {
+  it("names the organization when the server does", () => {
+    assert.deepEqual(orgGuestRoleRefusal({ name: " Elite Sports Group " }), {
+      key: "auth.realm.orgSso.guestRole",
+      values: { name: "Elite Sports Group" },
+    });
+  });
+
+  it("says it plainly without a name", () => {
+    assert.deepEqual(orgGuestRoleRefusal({ name: "" }), {
+      key: "auth.realm.orgSso.guestRoleNoName",
+      values: {},
+    });
   });
 });

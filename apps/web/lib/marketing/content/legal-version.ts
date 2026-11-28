@@ -2,12 +2,16 @@
  * Which legal version the website serves: a server-side setting, never a CMS edit and never a
  * client choice (Legal Framework v2.2, 27 Nov 2026).
  *
- *   legal.version        `LEGAL_VERSION`         "1.0" (the default, on every environment) or "2.2"
+ *   legal.version        `LEGAL_VERSION`         "1.0" (the default, on every environment: the
+ *                                                v1.x line, served as v1.0.1) or "2.2"
  *   legal.effectiveDate  `LEGAL_EFFECTIVE_DATE`  ISO date (YYYY-MM-DD) v2.2 takes effect; unset
  *
- * v1.0 (`docs/legal/v1.0`) stays served until the owner flips `legal.version` to "2.2"; nothing
- * changes on any environment until then. v2.2's effective date is not set (the owner names it
- * later): while it is unset, every v2.2 document says "Not yet in effect" and shows no date.
+ * The setting "1.0" serves legal text v1.0.1 (`docs/legal/v1.0.1`): v1.0 with only the company's
+ * registered name corrected (28 Nov 2026, ACA-2547). v1.0 (`docs/legal/v1.0`) stays in the
+ * repository as the archived text production published, hash-proved (`tools/scripts/legal-v1.mjs
+ * --check`), and is not served. v1.0.1 stays served until the owner flips `legal.version` to "2.2";
+ * nothing changes on any environment until then. v2.2's effective date is not set (the owner names
+ * it later): while it is unset, every v2.2 document says "Not yet in effect" and shows no date.
  *
  * Both are read once, on the server, from the process environment: the pages are prerendered by
  * `next build`, so flipping the version means setting the variables for the build (and the
@@ -20,7 +24,7 @@
 export const LEGAL_VERSIONS = ["1.0", "2.2"] as const;
 export type LegalVersion = (typeof LEGAL_VERSIONS)[number];
 
-/** The version served when the setting is unset or unknown: v1.0, on every environment. */
+/** The setting when it is unset or unknown, on every environment: "1.0", served as v1.0.1. */
 export const DEFAULT_LEGAL_VERSION: LegalVersion = "1.0";
 
 /** The environment variables that hold `legal.version` and `legal.effectiveDate`. */
@@ -34,7 +38,7 @@ export interface LegalSettings {
   effectiveDate: string | null;
 }
 
-/** The settings as they stand on a fresh environment: v1.0, no v2.2 effective date. */
+/** The settings as they stand on a fresh environment: "1.0" (v1.0.1 served), no v2.2 effective date. */
 export const DEFAULT_LEGAL_SETTINGS: LegalSettings = {
   version: DEFAULT_LEGAL_VERSION,
   effectiveDate: null,

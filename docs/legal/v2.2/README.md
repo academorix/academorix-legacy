@@ -74,9 +74,9 @@ This is the only addition of substance to the approved text; Qossai confirms it 
 
 ## Not served until the owner says so
 
-v1.0 (`docs/legal/v1.0`) stays served. v2.2 is behind the server-side setting `legal.version`
-(`apps/web/lib/marketing/content/legal-version.ts`): `1.0` by default on every environment, `2.2` only when
-the owner flips it (`LEGAL_VERSION=2.2` for the build and the Worker of that environment). Its effective
+v1.0.1 (`docs/legal/v1.0.1`) stays served; v1.0 (`docs/legal/v1.0`) is the archived, hash-proved text.
+v2.2 is behind the server-side setting `legal.version` (`apps/web/lib/marketing/content/legal-version.ts`):
+`1.0` (served as v1.0.1) by default on every environment, `2.2` only when the owner flips it (`LEGAL_VERSION=2.2` for the build and the Worker of that environment). Its effective
 date is the setting `legal.effectiveDate` (`LEGAL_EFFECTIVE_DATE`), not set: until the owner names it,
 every v2.2 page says "Version 2.2 · Not yet in effect" and shows no date.
 

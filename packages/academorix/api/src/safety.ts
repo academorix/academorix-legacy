@@ -171,6 +171,8 @@ export interface MedicalCardView {
   cardScope: MedicalCardScope;
   /** Guardian may edit. */
   canEdit: boolean;
+  /** True when the caller may read the card and nobody has saved one yet (the card is then all empty). */
+  empty?: boolean;
 }
 
 /** A child whose guardian is asked to enter or confirm the medical card (J3). No card value. */

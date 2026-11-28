@@ -1,4 +1,4 @@
-import type { MedicalProfileView } from "@academorix/api";
+import type { MedicalCardView, MedicalProfileView } from "@academorix/api";
 import type { MedicalCard } from "@academorix/domain";
 
 /**
@@ -25,4 +25,16 @@ export function medicalCardFromProfile(p: MedicalProfileView, readAt: string): M
  */
 export function hasMedicalCard(card: MedicalCard | null): card is MedicalCard {
   return card !== null && card.version > 0;
+}
+
+/**
+ * Whether the "no medical card yet" panel shows (MB-4). The server says so itself: `empty: true`
+ * when the caller may read the card and nobody has saved one. A server that predates `empty`
+ * falls back to the version-0 rule above. Never shown when access is denied (that is "Locked").
+ */
+export function isMedicalCardMissing(
+  view: Pick<MedicalCardView, "access" | "card" | "empty">,
+): boolean {
+  if (!view.access.allowed) return false;
+  return view.empty ?? !hasMedicalCard(view.card);
 }

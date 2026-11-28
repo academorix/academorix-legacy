@@ -279,6 +279,14 @@ export function KanbanFlow({
   );
 }
 
+/** What a card's drawer shows besides its title (kit/example-picture `PictureDetail`). */
+export interface KanbanCardDetail {
+  stage?: ReactNode;
+  meta?: ReactNode;
+  body: ReactNode;
+  actions?: ReactNode;
+}
+
 /** A card of the board as a button: a press opens its detail (`detail`, drawn on the server). */
 export function KanbanCardPress({
   title,
@@ -286,7 +294,7 @@ export function KanbanCardPress({
   children,
 }: {
   title: string;
-  detail: ReactNode;
+  detail: KanbanCardDetail;
   children: ReactNode;
 }) {
   const words = useExampleWords();
@@ -296,7 +304,15 @@ export function KanbanCardPress({
       aria-haspopup="dialog"
       aria-label={`${words.details}: ${title}`}
       className="kb-card kb-press"
-      onPress={() => picture.detail({ title, body: <div className="kb-detail">{detail}</div> })}
+      onPress={() =>
+        picture.detail({
+          title,
+          stage: detail.stage,
+          meta: detail.meta,
+          body: <div className="kb-detail">{detail.body}</div>,
+          actions: detail.actions,
+        })
+      }
     >
       {children}
     </Button>

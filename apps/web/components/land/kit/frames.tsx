@@ -1,36 +1,45 @@
 /**
- * Frames: how a screen is presented (docs/standards/ui.md, "Frames"; PAGE-TYPES.md section 7,
- * "Product frames and phones", owner 15 Nov). One of each on the whole site, chosen by what is
- * shown:
+ * Frames: how a screen is presented (docs/standards/ui.md, "Frames" and "Surfaces" item 5; PAGE-TYPES.md
+ * section 7, "Product frames and phones", owner 15 Nov; the mockup system, owner 28 Nov, ACA-2527).
  *
- * - `BrowserFrame`  a console, Ops, Oversight or academy-site page (desktop web). Calm: radius 14,
- *                   a hairline ring and four soft stacked shadows; the bar is the surface, no
- *                   grey band. Bare (no bar) by default; the
- *                   address bar, without dots, only where the address matters (an academy's own
- *                   site: a `url` that is not the console's host, or `bar="address"`)
- * - `WindowFrame`   the desktop app (a quiet title bar with the real title)
- * - `PhoneFrame`    the app on a phone: iPhone by default; `platform="android"` only for something
- *                   only Android has, or iPhone and Android side by side (never a maker's mark)
- * - `PhoneCrop`     the zoomed phone (everywhere but /product/app and /download): drawn larger than
- *                   its card and cut by the card's bottom edge (`lk-crop`), with one element lifted
- *                   out in front at full size (`Lift`, `lk-lift`)
- * - `TabletFrame`   the front-desk station or a kiosk (landscape)
- * - `EmailFrame`    an email: a quiet card with sender, subject and preheader, no mail-app chrome
- * - `Stage`         a component or a fragment (a card, a chart, a table slice, the player card):
- *                   a surface panel in the page's own theme, never a dark box posing as a screen
+ * ONE family of five members, and no other path for a product picture:
  *
- * Window and browser frames also take `tray` (a screen that stands alone sits in the pale tray,
- * `fr-tray`) and `flush` (an edge the section cuts: straight, no radius and no shadow on it,
- * `lk-flush-b` / `-r` / `-l`, logical: `r` is the inline end). Captions go under the frame
- * (`Cap`, the slanted bar). Existing callers keep working and pick up the calm look unchanged.
+ * 1. `BrowserFrame` / `WindowFrame`: a console, Ops, Oversight or academy-site page (desktop web), or
+ *    the desktop app. The app's own window: a white surface with ONE ring and NO shadow, no inner bezel,
+ *    no tray band, no grey slab behind it. It fills its column and stands on the column's start edge.
+ *    Bare (no bar) by default; the address bar, without dots, only where the address matters (an
+ *    academy's own site: a `url` that is not the console's host, or `bar="address"`). The bar is
+ *    the surface, no grey band (ACA-1635).
+ * 2. `PhoneFrame`: the app on a phone, iPhone by default (`platform="android"` only for something only
+ *    Android has). A real 390 x 844 screen, filled down to the tab bar, the device edge and the soft
+ *    two-layer hardware shadow (hardware, not interface); `width` 260 to 360 px.
+ * 3. The in-frame drawer: kit/example-picture.tsx (`usePicture().detail`). Always inside its frame,
+ *    min(88 %, 340 px), the start edge and the floating shadow over the one scrim.
+ * 4. The floating card or toast: `Lift` (a card lifted out in front of a frame) and `PictureToast` (a
+ *    toast in the Feedback recipe of ui.md: status tint, one edge, the close inside). The floating tier
+ *    is the only one that casts a shadow, and it casts one: `--overlay-shadow`.
+ * 5. `TablePanel`: a table slice as a surface with one edge, a muted header on the same surface and
+ *    hairline rows. No shadow; it fills its column.
  *
- * The hardware never mirrors in right-to-left (the frames set `dir="ltr"` on their chrome); the
- * content inside is the caller's. `theme` is the screenshot's own theme: the chrome follows it.
- * Drawn from tokens with plain elements (no artwork). Styles: styles/land.css, sections 7 and 7b.
+ * Also here: `TabletFrame` (the front-desk station, as the phone), `EmailFrame` (a quiet card, one
+ * ring), `Stage` (a component or a fragment on a surface panel), `PicArea` (a card row's picture
+ * area) and `PhoneCrop`, the zoomed phone cut by its card's foot, which the pages retire for
+ * `PhoneFrame` in their own issues (never inside a story panel, `.mod-case-s`).
+ *
+ * `tray` stays for its callers and draws nothing extra (ui.md "Surfaces" item 5). `flush` is an edge the
+ * section cuts: straight, no radius (`lk-flush-b` / `-r` / `-l`, logical: `r` is the inline end).
+ * Captions go under the frame (`Cap`, the slanted bar), on the frame's start edge.
+ *
+ * The hardware never mirrors in right-to-left (the frames set `dir="ltr"` on their chrome and the side
+ * buttons are physical); the content inside mirrors, the phone's status line included, as iOS does.
+ * `theme` is the screenshot's own theme: the chrome follows it. Drawn from tokens with plain elements
+ * (no artwork). Styles: styles/land.css, sections 7 and 7b; the one edge: styles/land/frame-edge.css.
  */
-import { Lock } from "@gravity-ui/icons";
+import { CircleCheck, CircleInfo, CircleXmark, Lock, TriangleExclamation } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
-import type { CSSProperties, ReactNode } from "react";
+import type { ComponentType, CSSProperties, ReactNode, SVGProps } from "react";
+
+import { PictureClose } from "./example-picture";
 
 type FrameTheme = "light" | "dark";
 const themed = (theme?: FrameTheme) =>
@@ -46,9 +55,10 @@ const flushed = (flush?: FrameFlush) =>
 /**
  * Card-row anchoring (PAGE-TYPES section 21.1). A frame in a card's picture area stands on the
  * card body: `body` runs down to the body's top edge and is cut straight there (no radius, no
- * shadow, no fade on that edge); `end` / `start` bleed off that side of the card instead, for every
- * card of the row. Put the frame in a `PicArea` (24 px from the picture area's top and sides).
- * Never anchor one card's frame and float the next one's.
+ * fade on that edge); `end` / `start` bleed off that side of the card instead, for every card of
+ * the row. Put the frame in a `PicArea` (24 px from a CARD's picture area's top and sides; a module
+ * figure has no such inset: its frame is the figure's width). Never anchor one card's frame and
+ * float the next one's.
  */
 export type FrameAnchor = "body" | "end" | "start";
 const anchored = (anchor?: FrameAnchor) =>
@@ -83,9 +93,9 @@ export function BrowserFrame({
    * `none`: bare. Unset: the address bar for a `url` that is not the console's host, else bare.
    */
   bar?: "address" | "none";
-  /** A screen that stands alone: the pale tray ring around the window. */
+  /** Kept for its callers: draws nothing extra (one ring for every frame, ui.md "Surfaces" item 5). */
   tray?: boolean;
-  /** Edges the section cuts (straight, no shadow). */
+  /** Edges the section cuts (straight, no radius). */
   flush?: FrameFlush;
   /** Stand on a card's body (see `FrameAnchor`). */
   anchor?: FrameAnchor;
@@ -138,9 +148,9 @@ export function WindowFrame({
   theme?: FrameTheme;
   children: ReactNode;
   className?: string;
-  /** A window that stands alone: the pale tray ring around it. */
+  /** Kept for its callers: draws nothing extra (one ring for every frame, ui.md "Surfaces" item 5). */
   tray?: boolean;
-  /** Edges the section cuts (straight, no shadow). */
+  /** Edges the section cuts (straight, no radius). */
   flush?: FrameFlush;
   /** Stand on a card's body (see `FrameAnchor`). */
   anchor?: FrameAnchor;
@@ -169,10 +179,13 @@ export function WindowFrame({
   );
 }
 
-/** The status line of a handset: 9:41, full signal, Wi-Fi and battery. Decorative. */
+/**
+ * The status line of a handset: 9:41, full signal, Wi-Fi and battery. Decorative. It is the screen's,
+ * not the hardware's: it follows the page's direction (the time at the inline start), as iOS does.
+ */
 function StatusBar() {
   return (
-    <div aria-hidden="true" className="ld-status" dir="ltr">
+    <div aria-hidden="true" className="ld-status">
       <span>9:41</span>
       <span className="ld-status-icons">
         <i className="ld-signal" />
@@ -183,19 +196,44 @@ function StatusBar() {
   );
 }
 
+/** The phone frame's width on a desktop page (ui.md "Frames": 260 to 360 px). */
+export const PHONE_WIDTH: Readonly<{ min: number; max: number }> = { min: 260, max: 360 };
+
+/**
+ * The one phone frame. The screen is a real 390 x 844 screen (`.ld-phonescreen`, the aspect held by
+ * the frame), filled: a list runs on under the floating tab bar, never ends above it, and nothing cuts
+ * it. `width` sets the frame's width in px on a desktop page, clamped to 260 to 360 (it narrows with its
+ * column); unset, the frame takes its box's width.
+ */
 export function PhoneFrame({
   platform = "ios",
   theme,
+  width,
   children,
   className,
 }: {
   platform?: "ios" | "android";
   theme?: FrameTheme;
+  /** The frame's width in px on a desktop page, 260 to 360. */
+  width?: number;
   children: ReactNode;
   className?: string;
 }) {
+  const w =
+    width === undefined
+      ? undefined
+      : Math.min(Math.max(Math.round(width), PHONE_WIDTH.min), PHONE_WIDTH.max);
   return (
-    <div className={cn("ld-phoneframe", platform, themed(theme), className)}>
+    <div
+      className={cn(
+        "ld-phoneframe",
+        platform,
+        w !== undefined && "is-sized",
+        themed(theme),
+        className,
+      )}
+      style={w === undefined ? undefined : { inlineSize: `min(100%, ${w}px)` }}
+    >
       <div className="ld-phonebody">
         <div className="ld-phonescreen">
           <StatusBar />
@@ -265,9 +303,10 @@ export function PhoneCrop({
 export type LiftEdge = "start" | "end" | "top" | "bottom";
 
 /**
- * One element lifted out in front of a frame at full size (`lk-lift`; PAGE-TYPES section 21.3).
- * One per frame. Never a device (no bezel: a phone or tablet inside a lift is drawn bare), radius
- * 12, a hairline and the soft stacked shadow. It hangs over the frame's edge by 24 to 40 px
+ * The floating card of the family: one element lifted out in front of a frame at full size
+ * (`lk-lift`; PAGE-TYPES section 21.3). One per frame. Never a device (no bezel: a phone or tablet
+ * inside a lift is drawn bare), radius 12, one 1 px edge and the one floating shadow
+ * (`--overlay-shadow`). It hangs over the frame's edge by 24 to 40 px
  * (`hang`, clamped) and the caller keeps it 24 px or more inside the card or section, never under
  * the page header and never over the frame's first line. `edge` places it with logical insets;
  * without `edge` the caller places it with `style` or a class, as before.
@@ -303,9 +342,10 @@ export function Lift({
 }
 
 /**
- * The picture area of a card whose frame is anchored (`FrameAnchor`): the frame stands on the card
+ * The picture area of a CARD whose frame is anchored (`FrameAnchor`): the frame stands on the card
  * body, 24 px from this area's top and sides. Use it in every card of the row, with the same
- * `anchor`; the card's body follows it.
+ * `anchor`; the card's body follows it. Never in a module figure: there the frame is the figure's
+ * width, on the caption's start edge.
  */
 export function PicArea({
   anchor = "body",
@@ -336,6 +376,102 @@ export function TabletFrame({
           <span aria-hidden="true" className="ld-homebar" />
         </div>
       </div>
+    </div>
+  );
+}
+
+/** A toast's status in the Feedback recipe (ui.md "Feedback": no info colour; info is neutral). */
+export type PictureToastStatus = "neutral" | "success" | "warning" | "danger";
+
+const TOAST_ICON: Record<PictureToastStatus, ComponentType<SVGProps<SVGSVGElement>>> = {
+  neutral: CircleInfo,
+  success: CircleCheck,
+  warning: TriangleExclamation,
+  danger: CircleXmark,
+};
+
+/**
+ * A toast inside a product picture, in the Feedback recipe of ui.md (never glass): the status's soft
+ * tint, one fine edge all the way round, the surface corner, a 16 px icon, the title 14 / 600 in the
+ * status's tone, the body 13 in the normal text, one 12 px gap, the close inside (an "Esc" keycap on a
+ * fine pointer, an X in a 32 px square with a 44 px target on touch), and the one floating shadow. The
+ * caller places it (a `Lift`-like position in the picture); it is part of the picture, so it is not a
+ * live region. Styles: styles/land.css, "7c · the family's floating toast and table panel".
+ */
+export function PictureToast({
+  status = "neutral",
+  title,
+  children,
+  className,
+  style,
+}: {
+  status?: PictureToastStatus;
+  title: ReactNode;
+  /** The body line, under the title. */
+  children?: ReactNode;
+  className?: string;
+  style?: CSSProperties;
+}) {
+  const Icon = TOAST_ICON[status];
+  return (
+    <div className={cn("lk-toast", className)} data-feedback={status} style={style}>
+      <Icon aria-hidden="true" className="lk-toast-i" />
+      <div className="lk-toast-t">
+        <b className="lk-toast-h">{title}</b>
+        {children ? <span className="lk-toast-b">{children}</span> : null}
+      </div>
+      <PictureClose className="lk-toast-x" />
+    </div>
+  );
+}
+
+/**
+ * A table slice in a picture (the family's table panel): a real `<table>` on a surface with one edge,
+ * the header muted on that same surface (no grey band), hairline rows running to the edge, no shadow.
+ * It fills its column. `label` names it for assistive technology (a caption that is not shown).
+ */
+export function TablePanel({
+  label,
+  head,
+  rows,
+  className,
+}: {
+  label: string;
+  /** The column heads, in reading order (they mirror in right to left with the content). */
+  head: readonly { id: string; label: ReactNode }[];
+  /** Each row's cells, in the head's order; the first cell is the row's head. */
+  rows: readonly { id: string; cells: readonly ReactNode[] }[];
+  className?: string;
+}) {
+  return (
+    <div className={cn("lk-table", className)}>
+      <table>
+        <caption className="sr-only">{label}</caption>
+        <thead>
+          <tr>
+            {head.map((h) => (
+              <th key={h.id} scope="col">
+                {h.label}
+              </th>
+            ))}
+          </tr>
+        </thead>
+        <tbody>
+          {rows.map((r) => (
+            <tr key={r.id}>
+              {head.map((h, i) =>
+                i === 0 ? (
+                  <th key={h.id} scope="row">
+                    {r.cells[i]}
+                  </th>
+                ) : (
+                  <td key={h.id}>{r.cells[i]}</td>
+                ),
+              )}
+            </tr>
+          ))}
+        </tbody>
+      </table>
     </div>
   );
 }

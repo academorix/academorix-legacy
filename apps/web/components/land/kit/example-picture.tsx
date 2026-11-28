@@ -14,9 +14,16 @@
  *   picture's look (`itemClassName`, `on` when chosen) and gets every state (`.ld-ex-opt`).
  * - `PictureOpen`: a row (or a card) as a button that opens its detail in the box's drawer.
  * - `usePicture()`: the box's `note()` and `touch()` for a part with its own control, and `detail()`
- *   to open a row's detail: a small drawer at the end of the box (a dialog with its title, a close
- *   button that takes the focus, Escape closes it, the focus goes back to the row). It closes by
- *   itself after 20 s untouched.
+ *   to open a row's detail in the box's drawer (the family's in-frame drawer, ui.md "Frames" and
+ *   "Overlays"): always inside the box (the box clips while it is open), min(88 %, 340 px) at the
+ *   inline end, the start edge and the one floating shadow, over the one scrim (the page colour at
+ *   55 % with a 6 px blur, solid under reduced transparency). A header with the stage chip, the title
+ *   and a meta line, and a close button drawn at 36 px with a 46 px target; the body; a footer row for
+ *   the actions. A dialog named by its title: the close button takes the focus, the focus stays in
+ *   the drawer, Escape, the close button or a press on the scrim closes it, and the focus goes back
+ *   to the row. It closes by itself after 20 s untouched.
+ * - `PictureClose`: the close of a toast in a picture (an "Esc" keycap on a fine pointer, an X on
+ *   touch); a press shows the note.
  *
  * Outside a box the parts still work: the note is not shown and nothing resets. LOCAL STATE ONLY:
  * nothing here is fetched, saved or sent.
@@ -28,6 +35,7 @@ import {
   useCallback,
   useContext,
   useEffect,
+  useId,
   useMemo,
   useRef,
   useState,
@@ -35,7 +43,10 @@ import {
   type ReactNode,
 } from "react";
 
+import { FocusScope, usePress } from "react-aria";
 import { Button, Radio, RadioGroup } from "react-aria-components";
+
+import type { FrameWords } from "@/lib/marketing/live-frame-words";
 
 import {
   ExampleNote,
@@ -50,6 +61,12 @@ import {
 export interface PictureDetail {
   title: string;
   body: ReactNode;
+  /** The stage chip over the title (the row's status, a mark and its word). */
+  stage?: ReactNode;
+  /** One muted line under the title. */
+  meta?: ReactNode;
+  /** The footer row: the drawer's actions (picture controls, `PicturePress`). */
+  actions?: ReactNode;
 }
 
 interface PictureContext {
@@ -107,20 +124,45 @@ export function PicturePress({
   className,
   children,
   label,
+  keys,
   text,
 }: {
   className?: string;
   children: ReactNode;
   /** A name when the visible text is not one (an icon). */
   label?: string;
+  /** The key the control answers to in the real product (`aria-keyshortcuts`). */
+  keys?: string;
   /** A note of the picture's own instead of the frames' words. */
   text?: string;
 }) {
   const { note } = useContext(Ctx);
   return (
-    <ExamplePress className={className} label={label} onNote={() => note(text)}>
+    <ExamplePress className={className} keys={keys} label={label} onNote={() => note(text)}>
       {children}
     </ExamplePress>
+  );
+}
+
+/** One of the frames' words, in the page's language (for a server part that needs a label). */
+export function FrameWord({ name }: { name: keyof FrameWords }) {
+  return useExampleWords()[name];
+}
+
+/**
+ * The close inside a toast of a picture (kit/frames.tsx `PictureToast`, ui.md "Feedback"): an "Esc"
+ * keycap on a fine pointer, an X in a 32 px square with a 44 px target on touch. It answers Escape in
+ * the product (`aria-keyshortcuts`); here a press shows the note.
+ */
+export function PictureClose({ className }: { className?: string }) {
+  const words = useExampleWords();
+  return (
+    <PicturePress className={cn("lk-close", className)} keys="Escape" label={words.close}>
+      <kbd aria-hidden="true" className="lk-close-key">
+        {words.escKey}
+      </kbd>
+      <Xmark aria-hidden="true" className="lk-close-x" />
+    </PicturePress>
   );
 }
 
@@ -202,7 +244,7 @@ export function ExamplePicture({
       }}
     >
       <Ctx.Provider value={value}>{children}</Ctx.Provider>
-      {open ? <PictureDrawer body={open.body} title={open.title} onClose={closeByHand} /> : null}
+      {open ? <PictureDrawer detail={open} onClose={closeByHand} /> : null}
       <ExampleNote text={shown.text} top={noteTop} />
     </div>
   );
@@ -251,43 +293,53 @@ export function PictureChoice({
   );
 }
 
-/** The drawer a row opens (`usePicture().detail`): over the end of the box, a dialog named by its row. */
-function PictureDrawer({
-  title,
-  body,
-  onClose,
-}: {
-  title: string;
-  body: ReactNode;
-  onClose: () => void;
-}) {
+/**
+ * The drawer a row opens (`usePicture().detail`): the family's in-frame drawer, at the inline end of
+ * the box and always inside it (the box clips while it is open, styles/land/live-frame.css), over the
+ * one scrim. A dialog named by its title; the close button takes the focus and the focus stays in the
+ * drawer (`FocusScope contain`); Escape, the close button or a press on the scrim closes it.
+ */
+export function PictureDrawer({ detail, onClose }: { detail: PictureDetail; onClose: () => void }) {
   const words = useExampleWords();
   const close = useRef<HTMLButtonElement>(null);
+  const titleId = useId();
+  const { pressProps: scrimPress } = usePress({ onPress: onClose });
   useEffect(() => {
     close.current?.focus({ preventScroll: true });
   }, []);
   return (
     <>
-      <span aria-hidden="true" className="ld-ex-scrim" />
-      <div
-        aria-label={`${words.details}: ${title}`}
-        className="ld-ex-drawer"
-        role="dialog"
-        onKeyDown={(e) => {
-          if (e.key === "Escape") {
-            e.stopPropagation();
-            onClose();
-          }
-        }}
-      >
-        <div className="ld-ex-dhead">
-          <strong>{title}</strong>
-          <Button ref={close} aria-label={words.close} className="ld-ex-close" onPress={onClose}>
-            <Xmark aria-hidden="true" />
-          </Button>
+      {/* the scrim: a pointer press on it closes; the keyboard closes with Escape or the button */}
+      <span aria-hidden="true" className="ld-scrim ld-ex-scrim" {...scrimPress} />
+      <FocusScope contain>
+        <div
+          aria-labelledby={titleId}
+          className="ld-ex-drawer"
+          role="dialog"
+          onKeyDown={(e) => {
+            if (e.key === "Escape") {
+              e.stopPropagation();
+              onClose();
+            }
+          }}
+        >
+          <div className="ld-ex-dhead">
+            <div className="ld-ex-dtitle">
+              {detail.stage ? <span className="ld-ex-dstage">{detail.stage}</span> : null}
+              <strong id={titleId}>
+                <span className="sr-only">{words.details}: </span>
+                {detail.title}
+              </strong>
+              {detail.meta ? <span className="ld-ex-dmeta">{detail.meta}</span> : null}
+            </div>
+            <Button ref={close} aria-label={words.close} className="ld-ex-close" onPress={onClose}>
+              <Xmark aria-hidden="true" />
+            </Button>
+          </div>
+          <div className="ld-ex-dbody">{detail.body}</div>
+          {detail.actions ? <div className="ld-ex-dfoot">{detail.actions}</div> : null}
         </div>
-        <div className="ld-ex-dbody">{body}</div>
-      </div>
+      </FocusScope>
     </>
   );
 }

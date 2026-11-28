@@ -40,6 +40,15 @@ export interface FrameWords {
   cardMoved: string;
   cardDrop: string;
   cardBack: string;
+  /** The labels of a board card's drawer: its fields, the next step, the activity, and its quiet action. */
+  owner: string;
+  when: string;
+  status: string;
+  nextStep: string;
+  activity: string;
+  openRecord: string;
+  /** The keycap of a close that answers Escape (a toast in a picture, on a fine pointer). */
+  escKey: string;
 }
 
 export const FRAME_WORDS_EN: FrameWords = {
@@ -63,6 +72,13 @@ export const FRAME_WORDS_EN: FrameWords = {
   cardMoved: "Column {n} of {m}",
   cardDrop: "Dropped. Column {n} of {m}.",
   cardBack: "Put back.",
+  owner: "Owner",
+  when: "When",
+  status: "Status",
+  nextStep: "Next step",
+  activity: "Activity",
+  openRecord: "Open the record",
+  escKey: "Esc",
 };
 
 const FRAME_WORDS_AR: FrameWords = {
@@ -86,6 +102,13 @@ const FRAME_WORDS_AR: FrameWords = {
   cardMoved: "العمود {n} من {m}",
   cardDrop: "تم وضعها. العمود {n} من {m}.",
   cardBack: "أُعيدت إلى مكانها.",
+  owner: "المسؤول",
+  when: "الموعد",
+  status: "الحالة",
+  nextStep: "الخطوة التالية",
+  activity: "النشاط",
+  openRecord: "افتح السجل",
+  escKey: "Esc",
 };
 
 const FRAME_WORDS_RU: FrameWords = {
@@ -109,6 +132,13 @@ const FRAME_WORDS_RU: FrameWords = {
   cardMoved: "Колонка {n} из {m}",
   cardDrop: "Опущена. Колонка {n} из {m}.",
   cardBack: "Возвращена на место.",
+  owner: "Ответственный",
+  when: "Когда",
+  status: "Статус",
+  nextStep: "Следующий шаг",
+  activity: "Активность",
+  openRecord: "Открыть запись",
+  escKey: "Esc",
 };
 
 const FRAME_WORDS: Record<CopyLocale, FrameWords> = {

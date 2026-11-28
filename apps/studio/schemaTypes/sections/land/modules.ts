@@ -101,6 +101,15 @@ const kanbanCard = objList(
       description:
         "Zero-based index of the column this card arrived from: it glides from there once when the board comes into view.",
     }),
+    str("next", {
+      description: "The next step, shown in the card's drawer and as its main action.",
+    }),
+    objList(
+      "activity",
+      "kanbanActivity",
+      [str("text", req), str("when", { description: "A short date or time." })],
+      { description: "The card's activity in its drawer, newest first." },
+    ),
   ],
   { required: true },
 );

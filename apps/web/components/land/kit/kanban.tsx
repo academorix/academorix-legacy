@@ -17,10 +17,12 @@
  *   motion and no script show the settled board. Heights are fixed, so nothing shifts.
  * - on a phone the board is one column at a time: the column tabs on top, a swipe of columns.
  *
- * The board answers a press (ui.md "Frames"; kit/example-picture): a card opens its detail (a drawer
- * at the end of the board: the column, the line, the owner's name, the date, the chip); a column's
- * head and its "more" line show the example note. The drawer closes after 20 s untouched. Local state
- * only.
+ * The board answers a press (ui.md "Frames"; kit/example-picture): a card opens its detail in the
+ * family's in-frame drawer at the end of the board: the column as the stage chip, the title and its
+ * line, the fields (owner, when, status), the next step and the activity when the card has them, and
+ * the actions in the footer (picture controls: a press shows the example note). A column's head and
+ * its "more" line show the example note. The drawer closes after 20 s untouched. Local state only.
+ * The drawer's labels are the frames' words (lib/marketing/live-frame-words.ts).
  *
  * Server component; the small client island (`kanban-client.tsx`) does the glide, the tabs and the
  * card's press.
@@ -39,8 +41,8 @@ import type {
   KanbanTone,
 } from "@/lib/marketing/content";
 
-import { ExamplePicture, PicturePress } from "./example-picture";
-import { KanbanCardPress, KanbanFlow } from "./kanban-client";
+import { ExamplePicture, FrameWord, PicturePress } from "./example-picture";
+import { KanbanCardPress, KanbanFlow, type KanbanCardDetail } from "./kanban-client";
 
 const CHIP_ICON: Record<KanbanTone, ComponentType<SVGProps<SVGSVGElement>>> = {
   neutral: CircleInfo,
@@ -75,10 +77,14 @@ function Chip({ chip }: { chip: KanbanChip }) {
   );
 }
 
-/** What a card's drawer shows: the column (its bar and word), the line, the owner, the date, the chip. */
-function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
-  return (
-    <>
+/**
+ * What a card's drawer shows: the column as the stage chip (its bar and word), the card's line as the
+ * meta, the fields (owner, when, status), the next step and the activity when the card has them, and
+ * the actions (the quiet "Open the record" and the next step as the main one).
+ */
+function cardDetail(card: KanbanCard, column: KanbanColumn): KanbanCardDetail {
+  return {
+    stage: (
       <span
         className="kb-d-col"
         style={{ "--kb-c": `var(--kb-tone-${column.tone})` } as CSSProperties}
@@ -86,28 +92,86 @@ function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }
         <i aria-hidden="true" />
         {column.title}
       </span>
-      {card.meta ? <span className="kb-d-meta">{card.meta}</span> : null}
-      {card.owner ? (
-        <span className="kb-d-row">
-          <span aria-hidden="true" className="kb-av">
-            {initials(card.owner)}
-          </span>
-          <b>{card.owner}</b>
-        </span>
-      ) : null}
-      {card.date || card.chip ? (
-        <span className="kb-d-row">
-          {card.date ? <span className="kb-date">{card.date}</span> : null}
-          {card.chip ? <Chip chip={card.chip} /> : null}
-        </span>
-      ) : null}
-    </>
-  );
+    ),
+    meta: card.meta,
+    body: (
+      <>
+        <dl className="kb-d-fields">
+          {card.owner ? (
+            <div>
+              <dt>
+                <FrameWord name="owner" />
+              </dt>
+              <dd className="kb-d-row">
+                <span aria-hidden="true" className="kb-av">
+                  {initials(card.owner)}
+                </span>
+                <b>{card.owner}</b>
+              </dd>
+            </div>
+          ) : null}
+          {card.date ? (
+            <div>
+              <dt>
+                <FrameWord name="when" />
+              </dt>
+              <dd>
+                <span className="kb-date">{card.date}</span>
+              </dd>
+            </div>
+          ) : null}
+          {card.chip ? (
+            <div>
+              <dt>
+                <FrameWord name="status" />
+              </dt>
+              <dd>
+                <Chip chip={card.chip} />
+              </dd>
+            </div>
+          ) : null}
+          {card.next ? (
+            <div>
+              <dt>
+                <FrameWord name="nextStep" />
+              </dt>
+              <dd>
+                <b>{card.next}</b>
+              </dd>
+            </div>
+          ) : null}
+        </dl>
+        {card.activity?.length ? (
+          <div className="kb-d-activity">
+            <b className="kb-d-h">
+              <FrameWord name="activity" />
+            </b>
+            <ol>
+              {card.activity.map((a) => (
+                <li key={a.text + (a.when ?? "")}>
+                  <span>{a.text}</span>
+                  {a.when ? <span className="kb-date">{a.when}</span> : null}
+                </li>
+              ))}
+            </ol>
+          </div>
+        ) : null}
+      </>
+    ),
+    actions: (
+      <>
+        <PicturePress className="kb-d-act">
+          <FrameWord name="openRecord" />
+        </PicturePress>
+        {card.next ? <PicturePress className="kb-d-act is-main">{card.next}</PicturePress> : null}
+      </>
+    ),
+  };
 }
 
 function Card({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
   return (
-    <KanbanCardPress detail={<CardDetail card={card} column={column} />} title={card.title}>
+    <KanbanCardPress detail={cardDetail(card, column)} title={card.title}>
       <b className="kb-title">{card.title}</b>
       {card.meta ? <span className="kb-meta">{card.meta}</span> : null}
       <span className="kb-facts">

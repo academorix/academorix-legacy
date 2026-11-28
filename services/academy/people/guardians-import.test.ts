@@ -90,10 +90,10 @@ describe("importGuardians with the invites held (backlog J6)", () => {
     ).toEqual([]);
     expect(devInviteToken(state.invite!.id)).toBeNull();
 
-    // A coach manages no guardians: nothing of this child is theirs to send.
-    expect(
-      await people.sendHeldFamilyInvites({ idempotencyKey: idem() }, { authData: W.coach }),
-    ).toMatchObject({ sent: 0 });
+    // A coach manages no guardians: refused before anything is sent.
+    await expect(
+      people.sendHeldFamilyInvites({ idempotencyKey: idem() }, { authData: W.coach }),
+    ).rejects.toMatchObject({ code: "permission_denied" });
     const key = idem();
     const req = { idempotencyKey: key, athleteIds: [child.athlete.id] };
     const sent = await people.sendHeldFamilyInvites(req, { authData: W.frontDesk });

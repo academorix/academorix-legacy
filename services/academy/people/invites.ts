@@ -1021,6 +1021,13 @@ export const sendHeldFamilyInvites = api(
       const only = req.athleteIds?.length
         ? new Set(req.athleteIds.map((id) => fromPublicId("athlete", id) as string))
         : null;
+      // `guardians.manage` on some node, as the counter's `canSend` (held-invites.ts), before any
+      // stored outcome is looked at; each invite then needs it on every athlete it names (`mine`).
+      if (!a.grantedPaths.some((p) => can(a, "guardians.manage", p)))
+        throw coded.permissionDenied(
+          "people_missing_permission_guardians_manage",
+          "missing permission guardians.manage",
+        );
       return idempotent(
         idempotencyStore,
         {

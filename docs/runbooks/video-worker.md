@@ -456,6 +456,19 @@ this branch changes no Terraform.
 5. An operator sets `video.privacy.gpuTransferAssessed` (and `video.privacy.assessmentSigned`), then one
    runner flag to `"cloudrun-gpu"` in staging first; `video.gpu.usFallback` only if counsel keeps the US.
 
+## The Doha blur pass (ADR 0073 phase B)
+
+- Job kind `blur`, always the Doha CPU job; no flag of its own. A GPU job waits on it (held, no
+  execution) and starts only once the blur succeeded; the API then signs ONE 15-minute GET of the
+  blurred copy (`derived/<tenant>/<blur job>/<attempt>/blurred.mp4`), never the original in `raw/`.
+- Codes: a GPU job failed `blur_unavailable` had no usable blur (missing, failed, expired, another file
+  or an old version); a blur job failed `blur_version_unknown` ran a worker image whose blur table
+  differs from the service's (deploy the matching image, never edit the parameters in place).
+- Copies live 20 hours, then the 10-minute poll removes them (`sweepBlurs`); the bucket's 1-day
+  lifecycle on `derived/` is the backstop.
+- Outputs of every job are create-only signed PUTs under `derived/…/<attempt>/`; a 412 from GCS means
+  something tried to overwrite an output and is a bug to report, not to retry around.
+
 ## For the DPIA
 
 Facts for `docs/policies/dpia-video-analysis.md` and the guardian text B12 (both edited by their own

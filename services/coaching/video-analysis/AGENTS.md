@@ -226,6 +226,17 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   metered into credits through `ai.meterExternal` (capability `video.skills`, ref = the attempt)
   meanwhile, admitted by `ai.admitExternal` against the month's credits.
 
+## The Doha blur pass (ADR 0073 phase B, `blur*.ts`)
+
+- A GPU job (`"cloudrun-gpu"`) reads only a face-blurred copy made first by a Doha CPU job of kind
+  `blur` (`blur.ts`); it is held until the blur succeeds and refused at its signed start otherwise
+  (`blur-rules.ts` `gpuBlurRefusal`, `batch-runner.ts`). Never hand a GPU job `videoJobInputUrls`.
+- The blur parameters are versioned (`BLUR_VERSIONS`, mirrored in `workers/video-analysis/worker/face_blur.py`
+  with the same SHA-256): change a parameter only by adding a version, in both places.
+- The match pipeline and the kind jobs reach the blur pass through `blur-hold.ts` (no import cycle);
+  `blur.ts` registers itself when `kind-loaders.ts` loads.
+- A blur pass counts with its GPU job against the open-job cap, never on its own.
+
 ## PII
 
 | Data | Table | Class | Who | Notes |

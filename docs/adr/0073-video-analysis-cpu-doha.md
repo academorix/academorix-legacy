@@ -265,3 +265,54 @@ licence of the binary.
 processed outside Doha for the life of a job, which is why both gates, the disclosure and the new consent
 text version come first. Idle cost stays near zero (an image in the EU repository).
 
+## Addendum: phase B — raw/ and derived/, and the Doha blur pass before any GPU job (2026-11-28, Proposed)
+
+- Decision source: the owner's blur ruling, 28 Nov 2026 (CTO Vision track ACA-2506): "a face-blur pass in
+  Doha runs BEFORE anything leaves for the GPU; the GPU switch stays off until the blur pass is in".
+  Drafted by Claude. **Conditional on video going live**: every runner flag stays `"fake"`, every GPU
+  flag stays false, the storage provider stays `"fake"`; nothing here is switched on.
+- Linear: ACA-2506. Code: branch `feat/vision-phase-b-2026-11-28`.
+
+**Decisions.** They replace decision 5 of the EU GPU addendum: the GPU job never gets a URL of the
+original.
+
+1. **Two prefixes in the one Doha bucket.** `raw/` holds the original upload (the file row keeps the
+   academy key `<tenant uuid>/(video|skills)/<file uuid>`; the object is that key under `raw/`) and never
+   leaves Doha. `derived/` holds what the Doha jobs made from it: every job's outputs at
+   `derived/<tenant uuid>/<job uuid>/<attempt>/<name>` and, among a blur job's outputs, the
+   face-blurred copy `blurred.mp4`. Erasure and its count sweep `raw/<t>/`, `derived/<t>/` and the bare
+   layout from before phase B; deletion of a file still removes an object at its bare key.
+2. **Writes only through API-signed, create-only PUTs.** Output URLs are V4 signed PUTs of one
+   `derived/` object each, with the content type and `x-goog-if-generation-match: 0` signed: the holder
+   can create its object once and never overwrite one; a key outside `derived/` is refused before
+   anything is signed. Outputs are kept per attempt; results and clips are read back bounded.
+3. **A Doha blur job (kind `blur`) before any GPU job.** A GPU job (`"cloudrun-gpu"`) is created only
+   with a blur of the very file it reads (`video_blurs`, migration 12): a reusable one (same file,
+   current version and parameters, running, or succeeded with its copy usable for the GPU job's whole
+   queue allowance) or a new blur job on the Doha CPU job. While the blur runs the GPU job is held
+   (queued, no execution, no deadline); the blur's result releases it, a failed blur fails it
+   `blur_unavailable`. No Doha CPU job wired: GPU work is refused before anything is created.
+4. **The server refuses a GPU start without a usable blur.** At the signed `start` the job fails
+   `blur_unavailable` unless its blur succeeded, is of the current blur version and parameter hash, is of
+   the file the job reads, has its copy's attempt recorded and has not expired (blur-rules.ts
+   `gpuBlurRefusal`). It is then served ONE signed GET (15 minutes) of the blurred copy in `derived/`
+   (files `videoJobDerivedInputUrl`, key built from the blur job's ids), never `videoJobInputUrls` of the
+   original. The worker refuses any input without a `derived` path and any upload outside `derived/`.
+5. **Blur parameters are versioned.** `face-blur-1`: the head area (top 32 % of each person box, padded
+   25 %) of every person the shipped detector finds at a low score floor (0.2), looked at every 200 ms
+   and held 400 ms, replaced by a mosaic of at most four blocks across; audio dropped. The service and
+   the worker hold the same table and its SHA-256 (canonical JSON); the worker refuses another version or
+   hash (`blur_version_unknown`). A changed parameter is a new version and old copies are never reused.
+6. **Per-job log.** The GPU job row records its `blur_id` and the `blur_version` it ran on;
+   `consent_snapshot` / `consent_read_at` (ids and codes only) are filled by the consent gate (V3).
+7. **Short-lived copies.** A blurred copy is usable 20 hours after its job finished (under the 1-day
+   lifecycle on `derived/`), then the poll removes it; it goes with its match or trial session too.
+
+**Infrastructure (on the infra branch, not here).** The API's role on `derived/` needs
+`storage.objects.create` (it signs the PUTs); the GPU account keeps read on `derived/` only; the Doha
+CPU job gets an in-memory `emptyDir` and `VIDEO_SCRATCH_DIR` (the worker honours it when set); the
+runbook and `gpu.tf` comments say "signed URL of the blurred derived/ object".
+
+**Limits (written down).** A detector misses some heads (occlusion, tiny figures far from the camera):
+the low score floor and the hold lower that, never to zero; measured on licensed adult clips before any
+switch. The GPU job sees bodies and shirt numbers, which the analysis needs.

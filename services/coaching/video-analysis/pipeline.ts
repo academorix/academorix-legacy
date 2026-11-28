@@ -386,6 +386,9 @@ export async function jobSpecFor(
   };
 }
 
+/** The refusal of a second first start of one match (two upload calls at once): reload. */
+export const ANALYSIS_ALREADY_STARTED = "This match's analysis has already started: reload";
+
 /**
  * Create the job and run it. The local fake answers at once; the local worker runs in the
  * background and hands its result back through the same `ingestResult` (or fails the job). The
@@ -402,6 +405,7 @@ export async function startWorkflow(
   matchId: string,
   fixture: CoachedFixture,
   runner: VideoJobRunner,
+  opts: { firstJob?: boolean } = {},
 ): Promise<string> {
   await ai.admitExternal({ capability: "video.analysis" }, { authData: a });
   // A remote runner (GPU batch or the Doha CPU job) is queued, capped, metered and called back.
@@ -435,6 +439,15 @@ export async function startWorkflow(
   const allowance = allowanceFor(runner.name);
   await allowance.reserve(a, jobId, allowanceMinutes(match.durationS));
   const job = await inTenant(a.tenantID, async (em) => {
+    if (opts.firstJob) {
+      // The upload's start (two requests at once, two keys): one match's first job is created
+      // once. The second waits here, then finds the first's row and creates nothing.
+      await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
+        `video-match-start:${matchId}`,
+      ]);
+      if ((await em.count(VideoJobRow, { matchId, kind: "match" })) > 0)
+        throw APIError.aborted(ANALYSIS_ALREADY_STARTED);
+    }
     if (remote) {
       // Two starts at once can't both pass the cap: one academy's remote inserts are serialised.
       await em.execute("select pg_advisory_xact_lock(hashtext(?))", [
@@ -487,6 +500,10 @@ export async function startWorkflow(
         teamSide: m.teamSide,
       },
     };
+  }).catch(async (e: unknown) => {
+    // Nothing was created (another start won, or the insert failed): the reservation goes back.
+    await allowance.release(a, jobId, "cancelled").catch(() => undefined);
+    throw e;
   });
   if (!job) {
     await allowance.release(a, jobId, "cancelled").catch(() => undefined);

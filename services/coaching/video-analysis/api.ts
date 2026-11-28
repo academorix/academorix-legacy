@@ -266,7 +266,8 @@ export const matchUploaded = api(
             idempotencyKey: req.idempotencyKey,
           });
         });
-        await startWorkflow(a, m.id, fixture, runner);
+        // Two upload calls at once (two keys): only one creates the job, the other is aborted.
+        await startWorkflow(a, m.id, fixture, runner, { firstJob: true });
         return view(a, m.id);
       });
     }),

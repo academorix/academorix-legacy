@@ -4,6 +4,11 @@
 // commit with gitleaks, canary first. Each case builds a temp repository and runs the real script with the real
 // .gitleaks.toml and the real gitleaks (mise.toml pin; found, never skipped):
 //   - a clean commit and a commit adding a token made at run time: fails, naming that sha and the rule, never the value;
+//   - a token only in a commit message: fails, naming that sha (gitleaks git reads only the diff; the message is
+//     scanned through gitleaks stdin);
+//   - the rules are the base's: a train that fingerprints its own finding in .gitleaksignore, or swaps .gitleaks.toml
+//     for one that flags nothing, still fails, and each such change is printed as REVIEW;
+//   - a base that is not an ancestor of the tip is refused;
 //   - a config that flags nothing (canary sabotage): fails as scanner broken, before any commit is judged;
 //   - no gitleaks in reach: fails as scanner broken;
 //   - a clean range passes; the train scope reads only HEAD's commits on none of the bases;
@@ -79,16 +84,24 @@ function fixtureRepo() {
     git("commit", "-q", "-m", `test: change ${path}`);
     return git("rev-parse", "HEAD");
   };
+  /** Run the script; an `extra` value of null removes that variable. */
   const scan = (args = [], extra = {}) => {
+    const merged = { ...env, ...extra };
+    for (const [key, value] of Object.entries(merged)) if (value === null) delete merged[key];
     const r = spawnSync("bash", [script, ...args], {
       cwd: dir,
-      env: { ...env, ...extra },
+      env: merged,
       encoding: "utf8",
     });
     assert.equal(r.error, undefined, String(r.error));
     return { code: r.status, out: `${r.stdout}${r.stderr}` };
   };
-  return { dir, git, commit, scan };
+  /** A commit that changes no file and carries `message`. */
+  const commitMessage = (message) => {
+    git("commit", "-q", "--allow-empty", "-m", message);
+    return git("rev-parse", "HEAD");
+  };
+  return { dir, git, commit, commitMessage, scan };
 }
 
 test("a commit adding a token fails, naming that sha and the rule, never the value", () => {
@@ -107,6 +120,94 @@ test("a commit adding a token fails, naming that sha and the rule, never the val
   assert.ok(!r.out.includes(`FINDING  ${later}`));
   assert.ok(!r.out.includes(token), "the value never appears");
   assert.ok(!r.out.includes(token.slice(4, 20)), "not even part of it");
+});
+
+test("a token only in a commit message fails, naming that sha, never the value", () => {
+  const repo = fixtureRepo();
+  const base = repo.commit("README.md", "# fixture\n");
+  const clean = repo.commit("src/a.txt", "nothing to see\n");
+  const token = plantedToken();
+  const message = repo.commitMessage(`fix: rotate the deploy token\n\ndeploy_token = "${token}"\n`);
+  const r = repo.scan([base, "HEAD"]);
+  assert.equal(r.code, 1, r.out);
+  assert.match(
+    r.out,
+    /message: github-pat\); the scanner works/,
+    "the canary went through the message scan",
+  );
+  assert.match(r.out, new RegExp(`FINDING  ${message}  rules: github-pat`));
+  assert.ok(!r.out.includes(`FINDING  ${clean}`), "the clean commit is not named");
+  assert.ok(!r.out.includes(token), "the value never appears");
+  assert.ok(!r.out.includes(token.slice(4, 20)), "not even part of it");
+});
+
+test("the base's rules: a train fingerprinting its own finding or swapping .gitleaks.toml still fails, marked REVIEW", () => {
+  const repo = fixtureRepo();
+  writeFileSync(join(repo.dir, ".gitleaks.toml"), readFileSync(config, "utf8"));
+  repo.git("add", ".gitleaks.toml");
+  const base = repo.commit(".gitleaksignore", "# accepted findings, by fingerprint\n");
+  const leak = repo.commit("src/config.txt", `deploy_token = "${plantedToken()}"\n`);
+  const fingerprint = `${leak}:src/config.txt:github-pat:1`;
+  const ignored = repo.commit(
+    ".gitleaksignore",
+    `# accepted findings, by fingerprint\n${fingerprint}\n`,
+  );
+  // The fingerprint is real: with the tip's .gitleaksignore, gitleaks itself lets the leak through.
+  const direct = (ignorePath) =>
+    spawnSync(
+      GITLEAKS,
+      [
+        "git",
+        "--config",
+        config,
+        "--gitleaks-ignore-path",
+        ignorePath,
+        "--redact",
+        "--no-banner",
+        `--log-opts=-1 ${leak}`,
+        ".",
+      ],
+      { cwd: repo.dir, env, encoding: "utf8" },
+    ).status;
+  assert.equal(
+    direct(join(repo.dir, ".gitleaksignore")),
+    0,
+    "the tip's fingerprint hides the leak",
+  );
+  const swapped = repo.commit(".gitleaks.toml", 'title = "flags nothing"\n');
+
+  const noOverride = { SECRET_SCAN_CONFIG: null };
+  const r = repo.scan([base, "HEAD"], noOverride);
+  assert.equal(r.code, 1, r.out);
+  assert.match(r.out, /config from the base's \.gitleaks\.toml/);
+  assert.match(r.out, /fingerprints from the base's \.gitleaksignore/);
+  assert.match(r.out, /canary flagged/, "the base's config, not the tip's that flags nothing");
+  assert.match(r.out, new RegExp(`FINDING  ${leak}  rules: github-pat`));
+  assert.match(r.out, new RegExp(`REVIEW   ${ignored}  changes \\.gitleaksignore`));
+  assert.match(r.out, new RegExp(`REVIEW   ${swapped}  changes \\.gitleaks\\.toml`));
+  assert.ok(
+    !r.out.includes(`REVIEW   ${leak}`),
+    "a commit that leaves the rule files alone is not marked",
+  );
+
+  repo.git("update-ref", "refs/remotes/origin/development", base);
+  const train = repo.scan([], noOverride);
+  assert.equal(train.code, 1, train.out);
+  assert.match(train.out, new RegExp(`FINDING  ${leak}  rules: github-pat`));
+  assert.match(train.out, new RegExp(`REVIEW   ${ignored}  changes \\.gitleaksignore`));
+});
+
+test("a base that is not an ancestor of the tip is refused (exit 2)", () => {
+  const repo = fixtureRepo();
+  repo.commit("README.md", "# fixture\n");
+  repo.git("checkout", "-q", "-b", "side");
+  const side = repo.commit("side.txt", "side\n");
+  repo.git("checkout", "-q", "main");
+  repo.commit("src/a.txt", "nothing\n");
+  const r = repo.scan([side, "main"]);
+  assert.equal(r.code, 2, r.out);
+  assert.match(r.out, /is not an ancestor of tip main: refused/);
+  assert.doesNotMatch(r.out, /FINDING|commit\(s\) clean/);
 });
 
 test("canary sabotage: a config that flags nothing fails as scanner broken, before any commit is judged", () => {

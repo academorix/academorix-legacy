@@ -78,7 +78,8 @@ describe("granting an organization role to a guest", () => {
   afterAll(() => setOrgGuestDepsForTests(null));
 
   it("refuses an off-domain guest offered admin or owner", async () => {
-    for (const role of ["admin", "owner"] as const)
+    const roles: ("admin" | "owner")[] = ["admin", "owner"];
+    for (const role of roles)
       await expect(add(await person(`gst${role}`, guestDomain), role)).rejects.toMatchObject({
         code: "failed_precondition",
       });

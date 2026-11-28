@@ -107,11 +107,12 @@ describe("guests of an organization that requires single sign-on", () => {
     orgId = org.id;
     // Added while the organization does not yet require single sign-on (tenancy refuses granting
     // a guest admin once it does: organization-guests.test.ts in tenancy).
-    for (const [who, role] of [
+    const adds: [typeof member, "admin" | "viewer"][] = [
       [member, "viewer"],
       [guest, "viewer"],
       [guestAdmin, "admin"],
-    ] as const)
+    ];
+    for (const [who, role] of adds)
       await tenancy.addOrganizationMember(
         {
           idempotencyKey: idem(),

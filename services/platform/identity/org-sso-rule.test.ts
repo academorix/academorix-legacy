@@ -195,6 +195,16 @@ describe("organization single sign-on: OAuth callbacks by template", () => {
   });
 });
 
+/** Every way in an off-domain guest does not have. */
+const OFF_GUEST_WAYS: (SignInMethod | "other")[] = [
+  "password",
+  "email_link",
+  "google",
+  "apple",
+  "uae_pass",
+  "other",
+];
+
 describe("organization single sign-on: guests off the verified domains (option A)", () => {
   const guest = (role: string, accountId = "acc_elite"): OrgSsoMembership => ({
     ...strict(role, accountId),
@@ -217,14 +227,7 @@ describe("organization single sign-on: guests off the verified domains (option A
   });
 
   it("refuses an off-domain guest every other way in", () => {
-    for (const method of [
-      "password",
-      "email_link",
-      "google",
-      "apple",
-      "uae_pass",
-      "other",
-    ] as const)
+    for (const method of OFF_GUEST_WAYS)
       expect(orgSsoVerdict(signIn(method), [guest("viewer")])).toEqual(refusedBy);
     for (const path of UNLISTED)
       expect(orgSsoVerdict(at(path), [guest("viewer")])).toEqual(refusedBy);

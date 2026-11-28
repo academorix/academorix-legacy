@@ -71,11 +71,13 @@ export function stepUpWhyOf(error: unknown): StepUpWhy {
 export function ssoProviderOf(error: unknown): string | null {
   const e = asError(error);
   if (e?.reason !== "sso_reauth_required") return null;
-  const details = Array.isArray(e.details)
-    ? (e.details as { field?: unknown; message?: unknown }[])
-    : [];
-  const provider = details.find((d) => d.field === "provider")?.message;
-  return typeof provider === "string" && provider.trim() ? provider.trim() : null;
+  const details: readonly unknown[] = Array.isArray(e.details) ? e.details : [];
+  for (const d of details)
+    if (typeof d === "object" && d !== null && "field" in d && d.field === "provider")
+      return "message" in d && typeof d.message === "string" && d.message.trim()
+        ? d.message.trim()
+        : null;
+  return null;
 }
 
 /*

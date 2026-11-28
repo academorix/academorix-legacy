@@ -65,10 +65,11 @@ describe("sign everyone out now", () => {
     const [org] = (await tenancy.myOrganizations({ authData: first.auth })).organizations;
     if (!org) throw new Error("the academy made no organization");
     orgId = org.id;
-    for (const [who, role] of [
+    const adds: [typeof admin, "admin" | "viewer"][] = [
       [admin, "admin"],
       [viewer, "viewer"],
-    ] as const)
+    ];
+    for (const [who, role] of adds)
       await tenancy.addOrganizationMember(
         {
           idempotencyKey: idem(),

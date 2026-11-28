@@ -13,7 +13,7 @@ import { useIdempotentWrite } from "./idempotent-write";
 
 export const organizationKeys = {
   mine: ["organizations", "mine"] as const,
-  realms: ["organizations", "realms"] as const,
+  realms: ["organizations", "realms"],
   home: (id: string) => ["organizations", "home", id] as const,
   members: (id: string) => ["organizations", "members", id] as const,
 };

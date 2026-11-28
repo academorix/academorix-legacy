@@ -1,3 +1,4 @@
+import type { SignInMethod } from "@academorix/domain";
 import { describe, expect, it } from "vitest";
 
 import { signInMethodFor } from "./sign-in-method";
@@ -49,17 +50,20 @@ describe("an OAuth callback is mapped by its template and provider id", () => {
   });
 });
 
+/** Endpoints whose template is the whole answer, and the method each records. */
+const FIXED: [string, SignInMethod][] = [
+  ["/sign-in/email", "password"],
+  ["/two-factor/verify-totp", "password"],
+  ["/two-factor/verify-backup-code", "password"],
+  ["/magic-link/verify", "email_link"],
+  ["/email-otp/verify-email", "email_code"],
+  ["/sign-in/email-otp", "email_code"],
+  ["/passkey/verify-authentication", "passkey"],
+  ["/sso/redeem", "sso"],
+];
+
 describe("the endpoints whose template is the whole answer", () => {
-  it.each([
-    ["/sign-in/email", "password"],
-    ["/two-factor/verify-totp", "password"],
-    ["/two-factor/verify-backup-code", "password"],
-    ["/magic-link/verify", "email_link"],
-    ["/email-otp/verify-email", "email_code"],
-    ["/sign-in/email-otp", "email_code"],
-    ["/passkey/verify-authentication", "passkey"],
-    ["/sso/redeem", "sso"],
-  ] as const)("%s is %s", (path, method) => {
+  it.each(FIXED)("%s is %s", (path, method) => {
     expect(signInMethodFor({ path })).toBe(method);
     // A parameter never changes a fixed endpoint's answer.
     expect(signInMethodFor({ path, params: { id: "google" } })).toBe(method);

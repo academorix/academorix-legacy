@@ -44,11 +44,11 @@ import { safeStepUpPath, stepUpConfirms, stepUpReturnUrl } from "./sso-step-up-r
  * a security event (`step_up.succeeded` / `step_up.failed`, factor `sso`, the reason word only).
  */
 
-const SSO_STEP_UP_LIMIT = {
+const SSO_STEP_UP_LIMIT: RateLimitRule = {
   bucket: "sso-step-up-user",
   max: 10,
   windowMs: 15 * 60_000,
-} as const satisfies RateLimitRule;
+};
 
 interface BeginSsoStepUpRequest {
   /** Accepted so every write carries one; a step-up start is a new provider round trip each time. */

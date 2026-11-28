@@ -50,11 +50,16 @@ describe("ROUTE_MODULES", () => {
     expect([...disabledModules].sort()).toEqual(
       PILOT_OFF_MODULES.filter((key) => mapped.has(key)).sort(),
     );
-    for (const key of ["community", "globalIds", "wearables"])
-      expect(disabledModules.has(key as never), key).toBe(true);
+    const keptOff: readonly (keyof typeof MODULE_FLAGS)[] = ["community", "globalIds", "wearables"];
+    for (const key of keptOff) expect(disabledModules.has(key), key).toBe(true);
     // Switched on by the owner's ruling of 2026-11-28 (FIG-88): reachable in production.
-    for (const key of ["messages", "payments", "studio", "expenses"])
-      expect(disabledModules.has(key as never), key).toBe(false);
+    const switchedOn: readonly (keyof typeof MODULE_FLAGS)[] = [
+      "messages",
+      "payments",
+      "studio",
+      "expenses",
+    ];
+    for (const key of switchedOn) expect(disabledModules.has(key), key).toBe(false);
   });
 
   it("for every enabled module, moduleForPath returns the key and does not redirect", () => {

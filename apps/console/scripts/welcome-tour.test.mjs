@@ -5,6 +5,7 @@ import { test } from "node:test";
 
 import {
   mayShowTour,
+  readsSettled,
   tourProgress,
   tourStepKey,
   tourSteps,
@@ -68,4 +69,16 @@ test("it opens only when everything it depends on is ready and nothing else is o
 test("the tour waits for the member's personal run (it never starts one)", () => {
   assert.equal(mayShowTour({ ...ready, runReady: false }), false);
   assert.equal(mayShowTour(ready), true);
+});
+
+test("the tour does not open before the platform tours read settles", () => {
+  assert.equal(readsSettled({ summaryLoaded: true, platformPending: true }), false);
+  assert.equal(readsSettled({ summaryLoaded: false, platformPending: false }), false);
+  // An answer, or an error, settles the read: the platform tour or the app's own runs.
+  assert.equal(readsSettled({ summaryLoaded: true, platformPending: false }), true);
+  const waiting = {
+    ...ready,
+    summaryReady: readsSettled({ summaryLoaded: true, platformPending: true }),
+  };
+  assert.equal(mayShowTour(waiting), false);
 });

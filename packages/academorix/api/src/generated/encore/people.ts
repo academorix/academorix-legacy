@@ -269,6 +269,24 @@ export namespace people {
         limit?: number
     }
 
+    export interface AthletePickerRequest {
+        q?: string
+        limit?: number
+    }
+
+    /**
+     * One athlete in a picker (a form that needs to choose an athlete): a name and the teams, nothing else (CN-23, N6-8).
+     */
+    export interface AthletePickerRowWire {
+        id: string
+        firstName: string
+        lastName: string
+        teams: {
+            id: string
+            name: string
+        }[]
+    }
+
     /**
      * The mobile athlete screen (coach / guardian / self) — the people half of `AthleteDetail`.
      */
@@ -1852,6 +1870,7 @@ export namespace people {
             this.archiveDocument = this.archiveDocument.bind(this)
             this.athleteDataExport = this.athleteDataExport.bind(this)
             this.athleteInvites = this.athleteInvites.bind(this)
+            this.athletePicker = this.athletePicker.bind(this)
             this.athleteProfile = this.athleteProfile.bind(this)
             this.athleteTimeline = this.athleteTimeline.bind(this)
             this.bookTrial = this.bookTrial.bind(this)
@@ -2118,6 +2137,30 @@ export namespace people {
             const resp = await this.baseClient.callTypedAPI("GET", `/people/athletes/${encodeURIComponent(athleteId)}/invites`)
             return await resp.json() as {
     guardians: GuardianInviteStateWire[]
+}
+        }
+
+        /**
+         * `GET /people/athletes/picker` (CN-23, N6-8) — the athletes a form can choose from, narrowed on the server: an id, the name and the
+         * teams, and nothing else (no guardian, phone, e-mail, eligibility, balance or document alert, which the console list carries). The
+         * same reach as the list (`athleteReach` / `visibleAthletes`: the caller sees only athletes they could already see), a name search
+         * only (never a guardian's name, so a search cannot reveal who a guardian is), archived athletes left out, the first 50 by name.
+         */
+        public async athletePicker(params: AthletePickerRequest): Promise<{
+    athletes: AthletePickerRowWire[]
+    more: boolean
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                limit: params.limit === undefined ? undefined : String(params.limit),
+                q:     params.q,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/people/athletes/picker`, undefined, {query})
+            return await resp.json() as {
+    athletes: AthletePickerRowWire[]
+    more: boolean
 }
         }
 

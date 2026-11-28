@@ -10,6 +10,7 @@ import { makeRecord, StreamInOut, BaseClient, type CallParameters } from "./base
 import type { agent } from "./agent";
 import type { src } from "./src";
 import type { stories } from "./stories";
+import type { walkthroughs } from "./walkthroughs";
 import type { workflows } from "./workflows";
 
 /**
@@ -948,6 +949,12 @@ export namespace assistant {
         guide: GuideWire
     }
 
+    export interface SavePlatformGuideRequest {
+        idempotencyKey: string
+        tour: walkthroughs.PlatformTour
+        reason: string
+    }
+
     export interface SavedGuideWire {
         id: string
         app: src.UiApp
@@ -1052,13 +1059,18 @@ export namespace assistant {
             this.matchReports = this.matchReports.bind(this)
             this.mcp = this.mcp.bind(this)
             this.myAssistantJobs = this.myAssistantJobs.bind(this)
+            this.operatorPlatformGuides = this.operatorPlatformGuides.bind(this)
+            this.platformGuides = this.platformGuides.bind(this)
             this.publicHelp = this.publicHelp.bind(this)
             this.publicHelpStatus = this.publicHelpStatus.bind(this)
             this.renameAssistantThread = this.renameAssistantThread.bind(this)
             this.resetAiHints = this.resetAiHints.bind(this)
+            this.resetPlatformGuide = this.resetPlatformGuide.bind(this)
             this.revokeConnectorGrant = this.revokeConnectorGrant.bind(this)
             this.saveGuide = this.saveGuide.bind(this)
+            this.savePlatformGuide = this.savePlatformGuide.bind(this)
             this.savedGuides = this.savedGuides.bind(this)
+            this.seedPlatformGuides = this.seedPlatformGuides.bind(this)
             this.setAcademyAiFeatures = this.setAcademyAiFeatures.bind(this)
             this.setAiPermissions = this.setAiPermissions.bind(this)
             this.setAiPreferences = this.setAiPreferences.bind(this)
@@ -1588,6 +1600,35 @@ export namespace assistant {
 }
         }
 
+        public async operatorPlatformGuides(): Promise<{
+    tours: walkthroughs.PlatformTourRecord[]
+    canEdit: boolean
+}> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/operator/guides`)
+            return await resp.json() as {
+    tours: walkthroughs.PlatformTourRecord[]
+    canEdit: boolean
+}
+        }
+
+        public async platformGuides(params: {
+    app: string
+}): Promise<{
+    tours: walkthroughs.PlatformTour[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                app: params.app,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/assistant/guides/platform`, undefined, {query})
+            return await resp.json() as {
+    tours: walkthroughs.PlatformTour[]
+}
+        }
+
         public async publicHelp(params: {
     question: string
     locale?: string
@@ -1642,6 +1683,29 @@ export namespace assistant {
             return await resp.json() as AiHintsWire
         }
 
+        public async resetPlatformGuide(id: string, params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    tour: walkthroughs.PlatformTourRecord | null
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/guides/${encodeURIComponent(id)}/reset`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    tour: walkthroughs.PlatformTourRecord | null
+}
+        }
+
         public async revokeConnectorGrant(id: string): Promise<{
     grant: ConnectorGrantWire
 }> {
@@ -1673,6 +1737,23 @@ export namespace assistant {
 }
         }
 
+        public async savePlatformGuide(id: string, params: SavePlatformGuideRequest): Promise<walkthroughs.PlatformTourRecord> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+                tour:   params.tour,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/assistant/operator/guides/${encodeURIComponent(id)}`, JSON.stringify(body), {headers})
+            return await resp.json() as walkthroughs.PlatformTourRecord
+        }
+
         public async savedGuides(params: {
     app: string
 }): Promise<{
@@ -1687,6 +1768,31 @@ export namespace assistant {
             const resp = await this.baseClient.callTypedAPI("GET", `/assistant/guides`, undefined, {query})
             return await resp.json() as {
     guides: SavedGuideWire[]
+}
+        }
+
+        public async seedPlatformGuides(params: {
+    idempotencyKey: string
+    reason: string
+}): Promise<{
+    added: number
+    total: number
+}> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                reason: params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/assistant/operator/guide-seed`, JSON.stringify(body), {headers})
+            return await resp.json() as {
+    added: number
+    total: number
 }
         }
 

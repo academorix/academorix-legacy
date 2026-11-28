@@ -765,7 +765,8 @@ async function profileView(
       injuryEntries: injuryEntries.map((e) => ({ ...e })),
       canEditProfile: can(a, "medical.profile.edit", x.scopePath),
       canManageClearances: can(a, "medical.clearance.manage", x.scopePath),
-      clearanceExpiresOn: s.expiresOn,
+      // Only for viewers who also get the clearance history (an emergency-scope viewer gets neither).
+      clearanceExpiresOn: showHistory ? s.expiresOn : null,
     };
   });
 }

@@ -49,7 +49,7 @@ describe("applyAiOps", () => {
       "Closer to the second pressing player",
       undefined,
     ]);
-    for (const o of StudioAiOpSchema.options) expect(Object.keys(o.shape)).toContain("reason");
+    for (const o of StudioAiOpSchema.def.options) expect(Object.keys(o.shape)).toContain("reason");
     // A reason past 120 characters doesn't fit the tool's schema (the service trims it first).
     expect(applyAiOps(b, [{ op: "remove", id: lw, reason: "x".repeat(121) }]).skipped).toBe(1);
     expect(trimAiReasons([{ op: "remove", id: lw, reason: ` ${"x".repeat(130)} ` }])).toEqual([

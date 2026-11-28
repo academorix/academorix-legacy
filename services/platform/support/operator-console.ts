@@ -24,6 +24,7 @@ import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { authAs } from "../../lib/synthetic-auth";
+import { originChanges, originOf, type ActionOrigin } from "./action-origin";
 import { recordAudit } from "./audit-publish";
 import { idempotencyStore } from "./cache";
 import { OperatorTenantLogRow, SupportGrantRow } from "./entities";
@@ -68,6 +69,15 @@ interface TenantAction extends Idem {
 }
 
 /**
+ * An action the Ops assistant may suggest (ACA-2446): `origin: "assistant"` when the operator
+ * confirmed it on an assistant card. A mark for the trail and the audit log only; it grants
+ * nothing, and the checks are the same as for an action typed on the academy page.
+ */
+interface AssistableAction extends TenantAction {
+  origin?: "assistant";
+}
+
+/**
  * Operator Flag + second factor + a live operator session; `write` also needs the roster's
  * `support` capability. Writes that need another capability or a fresh second factor go through
  * `operatorWith` (authority.ts).
@@ -101,12 +111,16 @@ async function recordAction(
   idempotencyKey: string,
   change: { field: string; before: unknown; after: unknown },
   extra: { field: string; after: unknown; class: "public" | "internal" }[] = [],
+  origin: ActionOrigin | null = null,
 ): Promise<void> {
-  await logOperatorAction(a, tenantId, action, reason, {
-    key: change.field,
-    before: change.before,
-    after: change.after,
-  });
+  await logOperatorAction(
+    a,
+    tenantId,
+    action,
+    reason,
+    { key: change.field, before: change.before, after: change.after },
+    origin,
+  );
   await recordAudit(a, tenantId, {
     action,
     scopePath: "root",
@@ -114,11 +128,12 @@ async function recordAction(
     changes: [
       { field: change.field, before: change.before, after: change.after, class: "public" },
       ...extra,
+      ...originChanges(origin),
     ],
     reason,
     idempotencyKey,
   });
-  info("support: operator action", { operator: a.userID, tenant: tenantId, action });
+  info("support: operator action", { operator: a.userID, tenant: tenantId, action, origin });
 }
 
 /** The operator's reason under the live platform rule (`ops.reason.*`; 10–500 by default). */
@@ -307,6 +322,7 @@ export const operatorTenant = api(
           body: r.body,
           operatorName: r.operatorName,
           at: r.createdAt.toISOString(),
+          origin: originOf(r.origin),
         })),
         liveMarkedBy:
           state?.live && marked
@@ -363,7 +379,9 @@ export const operatorTenantPayments = api(
 
 export const addOperatorNote = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/notes" },
-  async (req: Idem & { id: string; body: string }): Promise<OperatorLogEntryWire> =>
+  async (
+    req: Idem & { id: string; body: string; origin?: "assistant" },
+  ): Promise<OperatorLogEntryWire> =>
     guard(async () => {
       const a = await operatorWithStepUpPolicy("academyNote");
       const body = (req.body ?? "").trim();
@@ -384,6 +402,7 @@ export const addOperatorNote = api(
         async () => {
           const id = newPublicId("event");
           const at = new Date();
+          const origin = originOf(req.origin);
           await withGlobal(await getOrm(), async (em) => {
             em.create(OperatorTenantLogRow, {
               id: id as never,
@@ -395,6 +414,7 @@ export const addOperatorNote = api(
               body,
               before: null,
               after: null,
+              origin,
               createdAt: at,
             });
             await em.flush();
@@ -406,6 +426,7 @@ export const addOperatorNote = api(
             body,
             operatorName: a.displayName,
             at: at.toISOString(),
+            origin,
           };
         },
       );
@@ -416,7 +437,7 @@ export const addOperatorNote = api(
 
 export const extendTrial = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/trial" },
-  async (req: TenantAction & { days: number }): Promise<{ trialEndsAt: string }> =>
+  async (req: AssistableAction & { days: number }): Promise<{ trialEndsAt: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
       const reason = await reasonOf(req.reason);
@@ -431,11 +452,16 @@ export const extendTrial = api(
         },
         async () => {
           const r = await tenancy.opsExtendTrial({ id: req.id, days: req.days });
-          await recordAction(a, req.id, "plan.trial_extended", reason, req.idempotencyKey, {
-            field: "trial_ends_at",
-            before: r.before,
-            after: r.trialEndsAt,
-          });
+          await recordAction(
+            a,
+            req.id,
+            "plan.trial_extended",
+            reason,
+            req.idempotencyKey,
+            { field: "trial_ends_at", before: r.before, after: r.trialEndsAt },
+            [],
+            originOf(req.origin),
+          );
           return { trialEndsAt: r.trialEndsAt };
         },
       );
@@ -450,7 +476,7 @@ export const extendTrial = api(
  */
 export const markAcademyLive = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/go-live" },
-  async (req: TenantAction): Promise<{ liveAt: string; changed: boolean }> =>
+  async (req: AssistableAction): Promise<{ liveAt: string; changed: boolean }> =>
     guard(async () => {
       const a = await operatorWith("support", { stepUp: true });
       const reason = await reasonOf(req.reason);
@@ -466,11 +492,16 @@ export const markAcademyLive = api(
         async () => {
           const r = await tenancy.opsMarkLive({ id: req.id });
           if (r.changed)
-            await recordAction(a, req.id, "academy.went_live", reason, req.idempotencyKey, {
-              field: "live",
-              before: false,
-              after: true,
-            });
+            await recordAction(
+              a,
+              req.id,
+              "academy.went_live",
+              reason,
+              req.idempotencyKey,
+              { field: "live", before: false, after: true },
+              [],
+              originOf(req.origin),
+            );
           return r;
         },
       );
@@ -524,7 +555,7 @@ export const setTenantTypeModules = api(
 
 export const changeTenantPlan = api(
   { expose: true, auth: true, method: "POST", path: "/support/operator/tenants/:id/plan" },
-  async (req: TenantAction & { plan: string }): Promise<{ plan: string }> =>
+  async (req: AssistableAction & { plan: string }): Promise<{ plan: string }> =>
     guard(async () => {
       const a = await operatorWith("billing", { stepUp: true });
       const reason = await reasonOf(req.reason);
@@ -539,11 +570,16 @@ export const changeTenantPlan = api(
         },
         async () => {
           const r = await tenancy.opsChangePlan({ id: req.id, plan: req.plan });
-          await recordAction(a, req.id, "plan.changed", reason, req.idempotencyKey, {
-            field: "plan",
-            before: r.before,
-            after: r.plan,
-          });
+          await recordAction(
+            a,
+            req.id,
+            "plan.changed",
+            reason,
+            req.idempotencyKey,
+            { field: "plan", before: r.before, after: r.plan },
+            [],
+            originOf(req.origin),
+          );
           return { plan: r.plan };
         },
       );

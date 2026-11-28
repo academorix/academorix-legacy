@@ -81,7 +81,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "PUT /support/operator/tenants/:id/suspend",
     impl: (c) => (i) =>
       wire(
-        c.enc.support.suspendTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+        c.enc.support.suspendTenant(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
+        }),
       ),
   },
   reinstateAcademy: {
@@ -89,7 +93,11 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     endpoint: "PUT /support/operator/tenants/:id/reinstate",
     impl: (c) => (i) =>
       wire(
-        c.enc.support.reinstateTenant(i.id, { idempotencyKey: i.idempotencyKey, reason: i.reason }),
+        c.enc.support.reinstateTenant(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          reason: i.reason,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
+        }),
       ),
   },
   operatorTenant: {
@@ -106,7 +114,13 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
     service: "support",
     endpoint: "POST /support/operator/tenants/:id/notes",
     impl: (c) => (i) =>
-      wire(c.enc.support.addOperatorNote(i.id, { idempotencyKey: i.idempotencyKey, body: i.body })),
+      wire(
+        c.enc.support.addOperatorNote(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          body: i.body,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
+        }),
+      ),
   },
   extendAcademyTrial: {
     service: "support",
@@ -117,6 +131,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
           days: i.days,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
         }),
       ),
   },
@@ -129,6 +144,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
           plan: i.plan,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
         }),
       ),
   },
@@ -576,6 +592,7 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         c.enc.support.markAcademyLive(i.id, {
           idempotencyKey: i.idempotencyKey,
           reason: i.reason,
+          ...(i.origin !== undefined ? { origin: i.origin } : {}),
         }),
       ),
   },

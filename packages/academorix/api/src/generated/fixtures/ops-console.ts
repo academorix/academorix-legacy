@@ -219,6 +219,7 @@ export const operatorTrailFixture: Res<support.ServiceClient, "operatorTrail"> =
       operatorName: "operatorName",
       body: "body",
       at: "at",
+      origin: null,
     },
   ],
 };

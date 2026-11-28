@@ -4518,12 +4518,13 @@ export namespace tenancy {
         }
 
         /**
-         * * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (the `/dev/sign-in` guard, lib/dev-only.ts;
-         * * `not_found` everywhere else): which path the next self-serve academy founded by `email` takes,
-         * * whatever earlier runs left in the local database: `founding: true` takes a founding place (12
-         * * months free on Pro), `false` gets the standard 15-day trial as if the places were used up, `null`
-         * * forgets the choice. Used once, per address, in this process only; the Ops setting
-         * * (`foundingOffer.places`) is never written. E2e journey 01 runs both paths with it.
+         * * `POST /dev/tenancy/founding-choice` — LOCAL ONLY (`openDevSeedHere`, the one guard of the four
+         * * open tenancy seeds, lib/seed/open-dev-seed.ts; `not_found` in every deployed environment): which
+         * * path the next self-serve academy founded by `email` takes, whatever earlier runs left in the local
+         * * database: `founding: true` takes a founding place (12 months free on Pro), `false` gets the
+         * * standard 15-day trial as if the places were used up, `null` forgets the choice. Used once, per
+         * * address, in this process only; the Ops setting (`foundingOffer.places`) is never written. E2e
+         * * journey 01 runs both paths with it.
          */
         public async devFoundingChoice(params: {
     email: string

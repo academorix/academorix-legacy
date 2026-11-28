@@ -174,6 +174,12 @@ export interface OperatorOwner {
   emailVerified: boolean;
 }
 
+/**
+ * Where an operator action came from (ACA-2446): "assistant" = the operator confirmed it on an
+ * Ops assistant card (the trail shows "AI suggested"). A mark only; it grants nothing.
+ */
+export type OperatorActionOrigin = "assistant";
+
 /** A note or an operator action (with its reason) on one academy. */
 export interface OperatorLogEntry {
   id: string;
@@ -182,6 +188,8 @@ export interface OperatorLogEntry {
   body: string;
   operatorName: string;
   at: Iso;
+  /** ACA-2446: "assistant" when confirmed on an Ops assistant card; null or absent = typed. */
+  origin?: OperatorActionOrigin | null;
 }
 
 export type OperatorFlagValue = boolean | number | string | null;
@@ -1072,6 +1080,8 @@ export interface OperatorTrailEntry {
   operatorName: string;
   body: string;
   at: Iso;
+  /** ACA-2446: "assistant" when confirmed on an Ops assistant card; null or absent otherwise. */
+  origin?: OperatorActionOrigin | null;
 }
 
 /** The only attributes Intercom ever receives (criterion 6.9). */
@@ -1183,12 +1193,14 @@ export interface SupportApi {
     idempotencyKey: string;
     id: string;
     reason: string;
+    origin?: OperatorActionOrigin;
   }): Promise<{ status: string }>;
   /** `PUT /support/operator/tenants/:id/reinstate` — back to active. */
   reinstateAcademy(input: {
     idempotencyKey: string;
     id: string;
     reason: string;
+    origin?: OperatorActionOrigin;
   }): Promise<{ status: string }>;
   /** `GET /support/operator/tenants/:id` — one academy's ops page. */
   operatorTenant(id: string): Promise<OperatorTenantDetail>;
@@ -1201,11 +1213,14 @@ export interface SupportApi {
     idempotencyKey: string;
     id: string;
     body: string;
+    origin?: OperatorActionOrigin;
   }): Promise<OperatorLogEntry>;
   extendAcademyTrial(
-    input: OperatorTenantActionInput & { days: number },
+    input: OperatorTenantActionInput & { days: number; origin?: OperatorActionOrigin },
   ): Promise<{ trialEndsAt: Iso }>;
-  changeAcademyPlan(input: OperatorTenantActionInput & { plan: string }): Promise<{ plan: string }>;
+  changeAcademyPlan(
+    input: OperatorTenantActionInput & { plan: string; origin?: OperatorActionOrigin },
+  ): Promise<{ plan: string }>;
   /**
    * `PUT /support/operator/tenants/:id/founding-offer` — set (a catalogue key) or clear (null) the
    * founding offer on an academy that has not subscribed yet (L13). Roster `support`, a reason,
@@ -1494,7 +1509,9 @@ export interface SupportApi {
    * mode (families start receiving push and email). `changed` is false when it was live already;
    * a sandbox is refused (`failed_precondition`).
    */
-  markAcademyLive(input: OperatorTenantActionInput): Promise<{ liveAt: Iso; changed: boolean }>;
+  markAcademyLive(
+    input: OperatorTenantActionInput & { origin?: OperatorActionOrigin },
+  ): Promise<{ liveAt: Iso; changed: boolean }>;
   /** `GET /support/operator/tenants/:id/erasure`: one academy's erasure progress (any operator). */
   operatorErasure(id: string): Promise<OperatorErasureStatus>;
   /**

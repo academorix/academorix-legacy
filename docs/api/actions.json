@@ -86018,13 +86018,13 @@
     "default": false
    },
    "input": {
-    "type": "Idem & { id: string; body: string }",
-    "fields": 3,
-    "hash": "1513542934cd"
+    "type": "Idem & { id: string; body: string; origin?: \"assistant\" }",
+    "fields": 4,
+    "hash": "26b4f85f23c7"
    },
    "output": {
     "type": "OperatorLogEntryWire",
-    "hash": "2e16db26b9d2"
+    "hash": "70df7e59e5c1"
    },
    "source": "services/platform/support/operator-console.ts"
   },
@@ -86381,9 +86381,9 @@
     "default": false
    },
    "input": {
-    "type": "TenantAction & { plan: string }",
-    "fields": 4,
-    "hash": "c4e3d284d63d"
+    "type": "AssistableAction & { plan: string }",
+    "fields": 5,
+    "hash": "e59332328f96"
    },
    "output": {
     "type": null,
@@ -87021,9 +87021,9 @@
     "default": false
    },
    "input": {
-    "type": "TenantAction & { days: number }",
-    "fields": 4,
-    "hash": "e59d448dfc62"
+    "type": "AssistableAction & { days: number }",
+    "fields": 5,
+    "hash": "254fb1898d2f"
    },
    "output": {
     "type": null,
@@ -87573,9 +87573,9 @@
     "default": false
    },
    "input": {
-    "type": "TenantAction",
-    "fields": 3,
-    "hash": "69fee5c2a091"
+    "type": "AssistableAction",
+    "fields": 4,
+    "hash": "acc10eb1d1e0"
    },
    "output": {
     "type": null,
@@ -87934,9 +87934,9 @@
     "default": false
    },
    "input": {
-    "type": "{ question: string; academyId?: string }",
-    "fields": 2,
-    "hash": "0afeff68c03c"
+    "type": "{ question: string; academyId?: string; /** ACA-2446: the last question and the reply the page shows, for a follow-up (quoted context). */ previous?: { question: string; reply: string }; }",
+    "fields": 3,
+    "hash": "706c36ef005a"
    },
    "output": {
     "type": "OpsAssistantWire",
@@ -89357,7 +89357,7 @@
    },
    "output": {
     "type": "OperatorTenantDetailWire",
-    "hash": "d416c3fcfa28"
+    "hash": "b26050c5fe37"
    },
    "source": "services/platform/support/operator-console.ts"
   },
@@ -89677,7 +89677,7 @@
    },
    "output": {
     "type": null,
-    "hash": "13c2cfd8ffaa"
+    "hash": "296107e7a5e1"
    },
    "source": "services/platform/support/ops-platform.ts"
   },
@@ -90174,9 +90174,9 @@
     "default": false
    },
    "input": {
-    "type": "TenantStatusRequest",
-    "fields": 3,
-    "hash": "08972dfdb701"
+    "type": "TenantStatusChange",
+    "fields": 4,
+    "hash": "1c177ce20ead"
    },
    "output": {
     "type": null,
@@ -91427,9 +91427,9 @@
     "default": false
    },
    "input": {
-    "type": "TenantStatusRequest",
-    "fields": 3,
-    "hash": "08972dfdb701"
+    "type": "TenantStatusChange",
+    "fields": 4,
+    "hash": "1c177ce20ead"
    },
    "output": {
     "type": null,

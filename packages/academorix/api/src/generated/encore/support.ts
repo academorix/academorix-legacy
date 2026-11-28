@@ -160,6 +160,17 @@ export namespace support {
     export type AssistActionKind = "note" | "trial" | "plan" | "suspend" | "reinstate" | "live"
 
     /**
+     * An action the Ops assistant may suggest (ACA-2446): `origin: "assistant"` when the operator
+     * confirmed it on an assistant card. A mark for the trail and the audit log only; it grants
+     * nothing, and the checks are the same as for an action typed on the academy page.
+     */
+    export interface AssistableAction {
+        origin?: "assistant"
+        reason: string
+        idempotencyKey: string
+    }
+
+    /**
      * * Resolve a billing-country review (row 20.17): clear the flag, re-quote back to the billing
      * * country's own price book, or correct the pinned billing country. A reason is required and the
      * * action is audited in the academy's log.
@@ -1049,6 +1060,10 @@ export namespace support {
         body: string
         operatorName: string
         at: string
+        /**
+         * ACA-2446: "assistant" = confirmed on an Ops assistant card ("AI suggested"); null = typed.
+         */
+        origin: "assistant" | null
     }
 
     /**
@@ -1535,6 +1550,10 @@ export namespace support {
         body: string
 
         at: string
+        /**
+         * ACA-2446: "assistant" = an action confirmed on an Ops assistant card; null otherwise.
+         */
+        origin: "assistant" | null
     }
 
     /**
@@ -2014,19 +2033,11 @@ export namespace support {
         idempotencyKey: string
     }
 
-    export interface TenantAction {
-        reason: string
-        idempotencyKey: string
-    }
-
     /**
-     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
-     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
-     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
-     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
-     * * (lib/read-only.ts); members see "Suspended — contact support".
+     * Suspend / reinstate (ACA-2446): `origin: "assistant"` marks one confirmed on an Ops assistant card.
      */
-    export interface TenantStatusRequest {
+    export interface TenantStatusChange {
+        origin?: "assistant"
         idempotencyKey: string
         /**
          * Why — kept in the academy's audit log.
@@ -2035,13 +2046,10 @@ export namespace support {
     }
 
     /**
-     * * Suspending and reinstating an academy (row 2.41, gap audit G.4). An operator with the
-     * * `support` capability, outside an Impersonation Session, with a reason: tenancy flips the
-     * * status (only active ⇄ suspended) and the change is audited in the academy's own log. While
-     * * suspended every call into the academy answers `failed_precondition` `academy_suspended`
-     * * (lib/read-only.ts); members see "Suspended — contact support".
+     * Suspend / reinstate (ACA-2446): `origin: "assistant"` marks one confirmed on an Ops assistant card.
      */
-    export interface TenantStatusRequest {
+    export interface TenantStatusChange {
+        origin?: "assistant"
         idempotencyKey: string
         /**
          * Why — kept in the academy's audit log.
@@ -2204,6 +2212,7 @@ export namespace support {
         public async addOperatorNote(id: string, params: {
     idempotencyKey: string
     body: string
+    origin?: "assistant"
 }): Promise<OperatorLogEntryWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
@@ -2212,7 +2221,8 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
-                body: params.body,
+                body:   params.body,
+                origin: params.origin,
             }
 
             // Now make the actual call to the API
@@ -2344,6 +2354,7 @@ export namespace support {
         }
 
         public async changeTenantPlan(id: string, params: {
+    origin?: "assistant"
     reason: string
     idempotencyKey: string
     plan: string
@@ -2357,6 +2368,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 plan:   params.plan,
                 reason: params.reason,
             }
@@ -2562,6 +2574,7 @@ export namespace support {
         }
 
         public async extendTrial(id: string, params: {
+    origin?: "assistant"
     reason: string
     idempotencyKey: string
     days: number
@@ -2576,6 +2589,7 @@ export namespace support {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 days:   params.days,
+                origin: params.origin,
                 reason: params.reason,
             }
 
@@ -2737,7 +2751,7 @@ export namespace support {
          * blocked by the plan step. Operator + `support` capability, a reason, audited. Setup mode ends:
          * families start receiving push and email.
          */
-        public async markAcademyLive(id: string, params: TenantAction): Promise<{
+        public async markAcademyLive(id: string, params: AssistableAction): Promise<{
     liveAt: string
     changed: boolean
 }> {
@@ -2748,6 +2762,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 reason: params.reason,
             }
 
@@ -2816,6 +2831,13 @@ export namespace support {
         public async operatorAssistant(params: {
     question: string
     academyId?: string
+    /**
+     * ACA-2446: the last question and the reply the page shows, for a follow-up (quoted context).
+     */
+    previous?: {
+        question: string
+        reply: string
+    }
 }): Promise<OpsAssistantWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/assistant`, JSON.stringify(params))
@@ -3474,7 +3496,7 @@ export namespace support {
             return await resp.json() as OperatorCopyDetailWire
         }
 
-        public async reinstateTenant(id: string, params: TenantStatusRequest): Promise<{
+        public async reinstateTenant(id: string, params: TenantStatusChange): Promise<{
     status: string
 }> {
             // Convert our params into the objects we need for the request
@@ -3484,6 +3506,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 reason: params.reason,
             }
 
@@ -4003,7 +4026,7 @@ export namespace support {
             return await resp.json() as SupportSessionWire
         }
 
-        public async suspendTenant(id: string, params: TenantStatusRequest): Promise<{
+        public async suspendTenant(id: string, params: TenantStatusChange): Promise<{
     status: string
 }> {
             // Convert our params into the objects we need for the request
@@ -4013,6 +4036,7 @@ export namespace support {
 
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
+                origin: params.origin,
                 reason: params.reason,
             }
 

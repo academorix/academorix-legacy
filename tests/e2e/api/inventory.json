@@ -360734,7 +360734,7 @@
     ],
     "name": "EnteredSessionWire"
    },
-   "source": "services/platform/support/operator.ts:531"
+   "source": "services/platform/support/operator.ts:540"
   },
   {
    "service": "support",
@@ -362717,7 +362717,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:1063"
+   "source": "services/platform/support/operator-console.ts:1099"
   },
   {
    "service": "support",
@@ -362812,7 +362812,7 @@
     ],
     "name": "AnnouncementWire"
    },
-   "source": "services/platform/support/operator-console.ts:1078"
+   "source": "services/platform/support/operator-console.ts:1114"
   },
   {
    "service": "support",
@@ -362845,6 +362845,27 @@
      "required": false,
      "schema": {
       "type": "string"
+     }
+    },
+    {
+     "name": "previous",
+     "wireName": "previous",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "object",
+      "properties": {
+       "question": {
+        "type": "string"
+       },
+       "reply": {
+        "type": "string"
+       }
+      },
+      "required": [
+       "question",
+       "reply"
+      ]
      }
     }
    ],
@@ -362940,7 +362961,7 @@
     ],
     "name": "OpsAssistantWire"
    },
-   "source": "services/platform/support/ops-assistant.ts:66"
+   "source": "services/platform/support/ops-assistant.ts:68"
   },
   {
    "service": "support",
@@ -363106,7 +363127,7 @@
      "sources"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:435"
+   "source": "services/platform/support/ops-platform.ts:438"
   },
   {
    "service": "support",
@@ -363221,7 +363242,7 @@
      "environment"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:912"
+   "source": "services/platform/support/operator-console.ts:948"
   },
   {
    "service": "support",
@@ -363330,7 +363351,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:993"
+   "source": "services/platform/support/operator-console.ts:1029"
   },
   {
    "service": "support",
@@ -363465,7 +363486,7 @@
      "grants"
     ]
    },
-   "source": "services/platform/support/operator.ts:247"
+   "source": "services/platform/support/operator.ts:248"
   },
   {
    "service": "support",
@@ -363526,7 +363547,7 @@
     ],
     "name": "OperatorGrowthWire"
    },
-   "source": "services/platform/support/operator.ts:210"
+   "source": "services/platform/support/operator.ts:211"
   },
   {
    "service": "support",
@@ -363821,7 +363842,7 @@
     ],
     "name": "OperatorHealthWire"
    },
-   "source": "services/platform/support/operator-console.ts:1132"
+   "source": "services/platform/support/operator-console.ts:1168"
   },
   {
    "service": "support",
@@ -364711,7 +364732,7 @@
      "leads"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:873"
+   "source": "services/platform/support/operator-console.ts:909"
   },
   {
    "service": "support",
@@ -366906,7 +366927,7 @@
      "summary"
     ]
    },
-   "source": "services/platform/support/operator.ts:234"
+   "source": "services/platform/support/operator.ts:235"
   },
   {
    "service": "support",
@@ -367011,7 +367032,7 @@
     ],
     "name": "OperatorReleaseWire"
    },
-   "source": "services/platform/support/ops-platform.ts:78"
+   "source": "services/platform/support/ops-platform.ts:79"
   },
   {
    "service": "support",
@@ -367207,7 +367228,7 @@
      "canEdit"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:46"
+   "source": "services/platform/support/ops-platform.ts:47"
   },
   {
    "service": "support",
@@ -367858,7 +367879,7 @@
      "removed"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:260"
+   "source": "services/platform/support/ops-platform.ts:261"
   },
   {
    "service": "support",
@@ -367924,7 +367945,7 @@
      "sessionsEnded"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:286"
+   "source": "services/platform/support/ops-platform.ts:287"
   },
   {
    "service": "support",
@@ -368001,7 +368022,7 @@
      "capabilities"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:158"
+   "source": "services/platform/support/ops-platform.ts:159"
   },
   {
    "service": "support",
@@ -368090,7 +368111,7 @@
      "enrolUntil"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:201"
+   "source": "services/platform/support/ops-platform.ts:202"
   },
   {
    "service": "support",
@@ -368154,7 +368175,7 @@
      "operators"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:129"
+   "source": "services/platform/support/ops-platform.ts:130"
   },
   {
    "service": "support",
@@ -368911,7 +368932,7 @@
      "summary"
     ]
    },
-   "source": "services/platform/support/operator.ts:187"
+   "source": "services/platform/support/operator.ts:188"
   },
   {
    "service": "support",
@@ -368969,7 +368990,7 @@
      "notified"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:772"
+   "source": "services/platform/support/operator-console.ts:808"
   },
   {
    "service": "support",
@@ -369133,7 +369154,7 @@
      "priceBook"
     ]
    },
-   "source": "services/platform/support/operator.ts:448"
+   "source": "services/platform/support/operator.ts:457"
   },
   {
    "service": "support",
@@ -369222,7 +369243,7 @@
      "appliesTo"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:672"
+   "source": "services/platform/support/operator-console.ts:708"
   },
   {
    "service": "support",
@@ -369293,7 +369314,7 @@
      "currency"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:629"
+   "source": "services/platform/support/operator-console.ts:665"
   },
   {
    "service": "support",
@@ -369367,7 +369388,7 @@
      "stage"
     ]
    },
-   "source": "services/platform/support/operator.ts:388"
+   "source": "services/platform/support/operator.ts:397"
   },
   {
    "service": "support",
@@ -369824,7 +369845,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1001"
+   "source": "services/platform/support/operator-console.ts:1037"
   },
   {
    "service": "support",
@@ -369950,7 +369971,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:562"
+   "source": "services/platform/support/operator-console.ts:598"
   },
   {
    "service": "support",
@@ -369969,6 +369990,18 @@
    ],
    "idempotencyKey": true,
    "fields": [
+    {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ]
+     }
+    },
     {
      "name": "id",
      "wireName": "id",
@@ -370012,7 +370045,7 @@
      "changed"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:451"
+   "source": "services/platform/support/operator-console.ts:477"
   },
   {
    "service": "support",
@@ -370057,6 +370090,18 @@
      "schema": {
       "type": "string"
      }
+    },
+    {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ]
+     }
     }
    ],
    "response": {
@@ -370084,6 +370129,13 @@
      },
      "at": {
       "type": "string"
+     },
+     "origin": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ],
+      "nullable": true
      }
     },
     "required": [
@@ -370092,11 +370144,12 @@
      "action",
      "body",
      "operatorName",
-     "at"
+     "at",
+     "origin"
     ],
     "name": "OperatorLogEntryWire"
    },
-   "source": "services/platform/support/operator-console.ts:364"
+   "source": "services/platform/support/operator-console.ts:380"
   },
   {
    "service": "support",
@@ -370163,7 +370216,7 @@
      "sent"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:718"
+   "source": "services/platform/support/operator-console.ts:754"
   },
   {
    "service": "support",
@@ -370291,7 +370344,7 @@
     ],
     "name": "OperatorTenantPaymentsWire"
    },
-   "source": "services/platform/support/operator-console.ts:332"
+   "source": "services/platform/support/operator-console.ts:348"
   },
   {
    "service": "support",
@@ -370310,6 +370363,18 @@
    ],
    "idempotencyKey": true,
    "fields": [
+    {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ]
+     }
+    },
     {
      "name": "id",
      "wireName": "id",
@@ -370358,7 +370423,7 @@
      "plan"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:525"
+   "source": "services/platform/support/operator-console.ts:556"
   },
   {
    "service": "support",
@@ -370377,6 +370442,18 @@
    ],
    "idempotencyKey": true,
    "fields": [
+    {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ]
+     }
+    },
     {
      "name": "id",
      "wireName": "id",
@@ -370416,7 +370493,7 @@
      "status"
     ]
    },
-   "source": "services/platform/support/operator.ts:372"
+   "source": "services/platform/support/operator.ts:381"
   },
   {
    "service": "support",
@@ -370550,6 +370627,18 @@
    "idempotencyKey": true,
    "fields": [
     {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ]
+     }
+    },
+    {
      "name": "id",
      "wireName": "id",
      "in": "path",
@@ -370588,7 +370677,7 @@
      "status"
     ]
    },
-   "source": "services/platform/support/operator.ts:366"
+   "source": "services/platform/support/operator.ts:375"
   },
   {
    "service": "support",
@@ -370607,6 +370696,18 @@
    ],
    "idempotencyKey": true,
    "fields": [
+    {
+     "name": "origin",
+     "wireName": "origin",
+     "in": "body",
+     "required": false,
+     "schema": {
+      "type": "string",
+      "enum": [
+       "assistant"
+      ]
+     }
+    },
     {
      "name": "id",
      "wireName": "id",
@@ -370655,7 +370756,7 @@
      "trialEndsAt"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:417"
+   "source": "services/platform/support/operator-console.ts:438"
   },
   {
    "service": "support",
@@ -370753,7 +370854,7 @@
     ],
     "name": "OperatorTypeModulesWire"
    },
-   "source": "services/platform/support/operator-console.ts:488"
+   "source": "services/platform/support/operator-console.ts:519"
   },
   {
    "service": "support",
@@ -371264,6 +371365,13 @@
         },
         "at": {
          "type": "string"
+        },
+        "origin": {
+         "type": "string",
+         "enum": [
+          "assistant"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -371272,7 +371380,8 @@
         "action",
         "body",
         "operatorName",
-        "at"
+        "at",
+        "origin"
        ],
        "name": "OperatorLogEntryWire"
       }
@@ -371434,7 +371543,7 @@
     ],
     "name": "OperatorTenantDetailWire"
    },
-   "source": "services/platform/support/operator-console.ts:213"
+   "source": "services/platform/support/operator-console.ts:228"
   },
   {
    "service": "support",
@@ -371575,7 +371684,7 @@
      "tenants"
     ]
    },
-   "source": "services/platform/support/operator.ts:53"
+   "source": "services/platform/support/operator.ts:54"
   },
   {
    "service": "support",
@@ -372475,6 +372584,13 @@
         },
         "at": {
          "type": "string"
+        },
+        "origin": {
+         "type": "string",
+         "enum": [
+          "assistant"
+         ],
+         "nullable": true
         }
        },
        "required": [
@@ -372485,7 +372601,8 @@
         "tenantName",
         "operatorName",
         "body",
-        "at"
+        "at",
+        "origin"
        ],
        "name": "OperatorTrailEntryWire"
       }
@@ -372495,7 +372612,7 @@
      "entries"
     ]
    },
-   "source": "services/platform/support/ops-platform.ts:340"
+   "source": "services/platform/support/ops-platform.ts:341"
   },
   {
    "service": "support",
@@ -372578,7 +372695,7 @@
      "overrides"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1028"
+   "source": "services/platform/support/operator-console.ts:1064"
   },
   {
    "service": "support",
@@ -372698,7 +372815,7 @@
      "value"
     ]
    },
-   "source": "services/platform/support/operator-console.ts:1044"
+   "source": "services/platform/support/operator-console.ts:1080"
   },
   {
    "service": "support",
@@ -373388,7 +373505,7 @@
      "ended"
     ]
    },
-   "source": "services/platform/support/operator.ts:692"
+   "source": "services/platform/support/operator.ts:701"
   },
   {
    "service": "support",

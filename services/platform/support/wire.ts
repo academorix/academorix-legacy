@@ -494,6 +494,8 @@ export interface OperatorLogEntryWire {
   body: string;
   operatorName: string;
   at: string;
+  /** ACA-2446: "assistant" = confirmed on an Ops assistant card ("AI suggested"); null = typed. */
+  origin: "assistant" | null;
 }
 
 /** The ops console's academy page (feedback #62). Counts, plan, billing state; no member data. */
@@ -704,6 +706,8 @@ export interface OperatorTrailEntryWire {
   /** The reason / summary; operator free text — never member data. */
   body: string;
   at: string;
+  /** ACA-2446: "assistant" = an action confirmed on an Ops assistant card; null otherwise. */
+  origin: "assistant" | null;
 }
 
 /** Which record a Change history line comes from. */

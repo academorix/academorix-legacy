@@ -1,17 +1,16 @@
 /**
- * Guardrail (ACA-2623): served copy names Ireland only for the two things that run there. Stored
+ * Guardrail (ACA-2623): served copy names Ireland only for the one thing that runs there. Stored
  * data is hosted in Doha, Qatar (Google Cloud me-central1); Academorix AI runs on Anthropic's Claude
  * API in the United States or on Amazon Bedrock in the EU (Sweden, eu-north-1). Ireland is true only
  * for Amazon Textract, which reads scanned documents in eu-west-1
- * (`services/platform/ocr/providers.ts`), and for the video-analysis consent texts' processing
- * clause. So "Ireland", in every language the site and the apps ship, fails anywhere else: hosting
- * in Ireland, AI in Ireland, a region chip reading "EU (Ireland)" beside an AI provider.
+ * (`services/platform/ocr/providers.ts`). Video analysis does not run in Ireland. So "Ireland", in
+ * every language the site and the apps ship, fails anywhere else: hosting in Ireland, AI in Ireland,
+ * video processed in Ireland, a region chip reading "EU (Ireland)" beside an AI provider.
  *
- * A mention passes only with a Textract / OCR / scanned-document or video / clip / GPU / camera word
- * next to it: in the same string within `NEAR` characters, or in a sibling field of the same object
- * (a sub-processor row's `vendor` beside its `region`). A dictionary entry is judged by its English
- * key, so a translation that names Ireland where its English does not fails too. Scanned, as
- * served:
+ * A mention passes only with a Textract / OCR / scanned-document word next to it: in the same string
+ * within `NEAR` characters, or in a sibling field of the same object (a sub-processor row's `vendor`
+ * beside its `region`). A dictionary entry is judged by its English key, so a translation that names
+ * Ireland where its English does not fails too. Scanned, as served:
  *
  *   1. the site's snapshot (every document, the navigation, the site settings), in English and as
  *      Arabic and Russian draft it;
@@ -24,6 +23,15 @@
  * One entry is allowed by its words with a reason (`ALLOW`): the bare region label "EU (Ireland)"
  * in the Arabic and Russian dictionaries, last used by Amazon Textract's row of the safety
  * sub-processor table. In the snapshot the same label is still held by its row's siblings.
+ *
+ * Pending, by exact catalogue key and nothing else (`PENDING`): the three video consent texts (video
+ * analysis, skills challenges) still say "processed in Ireland (EU)", which is false, and wait for
+ * one GPU-region fact (the GCP infra says europe-west4, the runtime's batch runner says
+ * me-central-1). The list is exact both ways: a new Ireland line fails, and a reworded key must
+ * leave the list.
+ *
+ * The pitch also states no planned move of data to the UAE (`uaePlanClaim`, en / ar / ru): data is
+ * hosted on Google Cloud in Doha, Qatar, and the deck promises no other place.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -47,9 +55,23 @@ const { RU } = await import(`${C}/ru/index.ts`);
 export const IRELAND =
   /Ireland|Irland|Irlanda|Irlande|İrlanda|Ierland|[أاإ]يرلندا|ایرلند|آئرلینڈ|Ирланд|आयरलैंड|আয়ারল্যান্ড|അയർലൻഡ്|爱尔兰|愛爾蘭/u;
 
-/** The words that make an Ireland mention true: Textract / OCR, or video analysis on a GPU. */
+/** The words that make an Ireland mention true: Amazon Textract / OCR reading scanned documents. */
 export const TRUE_CONTEXT =
-  /Textract|\bOCR\b|scann|document reading|\bvideos?\b|\bclips?\b|\bGPU\b|camera|المسح الضوئي|ممسوح|قراءة المستندات|فيديو|مقاطع|معالجة الرسومات|сканир|распознав|видео|клип|камер/iu;
+  /Textract|\bOCR\b|scann|document reading|المسح الضوئي|ممسوح|قراءة المستندات|сканир|распознав/iu;
+
+/**
+ * Catalogue keys still naming Ireland, each pending a fact with its reason; exact both ways.
+ * Each key is listed for the three catalogues that carry it (en, ar, ru).
+ */
+const PENDING_REASON =
+  "video consent text says 'processed in Ireland (EU)'; reworded once the GPU region is one fact (infra/gcp-vision gpu_region europe-west4 vs services/coaching/video-analysis/batch-config.ts VIDEO_GPU_REGION me-central-1), ACA-2623";
+export const PENDING = new Map(
+  [
+    "mobile.safety.consentKind.video_analysis.description",
+    "console.care.safety.kit.consentKindDescription.skills_challenges",
+    "mobile.safety.consentKind.skills_challenges.description",
+  ].flatMap((key) => ["en", "ar", "ru"].map((l) => [`${l}.json ${key}`, PENDING_REASON])),
+);
 
 /** How far from the mention (in characters, either side) a context word may sit. */
 const NEAR = 160;
@@ -116,7 +138,7 @@ const snapshot = () => [
 ];
 
 for (const [locale, dict] of Object.entries({ en: null, ar: AR, ru: RU })) {
-  test(`${locale}: no page, menu or setting names Ireland outside Textract or video analysis`, () => {
+  test(`${locale}: no page, menu or setting names Ireland outside Textract`, () => {
     const found = [];
     for (const [id, doc] of snapshot())
       found.push(...claimsIn(dict ? translate(doc, dict).value : doc, id));
@@ -139,7 +161,7 @@ test("no Arabic or Russian dictionary entry names Ireland outside Textract, used
 
 const I18N = join(WEB, "public/i18n");
 
-test("no public/i18n dictionary names Ireland outside Textract or video analysis", () => {
+test("no public/i18n dictionary names Ireland outside Textract", () => {
   const found = [];
   const files = readdirSync(I18N).filter((n) => n.endsWith(".json"));
   assert.equal(files.length, 14, "the twelve on-demand languages, Arabic and Russian");
@@ -182,21 +204,23 @@ const catalogues = () => {
   ]);
 };
 
-test("no console or mobile catalogue names Ireland outside Textract or video analysis", () => {
+test("no console or mobile catalogue names Ireland outside Textract", () => {
   const found = [];
   const all = catalogues();
   assert.ok(all.length >= 16, `catalogues scanned: ${all.length}`);
-  let video = 0;
+  const pending = [];
   for (const [file, en, cat] of all)
     for (const [key, tr] of Object.entries(cat)) {
       const english = en[key] ?? "";
-      if (IRELAND.test(english) && /video/i.test(english)) video += 1;
       const c = english ? entryClaim(english, tr) : irelandClaim(tr);
-      if (c) found.push(`${file} ${key} (${c.slice(0, 80)})`);
+      if (!c) continue;
+      const id = `${file} ${key}`;
+      if (PENDING.has(id)) pending.push(id);
+      else found.push(`${id} (${c.slice(0, 80)})`);
     }
   assert.deepEqual(found, []);
-  // the scan reaches the video-analysis consent text it must let through
-  assert.ok(video > 0, "video-analysis consent texts scanned");
+  // exact both ways: each pending key still names Ireland, and a reworded key leaves PENDING
+  assert.deepEqual(pending.sort(), [...PENDING.keys()].sort());
 });
 
 const PITCH = join(ROOT, "apps/pitch");
@@ -212,7 +236,7 @@ const pageText = (html) =>
     .replace(/&[a-z#0-9]+;/g, " ")
     .replace(/\s+/g, " ");
 
-test("the pitch names Ireland nowhere outside Textract or video analysis, in any locale", () => {
+test("the pitch names Ireland nowhere outside Textract, in any locale", () => {
   const found = [];
   const content = join(PITCH, "deck/content");
   const decks = readdirSync(content).filter((n) => n.endsWith(".json"));
@@ -226,6 +250,92 @@ test("the pitch names Ireland nowhere outside Textract or video analysis, in any
     if (c) found.push(`${p.slice(ROOT.length + 1)}: "${c.slice(0, 120)}"`);
   }
   assert.deepEqual(found, []);
+});
+
+/** A planned move of data to the UAE, or a "Planned: … in the UAE" line, in en / ar / ru. */
+const UAE_PLAN = [
+  /\b(planned|planning|plans? to|on the roadmap|moving|move|migrat\w*|will be (hosted|kept|stored))\b[^.;]{0,60}\b(UAE|United Arab Emirates|Emirates)\b/i,
+  /\b(UAE|United Arab Emirates)\b[^.;]{0,40}\b(is planned|are planned|planned|to come|is coming)\b/i,
+  /(مخطّط|مخطط|نقل|ننتقل|سننقل|الانتقال)[^.؛]{0,60}الإمارات/,
+  /الإمارات[^.؛]{0,40}(مخطّط|مخطط)/,
+  /(план|переезд|перенос|переход)[^.;]{0,60}(ОАЭ|Эмират)/i,
+  /(ОАЭ|Эмират)[^.;]{0,40}(запланир|планир)/i,
+];
+
+/** The planned-UAE words of `text`, or null. */
+export function uaePlanClaim(text) {
+  for (const re of UAE_PLAN) {
+    const m = text.match(re);
+    if (m) return m[0];
+  }
+  return null;
+}
+
+/** Every text segment of a page (a tag ends a segment, as a slide's list item ends its line). */
+const pageSegments = (html) =>
+  html
+    .replace(/<(script|style)\b[\s\S]*?<\/\1>/g, "\n")
+    .replace(/<\/?(bdi|b|i|em|strong|span|a)\b[^>]*>/g, "")
+    .replace(/<[^>]+>/g, "\n")
+    .replace(/&[a-z#0-9]+;/g, " ")
+    .split("\n")
+    .map((s) => s.replace(/\s+/g, " ").trim())
+    .filter(Boolean);
+
+const stringsOf = (value) =>
+  typeof value === "string"
+    ? [value]
+    : value && typeof value === "object"
+      ? Object.values(value).flatMap(stringsOf)
+      : [];
+
+test("the pitch states no planned move of data to the UAE, in any locale", () => {
+  const found = [];
+  const content = join(PITCH, "deck/content");
+  for (const f of readdirSync(content).filter((n) => n.endsWith(".json")))
+    for (const s of stringsOf(JSON.parse(readFileSync(join(content, f), "utf8")))) {
+      const c = uaePlanClaim(s);
+      if (c) found.push(`${f}: "${c}"`);
+    }
+  const pages = htmlFiles(join(PITCH, "public"));
+  assert.ok(pages.length >= 3, "the pitch pages, every locale");
+  for (const p of pages)
+    for (const s of pageSegments(readFileSync(p, "utf8"))) {
+      const c = uaePlanClaim(s);
+      if (c) found.push(`${p.slice(ROOT.length + 1)}: "${c}"`);
+    }
+  assert.deepEqual(found, []);
+});
+
+test("the planned-UAE check fails on a planned move or a planned UAE line, and passes the rest", () => {
+  for (const text of [
+    "Data is hosted on Google Cloud in Doha, Qatar, with a planned move to AWS in the UAE; every academy is isolated at the database level.",
+    "Planned: video kept in the UAE",
+    "AWS in the UAE is planned.",
+    "We will move academy data to the United Arab Emirates next year.",
+    "البيانات مستضافة حاليًا على Google Cloud في الدوحة، قطر، مع نقل مخطّط إلى AWS في الإمارات.",
+    "مخطّط له: حفظ الفيديو داخل الإمارات",
+    "Данные хранятся в Google Cloud в Дохе (Катар), переезд в AWS в ОАЭ запланирован.",
+    "План: видео хранится в ОАЭ",
+  ])
+    assert.ok(uaePlanClaim(text), text);
+  for (const text of [
+    "Built in the UAE for GCC academies",
+    "Data is hosted on Google Cloud in Doha, Qatar. Every academy is isolated at the database level.",
+    "Founding academies, a named onboarding contact, and a plan you can hold us to.",
+    "صُمِّم في الإمارات لأكاديميات الخليج",
+    "البيانات مستضافة على Google Cloud في الدوحة، قطر، وكل أكاديمية معزولة على مستوى قاعدة البيانات.",
+    "Сделано в ОАЭ для академий Залива",
+    "Данные хранятся в Google Cloud в Дохе (Катар). Каждая академия изолирована на уровне базы данных.",
+  ])
+    assert.equal(uaePlanClaim(text), null, text);
+  // a slide's list items are separate lines: a plan item never borrows the next item's UAE
+  assert.deepEqual(
+    pageSegments("<li>Match report and plan versus actual</li><li>Built in the UAE</li>").map(
+      uaePlanClaim,
+    ),
+    [null, null],
+  );
 });
 
 const sources = (dir) =>
@@ -250,7 +360,7 @@ test("the landing's components, share pictures and product bar name Ireland nowh
   assert.deepEqual(found, []);
 });
 
-test("the guard fails on AI or hosting in Ireland, in every form it scans", () => {
+test("the guard fails on AI, hosting or video in Ireland, in every form it scans", () => {
   for (const text of [
     "Academorix AI requests are processed in the EU (Ireland).",
     "Assistant questions are answered by Amazon Bedrock in Ireland.",
@@ -262,8 +372,20 @@ test("the guard fails on AI or hosting in Ireland, in every form it scans", () =
     "Запросы к ИИ обрабатываются в Ирландии.",
     "Данные академии размещены в Ирландии.",
     "托管区域：欧盟（爱尔兰）",
+    // a video or clip word near the mention no longer makes it true: video does not run in Ireland
+    "Academorix AI runs on Amazon Bedrock in Ireland. Video analysis is a separate add-on.",
+    "Data is hosted in Ireland; coaches can upload clips.",
+    "Video is hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there.",
+    "تُستضاف المقاطع على Google Cloud في الدوحة، قطر، وإذا عُولِجت في أيرلندا (الاتحاد الأوروبي) فلا يُحتفَظ بشيء منها هناك.",
+    "Видео размещено в Google Cloud в Дохе, Катар; если его обрабатывают в Ирландии (ЕС), там ничего не сохраняется.",
   ])
     assert.ok(irelandClaim(text), text);
+  // a video GPU row with an Ireland region chip
+  assert.equal(
+    claimsIn({ vendor: "Google Cloud (video analysis, GPU)", region: "EU (Ireland)" }, "row")
+      .length,
+    1,
+  );
   // a region chip beside an AI provider, as a sub-processor row draws it
   assert.equal(
     claimsIn({ vendor: "Amazon Web Services (Amazon Bedrock)", region: "EU (Ireland)" }, "row")
@@ -278,11 +400,10 @@ test("the guard fails on AI or hosting in Ireland, in every form it scans", () =
   assert.ok(claimsIn({ provider: "Anthropic", location: "EU (Ireland)" }, "row").length);
 });
 
-test("the guard lets Textract, OCR and video analysis in Ireland through", () => {
+test("the guard lets Textract and OCR in Ireland through, and nothing else", () => {
   for (const text of [
     "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
     "Document OCR runs in Ireland (eu-west-1).",
-    "Video is hosted on Google Cloud in Doha, Qatar; if it is processed in Ireland (EU), nothing is kept there.",
     "قراءة المستندات الممسوحة ضوئياً باستخدام Amazon Textract في أيرلندا (الاتحاد الأوروبي).",
     "Распознавание сканированных документов (Amazon Textract) выполняется в Ирландии.",
   ])

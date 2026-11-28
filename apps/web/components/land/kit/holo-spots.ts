@@ -12,7 +12,7 @@
  */
 
 /** The board's flat card box (`.mc-hcw`, 260 × 380): a holo card fills the same box. */
-export const FLAT = { width: 260, height: 380 } as const;
+export const FLAT: Readonly<{ width: number; height: number }> = { width: 260, height: 380 };
 
 /** A rotation about the centre of the flat card box, then a scale from its start corner. */
 const turned = (deg: number, scale: number) =>

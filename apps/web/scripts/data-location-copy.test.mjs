@@ -381,6 +381,67 @@ for (const [locale, dict] of Object.entries(LOCALES))
     assert.deepEqual(termsInDocs(docs, dict), []);
   });
 
+/**
+ * Where a served document draws the UAE as a place to come (CTO ruling 28 Nov 2026, ACA-2543 22c):
+ * a map place, pin, region cell or legend entry named for the UAE (`key` "uae…", or a name, short
+ * name or title saying UAE / United Arab Emirates) that is a future place (`kind` "future",
+ * `status` planned, dated or coming, or a chip that says planned, opens, coming or soon, or holds a
+ * rollout token). Its words alone ("United Arab Emirates", "Planned") say nothing the term scan can
+ * read; together they draw a planned UAE region. `id path: names`.
+ */
+export function futureUaePlaces(docs) {
+  const found = [];
+  const visit = (v, path) => {
+    if (Array.isArray(v)) return v.forEach((x, i) => visit(x, `${path}[${i}]`));
+    if (!v || typeof v !== "object") return;
+    const names = [v.key, v.name, v.short, v.title].filter((x) => typeof x === "string");
+    const uae = names.some(
+      (n) => /^uae(?:-|$)/i.test(n) || /\b(?:UAE|United Arab Emirates)\b(?!\s+PASS)/.test(n),
+    );
+    const future =
+      v.kind === "future" ||
+      ["planned", "dated", "coming"].includes(v.status) ||
+      (typeof v.chip === "string" &&
+        /\bplanned\b|\bopens?\b|\bcoming\b|\bsoon\b|\{\{\s*opens/i.test(v.chip));
+    if (uae && future) found.push(`${path}: ${names.join(" / ")}`);
+    for (const [k, x] of Object.entries(v)) visit(x, `${path}.${k}`);
+  };
+  for (const [id, doc] of docs) visit(doc, id);
+  return found;
+}
+
+test("no served map, pin, region cell or legend draws the UAE as a place to come", () => {
+  assert.deepEqual(futureUaePlaces(served()), []);
+});
+
+test("the place guard catches the planned UAE place, pin and cell, and passes the live ones", () => {
+  const trust = structuredClone(pageDoc("trust"));
+  const residency = trust.sections.find((s) => s._type === "dataResidency");
+  residency.map.places.push({
+    key: "uae-aws",
+    kind: "future",
+    name: "United Arab Emirates",
+    short: "UAE",
+    chip: "Planned",
+    happens: "Nothing is stored here yet. It opens after its sign-off.",
+  });
+  assert.equal(futureUaePlaces([["page-trust", trust]]).length, 1);
+  for (const place of [
+    { key: "uae", name: "United Arab Emirates", chip: "{{opens:uae}}" },
+    { key: "ae", name: "UAE", status: "planned", chip: "Soon" },
+    { key: "x", title: "United Arab Emirates", status: "dated" },
+    { key: "uae-region", name: "Emirates", chip: "Opens after its sign-off" },
+  ])
+    assert.equal(futureUaePlaces([["planted", { places: [place] }]]).length, 1, place.key);
+  for (const place of [
+    { key: "qa", name: "Qatar", chip: "Live", kind: "stored" },
+    { key: "ksa", name: "Saudi Arabia", chip: "{{opens:ksa}}", kind: "future" },
+    { key: "uae", name: "United Arab Emirates", status: "live" },
+    { key: "pass", name: "UAE PASS", chip: "Coming" },
+  ])
+    assert.deepEqual(futureUaePlaces([["planted", { places: [place] }]]), [], place.key);
+});
+
 /* --------------------------------------------------------------------------- 2. dictionaries */
 
 const I18N = join(WEB, "public/i18n");

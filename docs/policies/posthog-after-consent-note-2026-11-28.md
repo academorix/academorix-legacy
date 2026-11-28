@@ -40,10 +40,14 @@ review.
   browser, operating system, screen and window size, language, time zone, a random anonymous id,
   a session id, the console's host name, and page addresses.
 - Every page address is cut down before an event leaves the browser: the query string (search
-  text, filters), the fragment, and any id-like path segment are removed, and the code of a staff
-  invite link (`/i/<code>`) becomes `:id`. So `/athletes/ath_7Qk2/medical?q=Reem` is sent as
-  `/athletes/:id/medical`. In a full address the scheme and host stay, any user name or password
-  in it goes, and the same rule applies to its path:
+  text, filters), the fragment, and any id-like path segment are removed (public ids, display ids
+  such as `ATH-000123`, signed ids such as a record QR token `rqr_<id>.<signature>`, numbers,
+  emails), and whatever follows a staff invite link (`/i/<code>`) or a record link (`/r/<ref>`)
+  becomes `:id`. The address is decoded once and doubled slashes are collapsed before this, so
+  `//i/<code>` and `/i%2F<code>` are cut like `/i/<code>`, and an address with a broken escape is
+  replaced by `[redacted]` whole. So `/athletes/ath_7Qk2/medical?q=Reem` is sent as
+  `/athletes/:id/medical`, and `/r/ATH-000123` as `/r/:id`. In a full address the scheme and
+  host stay, any user name or password in it goes, and the same rule applies to its path:
   `https://console.academorix.com/i/<code>?q=Reem` is sent as
   `https://console.academorix.com/i/:id`.
 - This applies to `$current_url`, `$pathname`, `$referrer`, to every property whose name ends in
@@ -117,6 +121,25 @@ bundle plan rules that out as a way of hiding them from the size gate.
   of the first page seen. posthog-js does not send it to PostHog here (no flags request, no
   `identify`), but as a first-party cookie the browser sends it with the console's own requests to
   Academorix's servers until the member withdraws.
+
+## Known gaps (runbook notes)
+
+Both sit outside this change's scope (no invite code, display id, QR token, public id or name in
+any address property) and are tracked as one Backlog issue.
+
+- **Withdrawal in one tab does not reach other open tabs.** A withdrawal stops sending, drops the
+  queue and clears PostHog's storage in the tab where the member makes it. Another console tab
+  already open keeps its own consent state and its loaded SDK until it is reloaded or the member
+  withdraws there too; the console does not pass the change between tabs (no `storage` event or
+  `BroadcastChannel` for consent). This was so before this change. Until it is fixed, the support
+  answer to "I withdrew but another tab was open" is: close or reload the other tabs.
+- **`$title` and campaign properties are not scrubbed.** The scrub covers address-valued
+  properties only. posthog-js can also send the page title (`$title`), and, when the landing or
+  console is opened from a campaign link, the campaign and click-id parameters it reads from the
+  query (`utm_source`, `utm_medium`, `utm_campaign`, `utm_content`, `utm_term`, `gclid`, `fbclid`
+  and the like, also as `$initial_*` person properties). A page title or a campaign value that
+  names a person would reach PostHog. The fix is to drop or scrub these in the same `before_send`
+  step.
 
 ## Not changed
 

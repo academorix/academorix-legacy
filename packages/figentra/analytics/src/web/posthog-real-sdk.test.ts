@@ -37,6 +37,10 @@ const PERSONAL = ["Reem", "Haddad", "ath_7Qk2", "per_3Lm", "usr_reem"];
 // A staff invite link: the code is a credential (ACA-2144).
 const INVITE_CODE = "Kq7mPzR4xW";
 
+// A record link (spec 056 §16): `/r/<display id>` or `/r/<QR token>`, an rqr id and its signature.
+const DISPLAY_ID = "ATH-000123";
+const QR_TOKEN = "rqr_7Qk2mPz.Hc3u_9-xYzAbCdEfGhIjKlMnOpQrStUvWxYz0123456789a";
+
 /** Longer than every posthog-js timer that could send: its 3 s retry poll and first backoffs. */
 const QUIET_MS = 35_000;
 
@@ -505,6 +509,35 @@ describe("after a withdrawal not one request reaches PostHog, retries included (
       $referrer: "https://console.example.test/i/:id",
       $session_entry_url: "http://localhost:3000/i/:id",
     });
+    consent.dispatch({ type: "withdraw" });
+  });
+
+  it("V4: a record link's display id and QR token reach no request", async () => {
+    const page = `/r/${DISPLAY_ID}?from=Reem`;
+    const { net, consent, analytics } = setup(
+      win,
+      integrity,
+      page,
+      `https://console.example.test/r/${QR_TOKEN}#per_3Lm`,
+    );
+    consent.dispatch({ type: "save", analytics: true, replay: false });
+    analytics.page(`/r/${DISPLAY_ID}`);
+    analytics.track("click", { target: "nav.home" });
+    await settle();
+    vi.useRealTimers();
+    const all = await readAll(net.sent);
+    for (const value of [DISPLAY_ID, QR_TOKEN, "rqr_", "Reem", "per_3Lm"]) {
+      expect(all).not.toContain(value);
+    }
+    const events = await capturedEvents(net.sent);
+    const scrubbed = {
+      $current_url: "http://localhost:3000/r/:id",
+      $pathname: "/r/:id",
+      $referrer: "https://console.example.test/r/:id",
+      $session_entry_url: "http://localhost:3000/r/:id",
+    };
+    expect(propertiesOf(events, "click")).toMatchObject(scrubbed);
+    expect(propertiesOf(events, "page_view")).toMatchObject({ ...scrubbed, path: "/r/:id" });
     consent.dispatch({ type: "withdraw" });
   });
 });

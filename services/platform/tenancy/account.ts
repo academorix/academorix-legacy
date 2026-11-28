@@ -820,9 +820,16 @@ async function moveLegacyPages(a: ReturnType<typeof tenantCaller>): Promise<void
   movedTenants.add(a.tenantID);
 }
 
-/** The page document stored at exactly this scope (`{}` until saved) and its row version. */
-async function readPage(target: PageTarget) {
-  const set = await settings.effectiveInternal({ scope: target.selector });
+/**
+ * The page document stored at exactly this scope (`{}` until saved) and its row version. A member's
+ * own read (`withinGrants`) goes through the public read, which names a node only inside the
+ * member's grants and answers not_found for any other (AGENTS.md rule 10, ACA-2645); the legacy
+ * move and a save read as before (a save at a node outside the grants is refused by the write).
+ */
+async function readPage(target: PageTarget, opts: { withinGrants?: boolean } = {}) {
+  const set = opts.withinGrants
+    ? await settings.effective({ scope: target.selector })
+    : await settings.effectiveInternal({ scope: target.selector });
   const entry = set.entries.find((e) => e.key === target.settingKey);
   const stored =
     entry?.overridden === true && entry.value !== null && typeof entry.value === "object";
@@ -841,7 +848,7 @@ export const scopeSettings = api(
       requirePermission(a, "settings.tenant.view", null);
       const target = pageTarget(key);
       await moveLegacyPages(a);
-      return { key, values: (await readPage(target)).values };
+      return { key, values: (await readPage(target, { withinGrants: true })).values };
     }),
 );
 

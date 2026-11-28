@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "18sigyl";
+export const SETTINGS_REGISTRY_FINGERPRINT = "8ub2rx";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -120,6 +120,8 @@ export type SettingKey =
   | "emails.finance.copyTo"
   | "extras.mode"
   | "facilities.currency"
+  | "facilities.hire.maxHireHours"
+  | "facilities.hire.quoteValidDefaultDays"
   | "facilities.hire.quoteValidMaxDays"
   | "facilities.publicBooking.enabled"
   | "files.cleanup.stuckAttempts"
@@ -521,6 +523,8 @@ export interface SettingValues {
   "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
+  "facilities.hire.maxHireHours": number;
+  "facilities.hire.quoteValidDefaultDays": number;
   "facilities.hire.quoteValidMaxDays": number;
   "facilities.publicBooking.enabled": boolean;
   "files.cleanup.stuckAttempts": number;
@@ -5171,6 +5175,80 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": null,
     "max": null,
     "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "facilities.hire.maxHireHours": {
+    "key": "facilities.hire.maxHireHours",
+    "module": "facilities",
+    "type": "integer",
+    "default": 24,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.hire.maxHireHours",
+    "description": "setting.facilities.hire.maxHireHours.description",
+    "keywords": [
+      "hire",
+      "duration",
+      "longest",
+      "hours",
+      "window",
+      "venue"
+    ],
+    "page": "facilities",
+    "group": "booking",
+    "order": 5,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 336,
+    "unit": "setting.unit.hours",
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "facilities.hire.quoteValidDefaultDays": {
+    "key": "facilities.hire.quoteValidDefaultDays",
+    "module": "facilities",
+    "type": "integer",
+    "default": 7,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.hire.quoteValidDefaultDays",
+    "description": "setting.facilities.hire.quoteValidDefaultDays.description",
+    "keywords": [
+      "quote",
+      "hire",
+      "validity",
+      "expiry",
+      "default",
+      "venue"
+    ],
+    "page": "facilities",
+    "group": "booking",
+    "order": 4,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 180,
+    "unit": "setting.unit.days",
     "surfaces": [
       "console"
     ],
@@ -16412,7 +16490,9 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "keys": [
           "facilities.publicBooking.enabled",
           "facilities.currency",
-          "facilities.hire.quoteValidMaxDays"
+          "facilities.hire.quoteValidMaxDays",
+          "facilities.hire.quoteValidDefaultDays",
+          "facilities.hire.maxHireHours"
         ]
       }
     ]
@@ -17619,6 +17699,10 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.extras.mode.description",
   "setting.facilities.currency",
   "setting.facilities.currency.description",
+  "setting.facilities.hire.maxHireHours",
+  "setting.facilities.hire.maxHireHours.description",
+  "setting.facilities.hire.quoteValidDefaultDays",
+  "setting.facilities.hire.quoteValidDefaultDays.description",
   "setting.facilities.hire.quoteValidMaxDays",
   "setting.facilities.hire.quoteValidMaxDays.description",
   "setting.facilities.publicBooking.enabled",

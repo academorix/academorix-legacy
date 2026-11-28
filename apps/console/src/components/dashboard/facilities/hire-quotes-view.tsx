@@ -11,6 +11,7 @@ import type {
 } from "@academorix/api";
 import {
   useCreateHireQuote,
+  useEffectiveSettings,
   useHireExtras,
   useHireQuote,
   useHireQuotes,
@@ -112,6 +113,22 @@ function QuoteStatusPill({ status }: { status: QuoteStatus }) {
 }
 
 const DAY_MS = 86_400_000;
+
+/**
+ * How many days ahead a new quote's "valid until" day sits: the academy's default validity
+ * (`facilities.hire.quoteValidDefaultDays`, 7) cut to its ceiling (`facilities.hire.quoteValidMaxDays`, 90). The form closes
+ * the quote at 23:59 on that day, so a default that reaches the ceiling steps back a day to stay inside it. The server checks
+ * the date again; this only picks the starting value.
+ */
+function defaultValidDays(entries: readonly { key: string; value: unknown }[] | undefined): number {
+  const num = (key: string, fallback: number) => {
+    const v = entries?.find((e) => e.key === key)?.value;
+    return typeof v === "number" && Number.isInteger(v) && v >= 1 ? v : fallback;
+  };
+  const ceiling = num("facilities.hire.quoteValidMaxDays", 90);
+  const days = Math.min(num("facilities.hire.quoteValidDefaultDays", 7), ceiling);
+  return days >= ceiling ? days - 1 : days;
+}
 const dayOf = (iso: string, zone: string) => isoToWall(iso, zone).slice(0, 10);
 const timeOf = (iso: string, zone: string) => isoToWall(iso, zone).slice(11, 16);
 const formatDay = (iso: string, zone: string) =>
@@ -681,6 +698,11 @@ function QuoteEditor({
   const [date, setDate] = useState(r?.start ? dayOf(r.start, zone) : "");
   const [from, setFrom] = useState(r?.start ? timeOf(r.start, zone) : "18:00");
   const [to, setTo] = useState(r?.end ? timeOf(r.end, zone) : "19:00");
+  // The day the hire ends: the start day until changed (an academy may allow hires past a day, VN-4).
+  const [endDayPick, setEndDay] = useState<string | null>(
+    r?.start && r.end && dayOf(r.end, zone) !== dayOf(r.start, zone) ? dayOf(r.end, zone) : null,
+  );
+  const endDay = endDayPick ?? date;
   const [chosen, setChosen] = useState<Record<string, string> | null>(null);
   const [lines, setLines] = useState<FreeLineText[]>(
     r && r.kind !== "hire"
@@ -692,9 +714,14 @@ function QuoteEditor({
       : [{ name: "", quantity: "1", price: "" }],
   );
   const [payPct, setPayPct] = useState(r ? String(r.payToConfirmBps / 100) : "50");
-  const [validUntil, setValidUntil] = useState(
-    r ? dayOf(r.validUntil, zone) : dayOf(new Date(openedAt + 14 * DAY_MS).toISOString(), zone),
+  // A new quote's date defaults to the academy's own validity (VN-4: 7 days unless it set another, never past its ceiling).
+  const effective = useEffectiveSettings("user").data?.entries;
+  const [validUntilPick, setValidUntil] = useState<string | null>(
+    r ? dayOf(r.validUntil, zone) : null,
   );
+  const validUntil =
+    validUntilPick ??
+    dayOf(new Date(openedAt + defaultValidDays(effective) * DAY_MS).toISOString(), zone);
   const [name, setName] = useState(r?.hirerName ?? "");
   const [org, setOrg] = useState(r?.hirerOrganisation ?? "");
   const [email, setEmail] = useState(r?.hirerEmail ?? "");
@@ -727,7 +754,7 @@ function QuoteEditor({
       ));
   const pct = Number(payPct);
   const pctOk = kind === "hire" || (Number.isFinite(pct) && pct >= 0 && pct <= 100);
-  const hireOk = kind !== "hire" || (spaceId && date && from && to);
+  const hireOk = kind !== "hire" || (spaceId && date && endDay && from && to);
   const ready =
     !!hireOk &&
     linesOk &&
@@ -743,7 +770,7 @@ function QuoteEditor({
     ...(kind === "hire"
       ? {
           start: wallToIso(`${date}T${from}`, zone),
-          end: wallToIso(`${date}T${to}`, zone),
+          end: wallToIso(`${endDay}T${to}`, zone),
           extras: Object.entries(picked)
             .filter(([id]) => offered.some((e) => e.id === id))
             .map(([extraId, count]) => ({
@@ -863,7 +890,7 @@ function QuoteEditor({
         {kind === "hire" ? (
           <>
             <DrawerSection title={t("console.facilities.quotes.when")}>
-              <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
+              <div className="grid grid-cols-2 gap-3 sm:grid-cols-4">
                 <Field
                   isRequired
                   label={t("console.facilities.quotes.date")}
@@ -877,6 +904,13 @@ function QuoteEditor({
                   type="time"
                   value={from}
                   onChange={setFrom}
+                />
+                <Field
+                  isRequired
+                  label={t("console.facilities.quotes.endDate")}
+                  type="date"
+                  value={endDay}
+                  onChange={setEndDay}
                 />
                 <Field
                   isRequired

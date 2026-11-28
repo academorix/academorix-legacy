@@ -28,6 +28,21 @@ export const QUOTE_VALID_MAX_DAYS = 90;
 export const QUOTE_VALID_MIN_DAYS = 1;
 export const QUOTE_VALID_LIMIT_DAYS = 180;
 
+/**
+ * How long a new hire quote stays open when the manager gives no date (VN-4, CTO decision 26 Nov 2026: quotes expire, 7 days
+ * by default). Never past the academy's ceiling (`facilities.hire.quoteValidMaxDays`): the shorter of the two wins.
+ */
+export const QUOTE_VALID_DEFAULT_DAYS = 7;
+
+/**
+ * The academy's longest single hire, hours (VN-4, CTO decision 26 Nov 2026): 24 until it sets another, at most 14 days. The
+ * same numbers as the domain's `MAX_HIRE_HOURS` / `HIRE_HOURS_LIMIT` (a test holds them equal); kept here so this file stays
+ * data only.
+ */
+export const HIRE_HOURS_DEFAULT = 24;
+export const HIRE_HOURS_MIN = 1;
+export const HIRE_HOURS_CEILING = 14 * 24;
+
 export default defineSettings("facilities", {
   "facilities.publicBooking.enabled": {
     type: "boolean",
@@ -85,6 +100,50 @@ export default defineSettings("facilities", {
     group: "booking",
     order: 3,
     ui: { min: QUOTE_VALID_MIN_DAYS, max: QUOTE_VALID_LIMIT_DAYS, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
+  "facilities.hire.quoteValidDefaultDays": {
+    type: "integer",
+    default: QUOTE_VALID_DEFAULT_DAYS,
+    scopes: ["tenant"],
+    permission: MANAGE,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= QUOTE_VALID_MIN_DAYS &&
+      Number(v) <= QUOTE_VALID_LIMIT_DAYS
+        ? null
+        : `Choose ${QUOTE_VALID_MIN_DAYS} to ${QUOTE_VALID_LIMIT_DAYS} days`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.facilities.hire.quoteValidDefaultDays",
+      description: "setting.facilities.hire.quoteValidDefaultDays.description",
+    },
+    keywords: ["quote", "hire", "validity", "expiry", "default", "venue"],
+    page: "facilities",
+    group: "booking",
+    order: 4,
+    ui: { min: QUOTE_VALID_MIN_DAYS, max: QUOTE_VALID_LIMIT_DAYS, unit: "setting.unit.days" },
+    surfaces: ["console"],
+  },
+  "facilities.hire.maxHireHours": {
+    type: "integer",
+    default: HIRE_HOURS_DEFAULT,
+    scopes: ["tenant"],
+    permission: MANAGE,
+    validate: (v) =>
+      Number.isInteger(v) && Number(v) >= HIRE_HOURS_MIN && Number(v) <= HIRE_HOURS_CEILING
+        ? null
+        : `Choose ${HIRE_HOURS_MIN} to ${HIRE_HOURS_CEILING} hours (14 days)`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.facilities.hire.maxHireHours",
+      description: "setting.facilities.hire.maxHireHours.description",
+    },
+    keywords: ["hire", "duration", "longest", "hours", "window", "venue"],
+    page: "facilities",
+    group: "booking",
+    order: 5,
+    ui: { min: HIRE_HOURS_MIN, max: HIRE_HOURS_CEILING, unit: "setting.unit.hours" },
     surfaces: ["console"],
   },
 });

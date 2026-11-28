@@ -6,6 +6,10 @@
  */
 
 import {
+  HIRE_HOURS_CEILING,
+  HIRE_HOURS_DEFAULT,
+  HIRE_HOURS_MIN,
+  QUOTE_VALID_DEFAULT_DAYS,
   QUOTE_VALID_LIMIT_DAYS,
   QUOTE_VALID_MAX_DAYS,
   QUOTE_VALID_MIN_DAYS,
@@ -38,6 +42,58 @@ export function validUntilProblem(validUntil: Date, now: Date, maxDays: number):
   if (validUntil.getTime() > now.getTime() + days * DAY_MS)
     return `a quote can stay open for ${days} days at most`;
   return null;
+}
+
+/**
+ * The academy's hire rules as quotes use them (VN-4, CTO decision 26 Nov 2026), each read from its Setting Value with the
+ * declared default where nothing usable is stored.
+ */
+export interface HireRules {
+  /** The longest a quote may stay open, days (`facilities.hire.quoteValidMaxDays`, 90 by default). */
+  quoteValidMaxDays: number;
+  /** How long a new quote stays open when no date is given, days (`facilities.hire.quoteValidDefaultDays`, 7 by default). */
+  quoteValidDefaultDays: number;
+  /** The longest single hire, hours (`facilities.hire.maxHireHours`, 24 by default, at most 14 days). */
+  maxHireHours: number;
+}
+
+/** The default validity from a stored Setting Value: a whole number of days from 1 to the platform cap, else 7. */
+export function quoteValidDefaultDaysOf(value: unknown): number {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= QUOTE_VALID_MIN_DAYS &&
+    value <= QUOTE_VALID_LIMIT_DAYS
+    ? value
+    : QUOTE_VALID_DEFAULT_DAYS;
+}
+
+/** The longest single hire from a stored Setting Value: a whole number of hours from 1 to 336 (14 days), else 24. */
+export function maxHireHoursOf(value: unknown): number {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= HIRE_HOURS_MIN &&
+    value <= HIRE_HOURS_CEILING
+    ? value
+    : HIRE_HOURS_DEFAULT;
+}
+
+/** The rules from the academy's `facilities.*` Setting Values. */
+export function hireRulesFrom(entries: readonly { key: string; value: unknown }[]): HireRules {
+  const v = (k: string) => entries.find((e) => e.key === k)?.value;
+  return {
+    quoteValidMaxDays: quoteValidMaxDaysOf(v("facilities.hire.quoteValidMaxDays")),
+    quoteValidDefaultDays: quoteValidDefaultDaysOf(v("facilities.hire.quoteValidDefaultDays")),
+    maxHireHours: maxHireHoursOf(v("facilities.hire.maxHireHours")),
+  };
+}
+
+/**
+ * When a quote made at `now` without a date of its own stops being open: the academy's default validity, cut to its ceiling
+ * when the ceiling is shorter (so a quote made this way always passes `validUntilProblem`).
+ */
+export function defaultValidUntil(now: Date, defaultDays: number, maxDays: number): Date {
+  const days = Math.min(quoteValidDefaultDaysOf(defaultDays), quoteValidMaxDaysOf(maxDays));
+  return new Date(now.getTime() + days * DAY_MS);
 }
 
 /** A quote's free lines, at most. */

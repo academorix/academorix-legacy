@@ -98,19 +98,43 @@ const HOUR_MS = 3_600_000;
 export const MAX_MIN_MINUTES = 24 * 60;
 export const MAX_LEAD_MIN_HOURS = 366 * 24;
 export const MAX_EXTRA_PRICE_MINOR = 10_000_000;
-/** One hire window is at most this many hours (a day of use); a longer use is quoted as a recurring hire. */
+/**
+ * One hire window is at most this many hours by default (a day of use); a longer use is quoted as a recurring hire. An
+ * academy may set its own longest hire (VN-4, CTO decision 26 Nov 2026), never past `HIRE_HOURS_LIMIT` (14 days).
+ */
 export const MAX_HIRE_HOURS = 24;
+/** The platform's ceiling on an academy's longest single hire, hours (14 days). */
+export const HIRE_HOURS_LIMIT = 14 * 24;
+
+/** An academy's longest single hire, hours: a whole number from 1 to `HIRE_HOURS_LIMIT`, else the default `MAX_HIRE_HOURS`. */
+export const hireHoursLimitOf = (hours: unknown): number =>
+  typeof hours === "number" &&
+  Number.isSafeInteger(hours) &&
+  hours >= 1 &&
+  hours <= HIRE_HOURS_LIMIT
+    ? hours
+    : MAX_HIRE_HOURS;
 /** An extra may be taken this many times in one booking (two goals, four referees). */
 export const MAX_EXTRA_COUNT = 100;
 
-/** Why a requested window is not allowed on these terms, or null (too short, too long, too soon, too far ahead, not ordered). */
-export function windowProblem(terms: HireTerms, now: Iso, start: Iso, end: Iso): string | null {
+/**
+ * Why a requested window is not allowed on these terms, or null (too short, too long, too soon, too far ahead, not ordered).
+ * `maxHours` is the academy's longest single hire (24 unless it set another; see `hireHoursLimitOf`).
+ */
+export function windowProblem(
+  terms: HireTerms,
+  now: Iso,
+  start: Iso,
+  end: Iso,
+  maxHours: number = MAX_HIRE_HOURS,
+): string | null {
   const n = Date.parse(now);
   const s = Date.parse(start);
   const e = Date.parse(end);
   if (![n, s, e].every(Number.isFinite) || e <= s) return "The end must be after the start";
-  if (e - s > MAX_HIRE_HOURS * HOUR_MS)
-    return `A hire can last ${MAX_HIRE_HOURS} hours at most: quote a longer use as a recurring hire`;
+  const limit = hireHoursLimitOf(maxHours);
+  if (e - s > limit * HOUR_MS)
+    return `A hire can last ${limit} hours at most: quote a longer use as a recurring hire`;
   if ((e - s) / 60_000 < terms.minMinutes)
     return `The shortest hire is ${terms.minMinutes} minutes`;
   if (terms.maxMinutes !== undefined && (e - s) / 60_000 > terms.maxMinutes)

@@ -39,7 +39,6 @@ import {
   checkQuoteAmounts,
   checkQuoteInput,
   DEPOSIT_MINOR_MAX,
-  HIRE_WINDOW_MAX_HOURS,
   hireIdempotency,
   QUOTE_EXTRAS_MAX,
   QUOTE_STATUSES,
@@ -59,7 +58,7 @@ import { calendarYear } from "./hire-calendar";
 import { noteHirerTenant } from "./hire-contact-retention";
 import { academyTaxRounding, academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
-import { readFacilitySettings, readQuoteValidMaxDays } from "./settings";
+import { readFacilitySettings, readHireRules } from "./settings";
 import { actorIdOf, supportReason, type Resource } from "./venues";
 
 /*
@@ -173,10 +172,11 @@ async function priceHire(
       "facilities_hire_quote_window_invalid",
       "the end must be after the start",
     );
-  if (endsAt.getTime() - startsAt.getTime() > HIRE_WINDOW_MAX_HOURS * 3_600_000)
+  // The academy's longest single hire (VN-4: 24 hours unless it set another, at most 14 days).
+  if (endsAt.getTime() - startsAt.getTime() > c.maxHireHours * 3_600_000)
     throw coded.invalidArgument(
       "facilities_hire_quote_window_invalid",
-      `a hire can last ${HIRE_WINDOW_MAX_HOURS} hours at most: quote a longer use as a recurring hire`,
+      `a hire can last ${c.maxHireHours} hours at most: quote a longer use as a recurring hire`,
     );
   const terms = await em.findOne(HireTermsRow, { resourceId: space.id });
   if (!terms)
@@ -195,6 +195,7 @@ async function priceHire(
     now.toISOString(),
     startsAt.toISOString(),
     endsAt.toISOString(),
+    c.maxHireHours,
   );
   if (problem) throw coded.invalidArgument("facilities_hire_quote_window_invalid", problem);
 
@@ -433,7 +434,7 @@ export const createHireQuote = api(
         hireIdempotency(a, "createHireQuote", req.idempotencyKey),
         async () => {
           const now = new Date();
-          const c = checkQuoteInput(req, now, await readQuoteValidMaxDays(a.tenantID));
+          const c = checkQuoteInput(req, now, await readHireRules(a.tenantID));
           const orm = await getOrm();
           const { out, scopePath, total } = await withTenant(orm, a, async (em) => {
             const priced = await priceQuote(em, a, all, req, c, now);
@@ -748,7 +749,7 @@ export const replaceHireQuote = api(
         hireIdempotency(a, "replaceHireQuote", req.idempotencyKey),
         async () => {
           const now = new Date();
-          const c = checkQuoteInput(req, now, await readQuoteValidMaxDays(a.tenantID));
+          const c = checkQuoteInput(req, now, await readHireRules(a.tenantID));
           const orm = await getOrm();
           const { out, was, total } = await withTenant(orm, a, async (em) => {
             const old = await em.findOne(HireQuoteRow, { id: req.quoteId });

@@ -18,15 +18,18 @@ import type { HireQuoteLineRecord, HireQuoteRecord } from "./entities";
 import {
   checkFreeLines,
   checkHirer,
+  defaultValidUntil,
   LINE_MINOR_MAX,
+  maxHireHoursOf,
   LINE_NAME_MAX,
   QUOTE_LINES_MAX,
   UNIT_MINOR_MAX,
   validUntilProblem,
   type CleanHirer,
   type HireQuoteFreeLineInput,
+  type HireRules,
 } from "./hire-quote-input";
-import { QUOTE_VALID_MAX_DAYS } from "./settings-definitions";
+import { QUOTE_VALID_DEFAULT_DAYS, QUOTE_VALID_MAX_DAYS } from "./settings-definitions";
 import { resourcesOf, type Resource } from "./venues";
 
 /*
@@ -95,7 +98,10 @@ export const QUOTE_STATUSES = Object.keys(QUOTE_NEXT) as QuoteStatus[];
  */
 export const QUOTE_TOTAL_MAX = 2_000_000_000;
 export const DEPOSIT_MINOR_MAX = 1_000_000_000;
-/** A hire window is at most this long (a day; the pure rule `windowProblem` holds the same limit). */
+/**
+ * A hire window is at most this long by default (a day). An academy may set its own longest hire up to 14 days
+ * (`facilities.hire.maxHireHours`, VN-4); quotes read it through `readHireRules` and pass it to `windowProblem`.
+ */
 export const HIRE_WINDOW_MAX_HOURS = MAX_HIRE_HOURS;
 
 export interface HireQuoteExtraInput {
@@ -120,8 +126,8 @@ export interface HireQuoteInput {
   // There is no VAT field: the rate is the academy's own, read by the server from its invoicing entity (`academyVat`).
   /** Other kinds only (0 to 10000, default 5000); a hire is always paid in full (10000). */
   payToConfirmBps?: number;
-  /** ISO date-time: open until then (in the future, at most 90 days ahead). */
-  validUntil: string;
+  /** ISO date-time: open until then (in the future, within the academy's ceiling); omit for its default (7 days). */
+  validUntil?: string;
   hirerName: string;
   hirerOrganisation?: string;
   hirerEmail: string;
@@ -309,6 +315,8 @@ export interface CheckedQuoteInput {
   payToConfirmBps: number;
   validUntil: Date;
   minorsTakePart: boolean;
+  /** The academy's longest single hire, hours (`facilities.hire.maxHireHours`; 24 when not given). */
+  maxHireHours: number;
   hirer: ReturnType<typeof cleanHirer>;
   /** Other kinds only. */
   freeLines: HireQuoteLineRecord[] | null;
@@ -322,9 +330,15 @@ export interface CheckedQuoteInput {
 export function checkQuoteInput(
   input: HireQuoteInput,
   now: Date,
-  /** The academy's ceiling (`readQuoteValidMaxDays`); the default 90 when not given. */
-  validMaxDays: number = QUOTE_VALID_MAX_DAYS,
+  /**
+   * The academy's hire rules (`readHireRules`), or only its validity ceiling in days; a rule not given is its default
+   * (ceiling 90 days, default validity 7 days, longest hire 24 hours).
+   */
+  rules: number | Partial<HireRules> = {},
 ): CheckedQuoteInput {
+  const r: Partial<HireRules> = typeof rules === "number" ? { quoteValidMaxDays: rules } : rules;
+  const validMaxDays = r.quoteValidMaxDays ?? QUOTE_VALID_MAX_DAYS;
+  const maxHireHours = maxHireHoursOf(r.maxHireHours);
   const kind = input.kind as QuoteKind;
   if (!QUOTE_KINDS.includes(kind))
     throw invalid("a quote is a hire, a sponsorship, a group deal or other");
@@ -343,14 +357,22 @@ export function checkQuoteInput(
   if (typeof input.minorsTakePart !== "boolean")
     throw invalid("say whether anyone under 18 will take part");
   let validUntil: Date;
-  try {
-    validUntil = new Date(parseIsoDateTime(input.validUntil, "validUntil"));
-  } catch {
-    throw coded.invalidArgument(
-      "facilities_hire_quote_validity_invalid",
-      "validUntil must be an ISO date-time like 2026-12-01T18:00:00Z",
+  if (input.validUntil === undefined || input.validUntil === null || input.validUntil === "")
+    // No date given: the academy's default validity (7 days unless it set another), never past its ceiling (VN-4).
+    validUntil = defaultValidUntil(
+      now,
+      r.quoteValidDefaultDays ?? QUOTE_VALID_DEFAULT_DAYS,
+      validMaxDays,
     );
-  }
+  else
+    try {
+      validUntil = new Date(parseIsoDateTime(input.validUntil, "validUntil"));
+    } catch {
+      throw coded.invalidArgument(
+        "facilities_hire_quote_validity_invalid",
+        "validUntil must be an ISO date-time like 2026-12-01T18:00:00Z",
+      );
+    }
   const validity = validUntilProblem(validUntil, now, validMaxDays);
   if (validity) throw coded.invalidArgument("facilities_hire_quote_validity_invalid", validity);
   const hirer = cleanHirer(input);
@@ -364,6 +386,7 @@ export function checkQuoteInput(
       payToConfirmBps,
       validUntil,
       minorsTakePart: input.minorsTakePart,
+      maxHireHours,
       hirer,
       freeLines: null,
     };
@@ -375,6 +398,7 @@ export function checkQuoteInput(
     payToConfirmBps,
     validUntil,
     minorsTakePart: input.minorsTakePart,
+    maxHireHours,
     hirer,
     freeLines: cleanFreeLines(input.lines),
   };

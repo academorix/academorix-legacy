@@ -166,9 +166,9 @@ export namespace facilities {
         payToConfirmBps?: number
 
         /**
-         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         * ISO date-time: open until then (in the future, within the academy's ceiling); omit for its default (7 days).
          */
-        validUntil: string
+        validUntil?: string
 
         hirerName: string
         hirerOrganisation?: string
@@ -644,9 +644,9 @@ export namespace facilities {
         payToConfirmBps?: number
 
         /**
-         * ISO date-time: open until then (in the future, at most 90 days ahead).
+         * ISO date-time: open until then (in the future, within the academy's ceiling); omit for its default (7 days).
          */
-        validUntil: string
+        validUntil?: string
 
         hirerName: string
         hirerOrganisation?: string

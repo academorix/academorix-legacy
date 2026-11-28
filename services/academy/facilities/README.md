@@ -176,7 +176,9 @@ the domain's (`hireQuoteLines`, `quoteTotals`, `canMoveQuote`, `formatQuoteNumbe
 
 How a quote is built. A hire needs `spaceId`, `start`, `end` and `extras` (`{extraId, count}`: active and offered on that
 space); the window is checked with `windowProblem` against the space's `hire_terms` (a space with no terms is refused:
-`facilities_hire_quote_space_not_for_hire`), at most 14 days; lines come from `hireQuoteLines` with the space's inherited price
+`facilities_hire_quote_space_not_for_hire`) and against the academy's longest single hire (`facilities.hire.maxHireHours`:
+24 hours unless it sets another, 1 to 336 hours = 14 days; VN-4, CTO decision 26 Nov 2026), read with the other hire rules by
+`readHireRules` and passed to `windowProblem`; a space's own `maxMinutes` still caps it at a day when set; lines come from `hireQuoteLines` with the space's inherited price
 (`effectivePricing`); VAT is included; it is paid in full to confirm (10000 bps). The deposit is the price's `depositMinor`,
 only while `facilities.hireDeposits` is on for the academy and only when nobody under 18 takes part. Other kinds take free
 `lines` (`name` 1 to 80 characters, `quantity` above 0 with at most two decimals, `unitMinor`; the server computes
@@ -188,7 +190,9 @@ commerce does for an invoice; `hire-tax.ts`), 0 while the entity is not yet regi
 entity (or a tax number that does not fit its country) is refused: `facilities_hire_quote_needs_invoicing_entity`, "set the
 academy's invoicing entity before making a quote". A replacement re-reads the rate. The number's year is the academy's
 calendar year in its own zone, not the UTC year. **Under 18:** `minorsTakePart: true` keeps the status `draft`, answers `route: "approval"` (`hireRoute`), takes
-no deposit and charges nothing. **Validity:** `validUntil` in the future, at most 90 days ahead; a draft goes out only while it
+no deposit and charges nothing. **Validity:** `validUntil` in the future, within the academy's ceiling (`facilities.hire.quoteValidMaxDays`, 90 days by
+default); left out, the quote stays open for the academy's default (`facilities.hire.quoteValidDefaultDays`, 7 days; VN-4),
+cut to the ceiling when that is shorter (the console form starts from the same default); a draft goes out only while it
 is still ahead; a sent or viewed quote read after it becomes `expired` on that read (no scheduled job). Amounts are capped (a line
 and a total AED 10,000,000.00 and 20,000,000.00). Nothing here checks the space is free: availability is checked when an accepted
 quote becomes a booking (slice 4). Audit (ids, kind, status words, number and total only; never a hirer's detail or a line's

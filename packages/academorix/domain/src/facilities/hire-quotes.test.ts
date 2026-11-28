@@ -11,6 +11,8 @@ import {
   hireRoute,
   MAX_EXTRA_COUNT,
   MAX_EXTRA_PRICE_MINOR,
+  HIRE_HOURS_LIMIT,
+  hireHoursLimitOf,
   MAX_HIRE_HOURS,
   MAX_LEAD_MIN_HOURS,
   MAX_MIN_MINUTES,
@@ -565,6 +567,29 @@ describe("terms and the booking window", () => {
       /24 hours at most/,
     );
     expect(windowProblem(terms, now, start, at("2026-12-21T14:00:00.000Z"))).toMatch(/recurring/);
+  });
+
+  it("holds a window to the academy's own longest hire, never past 14 days (VN-4)", () => {
+    expect(HIRE_HOURS_LIMIT).toBe(336);
+    const start = at("2026-11-21T14:00:00.000Z");
+    // 72 hours set: three days pass, a minute more does not.
+    expect(windowProblem(terms, now, start, at("2026-11-24T14:00:00.000Z"), 72)).toBeNull();
+    expect(windowProblem(terms, now, start, at("2026-11-24T14:01:00.000Z"), 72)).toMatch(
+      /72 hours at most/,
+    );
+    // A shorter limit is honoured too.
+    expect(windowProblem(terms, now, start, at("2026-11-21T20:00:00.000Z"), 4)).toMatch(
+      /4 hours at most/,
+    );
+    // The 14-day ceiling itself is allowed.
+    expect(windowProblem(terms, now, start, at("2026-12-05T14:00:00.000Z"), 336)).toBeNull();
+    // Anything outside 1..336 falls back to the default day.
+    for (const bad of [0, -1, 337, 1.5, Number.NaN]) {
+      expect(hireHoursLimitOf(bad), String(bad)).toBe(MAX_HIRE_HOURS);
+      expect(windowProblem(terms, now, start, at("2026-11-22T14:01:00.000Z"), bad)).toMatch(
+        /24 hours at most/,
+      );
+    }
   });
 });
 

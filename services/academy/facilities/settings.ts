@@ -2,7 +2,7 @@ import { fromPublicId, withTenant } from "@academorix/db";
 import type { EntityManager } from "@mikro-orm/postgresql";
 import { settings } from "~encore/clients";
 
-import { quoteValidMaxDaysOf } from "./hire-quote-input";
+import { hireRulesFrom, type HireRules } from "./hire-quote-input";
 import { getOrm } from "./orm";
 import { DEFAULT_CURRENCY, FACILITIES_SETTINGS_PREFIX } from "./settings-definitions";
 
@@ -107,11 +107,18 @@ export async function writeFacilitySettings(
  * an error, never the default: an academy that set a shorter ceiling must not get a longer one while settings is down.
  */
 export async function readQuoteValidMaxDays(tenantId: string): Promise<number> {
+  return (await readHireRules(tenantId)).quoteValidMaxDays;
+}
+
+/**
+ * The academy's hire rules (VN-4): the quote ceiling, the default validity of a new quote (7 days) and the longest single
+ * hire (24 hours, at most 14 days). One read of the module's keys. A failed read is an error, never the defaults, for the
+ * same reason as above: a shorter limit the academy set must not become a longer one while settings is down.
+ */
+export async function readHireRules(tenantId: string): Promise<HireRules> {
   const { entries } = await settings.tenantValuesInternal({
     tenantId,
     prefix: FACILITIES_SETTINGS_PREFIX,
   });
-  return quoteValidMaxDaysOf(
-    entries.find((e) => e.key === "facilities.hire.quoteValidMaxDays")?.value,
-  );
+  return hireRulesFrom(entries);
 }

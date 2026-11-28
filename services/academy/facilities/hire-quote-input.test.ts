@@ -1,17 +1,29 @@
 import { describe, expect, it } from "vitest";
 
+import { HIRE_HOURS_LIMIT, MAX_HIRE_HOURS } from "@academorix/domain";
+
 import {
   checkFreeLines,
   checkHirer,
+  defaultValidUntil,
   hasControl,
+  hireRulesFrom,
   LINE_MINOR_MAX,
   LINE_NAME_MAX,
+  maxHireHoursOf,
   QUOTE_LINES_MAX,
+  quoteValidDefaultDaysOf,
   quoteValidMaxDaysOf,
   UNIT_MINOR_MAX,
   validUntilProblem,
 } from "./hire-quote-input";
-import { QUOTE_VALID_LIMIT_DAYS, QUOTE_VALID_MAX_DAYS } from "./settings-definitions";
+import {
+  HIRE_HOURS_CEILING,
+  HIRE_HOURS_DEFAULT,
+  QUOTE_VALID_DEFAULT_DAYS,
+  QUOTE_VALID_LIMIT_DAYS,
+  QUOTE_VALID_MAX_DAYS,
+} from "./settings-definitions";
 
 const hirer = {
   hirerName: "Rashid Ali",
@@ -238,5 +250,60 @@ describe("the academy's quote-validity ceiling (ACA-1501)", () => {
       expect(validUntilProblem(d, now, 30)).toBe(
         "a quote must stay open until a time in the future",
       );
+  });
+});
+
+describe("the academy's hire rules (VN-4, CTO decision 26 Nov 2026)", () => {
+  const now = new Date("2026-11-27T12:00:00Z");
+  const DAY = 86_400_000;
+
+  it("the longest single hire is 24 hours by default and at most 14 days, the domain's numbers", () => {
+    expect(HIRE_HOURS_DEFAULT).toBe(24);
+    expect(HIRE_HOURS_CEILING).toBe(336);
+    expect(HIRE_HOURS_DEFAULT).toBe(MAX_HIRE_HOURS);
+    expect(HIRE_HOURS_CEILING).toBe(HIRE_HOURS_LIMIT);
+    expect(maxHireHoursOf(72)).toBe(72);
+    expect(maxHireHoursOf(1)).toBe(1);
+    expect(maxHireHoursOf(336)).toBe(336);
+    for (const v of [undefined, null, "72", 0, 337, 2.5, Number.NaN])
+      expect(maxHireHoursOf(v), String(v)).toBe(24);
+  });
+
+  it("a new quote stays open 7 days by default", () => {
+    expect(QUOTE_VALID_DEFAULT_DAYS).toBe(7);
+    expect(quoteValidDefaultDaysOf(14)).toBe(14);
+    for (const v of [undefined, null, "14", 0, QUOTE_VALID_LIMIT_DAYS + 1, 1.5])
+      expect(quoteValidDefaultDaysOf(v), String(v)).toBe(7);
+    expect(defaultValidUntil(now, 7, 90).getTime()).toBe(now.getTime() + 7 * DAY);
+  });
+
+  it("the default never passes the academy's ceiling, so it always validates", () => {
+    expect(defaultValidUntil(now, 30, 10).getTime()).toBe(now.getTime() + 10 * DAY);
+    for (const [d, m] of [
+      [7, 90],
+      [30, 10],
+      [1, 1],
+      [180, 180],
+    ] as const)
+      expect(validUntilProblem(defaultValidUntil(now, d, m), now, m)).toBeNull();
+  });
+
+  it("reads every rule from the Setting Values, defaults where nothing usable is stored", () => {
+    expect(hireRulesFrom([])).toEqual({
+      quoteValidMaxDays: 90,
+      quoteValidDefaultDays: 7,
+      maxHireHours: 24,
+    });
+    expect(
+      hireRulesFrom([
+        { key: "facilities.hire.quoteValidMaxDays", value: 30 },
+        { key: "facilities.hire.quoteValidDefaultDays", value: 3 },
+        { key: "facilities.hire.maxHireHours", value: 48 },
+        { key: "facilities.currency", value: "AED" },
+      ]),
+    ).toEqual({ quoteValidMaxDays: 30, quoteValidDefaultDays: 3, maxHireHours: 48 });
+    expect(hireRulesFrom([{ key: "facilities.hire.maxHireHours", value: 999 }]).maxHireHours).toBe(
+      24,
+    );
   });
 });

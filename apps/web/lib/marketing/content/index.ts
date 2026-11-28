@@ -49,6 +49,7 @@ import { sanityFetch } from "@/lib/sanity/fetch";
 import { orSnapshot } from "@/lib/sanity/snapshot";
 import { toDoc, toLibraryDoc, toNavigation, toSiteSettings } from "@/lib/sanity/normalize";
 import { withHostingFlag } from "@/lib/marketing/hosting-flag";
+import { withLegalFooter } from "@/lib/marketing/legal-footer";
 import {
   DOC_BY_SLUG_QUERY,
   DOCS_BY_TYPE_QUERY,
@@ -468,7 +469,10 @@ async function readSiteSettings(locale: Locale): Promise<SiteSettingsDoc> {
     const local = (await draft(LOCAL_SITE_SETTINGS, locale)).preferences;
     settings.preferences = { ...local, ...settings.preferences };
   }
-  return localizeHrefs(settings, locale);
+  // ACA-2547 (ACA-2113), always (not a default): the footer's legal lines, `footer.copyright` and
+  // `footer.legalNotice`, are the snapshot's, built from COMPANY_FACTS and drafted into this language,
+  // never the dataset's. A stale document still names the former company form, licence and address.
+  return localizeHrefs(withLegalFooter(settings, await draft(LOCAL_SITE_SETTINGS, locale)), locale);
 }
 
 /** Public path of a document. */

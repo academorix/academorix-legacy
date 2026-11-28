@@ -18,9 +18,11 @@ import { cleanCode } from "@/lib/sign-in";
  *
  * Nothing starts by itself (ui.md "Lock screen": press to start): the passkey prompt opens only
  * from its tile, under our own AbortController, which a code, a backup code or leaving the dialog
- * aborts. The code field is never disabled while a prompt is open. A closed or timed-out prompt is
- * the quiet line "Passkey not used", not an error. The rules are the lock screen's
- * (`@academorix/web-ui/lock` unlock-flow.ts). Nothing typed is stored or logged.
+ * aborts. The code field is never disabled while a prompt is open. A prompt the operator closed,
+ * cancelled or let time out is not an error (ui.md 5g.8, ACA-2521): one neutral line (muted,
+ * `role="status"`) names the other way in (the authenticator code, or the passkey again when the
+ * account has no authenticator), and the code field is never marked invalid. The rules are the
+ * lock screen's (`@academorix/web-ui/lock` unlock-flow.ts). Nothing typed is stored or logged.
  */
 export function ConfirmFactor({
   passkey,
@@ -67,9 +69,10 @@ export function ConfirmFactor({
   };
 
   const notice = s.notice;
+  // A closed passkey prompt: the neutral line names the way in this account has (ACA-2521).
   const line =
     notice?.kind === "passkey_not_used"
-      ? t("lock.passkeyNotUsed")
+      ? t(totp ? "ops.confirm.passkeyCancelledCode" : "ops.confirm.passkeyNotUsed")
       : notice?.kind === "bad_code"
         ? t("auth.twoFactor.invalid")
         : notice?.kind === "rate_limited"

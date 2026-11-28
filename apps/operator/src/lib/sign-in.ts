@@ -68,6 +68,35 @@ export function afterSignIn(outcome: OutcomeLike): AfterSignIn {
 export const passkeyFallback = (email: string): "send_code" | "ask_email" =>
   validEmail(email) ? "send_code" : "ask_email";
 
+/** The neutral line a closed passkey prompt leaves on the sign-in (never the danger line). */
+export type PasskeyCancelLine =
+  | "ops.signIn.passkeyFallback"
+  | "ops.confirm.passkeyCancelledCode"
+  | "auth.signIn.error.passkeyCancelled";
+
+export type PasskeyCancelNext =
+  /** The address is typed: the emailed code is the other way in, sent at once (ACA-2432). */
+  | { kind: "send_code" }
+  /** Stay on the step the person was on, with ONE neutral line; `focusEmail` on the address step. */
+  | { kind: "notice"; line: PasskeyCancelLine; focusEmail: boolean };
+
+/**
+ * The person closed, cancelled or let time out the passkey prompt (`isPasskeyCancel` in
+ * `@academorix/identity`, ui.md 5g.8 "A closed system prompt is not an error"): nothing turns red
+ * and no error name shows. The sign-in goes back to where the person was: the address step sends
+ * the emailed code (or asks for the address with one neutral line); the authenticator step points
+ * to the app's code; any other step says the prompt closed and leaves its own way in.
+ */
+export function afterPasskeyCancel(step: Step, email: string): PasskeyCancelNext {
+  if (step === "email")
+    return passkeyFallback(email) === "send_code"
+      ? { kind: "send_code" }
+      : { kind: "notice", line: "ops.signIn.passkeyFallback", focusEmail: true };
+  if (step === "code")
+    return { kind: "notice", line: "ops.confirm.passkeyCancelledCode", focusEmail: false };
+  return { kind: "notice", line: "auth.signIn.error.passkeyCancelled", focusEmail: false };
+}
+
 /** The second-factor step the person can switch to. */
 export const otherFactor = (step: "code" | "backup"): "code" | "backup" =>
   step === "code" ? "backup" : "code";

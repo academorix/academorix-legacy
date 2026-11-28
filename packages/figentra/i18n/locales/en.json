@@ -27205,6 +27205,7 @@
   "ops.confirm.retry": "Try again",
   "ops.confirm.passkeyWaiting": "Waiting for your passkey in the browser's prompt.",
   "ops.confirm.passkeyCancelledCode": "No passkey was used. Enter a code from your authenticator app, or try the passkey again.",
+  "ops.confirm.passkeyNotUsed": "No passkey was used. Try the passkey again when you're ready.",
   "ops.enrol.passkeyExists": "This device already has a passkey for your account. Choose “Use your passkey” instead of adding a new one.",
   "console.language.search": "Search languages",
   "console.palette.cat.pages": "Pages",

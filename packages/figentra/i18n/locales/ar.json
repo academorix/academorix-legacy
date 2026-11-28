@@ -27205,6 +27205,7 @@
   "ops.confirm.retry": "حاول مرة أخرى",
   "ops.confirm.passkeyWaiting": "بانتظار مفتاح المرور في نافذة المتصفح.",
   "ops.confirm.passkeyCancelledCode": "لم يُستخدم أي مفتاح مرور. أدخل رمزًا من تطبيق المصادقة، أو جرّب مفتاح المرور مرة أخرى.",
+  "ops.confirm.passkeyNotUsed": "لم يُستخدم أي مفتاح مرور. جرّب مفتاح المرور مرة أخرى عندما تكون جاهزًا.",
   "ops.enrol.passkeyExists": "لدى هذا الجهاز مفتاح مرور لحسابك بالفعل. اختر «استخدم مفتاح المرور» بدلاً من إضافة مفتاح جديد.",
   "console.language.search": "ابحث عن لغة",
   "console.palette.cat.pages": "الصفحات",

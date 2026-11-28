@@ -141,6 +141,10 @@ against scheduling's sessions by the same conflict engine.`,
       { export: "publishVenue", file: "./venues" },
       // the permission is checked at a scope computed from the session or the request
       { export: "restoreVenueVersion", file: "./venues" },
+      // the permission is checked at a scope computed from the session or the request (the venue's, in venueOr404)
+      { export: "venueBuilding", file: "./building" },
+      // the permission is checked at a scope computed from the session or the request (the venue's, in venueOr404)
+      { export: "setVenueBuildingProviders", file: "./building" },
       // the flag check (requireHireOn) runs before the permission, and each row is filtered by its own scope
       { export: "hireTerms", file: "./hire-terms" },
       // the replay is not `idempotent(idempotencyStore, { tenant: a.tenantID, actor: idempotencyActor(a), op, key: req.idempotencyKey })` (hireIdempotency)

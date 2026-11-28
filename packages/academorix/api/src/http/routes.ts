@@ -872,6 +872,16 @@ export const HTTP_ROUTES: HttpRoutes = {
     endpoint: "GET /facilities/venues/:venueId/live",
     impl: (c) => (q) => wire(c.enc.facilities.venueLive(q.venueId, { at: q.at })),
   },
+  venueBuilding: {
+    service: "facilities",
+    endpoint: "GET /facilities/venues/:venueId/building",
+    impl: (c) => (q) => wire(c.enc.facilities.venueBuilding(q.venueId, { at: q.at })),
+  },
+  setVenueBuildingProviders: {
+    service: "facilities",
+    endpoint: "PUT /facilities/venues/:venueId/building/providers",
+    impl: (c) => (i) => wire(c.enc.facilities.setVenueBuildingProviders(i.venueId, w(i))),
+  },
   saveVenueDraft: {
     service: "facilities",
     endpoint: "PUT /facilities/venues/:venueId/draft",

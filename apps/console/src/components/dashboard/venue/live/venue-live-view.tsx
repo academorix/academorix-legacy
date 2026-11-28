@@ -745,6 +745,7 @@ export function VenueLiveView() {
           className="flex h-full w-[360px] shrink-0 flex-col border-s border-separator bg-surface"
         >
           <LiveAside
+            at={at}
             counted={counted}
             data={data}
             levelName={levelName}
@@ -752,6 +753,7 @@ export function VenueLiveView() {
             momentLabel={momentLabel}
             space={chosenSpace}
             tab={tab}
+            venueId={venueId}
             words={words}
             lineWords={lineWords}
             onClear={() => select(null)}

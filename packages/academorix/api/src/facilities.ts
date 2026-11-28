@@ -383,6 +383,52 @@ export interface VenueDraft {
   aiGenerated: boolean;
 }
 
+/** The building layer's systems (V13, ACA-1226), in the order real providers arrive. */
+export type BuildingSystem = "lights" | "gates" | "ac" | "pool";
+/** A provider adapter the server knows; `fake` is the simulated one (readings invented, marked `simulated`). */
+export type BuildingProviderKey = "fake";
+
+/**
+ * One point's reading (flat: each system fills its own fields). Lights: `on`, `levelPct` (0 to 100). Gates: `gate`. AC:
+ * `mode`, `setPointC`, `roomC`. Pool: `waterC`, `ph`, `chlorinePpm` (free chlorine), `pumpOn`. Degrees Celsius.
+ */
+export interface BuildingReading {
+  on?: boolean;
+  levelPct?: number;
+  gate?: "open" | "closed" | "locked";
+  mode?: "off" | "cool" | "heat" | "fan";
+  setPointC?: number;
+  roomC?: number;
+  waterC?: number;
+  ph?: number;
+  chlorinePpm?: number;
+  pumpOn?: boolean;
+}
+
+export interface BuildingSystemState {
+  system: BuildingSystem;
+  /** Null when no provider is chosen for this venue. */
+  provider: BuildingProviderKey | null;
+  /** The readings are invented (the fake provider): the page says "Simulated". */
+  simulated: boolean;
+  state: "connected" | "unreachable" | "not_connected";
+  /** A drawn space or gate of the published shape, by its model id; a reading of null is unknown. */
+  points: { id: string; name: string; reading: BuildingReading | null }[];
+}
+
+/** Lights, gates, AC and pool of a venue through its providers. First release: status only, no commands. */
+export interface VenueBuildingShape {
+  venueId: Id<"resource">;
+  at: Iso;
+  systems: BuildingSystemState[];
+  /** The provider keys a manager can choose from. */
+  providers: BuildingProviderKey[];
+  readOnly: boolean;
+  /** The server's answer: may this caller choose the providers. */
+  canManage: boolean;
+  timeZone: string;
+}
+
 export interface FacilitiesApi {
   // venue shape (Venue in 3D)
   venues(): Promise<{ venues: VenueSummary[] }>;
@@ -411,6 +457,21 @@ export interface FacilitiesApi {
   ): Promise<VenueDraft>;
   /** What is on across the venue at `at` (an ISO moment; omit for now). `facilities.view` at the venue. */
   venueLive(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueLiveShape>;
+  /** The building layer (V13): lights, gates, AC, pool through the venue's providers, read-only. `facilities.view`. */
+  venueBuilding(query: { venueId: Id<"resource">; at?: Iso }): Promise<VenueBuildingShape>;
+  /**
+   * Choose the provider of each system for one venue (`facilities.manage` at the venue): a key sets it, null removes it,
+   * a system left out keeps its own. Stores the choice only, never a credential.
+   */
+  setVenueBuildingProviders(
+    input: Idempotent & {
+      venueId: Id<"resource">;
+      lights?: BuildingProviderKey | null;
+      gates?: BuildingProviderKey | null;
+      ac?: BuildingProviderKey | null;
+      pool?: BuildingProviderKey | null;
+    },
+  ): Promise<VenueBuildingShape>;
   /**
    * The satellite base map for the venue maps (owner item E2): the style address to load, key included, only on an Academorix host
    * or localhost and only for a person who can see facilities; `available: false` otherwise (the map keeps its own style).

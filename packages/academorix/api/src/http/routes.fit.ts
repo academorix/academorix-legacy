@@ -114,6 +114,11 @@ export const ROUTE_FITS = {
   venueVersions: fits<Fits<Out<"venueVersions">, Wire<"facilities", "venueVersions">>>(true),
   venueImagery: fits<Fits<Out<"venueImagery">, Wire<"facilities", "venueImagery">>>(true),
   venueLive: fits<Fits<Out<"venueLive">, Wire<"facilities", "venueLive">>>(true),
+  venueBuilding: fits<Fits<Out<"venueBuilding">, Wire<"facilities", "venueBuilding">>>(true),
+  setVenueBuildingProviders:
+    fits<Fits<Out<"setVenueBuildingProviders">, Wire<"facilities", "setVenueBuildingProviders">>>(
+      true,
+    ),
   saveVenueDraft: fits<Fits<Out<"saveVenueDraft">, Wire<"facilities", "saveVenueDraft">>>(true),
   publishVenue: fits<Fits<Out<"publishVenue">, Wire<"facilities", "publishVenue">>>(true),
   restoreVenueVersion:

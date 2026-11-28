@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "8ub2rx";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1b8dekg";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -119,6 +119,7 @@ export type SettingKey =
   | "emails.finance.attachPdf"
   | "emails.finance.copyTo"
   | "extras.mode"
+  | "facilities.building.providers"
   | "facilities.currency"
   | "facilities.hire.maxHireHours"
   | "facilities.hire.quoteValidDefaultDays"
@@ -522,6 +523,7 @@ export interface SettingValues {
   "emails.finance.attachPdf": boolean;
   "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
+  "facilities.building.providers": unknown;
   "facilities.currency": string;
   "facilities.hire.maxHireHours": number;
   "facilities.hire.quoteValidDefaultDays": number;
@@ -5138,6 +5140,44 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
         "i18n": "setting.option.extrasMode.strict"
       }
     ],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "facilities.building.providers": {
+    "key": "facilities.building.providers",
+    "module": "facilities",
+    "type": "json",
+    "default": {},
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.building.providers",
+    "description": "setting.facilities.building.providers.description",
+    "keywords": [
+      "building",
+      "lights",
+      "gates",
+      "air conditioning",
+      "pool",
+      "provider",
+      "venue"
+    ],
+    "page": "facilities",
+    "group": "building",
+    "order": 10,
+    "control": "custom",
+    "customPage": "facilities",
+    "options": [],
     "min": null,
     "max": null,
     "unit": null,
@@ -16494,6 +16534,12 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "facilities.hire.quoteValidDefaultDays",
           "facilities.hire.maxHireHours"
         ]
+      },
+      {
+        "id": "building",
+        "keys": [
+          "facilities.building.providers"
+        ]
       }
     ]
   },
@@ -17697,6 +17743,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.emails.finance.copyTo.description",
   "setting.extras.mode",
   "setting.extras.mode.description",
+  "setting.facilities.building.providers",
+  "setting.facilities.building.providers.description",
   "setting.facilities.currency",
   "setting.facilities.currency.description",
   "setting.facilities.hire.maxHireHours",

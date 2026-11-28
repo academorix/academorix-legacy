@@ -15,6 +15,8 @@ import type { src } from "./src";
  * against scheduling's sessions by the same conflict engine.
  */
 export namespace facilities {
+    export type AcMode = "off" | "cool" | "heat" | "fan"
+
     export interface AddBlockRequest {
         idempotencyKey: string
         resourceId: string
@@ -118,6 +120,70 @@ export namespace facilities {
         branchScopeId?: string
         status?: string
         kind?: string
+    }
+
+    export interface BuildingPointWire {
+        id: string
+        name: string
+        /**
+         * Null when the system has no provider, the provider is unreachable, or it gave nothing for this point.
+         */
+        reading: BuildingReading | null
+    }
+
+    /**
+     * The provider adapters the service knows (`building-providers.ts`). `fake` is the simulated provider: it invents
+     * plausible readings and every answer from it says `simulated: true`. A real vendor joins this list with its adapter.
+     */
+    export type BuildingProviderKey = "fake"
+
+    /**
+     * One point's reading. Flat with optional fields (one wire shape for every system): lights fill `on` / `levelPct`,
+     * gates `gate`, AC `mode` / `setPointC` / `roomC`, a pool `waterC` / `ph` / `chlorinePpm` / `pumpOn`. Temperatures in
+     * degrees Celsius to one decimal, pH to one decimal, free chlorine in ppm to one decimal.
+     */
+    export interface BuildingReading {
+        on?: boolean
+        /**
+         * 0 to 100.
+         */
+        levelPct?: number
+
+        gate?: GateState
+        mode?: AcMode
+        setPointC?: number
+        roomC?: number
+        waterC?: number
+        ph?: number
+        chlorinePpm?: number
+        pumpOn?: boolean
+    }
+
+    /**
+     * The building layer (V13, ACA-1226; CTO decision 26 Nov 2026): the systems a venue's provider can report on, in the order
+     * real providers arrive (lights, gates, air conditioning, pool). The first release only reads their status; commands come
+     * later, behind a confirmation and the audit.
+     */
+    export type BuildingSystem = "lights" | "gates" | "ac" | "pool"
+
+    export interface BuildingSystemWire {
+        system: BuildingSystem
+        /**
+         * The provider's key, or null when none is chosen for this venue.
+         */
+        provider: BuildingProviderKey | null
+
+        /**
+         * True for the fake provider: the readings are invented, the page says "Simulated".
+         */
+        simulated: boolean
+
+        /**
+         * connected: the provider answered; unreachable: it failed this time; not_connected: no provider chosen.
+         */
+        state: "connected" | "unreachable" | "not_connected"
+
+        points: BuildingPointWire[]
     }
 
     export interface CreateHireExtraRequest {
@@ -247,6 +313,8 @@ export namespace facilities {
         blocks: BlockWire[]
         upcomingBookings: number
     }
+
+    export type GateState = "open" | "closed" | "locked"
 
     export interface HireExtraWire {
         id: string
@@ -754,6 +822,18 @@ export namespace facilities {
         leadMaxDays: number
     }
 
+    export interface SetVenueBuildingProvidersRequest {
+        idempotencyKey: string
+        /**
+         * A provider key per system; null removes the system's provider; a system left out keeps its own.
+         */
+        lights?: string | null
+
+        gates?: string | null
+        ac?: string | null
+        pool?: string | null
+    }
+
     export interface SwitchHireExtraRequest {
         idempotencyKey: string
         /**
@@ -803,6 +883,39 @@ export namespace facilities {
          * Spaces it is offered on; empty = every space for hire.
          */
         spaceIds: string[]
+    }
+
+    export interface VenueBuildingWire {
+        venueId: string
+        /**
+         * The moment the readings are for (ISO 8601).
+         */
+        at: string
+
+        /**
+         * Lights, gates, AC, pool, in that order. A venue with no published shape has no points.
+         */
+        systems: BuildingSystemWire[]
+
+        /**
+         * The provider keys a manager can choose from (labels are the client's words).
+         */
+        providers: BuildingProviderKey[]
+
+        /**
+         * Always true in this release: status only, no commands.
+         */
+        readOnly: boolean
+
+        /**
+         * The server's answer to "may this caller choose the providers" (facilities.manage at the venue's scope).
+         */
+        canManage: boolean
+
+        /**
+         * The branch's time zone, to show the moment on its clock.
+         */
+        timeZone: string
     }
 
     export interface VenueDraftCheckWire {
@@ -1058,11 +1171,13 @@ export namespace facilities {
             this.setHireQuoteStatus = this.setHireQuoteStatus.bind(this)
             this.setHireTerms = this.setHireTerms.bind(this)
             this.setHireTermsOff = this.setHireTermsOff.bind(this)
+            this.setVenueBuildingProviders = this.setVenueBuildingProviders.bind(this)
             this.settleFacilityDeposit = this.settleFacilityDeposit.bind(this)
             this.skipFacilityHireOccurrence = this.skipFacilityHireOccurrence.bind(this)
             this.subdivideFacility = this.subdivideFacility.bind(this)
             this.updateFacility = this.updateFacility.bind(this)
             this.updateHireExtra = this.updateHireExtra.bind(this)
+            this.venueBuilding = this.venueBuilding.bind(this)
             this.venueImagery = this.venueImagery.bind(this)
             this.venueImageryGlyphs = this.venueImageryGlyphs.bind(this)
             this.venueImagerySprite = this.venueImagerySprite.bind(this)
@@ -1815,6 +1930,17 @@ export namespace facilities {
         }
 
         /**
+         * Choose the vendor of each system for one venue (CTO: vendor chosen per venue). `facilities.manage` at the venue's
+         * scope. Only the provider is stored, never a credential; the change lands in the settings history (who + when) and
+         * the audit (system and provider key only).
+         */
+        public async setVenueBuildingProviders(venueId: string, params: SetVenueBuildingProvidersRequest): Promise<VenueBuildingWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/venues/${encodeURIComponent(venueId)}/building/providers`, JSON.stringify(params))
+            return await resp.json() as VenueBuildingWire
+        }
+
+        /**
          * Settle a hire's refundable deposit after the hire ended (for a recurring hire: after its last
          * live occurrence): `release` gives it back — a wallet refund of the deposit line when it was
          * charged on an order — and `keep` records why the academy keeps it. `facilities.manage`.
@@ -1930,6 +2056,22 @@ export namespace facilities {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("PUT", `/facilities/hire/extras/${encodeURIComponent(extraId)}`, JSON.stringify(params))
             return await resp.json() as HireExtraWire
+        }
+
+        /**
+         * The building's status: every system of the venue through its provider. Read-only. `facilities.view`.
+         */
+        public async venueBuilding(venueId: string, params: {
+    at?: string
+}): Promise<VenueBuildingWire> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                at: params.at,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/facilities/venues/${encodeURIComponent(venueId)}/building`, undefined, {query})
+            return await resp.json() as VenueBuildingWire
         }
 
         public async venueImagery(params: {

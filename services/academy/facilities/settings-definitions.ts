@@ -43,6 +43,48 @@ export const HIRE_HOURS_DEFAULT = 24;
 export const HIRE_HOURS_MIN = 1;
 export const HIRE_HOURS_CEILING = 14 * 24;
 
+/**
+ * The building layer (V13, ACA-1226; CTO decision 26 Nov 2026): the systems a venue's provider can report on, in the order
+ * real providers arrive (lights, gates, air conditioning, pool). The first release only reads their status; commands come
+ * later, behind a confirmation and the audit.
+ */
+export type BuildingSystem = "lights" | "gates" | "ac" | "pool";
+export const BUILDING_SYSTEMS: readonly BuildingSystem[] = ["lights", "gates", "ac", "pool"];
+
+/**
+ * The provider adapters the service knows (`building-providers.ts`). `fake` is the simulated provider: it invents
+ * plausible readings and every answer from it says `simulated: true`. A real vendor joins this list with its adapter.
+ */
+export type BuildingProviderKey = "fake";
+export const BUILDING_PROVIDER_KEYS: readonly BuildingProviderKey[] = ["fake"];
+
+/** Venues one academy can map to providers (one entry per venue). */
+export const BUILDING_VENUES_MAX = 500;
+const VENUE_ID = /^res_[A-Za-z0-9_-]{1,80}$/;
+
+/**
+ * Checks `facilities.building.providers`: `{ "<res_ venue id>": { "<system>": "<provider key>" } }`. The vendor is chosen
+ * per venue and per system; a system left out has no provider ("Not connected"). Pure: the settings service runs it.
+ */
+export function buildingProvidersError(v: unknown): string | null {
+  if (v === null) return null;
+  if (typeof v !== "object" || Array.isArray(v)) return "must be a map of venue to providers";
+  const venues = Object.entries(v as Record<string, unknown>);
+  if (venues.length > BUILDING_VENUES_MAX) return `at most ${BUILDING_VENUES_MAX} venues`;
+  for (const [venueId, systems] of venues) {
+    if (!VENUE_ID.test(venueId)) return "a key must be a venue id";
+    if (typeof systems !== "object" || systems === null || Array.isArray(systems))
+      return "each venue maps systems to providers";
+    for (const [system, provider] of Object.entries(systems as Record<string, unknown>)) {
+      if (!(BUILDING_SYSTEMS as readonly string[]).includes(system))
+        return `unknown system ${system}`;
+      if (!(BUILDING_PROVIDER_KEYS as readonly string[]).includes(String(provider)))
+        return `unknown provider for ${system}`;
+    }
+  }
+  return null;
+}
+
 export default defineSettings("facilities", {
   "facilities.publicBooking.enabled": {
     type: "boolean",
@@ -144,6 +186,26 @@ export default defineSettings("facilities", {
     group: "booking",
     order: 5,
     ui: { min: HIRE_HOURS_MIN, max: HIRE_HOURS_CEILING, unit: "setting.unit.hours" },
+    surfaces: ["console"],
+  },
+  // The building layer's provider per venue and system (V13, ACA-1226). Edited on the venue's Building panel
+  // (`PUT /facilities/venues/:venueId/building/providers`), never on the generic settings page.
+  "facilities.building.providers": {
+    type: "json",
+    default: {},
+    scopes: ["tenant"],
+    permission: MANAGE,
+    validate: buildingProvidersError,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.facilities.building.providers",
+      description: "setting.facilities.building.providers.description",
+    },
+    keywords: ["building", "lights", "gates", "air conditioning", "pool", "provider", "venue"],
+    page: "facilities",
+    group: "building",
+    order: 10,
+    ui: { customPage: "facilities" },
     surfaces: ["console"],
   },
 });

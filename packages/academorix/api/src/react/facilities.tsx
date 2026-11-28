@@ -32,6 +32,8 @@ export const facilityKeys = {
   venueVersions: (venueId: string) => ["facilities", "venues", venueId, "versions"] as const,
   venueLive: (venueId: string, at: string) =>
     ["facilities", "venues", venueId, "live", at] as const,
+  venueBuilding: (venueId: string, at: string) =>
+    ["facilities", "venues", venueId, "building", at] as const,
   imagery: ["facilities", "map", "imagery"] as const,
 };
 
@@ -226,6 +228,29 @@ export const useVenueLive = (
     placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
   });
 };
+/**
+ * The building layer of a venue (V13, ACA-1226): lights, gates, AC and pool through the providers chosen for it,
+ * read-only. "now" polls every 30 s while the page is visible (devices change slowly; the fake provider holds still
+ * within the hour); a moment of the day is fetched once. Keeps the last answer while the next arrives.
+ */
+export const VENUE_BUILDING_POLL_MS = 30_000;
+export const useVenueBuilding = (
+  venueId: Id<"resource"> | null,
+  at: string | "now" = "now",
+  opts: { enabled?: boolean } = {},
+) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: facilityKeys.venueBuilding(venueId ?? "", at),
+    queryFn: () => api.venueBuilding({ venueId: venueId!, ...(at === "now" ? {} : { at }) }),
+    enabled: Boolean(venueId) && opts.enabled !== false,
+    refetchInterval: at === "now" ? VENUE_BUILDING_POLL_MS : false,
+    refetchIntervalInBackground: false,
+    placeholderData: (prev) => (prev && prev.venueId === venueId ? prev : undefined),
+  });
+};
+/** Choose a venue's building providers (`facilities.manage`); refreshes the building reads. */
+export const useSetVenueBuildingProviders = () => useFacilityWrite("setVenueBuildingProviders");
 export const useVenueVersions = (venueId: Id<"resource"> | null) => {
   const api = useApi();
   return useQuery({

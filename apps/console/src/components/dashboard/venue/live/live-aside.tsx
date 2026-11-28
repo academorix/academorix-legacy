@@ -8,15 +8,17 @@ import { MetricKpi } from "@/components/dashboard/analytics/metric-kpi";
 import { formatTime, formatTimeRange } from "@/components/dashboard/datetime";
 import { useT } from "@/lib/i18n";
 
+import { BuildingPanel, type BuildingPanelProps } from "./live-building";
 import { STATUS_COLOR } from "./live-list";
 import { countText, HIRED_LINE, lineText, type LineWords, type Words } from "./live-state";
 
 /*
- * The aside (W5, W7): Now (the figures of the moment) and Details (the chosen space: what is on, what comes
- * next, a way to the full record). Counts and names of what is on only; a hire never names the hirer.
+ * The aside (W5, W7): Now (the figures of the moment), Details (the chosen space: what is on, what comes
+ * next, a way to the full record) and Building (V13: lights, gates, AC and pool through the venue's providers,
+ * status only). Counts and names of what is on only; a hire never names the hirer.
  */
 
-export type AsideTab = "now" | "details";
+export type AsideTab = "now" | "details" | "building";
 
 export interface LiveAsideProps {
   tab: AsideTab;
@@ -33,6 +35,9 @@ export interface LiveAsideProps {
   /** The venue is an academy venue the person can open the facility record of. */
   onOpenRecord(): void;
   onClear(): void;
+  /** The venue and moment the Building tab reads. */
+  venueId: BuildingPanelProps["venueId"];
+  at: string;
 }
 
 export function LiveAside(p: LiveAsideProps) {
@@ -46,12 +51,18 @@ export function LiveAside(p: LiveAsideProps) {
       <Tabs.List aria-label={t("console.venue.aside")} className="h-12 shrink-0 px-2">
         <Tabs.Tab id="now">{t("console.venue.tab.now")}</Tabs.Tab>
         <Tabs.Tab id="details">{t("console.venue.tab.details")}</Tabs.Tab>
+        <Tabs.Tab id="building">{t("console.venue.tab.building")}</Tabs.Tab>
       </Tabs.List>
       <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="now">
         <NowPanel {...p} />
       </Tabs.Panel>
       <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="details">
         <DetailsPanel {...p} />
+      </Tabs.Panel>
+      <Tabs.Panel className="min-h-0 flex-1 overflow-y-auto px-4 pb-6" id="building">
+        {p.tab === "building" ? (
+          <BuildingPanel at={p.at} selectedSpaceId={p.space?.id ?? null} venueId={p.venueId} />
+        ) : null}
       </Tabs.Panel>
     </Tabs>
   );

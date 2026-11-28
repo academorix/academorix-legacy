@@ -104,6 +104,7 @@ holds the detail; the section wins if a line here reads differently.
 | MUST | Tabs move between parts and change the address; segments choose a view of the same content (2 to 4); never both at one level, never tabs in tabs | [Tabs or segments](#tabs-or-segments) |
 | MUST | A page with no sidebar place opens with `SubPageHeader` | [Sub-pages](#sub-pages-the-back-header) |
 | MUST | A record drawer from a list steps through it with `RecordPager` (J / K) | [Record drawers](#record-drawers-previous-and-next) |
+| MUST | A record view drawer longer than one screen splits into tabs: Overview, History, Documents, People, Activity (in that order, only those the kind has); edit drawers keep the step strip | [Record drawers: tabs](#record-drawers-tabs) |
 | MUST | One command menu (Recent, Navigation, Create, Commands, Help, `?` shortcuts) | [5g.3](#5g3-navigation) |
 | MUST | Every page, tab, view, filter, drawer, step and layer has an address; addresses carry ids only, never names or values | [5g.3](#5g3-navigation) |
 | MUST | A deep link to something not allowed shows the no-access state | [5g.3](#5g3-navigation) |
@@ -888,6 +889,71 @@ publishes its order under its `tableId`; a list built another way calls `usePubl
 asks first when the drawer has unsaved changes (the drawer's own `InlineConfirm`). An edit drawer with
 a next record makes "Save and next" the primary and keeps Save beside it. Nothing shows when the
 record is not in the list's current view.
+
+### Record drawers: tabs
+
+Owner, 19 Nov 2026 ("the drawers feel thin; more information and tabs"), lead ruling on ACA-1537. A drawer that
+shows one record (a view drawer: an academy, a case, an inspection, a request, a member, an invoice) carries the
+whole record, not a summary of it. When that is more than one screen, it splits into tabs. One pattern for the
+console, the ops console and Oversight.
+
+**The tab set.** Five parts, always in this order, each only when the kind of record has it:
+
+| Tab | Holds | Never holds |
+| --- | --- | --- |
+| **Overview** (always first, opens by default) | What the record is and what needs doing now: the status chip, the key facts (`Facts`), the key figures, the one next step, at most three sections | a full list; anything the other tabs hold in full (show the first three rows and a "See all" that switches tab) |
+| **History** | The record's own life, newest first: state changes, versions, decisions, steps of a ladder or a review, each with who and when | comments or views (those are Activity) |
+| **Documents** | Files, evidence, reports and signed papers attached to the record, as file slots with their state; upload where the server allows it | a public URL (signed URLs only); a file the viewer may not open (the row says "Restricted" instead) |
+| **People** | Who is involved and in what role: owners, staff or officials assigned, contacts, approvers, with `PersonAvatar` and the role word | a child by name or picture where the surface forbids it (5h); a contact detail the server did not return |
+| **Activity** | Everything that happened around the record: notes and comments (the composer sits at the top), alerts raised, requests, messages sent, and reads where the record's reads are logged | state changes already in History (Activity links to them, it does not repeat them) |
+
+- **MUST** A kind may add at most one tab of its own, straight after Overview, for a part none of the five holds
+  (Branches on an academy, Lines on an invoice). Never more than six tabs; never reordered; the words may come from
+  the kind's own terms (an authority's words in Oversight), the order may not.
+- **MUST** A record whose whole view fits one screen has no tab strip: the sections stand in one column as today.
+- **MUST** The set is fixed per kind, so tabs never jump: a tab whose list is empty stays and shows its `EmptyState`
+  ("No documents yet", with the add action when there is one). Only a tab the server says the viewer may not see is
+  left out (the server's answer, never a client-side role check).
+- **MUST** Special-category data (medical, safeguarding, clinical) never gets a tab in a general record drawer; it
+  opens its own restricted view, and its reads stay out of the Activity a general reader sees.
+
+**Anatomy** (5g.5 "Route drawers", with the tab strip added):
+
+- **MUST** Top to bottom: the head (title, `RecordPager`, width menu, Close), the tab strip directly under it, the
+  one notice slot (about the whole record, the same on every tab), the body of the selected tab, the sticky foot.
+- **MUST** The foot holds the record's actions and stays the same on every tab; a tab never adds its own foot. A
+  tab-level action (Upload, Add a person, Add a note) sits at the top of that tab's body.
+- **MUST** The strip is the `PageTabs` look in its drawer size: the selected look of 5e, counts from the server
+  beside History, Documents and People ("Documents 4"), never a count worked out from a loaded page.
+- **SHOULD** A tabbed drawer opens at standard (760); wide (1040) when Documents previews files beside the list.
+
+**Behaviour.**
+
+- **MUST** The tab is in the address with the drawer, ids only; Overview is never written. Oversight writes it on
+  the layer's own entry (`?drawer=office:off_a&drawer=case:cas_12/history`), so each layer of a stack keeps its own
+  tab and a shared link opens the same tab; the console writes `tab=` on the drawer's route.
+- **MUST** Switching tabs never closes, resizes or reloads the drawer. Each tab loads its own data when first shown
+  and has its own loading, error and empty states; scroll starts at the top of a tab and is kept per tab while
+  the drawer stays open.
+- **MUST** `RecordPager` (J / K) keeps the selected tab when it moves to the next record; a next record without that
+  tab opens on Overview.
+- **MUST** Tabs are for view drawers only. A create or edit drawer uses the step strip, never tabs, never both. Edit
+  from a tab opens the edit drawer stacked on the view drawer (5g.5 "Stack") and returns to the same tab.
+- **MUST** Never tabs inside a tab: a long tab uses headings or `DisclosureSection`.
+
+**Keys, screen readers, right to left, phones.**
+
+- **MUST** The strip is a tab list named by the record's title; each tab is named with its count ("Documents, 4");
+  arrows move between tabs, Home and End jump to the first and last; the panel is named by its tab. ⌘↵ stays the
+  foot's primary on every tab.
+- **MUST** Right to left: the strip runs from the right, Overview first on the right, counts isolated (`bdi`).
+- **MUST** Phone (below 900 px): the strip sits under the sheet head and scrolls sideways, the selected tab kept in
+  view, never wrapped onto two lines. In the mobile apps a pushed record screen shows the same parts in the same
+  order as a top tab row (or as sections when it fits one screen).
+
+What is built: the console's `ResourceDrawer` and Oversight's entity drawers
+(`apps/oversight/src/components/entity-drawer.tsx`) are one column of sections today; each kind moves to this
+pattern when its drawer is next rebuilt, and a new view drawer starts on it.
 
 ### Sub-pages: the back header
 
@@ -3045,6 +3111,11 @@ tokens and components. What is its own:
   colour or its band's status colour, never the Academorix lime (design lane, 16 Nov).
 - **Wall mode** (the command centre on a large screen): the same KPI, notice and list parts at a
   larger size, nothing under 18px, no control that needs a pointer besides the way back.
+- **Entity drawers take the tabbed record drawer** (section 5 "Record drawers: tabs"): an academy,
+  a case, an inspection, a request, an alert and a requirement each show Overview first and only the parts
+  the kind has (an academy adds Branches, an inspection's Documents hold its report and photos as signed
+  links, a request's People are its requester and approvers). Areas and offices are figures only and keep one
+  column. Suppressed figures stay suppressed on every tab.
 - **Words of a jurisdiction** (licence, inspection, case, warning, the band words, area and office
   names) come from the authority's profile, never from a screen or the catalogue
   (`apps/oversight/AGENTS.md`).
@@ -3155,6 +3226,7 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 28 Nov 2026 | Record drawers: tabs. A view drawer longer than one screen splits into Overview, History, Documents, People and Activity (one kind tab allowed), with its anatomy, address, keys and phone rules; Oversight's entity drawers follow it (section 5, 5h, ACA-1537) |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |
 | 27 Nov 2026 | Academy websites: a select is the phone's own picker in the one field look (5g.6, SITE-T26, ACA-1019) |

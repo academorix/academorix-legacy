@@ -4,11 +4,13 @@ import { join } from "node:path";
 import { describe, expect, it } from "vitest";
 
 import { rlsState, schemaDrift } from "@academorix/backend-kit/schema-checks";
+import {
+  DATA_MIGRATION_ALLOWLIST,
+  dataWriteViolations,
+  insertTargets,
+} from "./migration-data-guard";
 import { getOrm } from "./orm";
 import { servicesDir } from "./test-world";
-
-/** The one migration that writes data: the owner's all-on decision (28 Nov 2026, FIG-88). */
-const OWNER_DECISION_MIGRATION = "3_owner_all_on_2026_11_28.up.sql";
 
 /** Global by design (see 1_config.up.sql): platform-wide or per user, operator-written. */
 const GLOBAL = [
@@ -38,21 +40,27 @@ describe("config migrations", () => {
     for (const t of GLOBAL) expect(s.get(t)?.has_tenant_id).toBe(false);
   });
 
-  it("no migration inserts data but the owner's recorded decision, which writes only global overrides and their history", () => {
+  it("no migration inserts data but the one file the CTO ruled on, which writes only global overrides and their history", () => {
     // Production carries no seeded configuration: an absent row is the built-in default. The one
-    // exception is a decision the owner made for every academy (28 Nov 2026, "all on now", FIG-88),
-    // which writes global flag overrides with their history rows and nothing else
-    // (owner-all-on.test.ts checks its keys, values, reason and idempotency).
+    // exception (CTO ruling 28 Nov 2026, FIG-88) is the owner's "all on now" decision, allow-listed
+    // by its exact file name in migration-data-guard.ts (migration-data-guard.test.ts proves the
+    // guard fails a fixture that inserts off the list, or on the list into another table;
+    // owner-all-on.test.ts checks its keys, values, reason and that it never overwrites).
     const dir = join(servicesDir(), "platform", "config", "migrations");
-    const read = (f: string) => readFileSync(join(dir, f), "utf8").replace(/--.*$/gm, "");
     const files = readdirSync(dir).filter((n) => n.endsWith(".sql"));
-    for (const f of files.filter((n) => n !== OWNER_DECISION_MIGRATION))
-      expect(read(f), f).not.toMatch(/^\s*(INSERT\s+INTO|COPY\s|UPDATE\s+\w+\s+SET)/im);
-    expect(files).toContain(OWNER_DECISION_MIGRATION);
-    const owner = read(OWNER_DECISION_MIGRATION);
-    expect(owner).not.toMatch(/^\s*(COPY\s|UPDATE\s+\w+\s+SET|DELETE\s|TRUNCATE\s)/im);
-    const targets = [...owner.matchAll(/INSERT\s+INTO\s+(\w+)/gi)].map((m) => m[1]);
-    expect(targets.sort()).toEqual(["flag_overrides_global", "override_history"]);
+    const problems = files.flatMap((f) =>
+      dataWriteViolations(f, readFileSync(join(dir, f), "utf8")),
+    );
+    expect(problems).toEqual([]);
+    const allowed = [...DATA_MIGRATION_ALLOWLIST.keys()];
+    expect(allowed).toEqual(["3_owner_all_on_2026_11_28.up.sql"]);
+    for (const f of allowed) {
+      expect(files).toContain(f);
+      expect(insertTargets(readFileSync(join(dir, f), "utf8")).sort()).toEqual([
+        "flag_overrides_global",
+        "override_history",
+      ]);
+    }
   });
 
   it("override_history is append-only", async () => {

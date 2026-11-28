@@ -79,31 +79,40 @@ describe("config migration 3: the owner's all-on decision (28 Nov 2026, FIG-88)"
     for (const k of [...STAY_OFF, "ai.publicHelp", "ai.publicHelp.dailyCapCredits"])
       expect([k, SQL.includes(`'${k}'`)]).toEqual([k, false]);
     // The four kept-off modules are still off by default in production.
-    for (const k of ["community", "globalIds", "wearables", "workforce"] as const)
+    for (const k of ["community", "globalIds", "wearables", "workforce"]) {
+      if (!isModuleKey(k)) throw new Error(`${k} is not a module key`);
       expect([k, MODULE_FLAGS[k].pilot]).toEqual([k, false]);
+    }
   });
 
-  it("writes true only, as the system actor, with the owner's reason", () => {
+  it("writes true only, as the system actor, with the owner's reason and nothing else in the history", () => {
     expect(SQL).not.toMatch(/'false'/);
-    expect(SQL.match(/'true'::jsonb/g)?.length).toBeGreaterThanOrEqual(3);
+    expect(SQL.match(/'true'::jsonb/g)).toHaveLength(1);
     expect(SQL).toContain(`'${REASON}'`);
     expect(SQL.match(new RegExp(`'${NIL_USER}'::uuid`, "g"))).toHaveLength(2);
-    expect(SQL).toMatch(/INSERT INTO override_history[\s\S]*'global', NULL/);
+    // The history row: global layer, no subject, no "before" (the override did not exist), the
+    // value the insert returned, the reason, the system actor and no idempotency key.
+    const flat = SQL.replace(/\s+/g, " ");
+    expect(flat).toContain(
+      "INSERT INTO override_history (id, layer, subject, key, before, after, reason, actor, idempotency_key, at) " +
+        `SELECT gen_random_uuid(), 'global', NULL, c.key, NULL, c.value, '${REASON}', '${NIL_USER}'::uuid, NULL, now() ` +
+        "FROM created c;",
+    );
   });
 
-  it("is idempotent: only a key not already on is written, and an existing row is updated only when it differs", () => {
-    // `changed` keeps a key only while its stored value is not true: a second run selects nothing,
-    // so neither the history nor the override table is written.
-    expect(SQL).toMatch(/LEFT JOIN flag_overrides_global g ON g\.key = w\.key/);
-    expect(SQL).toMatch(/WHERE g\.value IS DISTINCT FROM 'true'::jsonb/);
-    // Both writes read from `changed`, never from `wanted`.
-    expect(SQL).toMatch(/INSERT INTO override_history[\s\S]*?FROM changed c/);
-    expect(SQL).toMatch(/INSERT INTO flag_overrides_global[\s\S]*?FROM changed c/);
-    expect(SQL).not.toMatch(/FROM wanted\s*\)?\s*$/m);
-    // No duplicate row on a conflict, and no rewrite of a row that already says the same.
+  it("never overwrites an existing global override, and writes history only for an override it created", () => {
+    // CTO ruling 28 Nov 2026 (FIG-88): a key that already has a global override, on or off and set
+    // by anyone, is left as it is; a second run therefore writes nothing.
     expect(SQL).toMatch(
-      /ON CONFLICT \(key\) DO UPDATE[\s\S]*WHERE flag_overrides_global\.value IS DISTINCT FROM EXCLUDED\.value;/,
+      /INSERT INTO flag_overrides_global[\s\S]*?FROM wanted w\s+ON CONFLICT \(key\) DO NOTHING\s+RETURNING key, value/,
     );
+    expect(SQL).not.toMatch(/DO UPDATE/i);
+    expect(SQL).not.toMatch(/\bUPDATE\s+\w+\s+SET\b/i);
+    expect(SQL).not.toMatch(/\b(DELETE|TRUNCATE|MERGE|COPY)\b/i);
+    // The history reads only the rows the insert returned (the ones it created), never `wanted`.
+    expect(SQL).toMatch(/created AS \(\s*INSERT INTO flag_overrides_global/);
+    expect(SQL).toMatch(/INSERT INTO override_history[\s\S]*?FROM created c;\s*$/);
+    expect(SQL.match(/FROM wanted/g)).toHaveLength(1);
     // One statement: nothing runs outside the guarded write.
     expect(
       SQL.trim()

@@ -78,3 +78,51 @@ describe("the endpoints whose template is the whole answer", () => {
     expect(signInMethodFor(undefined)).toBeNull();
   });
 });
+
+/*
+ * A sign-in with the provider's ID token makes its session at `/sign-in/social` (auth realm r2,
+ * verifier item 5): the console's Google One Tap (`google_token`) and the phone app's native Apple
+ * and Google sheets (apps/mobile/lib/social-sign-in.ts) send `{ provider, idToken: { token } }`.
+ */
+describe("an ID-token sign-in at /sign-in/social is mapped by its provider", () => {
+  const social = (body: unknown) => signInMethodFor({ path: "/sign-in/social", body });
+
+  it("records Google One Tap and the phone's native Google sheet as google", () => {
+    expect(social({ provider: "google", idToken: { token: "eyJ.google" } })).toBe("google");
+  });
+
+  it("records the phone's native Apple sheet as apple, its nonce beside the token", () => {
+    expect(social({ provider: "apple", idToken: { token: "eyJ.apple", nonce: "n-1" } })).toBe(
+      "apple",
+    );
+  });
+
+  it("records nothing without an ID token: that call only answers a redirect", () => {
+    expect(social({ provider: "google" })).toBeNull();
+    expect(social({ provider: "google", idToken: { token: "" } })).toBeNull();
+    expect(social({ provider: "google", idToken: "eyJ.google" })).toBeNull();
+    expect(signInMethodFor({ path: "/sign-in/social" })).toBeNull();
+  });
+
+  it("records nothing for an unknown provider or a body of the wrong shape", () => {
+    expect(social({ provider: "github", idToken: { token: "t" } })).toBeNull();
+    expect(social({ provider: 7, idToken: { token: "t" } })).toBeNull();
+    expect(social("google")).toBeNull();
+    expect(social(null)).toBeNull();
+  });
+
+  it("reads the provider from the body on that path only", () => {
+    expect(
+      signInMethodFor({
+        path: "/sign-in/email",
+        body: { provider: "google", idToken: { token: "t" } },
+      }),
+    ).toBe("password");
+    expect(
+      signInMethodFor({
+        path: "/callback/:id",
+        body: { provider: "google", idToken: { token: "t" } },
+      }),
+    ).toBeNull();
+  });
+});

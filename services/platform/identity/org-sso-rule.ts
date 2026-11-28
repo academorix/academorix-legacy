@@ -41,6 +41,19 @@ import { signInMethodFor } from "./sign-in-method";
  * owner or admin role there is refused every way in (`refuse_guest_role`) and the hook flags the
  * grant: a guest never holds those roles, and tenancy refuses granting them.
  *
+ * "Every way in" includes single sign-on (auth realm r2): the guest-role check runs BEFORE the
+ * single sign-on allow. `sso_domains` is unique per domain, so a guest of strict organization A
+ * whose address is on a domain another realm verified (organization B, an academy, an authority)
+ * can sign in through that realm's connection; that create is still refused while they hold A's
+ * owner or admin role, and the grant is flagged like any other.
+ *
+ * Academy-level roles (CTO ruling c, 28 Nov 2026): in an academy of an organization that requires
+ * single sign-on, a guest of that organization never holds the academy's owner or admin role, a
+ * custom role ranking at admin, or one holding permission-, role- or settings-management
+ * permissions (iam org-guest-grant-rule.ts decides which). Refused at grant time by iam, and found
+ * at sign-in here: the hook passes those grants as `academyRoles`, and such a guest is refused
+ * every way in (single sign-on included) like an organization owner or admin.
+ *
  * The console hand-off, a realm host's child session and a support impersonation never reach this
  * rule: they insert their session row directly from an existing live session (console-handoff-
  * redeem.ts, custom-host-sign-in.ts, impersonation.ts), so Better Auth's hook doesn't run.
@@ -64,6 +77,8 @@ export interface OrgSsoCreate {
   path: string | null | undefined;
   /** The endpoint's route parameters (`ctx.params`: an OAuth callback's provider id). */
   params?: unknown;
+  /** The endpoint's body (`ctx.body`: `/sign-in/social`'s provider and ID token). */
+  body?: unknown;
   /** Identity's own mark for a derived create (desktop-sign-in.ts), or null. */
   derived: OrgSsoDerivedVia | null;
   /** The prior session it extends is live, the same person's and not an impersonation. */
@@ -83,7 +98,7 @@ export function orgSsoAttemptOf(create: OrgSsoCreate): OrgSsoAttempt {
     return { kind: "derived", via: create.derived, priorSession: create.priorSession };
   if (create.path && REISSUE_PATHS.has(create.path) && create.priorSession)
     return { kind: "derived", via: "session_reissue", priorSession: true };
-  const method = signInMethodFor({ path: create.path, params: create.params });
+  const method = signInMethodFor({ path: create.path, params: create.params, body: create.body });
   if (method === "sso") return { kind: "sso" };
   return { kind: "sign_in", method: method ?? "other" };
 }
@@ -110,14 +125,40 @@ export interface OrgSsoMembership {
   guest?: boolean;
 }
 
+/**
+ * An academy-level grant a guest may not hold (ruling c): in an academy of this organization, the
+ * role word as iam names it (`owner`, `admin`, `custom:…`, `permission:…`).
+ */
+export interface OrgSsoAcademyRole {
+  /** acc_…: the organization the academy belongs to. */
+  accountId: string;
+  name: string;
+  /** ten_… */
+  tenantId: string;
+  role: string;
+  /** The organization requires single sign-on. */
+  ssoRequired: boolean;
+  /** The person's address is on none of the organization's verified domains. */
+  guest: boolean;
+}
+
 export type OrgSsoVerdict =
   | { kind: "allow" }
   /** An owner's passkey while single sign-on is required: allowed, audited, admins alerted. */
   | { kind: "break_glass"; accountIds: string[] }
   /** Refused: the organization whose single sign-on is the only way in. */
   | { kind: "refuse"; accountId: string; name: string }
-  /** Refused: a guest holds an owner or admin role in this organization (the grant is flagged). */
-  | { kind: "refuse_guest_role"; accountId: string; name: string; role: string };
+  /**
+   * Refused: a guest holds an owner or admin role in this organization (the grant is flagged), or
+   * a forbidden academy-level role in one of its academies (`tenantId` set; ruling c).
+   */
+  | {
+      kind: "refuse_guest_role";
+      accountId: string;
+      name: string;
+      role: string;
+      tenantId?: string;
+    };
 
 /** Whether a member may use this way in to this organization (pure; single sign-on aside). */
 function wayInAllowed(
@@ -129,18 +170,20 @@ function wayInAllowed(
   return attempt.method === "passkey" && m.role === "owner";
 }
 
-/** The verdict on a session create by someone with these memberships. */
+/**
+ * The verdict on a session create by someone with these memberships (and these academy-level
+ * grants in organizations' academies, ruling c).
+ */
 export function orgSsoVerdict(
   attempt: OrgSsoAttempt,
   memberships: readonly OrgSsoMembership[],
+  academyRoles: readonly OrgSsoAcademyRole[] = [],
 ): OrgSsoVerdict {
-  if (attempt.kind === "sso") return { kind: "allow" };
   const strict = memberships
     .filter((m) => m.ssoRequired)
     .sort((a, b) => a.accountId.localeCompare(b.accountId));
-  const first = strict[0];
-  if (!first) return { kind: "allow" };
-  // A guest never holds an owner or admin role there: no way in at all while they do.
+  // A guest never holds an owner or admin role there: no way in at all while they do, single
+  // sign-on included (another realm's connection can't launder the role, auth realm r2).
   const privileged = strict.find((m) => m.guest && !guestMayHoldRole(m.role));
   if (privileged)
     return {
@@ -149,6 +192,22 @@ export function orgSsoVerdict(
       name: privileged.name,
       role: privileged.role,
     };
+  const academy = [...academyRoles]
+    .filter((r) => r.ssoRequired && r.guest)
+    .sort(
+      (a, b) => a.accountId.localeCompare(b.accountId) || a.tenantId.localeCompare(b.tenantId),
+    )[0];
+  if (academy)
+    return {
+      kind: "refuse_guest_role",
+      accountId: academy.accountId,
+      name: academy.name,
+      role: academy.role,
+      tenantId: academy.tenantId,
+    };
+  if (attempt.kind === "sso") return { kind: "allow" };
+  const first = strict[0];
+  if (!first) return { kind: "allow" };
   if (attempt.kind === "derived")
     return attempt.priorSession
       ? { kind: "allow" }

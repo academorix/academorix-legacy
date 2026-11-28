@@ -13,6 +13,13 @@ import type { SignInMethod } from "@academorix/domain";
  * same way, should a version route it there again. So a callback is mapped by its template AND its
  * provider id; a concrete path such as `/callback/google` never reaches this code (auth realm r5
  * compared against those, and Google, Apple and UAE PASS sessions recorded no method).
+ *
+ * A sign-in with the provider's ID token makes its session at `/sign-in/social` itself, with no
+ * callback (auth realm r2, verifier item 5): the console's Google One Tap (`google_token`) and the
+ * phone app's native Apple and Google sheets (apps/mobile/lib/social-sign-in.ts) send
+ * `{ provider, idToken: { token } }` and Better Auth verifies the token there. Such a create is
+ * mapped by the body's provider, and only when the body carries an ID token: without one the
+ * endpoint answers a redirect and makes no session.
  */
 
 /** Endpoints whose template is the whole answer. */
@@ -44,17 +51,36 @@ const BY_PROVIDER: ReadonlyMap<string, SignInMethod> = new Map<string, SignInMet
   ["uaepass", "uae_pass"],
 ]);
 
-/** What the session create hook knows about the endpoint: Better Auth's `ctx.path` and `ctx.params`. */
+/** The endpoint that makes a session from a provider's ID token (no redirect, no callback). */
+const ID_TOKEN_PATH = "/sign-in/social";
+
+/** What the session create hook knows about the endpoint: Better Auth's `ctx.path`, `ctx.params` and `ctx.body`. */
 export interface SignInRoute {
   path?: string | null;
   params?: unknown;
+  body?: unknown;
+}
+
+/** A field of an object, read without trusting its shape. */
+function fieldOf(from: unknown, key: string): unknown {
+  if (typeof from !== "object" || from === null) return undefined;
+  const value: unknown = Object.getOwnPropertyDescriptor(from, key)?.value;
+  return value;
 }
 
 /** A string route parameter, read without trusting the shape of `params`. */
 function paramOf(params: unknown, key: string): string | null {
-  if (typeof params !== "object" || params === null) return null;
-  const value: unknown = Object.getOwnPropertyDescriptor(params, key)?.value;
+  const value = fieldOf(params, key);
   return typeof value === "string" ? value : null;
+}
+
+/** The provider of an ID-token sign-in (`{ provider, idToken: { token } }`), or null. */
+function idTokenProviderOf(body: unknown): string | null {
+  const provider = fieldOf(body, "provider");
+  const token = fieldOf(fieldOf(body, "idToken"), "token");
+  return typeof provider === "string" && typeof token === "string" && token.length > 0
+    ? provider
+    : null;
 }
 
 /** The method a session created by this Better Auth endpoint was signed in with, or null. */
@@ -63,6 +89,10 @@ export function signInMethodFor(route: SignInRoute | null | undefined): SignInMe
   if (!path) return null;
   const exact = EXACT.get(path);
   if (exact) return exact;
+  if (path === ID_TOKEN_PATH) {
+    const provider = idTokenProviderOf(route.body);
+    return provider ? (BY_PROVIDER.get(provider) ?? null) : null;
+  }
   const key = CALLBACK_TEMPLATES.get(path);
   if (!key) return null;
   const provider = paramOf(route.params, key);

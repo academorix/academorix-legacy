@@ -5,6 +5,7 @@ import {
   orgSsoAttemptLabel,
   orgSsoAttemptOf,
   orgSsoVerdict,
+  type OrgSsoAcademyRole,
   type OrgSsoAttempt,
   type OrgSsoMembership,
 } from "./org-sso-rule";
@@ -292,5 +293,135 @@ describe("organization single sign-on: guests off the verified domains (option A
     });
     expect(orgSsoVerdict(desktop(true), [guest("viewer")])).toEqual({ kind: "allow" });
     expect(orgSsoVerdict(desktop(false), [guest("viewer")])).toEqual(refusedBy);
+  });
+});
+
+/*
+ * Auth realm r2, verifier item 4: single sign-on is a way in like the others for a guest holding
+ * an owner or admin role. `sso_domains` is unique per domain, so a guest of strict organization A
+ * whose address is on a domain organization B's realm verified signs in through B's connection
+ * (`/sso/redeem`); A's owner or admin role must still refuse that create.
+ */
+describe("organization single sign-on: a guest's owner or admin role refuses single sign-on too", () => {
+  const guestOf = (role: string, accountId: string, name: string): OrgSsoMembership => ({
+    accountId,
+    name,
+    role,
+    ssoRequired: true,
+    guest: true,
+  });
+
+  it("refuses /sso/redeem for a guest owner or admin of a strict organization", () => {
+    for (const role of ["owner", "admin"])
+      expect(orgSsoVerdict(at("/sso/redeem"), [guestOf(role, "acc_a", "Org A")])).toEqual({
+        kind: "refuse_guest_role",
+        accountId: "acc_a",
+        name: "Org A",
+        role,
+      });
+  });
+
+  it("cross-realm: a guest admin of strict A signing in through B's connection is refused by A", () => {
+    // B verified the person's domain, so they are on-domain (a member) in B and a guest in A.
+    const memberships: OrgSsoMembership[] = [
+      guestOf("admin", "acc_a", "Org A"),
+      { accountId: "acc_b", name: "Org B", role: "viewer", ssoRequired: true },
+    ];
+    expect(orgSsoVerdict({ kind: "sso" }, memberships)).toEqual({
+      kind: "refuse_guest_role",
+      accountId: "acc_a",
+      name: "Org A",
+      role: "admin",
+    });
+  });
+
+  it("still lets single sign-on through for an on-domain member and a guest viewer", () => {
+    expect(orgSsoVerdict({ kind: "sso" }, [strict("owner")])).toEqual({ kind: "allow" });
+    expect(orgSsoVerdict({ kind: "sso" }, [guestOf("viewer", "acc_a", "Org A")])).toEqual({
+      kind: "allow",
+    });
+    // A guest admin where single sign-on is not required is unchanged.
+    expect(
+      orgSsoVerdict({ kind: "sso" }, [
+        { ...guestOf("admin", "acc_a", "Org A"), ssoRequired: false },
+      ]),
+    ).toEqual({ kind: "allow" });
+  });
+});
+
+/* Auth realm r2, verifier item 5: an ID-token sign-in at /sign-in/social is Google or Apple. */
+describe("organization single sign-on: Google One Tap and native sheets", () => {
+  const social = (provider: string): OrgSsoAttempt =>
+    orgSsoAttemptOf({
+      path: "/sign-in/social",
+      body: { provider, idToken: { token: "eyJ.t" } },
+      derived: null,
+      priorSession: false,
+    });
+
+  it("reads them as google and apple, and refuses them to a strict member", () => {
+    expect(social("google")).toEqual(signIn("google"));
+    expect(social("apple")).toEqual(signIn("apple"));
+    expect(orgSsoVerdict(social("google"), [strict("owner")])).toEqual(refusedBy);
+    expect(orgSsoVerdict(social("apple"), [strict("viewer")])).toEqual(refusedBy);
+    expect(orgSsoVerdict(social("google"), [open("viewer")])).toEqual({ kind: "allow" });
+  });
+});
+
+/*
+ * CTO ruling c: in an academy of an organization that requires single sign-on, a guest never holds
+ * the academy's owner or admin role, a custom role ranking at admin, or a management permission.
+ * The hook passes such grants as academy roles (iam decides which are forbidden).
+ */
+describe("organization single sign-on: a guest's forbidden academy-level role", () => {
+  const academyRole = (over: Partial<OrgSsoAcademyRole> = {}): OrgSsoAcademyRole => ({
+    accountId: "acc_elite",
+    name: "Elite Sports Group",
+    tenantId: "ten_north",
+    role: "admin",
+    ssoRequired: true,
+    guest: true,
+    ...over,
+  });
+
+  it("refuses every way in, single sign-on included, and names the academy", () => {
+    const ways: OrgSsoAttempt[] = [signIn("passkey"), signIn("email_code"), { kind: "sso" }];
+    for (const attempt of ways)
+      expect(orgSsoVerdict(attempt, [], [academyRole()])).toEqual({
+        kind: "refuse_guest_role",
+        accountId: "acc_elite",
+        name: "Elite Sports Group",
+        role: "admin",
+        tenantId: "ten_north",
+      });
+  });
+
+  it("refuses a custom role or a management permission the same way", () => {
+    expect(
+      orgSsoVerdict(signIn("passkey"), [], [academyRole({ role: "custom:crl_settings" })]).kind,
+    ).toBe("refuse_guest_role");
+    expect(
+      orgSsoVerdict(
+        signIn("email_code"),
+        [],
+        [academyRole({ role: "permission:iam.grants.manage" })],
+      ).kind,
+    ).toBe("refuse_guest_role");
+  });
+
+  it("changes nothing for an on-domain holder or where single sign-on is not required", () => {
+    expect(orgSsoVerdict(signIn("password"), [], [academyRole({ guest: false })])).toEqual({
+      kind: "allow",
+    });
+    expect(orgSsoVerdict(signIn("password"), [], [academyRole({ ssoRequired: false })])).toEqual({
+      kind: "allow",
+    });
+  });
+
+  it("an academy role binds no other rule: a guest viewer of the organization keeps their ways in", () => {
+    const viewer: OrgSsoMembership = { ...strict("viewer"), guest: true };
+    expect(orgSsoVerdict(signIn("email_code"), [viewer], [academyRole({ guest: false })])).toEqual({
+      kind: "allow",
+    });
   });
 });

@@ -208,7 +208,7 @@ export interface FixtureState {
   evidenceOpenings: StoredEvidenceOpening[];
   /** Alerts acknowledged, assigned or dismissed in the demo, by alert id. */
   alerts: Record<string, StoredAlert>;
-  /** Alerts raised while the demo ran (a worry about a child's safety reported on a visit). */
+  /** Alerts raised while the demo ran (a worry about a child's safety or an immediate danger reported on a visit). */
   raisedAlerts?: RaisedAlert[];
   /** Documents opened in the demo (academy record), oldest first. */
   documentOpenings: { academy: string; document: string; by: string; at: string }[];

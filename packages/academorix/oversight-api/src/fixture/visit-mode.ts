@@ -38,6 +38,7 @@ import {
 } from "../checklist";
 import { ApiError } from "../core/errors";
 import { refuseAPerson } from "./academy-notes";
+import { adminOf } from "./admin-state";
 import { LOCAL_NOW, LOCAL_TODAY, type AcademyKey } from "./base";
 import { BASE_PACKS, itemsOfVersion } from "./checklist-packs";
 import { fieldVisit } from "./field-data";
@@ -780,6 +781,29 @@ export function visitModeFixture(rt: FixtureRuntime): VisitModeApi {
               params: { count: 1 },
               safeguarding: true,
               assignedTo: "safeguarding",
+            },
+          ];
+        }
+        // An immediate danger is also a row of the alerts domain: pinned, serious, given to the duty officer, holding
+        // the academy and a count and never the note, a person or what was done. The measure still waits in the
+        // exceptions inbox; the alert follows its rule, so an official who switched the rule off gets the measure only.
+        if (
+          input.kind === "immediate_danger" &&
+          adminOf(rt).alertRules.immediate_danger?.enabled !== false
+        ) {
+          const raised = rt.state.raisedAlerts ?? [];
+          rt.state.raisedAlerts = [
+            ...raised,
+            {
+              id: nextId(rt, "alr"),
+              serial: String(9000 + raised.length + 1),
+              level: "serious",
+              signal: "immediate_danger",
+              academy: visit.academy as AcademyKey,
+              since: LOCAL_NOW,
+              params: { count: 1 },
+              pinned: true,
+              assignedTo: "licensing",
             },
           ];
         }

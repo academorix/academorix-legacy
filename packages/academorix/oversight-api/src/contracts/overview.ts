@@ -38,6 +38,8 @@ export type AlertSignal =
   | "corrective_overdue"
   | "credential_expired"
   | "safeguarding_alert"
+  /** An inspector reported an immediate danger on a visit: the duty officer's alert, beside the measure. */
+  | "immediate_danger"
   | "evidence_overdue"
   | "complaint_logged"
   | "unlicensed_operator";

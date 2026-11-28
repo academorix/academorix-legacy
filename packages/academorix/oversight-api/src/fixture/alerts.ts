@@ -239,6 +239,7 @@ const RULE_KEY: Record<AlertSeed["signal"], string> = {
   corrective_overdue: "corrective_overdue",
   credential_expired: "credential_expired",
   safeguarding_alert: "safeguarding_alert",
+  immediate_danger: "immediate_danger",
   evidence_overdue: "evidence_overdue",
   complaint_logged: "complaint_logged",
   unlicensed_operator: "unlicensed_operator",

@@ -321,9 +321,10 @@ export const ALERT_SEEDS: readonly AlertSeed[] = [
 ];
 
 /**
- * An alert raised while the demo runs: a worry about a child's safety reported on a visit. It carries a count and
- * the academy and nothing of the child or the report (the report itself keeps only its fact and its time), and
- * only the safeguarding role learns which academy (`safeguarding`).
+ * An alert raised while the demo runs, from an incident reported on a visit. A worry about a child's safety carries a
+ * count and the academy and nothing of the child or the report (the report itself keeps only its fact and its time),
+ * and only the safeguarding role learns which academy (`safeguarding`). An immediate danger carries a count and the
+ * academy, never the note, a person or what was done; it is pinned and goes to the duty officer.
  */
 export interface RaisedAlert {
   id: string;
@@ -334,7 +335,8 @@ export interface RaisedAlert {
   /** Local time, as the sample world's own. */
   since: string;
   params: Readonly<Record<string, string | number>>;
-  safeguarding: true;
+  safeguarding?: true;
+  pinned?: true;
   assignedTo: OfficialKey;
 }
 

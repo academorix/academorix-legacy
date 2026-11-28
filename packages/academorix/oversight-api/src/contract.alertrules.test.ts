@@ -72,7 +72,7 @@ describe.each(AUTHORITIES)("alert rules (%s)", (authorityId) => {
     const listed = OVERSIGHT_TEXT_KEYS.alertRule as readonly string[];
     const signals = view.rules.map((r) => r.signal);
     expect(new Set(signals).size).toBe(signals.length);
-    expect(signals).toHaveLength(12);
+    expect(signals).toHaveLength(13);
     for (const rule of view.rules) {
       expect(listed).toContain(rule.rule.key);
       expect(rule.levels.length).toBeGreaterThan(0);

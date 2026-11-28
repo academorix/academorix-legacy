@@ -119,9 +119,12 @@ The package's PII table (`AGENTS.md`) has the rows for what the fixture keeps.
   matters (an immediate measure's second person, `same_approver` for a start and a rebind).
 - **Several findings on one item** are not allowed yet (one per item): relaxing it changes `VisitChecklist.findings`' use of the item id.
 - **The alert an immediate danger raises** is an exceptions row for the duty officer, not a row of the alerts domain.
+  Closed since (ACA-884): it is also a row of the alerts domain (signal `immediate_danger`, serious, pinned, live, given
+  to the duty officer, holding the academy and a count only); the measure still waits in the exceptions inbox.
 - **The academy's rotating licence display** has no call: the fixture derives the code (`licenceCodeOf`) so tests and the demo can read it.
 - **Video and voice** files wait for the files service purposes (A13); the answer types exist.
-- **Report cards** and `syncPull`, `getDayBrief` of the mobile plan are not in this wave.
+- **Report cards** and `syncPull`, `getDayBrief` of the mobile plan are not in this wave. `syncPull` and `getDayBrief`
+  were built since (`contracts/mobile.ts`, `contract.mobile.test.ts`).
 - A finding outside the checklist has a made-up `itemId` (`extra_<n>`) and `outsideChecklist: true`; an "other" finding takes a placeholder
   standard until the supervisor places it (`needsPlacing`).
 - The reply days of a severity are the pack's (`replyDays`, `replyHours`) but `VisitFinding.replyBy` is still worked out from the older table.

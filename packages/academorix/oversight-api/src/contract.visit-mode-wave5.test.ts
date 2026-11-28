@@ -342,6 +342,71 @@ describe.each(AUTHORITIES)(
 );
 
 describe.each(AUTHORITIES)(
+  "an immediate danger is a row of the alerts domain for the duty officer (%s)",
+  (authorityId) => {
+    const dangers = async (t: ReturnType<typeof make>) =>
+      (await t.api.listAlerts({ limit: 100 })).items.filter((a) => a.signal === "immediate_danger");
+    const report = (t: ReturnType<typeof make>) => ({
+      inspectionId: ON_SITE,
+      kind: "immediate_danger" as const,
+      actionTaken: ["activity_stopped" as const],
+      involved: ["staff" as const],
+      where: "pool" as const,
+      at: t.iso(),
+      idempotencyKey: key(),
+    });
+
+    it("raises one pinned, serious alert with the academy and a count, given to the duty officer, beside the measure", async () => {
+      const t = make(authorityId);
+      await t.official("head_of_licensing");
+      const before = await dangers(t);
+      await t.official("inspector");
+      const input = report(t);
+      const answer = await t.api.reportIncident(input);
+      expect(answer.dutyOfficerAlerted).toBe(true);
+      // The same press again is the same report: no second alert.
+      await t.api.reportIncident(input);
+
+      await t.official("head_of_licensing");
+      const after = await dangers(t);
+      expect(after).toHaveLength(before.length + 1);
+      const raised = after.find((a) => !before.some((b) => b.id === a.id))!;
+      expect(raised).toMatchObject({ level: "serious", pinned: true, restricted: false });
+      expect(raised.params).toEqual({ count: 1 });
+      expect(raised.academy).not.toBeNull();
+      expect(raised.assignedTo).not.toBeNull();
+      expect(Number.isNaN(Date.parse(raised.since))).toBe(false);
+      // Never where it happened or what was done.
+      expect(JSON.stringify(raised)).not.toMatch(/pool|activity_stopped/i);
+      // The measure still waits in the exceptions inbox.
+      const open = (await t.api.listVisitExceptions({ state: "open", limit: 100 })).items;
+      expect(open.map((e) => e.kind)).toContain("incident_measure");
+      // The rule counts it as the list does.
+      const rule = (await t.api.getAlertRules()).rules.find(
+        (r) => r.signal === "immediate_danger",
+      )!;
+      expect(rule).toMatchObject({ cadence: "live", levels: ["serious"] });
+      expect(rule.open).toBe(after.length);
+    });
+
+    it("a threat to the inspector or an injury raises no such alert", async () => {
+      const t = make(authorityId);
+      await t.official("head_of_licensing");
+      const before = await dangers(t);
+      await t.official("inspector");
+      await t.api.reportIncident({
+        ...report(t),
+        kind: "threat_to_inspector",
+        idempotencyKey: key(),
+      });
+      await t.api.reportIncident({ ...report(t), kind: "injury", idempotencyKey: key() });
+      await t.official("head_of_licensing");
+      expect(await dangers(t)).toHaveLength(before.length);
+    });
+  },
+);
+
+describe.each(AUTHORITIES)(
   "urgent incidents are never lost to the visit's state (%s)",
   (authorityId) => {
     it("a worry, a danger and a threat are taken on a visit that has not started; an injury is not", async () => {

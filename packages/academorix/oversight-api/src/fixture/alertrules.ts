@@ -12,7 +12,7 @@ import type { OfficialRole } from "../contracts/session";
 import { ApiError } from "../core/errors";
 import { PACK } from "./academies-data";
 import { adminOf, recordAudit, type StoredAlertRule } from "./admin-state";
-import { ALERT_SEEDS, isDismissed, seedLeaf } from "./alerts-data";
+import { ALERT_SEEDS, isDismissed, raisedSeed, seedLeaf } from "./alerts-data";
 import { LOCAL_NOW } from "./base";
 import { privacyFor } from "./privacy";
 import { bumpRevision, checkRevision, revisionOf } from "./revisions";
@@ -31,6 +31,7 @@ import { triageTimesShared } from "./shows";
 /** In the order the sheet lists them: the most serious signals first. */
 const SIGNALS: readonly AlertSignal[] = [
   "safeguarding_alert",
+  "immediate_danger",
   "unlicensed_operator",
   "appeal_decision_due",
   "corrective_overdue",
@@ -47,6 +48,7 @@ const SIGNALS: readonly AlertSignal[] = [
 /** Signals that are raised as they happen; the rest are worked out with the night's figures. */
 const LIVE: ReadonlySet<AlertSignal> = new Set([
   "safeguarding_alert",
+  "immediate_danger",
   "unlicensed_operator",
   "complaint_logged",
   "weather_alert",
@@ -153,6 +155,8 @@ const ALERT_ROLES: readonly OfficialRole[] = [
 /** Who receives each signal's alerts until an official chooses otherwise. */
 const DEFAULT_AUDIENCE: Record<AlertSignal, readonly OfficialRole[]> = {
   safeguarding_alert: ["safeguarding_lead"],
+  // The duty officer is a supervisor of licensing; the chairman hears of every immediate danger.
+  immediate_danger: ["chairman", "head_of_licensing"],
   unlicensed_operator: ["chairman", "head_of_licensing", "call_centre"],
   complaint_logged: ["head_of_licensing", "call_centre"],
   weather_alert: ["chairman", "head_of_licensing", "inspector"],
@@ -222,7 +226,10 @@ export function alertRulesFixture(rt: FixtureRuntime): AlertRulesApi {
     const { world, official } = caller;
     const own = ALERT_SEEDS.filter((a) => a.signal === signal);
     const levels = [...new Set(own.map((a) => a.level))].sort((a, b) => RANK[a] - RANK[b]);
-    const seeds = ALERT_SEEDS.filter((a) => official.leaves.includes(seedLeaf(a)));
+    // Raised while the demo ran (an incident on a visit) count as the list counts them.
+    const seeds = [...ALERT_SEEDS, ...(rt.state.raisedAlerts ?? []).map(raisedSeed)].filter((a) =>
+      official.leaves.includes(seedLeaf(a)),
+    );
     const changed = stored(signal);
     const threshold = thresholdOf(signal);
     return {
@@ -243,7 +250,11 @@ export function alertRulesFixture(rt: FixtureRuntime): AlertRulesApi {
       ...(changed
         ? { changedBy: { official: world.officialRef(changed.by), at: world.at(changed.at) } }
         : {}),
-      levels: levels.length ? levels : signal === "licence_lapsed" ? ["serious"] : ["warning"],
+      levels: levels.length
+        ? levels
+        : signal === "licence_lapsed" || signal === "immediate_danger"
+          ? ["serious"]
+          : ["warning"],
       rule: {
         key: signal,
         ...(signal === "sessions_below_ratio" ? { params: { pct: threshold?.value ?? 5 } } : {}),

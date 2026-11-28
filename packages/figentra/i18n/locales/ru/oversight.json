@@ -1,4 +1,10 @@
 {
+  "oversight.alert.immediate_danger.detail": "Сообщено во время проверки · меру определяет дежурный сотрудник",
+  "oversight.alert.immediate_danger.title": "Сообщение о непосредственной опасности во время проверки",
+  "oversight.alertRule.immediate_danger": "Инспектор сообщил о непосредственной опасности во время проверки. Меру определяет дежурный сотрудник; показываются только академия и число сообщений.",
+  "oversight.alerts.detail.immediate_danger": "Сообщено во время проверки · меру определяет дежурный сотрудник",
+  "oversight.alerts.rules.signal.immediate_danger": "Непосредственная опасность во время проверки",
+  "oversight.alerts.title.immediate_danger": "Сообщение о непосредственной опасности во время проверки",
   "oversight.band.compliance.below": "Не соответствует",
   "oversight.band.compliance.improving": "В развитии",
   "oversight.band.compliance.meets": "Соответствует",

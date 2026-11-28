@@ -13283,6 +13283,7 @@
     "corrective_overdue",
     "credential_expired",
     "safeguarding_alert",
+    "immediate_danger",
     "evidence_overdue",
     "complaint_logged",
     "unlicensed_operator"
@@ -13429,6 +13430,7 @@
       "corrective_overdue",
       "credential_expired",
       "safeguarding_alert",
+      "immediate_danger",
       "evidence_overdue",
       "complaint_logged",
       "unlicensed_operator"
@@ -30989,9 +30991,9 @@
   "IncidentKind": {
    "type": "string",
    "enum": [
+    "immediate_danger",
     "injury",
     "fight",
-    "immediate_danger",
     "child_safety_worry",
     "threat_to_inspector"
    ]

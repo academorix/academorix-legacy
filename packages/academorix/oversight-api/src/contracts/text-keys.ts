@@ -962,6 +962,7 @@ export const OVERSIGHT_TEXT_KEYS = {
     "corrective_overdue",
     "credential_expired",
     "safeguarding_alert",
+    "immediate_danger",
     "evidence_overdue",
     "complaint_logged",
     "unlicensed_operator",

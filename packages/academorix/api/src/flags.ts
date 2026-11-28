@@ -9,7 +9,9 @@
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
  * removal: a Platform Operator turns the module on for one academy with a tenant override (every
- * module flag is tenant-overridable). Owner decision 2026-11-14 ("everything in launch scope")
+ * module the server gates is tenant-overridable; a module the server does not gate is marked
+ * `tenantOverridable: false`, so config refuses the override: CTO ruling D2 (b), ACA-2583, 28 Nov
+ * 2026, checked by tools/scripts/module-gates.mjs). Owner decision 2026-11-14 ("everything in launch scope")
  * switched on identityDocuments, medicalRecords, safeguarding, raiseConcern and marketing; owner
  * decision D2 (2026-11-21, ACA-2011) then cut the Oryx pilot back. Off in production for the
  * pilot: messages (the server refuses two-way messaging, `services/comms/messaging/gate.ts`),
@@ -62,42 +64,54 @@ export interface ModuleFlag {
    * shared data until its release gate is met (community, spec 055 review 2026-11-11).
    */
   staging?: boolean;
+  /**
+   * Whether a Platform Operator may set it for one academy (absent = yes). `false` for every module
+   * the server does not gate (an `on-everywhere` row in flags.gates.ts): switched off for one
+   * academy its screens would hide while the server still answers, so config refuses the override
+   * (CTO ruling D2 (b), ACA-2583). No module takes a user override.
+   */
+  tenantOverridable?: boolean;
   /** Why it is off, or what flips it on (shown to nobody — for the next reader of this file). */
   note?: string;
 }
 
 export const MODULE_FLAGS = {
   // --- academy ----------------------------------------------------------------------
-  structure: { label: "Organisations & branches", pilot: true },
-  regions: { label: "Regions", pilot: true },
-  seasons: { label: "Seasons", pilot: true },
-  sports: { label: "Sports & terminology", pilot: true },
-  facilities: { label: "Facilities & resources", pilot: true },
+  structure: { label: "Organisations & branches", pilot: true, tenantOverridable: false },
+  regions: { label: "Regions", pilot: true, tenantOverridable: false },
+  seasons: { label: "Seasons", pilot: true, tenantOverridable: false },
+  sports: { label: "Sports & terminology", pilot: true, tenantOverridable: false },
+  facilities: { label: "Facilities & resources", pilot: true, tenantOverridable: false },
   bookings: {
     label: "Facility bookings",
     pilot: false,
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
   // --- people -----------------------------------------------------------------------
-  athletes: { label: "Athletes", pilot: true },
-  families: { label: "Families & guardians", pilot: true },
-  staff: { label: "Staff", pilot: true },
-  coaches: { label: "Coaches", pilot: true, note: "same source as staff." },
+  athletes: { label: "Athletes", pilot: true, tenantOverridable: false },
+  families: { label: "Families & guardians", pilot: true, tenantOverridable: false },
+  staff: { label: "Staff", pilot: true, tenantOverridable: false },
+  coaches: {
+    label: "Coaches",
+    pilot: true,
+    note: "same source as staff.",
+    tenantOverridable: false,
+  },
   globalIds: {
     label: "Global ID links",
     pilot: false,
     staging: false,
     note: "off in staging and production: the person registry is not enabled (`PERSON_REGISTRY_ENABLED` is false in services/lib/env-config.ts), so every call answers failed_precondition. An operator can still turn it on for one academy once the registry is.",
   },
-  documents: { label: "Documents & forms", pilot: true },
+  documents: { label: "Documents & forms", pilot: true, tenantOverridable: false },
   identityDocuments: {
     label: "Identity documents",
     pilot: false,
     note: 'passports, national / Emirates / GCC IDs and birth certificates on a person\'s documents (`IDENTITY_DOCUMENT_TYPES`); every read masked to the last 4. The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy.',
   },
   // --- teams ------------------------------------------------------------------------
-  teams: { label: "Teams", pilot: true },
-  rosters: { label: "Rosters", pilot: true },
+  teams: { label: "Teams", pilot: true, tenantOverridable: false },
+  rosters: { label: "Rosters", pilot: true, tenantOverridable: false },
   trials: {
     label: "Trials",
     pilot: false,
@@ -109,14 +123,14 @@ export const MODULE_FLAGS = {
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
   // --- schedule & attendance --------------------------------------------------------
-  schedule: { label: "Schedule & matches", pilot: true },
+  schedule: { label: "Schedule & matches", pilot: true, tenantOverridable: false },
   privateSessions: {
     label: "Private sessions",
     pilot: false,
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
-  attendance: { label: "Attendance registers", pilot: true },
-  attendanceAnalytics: { label: "Attendance analytics", pilot: true },
+  attendance: { label: "Attendance registers", pilot: true, tenantOverridable: false },
+  attendanceAnalytics: { label: "Attendance analytics", pilot: true, tenantOverridable: false },
   // --- development ------------------------------------------------------------------
   goals: {
     label: "Goals & assessments",
@@ -155,36 +169,41 @@ export const MODULE_FLAGS = {
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
   // --- health & safety --------------------------------------------------------------
-  medical: { label: "Medical status", pilot: true },
+  medical: { label: "Medical status", pilot: true, tenantOverridable: false },
   medicalRecords: {
     label: "Medical profiles & clearances",
     pilot: true,
+    tenantOverridable: false,
     note: "profiles, clearances and injury writes; the card and team status are `medical`. On from launch (owner decision 2026-11-14); restricted `medical.profile.read` still decides who reads.",
   },
-  incidents: { label: "Incidents & injuries", pilot: true },
-  pickup: { label: "Safe pickup", pilot: true },
+  incidents: { label: "Incidents & injuries", pilot: true, tenantOverridable: false },
+  pickup: { label: "Safe pickup", pilot: true, tenantOverridable: false },
   safeguarding: {
     label: "Safeguarding cases",
     pilot: true,
+    tenantOverridable: false,
     note: "on from launch (owner decision 2026-11-14); cases stay DSL-rota only (restrictive RLS).",
   },
   raiseConcern: {
     label: "Raise a concern",
     pilot: true,
+    tenantOverridable: false,
     note: "keep on together with `safeguarding`: a concern raised while the case queue is off would land where no one can open it.",
   },
   credentials: {
     label: "Staff credentials",
     pilot: true,
+    tenantOverridable: false,
     note: "the credential board; also backs check-in wristbands / QR (spec 056 2.8).",
   },
-  consents: { label: "Consents", pilot: true },
-  accessLog: { label: "Access log", pilot: true },
-  emergency: { label: "Emergency alerts & roll call", pilot: true },
+  consents: { label: "Consents", pilot: true, tenantOverridable: false },
+  accessLog: { label: "Access log", pilot: true, tenantOverridable: false },
+  emergency: { label: "Emergency alerts & roll call", pilot: true, tenantOverridable: false },
   // --- money ------------------------------------------------------------------------
   invoices: {
     label: "Invoices",
     pilot: true,
+    tenantOverridable: false,
     note: "issue, record a transfer / cash payment, void and remind are all on http.",
   },
   payments: {
@@ -192,7 +211,7 @@ export const MODULE_FLAGS = {
     pilot: false,
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
-  memberships: { label: "Memberships", pilot: true },
+  memberships: { label: "Memberships", pilot: true, tenantOverridable: false },
   expenses: {
     label: "Expenses",
     pilot: false,
@@ -209,7 +228,7 @@ export const MODULE_FLAGS = {
     note: "off for the Oryx pilot (owner decision D2, ACA-2011, 21 Nov 2026); an operator turns it on per academy.",
   },
   // --- communication ----------------------------------------------------------------
-  announcements: { label: "Announcements & delivery log", pilot: true },
+  announcements: { label: "Announcements & delivery log", pilot: true, tenantOverridable: false },
   messages: {
     label: "Messaging threads",
     pilot: false,
@@ -225,8 +244,8 @@ export const MODULE_FLAGS = {
     pilot: false,
     note: 'spec 048 Phase 1 (+ SMS). The 14 Nov "on from launch" (owner decision 2026-11-14) is replaced for the pilot by D2 (ACA-2011, 21 Nov 2026): off for the Oryx pilot, an operator turns it on per academy. A promotional send still needs an opt-in in the consent ledger and the notifications layer.',
   },
-  reports: { label: "Reports & exports", pilot: true },
-  frontDesk: { label: "Front desk", pilot: true },
+  reports: { label: "Reports & exports", pilot: true, tenantOverridable: false },
+  frontDesk: { label: "Front desk", pilot: true, tenantOverridable: false },
   workforce: {
     label: "Workforce (duty rota, swaps, leave, clocking)",
     pilot: false,
@@ -338,7 +357,7 @@ export function moduleFlags(
  *   catalogue default (env) → global override → tenant override → user override
  *
  * Module flags are generated from MODULE_FLAGS (development: on, staging: `staging ?? true`,
- * production: `pilot`);
+ * production: `pilot`; a tenant override unless `tenantOverridable: false`, never a user override);
  * capability flags are declared below. A screen that names a key outside the catalogue does not
  * compile (`FlagKey`). This is configuration, not experiments: experiments stay in PostHog.
  *
@@ -534,7 +553,8 @@ const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
       kind: "module",
       type: "boolean",
       default: { development: true, staging: m.staging ?? true, production: m.pilot },
-      tenantOverridable: true,
+      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583 D2 (b)).
+      tenantOverridable: m.tenantOverridable ?? true,
       userOverridable: false,
       ...(m.note ? { note: m.note } : {}),
     };

@@ -23,20 +23,40 @@ const root = resolve(dirname(fileURLToPath(import.meta.url)), "../..");
 const FLAGS = `import x from "y";
 export const MODULE_FLAGS = {
   // --- academy ---
-  structure: { label: "Structure", pilot: true },
+  structure: { label: "Structure", pilot: true, tenantOverridable: false },
   bookings: {
     label: "Bookings",
     pilot: false,
     note: "off",
   },
   globalIds: { label: "Global", pilot: true, staging: false },
-  coaches: { label: "Coaches", pilot: true, note: "same source as staff." },
+  coaches: {
+    label: "Coaches",
+    pilot: true,
+    tenantOverridable: false,
+    note: "same source as staff.",
+  },
   trials: { label: "Trials", pilot: false },
   studio: { label: "Studio", pilot: false },
   payments: { label: "Payments", pilot: false },
   financeOps: { label: "Finance ops", pilot: false },
   messages: { label: "Messages", pilot: false },
 } as const satisfies Record<string, ModuleFlag>;
+
+const MODULE_FLAG_DEFINITIONS = Object.fromEntries(
+  MODULE_KEYS.map((k) => {
+    const m: ModuleFlag = MODULE_FLAGS[k];
+    const def: FlagDefinition<"boolean"> = {
+      label: m.label,
+      // tools/scripts/module-gates.mjs reads these two lines (ACA-2583 D2 (b)).
+      tenantOverridable: m.tenantOverridable ?? true,
+      userOverridable: false,
+    };
+    return [k, def];
+  }),
+);
+
+const after = 1;
 `;
 
 const endpoint = (name, body) => `export const ${name} = api(
@@ -88,6 +108,8 @@ const FILES = {
 `,
   "comms/messaging/api.ts": endpoint("inbox", "      await gatedCaller();"),
   "academy/staff/coaches.ts": internal("coachSync"),
+  // a file outside every gated path whose one endpoint stays open on purpose (financeOps' openPaths)
+  "money/finance/overview.ts": endpoint("overview", ""),
 };
 
 const GATES = {
@@ -110,7 +132,12 @@ const GATES = {
     paths: ["money/commerce/api-admin.ts"],
     calls: ["paymentsCaller"],
   },
-  financeOps: { gate: "server", paths: ["money/commerce/api-admin.ts"] },
+  financeOps: {
+    gate: "server",
+    paths: ["money/commerce/api-admin.ts"],
+    openPaths: ["money/finance/overview.ts"],
+    open: { overview: "The Reports page reads it." },
+  },
   messages: {
     gate: "own",
     paths: ["comms/messaging"],
@@ -136,19 +163,25 @@ const rules = (findings) => findings.map((f) => f.rule).sort();
 const withRow = (key, patch) => ({ ...GATES, [key]: { ...GATES[key], ...patch } });
 
 // ---- parsing ---------------------------------------------------------------------------------
-test("parseModules reads every module with its pilot and staging defaults", () => {
+test("parseModules reads every module with its pilot, staging and override defaults", () => {
   assert.deepEqual(
-    parseModules(FLAGS).map(({ key, pilot, staging }) => [key, pilot, staging]),
+    parseModules(FLAGS).map(({ key, pilot, staging, tenantOverridable, userOverridable }) => [
+      key,
+      pilot,
+      staging,
+      tenantOverridable,
+      userOverridable,
+    ]),
     [
-      ["structure", true, true],
-      ["bookings", false, true],
-      ["globalIds", true, false],
-      ["coaches", true, true],
-      ["trials", false, true],
-      ["studio", false, true],
-      ["payments", false, true],
-      ["financeOps", false, true],
-      ["messages", false, true],
+      ["structure", true, true, false, false],
+      ["bookings", false, true, true, false],
+      ["globalIds", true, false, true, false],
+      ["coaches", true, true, false, false],
+      ["trials", false, true, true, false],
+      ["studio", false, true, true, false],
+      ["payments", false, true, true, false],
+      ["financeOps", false, true, true, false],
+      ["messages", false, true, true, false],
     ],
   );
   assert.throws(() => parseModules("export const OTHER = {};\n"), /MODULE_FLAGS/);
@@ -156,6 +189,18 @@ test("parseModules reads every module with its pilot and staging defaults", () =
     () => parseModules('export const MODULE_FLAGS = {\n  a: { label: "A" },\n};\n'),
     /no pilot/,
   );
+});
+
+test("must fail: parseModules refuses a generator that derives the overrides another way", () => {
+  const generator = [
+    ["tenantOverridable: m.tenantOverridable ?? true,", "tenantOverridable: true,"],
+    ["userOverridable: false,", "userOverridable: m.userOverridable ?? false,"],
+    ["const MODULE_FLAG_DEFINITIONS =", "const MODULE_FLAG_CATALOGUE ="],
+  ];
+  for (const [from, to] of generator) {
+    assert.ok(FLAGS.includes(from), from);
+    assert.throws(() => parseModules(FLAGS.replace(from, to)), /MODULE_FLAG_DEFINITIONS must say/);
+  }
 });
 
 test("exposedEndpoints reads streams with type arguments and options after a comment", () => {
@@ -396,6 +441,86 @@ test("must fail: a new module shipped off without a row, or marked on-everywhere
     "gate-call-unmapped",
     "shipped-off-ungated",
   ]);
+});
+
+test("must fail: an on-everywhere module whose flag takes a tenant override (neither state)", () => {
+  // CTO ruling D2 (b): no server gate is allowed only while config refuses both overrides
+  const flags = FLAGS.replace(
+    'structure: { label: "Structure", pilot: true, tenantOverridable: false },',
+    'structure: { label: "Structure", pilot: true },',
+  );
+  assert.notEqual(flags, FLAGS);
+  const f = run({ flags });
+  assert.deepEqual(rules(f), ["overridable-without-gate"]);
+  assert.equal(f[0].path, FLAGS_PATH);
+  assert.match(f[0].message, /`structure`.*on-everywhere.*tenant override/);
+  // `tenantOverridable: true` said out loud is the same
+  const explicit = flags.replace(
+    'structure: { label: "Structure", pilot: true },',
+    'structure: { label: "Structure", pilot: true, tenantOverridable: true },',
+  );
+  assert.deepEqual(rules(run({ flags: explicit })), ["overridable-without-gate"]);
+  // ...and so is a module without endpoints of its own (`none`)
+  const none = FLAGS.replace("    tenantOverridable: false,\n    note:", "    note:");
+  assert.notEqual(none, FLAGS);
+  assert.deepEqual(rules(run({ flags: none })), ["overridable-without-gate"]);
+  // a gated module may take the override (an operator turns it on for one academy)
+  assert.deepEqual(
+    run().filter((x) => x.rule === "overridable-without-gate"),
+    [],
+  );
+});
+
+test("openPaths: every endpoint there is named open; a new one fails until it is", () => {
+  // the fixture's overview.ts is fine: its one endpoint is named in financeOps' open
+  assert.deepEqual(run(), []);
+  const files = {
+    ...FILES,
+    "money/finance/overview.ts": endpoint("overview", "") + endpoint("overviewExport", ""),
+  };
+  const f = run({ files });
+  assert.deepEqual(rules(f), ["endpoint-not-gated"]);
+  assert.equal(f[0].path, "services/money/finance/overview.ts");
+  assert.match(f[0].message, /`overviewExport` in module `financeOps`'s openPaths/);
+  // without its open entry the one endpoint fails too
+  assert.deepEqual(rules(run({ gates: withRow("financeOps", { open: {} }) })), [
+    "endpoint-not-gated",
+  ]);
+  // gating it means moving the file to `paths` (and dropping the entry)
+  const gated = {
+    ...FILES,
+    "money/finance/overview.ts": endpoint("overview", gateLine("financeOps")),
+  };
+  assert.deepEqual(rules(run({ files: gated })), ["gate-call-unmapped", "open-but-gated"]);
+});
+
+test("must fail: an openPaths entry that is missing, stale, malformed or also a path", () => {
+  assert.deepEqual(
+    rules(run({ gates: withRow("financeOps", { openPaths: ["money/finance/nowhere.ts"] }) })),
+    ["open-unknown-endpoint", "path-missing"],
+  );
+  assert.deepEqual(
+    rules(
+      run({
+        gates: withRow("financeOps", { openPaths: ["academy/staff/coaches.ts"], open: {} }),
+      }),
+    ),
+    ["path-without-endpoints"],
+  );
+  assert.deepEqual(rules(run({ gates: withRow("financeOps", { openPaths: "overview" }) })), [
+    "open-unknown-endpoint",
+    "row-invalid",
+  ]);
+  assert.deepEqual(
+    rules(
+      run({
+        gates: withRow("financeOps", {
+          openPaths: ["money/finance/overview.ts", "money/commerce/api-admin.ts"],
+        }),
+      }),
+    ),
+    ["row-invalid"],
+  );
 });
 
 test("must fail: a row for no module, a missing path, a stale path", () => {

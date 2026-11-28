@@ -20,15 +20,23 @@ import type { ModuleKey } from "./flags";
 //                    open   endpoints of the paths that stay open on purpose: name -> one line
 //                           saying why. An endpoint another `server` row gates, whose paths list
 //                           the same file, is that module's and needs no entry.
+//                    openPaths  files outside `paths` that hold only endpoints of the module kept
+//                           open on purpose (each one named in `open`), so that exception is the
+//                           check's too: a new endpoint there fails it until it is gated or named.
 //   own            a gate of the module's own that predates the shared one: `reads` is the file
 //                  that reads the flag (`moduleFlag({ key: "<key>" }`), `calls` the functions an
 //                  endpoint in `paths` calls to pass it.
 //   none           the module has no endpoint of its own (`reason` says why); its `paths` must
 //                  hold no exposed endpoint.
-//   on-everywhere  on in every environment by default (`pilot: true`, staging not off): an
-//                  operator switching it off for one academy hides its screens only. The check
-//                  refuses this for a module that ships off anywhere, so a new module (or one
-//                  turned off for the pilot) cannot ship with a client-only gate.
+//   on-everywhere  on in every environment by default (`pilot: true`, staging not off) AND
+//                  config refuses a tenant and a user override for its flag
+//                  (`tenantOverridable: false` in MODULE_FLAGS; no module takes a user override):
+//                  nobody can switch it off for one academy, so no client hides it while the
+//                  server answers (CTO ruling D2 (b), 28 Nov 2026). There is no third state: the
+//                  check refuses an on-everywhere (or none) module whose flag takes an override,
+//                  and one that ships off anywhere, so a new module cannot ship with a
+//                  client-only gate. services/platform/config/on-everywhere.test.ts names each
+//                  one with its reason and proves config refuses both overrides.
 
 /** Endpoints of a `server` row's paths that stay open on purpose: name -> the one-line reason. */
 export type OpenOnPurpose = Readonly<Record<string, string>>;
@@ -39,6 +47,7 @@ export type ModuleServerGate =
       readonly paths: readonly string[];
       readonly calls?: readonly string[];
       readonly open?: OpenOnPurpose;
+      readonly openPaths?: readonly string[];
     }
   | {
       readonly gate: "own";
@@ -130,7 +139,8 @@ export const MODULE_SERVER_GATES = {
   documents: everywhere,
   // By type: writes that add, edit, replace, verify or reject an identity document (and creating an
   // athlete with one, through documents.ts's requireIdentityModule); every other type is
-  // `documents`. Archive, delete and reads stay open (on-file records read back masked).
+  // `documents`. Archive, delete and reads stay open (CTO ruling Dev1, 28 Nov: writes only); the
+  // reads are the athlete page's (`athletes`), where on-file records read back masked.
   identityDocuments: {
     gate: "server",
     paths: ["academy/people/documents.ts"],
@@ -268,8 +278,9 @@ export const MODULE_SERVER_GATES = {
   payroll: { gate: "server", paths: ["money/finance/api.ts"], open: financeShared },
   // The P&L, budget edits, disputes, cases (staff and family), wallets admin, discounts, payment
   // plans, dunning, the ledger summary, finance alerts and returns (after `payments`). Open: the
-  // finance overview, the budget list and the ledger export (Reports reads them), the credit
-  // forecast (the finance home dashboard) and a family's own wallet (it pays invoices).
+  // finance overview and the budget list (the console's Reports › Finance › Budgets tab reads
+  // them, CTO ruling Dev3), the ledger export (Reports), the credit forecast (the finance home
+  // dashboard) and a family's own wallet (it pays invoices, Dev3).
   financeOps: {
     gate: "server",
     paths: [
@@ -280,10 +291,13 @@ export const MODULE_SERVER_GATES = {
       "money/commerce/api-family.ts",
       "money/commerce/api-wallets.ts",
     ],
+    openPaths: ["money/finance/overview.ts"],
     open: {
       ...financeShared,
       ...commerceShared,
       budgets: "The budget list: the Reports page reads it.",
+      financeOverview:
+        "The P&L figures: the console's Reports › Finance › Budgets tab (reports, on) reads it.",
     },
   },
   // --- communication ----------------------------------------------------------------

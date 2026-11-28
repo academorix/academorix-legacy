@@ -205,8 +205,12 @@ describe("module flags", () => {
     for (const k of PILOT_OFF_SET)
       expect(staging[k as ModuleKey], k).toBe(k !== "globalIds" && k !== "wearables");
     // Off is a default, not a removal: an operator may switch each on (or off) for one academy.
-    for (const k of [...PILOT_OFF_MODULES, "safeguarding"] as const)
+    for (const k of PILOT_OFF_MODULES)
       expect(overrideRefusal(FLAG_CATALOGUE, k, "tenant", true)).toBeNull();
+    // A module the server does not gate refuses the override instead (CTO ruling D2 (b), ACA-2583):
+    // switched off for one academy, its screens would hide while the server still answered.
+    for (const v of [true, false])
+      expect(overrideRefusal(FLAG_CATALOGUE, "safeguarding", "tenant", v)).toBe("not_overridable");
   });
 
   it("lets ops flip one module by env; off wins; unknown names are ignored", () => {

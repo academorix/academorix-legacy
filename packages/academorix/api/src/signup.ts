@@ -304,6 +304,32 @@ export interface AcademyPlanOverage {
   totalMinor: number;
 }
 
+/** A metered allowance on the usage ledger (`AcademyUsageLedger.lines`). */
+export type AcademyUsageMeterKey = "sms" | "whatsapp";
+
+/**
+ * R1-73 (ACA-840): the month's metered usage against the plan's allowances, one ledger view.
+ * Managed SMS / WhatsApp sends today (an academy's own sender is never counted); never-metered
+ * safety, check-in and security sends in `notCounted`, never rated. Integer minor units in the
+ * academy's currency, rated by the server at the catalogue's UAE usage price (an estimate); show
+ * them with `formatMoney`, never compute them. `used: null` = the server could not count them.
+ */
+export interface AcademyUsageLedger {
+  currency: string;
+  /** `YYYY-MM`, UTC. */
+  month: string;
+  lines: {
+    key: AcademyUsageMeterKey;
+    used: number | null;
+    notCounted: number | null;
+    included: number;
+    over: number;
+    perUnitMinor: number;
+    amountMinor: number;
+  }[];
+  totalMinor: number;
+}
+
 /** The academy's Academorix subscription (Stripe Billing on the platform account). */
 export interface AcademySubscription {
   plan: string | null;
@@ -519,6 +545,12 @@ export interface SignupApi {
    * add-ons cost X a month; Business includes them for Y more." `settings.billing.manage`.
    */
   academyAddOnStacking(input?: { adding?: readonly string[] }): Promise<AddOnStackingView>;
+  /**
+   * `GET /tenancy/billing/usage` — the month's metered usage (managed SMS / WhatsApp) against the
+   * plan's allowances and what use past them comes to (R1-73). `settings.billing.manage`;
+   * `ledger` is null outside an active self-serve plan.
+   */
+  academyUsageLedger(): Promise<{ ledger: AcademyUsageLedger | null }>;
   /** `POST /tenancy/billing/portal` — Stripe's hosted portal (card, invoices, cancel). */
   academyBillingPortal(input: { returnUrl: string }): Promise<{ url: string }>;
   /**

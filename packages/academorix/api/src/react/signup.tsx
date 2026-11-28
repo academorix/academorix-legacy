@@ -212,6 +212,21 @@ export const useAcademyBilling = (enabled = true) => {
 };
 
 /**
+ * The month's metered usage against the plan's allowances (R1-73, ACA-840). Only for
+ * `settings.billing.manage`: pass `enabled` from the plan view's `canManageBilling`. Under the
+ * billing key, so a plan change refreshes it.
+ */
+export const useAcademyUsageLedger = (enabled = true) => {
+  const api = useApi();
+  return useQuery({
+    queryKey: [...signupKeys.billing, "usage"] as const,
+    queryFn: () => api.academyUsageLedger(),
+    enabled,
+    retry: false,
+  });
+};
+
+/**
  * What the academy's add-ons (plus `adding`, a checkout's cart) cost against the self-serve plan
  * that includes them (stacking governance, ACA-769). Only for `settings.billing.manage`: pass
  * `enabled` from the plan view's `canManageBilling`. Under the billing key, so a plan change or a

@@ -33,6 +33,7 @@ import { ErrorNote, FormSkeleton } from "../ui";
 import { useCheckoutReturn } from "./plan-shared";
 import { AiCreditRows, InvoiceRows, SubscriptionRows, UsageRows } from "./billing-cards";
 import { OverageRows } from "./billing-overage";
+import { UsageLedgerCard } from "./billing-usage-ledger";
 import { ReadOnlyNote, SettingsCard, SettingsPage } from "./kit";
 import { flowReturnUrl } from "@/lib/return-origin";
 
@@ -83,8 +84,8 @@ export function PlanSettingsPage() {
 function PlanBody({ view }: { view: AcademyPlanView }) {
   const { t } = useI18n();
   const v2 = useFlag("console.shell.v2");
-  // One page: current plan -> usage -> above the plan (R1-73) -> choose -> AI credits -> invoices
-  // (launch feedback #38).
+  // One page: current plan -> usage -> above the plan -> usage this month (R1-73) -> choose ->
+  // AI credits -> invoices (launch feedback #38).
   return (
     <>
       <SettingsCard flush title={t("console.plan.page.current")}>
@@ -106,6 +107,7 @@ function PlanBody({ view }: { view: AcademyPlanView }) {
           <OverageRows overage={view.overage} />
         </SettingsCard>
       ) : null}
+      <UsageLedgerCard enabled={view.canManageBilling === true} />
       {view.plan === null ? null : v2 ? (
         <SettingsCard helper={t("console.plans.r171.helper")} title={t("console.plans.r171.title")}>
           <PlanChangeFlow view={view} />

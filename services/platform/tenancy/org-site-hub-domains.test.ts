@@ -110,6 +110,7 @@ describe("add-ons an academy has", () => {
       since: null,
       source: null,
       endedAt: null,
+      endsAt: null,
     });
     const at = "2026-11-02T08:00:00.000Z";
     await tenancy.startAddOn({ tenantId: t.tenantId, addOn: "own_domain", source: "purchase", at });
@@ -119,6 +120,7 @@ describe("add-ons an academy has", () => {
       since: at,
       source: "purchase",
       endedAt: null,
+      endsAt: null,
     });
     // A second start while it runs keeps the running stretch's date.
     await tenancy.startAddOn({

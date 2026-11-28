@@ -29,7 +29,13 @@ describe("facilities migrations", () => {
 
   it("no table is left without RLS", async () => {
     const s = await rlsState(await getOrm());
-    expect([...s.values()].filter((t) => !t.enabled).map((t) => t.table)).toEqual([]);
+    // global by design (ACA-749): the academies the hirer-contact retention job visits (ids only) and its run record
+    // (counts only, no tenant)
+    const GLOBAL = ["hire_known_tenants", "hire_contact_retention_runs"];
+    expect(
+      [...s.values()].filter((t) => !t.enabled && !GLOBAL.includes(t.table)).map((t) => t.table),
+    ).toEqual([]);
+    for (const t of GLOBAL) expect(s.get(t)?.enabled, t).toBe(false);
   });
 
   it("entities and migrations agree", async () => {

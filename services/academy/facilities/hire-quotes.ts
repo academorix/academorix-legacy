@@ -56,6 +56,7 @@ import {
   type HireQuoteWire,
 } from "./hire-shared";
 import { calendarYear } from "./hire-calendar";
+import { noteHirerTenant } from "./hire-contact-retention";
 import { academyTaxRounding, academyVat, type AcademyVat } from "./hire-tax";
 import { getOrm } from "./orm";
 import { readFacilitySettings, readQuoteValidMaxDays } from "./settings";
@@ -372,6 +373,8 @@ async function insertDraft(
 ): Promise<HireQuoteRecord> {
   // The academy's calendar year in the zone its facilities are priced in (a quote made just after midnight there is the new year's).
   const year = priced.year;
+  // The academy now holds a hirer's contact: the daily retention job (hire-contact-retention.ts) visits it. Ids only.
+  await noteHirerTenant(em);
   const number = await nextQuoteNumber(em, year);
   const row = em.create(HireQuoteRow, {
     id: newPublicId("hireQuote"),

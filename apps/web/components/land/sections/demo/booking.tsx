@@ -6,11 +6,13 @@
  *
  * Plan names come from the pricing document, sport names from the sport documents; labels and
  * messages from `siteSettings.forms`; the words around the form from the section's `booking`.
- * Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the change and cancel pages) needs
- * the self-hosted scheduler, which does not exist yet; the boards' own fallback ("if it is down,
- * the step falls back to today's email flow") is what the page does.
+ * Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the change and cancel pages) is not
+ * built for launch (CTO decision on ACA-2345: no third-party scheduler, no new processor or key):
+ * the request is our own form and the team replies with a calendar invite. Under the trial link
+ * the intro names the contact address for visitors who would rather write (`booking.contact`).
  */
 import type { DemoBookingSection } from "@/lib/marketing/content";
+import { fillNodes } from "@/lib/marketing/copy";
 import { storageFlag } from "@/lib/marketing/regions/storage";
 
 import { Checks, Eyebrow, More, Title } from "../../kit/base";
@@ -20,6 +22,9 @@ import { DemoBookingClient } from "./booking-client";
 /** Marks the wrapper with `?plan=` (letters, digits, dash and underscore only). */
 const PLAN_SCRIPT =
   '(function(s){try{var p=new URLSearchParams(location.search).get("plan");if(p&&/^[a-z0-9_-]{1,40}$/i.test(p))s.parentElement.setAttribute("data-plan",p)}catch(e){}})(document.currentScript)';
+
+const linkCls =
+  "rounded-[2px] text-link underline underline-offset-3 hover:text-foreground active:opacity-80 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-focus";
 
 /** A plan id as it may appear inside a CSS attribute selector. */
 const cssId = (id: string) => id.replace(/[^a-z0-9_-]/gi, "");
@@ -34,6 +39,7 @@ export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>)
   ];
   // `?plan=` is honoured only for a plan the pricing document names (ids the endpoint accepts).
   const plans = site.plans.map((p) => ({ id: p.id, label: p.name }));
+  const address = site.settings.contact.email;
 
   const intro = (
     <div className="flex min-w-0 flex-col items-start gap-6 min-[1000px]:pt-6">
@@ -64,6 +70,17 @@ export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>)
               {booking.trial.label}
             </More>
           </p>
+          {booking.contact ? (
+            <p className="ld-small text-muted">
+              {fillNodes(booking.contact, {
+                address: (
+                  <a className={linkCls} dir="ltr" href={`mailto:${address}`}>
+                    {address}
+                  </a>
+                ),
+              })}
+            </p>
+          ) : null}
         </>
       ) : null}
     </div>
@@ -91,7 +108,7 @@ export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>)
                 .join("")}
             </style>
             <DemoBookingClient
-              address={site.settings.contact.email}
+              address={address}
               booking={booking}
               copy={site.settings.forms}
               headingId={headingId}

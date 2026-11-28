@@ -18,6 +18,8 @@ export const STRINGS: Record<string, string> = {
   "On the call, we show Academorix with your own questions in mind.":
     "في المكالمة نعرض لك Academorix انطلاقاً من أسئلتك أنت.",
   "Rather try it yourself first?": "تفضّل أن تجرّبه بنفسك أولاً؟",
+  "Rather write to us? Email {address} and mention the demo.":
+    "تفضّل أن تراسلنا؟ اكتب إلى {address} واذكر العرض التوضيحي.",
   "Best time for a call, your time (optional)": "أفضل وقت للمكالمة، بتوقيتك (اختياري)",
   "Morning, 9:00 – 12:00": "صباحاً، 9:00 – 12:00",
   "Afternoon, 12:00 – 16:00": "بعد الظهر، 12:00 – 16:00",
@@ -31,8 +33,8 @@ export const STRINGS: Record<string, string> = {
     "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على {{storedIn}}. اقرأ {link}.",
   "privacy notice": "إشعار الخصوصية",
   Reference: "الرقم المرجعي",
-  "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":
-    "سنراسلك على {email} لنتفق على وقت يناسب {academy}. أحضر أسئلتك، وأصعب جدول لديك.",
+  "We'll email {email} to find a time that suits {academy}, then send a calendar invite for the call. Bring your questions, and your trickiest timetable.":
+    "سنراسلك على {email} لنتفق على وقت يناسب {academy}، ثم نرسل لك دعوة تقويم للمكالمة. أحضر أسئلتك، وأصعب جدول لديك.",
   "Explore the product": "استكشف المنتج",
   "Read how academies get set up": "اقرأ كيف تبدأ الأكاديميات",
   "No email from us yet? Check your spam folder, or write to {address} with your reference.":
@@ -101,8 +103,8 @@ export const STRINGS: Record<string, string> = {
   "No. If you have one, a timetable or a fee list helps us show your own week.":
     "لا. إن كان لديك جدول حصص أو قائمة رسوم، فهي تساعدنا على أن نعرض أسبوعك أنت.",
   "Can I change or cancel the time?": "هل يمكنني تغيير الموعد أو إلغاؤه؟",
-  "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
-    "نعم. رُدّ على رسالتنا وننقل المكالمة أو نلغيها، بحسب ما تحتاج.",
+  "Yes. Reply to our email or to the calendar invite, and we'll move the call or cancel it, whichever you need.":
+    "نعم. ردّ على رسالتنا أو على دعوة التقويم، وسننقل المكالمة أو نلغيها، كما تحتاج.",
   "Where are my details kept?": "أين تُحفظ بياناتي؟",
   "We use these details only to arrange your demo, and store them on {{storedIn}}, as the privacy notice explains.":
     "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على {{storedIn}}، كما يوضّح إشعار الخصوصية.",

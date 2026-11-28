@@ -7,15 +7,17 @@
  * happens next, the trial link, the privacy line, the done state with the acknowledgement email,
  * and the three ways a request may not go through). The form's labels and messages stay in
  * `siteSettings.forms`. Step 2 of the boards ("Pick a time", LandDemoTimeP1..P3, with the
- * confirmed, change and cancel pages) waits for the self-hosted scheduler; until it exists the
- * page keeps the boards' own fallback, today's email flow.
+ * confirmed, change and cancel pages) is not built for launch: by the CTO decision on ACA-2345
+ * (26 Nov) there is no third-party scheduler and no new processor or key. The request is our own
+ * form, handled like the founding form (consent line, team email, acknowledgement), and the team
+ * replies with a calendar invite; a scheduler comes later only self-hosted, through the DPA path.
+ * For visitors who cannot use the form, the intro names the contact address (`booking.contact`).
  *
  * Under the booking band (ACA-2344 design): how the call is spent (`demoCall`), who is on it
  * (`featureGrid`), questions before booking (`faq`) and what stays true after it (`linkGrid`). Only
  * facts the site already states; the privacy answer is the form's privacy line (`HOSTED`). Not
  * shipped until the owner confirms them: a third "In English or Arabic" card and "Is the demo free?".
- * The answer about changing or cancelling the time follows today's email flow; it names the confirmation email's
- * change and cancel links once the scheduler exists.
+ * The answer about changing or cancelling the time follows the email and calendar-invite flow.
  */
 import { TRIAL_DAYS } from "../../../plan-facts";
 
@@ -87,6 +89,7 @@ const DEMO: PageDoc = {
           hint: "You can unsubscribe at any time.",
         },
         trialPrompt: "Rather try it yourself first?",
+        contact: "Rather write to us? Email {address} and mention the demo.",
         trial: { label: `Start ${TRIAL_DAYS}-day free trial`, href: START_TRIAL_HREF },
         formTitle: "Tell us about your academy",
         consentName: "Permission to contact you",
@@ -97,7 +100,7 @@ const DEMO: PageDoc = {
           chip: "Request received",
           reference: "Reference",
           title: "Thanks, {name}",
-          body: "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.",
+          body: "We'll email {email} to find a time that suits {academy}, then send a calendar invite for the call. Bring your questions, and your trickiest timetable.",
           primary: { label: "Explore the product", href: "/product" },
           more: {
             label: "Read how academies get set up",
@@ -214,7 +217,7 @@ const DEMO: PageDoc = {
         },
         {
           q: "Can I change or cancel the time?",
-          a: "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.",
+          a: "Yes. Reply to our email or to the calendar invite, and we'll move the call or cancel it, whichever you need.",
         },
         {
           q: "Where are my details kept?",

@@ -126,6 +126,12 @@ export interface DemoBookingCopy {
   marketing?: DemoMarketingCopy;
   /** "Rather try it yourself first?" before the trial link. */
   trialPrompt: string;
+  /**
+   * The contact route for visitors who cannot or would rather not use the form (ACA-2345):
+   * "Rather write to us? Email {address} and mention the demo.", `{address}` the site's contact
+   * address as a mail link. Optional: a dataset copy made before it draws the intro without it.
+   */
+  contact?: string;
   /** "Start 15-day free trial" → `console:/sign-up`. */
   trial: LinkRef;
   /** The form's heading: "Tell us about your academy". */

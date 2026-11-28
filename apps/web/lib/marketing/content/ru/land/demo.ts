@@ -19,6 +19,8 @@ export const STRINGS: Record<string, string> = {
   "On the call, we show Academorix with your own questions in mind.":
     "На звонке мы покажем Academorix, отталкиваясь от ваших вопросов.",
   "Rather try it yourself first?": "Хотите сначала попробовать сами?",
+  "Rather write to us? Email {address} and mention the demo.":
+    "Удобнее написать? Напишите на {address} и упомяните демо.",
   "Best time for a call, your time (optional)":
     "Удобное время для звонка, по вашему времени (необязательно)",
   "Morning, 9:00 – 12:00": "Утро, 9:00 – 12:00",
@@ -33,8 +35,8 @@ export const STRINGS: Record<string, string> = {
     "Мы используем эти данные только для организации демо и храним их в {{storedIn}}. Прочитайте {link}.",
   "privacy notice": "уведомление о конфиденциальности",
   Reference: "Номер заявки",
-  "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":
-    "Мы напишем на {email}, чтобы выбрать время, удобное для {academy}. Приходите с вопросами и с самым сложным расписанием.",
+  "We'll email {email} to find a time that suits {academy}, then send a calendar invite for the call. Bring your questions, and your trickiest timetable.":
+    "Мы напишем на {email}, чтобы выбрать время, удобное для {academy}, а затем пришлём приглашение в календарь на звонок. Приходите с вопросами и с самым сложным расписанием.",
   "Explore the product": "Узнать о продукте",
   "Read how academies get set up": "Как академии начинают работу",
   "No email from us yet? Check your spam folder, or write to {address} with your reference.":
@@ -104,8 +106,8 @@ export const STRINGS: Record<string, string> = {
   "No. If you have one, a timetable or a fee list helps us show your own week.":
     "Нет. Если есть расписание или прайс-лист, с ними мы покажем именно вашу неделю.",
   "Can I change or cancel the time?": "Можно перенести или отменить звонок?",
-  "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
-    "Да. Ответьте на наше письмо, и мы перенесём или отменим звонок, как вам нужно.",
+  "Yes. Reply to our email or to the calendar invite, and we'll move the call or cancel it, whichever you need.":
+    "Да. Ответьте на наше письмо или на приглашение в календарь, и мы перенесём или отменим звонок, как вам нужно.",
   "Where are my details kept?": "Где хранятся мои данные?",
   "We use these details only to arrange your demo, and store them on {{storedIn}}, as the privacy notice explains.":
     "Мы используем эти данные только для организации демо и храним их в {{storedIn}}, как сказано в уведомлении о конфиденциальности.",

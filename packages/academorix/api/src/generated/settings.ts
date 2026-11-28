@@ -8363,7 +8363,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "triage",
     "order": 2,
     "min": 1,
-    "max": 720,
+    "max": 24,
     "unit": "setting.unit.hours",
     "stricterOnly": "max"
   }),
@@ -8388,7 +8388,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "triage",
     "order": 1,
     "min": 1,
-    "max": 720,
+    "max": 1,
     "unit": "setting.unit.hours",
     "stricterOnly": "max"
   }),
@@ -8413,7 +8413,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "triage",
     "order": 4,
     "min": 1,
-    "max": 720,
+    "max": 168,
     "unit": "setting.unit.hours",
     "stricterOnly": "max"
   }),
@@ -8438,7 +8438,7 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "group": "triage",
     "order": 3,
     "min": 1,
-    "max": 720,
+    "max": 72,
     "unit": "setting.unit.hours",
     "stricterOnly": "max"
   }),

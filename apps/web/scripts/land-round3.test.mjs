@@ -19,6 +19,8 @@ import { fileURLToPath, pathToFileURL } from "node:url";
 
 import { parse } from "postcss";
 
+import "../../../tools/scripts/ts-resolve.mjs";
+
 const web = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const read = (p) => readFileSync(resolve(web, p), "utf8");
 const mod = (p) => import(pathToFileURL(resolve(web, p)).href);
@@ -133,7 +135,9 @@ describe("2 · Heroes: one shadow on the floating tier, no glow, no fade", () =>
     const at = (f) => globals.indexOf(`@import "./land/${f}"`);
     assert.ok(at("mockup-system.css") > at("frame-edge.css"), "after frame-edge.css");
     assert.ok(at("frame-edge.css") > at("live-shots-box.css"), "the generated sheets come first");
-    for (const r of system) assert.deepEqual(r.at, [], `${r.selector}: unlayered`);
+    for (const r of system) {
+      assert.ok(!r.at.some((a) => a.startsWith("@layer")), `${r.selector}: unlayered`);
+    }
   });
 
   it("gives every lifted part of a hero, split scene and case the overlay shadow alone", () => {
@@ -269,5 +273,52 @@ describe("3 · Figures: one surface, no fade", () => {
     // the fades it removes are the kit's (enter.css), so a later fade rule there needs this file too
     const enter = read("styles/land/enter.css");
     assert.match(enter, /\.mod-tray \[data-ld-frame\] > \.axl::after \{/);
+  });
+});
+
+describe("4 · Rows of figures: one media height, captions on one line", () => {
+  const row = ".mod-figs:is(.is-two, .is-three, .is-row):not(.is-panel)";
+  const inRow = (tail) => system.find((r) => r.selector.replace(/\s+/g, " ") === `${row}${tail}`);
+
+  it("makes each figure two rows of the row's grid, from tablet up", () => {
+    const grid = inRow("");
+    assert.equal(grid.decls["grid-template-rows"], "auto auto");
+    const fig = inRow(" > .mod-figure");
+    assert.equal(fig.decls.display, "grid");
+    assert.equal(fig.decls["grid-row"], "span 2");
+    assert.equal(
+      fig.decls["grid-template-rows"],
+      "subgrid",
+      "trays and captions share the row lines",
+    );
+    for (const r of [grid, fig]) assert.deepEqual(r.at, ["@media (min-width: 768px)"]);
+  });
+
+  it("draws the tray as the media box: the frame ground, one edge, the picture centred", () => {
+    const tray = inRow(" > .mod-figure > .mod-tray");
+    assert.equal(tray.decls["justify-content"], "center");
+    assert.match(tray.decls.background, /^var\(--ld-frame-ground/);
+    assert.equal(
+      inRow(" > .mod-figure > .mod-tray::after").decls["box-shadow"],
+      "inset 0 0 0 1px var(--border)",
+    );
+    assert.equal(inRow(" > .mod-figure > .mod-tray [data-ld-frame]::after").decls.content, "none");
+  });
+
+  it("covers the rows the owner named: Marketing, Reports and the setup import", async () => {
+    const { overviewRow } = await mod("components/land/sections/modules/overview-row.ts");
+    const { DOCS } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    const rows = (path) =>
+      DOCS.find((d) => d.path === path)
+        .sections.filter((s) => s._type === "moduleOverview")
+        .map((s) => overviewRow(s).layout);
+    for (const path of ["/product/marketing", "/product/reports", "/product/setup"]) {
+      const layouts = rows(path);
+      assert.ok(layouts.length, `${path} has figure rows`);
+      assert.ok(
+        layouts.some((l) => ["two", "three"].includes(l)),
+        `${path}: a row of two or three that the rule balances`,
+      );
+    }
   });
 });

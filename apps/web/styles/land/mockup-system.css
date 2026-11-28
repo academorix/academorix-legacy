@@ -105,3 +105,37 @@
   > .ld-screen::after {
   content: none;
 }
+
+/* ── 4 · one media height per row ────────────────────────────────────────────────────────────────── */
+/* A row of figures (two or three side by side, ui.md 5g.2 "Media row") shares one media height: each
+   figure is two rows of the row's grid (`subgrid`), so the trays take the tallest picture's height and
+   the captions start on one line. The tray is then the media box: the frame ground with the tray's one
+   edge, the picture centred in it from the reading-start edge, and the frame draws no edge of its own
+   inside it (no frame inside a frame). A panel of trays keeps its single outer edge. One column on a
+   phone, where every figure keeps its own height. */
+@media (min-width: 768px) {
+  .mod-figs:is(.is-two, .is-three, .is-row):not(.is-panel) {
+    grid-template-rows: auto auto;
+  }
+  .mod-figs:is(.is-two, .is-three, .is-row):not(.is-panel) > .mod-figure {
+    display: grid;
+    grid-row: span 2;
+    grid-template-rows: subgrid;
+    row-gap: 16px;
+  }
+  .mod-figs:is(.is-two, .is-three, .is-row):not(.is-panel) > .mod-figure > .mod-tray {
+    display: flex;
+    flex-direction: column;
+    justify-content: center;
+    background: var(--ld-frame-ground, var(--surface));
+  }
+  .mod-figs:is(.is-two, .is-three, .is-row):not(.is-panel) > .mod-figure > .mod-tray::after {
+    box-shadow: inset 0 0 0 1px var(--border);
+  }
+  .mod-figs:is(.is-two, .is-three, .is-row):not(.is-panel)
+    > .mod-figure
+    > .mod-tray
+    [data-ld-frame]::after {
+    content: none;
+  }
+}

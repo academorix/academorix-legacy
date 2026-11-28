@@ -21,6 +21,7 @@ const {
   addOnChipKey,
   statusOf,
   statusSource,
+  tableOf,
 } = await import(`${P}/addons-prices.ts`);
 const { DOCS } = await import(`${P}/addons.ts`);
 const { PRICING_PAGES } = await import(`${P}/pricing.ts`);
@@ -28,6 +29,9 @@ const { applyAddOnStatuses } = await import("../lib/marketing/content/addon-stat
 const { DOCS: GROW_DOCS } = await import(`${P}/tours-grow.ts`);
 const { OG_FRAME_WORDS } = await import("../lib/marketing/og/words.ts");
 const { ogAddOnFrame } = await import("../lib/marketing/og/addon-frame.ts");
+const { DOCS: INTEGRATION_DOCS } = await import(`${P}/integrations.ts`);
+const { integrationBySlug } = await import("../components/land/sections/integrations/catalogue.ts");
+const { DEMO_HREF, START_TRIAL_HREF } = await import("../lib/marketing/site.ts");
 
 /** Off sale (CTO 28 Nov): the price book marks it Coming. */
 const COMING = ["ads-connector"];
@@ -160,8 +164,20 @@ test("the Ads connector is off sale (CTO 28 Nov): Coming everywhere, with no pri
   assert.ok(!/\{\{(price|amount):addon\.ads_connector/.test(text), "no price token");
   assert.ok(!/is Live/.test(text), "no 'is Live' answer");
   assert.ok(!text.includes("show you the set-up on a practice academy"), "no set-up promise");
-  const table = doc.sections.find((s) => s._type === "addOnPricing").table;
-  for (const c of table.rows[0].cells) assert.deepEqual(c, { text: "Not on sale yet", kind: "no" });
+  // Its price table would say "Not on sale yet" in every cell, so its page shows none (r3), and the
+  // page navigation has no Pricing topic to lead to it; every page on sale keeps its table.
+  for (const c of tableOf("ads-connector").rows[0].cells)
+    assert.deepEqual(c, { text: "Not on sale yet", kind: "no" });
+  assert.equal(
+    doc.sections.find((s) => s._type === "addOnPricing"),
+    undefined,
+  );
+  assert.ok(!doc.sections.some((s) => s.anchor === "pricing"), "no #pricing section");
+  for (const d of DOCS.filter((x) => x !== doc))
+    assert.ok(
+      d.sections.some((s) => s._type === "addOnPricing"),
+      `${d.slug} keeps its table`,
+    );
   const need = doc.sections.find((s) => s._type === "addOnNeeds");
   assert.equal(
     need.plan.text,
@@ -270,4 +286,76 @@ test("the share picture of a Coming add-on draws Coming and 'Not on sale yet', n
   assert.equal(own.chip, null);
   assert.ok(own.price && own.price.minor > 0);
   assert.deepEqual(own.lines, OG_FRAME_WORDS.en.addon.lines);
+});
+
+/** A page's sections without the integrations' shared words (every provider's card line). */
+const ownSections = (doc) => doc.sections.filter((x) => x._type !== "integrationsWords");
+const wordsEntry = (doc, slug) =>
+  doc.sections.find((x) => x._type === "integrationsWords").entries.find((e) => e.slug === slug);
+
+test("the Meta and TikTok integration pages show the Ads connector Coming: no Free, no every plan, nothing to buy (r3)", () => {
+  const about = { label: "About the Ads connector", href: "/pricing/add-ons/ads-connector" };
+  for (const slug of ["meta", "tiktok"]) {
+    const entry = integrationBySlug(slug);
+    assert.deepEqual(entry.price, { kind: "addOn", addOn: "ads_connector" }, slug);
+    assert.equal(entry.status, "coming", slug);
+    const doc = INTEGRATION_DOCS.find((d) => d.path === `/integrations/${slug}`);
+    // The card line: Coming, future tense, no price and never "Free".
+    const card = wordsEntry(doc, slug);
+    assert.equal(card.price, "Not on sale yet", slug);
+    assert.match(card.blurb, /^Coming: .* will /, slug);
+    const hero = doc.sections.find((x) => x._type === "integrationHero");
+    assert.deepEqual(hero.chips, ["Ads and social", "Not on sale yet"], slug);
+    assert.deepEqual(hero.primary, about, slug);
+    assert.equal(hero.secondary, undefined, `${slug}: no trial beside it`);
+    assert.match(
+      hero.body,
+      / will .* It is not on sale yet, and nothing is charged before it opens\.$/,
+    );
+    const body = doc.sections.find((x) => x._type === "integrationBody");
+    assert.equal(body.side.price, "Not on sale yet", slug);
+    assert.deepEqual(body.side.primary, about, slug);
+    assert.equal(
+      body.side.facts.find((f) => f.label === "Plans").value,
+      "Pro or higher, when it opens",
+    );
+    const close = doc.sections.find((x) => x._type === "integrationsClose");
+    assert.deepEqual(close.primary, { label: "Browse all integrations", href: "/integrations" });
+    assert.deepEqual(close.secondary, about);
+    const text = JSON.stringify(ownSections(doc));
+    for (const bad of [
+      /every plan/i,
+      /free to connect/i,
+      /never metered/i,
+      /\bFree\b/,
+      /Book a demo/,
+      /free trial/i,
+    ])
+      assert.ok(!bad.test(text), `${slug}: ${bad}`);
+    for (const href of [DEMO_HREF, START_TRIAL_HREF])
+      assert.ok(!text.includes(`"href":"${href}"`), `${slug}: a link to ${href}`);
+  }
+  // A provider on sale keeps its own words: Stripe is free on every plan, with the demo and the trial.
+  const stripe = INTEGRATION_DOCS.find((d) => d.path === "/integrations/stripe");
+  assert.equal(wordsEntry(stripe, "stripe").price, "Free · every plan");
+  const hero = stripe.sections.find((x) => x._type === "integrationHero");
+  assert.equal(hero.primary.href, DEMO_HREF);
+  assert.equal(hero.secondary.href, START_TRIAL_HREF);
+});
+
+test("/integrations no longer says every connection is free on every plan or never metered (r3)", () => {
+  const doc = INTEGRATION_DOCS.find((d) => d.path === "/integrations");
+  const text = JSON.stringify({ seo: doc.seo, sections: ownSections(doc) });
+  for (const bad of [/every plan/i, /free to connect/i, /never metered/i])
+    assert.ok(!bad.test(text), String(bad));
+  for (const slug of ["meta", "tiktok"]) {
+    const card = wordsEntry(doc, slug);
+    assert.equal(card.price, "Not on sale yet", slug);
+    assert.match(card.blurb, /^Coming: /, slug);
+  }
+  const words = doc.sections.find((x) => x._type === "integrationsWords");
+  assert.match(
+    words.categories.find((c) => c.key === "ads").lede,
+    /^Coming with the Ads connector: /,
+  );
 });

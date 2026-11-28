@@ -24,7 +24,8 @@ import { isWorkspaceSlug } from "./workspace-host";
  *   2. What the page draws (`realmView`): the public sign-in context for that host, with the
  *      academy's bootstrap branding (spec 044 2.6) filling what the context leaves empty. An
  *      unknown host is one plain state, the same for a host that never existed, a paused academy
- *      and a removed one.
+ *      and a removed one. A realm host whose context could not be read offers no way in at all
+ *      ("try again"): it may be an authority, whose officials never see a password.
  *   3. Which ways in it offers (`realmWays`): an authority's officials never get a password, a
  *      social sign-in or an email link, whatever a context says (owner, 16 Nov: single sign-on,
  *      else a passkey); academies and organizations follow their allowed methods.
@@ -107,6 +108,8 @@ export interface RealmBrand {
 
 /** The academy branding the bootstrap payload gives a workspace hint (`useAuthAcademy`). */
 export interface FallbackAcademy {
+  /** The academy's public slug: its branding stands in only for its own `<slug>.<apex>`. */
+  slug: string;
   name: string;
   logo: { light: string | null; dark: string | null };
   brandColor: string | null;
@@ -117,12 +120,19 @@ export type RealmView =
   | { status: "platform" }
   /** The context is on its way and nothing else brands the page yet. */
   | { status: "pending"; host: string }
+  /**
+   * The context could not be read (offline, rate-limited, a server error): no way in is offered,
+   * only "try again". Never the platform's page: the host may be an authority's.
+   */
+  | { status: "unavailable"; host: string }
   /** The host is nobody's (or paused, or removed): one plain page, nothing disclosed. */
   | { status: "unknown"; host: string }
   | {
       status: "found";
       /** The realm host (null for a bootstrap-only academy: no host map in this environment). */
       host: string | null;
+      /** The server answered `found` for `host` (false: the academy's bootstrap stands in). */
+      checked: boolean;
       kind: RealmShownKind;
       name: string;
       shortName: string | null;
@@ -149,6 +159,7 @@ function fromAcademy(a: FallbackAcademy, host: string | null): RealmView {
   return {
     status: "found",
     host,
+    checked: false,
     kind: "academy",
     name: a.name,
     shortName: null,
@@ -167,21 +178,25 @@ function fromAcademy(a: FallbackAcademy, host: string | null): RealmView {
 
 /**
  * The page's realm. The context wins where it says something; for an academy the bootstrap's
- * branding fills a missing logo or colour. While the context loads, or when it could not be read
- * (offline, rate-limited), an academy the bootstrap knows still brands the page and anything else
- * is the platform's page: the server enforces every method either way.
+ * branding fills a missing logo or colour. While the context loads, the bootstrap's academy
+ * brands the page only on that academy's own `<slug>.<apex>` (any other host may be an
+ * authority's); anything else waits. A context that could not be read (offline, rate-limited, a
+ * server error) is "try again" with no way in, never the platform's page with every way.
  */
 export function realmView(input: {
   host: string | null;
   answer: SignInContextAnswer | undefined;
   failed: boolean;
   academy: FallbackAcademy | null;
+  /** The apex workspaces live under (`CONSOLE_APEX`); "" = none in this environment. */
+  apex: string;
 }): RealmView {
   const { host, answer, academy } = input;
   if (!host) return academy ? fromAcademy(academy, null) : { status: "platform" };
   if (!answer) {
-    if (academy) return fromAcademy(academy, host);
-    return input.failed ? { status: "platform" } : { status: "pending", host };
+    if (input.failed) return { status: "unavailable", host };
+    const own = academy && input.apex ? `${academy.slug}.${input.apex.toLowerCase()}` : null;
+    return academy && own === host ? fromAcademy(academy, host) : { status: "pending", host };
   }
   if (answer.outcome === "unknown_host") return { status: "unknown", host };
   const kind = answer.realm.kind;
@@ -191,6 +206,7 @@ export function realmView(input: {
   return {
     status: "found",
     host: answer.host,
+    checked: true,
     kind,
     name: answer.realm.name,
     shortName: answer.realm.shortName,
@@ -227,6 +243,17 @@ export interface RealmWays {
   ssoOnly: boolean;
 }
 
+/** A realm still loading, unreadable or unknown: nothing is drawn, so nothing is offered. */
+const NO_WAY: RealmWays = {
+  console: false,
+  password: false,
+  emailLink: false,
+  passkey: false,
+  providers: [],
+  sso: [],
+  ssoOnly: false,
+};
+
 const EVERY_WAY: RealmWays = {
   console: true,
   password: true,
@@ -243,9 +270,10 @@ const PROVIDER_OF: Partial<Record<RealmMethod, SocialProvider>> = {
   uae_pass: "uaepass",
 };
 
-/** What the page offers on this realm. */
+/** What the page offers on this realm: every way only on the platform's own sign-in. */
 export function realmWays(view: RealmView): RealmWays {
-  if (view.status !== "found") return EVERY_WAY;
+  if (view.status === "platform") return EVERY_WAY;
+  if (view.status !== "found") return NO_WAY;
   const { allowed, required } = view.methods;
   const ssoOnly =
     !!required && required.length > 0 && required.every((m) => m === "sso") && view.sso.length > 0;
@@ -339,6 +367,8 @@ export const SSO_FAILURES = [
 ] as const;
 export type SsoFailure = (typeof SSO_FAILURES)[number];
 
+const isSsoFailure = (v: string): v is SsoFailure => SSO_FAILURES.some((f) => f === v);
+
 export type SsoAnswer =
   | { kind: "code"; code: string }
   | { kind: "failed"; reason: SsoFailure; reference: string | null }
@@ -361,9 +391,7 @@ export function readSsoAnswer(hash: string): SsoAnswer {
     const ref = p.get("ref");
     return {
       kind: "failed",
-      reason: (SSO_FAILURES as readonly string[]).includes(error)
-        ? (error as SsoFailure)
-        : "sso_failed",
+      reason: isSsoFailure(error) ? error : "sso_failed",
       reference: ref && /^[a-z0-9]{1,16}$/i.test(ref) ? `SSO-${ref.toUpperCase()}` : null,
     };
   }
@@ -396,13 +424,18 @@ export function decodeSsoNote(raw: string | null | undefined): SsoNote | null {
   } catch {
     return null;
   }
-  const n = (v ?? {}) as Partial<Record<keyof SsoNote, unknown>>;
-  const host = typeof n.host === "string" ? cleanHostname(n.host) : null;
-  const next = typeof n.next === "string" ? plainNext(n.next) : "/";
+  const n = new Map<string, unknown>(typeof v === "object" && v ? Object.entries(v) : []);
+  const field = (k: keyof SsoNote): string | null => {
+    const f = n.get(k);
+    return typeof f === "string" ? f : null;
+  };
+  const rawHost = field("host");
+  const host = rawHost === null ? null : cleanHostname(rawHost);
+  const rawNext = field("next");
+  const next = rawNext === null ? "/" : plainNext(rawNext);
+  const rawBack = field("back");
   const back =
-    typeof n.back === "string" && /^\/sign-in(?:\?[\w%=&.~+-]*)?$/.test(n.back)
-      ? n.back
-      : "/sign-in";
+    rawBack !== null && /^\/sign-in(?:\?[\w%=&.~+-]*)?$/.test(rawBack) ? rawBack : "/sign-in";
   return host ? { host, next, back } : null;
 }
 

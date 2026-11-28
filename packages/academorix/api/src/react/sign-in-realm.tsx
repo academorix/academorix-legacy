@@ -1,5 +1,6 @@
 import { useMutation, useQuery } from "@tanstack/react-query";
 
+import { isApiError } from "../errors";
 import { useApi } from "./api-context";
 
 /*
@@ -12,7 +13,11 @@ export const signInRealmKeys = {
   context: (host: string) => ["signInRealm", "context", host] as const,
 };
 
-/** What `host` stands for before sign-in; `null` (no realm host) skips the call. */
+/**
+ * What `host` stands for before sign-in; `null` (no realm host) skips the call. A failed read is
+ * tried twice more before the page says "try again" (it then offers no way in at all), except a
+ * refusal for too many requests, which another request only prolongs.
+ */
 export const useSignInContext = (host: string | null) => {
   const api = useApi();
   return useQuery({
@@ -20,7 +25,7 @@ export const useSignInContext = (host: string | null) => {
     queryFn: () => api.signInContext(host ?? ""),
     enabled: Boolean(host),
     staleTime: 5 * 60_000,
-    retry: false,
+    retry: (failures, error) => failures < 2 && !isApiError(error, "resource_exhausted"),
   });
 };
 

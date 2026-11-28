@@ -94,6 +94,7 @@ const found = (
 });
 
 const academy = {
+  slug: "elite",
   name: "Elite Sports Academy",
   logo: { light: "https://cdn.example/light.png", dark: "http://cdn.example/dark.png" },
   brandColor: "#0f766e",
@@ -108,6 +109,7 @@ describe("realmView: branding and its fallback", () => {
       }),
       failed: false,
       academy,
+      apex: APEX,
     });
     assert.equal(v.status, "found");
     if (v.status !== "found") return;
@@ -125,6 +127,7 @@ describe("realmView: branding and its fallback", () => {
       }),
       failed: false,
       academy: null,
+      apex: APEX,
     });
     assert.ok(v.status === "found");
     assert.deepEqual(v.status === "found" && v.brand, {
@@ -139,6 +142,7 @@ describe("realmView: branding and its fallback", () => {
       answer: found("authority"),
       failed: false,
       academy,
+      apex: APEX,
     });
     assert.deepEqual(v.status === "found" && v.brand, {
       logo: { light: null, dark: null },
@@ -153,29 +157,60 @@ describe("realmView: branding and its fallback", () => {
         answer: { outcome: "unknown_host" },
         failed: false,
         academy,
+        apex: APEX,
       }),
       { status: "unknown", host: "elitesport.academorix.com" },
     );
   });
 
-  it("while loading or after a failed read: the bootstrap academy, else pending or the platform", () => {
-    const loading = { host: "elite.academorix.com", answer: undefined };
-    assert.equal(realmView({ ...loading, failed: false, academy }).status, "found");
+  it("while loading: the bootstrap academy only on its own address, else pending", () => {
+    const loading = { host: "elite.academorix.com", answer: undefined, apex: APEX };
+    const v = realmView({ ...loading, failed: false, academy });
+    assert.equal(v.status, "found");
+    assert.equal(v.status === "found" && v.checked, false);
     assert.deepEqual(realmView({ ...loading, failed: false, academy: null }), {
       status: "pending",
       host: "elite.academorix.com",
     });
-    assert.deepEqual(realmView({ ...loading, failed: true, academy: null }), {
-      status: "platform",
+    // Any other host may be an authority's: the bootstrap's academy never stands in for it.
+    for (const host of [
+      "oversight.nysa.example",
+      "portal.elitesports.example",
+      "other.academorix.com",
+    ])
+      assert.deepEqual(realmView({ host, answer: undefined, failed: false, academy, apex: APEX }), {
+        status: "pending",
+        host,
+      });
+    assert.deepEqual(
+      realmView({ host: null, answer: undefined, failed: false, academy: null, apex: APEX }),
+      { status: "platform" },
+    );
+  });
+
+  it("a context that could not be read is 'try again', never the platform's page", () => {
+    for (const academyOrNone of [academy, null])
+      for (const host of ["elite.academorix.com", "oversight.nysa.example"])
+        assert.deepEqual(
+          realmView({ host, answer: undefined, failed: true, academy: academyOrNone, apex: APEX }),
+          { status: "unavailable", host },
+        );
+  });
+
+  it("a context the server answered is checked", () => {
+    const v = realmView({
+      host: "elite.academorix.com",
+      answer: found("organization"),
+      failed: false,
+      academy: null,
+      apex: APEX,
     });
-    assert.deepEqual(realmView({ host: null, answer: undefined, failed: false, academy: null }), {
-      status: "platform",
-    });
+    assert.equal(v.status === "found" && v.checked, true);
   });
 });
 
 const view = (answer: SignInContextAnswer): RealmView =>
-  realmView({ host: "x.academorix.com", answer, failed: false, academy: null });
+  realmView({ host: "x.academorix.com", answer, failed: false, academy: null, apex: APEX });
 
 describe("realmWays: officials never get a password", () => {
   it("an authority offers single sign-on and a passkey only, whatever its context lists", () => {
@@ -234,6 +269,24 @@ describe("realmWays: officials never get a password", () => {
     const platform = realmWays({ status: "platform" });
     assert.equal(platform.password, true);
     assert.deepEqual(platform.providers, ["google", "apple", "uaepass"]);
+  });
+
+  it("a realm loading, unreadable or unknown offers no way in at all", () => {
+    const host = "oversight.nysa.example";
+    const views: RealmView[] = [
+      { status: "pending", host },
+      { status: "unavailable", host },
+      { status: "unknown", host },
+    ];
+    for (const v of views) {
+      const w = realmWays(v);
+      assert.equal(w.console, false, v.status);
+      assert.equal(w.password, false, v.status);
+      assert.equal(w.emailLink, false, v.status);
+      assert.equal(w.passkey, false, v.status);
+      assert.deepEqual(w.providers, [], v.status);
+      assert.deepEqual(w.sso, [], v.status);
+    }
   });
 });
 

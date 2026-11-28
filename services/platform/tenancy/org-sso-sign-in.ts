@@ -9,7 +9,7 @@ import { sendIntents } from "../../lib/notify-intents";
 import { publishAuditMessage } from "./audit-publish";
 import { AccountMemberRow, AccountRow } from "./entities";
 import { organizationAcademyIds, organizationMembers, rootPathOf } from "./org-access";
-import { breakGlassAuditMessages, breakGlassNotices } from "./org-break-glass";
+import { breakGlassAuditMessages, breakGlassNotices, domainLapsedNotices } from "./org-break-glass";
 import { guestRoleFlaggedAuditMessages } from "./org-security-audit";
 import { getOrm } from "./orm";
 
@@ -25,6 +25,9 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/organization-guest-role        a guest found holding an owner or
  *                                                         admin role (option A, FIG-88): flag
  *                                                         the grant, an audit line per academy
+ *   POST /internal/tenancy/organization-domain-lapsed     a lapsed domain kept verified so no
+ *                                                         owner or admin is locked out (auth
+ *                                                         realm r3): tell the owners and admins
  */
 
 export interface OrgSsoMembershipWire {
@@ -174,5 +177,46 @@ export const flagOrganizationGuestRole = api(
         written: messages.length,
       });
       return { flagged: true, written: messages.length };
+    }),
+);
+
+/**
+ * A verified single sign-on domain lapsed, and dropping it would lock out `people` owners or admins
+ * (identity sso.ts `recheckDomains`, auth realm r3): it stays verified with a warning, and the
+ * organization's owners and admins are told in-app (org-break-glass.ts `domainLapsedNotices`). The
+ * domain and the count only. Identity calls it best effort, and logs an Ops alert either way.
+ */
+export const alertOrganizationDomainLapsed = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/organization-domain-lapsed" },
+  async (req: {
+    accountId: string;
+    domain: string;
+    people: number;
+    at: string;
+  }): Promise<{ notified: number }> =>
+    guard(async () => {
+      if (!tryFromPublicId("account", req.accountId)) return { notified: 0 };
+      const at = Number.isFinite(Date.parse(req.at)) ? req.at : new Date().toISOString();
+      const notices = domainLapsedNotices({
+        accountId: req.accountId,
+        domain: req.domain.slice(0, 253),
+        people: Math.max(0, Math.trunc(req.people)),
+        members: (await organizationMembers(req.accountId)).map((m) => ({
+          userId: m.userId,
+          role: m.role,
+          academyIds: m.academyIds ?? null,
+        })),
+        academyIds: await organizationAcademyIds(req.accountId),
+        at,
+      });
+      for (const n of notices)
+        await sendIntents((r, o) => notifications.emitIntents(r, o), [n.intent], "tenancy", {
+          tenantId: n.tenantId,
+        });
+      info("organization domain lapse alerted", {
+        accountId: req.accountId,
+        notified: notices.length,
+      });
+      return { notified: notices.length };
     }),
 );

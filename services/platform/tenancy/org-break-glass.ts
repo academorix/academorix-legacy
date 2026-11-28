@@ -1,4 +1,8 @@
-import { organizationBreakGlassIntent, type Iso } from "@academorix/domain";
+import {
+  organizationBreakGlassIntent,
+  organizationDomainLapsedIntent,
+  type Iso,
+} from "@academorix/domain";
 
 import type { AuditRecordedV1 } from "../audit/events";
 import type { OrgMemberNotice } from "./org-member-notices";
@@ -46,6 +50,40 @@ export function breakGlassNotices(input: {
           recipientUserId: m.userId,
           accountId: input.accountId,
           actorUserId: input.actorUserId,
+          at: input.at,
+        }),
+      },
+    ];
+  });
+}
+
+/**
+ * A lapsed single sign-on domain kept verified so no owner or admin is locked out (auth realm r3;
+ * identity sso.ts `recheckDomains`): every owner and admin of the organization is told, in ONE
+ * academy of their reach, as for a break-glass sign-in. The domain and the count only.
+ */
+export function domainLapsedNotices(input: {
+  accountId: string;
+  domain: string;
+  people: number;
+  members: readonly BreakGlassMember[];
+  academyIds: readonly string[];
+  at: Iso;
+}): OrgMemberNotice[] {
+  const all = [...new Set(input.academyIds.filter(Boolean))].sort();
+  return input.members.flatMap((m) => {
+    if (m.role !== "owner" && m.role !== "admin") return [];
+    const reach = m.academyIds === null ? all : all.filter((t) => m.academyIds?.includes(t));
+    const tenantId = reach[0];
+    if (!tenantId) return [];
+    return [
+      {
+        tenantId,
+        intent: organizationDomainLapsedIntent({
+          recipientUserId: m.userId,
+          accountId: input.accountId,
+          domain: input.domain,
+          people: input.people,
           at: input.at,
         }),
       },

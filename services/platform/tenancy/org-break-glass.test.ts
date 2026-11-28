@@ -6,6 +6,7 @@ import {
   BREAK_GLASS_AUDIT_ACTION,
   breakGlassAuditMessages,
   breakGlassNotices,
+  domainLapsedNotices,
 } from "./org-break-glass";
 
 /* Who hears about a break-glass sign-in, and where (org-break-glass.ts). */
@@ -120,5 +121,37 @@ describe("break-glass audit lines", () => {
         (l) => l.tenantId,
       ),
     ).toEqual([]);
+  });
+});
+
+describe("lapsed-domain notices (auth realm r3)", () => {
+  it("tells every owner and admin, never a viewer, with the domain and the count only", () => {
+    const notices = domainLapsedNotices({
+      accountId: "acc_elite",
+      domain: "elitegroup.ae",
+      people: 2,
+      academyIds: base.academyIds,
+      at: AT,
+      members: [
+        { userId: "usr_khalid", role: "owner", academyIds: null },
+        { userId: "usr_mariam", role: "admin", academyIds: ["ten_riyadh"] },
+        { userId: "usr_noor", role: "viewer", academyIds: null },
+        { userId: "usr_sara", role: "admin", academyIds: [] },
+      ],
+    });
+    expect(notices.map((n) => [n.intent.recipientUserId, n.tenantId])).toEqual([
+      ["usr_khalid", "ten_abudhabi"],
+      ["usr_mariam", "ten_riyadh"],
+    ]);
+    for (const n of notices) {
+      expect(n.intent).toMatchObject({
+        category: "account",
+        kind: "organization_domain_lapsed",
+        data: { domain: "elitegroup.ae", people: 2 },
+        dedupeKey: "organization-domain-lapsed:acc_elite:elitegroup.ae:2026-11-28",
+      });
+      expect(n.intent.body.length).toBeLessThanOrEqual(90);
+      expect(`${n.intent.title} ${n.intent.body}`).not.toMatch(/khalid|mariam|@/i);
+    }
   });
 });

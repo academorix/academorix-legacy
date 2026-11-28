@@ -93,6 +93,25 @@ describe("Better Auth adapter", () => {
     );
   });
 
+  it("a guest holding an owner or admin role in such an organization is refused, naming it", async () => {
+    const refused = {
+      status: 403,
+      code: "ORGANIZATION_GUEST_ROLE_REFUSED",
+      message: "Elite Sports Group doesn't let a guest hold an owner or admin role.",
+      organization: "Elite Sports Group",
+    };
+    const id = fromBetterAuthClient(
+      fake({ signIn: { passkey: async () => ({ data: null, error: refused }) } }),
+      { apiBaseURL: "https://api.test" },
+    );
+    await expect(id.signInPasskey()).rejects.toSatisfy(
+      (e) =>
+        isIdentityError(e, "guest_role_refused") &&
+        e.realm?.name === "Elite Sports Group" &&
+        e.realm.sso === null,
+    );
+  });
+
   it("social sign-in with disableRedirect becomes a redirect outcome", async () => {
     const id = fromBetterAuthClient(
       fake({

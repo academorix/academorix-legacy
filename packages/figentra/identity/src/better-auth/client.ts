@@ -144,6 +144,12 @@ function mapError(e: {
       name: typeof e.organization === "string" ? e.organization : "",
       sso: typeof e.sso === "string" && e.sso.trim() ? e.sso : null,
     });
+  // Option A (FIG-88): a guest may not hold an owner or admin role in such an organization.
+  if (code === "ORGANIZATION_GUEST_ROLE_REFUSED")
+    return new IdentityError("guest_role_refused", e.message, e.code, {
+      name: typeof e.organization === "string" ? e.organization : "",
+      sso: null,
+    });
   let c: IdentityErrorCode = "unknown";
   if (e.status === 429) c = "rate_limited";
   // Our own services' stable code (`details.fields`), whatever the coarse status.

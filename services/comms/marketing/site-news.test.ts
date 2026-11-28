@@ -35,8 +35,8 @@ interface World extends OpsWorld {
   host: string;
 }
 
-async function world(tag: string): Promise<World> {
-  const w = await opsWorld(tag);
+async function world(tag: string, flags: Record<string, boolean> = {}): Promise<World> {
+  const w = await opsWorld(tag, { flags });
   // The staff declaration: an author shows on the public page only after the academy confirmed it.
   await declareStaff(w.tenantId);
   const { academy } = await tenancy.academyProfile({ tenantId: w.tenantId });
@@ -110,7 +110,9 @@ let A: World;
 let B: World;
 
 beforeAll(async () => {
-  A = await world("nwa");
+  // A is a demo-seeded academy (tenants.flags.demoWorld), as the demo verification marks need (SI30):
+  // setSiteDemoMarks refuses any other academy, and that guard stays.
+  A = await world("nwa", { demoWorld: true });
   B = await world("nwb");
 });
 

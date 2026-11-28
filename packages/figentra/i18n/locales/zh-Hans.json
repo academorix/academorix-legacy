@@ -218,6 +218,7 @@
   "auth.password.capsLock": "大写锁定已开启",
   "auth.password.common": "这个密码太常见，请换一个",
   "auth.password.met": "已满足",
+  "auth.password.orgSso": "你的组织通过 SSO 为你登录",
   "auth.password.rule.breach": "未出现在已知的数据泄露中，点击继续时检查",
   "auth.password.rule.max_length": "最多 {count} 个字符",
   "auth.password.rule.min_length": "至少 {count} 个字符",
@@ -6385,15 +6386,5 @@
   "setting.security.idleLock.minutes": "闲置多久后锁屏",
   "setting.security.idleLock.minutes.description": "无操作多少分钟后屏幕自动锁定。使用第二重验证即可解锁，不会退出登录。",
   "error.code.session_locked": "此会话已锁定。请解锁后继续。",
-  "console.shortcuts.hint.lock": "锁定所有控制台标签页。您仍保持登录；使用通行密钥或验证码解锁。",
-  "console.settings.organization.sessions.title": "会话",
-  "console.settings.organization.sessions.helper": "谁保持登录",
-  "console.settings.organization.sessions.action": "立即让所有人退出登录",
-  "console.settings.organization.sessions.body": "在所有设备上结束 {name} 成员的全部会话。单点登录的更改会在每个人下次登录时生效；此操作让它立即生效。",
-  "console.settings.organization.sessions.confirmTitle": "让 {name} 的所有人退出登录？",
-  "console.settings.organization.sessions.confirmBody": "{name} 的每位成员都会在所有设备上退出登录，并按组织规则重新登录。除非你另选，否则你在这里保持登录。",
-  "console.settings.organization.sessions.includeMine": "也让我退出登录",
-  "console.settings.organization.sessions.confirmButton": "让所有人退出登录",
-  "console.settings.organization.sessions.done": "{count, plural, other {已让 # 位成员退出登录}}。你在这里仍保持登录。",
-  "console.settings.organization.sessions.failed": "无法让所有人退出登录"
+  "console.shortcuts.hint.lock": "锁定所有控制台标签页。您仍保持登录；使用通行密钥或验证码解锁。"
 }

@@ -218,6 +218,7 @@
   "auth.password.capsLock": "Caps Lock روشن است",
   "auth.password.common": "این رمز عبور خیلی رایج است، رمز دیگری انتخاب کنید",
   "auth.password.met": "انجام شد",
+  "auth.password.orgSso": "سازمان شما با SSO شما را وارد می‌کند",
   "auth.password.rule.breach": "در هیچ نشت اطلاعات شناخته‌شده‌ای نباشد، هنگام ادامه بررسی می‌شود",
   "auth.password.rule.max_length": "حداکثر {count} کاراکتر",
   "auth.password.rule.min_length": "حداقل {count} کاراکتر",
@@ -24846,15 +24847,5 @@
   "setting.security.idleLock.minutes": "قفل صفحه پس از",
   "setting.security.idleLock.minutes.description": "تعداد دقیقه‌های بی‌فعالیت پیش از قفل شدن صفحه. عامل دوم قفل را باز می‌کند و کسی خارج نمی‌شود.",
   "error.code.session_locked": "این جلسه قفل است. برای ادامه قفل را باز کنید.",
-  "console.shortcuts.hint.lock": "همهٔ زبانه‌های کنسول را قفل می‌کند. وارد حساب می‌مانید؛ با گذرکلید یا کد قفل را باز کنید.",
-  "console.settings.organization.sessions.title": "نشست‌ها",
-  "console.settings.organization.sessions.helper": "چه کسی وارد می‌ماند",
-  "console.settings.organization.sessions.action": "اکنون همه را خارج کن",
-  "console.settings.organization.sessions.body": "همهٔ نشست‌های اعضای {name} را در همهٔ دستگاه‌ها پایان می‌دهد. تغییر ورود یکپارچه از ورود بعدی هر فرد اعمال می‌شود؛ این آن را همین حالا اعمال می‌کند.",
-  "console.settings.organization.sessions.confirmTitle": "همه از {name} خارج شوند؟",
-  "console.settings.organization.sessions.confirmBody": "همهٔ اعضای {name} در همهٔ دستگاه‌ها خارج می‌شوند و طبق قواعد سازمان دوباره وارد می‌شوند. شما اینجا وارد می‌مانید مگر اینکه گزینهٔ دیگری را انتخاب کنید.",
-  "console.settings.organization.sessions.includeMine": "مرا هم خارج کن",
-  "console.settings.organization.sessions.confirmButton": "خارج کردن همه",
-  "console.settings.organization.sessions.done": "{count, plural, one {# عضو خارج شد} other {# عضو خارج شدند}}. شما هنوز اینجا وارد هستید.",
-  "console.settings.organization.sessions.failed": "نتوانستیم همه را خارج کنیم"
+  "console.shortcuts.hint.lock": "همهٔ زبانه‌های کنسول را قفل می‌کند. وارد حساب می‌مانید؛ با گذرکلید یا کد قفل را باز کنید."
 }

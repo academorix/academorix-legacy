@@ -9,6 +9,7 @@ import { idem, testSlug } from "../../lib/testing";
 import { resolveAuth } from "./auth";
 import { getAuth } from "./better-auth";
 import { db } from "./db";
+import { ORGANIZATION_SSO_ONLY } from "./password-policy";
 import {
   enforceOrganizationSso,
   liveOrgSsoDeps,
@@ -61,7 +62,7 @@ async function person(tag: string, domain: string) {
   });
   const token = (await getAuth().api.signInEmail({ body: { email, password } })).token;
   const auth = await resolveAuth({ authorization: `Bearer ${token}` });
-  return { email, userId: user.userId, uuid: fromPublicId("user", user.userId), auth };
+  return { email, token, userId: user.userId, uuid: fromPublicId("user", user.userId), auth };
 }
 
 async function refusal(p: Promise<unknown>) {
@@ -211,6 +212,109 @@ describe("guests of an organization that requires single sign-on", () => {
     // Removed again: back to guests.
     verified = [orgDomain];
     expect(await enforceOrganizationSso(guest.uuid, EMAIL_CODE, deps)).toEqual({ kind: "allow" });
+  });
+
+  it("refuses /sso/redeem for a guest holding admin: single sign-on is no way around the role", async () => {
+    const before = flagged.length;
+    expect(
+      await refusal(enforceOrganizationSso(guestAdmin.uuid, { path: "/sso/redeem" }, deps)),
+    ).toMatchObject({ status: "FORBIDDEN", body: { code: ORGANIZATION_GUEST_ROLE_REFUSED } });
+    expect(flagged.slice(before)).toEqual([
+      expect.objectContaining({ accountId: orgId, userId: guestAdmin.userId, role: "admin" }),
+    ]);
+  });
+
+  it("cross-realm: a guest admin of strict A signing in through B's connection is refused by A", async () => {
+    // Organization B verified the guests' domain (`sso_domains` is unique per domain): through
+    // B's connection the guest admin of A is an on-domain member of B.
+    const bOwner = await person("gbown", guestDomain);
+    await tenancy.createAcademy(
+      {
+        idempotencyKey: idem(),
+        name: "Academy B",
+        sports: ["football"],
+        country: "AE",
+        language: "en",
+        slug: testSlug("gbacad"),
+      },
+      { authData: bOwner.auth },
+    );
+    const [orgB] = (await tenancy.myOrganizations({ authData: bOwner.auth })).organizations;
+    if (!orgB) throw new Error("no organization B");
+    await tenancy.addOrganizationMember(
+      {
+        idempotencyKey: idem(),
+        id: orgB.id,
+        email: guestAdmin.email,
+        name: "viewer Saleh",
+        role: "viewer",
+        academyIds: null,
+      },
+      { authData: bOwner.auth },
+    );
+    const both: OrgSsoDeps = {
+      ...deps,
+      ssoRequired: async (accountId) => accountId === orgId || accountId === orgB.id,
+      verifiedDomains: async (accountId) =>
+        accountId === orgId ? [...verified] : accountId === orgB.id ? [guestDomain] : [],
+    };
+    expect(
+      await refusal(enforceOrganizationSso(guestAdmin.uuid, { path: "/sso/redeem" }, both)),
+    ).toMatchObject({
+      status: "FORBIDDEN",
+      body: { code: ORGANIZATION_GUEST_ROLE_REFUSED },
+    });
+    // B's on-domain viewer alone (no A role) still gets in through B's single sign-on.
+    expect(await enforceOrganizationSso(bOwner.uuid, { path: "/sso/redeem" }, both)).toEqual({
+      kind: "allow",
+    });
+  });
+
+  it("refuses a guest holding a forbidden academy-level role every way in (ruling c)", async () => {
+    const academyGuest = await person("gacad", guestDomain);
+    const withAcademyRole: OrgSsoDeps = {
+      ...deps,
+      academyRoles: async (userId) =>
+        userId === academyGuest.userId
+          ? [{ accountId: orgId, name: "Elite", tenantId: "ten_north", role: "admin" }]
+          : [],
+    };
+    const before = flagged.length;
+    for (const call of [PASSKEY, EMAIL_CODE, { path: "/sso/redeem" }])
+      expect(
+        await refusal(enforceOrganizationSso(academyGuest.uuid, call, withAcademyRole)),
+      ).toMatchObject({ status: "FORBIDDEN", body: { code: ORGANIZATION_GUEST_ROLE_REFUSED } });
+    // The grant is iam's: nothing is flagged on the organization's member rows.
+    expect(flagged).toHaveLength(before);
+    const refused = await db.queryAll<{ details: Record<string, unknown> }>`
+      SELECT details FROM security_events
+      WHERE actor_id = ${academyGuest.userId} AND action = 'sign_in.refused' ORDER BY at`;
+    expect(refused.at(-1)?.details).toMatchObject({
+      reason: "organization_guest_academy_role",
+      academy: "ten_north",
+    });
+    // On a verified domain the same academy role is no guest's: no refusal for it.
+    const insider = await person("gacin", orgDomain);
+    const insiderRole: OrgSsoDeps = {
+      ...deps,
+      academyRoles: async () => [
+        { accountId: orgId, name: "Elite", tenantId: "ten_north", role: "admin" },
+      ],
+    };
+    expect(
+      await enforceOrganizationSso(insider.uuid, { path: "/sso/redeem" }, insiderRole),
+    ).toEqual({
+      kind: "allow",
+    });
+  });
+
+  it("refuses a strict member a new password: their organisation signs them in with SSO", async () => {
+    await expect(
+      getAuth().api.changePassword({
+        body: { currentPassword: password, newPassword: `${password}-new` },
+        headers: new Headers({ authorization: `Bearer ${member.token}` }),
+      }),
+    ).rejects.toMatchObject({ body: { code: ORGANIZATION_SSO_ONLY } });
   });
 
   it("an organization with no verified domain has no guests: everyone is bound", async () => {

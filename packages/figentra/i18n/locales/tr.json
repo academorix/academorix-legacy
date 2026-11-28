@@ -218,6 +218,7 @@
   "auth.password.capsLock": "Caps Lock açık",
   "auth.password.common": "Bu şifre çok yaygın, başka bir şifre seçin",
   "auth.password.met": "tamam",
+  "auth.password.orgSso": "Kuruluşunuz oturumunuzu SSO ile açar",
   "auth.password.rule.breach": "Bilinen bir veri ihlalinde yok, devam ettiğinizde kontrol edilir",
   "auth.password.rule.max_length": "En fazla {count} karakter",
   "auth.password.rule.min_length": "En az {count} karakter",
@@ -24856,15 +24857,5 @@
   "setting.security.idleLock.minutes": "Ekranı şu süre sonra kilitle",
   "setting.security.idleLock.minutes.description": "Ekran kilitlenmeden önce etkinlik olmadan geçen dakika. İkinci doğrulama adımı kilidi açar; kimsenin oturumu kapanmaz.",
   "error.code.session_locked": "Bu oturum kilitli. Devam etmek için kilidi açın.",
-  "console.shortcuts.hint.lock": "Tüm konsol sekmelerini kilitler. Oturumunuz açık kalır; geçiş anahtarınızla veya bir kodla kilidi açın.",
-  "console.settings.organization.sessions.title": "Oturumlar",
-  "console.settings.organization.sessions.helper": "Kim oturumda kalır",
-  "console.settings.organization.sessions.action": "Herkesin oturumunu şimdi kapat",
-  "console.settings.organization.sessions.body": "{name} üyelerinin tüm oturumlarını tüm cihazlarda sonlandırır. Çoklu oturum açma değişikliği her kişinin bir sonraki girişinde geçerli olur; bu, onu hemen uygular.",
-  "console.settings.organization.sessions.confirmTitle": "{name} içindeki herkesin oturumu kapatılsın mı?",
-  "console.settings.organization.sessions.confirmBody": "{name} üyelerinin tümü tüm cihazlarda oturumu kapatır ve kuruluşun kurallarının istediği gibi yeniden giriş yapar. Başka bir seçim yapmadıkça burada oturumunuz açık kalır.",
-  "console.settings.organization.sessions.includeMine": "Benim oturumumu da kapat",
-  "console.settings.organization.sessions.confirmButton": "Herkesin oturumunu kapat",
-  "console.settings.organization.sessions.done": "{count, plural, one {# üyenin oturumu kapatıldı} other {# üyenin oturumu kapatıldı}}. Burada hâlâ oturumunuz açık.",
-  "console.settings.organization.sessions.failed": "Herkesin oturumu kapatılamadı"
+  "console.shortcuts.hint.lock": "Tüm konsol sekmelerini kilitler. Oturumunuz açık kalır; geçiş anahtarınızla veya bir kodla kilidi açın."
 }

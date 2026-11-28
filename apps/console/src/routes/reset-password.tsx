@@ -84,6 +84,9 @@ export default function ResetPasswordPage() {
           // Server codes → the password field, in the person's language (field-errors.ts).
           const mapped = authErrors(err, "reset");
           if (mapped.expired) return setView("invalid");
+          // "Your organisation signs you in with SSO": no password to set for such a member.
+          if (mapped.form === "auth.password.orgSso")
+            return setFormError(t("auth.password.orgSso"));
           const key = mapped.fields.password;
           if (key)
             return setErrors({

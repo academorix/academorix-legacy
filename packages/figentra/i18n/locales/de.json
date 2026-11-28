@@ -218,6 +218,7 @@
   "auth.password.capsLock": "Die Feststelltaste ist aktiv",
   "auth.password.common": "Dieses Passwort ist zu häufig – wählen Sie ein anderes",
   "auth.password.met": "erfüllt",
+  "auth.password.orgSso": "Ihre Organisation meldet Sie per SSO an",
   "auth.password.rule.breach": "Nicht in einem bekannten Datenleck – wird beim Fortfahren geprüft",
   "auth.password.rule.max_length": "Höchstens {count} Zeichen",
   "auth.password.rule.min_length": "Mindestens {count} Zeichen",
@@ -24856,15 +24857,5 @@
   "setting.security.idleLock.minutes": "Bildschirm sperren nach",
   "setting.security.idleLock.minutes.description": "Minuten ohne Aktivität, bis sich der Bildschirm sperrt. Ein zweiter Faktor entsperrt ihn; niemand wird abgemeldet.",
   "error.code.session_locked": "Diese Sitzung ist gesperrt. Entsperren Sie sie, um fortzufahren.",
-  "console.shortcuts.hint.lock": "Sperrt alle Konsolen-Tabs. Sie bleiben angemeldet; entsperren Sie mit Ihrem Passkey oder einem Code.",
-  "console.settings.organization.sessions.title": "Sitzungen",
-  "console.settings.organization.sessions.helper": "Wer angemeldet bleibt",
-  "console.settings.organization.sessions.action": "Jetzt alle abmelden",
-  "console.settings.organization.sessions.body": "Beendet alle Sitzungen der Mitglieder von {name} auf allen Geräten. Eine Änderung an Single Sign-on gilt ab der nächsten Anmeldung jeder Person; dies wendet sie sofort an.",
-  "console.settings.organization.sessions.confirmTitle": "Alle von {name} abmelden?",
-  "console.settings.organization.sessions.confirmBody": "Alle Mitglieder von {name} werden auf allen Geräten abgemeldet und melden sich so wieder an, wie es die Regeln der Organisation verlangen. Sie bleiben hier angemeldet, sofern Sie nichts anderes wählen.",
-  "console.settings.organization.sessions.includeMine": "Mich auch abmelden",
-  "console.settings.organization.sessions.confirmButton": "Alle abmelden",
-  "console.settings.organization.sessions.done": "{count, plural, one {# Mitglied wurde abgemeldet} other {# Mitglieder wurden abgemeldet}}. Sie sind hier weiterhin angemeldet.",
-  "console.settings.organization.sessions.failed": "Wir konnten nicht alle abmelden"
+  "console.shortcuts.hint.lock": "Sperrt alle Konsolen-Tabs. Sie bleiben angemeldet; entsperren Sie mit Ihrem Passkey oder einem Code."
 }

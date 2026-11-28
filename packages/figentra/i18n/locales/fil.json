@@ -218,6 +218,7 @@
   "auth.password.capsLock": "Naka-on ang Caps Lock",
   "auth.password.common": "Masyadong karaniwan ang password na ito — pumili ng iba",
   "auth.password.met": "tapos na",
+  "auth.password.orgSso": "Ang iyong organisasyon ang nagsa-sign in sa iyo gamit ang SSO",
   "auth.password.rule.breach": "Wala sa kilalang data breach — susuriin kapag nagpatuloy ka",
   "auth.password.rule.max_length": "Hanggang {count} character lang",
   "auth.password.rule.min_length": "Hindi bababa sa {count} character",
@@ -24846,15 +24847,5 @@
   "setting.security.idleLock.minutes": "I-lock ang screen pagkalipas ng",
   "setting.security.idleLock.minutes.description": "Ilang minutong walang aktibidad bago mag-lock ang screen. Ina-unlock ito ng pangalawang paraan ng pag-verify; walang masa-sign out.",
   "error.code.session_locked": "Naka-lock ang sesyong ito. I-unlock ito para magpatuloy.",
-  "console.shortcuts.hint.lock": "Nila-lock ang lahat ng tab ng console. Mananatili kang naka-sign in; i-unlock gamit ang passkey mo o isang code.",
-  "console.settings.organization.sessions.title": "Mga session",
-  "console.settings.organization.sessions.helper": "Sino ang nananatiling naka-sign in",
-  "console.settings.organization.sessions.action": "I-sign out ang lahat ngayon",
-  "console.settings.organization.sessions.body": "Tinatapos ang bawat session ng mga miyembro ng {name}, sa bawat device. Ang pagbabago sa single sign-on ay umiiral sa susunod na pag-sign in ng bawat isa; inilalapat ito nito ngayon.",
-  "console.settings.organization.sessions.confirmTitle": "I-sign out ang lahat sa {name}?",
-  "console.settings.organization.sessions.confirmBody": "Bawat miyembro ng {name} ay masa-sign out sa bawat device at magsa-sign in muli ayon sa mga tuntunin ng organisasyon. Mananatili kang naka-sign in dito maliban kung iba ang piliin mo.",
-  "console.settings.organization.sessions.includeMine": "I-sign out din ako",
-  "console.settings.organization.sessions.confirmButton": "I-sign out ang lahat",
-  "console.settings.organization.sessions.done": "{count, plural, one {Na-sign out ang # miyembro} other {Na-sign out ang # miyembro}}. Naka-sign in ka pa rin dito.",
-  "console.settings.organization.sessions.failed": "Hindi namin na-sign out ang lahat"
+  "console.shortcuts.hint.lock": "Nila-lock ang lahat ng tab ng console. Mananatili kang naka-sign in; i-unlock gamit ang passkey mo o isang code."
 }

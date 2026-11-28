@@ -218,6 +218,7 @@
   "auth.password.capsLock": "Caps Lock চালু আছে",
   "auth.password.common": "এই পাসওয়ার্ড খুব সাধারণ — অন্য একটি বেছে নিন",
   "auth.password.met": "হয়েছে",
+  "auth.password.orgSso": "আপনার প্রতিষ্ঠান আপনাকে SSO দিয়ে সাইন ইন করায়",
   "auth.password.rule.breach": "জানা কোনো ডেটা ফাঁসে নেই — এগিয়ে যাওয়ার সময় যাচাই করা হবে",
   "auth.password.rule.max_length": "সর্বোচ্চ {count}টি অক্ষর",
   "auth.password.rule.min_length": "কমপক্ষে {count}টি অক্ষর",
@@ -24846,15 +24847,5 @@
   "setting.security.idleLock.minutes": "এত সময় পরে স্ক্রিন লক করুন",
   "setting.security.idleLock.minutes.description": "কোনো কাজ না হলে এত মিনিট পরে স্ক্রিন লক হয়ে যায়। দ্বিতীয় ধাপের যাচাই এটি আনলক করে; কেউ সাইন আউট হয় না।",
   "error.code.session_locked": "এই সেশনটি লক করা আছে। চালিয়ে যেতে আনলক করুন।",
-  "console.shortcuts.hint.lock": "কনসোলের সব ট্যাব লক করে। আপনি সাইন ইন থাকবেন; পাসকি বা কোড দিয়ে আনলক করুন।",
-  "console.settings.organization.sessions.title": "সেশন",
-  "console.settings.organization.sessions.helper": "কে সাইন ইন থাকে",
-  "console.settings.organization.sessions.action": "এখনই সবাইকে সাইন আউট করুন",
-  "console.settings.organization.sessions.body": "{name}-এর সদস্যদের সব সেশন প্রতিটি ডিভাইসে শেষ করে। সিঙ্গেল সাইন-অনের পরিবর্তন প্রত্যেকের পরের সাইন-ইনে কার্যকর হয়; এটি এখনই কার্যকর করে।",
-  "console.settings.organization.sessions.confirmTitle": "{name} থেকে সবাইকে সাইন আউট করবেন?",
-  "console.settings.organization.sessions.confirmBody": "{name}-এর প্রত্যেক সদস্য প্রতিটি ডিভাইসে সাইন আউট হন এবং প্রতিষ্ঠানের নিয়ম অনুযায়ী আবার সাইন ইন করেন। আপনি অন্য কিছু না বাছলে এখানে সাইন ইন থাকবেন।",
-  "console.settings.organization.sessions.includeMine": "আমাকেও সাইন আউট করুন",
-  "console.settings.organization.sessions.confirmButton": "সবাইকে সাইন আউট করুন",
-  "console.settings.organization.sessions.done": "{count, plural, one {# জন সদস্য সাইন আউট হয়েছেন} other {# জন সদস্য সাইন আউট হয়েছেন}}। আপনি এখনও এখানে সাইন ইন আছেন।",
-  "console.settings.organization.sessions.failed": "আমরা সবাইকে সাইন আউট করতে পারিনি"
+  "console.shortcuts.hint.lock": "কনসোলের সব ট্যাব লক করে। আপনি সাইন ইন থাকবেন; পাসকি বা কোড দিয়ে আনলক করুন।"
 }

@@ -218,6 +218,7 @@
   "auth.password.capsLock": "Caps Lock ഓണാണ്",
   "auth.password.common": "ഈ പാസ്‌വേഡ് വളരെ സാധാരണമാണ് — മറ്റൊന്ന് തിരഞ്ഞെടുക്കുക",
   "auth.password.met": "ശരി",
+  "auth.password.orgSso": "നിങ്ങളുടെ സ്ഥാപനം SSO വഴിയാണ് നിങ്ങളെ സൈൻ ഇൻ ചെയ്യുന്നത്",
   "auth.password.rule.breach": "അറിയപ്പെടുന്ന ഡാറ്റ ചോർച്ചയിൽ ഇല്ല — തുടരുമ്പോൾ പരിശോധിക്കും",
   "auth.password.rule.max_length": "പരമാവധി {count} അക്ഷരങ്ങൾ",
   "auth.password.rule.min_length": "കുറഞ്ഞത് {count} അക്ഷരങ്ങൾ",
@@ -6375,15 +6376,5 @@
   "setting.security.idleLock.minutes": "ഇത്ര സമയത്തിന് ശേഷം സ്ക്രീൻ ലോക്ക് ചെയ്യുക",
   "setting.security.idleLock.minutes.description": "പ്രവർത്തനമില്ലാതെ ഇത്ര മിനിറ്റ് കഴിഞ്ഞാൽ സ്ക്രീൻ ലോക്ക് ആകും. രണ്ടാമത്തെ ഘട്ടം അത് അൺലോക്ക് ചെയ്യും; ആരും സൈൻ ഔട്ട് ആകില്ല.",
   "error.code.session_locked": "ഈ സെഷൻ ലോക്ക് ചെയ്തിരിക്കുന്നു. തുടരാൻ അൺലോക്ക് ചെയ്യുക.",
-  "console.shortcuts.hint.lock": "കൺസോളിലെ എല്ലാ ടാബുകളും ലോക്ക് ചെയ്യുന്നു. നിങ്ങൾ സൈൻ ഇൻ ചെയ്‌ത നിലയിൽ തുടരും; പാസ്‌കീ അല്ലെങ്കിൽ കോഡ് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക.",
-  "console.settings.organization.sessions.title": "സെഷനുകൾ",
-  "console.settings.organization.sessions.helper": "ആരൊക്കെ സൈൻ ഇൻ ആയി തുടരുന്നു",
-  "console.settings.organization.sessions.action": "എല്ലാവരെയും ഇപ്പോൾ സൈൻ ഔട്ട് ചെയ്യുക",
-  "console.settings.organization.sessions.body": "{name}-ലെ അംഗങ്ങളുടെ എല്ലാ സെഷനുകളും എല്ലാ ഉപകരണങ്ങളിലും അവസാനിപ്പിക്കുന്നു. സിംഗിൾ സൈൻ-ഓണിലെ മാറ്റം ഓരോരുത്തരുടെയും അടുത്ത സൈൻ-ഇന്നിൽ പ്രാബല്യത്തിൽ വരും; ഇത് അത് ഇപ്പോൾ നടപ്പാക്കുന്നു.",
-  "console.settings.organization.sessions.confirmTitle": "{name}-ൽ നിന്ന് എല്ലാവരെയും സൈൻ ഔട്ട് ചെയ്യണോ?",
-  "console.settings.organization.sessions.confirmBody": "{name}-ലെ ഓരോ അംഗവും എല്ലാ ഉപകരണങ്ങളിലും സൈൻ ഔട്ട് ആകുകയും സ്ഥാപനത്തിന്റെ നിയമങ്ങൾ ആവശ്യപ്പെടുന്നതുപോലെ വീണ്ടും സൈൻ ഇൻ ചെയ്യുകയും ചെയ്യും. നിങ്ങൾ മറ്റൊന്ന് തിരഞ്ഞെടുക്കാത്തപക്ഷം ഇവിടെ സൈൻ ഇൻ ആയി തുടരും.",
-  "console.settings.organization.sessions.includeMine": "എന്നെയും സൈൻ ഔട്ട് ചെയ്യുക",
-  "console.settings.organization.sessions.confirmButton": "എല്ലാവരെയും സൈൻ ഔട്ട് ചെയ്യുക",
-  "console.settings.organization.sessions.done": "{count, plural, one {# അംഗം സൈൻ ഔട്ട് ആയി} other {# അംഗങ്ങൾ സൈൻ ഔട്ട് ആയി}}. നിങ്ങൾ ഇപ്പോഴും ഇവിടെ സൈൻ ഇൻ ആണ്.",
-  "console.settings.organization.sessions.failed": "എല്ലാവരെയും സൈൻ ഔട്ട് ചെയ്യാൻ കഴിഞ്ഞില്ല"
+  "console.shortcuts.hint.lock": "കൺസോളിലെ എല്ലാ ടാബുകളും ലോക്ക് ചെയ്യുന്നു. നിങ്ങൾ സൈൻ ഇൻ ചെയ്‌ത നിലയിൽ തുടരും; പാസ്‌കീ അല്ലെങ്കിൽ കോഡ് ഉപയോഗിച്ച് അൺലോക്ക് ചെയ്യുക."
 }

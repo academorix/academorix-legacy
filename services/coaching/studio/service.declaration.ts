@@ -113,6 +113,10 @@ Idempotent: a redelivery deletes zero rows.`,
       { export: "studioLineup", file: "./lineups" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 2 transactions
       { export: "saveStudioLineup", file: "./lineups" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "studioPlanStaff", file: "./plan-staff" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "sendStudioPlanToCoaches", file: "./plan-staff" },
       // the transaction is not `withTenant(await getOrm(), a, async (em) => ...)` (a different orm, a sync callback or a pattern)
       { export: "studioPlan", file: "./plans" },
       // a step after the transaction uses a value computed before it, or a value computed after the commit is used after the audit line
@@ -123,6 +127,18 @@ Idempotent: a redelivery deletes zero rows.`,
       { export: "eventMapRetentionDaily", file: "./retention" },
       // internal (expose: false), called by another service or a cron; the generator writes exposed endpoints only
       { export: "archiveSampleBoards", file: "./sample-purge" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "studioSeason", file: "./season" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "studioSeasonWeek", file: "./season" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "saveStudioSeasonWeek", file: "./season" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "saveStudioSeasonPhase", file: "./season" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "removeStudioSeasonPhase", file: "./season" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "startStudioSeason", file: "./season" },
       // more than one transaction or a different transaction helper (withScope, withGlobal, withSystem): 0 transactions
       { export: "draftStudioSession", file: "./session-draft" },
       // the audit line is not `await recordAudit(a, a.tenantID, { action: "x", ..., idempotencyKey: req.idempotencyKey })` straight after the transaction: the action is not a literal
@@ -135,6 +151,12 @@ Idempotent: a redelivery deletes zero rows.`,
       { export: "myRoles", file: "./sessions" },
       // the endpoint is called as a function from other code of its own file
       { export: "myRole", file: "./sessions" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "studioBoardVersions", file: "./versions" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "studioBoardVersion", file: "./versions" },
+      // written by hand in studio-to-canvas after this declaration; not yet run through the generator
+      { export: "restoreStudioBoardVersion", file: "./versions" },
     ],
   },
 });

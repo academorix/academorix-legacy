@@ -150,6 +150,8 @@ API key (even a write key) can never grant, revoke or open tickets.`,
       { export: "applyTenantCoupon", file: "./operator-console" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "resendOwnerEmail", file: "./operator-console" },
+      // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorWith()
+      { export: "setTenantTypeModules", file: "./operator-console" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()
       { export: "requestSupportAccess", file: "./operator-console" },
       // the session is read by a service helper (me(), authorize(), ...) rather than tenantCaller(): operatorFor()

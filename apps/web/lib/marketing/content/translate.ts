@@ -152,6 +152,8 @@ export const TECHNICAL_KEYS: ReadonlySet<string> = new Set([
   // A product shot's picture and a library photo's id (`ProductShot.src`, `PhotoRef.photo`).
   "src",
   "photo",
+  // Text kept in its own language on every page (the press paragraph in English and Arabic).
+  "verbatim",
 ]);
 
 /** Translated only when the value is prose, not an identifier (`"owner"` stays, `"Owner"` is looked up). */

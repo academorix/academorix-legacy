@@ -264,6 +264,11 @@ export const STRINGS: Record<string, string> = {
   "Academorix is the operating system for sports academies. Owners, coaches, front desks and families share one place for schedules, attendance, player progress, guardian safety and payments, in English, Arabic and Russian. Built in the United Arab Emirates, it hosts every academy's personal data on Google Cloud in Doha, Qatar, with AI processing in the EU or US as the one exception, and works for any sport, from football and swimming to karate and padel.":
     "Academorix — операционная система для спортивных академий. Владельцы, тренеры, администраторы и семьи работают в одном месте: расписание, посещаемость, прогресс игроков, безопасность детей и платежи, на английском, арабском и русском. Продукт создан в ОАЭ, размещает персональные данные каждой академии в Google Cloud в Дохе (Катар) (единственное исключение: обработка ИИ в ЕС или США) и подходит для любого вида спорта, от футбола и плавания до карате и падела.",
   "Copy text": "Скопировать текст",
+  "For articles in another language": "Для статей на другом языке",
+  "Colour and type sheet": "Лист цветов и шрифтов",
+  "Every brand colour with its HEX, RGB and OKLCH values, the lime scale, and each face with its weights and licence, on one page.":
+    "Все цвета бренда со значениями HEX, RGB и OKLCH, шкала лайма и каждый шрифт с начертаниями и лицензией, на одной странице.",
+  "SVG · one page": "SVG · одна страница",
   Copied: "Скопировано",
   "Press contact": "Контакт для прессы",
   "Interviews, product questions and pictures for articles. A person answers within one working day, Sunday to Thursday.":

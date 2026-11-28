@@ -220,12 +220,11 @@ function WebSignInPage() {
   );
   // After a station sign-out no quick sign-in is offered at all (Google, Apple, UAE PASS): the
   // station's browser must not turn "Forgot the PIN" into one click back into the console (R1).
-  // A realm offers only the providers its policy allows (an authority none, ADR 0056).
-  const providers: readonly SocialProvider[] = afterStation
-    ? []
-    : offeredProviders.filter((p) => ways.providers.includes(p));
+  const providers: readonly SocialProvider[] = afterStation ? [] : offeredProviders;
   /** Methods the server offers for the looked-up address (the same answer for any address). */
   const [methods, setMethods] = useState<readonly SignInMethod[]>([]);
+  // What the realm allows of them: an authority none, an organization what its policy names.
+  const allowed = narrowLookup(ways, { methods, providers });
   const emailRef = useRef<HTMLInputElement>(null);
 
   const step$ = (
@@ -759,8 +758,9 @@ function WebSignInPage() {
 
   // WebAuthn conditional UI: the email field offers the browser's passkeys; picking one signs in.
   useEffect(() => {
+    if (!identifying || afterStation) return;
     // Officials sign in through identity alone, and a realm still loading may be an authority.
-    if (!identifying || afterStation || !ways.console || realm.status === "pending") return;
+    if (!ways.console || realm.status === "pending") return;
     let live = true;
     void (async () => {
       try {
@@ -968,8 +968,8 @@ function WebSignInPage() {
         error={error}
         password={password}
         plan={methodPlan({
-          methods: narrowLookup(ways, { methods, providers }).methods,
-          providers,
+          methods: allowed.methods,
+          providers: allowed.providers,
           quick,
           password: ways.password,
         })}
@@ -1045,8 +1045,8 @@ function WebSignInPage() {
       inputRef={emailRef}
       noAccount={noAccount}
       quick={quick}
-      showApple={providers.includes("apple")}
-      showGoogle={providers.includes("google")}
+      showApple={allowed.providers.includes("apple")}
+      showGoogle={allowed.providers.includes("google")}
       signupClosed={signupClosed}
       uaePassUpgrade={uaePassUpgrade}
       notice={notice}

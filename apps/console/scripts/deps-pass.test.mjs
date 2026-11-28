@@ -17,7 +17,8 @@ test("resource-table: the view state helpers are callbacks, so memos list them, 
     /const filterValue = useCallback\(\s*\(f: ResourceFilter<T>\) => f\.value \?\? local\[f\.id\] \?\? ALL,\s*\[local\],?\s*\);/,
   );
   assert.match(src, /\[filters, filterValue, text, sort, hidden\],\s*\);/);
-  assert.match(src, /\}, \[currentState, defaultState, mem\.views\]\);/);
+  // The active view is matched against the built-in views and the personal ones together.
+  assert.match(src, /\}, \[currentState, defaultState, allViews\]\);/);
   assert.match(src, /\}, \[filters, filterValue, activeFilters\.length, clearAll, t, tableId\]\);/);
 });
 

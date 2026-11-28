@@ -4,6 +4,7 @@ import {
   CircleExclamation,
   Clock,
   CircleInfo,
+  PaperPlane,
   TriangleExclamation,
 } from "@gravity-ui/icons";
 import { Chip } from "@heroui/react";
@@ -91,11 +92,12 @@ const INVOICE = {
     label: "Draft", // i18n-ignore: English fallback
   },
   issued: {
-    // Owed and not yet paid: a status colour, not grey (S7). Part paid stays warning.
+    // Sent and not yet paid (FinanceInvoices "Sent"): a status colour, not grey (S7). Part paid
+    // stays warning; past its due day it is Overdue.
     tone: "accent",
-    icon: Clock,
+    icon: PaperPlane,
     key: "console.settings.status.invoice.issued",
-    label: "Due", // i18n-ignore: English fallback
+    label: "Sent", // i18n-ignore: English fallback
   },
   partially_paid: {
     tone: "warning",

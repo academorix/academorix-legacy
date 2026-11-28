@@ -168,11 +168,8 @@ const ANNEX_C = readFileSync(join(WEB, "../../docs/legal/v1.0/dpa.en.md"), "utf8
 /** The locations DPA v1.0 Annex C states, by provider (no other provider has one). */
 const STATED = {
   "Google Cloud": [/Doha, Qatar region \(me-central1\)/, /Doha, Qatar/],
-  // the planned move reads "planned" or carries its opening date (`{{opens:uae}}`, ACA-2318)
-  "Amazon Web Services": [
-    /planned hosting in its UAE region \(me-central-1\)/,
-    /UAE .*(planned|\{\{opens:uae\}\})/,
-  ],
+  // the planned move reads "planned", never a date (legal v2.2, ACA-2523)
+  "Amazon Web Services": [/planned hosting in its UAE region \(me-central-1\)/, /UAE .*planned/],
   PostHog: [/Hosted in the EU/, /European Union/],
   Sentry: [/Hosted in the EU/, /European Union/],
   Anthropic: [/Processed in the United States/, /United States/],
@@ -235,7 +232,7 @@ const annexNames = (provider) =>
 /** A stated location, in the forms the pages use (Annex C's "Hosted in the EU" reads "EU" too). */
 const STATED_AS = {
   "Google Cloud": /Doha, Qatar/,
-  "Amazon Web Services": /UAE.*(planned|\{\{opens:uae\}\})/,
+  "Amazon Web Services": /UAE.*planned/,
   PostHog: /European Union|^EU$/,
   Sentry: /European Union|^EU$/,
   Anthropic: /United States/,
@@ -417,9 +414,10 @@ test("the screen guard catches the grabs' UAE wording", () => {
  *      Arabic and Russian by their dictionaries;
  *   2. the trust, security, data-residency and Enterprise pages never let "our / the hosting region"
  *      stand for the place, in English, Arabic or Russian: the place is Qatar (Doha);
- *   3. the data-residency and Enterprise pages mention the UAE only as "a move to the UAE is
- *      planned", with no date: no UAE rollout token (`{{opens:uae}}` turns into a date once the
- *      launch date is set) and no other wording of the move.
+ *   3. the home (/), AI, safety, trust, data-residency and Enterprise pages mention the UAE move
+ *      only as "a move to the UAE is planned", with no date: no UAE rollout token (`{{opens:uae}}`
+ *      turns into a date once the launch date is set), no other wording of the move, and no
+ *      storage in the UAE (the claims above).
  */
 const STORED_IN_QATAR = {
   en: "Your data is stored in Qatar (Doha).",
@@ -461,7 +459,7 @@ export function datedUaeMoves(docs) {
 }
 
 const RESIDENCY_PAGES = ["trust", "security", "data-residency", "enterprise"];
-const UNDATED_MOVE_PAGES = ["data-residency", "enterprise"];
+const UNDATED_MOVE_PAGES = ["home", "ai", "safety", "trust", "data-residency", "enterprise"];
 const drafted = (slugs, dict) =>
   slugs.map((slug) => {
     const doc = pageDoc(slug);
@@ -480,8 +478,17 @@ for (const [locale, dict] of Object.entries(LOCALES)) {
     assert.deepEqual(vaguePlaces(drafted(RESIDENCY_PAGES, dict), locale), []);
   });
 
-  test(`${locale}: the data-residency and Enterprise pages give the UAE move no date`, () => {
-    assert.deepEqual(datedUaeMoves(drafted(UNDATED_MOVE_PAGES, dict)), []);
+  test(`${locale}: the home, AI, safety, trust, data-residency and Enterprise pages give the UAE move no date`, () => {
+    const docs = drafted(UNDATED_MOVE_PAGES, dict);
+    assert.deepEqual(datedUaeMoves(docs), []);
+    // and none of them says the data is stored in the UAE
+    const stored = [];
+    for (const [id, doc] of docs)
+      walk(doc, id, (text, path) => {
+        const c = claimOf(text);
+        if (c) stored.push(`${path}: "${c}"`);
+      });
+    assert.deepEqual(stored, []);
   });
 }
 
@@ -501,8 +508,15 @@ test("the residency guards catch the wording they were written for", () => {
     "UAE · me-central-1 · {{opens:uae}}",
     "We intend to move it to Amazon Web Services in the UAE (region me-central-1).",
     "We plan to migrate academy data to the UAE in December.",
+    // the wordings the home, AI, safety and trust pages had (ACA-2523)
+    "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}.",
+    "We plan to move them to the UAE {{opensOn:uae}} and will tell academies.",
+    "Nothing is stored here yet. Our planned home for academy data, opening {{opensOn:uae}}.",
+    "We plan to move it to the UAE and will tell academies at least 14 days before we do.",
   ])
     assert.equal(datedUaeMoves(page(text)).length, 1, text);
+  for (const text of ["Records are stored in the UAE.", "Hosting region: UAE"])
+    assert.ok(claimOf(text), text);
   assert.deepEqual(
     datedUaeMoves(page("A move to the UAE is planned, with at least 14 days' written notice.")),
     [],

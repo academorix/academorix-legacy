@@ -8,9 +8,11 @@ import { defineService } from "../../lib/kit/declaration";
  * and names each request type, and the catalogue records each request text. `doc: null` is an
  * endpoint with no JSDoc today (adding one would add a comment to the typed client).
  *
- * This service has no permission key anywhere: who may do what is a rule on the caller's role
- * (owner / admin), on the row (the subject) or on the roster (operators), checked inside the
- * handler or by the hand-written endpoint. Every generated endpoint is therefore "member".
+ * Who may do what is a rule on the caller's role (owner / admin), on the row (the subject) or on
+ * the roster (operators), checked inside the handler or by the hand-written endpoint. Every
+ * generated endpoint is therefore "member". One permission key is named, in a hand-written
+ * endpoint: sending a requirement (requirements.ts submitRequirement) also needs
+ * `settings.tenant.edit` at the academy's root (ACA-2451).
  * `recordConsent` records no audit line today (`audit: null`) and none is invented; its handler
  * answers the response itself.
  *

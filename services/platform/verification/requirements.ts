@@ -7,7 +7,7 @@ import { error as logError } from "encore.dev/log";
 import { files, iam, notifications, support, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { tenantCaller } from "../../lib/authz";
+import { requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { requireOperatorStepUp } from "../../lib/operator-authority";
@@ -273,6 +273,9 @@ export const submitRequirement = api(
   async (req: SubmitRequirementRequest): Promise<AcademyRequirementWire> =>
     guard(async () => {
       const a = ownerOrAdmin();
+      // Sending the academy's documents is an academy-settings write: the owner / admin rule
+      // above, and the academy-wide settings permission at the academy's root (ACA-2451).
+      requirePermission(a, "settings.tenant.edit", rootPathOf(a.grantedPaths));
       if (!isRequirementKind(req.kind))
         throw coded.invalidArgument("verification_unknown_requirement_kind", "unknown kind");
       const kind = req.kind;
@@ -526,6 +529,10 @@ export const openRequirementDocument = api(
   }): Promise<{ url: string; expiresAt: string; openingsToday: number }> =>
     guard(async () => {
       const a = await requireReviewOperator();
+      // Opening the whole private document (a criminal-record certificate, a proof of address) is
+      // at least as sensitive as revealing its reference: a second factor proved in the last few
+      // minutes, asked after the capability and before anything is read or signed (CTO 28 Nov).
+      requireOperatorStepUp(a);
       const id = requirementId(req.id);
       const r = await withPrivileged((em) =>
         em.findOne(RequirementRow, { id: id as never }, NO_TENANT_FILTER),

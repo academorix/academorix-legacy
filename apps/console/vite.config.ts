@@ -38,8 +38,12 @@ import { isEncoreClient, stripServiceBinds } from "./build/encore-binds.ts";
 import { heroUiProCss } from "./build/heroui-pro-css.ts";
 import {
   isMaplibreSource,
+  isMltImport,
   MAPLIBRE_WORKER_CHUNK,
   maplibreBundleProblems,
+  mltProblems,
+  NO_MLT_ID,
+  NO_MLT_MODULE,
 } from "./build/maplibre-core.ts";
 import { routeSectionChunks, type ModuleGraph } from "./build/route-sections.ts";
 
@@ -224,6 +228,8 @@ function ariaLocales(): Plugin {
  * compiled with MapLibre's own TypeScript settings (`MAPLIBRE_TSCONFIG`), as its dist/ is.
  * `maplibreBundleProblems` (build/maplibre-core.ts) fails the build if the core is ever emitted
  * twice again or the worker would load app code. Dev keeps dist/ and Vite's `?worker&url`.
+ * MapLibre's MLT tile decoder (`@maplibre/mlt`) resolves to a stub: the console's tiles are MVT
+ * (`mltProblems`, build/maplibre-core.ts, fails the build if the decoder ships or MVT can't decode).
  */
 function maplibreWorker(): Plugin {
   const ID = "virtual:maplibre-worker-url";
@@ -238,6 +244,7 @@ function maplibreWorker(): Plugin {
     },
     async resolveId(id, importer) {
       if (id === ID) return `\0${ID}`;
+      if (build && isMltImport(id, importer)) return NO_MLT_ID;
       if (!build || id !== "maplibre-gl") return null;
       root ??= await maplibreRoot(this, importer);
       return join(root, "src", "index.ts");
@@ -254,6 +261,7 @@ function maplibreWorker(): Plugin {
       return { code: out.code, map: out.map, moduleType: "js" };
     },
     async load(id) {
+      if (id === NO_MLT_ID) return NO_MLT_MODULE;
       if (id !== `\0${ID}`) return null;
       if (!build)
         return `export { default } from "maplibre-gl/dist/maplibre-gl-worker.mjs?worker&url";`;
@@ -267,6 +275,11 @@ function maplibreWorker(): Plugin {
       if (problems.length)
         this.error(
           `MapLibre core is not emitted once (vite.config.ts maplibreWorker):\n  - ${problems.join("\n  - ")}`,
+        );
+      const mlt = mltProblems(bundle);
+      if (mlt.length)
+        this.error(
+          `MapLibre's tiles are not MVT only (vite.config.ts maplibreWorker):\n  - ${mlt.join("\n  - ")}`,
         );
     },
   };

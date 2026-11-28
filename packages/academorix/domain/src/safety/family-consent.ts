@@ -33,7 +33,7 @@ export type FamilyConsentKind = typeof FAMILY_CONSENT_KIND;
  * stored in Qatar (Doha) and the processing point names every place outside Qatar with its provider
  * (AI features in Ireland on Amazon Bedrock and in the United States on Anthropic, video analysis
  * in the Netherlands on Google Cloud; only the results kept, stored in Qatar), in all 15 app
- * languages, with no vague "hosting region" sentence (the words: `FAMILY_CONSENT_WORDING_KEYS`).
+ * languages, never leaving the place unnamed (the words: `FAMILY_CONSENT_WORDING_KEYS`).
  * The locations below changed with them. A yes to .3 asks again. (2026-11-27.1 and .2 were never
  * released.)
  */

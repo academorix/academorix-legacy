@@ -12,8 +12,8 @@ export type FlagCode = CountryCode;
 
 /**
  * Where academy data is hosted, for places the data-region registry does not list (ACA-2108, DPA
- * v1.0 §8): Google Cloud in Doha, Qatar is live today; the registry's UAE region (AWS
- * me-central-1) is the planned move, drawn as `uae-aws`, a future place.
+ * v1.0 §8): Google Cloud in Doha, Qatar is live today; the UAE is one of the regions not open yet
+ * (ACA-2543), drawn as `uae-aws`, a future place.
  */
 export const HOSTING_PLACES: Readonly<Record<string, "live" | "coming">> = {
   qa: "live",

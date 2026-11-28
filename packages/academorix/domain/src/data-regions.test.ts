@@ -1,5 +1,7 @@
 import { describe, expect, it } from "vitest";
 
+import { DATA_LOCATION } from "./company-facts";
+
 import {
   DATA_REGION_HELP_URL,
   DATA_REGION_IDS,
@@ -134,11 +136,12 @@ describe("where the data is hosted today (ACA-2125)", () => {
   it("the UAE region shows the DPA wording: Google Cloud in Doha, Qatar, in every catalogue language", () => {
     const uae = dataRegion("uae")!;
     expect(uae.hosting?.country).toBe("QA");
-    for (const locale of ["en", "ar", "ru"]) {
+    for (const locale of ["en", "ar", "ru"] as const) {
       const h = dataRegionHosting(uae, locale)!;
       expect(h.name).toContain("me-central1");
-      expect(h.note).toContain("me-central-1");
-      expect(h.note).toContain("14");
+      // legal v2.2 (ACA-2543): the note is the source's processing clause, never a planned move
+      expect(h.note).toBe(DATA_LOCATION[locale].processing);
+      expect(h.note).not.toMatch(/move|Amazon Web Services|نقل|перен/i);
     }
     expect(dataRegionHosting(uae, "en")!.name).toBe("Google Cloud in Doha, Qatar (me-central1)");
   });

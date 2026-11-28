@@ -16,9 +16,10 @@
  *   `{{opens:ksa}}`    a chip or a line of its own: "Opens 31 Dec 2026" / "Date to be announced"
  *                      (lower-cased when it is not the first word of its string);
  *   `{{opensOn:ksa}}`  inside a sentence: "on 31 Dec 2026" / "on a date to be announced".
- * The UAE move is never dated in public copy (legal v2.2; CTO ruling 28 Nov, ACA-2523): no locale
- * carries a `uae` token, the copy says only "a move to the UAE is planned". The `uae` slot stays in
- * `ROLLOUT_ORDER` so the later regions keep their dates.
+ * The UAE is never dated in public copy (legal v2.2; CTO ruling 28 Nov, ACA-2523): no locale
+ * carries a `uae` token, and the copy names the UAE only as a planned region, never as where academy
+ * data is going (ACA-2543). The `uae` slot stays in `ROLLOUT_ORDER` so the later regions keep their
+ * dates.
  * Dates are day, short month and year in the UAE's time zone, with Latin digits. Dependency-free
  * (tested directly, `scripts/region-rollout.test.mjs`).
  */

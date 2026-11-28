@@ -36,6 +36,9 @@ import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { formatPrice } from "../../../prices/money";
 import { formatFeeBps } from "../../../prices/percent";
 import type { AnyDoc, Cta, PageDoc, ProductShot } from "../../schema";
+import { DATA_LOCATION } from "@academorix/domain/company-facts";
+
+const DL_EN = DATA_LOCATION.en;
 
 /* ------------------------------------------------------------------------------------- shared */
 
@@ -610,13 +613,13 @@ const FINANCE: PageDoc = {
         },
         {
           title: "Accounting apps",
-          body: "QuickBooks, Xero and Odoo are on the way. An app that processes data outside the hosting region needs an owner's yes first.",
+          body: `QuickBooks, Xero and Odoo are on the way. An app that processes data ${DL_EN.outside} needs an owner's yes first.`,
           status: "coming",
           shot: shot(
             "fin-books-2",
             1600,
             1173,
-            "Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data outside the hosting region needs an owner's yes",
+            `Accounting apps QuickBooks, Xero and Odoo, each marked coming, with the note that an app processing data ${DL_EN.outside} needs an owner's yes`,
           ),
         },
       ],

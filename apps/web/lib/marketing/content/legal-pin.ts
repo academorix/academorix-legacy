@@ -14,7 +14,7 @@
  *
  * Why: legal text is versioned in the repository, and a change to it is a new `docs/legal/vX`
  * approved by the owner, never a CMS edit. The dataset's copies went stale once already (after
- * v1.0 they still named a former company form and an earlier hosting region), and the content shape
+ * v1.0 they still named a former company form and an earlier data location), and the content shape
  * check (`./shape.ts`) only asks whether a document can be drawn, not whether its words are current.
  * So the loader (`./index.ts`) never serves a pinned document from Sanity: the `legal` type and the
  * /legal index are never fetched, in English or another language; a list of `page` documents read

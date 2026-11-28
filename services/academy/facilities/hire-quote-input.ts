@@ -5,6 +5,40 @@
  * are personal data: no message here repeats what was typed.
  */
 
+import {
+  QUOTE_VALID_LIMIT_DAYS,
+  QUOTE_VALID_MAX_DAYS,
+  QUOTE_VALID_MIN_DAYS,
+} from "./settings-definitions";
+
+const DAY_MS = 86_400_000;
+
+/**
+ * The academy's quote-validity ceiling from its stored Setting Value (`facilities.hire.quoteValidMaxDays`, ACA-1501): a whole
+ * number of days from 1 to `QUOTE_VALID_LIMIT_DAYS`; anything else (unset, malformed, out of range) is the default 90.
+ */
+export function quoteValidMaxDaysOf(value: unknown): number {
+  return typeof value === "number" &&
+    Number.isInteger(value) &&
+    value >= QUOTE_VALID_MIN_DAYS &&
+    value <= QUOTE_VALID_LIMIT_DAYS
+    ? value
+    : QUOTE_VALID_MAX_DAYS;
+}
+
+/**
+ * Whether a quote may stay open until `validUntil` when made or replaced at `now` under the academy's ceiling of `maxDays`:
+ * null when it may, else the message to refuse with. The ceiling is clamped to the platform's hard cap whatever is passed.
+ */
+export function validUntilProblem(validUntil: Date, now: Date, maxDays: number): string | null {
+  const days = quoteValidMaxDaysOf(maxDays);
+  if (Number.isNaN(validUntil.getTime()) || validUntil.getTime() <= now.getTime())
+    return "a quote must stay open until a time in the future";
+  if (validUntil.getTime() > now.getTime() + days * DAY_MS)
+    return `a quote can stay open for ${days} days at most`;
+  return null;
+}
+
 /** A quote's free lines, at most. */
 export const QUOTE_LINES_MAX = 50;
 export const LINE_NAME_MAX = 80;

@@ -12,6 +12,15 @@ export const DEFAULT_CURRENCY = "AED";
 
 const MANAGE = { tenant: "facilities.manage" } as const;
 
+/**
+ * How long a hire quote may stay open, in days from the day it is made or replaced (LV15, ACA-1501): the academy's own
+ * ceiling, 90 until it sets another. Never past `QUOTE_VALID_LIMIT_DAYS`, the platform's hard cap: a quote holds its prices
+ * for as long as it is open, so the cap bounds how long an old price can be accepted.
+ */
+export const QUOTE_VALID_MAX_DAYS = 90;
+export const QUOTE_VALID_MIN_DAYS = 1;
+export const QUOTE_VALID_LIMIT_DAYS = 180;
+
 export default defineSettings("facilities", {
   "facilities.publicBooking.enabled": {
     type: "boolean",
@@ -46,6 +55,29 @@ export default defineSettings("facilities", {
     group: "booking",
     order: 2,
     ui: { customPage: "facilities" },
+    surfaces: ["console"],
+  },
+  "facilities.hire.quoteValidMaxDays": {
+    type: "integer",
+    default: QUOTE_VALID_MAX_DAYS,
+    scopes: ["tenant"],
+    permission: MANAGE,
+    validate: (v) =>
+      Number.isInteger(v) &&
+      Number(v) >= QUOTE_VALID_MIN_DAYS &&
+      Number(v) <= QUOTE_VALID_LIMIT_DAYS
+        ? null
+        : `Choose ${QUOTE_VALID_MIN_DAYS} to ${QUOTE_VALID_LIMIT_DAYS} days`,
+    sensitivity: "public",
+    i18n: {
+      label: "setting.facilities.hire.quoteValidMaxDays",
+      description: "setting.facilities.hire.quoteValidMaxDays.description",
+    },
+    keywords: ["quote", "hire", "validity", "expiry", "venue"],
+    page: "facilities",
+    group: "booking",
+    order: 3,
+    ui: { min: QUOTE_VALID_MIN_DAYS, max: QUOTE_VALID_LIMIT_DAYS, unit: "setting.unit.days" },
     surfaces: ["console"],
   },
 });

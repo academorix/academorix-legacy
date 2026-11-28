@@ -20276,6 +20276,8 @@
   "setting.facilities.publicBooking.enabled.description": "Участники могут сами бронировать свободное место в приложении.",
   "setting.facilities.currency": "Валюта аренды",
   "setting.facilities.currency.description": "Валюта, в которой указаны цены аренды мест.",
+  "setting.facilities.hire.quoteValidMaxDays": "Максимальный срок действия предложения по аренде",
+  "setting.facilities.hire.quoteValidMaxDays.description": "Сколько дней предложение по аренде остаётся открытым со дня создания или замены, от 1 до 180. Пока предложение открыто, его цены не меняются.",
   "setting.frontDesk.kiosk.autoSignOutMinutes": "Выход из киоска через",
   "setting.frontDesk.kiosk.autoSignOutMinutes.description": "Выходить из киоска после стольких минут без действий.",
   "setting.frontDesk.sharedDesk.devices": "Устройства общей стойки",

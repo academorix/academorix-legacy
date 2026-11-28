@@ -7,8 +7,11 @@ import {
   LINE_MINOR_MAX,
   LINE_NAME_MAX,
   QUOTE_LINES_MAX,
+  quoteValidMaxDaysOf,
   UNIT_MINOR_MAX,
+  validUntilProblem,
 } from "./hire-quote-input";
+import { QUOTE_VALID_LIMIT_DAYS, QUOTE_VALID_MAX_DAYS } from "./settings-definitions";
 
 const hirer = {
   hirerName: "Rashid Ali",
@@ -192,5 +195,48 @@ describe("checkFreeLines", () => {
   it("names the line that is wrong, and nothing of a person", () => {
     const r = checkFreeLines([line, { ...line, quantity: 0 }]);
     expect(!r.ok && r.message).toMatch(/line 2/);
+  });
+});
+
+describe("the academy's quote-validity ceiling (ACA-1501)", () => {
+  const now = new Date("2026-11-27T12:00:00Z");
+  const inDays = (d: number) => new Date(now.getTime() + d * 86_400_000);
+
+  it("reads a whole number of days in range, else the default 90", () => {
+    expect(QUOTE_VALID_MAX_DAYS).toBe(90);
+    expect(quoteValidMaxDaysOf(30)).toBe(30);
+    expect(quoteValidMaxDaysOf(1)).toBe(1);
+    expect(quoteValidMaxDaysOf(QUOTE_VALID_LIMIT_DAYS)).toBe(QUOTE_VALID_LIMIT_DAYS);
+    for (const v of [undefined, null, "30", 0, -5, 30.5, QUOTE_VALID_LIMIT_DAYS + 1, Number.NaN])
+      expect(quoteValidMaxDaysOf(v), String(v)).toBe(90);
+  });
+
+  it("holds a quote to the academy's ceiling, not the default", () => {
+    expect(validUntilProblem(inDays(29), now, 30)).toBeNull();
+    expect(validUntilProblem(inDays(30), now, 30)).toBeNull();
+    expect(validUntilProblem(inDays(31), now, 30)).toBe(
+      "a quote can stay open for 30 days at most",
+    );
+    expect(validUntilProblem(inDays(120), now, 150)).toBeNull();
+  });
+
+  it("keeps the default 90 days when nothing is set", () => {
+    expect(validUntilProblem(inDays(90), now, QUOTE_VALID_MAX_DAYS)).toBeNull();
+    expect(validUntilProblem(inDays(91), now, QUOTE_VALID_MAX_DAYS)).toBe(
+      "a quote can stay open for 90 days at most",
+    );
+  });
+
+  it("never lets a ceiling past the platform's cap through", () => {
+    expect(validUntilProblem(inDays(QUOTE_VALID_LIMIT_DAYS + 30), now, 365)).toBe(
+      "a quote can stay open for 90 days at most",
+    );
+  });
+
+  it("refuses a time that is not in the future", () => {
+    for (const d of [now, inDays(-1), new Date("nope")])
+      expect(validUntilProblem(d, now, 30)).toBe(
+        "a quote must stay open until a time in the future",
+      );
   });
 });

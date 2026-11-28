@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "1qxp4th";
+export const SETTINGS_REGISTRY_FINGERPRINT = "bc1usu";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -112,6 +112,7 @@ export type SettingKey =
   | "emails.finance.copyTo"
   | "extras.mode"
   | "facilities.currency"
+  | "facilities.hire.quoteValidMaxDays"
   | "facilities.publicBooking.enabled"
   | "files.cleanup.stuckAttempts"
   | "finance.expenses.approvalThresholdMinor"
@@ -477,6 +478,7 @@ export interface SettingValues {
   "emails.finance.copyTo": string[];
   "extras.mode": "preauthorized" | "review" | "strict";
   "facilities.currency": string;
+  "facilities.hire.quoteValidMaxDays": number;
   "facilities.publicBooking.enabled": boolean;
   "files.cleanup.stuckAttempts": number;
   "finance.expenses.approvalThresholdMinor": number;
@@ -4800,6 +4802,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "min": null,
     "max": null,
     "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": false
+  },
+  "facilities.hire.quoteValidMaxDays": {
+    "key": "facilities.hire.quoteValidMaxDays",
+    "module": "facilities",
+    "type": "integer",
+    "default": 90,
+    "scopes": [
+      "tenant"
+    ],
+    "sensitivity": "public",
+    "label": "setting.facilities.hire.quoteValidMaxDays",
+    "description": "setting.facilities.hire.quoteValidMaxDays.description",
+    "keywords": [
+      "quote",
+      "hire",
+      "validity",
+      "expiry",
+      "venue"
+    ],
+    "page": "facilities",
+    "group": "booking",
+    "order": 3,
+    "control": "number",
+    "customPage": null,
+    "options": [],
+    "min": 1,
+    "max": 180,
+    "unit": "setting.unit.days",
     "surfaces": [
       "console"
     ],
@@ -14891,7 +14929,8 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
         "id": "booking",
         "keys": [
           "facilities.publicBooking.enabled",
-          "facilities.currency"
+          "facilities.currency",
+          "facilities.hire.quoteValidMaxDays"
         ]
       }
     ]
@@ -15990,6 +16029,8 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.extras.mode.description",
   "setting.facilities.currency",
   "setting.facilities.currency.description",
+  "setting.facilities.hire.quoteValidMaxDays",
+  "setting.facilities.hire.quoteValidMaxDays.description",
   "setting.facilities.publicBooking.enabled",
   "setting.facilities.publicBooking.enabled.description",
   "setting.files.cleanup.stuckAttempts",

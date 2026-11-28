@@ -22,9 +22,11 @@ import {
   LINE_NAME_MAX,
   QUOTE_LINES_MAX,
   UNIT_MINOR_MAX,
+  validUntilProblem,
   type CleanHirer,
   type HireQuoteFreeLineInput,
 } from "./hire-quote-input";
+import { QUOTE_VALID_MAX_DAYS } from "./settings-definitions";
 import { resourcesOf, type Resource } from "./venues";
 
 /*
@@ -84,8 +86,8 @@ export const hireIdempotency = (a: AuthData & { tenantID: string }, op: string, 
 export { LINE_NAME_MAX, QUOTE_LINES_MAX, UNIT_MINOR_MAX, LINE_MINOR_MAX };
 export type { HireQuoteFreeLineInput };
 
-/** A quote stays open at most this long from the day it is made or replaced. */
-export const QUOTE_VALID_MAX_DAYS = 90;
+/** A quote stays open at most this long from the day it is made or replaced, until the academy sets its own (ACA-1501). */
+export { QUOTE_VALID_MAX_DAYS };
 export const QUOTE_EXTRAS_MAX = 20;
 export const QUOTE_STATUSES = Object.keys(QUOTE_NEXT) as QuoteStatus[];
 /**
@@ -97,8 +99,6 @@ export const QUOTE_TOTAL_MAX = 2_000_000_000;
 export const DEPOSIT_MINOR_MAX = 1_000_000_000;
 /** A hire window is at most this long (a day; the pure rule `windowProblem` holds the same limit). */
 export const HIRE_WINDOW_MAX_HOURS = MAX_HIRE_HOURS;
-
-const DAY_MS = 86_400_000;
 
 export interface HireQuoteExtraInput {
   extraId: string;
@@ -321,7 +321,12 @@ export interface CheckedQuoteInput {
  * hirer and (other kinds) the lines. The hire's own parts (space, window, extras) are checked against the stored terms by
  * the caller. A hire is always paid in full; sending `payToConfirmBps` other than 10000 on a hire is refused, not ignored.
  */
-export function checkQuoteInput(input: HireQuoteInput, now: Date): CheckedQuoteInput {
+export function checkQuoteInput(
+  input: HireQuoteInput,
+  now: Date,
+  /** The academy's ceiling (`readQuoteValidMaxDays`); the default 90 when not given. */
+  validMaxDays: number = QUOTE_VALID_MAX_DAYS,
+): CheckedQuoteInput {
   const kind = input.kind as QuoteKind;
   if (!QUOTE_KINDS.includes(kind))
     throw invalid("a quote is a hire, a sponsorship, a group deal or other");
@@ -348,16 +353,8 @@ export function checkQuoteInput(input: HireQuoteInput, now: Date): CheckedQuoteI
       "validUntil must be an ISO date-time like 2026-12-01T18:00:00Z",
     );
   }
-  if (validUntil.getTime() <= now.getTime())
-    throw coded.invalidArgument(
-      "facilities_hire_quote_validity_invalid",
-      "a quote must stay open until a time in the future",
-    );
-  if (validUntil.getTime() > now.getTime() + QUOTE_VALID_MAX_DAYS * DAY_MS)
-    throw coded.invalidArgument(
-      "facilities_hire_quote_validity_invalid",
-      `a quote can stay open for ${QUOTE_VALID_MAX_DAYS} days at most`,
-    );
+  const validity = validUntilProblem(validUntil, now, validMaxDays);
+  if (validity) throw coded.invalidArgument("facilities_hire_quote_validity_invalid", validity);
   const hirer = cleanHirer(input);
   if (kind === "hire") {
     if (input.lines !== undefined && input.lines !== null && input.lines.length > 0)

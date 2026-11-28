@@ -456,6 +456,7 @@ export const HTTP_ROUTES: HttpRoutes = {
           ...(input.dataRegion ? { dataRegion: input.dataRegion } : {}),
           inviteCode: input.inviteCode,
           ...(input.attribution ? { attribution: { ...input.attribution } } : {}),
+          ...(input.documentLocale ? { documentLocale: input.documentLocale } : {}),
         }),
       ),
   },

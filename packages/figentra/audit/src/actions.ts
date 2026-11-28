@@ -1221,6 +1221,15 @@ export const AUDIT_ACTIONS = defineAuditActions({
   // document, a number, a file name or the reviewer's free-text reason. An acceptance is a
   // contractual record, kept like the financial ones.
   "agreement.accepted": a("Agreement accepted", "settings", "agreement", "create", "financial"),
+  // T16 (Legal Framework v2.2): an owner or admin exported the academy's acceptance record as proof
+  // (CSV or JSON); the format, the count, the acceptance ids and the file's SHA-256, never a name.
+  "agreement.proof_exported": a(
+    "Agreement record exported",
+    "settings",
+    "agreement",
+    "export",
+    "financial",
+  ),
   "requirement.submitted": a(
     "Requirement submitted for review",
     "settings",

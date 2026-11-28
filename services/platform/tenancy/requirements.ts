@@ -7,12 +7,14 @@ import {
   withTenant,
 } from "@academorix/db";
 import {
+  acceptanceAuthorityOf,
   canSubmit,
   isAgreementKind,
   isLegalLocale,
   isReviewKey,
   isSha256,
   submissionProblem,
+  supersededVersion,
   type ReviewKey,
 } from "@academorix/domain";
 import { api, APIError, ErrCode, type Header } from "encore.dev/api";
@@ -131,6 +133,11 @@ interface AcceptAgreementRequest {
  * text the signer saw, is `tenancy_requirements_document_changed` (reload and read it again), and a
  * founding agreement nobody published is `tenancy_requirements_agreement_unavailable`. Accepting the
  * version already accepted is a replay and records nothing. Owners and admins only.
+ *
+ * T16 (Legal Framework v2.2): the record also keeps the method (`click_through`), the authority the
+ * member accepted with (`signatory_letter` while the academy's signatory authority letter is approved,
+ * else `console_role` beside their role word) and, for a re-acceptance after the version in force
+ * changed, the version it replaced. All three are decided here, never sent by the client.
  */
 export const acceptAgreement = api(
   { expose: true, auth: true, method: "POST", path: "/tenancy/agreements/accept" },
@@ -184,12 +191,17 @@ export const acceptAgreement = api(
             );
           }
           const id = newPublicId("agreementAcceptance");
+          const authority = acceptanceAuthorityOf(
+            input.items.some((i) => i.key === "signatory_authority" && i.status === "done"),
+          );
+          const supersedes = supersededVersion(kind, check.version, input.acceptances);
           const orm = await getOrm();
           const inserted = await withTenant(orm, a, async (em) => {
             const rows = await em.execute<{ id: string }[]>(
               `INSERT INTO agreement_acceptances
-                 (id, tenant_id, kind, version, locale, document_sha256, signer_user_id, signer_name, signer_role, order_form)
-               VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?::uuid, ?, ?, ?)
+                 (id, tenant_id, kind, version, locale, document_sha256, signer_user_id, signer_name, signer_role,
+                  order_form, method, authority, supersedes_version)
+               VALUES (?::uuid, ?::uuid, ?, ?, ?, ?, ?::uuid, ?, ?, ?, 'click_through', ?, ?)
                ON CONFLICT (tenant_id, kind, version) DO NOTHING
                RETURNING id::text AS id`,
               [
@@ -203,6 +215,8 @@ export const acceptAgreement = api(
                 signerName,
                 consoleRoleOf(a) ?? "staff",
                 kind === "founding_agreement",
+                authority,
+                supersedes,
               ],
             );
             return rows.length > 0;
@@ -219,6 +233,9 @@ export const acceptAgreement = api(
                 { field: "locale", after: check.locale, class: "public" },
                 { field: "document_sha256", after: check.sha256, class: "public" },
                 { field: "order_form", after: kind === "founding_agreement", class: "public" },
+                { field: "method", after: "click_through", class: "public" },
+                { field: "authority", after: authority, class: "public" },
+                { field: "supersedes_version", after: supersedes, class: "public" },
               ],
               idempotencyKey: req.idempotencyKey,
             });

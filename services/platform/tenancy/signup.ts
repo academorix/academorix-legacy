@@ -1,6 +1,7 @@
 import {
   ACADEMORIX_SCOPE_PRESETS,
   DPA_VERSION,
+  isLegalLocale,
   SIGNUP_COUNTRY_CURRENCY,
   FOUNDING_OFFER_KEY,
   TRIAL_PLAN,
@@ -25,6 +26,7 @@ import { emailLocale, renderEmail } from "@academorix/emails";
 import { config, iam, identity, notifications } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
+import { consoleRoleOf } from "../../lib/audit";
 import { caller } from "../../lib/authz";
 import { coded, guard, withCode } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
@@ -53,6 +55,7 @@ import { assertDataRegionServed, provisionTenant } from "./internal";
 import { applyNewAcademyAccess } from "./org-access";
 import { getOrm } from "./orm";
 import { newTrial, planView, pricingQuoteOf, type AcademyPlanWire } from "./plans";
+import { insertSignUpDpaAcceptance } from "./requirements-store";
 import { subscriptionRow } from "./subscription-row";
 import { signupConversion, type SignupAttribution } from "./signup-conversion";
 import { saveNode } from "./tree";
@@ -189,6 +192,11 @@ interface CreateAcademyRequest {
    * `signup.inviteOnly`); optional otherwise (an invite carrying the founding offer still grants it).
    */
   inviteCode?: string;
+  /**
+   * The language of the DPA the page linked (en | ar; T16): the acceptance records that text's hash.
+   * Omitted or any other value: Arabic for an Arabic academy, otherwise English.
+   */
+  documentLocale?: string;
   userAgent?: Header<"User-Agent">;
 }
 
@@ -242,6 +250,8 @@ export interface FoundAcademyInput {
   attribution?: SignupAttribution;
   /** Operator-issued invitation code; required while sign-up is invite-only. */
   inviteCode?: string;
+  /** The language of the DPA the page linked (en | ar); see CreateAcademyRequest. */
+  documentLocale?: string;
   userAgent?: string;
 }
 
@@ -387,7 +397,14 @@ export async function foundAcademy(
   // The plan record: a founding academy's free months as a trial on the offer's plan (no card,
   // never read-only inside them); anyone else the standard 15-day trial.
   const trial = founding.offer ? foundingTrial(founding.offer, terms, now) : newTrial(now, cat);
-  const branch = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
+  // T16: the DPA text in the language the founder was shown (the reference English otherwise).
+  const dpaLocale =
+    req.documentLocale && isLegalLocale(req.documentLocale)
+      ? req.documentLocale
+      : req.language === "ar"
+        ? "ar"
+        : "en";
+  const founded = await withTenant(orm, { tenantID: t.tenantId }, async (em) => {
     const existing = await em.findOne(TenantPlanRow, {});
     // L13 confirming read: a plan row already made by provisioning still receives the offer, so a
     // granted place never belongs to an academy whose plan does not hold it.
@@ -430,8 +447,19 @@ export async function foundAcademy(
         { name: a.displayName, title: "admin", email: null, office: true },
         { staffVerified: true },
       );
-    return node;
+    // T16: founding the academy accepts the DPA on its behalf (the page says so); recorded with the
+    // other acceptances in the same commit: version, hash, founder, role, time, method `sign_up`.
+    const dpa = await insertSignUpDpaAcceptance(em, {
+      tenantId: t.tenantId,
+      userId: a.userID,
+      signerName: a.displayName,
+      signerRole: consoleRoleOf(founder) ?? "owner",
+      locale: dpaLocale,
+    });
+    return { node, dpa };
   });
+  const branch = founded.node;
+  const signUpDpa = founded.dpa;
   await driveProvision(branch.id);
 
   await identity.addMembership({
@@ -457,6 +485,23 @@ export async function foundAcademy(
     ],
     idempotencyKey: req.idempotencyKey,
   });
+  if (signUpDpa)
+    await recordAudit(founder, t.tenantId, {
+      action: "agreement.accepted",
+      scopePath: t.rootPath,
+      target: { type: "agreement", id: signUpDpa.id, label: "dpa" },
+      // Kind, version, language and hash only: the founder's name stays in the record.
+      changes: [
+        { field: "kind", after: "dpa", class: "public" },
+        { field: "version", after: signUpDpa.version, class: "public" },
+        { field: "locale", after: signUpDpa.locale, class: "public" },
+        { field: "document_sha256", after: signUpDpa.sha256, class: "public" },
+        { field: "order_form", after: false, class: "public" },
+        { field: "method", after: "sign_up", class: "public" },
+        { field: "authority", after: "console_role", class: "public" },
+        { field: "supersedes_version", after: null, class: "public" },
+      ],
+    });
   // L13 confirming read: the founding audit names the monthly amount the offer gives this academy's
   // market (book and currency), or none when the market has no founding price.
   const offerPrice = founding.offer

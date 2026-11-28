@@ -920,6 +920,9 @@ export const PLATFORM_ERROR_CODES = [
   "tenancy_requirements_signer_name",
   "tenancy_requirements_unknown_decision",
   "tenancy_requirements_unknown_key",
+  // the agreement archive and proof export (T16, tenancy/agreement-records.ts)
+  "tenancy_agreements_acceptance_not_found",
+  "tenancy_agreements_unknown_format",
   // an academy's own trial of an add-on (tenancy/add-on-trials.ts, P21)
   "tenancy_add_on_included",
   "tenancy_add_on_not_for_trial",

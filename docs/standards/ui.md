@@ -1816,7 +1816,10 @@ is shown. A design board of a screen has no frame: the board is the screen.
   Latin-script languages). A picture whose words cannot follow (a raster with no per-language file) is listed as
   missing in the work's report, never shown as if it were translated. The guard
   (`apps/web/scripts/mockup-words.test.mjs`) fails when a mockup component holds a hard-coded English word; brand
-  names, numbers and times formatted by `Intl` are not words. No words in pixels for new work.
+  names, numbers and times formatted by `Intl` are not words. No words in pixels for new work. On a phone, a wide
+  screen cropped by the column keeps its inline-start edge on the column and fades at its inline end, so a mirrored
+  screen shows its title row and first panel in ar, fa and ur; no phone rule pins a frame to a physical side
+  (`apps/web/scripts/phone-rtl-frames.test.mjs`).
 - **Every product picture answers a press** (owner, 19 and 26 Nov; ACA-2302). Every product picture on the landing
   site, captured (LiveShot) or hand-built, answers a press: segments and tabs switch, switches flip, rows open their
   detail, other pressables show the example note ("Example screen: nothing here is saved or sent."); local state only;

@@ -190,6 +190,149 @@ export const gated = api({ expose: true, auth: true, method: "POST", path: "/y/g
   );
 });
 
+test("from source: a gate whose refusal a try/catch swallows declares nothing (CTO 28 Nov)", () => {
+  // A refusal caught by a catch that neither rethrows it nor leaves the flow, or a gate whose only
+  // effect is the predicate's answer read as a flag, gates nothing: "flag". A catch that rethrows
+  // (or rethrows every APIError), work after the gate inside the try, a catch that leaves the flow
+  // before the work, and a predicate whose answer the handler throws on all keep it a gate.
+  const ts = loadTypeScript(repoRoot);
+  const SRC = `import { api, APIError } from "encore.dev/api";
+import { requirePermission, tenantCaller } from "../lib/authz";
+
+async function requireManager(a) {
+  requirePermission(a, "things.manage", a.root);
+}
+function mayManage(a) {
+  try {
+    requirePermission(a, "things.manage", a.root);
+    return true;
+  } catch {
+    return false;
+  }
+}
+
+export const tryEmpty = api({ expose: true, auth: true, method: "POST", path: "/z/empty" }, async () => {
+  const a = tenantCaller();
+  try {
+    requirePermission(a, "things.manage", a.root);
+  } catch {}
+  await archive(a);
+  return {};
+});
+export const tryLogged = api({ expose: true, auth: true, method: "POST", path: "/z/logged" }, async () => {
+  const a = tenantCaller();
+  try {
+    await requireManager(a);
+  } catch (e) {
+    console.warn(e);
+  }
+  await archive(a);
+  return {};
+});
+export const tryPredicate = api({ expose: true, auth: true, method: "POST", path: "/z/predicate" }, async () => {
+  const a = tenantCaller();
+  await archive(a);
+  return { canManage: mayManage(a) };
+});
+export const tryConditional = api({ expose: true, auth: true, method: "POST", path: "/z/conditional" }, async () => {
+  const a = tenantCaller();
+  try {
+    requirePermission(a, "things.manage", a.root);
+  } catch (e) {
+    if (!(e instanceof TypeError)) throw e;
+  }
+  await archive(a);
+  return {};
+});
+
+export const tryRethrow = api({ expose: true, auth: true, method: "POST", path: "/z/rethrow" }, async () => {
+  const a = tenantCaller();
+  try {
+    requirePermission(a, "things.manage", a.root);
+  } catch (e) {
+    console.warn(e);
+    throw e;
+  }
+  await archive(a);
+  return {};
+});
+export const tryApiError = api({ expose: true, auth: true, method: "POST", path: "/z/api-error" }, async () => {
+  const a = tenantCaller();
+  try {
+    await requireManager(a);
+  } catch (e) {
+    if (e instanceof APIError) throw e;
+    console.warn(e);
+  }
+  await archive(a);
+  return {};
+});
+export const tryWork = api({ expose: true, auth: true, method: "POST", path: "/z/work" }, async () => {
+  const a = tenantCaller();
+  const failed = [];
+  try {
+    requirePermission(a, "things.manage", a.root);
+    await archive(a);
+  } catch {
+    failed.push(a.root);
+  }
+  return { failed };
+});
+export const tryLeaves = api({ expose: true, auth: true, method: "POST", path: "/z/leaves" }, async () => {
+  const a = tenantCaller();
+  try {
+    requirePermission(a, "things.manage", a.root);
+  } catch {
+    return null;
+  }
+  await archive(a);
+  return {};
+});
+export const tryPredicateGuarded = api({ expose: true, auth: true, method: "POST", path: "/z/predicate-guarded" }, async () => {
+  const a = tenantCaller();
+  if (!mayManage(a)) throw new Error("no");
+  await archive(a);
+  return {};
+});
+`;
+  const file = "/repo/services/z/api.ts";
+  const reader = createFactsReader(ts, { read: (p) => (p === file ? SRC : undefined) });
+  const lines = SRC.split("\n");
+  const names = [...SRC.matchAll(/^export const (\w+) = api/gm)].map((m) => m[1]);
+  const lineOf = (name) => lines.findIndex((l) => l.startsWith(`export const ${name} = api`)) + 1;
+  const catalogue = buildCatalogue({
+    inventory: {
+      endpoints: names.map((name) => ({
+        service: "z",
+        endpoint: name,
+        kind: "typed",
+        methods: ["POST"],
+        path: /path: "([^"]+)"/.exec(lines[lineOf(name) - 1])[1],
+        expose: true,
+        auth: true,
+        fields: [],
+        response: null,
+        source: `services/z/api.ts:${lineOf(name)}`,
+      })),
+    },
+    factsFor: (r) => reader.factsAt(file, lineOf(r.endpoint)),
+  });
+  const empty = { public: {}, own: {}, operator: {}, pending: [] };
+  const f = writePermissionFindings(catalogue, empty).filter((x) => x.severity === "error");
+  const mustFail = ["tryConditional", "tryEmpty", "tryLogged", "tryPredicate"];
+  assert.deepEqual(
+    f.map((x) => `${x.rule}: ${x.message.split(" ")[0]}`),
+    mustFail.map((n) => `new-write-without-permission: z.${n}`),
+  );
+  const by = Object.fromEntries(catalogue.actions.map((a) => [a.key, a]));
+  for (const n of mustFail) {
+    assert.equal(by[`z.${n}`].permissionSource, "flag", n);
+    assert.deepEqual(by[`z.${n}`].permissionChecks, ["things.manage"], n);
+  }
+  for (const n of ["tryRethrow", "tryApiError", "tryWork", "tryLeaves", "tryPredicateGuarded"])
+    assert.deepEqual(by[`z.${n}`].permission, ["things.manage"], n);
+});
+
 test("summary and prune", () => {
   assert.deepEqual(writePermissionSummary(doc, ledger), {
     undeclared: 6,

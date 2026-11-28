@@ -27,9 +27,10 @@
 // "Declares nothing" is the catalogue's `permissionSource: "none"` (no permission was read from
 // the handler; a guard alone, such as requireOperator, does not count: name the permission or
 // write the reason) or `"flag"` (permissions were read, but none gates the flow: each one only
-// fills a flag, is swallowed by a `.catch(() => null)`, is the alternative of a role name in one
-// condition, or is skipped by a role holder; tools/scripts/lib/handler-facts.mjs). Raw endpoints
-// are not typed writes in the catalogue and are not counted.
+// fills a flag, is swallowed by a `.catch(() => null)` or by a try whose catch lets the refusal go
+// with nothing after the gate, is the alternative of a role name in one condition, or is skipped
+// by a role holder; tools/scripts/lib/handler-facts.mjs). Raw endpoints are not typed writes in
+// the catalogue and are not counted.
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";

@@ -239,6 +239,7 @@
     "identity.saveAuthoritySso",
     "identity.testAuthoritySso",
     "marketing.endSitePreview",
+    "marketing.previewWidgetConnect",
     "marketing.setMyMarketingConsent",
     "medical.postponeMedicalCardPrompt",
     "medical.updateMedicalCard",

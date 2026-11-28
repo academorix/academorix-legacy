@@ -18,8 +18,9 @@
 //   - a permission that gates the flow: `permissionSource` literal, helper, dynamic, org or
 //     declared (requirePermission / requireOn / requireOrgPermission / a declaration, or a can() /
 //     allowedOn() / holdsAsStaff() whose answer decides a throw or a return). A permission that
-//     only fills a flag, sits behind a `.catch(() => null)`, is the alternative of a role name in
-//     one condition (`if (!seesAll(a) && !can(…)) throw`: the role alone passes) or is skipped by a
+//     only fills a flag, sits behind a `.catch(() => null)` or in a try whose catch lets its
+//     refusal go with nothing after it, is the alternative of a role name in one condition
+//     (`if (!seesAll(a) && !can(…)) throw`: the role alone passes) or is skipped by a
 //     role holder (`if (!seesAll(a)) requirePermission(…)`) gates nothing: the row reads "flag";
 //   - an operator guard: the row's actors include "operator" (the Ops roster, ADR 0015);
 //   - or a written reason in tools/scripts/data/write-permissions.json "public", "own" or

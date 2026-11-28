@@ -38,7 +38,7 @@ import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
 import { config, tenancy } from "~encore/clients";
 
-import { requirePermission } from "../../lib/authz";
+import { can, requirePermission } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { clientIp, hit, hitIp } from "../../lib/rate-limit";
@@ -178,13 +178,9 @@ export function editor(): Caller {
   return a;
 }
 
+/** Whether the caller may edit the website: the `canManage` answer (writes gate with `editor()`). */
 export function mayEdit(a: Caller): boolean {
-  try {
-    requirePermission(a, "site.content.edit", null);
-    return true;
-  } catch {
-    return false;
-  }
+  return can(a, "site.content.edit", null);
 }
 
 export async function requireWidgets(): Promise<void> {

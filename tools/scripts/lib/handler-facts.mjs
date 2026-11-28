@@ -258,6 +258,56 @@ export function createFactsReader(ts, { read } = {}) {
   }
 
   /**
+   * Whether a `try` lets a refusal raised in its block go: it has a `catch` that does not always
+   * rethrow (`catch {}`, `catch (e) { log(e); }`, `catch { return false; }`, a rethrow under a
+   * condition). A catch that throws on every path, or rethrows every APIError first
+   * (`if (e instanceof APIError) throw e`: a refusal is one), hands the refusal on.
+   */
+  function trySwallows(st) {
+    const clause = st.catchClause;
+    if (!clause) return false;
+    const param = clause.variableDeclaration?.name;
+    const always = (x) =>
+      Boolean(x) &&
+      (ts.isThrowStatement(x) ||
+        (ts.isBlock(x) && x.statements.some(always)) ||
+        (ts.isIfStatement(x) && always(x.thenStatement) && always(x.elseStatement)));
+    const rethrowsRefusal = (x) => {
+      if (!ts.isIfStatement(x) || !param || !ts.isIdentifier(param)) return false;
+      const cond = unwrap(x.expression);
+      return (
+        ts.isBinaryExpression(cond) &&
+        cond.operatorToken.kind === ts.SyntaxKind.InstanceOfKeyword &&
+        unwrap(cond.left)?.getText() === param.text &&
+        cond.right.getText() === "APIError" &&
+        always(x.thenStatement)
+      );
+    };
+    for (const x of clause.block.statements) {
+      if (always(x) || rethrowsRefusal(x)) return false;
+      if (exits(x)) return true;
+    }
+    return true;
+  }
+
+  /** Whether a statement only answers a fixed value: `return true`, `return null`, `return;`, `;`. */
+  function answersOnly(st) {
+    if (ts.isEmptyStatement(st)) return true;
+    if (!ts.isReturnStatement(st)) return false;
+    const e = st.expression && unwrap(st.expression);
+    if (!e) return true;
+    const K = ts.SyntaxKind;
+    return (
+      e.kind === K.TrueKeyword ||
+      e.kind === K.FalseKeyword ||
+      e.kind === K.NullKeyword ||
+      ts.isNumericLiteral(e) ||
+      ts.isStringLiteralLike(e) ||
+      (ts.isIdentifier(e) && e.text === "undefined")
+    );
+  }
+
+  /**
    * Whether a helper's own body asks a permission (`can`, `resolvePermissions(…).has`,
    * `requirePermission`…): a helper that only shares a role-gate name, such as competition's
    * `seesAll` (teams.view or competitions.manage, unconditionally), is no role-name gate.
@@ -693,6 +743,21 @@ export function createFactsReader(ts, { read } = {}) {
     return false;
   }
 
+  /** Whether every path through a statement leaves the flow (throw, return, continue, break). */
+  function leaves(st) {
+    if (!st) return false;
+    if (
+      ts.isThrowStatement(st) ||
+      ts.isReturnStatement(st) ||
+      ts.isContinueStatement(st) ||
+      ts.isBreakStatement(st)
+    )
+      return true;
+    if (ts.isBlock(st)) return st.statements.some(leaves);
+    if (ts.isIfStatement(st)) return leaves(st.thenStatement) && leaves(st.elseStatement);
+    return false;
+  }
+
   /** The names an expression reads (not property names, keys or the names it declares). */
   function readsNames(node, names) {
     const visit = (x) => {
@@ -813,8 +878,10 @@ export function createFactsReader(ts, { read } = {}) {
 
   /**
    * Walk `node` for the facts. `swallowed` is set below a `.catch(…)` that lets a refusal go
-   * (`swallowsRefusal`): there a permission is never a gate (it is listed among the checks) and a
-   * require/assert helper is no guard. `returned` says the caller guards on what `node` returns.
+   * (`swallowsRefusal`), and is "tail" in a `try` whose catch lets it go where nothing after the
+   * gate is guarded by it (`trySwallows`): there a permission is never a gate (it is listed among
+   * the checks) and a require/assert helper is no guard. `returned` says the caller guards on what
+   * `node` returns.
    *
    * A permission is a gate (`required` / `requiredViaHelper`) when it is asked by
    * requirePermission / requireOn, or by can / allowedOn / holdsAsStaff inside an expression that
@@ -834,8 +901,17 @@ export function createFactsReader(ts, { read } = {}) {
   ) {
     const entry = load(file);
     if (!entry || !node) return;
+    // false; true below a refusal let go; "tail" in a region whose refusal a try's catch lets go,
+    // where a gate still guards any work after it (see the try below).
+    let mode = swallowed;
+    const as = (m, n) => {
+      const prev = mode;
+      mode = m;
+      walk(n);
+      mode = prev;
+    };
     const gateOrCheck = (key, call) => {
-      if (swallowed) out.swallowed.add(key);
+      if (mode) out.swallowed.add(key);
       else if (roleAlternative(file, call, bindings) || roleBypassed(file, call, bindings, node))
         out.checks.add(key);
       else (depth === 0 ? out.required : out.requiredViaHelper).add(key);
@@ -843,13 +919,44 @@ export function createFactsReader(ts, { read } = {}) {
     const follow = (name, target, call, args) => {
       if (!target || depth >= MAX_DEPTH) return;
       const next = args ? bind(file, target.fn, call, bindings) : new Map();
-      const guarded = !swallowed && guards(call, node, returned);
-      const id = `${target.file}:${target.fn.pos}:${bindingKey(next)}:${swallowed}:${guarded}`;
+      const guarded = !mode && guards(call, node, returned);
+      const id = `${target.file}:${target.fn.pos}:${bindingKey(next)}:${mode}:${guarded}`;
       if (seen.has(id)) return;
       seen.add(id);
-      collect(target.file, target.fn, out, depth + 1, seen, next, swallowed, guarded);
+      collect(target.file, target.fn, out, depth + 1, seen, next, mode, guarded);
     };
     const walk = (n) => {
+      if (ts.isTryStatement(n) && trySwallows(n)) {
+        // A refusal raised in the block ends in a catch that lets it go (try/catch swallow, CTO
+        // 28 Nov, FIG-88). A gate still guards the work after it in the block
+        // (`try { requireOn(…); await archive(…) } catch { failed.push(id) }`), what follows the
+        // try when the catch leaves the flow, and the answer when the caller guards on it
+        // (`returned`). Otherwise its statement is the "tail": a gate there guards only work that
+        // follows it further in, in the same block of a helper it calls
+        // (`try { result = await callTool(…) } catch (e) { result = toolError(e) }`); one followed
+        // by nothing but a returned literal (`try { requirePermission(…); return true } catch {
+        // return false }` read as a flag) or by nothing at all before a catch that falls through
+        // (`catch {}`, `catch (e) { log(e) }`) gates nothing. The catch and finally as they are.
+        const base = mode === true;
+        const statements = n.tryBlock.statements;
+        const catchExits = leaves(n.catchClause.block);
+        statements.forEach((st, i) => {
+          const rest = statements.slice(i + 1);
+          const work = rest.some((r) => !answersOnly(r));
+          const answers = rest.some(ts.isReturnStatement);
+          as(work || (answers ? returned : catchExits) ? base : base || "tail", st);
+        });
+        walk(n.catchClause);
+        if (n.finallyBlock) walk(n.finallyBlock);
+        return;
+      }
+      if (mode === "tail" && (ts.isBlock(n) || ts.isCaseClause(n) || ts.isDefaultClause(n))) {
+        // In the tail: a statement followed by work in the same block guards it; the last stay the tail.
+        n.statements.forEach((st, i) =>
+          as(n.statements.slice(i + 1).some((r) => !answersOnly(r)) ? false : "tail", st),
+        );
+        return;
+      }
       if (ts.isCallExpression(n) && swallowsRefusal(file, n)) {
         // `x(…).catch(() => null)`: the receiver is walked as swallowed, the handler as it is.
         collect(file, n.expression.expression, out, depth, seen, bindings, true, false);
@@ -876,10 +983,10 @@ export function createFactsReader(ts, { read } = {}) {
         permissionSet(n.expression.expression)
       ) {
         // `resolvePermissions(toIamGrants(a), path).has("x")` / `.mayHave("x")`: read like can().
-        const gate = !swallowed && guards(n, node, returned);
+        const gate = !mode && guards(n, node, returned);
         for (const key of literalsOf(file, n.arguments[0], bindings)) {
           if (gate) gateOrCheck(key, n);
-          else if (swallowed) out.swallowed.add(key);
+          else if (mode) out.swallowed.add(key);
           else out.checks.add(key);
         }
       }
@@ -890,7 +997,7 @@ export function createFactsReader(ts, { read } = {}) {
         if (ROLE_GATE_HELPERS.has(name) && !(target && asksPermission(target.fn)))
           out.roleGates.add(name);
         if (target) {
-          if (/^(require|assert)[A-Z]/.test(name) && !swallowed) out.guards.add(name);
+          if (/^(require|assert)[A-Z]/.test(name) && !mode) out.guards.add(name);
           follow(name, target, n, true);
         }
       }
@@ -899,7 +1006,7 @@ export function createFactsReader(ts, { read } = {}) {
         if (name === "requirePermission" || name === "requireOn") {
           const keys = literalsOf(file, n.arguments[1], bindings);
           for (const key of keys) gateOrCheck(key, n);
-          if (!keys.length && !swallowed) out.dynamicPermission = true;
+          if (!keys.length && !mode) out.dynamicPermission = true;
         } else if (name === "can" || name === "holdsAsStaff" || name === "allowedOn") {
           // A can() whose answer decides a throw or a return is a gate (`if (!can(a, "x")) throw`,
           // `if (!nodes.every((n) => can(a, "x", n))) throw`, a helper whose answer the caller
@@ -907,10 +1014,10 @@ export function createFactsReader(ts, { read } = {}) {
           // (lib/authz.ts: `can` anywhere in the academy, or the key on the caller's own teams) and
           // `allowedOn(a, "x", object)` (lib/relations.ts, the key on one object; `requireOn` is its
           // gate, like `requirePermission`).
-          const gate = !swallowed && guards(n, node, returned);
+          const gate = !mode && guards(n, node, returned);
           for (const key of literalsOf(file, n.arguments[1], bindings)) {
             if (gate) gateOrCheck(key, n);
-            else if (swallowed) out.swallowed.add(key);
+            else if (mode) out.swallowed.add(key);
             else out.checks.add(key);
           }
         } else if (name === "recordAudit" || name === "recordSystemAudit") {
@@ -929,7 +1036,7 @@ export function createFactsReader(ts, { read } = {}) {
           const target = resolveFunction(file, n.expression);
           if (ROLE_GATE_HELPERS.has(name) && !(target && asksPermission(target.fn)))
             out.roleGates.add(name);
-          if (/^(require|assert)[A-Z]/.test(name) && !swallowed) out.guards.add(name);
+          if (/^(require|assert)[A-Z]/.test(name) && !mode) out.guards.add(name);
           follow(name, target, n, true);
         }
       }

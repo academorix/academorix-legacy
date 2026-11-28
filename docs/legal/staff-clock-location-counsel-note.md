@@ -92,7 +92,7 @@ app the retention line uses a plural form for each number (see the sheet).
 
 ## 3. Privacy assessment rows
 
-The academy is the controller of its staff data and Figentra Technologies LLC is its processor (DPA v1.0 §2,
+The academy is the controller of its staff data and Figentra Technologies FZ-LLC is its processor (DPA v1.0 §2,
 `docs/legal/v1.0/dpa.en.md`). These rows are written for the academy's own record of processing and for our DPIA set
 (`docs/policies/`).
 

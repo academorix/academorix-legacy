@@ -46,6 +46,8 @@ export const STEPS = [
     check: "privacy:field-classes:check",
   },
   { id: "guide-anchors", pkg: null, gen: "guides:gen", check: "guides:check" },
+  // The served legal modules from docs/legal/v<CURRENT>; the check also proves the frozen v1.0 (ACA-2547).
+  { id: "legal", pkg: null, gen: "legal:gen", check: "legal:check" },
   {
     id: "oversight-spec",
     pkg: "@academorix/oversight-api",

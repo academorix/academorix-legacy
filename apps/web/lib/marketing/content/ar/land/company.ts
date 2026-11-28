@@ -88,8 +88,8 @@ export const STRINGS: Record<string, string> = {
     "شكراً لك. سيردّ عليك شخص على {email} خلال يوم عمل واحد.",
   "Choose what you are asking about.": "اختر موضوع سؤالك.",
   "Write a few words so we know how to help.": "اكتب بضع كلمات لنعرف كيف نساعدك.",
-  "Figentra Technologies LLC. Visits by appointment, replies Sunday to Thursday.":
-    "Figentra Technologies LLC. الزيارات بموعد مسبق، والردود من الأحد إلى الخميس.",
+  "Figentra Technologies FZ-LLC. Visits by appointment, replies Sunday to Thursday.":
+    "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق، والردود من الأحد إلى الخميس.",
   "Ways to reach us": "طرق التواصل معنا",
   "Single academies, multi-branch groups, schools and Enterprise plans. We show you the product with your own sports.":
     "أكاديميات مستقلة ومجموعات متعددة الفروع ومدارس وخطط المؤسسات. نعرض لك المنتج بالرياضات التي تقدّمها أنت.",
@@ -121,8 +121,8 @@ export const STRINGS: Record<string, string> = {
     "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، مع نقل مخطّط له إلى الإمارات. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
   "Personal data is hosted on Google Cloud in Doha, Qatar, moving to the UAE {{opensOn:uae}}. AI processing in the EU or US is the one exception.":
     "تُستضاف البيانات الشخصية على Google Cloud في الدوحة، قطر، وتنتقل إلى الإمارات {{opensOn:uae}}. والاستثناء الوحيد هو معالجة الذكاء الاصطناعي في الاتحاد الأوروبي أو الولايات المتحدة.",
-  "Academorix is a brand of Figentra Technologies LLC, United Arab Emirates.":
-    "Academorix علامة تجارية لشركة Figentra Technologies LLC، الإمارات العربية المتحدة.",
+  "Academorix is a brand of Figentra Technologies FZ-LLC, United Arab Emirates.":
+    "Academorix علامة تجارية لشركة Figentra Technologies FZ-LLC، الإمارات العربية المتحدة.",
   "About us": "من نحن",
   "We care about craft, accessibility and getting the details right for families. Small team, one product, in English, Arabic and Russian.":
     "نهتم بإتقان الصنعة وسهولة الوصول وبأن تكون التفاصيل صحيحة للعائلات. فريق صغير ومنتج واحد، بالإنجليزية والعربية والروسية.",
@@ -240,8 +240,8 @@ export const STRINGS: Record<string, string> = {
   Facts: "حقائق",
   "Academorix in short": "Academorix باختصار",
   "Academorix, software that runs sports academies": "Academorix، برنامج يدير الأكاديميات الرياضية",
-  "Figentra Technologies LLC, United Arab Emirates":
-    "Figentra Technologies LLC، الإمارات العربية المتحدة",
+  "Figentra Technologies FZ-LLC, United Arab Emirates":
+    "Figentra Technologies FZ-LLC، الإمارات العربية المتحدة",
   "Sports built in": "رياضات مدمجة",
   // Keyed from the registry's count, as the English line is, so it never falls back to English.
   [`${REGISTRY_SPORT_COUNT}, from football and swimming to karate and padel`]: `${REGISTRY_SPORT_COUNT} ${REGISTRY_SPORT_COUNT <= 10 ? "رياضات" : "رياضة"}، من كرة القدم والسباحة إلى الكاراتيه والبادل`,
@@ -475,8 +475,8 @@ export const STRINGS: Record<string, string> = {
   "Always here": "متاحون دائماً",
   "Safety and privacy, whatever you asked": "الحماية والخصوصية، أياً كان سؤالك",
   "From the Emirates to the Gulf's academies": "من الإمارات إلى أكاديميات الخليج",
-  "Figentra Technologies LLC. Visits by appointment.":
-    "Figentra Technologies LLC. الزيارات بموعد مسبق.",
+  "Figentra Technologies FZ-LLC. Visits by appointment.":
+    "Figentra Technologies FZ-LLC. الزيارات بموعد مسبق.",
   "GMT+4": "GMT+4",
   "When we reply": "متى نردّ",
   "Within one working day. Our working week is Sunday to Thursday.":

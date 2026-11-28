@@ -5,11 +5,12 @@
  * fallback of `siteSettings.legalEntity`); the backend, emails and PDFs import it from
  * `@academorix/domain`. `docs/legal/company-facts.md` describes it for people.
  *
- * Owner decision (23 Nov 2026, ACA-2113): the company is shown as "Figentra Technologies LLC". The
- * licence is being converted, so until the new licence is issued the licence number, the issuing
- * authority and the registered address are `null`: a surface that would print them leaves the
- * line out (`companyRegistration` answers `null`), never a placeholder and never the former
- * licence details. Fill them in here, once, when the new licence is issued.
+ * Owner decision (28 Nov 2026, ACA-2547 / ACA-2113, logged on FIG-88): the company is shown as
+ * "Figentra Technologies FZ-LLC", the only registered entity, everywhere. Its legal form comes from
+ * one constant, `LEGAL_FORM`, so the planned conversion is a one-line edit. The licence number, the
+ * issuing authority and the registered address stay `null`: a surface that would print them leaves
+ * the line out (`companyRegistration` answers `null`), never a placeholder. Fill them in here, once,
+ * when the new licence is issued.
  */
 
 /** The registered address as the licence states it. */
@@ -33,8 +34,14 @@ export interface CompanyFacts {
   readonly countryCode: "AE";
 }
 
+/**
+ * The company's legal form, the one switch point of its name.
+ * LLC conversion pending (ACA-2113); switch when the new licence is issued.
+ */
+export const LEGAL_FORM = "FZ-LLC";
+
 export const COMPANY_FACTS: CompanyFacts = Object.freeze({
-  legalName: "Figentra Technologies LLC",
+  legalName: `Figentra Technologies ${LEGAL_FORM}`,
   licenceNumber: null,
   authority: null,
   address: null,
@@ -63,7 +70,7 @@ export function companyRegistration(facts: CompanyFacts = COMPANY_FACTS): string
   return parts.length ? parts.join(", ") : null;
 }
 
-/** "Figentra Technologies LLC", followed by its registration details when they are known. */
+/** The legal name, followed by its registration details when they are known. */
 export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
   const registration = companyRegistration(facts);
   return registration ? `${facts.legalName}, ${registration}` : facts.legalName;

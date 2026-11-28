@@ -70,6 +70,10 @@ static_checks() {
   run "privacy:field-classes:check" pnpm privacy:field-classes:check
   run "addons:facts:check" pnpm addons:facts:check
   run "guides:check" pnpm guides:check
+  # The legal documents (ACA-2547): every version's sources against their SHA256SUMS, the served
+  # v1.0.1 modules current, and the frozen v1.0 still rendering byte for byte what production served
+  # (CTO, FIG-88: the condition for accepting the hash proof of v1.0 is that this runs on every train).
+  run "legal:check" pnpm legal:check
   run "ai-deps:check" pnpm ai-deps:check
 }
 

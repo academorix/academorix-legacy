@@ -34,7 +34,7 @@ Field names differ by provider; map these answers to the form.
 |---|---|
 | Sender ID requested | Academorix |
 | Sender type | Alphanumeric. TO CONFIRM (counsel): one sender for both service and promotional SMS, or a second promotional sender (for example "AD-Academorix")? |
-| Company (applicant) | Figentra Technologies LLC |
+| Company (applicant) | Figentra Technologies FZ-LLC |
 | Brand | Academorix (a Figentra product) |
 | Trade licence number | TO CONFIRM: pending the new licence (ACA-2113). `docs/legal/company-facts.md` says no licence number is printed until it is issued. |
 | Country | United Arab Emirates |
@@ -81,7 +81,7 @@ Some providers ask for a signed letter on company letterhead. Draft:
 >
 > **Subject:** Request to register the alphanumeric sender ID "Academorix"
 >
-> Figentra Technologies LLC, a company in the United Arab Emirates, asks you to register the sender
+> Figentra Technologies FZ-LLC, a company in the United Arab Emirates, asks you to register the sender
 > ID **Academorix** for text messages sent on behalf of our product Academorix.
 >
 > We confirm that:

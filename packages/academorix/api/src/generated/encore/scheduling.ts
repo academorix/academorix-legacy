@@ -712,6 +712,14 @@ export namespace scheduling {
         status: "requested" | "proposed" | "booked" | "completed" | "cancelled" | "no_show"
         price: MoneyWire | null
         /**
+         * For a proposal: what the caller's family pays (the caller's share of `price`, the same rule the
+         * orders use at accept, on the same basis as `price`: VAT is applied by the display rule and the
+         * order, not here). `null` when the session is free, the caller pays for none of
+         * its athletes, or the booking is not a proposal.
+         */
+        ownPrice: MoneyWire | null
+
+        /**
          * A family request's preferred start times (ISO, earliest first); [] for a staff booking.
          */
         preferredSlots: string[]
@@ -1303,14 +1311,20 @@ export namespace scheduling {
          */
         public async acceptPrivateSession(id: string, params: {
     idempotencyKey: string
+    priceSeen?: MoneyWire
 }): Promise<PrivateBookingViewWire> {
             // Convert our params into the objects we need for the request
             const headers = makeRecord<string, string>({
                 "idempotency-key": params.idempotencyKey,
             })
 
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                priceSeen: params.priceSeen,
+            }
+
             // Now make the actual call to the API
-            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/accept`, undefined, {headers})
+            const resp = await this.baseClient.callTypedAPI("PUT", `/private-sessions/bookings/${encodeURIComponent(id)}/accept`, JSON.stringify(body), {headers})
             return await resp.json() as PrivateBookingViewWire
         }
 

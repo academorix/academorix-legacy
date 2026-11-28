@@ -714,6 +714,171 @@ describe("family requests (row 4.36)", () => {
   });
 });
 
+describe("own price and the price seen (ACA-745)", () => {
+  let payer1: AuthData;
+  let other: AuthData;
+  const slot = (day: number) => at(day, "09:00").toISOString();
+
+  /** Who pays for an athlete, as scheduling reads it: the registration payer, else the primary guardian. */
+  const payerOf = async (athleteId: string) => {
+    const r = await people.billingNames(
+      { athleteIds: [athleteId], userIds: [] },
+      { authData: P.owner },
+    );
+    return r.athletes[0]!.payerUserId ?? r.athletes[0]!.primaryGuardianUserId;
+  };
+
+  beforeAll(async () => {
+    const u1 = await payerOf(a1);
+    if (!u1) throw new Error("the first athlete has no paying guardian");
+    // The payer of a1 may ask for both athletes (a small group); the other family member pays nothing.
+    await scheduling.syncPersonLinks(
+      {
+        userId: u1,
+        links: [
+          { relation: "guardian", targetId: a1 },
+          { relation: "guardian", targetId: a2 },
+        ],
+      },
+      { authData: P.owner },
+    );
+    payer1 = authAs({ tenantID: P.tenantId, userID: u1, grants: [], name: "Mona" });
+    const otherUser = newPublicId("user");
+    await scheduling.syncPersonLinks(
+      { userId: otherUser, links: [{ relation: "guardian", targetId: a1 }] },
+      { authData: P.owner },
+    );
+    other = authAs({ tenantID: P.tenantId, userID: otherUser, grants: [], name: "Uncle" });
+  });
+
+  /** A family request at `day` 09:00, proposed by staff; the proposal as `who` reads it. */
+  async function proposal(athleteIds: string[], day: number, who: AuthData) {
+    const r = await scheduling.requestPrivateSession(
+      {
+        idempotencyKey: idem(),
+        staffId,
+        athleteIds,
+        preferredSlots: [slot(day)],
+        durationMinutes: 60,
+      },
+      { authData: who },
+    );
+    const staffView = await scheduling.proposePrivateSession(
+      { idempotencyKey: idem(), id: r.id, startsAt: slot(day) },
+      { authData: P.owner },
+    );
+    const mine = (await scheduling.privateSessions({ authData: who })).bookings.find(
+      (x) => x.id === r.id,
+    )!;
+    return { id: r.id, staffView, mine };
+  }
+
+  const accept = (
+    id: string,
+    who: AuthData,
+    priceSeen?: { amountMinor: number; currency: string },
+  ) =>
+    scheduling.acceptPrivateSession({ idempotencyKey: idem(), id, priceSeen }, { authData: who });
+
+  it("a one-to-one proposal: the payer's own price is the whole price; staff and non-payers have none", async () => {
+    const p = await proposal([a1], 21, payer1);
+    expect(p.mine).toMatchObject({
+      status: "proposed",
+      price: { amountMinor: 20_000, currency: "AED" },
+      ownPrice: { amountMinor: 20_000, currency: "AED" },
+    });
+    // Staff pay nothing; a family member who is not the payer sees no own price.
+    expect(p.staffView.ownPrice).toBeNull();
+    const asOther = (await scheduling.privateSessions({ authData: other })).bookings.find(
+      (x) => x.id === p.id,
+    );
+    expect(asOther?.ownPrice ?? null).toBeNull();
+    // It is only for a proposal: not a request, not once booked.
+    const booked = await accept(p.id, payer1, p.mine.ownPrice!);
+    expect(booked).toMatchObject({ status: "booked", ownPrice: null });
+    expect(booked.payment?.invoices[0]?.amount).toEqual(p.mine.ownPrice);
+  });
+
+  it("a small group splits the price: each family's own price is its athlete's share", async () => {
+    const p = await proposal([a1, a2], 22, payer1);
+    expect(p.mine).toMatchObject({
+      kind: "small_group",
+      price: { amountMinor: 30_000, currency: "AED" }, // 200 × 1h × 1.5
+      ownPrice: { amountMinor: 15_000, currency: "AED" },
+    });
+    // The same rule as the orders: accepted with no priceSeen (an old client), one share invoiced.
+    const booked = await accept(p.id, payer1);
+    expect(booked.status).toBe("booked");
+    expect(booked.payment?.invoices.map((i) => i.amount)).toEqual([p.mine.ownPrice]);
+  });
+
+  it("refuses a changed price before anything is booked or invoiced; the right price is accepted", async () => {
+    const p = await proposal([a1], 23, payer1);
+    const refused = {
+      code: "failed_precondition",
+      message: expect.stringContaining("price changed"),
+    };
+    await expect(
+      accept(p.id, payer1, { amountMinor: 19_999, currency: "AED" }),
+    ).rejects.toMatchObject(refused);
+    // Another currency never matches, whatever the amount.
+    await expect(
+      accept(p.id, payer1, { amountMinor: 20_000, currency: "SAR" }),
+    ).rejects.toMatchObject(refused);
+    const still = (await scheduling.privateSessions({ authData: P.owner })).bookings.find(
+      (x) => x.id === p.id,
+    );
+    expect(still).toMatchObject({ status: "proposed", payment: null });
+    const ok = await accept(p.id, payer1, { amountMinor: 20_000, currency: "AED" });
+    expect(ok.status).toBe("booked");
+  });
+
+  it("refuses the old price after the academy re-proposes at a new rate", async () => {
+    const save = (amountMinor: number) =>
+      scheduling.savePrivateCoach(
+        {
+          idempotencyKey: idem(),
+          staffId,
+          availability: allWeek,
+          hourlyRate: { amountMinor, currency: "AED" },
+        },
+        { authData: P.owner },
+      );
+    const p = await proposal([a1], 24, payer1);
+    expect(p.mine.ownPrice).toEqual({ amountMinor: 20_000, currency: "AED" });
+    try {
+      await save(25_000);
+      await scheduling.proposePrivateSession(
+        { idempotencyKey: idem(), id: p.id, startsAt: slot(24) },
+        { authData: P.owner },
+      );
+      await expect(accept(p.id, payer1, p.mine.ownPrice!)).rejects.toMatchObject({
+        code: "failed_precondition",
+        message: expect.stringContaining("price changed"),
+      });
+      const now = (await scheduling.privateSessions({ authData: payer1 })).bookings.find(
+        (x) => x.id === p.id,
+      );
+      expect(now?.ownPrice).toEqual({ amountMinor: 25_000, currency: "AED" });
+      const ok = await accept(p.id, payer1, now!.ownPrice!);
+      expect(ok.payment?.invoices[0]?.amount).toEqual({ amountMinor: 25_000, currency: "AED" });
+    } finally {
+      await save(20_000);
+    }
+  });
+
+  it("a caller who pays for none of the athletes cannot accept on a price", async () => {
+    const p = await proposal([a1], 25, other);
+    expect(p.mine.ownPrice).toBeNull();
+    await expect(accept(p.id, other, p.staffView.price!)).rejects.toMatchObject({
+      code: "failed_precondition",
+    });
+    // Without priceSeen it behaves as before: the requester accepts.
+    const ok = await accept(p.id, other);
+    expect(ok.status).toBe("booked");
+  });
+});
+
 describe("a coach's own availability (spec 057 V.37)", () => {
   it("the coach sets his own windows; the rate stays; another coach's and another academy's are not found", async () => {
     const before = (await scheduling.privateSessions({ authData: P.owner })).coaches.find(

@@ -1,4 +1,5 @@
 import { hostingFlagLabel } from "@/lib/marketing/hosting-flag";
+import { storageFlag } from "@/lib/marketing/regions/storage";
 import { ChevronDown } from "@gravity-ui/icons";
 import Link from "@/components/land/kit/page-link";
 import type { ReactNode } from "react";
@@ -82,7 +83,7 @@ export function DataResidencyLine({
   return (
     // states: styled by `.lk-foot-res` in land.css (hover, pressed, focus)
     <Link className="lk-foot-res" href={localePath("/trust/data-residency", locale)}>
-      <CountryFlag code="QA" label={hostingFlagLabel(settings.land)} size="xs" />
+      <CountryFlag code={storageFlag()} label={hostingFlagLabel(settings.land)} size="xs" />
       {settings.land.dataResidency}
     </Link>
   );

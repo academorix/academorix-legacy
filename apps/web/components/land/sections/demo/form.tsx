@@ -4,7 +4,7 @@
  * The demo request's fields, drawn as on the canvas v43 LandDemo board: the heading, the plan
  * notice, the error summary, two columns of fields (name, email, phone, academy, then role, size
  * and country as one-choice pickers), the sports, the message, the consent, the action and the
- * privacy line with the flag of the country the copy names (Qatar, beside the Doha line). The
+ * privacy line with the flag of the country it names (the one region setting, ACA-2327). The
  * board draws the sports as toggle chips; the UI standard's picker rule ("several choices: the
  * Picker in multiple mode") wins, so they stay the picker. Values, errors and submitting live in
  * `./booking-client.tsx` (they survive a failed request); this file only draws them.
@@ -55,6 +55,7 @@ export function DemoFields({
   formId,
   copy,
   booking,
+  hostingCode,
   values,
   errors,
   summary,
@@ -74,6 +75,8 @@ export function DemoFields({
   formId: string;
   copy: FormsCopy;
   booking: DemoBookingCopy;
+  /** The privacy line's flag: where the request is stored (`storageFlag()`, ACA-2327). */
+  hostingCode: string;
   values: Values;
   errors: Errors;
   /** Fields listed in the error summary (after a press on the action). */
@@ -384,7 +387,7 @@ export function DemoFields({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4 text-muted">
-        <CountryFlag className="mt-0.5" code="QA" label={booking.flag} size="sm" />
+        <CountryFlag className="mt-0.5" code={hostingCode} label={booking.flag} size="sm" />
         <span>
           {privacyBefore}
           <SmartLink

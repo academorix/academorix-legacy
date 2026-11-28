@@ -29,9 +29,11 @@ const NEXT = [
   "On the call, we show Academorix with your own questions in mind.",
 ];
 
-/** Where the demo details are kept: the form's privacy line and the FAQ answer say it alike. */
-const HOSTED =
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar";
+/**
+ * Where the demo details are kept: the form's privacy line and the FAQ answer say it alike, the place
+ * from the one region setting (`{{storedIn}}`, `lib/marketing/regions/storage.ts`, ACA-2327).
+ */
+const HOSTED = "We use these details only to arrange your demo, and store them on {{storedIn}}";
 
 const DEMO: PageDoc = {
   _type: "page",

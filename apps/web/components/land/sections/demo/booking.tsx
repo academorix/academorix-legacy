@@ -11,6 +11,7 @@
  * the step falls back to today's email flow") is what the page does.
  */
 import type { DemoBookingSection } from "@/lib/marketing/content";
+import { storageFlag } from "@/lib/marketing/regions/storage";
 
 import { Checks, Eyebrow, More, Title } from "../../kit/base";
 import type { SectionProps } from "../types";
@@ -94,6 +95,7 @@ export function DemoBooking({ section, site }: SectionProps<DemoBookingSection>)
               booking={booking}
               copy={site.settings.forms}
               headingId={headingId}
+              hostingCode={storageFlag()}
               intro={intro}
               locale={site.locale}
               plans={plans}

@@ -147,10 +147,16 @@ test("every fact in plan-facts is the product's own value, the same object as in
   assert.deepEqual(Object.keys(facts).sort(), values.map((v) => v.name).sort());
 });
 
-test("residency exports exactly the registry's two readers, the package's own functions", () => {
-  assert.deepEqual(Object.keys(residency).sort(), ["dataRegion", "defaultDataRegion"]);
+test("residency exports exactly the registry's three readers, the package's own functions", () => {
+  assert.deepEqual(Object.keys(residency).sort(), [
+    "dataRegion",
+    "defaultDataRegion",
+    "liveDataRegions",
+  ]);
   assert.ok(Object.is(residency.dataRegion, domain.dataRegion));
   assert.ok(Object.is(residency.defaultDataRegion, domain.defaultDataRegion));
+  // the one region setting picks the live region a visitor's data is stored in (ACA-2327)
+  assert.ok(Object.is(residency.liveDataRegions, domain.liveDataRegions));
 });
 
 test("the price table the landing builds equals what the product quotes, plan by plan", () => {

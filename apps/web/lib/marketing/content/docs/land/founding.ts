@@ -152,7 +152,7 @@ const FOUNDING: PageDoc = {
         {
           icon: "shield",
           title: "Your data in Doha, Qatar",
-          body: "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.",
+          body: "Your academy's records, files and backups are hosted on {{storedIn}}, like every academy's, with at least 14 days' written notice before any move.",
           hostingFlag: true,
         },
       ],
@@ -276,7 +276,7 @@ const FOUNDING: PageDoc = {
         submit: "Send application",
         submitNote: "You will get an email with your reference.",
         privacyNote:
-          "Your application reaches our team as a request in our own system, hosted on Google Cloud in Doha, Qatar. We use it only to reply about the founding offer. Read the {link}.",
+          "Your application reaches our team as a request in our own system, hosted on {{storedIn}}. We use it only to reply about the founding offer. Read the {link}.",
         privacy: { label: "privacy notice", href: "/legal/privacy" },
         close: "Close",
         noMatches: "No matches for “{query}”",

@@ -29,8 +29,8 @@ export const STRINGS: Record<string, string> = {
   "You can unsubscribe at any time.": "Отписаться можно в любой момент.",
   "Tell us about your academy": "Расскажите о вашей академии",
   "Permission to contact you": "Согласие на связь с вами",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":
-    "Мы используем эти данные только для организации демо и храним их в Google Cloud в Дохе (Катар). Прочитайте {link}.",
+  "We use these details only to arrange your demo, and store them on {{storedIn}}. Read the {link}.":
+    "Мы используем эти данные только для организации демо и храним их в {{storedIn}}. Прочитайте {link}.",
   "privacy notice": "уведомление о конфиденциальности",
   Reference: "Номер заявки",
   "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":
@@ -107,8 +107,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
     "Да. Ответьте на наше письмо, и мы перенесём или отменим звонок, как вам нужно.",
   "Where are my details kept?": "Где хранятся мои данные?",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar, as the privacy notice explains.":
-    "Мы используем эти данные только для организации демо и храним их в Google Cloud в Дохе, Катар, как сказано в уведомлении о конфиденциальности.",
+  "We use these details only to arrange your demo, and store them on {{storedIn}}, as the privacy notice explains.":
+    "Мы используем эти данные только для организации демо и храним их в {{storedIn}}, как сказано в уведомлении о конфиденциальности.",
   "We run more than one academy.": "У нас несколько академий.",
   "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
     "Укажите это в форме. На странице Enterprise рассказано, как группы и федерации работают в одной организации.",

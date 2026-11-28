@@ -314,7 +314,10 @@ test("the landing's components, share pictures and product bar claim it nowhere"
   assert.deepEqual(found, []);
 });
 
-test("the residency line, the founding benefit and the demo privacy line draw the Qatar flag", () => {
+test("the residency line, the founding benefit and the demo privacy line draw the Qatar flag", async () => {
+  // the flag is the one region setting's (ACA-2327): the live region's hosting country, Qatar today
+  const { storageFlag } = await import("../lib/marketing/regions/storage.ts");
+  assert.equal(storageFlag(), "QA");
   for (const file of [
     "components/land/shell/footer.tsx",
     "components/land/sections/founding/benefits.tsx",
@@ -322,10 +325,15 @@ test("the residency line, the founding benefit and the demo privacy line draw th
     "components/land/sections/demo/form.tsx",
   ]) {
     const src = readFileSync(join(WEB, file), "utf8");
-    // the site's one flag set (kit/country-flag.tsx, ACA-2321)
-    assert.match(src, /<CountryFlag\b[^>]*code="QA"/, file);
-    assert.doesNotMatch(src, /<AE\b|code="AE"/, file);
+    // the site's one flag set (kit/country-flag.tsx, ACA-2321), its code from the setting
+    assert.match(src, /<CountryFlag\b[^>]*code=\{(?:storageFlag\(\)|hostingCode)\}/, file);
+    assert.doesNotMatch(src, /<AE\b|code="AE"|code="[A-Z]{2}"/, file);
   }
+  for (const file of [
+    "components/land/sections/founding/apply.tsx",
+    "components/land/sections/demo/booking.tsx",
+  ])
+    assert.match(readFileSync(join(WEB, file), "utf8"), /hostingCode=\{storageFlag\(\)\}/, file);
   assert.equal(LOCAL_SITE_SETTINGS.land.hostingFlag, "Flag of Qatar");
   assert.equal(LOCAL_SITE_SETTINGS.land.uaeFlag, undefined);
 });

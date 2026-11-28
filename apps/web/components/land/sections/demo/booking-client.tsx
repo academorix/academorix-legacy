@@ -74,6 +74,7 @@ export function DemoBookingClient({
   headingId,
   copy,
   booking,
+  hostingCode,
   address,
   locale,
   plans,
@@ -85,6 +86,8 @@ export function DemoBookingClient({
   headingId: string;
   copy: FormsCopy;
   booking: DemoBookingCopy;
+  /** The privacy line's flag: where the request is stored (`storageFlag()`, ACA-2327). */
+  hostingCode: string;
   /** Our contact address (`siteSettings.contact.email`). */
   address: string;
   locale: Locale;
@@ -254,6 +257,7 @@ export function DemoBookingClient({
             copy={copy}
             errors={errors}
             formId={formId}
+            hostingCode={hostingCode}
             locale={locale}
             pending={pending}
             plans={plans}

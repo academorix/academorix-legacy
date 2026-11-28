@@ -148,7 +148,11 @@ scripts/                  generators, guards and node tests (see Tests)
     (`{{opens:uae}}` for a chip, `{{opensOn:uae}}` in a sentence; `uae`, `ksa`, `eu`), filled from one
     `PUBLIC_LAUNCH_DATE` in `lib/marketing/regions/rollout.ts` ("date to be announced" until the owner sets it,
     ACA-2318): never a typed "Planned", "Coming" or "Target" date. The registry's region and the hosting country's
-    flag are read through `lib/marketing/residency.ts`, never typed.
+    flag are read through `lib/marketing/residency.ts`, never typed. A note that says where a visitor's data is stored
+    (a form's privacy line, the founding benefit, the footer) names only the live region that holds it: the place is
+    the `{{storedIn}}` token and the flag `storageFlag()`, both from the one region setting
+    `lib/marketing/regions/storage.ts` (applicant's country, else the first live region; ACA-2327). Planned regions
+    appear only on the data residency page.
 17. **Accessibility.** One h1 (the hero's), headings in order, a name on every interactive element, colour never the
     only signal, skip link and `<main id="main">`, focus visible, two-decimal money read in order. Keyboard focus has
     one global ring: `:where(:focus-visible)` in `styles/globals.css` (2px in `--focus`, 2px offset, zero specificity,

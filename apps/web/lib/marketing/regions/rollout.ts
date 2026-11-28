@@ -16,9 +16,12 @@
  *   `{{opens:uae}}`    a chip or a line of its own: "Opens 16 Dec 2026" / "Date to be announced"
  *                      (lower-cased when it is not the first word of its string);
  *   `{{opensOn:uae}}`  inside a sentence: "on 16 Dec 2026" / "on a date to be announced".
- * Dates are day, short month and year in the UAE's time zone, with Latin digits. Dependency-free
- * (tested directly, `scripts/region-rollout.test.mjs`).
+ *   `{{storedIn}}`     where a note's data is stored: the live region's provider and place from the
+ *                      one region setting (`./storage.ts`, ACA-2327), "Google Cloud in Doha, Qatar".
+ * Dates are day, short month and year in the UAE's time zone, with Latin digits. Tested directly
+ * (`scripts/region-rollout.test.mjs`, `scripts/region-setting.test.mjs`).
  */
+import { STORED_IN_TOKEN, storagePlace } from "./storage";
 
 /** The public launch, `YYYY-MM-DD`; null until the owner confirms it (ACA-2318). */
 export const PUBLIC_LAUNCH_DATE: string | null = null;
@@ -31,8 +34,8 @@ export const ROLLOUT_ORDER = ["uae", "ksa", "eu"] as const;
 
 export type RolloutRegion = (typeof ROLLOUT_ORDER)[number];
 
-/** A rollout token: `{{opens:<region>}}` or `{{opensOn:<region>}}`. */
-export const ROLLOUT_TOKEN = /\{\{(opens|opensOn):(uae|ksa|eu)\}\}/g;
+/** A region token: `{{opens:<region>}}`, `{{opensOn:<region>}}` or `{{storedIn}}`. */
+export const ROLLOUT_TOKEN = /\{\{(?:(opens|opensOn):(uae|ksa|eu)|storedIn)\}\}/g;
 
 const ISO_DATE = /^(\d{4})-(\d{2})-(\d{2})$/;
 
@@ -119,7 +122,8 @@ export function resolveRolloutText(
   if (!text.includes("{{")) return text;
   return text.replace(
     ROLLOUT_TOKEN,
-    (_raw, kind: "opens" | "opensOn", region: RolloutRegion, at: number) => {
+    (raw: string, kind: "opens" | "opensOn" | undefined, region: RolloutRegion, at: number) => {
+      if (raw === STORED_IN_TOKEN || !kind) return storagePlace(locale).place;
       const words = rolloutWords(kind, region, locale, launch);
       // a chip phrase inside a sentence starts lower case ("Saudi Arabia data region, opens …")
       return kind === "opens" && text.slice(0, at).trim() !== ""

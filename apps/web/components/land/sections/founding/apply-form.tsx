@@ -130,6 +130,7 @@ export function FoundingApplyForm({
   marker,
   formId,
   hostingFlag,
+  hostingCode,
 }: {
   copy: FormsCopy;
   form: FoundingApplySection["form"];
@@ -141,8 +142,13 @@ export function FoundingApplyForm({
   /** First line of the message: marks the request as a founding application for the team. */
   marker: string;
   formId: string;
-  /** Accessible name of the UAE flag beside the privacy line. */
+  /** Accessible name of the hosting country's flag beside the privacy line. */
   hostingFlag: string;
+  /**
+   * The flag's country code: where the application is stored, from the one region setting
+   * (`storageFlag()`, ACA-2327).
+   */
+  hostingCode: string;
 }) {
   const { common, demo } = copy;
   const m: Errors = {
@@ -541,7 +547,7 @@ export function FoundingApplyForm({
       </div>
 
       <p className="ld-fine flex items-start gap-2.5 border-t border-separator pt-4">
-        <CountryFlag className="mt-0.5" code="QA" label={hostingFlag} size="xs" />
+        <CountryFlag className="mt-0.5" code={hostingCode} label={hostingFlag} size="xs" />
         <span>
           {fillNodes(form.privacyNote, {
             link: (

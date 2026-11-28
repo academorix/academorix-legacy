@@ -4,6 +4,7 @@
  */
 import type { FoundingBenefitsSection } from "@/lib/marketing/content";
 import { hostingFlagLabel, showsHostingFlag } from "@/lib/marketing/hosting-flag";
+import { storageFlag } from "@/lib/marketing/regions/storage";
 
 import { Picto, Section } from "../../kit/base";
 import { CountryFlag } from "../../kit/country-flag";
@@ -22,7 +23,11 @@ export async function FoundingBenefits({ section, site }: SectionProps<FoundingB
               <Picto icon={f.icon} size="sm" />
               <h3 className="ld-h3 flex items-center gap-2">
                 {showsHostingFlag(f) ? (
-                  <CountryFlag code="QA" label={hostingFlagLabel(site.settings.land)} size="sm" />
+                  <CountryFlag
+                    code={storageFlag()}
+                    label={hostingFlagLabel(site.settings.land)}
+                    size="sm"
+                  />
                 ) : null}
                 {offerText(f.title, values)}
               </h3>

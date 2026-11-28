@@ -82,8 +82,8 @@ export const STRINGS: Record<string, string> = {
   "After the free months, {plan} is billed at its list price in your currency, monthly or yearly. Yearly billing keeps its {freeMonths} months free.":
     "После бесплатных месяцев {plan} оплачивается по прайсу в вашей валюте, помесячно или за год. Годовая оплата по-прежнему даёт {freeMonths} мес. бесплатно.",
   "Your data in Doha, Qatar": "Ваши данные в Дохе (Катар)",
-  "Your academy's records, files and backups are hosted on Google Cloud in Doha, Qatar, like every academy's, with at least 14 days' written notice before any move.":
-    "Записи, файлы и резервные копии вашей академии размещены в Google Cloud в Дохе (Катар), как у любой академии, а о любом переносе мы письменно предупреждаем не менее чем за 14 дней.",
+  "Your academy's records, files and backups are hosted on {{storedIn}}, like every academy's, with at least 14 days' written notice before any move.":
+    "Записи, файлы и резервные копии вашей академии размещены в {{storedIn}}, как у любой академии, а о любом переносе мы письменно предупреждаем не менее чем за 14 дней.",
   "The plan step in set-up: Pro with your founding offer, 12 months free before the first charge":
     "Шаг выбора тарифа при настройке: Pro с вашим предложением для основателей, 12 месяцев бесплатно до первого списания",
   "The plan step shows your free months as soon as you create your academy, before you pay anything.":
@@ -153,8 +153,8 @@ export const STRINGS: Record<string, string> = {
     "Нам нужно ваше согласие, чтобы связаться с вами по поводу предложения для основателей.",
   "Send application": "Отправить заявку",
   "You will get an email with your reference.": "Вы получите письмо с номером заявки.",
-  "Your application reaches our team as a request in our own system, hosted on Google Cloud in Doha, Qatar. We use it only to reply about the founding offer. Read the {link}.":
-    "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе, размещённой в Google Cloud в Дохе (Катар). Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
+  "Your application reaches our team as a request in our own system, hosted on {{storedIn}}. We use it only to reply about the founding offer. Read the {link}.":
+    "Ваша заявка попадает к нашей команде как обращение в нашей собственной системе, размещённой в {{storedIn}}. Мы используем её только для ответа по предложению для основателей. Прочитайте {link}.",
   "Application received": "Заявка получена",
   "Reference {ref}": "Номер обращения {ref}",
   "Thanks, we have your application": "Спасибо, мы получили вашу заявку",

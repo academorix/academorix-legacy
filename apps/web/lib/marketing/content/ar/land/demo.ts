@@ -27,8 +27,8 @@ export const STRINGS: Record<string, string> = {
   "You can unsubscribe at any time.": "يمكنك إلغاء الاشتراك في أي وقت.",
   "Tell us about your academy": "حدّثنا عن أكاديميتك",
   "Permission to contact you": "الإذن بالتواصل معك",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar. Read the {link}.":
-    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر. اقرأ {link}.",
+  "We use these details only to arrange your demo, and store them on {{storedIn}}. Read the {link}.":
+    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على {{storedIn}}. اقرأ {link}.",
   "privacy notice": "إشعار الخصوصية",
   Reference: "الرقم المرجعي",
   "We'll email {email} to find a time that suits {academy}. Bring your questions, and your trickiest timetable.":
@@ -104,8 +104,8 @@ export const STRINGS: Record<string, string> = {
   "Yes. Reply to our email and we'll move the call or cancel it, whichever you need.":
     "نعم. رُدّ على رسالتنا وننقل المكالمة أو نلغيها، بحسب ما تحتاج.",
   "Where are my details kept?": "أين تُحفظ بياناتي؟",
-  "We use these details only to arrange your demo, and store them on Google Cloud in Doha, Qatar, as the privacy notice explains.":
-    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على Google Cloud في الدوحة، قطر، كما يوضّح إشعار الخصوصية.",
+  "We use these details only to arrange your demo, and store them on {{storedIn}}, as the privacy notice explains.":
+    "نستخدم هذه البيانات فقط لترتيب عرضك التوضيحي، ونخزّنها على {{storedIn}}، كما يوضّح إشعار الخصوصية.",
   "We run more than one academy.": "نحن ندير أكثر من أكاديمية.",
   "Say so in the form. The Enterprise page explains how groups and federations work in one organization.":
     "اذكر ذلك في النموذج. وتشرح صفحة المؤسسات كيف تعمل المجموعات والاتحادات ضمن مؤسسة واحدة.",

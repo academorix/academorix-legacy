@@ -184,25 +184,6 @@ export default defineSettings("config", {
     order: 1,
     surfaces: ["console"],
   },
-  // ACA-1481: an athlete may wear the `club` kit colourway, drawn in the academy's theme primary
-  // and accent. On by default; off draws every club kit as the home kit. The apps read it with the
-  // theme they already load and never send it; the drawing also falls back below 3:1 contrast.
-  "avatars.kitsInOurColours": {
-    type: "boolean",
-    default: true,
-    scopes: ["tenant"],
-    permission: { tenant: "settings.tenant.edit" },
-    sensitivity: "public",
-    i18n: {
-      label: "setting.avatars.kitsInOurColours",
-      description: "setting.avatars.kitsInOurColours.description",
-    },
-    keywords: ["avatar", "kit", "colours", "club", "theme", "primary", "accent"],
-    page: "general",
-    group: "avatars",
-    order: 4,
-    surfaces: ["console", "mobile"],
-  },
   "platform.release.policy": {
     type: "json",
     default: {

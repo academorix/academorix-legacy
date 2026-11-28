@@ -287,6 +287,16 @@ adequate.
 
 ## Part E. The video analysis assessment
 
+> **Superseded (28 Nov 2026) — read before signing.** This part was written on 26 Nov 2026 for the
+> UAE plan and no longer describes the processing. Children's video is now **stored in Qatar (Doha,
+> GCP me-central1)** and processed either there (the CPU Cloud Run job) or, only with the owner's
+> assessments, on the GPU Cloud Run job in the EU (europe-west4); the us-central1 fallback is off.
+> No AWS region (me-central-1 or eu-west-1) is used. The current record is
+> [ADR 0073](../../adr/0073-video-analysis-cpu-doha.md) and its EU GPU addendum, and the v2.2 DPIA
+> addendum in `docs/policies/dpia-video-analysis.md` (section 7, the register in section 17 and the
+> EU GPU addendum in section 17a). The text below is kept as history; sign the assessment as those
+> files state it.
+
 **Source:** `docs/policies/dpia-video-analysis.md` (sections 1 to 17; read section 17, the
 consolidated register finished for this pack under ACA-866, first; section 18 is its sign-off,
 mirrored below), with the 18 Nov amendment in

@@ -9,11 +9,17 @@ import { authAs } from "../../lib/synthetic-auth";
 import { videoAllowance, type VideoReleaseReason } from "./allowance";
 import type { BatchClient, BatchJobView } from "./batch-client";
 import { batchRuntime, type BatchRuntime } from "./batch-config";
+import type { CloudRunClient } from "./cloudrun-client";
+import { cloudRunExecutions } from "./cloudrun-config";
 import { workerNonces } from "./cache";
 import { VideoJobRow, VideoMatchRow, type VideoJob } from "./entities";
 import { inTenant, ingestResult } from "./pipeline";
-import { attemptSeconds } from "./batch-plan";
+import { attemptSeconds, GPU_INPUT_URL_TTL_S, isRemoteRunner, REMOTE_RUNNERS } from "./batch-plan";
+import { kindInput } from "./kind-input";
+import { isClipKind, outputNamesRefusal } from "./kind-jobs-rules";
+import { kindLoader } from "./kind-registry";
 import type { RunOutcome, VideoJobRunner, VideoJobSpec } from "./runner";
+import { CLOUDRUN_GPU, isCloudRunRunner } from "./runner-choice";
 import {
   deriveAttemptKey,
   deriveEnrolKey,
@@ -23,7 +29,10 @@ import {
 
 /*
  * The AWS Batch runner (ADR 0045): GPU work in the GPU stack's region, academy data never stored
- * there. The flow, all of it re-checked on the server:
+ * there. The signed worker protocol, the result loading, the outputs cleanup and the poll's sweep
+ * below also serve the Doha CPU job on Cloud Run (runner "cloudrun", ADR 0073; cloudrun-runner.ts),
+ * where Cloud Run's execution view takes the place of Batch's. The flow, all of it re-checked on
+ * the server:
  *
  *   submit    startWorkflow → BatchRunner.run: SubmitJob with the job id, the academy's public id,
  *             the callback URL and the job's enrol token (worker-auth.ts); nothing else. The job is
@@ -33,14 +42,19 @@ import {
  *   start     is accepted ONCE per AWS Batch attempt, only while Batch itself reports that attempt
  *             starting or running: `running`, attempts = Batch's attempt number, and in return the
  *             attempt's own key (signs `outputs` / `complete`), the job spec and fresh presigned GET
- *             URLs (1 hour) for the video's parts in the UAE bucket. A second start in the same
+ *             URLs (1 hour) for the video's parts in the Doha store. A second start in the same
  *             attempt (a copied token) is refused; a spot retry's next attempt may start again.
- *   outputs   presigned PUT URLs (15 minutes) for `result.json` (and clips, the clips lane).
+ *   outputs   presigned PUT URLs (15 minutes) for `result.json` and, for a job that cuts clips, the
+ *             `<clip or reel id>.mp4` its own stored spec names (kind-jobs-rules.ts); nothing else.
  *   complete  succeeded → the result is read back, validated and loaded exactly like the fake's
  *             (pipeline.ts `ingestResult`, as the coach who started it: a server-built caller with
  *             no grants), the allowance settled, the result object removed. failed → the job fails
  *             with the worker's code and the allowance is released. A repeat of a settled job's
  *             complete answers the settled state (idempotent); a replayed call is refused.
+ *   kinds     the Doha CPU job also runs a highlight cut, a skills clip and a trial day's analysis or
+ *             clips (kind-jobs.ts): `start` answers the row's kind and serves that kind's one file;
+ *             `complete` hands the result to the kind's loader (kind-loaders.ts); a failure fails
+ *             the kind's own records. Only a match moves a match's status or tells its coach.
  *   poll      cron every 10 minutes: past its deadline → TerminateJob, failed `timeout`, released;
  *             Batch FAILED → failed, released; Batch SUCCEEDED but no complete → loaded from the
  *             stored result if there is one, else failed `no_result`.
@@ -63,6 +77,10 @@ export const WORKER_ERROR_CODES = [
   "worker_failed",
   "result_invalid",
   "upload_failed",
+  // A highlight or trial clip cut whose re-run found other tracks than the analysis (kind-jobs.ts).
+  "tracks_mismatch",
+  // A skills clip while the pose engine's weights are not on the worker image.
+  "engine_not_configured",
 ] as const;
 
 export class BatchRunner implements VideoJobRunner {
@@ -122,20 +140,33 @@ async function settleJob(
     const j = await em.findOne(VideoJobRow, { id: jobId as never });
     if (!j) return null;
     let failedNow: { matchId: string; fixtureId: string } | null = null;
+    let kindFailed = false;
     if (!outcome.ok && (j.status === "queued" || j.status === "running")) {
       j.status = "failed";
       j.errorCode = outcome.errorCode;
       j.finishedAt = new Date();
-      const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
-      if (m && m.status === "processing") m.status = "failed";
-      if (m) failedNow = { matchId: m.id as string, fixtureId: m.fixtureId as string };
+      if (j.kind === "match") {
+        const m = await em.findOne(VideoMatchRow, { id: j.matchId as never });
+        if (m && m.status === "processing") m.status = "failed";
+        if (m) failedNow = { matchId: m.id as string, fixtureId: m.fixtureId as string };
+      } else kindFailed = true;
     }
     j.rosterSnapshot = null;
     await em.flush();
-    return { job: j, failedNow };
+    return { job: j, failedNow, kindFailed };
   });
   if (!settled) return;
-  const { job, failedNow } = settled;
+  const { job, failedNow, kindFailed } = settled;
+  // Another kind's records (reels, a trial day's assessments, a skills attempt) fail with the job.
+  const loader = kindFailed ? kindLoader(job.kind) : null;
+  if (kindFailed && !loader) warn("video: no loader for the job's kind", { job: jobId });
+  if (loader && !outcome.ok)
+    await loader.fail(tenantId, job, outcome.errorCode).catch((e) =>
+      warn("video: the job's records were not failed", {
+        job: jobId,
+        error: e instanceof Error ? e.message : "unknown",
+      }),
+    );
   // A run the coach cancelled themself is not news to them.
   if (failedNow && !(!outcome.ok && outcome.errorCode === "cancelled"))
     await noticeCoach(starterCaller(tenantId, job), {
@@ -188,6 +219,7 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
   const held = job.startedAt ? Math.ceil((Date.now() - job.startedAt.getTime()) / 1000) : 0;
   if (typeof result.gpuSeconds === "number")
     result.gpuSeconds = Math.min(MAX_GPU_SECONDS, Math.max(result.gpuSeconds, held));
+  if (job.kind !== "match") return loadKindJob(tenantId, job, result);
   try {
     await ingestResult(a, job.id, result, {
       fixtureId: "",
@@ -211,6 +243,42 @@ export async function loadBatchResult(tenantId: string, job: VideoJob): Promise<
   return true;
 }
 
+/**
+ * Another kind's result: its loader stores it as the person who started the job; the job then
+ * succeeds with the compute seconds it held and is settled. A refused result fails the job and its
+ * records (and answers the worker 422); anything else (a service briefly down) leaves the job
+ * running and the result stored, so the next poll loads it again (each loader skips what it has
+ * already stored).
+ */
+async function loadKindJob(
+  tenantId: string,
+  job: VideoJob,
+  result: Record<string, unknown>,
+): Promise<boolean> {
+  // The loaders register at module load (kind-loaders.ts, imported by the worker endpoint); none
+  // registered is a deploy fault, not the worker's: the job stays running and the poll retries.
+  const loader = kindLoader(job.kind);
+  if (!loader) throw APIError.unavailable("this kind of video work has no loader yet");
+  const refused = await loader.load(tenantId, job, result);
+  if (refused) {
+    await failBatchJob(tenantId, job.id, refused);
+    throw APIError.invalidArgument(`result refused: ${refused}`);
+  }
+  const seconds =
+    typeof result.gpuSeconds === "number" && Number.isInteger(result.gpuSeconds)
+      ? Math.max(0, result.gpuSeconds)
+      : 0;
+  await inTenant(tenantId, (em) =>
+    em.nativeUpdate(
+      VideoJobRow,
+      { id: job.id as never, status: "running" },
+      { status: "succeeded", stage: "metrics", gpuSeconds: seconds, finishedAt: new Date() },
+    ),
+  );
+  await settleJob(tenantId, job.id, { ok: true });
+  return true;
+}
+
 // --- the worker's signed calls ----------------------------------------------------------------
 
 export interface WorkerReply {
@@ -225,7 +293,7 @@ const MAX_BODY = 64 * 1024;
 export async function handleWorkerCall(
   rawBody: string,
   headers: WorkerCallHeaders,
-  rt: { secret: string | null; client?: BatchClient | null },
+  rt: { secret: string | null; client?: BatchClient | null; cloudRun?: CloudRunClient | null },
   nowS = Math.floor(Date.now() / 1000),
 ): Promise<WorkerReply> {
   if (!rt.secret) return reply(503, { error: "not configured" });
@@ -271,7 +339,10 @@ export async function handleWorkerCall(
   if (!auth.ok) return reply(auth.reason === "replayed" ? 409 : 401, { error: auth.reason });
 
   try {
-    return await dispatchWorkerCall(tenantId, jobId, msg, nowS, rt.secret, rt.client ?? null);
+    return await dispatchWorkerCall(tenantId, jobId, msg, nowS, rt.secret, {
+      batch: rt.client ?? null,
+      cloudRun: rt.cloudRun ?? null,
+    });
   } catch (e) {
     // A refusal from a service we call is the worker's 4xx (it stops); anything else is a 5xx
     // (it retries with a fresh signature).
@@ -290,16 +361,47 @@ export async function handleWorkerCall(
   }
 }
 
+/** The runtimes that say which attempt a job is on (Batch's job view, Cloud Run's execution). */
+interface AttemptViews {
+  batch: BatchClient | null;
+  cloudRun: CloudRunClient | null;
+}
+
+/**
+ * Which attempt of the job is running now, from the runtime's own view: Batch STARTING / RUNNING
+ * (attempts ended + 1), or a Cloud Run execution that is running (retries + 1). A pending Cloud
+ * Run execution answers 503 (the worker retries shortly); anything finished, 409.
+ */
+async function runningAttempt(
+  job: VideoJob,
+  views: AttemptViews,
+): Promise<{ attempt: number } | { status: number; error: string }> {
+  if (!job.externalId) return { status: 503, error: "not ready" };
+  if (isCloudRunRunner(job.runner)) {
+    if (!views.cloudRun) return { status: 503, error: "not ready" };
+    const v = await views.cloudRun.getExecution(job.externalId);
+    if (!v || v.state === "pending") return { status: 503, error: "not ready" };
+    if (v.state !== "running") return { status: 409, error: "attempt not running" };
+    return { attempt: v.retried + 1 };
+  }
+  if (!views.batch) return { status: 503, error: "not ready" };
+  const [view] = await views.batch.describeJobs([job.externalId]);
+  if (!view) return { status: 503, error: "not ready" };
+  if (view.status !== "STARTING" && view.status !== "RUNNING")
+    return { status: 409, error: "attempt not running" };
+  return { attempt: (view.attemptsEnded ?? 0) + 1 };
+}
+
 async function dispatchWorkerCall(
   tenantId: string,
   jobId: string,
   msg: Record<string, unknown>,
   nowS: number,
   secret: string,
-  client: BatchClient | null,
+  views: AttemptViews,
 ): Promise<WorkerReply> {
   const job = await inTenant(tenantId, (em) => em.findOne(VideoJobRow, { id: jobId as never }));
-  if (!job || job.runner !== "batch") return reply(404, { error: "not found" });
+  if (!job || !isRemoteRunner(job.runner)) return reply(404, { error: "not found" });
   const settled = job.status === "succeeded" || job.status === "failed";
 
   switch (msg.action) {
@@ -307,13 +409,10 @@ async function dispatchWorkerCall(
       if (settled) return reply(409, { error: "job settled", status: job.status });
       if (job.deadlineAt && job.deadlineAt.getTime() < nowS * 1000)
         return reply(409, { error: "deadline passed" });
-      // Batch's own view decides which attempt this is (5xx: the worker retries shortly).
-      if (!client || !job.externalId) return reply(503, { error: "not ready" });
-      const [view] = await client.describeJobs([job.externalId]);
-      if (!view) return reply(503, { error: "not ready" });
-      if (view.status !== "STARTING" && view.status !== "RUNNING")
-        return reply(409, { error: "attempt not running" });
-      const attempt = (view.attemptsEnded ?? 0) + 1;
+      // The runtime's own view decides which attempt this is (5xx: the worker retries shortly).
+      const seen = await runningAttempt(job, views);
+      if (!("attempt" in seen)) return reply(seen.status, { error: seen.error });
+      const attempt = seen.attempt;
       // Once per attempt, atomically: a copied enrol token can't start the same attempt again.
       const won = await inTenant(tenantId, (em) =>
         em.nativeUpdate(
@@ -327,17 +426,25 @@ async function dispatchWorkerCall(
         ),
       );
       if (won !== 1) return reply(409, { error: "attempt already started" });
-      const m = await inTenant(tenantId, (em) =>
-        em.findOneOrFail(VideoMatchRow, { id: job.matchId as never }),
-      );
-      if (!m.fileId || m.videoState !== "stored") {
+      // The one file this kind reads, from our rows (the match video, the trial session's video
+      // or the skills clip); gone (the raw video's 30 days ended) fails the job.
+      const source = await kindInput(tenantId, job);
+      if (!source) {
         await failBatchJob(tenantId, jobId, "input_unavailable");
         return reply(409, { error: "video not stored" });
       }
-      const input = await files.videoJobInputUrls({ tenantId, ownerId: m.id, fileId: m.fileId });
+      const input = await files.videoJobInputUrls({
+        tenantId,
+        ownerId: source.ownerId,
+        fileId: source.fileId,
+        // The GPU job reads outside Doha: its one signed URL lives 15 minutes, enough to open the
+        // stream at once (ADR 0073 addendum); the CPU job keeps the hour.
+        ...(job.runner === CLOUDRUN_GPU ? { ttlSeconds: GPU_INPUT_URL_TTL_S } : {}),
+      });
       return reply(200, {
         // This attempt's key: in this HTTPS answer only, never stored, logged or in Batch.
         key: deriveAttemptKey(secret, tenantId, jobId, attempt),
+        kind: job.kind,
         spec: job.workerSpec ?? {},
         input: input.parts,
         expiresAt: input.expiresAt,
@@ -346,8 +453,16 @@ async function dispatchWorkerCall(
     case "outputs": {
       if (job.status !== "running") return reply(409, { error: "job not running" });
       const list = Array.isArray(msg.outputs) ? (msg.outputs as { name?: unknown }[]) : [];
-      const names = list.map((o) => (typeof o?.name === "string" ? o.name : ""));
-      const out = await files.videoJobOutputUrls({ tenantId, jobId, names });
+      const names = [...new Set(list.map((o) => (typeof o?.name === "string" ? o.name : "")))];
+      // Only what this job's own stored spec allows (the result; a clip job's clips and reels).
+      if (outputNamesRefusal(job.kind, job.workerSpec, names))
+        return reply(400, { error: "unknown output name" });
+      const out = await files.videoJobOutputUrls({
+        tenantId,
+        jobId,
+        names,
+        clips: isClipKind(job.kind),
+      });
       return reply(200, out as unknown as Record<string, unknown>);
     }
     case "complete": {
@@ -452,7 +567,7 @@ export async function sweepJobOutputs(tenantId: string, now = new Date()): Promi
     em.find(
       VideoJobRow,
       {
-        runner: "batch",
+        runner: { $in: [...REMOTE_RUNNERS] },
         status: { $in: ["succeeded", "failed"] },
         outputsClearedAt: null,
         finishedAt: { $lte: new Date(now.getTime() - OUTPUTS_SWEEP_GRACE_MS) },
@@ -474,28 +589,34 @@ export async function sweepJobOutputs(tenantId: string, now = new Date()): Promi
 /** A match is about to be deleted (its job rows go with it): remove every job's outputs first. */
 export async function purgeMatchJobOutputs(tenantId: string, matchId: string): Promise<number> {
   const jobs = await inTenant(tenantId, (em) =>
-    em.find(VideoJobRow, { matchId: matchId as never, runner: "batch" }),
+    em.find(VideoJobRow, { matchId: matchId as never, runner: { $in: [...REMOTE_RUNNERS] } }),
   );
   for (const j of jobs) await files.removeVideoJobOutputs({ tenantId, jobId: j.id });
   return jobs.length;
 }
 
-/** A match is deleted: stop its open batch jobs and give their videos back. */
+/** A match is deleted or its analysis cancelled: stop its open remote jobs, give their videos back. */
 export async function cancelOpenBatchJobs(tenantId: string, matchId: string): Promise<number> {
   const open = await inTenant(tenantId, (em) =>
     em.find(VideoJobRow, {
       matchId: matchId as never,
-      runner: "batch",
+      runner: { $in: [...REMOTE_RUNNERS] },
       status: { $in: ["queued", "running"] },
     }),
   );
   if (!open.length) return 0;
   const rt = batchRuntime();
+  // Each execution goes to its own job's client (the CPU job, the EU or the US GPU job).
+  const cr = cloudRunExecutions();
   for (const j of open) {
-    if (rt && j.externalId)
+    if (j.runner === "batch" && rt && j.externalId)
       await rt.client
         .terminateJob(j.externalId, "Academorix: analysis deleted")
         .catch((e) => warn("video: terminate failed", { job: j.id, error: String(e) }));
+    if (isCloudRunRunner(j.runner) && cr && j.externalId)
+      await cr
+        .cancelExecution(j.externalId)
+        .catch((e) => warn("video: cloud run cancel failed", { job: j.id, error: String(e) }));
     await failBatchJob(tenantId, j.id, "cancelled", "cancelled");
   }
   return open.length;

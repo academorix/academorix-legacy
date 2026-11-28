@@ -228,6 +228,7 @@ describe("with video.trialDay on", () => {
     expect(view.session).toMatchObject({ status: "review", videoState: "stored", runner: "fake" });
     // Trial day asks for the scripted detector: the session is marked a sample (G-15).
     expect(view.session!.sample).toBe(true);
+    expect(view.session!.processedIn).toBeNull();
     expect(view.tracks.length).toBeGreaterThan(3);
     expect(view.tracks.every((t) => t.candidateId === null)).toBe(true);
   });
@@ -309,8 +310,13 @@ describe("with video.trialDay on", () => {
     // The spec never carries a trialist's id or name.
     expect(JSON.stringify(seen[0])).not.toMatch(/tcd_|T9|T19|Trial/);
     const one = await video_analysis.trialistVideo({ candidateId: kid }, desk());
-    expect(one.trialist.assessment).toMatchObject({ status: "ready", sample: true });
+    expect(one.trialist.assessment).toMatchObject({
+      status: "ready",
+      sample: true,
+      processedIn: null,
+    });
     expect(one.trialist.sample).toBe(true);
+    expect(one.trialist.processedIn).toBeNull();
     expect(one.trialist.clips.length).toBeGreaterThan(0);
     const play = await video_analysis.playTrialClipLink({ id: one.trialist.clips[0]!.id }, desk());
     expect(play.url).toBeTruthy();
@@ -325,6 +331,7 @@ describe("with video.trialDay on", () => {
       clips: [],
       stats: [],
       sample: false,
+      processedIn: null,
     });
   });
 

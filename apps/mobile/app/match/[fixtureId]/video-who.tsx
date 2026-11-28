@@ -1,4 +1,4 @@
-import type { VideoIdentityView, VideoIdentities } from "@academorix/api";
+import type { VideoIdentityView, VideoIdentities, VideoProcessedIn } from "@academorix/api";
 import {
   useFlag,
   useMatchIdentities,
@@ -18,6 +18,7 @@ import { Empty } from "@/components/ui/empty";
 import { Icon } from "@/components/ui/icon";
 import { QueryState } from "@/components/ui/screen";
 import { DataNum } from "@/components/ui/typography";
+import { ProcessedInNotice } from "@/components/video/processed-in-notice";
 import { SampleResultNotice } from "@/components/video/sample-result-notice";
 import {
   canConfirmPick,
@@ -70,6 +71,7 @@ export default function VideoWhoRoute() {
             track={track}
             roster={d.roster}
             sample={d.sample}
+            processedIn={d.processedIn}
             threshold={match.data?.confidenceThreshold ?? DEFAULT_CONFIDENCE_THRESHOLD}
           />
         );
@@ -104,6 +106,7 @@ function WhoSheet({
   track,
   roster,
   sample,
+  processedIn,
   threshold,
 }: {
   matchId: Id<"videoMatch">;
@@ -111,6 +114,8 @@ function WhoSheet({
   roster: VideoIdentities["roster"];
   /** The server's marker on the identities read: the number reading is the demo engine's. */
   sample: boolean;
+  /** The server's answer on the identities read: where that reading was analysed. */
+  processedIn: VideoProcessedIn;
   threshold: number;
 }) {
   const { t } = useI18n();
@@ -175,6 +180,7 @@ function WhoSheet({
       </View>
       {/* The sheet's notice, under its header: the shirt number reading below is analysis output. */}
       <SampleResultNotice sample={sample} />
+      <ProcessedInNotice processedIn={processedIn} />
       <Text className="font-body text-sm text-muted">{readLine}</Text>
       <RadioGroup
         value={pick ?? ""}

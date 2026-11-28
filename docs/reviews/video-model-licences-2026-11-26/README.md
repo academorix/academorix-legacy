@@ -1,5 +1,11 @@
 # Video model and dataset licence dossier (DRAFT for counsel)
 
+> **Ruling 27 Nov 2026 (CTO, ADR 0073; DRAFT for the owner and counsel).** Whatever the answers to
+> section 3, the football fine-tunes (v2 and the owner's v1) are not shipped: the detector is RF-DETR
+> Small with the generic COCO weights (Apache-2.0). A football detector comes back only as "v3",
+> trained on footage we hold the rights to, under its own consent purpose and DPIA row, or with
+> written clearance from counsel or the DFL. ffmpeg in the worker image is a GPL build (2.6).
+
 Status: **DRAFT. Not reviewed by counsel. Nothing here is sent anywhere, bought, accepted or switched
 on.** Prepared on 26 Nov 2026 for ACA-868 (backlog row V25, Audit A Vision) on the CTO's instruction
 of 26 Nov ("apply all recommendations"). It gathers, for one outside reviewer, the licence facts of
@@ -114,7 +120,7 @@ of the fine-tune's starting point, so their Apache-2.0 licence matters for it.
 | `transformers` | 5.22.2 | Apache-2.0 | rfdetr's DINOv2 backbone code |
 | `opencv-python-headless` | 5.0.0.93 | Apache-2.0 | resize, homography |
 | `numpy` / `pydantic` | 2.3.5 / 2.14.3 | BSD-3-Clause / MIT | maths, result schema |
-| ffmpeg / ffprobe | system build, run as a subprocess | LGPL build expected; the worker image's build flags must be checked before release (no `--enable-gpl` / `--enable-nonfree`) | not linked into our code |
+| ffmpeg / ffprobe | system build, run as a subprocess | GPL: Ubuntu 24.04's build is configured with `--enable-gpl` and links x264 / x265 ([Debian rules](https://salsa.debian.org/multimedia-team/ffmpeg/-/raw/debian/master/debian/rules)); fine for a hosted subprocess; the GPL source offer applies if the image is ever shipped to a customer or an on-site box (or build an LGPL ffmpeg first) | not linked into our code |
 
 The DINOv2 backbone weights inside RF-DETR are Meta's, released under Apache-2.0; they reach us only
 as part of Roboflow's base checkpoint (2.2).

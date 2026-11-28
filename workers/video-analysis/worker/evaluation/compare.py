@@ -9,9 +9,15 @@
 A supplier COCO export is turned into a set with ``--coco supplier=_annotations.coco.json``
 (``--remap "<category>=player"`` to test the dropped-class hypothesis).
 
-The verdict is advisory and conservative: **v1 stays the default** (CTO decision of 26 Nov,
-ACA-850) unless v2 is clearly better on the consented clips. Nothing here changes a default; the
-switch is a weights path and a digest (docs/runbooks/video-worker.md), made by a person.
+The verdict is advisory and conservative: the default model stays unless the challenger is clearly
+better on consented clips. Nothing here changes a default; the switch is a weights record
+(``detectors/weights.py``), made by a person.
+
+Which model is the default: the CLI keeps ``DEFAULT_MODEL`` ("v1", the CTO decision of 26 Nov) for
+the owner's local comparison of the football fine-tunes, which ADR 0073 (CTO ruling of 27 Nov)
+no longer ships. The in-region evaluation (``doha_job``) passes ``default`` = the generic
+``rfdetr-small-coco`` weights and compares a later v3 against it on the same clips
+(docs/plans/video-eval-doha-2026-11-27.md).
 """
 
 from __future__ import annotations
@@ -39,8 +45,10 @@ def _pooled(reports: Sequence[ModelReport], row: str) -> tuple[Optional[float], 
     return p, rc
 
 
-def verdict(reports: Mapping[str, Sequence[ModelReport]], challenger: str = "v2") -> dict:
-    """Advisory call between the default (v1) and the challenger, on consented clips only.
+def verdict(
+    reports: Mapping[str, Sequence[ModelReport]], challenger: str = "v2", default: str = DEFAULT_MODEL
+) -> dict:
+    """Advisory call between the default (``default``) and the challenger, on consented clips only.
 
     Switch only when, pooled over the consented clips at each model's operating thresholds, the
     challenger's person recall is at least 3 points higher, its person precision at most 2 points
@@ -48,9 +56,9 @@ def verdict(reports: Mapping[str, Sequence[ModelReport]], challenger: str = "v2"
     Without consented clips the answer is "keep" with the reason "not measured on academy footage":
     the supplier test set alone never moves the default.
     """
-    base = [r for r in reports.get(DEFAULT_MODEL, []) if r.kind == "consented_clip"]
+    base = [r for r in reports.get(default, []) if r.kind == "consented_clip"]
     chal = [r for r in reports.get(challenger, []) if r.kind == "consented_clip"]
-    out: dict = {"default": DEFAULT_MODEL, "challenger": challenger, "advisory": True}
+    out: dict = {"default": default, "challenger": challenger, "advisory": True}
     if not base or not chal:
         out.update(call="keep", reason="not measured on consented academy footage")
         return out
@@ -90,6 +98,7 @@ def compare(
     sets: Mapping[str, EvalSet],
     preds: Mapping[tuple[str, str], Predictions],
     thresholds: Optional[Mapping[str, Mapping[str, float]]] = None,
+    default: str = DEFAULT_MODEL,
 ) -> dict:
     reports: dict[str, list[ModelReport]] = {}
     for (model, set_name), p in sorted(preds.items()):
@@ -97,13 +106,13 @@ def compare(
         if gt is None:
             raise SystemExit(f"no set named {set_name!r}")
         reports.setdefault(model, []).append(score(gt, p, (thresholds or {}).get(model)))
-    challengers = [m for m in reports if m != DEFAULT_MODEL]
+    challengers = [m for m in reports if m != default]
     return {
         "sets": {
             name: {"kind": s.kind, "frames": len(s.frames), "unmappedBoxes": s.unmapped} for name, s in sets.items()
         },
         "models": {m: [r.as_dict() for r in rs] for m, rs in reports.items()},
-        "verdicts": [verdict(reports, c) for c in challengers],
+        "verdicts": [verdict(reports, c, default) for c in challengers],
     }
 
 

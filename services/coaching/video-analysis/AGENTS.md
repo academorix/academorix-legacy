@@ -9,12 +9,51 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
   anything else is refused before a job is created. Switching to `"batch"` is an operator step
   (`docs/runbooks/video-worker.md`), after the owner signs the video DPIA and the detector licence
   (ADR 0042).
+- **One runner flag per kind of work** (ADR 0073, `runner-choice.ts`): `video.analysis.runner` (matches),
+  `video.highlights.runner` (reels and clips), `video.skills.runner` (skills clips), `video.trialDay.runner`
+  (trial day analysis and clips); all global, `"fake"` everywhere. `"cloudrun"` (the CPU Cloud Run job in
+  me-central1) is refused at selection unless the server reads `video.privacy.assessmentSigned` as on from
+  the store (`access.ts` `runnerChoice`), and refused while the environment has no Cloud Run job
+  (`cloudrun-config.ts`, map empty) or no allowance. Every kind runs on it once its own flag says so
+  (ADR 0073 decision 13): a match (`CloudRunJobRunner`), and as kind jobs (`kind-jobs.ts`, one
+  `video_jobs` row with its `kind`) a highlight cut (`CloudRunClipRunner`), a skills clip
+  (`CloudRunSkillRunner`) and a trial day's analysis and clips; results go to the kind's loader
+  (`kind-loaders.ts`). A clip job may write only the `<id>.mp4` files its own spec names
+  (`kind-jobs-rules.ts`), copied into their slots at load; a cut needs the match / trial session
+  analysed on the job (the worker re-runs it for the boxes, `tracks_mismatch` otherwise). A trial day
+  never takes `"rfdetr"` or `"batch"`.
+- **The EU GPU job** (`"cloudrun-gpu"`, ADR 0073 addendum; owner decision 27 Nov 2026): the same
+  `CloudRunJobRunner` on the GPU job in europe-west4 (ids in env-config `VIDEO_GPU_JOBS_BY_ENV_NAME`,
+  empty), for every kind. Refused unless the server reads `video.privacy.assessmentSigned` AND
+  `video.privacy.gpuTransferAssessed`; the US job (us-central1) only while `video.gpu.usFallback` is on
+  (`runner-choice.ts` `chooseGpuJobs`, capacity refusals only). Storage stays in Doha: the job reads one
+  15-minute signed URL into RAM scratch. Every analysis read of every kind carries `processedIn`
+  (`processing-place.ts`: doha | eu | us | null): a match (identities, events, moment, Ask read, family
+  summary), a highlight reel (its analysis and its cut), a skills attempt and board, a trial session,
+  trialist and assessment (`processed-in-reads.ts` reads the jobs). It comes only from the SUCCEEDED job
+  whose result the read shows (null for a queued, running or failed job and for the demo engine);
+  server-set; the apps show "Analysed on secure servers in the EU" beside every result.
+- **Metering per footage minute** (ADR 0073 decision 14): every job records `footage_seconds` and
+  `footage_minutes` (`ceil_minute_min10`; a match and a trial day's analysis only, never the fake;
+  `kind-jobs-rules.ts`). The CPU job's seconds are kept on the row, never turned into credits. The
+  two rates (`video.metering.footageMinutePrice`, `video.metering.cloudRunMicrosPerHour`) are platform
+  settings with NO default (`metering-rules.ts`): unset, Ops shows minutes and seconds only.
+- **The Doha CPU job** (`"cloudrun"`, ADR 0073): `cloudrun-client.ts` (Cloud Run Admin API v2, no SDK,
+  metadata-server token, executions of this environment's job in me-central1 only) runs one execution
+  per analysis with overrides: task count 1, the attempt timeout, and the same four values as a Batch
+  job (job id, academy's public id, callback URL, enrol token). It uses the same signed callback,
+  result loading, outputs sweep, open-job cap and allowance as the batch runner (`batch-runner.ts`);
+  `start` is accepted once per task attempt while Cloud Run reports the execution running. The poll
+  (`pollCloudRunTenant`) settles deadlines (cancel + `timeout`), failures and lost callbacks; deleting
+  or cancelling a match cancels its execution. Tests use `FakeCloudRunClient` via
+  `setCloudRunRuntimeForTests`.
 - **No outside provider.** `runner.ts`: `LocalFakeRunner` (the shared fixture result, the default
   everywhere); `LocalWorkerRunner` ("rfdetr") runs `workers/video-analysis` as a subprocess of
   `~/.cache/academorix/video-venv` with the weights under `~/.cache/academorix/video-models/` — local
   and test environments only, refused on any cloud or without the venv / weights, nothing leaves the
-  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045): AWS Batch in the GPU stack's region
-  (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
+  machine; `BatchRunner` (`batch-runner.ts`, ADR 0045; superseded by ADR 0073, history: video is
+  processed on the Cloud Run jobs in Doha or, with the owner's assessments, the EU, never on AWS): AWS
+  Batch in the GPU stack's region (`infra/video-analysis`). "batch" is refused unless the environment has its GPU stack
   (`batch-config.ts`), `VideoWorkerCallbackSecret` (read through `readAppSecret`), an AWS runtime
   identity AND a registered Video Analytics allowance; no static AWS keys exist. The worker gets
   presigned URLs only (`platform/files` `video-job-files.ts`), calls back to
@@ -159,9 +198,10 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 ## Skills challenges (AI scope wave 2, `skills-*.ts`)
 
 - **Behind its own flag**, `video.skillsChallenges` (tenant, on in staging, off in production until a real runner exists): off → every skills
-  endpoint is `not_found` and nothing is scored. The runner is the same global
-  `video.analysis.runner`: only `"fake"` runs (`skills-runner.ts`; `BatchSkillRunner` refuses
-  until the video DPIA section 16 is signed).
+  endpoint is `not_found` and nothing is scored. The runner is its own global
+  `video.skills.runner`: `"fake"`, or `"cloudrun"` once the video privacy assessment is signed and the
+  job is wired (`CloudRunSkillRunner`, a kind job; it fails `engine_not_configured` until the pose
+  weights are on the worker image); `BatchSkillRunner` refuses everywhere.
 - **Who.** The team, the coach check (`development.tests.record` on the team) and the caller's own
   athletes (children; themself when 18 or over) come from `development.skillsTeam` as the caller.
   A coach sets / closes challenges (kinds from `skillChallengesFor(sport)`) and checks uncertain
@@ -190,7 +230,7 @@ Phase 5a of the video plan (ADR 0041, plan ai-full-scope §9 and §18). Read the
 
 | Data | Table | Class | Who | Notes |
 | --- | --- | --- | --- | --- |
-| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real S3 bucket in me-central-1, SSE-S3, presigned links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says |
+| Match video reference (file id + private object key, never a URL) | `video_matches` | internal | the team's coaches | the raw video itself is a `match_video` file slot (platform/files: the local fake today, or the real video bucket in Qatar (Doha), GCP me-central1, signed links only, closed until `video.privacy.assessmentSigned`), never downloadable, purged after 30 days, also from the real bucket whatever the provider flag says; processed in Doha (the CPU job) or, with the owner's assessments, as a transient copy on the GPU job in europe-west4 (us-central1 only as the declared fallback, off), which keeps nothing; every read says where (`processedIn`) |
 | Tracked identities (track id, team side, shirt number, average position, the linked athlete id) | `video_track_identities` | pii | the team's coaches; the athlete's guardians / the adult athlete see only their own child's numbers | only video-consented athletes are linked or suggested; a withdrawal unlinks and clears the shirt number; no face data |
 | Events (kind, time, track, pitch position, confidence, source, who edited and when) | `video_events` | internal | the team's coaches | track ids only, no athlete id; edits only in review, audited with kind and time; `edited_by` is the coach's user id |
 | Per-player metrics (metric, value, confidence, athlete id while linked) | `video_player_metrics` | pii | coaches; families after approval, own child, confident numbers only | deleted for an athlete whose consent is withdrawn; never sent to a model unless `ai.video.summaries` and the child's AI consent allow it |

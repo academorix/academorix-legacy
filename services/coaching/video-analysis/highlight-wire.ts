@@ -44,6 +44,13 @@ export interface HighlightReelWire {
    * or the match analysis it was cut from was a sample. The apps show "Sample result".
    */
   sample: boolean;
+  /**
+   * Where it was processed (`processing-place.ts`): the succeeded match analysis its moments came
+   * from and the succeeded cut that made its clips, the farthest from Doha of the two; null for the
+   * demo engine or before either succeeded. The apps say "Analysed on secure servers in the EU" (or
+   * "in the US") from it; never worked out by a client.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface HighlightReviewWire {
@@ -63,10 +70,14 @@ export interface HighlightCutWire {
   matchId: string;
   /** Reels cut now and waiting for the coach. */
   created: number;
+  /** Reels the Doha CPU job is cutting now (they wait for the coach once it finishes). */
+  cutting: number;
   /** Consented, confirmed players without a confident moment of a clip kind. */
   withoutMoments: number;
   /** Reels the clip step's result was refused for (nothing of them is kept). */
   failed: number;
+  /** The clip step's whole result was refused (nothing of it kept). Absent otherwise. */
+  refused?: boolean;
 }
 
 export interface FixtureHighlightsWire {

@@ -15,7 +15,7 @@ import { caller, coachedMatch, once, scopeOf, type Caller } from "./api";
 import { recordAudit } from "./audit-publish";
 import { VideoEventRow, VideoTrackIdentityRow, VideoTrackPathRow } from "./entities";
 import { getOrm } from "./orm";
-import { matchSample } from "./pipeline";
+import { matchResultFacts } from "./pipeline";
 import { mayLeaveVideoAnalysis, SAMPLE_MOMENT_REFUSED } from "./sample-result";
 import type { VideoMomentBoardWire, VideoMomentWire } from "./wire";
 
@@ -58,9 +58,9 @@ async function momentFor(a: Caller, id: string, tMsRaw: number) {
   const tMs = Math.round(Number(tMsRaw));
   if (!Number.isFinite(tMs) || tMs < 0 || tMs > durationS * 1000)
     throw APIError.invalidArgument("Pick a moment inside the match video");
-  const { ids, paths, shots, sample } = await withTenant(await getOrm(), a, async (em) => ({
+  const { ids, paths, shots, facts } = await withTenant(await getOrm(), a, async (em) => ({
     ids: await em.find(VideoTrackIdentityRow, { matchId: m.id as never }),
-    sample: await matchSample(em, m.id),
+    facts: await matchResultFacts(em, m.id),
     paths: await em.find(VideoTrackPathRow, { matchId: m.id as never }),
     shots: await em.find(
       VideoEventRow,
@@ -112,7 +112,8 @@ async function momentFor(a: Caller, id: string, tMsRaw: number) {
       placements,
       leftOut,
       keyMoments: shots.map((e) => ({ tMs: e.tMs, kind: e.kind })),
-      sample,
+      sample: facts.sample,
+      processedIn: facts.processedIn,
     } satisfies VideoMomentWire,
   };
 }

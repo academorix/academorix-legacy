@@ -246,7 +246,9 @@ export namespace assistant {
     export interface AssistantBlockWire {
         /**
          * kpi | trend | record_list | timeline | action | source | guide | message_draft | sample
-         * (server-built, never the model's: the answer used the demo engine's output, "Sample result").
+         * (server-built, never the model's: the answer used the demo engine's output, "Sample result") |
+         * processed_in (server-built: the answer used video analysis output processed in the EU or the
+         * US, "Analysed on secure servers in the EU").
          */
         kind: string
 
@@ -276,6 +278,11 @@ export namespace assistant {
          * message_draft: the draft (staff in the console only; nothing is sent from the assistant).
          */
         draft?: MessageDraftWire
+
+        /**
+         * processed_in: where the video output the answer used was processed (never Doha).
+         */
+        processedIn?: "eu" | "us"
     }
 
     export interface AssistantFeaturesWire {
@@ -421,6 +428,12 @@ export namespace assistant {
          * from the video; the apps show the "Sample result" notice with the draft. False otherwise.
          */
         sample: boolean
+
+        /**
+         * video.match-summary: the numbers were processed on secure servers in the EU ("eu") or the US
+         * ("us"), never in Doha (null); the apps show `ProcessedInNotice` with the draft. Null otherwise.
+         */
+        processedIn: "eu" | "us" | null
 
         /**
          * ADR 0038 §11, only while `ai.credits.tokenPriced` is on (null / false otherwise): this

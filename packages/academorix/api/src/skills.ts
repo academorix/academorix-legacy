@@ -1,6 +1,7 @@
 import type { Id, Iso, SkillAttemptStatus, SkillResultFlag } from "@academorix/domain";
 
 import type { Idempotent } from "./idempotency";
+import type { VideoProcessedIn } from "./video";
 
 /*
  * Skills challenges counted from a phone video (AI scope wave 2; services/coaching/video-analysis
@@ -59,6 +60,8 @@ export interface SkillAttemptView {
   canDelete: boolean;
   /** Server-set: made by the demo engine, not from the video. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the clip was scored. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
 }
 
 export interface SkillBoardRow {
@@ -78,6 +81,8 @@ export interface SkillChallengeDetail {
   leaderboard: readonly SkillBoardRow[];
   /** Server-set: the leaderboard ranks a score the demo engine made. Show `SampleResultNotice`. */
   sample: boolean;
+  /** Server-set: where the scores the leaderboard ranks were processed. Show `ProcessedInNotice`. */
+  processedIn: VideoProcessedIn;
   attempts: readonly SkillAttemptView[];
   recorders: readonly { athleteId: Id<"athlete">; firstName: string; consented: boolean }[];
 }
@@ -94,6 +99,8 @@ export interface SkillUploadStart {
   uploadId: string;
   partSize: number;
   parts: readonly { partNumber: number; url: string; sizeBytes: number }[];
+  /** The Doha bucket's one resumable session instead of parts; kept in memory only. */
+  resumable?: { url: string; chunkBytes: number };
   expiresAt: Iso;
 }
 

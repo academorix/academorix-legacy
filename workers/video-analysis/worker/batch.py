@@ -1,7 +1,16 @@
-"""AWS Batch entrypoint for one video analysis job (ADR 0045).
+"""Entrypoint for one video analysis job: the Cloud Run jobs (ADR 0073 and its EU GPU addendum) or AWS Batch (ADR 0045).
 
     academorix-video-batch            # run the job named by the environment
     academorix-video-batch --self-check [--gpu]
+
+The same signed protocol serves both runners. ``VIDEO_RUNNER`` names which one started the
+container: ``cloudrun`` (the CPU job in GCP me-central1, image ``Dockerfile.cpu``; the service runs
+the job with per-execution overrides and Cloud Run's own execution view decides the attempt) or
+``batch`` (the superseded GPU path, image ``Dockerfile``), or ``cloudrun-gpu`` (the GPU job in
+europe-west4, the EU, or its US fallback in us-central1; image ``Dockerfile.gpu``; ADR 0073 addendum,
+storage stays in Doha). ``WEIGHTS_STORE`` says where the weights
+are: ``gcs`` (the Doha models bucket, read with the job's own service account from the metadata
+server; no key) or ``s3`` (the GPU region's bucket). A Cloud Run job reads its weights from GCS only.
 
 The container gets no bucket credentials and no academy data in its environment. It knows only its
 job id, its academy's public id, the Encore callback URL and the job's enrol token (derived by the
@@ -11,19 +20,39 @@ Batch attempt; ``start`` answers this attempt's own key, which signs every later
 in this process's memory. The flow:
 
 1. ``start`` (signed with the enrol token): the Encore service answers the attempt key, the job spec
-   and short-lived presigned GET URLs for the video's parts (in the UAE bucket).
+   and short-lived presigned GET URLs for the video's parts (in the Doha store).
 2. Fetch the model weights from the private weights bucket in the GPU region (job role, read only)
    and check their sha256 against ``WEIGHTS_SHA256``. A mismatch stops the job before any video is
    read (ADR 0042 rule 3). Then the parts are streamed into one temporary file.
 3. The analysis runs as ``python -I -m worker.main --job … --out …`` (the worker's own CLI).
 4. ``outputs``: presigned PUT URLs for the result; the result is uploaded.
 5. ``complete``: success with the measured GPU seconds, or failure with a stable error code.
+Kinds (ADR 0073 decision 13): ``start`` also answers the job's ``kind``, from the service's own row.
+``match`` and ``trial_analysis`` run the analysis above. ``skills`` scores the clip with
+``worker.skills.run`` (no detector weights; its pose engine answers ``engine_not_configured`` until
+its weights are on the image). ``highlights`` and ``trial_clips`` re-run the analysis that made the
+stored tracks with ``--boxes-out`` to find every person's box, refuse with ``tracks_mismatch`` when
+the re-run's tracks are not the ones the service sent (``expectTracks``), then cut and blur with
+``worker.highlights_main`` and upload one MP4 per clip and reel the cut names, beside the result.
+
 6. The temporary directory (video, frames, spec, result) is deleted whatever happened, also when
    AWS Batch stops the container (an attempt timeout, a TerminateJob, a spot reclaim): the image
    runs under tini, which hands SIGTERM to this process, and the handler stops the analysis and
    exits through the same cleanup before Batch's SIGKILL (30 s later). Nothing is kept on the
    instance, and nothing about the video is logged: log lines name a step and a code,
    never a URL, a spec field or a number from the result.
+
+Signed-URL mode (``VIDEO_SOURCE=signed-url``, the GPU job; required for ``cloudrun-gpu``): the job's
+own identity can read no video. ``start`` answers ONE short-lived V4 signed URL (15 minutes) of the one
+``raw/`` object in the Doha video bucket, minted by the API per attempt; the worker refuses anything
+else (several parts, plain http, another host). Everything the job writes lives under
+``VIDEO_SCRATCH_DIR`` (``/scratch``, an in-memory ``emptyDir``: RAM, never a disk): the work
+directory, and ``TMPDIR`` for the analysis processes (frames). Only ``result.json`` (and a clip job's
+named MP4s) leave it, through the API's signed PUT URLs to Doha, never to a ``raw/`` path. When the
+job ends, success or failure (also on SIGTERM), every entry under ``VIDEO_SCRATCH_DIR`` is deleted in
+the same ``finally``; the volume itself ends with the instance. ``VIDEO_SCRATCH_DIR`` must be a mounted
+volume (``os.path.ismount``), not a plain directory of the image's disk: without the mount the job
+stops before ``start``, so no URL is asked for and nothing is read.
 
 Every call is signed: ``X-Video-Signature`` = hex HMAC-SHA256(key, ``<ts>\\n<nonce>\\n<sha256
 of the body>``). The service refuses a stale timestamp (5 minutes) and a nonce it has seen, so a
@@ -38,6 +67,7 @@ import hmac
 import json
 import math
 import os
+import re
 import secrets
 import shutil
 import signal
@@ -46,12 +76,32 @@ import sys
 import tempfile
 import time
 import urllib.error
+import urllib.parse
 import urllib.request
 from dataclasses import dataclass, field
 from typing import Any, Callable, Optional
 
+from .detectors.backends import BACKEND_ENV, THREADS_ENV, BackendRefused, configured_backend, cpu_threads
+from .detectors.weights import (
+    DEFAULT_WEIGHTS_KEY,
+    WEIGHTS_KEY_ENV,
+    UnknownWeights,
+    WeightsNotShipped,
+    weights_record,
+)
+
 CHUNK = 1024 * 1024
 MAX_GPU_SECONDS = 86_400
+RUNNERS = ("batch", "cloudrun", "cloudrun-gpu")
+WEIGHTS_STORES = ("s3", "gcs")
+#: Where the video comes from: the presigned parts (the CPU job, AWS Batch) or ONE signed URL into the
+#: in-memory scratch volume (the GPU job, ADR 0073 addendum).
+SOURCES = ("parts", "signed-url")
+#: The only host a signed-url input may come from: Cloud Storage (the Doha video bucket).
+SIGNED_URL_HOST = "storage.googleapis.com"
+#: A GCS bucket name (lowercase letters, digits, dashes, underscores, dots; 3-63 characters).
+GCS_BUCKET = re.compile(r"[a-z0-9][a-z0-9._-]{1,61}[a-z0-9]")
+METADATA_TOKEN = "http://metadata.google.internal/computeMetadata/v1/instance/service-accounts/default/token"
 #: Error codes the service accepts (anything else is reported as worker_failed).
 ERROR_CODES = (
     "weights_unavailable",
@@ -61,7 +111,16 @@ ERROR_CODES = (
     "worker_failed",
     "result_invalid",
     "upload_failed",
+    "tracks_mismatch",
+    "engine_not_configured",
 )
+#: What a job can be (the service's ``video_jobs.kind``; kind-jobs-rules.ts).
+KINDS = ("match", "highlights", "skills", "trial_analysis", "trial_clips")
+CLIP_KINDS = ("highlights", "trial_clips")
+#: How far (metres) a re-run track's average position may sit from the stored one.
+TRACK_TOLERANCE_M = 0.5
+#: ``worker.skills.run`` exits 2 when its pose source is not configured.
+SKILLS_NOT_CONFIGURED = 2
 
 
 class JobError(Exception):
@@ -83,6 +142,15 @@ class Settings:
     weights_sha256: str
     detector: str = "rf-detr"
     work_root: Optional[str] = None
+    # The detector weights' register key (``detectors/weights.py``): the generic COCO weights unless
+    # ``ACADEMORIX_DETECTOR_WEIGHTS`` names another shipped record (ADR 0073).
+    detector_weights: str = DEFAULT_WEIGHTS_KEY
+    # Which runner started this container, and where its weights are (module docstring).
+    runner: str = "batch"
+    weights_store: str = "s3"
+    # Where the video comes from, and (signed-url) the in-memory volume everything is written to.
+    source: str = "parts"
+    scratch_dir: Optional[str] = None
 
     @staticmethod
     def from_env(env: dict[str, str]) -> "Settings":
@@ -100,6 +168,39 @@ class Settings:
             raise SystemExit(f"missing environment: {', '.join(missing)}")
         if not env["VIDEO_CALLBACK_URL"].startswith("https://") and env.get("VIDEO_ALLOW_HTTP") != "1":
             raise SystemExit("VIDEO_CALLBACK_URL must be https")
+        # Only shipped weights run in a cloud job: the football fine-tune is refused (ADR 0073).
+        try:
+            rec = weights_record(env.get(WEIGHTS_KEY_ENV))
+        except (UnknownWeights, WeightsNotShipped) as e:
+            raise SystemExit(str(e)) from None
+        runner = env.get("VIDEO_RUNNER", "batch")
+        if runner not in RUNNERS:
+            raise SystemExit(f"VIDEO_RUNNER must be one of {', '.join(RUNNERS)}")
+        store = env.get("WEIGHTS_STORE", "s3")
+        if store not in WEIGHTS_STORES:
+            raise SystemExit(f"WEIGHTS_STORE must be one of {', '.join(WEIGHTS_STORES)}")
+        # The Cloud Run jobs never reach outside GCP for their weights.
+        if runner in ("cloudrun", "cloudrun-gpu") and store != "gcs":
+            raise SystemExit("a Cloud Run job reads its weights from GCS (WEIGHTS_STORE=gcs)")
+        source = env.get("VIDEO_SOURCE", "parts")
+        if source not in SOURCES:
+            raise SystemExit(f"VIDEO_SOURCE must be one of {', '.join(SOURCES)}")
+        # The GPU job runs outside Doha: it reads one signed URL into RAM, never the parts.
+        if runner == "cloudrun-gpu" and source != "signed-url":
+            raise SystemExit("the GPU job reads its video by signed URL (VIDEO_SOURCE=signed-url)")
+        scratch = None
+        if source == "signed-url":
+            scratch = env.get("VIDEO_SCRATCH_DIR", "")
+            if not is_scratch_path(scratch):
+                raise SystemExit("VIDEO_SCRATCH_DIR must be an absolute directory below / (the in-memory volume)")
+        if store == "gcs" and not GCS_BUCKET.fullmatch(env["WEIGHTS_BUCKET"]):
+            raise SystemExit("WEIGHTS_BUCKET is not a GCS bucket name")
+        # An unknown detector backend stops the job here, before the service is called.
+        try:
+            configured_backend(env)
+            cpu_threads(env)
+        except BackendRefused as e:
+            raise SystemExit(str(e)) from None
         return Settings(
             job_id=env["VIDEO_JOB_ID"],
             tenant_id=env["VIDEO_TENANT_ID"],
@@ -109,8 +210,69 @@ class Settings:
             weights_key=env["WEIGHTS_KEY"],
             weights_sha256=env["WEIGHTS_SHA256"].lower(),
             detector=env.get("WORKER_DETECTOR", "rf-detr"),
-            work_root=env.get("WORK_ROOT") or None,
+            # Signed-url: the work directory is inside the in-memory volume, whatever WORK_ROOT says.
+            work_root=scratch if scratch else (env.get("WORK_ROOT") or None),
+            detector_weights=rec.key,
+            runner=runner,
+            weights_store=store,
+            source=source,
+            scratch_dir=scratch,
         )
+
+
+def is_scratch_path(path: str) -> bool:
+    """An absolute, normalised directory path that is not ``/`` itself (the scratch volume's mount)."""
+    return bool(path) and path.startswith("/") and path != "/" and os.path.normpath(path) == path
+
+
+def within(root: str, path: str) -> bool:
+    """True when ``path`` is ``root`` or below it (symlinks resolved)."""
+    root_real = os.path.realpath(root)
+    real = os.path.realpath(path)
+    return real == root_real or real.startswith(root_real + os.sep)
+
+
+def is_scratch_volume(path: Optional[str]) -> bool:
+    """The scratch path is its own mounted volume (the in-memory ``emptyDir``), not a link and not a
+    plain directory on the image's disk, where a transient copy of the video must never land."""
+    return bool(path) and os.path.isdir(path) and not os.path.islink(path) and os.path.ismount(path)
+
+
+def clear_scratch(scratch: Optional[str]) -> None:
+    """Delete every entry under the scratch volume (never the mount itself, never through a link).
+
+    Called in ``run``'s ``finally`` in signed-url mode, success or failure: the transient copy of the
+    video, its frames, the spec and the result are gone before the process exits."""
+    if not scratch or not os.path.isdir(scratch) or os.path.islink(scratch):
+        return
+    for entry in os.scandir(scratch):
+        try:
+            if entry.is_dir(follow_symlinks=False):
+                shutil.rmtree(entry.path, ignore_errors=True)
+            else:
+                os.unlink(entry.path)
+        except OSError:
+            pass
+
+
+def signed_url_input(parts: list) -> list[dict]:
+    """Signed-url mode: exactly one https URL on Cloud Storage, else ``input_unavailable``.
+
+    The GPU job may read one object, through the URL the API minted for this attempt; several parts,
+    plain http or another host mean something is wrong, and nothing is downloaded."""
+    if len(parts) != 1 or not isinstance(parts[0], dict):
+        raise JobError("input_unavailable")
+    url = str(parts[0].get("url") or "")
+    u = urllib.parse.urlsplit(url)
+    if u.scheme != "https" or u.hostname != SIGNED_URL_HOST or u.username or u.port not in (None, 443):
+        raise JobError("input_unavailable")
+    return [{**parts[0], "partNumber": 1}]
+
+
+def is_raw_url(url: str) -> bool:
+    """A URL whose object path has a ``raw`` segment: the stored video's prefix, never written."""
+    path = urllib.parse.unquote(urllib.parse.urlsplit(url).path)
+    return "raw" in [seg for seg in path.split("/") if seg]
 
 
 def sign(key_hex: str, ts: str, nonce: str, body: bytes) -> str:
@@ -174,6 +336,26 @@ def default_fetch_weights(bucket: str, key: str, dest: str) -> None:
     boto3.client("s3").download_file(bucket, key, dest)
 
 
+def gcs_fetch_weights(bucket: str, key: str, dest: str, http=_http) -> None:
+    """Download the weights from the Doha models bucket as the job's own service account.
+
+    The access token comes from the metadata server (no key file, never logged or written); the
+    object is streamed through the GCS JSON API. Any failure is one code (``weights_unavailable``)."""
+    if not GCS_BUCKET.fullmatch(bucket) or not key or key.startswith("/"):
+        raise ValueError("bad weights location")
+    with http("GET", METADATA_TOKEN, None, {"Metadata-Flavor": "Google"}, 10) as r:
+        token = json.loads(r.read().decode()).get("access_token")
+    if not isinstance(token, str) or not token:
+        raise ValueError("no access token")
+    url = (
+        f"https://storage.googleapis.com/storage/v1/b/{bucket}/o/"
+        f"{urllib.parse.quote(key, safe='')}?alt=media"
+    )
+    with http("GET", url, None, {"Authorization": f"Bearer {token}"}, 300) as r, open(dest, "wb") as fh:
+        for chunk in iter(lambda: r.read(CHUNK), b""):
+            fh.write(chunk)
+
+
 #: Analysis processes still running (the SIGTERM handler stops them before the cleanup).
 _children: set[subprocess.Popen] = set()
 
@@ -207,27 +389,66 @@ def install_stop_handlers() -> None:
     signal.signal(signal.SIGINT, _on_stop)
 
 
-def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
+def _worker_env(weights_path: Optional[str]) -> dict[str, str]:
     env = {
         "PATH": os.environ.get("PATH", "/usr/bin:/bin"),
         "HOME": os.environ.get("HOME", "/tmp"),
-        "ACADEMORIX_RFDETR_WEIGHTS": weights_path,
         "PYTHONDONTWRITEBYTECODE": "1",
     }
-    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR"):
+    if weights_path:
+        env["ACADEMORIX_RFDETR_WEIGHTS"] = weights_path
+    for k in ("CUDA_VISIBLE_DEVICES", "NVIDIA_VISIBLE_DEVICES", "TMPDIR", WEIGHTS_KEY_ENV, BACKEND_ENV, THREADS_ENV):
         if os.environ.get(k):
             env[k] = os.environ[k]
-    # The worker's stdout carries nothing; its stderr may name a stage, never content.
-    p = subprocess.Popen(
-        [sys.executable, "-I", "-m", "worker.main", "--job", job_path, "--out", out_path],
-        env=env,
-        stdout=subprocess.DEVNULL,
-    )
+    return env
+
+
+def _run_child(args: list[str], env: dict[str, str]) -> int:
+    # The child's stdout carries nothing; its stderr may name a stage, never content.
+    p = subprocess.Popen([sys.executable, "-I", "-m", *args], env=env, stdout=subprocess.DEVNULL)
     _children.add(p)
     try:
         return p.wait()
     finally:
         _children.discard(p)
+
+
+def default_analyse_boxes(job_path: str, out_path: str, weights_path: str, boxes_path: str) -> int:
+    """The analysis, also writing every person box it saw (a clip job's re-run)."""
+    return _run_child(
+        ["worker.main", "--job", job_path, "--out", out_path, "--boxes-out", boxes_path],
+        _worker_env(weights_path),
+    )
+
+
+def default_cut(cut_path: str, video_path: str, boxes_path: str, out_dir: str, out_path: str) -> int:
+    """The clip step: blurred MP4s per clip and reel into ``out_dir``, the result to ``out_path``."""
+    return _run_child(
+        [
+            "worker.highlights_main",
+            "--job",
+            cut_path,
+            "--video",
+            video_path,
+            "--boxes",
+            boxes_path,
+            "--out-dir",
+            out_dir,
+            "--out",
+            out_path,
+        ],
+        _worker_env(None),
+    )
+
+
+def default_score(job_path: str, out_path: str) -> int:
+    """A skills clip scored (exit 2: the pose source is not configured)."""
+    return _run_child(["worker.skills.run", "--job", job_path, "--out", out_path], _worker_env(None))
+
+
+def default_analyse(job_path: str, out_path: str, weights_path: str) -> int:
+    """The analysis (a match, a trial day's session)."""
+    return _run_child(["worker.main", "--job", job_path, "--out", out_path], _worker_env(weights_path))
 
 
 @dataclass
@@ -237,6 +458,9 @@ class IO:
     upload: Callable[[str, str, str], int] = default_upload
     fetch_weights: Callable[[str, str, str], None] = default_fetch_weights
     analyse: Callable[[str, str, str], int] = default_analyse
+    analyse_boxes: Callable[[str, str, str, str], int] = default_analyse_boxes
+    cut: Callable[[str, str, str, str, str], int] = default_cut
+    score: Callable[[str, str], int] = default_score
     clock: Callable[[], float] = time.time
     monotonic: Callable[[], float] = time.monotonic
     sleep: Callable[[float], None] = time.sleep
@@ -322,55 +546,174 @@ def _stream_input(io: IO, parts: list[dict], dest_path: str) -> int:
     return total
 
 
+def tracks_match(result: dict, expect: list, tolerance_m: float = TRACK_TOLERANCE_M) -> bool:
+    """The re-run found exactly the tracks the service stored (ids, and positions where given)."""
+    got = {t.get("trackId"): t for t in result.get("tracks") or [] if isinstance(t, dict)}
+    want = [e for e in expect if isinstance(e, dict) and isinstance(e.get("trackId"), str)]
+    if len(want) != len(expect) or set(got) != {e["trackId"] for e in want}:
+        return False
+    for e in want:
+        t = got[e["trackId"]]
+        for k in ("avgXM", "avgYM"):
+            if e.get(k) is None:
+                continue
+            try:
+                if abs(float(t.get(k)) - float(e[k])) > tolerance_m:
+                    return False
+            except (TypeError, ValueError):
+                return False
+    return True
+
+
+def _clip_ids(cut: dict) -> list[str]:
+    """Every clip and reel id the cut names (each one's file is ``<id>.mp4``)."""
+    ids: list[str] = []
+    for r in cut.get("reels") or []:
+        ids.append(str(r.get("reelId")))
+        ids.extend(str(c.get("clipId")) for c in r.get("clips") or [])
+    return ids
+
+
+def _write_json(path: str, value: Any) -> str:
+    with open(path, "w", encoding="utf-8") as fh:
+        json.dump(value, fh, separators=(",", ":"))
+    return path
+
+
+def _analysis(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> str:
+    """A match or a trial day's analysis: the result path."""
+    spec = {**spec, "videoPath": video, "detector": s.detector}
+    job_path, out_path = os.path.join(work, "job.json"), os.path.join(work, "result.json")
+    _write_json(job_path, spec)
+    io.log("video-batch: analyse")
+    if io.analyse(job_path, out_path, weights) != 0:
+        raise JobError("worker_failed")
+    return out_path
+
+
+def _cut(s: Settings, io: IO, work: str, spec: dict, video: str, weights: str) -> dict[str, str]:
+    """A clip job: re-run the analysis for the boxes, check its tracks, cut. Output name -> path."""
+    analysis = {**(spec.get("analysis") or {}), "videoPath": video, "detector": s.detector}
+    job_path = _write_json(os.path.join(work, "analysis.json"), analysis)
+    analysed, boxes = os.path.join(work, "analysis-result.json"), os.path.join(work, "boxes.json")
+    io.log("video-batch: analyse for boxes")
+    if io.analyse_boxes(job_path, analysed, weights, boxes) != 0:
+        raise JobError("worker_failed")
+    try:
+        with open(analysed, encoding="utf-8") as fh:
+            found = json.load(fh)
+    except (OSError, ValueError):
+        raise JobError("result_invalid") from None
+    # The keep list names stored track ids: a re-run that found other tracks would keep the wrong
+    # person visible, so it stops here, before any clip is cut.
+    if not tracks_match(found, list(spec.get("expectTracks") or [])):
+        raise JobError("tracks_mismatch")
+    cut = dict(spec.get("cut") or {})
+    cut_path = _write_json(os.path.join(work, "cut.json"), cut)
+    clips_dir, out_path = os.path.join(work, "clips"), os.path.join(work, "result.json")
+    os.makedirs(clips_dir, mode=0o700, exist_ok=True)
+    io.log("video-batch: cut")
+    if io.cut(cut_path, video, boxes, clips_dir, out_path) != 0:
+        raise JobError("worker_failed")
+    files = {"result.json": out_path}
+    for clip_id in _clip_ids(cut):
+        path = os.path.join(clips_dir, f"{clip_id}.mp4")
+        if not os.path.isfile(path):
+            raise JobError("result_invalid")
+        files[f"{clip_id}.mp4"] = path
+    return files
+
+
+def _score(io: IO, work: str, spec: dict) -> str:
+    """A skills clip: the result path (no detector weights; the pose engine has its own)."""
+    job_path = _write_json(os.path.join(work, "job.json"), spec)
+    out_path = os.path.join(work, "result.json")
+    io.log("video-batch: score")
+    code = io.score(job_path, out_path)
+    if code == SKILLS_NOT_CONFIGURED:
+        raise JobError("engine_not_configured")
+    if code != 0:
+        raise JobError("worker_failed")
+    return out_path
+
+
 def run(s: Settings, io: IO) -> int:
     """One job end to end. Returns the process exit code (0 only when the result was accepted)."""
     cb = Callback(s, io)
-    work = tempfile.mkdtemp(prefix="vjob-", dir=s.work_root)
+    signed = s.source == "signed-url"
+    if signed and not is_scratch_volume(s.scratch_dir):
+        # No in-memory volume mounted there (a missing directory, a link, or a plain directory on the
+        # image's disk): nothing may be read, so not even start is called (the poll settles it).
+        io.log("video-batch: no scratch volume")
+        return 4
+    work = tempfile.mkdtemp(prefix="vjob-", dir=s.scratch_dir if signed else s.work_root)
     os.chmod(work, 0o700)
+    # Signed-url: the analysis processes write their frames into the volume too (TMPDIR).
+    old_tmp = os.environ.get("TMPDIR")
+    if signed:
+        os.environ["TMPDIR"] = work
     try:
         io.log("video-batch: start")
         started = cb.start()
-        io.log("video-batch: weights")
-        weights = _fetch_weights(s, io, work)
-        video = os.path.join(work, "input.video")
-        _stream_input(io, list(started.get("input") or []), video)
-        spec = dict(started.get("spec") or {})
-        spec["videoPath"] = video
-        spec["detector"] = s.detector
-        job_path, out_path = os.path.join(work, "job.json"), os.path.join(work, "result.json")
-        with open(job_path, "w", encoding="utf-8") as fh:
-            json.dump(spec, fh)
-        io.log("video-batch: analyse")
-        t0 = io.monotonic()
-        code = io.analyse(job_path, out_path, weights)
-        gpu_seconds = min(MAX_GPU_SECONDS, max(1, math.ceil(io.monotonic() - t0)))
-        if code != 0:
+        kind = started.get("kind") or "match"
+        if kind not in KINDS:
             raise JobError("worker_failed")
+        spec = dict(started.get("spec") or {})
+        # The weights gate comes before any video is read (a skills clip uses no detector).
+        weights = ""
+        if kind != "skills":
+            io.log("video-batch: weights")
+            weights = _fetch_weights(s, io, work)
+        video = os.path.join(work, "input.video")
+        parts = list(started.get("input") or [])
+        if signed:
+            parts = signed_url_input(parts)
+        _stream_input(io, parts, video)
+        t0 = io.monotonic()
+        if kind in CLIP_KINDS:
+            files = _cut(s, io, work, spec, video, weights)
+        elif kind == "skills":
+            files = {"result.json": _score(io, work, spec)}
+        else:
+            files = {"result.json": _analysis(s, io, work, spec, video, weights)}
+        gpu_seconds = min(MAX_GPU_SECONDS, max(1, math.ceil(io.monotonic() - t0)))
+        out_path = files["result.json"]
         try:
             with open(out_path, encoding="utf-8") as fh:
                 result = json.load(fh)
         except (OSError, ValueError):
             raise JobError("result_invalid") from None
-        # What the GPU actually did, measured here (the worker's own figure is a planning estimate).
+        # What the machine actually did, measured here (the worker's own figure is a planning estimate).
         result["gpuSeconds"] = gpu_seconds
-        result["runner"] = "batch"
-        with open(out_path, "w", encoding="utf-8") as fh:
-            json.dump(result, fh, separators=(",", ":"))
+        result["runner"] = s.runner
+        _write_json(out_path, result)
         io.log("video-batch: upload")
-        size = os.path.getsize(out_path)
-        urls = cb.call(
-            "outputs",
-            outputs=[{"name": "result.json", "contentType": "application/json", "sizeBytes": size}],
-        )
-        target = next((u for u in urls.get("urls") or [] if u.get("name") == "result.json"), None)
-        if not target:
-            raise JobError("upload_failed")
-        try:
-            status = io.upload(str(target["url"]), out_path, "application/json")
-        except Exception:  # noqa: BLE001
-            raise JobError("upload_failed") from None
-        if not 200 <= status < 300:
-            raise JobError("upload_failed")
+        wanted = [
+            {
+                "name": name,
+                "contentType": "application/json" if name == "result.json" else "video/mp4",
+                "sizeBytes": os.path.getsize(path),
+            }
+            for name, path in files.items()
+        ]
+        urls = cb.call("outputs", outputs=wanted)
+        by_name = {u.get("name"): u for u in urls.get("urls") or [] if isinstance(u, dict)}
+        # Clips first, the result last: the service loads the result only once every file is up.
+        for name in sorted(files, key=lambda n: n == "result.json"):
+            target = by_name.get(name)
+            if not target:
+                raise JobError("upload_failed")
+            # Signed-url: only Doha's job outputs, never the stored video's raw/ prefix, and only a
+            # file this job made inside the volume.
+            if signed and (is_raw_url(str(target.get("url") or "")) or not within(work, files[name])):
+                raise JobError("upload_failed")
+            content_type = "application/json" if name == "result.json" else "video/mp4"
+            try:
+                status = io.upload(str(target["url"]), files[name], content_type)
+            except Exception:  # noqa: BLE001
+                raise JobError("upload_failed") from None
+            if not 200 <= status < 300:
+                raise JobError("upload_failed")
         cb.call("complete", status="succeeded", gpuSeconds=gpu_seconds)
         io.log("video-batch: done")
         return 0
@@ -379,10 +722,16 @@ def run(s: Settings, io: IO) -> int:
         try:
             cb.call("complete", status="failed", errorCode=e.code)
         except JobError:
-            pass  # the service's poll sees the Batch job fail and settles it
+            pass  # the service's poll sees the job fail and settles it
         return 4
     finally:
         shutil.rmtree(work, ignore_errors=True)
+        if signed:
+            clear_scratch(s.scratch_dir)
+            if old_tmp is None:
+                os.environ.pop("TMPDIR", None)
+            else:
+                os.environ["TMPDIR"] = old_tmp
 
 
 def self_check(gpu: bool) -> int:
@@ -406,14 +755,20 @@ def self_check(gpu: bool) -> int:
 
 
 def cli(argv: Optional[list[str]] = None) -> int:
-    ap = argparse.ArgumentParser(description="Academorix video analysis: one AWS Batch job")
+    ap = argparse.ArgumentParser(description="Academorix video analysis: one Cloud Run or AWS Batch job")
     ap.add_argument("--self-check", action="store_true", help="health check, then exit")
     ap.add_argument("--gpu", action="store_true", help="with --self-check: require a CUDA device")
     args = ap.parse_args(argv)
     if args.self_check:
         return self_check(args.gpu)
     install_stop_handlers()
-    return run(Settings.from_env(dict(os.environ)), IO())
+    s = Settings.from_env(dict(os.environ))
+    return run(s, io_for(s))
+
+
+def io_for(s: Settings) -> IO:
+    """The real IO for this job: the weights come from the store its settings name."""
+    return IO(fetch_weights=gcs_fetch_weights if s.weights_store == "gcs" else default_fetch_weights)
 
 
 if __name__ == "__main__":

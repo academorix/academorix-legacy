@@ -20,7 +20,7 @@ import {
   objectRef,
   removeVideoObjects,
 } from "./video-upload";
-import { videoStorage, type VideoUploadPart } from "./video-storage";
+import { videoStorage, type VideoResumableSession, type VideoUploadPart } from "./video-storage";
 
 /*
  * The `skill_clip` file slot (skills challenges, AI scope wave 2; flag `video.skillsChallenges`):
@@ -49,6 +49,8 @@ export interface SkillClipUploadWire {
   uploadId: string;
   partSize: number;
   parts: VideoUploadPart[];
+  /** The Doha bucket's one resumable session (no parts then); a bearer URL, never kept. */
+  resumable?: VideoResumableSession;
   expiresAt: string;
 }
 
@@ -121,6 +123,7 @@ export const requestSkillClipUpload = api(
         uploadId: up.uploadId,
         partSize: up.partSize,
         parts: up.parts,
+        ...(up.resumable ? { resumable: up.resumable } : {}),
         expiresAt: new Date(Date.now() + up.ttlSeconds * 1000).toISOString(),
       };
     }),

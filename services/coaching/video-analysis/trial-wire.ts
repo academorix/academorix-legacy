@@ -37,6 +37,12 @@ export interface TrialAssessmentWire {
   purgeAt: string;
   /** Cut by the demo engine or from a sample session ("Sample result"; `sample-result.ts`). */
   sample: boolean;
+  /**
+   * Where the clips were processed (`processing-place.ts`): the session's succeeded analysis and
+   * the succeeded cut, the farthest from Doha of the two; null for the demo engine or before either
+   * succeeded. The apps say "Analysed on secure servers in the EU" (or "in the US") from it.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface TrialistVideoWire {
@@ -62,6 +68,11 @@ export interface TrialistVideoWire {
    * (`sample-result.ts`): the apps show "Sample result". Server-set; a client never works it out.
    */
   sample: boolean;
+  /**
+   * Where this trialist's stats and clips were processed (see `TrialAssessmentWire.processedIn`);
+   * null without a valid consent, a track, or a succeeded analysis on a real job.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface TrialVideoTrackWire {
@@ -92,6 +103,11 @@ export interface TrialVideoSessionWire {
   createdAt: string;
   /** The session's tracks and stats were made by the demo engine ("Sample result"). */
   sample: boolean;
+  /**
+   * Where the session's tracks and stats were processed (`processing-place.ts`): its succeeded
+   * analysis job; null for the demo engine or before the analysis succeeded.
+   */
+  processedIn: "doha" | "eu" | "us" | null;
 }
 
 export interface TrialVideoSlotWire {
@@ -117,6 +133,8 @@ export interface TrialAssessCutWire {
   sessionId: string;
   /** Assessments cut now. */
   created: number;
+  /** Assessments the Doha CPU job is cutting now (ready once it finishes). */
+  cutting: number;
   /** Linked, consented trialists without a confident moment of a clip kind. */
   withoutMoments: number;
   /** Assessments the clip step's result was refused for (nothing of them kept). */

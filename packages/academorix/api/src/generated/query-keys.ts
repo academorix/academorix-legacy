@@ -2662,7 +2662,7 @@ export const endpointSpecs = {
       resource: "verification",
       op: "action",
       method: "POST",
-      params: ["id"],
+      params: ["id", "reason"],
       invalidates: ["verification", "admin", "audit"],
       idempotent: true,
       sensitive: true,

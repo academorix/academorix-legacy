@@ -18,6 +18,7 @@ import { careFiles } from "../files/bucket";
 import { onFileUploaded } from "../files/scan";
 import { RequirementDecisionRow, RequirementRow } from "./entities";
 import { getOrm } from "./orm";
+import { DOCUMENT_LINK_CACHE_CONTROL } from "./requirements";
 
 /*
  * The academy requirement register (ACA-2444): tenancy isolation of both tables, an academy never
@@ -252,7 +253,7 @@ describe("requirement register", () => {
     const before = (await verification.requirementOpenings({ authData: reviewer })).count;
     const t0 = Date.now();
     const link = await verification.openRequirementDocument(
-      { id: reqA, idempotencyKey: idem() },
+      { id: reqA, idempotencyKey: idem(), reason: REASON },
       { authData: reviewer },
     );
     expect(link.url).toMatch(/^http/);
@@ -264,6 +265,85 @@ describe("requirement register", () => {
     // Another reviewer's count is their own.
     const other = await operatorWith(["verification_review"]);
     expect((await verification.requirementOpenings({ authData: other })).count).toBe(0);
+    // The answer carries a credential: no browser, proxy or phone cache keeps it.
+    expect(link.cacheControl).toBe(DOCUMENT_LINK_CACHE_CONTROL);
+    expect(link.cacheControl).toMatch(/no-store/);
+    expect(link.cacheControl).toMatch(/no-cache/);
+  });
+
+  it("opening needs a typed reason without the reference; nothing is signed or recorded otherwise", async () => {
+    const since = new Date(Date.now() - 1000).toISOString();
+    const who = await operatorWith(["verification_review"]);
+    const audits = vi.spyOn(auditRecorded, "publish");
+    const signs = vi.spyOn(files, "ownedFileUrl");
+    try {
+      // Missing, too short, and one that carries the reference (any case or separators).
+      for (const reason of ["", "why"])
+        expect(
+          await code(
+            verification.openRequirementDocument(
+              { id: reqA, idempotencyKey: idem(), reason },
+              { authData: who },
+            ),
+          ),
+        ).toBe("invalid_argument");
+      for (const reason of [
+        `Checking ${LICENCE} against the registry`,
+        "Checking cn 9876/543210 against the registry",
+      ])
+        expect(
+          await stableCode(
+            verification.openRequirementDocument(
+              { id: reqA, idempotencyKey: idem(), reason },
+              { authData: who },
+            ),
+          ),
+        ).toBe("invalid_argument/verification_reason_contains_reference");
+      expect(signs).not.toHaveBeenCalled();
+      expect(audits.mock.calls.filter(([m]) => m.target.id === reqA)).toHaveLength(0);
+      expect(
+        (
+          await support.operatorActionCount(
+            { action: "requirement.document_opened", since },
+            { authData: who },
+          )
+        ).count,
+      ).toBe(0);
+      // With a good reason the opening is recorded: who, the requirement, its kind and the
+      // reason; never the link, the reference, the file name or its contents.
+      const link = await verification.openRequirementDocument(
+        { id: reqA, idempotencyKey: idem(), reason: REASON },
+        { authData: who },
+      );
+      const record = audits.mock.calls
+        .map(([m]) => m)
+        .find((m) => m.action === "record.viewed" && m.target.id === reqA);
+      expect(record?.actor.userId).toBe(who.userID);
+      expect(record?.tenantId).toBe(A.tenantId);
+      expect(record?.target).toMatchObject({
+        type: "requirement_document",
+        id: reqA,
+        label: "trade_licence",
+      });
+      expect(record?.reason).toBe(REASON);
+      expect(record?.changes?.map((c) => c.field)).toEqual(["file"]);
+      const kept = JSON.stringify(record);
+      expect(kept).not.toContain(link.url);
+      expect(kept).not.toContain(LICENCE);
+      expect(kept).not.toContain("trade-licence.pdf");
+      expect(kept).not.toContain("12345");
+      expect(
+        (
+          await support.operatorActionCount(
+            { action: "requirement.document_opened", since },
+            { authData: who },
+          )
+        ).count,
+      ).toBe(1);
+    } finally {
+      audits.mockRestore();
+      signs.mockRestore();
+    }
   });
 
   it("opening needs step-up: a factor proved at sign-in is refused, nothing recorded or signed", async () => {
@@ -275,7 +355,7 @@ describe("requirement register", () => {
       expect(
         await code(
           verification.openRequirementDocument(
-            { id: reqA, idempotencyKey: idem() },
+            { id: reqA, idempotencyKey: idem(), reason: REASON },
             { authData: stale },
           ),
         ),
@@ -285,7 +365,7 @@ describe("requirement register", () => {
         expect(
           await code(
             verification.openRequirementDocument(
-              { id: reqA, idempotencyKey: idem() },
+              { id: reqA, idempotencyKey: idem(), reason: REASON },
               { authData: who },
             ),
           ),
@@ -303,7 +383,7 @@ describe("requirement register", () => {
       // The same reviewer, having just proved a factor, opens it.
       const fresh = { ...stale, secondFactorAt: new Date().toISOString() };
       const link = await verification.openRequirementDocument(
-        { id: reqA, idempotencyKey: idem() },
+        { id: reqA, idempotencyKey: idem(), reason: REASON },
         { authData: fresh },
       );
       expect(link.url).toMatch(/^http/);

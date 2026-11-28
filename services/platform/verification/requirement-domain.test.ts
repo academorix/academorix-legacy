@@ -155,15 +155,22 @@ describe("audit facts", () => {
     expect(input.changes?.map((c) => c.field)).toEqual(["reference"]);
   });
 
-  it("an opening is record.viewed with the file id, never a URL", () => {
-    const input = openingAudit(facts, "fil_abc");
+  it("an opening is record.viewed with the file id and the reason, never a URL", () => {
+    const input = openingAudit(facts, "fil_abc", "Checking the licence holder's name");
     expect(input.action).toBe("record.viewed");
+    expect(input.target).toEqual({
+      type: "requirement_document",
+      id: "vrq_test",
+      label: "trade_licence",
+    });
+    expect(input.reason).toBe("Checking the licence holder's name");
+    expect(input.changes).toEqual([{ field: "file", after: "fil_abc", class: "internal" }]);
     expect(JSON.stringify(input)).not.toMatch(/https?:/);
   });
 
   it("trail lines carry ids, kinds and the reason only", () => {
-    expect(trailBody(facts, "opened")).toBe(
-      "Requirement vrq_test (trade_licence): document opened",
+    expect(trailBody(facts, "opened", "Checking the holder")).toBe(
+      "Requirement vrq_test (trade_licence): document opened — Checking the holder",
     );
     expect(trailBody(facts, "revealed", "Registry check")).toBe(
       "Requirement vrq_test (trade_licence): reference revealed — Registry check",

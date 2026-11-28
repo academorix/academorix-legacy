@@ -225,15 +225,16 @@ interface AuditFacts {
 
 /**
  * The academy's audit record of a reviewer opening a requirement's document (`record.viewed`):
- * the requirement, its kind and the file id. Never a URL (the signed link is a credential).
+ * who (the actor), the requirement, its kind, the file's opaque id and the reviewer's typed reason.
+ * Never a URL (the signed link is a credential), a file name or the contents (CTO 28 Nov).
  */
-export function openingAudit(r: AuditFacts, fileId: string): AuditInput {
+export function openingAudit(r: AuditFacts, fileId: string, reason: string): AuditInput {
   return {
     action: "record.viewed",
     scopePath: r.rootPath,
     target: { type: "requirement_document", id: r.id, label: r.kind },
     changes: [{ field: "file", after: fileId, class: "internal" }],
-    reason: `Requirement review (${r.requester})`,
+    reason,
   };
 }
 

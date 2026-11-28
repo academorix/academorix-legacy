@@ -28,14 +28,73 @@ export const PlanBlockSchema = z.object({
   durationMin: z.number().int().min(1, "At least a minute").max(180),
   intensity: Intensity,
   notes: z.string().max(500).nullable(),
+  /** The plan groups this block is for (row 26); absent or empty = the whole squad. */
+  groupIds: z.array(z.string().min(1).max(40)).max(8).optional(),
 });
 export type PlanBlock = z.infer<typeof PlanBlockSchema>;
+
+export const PLAN_GROUP_NAME_MAX = 24;
+export const PLAN_MAX_GROUPS = 8;
+
+/**
+ * A group the squad is split into for this session (row 26): a name ("Bibs", "Group B"), the
+ * coach who runs it (a staff id of the team's coaches) and its players (athlete ids of the team's
+ * roster). Names are read per request from the team's staff and roster, never stored here.
+ */
+export const PlanGroupSchema = z.object({
+  id: z.string().min(1).max(40),
+  name: z.string().trim().min(1, "Name the group").max(PLAN_GROUP_NAME_MAX),
+  coachStaffId: z.string().min(1).max(64).nullable(),
+  athleteIds: z.array(z.string().min(1).max(64)).max(60),
+});
+export type PlanGroup = z.infer<typeof PlanGroupSchema>;
 
 export const PlanContentSchema = z.object({
   objectives: z.string().max(500),
   blocks: z.array(PlanBlockSchema).max(40),
+  /** Squad groups and their coaches (row 26); absent on plans saved before groups existed. */
+  groups: z.array(PlanGroupSchema).max(PLAN_MAX_GROUPS).optional(),
 });
 export type PlanContent = z.infer<typeof PlanContentSchema>;
+
+/**
+ * Why a plan's groups can't be saved, or null. Group ids are unique, a player sits in one group,
+ * a block names only this plan's groups, and — checked against the plan's team — every player is
+ * on its roster and every coach is one of its coaches. A plan without a team has no players or
+ * coaches in its groups.
+ */
+export function planGroupProblem(
+  c: Pick<PlanContent, "blocks" | "groups">,
+  team: { athleteIds: ReadonlySet<string>; coachStaffIds: ReadonlySet<string> } | null,
+): string | null {
+  const groups = c.groups ?? [];
+  const ids = new Set(groups.map((g) => g.id));
+  if (ids.size !== groups.length) return "Two groups share an id";
+  const seen = new Set<string>();
+  for (const g of groups) {
+    for (const a of g.athleteIds) {
+      if (seen.has(a)) return "A player is in two groups";
+      seen.add(a);
+      if (!team?.athleteIds.has(a)) return `"${g.name}" names a player who isn't in this squad`;
+    }
+    if (g.coachStaffId && !team?.coachStaffIds.has(g.coachStaffId))
+      return `"${g.name}" is run by someone who doesn't coach this team`;
+  }
+  for (const b of c.blocks)
+    if ((b.groupIds ?? []).some((id) => !ids.has(id)))
+      return `"${b.title}" is for a group this plan doesn't have`;
+  return null;
+}
+
+/** Which players each block is for: its groups' players, or null for the whole squad. */
+export function blockPlayers(
+  c: Pick<PlanContent, "groups">,
+  b: Pick<PlanBlock, "groupIds">,
+): string[] | null {
+  const want = new Set(b.groupIds ?? []);
+  if (!want.size) return null;
+  return (c.groups ?? []).filter((g) => want.has(g.id)).flatMap((g) => g.athleteIds);
+}
 
 export interface SessionPlan extends PlanContent {
   id: Id<"sessionPlan">;
@@ -172,4 +231,74 @@ export function fitToSession<T extends Pick<PlanBlock, "durationMin">>(
     scaled[i] = { ...scaled[i]!, durationMin: Math.max(1, scaled[i]!.durationMin + drift) };
   }
   return scaled;
+}
+
+/** The message "Send to assistant coaches" posts (row 26): a subject and a plain-text body. */
+export interface PlanShareMessage {
+  subject: string;
+  body: string;
+}
+
+/** Longest body a plan message carries (Messages takes 4000 characters). */
+export const PLAN_SHARE_BODY_MAX = 3800;
+export const PLAN_SHARE_NOTE_MAX = 500;
+
+/**
+ * The session plan as a message to the team's other coaches: the title (and the session it is for),
+ * the objectives, each block with its minutes and the groups it is for, each group with its coach
+ * and how many players it has, the sender's note and where to open it. Never a player's name: a
+ * group is counted, not listed. Over `PLAN_SHARE_BODY_MAX` the block list is cut, and says so.
+ */
+export function planShareMessage(
+  plan: { title: string } & Pick<PlanContent, "objectives" | "blocks" | "groups">,
+  opts: {
+    /** "Tue 25 Nov, 17:00" — already in the academy's words and time zone; null for no session. */
+    session: string | null;
+    note: string;
+    coachName: (staffId: string) => string | null;
+    /** The plan's path in the console ("/studio/plans/spl_…"). */
+    link: string;
+  },
+): PlanShareMessage {
+  const groups = plan.groups ?? [];
+  const groupName = new Map(groups.map((g) => [g.id, g.name]));
+  const head = [
+    opts.session ? `${plan.title} · ${opts.session}` : plan.title,
+    plan.objectives.trim() ? `Objectives: ${plan.objectives.trim()}` : "",
+  ].filter(Boolean);
+  const blockLines = plan.blocks.map((b, i) => {
+    const forGroups = (b.groupIds ?? []).flatMap((id) => groupName.get(id) ?? []);
+    return `${i + 1}. ${PLAN_PHASE_LABEL[b.phase]} · ${b.title} · ${b.durationMin} min${
+      forGroups.length ? ` (${forGroups.join(", ")})` : ""
+    }`;
+  });
+  const groupLines = groups.map((g) => {
+    const coach = g.coachStaffId ? opts.coachName(g.coachStaffId) : null;
+    const players = `${g.athleteIds.length} ${g.athleteIds.length === 1 ? "player" : "players"}`;
+    return `${g.name}: ${coach ? `${coach}, ` : ""}${players}`;
+  });
+  const note = opts.note.trim().slice(0, PLAN_SHARE_NOTE_MAX);
+  const tail = [
+    groupLines.length ? `Groups\n${groupLines.join("\n")}` : "",
+    note ? `Note: ${note}` : "",
+    `Open in Coach Studio: ${opts.link}`,
+  ].filter(Boolean);
+  const total = planTotals(plan).minutes;
+  const build = (lines: readonly string[], cut: number) =>
+    [
+      head.join("\n"),
+      `Plan (${total} min)\n${lines.join("\n")}${cut ? `\n… and ${cut} more` : ""}`,
+      ...tail,
+    ].join("\n\n");
+  let shown = blockLines.length;
+  let body = build(blockLines, 0);
+  while (body.length > PLAN_SHARE_BODY_MAX && shown > 0) {
+    shown -= 1;
+    body = build(blockLines.slice(0, shown), blockLines.length - shown);
+  }
+  const subject = `Session plan: ${plan.title}`;
+  return {
+    subject: subject.length > 118 ? `${subject.slice(0, 117)}…` : subject,
+    body: body.slice(0, PLAN_SHARE_BODY_MAX),
+  };
 }

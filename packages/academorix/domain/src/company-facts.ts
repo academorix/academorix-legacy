@@ -68,3 +68,70 @@ export function companyLine(facts: CompanyFacts = COMPANY_FACTS): string {
   const registration = companyRegistration(facts);
   return registration ? `${facts.legalName}, ${registration}` : facts.legalName;
 }
+
+/**
+ * Where academy data lives, in words: the one source of every sentence on the website, the Studio
+ * seed and the academy websites that says where data is stored (CTO ruling 28 Nov 2026, ACA-2543).
+ *
+ * It says what legal text v2.2 says (owner-approved 27 Nov 2026): academy data is stored in Qatar
+ * (Doha); some AI and video processing runs in the EU or the US, with consent. Qatar is the only
+ * live data region; every other region is planned (`DATA_REGION_REGISTRY`, the rollout dates of
+ * `apps/web/lib/marketing/regions/rollout.ts`). Marketing never says anything about where data lives
+ * that the legal texts do not, so a page builds its sentence from these words instead of typing a
+ * place, and served copy names no region in place of it
+ * (`apps/web/scripts/data-location-copy.test.mjs`).
+ *
+ * The Arabic and Russian forms are the words the `ar` / `ru` dictionaries build their translations
+ * from; the twelve on-demand languages show English until a native reader translates them.
+ */
+export interface DataLocationWords {
+  /** The place as a name: "Qatar (Doha)". */
+  readonly place: string;
+  /** The country alone, for what leaves it: "Qatar". */
+  readonly country: string;
+  /** The place inside a sentence: "in Qatar (Doha)". */
+  readonly short: string;
+  /** Outside the country: "outside Qatar". */
+  readonly outside: string;
+  /** A title or label: "Stored in Qatar (Doha)". */
+  readonly label: string;
+  /** The long form, a whole sentence: "Academy data is stored in Qatar (Doha)." */
+  readonly long: string;
+  /** The consented-processing clause, a whole sentence. */
+  readonly processing: string;
+}
+
+export const DATA_LOCATION: {
+  readonly en: DataLocationWords;
+  readonly ar: DataLocationWords;
+  readonly ru: DataLocationWords;
+} = Object.freeze({
+  en: Object.freeze({
+    place: "Qatar (Doha)",
+    country: "Qatar",
+    short: "in Qatar (Doha)",
+    outside: "outside Qatar",
+    label: "Stored in Qatar (Doha)",
+    long: "Academy data is stored in Qatar (Doha).",
+    processing: "Some AI and video processing runs in the EU or the US, with consent.",
+  }),
+  ar: Object.freeze({
+    place: "قطر (الدوحة)",
+    country: "قطر",
+    short: "في قطر (الدوحة)",
+    outside: "خارج قطر",
+    label: "مخزّنة في قطر (الدوحة)",
+    long: "تُخزَّن بيانات الأكاديمية في قطر (الدوحة).",
+    processing:
+      "وتجري بعض عمليات المعالجة بالذكاء الاصطناعي ومعالجة الفيديو في الاتحاد الأوروبي أو الولايات المتحدة، بعد الموافقة.",
+  }),
+  ru: Object.freeze({
+    place: "Катар (Доха)",
+    country: "Катар",
+    short: "в Катаре (Доха)",
+    outside: "за пределами Катара",
+    label: "Хранятся в Катаре (Доха)",
+    long: "Данные академии хранятся в Катаре (Доха).",
+    processing: "Часть обработки ИИ и видео выполняется в ЕС или США при наличии согласия.",
+  }),
+});

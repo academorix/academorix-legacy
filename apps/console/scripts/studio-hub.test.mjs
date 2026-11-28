@@ -355,6 +355,16 @@ test("the Assistant's draft on the canvas: an ActionBar with Keep, Review and Di
   assert.doesNotMatch(panel, /useEffect\([^)]*initialInstruction/);
 });
 
+test("inside the focus modal the editor's own floating parts portal into it, never the body", () => {
+  const page = read("components/studio/studio-page.tsx");
+  assert.match(page, /<div ref=\{setPortal\} data-slot="studio-sheet-portal" \/>/);
+  const menu = read("components/studio/studio-context-menu.tsx");
+  assert.match(menu, /const container = useStudioPortal\(\);/);
+  assert.doesNotMatch(menu, /document\.body/);
+  const editor = read("components/studio/board-editor.tsx");
+  assert.doesNotMatch(editor, /<\/DragOverlay>,\s*document\.body/);
+});
+
 let server;
 let React;
 let renderToStaticMarkup;

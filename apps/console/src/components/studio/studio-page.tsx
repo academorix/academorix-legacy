@@ -2,7 +2,7 @@ import { useFlag, useStudioTeams } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
 import { Xmark } from "@gravity-ui/icons";
 import { Button, Modal, Tooltip } from "@heroui/react";
-import { createContext, Suspense, useContext, type ReactNode } from "react";
+import { createContext, Suspense, useContext, useState, type ReactNode } from "react";
 import { useLocation, useNavigate } from "react-router";
 
 import { ErrorNote, PageHeader, RowsSkeleton } from "@/components/dashboard/ui";
@@ -124,11 +124,26 @@ export function StudioPage({
   );
 }
 
-const EditorSheetContext = createContext<{ close(): void; kind: StudioEditorKind } | null>(null);
+const EditorSheetContext = createContext<{
+  close(): void;
+  kind: StudioEditorKind;
+  /** Where the editor's own floating parts (context menu, drag preview) portal inside the modal. */
+  portal: HTMLElement | null;
+} | null>(null);
 
 /** Inside the editor's focus modal: the frame skips the page chrome and draws a Close button. */
 export function useStudioEditorSheet() {
   return useContext(EditorSheetContext);
+}
+
+/**
+ * The element a Studio editor portals its floating parts into: inside the focus modal (which keeps
+ * focus and hides what is outside it), else the page body.
+ */
+export function useStudioPortal(): HTMLElement | null {
+  const sheet = useContext(EditorSheetContext);
+  if (sheet) return sheet.portal;
+  return typeof document === "undefined" ? null : document.body;
 }
 
 /**
@@ -147,6 +162,7 @@ export function StudioEditorSheet({
 }) {
   const navigate = useNavigate();
   const close = () => void navigate("/studio");
+  const [portal, setPortal] = useState<HTMLElement | null>(null);
   return (
     <Modal.Backdrop isKeyboardDismissDisabled isOpen isDismissable={false}>
       <Modal.Container className="p-1.5 sm:p-1.5" size="cover">
@@ -155,9 +171,10 @@ export function StudioEditorSheet({
           className="flex h-full min-h-0 flex-col overflow-hidden rounded-surface p-0"
           data-studio-editor-sheet={kind}
         >
-          <EditorSheetContext.Provider value={{ close, kind }}>
+          <EditorSheetContext.Provider value={{ close, kind, portal }}>
             <Suspense fallback={<RowsSkeleton label={label} rows={8} />}>{children}</Suspense>
           </EditorSheetContext.Provider>
+          <div ref={setPortal} data-slot="studio-sheet-portal" />
         </Modal.Dialog>
       </Modal.Container>
     </Modal.Backdrop>

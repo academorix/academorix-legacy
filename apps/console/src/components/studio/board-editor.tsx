@@ -169,7 +169,7 @@ import { ContextBar } from "./v2/context-bar";
 import { SessionStrip } from "./v2/session-strip";
 import { StudioAiPanel } from "./v2/studio-ai-panel";
 import { StudioShellV2 } from "./v2/studio-shell-v2";
-import { StudioEditorClose, useStudioEditorSheet } from "./studio-page";
+import { StudioEditorClose, useStudioEditorSheet, useStudioPortal } from "./studio-page";
 import { aiCursorAt, V2_MODE_LINKS, type V2PanelTab } from "./v2/studio-v2-model";
 import { ToolRail } from "./v2/tool-rail";
 import {
@@ -351,6 +351,7 @@ function BoardEditor({
   const v2 = useFlag("studio.layout.v2");
   // Opened as the focus modal over Coach Studio (StudioMap: the editor's Close replaces Back).
   const inSheet = useStudioEditorSheet() !== null;
+  const portalTo = useStudioPortal();
   const liveAiOn = useFlag("ai.studio.liveParticipant");
   const sessionDraftOn = useFlag("ai.studio.sessionDraft");
   const ai = useAiDrafts();
@@ -2647,7 +2648,7 @@ function BoardEditor({
               </span>
             ) : null}
           </DragOverlay>,
-          document.body,
+          portalTo ?? document.body,
         )}
         {menu ? (
           <StudioContextMenu
@@ -2788,7 +2789,7 @@ function BoardEditor({
             </span>
           ) : null}
         </DragOverlay>,
-        document.body,
+        portalTo ?? document.body,
       )}
       {menu ? (
         <StudioContextMenu

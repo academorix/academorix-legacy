@@ -84,9 +84,17 @@ export function consentWord(s: {
   return s.at ? "withdrawn" : "notGiven";
 }
 
-/** The consent is in force: a yes to the current wording (an ask-again yes is not). */
-export function consentInForce(s: { granted: boolean; askAgain?: boolean }): boolean {
-  return s.granted && !s.askAgain;
+/**
+ * The consent is in force: a yes to the current wording (an ask-again yes is not), and not past the
+ * end the server set on it (`graceUntil`: R4, CTO ruling 28 Nov, an unconfirmed legacy tick of any
+ * kind but emergency treatment counts only through its grace, then as not given).
+ */
+export function consentInForce(
+  s: { granted: boolean; askAgain?: boolean; graceUntil?: string | null },
+  now: Date = new Date(),
+): boolean {
+  if (!s.granted || s.askAgain) return false;
+  return !s.graceUntil || now.getTime() < Date.parse(s.graceUntil);
 }
 
 /** ACA-2584: who stands behind a Consent Centre decision (`ConsentState.basis`). */

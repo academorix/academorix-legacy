@@ -133,6 +133,27 @@ describe("consentStandingWord: waiting and not confirmed (ACA-2584 R2, R4)", () 
   });
 });
 
+describe("consentInForce: an unconfirmed legacy tick past its grace (R4 ruling, 28 Nov)", () => {
+  const now = new Date("2027-01-30T00:00:00.000Z");
+  const tick: Parameters<typeof consentStandingWord>[0] = {
+    granted: true,
+    at: "2026-03-01T09:00:00Z",
+    basis: "paper_legacy",
+    paperForm: { unattributed: true },
+  };
+  it("counts through the grace the server set, then not", () => {
+    assert.equal(consentInForce({ ...tick, graceUntil: "2027-02-01T00:00:00.000Z" }, now), true);
+    assert.equal(consentInForce({ ...tick, graceUntil: "2026-12-28T00:00:00.000Z" }, now), false);
+  });
+  it("with no end (emergency treatment, a guardian's own yes) it stays in force", () => {
+    assert.equal(consentInForce({ ...tick, graceUntil: null }, now), true);
+    assert.equal(consentInForce({ granted: true }, now), true);
+  });
+  it("still reads 'not confirmed' to staff: the label stays while guardians are reminded", () => {
+    assert.equal(consentStandingWord(tick), "unconfirmed");
+  });
+});
+
 describe("paperFormProblems (ACA-2584)", () => {
   const full = {
     kind: "photo",

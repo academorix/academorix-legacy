@@ -22,7 +22,7 @@ import {
   pendingPaperScan,
   type TestWorld,
 } from "../testing";
-import { ADULT_TRIALIST_DECIDES } from "./trial-video";
+import { ADULT_TRIALIST_DECIDES, ADULT_TRIALIST_SIGNS_OWN_FORM } from "./trial-video";
 
 const first = <T>(xs: readonly T[]): T => {
   const x = xs[0];
@@ -452,8 +452,10 @@ describe("trial-day video consent (video.trialDay)", () => {
   /*
    * R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): from 18 the trialist decides their own trial video
    * consent. A guardian's yes AND no (in the family app, or credited to the guardian at the desk)
-   * are refused with safety's code before anything is written or published, so a refused call
-   * never purges the adult's clips. The trialist's own refusal still goes through (and purges).
+   * are refused (R8: with the trial's own code, not safety's Consent Centre one) before anything is
+   * written or published, so a refused call never purges the adult's clips. The trialist's own
+   * refusal still goes through (and purges). R8 (D1): the adult's own answer at the desk takes
+   * effect over whatever the guardian answered while they were a child.
    */
   describe("R6: an adult trialist decides their own trial video consent", () => {
     afterEach(() => {
@@ -526,7 +528,7 @@ describe("trial-day video consent (video.trialDay)", () => {
       message: ADULT_TRIALIST_DECIDES,
       details: {
         fields: expect.arrayContaining([
-          { field: ERROR_CODE_FIELD, message: "safety_adult_decides_consent" },
+          { field: ERROR_CODE_FIELD, message: "people_trial_video_adult_trialist_decides" },
         ]),
       },
     };
@@ -613,6 +615,151 @@ describe("trial-day video consent (video.trialDay)", () => {
       const kidNo = await record(A.frontDesk, kid, false, "guardian");
       expect(kidNo.videoConsent).toMatchObject({ granted: false, givenBy: "guardian" });
       expect(purgesOf(publish, kid)).toBe(1);
+    });
+
+    /** What the guardian answered in the family app while the trialist was a child (fixture). */
+    const childhoodAnswer = async (
+      candidateId: string,
+      guardianUserId: string,
+      granted: boolean,
+    ) => {
+      const at = new Date(Date.now() - 400 * 24 * HOUR).toISOString();
+      await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute("UPDATE trial_candidates SET video_consent = ?::jsonb WHERE id = ?", [
+          JSON.stringify({
+            granted,
+            givenBy: "guardian",
+            recordedByUserId: guardianUserId,
+            recordedAt: at,
+            textVersion: TRIAL_VIDEO_CONSENT_TEXT_VERSION,
+            ...(granted ? {} : { guardianRefusal: { userId: guardianUserId, at } }),
+          }),
+          fromPublicId("trialCandidate", candidateId),
+        ]),
+      );
+    };
+
+    const retention = () => authAs({ tenantID: A.tenantId, name: "Trial video retention" });
+    const outcomeOf = async (id: string) =>
+      (
+        await people.trialVideoOutcomes({ candidateIds: [id] }, { authData: retention() })
+      ).outcomes.find((o) => o.candidateId === id);
+
+    it("R8 (D1a): over the guardian's no from their childhood, the adult's own signed form is valid and nothing is purged", async () => {
+      await setFlag(A.tenantId, true);
+      const grown = await aged(19);
+      const asGuardian = await requestedBy([grown]);
+      await childhoodAnswer(grown, asGuardian.userID, false);
+      expect(await outcomeOf(grown)).toMatchObject({
+        consentState: "refused",
+        consentValid: false,
+      });
+      const publish = vi.spyOn(trialVideoConsentChanged, "publish");
+
+      // The trialist's own signed form: their decision, not "received, waiting for the guardian".
+      const own = await record(A.frontDesk, grown, true, "trialist", { paper: true });
+      expect(own.videoConsent).toMatchObject({
+        granted: true,
+        givenBy: "paper_form",
+        valid: true,
+        pending: false,
+      });
+      // The guardian's childhood no is not carried over onto it.
+      const row = await withTenant(await getOrm(), { tenantID: A.tenantId }, (em) =>
+        em.execute<{ refusal: unknown; signed_by: string | null }[]>(
+          "SELECT video_consent->'guardianRefusal' AS refusal, video_consent->'paperForm'->>'signedBy' AS signed_by FROM trial_candidates WHERE id = ?",
+          [fromPublicId("trialCandidate", grown)],
+        ),
+      );
+      expect(first(row)).toMatchObject({ refusal: null, signed_by: "trialist" });
+      // The purge reads it as valid: the adult's yes on file deletes nothing.
+      expect(await outcomeOf(grown)).toMatchObject({ consentState: "valid", consentValid: true });
+      expect(purgesOf(publish, grown)).toBe(0);
+      // The guardian reads it as the adult's, valid, and can't answer it.
+      const list = await people.myTrialVideoConsents({ authData: asGuardian });
+      expect(list.items.find((i) => i.candidateId === grown)).toMatchObject({
+        canDecide: false,
+        consent: { givenBy: "paper_form", valid: true, pending: false },
+      });
+    });
+
+    it("R8 (D1a): over the guardian's no from their childhood, the adult's own desk refusal is recorded as theirs", async () => {
+      await setFlag(A.tenantId, true);
+      const grown = await aged(19);
+      const asGuardian = await requestedBy([grown]);
+      await childhoodAnswer(grown, asGuardian.userID, false);
+      const before = await standing(grown);
+      const publish = vi.spyOn(trialVideoConsentChanged, "publish");
+
+      // Not "resumed" as the guardian's no: the trialist's own refusal is the record now.
+      const no = await record(A.frontDesk, grown, false, "trialist");
+      expect(no.videoConsent).toMatchObject({ granted: false, givenBy: "trialist", valid: false });
+      expect(no.videoConsent?.recordedAt).not.toBe(before?.recordedAt);
+      expect(purgesOf(publish, grown)).toBe(1);
+      expect(await outcomeOf(grown)).toMatchObject({ consentState: "refused" });
+    });
+
+    it("R8 (D1b): the guardian's yes from their childhood is asked again at 18; the adult's own signed form is theirs, not refused as the guardian's", async () => {
+      await setFlag(A.tenantId, true);
+      const grown = await aged(19);
+      const asGuardian = await requestedBy([grown]);
+      await childhoodAnswer(grown, asGuardian.userID, true);
+      // ACA-2125: asked again (blur, keep), never a refusal, so nothing is deleted on it.
+      expect(await outcomeOf(grown)).toMatchObject({
+        consentState: "ask_again",
+        consentValid: false,
+      });
+      const publish = vi.spyOn(trialVideoConsentChanged, "publish");
+
+      // Not people_trial_video_decided_by_guardian: from 18 the guardian's answer doesn't block it.
+      const own = await record(A.frontDesk, grown, true, "trialist", { paper: true });
+      expect(own.videoConsent).toMatchObject({ granted: true, givenBy: "paper_form", valid: true });
+      expect(await outcomeOf(grown)).toMatchObject({ consentState: "valid", consentValid: true });
+      expect(purgesOf(publish, grown)).toBe(0);
+
+      // Under 18 the guardian's own yes in the app still blocks paper over it.
+      const kid = await aged(10);
+      const asKidGuardian = await requestedBy([kid]);
+      await childhoodAnswer(kid, asKidGuardian.userID, true);
+      await expect(
+        record(A.frontDesk, kid, true, "guardian", { paper: true }),
+      ).rejects.toMatchObject({
+        code: "failed_precondition",
+        details: {
+          fields: expect.arrayContaining([
+            { field: ERROR_CODE_FIELD, message: "people_trial_video_decided_by_guardian" },
+          ]),
+        },
+      });
+    });
+
+    it("R8 (nit 1): from 18 a paper yes must be credited to the trialist; anything else is refused and nothing is written", async () => {
+      await setFlag(A.tenantId, true);
+      const grown = await aged(19);
+      const publish = vi.spyOn(trialVideoConsentChanged, "publish");
+      for (const givenBy of ["", "paper_form", "coach", "Trialist"])
+        await expect(
+          record(A.frontDesk, grown, true, givenBy, { paper: true }),
+          givenBy,
+        ).rejects.toMatchObject({
+          code: "invalid_argument",
+          message: ADULT_TRIALIST_SIGNS_OWN_FORM,
+          details: {
+            fields: expect.arrayContaining([
+              { field: ERROR_CODE_FIELD, message: "people_trial_video_adult_signs_own_form" },
+            ]),
+          },
+        });
+      expect(await standing(grown)).toBeNull();
+      expect(purgesOf(publish, grown)).toBe(0);
+      // Under 18 a paper yes is the guardian's form, whatever the field says.
+      const kid = await aged(10);
+      const kidYes = await record(A.frontDesk, kid, true, "", { paper: true });
+      expect(kidYes.videoConsent).toMatchObject({
+        granted: true,
+        givenBy: "paper_form",
+        valid: true,
+      });
     });
   });
 });

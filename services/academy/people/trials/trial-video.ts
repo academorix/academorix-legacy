@@ -59,9 +59,17 @@ const NOT_FOUND = "not found";
 /**
  * R6 (ACA-2584, CTO ruling FIG-88, 28 Nov): the refusal of a guardian's NEW decision on an adult
  * trialist's video consent (yes or no, in the family app or credited to the guardian at the desk).
- * Same code as safety's (`safety_adult_decides_consent`); it names no one.
+ * R8: its own code (`people_trial_video_adult_trialist_decides`), not safety's, whose client text
+ * points to a Consent Centre a trialist doesn't have; it names no one.
  */
 export const ADULT_TRIALIST_DECIDES = "From 18 a trialist decides their own trial video consent.";
+
+/**
+ * R8 (ACA-2584, nit 1): from 18 a paper yes at the desk must be the trialist's own signed form
+ * (`givenBy: "trialist"`); anything else ("", "guardian", "paper_form", …) is refused, fail closed.
+ */
+export const ADULT_TRIALIST_SIGNS_OWN_FORM =
+  "From 18 only the trialist's own signed form can be put on file.";
 
 /**
  * R6: refuse a decision credited to the guardian for a trialist of 18 or more, before anything is
@@ -69,7 +77,10 @@ export const ADULT_TRIALIST_DECIDES = "From 18 a trialist decides their own tria
  */
 function refuseGuardianDecisionForAdultTrialist(dateOfBirth: string, now: Date): void {
   if (!guardianDecides(ageOn(dateOfBirth, now)))
-    throw coded.failedPrecondition("safety_adult_decides_consent", ADULT_TRIALIST_DECIDES);
+    throw coded.failedPrecondition(
+      "people_trial_video_adult_trialist_decides",
+      ADULT_TRIALIST_DECIDES,
+    );
 }
 
 async function requireTrialDayOn(a: Caller): Promise<void> {
@@ -82,9 +93,11 @@ interface RecordTrialVideoConsentRequest {
   candidateId: string;
   granted: boolean;
   /**
-   * A refusal: who refused (guardian | trialist). Otherwise ignored for a yes: ACA-2584 (CTO
-   * ruling, FIG-88) staff never record the family's consent as theirs; a yes is only a paper form
-   * on file. R6: from 18 "guardian" is refused for either (`safety_adult_decides_consent`).
+   * A refusal: who refused (guardian | trialist). A yes is only a paper form on file (ACA-2584,
+   * CTO ruling, FIG-88: staff never record the family's consent as theirs): under 18 this is
+   * ignored for it; from 18 it must be "trialist", the trialist's own signed form (R8,
+   * `people_trial_video_adult_signs_own_form` otherwise). R6: from 18 "guardian" is refused for
+   * either (`people_trial_video_adult_trialist_decides`).
    */
   givenBy: string;
   /** Ignored since ACA-2584: a paper form carries the academy's own form version instead. */
@@ -107,6 +120,10 @@ interface RecordTrialVideoConsentRequest {
  * as `paper_form` ("Paper form on file", valid for the feature); the guardian confirms or
  * withdraws it themself (`setMyTrialVideoConsent`). Once the guardian answered in the family app,
  * staff can't put paper over it (`people_trial_video_decided_by_guardian`, as safety refuses it).
+ * R8 (D1): from 18 the trialist decides. A desk decision credited to the trialist (their own
+ * refusal, or their own signed form, which a paper yes from 18 must be) is theirs: the guardian's
+ * answers from the trialist's childhood neither block it nor are carried over onto it, so it takes
+ * effect (an own yes is valid, an own no is recorded as the trialist's).
  * A refusal is always accepted and publishes `trial-video-consent-changed` (video-analysis deletes
  * the trialist's clips and stats). Audited as `trial_booking.saved` with ids, the form version and
  * the decision only. The record and its audit commit first; the scan is bound to the trialist's
@@ -162,6 +179,17 @@ export const recordTrialVideoConsent = api(
             // own signed form, still go through.
             if (req.givenBy === "guardian")
               refuseGuardianDecisionForAdultTrialist(c.child.dateOfBirth, now);
+            const adult = !guardianDecides(ageOn(c.child.dateOfBirth, now));
+            // R8 (nit 1): from 18 a paper yes is the trialist's own signed form or nothing.
+            if (paper && adult && req.givenBy !== "trialist")
+              throw coded.invalidArgument(
+                "people_trial_video_adult_signs_own_form",
+                ADULT_TRIALIST_SIGNS_OWN_FORM,
+              );
+            // R8 (D1): from 18 a decision credited to the trialist is their own. The guardian's
+            // answers from the trialist's childhood (a no kept on the record, their own yes in the
+            // app) neither block it nor are carried over onto it.
+            const adultOwn = adult && req.givenBy === "trialist";
             const prior = c.videoConsent ?? null;
             // A retry after the scan failed to bind: the paper form and its audit are committed,
             // so only the scan is bound below (the upload is not burned).
@@ -176,8 +204,11 @@ export const recordTrialVideoConsent = api(
             // paper and the desk, whatever their dates. It is kept on every later staff write;
             // a paper form after it is stored as received, waiting for the guardian to confirm
             // (`trialVideoPaperPending`), and video stays off.
-            const refusal = await guardianRefusalOf(em, c.registrationId ?? null, prior);
+            const refusal = adultOwn
+              ? null
+              : await guardianRefusalOf(em, c.registrationId ?? null, prior);
             const ownYes =
+              !adultOwn &&
               refusal === null &&
               prior?.granted === true &&
               (await decidedByGuardian(em, c.registrationId ?? null, prior));
@@ -188,7 +219,8 @@ export const recordTrialVideoConsent = api(
                 "The guardian has answered this consent in the app. Only they can change it.",
               );
             // D3: a desk refusal over the guardian's own no changes nothing: the guardian's
-            // decision (and who made it) stays the record.
+            // decision (and who made it) stays the record. Not from 18 for the trialist's own
+            // refusal (R8): `refusal` is null then, so theirs is recorded.
             if (!paper && refusal !== null && prior?.granted === false)
               return { c, resumed: true, view: candidateView(a, c, s, t, now) };
             if (!paper) {
@@ -219,6 +251,8 @@ export const recordTrialVideoConsent = api(
                     attestedByUserId: a.userID,
                     attestedAt: now.toISOString(),
                     attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+                    // R8: whose form it is (from 18 only the trialist's own reaches here).
+                    signedBy: adultOwn ? "trialist" : "guardian",
                   },
                   ...kept,
                 }
@@ -249,6 +283,7 @@ export const recordTrialVideoConsent = api(
                         formTemplateId: paper.formTemplateId,
                         formVersion: paper.formVersion,
                         attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+                        signedBy: adultOwn ? "trialist" : "guardian",
                         pendingGuardianConfirmation: refusal !== null,
                       }
                     : { granted: false, givenBy: c.videoConsent?.givenBy ?? null },
@@ -258,8 +293,12 @@ export const recordTrialVideoConsent = api(
               reason: paper
                 ? refusal
                   ? "Trial video paper form received after the guardian's no; waiting for the guardian to confirm"
-                  : "Trial video paper form put on file"
-                : "Trial video consent refused",
+                  : adultOwn
+                    ? "Trial video paper form signed by the adult trialist put on file"
+                    : "Trial video paper form put on file"
+                : adultOwn
+                  ? "Trial video consent refused by the adult trialist"
+                  : "Trial video consent refused",
               idempotencyKey: req.idempotencyKey,
             });
             return { c, resumed: false, view: candidateView(a, c, s, t, now) };
@@ -371,7 +410,8 @@ interface SetMyTrialVideoConsentRequest {
  * withdraws it at once (video-analysis deletes the trialist's clips and stats). Only the request's
  * own guardian account (`registrations.guardian.userId`); anyone else answers not_found. Trials
  * with no guardian account keep the paper form as it is. R6: from 18 the trialist decides, so the
- * guardian's yes and no are both refused (`safety_adult_decides_consent`) and nothing is purged.
+ * guardian's yes and no are both refused (`people_trial_video_adult_trialist_decides`) and nothing
+ * is purged.
  */
 export const setMyTrialVideoConsent = api(
   {

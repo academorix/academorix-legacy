@@ -190,10 +190,14 @@ export async function activityOf(
   return out;
 }
 
-/** The wire view of a grant for `viewer`. */
+/**
+ * The wire view of a grant for `viewer`. `revokesAcademy`: the viewer holds the revoke gate for
+ * another member's academy grant (`settings.ownership.transfer` at the academy's root); the grantor
+ * always revokes their own.
+ */
 export function grantWire(
   g: AnyGrant,
-  viewer: { userID: string; owner: boolean },
+  viewer: { userID: string; revokesAcademy: boolean },
   activity: SupportGrantWire["activity"],
 ): SupportGrantWire {
   const status = effectiveStatus(g.status, g.expiresAt);
@@ -212,7 +216,7 @@ export function grantWire(
     expiresAt: g.expiresAt.toISOString(),
     endedAt: g.endedAt?.toISOString() ?? null,
     mine,
-    canRevoke: status === "active" && (mine || (g.scope === "academy" && viewer.owner)),
+    canRevoke: status === "active" && (mine || (g.scope === "academy" && viewer.revokesAcademy)),
     activity,
   };
 }

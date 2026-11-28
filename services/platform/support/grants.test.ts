@@ -193,6 +193,34 @@ describe("support grants", () => {
     expect(admin.canRevoke).toBe(false);
   });
 
+  it("canRevoke is the revoke gate: a branch-only owner sees an academy grant but cannot revoke it (CTO 28 Nov)", async () => {
+    const g = await support.createGrant(
+      { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "Seen from a branch" },
+      { authData: W.owner },
+    );
+    const branchOwner = authAs({
+      tenantID: W.tenantId,
+      grants: [grant("owner", `${W.rootPath}.branch_one`)],
+    });
+    const seen = (await support.listGrants({ authData: branchOwner })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(seen?.canRevoke).toBe(false);
+    const root = (await support.listGrants({ authData: W.owner })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(root?.canRevoke).toBe(true);
+    const owner2 = authAs({
+      tenantID: W.tenantId,
+      name: "Second Owner",
+      grants: [grant("owner", W.rootPath)],
+    });
+    const other = (await support.listGrants({ authData: owner2 })).grants.find(
+      (x) => x.id === g.id,
+    );
+    expect(other?.canRevoke).toBe(true);
+  });
+
   it("2.3 / Property 4: revoke is forward-only and idempotent", async () => {
     const g = await support.createGrant(
       { idempotencyKey: idem(), scope: "academy", hours: 4, reason: "To be revoked soon" },

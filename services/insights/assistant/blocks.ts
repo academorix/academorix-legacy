@@ -15,6 +15,7 @@ import {
 import type { Handles, HandleRecord } from "./agent/handles";
 import { isSampleToolResult } from "./agent/sample-facts";
 import { specialTerms } from "./checks";
+import { findPlaceholders } from "./draft-placeholders";
 
 /*
  * Answer blocks, resolved on the server (docs/plans/ai-assistant-phases-2026-11-11.md §2.6). The
@@ -354,6 +355,8 @@ function resolveOne(
       const title = draftText(b.title, { max: DRAFT_TITLE_MAX, lines: false });
       const body = draftText(b.body, { max: DRAFT_BODY_MAX, lines: true });
       if (!title || !body) return null;
+      // Never a gap to fill (draft-placeholders.ts): the turn loop cleaned it; any "[…]" left drops.
+      if (findPlaceholders(`${title}\n${body}`).length) return null;
       const audience = pick(DRAFT_AUDIENCES, b.audience);
       const channels = b.channels ? pick(DRAFT_CHANNELS, b.channels) : [...DRAFT_CHANNELS];
       return {

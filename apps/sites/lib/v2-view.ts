@@ -229,9 +229,6 @@ export function notFoundLanguages(doc: PublicSiteDocument, fallback: SiteLocale)
   );
 }
 
-/** The first letter of the academy's name, for the brand mark when there is no logo. */
-export const initial = (name: string): string => [...name.trim()][0]?.toUpperCase() ?? "";
-
 // --- JSON-LD from real data only (review F13: a node only when complete) ------------------------
 
 const CONTEXT = "https://schema.org";

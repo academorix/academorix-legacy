@@ -2,7 +2,6 @@ import { Avatar, AvatarGroup } from "@heroui/react";
 
 import { useI18n } from "@/lib/i18n";
 
-import { initialsOf } from "../labels";
 import { StaffAvatar } from "../staff-avatar";
 
 /*
@@ -28,12 +27,10 @@ function Face({ r, className }: { r: Recipient; className?: string }) {
     <StaffAvatar
       decorative
       className={className}
-      initials={initialsOf(r.name)}
       name={r.name}
-      // Staff, so the official photo is asked for; the role picks no character while initials show.
+      // Staff, so the official photo is asked for; else their cast character (never initials).
       role="admin"
       seed={r.userId}
-      shape="circle"
       userId={r.userId}
     />
   );

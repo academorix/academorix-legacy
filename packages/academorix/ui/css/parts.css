@@ -8,7 +8,10 @@
    B1 header over a hero: the header's tone     G  ImmersiveHero: full bleed, motion that replays on view
    I1 LogoMarquee ("Works with")                 I2 FeatureThumb: a composed miniature
    M2 ProofPoints: the one row of short facts, replaces every tiny-check row
-   J  PersonAvatar: the 3D head, the initials chip, the official photo */
+   J  PersonAvatar: the cast head or the photo, never initials (its own file, person-avatar.css,
+      imported here so the landing keeps it; the console imports that file alone) */
+
+@import "./person-avatar.css";
 
 :root {
   /* Segmented groups: the selected pill sits inside the group by this inset, on every side. */
@@ -487,69 +490,5 @@
     color: var(--foreground);
     /* Aligned with the tile's first line, not its middle. */
     padding-block-start: 0.25rem;
-  }
-
-  /* ── J · PersonAvatar ─────────────────────────────────────────────────────────────────────────
-     Round, one edge, five sizes (24 / 32 / 40 / 56 / 80; the part sets the box). The chip is neutral
-     (no colour per person); the verified mark sits at the end of the bottom edge. */
-  .person-avatar {
-    position: relative;
-    display: inline-grid;
-    flex: none;
-    place-items: center;
-    border-radius: var(--radius-pill, 9999px);
-    border: 1px solid var(--border);
-    background-color: var(--surface-secondary);
-    color: var(--foreground);
-    overflow: visible;
-  }
-  .person-avatar__image {
-    inline-size: 100%;
-    block-size: 100%;
-    border-radius: inherit;
-    object-fit: cover;
-  }
-  .person-avatar__chip {
-    display: grid;
-    place-items: center;
-    inline-size: 100%;
-    block-size: 100%;
-    border-radius: inherit;
-    font-weight: 600;
-    line-height: 1;
-    letter-spacing: 0.02em;
-    font-size: 0.75rem;
-  }
-  .person-avatar[data-size="xs"] .person-avatar__chip {
-    font-size: 0.625rem;
-  }
-  .person-avatar[data-size="sm"] .person-avatar__chip {
-    font-size: 0.75rem;
-  }
-  .person-avatar[data-size="md"] .person-avatar__chip {
-    font-size: 0.875rem;
-  }
-  .person-avatar[data-size="lg"] .person-avatar__chip {
-    font-size: 1.125rem;
-  }
-  .person-avatar[data-size="xl"] .person-avatar__chip {
-    font-size: 1.5rem;
-  }
-  .person-avatar__verified {
-    position: absolute;
-    inset-inline-end: -2px;
-    inset-block-end: -2px;
-    display: grid;
-    place-items: center;
-    inline-size: max(0.875rem, 30%);
-    block-size: max(0.875rem, 30%);
-    border-radius: var(--radius-pill, 9999px);
-    border: 2px solid var(--surface);
-    background-color: var(--accent);
-    color: var(--accent-foreground);
-  }
-  .person-avatar__verified-icon {
-    inline-size: 70%;
-    block-size: 70%;
   }
 }

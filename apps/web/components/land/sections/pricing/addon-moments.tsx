@@ -19,6 +19,7 @@ import type { CSSProperties, ReactNode } from "react";
 
 import { Status } from "../../kit/base";
 import { ExamplePicture, PicturePress } from "../../kit/example-picture";
+import { LandPerson } from "../../kit/land-person";
 import { AoCrest } from "../addons/brand/crest";
 import { SignMark } from "../addons/e-signatures/sign-mark";
 import { MomentCheck, MomentPlay } from "./addon-moments-client";
@@ -255,7 +256,13 @@ export const MOMENTS: Record<string, Moment> = {
     draw: (w) => (
       <span className="am-p" style={{ width: 312, gap: 8 }}>
         <span className="am-r">
-          <span className="am-av">{w("initials")}</span>
+          {/* The background-check page's first person, the same face (never initials). */}
+          <LandPerson
+            className="am-av"
+            decorative
+            demoId="background-check-person-1"
+            name={w("name")}
+          />
           <span className="flex min-w-0 flex-col">
             <b className="am-b13">{w("name")}</b>
             <span className="am-mut">{w("role")}</span>

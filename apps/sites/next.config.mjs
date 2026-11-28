@@ -86,7 +86,12 @@ const nextConfig = {
   // a page that was only asked for on a click is never kept (dynamic: 0), and Back and Forward
   // restore what the browser remembers whatever these say.
   experimental: { staleTimes: { dynamic: 0, static: 60 } },
-  transpilePackages: ["@academorix/api", "@academorix/brand", "@academorix/domain"],
+  transpilePackages: [
+    "@academorix/api",
+    "@academorix/brand",
+    "@academorix/domain",
+    "@academorix/ui",
+  ],
   // Structure Wave D: Turbopack has no option for a custom export condition, so the
   // `academorix-source` targets of the workspace packages are written out as aliases. `next dev` and
   // `next build` read package source, as before, and need no dist/.

@@ -40,13 +40,7 @@ export default function TrackerScreen() {
           ) : (
             <Screen onRefresh={() => q.refetch()}>
               <View className="flex-row items-center gap-3">
-                <Face
-                  kind="athlete"
-                  size="lg"
-                  face="initials"
-                  {...splitName(tr.athleteName)}
-                  seed={tr.athleteId}
-                />
+                <Face kind="athlete" size="lg" {...splitName(tr.athleteName)} seed={tr.athleteId} />
                 <View className="min-w-0 flex-1 gap-1">
                   <Eyebrow>{tr.session.teamName}</Eyebrow>
                   <Title>{tr.session.title}</Title>

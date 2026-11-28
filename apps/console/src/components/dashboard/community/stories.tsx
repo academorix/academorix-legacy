@@ -1,5 +1,6 @@
 import type { CommunityPostView, CommunityStoryGroup } from "@academorix/api";
 import { useCommunityStories, useViewStory } from "@academorix/api/react";
+import { initialOf } from "@academorix/ui/web";
 import { ChevronLeft, ChevronRight, Xmark } from "@gravity-ui/icons";
 import { Button, Modal } from "@heroui/react";
 import { clsx } from "clsx";
@@ -52,7 +53,7 @@ export function StoryStrip() {
                   g.unseen > 0 ? "border-accent" : "border-separator text-muted",
                 )}
               >
-                <span aria-hidden>{g.audience.label.slice(0, 1).toUpperCase()}</span>
+                <span aria-hidden>{initialOf(g.audience.label)}</span>
               </span>
               <span className="type-small line-clamp-1 w-full text-center">
                 <bdi>{g.audience.label}</bdi>

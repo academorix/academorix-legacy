@@ -17,15 +17,16 @@ import {
   athleteFace,
   avatarToday,
   defaultAvatar,
-  defaultAvatarSlash,
   earnedAvatarBadge,
   type AvatarShape,
   type DefaultAvatarInput,
 } from "@academorix/domain";
 import { useAvatarSeason } from "@academorix/api/react";
 import { useTenant } from "@academorix/tenancy";
+import { PersonAvatar } from "@academorix/ui/web";
 import clsx from "clsx";
 import { characterArt } from "./character-art";
+import { pickedFace } from "./person-face";
 import {
   createContext,
   createElement,
@@ -116,11 +117,13 @@ export interface RoleAvatarProps extends DefaultAvatarInput {
 }
 
 /**
- * The default avatar for a person without a photo (`docs/standards/ui.md` "Avatars"): their
- * character (`@academorix/brand/avatars`), built by them (`avatar`) or picked from their stable
- * id (`seed`). A row that is not one person passes `initials` and gets the lettered tile. Under
- * 40 px the stylesheet swaps in the simplified drawing (`avatars.css`). The art is decorative;
- * the image is named by the person.
+ * The drawn character of a person (`docs/standards/ui.md` "Avatars"): built by them (`avatar`) or
+ * picked from their stable id (`seed`), for the avatar builder and its previews. A person in a list
+ * is `PersonAvatar` (`@academorix/ui/web`). A person never gets initials (CTO, 27 Nov): an athlete
+ * with no library pick (or a pick whose picture is missing) is drawn as PersonAvatar, their default
+ * cast character from their public id. A row that is not one person passes `initials` and gets the
+ * lettered tile. Under 40 px the stylesheet swaps in the simplified drawing (`avatars.css`). The
+ * art is decorative; the image is named by the person.
  */
 export function RoleAvatar({
   name,
@@ -145,14 +148,14 @@ export function RoleAvatar({
   const [failedArt, setFailedArt] = useState<string | null>(null);
   const input = { role, seed, sportKey, initials, avatar, choice };
   const base = defaultAvatar(input);
-  // An athlete shows initials until a character is picked from the library (AC-8, AC-1); a stored
-  // builder config is ignored. A pick is drawn from the brand pack (AC-3); without the pack, or
-  // when its file does not load, the initials tile stands in.
+  // An athlete has no drawn character (AC-8): a library pick is drawn from the brand pack (AC-3);
+  // with no pick, no pack or a file that does not load, they are PersonAvatar (their default cast
+  // character), never an initials tile (CTO, 27 Nov). A stored builder config is ignored.
   const face = athleteFace(input);
   const picked = face.kind === "library" && !base.initials ? characterArt(face.id, px) : null;
   const art = picked && picked.src !== failedArt ? picked : null;
-  const a =
-    face.kind !== "character" && !base.initials ? { ...base, initials: nameInitials(name) } : base;
+  const asPerson = face.kind !== "character" && !base.initials && !art;
+  const a = base;
   const theme = a.seasonOff ? null : season === undefined ? page.season : season;
   const earned =
     badge !== undefined
@@ -162,7 +165,7 @@ export function RoleAvatar({
         : null;
   const drawing = useMemo(
     () =>
-      a.initials
+      a.initials || asPerson
         ? null
         : avatarDrawing(a.character, {
             gradients: page.defs && kitColour === undefined ? "page" : `av${id}`,
@@ -173,13 +176,26 @@ export function RoleAvatar({
             badge: earned,
           }),
     // eslint-disable-next-line react-hooks/exhaustive-deps
-    [JSON.stringify(a.character), a.initials, page, kitColour, shape, theme, earned, id],
+    [JSON.stringify(a.character), a.initials, asPerson, page, kitColour, shape, theme, earned, id],
   );
   const svgProps: SVGProps<SVGSVGElement> = {
     "aria-hidden": decorative || undefined,
     "aria-label": decorative ? undefined : name,
     role: decorative ? undefined : "img",
   };
+
+  if (asPerson)
+    return (
+      <PersonAvatar
+        {...pickedFace(avatar, px)}
+        className={clsx("size-8 shrink-0", className)}
+        decorative={decorative}
+        kind="athlete"
+        name={name}
+        publicId={seed ?? ""}
+        size="auto"
+      />
+    );
 
   if (art) {
     const B = AVATAR_BOX;
@@ -271,31 +287,10 @@ export function RoleAvatar({
         >
           {a.initials}
         </text>
-        <polygon
-          className="rtl:hidden"
-          fill={color(a.tint.slash)}
-          points={defaultAvatarSlash(shape, false)}
-        />
-        <polygon
-          className="hidden rtl:inline"
-          fill={color(a.tint.slash)}
-          points={defaultAvatarSlash(shape, true)}
-        />
       </g>
       <Hairline box={BOX} radius={ROLE_AVATAR_RADIUS} shape={shape} />
     </svg>
   );
-}
-
-/** Up to two letters from a name, for a tile with no given initials. */
-function nameInitials(name: string): string {
-  const words = name.trim().split(/\s+/).filter(Boolean);
-  const letters = words.length > 1 ? [words[0], words[words.length - 1]] : words;
-  const out = letters
-    .map((w) => [...w][0])
-    .join("")
-    .toUpperCase();
-  return out || "?";
 }
 
 /** The hairline `border` token around the tile, so a pale ground still reads on a light page. */

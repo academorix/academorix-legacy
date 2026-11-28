@@ -10,7 +10,7 @@
  *   is never replaced by an icon, and the colour is never the only signal.
  * - a card: the column's width less 16, 12 px padding, radius from the theme, a hairline; the title
  *   is 14 px / 600 on at most two lines, then one muted line, then the facts row (24 px): the
- *   owner's initials, the date, and ONE chip (an icon and words, 22 px).
+ *   owner's face, the date, and ONE chip (an icon and words, 22 px).
  * - a card that moved: when the board comes into view it glides from its old column to its new one
  *   (lifted, 1.5 degrees, a dashed gap behind it) and the two counts follow; the cards under the gap
  *   glide up into it with a transform (no layout property is animated). Once per visit; reduced
@@ -24,7 +24,10 @@
  *
  * Server component; the small client island (`kanban-client.tsx`) does the glide, the tabs and the
  * card's press.
- * Every word comes from the content (`KanbanBoard`); people are the fictional cast. Icons are the
+ * Every word comes from the content (`KanbanBoard`); people are the fictional cast. A person is
+ * `PersonAvatar` (CTO, 27 Nov: never initials), their cast character: the fictional cast has no
+ * ids, so a board numbers its people in the order they first appear (`boardPeople`, never a seed
+ * from the name) and one person keeps one face on every card and in every language. Icons are the
  * Gravity set, no drawing of its own.
  */
 import { CircleCheck, CircleInfo, CircleXmark, Clock, Plus } from "@gravity-ui/icons";
@@ -40,7 +43,7 @@ import type {
 } from "@/lib/marketing/content";
 
 import { ExamplePicture, PicturePress } from "./example-picture";
-import { KanbanCardPress, KanbanFlow } from "./kanban-client";
+import { KanbanCardPress, KanbanFace, KanbanFlow } from "./kanban-client";
 
 const CHIP_ICON: Record<KanbanTone, ComponentType<SVGProps<SVGSVGElement>>> = {
   neutral: CircleInfo,
@@ -59,11 +62,20 @@ const CHIP_TONE: Record<KanbanTone, string> = {
   bad: "bad",
 };
 
-/** "Noor Kareem" -> "NK" (the card draws initials; the fictional cast has no photo here). */
-function initials(name: string): string {
-  const parts = name.trim().split(/\s+/);
-  return (parts[0]?.[0] ?? "") + (parts.length > 1 ? (parts[parts.length - 1]?.[0] ?? "") : "");
+/** Who is on a board, by name, to a demo id in the order they first appear: the coach, then the cards. */
+type People = ReadonlyMap<string, string>;
+
+function boardPeople(board: KanbanBoard): People {
+  const ids = new Map<string, string>();
+  const add = (name: string | undefined) => {
+    if (name && !ids.has(name)) ids.set(name, `kanban-person-${ids.size + 1}`);
+  };
+  add(board.session?.coach);
+  for (const column of board.columns) for (const card of column.cards) add(card.owner);
+  return ids;
 }
+
+const demoIdOf = (people: People, name: string) => people.get(name) ?? "kanban-person-0";
 
 function Chip({ chip }: { chip: KanbanChip }) {
   const I = CHIP_ICON[chip.tone];
@@ -76,7 +88,15 @@ function Chip({ chip }: { chip: KanbanChip }) {
 }
 
 /** What a card's drawer shows: the column (its bar and word), the line, the owner, the date, the chip. */
-function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
+function CardDetail({
+  card,
+  column,
+  people,
+}: {
+  card: KanbanCard;
+  column: KanbanColumn;
+  people: People;
+}) {
   return (
     <>
       <span
@@ -89,9 +109,7 @@ function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }
       {card.meta ? <span className="kb-d-meta">{card.meta}</span> : null}
       {card.owner ? (
         <span className="kb-d-row">
-          <span aria-hidden="true" className="kb-av">
-            {initials(card.owner)}
-          </span>
+          <KanbanFace decorative demoId={demoIdOf(people, card.owner)} name={card.owner} />
           <b>{card.owner}</b>
         </span>
       ) : null}
@@ -105,16 +123,25 @@ function CardDetail({ card, column }: { card: KanbanCard; column: KanbanColumn }
   );
 }
 
-function Card({ card, column }: { card: KanbanCard; column: KanbanColumn }) {
+function Card({
+  card,
+  column,
+  people,
+}: {
+  card: KanbanCard;
+  column: KanbanColumn;
+  people: People;
+}) {
   return (
-    <KanbanCardPress detail={<CardDetail card={card} column={column} />} title={card.title}>
+    <KanbanCardPress
+      detail={<CardDetail card={card} column={column} people={people} />}
+      title={card.title}
+    >
       <b className="kb-title">{card.title}</b>
       {card.meta ? <span className="kb-meta">{card.meta}</span> : null}
       <span className="kb-facts">
         {card.owner ? (
-          <span aria-label={card.owner} className="kb-av" role="img">
-            <span aria-hidden="true">{initials(card.owner)}</span>
-          </span>
+          <KanbanFace demoId={demoIdOf(people, card.owner)} name={card.owner} />
         ) : (
           <span aria-hidden="true" className="kb-av is-none" />
         )}
@@ -143,11 +170,13 @@ function Column({
   index,
   all,
   id,
+  people,
 }: {
   column: KanbanColumn;
   index: number;
   all: readonly KanbanColumn[];
   id: string;
+  people: People;
 }) {
   const before = beforeCount(all, index);
   const hasMore = column.count > column.cards.length || Boolean(column.more);
@@ -193,7 +222,7 @@ function Column({
             data-kb-mv={card.moveFrom !== undefined ? `${index}-${k}` : undefined}
             key={`${card.title}-${k}`}
           >
-            <Card card={card} column={column} />
+            <Card card={card} column={column} people={people} />
           </li>
         ))}
       </ul>
@@ -224,6 +253,7 @@ export function Kanban({
   className?: string;
 }) {
   const s = board.session;
+  const people = boardPeople(board);
   return (
     <ExamplePicture
       className={cn("kb", `is-${variant}`, className)}
@@ -261,9 +291,7 @@ export function Kanban({
           </div>
           <div className="kb-s-cell">
             <span className="kb-s-row">
-              <span aria-hidden="true" className="kb-av">
-                {initials(s.coach)}
-              </span>
+              <KanbanFace decorative demoId={demoIdOf(people, s.coach)} name={s.coach} />
               <span className="kb-s-who">
                 <b className="kb-s-small">{s.coach}</b>
                 {s.coachNote ? <span className="kb-s-cap">{s.coachNote}</span> : null}
@@ -278,7 +306,14 @@ export function Kanban({
         tabs={board.columns.map((c, i) => ({ id: `${uid}-c${i}`, title: c.title, count: c.count }))}
       >
         {board.columns.map((c, i) => (
-          <Column all={board.columns} column={c} id={`${uid}-c${i}`} index={i} key={c.title + i} />
+          <Column
+            all={board.columns}
+            column={c}
+            id={`${uid}-c${i}`}
+            index={i}
+            key={c.title + i}
+            people={people}
+          />
         ))}
       </KanbanFlow>
     </ExamplePicture>

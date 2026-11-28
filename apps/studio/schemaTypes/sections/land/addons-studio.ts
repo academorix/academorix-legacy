@@ -6,7 +6,17 @@
  * capsule and the price table are written from the price book). The prices on the Shop's shelf are
  * the invented academy's own shop prices (product data, not ours).
  */
-import { bool, defineSection, num, obj, objList, str, strList, text } from "../../helpers";
+import {
+  bool,
+  defineSection,
+  num,
+  obj,
+  objList,
+  RETIRED_INITIALS,
+  str,
+  strList,
+  text,
+} from "../../helpers";
 import { ICONS } from "../../lists";
 import { heroFields } from "./addons";
 
@@ -315,7 +325,7 @@ export const aoOpsHero = defineSection(
           "staff",
           "aoRotaPerson",
           [
-            str("initials", req),
+            str("initials", RETIRED_INITIALS),
             str("name", req),
             str("role", req),
             objList(

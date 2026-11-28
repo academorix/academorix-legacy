@@ -2,6 +2,7 @@ import { isApiError } from "@academorix/api";
 import { useAthlete, useSaveAthleteAvatar } from "@academorix/api/react";
 import { CHARACTER_IDS, type CharacterId } from "@academorix/brand/characters";
 import { storedAvatar, type AvatarConfig, type Id } from "@academorix/domain";
+import { PersonAvatar } from "@academorix/ui/web";
 import { Button } from "@heroui/react";
 import { useState } from "react";
 
@@ -11,13 +12,14 @@ import { useT } from "@/lib/i18n";
 
 import { characterPackReady } from "../character-art";
 import { characterWrite, pickedCharacter } from "../character-pack";
-import { RoleAvatar } from "../role-avatar";
+import { pickedFace } from "../person-face";
 import { Panel } from "../ui";
 
 /*
  * The athlete's character, picked from the ready-made library (AC-6; docs/standards/ui.md,
- * "Avatars"). A grid of the cast with a large live preview; nothing is saved until Save, and
- * "Use initials" goes back to the default. Athletes never build a character (AC-8), they pick one.
+ * "Avatars", "J PersonAvatar"). A grid of the cast with a large live preview; nothing is saved until
+ * Save, and the reset goes back to the default: their cast character from their public id, never
+ * initials (CTO, 27 Nov). Athletes never build a character (AC-8), they pick one.
  *
  * Who: the athlete's guardians and the athlete themself. The panel asks only for a member who is
  * a family member or an athlete (persona is presentation) and shows only when the server says
@@ -39,7 +41,6 @@ function AthleteCharacterLoader({ athleteId }: { athleteId: Id<"athlete"> }) {
       key={d.athlete.id}
       athleteId={athleteId}
       name={d.athlete.firstName}
-      sportKey={d.enrollments[0]?.sportKey ?? null}
       stored={storedAvatar(d.athlete.avatar)}
     />
   );
@@ -48,12 +49,10 @@ function AthleteCharacterLoader({ athleteId }: { athleteId: Id<"athlete"> }) {
 function CharacterPicker({
   athleteId,
   name,
-  sportKey,
   stored,
 }: {
   athleteId: Id<"athlete">;
   name: string;
-  sportKey: string | null;
   stored: AvatarConfig | null;
 }) {
   const t = useT();
@@ -61,7 +60,6 @@ function CharacterPicker({
   const [saved, setSaved] = useState<CharacterId | null>(pickedCharacter(stored));
   const [draft, setDraft] = useState<CharacterId | null>(saved);
   const dirty = draft !== saved;
-  const art = { role: "athlete" as const, seed: athleteId, sportKey, season: null };
 
   const commit = async (id: CharacterId | null) => {
     try {
@@ -83,12 +81,13 @@ function CharacterPicker({
       {characterPackReady ? (
         <div className="grid gap-6 md:grid-cols-[minmax(0,12rem)_minmax(0,1fr)]">
           <div className="flex flex-col items-center gap-3 md:sticky md:top-4 md:self-start">
-            <RoleAvatar
-              {...art}
-              avatar={draft ? characterWrite(draft) : null}
+            <PersonAvatar
+              {...pickedFace(draft ? characterWrite(draft) : null, 192)}
               className="size-36 md:size-48"
+              kind="athlete"
               name={t("avatar.characters.preview")}
-              px={192}
+              publicId={athleteId}
+              size="auto"
             />
             {dirty ? <p className="type-small text-muted">{t("avatar.builder.unsaved")}</p> : null}
             <div className="flex w-full flex-col gap-2">
@@ -119,13 +118,14 @@ function CharacterPicker({
               id,
               label: t("avatar.characters.option", { n: i + 1 }),
               preview: (
-                <RoleAvatar
-                  {...art}
+                <PersonAvatar
+                  {...pickedFace(characterWrite(id), 96)}
                   decorative
-                  avatar={characterWrite(id)}
-                  className="block aspect-square h-auto w-full"
+                  className="aspect-square h-auto w-full"
+                  kind="athlete"
                   name={name}
-                  px={96}
+                  publicId={athleteId}
+                  size="auto"
                 />
               ),
             }))}

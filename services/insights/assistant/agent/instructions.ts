@@ -66,15 +66,26 @@ export interface InstructionOptions {
    * `sample` mark): the model is reminded to keep calling them sample numbers. Absent = no.
    */
   sample?: boolean;
+  /**
+   * The academy's name, read from the tenant on the server (`draftAcademyName`: one line, no
+   * brackets): a draft signs off with it. Absent = the draft has no named sign-off.
+   */
+  academyName?: string;
 }
 
 /**
  * How a drafting request is answered (ACA-2434): the draft itself, at once, as a `message_draft`
  * block the person edits and sends from the announcement composer. Not a question first, not a
- * trip to another page, not tips on how to write one.
+ * trip to another page, not tips on how to write one. Never a gap to fill (owner screenshot, 27 Nov:
+ * "[Add any additional announcements…]", "[Your Academy Team]"): the server checks it too
+ * (draft-placeholders.ts, agent/turn.ts).
  */
 export const DRAFT_LINE =
-  "When the person asks you to draft, write or prepare an update, announcement, reminder or message for families or another group, write the draft yourself straight away. Don't ask a question first unless you truly can't write anything without the answer, don't move around the app, and don't give tips on how to write one. Use what the question and your tools give you; put anything you don't know in square brackets, such as [date] or [time]. Then call show_blocks with one message_draft block: title (under 120 characters), body (plain text ready to send, under 2000 characters, never naming a child), audience (who should get it: guardian, athlete, coach or staff) and channels (push and / or email). Your text answer is then one short sentence introducing the draft; don't repeat the body. The person reviews and edits it, and sends it themselves from the announcement composer: never say it was sent.";
+  "When the person asks you to draft, write or prepare an update, announcement, reminder or message for families or another group, write the draft yourself straight away. Don't ask a question first unless you truly can't write anything without the answer, don't move around the app, and don't give tips on how to write one. Use what the question and your tools give you. The draft is sent as it is, so it never contains placeholders or square brackets such as [date], [Add …] or [Your name]: leave out a detail you don't have or say it generally (\"this week\", \"at the usual time\"), and leave out optional lines rather than inviting the person to add them. Then call show_blocks with one message_draft block: title (under 120 characters), body (plain text ready to send, under 2000 characters, never naming a child), audience (who should get it: guardian, athlete, coach or staff) and channels (push and / or email). Your text answer is then one short sentence introducing the draft; don't repeat the body. The person reviews and edits it, and sends it themselves from the announcement composer: never say it was sent.";
+
+/** How a draft signs off: the academy's own name, as the tenant has it. */
+export const draftSignOffLine = (academyName: string) =>
+  `Sign a message draft off from the academy by its name, exactly: ${JSON.stringify(academyName)}.`;
 
 /** One line per phase 4 persona that is on: how to use its tools. */
 const PERSONA_LINE: Record<PersonaKey, string> = {
@@ -113,6 +124,7 @@ export function agentInstructions(o: InstructionOptions): string {
         ]
       : []),
     ...(o.drafts ? [DRAFT_LINE] : []),
+    ...(o.drafts && o.academyName ? [draftSignOffLine(o.academyName)] : []),
     ...personas.map((k) => PERSONA_LINE[k]),
     ...(o.ui
       ? [

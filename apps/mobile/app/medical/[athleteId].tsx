@@ -73,13 +73,7 @@ function Profile({ p }: { p: MedicalProfileView }) {
   return (
     <>
       <View className="flex-row items-center gap-3">
-        <Face
-          kind="athlete"
-          size="lg"
-          face="initials"
-          {...splitName(p.athleteName)}
-          seed={p.athleteId}
-        />
+        <Face kind="athlete" size="lg" {...splitName(p.athleteName)} seed={p.athleteId} />
         <View className="min-w-0 flex-1 gap-2">
           <View className="flex-row flex-wrap gap-2">
             <Pill

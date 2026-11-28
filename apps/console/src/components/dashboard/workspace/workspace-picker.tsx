@@ -1,4 +1,5 @@
 import { markInk } from "@academorix/domain";
+import { initialsOf } from "@academorix/ui/web";
 
 import { useI18n } from "@/lib/i18n";
 import { ArrowRight, CircleCheck } from "@gravity-ui/icons";
@@ -26,12 +27,7 @@ export function WorkspaceLogo({
    */
   initialsAsArt?: boolean;
 }) {
-  const initials = workspace.name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+  const initials = initialsOf(workspace.name);
   return workspace.logoUrl ? (
     <img
       alt=""

@@ -24,6 +24,7 @@
   },
   "dependencies": {
     "@academorix/theming": "workspace:^",
+    "@academorix/ui": "workspace:^",
     "@react-email/components": "catalog:",
     "react": "catalog:",
     "react-dom": "catalog:"

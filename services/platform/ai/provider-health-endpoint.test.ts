@@ -1,9 +1,13 @@
-import { newPublicId } from "@academorix/db";
+import { newPublicId, withGlobal } from "@academorix/db";
+import { stableCodeIn } from "@academorix/domain";
 import { afterEach, beforeAll, describe, expect, it } from "vitest";
-import { ai, tenancy } from "~encore/clients";
+import { ai, support, tenancy } from "~encore/clients";
 
-import type { AuthData } from "../../lib/auth-data";
-import { authAs, grant, testSlug } from "../../lib/testing";
+import type { ActingFor, AuthData } from "../../lib/auth-data";
+import { authAs, grant, idem, testSlug } from "../../lib/testing";
+import { ImpersonationRequestRow } from "../support/entities";
+import { getOrm as supportOrm } from "../support/orm";
+import { supportWorld, type SupportWorld } from "../support/test-world";
 import { AI_PROVIDERS } from "./config";
 import { fakeAi } from "./fake-ai";
 
@@ -73,7 +77,79 @@ describe("GET /ai/operator/providers (ACA-1389)", () => {
     await expect(ai.providerHealthLines({ authData: noFactor })).rejects.toMatchObject({
       code: "permission_denied",
     });
-    const acting: AuthData = {
+
+    // A real Impersonation Session (spec 046), opened as the platform/support tests open one: the academy's owner grants
+    // support access and a roster operator enters it. The middleware records the request first (nothing is served
+    // unrecorded, 4.5), then the handler itself refuses: this is the operator console's endpoint, never a support one.
+    const W: SupportWorld = await supportWorld("aiphs");
+    const g = await support.createGrant(
+      {
+        idempotencyKey: idem(),
+        scope: "academy",
+        hours: 1,
+        reason: "Coach assistant shows an error",
+      },
+      { authData: W.owner },
+    );
+    const entered = await support.enterGrant(
+      { id: g.id, idempotencyKey: idem() },
+      { authData: { ...W.operator, secondFactorAt: new Date().toISOString() } },
+    );
+    // The acting context exactly as the authHandler resolves it for that session.
+    const ctx = await support.impersonationContext({ impersonationId: entered.sessionId });
+    expect(ctx.active).toBe(true);
+    const actingFor = ctx.actingFor as ActingFor;
+    expect(actingFor.sessionID).toBe(entered.sessionId);
+
+    llm = fakeAi();
+    // What the authHandler hands a request in that session: the impersonated member, operator off, no second factor.
+    const inSession: AuthData = { ...W.owner, operator: false, secondFactor: null, actingFor };
+    // And the operator's own identity carrying the same session (the shape an operator token inside it would have).
+    const operatorActing: AuthData = { ...W.operator, actingFor };
+    for (const who of [inSession, operatorActing]) {
+      const err = await ai.providerHealthLines({ authData: who }).then(
+        () => null,
+        (e: unknown) => e as { code?: string; details?: unknown },
+      );
+      expect(err?.code).toBe("permission_denied");
+      expect(stableCodeIn(err?.details)).toBe("ai_platform_operators_only");
+    }
+    llm.assertNothingSent();
+
+    // Both requests were recorded in the session, with the handler's refusal as their outcome.
+    const rows = await withGlobal(await supportOrm(), (em) =>
+      em.find(
+        ImpersonationRequestRow,
+        { sessionId: entered.sessionId as never },
+        { orderBy: { startedAt: "asc" } },
+      ),
+    );
+    expect(
+      rows.map((r) => [
+        r.service,
+        r.endpoint,
+        r.method,
+        r.path,
+        r.outcome,
+        r.grantId,
+        r.operatorUserId,
+      ]),
+    ).toEqual(
+      [inSession, operatorActing].map(() => [
+        "ai",
+        "providerHealthLines",
+        "GET",
+        "/ai/operator/providers",
+        "error:permission_denied",
+        g.id,
+        W.operator.userID,
+      ]),
+    );
+    expect(rows.map((r) => r.memberUserId)).toEqual([W.owner.userID, W.operator.userID]);
+    await support.exitSession({ id: entered.sessionId }, { authData: W.operator });
+
+    // A session the Support Service cannot record is refused before the handler runs, and serves nothing.
+    const madeUp: AuthData = {
       ...operator,
       actingFor: {
         operatorUserID: "usr_op",
@@ -85,9 +161,10 @@ describe("GET /ai/operator/providers (ACA-1389)", () => {
         expiresAt: "2099-01-01T00:00:00.000Z",
       },
     };
-    await expect(ai.providerHealthLines({ authData: acting })).rejects.toMatchObject({
-      code: "permission_denied",
+    await expect(ai.providerHealthLines({ authData: madeUp })).rejects.toMatchObject({
+      code: "unavailable",
     });
+    llm.assertNothingSent();
   });
 
   it("gives an operator one row per provider and calls no provider", async () => {

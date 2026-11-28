@@ -515,7 +515,7 @@ function RosterList({
             </span>
             <Segment
               aria-label={t("console.ops.schedule.attendance.for", { name })}
-              className="max-sm:w-full [--segment-foreground:var(--foreground)] [--segment:var(--accent-soft)] border border-separator [&_.segment__indicator]:shadow-[inset_0_0_0_1px_var(--mark)]"
+              className="max-sm:w-full [--segment-foreground:var(--foreground)] [--segment:var(--accent-soft)] border border-separator"
               selectedKey={mark ?? ""}
               onSelectionChange={(k) => onMark(id, String(k) as AttendanceStatus)}
             >

@@ -939,7 +939,7 @@ function DrawerBody({
                     "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary",
                     s === "other"
                       ? "data-[selected=true]:border-danger data-[selected=true]:bg-danger-soft/40"
-                      : "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+                      : "data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft",
                   )}
                 >
                   <Radio.Control className="mt-0.5">
@@ -1079,7 +1079,7 @@ function MediaLibrary({
               aria-pressed={selected === p.key}
               className={clsx(
                 "block w-full rounded-control border p-0.5 data-[hovered=true]:bg-surface",
-                selected === p.key ? "border-mark bg-accent-soft/40" : "border-transparent",
+                selected === p.key ? "border-(--lit-edge) bg-accent-soft" : "border-transparent",
               )}
               isSelected={selected === p.key}
               onPress={() => onPick(p)}

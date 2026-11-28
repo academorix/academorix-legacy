@@ -441,7 +441,7 @@ function Timeline({ match: m, view }: { match: VideoMatchView; view: VideoEvents
             ) : (
               <li
                 aria-current={e.id === selected}
-                className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-surface border px-3 py-2 ${e.id === selected ? "border-accent" : "border-border"}`}
+                className={`flex flex-wrap items-center gap-x-4 gap-y-1 rounded-surface border px-3 py-2 ${e.id === selected ? "border-(--lit-edge) bg-accent-soft" : "border-border"}`}
                 key={e.id}
               >
                 <Button

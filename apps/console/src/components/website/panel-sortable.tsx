@@ -126,7 +126,7 @@ function Row({ row, readOnly }: { row: SortableRow; readOnly?: boolean }) {
       ref={setNodeRef}
       className={clsx(
         "flex min-h-11 items-center gap-2 rounded-control bg-surface px-1.5 py-1.5 transition-shadow",
-        row.selected && "bg-accent-soft/50 inset-ring-2 inset-ring-mark",
+        row.selected && "bg-accent-soft inset-ring inset-ring-(--lit-edge)",
         isDragging && "relative shadow-overlay ring-2 ring-accent/40",
       )}
       aria-current={row.selected || undefined}

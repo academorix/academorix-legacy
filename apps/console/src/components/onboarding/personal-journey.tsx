@@ -211,7 +211,7 @@ function ChoiceCard({
 }) {
   return (
     <Radio
-      className="group mt-0! w-full rounded-control border border-separator transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft/40"
+      className="group mt-0! w-full rounded-control border border-separator transition-colors data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft"
       isDisabled={isDisabled}
       value={value}
     >

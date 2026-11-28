@@ -425,7 +425,7 @@ export function ShowsStep({
                   className={clsx(
                     "h-7 gap-1.5 border",
                     s.shown
-                      ? "border-mark bg-accent-soft text-accent-soft-foreground"
+                      ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
                       : "border-field-border bg-transparent text-foreground opacity-50",
                   )}
                   size="md"

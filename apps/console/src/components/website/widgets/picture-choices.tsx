@@ -56,7 +56,7 @@ export function PictureChoices<T extends string>({
               "group flex h-full w-full cursor-(--cursor-interactive) flex-col gap-2 rounded-control border border-field-border bg-field-background p-3",
               "transition-[background-color,border-color,transform] duration-[140ms]",
               "data-[hovered=true]:bg-surface-secondary motion-safe:data-[pressed=true]:scale-[0.98]",
-              "data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[0_0_0_1px_var(--mark)]",
+              "data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft",
               "data-[focus-visible=true]:ring-2 data-[focus-visible=true]:ring-focus data-[focus-visible=true]:ring-offset-2 data-[focus-visible=true]:ring-offset-background",
               "data-[disabled=true]:cursor-(--cursor-disabled) data-[disabled=true]:opacity-50",
             )}

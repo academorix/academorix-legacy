@@ -134,7 +134,7 @@ export function Timeline({
                   className={clsx(
                     "rounded-control border px-2 py-1 type-data font-semibold tabular-nums transition-colors",
                     active === k
-                      ? "border-accent bg-accent text-accent-foreground"
+                      ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
                       : "border-border hover:bg-surface-secondary",
                   )}
                   type="button"

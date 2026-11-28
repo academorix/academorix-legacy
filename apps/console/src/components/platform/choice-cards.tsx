@@ -75,8 +75,8 @@ export function ChoiceCards<T extends string>({
             className={clsx(
               "group flex w-full cursor-pointer flex-col transition-colors data-[disabled=true]:cursor-not-allowed data-[disabled=true]:opacity-60",
               board
-                ? "gap-1.5 rounded-control bg-field-background p-2 shadow-[inset_0_0_0_1px_var(--field-border)] data-[hovered=true]:bg-surface-secondary data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_2px_var(--mark)]"
-                : "gap-2 rounded-surface border border-separator p-2 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40",
+                ? "gap-1.5 rounded-control bg-field-background p-2 shadow-[inset_0_0_0_1px_var(--field-border)] data-[hovered=true]:bg-surface-secondary data-[selected=true]:bg-accent-soft data-[selected=true]:shadow-[inset_0_0_0_1px_var(--lit-edge)]"
+                : "gap-2 rounded-surface border border-separator p-2 data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft",
             )}
           >
             <span

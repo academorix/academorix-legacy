@@ -19,9 +19,10 @@ import "./editor-theme.css";
  * on the same HeroUI / HeroUI Pro parts as the rest of the console, with the board's look set on
  * top, so nothing outside the Website editor changes:
  *
- *   EditorTabs     Pages / Design / Brand: text tabs, a 3 px brand-mark underline under the chosen one
+ *   EditorTabs     Pages / Design / Brand: text tabs, the chosen one lit by the shared indicator
  *   EditorSegment  Website / Mobile app / Email / Invoice, the width and the language groups: a
- *                  bordered group, the chosen item tinted with a 2 px mark line under it
+ *                  bordered group, the chosen item lit by the shared segment thumb (ui.md
+ *                  "Selected / current": the fill with its 1 px accent-tint ring)
  *   EditorDrawer   the stacked drawer: back, a crumb ("Website editor · 2 of 2" or "Website editor
  *                  › Words") with the title under it, the width button and close, then toolbar,
  *                  body and the board's footer
@@ -36,7 +37,7 @@ export interface EditorTab<T extends string> {
   content?: ReactNode;
 }
 
-/** The board's tab bar (`.tabs`): 14 px words, 20 px apart, the chosen one 600 with a 3 px line. */
+/** The board's tab bar (`.tabs`): 14 px words, the chosen one 600 and lit (fill + 1 px tint ring). */
 export function EditorTabs<T extends string>({
   ariaLabel,
   tabs,
@@ -64,11 +65,11 @@ export function EditorTabs<T extends string>({
       onSelectionChange={(k) => onChange(String(k) as T)}
     >
       <Tabs.ListContainer className={clsx("shrink-0", inset)}>
-        <Tabs.List aria-label={ariaLabel} className="w-max min-w-0 gap-5">
+        <Tabs.List aria-label={ariaLabel} className="w-max min-w-0 gap-1 py-1">
           {tabs.map((tab) => (
             <Tabs.Tab
               key={tab.id}
-              className="h-10 w-auto rounded-none px-0 type-small font-medium! data-[selected=true]:font-semibold"
+              className="h-8 w-auto px-3 type-small font-medium! data-[selected=true]:font-semibold"
               id={tab.id}
             >
               {tab.label}
@@ -83,7 +84,7 @@ export function EditorTabs<T extends string>({
                   </Chip.Label>
                 </Chip>
               ) : null}
-              <Tabs.Indicator className="h-[3px] bg-[var(--mark)]" />
+              <Tabs.Indicator />
             </Tabs.Tab>
           ))}
         </Tabs.List>
@@ -219,7 +220,7 @@ export interface EditorSegmentOption<T extends string> {
   isDisabled?: boolean;
 }
 
-/** The board's `.seg`: a bordered group; the chosen item is tinted with a 2 px mark line under it. */
+/** The board's `.seg`: a bordered group; the chosen item is the shared lit thumb (fill + tint ring). */
 export function EditorSegment<T extends string>({
   ariaLabel,
   options,
@@ -251,7 +252,7 @@ export function EditorSegment<T extends string>({
           className={clsx(
             "h-7! gap-1.5 rounded-control! px-2.5! type-small font-medium! whitespace-nowrap",
             "data-[selected=true]:font-semibold data-[selected=true]:text-accent-soft-foreground",
-            "[&_[data-slot=segment-indicator]]:rounded-control [&_[data-slot=segment-indicator]]:bg-accent-soft [&_[data-slot=segment-indicator]]:shadow-[inset_0_-2px_0_var(--mark)]",
+            "[&_[data-slot=segment-indicator]]:rounded-control",
           )}
           id={o.id}
           isDisabled={o.isDisabled}

@@ -369,7 +369,7 @@ function Timeline({ order }: { order: OrderView }) {
             aria-current={s.state === "current" ? "step" : undefined}
             className={clsx(
               "flex min-w-[120px] flex-1 items-start gap-2 rounded-surface border px-3 py-2",
-              s.state === "current" ? "border-accent bg-accent-soft" : "border-separator",
+              s.state === "current" ? "border-(--lit-edge) bg-accent-soft" : "border-separator",
               s.state === "skipped" && "opacity-60",
             )}
           >

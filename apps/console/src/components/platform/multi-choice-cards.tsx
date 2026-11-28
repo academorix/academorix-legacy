@@ -46,7 +46,7 @@ export function MultiChoiceCards<T extends string>({
         chip ? (
           <CheckboxButtonGroup.Item
             key={o.id}
-            className="min-h-8 flex-row items-center gap-1 rounded-full px-3 py-1 type-small text-muted data-[hovered=true]:text-foreground data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-foreground data-[selected=true]:ring-mark"
+            className="min-h-8 flex-row items-center gap-1 rounded-full px-3 py-1 type-small text-muted data-[hovered=true]:text-foreground data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold data-[selected=true]:text-foreground"
             isDisabled={o.isDisabled}
             value={o.id}
           >
@@ -60,7 +60,7 @@ export function MultiChoiceCards<T extends string>({
         ) : (
           <CheckboxButtonGroup.Item
             key={o.id}
-            className="min-h-14 justify-center px-4 py-3 pe-12 data-[selected=true]:bg-accent-soft/50 data-[selected=true]:font-semibold data-[selected=true]:ring-mark"
+            className="min-h-14 justify-center px-4 py-3 pe-12 data-[selected=true]:font-semibold"
             isDisabled={o.isDisabled}
             value={o.id}
           >

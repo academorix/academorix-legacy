@@ -423,7 +423,7 @@ function IconButton({
   label: string;
   onPress: () => void;
   children: ReactNode;
-  /** The toggle is on: the board draws it with the brand-mark edge (`iconbtn on`). */
+  /** The toggle is on: lit, the accent-soft fill with its 1 px accent-tint ring (ui.md "Selected / current"). */
   on?: boolean;
 }) {
   return (
@@ -434,7 +434,8 @@ function IconButton({
         aria-pressed={on}
         className={clsx(
           "rounded-control",
-          on && "bg-default shadow-[inset_0_0_0_1.5px_var(--mark)]",
+          on &&
+            "bg-accent-soft text-accent-soft-foreground shadow-[inset_0_0_0_1px_var(--lit-edge)]",
         )}
         size="sm"
         variant="ghost"

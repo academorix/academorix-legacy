@@ -415,7 +415,7 @@ function TeamStrip({
               aria-pressed={on}
               className={clsx(
                 "flex min-h-11 w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors hover:bg-surface-row-hover focus-visible:outline-2 focus-visible:outline-focus",
-                on ? "border-accent" : "border-separator",
+                on ? "border-(--lit-edge) aria-pressed:bg-accent-soft" : "border-separator",
               )}
               type="button"
               onClick={() => onSelect(on ? null : t.teamId)}

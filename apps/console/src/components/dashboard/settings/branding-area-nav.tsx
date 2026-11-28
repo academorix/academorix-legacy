@@ -41,7 +41,7 @@ export function BrandingAreaNav() {
                   "type-small inline-flex min-h-8 items-center rounded-full border px-3 font-medium",
                   "focus-visible:outline-2 focus-visible:outline-focus",
                   active
-                    ? "border-accent bg-accent-soft text-accent-soft-foreground"
+                    ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
                     : "border-separator text-muted hover:bg-surface-secondary",
                 )}
                 to={to}

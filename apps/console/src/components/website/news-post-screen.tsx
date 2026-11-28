@@ -368,7 +368,7 @@ function Screen({
                         className={clsx(
                           "grid w-full gap-1.5 rounded-control p-2 text-start",
                           p.id === post.id
-                            ? "bg-accent-soft/50 inset-ring-2 inset-ring-mark"
+                            ? "bg-accent-soft inset-ring inset-ring-(--lit-edge)"
                             : "data-[hovered=true]:bg-surface-secondary",
                         )}
                         isSelected={p.id === post.id}
@@ -561,7 +561,7 @@ function Screen({
                 </span>
                 {(["now", "schedule"] as const).map((id) => (
                   <Radio key={id} className="mt-0! w-full" value={id}>
-                    <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40">
+                    <Radio.Content className="flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft">
                       <Radio.Control className="mt-0.5">
                         <Radio.Indicator />
                       </Radio.Control>

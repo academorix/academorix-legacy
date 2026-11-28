@@ -382,7 +382,7 @@ export function DrillLibraryRoute() {
                     className={clsx(
                       "flex h-full w-full flex-col gap-2 rounded-control border bg-surface p-3 text-start transition-colors",
                       openId === d.id
-                        ? "border-accent"
+                        ? "border-(--lit-edge) aria-pressed:bg-accent-soft"
                         : "border-border hover:bg-surface-secondary",
                     )}
                     type="button"

@@ -77,7 +77,7 @@ export function AttendanceCorrectionDialog({
                 className={clsx(
                   "min-h-11 rounded-control border px-3 type-small font-semibold focus-visible:outline-2 focus-visible:outline-focus sm:min-h-9",
                   next === s.id
-                    ? "border-accent bg-surface-selected"
+                    ? "border-(--lit-edge) bg-accent-soft text-accent-soft-foreground"
                     : "border-separator text-muted hover:bg-surface-row-hover",
                 )}
                 type="button"

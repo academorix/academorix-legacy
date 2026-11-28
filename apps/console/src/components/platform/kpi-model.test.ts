@@ -1,7 +1,7 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
 
-import { kpiIsInteractive, kpiPhase, kpiSummary } from "./kpi-model";
+import { kpiIsInteractive, kpiPhase, kpiSummary, kpiValueKind } from "./kpi-model";
 
 describe("kpiPhase", () => {
   it("stays blank while loading until the delay has passed", () => {
@@ -36,5 +36,21 @@ describe("kpiIsInteractive", () => {
 describe("kpiSummary", () => {
   it("drops empty parts", () => {
     assert.equal(kpiSummary(["A: 3", null, "up 2%", false, ""]), "A: 3, up 2%");
+  });
+});
+
+describe("kpiValueKind", () => {
+  it("a number, money, a percentage or a count with its word is a big figure", () => {
+    assert.equal(kpiValueKind(412), "figure");
+    assert.equal(kpiValueKind("AED 35,695"), "figure");
+    assert.equal(kpiValueKind("87%"), "figure");
+    assert.equal(kpiValueKind("3 weeks"), "figure");
+  });
+  it("words are words: never the display face (ui.md 5g.1)", () => {
+    assert.equal(kpiValueKind("Not being used"), "words");
+    assert.equal(kpiValueKind("Partly eligible"), "words");
+  });
+  it("a node (a status chip) keeps its own type", () => {
+    assert.equal(kpiValueKind({ type: "span", props: {} }), "node");
   });
 });

@@ -15,6 +15,7 @@ import {
   kpiIsInteractive,
   kpiPhase,
   kpiSummary,
+  kpiValueKind,
   type KpiState,
 } from "./kpi-model";
 import { SelectedMark } from "./selected-mark";
@@ -208,6 +209,9 @@ export function Kpi({
     );
 
   const figureSize = size === "lg" ? "type-display lg:type-display-xl" : "type-title";
+  // Words and chips never take the display face: only a figure does (kpiValueKind).
+  const valueKind = kpiValueKind(value);
+  const wordsSize = size === "lg" ? "type-h2" : "type-h3";
 
   return (
     <KPIRoot
@@ -249,9 +253,17 @@ export function Kpi({
               data-slot="kpi-value"
               role="definition"
             >
-              <Figure className={clsx(figureSize, "whitespace-nowrap", tone && TONE_TEXT[tone])}>
-                {value}
-              </Figure>
+              {valueKind === "figure" ? (
+                <Figure className={clsx(figureSize, "whitespace-nowrap", tone && TONE_TEXT[tone])}>
+                  {value}
+                </Figure>
+              ) : valueKind === "words" ? (
+                <span className={clsx(wordsSize, "whitespace-nowrap", tone && TONE_TEXT[tone])}>
+                  {value}
+                </span>
+              ) : (
+                <span className="flex min-w-0 flex-wrap items-center gap-1.5">{value}</span>
+              )}
               {unit ? <span className="type-small text-muted">{unit}</span> : null}
             </span>
           ) : (

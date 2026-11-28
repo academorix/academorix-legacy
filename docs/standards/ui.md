@@ -2953,7 +2953,9 @@ not repeat it. Where this section and an older line above disagree, 5f wins, the
 | the same roles in the other scripts (Oversight, `src/styles-languages.css`) | Urdu Noto Sans Arabic, Persian Vazirmatn, Hindi / Bengali / Malayalam / Chinese Noto Sans families, Russian Roboto and Roboto Condensed | upright, weight 800 (Chinese 900), never capitals or italic, no tracking; body 17 on 1.8 for Devanagari, Bengali, Malayalam and the Arabic-script languages, Chinese 16 on 1.7; faces self-hosted and loaded only when a glyph of the script is shown |
 
 - **MUST** Italic condensed capitals only name a place: the page title, a dialog title, a stage heading, the
-  caption of a big number. Never a sentence, a button, a table cell or a label in a form.
+  caption of a big number. Never a sentence, a button, a table cell or a label in a form. In the console the face sits
+  only on `h1` to `h4`, a `*.Heading` part or `Figure` (`scripts/typography-ratchet.test.mjs` fails elsewhere), and a
+  KPI tile sets words and chips in the body face, only a figure in the display face (`kpiValueKind`).
 - **MUST** Sentence case everywhere else. **MUST** Forms read at 16 px; tables and secondary lines at 14 px.
 - **MUST** The lean (`--lean`, minus 12 degrees) is carried only by the page title, the tick that marks the
   current page, the speed bar and the slash; illustrations and the highlight marker lean 10 degrees. Nothing

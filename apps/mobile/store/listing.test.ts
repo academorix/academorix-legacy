@@ -1,4 +1,5 @@
 import { readFileSync } from "node:fs";
+import { MODULE_FLAGS, PILOT_OFF_MODULES } from "@academorix/api";
 import { describe, expect, it } from "vitest";
 
 /**
@@ -46,5 +47,26 @@ describe("store listing metadata", () => {
 
   it("App Review notes fit 4000 characters", () => {
     expect(length(config.apple.review.notes)).toBeLessThanOrEqual(4000);
+  });
+});
+
+/**
+ * CTO ruling W5 / W9 (ACA-932, 2026-11-26): wearables are off for the pilot, so the store privacy
+ * answers carry no wearable or body-data line and the module flag stays off. If either side
+ * changes, this fails until the other one agrees.
+ */
+describe("store privacy text matches the wearables flag", () => {
+  const privacyTexts = ["APP-PRIVACY.md", "PLAY-CONSOLE.md"].map((file) => ({
+    file,
+    text: readFileSync(new URL(`./${file}`, import.meta.url), "utf8"),
+  }));
+
+  it("keeps wearables off for the pilot", () => {
+    expect(MODULE_FLAGS.wearables.pilot).toBe(false);
+    expect(PILOT_OFF_MODULES).toContain("wearables");
+  });
+
+  it.each(privacyTexts)("$file declares no wearable or body data", ({ text }) => {
+    expect(text).not.toMatch(/wearable|footbar|body data|heart rate/i);
   });
 });

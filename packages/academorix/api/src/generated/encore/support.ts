@@ -95,11 +95,6 @@ export namespace support {
         byCapability: { [key: string]: ai.AiProviderId }
 
         /**
-         * `ai.bedrock.model`, or null for the default model.
-         */
-        bedrockModel: string | null
-
-        /**
          * `ai.bedrock.region`, or null for the default Region.
          */
         bedrockRegion: string | null
@@ -303,10 +298,9 @@ export namespace support {
     }
 
     export interface DraftWrite {
-        subject?: string | null
         body: string
         /**
-         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -314,9 +308,10 @@ export namespace support {
     }
 
     export interface DraftWrite {
+        subject?: string | null
         body: string
         /**
-         * Why the text changes, 10 to 500 characters: kept with the version and in the operator trail.
+         * Why the wording changes, 10 to 500 characters: kept with the version and in the operator trail.
          */
         changeNote: string
 
@@ -1393,6 +1388,11 @@ export namespace support {
          * The data processing agreement the academy accepted (read-only), or null when none is recorded.
          */
         dpa: OperatorDpaAcceptanceWire | null
+
+        /**
+         * The academy's business type and the modules added to it (ACA-2583); null when tenancy could not say.
+         */
+        typeModules: OperatorTypeModulesWire | null
     }
 
     /**
@@ -1535,6 +1535,28 @@ export namespace support {
         body: string
 
         at: string
+    }
+
+    /**
+     * "Modules added to this type" (ACA-2583, CTO ruling 2): the academy's business type, and each
+     * module the type leaves out with whether an operator added it for this academy. Module keys and
+     * catalogue labels only.
+     */
+    export interface OperatorTypeModulesWire {
+        businessType: string
+        /**
+         * The type's label, e.g. "Sports academy".
+         */
+        businessTypeLabel: string
+
+        /**
+         * Every module the type leaves out, in catalogue order; `added` = an operator added it back.
+         */
+        modules: {
+            key: string
+            label: string
+            added: boolean
+        }[]
     }
 
     export interface OpsAssistSuggestionWire {
@@ -2115,6 +2137,7 @@ export namespace support {
             this.setOperatorRoster = this.setOperatorRoster.bind(this)
             this.setTenantFlag = this.setTenantFlag.bind(this)
             this.setTenantFoundingOffer = this.setTenantFoundingOffer.bind(this)
+            this.setTenantTypeModules = this.setTenantTypeModules.bind(this)
             this.setUserFlag = this.setUserFlag.bind(this)
             this.startOperatorErasure = this.startOperatorErasure.bind(this)
             this.supportChatIdentity = this.supportChatIdentity.bind(this)
@@ -3612,7 +3635,6 @@ export namespace support {
             // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
             const body: Record<string, any> = {
                 bedrock:         params.bedrock,
-                bedrockModel:    params.bedrockModel,
                 bedrockRegion:   params.bedrockRegion,
                 byCapability:    params.byCapability,
                 platformDefault: params.platformDefault,
@@ -3728,6 +3750,35 @@ export namespace support {
     offer: OperatorFoundingOfferWire | null
     changed: boolean
 }
+        }
+
+        /**
+         * "Modules added to this type" (ACA-2583, CTO ruling 2): replace the modules added to the academy's
+         * business type, each one a module the type leaves out (a gym's medical modules, an academy's front
+         * desk). The server's type rule (the type gate, config's moduleFlag) and the Member Config follow
+         * the list at once. Roster `platform_config`, a fresh second factor (step-up) and a reason, as every
+         * module write; idempotent; audited in the academy's log and the operator trail with the module
+         * keys before and after (ids and keys only).
+         */
+        public async setTenantTypeModules(id: string, params: {
+    reason: string
+    idempotencyKey: string
+    modules: string[]
+}): Promise<OperatorTypeModulesWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                modules: params.modules,
+                reason:  params.reason,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("PUT", `/support/operator/tenants/${encodeURIComponent(id)}/type-modules`, JSON.stringify(body), {headers})
+            return await resp.json() as OperatorTypeModulesWire
         }
 
         public async setUserFlag(userId: string, params: {

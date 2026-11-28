@@ -2333,6 +2333,14 @@ export namespace tenancy {
         } | null
         environment: string | null
         host: string | null
+        /**
+         * An organization's live academies (name, country, logo); empty otherwise.
+         */
+        academies: {
+            name: string
+            country: string | null
+            logoUrl: string | null
+        }[]
     }
 
     /**

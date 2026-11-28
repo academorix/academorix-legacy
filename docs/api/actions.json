@@ -39083,7 +39083,7 @@
     "type": null,
     "hash": "91f4840e92c7"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "iam.coachInviteCounts",
@@ -39223,7 +39223,7 @@
     "type": "GrantWire",
     "hash": "60a78a3d49ff"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "iam.createStaffInvite",
@@ -39496,7 +39496,7 @@
     "type": "GrantWire",
     "hash": "60a78a3d49ff"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "iam.grantFounder",
@@ -39697,7 +39697,7 @@
    "permission": [
     "iam.grants.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "roleGates": [],
@@ -39722,7 +39722,7 @@
     "type": null,
     "hash": "febd3d7eb328"
    },
-   "source": "services/platform/iam/custom-roles.ts"
+   "source": "services/platform/iam/api.ts"
   },
   {
    "key": "iam.listGrants",
@@ -39769,7 +39769,7 @@
     "type": null,
     "hash": "b62e3f4d502c"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "iam.opsStaffRoles",
@@ -40119,7 +40119,7 @@
     "type": "Resolved",
     "hash": "b77e729ae5c1"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "iam.revokeGrant",
@@ -40166,7 +40166,7 @@
     "type": "GrantWire",
     "hash": "60a78a3d49ff"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "iam.revokeStaffInvite",
@@ -40326,7 +40326,7 @@
    "permission": [
     "iam.grants.view"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [
     "iam.grants.manage"
    ],
@@ -40353,7 +40353,7 @@
     "type": null,
     "hash": "726748311588"
    },
-   "source": "services/platform/iam/invites.ts"
+   "source": "services/platform/iam/api.ts"
   },
   {
    "key": "iam.staffLoginUsage",
@@ -40582,7 +40582,7 @@
     "type": "GrantWire",
     "hash": "60a78a3d49ff"
    },
-   "source": "services/platform/iam/api.ts"
+   "source": "services/platform/iam/endpoints.ts"
   },
   {
    "key": "identity.academySignInPolicyInternal",

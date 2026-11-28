@@ -38,7 +38,7 @@ import { Icon } from "../../brand/icon";
 import { Bars, Eyebrow, More, Section, Status } from "../../kit/base";
 import { Actions, Cta } from "../../kit/cta";
 import { FamilyLockup } from "../../kit/family";
-import { HoloCardFan } from "../../kit/holo-player-card";
+import type { ShotHolo } from "../../kit/holo-shot";
 import { Roll, WipeBars, motion } from "../../kit/motion";
 import { Photo } from "../../kit/photo";
 import { SmartLink } from "../../util/smart-link";
@@ -165,9 +165,20 @@ function Stores({
 export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
   const id = section.anchor ?? section._key;
   const split = section.layout === "split";
+  // the app's holo cards stand where the scene's flat cards stood (kit/holo-shot, owner round 4), on
+  // the visitor's own theme, entering gently once with the scene's other cards
+  const holo: ShotHolo | undefined = section.holoCards
+    ? {
+        cards: section.holoCards.cards,
+        labels: section.holoCards.labels,
+        theme: "page",
+        eager: true,
+        className: "ld-hero-cards",
+      }
+    : undefined;
   const scene = (
     <div
-      className={cn("mod-hero-scene", split && "is-split", section.holoCards && "is-holo")}
+      className={cn("mod-hero-scene", split && "is-split")}
       {...motion("wipe", "live")}
       style={
         {
@@ -179,27 +190,14 @@ export function RunHero({ section, site }: SectionProps<RunHeroSection>) {
         } as CSSProperties
       }
     >
-      {section.holoCards ? (
-        // the app's holo cards (ui.md 5g.11 "Holo player cards"), entering gently once
-        <HoloCardFan
-          eager
-          cards={section.holoCards.cards}
-          className="ld-hero-cards"
-          labels={section.holoCards.labels}
-          theme="light"
-        />
-      ) : (
-        <>
-          <div className={cn(section.phoneShot && "max-md:hidden")}>
-            <Pic priority shot={section.shot} sizes="(max-width: 1279px) 94vw, 1200px" />
-          </div>
-          {section.phoneShot ? (
-            <div className="md:hidden">
-              <Pic priority shot={section.phoneShot} sizes="94vw" />
-            </div>
-          ) : null}
-        </>
-      )}
+      <div className={cn(section.phoneShot && "max-md:hidden")}>
+        <Pic priority holo={holo} shot={section.shot} sizes="(max-width: 1279px) 94vw, 1200px" />
+      </div>
+      {section.phoneShot ? (
+        <div className="md:hidden">
+          <Pic priority holo={holo} shot={section.phoneShot} sizes="94vw" />
+        </div>
+      ) : null}
       <WipeBars />
     </div>
   );

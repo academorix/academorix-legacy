@@ -275,8 +275,8 @@ export const STRINGS: Record<string, string> = {
   "Show parents progress, not a feeling": "Покажите родителям прогресс, а не ощущение",
   "Parents ask how their child is doing, and the honest answer is often a feeling. Academorix gives coaches assessments read against the child's age, goals, gradings and awards, and turns what they approve into a player card the family can open on their phone.":
     "Родители спрашивают, как дела у ребёнка, и честный ответ часто звучит как ощущение. Academorix даёт тренерам оценки с учётом возраста ребёнка, целей, аттестаций и наград и превращает утверждённое в карточку игрока, которую семья открывает на телефоне.",
-  "Hana's karate belt ladder with her orange belt passed, a Gold swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya":
-    "Лестница поясов Ханы по карате с пройденным оранжевым поясом, золотая карточка по плаванию с личными рекордами, золотая карточка Лейлы по волейболу, утверждённая Омаром Хаддадом, и сертификат достижений Майи",
+  "Hana's karate belt ladder with her orange belt passed, a swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya":
+    "Лестница поясов Ханы по карате с пройденным оранжевым поясом, карточка по плаванию с личными рекордами, золотая карточка Лейлы по волейболу, утверждённая Омаром Хаддадом, и сертификат достижений Майи",
   "Layla's Gold volleyball card, approved by the coach":
     "Золотая карточка Лейлы по волейболу, утверждённая тренером",
   "Assess against the age, then show the family": "Оценивайте по возрасту, потом показывайте семье",

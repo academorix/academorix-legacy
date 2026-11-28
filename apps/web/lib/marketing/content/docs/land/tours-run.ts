@@ -726,6 +726,23 @@ const FINANCE: PageDoc = {
 
 /* ----------------------------------------------------------------------------------- coaching */
 
+/**
+ * Layla's card as the coaching scenes draw it: her Gold volleyball card, with the ratings the board's
+ * flat card showed (overall 75 against U12), so the holo card that stands in its place says the same
+ * (owner, 28 Nov, round 4: no Elite card is added). Every word is the home cast's.
+ */
+const LAYLA_GOLD = {
+  ...CAST.layla,
+  values: [
+    { key: "serve", value: 72 },
+    { key: "reception", value: 75 },
+    { key: "setting", value: 80 },
+    { key: "attack", value: 78 },
+    { key: "block", value: 70 },
+    { key: "defense", value: 76 },
+  ],
+};
+
 const COACHING: PageDoc = {
   _type: "page",
   _id: "page.product-coaching",
@@ -752,7 +769,7 @@ const COACHING: PageDoc = {
         "coach-hero",
         1600,
         855,
-        "Hana's karate belt ladder with her orange belt passed, a Gold swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya",
+        "Hana's karate belt ladder with her orange belt passed, a swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya",
       ),
       phoneShot: shot(
         "coach-hero-phone",
@@ -760,8 +777,9 @@ const COACHING: PageDoc = {
         1503,
         "Layla's Gold volleyball card, approved by the coach",
       ),
-      // the app's holo cards, not the captured flat ones (owner, 28 Nov, round 2)
-      holoCards: { cards: [CAST.hana, CAST.layla, CAST.lina], labels: CARD_LABELS },
+      // the app's holo cards where the scene's two flat cards stood (owner, 28 Nov, rounds 2 and 4):
+      // Layla's Gold card in front, Lina's swimming lane card behind it (kit/holo-shot)
+      holoCards: { cards: [LAYLA_GOLD, CAST.lina], labels: CARD_LABELS },
     },
     {
       _type: "moduleOverview",
@@ -879,8 +897,10 @@ const COACHING: PageDoc = {
         ),
         theme: "dark",
       },
-      // the tiers on the app's holo cards (owner, 28 Nov, round 2)
-      holoCards: { cards: [CAST.noura, CAST.zayd, CAST.adam], labels: CARD_LABELS },
+      // the app's holo cards where the scene's three flat cards stood (owner, 28 Nov, rounds 2 and
+      // 4): Layla's Gold card in Card Studio, and a lane card and a belt card in front of it, so the
+      // "Belt cards, lane cards and ladder cards" line has its picture (kit/holo-shot)
+      holoCards: { cards: [LAYLA_GOLD, CAST.lina, CAST.hana], labels: CARD_LABELS },
     },
     {
       _type: "moduleChecklist",

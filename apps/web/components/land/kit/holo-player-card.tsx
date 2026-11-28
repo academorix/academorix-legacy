@@ -6,14 +6,17 @@
  * through the kit's `playerCardView` (sport, tier, figure, stats, name); every word is the content's
  * (the website dictionary); the sentence a screen reader hears is the card's own.
  *
- * Motion: HoloCard tilts and lights on the pointer; in a row the cards also lean a little as the
- * page scrolls past (scroll timeline, styles/land/player-card.css). All of it stops under reduced
- * motion. A server component; the shell is `./holo-card-client`.
+ * Owner round 4: a holo card stands in a captured scene in the place of the flat card it replaces
+ * (`./holo-shot`), so the rest of the scene (the belt ladder, the certificate, Card Studio, "Who
+ * sees what") stays. The texture's literal colour follows the theme the card stands on: a fixed
+ * band ("dark" on Night) or the visitor's own (`"page"`, next-themes' resolved theme).
+ *
+ * Motion: HoloCard tilts and lights on the pointer; it stops under reduced motion
+ * (styles/land/player-card.css). A server component; the shell is `./holo-card-client`.
  */
 import { holoCardDress, type HoloCardBox, type TierFrameKey } from "@academorix/brand/card-frames";
 import { SPORT_PATTERNS, type SportPatternKey } from "@academorix/brand/sport-patterns";
 import { tierHasSheen } from "@academorix/domain";
-import { cn } from "@heroui/styles";
 import Image from "next/image";
 
 import type { PlayerCardData, PlayerCardLabels } from "@/lib/marketing/content";
@@ -36,16 +39,22 @@ const FRAME_OF: Record<CardTier, TierFrameKey | null> = {
 
 const isPattern = (p: string): p is SportPatternKey => Object.hasOwn(SPORT_PATTERNS, p);
 
-/** The brand's dressing and the sheen for one card, from its view. */
-export function holoOf(view: PlayerCardView, theme: "light" | "dark") {
+/** The theme a card stands on: a band's fixed theme, or the visitor's own (`"page"`). */
+export type HoloTheme = "light" | "dark" | "page";
+
+/**
+ * The brand's dressing and the sheen for one card, from its view. The dressing differs by theme only
+ * in the texture's literal colour (a data URI cannot read a CSS variable), so both textures go to the
+ * shell, which picks the one for the theme the card stands on.
+ */
+export function holoOf(view: PlayerCardView) {
   const frameKey = FRAME_OF[view.tier];
+  const pattern = isPattern(view.pattern) ? view.pattern : "grid";
+  const light = holoCardDress(frameKey, pattern, "light", HOLO_BOX);
+  const dark = holoCardDress(frameKey, pattern, "dark", HOLO_BOX);
   return {
-    dress: holoCardDress(
-      frameKey,
-      isPattern(view.pattern) ? view.pattern : "grid",
-      theme,
-      HOLO_BOX,
-    ),
+    dress: light,
+    patterns: { light: light.patternSrc, dark: dark.patternSrc },
     sheen: tierHasSheen(frameKey),
   };
 }
@@ -71,17 +80,17 @@ export function HoloPlayerCard({
 }: {
   card: PlayerCardData;
   labels: PlayerCardLabels;
-  /** The band the card stands on: the texture's literal colour follows it. */
-  theme: "light" | "dark";
+  /** The theme the card stands on: the texture's literal colour follows it. */
+  theme: HoloTheme;
   /** Load the picture at once (a card in the first view). */
   eager?: boolean;
 }) {
   const view = playerCardView(card, labels);
-  const { dress, sheen } = holoOf(view, theme);
+  const { dress, patterns, sheen } = holoOf(view);
   const edge = dress.frame.token.edge;
   return (
     <figure className="ld-holo" data-tier={view.tier}>
-      <HoloShell dress={dress} sheen={sheen}>
+      <HoloShell dress={dress} patterns={patterns} sheen={sheen} theme={theme}>
         <div aria-hidden="true" className="ld-holo-face" style={{ color: dress.frame.token.ink }}>
           <div className="ld-holo-head">
             <Pictogram name={view.pictogram} size={18} />
@@ -122,33 +131,5 @@ export function HoloPlayerCard({
       </HoloShell>
       <figcaption className="sr-only">{view.sr}</figcaption>
     </figure>
-  );
-}
-
-/**
- * A row of holo cards fanned across a scene (the coaching hero, the player-card band). `className`
- * adds the hero's entrance (`ld-hero-cards`).
- */
-export function HoloCardFan({
-  cards,
-  labels,
-  theme,
-  eager,
-  className,
-}: {
-  cards: readonly PlayerCardData[];
-  labels: PlayerCardLabels;
-  theme: "light" | "dark";
-  eager?: boolean;
-  className?: string;
-}) {
-  return (
-    <ul className={cn("ld-holo-fan", className)} data-n={cards.length}>
-      {cards.map((c, i) => (
-        <li key={c.key} className="ld-holo-tilt">
-          <HoloPlayerCard card={c} eager={eager && i === 0} labels={labels} theme={theme} />
-        </li>
-      ))}
-    </ul>
   );
 }

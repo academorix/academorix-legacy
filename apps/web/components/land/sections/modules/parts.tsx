@@ -14,6 +14,7 @@ import Image from "next/image";
 
 import { BrowserFrame } from "../../kit/frames";
 import { Kanban } from "../../kit/kanban";
+import { holoLayers, type ShotHolo } from "../../kit/holo-shot";
 import { LiveShot, liveShotKey } from "../../kit/live-shot";
 import type { ReactNode } from "react";
 
@@ -65,6 +66,7 @@ export function Scene({
   delay,
   live = true,
   fill,
+  holo,
 }: {
   shot: ProductShot;
   sizes: string;
@@ -76,12 +78,14 @@ export function Scene({
   /** Take part in the one-live-moment-at-a-time rule (default: a screen of the template's own pages). */
   live?: boolean;
   fill?: boolean;
+  /** Holo cards in place of the screen's flat cards (`Pic`). */
+  holo?: ShotHolo;
 }) {
   const mm = momentClass(shot.src);
   const also: MotionToken[] = live && mm ? ["live"] : [];
   return (
     <Wipe also={also} bg={bg} className={cn(className, live && mm)} delay={delay}>
-      <Pic fill={fill} priority={priority} shot={shot} sizes={sizes} />
+      <Pic fill={fill} holo={holo} priority={priority} shot={shot} sizes={sizes} />
     </Wipe>
   );
 }
@@ -214,7 +218,8 @@ export function CheckList({
 
 /**
  * A picture captured from the board (the screen as the board crops it, in its tray). The box is
- * reserved by the picture's own width and height, so nothing moves while it loads.
+ * reserved by the picture's own width and height, so nothing moves while it loads. With `holo` a live
+ * screen whose flat cards have spots (kit/holo-shot) shows the app's holo cards in their place.
  */
 export function Pic({
   shot,
@@ -222,6 +227,7 @@ export function Pic({
   priority,
   className,
   fill,
+  holo,
 }: {
   shot: ProductShot;
   sizes: string;
@@ -229,12 +235,20 @@ export function Pic({
   className?: string;
   /** Cover a box the parent sizes (a case card's screen side). */
   fill?: boolean;
+  /** Holo cards in place of the screen's flat cards (kit/holo-shot). */
+  holo?: ShotHolo;
 }) {
   // Drawn live (HTML) when the screen's markup was captured with it; the picture is the fallback.
   const live = fill ? null : liveShotKey(shot.src);
   if (live)
     return (
-      <LiveShot alt={shot.alt} className={cn("w-full", className)} name={live} theme={shot.theme} />
+      <LiveShot
+        alt={shot.alt}
+        className={cn("w-full", className)}
+        layers={holo ? holoLayers(live, holo) : undefined}
+        name={live}
+        theme={shot.theme}
+      />
     );
   return (
     <Image

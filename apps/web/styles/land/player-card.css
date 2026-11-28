@@ -1127,57 +1127,33 @@
     opacity: 0.75;
   }
 
-  /* the row: the cards fanned across the scene, the middle one forward */
-  .ld-holo-fan {
-    display: flex;
-    justify-content: center;
-    align-items: center;
-    margin: 0;
-    padding: 24px 0;
-    list-style: none;
+  /* In a captured scene (kit/holo-shot, owner round 4): the screen hides its flat cards and each holo
+     card stands where one stood. The layer is drawn in the screen's board coordinates and scaled with
+     it (kit/live-shot.tsx), so the cards grow and shrink with the column; only the cards take the
+     pointer (the screen is inert, so a pointer reaches a card painted under it). */
+  .axl.ld-holo-host .mc-hcw {
+    visibility: hidden;
   }
-  .ld-holo-fan > li + li {
-    margin-inline-start: -40px;
+  .ld-shot-layer {
+    pointer-events: none;
   }
-  .ld-holo-fan > li:nth-child(odd):not(:only-child) {
-    rotate: -4deg;
-  }
-  .ld-holo-fan > li:nth-child(even) {
-    position: relative;
-    z-index: 1;
-    rotate: 2deg;
-  }
-  .mod-split-s.is-holo {
+  /* one flat card's box (260 x 380) at its place, with its wrapper's transform from the start corner;
+     the holo card (248 x 362 inside its bleed) is centred in it and scaled to the same width */
+  .ld-holo-spot {
+    position: absolute;
+    inset-inline-start: var(--x);
+    inset-block-start: var(--y);
     display: grid;
     place-items: center;
+    transform: var(--t);
+    transform-origin: 0 0;
+    pointer-events: auto;
   }
-  @media (max-width: 767px) {
-    /* three cards of 248 px do not fit a phone's column: the whole row is drawn smaller */
-    .ld-holo-fan {
-      zoom: 0.6;
-    }
+  .ld-holo-spot > .ld-holo {
+    scale: var(--k);
   }
 }
 
-/* the row leans a little as the page scrolls past it (scroll timeline, no script); still without
-   scroll timelines and under reduced motion */
-@media (prefers-reduced-motion: no-preference) {
-  @supports (animation-timeline: view()) {
-    .ld-holo-tilt {
-      animation: ld-holo-lean linear both;
-      animation-timeline: view();
-      animation-range: cover 10% cover 90%;
-    }
-  }
-}
-@keyframes ld-holo-lean {
-  from {
-    transform: perspective(900px) rotateY(-7deg) rotateX(3deg);
-  }
-  to {
-    transform: perspective(900px) rotateY(7deg) rotateX(-3deg);
-  }
-}
 /* reduced motion: the card is flat and unlit (HoloCard does this itself; this holds it) */
 @media (prefers-reduced-motion: reduce) {
   .ld-holo .holo-card__rotator {

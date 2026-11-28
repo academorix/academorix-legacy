@@ -14,7 +14,9 @@
  *    mockups' drawer slides in and their KPIs count up, hero cards enter gently.
  * 5. Holo cards: the coaching hero and the dark player-card band draw the app's holo card (HeroUI
  *    Pro HoloCard dressed by the brand's one dressing, shared with the console), static under
- *    reduced motion, with no new words.
+ *    reduced motion, with no new words. Owner round 4: the scenes the board drew stay (belt ladder,
+ *    certificate, "Card approved by"; Card Studio, "Who sees what") and only their flat cards become
+ *    holo cards, in place and scaled with the screen; the hero's cards follow the visitor's theme.
  * 6. Staff hero: the right column's cards and chip carry one shadow, the floating tier, and no
  *    band under them.
  */
@@ -405,7 +407,7 @@ describe("6 · Staff hero: one shadow, no band", () => {
 });
 
 describe("5 · holo player cards", () => {
-  it("draws the coaching hero and the player-card band as rows of holo cards", async () => {
+  it("keeps the captured scenes and puts a holo card where each flat card stood", async () => {
     const hero = await sectionOf(
       "lib/marketing/content/docs/land/tours-run.ts",
       "/product/coaching",
@@ -416,16 +418,96 @@ describe("5 · holo player cards", () => {
       "/product/coaching",
       "card",
     );
-    for (const s of [hero, band]) {
-      assert.equal(s.holoCards?.cards.length, 3, `${s._key}: three cards`);
-      assert.ok(s.holoCards.labels.srRating, `${s._key}: the shared card words`);
-    }
     assert.equal(band.tone, "night", "the band's cards stand on Night");
+    const { HOLO_SPOTS, holoSceneFor } = await mod("components/land/kit/holo-spots.ts");
+    const scenes = [
+      [hero, hero.shot, "tours-run/coach-hero", "under"],
+      [hero, hero.phoneShot, "tours-run/coach-hero-phone", "under"],
+      [band, band.shot, "tours-run/coach-card", "over"],
+      [band, band.phoneShot, "tours-run/coach-card-phone", "over"],
+    ];
+    for (const [s, shot, name, layer] of scenes) {
+      assert.equal(shot?.src, `/shots/${name}.webp`, `${s._key}: the captured scene stays`);
+      const scene = HOLO_SPOTS[name];
+      assert.ok(scene, `${name}: its flat cards have spots`);
+      assert.equal(scene.layer, layer);
+      assert.equal(scene.spots.length, s.holoCards.cards.length, `${name}: one card per spot`);
+      const { default: live } = await mod(`lib/marketing/live-shots/generated/${name}.ts`);
+      assert.equal(
+        live.html.match(/\bmc-hcw\b/g)?.length,
+        scene.spots.length,
+        `${name}: every flat card, and only those, becomes a holo card`,
+      );
+      assert.equal(holoSceneFor(name, s.holoCards.cards.length), scene);
+      assert.equal(
+        holoSceneFor(name, s.holoCards.cards.length - 1),
+        undefined,
+        `${name}: too few cards keep the capture`,
+      );
+    }
+    // what the owner did not ask to remove is still in the scenes
+    const words = async (name) =>
+      (await mod(`lib/marketing/live-shots/generated/${name}.ts`)).default.html;
+    const heroHtml = await words("tours-run/coach-hero");
+    for (const w of ["Belt ladder", "Certificate of achievement", "Card approved by Omar Haddad"])
+      assert.ok(heroHtml.includes(w), `hero: ${w}`);
+    for (const name of ["tours-run/coach-card", "tours-run/coach-card-phone"]) {
+      const html = await words(name);
+      for (const w of ["Card Studio", "Who sees what"])
+        assert.ok(html.includes(w), `${name}: ${w}`);
+    }
+    // the band pictures its line on belt, lane and ladder cards; no Elite card is added
+    // (the tier as the kit's playerCardView reads it: rated sports only, from the overall)
+    const { CARD_CONFIGS, overallRating, ratingTier } = await import(
+      pathToFileURL(resolve(web, "../../packages/academorix/domain/src/index.ts")).href
+    );
+    const tierOf = (c) => {
+      if (CARD_CONFIGS[c.sport].tiers.basis !== "overall") return "none";
+      const numeric = Object.fromEntries(c.values.map((v) => [v.key, v.value]));
+      return ratingTier(overallRating(c.sport, numeric) ?? 0);
+    };
+    const sportsOf = (s) => s.holoCards.cards.map((c) => c.sport);
+    assert.deepEqual(sportsOf(band), ["volleyball", "swimming", "karate"]);
+    assert.deepEqual(sportsOf(hero), ["volleyball", "swimming"]);
+    for (const c of [...hero.holoCards.cards, ...band.holoCards.cards])
+      assert.notEqual(tierOf(c), "diamond", `${c.key}: no Elite card`);
+    assert.equal(tierOf(hero.holoCards.cards[0]), "gold", "Layla's card is Gold, as captured");
+    assert.equal(tierOf(band.holoCards.cards[2]), "none", "the belt card carries no metal");
+    // the layers: the scene's spots, the screen marked to hide its flat cards
+    const shotSrc = read("components/land/kit/holo-shot.tsx");
+    assert.match(shotSrc, /const scene = holoSceneFor\(name, holo\.cards\.length\);/);
+    assert.match(shotSrc, /under: scene\.layer === "under" \? cards : undefined,/);
+    assert.match(shotSrc, /over: scene\.layer === "over" \? cards : undefined,/);
+    assert.match(shotSrc, /hostClass: "ld-holo-host",/);
+    // the hero follows the visitor's theme; the Night band is dark
     const run = read("components/land/sections/tours-run/run.tsx");
-    assert.match(run, /section\.holoCards \? \(/);
-    assert.match(run, /<HoloCardFan[\s\S]*?className="ld-hero-cards"[\s\S]*?theme="light"/);
+    assert.match(run, /theme: "page",/);
+    assert.doesNotMatch(run, /theme="light"/, "no fixed light theme");
     const body = read("components/land/sections/modules/body.tsx");
-    assert.match(body, /theme=\{section\.tone === "night" \? "dark" : "light"\}/);
+    assert.match(body, /theme: section\.tone === "night" \? "dark" : "page",/);
+  });
+
+  it("scales the cards with the screen, not with a fixed zoom", () => {
+    const live = read("components/land/kit/live-shot.tsx");
+    // the layers share the screen's box and scale, and are drawn below and above it
+    assert.match(
+      live,
+      /\{layer\(layers\?\.under\)\}\s*<div\s+aria-hidden="true"\s+className=\{cn\("axl"/,
+    );
+    assert.match(live, /style=\{screen\}\s*\/>\s*\{layer\(layers\?\.over\)\}/);
+    assert.match(
+      live,
+      /className=\{cn\("ld-shot-layer", layers\?\.className\)\}\s*data-fit-in=""\s*style=\{place\}/,
+    );
+    assert.match(live, /transform: `scale\(var\(--shot-scale, 1\)\)\$\{shift\}`/);
+    const css = read("styles/land/player-card.css");
+    assert.doesNotMatch(css, /\bzoom:/, "no fixed zoom");
+    const pc = rulesOf(css);
+    assert.equal(rule(pc, ".axl.ld-holo-host .mc-hcw").decls.visibility, "hidden");
+    const spot = rule(pc, ".ld-holo-spot");
+    assert.equal(spot.decls.transform, "var(--t)");
+    assert.equal(spot.decls["inset-inline-start"], "var(--x)");
+    assert.equal(rule(pc, ".ld-holo-spot > .ld-holo").decls.scale, "var(--k)");
   });
 
   it("uses the app's own HoloCard and the brand's one dressing, shared with the console", () => {
@@ -444,6 +526,10 @@ describe("5 · holo player cards", () => {
     const surface = read("../console/src/components/dashboard/player-card/sport-surface.tsx");
     assert.doesNotMatch(surface, /sportPatternDataUri/, "no local twin of the texture");
     assert.doesNotMatch(card + shell, /\bas [A-Z][A-Za-z.]+\b(?! from)/, "no casts");
+    // the texture follows the theme the card stands on: a band's, or the visitor's resolved theme
+    assert.match(shell, /import \{ useTheme \} from "next-themes";/);
+    assert.match(shell, /mounted && resolvedTheme === "dark" \? "dark" : "light"/);
+    assert.match(shell, /patternSrc=\{patterns\[mode\]\}/);
   });
 
   it("dresses a card from the tier and the sport, the texture in the theme's literal colour", async () => {
@@ -476,7 +562,8 @@ describe("5 · holo player cards", () => {
     const unlit = rule(pc, ".ld-holo .holo-card__shine");
     assert.equal(unlit.decls.display, "none");
     assert.ok(unlit.at.includes("@media (prefers-reduced-motion: reduce)"));
-    animatesOnlyWithMotion(pc, (s) => s.trim() === ".ld-holo-tilt", "the scroll lean");
+    // a card standing in a scene does not lean on the scroll on its own (round 4)
+    assert.equal(pc.filter((r) => r.selector.includes("ld-holo-tilt")).length, 0, "no scroll lean");
   });
 
   it("says nothing new: every word on the cards is already in the dictionaries", async () => {

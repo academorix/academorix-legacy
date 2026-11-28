@@ -269,8 +269,8 @@ export const STRINGS: Record<string, string> = {
   "Show parents progress, not a feeling": "أرِ أولياء الأمور تقدّماً، لا انطباعاً",
   "Parents ask how their child is doing, and the honest answer is often a feeling. Academorix gives coaches assessments read against the child's age, goals, gradings and awards, and turns what they approve into a player card the family can open on their phone.":
     "يسأل أولياء الأمور كيف حال طفلهم، والجواب الصادق كثيراً ما يكون انطباعاً. يمنح Academorix المدرّبين تقييمات تُقرأ وفق عمر الطفل وأهدافه واختباراته وجوائزه، ويحوّل ما يعتمدونه إلى بطاقة لاعب تفتحها العائلة على هاتفها.",
-  "Hana's karate belt ladder with her orange belt passed, a Gold swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya":
-    "مراتب أحزمة الكاراتيه لهناء مع اجتيازها الحزام البرتقالي، وبطاقة سباحة ذهبية بأفضل أرقام شخصية، وبطاقة ليلى الذهبية للكرة الطائرة معتمدة من عمر حداد، وشهادة إنجاز لمايا",
+  "Hana's karate belt ladder with her orange belt passed, a swimming card with personal bests, Layla's Gold volleyball card approved by Omar Haddad and a certificate of achievement for Maya":
+    "مراتب أحزمة الكاراتيه لهناء مع اجتيازها الحزام البرتقالي، وبطاقة سباحة بأفضل أرقام شخصية، وبطاقة ليلى الذهبية للكرة الطائرة معتمدة من عمر حداد، وشهادة إنجاز لمايا",
   "Layla's Gold volleyball card, approved by the coach":
     "بطاقة ليلى الذهبية للكرة الطائرة، معتمدة من المدرّب",
   "Assess against the age, then show the family": "قيّم وفق العمر، ثم أرِ العائلة",

@@ -27,6 +27,9 @@ export const LIVE_SHOT_FIT: Readonly<Record<string, LiveShotFit>> = {
   "tours-run/app-hero-phone": { reach: [0, 0, 138, 0] },
   "tours-run/coach-hero": { reach: [16, 59, 0, 59] },
   "tours-run/coach-hero-phone": { reach: [6, 0, 0, 0] },
+  // Card Studio's panel (880 px at 0.78 from 40 px) ends 27 px past the frame: shown whole, so "Who
+  // sees what" is never cut (owner round 4)
+  "tours-run/coach-card": { reach: [0, 27, 0, 0] },
   "tours-run/coach-card-phone": { reach: [0, 0, 20, 0] },
   "tours-run/fin-hero": { reach: [0, 0, 10, 0] },
   "tours-grow/apps-hero": { reach: [0, 20, 4, 0] },

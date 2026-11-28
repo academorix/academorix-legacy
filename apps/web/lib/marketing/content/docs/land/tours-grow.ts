@@ -31,9 +31,16 @@ import {
   type AddOnOnPlan,
 } from "../../../plan-facts";
 
+import {
+  CODE_CATALOGUES,
+  adsProviders,
+  checkRow,
+  partChip,
+  providerStatus,
+  type Catalogues,
+} from "../../../part-state";
 import { DEMO_HREF, START_TRIAL_HREF } from "../../../site";
 import { price } from "../../../prices/tokens";
-import { INTEGRATION_DIRECTORY } from "../../../../../components/land/sections/integrations/catalogue";
 import { NOT_ON_SALE } from "./addons-prices";
 import type {
   AnyDoc,
@@ -430,363 +437,385 @@ const WEBSITES: PageDoc = {
 
 /* ==================================================================================== MARKETING */
 
-const MARKETING: PageDoc = {
-  _type: "page",
-  _id: "page.product-marketing",
-  slug: "product-marketing",
-  path: "/product/marketing",
-  title: "Marketing",
-  seo: {
+const MARKETING_PATH = "/product/marketing";
+
+/**
+ * The hero's provider tiles, split by the integrations directory's state: the live ones under
+ * "Works with", the rest under "Coming" (PAGE-TYPES 5: a Coming connection is never drawn as Live).
+ */
+function worksGroups(names: readonly string[], cat: Catalogues) {
+  const tiles = names.map((n) => integration(n, cat));
+  return [
+    { label: "Works with", tiles: tiles.filter((t) => !t.coming) },
+    { label: "Coming", tiles: tiles.filter((t) => t.coming) },
+  ].filter((g) => g.tiles.length > 0);
+}
+
+/**
+ * The Marketing page. Social, Ads and Website analytics take their Coming chip from
+ * `PAGE_PARTS["/product/marketing"]` (lib/marketing/part-state.ts: the price book's launch state,
+ * the integrations directory, or nothing built yet), the same table the product bar's topics read;
+ * every checklist row takes its chip from `CHECKLIST_ROWS` (`checkRow`), and every provider tile
+ * its state from the integrations directory, the ad partners being the directory's ad providers
+ * (`adsProviders`). A check passes copies of the catalogues; the site reads the code's.
+ */
+export function marketingPage(cat: Catalogues = CODE_CATALOGUES): PageDoc {
+  const chip = (id: string) => partChip(MARKETING_PATH, id, cat);
+  const adsComing = chip("ads").status === "coming";
+  const row = (text: string) => checkRow(MARKETING_PATH, text, cat);
+  return {
+    _type: "page",
+    _id: "page.product-marketing",
+    slug: "product-marketing",
+    path: "/product/marketing",
     title: "Marketing",
-    description:
-      "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.",
-  },
-  sections: [
-    {
-      _type: "growHero",
-      _key: "hero",
-      eyebrow: "Marketing",
-      title: "Stop messaging families who never said yes",
-      titleMark: "never said yes",
-      markStyle: "ink",
-      body: "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.",
-      ctas: [DEMO, { label: "See pricing", href: "/pricing" }],
-      works: [
-        {
-          label: "Works with",
-          tiles: [
-            { name: "Resend" },
-            { name: "Unifonic" },
-            { name: "Twilio" },
-            { name: "WhatsApp" },
-            { name: "Meta" },
-            { name: "Analytics" },
-          ],
-        },
-        {
-          label: "Coming",
-          tiles: [{ name: "TikTok", coming: true }],
-        },
-      ],
-      shot: shot(
-        "marketing-hero",
-        1600,
-        1225,
-        "A campaign composer for the Autumn term offer, sent to 412 guardians who said yes to email with 38 left out, the campaign email on a phone and the Campaigns page behind",
-      ),
-      phoneShot: shot(
-        "marketing-hero-phone",
-        1050,
-        1443,
-        "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
-      ),
+    seo: {
+      title: "Marketing",
+      description:
+        "Campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, with every yes and no kept on the record and consent checked twice.",
     },
-    {
-      _type: "moduleOverview",
-      _key: "campaigns",
-      anchor: "campaigns",
-      eyebrow: "Overview",
-      title: "Campaigns that respect a yes",
-      lede: "Build an audience from your own records, write the message once for each channel and send it. Academorix leaves out anyone under 18 and anyone without a yes on that channel, and every message carries its own way out.",
-      figures: [
-        {
-          title: "Audiences from your own records",
-          body: "Teams, branches, ages and programmes in. People under 18 and anyone without a yes are never counted.",
-          shot: shot(
-            "marketing-campaigns-1",
-            1600,
-            562,
-            "The audience builder: five saved audiences with their rules and how many people each one matches",
-          ),
-        },
-        {
-          title: "Write once for every channel",
-          body: "Email, text and push in one place, with a preview and a test sent only to you.",
-          shot: shot(
-            "marketing-campaigns-2",
-            1600,
-            1131,
-            "The text part of a campaign: the allowance left this month, the English text with its opt-out line, and the cost in message parts for each language",
-          ),
-        },
-        {
-          title: "See what each campaign brought in",
-          body: "Reach by channel, then the registrations and payments that followed within 14 days.",
-          shot: shot(
-            "marketing-campaigns-3",
-            1600,
-            673,
-            "From delivery to results for a sent campaign: delivered, opened, clicked, then the registrations and purchases that followed within 14 days",
-          ),
-        },
-      ],
-    },
-    {
-      _type: "growSplit",
-      _key: "consent",
-      anchor: "audiences-and-consent",
-      eyebrow: "Consent",
-      title: "A promotion nobody agreed to costs you a family",
-      pain: {
-        label: "The pain",
-        text: "A coach texts a promotion from a personal phone to everyone in the group. A parent who never agreed complains, and nobody can show who said yes.",
+    sections: [
+      {
+        _type: "growHero",
+        _key: "hero",
+        eyebrow: "Marketing",
+        title: "Stop messaging families who never said yes",
+        titleMark: "never said yes",
+        markStyle: "ink",
+        body: "Academorix sends campaigns by email, push and text only to guardians and adult athletes who opted in, never to a child, and keeps every yes and no on the record. You plan, approve and send; the system checks consent twice.",
+        ctas: [DEMO, { label: "See pricing", href: "/pricing" }],
+        // Only providers of the integrations directory (PAGE-TYPES 5), each under its state there;
+        // the ad partners are the directory's ad providers.
+        works: worksGroups(["Resend", "Unifonic", "Twilio", "WhatsApp", ...adsProviders(cat)], cat),
+        shot: shot(
+          "marketing-hero",
+          1600,
+          1225,
+          "A campaign composer for the Autumn term offer, sent to 412 guardians who said yes to email with 38 left out, the campaign email on a phone and the Campaigns page behind",
+        ),
+        phoneShot: shot(
+          "marketing-hero-phone",
+          1050,
+          1443,
+          "The Autumn term offer campaign with its audience and consent count, and the email on a phone",
+        ),
       },
-      provides: {
-        label: "What Academorix provides",
-        text: "Academorix keeps one ledger of every yes and no, checks it when you build the audience and again when the message sends, and holds large sends for a second person.",
+      {
+        _type: "moduleOverview",
+        _key: "campaigns",
+        anchor: "campaigns",
+        eyebrow: "Overview",
+        title: "Campaigns that respect a yes",
+        lede: "Build an audience from your own records, write the message once for each channel and send it. Academorix leaves out anyone under 18 and anyone without a yes on that channel, and every message carries its own way out.",
+        figures: [
+          {
+            title: "Audiences from your own records",
+            body: "Teams, branches, ages and programmes in. People under 18 and anyone without a yes are never counted.",
+            shot: shot(
+              "marketing-campaigns-1",
+              1600,
+              562,
+              "The audience builder: five saved audiences with their rules and how many people each one matches",
+            ),
+          },
+          {
+            title: "Write once for every channel",
+            body: "Email, text and push in one place, with a preview and a test sent only to you.",
+            shot: shot(
+              "marketing-campaigns-2",
+              1600,
+              1131,
+              "The text part of a campaign: the allowance left this month, the English text with its opt-out line, and the cost in message parts for each language",
+            ),
+          },
+          {
+            title: "See what each campaign brought in",
+            body: "Reach by channel, then the registrations and payments that followed within 14 days.",
+            shot: shot(
+              "marketing-campaigns-3",
+              1600,
+              673,
+              "From delivery to results for a sent campaign: delivered, opened, clicked, then the registrations and purchases that followed within 14 days",
+            ),
+          },
+        ],
       },
-      checks: [
-        "Never sent to a child, whatever the filter",
-        "An imported list is not a yes until the person confirms",
-        "A campaign above 200 recipients waits for a second person",
-        "Quiet hours from 21:00 to 08:00 and a weekly cap",
-      ],
-      scene: "bleed",
-      shot: shot(
-        "marketing-consent",
-        1600,
-        1149,
-        "The consent ledger: opted-in counts per channel and the newest lines, each with when, who, channel, value, source, text version and who recorded it",
+      {
+        _type: "growSplit",
+        _key: "consent",
+        anchor: "audiences-and-consent",
+        eyebrow: "Consent",
+        title: "A promotion nobody agreed to costs you a family",
+        pain: {
+          label: "The pain",
+          text: "A coach texts a promotion from a personal phone to everyone in the group. A parent who never agreed complains, and nobody can show who said yes.",
+        },
+        provides: {
+          label: "What Academorix provides",
+          text: "Academorix keeps one ledger of every yes and no, checks it when you build the audience and again when the message sends, and holds large sends for a second person.",
+        },
+        checks: [
+          "Never sent to a child, whatever the filter",
+          "An imported list is not a yes until the person confirms",
+          "A campaign above 200 recipients waits for a second person",
+          "Quiet hours from 21:00 to 08:00 and a weekly cap",
+        ],
+        scene: "bleed",
+        shot: shot(
+          "marketing-consent",
+          1600,
+          1149,
+          "The consent ledger: opted-in counts per channel and the newest lines, each with when, who, channel, value, source, text version and who recorded it",
+        ),
+        phoneShot: shot(
+          "marketing-consent-phone",
+          1110,
+          903,
+          "The consent ledger with opted-in counts per channel and the newest lines",
+        ),
+      },
+      {
+        _type: "moduleOverview",
+        _key: "journeys",
+        eyebrow: "Overview",
+        title: "Keep families coming back",
+        lede: "Journeys send the welcome and the trial follow-up on their own, and referrals turn happy families into the next enquiry. Both obey the same consent and quiet hours as a campaign.",
+        layout: "two",
+        figures: [
+          {
+            title: "Automations that send for you",
+            body: "A trigger, a wait and a message: welcome a new family or follow up a trial, with the same checks before every send.",
+            shot: shot(
+              "marketing-journeys-1",
+              1600,
+              1214,
+              "Automations: the trial follow-up journey with its trigger, a two-day wait, the checks before every message and a push and email",
+            ),
+          },
+          {
+            title: "Referrals and rewards",
+            body: "Families invite a friend and you reward both, from the app.",
+            shot: shot(
+              "marketing-journeys-2",
+              1600,
+              698,
+              "Referrals and rewards: families who referred a friend and the rewards given",
+            ),
+          },
+        ],
+      },
+      {
+        _type: "moduleOverview",
+        _key: "social",
+        anchor: "social",
+        eyebrow: "Overview",
+        title: "Social, ads and website numbers, next to your campaigns",
+        lede: "Each one is read-only next to your enquiries, so you see what brought a family in.",
+        figures: [
+          {
+            title: "Social posting and numbers",
+            ...chip("social"),
+            body: "Plan posts and see each channel next to your enquiries.",
+            shot: shot(
+              "marketing-next-1",
+              1563,
+              825,
+              "From a post to a trial: visits from social, trials booked and registrations, with visits for Instagram, Facebook and TikTok",
+            ),
+          },
+          {
+            title: "Website and sign-up analytics",
+            ...chip("website-analytics"),
+            body: "Cookieless visit counts, from the first visit to a paid member.",
+            shot: shot(
+              "marketing-next-2",
+              1600,
+              766,
+              "Website and sign-up totals: 4,820 visits, 16 trial bookings, 9 registrations and 7 purchases",
+            ),
+          },
+          {
+            title: "The Ads app",
+            ...chip("ads"),
+            body: adsComing
+              ? "Coming. Ad results beside your own numbers, with only families who said yes to ads in an audience. We are building it and have no date to share yet."
+              : "Spend, trial bookings, registrations and cost per registration for each ad platform",
+            shot: shot(
+              "marketing-next-3",
+              1600,
+              649,
+              "The Ads audience: 214 guardians and adult athletes who said yes to ads, when it was last sent to Meta and Google, and the 104 left out",
+            ),
+          },
+        ],
+      },
+      {
+        _type: "growWorks",
+        _key: "works",
+        title: "Works with",
+        lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.",
+        // The directory's ad providers (connections of the price book's Ads connector), each with its
+        // state there and no partner typed here (PAGE-TYPES 5, round 7b ruling 1: Meta covers Facebook
+        // and Instagram; an academy's own Google Analytics is not in the code).
+        tiles: adsProviders(cat).map((name) => integration(name, cat)),
+        note: "Works with, not endorsed by",
+      },
+      {
+        _type: "growList",
+        _key: "ads",
+        anchor: "ads",
+        eyebrow: "Ads",
+        // Off sale until it connects something (CTO 28 Nov): Coming, in the future tense, with no
+        // price and nothing to switch on, while the price book says so.
+        ...chip("ads"),
+        title: "Ad results beside your own numbers",
+        ...(adsComing
+          ? {
+              lede: "Coming: the Ads connector is not on sale yet. We are building it and have no date to share yet. When it opens, this is what it will do.",
+            }
+          : {}),
+        rows: [
+          {
+            title: "One view across your ad accounts",
+            body: "Spend, trial bookings, registrations and cost per registration for each ad platform",
+          },
+          {
+            title: "Audiences will go out as hashes",
+            body: "Email and mobile will be sent as one-way hashes, only for people who said yes, and never for an athlete under 18",
+            icon: "shield",
+          },
+          {
+            title: "Left-out people will be counted",
+            body: "You will see how many were left out and why before anything leaves Academorix",
+            icon: "check",
+          },
+        ],
+      },
+      {
+        _type: "growList",
+        _key: "analytics",
+        anchor: "website-analytics",
+        eyebrow: "Website analytics",
+        title: "Which campaign filled the trial",
+        lede: "See visits, trial bookings and registrations from your academy website next to the campaign that sent the family there.",
+        rows: [
+          {
+            title: "Visits, trial bookings and registrations",
+            body: "From your academy website, next to the campaign that brought them",
+          },
+          {
+            title: "Cookieless visit counts",
+            body: "No banner needed for the numbers, and nothing that follows a child around the web",
+            icon: "check",
+          },
+          {
+            title: "Short links and QR codes",
+            body: "Put one on a poster and see how many families scan it",
+            icon: "check",
+          },
+        ],
+      },
+      {
+        _type: "moduleChecklist",
+        _key: "checklist",
+        eyebrow: "Built for how you work",
+        title: "Everything a marketer at an academy needs, nothing a parent did not agree to",
+        layout: "rows",
+        groups: [
+          {
+            title: "Send with consent",
+            icon: "check",
+            items: [
+              row("Every yes and no kept on the record"),
+              row("Adults and guardians only, never a child"),
+              row("Consent checked twice, at audience and at send"),
+              row("An unsubscribe in every message"),
+              row("Imported lists wait for a confirmed yes"),
+              row("Quiet hours and a weekly message cap"),
+            ],
+          },
+          {
+            title: "Reach people where they are",
+            icon: "mail",
+            items: [
+              row("Email, push and text from one composer"),
+              row("Preview and a test sent only to you"),
+              row("English, Arabic and Russian wording"),
+              row("Text cost shown in message parts"),
+              row("In-app messages: inbox card, app banner, website bar"),
+              row("WhatsApp promotions"),
+            ],
+          },
+          {
+            title: "Grow and measure",
+            icon: "chartLine",
+            items: [
+              row("Saved audiences you reuse"),
+              row("Automations: trigger, wait, send"),
+              row("Results with registrations and payments within 14 days"),
+              row("Short links and QR codes"),
+              row("Referrals and rewards in the app"),
+              row("Templates and a second approver above 200 people"),
+            ],
+          },
+          {
+            title: "Social, ads and reviews",
+            icon: "megaphone",
+            items: [
+              row("Posting to your social channels from Academorix"),
+              row("The Ads app and hashed audiences"),
+              row("Website and sign-up analytics"),
+              row("Reviews inbox and reply drafts"),
+              row("Search visibility"),
+              row("Showcase studio for match clips"),
+            ],
+          },
+        ],
+      },
+      {
+        _type: "growCase",
+        _key: "case",
+        cardLabel: "Sample · Elite Sports Academy",
+        caseTitle: "One offer, sent to the families who said yes",
+        caseStyle: "display",
+        body: "Mariam Saleh, the academy admin, builds an audience of active families and writes the autumn offer once for email, text and push. The audience is above 200 people, so Khalid Al Mansoori, the owner, approves it before it goes.",
+        rows: [
+          {
+            term: "Audience",
+            text: "Active families, all branches, with a yes on at least one channel",
+          },
+          { term: "Checks", text: "Guardians and adult athletes only, quiet hours kept" },
+          {
+            term: "Afterwards",
+            text: "Reach by channel, then registrations and payments within 14 days",
+          },
+          { term: "Never", text: "A child's name in a message, or a send without a yes" },
+        ],
+        stats: [
+          { label: "Recipients", value: "655", note: "people" },
+          { label: "Delivered", value: "1,194", note: "98% of 1,213 sent" },
+          { label: "Opened", value: "342", note: "35% of email and push" },
+          { label: "Clicked", value: "112", note: "9% of delivered" },
+        ],
+        shot: shot(
+          "marketing-case",
+          1600,
+          1360,
+          "Sample results of the Autumn term offer campaign for Elite Sports Academy: recipients, delivered, opened, clicked and registrations",
+        ),
+      },
+      { _type: "growNext", _key: "next" },
+      closing(
+        "Marketing",
+        "See it with your own academy",
+        undefined,
+        "We show you the product on a practice academy set up with your sports, then answer your questions.",
       ),
-      phoneShot: shot(
-        "marketing-consent-phone",
-        1110,
-        903,
-        "The consent ledger with opted-in counts per channel and the newest lines",
-      ),
-    },
-    {
-      _type: "moduleOverview",
-      _key: "journeys",
-      eyebrow: "Overview",
-      title: "Keep families coming back",
-      lede: "Journeys send the welcome and the trial follow-up on their own, and referrals turn happy families into the next enquiry. Both obey the same consent and quiet hours as a campaign.",
-      layout: "two",
-      figures: [
-        {
-          title: "Automations that send for you",
-          body: "A trigger, a wait and a message: welcome a new family or follow up a trial, with the same checks before every send.",
-          shot: shot(
-            "marketing-journeys-1",
-            1600,
-            1214,
-            "Automations: the trial follow-up journey with its trigger, a two-day wait, the checks before every message and a push and email",
-          ),
-        },
-        {
-          title: "Referrals and rewards",
-          body: "Families invite a friend and you reward both, from the app.",
-          shot: shot(
-            "marketing-journeys-2",
-            1600,
-            698,
-            "Referrals and rewards: families who referred a friend and the rewards given",
-          ),
-        },
-      ],
-    },
-    {
-      _type: "moduleOverview",
-      _key: "social",
-      anchor: "social",
-      eyebrow: "Overview",
-      title: "Social, ads and website numbers, next to your campaigns",
-      lede: "Each one is read-only next to your enquiries, so you see what brought a family in.",
-      figures: [
-        {
-          title: "Social posting and numbers",
-          body: "Plan posts and see each channel next to your enquiries.",
-          shot: shot(
-            "marketing-next-1",
-            1563,
-            825,
-            "From a post to a trial: visits from social, trials booked and registrations, with visits for Instagram, Facebook and TikTok",
-          ),
-        },
-        {
-          title: "Website and sign-up analytics",
-          body: "Cookieless visit counts, from the first visit to a paid member.",
-          shot: shot(
-            "marketing-next-2",
-            1600,
-            766,
-            "Website and sign-up totals: 4,820 visits, 16 trial bookings, 9 registrations and 7 purchases",
-          ),
-        },
-        {
-          title: "The Ads app",
-          body: "Coming. Ad results beside your own numbers, with only families who said yes to ads in an audience. We are building it and have no date to share yet.",
-          shot: shot(
-            "marketing-next-3",
-            1600,
-            649,
-            "The Ads audience: 214 guardians and adult athletes who said yes to ads, when it was last sent to Meta and Google, and the 104 left out",
-          ),
-        },
-      ],
-    },
-    {
-      _type: "growWorks",
-      _key: "works",
-      title: "Works with",
-      lede: "Ad, social and search channels you already use. Each connection names the provider; you keep your own accounts.",
-      tiles: [
-        { name: "Meta" },
-        { name: "Instagram" },
-        { name: "TikTok" },
-        { name: "Google Analytics" },
-      ],
-      note: "Works with, not endorsed by",
-    },
-    {
-      _type: "growList",
-      _key: "ads",
-      anchor: "ads",
-      eyebrow: "Ads",
-      // Off sale until it connects something (CTO 28 Nov): Coming, in the future tense, with no
-      // price and nothing to switch on.
-      status: "coming",
-      title: "Ad results beside your own numbers",
-      lede: "Coming: the Ads connector is not on sale yet. We are building it and have no date to share yet. When it opens, this is what it will do.",
-      rows: [
-        {
-          title: "One view across your ad accounts",
-          body: "Spend, trial bookings, registrations and cost per registration for each ad platform",
-        },
-        {
-          title: "Audiences will go out as hashes",
-          body: "Email and mobile will be sent as one-way hashes, only for people who said yes, and never for an athlete under 18",
-          icon: "shield",
-        },
-        {
-          title: "Left-out people will be counted",
-          body: "You will see how many were left out and why before anything leaves Academorix",
-          icon: "check",
-        },
-      ],
-    },
-    {
-      _type: "growList",
-      _key: "analytics",
-      anchor: "website-analytics",
-      eyebrow: "Website analytics",
-      title: "Which campaign filled the trial",
-      lede: "See visits, trial bookings and registrations from your academy website next to the campaign that sent the family there.",
-      rows: [
-        {
-          title: "Visits, trial bookings and registrations",
-          body: "From your academy website, next to the campaign that brought them",
-        },
-        {
-          title: "Cookieless visit counts",
-          body: "No banner needed for the numbers, and nothing that follows a child around the web",
-          icon: "check",
-        },
-        {
-          title: "Short links and QR codes",
-          body: "Put one on a poster and see how many families scan it",
-          icon: "check",
-        },
-      ],
-    },
-    {
-      _type: "moduleChecklist",
-      _key: "checklist",
-      eyebrow: "Built for how you work",
-      title: "Everything a marketer at an academy needs, nothing a parent did not agree to",
-      layout: "rows",
-      groups: [
-        {
-          title: "Send with consent",
-          icon: "check",
-          items: [
-            { text: "Every yes and no kept on the record" },
-            { text: "Adults and guardians only, never a child" },
-            { text: "Consent checked twice, at audience and at send" },
-            { text: "An unsubscribe in every message" },
-            { text: "Imported lists wait for a confirmed yes" },
-            { text: "Quiet hours and a weekly message cap" },
-          ],
-        },
-        {
-          title: "Reach people where they are",
-          icon: "mail",
-          items: [
-            { text: "Email, push and text from one composer" },
-            { text: "Preview and a test sent only to you" },
-            { text: "English, Arabic and Russian wording" },
-            { text: "Text cost shown in message parts" },
-            { text: "In-app messages: inbox card, app banner, website bar" },
-            { text: "WhatsApp promotions" },
-          ],
-        },
-        {
-          title: "Grow and measure",
-          icon: "chartLine",
-          items: [
-            { text: "Saved audiences you reuse" },
-            { text: "Automations: trigger, wait, send" },
-            { text: "Results with registrations and payments within 14 days" },
-            { text: "Short links and QR codes" },
-            { text: "Referrals and rewards in the app" },
-            { text: "Templates and a second approver above 200 people" },
-          ],
-        },
-        {
-          title: "Social, ads and reviews",
-          icon: "megaphone",
-          items: [
-            { text: "Posting to your social channels from Academorix" },
-            { text: "The Ads app and hashed audiences", status: "coming" },
-            { text: "Website and sign-up analytics" },
-            { text: "Reviews inbox and reply drafts" },
-            { text: "Search visibility" },
-            { text: "Showcase studio for match clips" },
-          ],
-        },
-      ],
-    },
-    {
-      _type: "growCase",
-      _key: "case",
-      cardLabel: "Sample · Elite Sports Academy",
-      caseTitle: "One offer, sent to the families who said yes",
-      caseStyle: "display",
-      body: "Mariam Saleh, the academy admin, builds an audience of active families and writes the autumn offer once for email, text and push. The audience is above 200 people, so Khalid Al Mansoori, the owner, approves it before it goes.",
-      rows: [
-        {
-          term: "Audience",
-          text: "Active families, all branches, with a yes on at least one channel",
-        },
-        { term: "Checks", text: "Guardians and adult athletes only, quiet hours kept" },
-        {
-          term: "Afterwards",
-          text: "Reach by channel, then registrations and payments within 14 days",
-        },
-        { term: "Never", text: "A child's name in a message, or a send without a yes" },
-      ],
-      stats: [
-        { label: "Recipients", value: "655", note: "people" },
-        { label: "Delivered", value: "1,194", note: "98% of 1,213 sent" },
-        { label: "Opened", value: "342", note: "35% of email and push" },
-        { label: "Clicked", value: "112", note: "9% of delivered" },
-      ],
-      shot: shot(
-        "marketing-case",
-        1600,
-        1360,
-        "Sample results of the Autumn term offer campaign for Elite Sports Academy: recipients, delivered, opened, clicked and registrations",
-      ),
-    },
-    { _type: "growNext", _key: "next" },
-    closing(
-      "Marketing",
-      "See it with your own academy",
-      undefined,
-      "We show you the product on a practice academy set up with your sports, then answer your questions.",
-    ),
-  ],
-};
+    ],
+  };
+}
+
+const MARKETING = marketingPage();
 
 /* ====================================================================================== REPORTS */
 
@@ -1076,8 +1105,9 @@ function cell(
   id: AddOnId,
   plan: AcademyPlanId,
   sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
+  book: Catalogues["addOns"] = ADD_ONS,
 ): GrowPriceCell {
-  if (isAddOnComing(id)) return { kind: "not_sold", text: NOT_ON_SALE };
+  if (isAddOnComing(id, book)) return { kind: "not_sold", text: NOT_ON_SALE };
   const on = ADD_ONS[id].perPlan[plan];
   const s = sub?.(on, plan);
   switch (on.kind) {
@@ -1098,23 +1128,29 @@ function cell(
   }
 }
 
-const cells = (id: AddOnId, sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined) =>
-  ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined));
+const cells = (
+  id: AddOnId,
+  sub: ((on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined) | undefined,
+  book: Catalogues["addOns"],
+) => ACADEMY_PLAN_IDS.map((p) => cell(id, p, sub ? (on) => sub(on, p) : undefined, book));
 
 /**
  * The status chip of an add-on row. Every add-on was day one (owner, 2026-11-16), so a row is Live,
  * the same list as `OWNER_LIVE_SLUGS` (the site's own record), except an add-on the price book marks
  * Coming (`isAddOnComing`: the Ads connector, off sale since 28 Nov, CTO), which is Coming whatever
- * the row passes. A row the price book does not hold keeps what its own definition says.
+ * the row passes. A row the price book does not hold keeps what its own definition says. The book is
+ * the code's; a check passes a copy with a flipped launch state (scripts/land-round7b.test.mjs).
  */
 const LIVE = { kind: "live", label: "Live" } as const;
 const COMING: GrowPricesSection["groups"][number]["rows"][number]["status"] = {
   kind: "coming",
   label: "Coming",
 };
-const STATUS = (id: AddOnId) => (isAddOnComing(id) ? COMING : LIVE);
+const STATUS = (id: AddOnId, book: Catalogues["addOns"]) =>
+  isAddOnComing(id, book) ? COMING : LIVE;
 
 const row = (
+  book: Catalogues["addOns"],
   id: AddOnId,
   name: string,
   note: string | undefined,
@@ -1123,9 +1159,9 @@ const row = (
 ) => ({
   name,
   note,
-  cells: cells(id, sub),
-  status: isAddOnComing(id) ? COMING : (more.status ?? STATUS(id)),
-  statusNote: isAddOnComing(id) ? undefined : more.statusNote,
+  cells: cells(id, sub, book),
+  status: isAddOnComing(id, book) ? COMING : (more.status ?? STATUS(id, book)),
+  statusNote: isAddOnComing(id, book) ? undefined : more.statusNote,
 });
 
 const setupOnce = (id: AddOnId): string | undefined => {
@@ -1152,199 +1188,205 @@ const VIDEO_HOUR = VIDEO.overage ? price("meter.video.footage_minutes") : "";
  * 383: only integrations the product has, each live or coming as the catalogue says). A name the
  * catalogue does not hold is a mistake, not a live tile: building the page throws.
  */
-export function integration(name: string): GrowTile {
-  const entry = INTEGRATION_DIRECTORY.find((e) => e.name === name);
-  if (!entry) {
-    throw new Error(
-      `works with: "${name}" is not in the integration catalogue (components/land/sections/integrations/catalogue.ts)`,
-    );
-  }
-  return entry.status === "coming" ? { name, coming: true } : { name };
+export function integration(name: string, cat: Catalogues = CODE_CATALOGUES): GrowTile {
+  return providerStatus(name, cat) === "coming" ? { name, coming: true } : { name };
 }
 
 /** Academorix's own managed sender: the product itself, not an integration, so always live. */
 const OWN_SENDER: GrowTile = { name: "Academorix" };
 
-const PRICE_TABLE: GrowPricesSection = {
-  _type: "growPrices",
-  _key: "add-ons",
-  anchor: "add-ons",
-  eyebrow: "Add-ons and prices",
-  title: "Priced once, in AED, before you switch it on",
-  titleMark: "before you switch it on",
-  lede: "Your plan decides what is included. Everything else is an add-on, and the price here is the price in Apps.",
-  columns: ["Add-on", ...ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name), "Status"],
-  // the sticky plan head shows each plan's price, from the one plan catalogue (owner round 3, 382)
-  planPrices: ACADEMY_PLAN_IDS.map((p) => ({
-    kind: "price",
-    text: `${ACADEMY_PLANS[p].priceFrom ? "From " : ""}${price(`plan.${p}.month`)}`,
-    sub: "a month",
-  })),
-  groups: [
-    {
-      title: "Your brand",
-      rows: [
-        row("basic_look", "Basic academy look", "Crest, colours and a readability check"),
-        row("own_domain", "Own domain", "Your site and sign-up on your own address. A month"),
-        row("white_label", "White label", "No Powered by Academorix, your own fonts"),
-        row("email_sender", "Own email sender", "Email from your own address"),
-        row(
-          "branded_app",
-          "Branded store app",
-          "Your own Apple and Google accounts",
-          (on) => (on.kind === "price" ? "a month, billed yearly" : undefined),
-          { statusNote: setupOnce("branded_app") },
-        ),
-      ],
-    },
-    {
-      title: "Reach families",
-      rows: [
-        row(
-          "whatsapp_number",
-          "Own WhatsApp number",
-          "On Academorix's WhatsApp account",
-          undefined,
+/**
+ * The add-on price table of the Apps page, every row's cells and status read from a price book (the
+ * code's; a check passes a copy with a flipped launch state).
+ */
+export function priceTable(book: Catalogues["addOns"] = ADD_ONS): GrowPricesSection {
+  const r = (
+    id: AddOnId,
+    name: string,
+    note: string | undefined,
+    sub?: (on: AddOnOnPlan, plan: AcademyPlanId) => string | undefined,
+    more?: { statusNote?: string; status?: GrowPricesSection["groups"][0]["rows"][0]["status"] },
+  ) => row(book, id, name, note, sub, more);
+  return {
+    _type: "growPrices",
+    _key: "add-ons",
+    anchor: "add-ons",
+    eyebrow: "Add-ons and prices",
+    title: "Priced once, in AED, before you switch it on",
+    titleMark: "before you switch it on",
+    lede: "Your plan decides what is included. Everything else is an add-on, and the price here is the price in Apps.",
+    columns: ["Add-on", ...ACADEMY_PLAN_IDS.map((p) => ACADEMY_PLANS[p].name), "Status"],
+    // the sticky plan head shows each plan's price, from the one plan catalogue (owner round 3, 382)
+    planPrices: ACADEMY_PLAN_IDS.map((p) => ({
+      kind: "price",
+      text: `${ACADEMY_PLANS[p].priceFrom ? "From " : ""}${price(`plan.${p}.month`)}`,
+      sub: "a month",
+    })),
+    groups: [
+      {
+        title: "Your brand",
+        rows: [
+          r("basic_look", "Basic academy look", "Crest, colours and a readability check"),
+          r("own_domain", "Own domain", "Your site and sign-up on your own address. A month"),
+          r("white_label", "White label", "No Powered by Academorix, your own fonts"),
+          r("email_sender", "Own email sender", "Email from your own address"),
+          r(
+            "branded_app",
+            "Branded store app",
+            "Your own Apple and Google accounts",
+            (on) => (on.kind === "price" ? "a month, billed yearly" : undefined),
+            { statusNote: setupOnce("branded_app") },
+          ),
+        ],
+      },
+      {
+        title: "Reach families",
+        rows: [
+          r(
+            "whatsapp_number",
+            "Own WhatsApp number",
+            "On Academorix's WhatsApp account",
+            undefined,
+            {
+              statusNote: `${setupOnce("whatsapp_number")}. Your own WhatsApp account stays a free connection`,
+            },
+          ),
+          r(
+            "live_streaming",
+            "Live streaming",
+            `${count(STREAM_ADDON["stream.minutes_stored"] ?? 0)} minutes stored, ${count(STREAM_ADDON["stream.minutes_delivered"] ?? 0)} delivered`,
+            (on, p) => (on.kind === "included" ? streamUnits(p) : undefined),
+          ),
+          r("e_signatures", "E-signatures", ADD_ONS.e_signatures.fairUse),
+        ],
+      },
+      {
+        title: "Run the people and the money",
+        rows: [
+          r(
+            "payroll",
+            "Payroll and WPS",
+            "Pay runs, payslips and the WPS file",
+            (on, p) =>
+              on.kind === "price" && on.includedUnits && on.perUnit
+                ? `${on.includedUnits} employees, then ${price(`addon.payroll.${p}.unit`)} each`
+                : on.kind === "included" && on.quantity && on.perUnit
+                  ? `${on.quantity}, then ${price(`addon.payroll.${p}.unit`)} each`
+                  : undefined,
+            { status: LIVE },
+          ),
+          r("extra_branch", "Extra branch", undefined, (on, p) =>
+            on.kind === "included" && ACADEMY_PLANS[p].limits.branches === null
+              ? "unlimited"
+              : undefined,
+          ),
+          r("extra_academy", "Extra academy", undefined, (on, p) =>
+            on.kind === "contract" ? `${PLAN_CATALOGUE[p].capacity.academies} included` : undefined,
+          ),
+          r("extra_staff_login", "Extra staff login", undefined),
+        ],
+      },
+      {
+        title: "On the pitch",
+        rows: [
           {
-            statusNote: `${setupOnce("whatsapp_number")}. Your own WhatsApp account stays a free connection`,
+            ...r("wearables", "Wearables", "Footbar, with guardian consent. Football athletes"),
+            // Owner decision of 15 Nov: Wearables (Footbar) is built; its chip is the price book's.
+            cells: ACADEMY_PLAN_IDS.map((p) => {
+              const on = ADD_ONS.wearables.perPlan[p];
+              if (on.kind === "included" && !isAddOnComing("wearables", book))
+                return {
+                  kind: "included" as const,
+                  text: `${count(on.quantity ?? 0)} included`,
+                  sub: on.perUnit ? `then ${price(`addon.wearables.${p}.unit`)}` : undefined,
+                };
+              return cell("wearables", p, () => "a connected athlete", book);
+            }),
           },
-        ),
-        row(
-          "live_streaming",
-          "Live streaming",
-          `${count(STREAM_ADDON["stream.minutes_stored"] ?? 0)} minutes stored, ${count(STREAM_ADDON["stream.minutes_delivered"] ?? 0)} delivered`,
-          (on, p) => (on.kind === "included" ? streamUnits(p) : undefined),
-        ),
-        row("e_signatures", "E-signatures", ADD_ONS.e_signatures.fairUse),
-      ],
-    },
-    {
-      title: "Run the people and the money",
-      rows: [
-        row(
-          "payroll",
-          "Payroll and WPS",
-          "Pay runs, payslips and the WPS file",
-          (on, p) =>
-            on.kind === "price" && on.includedUnits && on.perUnit
-              ? `${on.includedUnits} employees, then ${price(`addon.payroll.${p}.unit`)} each`
-              : on.kind === "included" && on.quantity && on.perUnit
-                ? `${on.quantity}, then ${price(`addon.payroll.${p}.unit`)} each`
-                : undefined,
-          { status: LIVE },
-        ),
-        row("extra_branch", "Extra branch", undefined, (on, p) =>
-          on.kind === "included" && ACADEMY_PLANS[p].limits.branches === null
-            ? "unlimited"
-            : undefined,
-        ),
-        row("extra_academy", "Extra academy", undefined, (on, p) =>
-          on.kind === "contract" ? `${PLAN_CATALOGUE[p].capacity.academies} included` : undefined,
-        ),
-        row("extra_staff_login", "Extra staff login", undefined),
-      ],
-    },
-    {
-      title: "On the pitch",
-      rows: [
-        {
-          ...row("wearables", "Wearables", "Footbar, with guardian consent. Football athletes"),
-          // Owner decision of 15 Nov: Wearables (Footbar) is built, no Coming chip.
-          status: LIVE,
-          cells: ACADEMY_PLAN_IDS.map((p) => {
-            const on = ADD_ONS.wearables.perPlan[p];
-            if (on.kind === "included")
-              return {
-                kind: "included" as const,
-                text: `${count(on.quantity ?? 0)} included`,
-                sub: on.perUnit ? `then ${price(`addon.wearables.${p}.unit`)}` : undefined,
-              };
-            return cell("wearables", p, () => "a connected athlete");
-          }),
-        },
-        {
-          name: "Video analysis",
-          note: "Match video review, in beta",
-          cells: ACADEMY_PLAN_IDS.map((p) => ({
-            text: `${videoHours(p)} hours`,
-            sub: `then ${VIDEO_HOUR} an hour`,
-          })),
-          status: { kind: "beta", label: "Beta" },
-        },
-        {
-          name: "Showcase studio",
-          note: "Cuts and collages from match video",
-          // Owner decision of 15 Nov: not priced yet.
-          cells: ACADEMY_PLAN_IDS.map(() => ({ text: "Price shown at checkout" })),
-          status: LIVE,
-        },
-      ],
-    },
-    {
-      title: "Room and support",
-      rows: [
-        row(
-          "premium_support",
-          "Premium support",
-          "4 hour response, WhatsApp line, quarterly review",
-        ),
-        row(
-          "guided_onboarding",
-          "Guided onboarding",
-          "Data import and two trainings. Priced once",
-          (on, p) =>
-            on.kind === "price"
-              ? ADD_ONS.guided_onboarding.variants?.[p]
-              : on.kind === "included"
-                ? `${PLAN_CATALOGUE[p].minimumTermMonths} month minimum term`
-                : undefined,
-          { statusNote: `Included on ${enterprise.name}` },
-        ),
-        row(
-          "identity_checks",
-          "Identity checks",
-          "Optional, for adults. Checks a safeguarding rule requires are free",
-          () => "a check",
-        ),
-        row(
-          "background_checks",
-          "Background checks",
-          "UAE, adults. Staff can upload their own certificate free",
-          () => "a check",
-        ),
-      ],
-    },
-    {
-      title: "For developers and growth",
-      rows: [
-        row(
-          "developer_api",
-          "Developer API",
-          "API keys and a requests meter",
-          (on, p) => (on.kind === "included" ? `${API_REQUESTS(p)} requests` : undefined),
-          { statusNote: "Live where included" },
-        ),
-        row("ads_connector", "Ads connector", "Accounts, hashed audiences, lead forms"),
-      ],
-    },
-    {
-      title: "Connections",
-      rows: [
-        {
-          name: "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link",
-          note: "Never metered, never counted against a plan",
-          cells: ACADEMY_PLAN_IDS.map(() => ({ kind: "included" as const, text: "Free" })),
-          status: LIVE,
-          statusNote: "Your provider bills you for its own service",
-        },
-      ],
-    },
-  ],
-  notes: [
-    `Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is ${DOMAIN_LINE}.`,
-    "Included means it is part of the plan.",
-  ],
-};
+          {
+            name: "Video analysis",
+            note: "Match video review, in beta",
+            cells: ACADEMY_PLAN_IDS.map((p) => ({
+              text: `${videoHours(p)} hours`,
+              sub: `then ${VIDEO_HOUR} an hour`,
+            })),
+            status: { kind: "beta", label: "Beta" },
+          },
+          {
+            name: "Showcase studio",
+            note: "Cuts and collages from match video",
+            // Owner decision of 15 Nov: not priced yet.
+            cells: ACADEMY_PLAN_IDS.map(() => ({ text: "Price shown at checkout" })),
+            status: LIVE,
+          },
+        ],
+      },
+      {
+        title: "Room and support",
+        rows: [
+          r(
+            "premium_support",
+            "Premium support",
+            "4 hour response, WhatsApp line, quarterly review",
+          ),
+          r(
+            "guided_onboarding",
+            "Guided onboarding",
+            "Data import and two trainings. Priced once",
+            (on, p) =>
+              on.kind === "price"
+                ? ADD_ONS.guided_onboarding.variants?.[p]
+                : on.kind === "included"
+                  ? `${PLAN_CATALOGUE[p].minimumTermMonths} month minimum term`
+                  : undefined,
+            { statusNote: `Included on ${enterprise.name}` },
+          ),
+          r(
+            "identity_checks",
+            "Identity checks",
+            "Optional, for adults. Checks a safeguarding rule requires are free",
+            () => "a check",
+          ),
+          r(
+            "background_checks",
+            "Background checks",
+            "UAE, adults. Staff can upload their own certificate free",
+            () => "a check",
+          ),
+        ],
+      },
+      {
+        title: "For developers and growth",
+        rows: [
+          r(
+            "developer_api",
+            "Developer API",
+            "API keys and a requests meter",
+            (on, p) => (on.kind === "included" ? `${API_REQUESTS(p)} requests` : undefined),
+            { statusNote: "Live where included" },
+          ),
+          r("ads_connector", "Ads connector", "Accounts, hashed audiences, lead forms"),
+        ],
+      },
+      {
+        title: "Connections",
+        rows: [
+          {
+            name: "Stripe, your own Unifonic or Twilio account, calendar, accounting, Footbar link",
+            note: "Never metered, never counted against a plan",
+            cells: ACADEMY_PLAN_IDS.map(() => ({ kind: "included" as const, text: "Free" })),
+            status: LIVE,
+            statusNote: "Your provider bills you for its own service",
+          },
+        ],
+      },
+    ],
+    notes: [
+      `Prices are a month in AED unless a row says otherwise. No VAT is charged on Academorix prices. Own domain is ${DOMAIN_LINE}.`,
+      "Included means it is part of the plan.",
+    ],
+  };
+}
 
 const APPS: PageDoc = {
   _type: "page",
@@ -1438,7 +1480,7 @@ const APPS: PageDoc = {
         },
       ],
     },
-    PRICE_TABLE,
+    priceTable(),
     {
       _type: "growProviders",
       _key: "works",

@@ -26,6 +26,7 @@ import {
   PRODUCT_BAR_PAGES,
   type ProductBarPage,
 } from "../product-bar";
+import { topicComing } from "../part-state";
 import { COLLECTIONS, HELP_CENTRE_URL, hubHref, itemsOf } from "./collections";
 import { LOCAL_LIBRARY } from "./library";
 import type {
@@ -363,7 +364,12 @@ function bar(p: ProductBarPage): NavProductBar {
       brief: siblingBrief(p.group, s.address),
     })),
     seeAll: { name: p.seeAll.name, href: p.seeAll.address },
-    topics: p.topics.map((t) => ({ ...t })),
+    // A topic that is a part of the page takes its Coming chip from the catalogues the page reads
+    // (lib/marketing/part-state.ts: Marketing's Social, Ads and Website analytics), else its own.
+    topics: p.topics.map((t) => {
+      const { coming, ...rest } = t;
+      return topicComing(p.address, { id: t.id, coming }) ? { ...rest, coming: true } : rest;
+    }),
     menu: BAR_MENU[p.active] ?? "product",
     help:
       p.help === undefined

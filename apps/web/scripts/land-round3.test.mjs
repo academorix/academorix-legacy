@@ -14,7 +14,8 @@
  *    catalogue, included / price / not-sold cells, the status as a chip.
  * 6. Works with (383): a directory of category surfaces with medium logo tiles, live or coming, only
  *    for integrations the product has.
- * 7. Marketing works with (366): one row of medium partner tiles with the endorsement line.
+ * 7. Marketing works with (366): one row of medium partner tiles with the endorsement line. The
+ *    partners are the catalogue's ads providers and no others (round 7b, CTO ruling 1 of 28 Nov).
  */
 import assert from "node:assert/strict";
 import { readdirSync, readFileSync } from "node:fs";
@@ -704,9 +705,29 @@ describe("6 · Works with: a logo-tile directory of the real integrations", () =
 describe("7 · Marketing works with: one row of medium partner tiles, with the note", () => {
   it("keeps the partners as tiles, with the works-with, not endorsed-by line under them", async () => {
     const { DOCS } = await mod("lib/marketing/content/docs/land/tours-grow.ts");
+    const { ADD_ONS } = await mod("../../packages/academorix/domain/src/pricing-catalogue.ts");
+    const { INTEGRATION_DIRECTORY } = await mod(
+      "components/land/sections/integrations/catalogue.ts",
+    );
     const page = DOCS.find((d) => d.path === "/product/marketing");
     const works = page.sections.find((s) => s._type === "growWorks");
-    assert.ok(works.tiles.length >= 3, "the partners");
+    // The partners are the catalogue's ads providers, read from the same price book and integrations
+    // directory the page reads (round 7b, CTO ruling 1): the directory's "ads" entries that are
+    // connections of the price book's Ads connector, each in its directory state. None typed here.
+    assert.ok(ADD_ONS.ads_connector, "the Ads connector is an add-on of the price book");
+    const ads = INTEGRATION_DIRECTORY.filter(
+      (e) => e.category === "ads" && e.price.kind === "addOn" && e.price.addOn === "ads_connector",
+    );
+    assert.ok(ads.length >= 2, "at least two ads providers in the catalogue");
+    assert.deepEqual(
+      works.tiles.map((t) => t.name),
+      ads.map((e) => e.name),
+      "the Works-with tiles are the catalogue's ads providers, no more and no fewer",
+    );
+    for (const t of works.tiles) {
+      const entry = ads.find((e) => e.name === t.name);
+      assert.equal(Boolean(t.coming), entry.status === "coming", `${t.name}: its directory state`);
+    }
     assert.equal(
       works.note,
       "Works with, not endorsed by",

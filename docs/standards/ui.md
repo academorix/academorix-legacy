@@ -1480,7 +1480,7 @@ The approved Studio canvases (`CoachStudioMap`, `StudioMap2`, `CoachStudioBoard`
   frame: "Coach Studio is for coaches and academy staff" and "Ask an owner or admin of <academy> for
   Studio access", never an empty list. It reads the server's refusal, never a role name.
 - **MUST** The editors (board, session plan, lineup) open as a focus modal over Coach Studio
-  (`StudioEditorSheet` on `RouteFocusSheet`), a child route of `/studio` with its own address, so Back
+  (`StudioEditorSheet`: a full-size HeroUI Modal, screen less 12 px; Escape and a press outside belong to the editor and never close it), a child route of `/studio` with its own address, so Back
   and Close return to Coach Studio and a shared link rebuilds the hub, then the editor. The header starts
   with an icon button named "Close the editor. The board is saved" (or "… The plan is saved"); with
   unsaved changes outside a live board it asks first, as every editor does.

@@ -12,6 +12,7 @@ import {
   num,
   obj,
   objList,
+  RETIRED_INITIALS,
   str,
   strList,
   text,
@@ -260,7 +261,7 @@ export const aoPayrollLedger = defineSection(
       "rows",
       "aoLedgerRow",
       [
-        str("initials", req),
+        str("initials", RETIRED_INITIALS),
         str("name", req),
         str("role", req),
         str("base", req),
@@ -704,7 +705,7 @@ export const aoLiveHero = defineSection(
           "messages",
           "aoLsMessage",
           [
-            str("initials", req),
+            str("initials", RETIRED_INITIALS),
             str("name", req),
             str("role"),
             text("text", { required: true, rows: 2 }),
@@ -918,7 +919,7 @@ export const aoBgHero = defineSection(
       [
         str("title", req),
         str("sub", req),
-        str("initials", req),
+        str("initials", RETIRED_INITIALS),
         str("person", req),
         str("role", req),
         str("statusLabel", req),
@@ -978,7 +979,7 @@ export const aoBgCredentials = defineSection(
       "rows",
       "aoBgRow",
       [
-        str("initials", req),
+        str("initials", RETIRED_INITIALS),
         str("name", req),
         str("role", req),
         str("flag", { description: "Can't be assigned." }),

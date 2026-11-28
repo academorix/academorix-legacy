@@ -38,6 +38,11 @@ Read `docs/standards/ui.md`, `docs/specs/oversight-api.md` and the package guide
    picture was sent or no image loads, never a grey circle or a glyph.
    An authority or an academy is an organisation and keeps its initials tile (`OrgTile`). A
    child never has a picture.
+   Left as it is on purpose (CTO, 27 Nov): the products' rule that a person never gets initials and
+   that every letter comes from the one shared `initialsOf` (`@academorix/ui/names`) does not reach
+   Oversight yet; its own `initialsOf` copies (`components/person-avatar.tsx`,
+   `screens/visit-checklist.tsx`, `oversight-api` `reach.ts`) and the initials fallback above stay
+   until Oversight moves onto the shared kit (`PersonAvatar` in `@academorix/ui`).
 4. **No jurisdiction's word in a screen or in the catalogue.** No country, kind of area, national
    identity scheme, currency, emergency number, and no "licence", "inspection", "case", "warning"
    or band word written out: use the values `useI18n().t` fills in (`{licence}`, `{Inspections}`,

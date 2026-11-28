@@ -37,10 +37,12 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Eyebrow, Head, Title } from "../../../kit/base";
+import { demoPeople } from "../../../kit/demo-people";
 import { ExampleRow } from "../../../kit/example-controls";
 import { PicturePress } from "../../../kit/example-picture";
 import { LoopStage } from "../../../kit/loop-stage";
 import { FitBox } from "../../../kit/fit-scale";
+import { LandPerson } from "../../../kit/land-person";
 import { Roll } from "../../../kit/motion";
 import { Shot } from "../../../kit/shot";
 import type { SectionProps } from "../../types";
@@ -464,7 +466,18 @@ function Pitchmap({ kind }: { kind: "football" | "basketball" }) {
 
 type Step = AoVideoCheckSection["card"]["steps"][number];
 
-function StepBlock({ step: st, i, join }: { step: Step; i: number; join: boolean }) {
+function StepBlock({
+  step: st,
+  i,
+  join,
+  faceOf,
+}: {
+  step: Step;
+  i: number;
+  join: boolean;
+  /** The coaches' demo ids, numbered over the whole flow. */
+  faceOf: (name: string) => string;
+}) {
   return (
     <>
       {join ? (
@@ -492,7 +505,12 @@ function StepBlock({ step: st, i, join }: { step: Step; i: number; join: boolean
         {st.text ? <span className="text-muted ao-va-sd">{st.text}</span> : null}
         {st.coach ? (
           <span className="ao-va-coach">
-            <span className="ao-va-av">{st.coach.initials}</span>
+            <LandPerson
+              className="ao-va-av"
+              decorative
+              demoId={faceOf(st.coach.name)}
+              name={st.coach.name}
+            />
             <span>
               <b>{st.coach.name}</b>
               <small className="text-muted">{st.coach.role}</small>
@@ -524,6 +542,10 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
   const id = `${s._key}-h`;
   const c = s.card;
   const sel = c.lanes.flatMap((l) => l.marks).find((m) => m.selected);
+  const faceOf = demoPeople(
+    "video-analysis",
+    c.steps.map((x) => x.coach?.name),
+  );
   return (
     <section aria-labelledby={id} className="ld-sec ao-va-tl" id={s.anchor ?? "check"}>
       <div className="ld-wrap">
@@ -627,7 +649,7 @@ export function VideoCheck({ section: s }: SectionProps<AoVideoCheckSection>) {
                 </div>
                 <div className="ao-va-flow">
                   {c.steps.map((st, i) => (
-                    <StepBlock i={i} join={i > 0} key={i} step={st} />
+                    <StepBlock faceOf={faceOf} i={i} join={i > 0} key={i} step={st} />
                   ))}
                 </div>
               </div>

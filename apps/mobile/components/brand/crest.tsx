@@ -1,4 +1,5 @@
 import { markInk } from "@academorix/domain";
+import { initialsOf } from "@academorix/ui/names";
 import { useThemeColor } from "heroui-native";
 import { Text, View } from "react-native";
 import Svg, { Path, Polygon } from "react-native-svg";
@@ -10,7 +11,9 @@ import { useI18n } from "@/lib/i18n";
  * The academy crest slot (Brand System · Academy theming): Academorix supplies the frame — an
  * italic shield with a flat top, a leaning leading edge and speed bars trailing off the reading
  * end — and the academy fills it with its colour and crest. Until an academy uploads a crest,
- * its initial sits in the field. Viewbox 64 × 72, as drawn on the brand page.
+ * its initial sits in the field: the first letter of the one shared rule (`initialsOf`,
+ * `@academorix/ui/names`; never punctuation or the Arabic article "ال"). An academy is not a person,
+ * so it keeps a letter. Viewbox 64 × 72, as drawn on the brand page.
  */
 export function Crest({
   name,
@@ -65,7 +68,7 @@ export function Crest({
             className="font-display uppercase"
             style={{ color: ink, fontSize: 30 * u, lineHeight: 34 * u, includeFontPadding: false }}
           >
-            {name.charAt(0)}
+            {[...initialsOf(name)][0]}
           </Text>
         )}
       </View>

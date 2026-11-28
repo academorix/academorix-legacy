@@ -1,16 +1,17 @@
 import { CHARACTER_IDS, isCharacterId } from "@academorix/brand/characters";
 import { useMemo } from "react";
-import { View } from "react-native";
 
 import type { CharacterOption, RenderCharacter } from "@/components/onboarding/character-picker";
-import { RoleAvatar } from "@/components/ui/role-avatar";
+import { PersonAvatar } from "@/components/ui/person-avatar";
+import { characterImage } from "@/lib/character-art";
 import { useI18n } from "@/lib/i18n";
 
 /*
  * What the character picker is fed on the phone (ACA-1302): the 32 ready-made characters as
  * options, named by number (a character is never named after a person), and a draw function that
- * renders one through `RoleAvatar` (the brand pack's head crop on the kit tile; the initials tile
- * while the pack is not in the app).
+ * renders one through `PersonAvatar` (CTO ruling (a), 28 Nov): the brand pack's head crop as its
+ * `pictureUrl`, and the child's default cast character while the pack is not in the app. Never
+ * initials.
  */
 
 /** The library, in the cast's order: "Character 1" … "Character 32". */
@@ -23,21 +24,17 @@ export function useCharacterOptions(): CharacterOption[] {
   );
 }
 
-/** Draws one character for `name` (decorative: the tile or poster carries the label). */
-export function characterRenderer(name: string, sportKey?: string | null): RenderCharacter {
-  return (key, size) => (
-    <View style={{ width: size, height: size }}>
-      <RoleAvatar
-        role="athlete"
-        name={name}
-        sportKey={sportKey ?? null}
-        character={isCharacterId(key) ? key : null}
-        season={null}
-        badge={null}
-        size={size}
-        className="size-full"
-        decorative
-      />
-    </View>
+/** Draws one character for the child it is picked for (decorative: the tile or poster carries the label). */
+export function characterRenderer(): RenderCharacter {
+  return (key, size, person) => (
+    <PersonAvatar
+      kind="athlete"
+      name={`${person.firstName} ${person.lastName}`.trim()}
+      publicId={person.id}
+      character={key}
+      pictureUrl={isCharacterId(key) ? characterImage(key, size) : null}
+      size={size}
+      decorative
+    />
   );
 }

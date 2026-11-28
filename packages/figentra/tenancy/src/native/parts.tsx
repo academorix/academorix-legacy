@@ -1,6 +1,11 @@
+import { initialsOf } from "@academorix/ui/names";
 import { Image, Text, View } from "react-native";
 
-/** Initials on the tenant's brand colour, or its logo — the app's Crest has the shield frame. */
+/**
+ * The academy's letters on its brand colour, or its logo — the app's Crest has the shield frame. An
+ * academy is not a person, so it keeps letters, from the one shared rule (`initialsOf`,
+ * `@academorix/ui/names`).
+ */
 export function TenantMark({
   name,
   color,
@@ -20,12 +25,7 @@ export function TenantMark({
         style={{ width: size, height: size, borderRadius: 8 }}
       />
     );
-  const initials = name
-    .split(/\s+/)
-    .filter(Boolean)
-    .slice(0, 2)
-    .map((w) => w[0]!.toUpperCase())
-    .join("");
+  const initials = initialsOf(name);
   return (
     <View
       accessible={false}

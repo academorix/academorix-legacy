@@ -22,6 +22,7 @@
  * CSS: `styles/land/addons-email-sender.css`, every class `.ao-em-`. Live add-on (day one): its action is
  * the shell's "Book a demo".
  */
+import { initialsOf } from "@academorix/ui/names";
 import { Check, Magnifier } from "@gravity-ui/icons";
 import { cn } from "@heroui/styles";
 import type { CSSProperties, ReactNode } from "react";
@@ -33,8 +34,10 @@ import type {
 } from "@/lib/marketing/content";
 
 import { Head } from "../../../kit/base";
+import { demoPeople } from "../../../kit/demo-people";
 import { ExampleRow } from "../../../kit/example-controls";
 import { ExamplePicture, PicturePress } from "../../../kit/example-picture";
+import { LandPerson } from "../../../kit/land-person";
 import { LoopStage } from "../../../kit/loop-stage";
 import type { SectionProps } from "../../types";
 import { AoCrest } from "../brand/crest";
@@ -75,6 +78,10 @@ function MailDetail({
 export function EmailHero({ section: s, site }: SectionProps<AoEmailHeroSection>) {
   const i = s.inbox;
   const t = i.top;
+  const faceOf = demoPeople(
+    "email-sender",
+    i.rows.filter((r) => !r.org).map((r) => r.who),
+  );
   return (
     <AddOnHeroShell className="ao-em-hero" section={s} site={site}>
       <LoopStage className="ao-em-win" every={6000}>
@@ -156,9 +163,20 @@ export function EmailHero({ section: s, site }: SectionProps<AoEmailHeroSection>
                 key={r.who}
                 title={`${r.who}: ${r.subject}`}
               >
-                <span aria-hidden="true" className="ao-em-dsc">
-                  {r.initials}
-                </span>
+                {/* A person is their cast character, never initials; an office or a business
+                    (`org`) keeps letters, from the one rule (initialsOf). */}
+                {r.org ? (
+                  <span aria-hidden="true" className="ao-em-dsc">
+                    {initialsOf(r.who)}
+                  </span>
+                ) : (
+                  <LandPerson
+                    className="ao-em-dsc"
+                    decorative
+                    demoId={faceOf(r.who)}
+                    name={r.who}
+                  />
+                )}
                 <span className="ao-em-who">
                   <b>{r.who}</b>
                 </span>

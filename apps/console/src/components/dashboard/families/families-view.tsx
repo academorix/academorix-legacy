@@ -23,6 +23,7 @@ import {
   Megaphone,
 } from "@gravity-ui/icons";
 import { Chip, Input, Label, TextArea, TextField } from "@heroui/react";
+import { PersonAvatar } from "@academorix/ui/web";
 import { useQueries } from "@tanstack/react-query";
 import { useEffect, useMemo, useState } from "react";
 import { Link, useNavigate, useParams, useSearchParams } from "react-router";
@@ -69,7 +70,6 @@ import {
 } from "../marketing/household-marketing";
 import { GUARDIAN_STACK_ID, GuardianProfile, guardianName } from "../athletes/guardian-360";
 import { useAllowed } from "../athletes/use-allowed";
-import { RoleAvatar } from "../role-avatar";
 import { ErrorNote, RowsSkeleton } from "../ui";
 import { CHANNEL_LABEL, contactLabel, useAllHouseholds, type Household } from "./households";
 import { Notice } from "@/components/platform";
@@ -189,14 +189,13 @@ export function FamiliesView() {
         sortable: true,
         cell: (h) => (
           <span className="flex min-w-0 items-center gap-2.5">
-            <RoleAvatar
+            {/* A family is its people (CTO, 27 Nov): the paying guardian's face, never letters. */}
+            <PersonAvatar
               decorative
-              className="size-8"
-              initials={h.name.slice(0, 2).toUpperCase()}
+              kind="guardian"
               name={h.name}
-              role="guardian"
-              seed={h.id}
-              shape="circle"
+              publicId={(payers(h)[0] ?? h.guardians[0])?.userId ?? h.id}
+              size="sm"
             />
             <span className="min-w-0">
               <span className="block truncate font-semibold">{h.name}</span>
@@ -777,7 +776,7 @@ function HouseholdGuardians({
         <ol className="divide-y divide-separator rounded-surface border border-separator">
           {ordered.map(({ g, link }) => (
             <li key={g.userId} className="flex items-start gap-3 p-3">
-              <RoleAvatar className="size-8" name={g.name} role="guardian" seed={g.userId} />
+              <PersonAvatar kind="guardian" name={g.name} publicId={g.userId} size="sm" />
               <span className="min-w-0 flex-1">
                 <span className="flex flex-wrap items-center gap-1.5">
                   {canOpen(g.userId) ? (

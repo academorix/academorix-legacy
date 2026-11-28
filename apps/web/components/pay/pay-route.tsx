@@ -14,6 +14,8 @@
  * Board PayLinkPage: the plain public shell (logo, language, footer; `PlainShell`), one 520 px
  * column on one ground, the academy first, then the title, the invoice panel and the card step.
  */
+import { initialsOf } from "@academorix/ui/names";
+
 import { Eyebrow, Title } from "@/components/land/kit/base";
 import { Cta } from "@/components/land/kit/cta";
 import { PlainShell } from "@/components/land/shell/plain-shell";
@@ -29,7 +31,7 @@ import {
 } from "@/lib/i18n/locale";
 import { formatPrice } from "@/lib/marketing/prices/money";
 import { resolvePayLink, type PayLinkView } from "@/lib/pay/api";
-import { crestInitials, payState, redirectStatusOf } from "@/lib/pay/state";
+import { payState, redirectStatusOf } from "@/lib/pay/state";
 import type { Metadata } from "next";
 
 import { PayForm, type PayFormLabels } from "./pay-form";
@@ -184,7 +186,7 @@ function AcademyRow({ academy }: { academy: PayLinkView["academy"] }) {
         />
       ) : academy.name ? (
         <span aria-hidden="true" className="pay-crest">
-          {crestInitials(academy.name)}
+          {initialsOf(academy.name)}
         </span>
       ) : null}
       {academy.name ? <b>{academy.name}</b> : null}

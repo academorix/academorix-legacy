@@ -34,6 +34,7 @@ import {
 } from "react";
 import { Button, I18nProvider, Radio, RadioGroup } from "react-aria-components";
 
+import { LandPerson } from "@/components/land/kit/land-person";
 import { copyLocale } from "@/lib/i18n/locale";
 import { fill } from "@/lib/marketing/copy";
 import { heroBoardWords, type HeroBoardWords } from "@/lib/marketing/hero-board-words";
@@ -72,7 +73,11 @@ function Status({ tone, children }: { tone: "ok" | "warn"; children: string }) {
   );
 }
 
-/** The left part of a row: a sport bar, a child's cast head, or a household's initials. */
+/**
+ * The left part of a row: a sport bar, a child's cast head, or the household's paying guardian as
+ * their cast character (a household is a person's row: never initials, CTO 27 Nov; the row's id
+ * is the demo id).
+ */
 function Lead({ row }: { row: BoardRow }) {
   if (row.kind === "session") return <span aria-hidden="true" className="bar" />;
   if (row.kind === "pickup")
@@ -89,9 +94,7 @@ function Lead({ row }: { row: BoardRow }) {
       />
     );
   return (
-    <span aria-hidden="true" className="hhb-ini">
-      {row.ini}
-    </span>
+    <LandPerson className="hhb-hh" decorative demoId={row.id} kind="guardian" name={row.family} />
   );
 }
 

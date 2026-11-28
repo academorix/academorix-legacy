@@ -181,7 +181,8 @@ export interface AoVideoCheckSection extends SectionBase {
       found?: string;
       shirts?: { n: string; state: "on" | "q" | "off" }[];
       shirtsNote?: string;
-      coach?: { initials: string; name: string; role: string };
+      /** `initials` is not drawn (the coach shows their cast character); kept for stored content. */
+      coach?: { initials?: string; name: string; role: string };
       action?: string;
       card?: { title: string; tag: string; rows: { label: string; value: string }[] };
       foot?: string;

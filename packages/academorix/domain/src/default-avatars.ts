@@ -5,7 +5,8 @@
  * parts (head, skin, hair or headwear, expression, the role's outfit or the sport's kit) in one
  * of two styles. The drawing lives in `@academorix/brand/avatars`; this file decides which
  * parts a person wears. A row that is not one person (a household) passes `initials` and gets
- * the lettered tile instead (tinted ground, sport surface lines, initials, the leaning slash).
+ * the lettered tile instead (tinted ground, sport surface lines, initials). The tile carries no
+ * slash: beside letters a leaning bar reads as punctuation ("RH,"; owner screenshot, 27 Nov 2026).
  *
  * - **The outfit** comes from data, never from a choice: the role picks it (`avatarRoleFor`),
  *   and an athlete wears the kit of their sport (`sport(key).card.avatarKit`). No sport, or one
@@ -72,18 +73,16 @@ export interface AvatarTint {
   ink: AvatarColor;
   /** The sport's surface lines: one step off the ground, never competing with the ink. */
   pattern: AvatarColor;
-  /** The leaning slash. */
-  slash: AvatarColor;
 }
 
 /** The whole palette. Order is part of the contract: the picker indexes into it. */
 export const AVATAR_TINTS: readonly AvatarTint[] = [
-  { key: "grass", ground: VOLT_700, ink: CHALK, pattern: VOLT_900, slash: VOLT },
-  { key: "pine", ground: VOLT_900, ink: VOLT, pattern: VOLT_700, slash: VOLT },
-  { key: "volt", ground: VOLT, ink: NIGHT, pattern: VOLT_300, slash: NIGHT },
-  { key: "chalk", ground: CHALK, ink: VOLT_900, pattern: VOLT_300, slash: VOLT_700 },
-  { key: "night", ground: NIGHT, ink: VOLT, pattern: VOLT_900, slash: VOLT },
-  { key: "mint", ground: VOLT_100, ink: VOLT_900, pattern: VOLT_300, slash: VOLT_700 },
+  { key: "grass", ground: VOLT_700, ink: CHALK, pattern: VOLT_900 },
+  { key: "pine", ground: VOLT_900, ink: VOLT, pattern: VOLT_700 },
+  { key: "volt", ground: VOLT, ink: NIGHT, pattern: VOLT_300 },
+  { key: "chalk", ground: CHALK, ink: VOLT_900, pattern: VOLT_300 },
+  { key: "night", ground: NIGHT, ink: VOLT, pattern: VOLT_900 },
+  { key: "mint", ground: VOLT_100, ink: VOLT_900, pattern: VOLT_300 },
 ];
 
 /** The tint a role wears when there is no usable seed (the ACA-503 role colours). */
@@ -347,7 +346,8 @@ export type AvatarShape = "squircle" | "circle";
 
 /**
  * Geometry on the 132 canvas. The squircle keeps the role-avatar layout; the circle pulls the
- * pictogram and the slash inside the inscribed circle so the mask never cuts them.
+ * pictogram inside the inscribed circle so the mask never cuts it. No slash: the lettered tile
+ * draws none (see the header).
  */
 export const DEFAULT_AVATAR_GEOMETRY: Readonly<
   Record<
@@ -355,8 +355,6 @@ export const DEFAULT_AVATAR_GEOMETRY: Readonly<
     {
       /** Pictogram placement: the 24 grid at `scale`, from (`x`, `y`). */
       glyph: { x: number; y: number; scale: number };
-      /** Slash polygon, start-side point first; mirror with `defaultAvatarSlash`. */
-      slash: readonly (readonly [number, number])[];
       /** Initials: centre and cap size in canvas units. */
       initials: { x: number; y: number; size: number };
     }
@@ -364,32 +362,13 @@ export const DEFAULT_AVATAR_GEOMETRY: Readonly<
 > = {
   squircle: {
     glyph: { x: 30, y: 30, scale: 3 },
-    slash: [
-      [100, 122],
-      [110, 122],
-      [116, 92],
-      [106, 92],
-    ],
     initials: { x: 66, y: 66, size: 56 },
   },
   circle: {
     glyph: { x: 36, y: 34, scale: 2.5 },
-    slash: [
-      [88, 112],
-      [97, 112],
-      [102, 86],
-      [93, 86],
-    ],
     initials: { x: 66, y: 66, size: 46 },
   },
 };
-
-/** The slash for a shape; `mirror` flips it across the box for RTL. */
-export function defaultAvatarSlash(shape: AvatarShape, mirror: boolean): string {
-  return DEFAULT_AVATAR_GEOMETRY[shape].slash
-    .map(([x, y]) => `${mirror ? ROLE_AVATAR_BOX - x : x},${y}`)
-    .join(" ");
-}
 
 /**
  * The sport pattern sits on a 480 × 240 canvas; the avatar shows its start-side end (the first

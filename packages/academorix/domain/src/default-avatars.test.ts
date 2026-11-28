@@ -16,7 +16,6 @@ import {
   avatarHash,
   avatarTint,
   defaultAvatar,
-  defaultAvatarSlash,
   isAvatarSeed,
   athleteFace,
   avatarCharacter,
@@ -131,7 +130,6 @@ describe("default avatar picker", () => {
       expect(t.key).toBe(ROLE_AVATAR_TINT[role]);
       expect(t.ground.hex).toBe(ROLE_AVATARS[role].background);
       expect(t.ink.hex).toBe(ROLE_AVATARS[role].stroke);
-      expect(t.slash.hex).toBe(ROLE_AVATARS[role].slash);
     }
   });
 });
@@ -175,8 +173,6 @@ describe("default avatar palette", () => {
     expect(new Set(AVATAR_TINTS.map((t) => t.ground.hex)).size).toBe(AVATAR_TINTS.length);
     for (const t of AVATAR_TINTS) {
       expect(contrast(t.ink.hex, t.ground.hex), t.key).toBeGreaterThanOrEqual(4.5);
-      // The slash is a graphic, not text: 3:1.
-      expect(contrast(t.slash.hex, t.ground.hex), t.key).toBeGreaterThanOrEqual(3);
       // The surface lines stay quieter than the ink.
       expect(contrast(t.pattern.hex, t.ground.hex), t.key).toBeLessThan(
         contrast(t.ink.hex, t.ground.hex),
@@ -186,16 +182,15 @@ describe("default avatar palette", () => {
 
   it("names a brand token for every colour", () => {
     for (const t of AVATAR_TINTS)
-      for (const c of [t.ground, t.ink, t.pattern, t.slash]) {
+      for (const c of [t.ground, t.ink, t.pattern]) {
         expect(c.token).toMatch(/^--(volt(-\d00)?|night|chalk)$/);
         expect(c.hex).toMatch(/^#[0-9A-F]{6}$/);
       }
   });
 
-  it("keeps the slash and the pictogram inside the circle mask", () => {
+  it("keeps the pictogram inside the circle mask", () => {
     const r = ROLE_AVATAR_BOX / 2;
     const inside = (x: number, y: number) => Math.hypot(x - r, y - r) <= r - 4;
-    for (const [x, y] of DEFAULT_AVATAR_GEOMETRY.circle.slash) expect(inside(x, y)).toBe(true);
     const g = DEFAULT_AVATAR_GEOMETRY.circle.glyph;
     // The pictogram's 20-unit live area (2 to 22 on the 24 grid).
     for (const [u, v] of [
@@ -207,9 +202,11 @@ describe("default avatar palette", () => {
       expect(inside(g.x + u * g.scale, g.y + v * g.scale)).toBe(true);
   });
 
-  it("mirrors the slash for RTL", () => {
-    expect(defaultAvatarSlash("squircle", false)).toBe("100,122 110,122 116,92 106,92");
-    expect(defaultAvatarSlash("squircle", true)).toBe("32,122 22,122 16,92 26,92");
+  it("draws no slash on the lettered tile: beside the initials it read as a comma (RH,)", () => {
+    for (const shape of ["squircle", "circle"] as const)
+      expect(Object.keys(DEFAULT_AVATAR_GEOMETRY[shape]).sort()).toEqual(["glyph", "initials"]);
+    for (const t of AVATAR_TINTS)
+      expect(Object.keys(t).sort()).toEqual(["ground", "ink", "key", "pattern"]);
   });
 });
 

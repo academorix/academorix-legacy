@@ -168,6 +168,51 @@ describe("business verification (KYB)", () => {
     expect(added.parties.map((p) => p.userId)).toContain(C.coach.userID);
   });
 
+  it("acting for the business case needs settings.tenant.edit at the root: consent, session, appeal", async () => {
+    const D = await academy("kybd");
+    const opened = await verification.openBusinessCase(
+      { idempotencyKey: idem() },
+      { authData: D.owner },
+    );
+    const id = opened.businessCase?.id ?? "";
+    expect(id).not.toBe("");
+    const branch = (role: string) =>
+      authAs({ tenantID: D.tenantId, grants: [grant(role, `${D.rootPath}.branch_one`)] });
+    const refused = {
+      code: "permission_denied",
+      message: expect.stringMatching(/settings\.tenant\.edit/),
+    };
+    for (const who of [branch("admin"), branch("owner")]) {
+      await expect(
+        verification.recordConsent(
+          { id, idempotencyKey: idem(), noticeVersion: "kyb-1", locale: "en" },
+          { authData: who },
+        ),
+      ).rejects.toMatchObject(refused);
+      await expect(
+        verification.createSession({ id, idempotencyKey: idem(), locale: "en" }, { authData: who }),
+      ).rejects.toMatchObject(refused);
+      await expect(
+        verification.appealCase({ id, idempotencyKey: idem() }, { authData: who }),
+      ).rejects.toMatchObject(refused);
+    }
+    // Nothing was recorded by the refused calls.
+    expect(
+      (await verification.getBusinessCase({ authData: D.owner })).businessCase?.consented,
+    ).toBe(false);
+    // An admin at the academy's root acts for it: the consent is recorded, and an appeal meets the
+    // case's own rule (only a rejected case is appealed), past the permission.
+    const rootAdmin = authAs({ tenantID: D.tenantId, grants: [grant("admin", D.rootPath)] });
+    const consented = await verification.recordConsent(
+      { id, idempotencyKey: idem(), noticeVersion: "kyb-1", locale: "en" },
+      { authData: rootAdmin },
+    );
+    expect(consented.consented).toBe(true);
+    await expect(
+      verification.appealCase({ id, idempotencyKey: idem() }, { authData: rootAdmin }),
+    ).rejects.toMatchObject({ code: "failed_precondition" });
+  });
+
   it("opens once, links the owner as representative, and stays inside the academy", async () => {
     const opened = await verification.openBusinessCase(
       { idempotencyKey: idem() },

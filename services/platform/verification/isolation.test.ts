@@ -133,6 +133,43 @@ describe("verification isolation", () => {
     ).rejects.toMatchObject({ code: "not_found" });
   });
 
+  it("requestCheck is scoped to the member: a branch-only admin is refused, the root admin asks (CTO 28 Nov)", async () => {
+    const root = A.grantedPaths[0] ?? "";
+    const branchAdmin = authAs({
+      tenantID: A.tenantID,
+      grants: [grant("admin", `${root}.branch_one`)],
+    });
+    // The coach's staff grant is on the academy's root: iam.grants.manage is asked there.
+    await expect(
+      verification.requestCheck(
+        { idempotencyKey: idem(), subjectUserId: A.userID, purpose: "staff_onboarding" },
+        { authData: branchAdmin },
+      ),
+    ).rejects.toMatchObject({
+      code: "permission_denied",
+      message: expect.stringMatching(/iam\.grants\.manage/),
+    });
+    // A guardian step-up for someone with no family grant is asked at the root: guardians.manage.
+    await expect(
+      verification.requestCheck(
+        { idempotencyKey: idem(), subjectUserId: A.userID, purpose: "guardian_step_up" },
+        { authData: branchAdmin },
+      ),
+    ).rejects.toMatchObject({
+      code: "permission_denied",
+      message: expect.stringMatching(/guardians\.manage/),
+    });
+    const rootAdmin = authAs({ tenantID: A.tenantID, grants: [grant("admin", root)] });
+    expect(
+      (
+        await verification.requestCheck(
+          { idempotencyKey: idem(), subjectUserId: A.userID, purpose: "staff_onboarding" },
+          { authData: rootAdmin },
+        )
+      ).id,
+    ).toBe(caseA);
+  });
+
   it("badges: no case = not verified; another academy's members read as not verified", async () => {
     const mine = await verification.badges({ userIds: A.userID }, { authData: A });
     expect(mine.items).toEqual([{ userId: A.userID, verified: false, verifiedAt: null }]);

@@ -147,24 +147,6 @@ export function emailSignInProblem(e: unknown): EmailSignInProblem {
   return "generic";
 }
 
-export type PasskeyProblem =
-  /** Nothing was chosen: no passkey for Ops on this device, or the prompt was closed. */
-  "none_used" | "unsupported" | "network" | "generic";
-
-/**
- * A failed passkey sign-in → what to say. The browser does not tell a page whether the device
- * has a passkey (by design), so "closed the prompt" and "there is none here" are one message
- * that names the other way in.
- */
-export function passkeyProblem(e: unknown, errorName: string): PasskeyProblem {
-  const code = field(e, "code");
-  if (e instanceof TypeError || code === "network") return "network";
-  if (code === "cancelled" || errorName === "NotAllowedError" || errorName === "AbortError")
-    return "none_used";
-  if (errorName === "NotSupportedError" || errorName === "SecurityError") return "unsupported";
-  return "generic";
-}
-
 /** Whether an enrolment call was refused because the operator is not in the invited state. */
 export const enrolmentNotInvited = (e: unknown): boolean =>
   String(field(e, "detail") ?? "") === "OPERATOR_ENROLMENT_NOT_INVITED";

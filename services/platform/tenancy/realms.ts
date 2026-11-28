@@ -8,6 +8,7 @@ import {
   normalizeWorkspaceSlug,
   orgCan,
   parseSignInPolicy,
+  policyWithoutSsoRequired,
   workspaceSlugProblem,
   type HostMap,
   type OrgRole,
@@ -318,6 +319,22 @@ async function hasTestedSso(kind: ProfiledRealmKind, realmUuid: string): Promise
 const requiresSso = (policy: SignInPolicy): boolean =>
   policy.sso.required || !!policy.methods.required?.includes("sso");
 
+/** Runs between turning single sign-on on's first check and its commit (tests stage a race). */
+let betweenProfileCheckAndCommit: (() => Promise<void>) | null = null;
+
+/** Tests stage a concurrent domain change in the window (null clears it). */
+export const setProfileSaveRaceForTests = (f: (() => Promise<void>) | null) => {
+  betweenProfileCheckAndCommit = f;
+};
+
+/** Runs between turning single sign-on on's commit and its second check (tests stage a save). */
+let afterProfileCommit: (() => Promise<void>) | null = null;
+
+/** Tests stage a later save of the profile in that window (null clears it). */
+export const setProfileAfterCommitForTests = (f: (() => Promise<void>) | null) => {
+  afterProfileCommit = f;
+};
+
 /**
  * Save a profile under optimistic concurrency (`revision` must match); answers the new one.
  * `mayNameMembers`: the caller may already see the organization's members, so an owner-lockout
@@ -347,12 +364,13 @@ export async function saveProfile(
     );
   // Owner lockout (CTO ruling, 28 Nov 2026): turning it on must not make an owner or admin a guest
   // (a guest holding those roles is refused every way in, break-glass included).
-  if (
-    kind === "organization" &&
-    requiresSso(parsed.policy) &&
-    !requiresSso((await profileOf(kind, realmUuid)).policy)
-  )
-    await assertSsoKeepsOwners(toPublicId("account", realmUuid), opts.mayNameMembers === true);
+  const previous = kind === "organization" ? await profileOf(kind, realmUuid) : null;
+  const turningOn =
+    previous !== null && requiresSso(parsed.policy) && !requiresSso(previous.policy);
+  const accountId = toPublicId("account", realmUuid);
+  const mayName = opts.mayNameMembers === true;
+  if (turningOn) await assertSsoKeepsOwners(accountId, mayName);
+  if (turningOn && betweenProfileCheckAndCommit) await betweenProfileCheckAndCommit();
   const branding = parseSignInBranding(input.branding);
   const saved = await withGlobal(await getOrm(), async (em) => {
     const rows = await em.execute<{ revision: number }[]>(
@@ -381,7 +399,64 @@ export async function saveProfile(
       "tenancy_sign_in_profile_changed",
       "someone changed this; reload and try again",
     );
+  // Commit, then check again (auth realm r3). Identity's verify and remove of a domain read this
+  // policy uncached and check again after their own commit the same way (org-sso-lockout.ts), so of
+  // a concurrent "require single sign-on" and a domain change, whichever commits second sees the
+  // other and is undone: a lockout never lands from two checks that each passed alone. A check that
+  // can't be made (identity down) undoes it too.
+  if (turningOn && afterProfileCommit) await afterProfileCommit();
+  if (turningOn && previous)
+    try {
+      await assertSsoKeepsOwners(accountId, mayName);
+    } catch (e) {
+      await restoreProfile(kind, realmUuid, previous, saved.revision, by);
+      throw e;
+    }
   return profileOf(kind, realmUuid);
+}
+
+/**
+ * Undo a "require single sign-on" saved at `revision` whose after-commit lockout check refused it,
+ * in one transaction with the row locked. While nobody saved since, the profile goes back to
+ * `previous`. When someone did (their save already required it, so it made no lockout check of its
+ * own), their changes stay and only single sign-on stops being required
+ * (`policyWithoutSsoRequired`): the lockout never outlives the refusal.
+ */
+async function restoreProfile(
+  kind: ProfiledRealmKind,
+  realmUuid: string,
+  previous: RealmProfile,
+  revision: number,
+  by: string,
+): Promise<void> {
+  const how = await withGlobal(await getOrm(), async (em) => {
+    const [row] = await em.execute<{ policy: unknown; revision: number }[]>(
+      `SELECT policy, revision FROM realm_sign_in_profiles
+        WHERE realm_kind = ? AND realm_id = ? FOR UPDATE`,
+      [kind, realmUuid],
+    );
+    if (!row) return "gone";
+    if (row.revision === revision) {
+      await em.execute(
+        `UPDATE realm_sign_in_profiles
+            SET policy = ?::jsonb, branding = ?::jsonb, revision = revision + 1,
+                updated_by = ?, updated_at = now()
+          WHERE realm_kind = ? AND realm_id = ?`,
+        [JSON.stringify(previous.policy), JSON.stringify(previous.branding), by, kind, realmUuid],
+      );
+      return "restored";
+    }
+    const parsed = parseSignInPolicy(row.policy, kind);
+    if (!parsed.ok || !requiresSso(parsed.policy)) return "already_off";
+    await em.execute(
+      `UPDATE realm_sign_in_profiles
+          SET policy = ?::jsonb, revision = revision + 1, updated_by = ?, updated_at = now()
+        WHERE realm_kind = ? AND realm_id = ?`,
+      [JSON.stringify(policyWithoutSsoRequired(parsed.policy)), by, kind, realmUuid],
+    );
+    return "sso_off";
+  });
+  warn("sign-in profile save undone: it would lock out owners", { kind, revision, how });
 }
 
 /* -------------------------------------------------------------------------- the context */

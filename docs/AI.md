@@ -1163,7 +1163,7 @@ Bedrock runs **an allow-list** (AI-D7, ACA-1383; `BEDROCK_OFFERS` in
 one entry per model per Region, each Region in the EU, the US or the UAE (`BEDROCK_REGION_AREA`).
 It is the one source: the flags' formats in `flags.ts` (`BEDROCK_MODEL_ID`, the
 `ai.bedrock.region` enum) are derived from it. The tier flags `ai.model.deep` / `.main` / `.fast`
-(ACA-2616; they replace `ai.bedrock.model` and `ai.bedrock.smallModel`) accept their tier's
+(and `ai.model.vision`, below) (ACA-2616; they replace `ai.bedrock.model` and `ai.bedrock.smallModel`) accept their tier's
 allow-list (`MODEL_TIER_ALLOW`; empty = the tier's default), `ai.bedrock.region` a Region holding
 at least one offer (empty = eu-north-1), and each tier's model must be offered there. Every offer has its own price per model
 and Region (`prices.ts` `regional`, checked by `prices.test.ts`). Any other value is **refused**
@@ -1176,6 +1176,40 @@ means confirming In-Region availability in the AWS model card and a price in the
 a new price table with its regional price, and the entry. Pointing `ai.bedrock.region` away from
 eu-north-1 changes the processing location: the public sub-processor text and the DPIA name it
 first (owner step).
+
+**Modalities and the vision tier (ACA-2616 r2, Idris r2 + addendum).** Each allow-listed model
+carries its input modalities from its AWS model card (`BEDROCK_MODEL_INFO.input`, read 2026-11-28):
+Kimi K2.5 takes text and images (3 MB per image); GLM-5, GLM-4.7 Flash, MiniMax M2.5 and
+gpt-oss-20b take text only. A fourth tier flag, `ai.model.vision` (allow-list `moonshotai.kimi-k2.5`
+only, default Kimi K2.5, Ops → Flags → AI model tiers, same second factor, reason and audit as the
+other three), runs every call that carries an image, whatever its capability's tier. A text-only
+model is never sent an image (routing, then `engine.ts` `promptFor` refuses before the SDK). When
+Kimi is throttled or down, GLM-5 answers WITHOUT the image and the answer carries the
+`ai_image_not_read` notice, shown to the person. The image privacy rule:
+
+> An image of kind `photo` may show a child. It is sent to a model only when every athlete it may
+> show is named in `athleteIds` and each has BOTH a photo consent in force (safety
+> `photoConsents`) AND a current AI consent (safety `aiConsents`), both read on every call as the
+> caller, in the caller's academy, at the point the image enters the engine (`ai.generate` /
+> `ai.stream`). A photo that names no athlete, or any athlete without both consents, is refused with
+> `ai_image_consent_missing` (one message for both, naming no child) before any credit, limit or
+> provider is touched. Images of kind `document` or `receipt` (no person) need no athlete consent.
+> A safety error refuses the call. Images are never redacted, stored, logged or audited, and an
+> image call never moves to the other provider.
+
+No Bedrock video or audio runs in this build. **Later option, not built:** Amazon Nova through its
+EU cross-Region inference profiles (the Converse API on `bedrock-runtime`, IAM credentials rather
+than the Bedrock API key) could add video and audio understanding; it needs an owner IAM decision
+first (a new IAM principal and policy, Nova in the legal text and the DPIA). No credential for it
+exists or is added.
+
+**Research note (model cards read 2026-11-28; nothing added).** Kimi K3 (`moonshotai.kimi-k3`) and
+Kimi K3.1 Pro - Highspeed (`moonshotai.kimi-k3.1`) take text and images but run on `bedrock-runtime`
+only (not Mantle) and reach eu-north-1 only through the GLOBAL cross-Region profile (no In-Region,
+no EU geo profile; geo profiles are US and India). GLM-5.3 (`zai.glm-5.3`, text only, "eligible
+customers" only) is cross-Region only: the US geo profile or the global profile, no In-Region and
+no EU geo option. A global profile is never an offer, so none of the three can run in eu-north-1
+under the current rules.
 
 ### 11.1a Provider fallback in the engine (AI-D9, ACA-1388)
 

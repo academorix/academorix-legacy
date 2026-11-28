@@ -82,6 +82,17 @@ behind `BedrockApiKey` lacks that model or the `bedrock-mantle` actions (`infra/
 `bedrock-access-stack.ts`, deployed through `infra-platform.yml`); 404 means the model is not served on
 Mantle in that Region.
 
+The probe is text only, so Kimi K2.5 is checked for the vision tier as a text call (key, access and
+model); no image is ever sent by the smoke check. The vision tier's fallback in the report is GLM-5,
+which answers without the image.
+
+After the first passing run on staging, narrow the IAM grant: the `MantleInference` statement allows
+`bedrock-mantle:CreateInference` on `arn:aws:bedrock-mantle:eu-north-1:<account>:project/*` (still
+pinned to the Region and the account) until the default project's exact ARN is confirmed. Read it from
+the passing call (CloudTrail `CreateInference` event's resource on the staging account), replace the
+wildcard in `bedrock-access-stack.ts` with that exact ARN, update its stack test, and roll it through
+`infra-platform.yml`.
+
 ## 3. Incidents
 
 ### 3.1 Wrong or harmful output

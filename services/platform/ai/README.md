@@ -129,8 +129,9 @@ message, `unavailable` when the provider fails.
   EU — → the Claude API, and saving "bedrock" is refused; else `ai.provider.byCapability`, the academy's choice, `ai.provider.default`). Bedrock's
   models and Region are locked to allow-lists (`bedrock-policy.ts`, data in
   `@academorix/api` `bedrock-offers.ts`; anything else is refused before any call). What each
-  provider can do: `provider-features.ts` (web search, vision and prompt caching are the Claude
-  API's). Each `ai_usage` row records the model, the Bedrock Region (`region`) and the tier.
+  provider can do: `provider-features.ts` (web search and prompt caching are the Claude API's;
+  vision is on both, on Bedrock through the vision tier only). Each `ai_usage` row records the
+  model, the Bedrock Region (`region`) and the tier.
 - Model tiers on Bedrock (ACA-2616, owner's final call 28 Nov 2026), all In-Region in eu-north-1 on
   `bedrock-mantle`:
 
@@ -139,10 +140,30 @@ message, `unavailable` when the provider fails.
   | `ai.model.deep`             | Opus  | `moonshotai.kimi-k2.5`, `zai.glm-5`                                            | `zai.glm-5`             |
   | `ai.model.main`             | Sonnet | `zai.glm-5`, `minimax.minimax-m2.5`, `moonshotai.kimi-k2.5`                   | `minimax.minimax-m2.5`  |
   | `ai.model.fast`             | Haiku | `zai.glm-4.7-flash`, `openai.gpt-oss-20b` (no offer until priced)              | `openai.gpt-oss-20b` (skipped until offered) |
+  | `ai.model.vision`           | (any call with an image) | `moonshotai.kimi-k2.5` only                                 | `zai.glm-5` WITHOUT the image, notice `ai_image_not_read` |
 
-  Which capability runs on which tier is code (`routing.ts` `TIER_MAP`: planning → deep, the chat
-  and help → main, summaries / labels / classification / short translations → fast; anything else
-  → the product's hint, else main). Deep and fast run only while `ai.routing.smallModel` is on.
+  Which capability runs on which text tier is code (`routing.ts` `TIER_MAP`: planning → deep, the
+  chat, help and answers from records → main, summaries / wording / labels / classification / short
+  translations → fast). EVERY capability the engine is called with has its own entry:
+  `routing.test.ts` reads them from the source (the AI permission map, the assistant's
+  `CAPABILITIES`, every `capability: "…"` literal and `…CAPABILITY` constant or map; the GPU meters in
+  `external.ts` excluded) and fails on one with no tier. Deep and fast run only while
+  `ai.routing.smallModel` is on.
+- Images (Idris r2 + addendum, `image-input.ts`): `ai.generate` / `ai.stream` take `images` (at most
+  4; PNG, JPEG, WebP or GIF as base64, at most 3 MB each; kind `document`, `receipt` or `photo`). On
+  Bedrock a call with an image (or `needs: ["vision"]`) runs on the vision tier whatever its tier and
+  whatever the routing flag. Input modalities come from each model's AWS model card
+  (`BEDROCK_MODEL_INFO.input`): Kimi K2.5 text + image; GLM-5, GLM-4.7 Flash, MiniMax M2.5 and
+  gpt-oss-20b text only. A text-only model is NEVER sent an image: routing sends images to the vision
+  tier, and `engine.ts` `promptFor` refuses (`ai_image_text_only_model`) before the SDK is reached.
+  When Kimi is throttled or down, GLM-5 answers without the image, its system prompt says the image
+  was not read, and the result carries `notices: ["ai_image_not_read"]` (apps: `mobile.ai.notice.imageNotRead`,
+  `console.assistant.notice.imageNotRead`). An image call never takes the provider fallback.
+  Privacy: a `photo` must name every athlete it may show (`athleteIds`), and each needs BOTH a photo
+  consent in force (`safety.photoConsents`) AND a current AI consent (`safety.aiConsents`), read on
+  every call where the image enters the engine (`api.ts` `prepare`); otherwise the call is refused
+  with `ai_image_consent_missing` before anything is spent or sent. Documents and receipts need no
+  athlete consent. Images are never redacted, stored, logged or audited. No Bedrock video or audio.
   The Claude API keeps today's rule (the product's `small` hint → `ai.anthropic.smallModel`).
   Operators pick each tier's model on Ops → Flags → AI model tiers (only the tier's models are
   listed; a model with no offer in the Region is greyed); the write needs `platform_config`, a fresh

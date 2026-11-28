@@ -90,6 +90,11 @@ const KIND: Record<string, Line> = {
     ar: "تم استلام الدفعة. شكرًا لك.",
     ru: "Платёж получен. Спасибо.",
   },
+  "schedule.match_goal": {
+    en: "A goal was scored in your team's match. Open the app for the score.",
+    ar: "سُجّل هدف في مباراة فريقك. افتح التطبيق لمعرفة النتيجة.",
+    ru: "В матче вашей команды забит гол. Откройте приложение, чтобы узнать счёт.",
+  },
   "announcements.family_invite": {
     en: "You're invited to join your family's academy on Academorix. Accept the invite:",
     ar: "أنت مدعو للانضمام إلى أكاديمية عائلتك على Academorix. اقبل الدعوة:",
@@ -173,9 +178,18 @@ const KIND_ONLY_PUSH = new Set(["safeguarding", "attendance", "documents", "prog
  */
 const PRODUCER_PUSH = new Set(["safeguarding.emergency_alert"]);
 
+/*
+ * Match Day goals (owner decision, 28 Nov): only the scorer's own guardians and the scorer
+ * themself get a push with the child's first name (`schedule.match_goal_own_child`, decided per
+ * recipient by the domain's `matchIntents`). Every other recipient of a goal (a team-mate's family,
+ * staff) gets `schedule.match_goal`, whose push is kind-only words: no team, score or name.
+ */
+const KIND_ONLY_PUSH_KINDS = new Set(["schedule.match_goal"]);
+
 /** Does this kind's push carry kind-only words (never the notice's own title and body)? */
 export const kindOnlyPush = (n: { category: string; kind: string }): boolean =>
-  KIND_ONLY_PUSH.has(n.category) && !PRODUCER_PUSH.has(`${n.category}.${n.kind}`);
+  KIND_ONLY_PUSH_KINDS.has(`${n.category}.${n.kind}`) ||
+  (KIND_ONLY_PUSH.has(n.category) && !PRODUCER_PUSH.has(`${n.category}.${n.kind}`));
 
 /** A kind-only push title per kind; a kind without its own takes its category's. */
 const PUSH_TITLE_KIND: Record<string, Line> = {
@@ -218,6 +232,11 @@ const PUSH_TITLE_KIND: Record<string, Line> = {
     en: "A new story",
     ar: "قصة جديدة",
     ru: "Новая история",
+  },
+  "schedule.match_goal": {
+    en: "Goal scored",
+    ar: "تسجيل هدف",
+    ru: "Забит гол",
   },
 };
 

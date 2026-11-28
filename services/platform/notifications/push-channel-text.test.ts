@@ -7,7 +7,19 @@ import { makeWorld, type World } from "../../money/commerce/test-world";
 import type { CopyContext } from "./copy";
 import { channelText } from "./core";
 import { getOrm } from "./orm";
-import { at, guardians, LEAK, namedNotices, type NamedNotice } from "./push-privacy-samples";
+import {
+  at,
+  GOAL_LEAK,
+  goalNotices,
+  guardians,
+  LEAK,
+  namedNotices,
+  OTHER_GUARDIAN,
+  SCORER_GUARDIAN,
+  SCORER_SELF,
+  STAFF_MEMBER,
+  type NamedNotice,
+} from "./push-privacy-samples";
 
 /*
  * Spec 050 Requirement 15.2 through the real render path: `channelText(…, "push", …)` is what
@@ -127,5 +139,42 @@ describe("push text names no child (channelText)", () => {
       "en",
     );
     expect(push).toEqual({ title: "U12 Training at 17:00", body: "Pitch 2", overridden: false });
+  });
+});
+
+/*
+ * Owner decision (28 Nov), through the real render path: the goal push names the scorer only to
+ * the scorer's own guardians and the scorer themself (`matchIntents` addresses them the named
+ * kind); another family's guardian and staff get kind-only words.
+ */
+describe("goal push by recipient (channelText)", () => {
+  const goalPushFor = async (userId: string, locale: EmailLocale) => {
+    const mine = goalNotices().filter((n) => n.recipientUserId === userId);
+    expect(mine, userId).toHaveLength(1);
+    return Promise.all(mine.map((n) => pushOf(n, locale)));
+  };
+
+  it("the scorer's own guardian and the scorer themself get the child's first name", async () => {
+    for (const own of [SCORER_GUARDIAN, SCORER_SELF])
+      expect(await goalPushFor(own, "en"), own).toEqual([
+        { title: "Goal! Layla scored", body: "U10 Lions 2–1 · 34'", overridden: false },
+      ]);
+  });
+
+  it("another family's guardian and staff get kind-only words, no name, team or score", async () => {
+    for (const other of [OTHER_GUARDIAN, STAFF_MEMBER]) {
+      expect(await goalPushFor(other, "en"), other).toEqual([
+        {
+          title: "Goal scored",
+          body: "A goal was scored in your team's match. Open the app for the score.",
+          overridden: false,
+        },
+      ]);
+      for (const locale of LOCALES)
+        for (const push of await goalPushFor(other, locale)) {
+          expect(push.title, `${other} ${locale}`).not.toMatch(GOAL_LEAK);
+          expect(push.body, `${other} ${locale}`).not.toMatch(GOAL_LEAK);
+        }
+    }
   });
 });

@@ -13,6 +13,8 @@ const SCORER = "ath_01JSCORER00000000000000000";
 const G_SCORER = "usr_01JGSCORER0000000000000000";
 const G_OTHER = "usr_01JGOTHER00000000000000000";
 const MEDIC = "usr_01JMEDIC00000000000000000";
+const SELF = "usr_01JSELF000000000000000000";
+const STAFF = "usr_01JSTAFF00000000000000000";
 
 const base = (over: Partial<MatchNoticeInput> = {}): MatchNoticeInput => ({
   kind: "goal",
@@ -27,6 +29,7 @@ const base = (over: Partial<MatchNoticeInput> = {}): MatchNoticeInput => ({
   at: AT,
   optedIn: [G_SCORER, G_OTHER],
   scorerGuardians: [G_SCORER],
+  scorerSelf: [],
   scorerFirstName: "Layla",
   medicalStaff: [MEDIC],
   childGuardians: [G_SCORER],
@@ -58,6 +61,45 @@ describe("match notices", () => {
     const theirs = matchIntents(base({ side: "theirs", athleteId: null }));
     expect(theirs.every((x) => x.kind === "match_goal")).toBe(true);
     expect(theirs[0]!.body).toBe("The other team scored · 34'");
+  });
+
+  it("owner decision 28 Nov: the name reaches the scorer's guardians and the scorer only", () => {
+    const xs = matchIntents(
+      base({
+        optedIn: [G_SCORER, SELF, G_OTHER, STAFF],
+        scorerGuardians: [G_SCORER],
+        scorerSelf: [SELF],
+      }),
+    );
+    // The scorer's own guardian and the scorer themself: one alert each, the named one.
+    for (const own of [G_SCORER, SELF]) {
+      const mine = to(xs, own);
+      expect(mine.map((x) => [x.kind, x.athleteId])).toEqual([["match_goal_own_child", SCORER]]);
+      expect(mine.map((x) => x.title)).toEqual(["Goal! Layla scored"]);
+    }
+    // Another family's guardian and a staff member: the kind-only goal, no name, no child id.
+    for (const other of [G_OTHER, STAFF]) {
+      const theirs = to(xs, other);
+      expect(theirs.map((x) => x.kind)).toEqual(["match_goal"]);
+      expect(JSON.stringify(theirs)).not.toContain("Layla");
+      expect(JSON.stringify(theirs)).not.toContain(SCORER);
+    }
+    expect(xs).toHaveLength(4);
+  });
+
+  it("no first name or no scorer: nobody is named, the scorer's own people included", () => {
+    const cases: Partial<MatchNoticeInput>[] = [
+      { scorerFirstName: null },
+      { athleteId: null },
+      { side: "theirs" },
+    ];
+    for (const over of cases) {
+      const xs = matchIntents(
+        base({ optedIn: [G_SCORER, SELF, STAFF], scorerSelf: [SELF], ...over }),
+      );
+      expect(xs.map((x) => x.kind)).toEqual(["match_goal", "match_goal", "match_goal"]);
+      expect(JSON.stringify(xs)).not.toContain("Layla");
+    }
   });
 
   it("only families who opted in get the generic goal and full-time alerts", () => {

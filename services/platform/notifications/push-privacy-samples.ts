@@ -12,6 +12,7 @@ import {
   returnToPlayIntents,
   sessionStageIntents,
   storyPostedIntents,
+  type NotificationIntent,
 } from "@academorix/domain";
 
 /*
@@ -171,6 +172,7 @@ export function namedNotices(): NamedNotice[] {
       at,
       optedIn: [],
       scorerGuardians: [],
+      scorerSelf: [],
       scorerFirstName: null,
       medicalStaff: ["usr_medic"],
       childGuardians: guardians,
@@ -192,4 +194,40 @@ export function namedNotices(): NamedNotice[] {
       data: { athleteFirstName: "Layla" },
     },
   ];
+}
+
+/*
+ * Match Day goal (owner decision, 28 Nov): the scorer's own guardian and the scorer themself get
+ * the one named push; another family's guardian and a staff member get the kind-only goal push.
+ * Everyone here turned on "Live match alerts".
+ */
+export const SCORER_GUARDIAN = "usr_guardian";
+export const SCORER_SELF = "usr_layla_self";
+export const OTHER_GUARDIAN = "usr_other_guardian";
+export const STAFF_MEMBER = "usr_coach";
+/** What a kind-only goal push must not show: the child, the team, the score or the minute. */
+export const GOAL_LEAK = /Layla|U10 Lions|ath_layla|\d/;
+
+/** One goal by Layla, as `matchIntents` addresses it to each recipient. */
+export function goalNotices(): NotificationIntent[] {
+  return matchIntents({
+    kind: "goal",
+    eventId: "mle_2",
+    fixtureId: "fix_1",
+    side: "ours",
+    athleteId,
+    teamName: "U10 Lions",
+    ours: 2,
+    theirs: 1,
+    minute: 34,
+    at,
+    optedIn: [SCORER_GUARDIAN, SCORER_SELF, OTHER_GUARDIAN, STAFF_MEMBER],
+    scorerGuardians: [SCORER_GUARDIAN],
+    scorerSelf: [SCORER_SELF],
+    scorerFirstName: "Layla",
+    medicalStaff: [],
+    childGuardians: [],
+    goalPushOn: true,
+    liveOn: false,
+  });
 }

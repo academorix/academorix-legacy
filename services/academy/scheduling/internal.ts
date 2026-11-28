@@ -567,13 +567,19 @@ async function sessionInfos(
 
 /**
  * Who hears about a team's fixture (notifications): users linked to an athlete on the roster
- * (guardian / self) and users linked to one of the team's coaches. notFound across tenants.
+ * (guardian / self) and users linked to one of the team's coaches. `selves` pairs each rostered
+ * athlete's own login with the athlete (the own-child goal alert names the scorer to them).
+ * notFound across tenants.
  */
 export const teamAudience = api(
   { expose: false, auth: true, method: "POST", path: "/internal/scheduling/team-audience" },
   async (req: {
     teamId: string;
-  }): Promise<{ teamName: string; users: { userId: string; relation: string }[] }> =>
+  }): Promise<{
+    teamName: string;
+    users: { userId: string; relation: string }[];
+    selves: { userId: string; athleteId: string }[];
+  }> =>
     guard(async () => {
       const a = tenantCaller();
       fromPublicId("team", req.teamId);
@@ -603,6 +609,9 @@ export const teamAudience = api(
         return {
           teamName: t.name,
           users: [...users].map(([userId, relation]) => ({ userId, relation })),
+          selves: links
+            .filter((l) => l.relation === "self")
+            .map((l) => ({ userId: l.userId, athleteId: l.targetId })),
         };
       });
     }),

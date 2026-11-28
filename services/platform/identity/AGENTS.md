@@ -99,14 +99,16 @@
   sign-on is required locks out every owner and admin (single sign-on then signs nobody in), so the
   last domain's removal is refused and its lapse kept (r4). The daily DNS re-check never drops a
   lapsed domain that would lock someone out: it stays verified with a warning (`lapsed_protected`,
-  its start in `sso_domains.lapse_protected_at`), owners and admins are told in-app every day, Ops by
-  the log alert `ops alert: sso domain lapse kept verified` and, from day 14, `ops alert (high): sso
-  domain lapse unresolved` (`sso.domain.lapse_escalated`); it is never removed automatically (CTO
-  ruling, 28 Nov 2026). It keeps only the lockout protection: no just-in-time or SCIM account, no
-  account taken over, no group making a newcomer a member through it (`not_allowed`) until it is
-  proved again. Lockout and guest reads never slice id lists (lib/id-batches.ts: callers chunk,
-  capped endpoints refuse). A member of a strict organization can't set a password
-  (`ORGANIZATION_SSO_ONLY`).
+  its start in `sso_domains.lapse_protected_at`), owners and admins are told in-app every day, Ops
+  by the log alert `ops alert: sso domain lapse kept verified` and, from day 14, `ops alert (high):
+  sso domain lapse unresolved` (`sso.domain.lapse_escalated`); it is never removed automatically
+  (CTO ruling, 28 Nov 2026). It keeps only the lockout protection: single sign-on through it accepts
+  only a provider subject already linked to the connection (`sso_identities`) whose account is
+  already a member; no address is matched by email, no new subject linked, no just-in-time or SCIM
+  account, no account taken over, no group making a newcomer a member (`not_allowed`; an owner or
+  admin who never used single sign-on uses break-glass, r5) until it is proved again. Lockout and
+  guest reads never slice id lists (lib/id-batches.ts: callers chunk, capped endpoints refuse). A
+  member of a strict organization can't set a password (`ORGANIZATION_SSO_ONLY`).
 - **Sign everyone out now / my realms** (`realm-support.ts`, internal): tenancy ends an
   organization's members' sessions of that organization's realms only (`org-sign-out-scope.ts`:
   authority and other realms' sessions survive; the caller's own kept unless chosen;

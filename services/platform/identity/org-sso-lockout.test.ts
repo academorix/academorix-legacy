@@ -40,6 +40,9 @@ import {
  * SCIM account, no group making a newcomer a member) until the domain is proved again, warns daily
  * and alerts Ops high after 14 days; an undo that fails surfaces a typed error with the lockout's
  * words, never nothing.
+ *
+ * Auth realm r5: a kept lapse links no new provider subject: only a subject already linked to the
+ * connection signs in, never an address matched by email.
  */
 
 async function person(label: string, domain: string) {
@@ -551,14 +554,33 @@ describe("a lapsed_protected domain keeps only the lockout protection (CTO rulin
     mfa: false,
   });
 
+  let admin: Person;
+
+  const linkedTo = async (userId: string) =>
+    (
+      await db.queryRow<{ n: number }>`
+        SELECT count(*)::int AS n FROM sso_identities
+        WHERE connection_id = ${org.connectionId} AND user_id = ${userId}`
+    )?.n ?? 0;
+
   beforeAll(async () => {
     owner = await person("lqown", domain);
+    admin = await person("lqadm", domain);
     org = await organization(owner, "lqacad", [domain]);
+    await addMember(org.id, owner, admin, "admin");
     // Just-in-time accounts on, and a directory group that makes a newcomer a viewer.
     await db.exec`UPDATE sso_connections SET jit = true WHERE id = ${org.connectionId}`;
     await db.exec`
       INSERT INTO sso_group_roles (connection_id, group_name, role, reach, position)
       VALUES (${org.connectionId}, 'Staff', 'viewer', '{}'::jsonb, 0)`;
+    // The owner signs in through the provider once before the lapse (their subject is linked);
+    // the admin never does.
+    const first = await settleClaims(
+      await connectionRow(org.connectionId),
+      claims("lq-owner", owner.email, []),
+    );
+    if (!first.ok || first.userId !== owner.userId)
+      throw new Error("the owner's first single sign-on was refused");
     await requireSso(org.id, owner);
     await lapse(org.connectionId, domain);
   });
@@ -606,13 +628,48 @@ describe("a lapsed_protected domain keeps only the lockout protection (CTO rulin
     ).rejects.toMatchObject({ status: 400 });
   });
 
-  it("still signs in an existing member (the lockout protection)", async () => {
+  it("links no new provider subject to an existing admin (the r4 verifier's takeover, r5)", async () => {
+    const before = await db.queryRow<{ verified: boolean }>`
+      SELECT "emailVerified" AS verified FROM "user" WHERE email = ${admin.email}`;
+    expect(
+      await settleClaims(
+        await connectionRow(org.connectionId),
+        claims("buyer-new-subject", admin.email, []),
+      ),
+    ).toEqual({ ok: false, reason: "not_allowed" });
+    expect(await linkedTo(admin.userId)).toBe(0);
+    // The account is left as it was (no takeover).
+    const after = await db.queryRow<{ verified: boolean }>`
+      SELECT "emailVerified" AS verified FROM "user" WHERE email = ${admin.email}`;
+    expect(after).toEqual(before);
+    // Nor through a group mapping, nor to the owner's address under a subject not yet linked.
+    expect(
+      await settleClaims(
+        await connectionRow(org.connectionId),
+        claims("buyer-new-subject", owner.email, ["Staff"]),
+      ),
+    ).toEqual({ ok: false, reason: "not_allowed" });
+    expect(await linkedTo(owner.userId)).toBe(1);
+  });
+
+  it("refuses an owner or admin who never used single sign-on (break-glass instead)", async () => {
+    expect(
+      await settleClaims(
+        await connectionRow(org.connectionId),
+        claims("lq-admin", admin.email, []),
+      ),
+    ).toEqual({ ok: false, reason: "not_allowed" });
+    expect(await linkedTo(admin.userId)).toBe(0);
+  });
+
+  it("still signs in a member's already-linked subject (the lockout protection)", async () => {
     expect(
       await settleClaims(
         await connectionRow(org.connectionId),
         claims("lq-owner", owner.email, []),
       ),
     ).toMatchObject({ ok: true, userId: owner.userId });
+    expect(await linkedTo(owner.userId)).toBe(1);
   });
 
   it("re-verification clears the state, and the domain grants joins again", async () => {
@@ -631,6 +688,14 @@ describe("a lapsed_protected domain keeps only the lockout protection (CTO rulin
       claims("lq-later", `${testSlug("lqlater")}@${domain}`, ["Staff"]),
     );
     expect(out.ok).toBe(true);
+    // Normal linking is back: the admin's first provider sign-in links their subject.
+    expect(
+      await settleClaims(
+        await connectionRow(org.connectionId),
+        claims("lq-admin", admin.email, []),
+      ),
+    ).toMatchObject({ ok: true, userId: admin.userId });
+    expect(await linkedTo(admin.userId)).toBe(1);
   });
 });
 

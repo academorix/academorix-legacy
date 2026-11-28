@@ -261,10 +261,30 @@ describe("the r3 verifier's last-domain probe, as a guard (auth realm r4)", () =
 });
 
 describe("a lapsed_protected domain keeps only the lockout protection (CTO ruling, r4)", () => {
-  it("lets an existing member through and refuses anyone new", () => {
-    expect(lapsedDomainAllows({ lapsed: true, existingMember: true })).toBe(true);
-    expect(lapsedDomainAllows({ lapsed: true, existingMember: false })).toBe(false);
-    expect(lapsedDomainAllows({ lapsed: false, existingMember: false })).toBe(true);
+  it("lets an existing member's already-linked subject through and refuses anyone new", () => {
+    expect(lapsedDomainAllows({ lapsed: true, linkedSubject: true, existingMember: true })).toBe(
+      true,
+    );
+    expect(lapsedDomainAllows({ lapsed: true, linkedSubject: true, existingMember: false })).toBe(
+      false,
+    );
+    expect(lapsedDomainAllows({ lapsed: false, linkedSubject: false, existingMember: false })).toBe(
+      true,
+    );
+  });
+
+  it("links no new subject to a member while it lapses, even an owner's address (r5)", () => {
+    // The r4 verifier's takeover: a new provider subject claiming an existing admin's address.
+    expect(lapsedDomainAllows({ lapsed: true, linkedSubject: false, existingMember: true })).toBe(
+      false,
+    );
+    expect(lapsedDomainAllows({ lapsed: true, linkedSubject: false, existingMember: false })).toBe(
+      false,
+    );
+    // Proved again: normal linking returns.
+    expect(lapsedDomainAllows({ lapsed: false, linkedSubject: false, existingMember: true })).toBe(
+      true,
+    );
   });
 
   it("counts whole days and raises the high alert from day 14", () => {

@@ -1510,16 +1510,21 @@ export async function roleFromGroups(
 
 /**
  * Whether a verified domain of the connection is `lapsed_protected` (kept verified past its failed
- * checks so no owner or admin is locked out, `recheckDomains`): it then grants no joins.
+ * checks so no owner or admin is locked out, `recheckDomains`): it then grants no joins and links no
+ * new provider subject (`settleClaims`).
  */
 const isLapsed = (d: { failed_checks: number }) => d.failed_checks >= DOMAIN_FAILURES;
 
 /**
- * Turn verified claims into an account with its realm role, under the trust rules above. Through a
- * `lapsed_protected` domain (CTO ruling, 28 Nov 2026; auth realm r4) only someone who already
- * belongs to the realm signs in: no account is made (just in time) or taken over, and no group
- * mapping makes a newcomer a member, so whoever bought the lapsed domain gains nothing. The refusal
- * reads `not_allowed`.
+ * Turn verified claims into an account with its realm role, under the trust rules above.
+ *
+ * Through a `lapsed_protected` domain (CTO rulings, 28 Nov 2026; auth realm r4 and r5) only a
+ * provider subject already linked to this connection (`sso_identities`) signs in, and only while
+ * its account already belongs to the realm. The address is never matched by email, so no new
+ * subject is linked, no account is taken over (`secureClaimedAccount`) or made (just in time), and
+ * no group mapping makes a newcomer a member: whoever bought the lapsed domain gains nothing. An
+ * owner or admin who never signed in through the connection is refused too and uses break-glass.
+ * Every refusal reads `not_allowed`. Proving the domain again restores normal linking.
  */
 export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Promise<SsoOutcome> {
   const email = claims.email ? normalizeEmail(claims.email) : null;
@@ -1530,10 +1535,15 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
         WHERE connection_id = ${conn.id} AND domain = ${domain} AND status = 'verified'`
     : null;
   if (!email || !onDomain) return { ok: false, reason: "email_not_on_domain" };
+  const lapsed = isLapsed(onDomain);
   const subject = subjectHashOf(conn.id, claims.subject);
   const linked = await db.queryRow<{ user_id: string }>`
     SELECT user_id FROM sso_identities WHERE connection_id = ${conn.id} AND subject_hash = ${subject}`;
-  const byEmail = await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
+  // A lapsed domain links nothing new: without a linked subject the address is never looked up.
+  const byEmail =
+    linked || lapsed
+      ? null
+      : await db.queryRow<{ id: string }>`SELECT id FROM "user" WHERE email = ${email}`;
   let userId = linked?.user_id ?? (byEmail ? toPublicId("user", byEmail.id) : null);
   // Academorix's own staff never sign in through a customer's provider.
   if (userId && (await isOperatorCached(userId))) return { ok: false, reason: "not_allowed" };
@@ -1549,7 +1559,7 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
         : userId
           ? (await tenancy.organizationRoleOf({ accountId: conn.realm_id, userId })).role
           : null;
-  if (!lapsedDomainAllows({ lapsed: isLapsed(onDomain), existingMember: !!existingRole })) {
+  if (!lapsedDomainAllows({ lapsed, linkedSubject: !!linked, existingMember: !!existingRole })) {
     warn("sso sign-in refused: the domain's verification lapsed", {
       realmKind: conn.realm_kind,
       realmId: conn.realm_id,
@@ -1572,11 +1582,17 @@ export async function settleClaims(conn: ConnectionRow, claims: SsoClaims): Prom
       })
     ).userId;
   }
-  if (!linked) await secureClaimedAccount(userId);
-  await db.exec`
-    INSERT INTO sso_identities (connection_id, subject_hash, user_id)
-    VALUES (${conn.id}, ${subject}, ${userId})
-    ON CONFLICT (connection_id, subject_hash) DO UPDATE SET last_seen_at = now()`;
+  if (linked)
+    await db.exec`
+      UPDATE sso_identities SET last_seen_at = now()
+      WHERE connection_id = ${conn.id} AND subject_hash = ${subject}`;
+  else {
+    await secureClaimedAccount(userId);
+    await db.exec`
+      INSERT INTO sso_identities (connection_id, subject_hash, user_id)
+      VALUES (${conn.id}, ${subject}, ${userId})
+      ON CONFLICT (connection_id, subject_hash) DO UPDATE SET last_seen_at = now()`;
+  }
   if (role) await applyRole(conn, userId, role, "sso");
   return { ok: true, userId, mfa: claims.mfa };
 }

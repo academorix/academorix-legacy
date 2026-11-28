@@ -538,7 +538,9 @@ export function privilegedHolders(
  * CTO ruling (28 Nov 2026, auth realm r4): a `lapsed_protected` domain keeps ONLY the lockout
  * protection, the single sign-on requirement and its existing members' access. Everything else it
  * grants is suspended (identity sso.ts / scim.ts): no new account is made or taken over through
- * it, no one joins through it without an invitation; whoever buys the lapsed domain gains nothing.
+ * it, no one joins through it without an invitation, and (r5) single sign-on through it accepts
+ * only a provider subject already linked to the connection, never an address matched by email;
+ * whoever buys the lapsed domain gains nothing.
  * The owners and admins are warned daily; Ops gets a high alert once it has lasted
  * `DOMAIN_LAPSE_HIGH_ALERT_DAYS`; it is never removed automatically.
  */
@@ -560,13 +562,23 @@ export function domainLapseAge(
 }
 
 /**
- * Whether single sign-on through a `lapsed_protected` domain may go on (CTO ruling, 28 Nov 2026):
- * only for someone who already belongs to the realm. A new account, an account not yet in the realm,
- * or a group mapping that would make a newcomer a member is refused: the domain grants no joins
- * while it lapses. A domain in good standing grants as before.
+ * Whether single sign-on through a `lapsed_protected` domain may go on (CTO rulings, 28 Nov 2026;
+ * auth realm r4 and r5): only for a provider subject already linked to the connection whose
+ * account already belongs to the realm. A new account, an account not yet in the realm, a group
+ * mapping that would make a newcomer a member, and a subject the connection has not linked yet (an
+ * address is never matched by email, so whoever bought the domain can't claim a member's mailbox)
+ * are refused: the domain grants no joins and no links while it lapses. An owner or admin who never
+ * used single sign-on is refused too and uses break-glass. A domain in good standing grants as
+ * before.
  */
-export function lapsedDomainAllows(input: { lapsed: boolean; existingMember: boolean }): boolean {
-  return !input.lapsed || input.existingMember;
+export function lapsedDomainAllows(input: {
+  lapsed: boolean;
+  /** The provider subject is already linked to this connection (`sso_identities`). */
+  linkedSubject: boolean;
+  /** The linked account already belongs to the realm. */
+  existingMember: boolean;
+}): boolean {
+  return !input.lapsed || (input.linkedSubject && input.existingMember);
 }
 
 /** What the re-check does with a domain that failed its checks. */

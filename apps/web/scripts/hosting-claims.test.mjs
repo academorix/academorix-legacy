@@ -8,7 +8,10 @@
  *   2. no Arabic or Russian dictionary entry, used or not, claims it (a dead entry is removed, not kept),
  *      and no entry of the fourteen `public/i18n` JSON dictionaries does either, judged by its English
  *      (stored, kept or backed up in the UAE, leaving the UAE, or on AWS me-central-1 today);
- *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae");
+ *   3. nothing that says "stored" or "hosted" sits next to a UAE flag (`flag` / `country` "ae"),
+ *      and no dictionary entry or served string names a provider other than Google Cloud as where
+ *      data is stored, hosted or deployed (`providerHostingClaim`: "Stored here: AWS", Neon's
+ *      databases, Encore deploying into AWS);
  *   4. the landing's components, the share pictures' words and the product bar say it nowhere, and
  *      the residency line, the founding benefit and the demo privacy line draw the Qatar flag.
  *
@@ -194,6 +197,95 @@ test("the storage check catches the dictionaries' old UAE and me-central-1 wordi
     "Built in the UAE",
   ])
     assert.equal(claimOf(text), null, text);
+});
+
+/**
+ * A provider named as where academy data is kept or deployed (ACA-2623): stored data is on Google
+ * Cloud in Doha, Qatar, so a storage, hosting or deploy word beside any other provider (AWS, Neon,
+ * Encore Cloud deploying into AWS, Supabase, Vercel …) is false. Judged clause by clause: Google
+ * Cloud itself passes, and Encore Cloud passes only where the same clause deploys into Google Cloud.
+ */
+const NOT_THE_HOST =
+  /\b(AWS|Amazon Web Services|Amazon S3|Neon|Encore Cloud|Encore|Amazon Bedrock|Bedrock|Supabase|Vercel|Azure|Heroku|Fly\.io|Railway|DigitalOcean|PlanetScale|Firebase|MongoDB)\b/i;
+const HOSTING_WORD =
+  /\b(stored|stores?|storing|storage|hosted|hosting|hosts?|deploy|deploys|deployed|deploying|deployment|provision\w*|databases?|backups?|backed up|data cent(re|er)s?|servers?|accounts?)\b/i;
+const PROVIDER_HOSTING = new RegExp(
+  `${NOT_THE_HOST.source}[^.;]{0,60}?${HOSTING_WORD.source}|${HOSTING_WORD.source}[^.;]{0,60}?${NOT_THE_HOST.source}`,
+  "i",
+);
+
+/** The provider-hosting words of `text`, or null. */
+export function providerHostingClaim(text) {
+  for (const clause of text.split(/[.;](?=\s|$)/)) {
+    const m = clause.match(PROVIDER_HOSTING);
+    if (!m) continue;
+    const names = [...clause.matchAll(new RegExp(NOT_THE_HOST.source, "gi"))].map((n) => n[0]);
+    if (names.every((n) => /^Encore( Cloud)?$/i.test(n)) && /\bGoogle Cloud\b/.test(clause))
+      continue;
+    return m[0];
+  }
+  return null;
+}
+
+/**
+ * Served lines that state the planned move to AWS in the UAE, by exact English and nothing else,
+ * waiting for a ruling on that wording (ACA-2623): the DPA v1.0 Annex C line (legal text, which
+ * changes only with a new DPA version) and the data-residency page's description. Exact both ways:
+ * each must still trip the check, and a reworded line leaves the list.
+ */
+const PLANNED_MOVE = new Map([
+  [
+    "Amazon Web Services — our planned hosting in its UAE region (me-central-1). It receives academy data only after we move, with the notice our DPA sets out.",
+    "DPA v1.0 Annex C names AWS as planned hosting; legal text, changed only by a new DPA version",
+  ],
+  [
+    "Academy records, files, video and backups are hosted on Google Cloud in Doha, Qatar, moving to AWS in the UAE {{opensOn:uae}}. What leaves the hosting region, and why.",
+    "the /trust/data-residency description states the planned move; reworded with the region rollout copy",
+  ],
+]);
+
+test("no public/i18n dictionary entry or served string names a provider other than Google Cloud as the host", () => {
+  const found = [];
+  const planned = new Set();
+  const check = (text, where) => {
+    const c = providerHostingClaim(text);
+    if (!c) return;
+    if (PLANNED_MOVE.has(text)) planned.add(text);
+    else found.push(`${where}: "${text.slice(0, 80)}" (${c})`);
+  };
+  const names = readdirSync(I18N).filter((n) => n.endsWith(".json"));
+  assert.equal(names.length, 14, "the twelve on-demand languages, Arabic and Russian");
+  for (const f of names)
+    for (const en of Object.keys(JSON.parse(readFileSync(join(I18N, f), "utf8")).strings))
+      check(en, f);
+  for (const [id, doc] of snapshot()) walk(doc, id, check);
+  assert.deepEqual(found, []);
+  assert.deepEqual([...planned].sort(), [...PLANNED_MOVE.keys()].sort());
+});
+
+test("the provider-hosting check fails on AWS, Neon or Encore as the host and passes Google Cloud", () => {
+  for (const text of [
+    "Stored here: AWS, {cloudRegion}",
+    "Neon — the application's databases and their backups, provisioned through Encore Cloud.",
+    "Encore deploys into Figentra's own AWS accounts",
+    "Encore Cloud, deploying into Figentra's own AWS accounts",
+    "Records, files and backups are hosted on Amazon Web Services in me-central-1.",
+    "Academy data is stored in Supabase.",
+    "The website is deployed on Vercel and files are kept in Amazon S3 storage.",
+    "Data centre: Google Cloud in Doha, Qatar. Backups on AWS.",
+  ])
+    assert.ok(providerHostingClaim(text), text);
+  for (const text of [
+    "Hosted here: Google Cloud, Doha (me-central1)",
+    "Records, files and backups are hosted on Google Cloud in Doha, Qatar.",
+    "Google Cloud — application hosting, databases, file storage and backups, in its Doha, Qatar region (me-central1).",
+    "Encore Cloud deploys the application into our Google Cloud project",
+    "Encore Cloud — provisions and deploys the application into our Google Cloud project and receives tracing metadata. It stores no academy data.",
+    "Amazon Web Services (Amazon Textract) — reading scanned documents an academy imports. Processed in the EU (Ireland).",
+    "Assistant questions are processed by Amazon Bedrock in the EU (Sweden).",
+    "Staff calendar sync with Google and Microsoft",
+  ])
+    assert.equal(providerHostingClaim(text), null, text);
 });
 
 test("no translation in the twelve JSON languages names the UAE where its English does not", () => {

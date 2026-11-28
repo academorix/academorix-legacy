@@ -4,8 +4,10 @@ import {
   autonomyFor,
   checkSignOff,
   confirmsPaper,
+  consentInForceWindow,
   consentTextVersion,
   generatePickupCode,
+  isConsentCenterKind,
   guardianAccessView,
   pickupCodeState,
   summarizeAccess,
@@ -708,7 +710,10 @@ export async function announceConsent(
   current: ConsentCenterWire["current"],
 ): Promise<boolean> {
   const state = current[kind as keyof ConsentCenterWire["current"]];
-  if (!state || state.at === null) return false;
+  if (!state || state.at === null || !isConsentCenterKind(kind)) return false;
+  // What consumers keep is the answer IN FORCE (a lapsed unversioned / legacy photo yes is false),
+  // with the time it stops counting on its own; `granted` stays the record.
+  const window = consentInForceWindow(kind, state);
   try {
     await consentChanged.publish({
       version: 1,
@@ -718,6 +723,8 @@ export async function announceConsent(
       kind,
       granted: state.granted,
       basis: state.basis ?? "person",
+      inForce: window.inForce,
+      inForceUntil: window.inForceUntil,
       occurredAt: state.at,
     });
     return true;

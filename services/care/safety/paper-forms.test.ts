@@ -1,10 +1,11 @@
+import { newPublicId } from "@academorix/db";
 import { PAPER_FORM_ATTESTATION_VERSION, PHOTO_CONSENT_TEXT_VERSION } from "@academorix/domain";
 import { beforeAll, describe, expect, it } from "vitest";
 import { safety } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
-import { idem } from "../../lib/testing";
-import { consentFormTemplate, paperScan } from "../../academy/people/testing";
+import { authAs, idem } from "../../lib/testing";
+import { consentFormTemplate, paperScan, pendingPaperScan } from "../../academy/people/testing";
 import { getOrm } from "./orm";
 import { careWorld, code, type CareWorld } from "./test-world";
 
@@ -310,4 +311,164 @@ describe("tenant isolation of paper forms", () => {
       }),
     ).rejects.toThrow(/append-only/);
   });
+});
+
+describe("the scan is bound only after the record and its audit (ACA-2584)", () => {
+  it("a failed bind leaves the upload for the retry: one record, the scan bound once finished", async () => {
+    const kid = athlete(A, 2);
+    const scan = await pendingPaperScan(A.tenantId, A.frontDesk);
+    const body = {
+      idempotencyKey: idem(),
+      athleteId: kid,
+      kind: "photo",
+      fileId: scan.fileId,
+      formTemplateId: template.id,
+      formVersion: template.version,
+      attest: true,
+      attestationVersion: PAPER_FORM_ATTESTATION_VERSION,
+    };
+    const as = { authData: A.frontDesk };
+    // The upload isn't finished, so binding it fails after the record committed.
+    expect(await code(safety.recordPaperConsentForm(body, as))).toBe("failed_precondition");
+    await scan.finish();
+    const out = await safety.recordPaperConsentForm(body, as);
+    expect(out.current.photo).toMatchObject({ granted: true, basis: "paper" });
+    // One paper form, not two: the retry found its own record.
+    const report = await safety.consentReport({ authData: A.owner });
+    expect(report.rows.find((r) => r.athleteId === kid)?.current.photo.basis).toBe("paper");
+    const url = await safety.paperFormFileUrl(
+      { athleteId: kid, paperFormId: out.paperForm.id },
+      as,
+    );
+    expect(url.url).toBeTruthy();
+    // The same scan can't back another consent.
+    expect(
+      await code(
+        safety.recordPaperConsentForm(
+          { ...body, idempotencyKey: idem(), kind: "medical_sharing" },
+          as,
+        ),
+      ),
+    ).toBe("failed_precondition");
+  });
+});
+
+describe("legacy hand-over: a staff yes never becomes the answer over the family (ACA-2584)", () => {
+  const system = () => authAs({ tenantID: A.tenantId, name: "Consent hand-over" });
+  const t1 = "2026-03-01T09:00:00.000Z";
+  const t2 = "2026-05-01T09:00:00.000Z";
+  const t3 = "2026-07-01T09:00:00.000Z";
+  const row = (
+    athleteId: string,
+    kind: string,
+    granted: boolean,
+    at: string,
+    by: string | null,
+    basis: "person" | "paper_legacy",
+  ) => ({
+    sourceRef: `t:${athleteId}:${kind}:${by ?? "none"}:${at}`,
+    athleteId,
+    kind,
+    granted,
+    at,
+    byUserId: by,
+    byName: basis === "person" ? "Sara Parent" : "Hessa Desk",
+    basis,
+    source: "legacy_people_link",
+  });
+  const current = async (athleteId: string) => {
+    const r = await safety.consentReport({ authData: A.owner });
+    const x = r.rows.find((y) => y.athleteId === athleteId);
+    if (!x) throw new Error(`no report row for ${athleteId}`);
+    return x.current;
+  };
+
+  it("the guardian's own no at t1 and a desk yes at t2: the current answer is no", async () => {
+    const kid = athlete(A, 2);
+    const out = await safety.importLegacyConsents(
+      {
+        rows: [
+          row(kid, "transport", true, t2, A.frontDesk.userID, "paper_legacy"),
+          row(kid, "transport", false, t1, A.guardian.userID, "person"),
+        ],
+      },
+      { authData: system() },
+    );
+    expect(out.imported).toBe(2);
+    expect((await current(kid)).transport).toMatchObject({
+      granted: false,
+      basis: "person",
+      at: t1,
+    });
+    // It is the guardian's decision: staff can't put a paper form over it either.
+    expect(await code(paper(A, kid, "transport"))).toBe("failed_precondition");
+  });
+
+  it("two guardians: one said no, the other's link has a later desk yes: the answer is no", async () => {
+    const kid = athlete(A, 3);
+    await safety.importLegacyConsents(
+      {
+        rows: [
+          row(kid, "emergency_treatment", false, t1, A.guardian.userID, "person"),
+          row(kid, "emergency_treatment", true, t3, A.frontDesk.userID, "paper_legacy"),
+        ],
+      },
+      { authData: system() },
+    );
+    expect((await current(kid)).emergency_treatment.granted).toBe(false);
+  });
+
+  it("an unattributed tick comes over as legacy paper with no attester, never as given", async () => {
+    const kid = athlete(A, 4);
+    const out = await safety.importLegacyConsents(
+      {
+        rows: [
+          row(kid, "transport", true, t1, null, "paper_legacy"),
+          // An unattributed "own" decision is not anyone's own: refused.
+          row(kid, "emergency_treatment", true, t1, null, "person"),
+        ],
+      },
+      { authData: system() },
+    );
+    expect(out).toMatchObject({ imported: 1, skipped: 1 });
+    const c = await current(kid);
+    expect(c.transport).toMatchObject({
+      granted: true,
+      basis: "paper_legacy",
+      byName: "Not recorded (legacy)",
+    });
+    expect(c.emergency_treatment.granted).toBe(false);
+  });
+});
+
+describe("recordOwnConsents checks the guardian itself (ACA-2584)", () => {
+  it("only a guardian safety knows, of an athlete safety knows; else not_found and nothing recorded", async () => {
+    const own = (athleteId: string, by: AuthData) =>
+      safety.recordOwnConsents(
+        { athleteId, decisions: [{ kind: "photo", granted: true }] },
+        { authData: by },
+      );
+    // Sara is not a guardian of Kid1, and nobody is of an athlete safety doesn't know.
+    expect(await code(own(athlete(A, 1), A.guardian))).toBe("not_found");
+    expect(await code(own(newPublicId("athlete"), A.guardian))).toBe("not_found");
+    expect((await current1()).photo.granted).toBe(false);
+    // Khalid is Kid1's guardian: his own yes, in force with no end (current wording).
+    const out = await own(athlete(A, 1), A.otherGuardian);
+    expect(out.states).toEqual([
+      expect.objectContaining({
+        kind: "photo",
+        granted: true,
+        basis: "person",
+        inForce: true,
+        inForceUntil: null,
+      }),
+    ]);
+  });
+
+  const current1 = async () => {
+    const r = await safety.consentReport({ authData: A.owner });
+    const x = r.rows.find((y) => y.athleteId === athlete(A, 1));
+    if (!x) throw new Error("no report row for Kid1");
+    return x.current;
+  };
 });

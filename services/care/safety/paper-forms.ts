@@ -2,7 +2,9 @@ import {
   CONSENT_CENTER_KINDS,
   PAPER_FORM_ATTESTATION_VERSION,
   confirmsPaper,
+  consentInForceWindow,
   consentTextVersion,
+  isConsentCenterKind,
   isPaperFormKind,
   type ConsentCenterKind,
 } from "@academorix/domain";
@@ -54,6 +56,12 @@ import type { PaperFormRecordedWire } from "./wire";
  *
  * Who: `guardians.manage` at the athlete's node (the staff who managed guardian links); anyone else
  * gets not_found. The audit records ids, the kind and the form version only, never the form.
+ *
+ * Order: the record and its audit commit first; the scan is bound to the record (`attachFiles`)
+ * only after that, so a failure never burns the upload on a record that doesn't exist. A retry
+ * with the same scan finds the record it made and only binds the scan (no second record, no second
+ * audit); the same scan can't back another child's or another kind's form
+ * (`safety_paper_form_file_in_use`).
  */
 
 export const PAPER_FORM_PURPOSE = "consent_paper_form";
@@ -128,12 +136,34 @@ export const recordPaperConsentForm = api(
               "safety_paper_form_template_not_found",
               "Choose the academy's consent form and the version the guardian signed.",
             );
-          return withTenant(await getOrm(), a, async (em) => {
+          const policy = await unversionedPhotoPolicy(a.tenantID);
+          const recorded = await withTenant(await getOrm(), a, async (em) => {
             await rememberTenant(em, a.tenantID);
             const x = await em.findOne(AthleteRow, { id: req.athleteId });
             // Outside the caller's reach is indistinguishable from an unknown child.
             if (!x || !recordsPaper(a, x.scopePath))
               throw coded.notFound("safety_athlete_not_found", "athlete not found");
+            // A retry after the scan failed to bind: the record and its audit are already
+            // committed, so only the scan is bound below (the upload is not burned).
+            const prior = await em.findOne(PaperFormRow, { fileId: req.fileId });
+            if (prior) {
+              if (
+                prior.athleteId !== x.id ||
+                prior.kind !== kind ||
+                prior.attestedBy !== a.userID ||
+                prior.source !== "upload"
+              )
+                throw coded.failedPrecondition(
+                  "safety_paper_form_file_in_use",
+                  "This scan is already on file for another consent. Upload the signed form for this one.",
+                );
+              return {
+                athleteId: x.id,
+                kind,
+                paperForm: paperFormRef(prior),
+                current: consentSet(await consentEntries(em, [x.id]), x.id, x, policy),
+              };
+            }
             const entries = await consentEntries(em, [x.id]);
             const latest = latestConsent(entries, x.id, kind);
             if (latest !== null && (latest.basis ?? "person") === "person")
@@ -174,13 +204,6 @@ export const recordPaperConsentForm = api(
               sourceRef: null,
             });
             await em.flush();
-            // The scan belongs to this record for good; no reader is granted (signed per read).
-            await files.attachFiles({
-              fileIds: [req.fileId],
-              ownerId: paperFormId,
-              readers: [],
-              purposes: [PAPER_FORM_PURPOSE],
-            });
             await recordAudit(a, a.tenantID, {
               action: "consent.paper_form_recorded",
               scopePath: x.scopePath,
@@ -205,9 +228,18 @@ export const recordPaperConsentForm = api(
               athleteId: x.id,
               kind,
               paperForm: paperFormRef(paper),
-              current: consentSet(all, x.id, x, await unversionedPhotoPolicy(a.tenantID)),
+              current: consentSet(all, x.id, x, policy),
             };
           });
+          // Committed with its audit: now the scan belongs to this record for good; no reader is
+          // granted (signed per read). A failure here leaves the upload free for the retry.
+          await files.attachFiles({
+            fileIds: [req.fileId],
+            ownerId: recorded.paperForm.id,
+            readers: [],
+            purposes: [PAPER_FORM_PURPOSE],
+          });
+          return recorded;
         },
       );
       // After the commit, the consumers follow (the feature gates read paper as on file).
@@ -275,8 +307,11 @@ export interface LegacyConsentRow {
   kind: string;
   granted: boolean;
   at: string;
-  /** Who recorded it in people: the guardian themself (`person`) or anyone else (`paper_legacy`). */
-  byUserId: string;
+  /**
+   * Who recorded it in people: the guardian themself (`person`) or anyone else (`paper_legacy`);
+   * null for a tick with no recorder (always `paper_legacy`: the hand-over is its attester).
+   */
+  byUserId: string | null;
   byName: string;
   basis: "person" | "paper_legacy";
   /** legacy_people_link | legacy_guest */
@@ -302,7 +337,7 @@ export const importLegacyConsents = api(
       const rows = (req.rows ?? []).slice(0, 1000);
       for (const r of rows) {
         fromPublicId("athlete", r.athleteId);
-        fromPublicId("user", r.byUserId);
+        if (r.byUserId !== null) fromPublicId("user", r.byUserId);
       }
       const touched = new Map<string, Set<string>>();
       const counts = await withTenant(await getOrm(), a, async (em) => {
@@ -321,9 +356,10 @@ export const importLegacyConsents = api(
         let skipped = 0;
         let missingAthletes = 0;
         for (const r of rows) {
+          // An unattributed decision is never anyone's own: only ever legacy paper.
           const valid =
-            (CONSENT_CENTER_KINDS as readonly string[]).includes(r.kind) &&
-            (r.basis === "person" || isPaperFormKind(r.kind)) &&
+            isConsentCenterKind(r.kind) &&
+            (r.basis === "person" ? r.byUserId !== null : isPaperFormKind(r.kind)) &&
             !Number.isNaN(Date.parse(r.at)) &&
             (r.source === "legacy_people_link" || r.source === "legacy_guest");
           if (!valid || done.has(r.sourceRef)) {
@@ -335,6 +371,8 @@ export const importLegacyConsents = api(
             continue;
           }
           const at = new Date(r.at);
+          const by = r.byUserId ?? a.userID;
+          const byName = r.byUserId === null ? UNATTRIBUTED_NAME : r.byName;
           const paperFormId = r.basis === "paper_legacy" ? newPublicId("consentPaperForm") : null;
           if (paperFormId)
             em.create(PaperFormRow, {
@@ -346,8 +384,8 @@ export const importLegacyConsents = api(
               fileId: null,
               formTemplateId: null,
               formVersion: null,
-              attestedBy: r.byUserId,
-              attestedByName: r.byName,
+              attestedBy: by,
+              attestedByName: byName,
               attestedAt: at,
               attestationVersion: "legacy",
               createdAt: new Date(),
@@ -358,8 +396,8 @@ export const importLegacyConsents = api(
             athleteId: r.athleteId,
             kind: r.kind,
             granted: r.granted,
-            byUser: r.byUserId,
-            byName: r.byName,
+            byUser: by,
+            byName,
             at,
             note: null,
             textVersion: null,
@@ -407,6 +445,9 @@ export const importLegacyConsents = api(
     }),
 );
 
+/** The attester shown for a legacy tick nobody's name was recorded with (never the guardian). */
+const UNATTRIBUTED_NAME = "Not recorded (legacy)";
+
 // --- the guardian's own answer through people ---------------------------------------------------
 
 /** The kinds people forwards (its photo, medical = emergency treatment, transport). */
@@ -423,7 +464,10 @@ const PEOPLE_KINDS: ReadonlySet<string> = new Set<ConsentCenterKind>([
  * caller is an active guardian of the athlete; staff never reach this (people refuses them). The
  * same answer to the same words is not recorded again, except a yes over a paper form on file,
  * which is the guardian confirming it (`confirmsPaper`). Each change is audited; people announces
- * the answer afterwards (`announceConsents`).
+ * the answer afterwards (`announceConsents`). safety checks for itself that the caller is the
+ * athlete's guardian (its own guardian mirror), and refuses an athlete it doesn't know yet: either
+ * answers not_found and nothing is recorded. Each state carries the answer in force and when it
+ * stops counting on its own, which is what people's mirror keeps.
  */
 export const recordOwnConsents = api(
   { expose: false, auth: true, method: "POST", path: "/internal/safety/consents/own" },
@@ -436,6 +480,8 @@ export const recordOwnConsents = api(
       granted: boolean;
       at: string | null;
       basis: "person" | "paper" | "paper_legacy";
+      inForce: boolean;
+      inForceUntil: string | null;
     }[];
   }> =>
     guard(async () => {
@@ -451,6 +497,10 @@ export const recordOwnConsents = api(
       const set = await withTenant(await getOrm(), a, async (em) => {
         await rememberTenant(em, a.tenantID);
         const x = await em.findOne(AthleteRow, { id: req.athleteId });
+        // Never on people's word alone: the caller must be this athlete's guardian here too, and
+        // the athlete known. Either way not_found, before anything is recorded.
+        if (!x || !(await isGuardianOf(em, a.userID, req.athleteId)))
+          throw coded.notFound("safety_athlete_not_found", "athlete not found");
         const entries = await consentEntries(em, [req.athleteId]);
         const now = new Date();
         for (const d of decisions) {
@@ -480,7 +530,7 @@ export const recordOwnConsents = api(
           });
           await recordAudit(a, a.tenantID, {
             action: "consent.changed",
-            scopePath: x?.scopePath ?? a.grantedPaths[0] ?? "",
+            scopePath: x.scopePath,
             target: { type: "consent", id: req.athleteId, label: kind, athleteId: req.athleteId },
             changes: [
               {
@@ -495,9 +545,7 @@ export const recordOwnConsents = api(
         }
         await em.flush();
         const all = await consentEntries(em, [req.athleteId]);
-        return x
-          ? consentSet(all, req.athleteId, x, policy)
-          : consentSet(all, req.athleteId, undefined, policy);
+        return consentSet(all, req.athleteId, x, policy);
       });
       // Announced by people once its mirror holds the answer (`announceConsents`), so people's
       // own subscription finds nothing new and the athlete snapshot is published once.
@@ -506,7 +554,17 @@ export const recordOwnConsents = api(
           const kind = CONSENT_CENTER_KINDS.find((k) => k === d.kind);
           if (!kind) return [];
           const s = set[kind];
-          return [{ kind, granted: s.granted, at: s.at, basis: s.basis ?? "person" }];
+          const window = consentInForceWindow(kind, s);
+          return [
+            {
+              kind,
+              granted: s.granted,
+              at: s.at,
+              basis: s.basis ?? "person",
+              inForce: window.inForce,
+              inForceUntil: window.inForceUntil,
+            },
+          ];
         }),
       };
     }),

@@ -64,6 +64,14 @@ export interface ConsentChangedV1 {
    * events published before the ruling (read as person).
    */
   basis?: string;
+  /**
+   * ACA-2584 / ACA-1883: the answer in force when published (`consentInForce` with the academy's
+   * re-ask policy: a photo yes with no wording version past its grace is false), and the time an
+   * in-force yes stops counting on its own (null: until someone answers again). Consumers that
+   * keep the answer read these, never the raw `granted`. Absent from older events.
+   */
+  inForce?: boolean;
+  inForceUntil?: string | null;
   occurredAt: string;
 }
 

@@ -15,6 +15,7 @@ import {
   pickupCodeState,
   rollCall,
   rtpStatus,
+  standingDecision,
   timelineSteps,
   triageDueAt,
   unversionedPhotoGraceUntil,
@@ -221,19 +222,17 @@ function paperFormSourceOf(stored: string): PaperFormSource {
 }
 
 /**
- * The decision that currently stands for one kind (the latest; on equal times the later row, as
- * `currentConsents` reads it), or null when there is none. Pass entries already filtered by
- * `consentEntriesFor` where the "ai" rule from 18 matters.
+ * The decision that currently stands for one kind (the latest; on equal times the later row, and a
+ * migrated staff yes set aside while the family's own answer or any no is on record, as
+ * `currentConsents` reads it: `standingDecision`), or null when there is none. Pass entries already
+ * filtered by `consentEntriesFor` where the "ai" rule from 18 matters.
  */
 export function latestConsent(
   entries: readonly ConsentEntry[],
   athleteId: string,
   kind: ConsentEntry["kind"],
 ): ConsentEntry | null {
-  let out: ConsentEntry | null = null;
-  for (const e of entries)
-    if (e.athleteId === athleteId && e.kind === kind && (out === null || e.at >= out.at)) out = e;
-  return out;
+  return standingDecision(entries.filter((e) => e.athleteId === athleteId && e.kind === kind));
 }
 
 /** The athlete fields the "ai" rule reads: age, and their own user account. */

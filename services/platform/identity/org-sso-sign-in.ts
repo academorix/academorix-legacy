@@ -16,6 +16,7 @@ import {
   type OrgSsoAcademyRole,
   type OrgSsoAttempt,
   type OrgSsoDerivedVia,
+  type OrgSsoMembership,
   type OrgSsoVerdict,
 } from "./org-sso-rule";
 import { realmPolicyOf } from "./realm-policy";
@@ -243,25 +244,15 @@ export interface OrgSsoCall {
   context?: { session?: { session: { id: string; userId: string } } | null };
 }
 
-/** The attempt and the verdict for a session create for the Better Auth user `userUuid`. */
-async function judge(
+/**
+ * The person's organization memberships and forbidden academy-level roles, judged against each
+ * strict organization's verified domains read now, or null when none of them requires single
+ * sign-on.
+ */
+async function strictRolesOf(
   userUuid: string,
-  call: OrgSsoCall | null | undefined,
   d: OrgSsoDeps,
-): Promise<{ attempt: OrgSsoAttempt; verdict: OrgSsoVerdict }> {
-  const path = call?.path ?? null;
-  const params = call?.params;
-  const body = call?.body;
-  const mark = derivedCreates.getStore() ?? null;
-  const first = orgSsoAttemptOf({
-    path,
-    params,
-    body,
-    derived: mark?.via ?? null,
-    priorSession: false,
-  });
-  // No early allow for single sign-on (auth realm r2): a guest's owner or admin role, or a
-  // forbidden academy-level role, refuses it like every other way in.
+): Promise<{ memberships: OrgSsoMembership[]; academyRoles: OrgSsoAcademyRole[] } | null> {
   const userId = toPublicId("user", userUuid);
   const [rows, academyRows] = await Promise.all([d.memberships(userId), d.academyRoles(userId)]);
   const [judged, academyJudged] = await Promise.all([
@@ -270,8 +261,7 @@ async function judge(
       academyRows.map(async (r) => ({ ...r, ssoRequired: await d.ssoRequired(r.accountId) })),
     ),
   ]);
-  if (!judged.some((m) => m.ssoRequired) && !academyJudged.some((r) => r.ssoRequired))
-    return { attempt: first, verdict: { kind: "allow" } };
+  if (!judged.some((m) => m.ssoRequired) && !academyJudged.some((r) => r.ssoRequired)) return null;
   // Option A: the rule binds the addresses on each strict organization's verified domains, read
   // now (a domain verified or removed re-classifies this very sign-in).
   const email = await d.emailOf(userUuid);
@@ -296,6 +286,31 @@ async function judge(
         guest: isOrganizationGuest(email, await domainsOf(r.accountId)),
       })),
   );
+  return { memberships, academyRoles };
+}
+
+/** The attempt and the verdict for a session create for the Better Auth user `userUuid`. */
+async function judge(
+  userUuid: string,
+  call: OrgSsoCall | null | undefined,
+  d: OrgSsoDeps,
+): Promise<{ attempt: OrgSsoAttempt; verdict: OrgSsoVerdict }> {
+  const path = call?.path ?? null;
+  const params = call?.params;
+  const body = call?.body;
+  const mark = derivedCreates.getStore() ?? null;
+  const first = orgSsoAttemptOf({
+    path,
+    params,
+    body,
+    derived: mark?.via ?? null,
+    priorSession: false,
+  });
+  // No early allow for single sign-on (auth realm r2): a guest's owner or admin role, or a
+  // forbidden academy-level role, refuses it like every other way in.
+  const roles = await strictRolesOf(userUuid, d);
+  if (!roles) return { attempt: first, verdict: { kind: "allow" } };
+  const { memberships, academyRoles } = roles;
   if (first.kind === "sso")
     return { attempt: first, verdict: orgSsoVerdict(first, memberships, academyRoles) };
   // A strict member: a derived create needs its prior session, found live here.
@@ -334,14 +349,41 @@ export async function organizationSsoVerdict(
   return (await judge(userUuid, call, d)).verdict;
 }
 
+/**
+ * A guest's owner, admin or forbidden academy-level role in a strict organization, judged as at
+ * sign-in, or null (auth realm r3). Sessions made from another one without Better Auth's create
+ * hook (a realm host's child session, custom-host-sign-in.ts; the console hand-off,
+ * console-handoff-redeem.ts) ask it, so a role that became forbidden since the parent's sign-in
+ * isn't carried into a new session. Throws when it can't be read: the caller refuses.
+ */
+export async function heldGuestRole(
+  userUuid: string,
+  d: OrgSsoDeps = deps,
+): Promise<{ accountId: string; name: string; role: string; tenantId: string | null } | null> {
+  const roles = await strictRolesOf(userUuid, d);
+  if (!roles) return null;
+  const verdict = orgSsoVerdict({ kind: "sso" }, roles.memberships, roles.academyRoles);
+  if (verdict.kind !== "refuse_guest_role") return null;
+  return {
+    accountId: verdict.accountId,
+    name: verdict.name,
+    role: verdict.role,
+    tenantId: verdict.tenantId ?? null,
+  };
+}
+
 /** Where Academorix staff read why they never use an academy guest account (Ops runbook). */
 export const OPERATOR_IDENTITY_RUNBOOK = "docs/runbooks/ops-access.md, step 6.5";
 
+/** The words of a guest-role refusal (sign-in, and a session made from another). */
+export const guestRoleRefusalMessage = (organization: string) =>
+  `${organization} doesn't let a guest hold an owner or admin role. Ask its owners to change your role. Academorix staff: use your operator identity, never an academy guest account (${OPERATOR_IDENTITY_RUNBOOK}).`;
+
 /** The guest-role refusal: the organization, what to do, and the operator runbook for staff. */
-const guestRoleRefused = (organization: string) =>
+export const guestRoleRefused = (organization: string) =>
   new AuthAPIError("FORBIDDEN", {
     code: ORGANIZATION_GUEST_ROLE_REFUSED,
-    message: `${organization} doesn't let a guest hold an owner or admin role. Ask its owners to change your role. Academorix staff: use your operator identity, never an academy guest account (${OPERATOR_IDENTITY_RUNBOOK}).`,
+    message: guestRoleRefusalMessage(organization),
     organization,
     runbook: OPERATOR_IDENTITY_RUNBOOK,
   });

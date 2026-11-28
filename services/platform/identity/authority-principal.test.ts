@@ -108,6 +108,7 @@ describe("authority principal", () => {
       realmOf: async (h) =>
         h === host ? { kind: "authority", id: authorityId, tenantId: null } : null,
       belongs: liveRealmHostDeps.belongs,
+      guestRoleIn: liveRealmHostDeps.guestRoleIn,
     };
   });
 

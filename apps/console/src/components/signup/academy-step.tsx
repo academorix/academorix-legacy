@@ -409,7 +409,7 @@ function SportChips({
               className={clsx(
                 "inline-flex min-h-9 items-center gap-1.5 rounded-full border px-3.5 type-small transition-colors outline-none focus-visible:ring-2 focus-visible:ring-focus",
                 on
-                  ? "border-accent bg-accent-soft font-semibold text-foreground"
+                  ? "border-(--lit-edge) bg-accent-soft font-semibold text-foreground"
                   : "border-separator text-muted hover:text-foreground",
               )}
               type="button"

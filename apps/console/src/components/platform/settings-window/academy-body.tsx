@@ -95,7 +95,7 @@ export function AcademyBody({
           className="shrink-0 border-b border-border"
         >
           {/* The window's header row holds the close button, so the tab row never runs under it. */}
-          <ul ref={tabList} className="-mb-px flex gap-5 overflow-x-auto [scrollbar-width:none]">
+          <ul ref={tabList} className="flex gap-1 overflow-x-auto py-1.5 [scrollbar-width:none]">
             {tabs.map((id) => {
               const item = settingsItem(id);
               if (!item) return null;
@@ -108,10 +108,10 @@ export function AcademyBody({
                   <Link
                     aria-current={active ? "page" : undefined}
                     className={clsx(
-                      "inline-flex h-10 items-center pointer-coarse:h-11 border-b-[3px] type-small whitespace-nowrap focus-visible:outline-2 focus-visible:outline-focus",
+                      "inline-flex h-8 items-center rounded-control px-3 pointer-coarse:h-11 type-small whitespace-nowrap focus-visible:outline-2 focus-visible:-outline-offset-2 focus-visible:outline-focus",
                       active
-                        ? "border-mark font-semibold"
-                        : "border-transparent text-muted hover:text-foreground",
+                        ? "bg-accent-soft font-semibold! text-accent-soft-foreground shadow-[inset_0_0_0_1px_var(--lit-edge)]"
+                        : "text-muted hover:bg-(--glow) hover:text-foreground",
                     )}
                     data-testid={`settings-item-${id}`}
                     state={item.href ? FROM_SETTINGS : undefined}

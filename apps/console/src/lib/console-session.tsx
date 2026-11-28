@@ -3,6 +3,7 @@ import { endSitePreviewIfOpen, queryKeys, useApi, useMe } from "@academorix/api/
 import type { Me } from "@academorix/domain";
 import {
   isIdentityError,
+  isPasskeyCancel,
   passkeyErrorName,
   type PasskeyErrorName,
   refuseOnConsole,
@@ -38,7 +39,13 @@ import { resetChatwoot } from "./chatwoot";
 import { identity } from "./identity";
 import { isNetworkFailure } from "./network-error";
 import { browserPeers, startupSessionState } from "./session-check";
-import { holdsConsoleSession, onUnauthenticated, roleless, sessionStatus } from "./session-status";
+import {
+  holdsConsoleSession,
+  markSignedOut,
+  onUnauthenticated,
+  roleless,
+  sessionStatus,
+} from "./session-status";
 import { clearSignedInHint, setSignedInHint } from "./signed-in-hint";
 import { clearMemberCaches, setLiveMember } from "./remote-config";
 import { dropSupportToken, endSupportSession, readSupportToken } from "./support-session";
@@ -366,9 +373,14 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
             message: "That email and password don't match.",
           };
         if (isNetworkFailure(e)) return { ok: false, reason: "network" };
-        // A failed passkey ceremony stays on the method step and says why (spec 044, 4.3).
-        if (input.method === "passkey")
-          return { ok: false, reason: "passkey", errorName: passkeyErrorName(e) };
+        // A closed, cancelled or timed-out passkey prompt is a cancel, not an error (ui.md 5g.8);
+        // any other failed ceremony says why in plain words (spec 044, 4.3).
+        if (input.method === "passkey") {
+          const errorName = passkeyErrorName(e);
+          return isPasskeyCancel(errorName)
+            ? { ok: false, reason: "cancelled" }
+            : { ok: false, reason: "passkey", errorName };
+        }
         if (isIdentityError(e, "cancelled")) return { ok: false, reason: "cancelled" };
         return {
           ok: false,
@@ -451,6 +463,8 @@ export function ConsoleSessionProvider({ children }: { children: ReactNode }) {
     } finally {
       setEnded("signed_out");
       clearAcademyBrand();
+      // Sign-in says "Signed out" once (no separate signed-out step, ui.md 5g.8).
+      markSignedOut();
       // Sign-out WAITS for the editor's local data to be cleared (never a failure: a blocked store is logged nowhere).
       await forgetVenueLocalData();
       clear();

@@ -1783,7 +1783,7 @@ parts, footers, marketing pages, widgets or boards.
 | Hover | pointer over it, on devices that hover only (`@media (hover: hover)`) | one step of tint (on a row or a list item: the surface with the accent's soft tone, `--surface-row-hover`, never a grey; the button's hover token on a filled one); text links go from muted to the foreground colour and may show an underline offset 3 px; the pointer cursor (`--cursor-interactive`) |
 | Pressed | pointer down, finger down, Enter or Space held | one step further than hover; the main action (a key with a ledge, C1) travels down its 2 to 4 px ledge, every other control only darkens or lightens (`controls.css`); pressable cards scale to `--press-scale` (0.97) (owner, 17 Nov, replacing the 14 Nov scale on buttons); no travel and no scale under reduced motion; phones add the press haptic where ui.md says so |
 | Focus visible | keyboard focus | the 2 px focus ring in the focus colour with a 2 px offset, never removed, never the only change on hover |
-| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover |
+| Selected / current | the chosen tab, segment, radio card, menu item, page in the navigation | the accent-soft fill with a full 1 px inset ring in `--lit-edge` and its mark (check, filled dot), and the strong text weight; never a bar on one side; never the same as hover. `--lit-edge` is an accent TINT (owner test, 27 Nov 2026): the accent at low strength mixed into the fill it rings, the same family as accent-soft and a little stronger than the fill, in light and dark; never dark, never a grey or neutral line. A segment's thumb rings in `--segment-lit-edge`, the same mix of its own pair, so a person's colour preset leaves the thumb and its ring alone. The ring is on every segmented control (Segment, Tabs, ToggleButton group), on the rail's current item open or folded, on radio cards and on selected tags; the weight and foreground still mark the choice, so it is never colour alone, and the keyboard focus ring stays the separate, stronger focus style (K1: never hidden). The tint is never the only signal (ACA-2521 verify, 28 Nov 2026): the chosen words take the strong weight and it must win (a `type-*` role or an important `font-*!` beats a plain chosen weight, so the chosen weight is important or a state variant), or, where words cannot carry it (an icon, a picture, a row or card whose words keep their own weight), the item shows the shared mark `SelectedMark` (console `components/platform/selected-mark.tsx`): a tick at the end of a row or card, a filled dot on an icon toggle, a tick disc on a picture; `check-selected-ring` fails a chosen item that is the tint alone |
 | Disabled | cannot be used now | 50 % opacity, `--cursor-disabled`, no hover or press, and a reason nearby when the reason is not obvious |
 | Loading | after press while waiting | the component's spinner in place of its icon or label, the size unchanged, presses ignored |
 | Invalid | a field or choice with a mistake | the danger edge and the message under it |
@@ -1817,6 +1817,12 @@ One behaviour on every surface
 
 A drawer that opens over the page without the scrim is a review BLOCK: the person must always see that
 the page behind is not where they are working.
+
+The page behind an overlay does not move (owner test, 27 Nov 2026): opening a dialog, a drawer or the settings
+window over a page keeps the page's width, centring and padding exactly as they were, and the scroll lock never
+shifts it sideways (the console's scroll root reserves the scrollbar's gutter: `scrollbar-gutter: stable`). A
+window that is a route of its own (settings) opens over the CURRENT page, drawn in the same frame the shell
+gives it, with no route skeleton first: while the window's code loads, the page behind stays as it is.
 
 ### Frames: how a screen is presented (owner, 14 Nov)
 
@@ -2102,7 +2108,9 @@ is remembered per person on the device (ACA-2434). On a phone it is a sheet.
 ### Settings, split in two
 
 "Your settings" is for everyone: profile, sign-in and security, appearance,
-notifications, apps. "Academy settings" appears only for owners and admins. Both are one window over the
+notifications, apps, privacy. Every console member (a coach too) opens them; the route gate never refuses
+`/settings` or `/settings/you/…`. "Academy settings" appears only for owners and admins, and the server decides
+(the `tenant-settings` answer and the grants), never a role check in the client. Both are one window over the
 page, never a section on the rail, with a switch at the top of the list. Your settings save as you go, with
 Undo in the toast. Academy settings wait for Save, because they change things for other people.
 
@@ -2519,7 +2527,7 @@ a later decision differ, the later one is written there.
 | Rule | In one line | Held in | Date |
 | --- | --- | --- | --- |
 | C1 | The one main action of a view is a key with the ledge and travels down it when pressed; nothing else has a ledge, and the phone's main action has none | [5g.4](#5g4-actions), [States](#every-interactive-element-has-every-state-owner-14-nov) | 17 Nov 2026; the Primary's alone 26 Nov 2026 (ACA-2350) |
-| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350) |
+| C2 | What is chosen is lit and flat: a pale accent tint, a 1 px ring in a stronger tint of the same accent (`--lit-edge`, never dark or neutral) and the strong text; the hover stays neutral and never looks chosen | [Stacked items never touch](#stacked-items-never-touch), [States](#every-interactive-element-has-every-state-owner-14-nov), [5g.4](#5g4-actions) | 17 Nov 2026; the selected look 26 Nov 2026 (ACA-2350); the tinted ring 27 Nov 2026 |
 | C3 | A view switch is one bordered group of two to four options with the chosen one lit and no bar under it | [Tabs or segments](#tabs-or-segments) | 17 Nov 2026 |
 | C4 | Fields are wells: flat, one even 1 px edge, the field fill, 4 px corners, no shadow, never a ledge | [One field look](#one-field-look) | 17 Nov 2026 |
 | C5 | The accent means go, on or chosen: solid for the main action and an on state, the tint for a chosen item; the sport never colours a control | [Accent and sport](#accent-and-sport) | 17 Nov 2026 |
@@ -2759,6 +2767,17 @@ one target (HeroUI `Card` pressable) with no second button inside it; cards in a
   theme), with their value as text. Work over about a second shows progress in words ("Importing 120 of 400");
   long work runs as a job and tells the person when done.
 - **Success.** **MUST** The end of a drawer or wizard is `SuccessState` (section 5); a page-level success is a toast.
+- **A closed system prompt is not an error (owner test, 27 Nov 2026).** **MUST** When the person closes, cancels or
+  lets time out a prompt the system draws (the passkey sheet: `NotAllowedError`, `AbortError`, a timeout), nothing
+  turns red and no error name or code is shown. Declining an offer (the "Create a passkey" step) quietly continues
+  where the person was going. Cancelling a way to sign in ("Use a passkey") returns to the email field with ONE
+  neutral line in muted text (`role="status"`): "Passkey not used. Sign in with your email instead." A real failure
+  (wrong address, no usable authenticator, a passkey already on this device) is one plain sentence in the danger
+  line, still with no error name, code or brackets. Settings that add a passkey follow the same rule: a cancel says
+  nothing, a real failure is a plain danger toast.
+- **Signing out.** **MUST** "Sign out" ends on the sign-in page with one "Signed out" success toast; there is no
+  separate "You're signed out" step. The session, the cached `me` and the query cache are cleared as before; an
+  expired or revoked session keeps its own "Session ended" screen (it keeps the way back).
 - **Celebration.** Once, at the end of a guided journey only (5c). No other confetti.
 - **Sound.** None, except the desktop app's first-run welcome (section 4).
 
@@ -3195,6 +3214,8 @@ Plain, short, sentence case. Say what happens and what to do next. Sport words f
 
 | Date | Change |
 | --- | --- |
+| 27 Nov 2026 | Owner test round: the selected / current ring is an accent tint (`--lit-edge`, `--segment-lit-edge`), never a dark or neutral line, on every segmented control and the rail's current item (5e States, C2); a colour preset keeps the segment pair, its ring and the focus edge |
+| 27 Nov 2026 | Owner test round: a closed passkey prompt is not an error, sign-out ends on sign-in with a toast (5g.8); the page behind an overlay never moves (5e Overlays); "Your settings" open to every member, academy settings decided by the server (5e "Settings, split in two") |
 | 27 Nov 2026 | Sources in AI answers (source numbers, the Sources list, clip sources, the "No source" marker) and the AI provider screens (Ops switch, an academy's write-only key); boards in `docs/design/ai-sources` (ACA-1399) |
 | 27 Nov 2026 | One lock screen for the console and Ops: never prompts by itself, routes unmounted while locked, passkey first with "Use a code instead", a cancelled passkey is a muted line, locks by hand, on idle and in every tab ("Lock screen (console and Ops)", 5g.14) |
 | 27 Nov 2026 | Academy websites: a consent line is the checkbox's own label, unticked, a 44 px target, the policy link underlined (5g.6, SITE-T27, ACA-1022) |

@@ -68,12 +68,17 @@ function boot() {
   );
 }
 
-/** Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. */
+/**
+ * Warm the sign-in and dashboard chunks once the page is idle, and any link on hover / focus. The
+ * settings window too: it opens from the account menu (no link to hover), and its first open must
+ * show the window over the page, not a wait (ui.md 5e Overlays).
+ */
 function warmRoutes() {
   const idle = window.requestIdleCallback ?? ((cb: () => void) => window.setTimeout(cb, 1500));
   idle(() => {
     prefetchRoute("/sign-in");
     prefetchRoute("/");
+    prefetchRoute("/settings");
   });
   const onIntent = (e: Event) => {
     const a = (e.target as Element | null)?.closest?.("a[href^='/']");

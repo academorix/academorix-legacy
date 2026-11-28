@@ -51,7 +51,7 @@ export function ShareImageField({
 
   return (
     <div className="grid gap-3">
-      <p className="type-small font-medium">{t("console.settings.website.ogImage")}</p>
+      <p className="type-small font-medium!">{t("console.settings.website.ogImage")}</p>
       {value && broken !== value ? (
         <div className="flex items-start gap-3">
           {/* The public copy can take a few seconds after the scan; a failed load hides it. */}

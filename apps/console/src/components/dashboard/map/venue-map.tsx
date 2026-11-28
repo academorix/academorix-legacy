@@ -306,7 +306,7 @@ export function VenueMap({
                         ? "size-6 rounded-control text-[10px]"
                         : "size-8 rounded-full type-caption",
                       selected
-                        ? "scale-110 bg-accent text-accent-foreground ring-2 ring-accent"
+                        ? "scale-110 bg-accent text-accent-foreground ring-2 ring-(--lit-edge)"
                         : "bg-foreground text-background",
                       !selected && lit && "ring-4 ring-accent/40",
                       !selected &&

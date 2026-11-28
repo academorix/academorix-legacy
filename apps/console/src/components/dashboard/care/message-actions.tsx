@@ -83,7 +83,9 @@ export function ReactionChips({
             aria-pressed={r.mine}
             className={clsx(
               "h-7 min-w-0 gap-1 rounded-full px-2",
-              r.mine ? "border border-accent bg-accent-soft" : "border border-border bg-surface",
+              r.mine
+                ? "border border-(--lit-edge) bg-accent-soft"
+                : "border border-border bg-surface",
             )}
             isDisabled={disabled}
             size="sm"

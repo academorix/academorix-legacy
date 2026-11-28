@@ -41,7 +41,7 @@ const CONFIRM: ConfirmBy[] = ["email", "sms", "choose"];
 const SMS_PROVIDERS: Record<string, string> = { unifonic: "Unifonic", twilio: "Twilio" };
 
 const cardCls =
-  "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-mark data-[selected=true]:bg-accent-soft/40";
+  "flex w-full items-start gap-3 rounded-surface border border-separator p-3 transition-colors data-[hovered=true]:bg-surface-secondary data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft";
 
 export function FormsSettingsDrawer({
   isOpen,

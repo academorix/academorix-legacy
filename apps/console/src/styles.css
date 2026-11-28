@@ -59,6 +59,17 @@
 }
 
 /*
+ * The page behind an overlay never moves (ui.md 5e Overlays, owner test 27 Nov 2026): the console's
+ * scroll root (the document; the shell's pages scroll the page) always reserves the scrollbar's
+ * gutter, so a dialog's scroll lock, or a page shorter than the window, never shifts it sideways.
+ */
+@layer base {
+  html {
+    scrollbar-gutter: stable;
+  }
+}
+
+/*
  * Brand scale colours as utilities. The theme's own colours (mark, surface-selected, certificate-*)
  * and the font families are mapped once, in @academorix/theming/roles.css.
  */

@@ -206,7 +206,7 @@ function ChipRadios<T extends string>({
       {options.map((o) => (
         <Radio
           key={o.id}
-          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-accent data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
+          className="min-h-9 rounded-full border border-separator px-3.5 py-1.5 type-small transition-colors data-[selected=true]:border-(--lit-edge) data-[selected=true]:bg-accent-soft data-[selected=true]:font-semibold"
           value={o.id}
         >
           <Radio.Content>

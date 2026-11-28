@@ -146,3 +146,70 @@ with a kill switch). There is no sign-up.
 - Enrolment (`ENROL_START_PATHS`): an operator may add a passkey or turn on two-step verification only when the
   session already proved a factor, or the account has none and its roster entry is "invited, not yet enrolled"
   (seven days from an invite or a factor reset). So the inbox alone never gives a factor.
+
+## Second-factor fallbacks, backup codes and operator recovery (ACA-2707)
+
+The owner was locked out of staging Ops on 28 Nov 2026: one passkey (iCloud Keychain), no authenticator app, no
+backup codes, and a passkey prompt that failed in the browser with "use a code" offered but no code to use. What
+holds since:
+
+- **Every enrolled factor is offered, from the server.** After the first factor (the email link or code) the page
+  reads `GET /identity/me/security` (a signed-in endpoint: nothing about an account's factors is answered before
+  the first factor) and offers each enrolled way: a passkey, an authenticator code, a backup code, with a "Use
+  another way" switch between them (`@academorix/web-ui/lock`, the one panel the lock screen, Ops's "Confirm it's
+  you" and the console share). "Use a code" words appear only when a code path exists.
+- **WebAuthn failures in plain words** (`passkeyFailureOf`, unlock-flow.ts): `NotAllowedError` / abort / timeout
+  is "try again"; `SecurityError` is "this passkey belongs to another Academorix address"; `InvalidStateError` or
+  `NotFoundError` is "no passkey for this address on this device"; anything else is generic, with "Use another
+  way". The page reports the error NAME (nothing else) to `POST /identity/me/step-up/passkey/failed`: a
+  `passkey.ceremony_failed` security event and an info log with the rp id, so a ceremony that never reached
+  `verify` shows up next time.
+- **Backup codes are identity's own and hashed** (`backup-codes.ts`, `backup-code-rule.ts`, migration 36). Ten
+  codes ("k7m2q-x9p4t"), made at every enrolment (the answer of `/two-factor/enable` and
+  `/passkey/verify-registration` carries them, so enrolment cannot finish without them; Ops shows them, with
+  "save them", before its gate opens), shown once, stored as an HMAC-SHA-256 under `BetterAuthSecret` (read through
+  `readAppSecret`), compared in constant time against every stored code, and spent by one guarded `UPDATE` (two
+  requests with one code: exactly one wins). New codes (`/two-factor/generate-backup-codes`) need a factor proved in
+  the last ten minutes on the session (a password is not one) and replace all ten. `/two-factor/view-backup-codes`
+  never answers. The sign-in's second step (`/two-factor/verify-backup-code`) and the step-up both read identity's
+  table; Better Auth makes no codes of its own (`customBackupCodesGenerate: () => []`) and its older stored codes
+  are never accepted (those accounts make new ones after a fresh factor). Wrong codes of both kinds share one counter
+  and one lockout (ten in a row, fifteen minutes): Better Auth's `twoFactor.failedVerificationCount / lockedUntil`
+  for an account with an app, `factor_lockouts` otherwise.
+- **Enrolment needs a real factor.** An account that already has one adds or re-keys one (`/two-factor/enable`,
+  `/passkey/generate-register-options`, `/passkey/verify-registration`) only from a session that proved an
+  authenticator code, a backup code or a passkey, or the next sign-in after an approved operator recovery. A magic
+  link, a password, the emailed code or anything else the inbox gives never enrols a factor on such an account.
+- **Operator recovery** (`operator-recovery.ts`, `operator-recovery-rule.ts`; Ops endpoints in
+  `support/operator-recovery.ts`). "Can't use any of these?" after the email link files a request
+  (`POST /identity/me/operator-recovery`; operators on the roster only; asking again returns the open one). It waits
+  24 hours (a constant: no setting can shorten it). Then ANOTHER operator holding `platform_config` approves or
+  declines it (`PUT /support/operator/recovery-requests/:id/decision`, a reason, and their own factor proved in the
+  last ten minutes; identity re-reads the roster and re-checks freshness itself). Self-approval, an approver
+  without `platform_config` or a fresh factor, and an approval inside the wait are refused and recorded. An approval
+  lets the requester's NEXT sign-in (a session made after it) enrol one passkey or authenticator app within seven
+  days, with new backup codes; it stamps no factor and grants no operator authority, and the email alone restores
+  nothing. A pending request waits for a decision; an approval not used in time reads as lapsed, recorded the first
+  time it is read. The requester and every `platform_config` operator are emailed (no link that signs in, no code, no
+  address of anyone else). Every step is a security event in the Ops realm (`operator_recovery.*`) and the decision
+  is in the operator trail.
+
+### Passkeys: one relying party per environment
+
+The rp id is `envConfig().passkeyRpId`, pinned per environment by `services/lib/passkey-rp-id.test.ts`, with the
+Ops origin a registrable suffix match for it (otherwise the browser refuses the ceremony):
+
+| Environment | Ops origin | rp id |
+| --- | --- | --- |
+| local | `http://localhost:3300` | `localhost` |
+| staging (Encore Cloud / GCP) | `https://staging.ops.academorix.com` | `academorix.com` |
+| staging-aws | `https://ops.academorix.online` | `academorix.online` |
+| production | `https://ops.academorix.com` | `academorix.com` |
+
+The rule: **a passkey belongs to one environment's database.** Staging and production keep separate databases, so a
+passkey enrolled on staging is not usable on production and the other way round, even though both use the rp id
+`academorix.com` and the browser may offer it (the server finds no such credential for the account; the page says
+"No passkey for this address on this device"). staging-aws is its own relying party (`academorix.online`): a
+passkey from `academorix.com` is never offered there. Enrol a passkey (and save the backup codes) once per
+environment you use. The `dev` host set on workers.dev (a public suffix) cannot run passkeys in Ops at all (its rp
+id is the console's own host); use the authenticator or the backup codes there.

@@ -6,7 +6,7 @@
 
 /* eslint-disable */
 
-export const SETTINGS_REGISTRY_FINGERPRINT = "faf2xu";
+export const SETTINGS_REGISTRY_FINGERPRINT = "1uz2jx9";
 
 export type SettingKey =
   | "accessibility.keepMessagesLonger"
@@ -221,6 +221,7 @@ export type SettingKey =
   | "modules.incidents"
   | "modules.invoices"
   | "modules.marketing"
+  | "modules.mediaday"
   | "modules.medical"
   | "modules.medicalRecords"
   | "modules.memberships"
@@ -620,6 +621,7 @@ export interface SettingValues {
   "modules.incidents": boolean;
   "modules.invoices": boolean;
   "modules.marketing": boolean;
+  "modules.mediaday": boolean;
   "modules.medical": boolean;
   "modules.medicalRecords": boolean;
   "modules.memberships": boolean;
@@ -8972,6 +8974,42 @@ export const SETTINGS_FORM: Readonly<Record<SettingKey, SettingFormMeta>> = {
     "perTenantUser": false,
     "operatorOnly": true
   },
+  "modules.mediaday": {
+    "key": "modules.mediaday",
+    "module": "config",
+    "type": "boolean",
+    "default": true,
+    "scopes": [
+      "platform",
+      "tenant",
+      "user"
+    ],
+    "sensitivity": "public",
+    "label": "setting.modules.mediaday",
+    "description": null,
+    "keywords": [
+      "module",
+      "flag",
+      "mediaday"
+    ],
+    "page": "modules",
+    "group": "catalogue",
+    "order": 0,
+    "control": "switch",
+    "customPage": null,
+    "options": [],
+    "min": null,
+    "max": null,
+    "unit": null,
+    "surfaces": [
+      "console"
+    ],
+    "planGate": null,
+    "lockable": false,
+    "stricterOnly": null,
+    "perTenantUser": false,
+    "operatorOnly": true
+  },
   "modules.medical": {
     "key": "modules.medical",
     "module": "config",
@@ -16624,6 +16662,7 @@ export const SETTINGS_PAGES: readonly { id: string; groups: readonly { id: strin
           "modules.incidents",
           "modules.invoices",
           "modules.marketing",
+          "modules.mediaday",
           "modules.medical",
           "modules.medicalRecords",
           "modules.memberships",
@@ -17684,6 +17723,7 @@ export const SETTINGS_I18N_KEYS: readonly string[] = [
   "setting.modules.incidents",
   "setting.modules.invoices",
   "setting.modules.marketing",
+  "setting.modules.mediaday",
   "setting.modules.medical",
   "setting.modules.medicalRecords",
   "setting.modules.memberships",

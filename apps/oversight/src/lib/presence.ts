@@ -134,50 +134,85 @@ export function startActionOf(input: {
 export const CHALLENGE_MARGIN_MS = 30_000;
 
 /**
- * The pre-issued challenge a stamp with no signal may use: a start stamp only (the pack's challenges are of purpose
- * `start`; an evidence or a close stamp offline has none, which is a gap the notes name), one that is not already
- * on a stamp waiting on the phone and has not run out.
+ * A pre-issued challenge as the phone may hold it: a pack saved on the phone before the batch per purpose names no
+ * purpose, and its challenges are a start's.
  */
-export function pickPackChallenge(
-  challenges: readonly PreIssuedChallenge[] | null | undefined,
-  kind: StampKind,
-  items: readonly OutboxItem[],
-  nowMs: number,
-): PreIssuedChallenge | null {
-  if (!challenges) return null;
-  const used = new Set<string>();
+export type HeldChallenge = Omit<PreIssuedChallenge, "purpose"> & { purpose?: StampKind };
+
+/** What of a waiting item the challenge rules read: a stamp waiting on the phone has used its challenge. */
+export type WaitingItem = Pick<OutboxItem, "payload">;
+
+/** The challenge ids already on a stamp waiting on the phone, or handed out and not yet queued. */
+function usedChallengeIds(
+  items: readonly WaitingItem[],
+  reserved: ReadonlySet<string>,
+): Set<string> {
+  const used = new Set<string>(reserved);
   for (const i of items) if (i.payload.kind === "stamp") used.add(i.payload.challengeId);
-  return (
-    challenges.find(
-      (c) =>
-        purposeOf(c) === kind &&
-        !used.has(c.challengeId) &&
-        Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS,
-    ) ?? null
-  );
+  return used;
 }
 
 /** A challenge's purpose; a pack saved on the phone before the batch per purpose carried start challenges only. */
-function purposeOf(c: PreIssuedChallenge): StampKind {
-  return (c as Partial<PreIssuedChallenge>).purpose ?? "start";
+function purposeOf(c: HeldChallenge): StampKind {
+  return c.purpose ?? "start";
+}
+
+function usable(c: HeldChallenge, kind: StampKind, used: ReadonlySet<string>, nowMs: number) {
+  return (
+    purposeOf(c) === kind &&
+    !used.has(c.challengeId) &&
+    Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS
+  );
+}
+
+/**
+ * The pre-issued challenge a stamp with no signal may use: one of the stamp's own purpose (a start, a piece of
+ * evidence or the close), not already on a stamp waiting on the phone nor handed out by `reserved`, and not about to
+ * run out.
+ */
+export function pickPackChallenge(
+  challenges: readonly HeldChallenge[] | null | undefined,
+  kind: StampKind,
+  items: readonly WaitingItem[],
+  nowMs: number,
+  reserved: ReadonlySet<string> = new Set(),
+): HeldChallenge | null {
+  if (!challenges) return null;
+  const used = usedChallengeIds(items, reserved);
+  return challenges.find((c) => usable(c, kind, used, nowMs)) ?? null;
+}
+
+/**
+ * A picker that remembers what it handed out. The outbox items a screen holds are the ones of its last render, and a
+ * stamp is queued only after the place is read, so two pieces of evidence taken quickly with no signal would both see
+ * the same free challenge; the second stamp would then fail as `challenge_used` and hold the visit's lane. A challenge
+ * handed out here is never handed out again by the same picker, even when its stamp is in the end not queued (that
+ * challenge is then left unused on this screen, never used twice).
+ */
+export function challengePicker(): (
+  challenges: readonly HeldChallenge[] | null | undefined,
+  kind: StampKind,
+  items: readonly WaitingItem[],
+  nowMs: number,
+) => HeldChallenge | null {
+  const handedOut = new Set<string>();
+  return (challenges, kind, items, nowMs) => {
+    const challenge = pickPackChallenge(challenges, kind, items, nowMs, handedOut);
+    if (challenge) handedOut.add(challenge.challengeId);
+    return challenge;
+  };
 }
 
 /** How many usable pre-issued challenges of one purpose (a start unless said) are left on the phone. */
 export function packChallengesLeft(
-  challenges: readonly PreIssuedChallenge[] | null | undefined,
-  items: readonly OutboxItem[],
+  challenges: readonly HeldChallenge[] | null | undefined,
+  items: readonly WaitingItem[],
   nowMs: number,
   kind: StampKind = "start",
 ): number {
   if (!challenges) return 0;
-  const used = new Set<string>();
-  for (const i of items) if (i.payload.kind === "stamp") used.add(i.payload.challengeId);
-  return challenges.filter(
-    (c) =>
-      purposeOf(c) === kind &&
-      !used.has(c.challengeId) &&
-      Date.parse(c.expiresAt) - nowMs > CHALLENGE_MARGIN_MS,
-  ).length;
+  const used = usedChallengeIds(items, new Set());
+  return challenges.filter((c) => usable(c, kind, used, nowMs)).length;
 }
 
 /**

@@ -30,7 +30,13 @@ import {
 } from "@/lib/inspector-outbox";
 import { isDemo } from "@/lib/mode";
 import type { StampInput, StampLink } from "@/lib/outbox-draft";
-import { lockOf, packChallengesLeft, pickPackChallenge, stampSignalsOf } from "@/lib/presence";
+import {
+  challengePicker,
+  lockOf,
+  packChallengesLeft,
+  pickPackChallenge,
+  stampSignalsOf,
+} from "@/lib/presence";
 import { signChallenge } from "@/lib/passkey";
 import { useSessionContext } from "@/lib/session";
 import { useTick } from "@/lib/use-tick";
@@ -257,12 +263,15 @@ export function useProofStep(
   const offline = outbox.ready && !outbox.online;
   const challenges = pack.data?.challenges;
   const items = outbox.items;
+  // One picker for the screen's life: two stamps kept quickly never take the same challenge (the items are a render's).
+  const takeChallenge = useMemo(() => challengePicker(), []);
   return useCallback(async (): Promise<ProofStep> => {
     if (lock !== "on") return { skipped: "lock_off" };
     if (!deviceId) return { skipped: "no_device" };
     // With no signal the stamp waits on the phone under a pre-issued challenge of its own purpose.
     const keep = async (reading?: PlaceReading): Promise<ProofStep> => {
-      const challenge = pickPackChallenge(challenges, kind, items, Date.now());
+      // Taken before the place is read, so a second press in the meantime takes another.
+      const challenge = takeChallenge(challenges, kind, items, Date.now());
       if (!challenge) return { skipped: "offline" };
       const place = reading ?? (await readPlaceOnce());
       const queued: StampInput = {
@@ -286,5 +295,5 @@ export function useProofStep(
       // The connection went while the stamp was on its way: keep it on the phone as with no signal.
       return isNetworkLike(error) ? keep(reading) : { skipped: "failed" };
     }
-  }, [challenges, deviceId, items, kind, lock, offline, stampNow]);
+  }, [challenges, deviceId, items, kind, lock, offline, stampNow, takeChallenge]);
 }

@@ -238,8 +238,11 @@ describe.each(AUTHORITIES)("the proof of presence (%s)", (authorityId) => {
     await t.official("inspector");
     const place = await placeOf(t, ON_SITE);
     const pack = await t.api.getVisitPack({ inspectionId: ON_SITE });
-    const of = (purpose: "start" | "evidence" | "close") =>
-      pack.challenges.find((c) => c.purpose === purpose)!;
+    const of = (purpose: "start" | "evidence" | "close") => {
+      const found = pack.challenges.find((c) => c.purpose === purpose);
+      if (!found) throw new Error(`the pack holds no ${purpose} challenge`);
+      return found;
+    };
     const offlineStamp = (
       kind: "evidence" | "close",
       ch: { challengeId: string; challenge: string },

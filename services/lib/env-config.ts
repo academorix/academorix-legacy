@@ -315,6 +315,36 @@ const EMAIL_SES_TOPIC: Record<EmailEnvKey, string> = {
 // --- Values the owner fills in (empty = off) -----------------------------------------------
 
 /**
+ * The vision GPU Cloud Run jobs (ADR 0073 addendum; `infra/gcp-vision/gpu.tf`), per Encore environment
+ * NAME: public ids only (the GCP project id, its project number and the job name, the same name in the
+ * EU and the US region). The regions are fixed by the video service (europe-west4, and us-central1 for
+ * the declared fallback), never set here. An environment without an entry refuses the "cloudrun-gpu"
+ * runner, whatever its flags say.
+ *
+ * `staging-gcp` (ACA-2506), the Encore environment that runs in academorix-staging: from the Terraform
+ * config, not from an apply: `project` in `infra/gcp-vision/envs/staging.tfvars`, `local.gpu_job_name` in
+ * `gpu.tf` (the job exists once stage 2 of docs/runbooks/gcp-vision.md section 5 is applied). The project
+ * number is academorix-staging's, confirmed in GCP 28 Nov (CTO, `gcloud projects describe`); it is also the
+ * numeric prefix of its OAuth client ids below (Google names a client `<project number>-…`). Production
+ * stays EMPTY until its DPIA and the EU / US processing addendum are signed.
+ */
+export interface VideoGpuJobIds {
+  /** The GCP project id. */
+  project: string;
+  /** The GCP project number (Cloud Run may name executions by it). */
+  projectNumber: string;
+  /** The Cloud Run job's name (`academorix-vision-gpu`). */
+  job: string;
+}
+export const VIDEO_GPU_JOBS_BY_ENV_NAME: Readonly<Record<string, VideoGpuJobIds>> = {
+  "staging-gcp": {
+    project: "academorix-staging",
+    projectNumber: "689451457252",
+    job: "academorix-vision-gpu",
+  },
+};
+
+/**
  * Google sign-in OAuth client ids (public), per environment: staging from GCP project
  * academorix-staging ("Academorix Sign-in (staging)"), production from project academorix
  * ("Academorix Sign-in (production)", 2026-10-14). Pair: secret `GoogleClientSecret` (set per environment).

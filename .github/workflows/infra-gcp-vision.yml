@@ -14,7 +14,15 @@
 #                      GCP_VISION_APPLY unset or anything else: those three are skipped and apply-off runs
 #                          instead: a read-only plan per environment and, in the job summary,
 #                          "apply off: owner's yes pending (GCP_VISION_APPLY)"
-#   workflow_dispatch  → as a push to main
+#   workflow_dispatch  → as a push to main (`images` unticked)
+#   workflow_dispatch with `images` ticked, on main (ACA-2506; nothing is planned or applied):
+#                          images-staging (Environment `staging`, tf-vision-deploy): builds the CPU image
+#                            (workers/video-analysis/Dockerfile.cpu) and the GPU image (Dockerfile.gpu), after
+#                            the build-context guard (.dockerignore, tests/test_build_context.py), pushes each
+#                            under a never-reused tag and reads back the registry's digest
+#                        → images-pr (GITHUB_TOKEN, no cloud): opens or updates the pull request that sets
+#                            worker_image / gpu_worker_image in envs/staging.tfvars to <repo>@sha256:<digest>,
+#                            those two lines only (ci/scripts/vision-image-pin.mjs)
 #
 # Google Cloud access is Workload Identity Federation only (google-github-actions/auth with
 # workload_identity_provider + service_account; no JSON keys). The pool's provider academorix-vision maps
@@ -27,8 +35,14 @@
 # Until an environment is bootstrapped (variables unset) or its tfvars cannot plan, its steps are skipped
 # with a notice instead of failing.
 #
-# Job permissions (GITHUB_TOKEN): `contents: read` everywhere; `id-token: write` only on the jobs that
-# authenticate to Google; `pull-requests: write` only on plan. Hosted runners only; actions pinned to SHAs.
+# The image job pushes with the deploy identity because the gate gives only it the vision repositories
+# (artifactregistry.admin, conditioned on academorix-vision and academorix-vision-gpu): the build runs in
+# Environment `staging` on main, the only place the gate answers vision-apply-staging. It pushes, it never
+# applies; the pinned digests reach a job only through their pull request and the apply above.
+#
+# Job permissions (GITHUB_TOKEN): `contents: read` everywhere but images-pr; `id-token: write` only on the
+# jobs that authenticate to Google; `pull-requests: write` only on plan and images-pr; `contents: write`
+# only on images-pr (its branch). Hosted runners only; actions pinned to SHAs.
 name: infra-gcp-vision
 
 on:
@@ -43,10 +57,17 @@ on:
       - infra/gcp-vision/**
       - .github/workflows/infra-gcp-vision.yml
   workflow_dispatch:
+    inputs:
+      images:
+        description: >-
+          Build the CPU and GPU worker images, push them to staging's vision registries and open the pull
+          request that pins their digests (nothing is planned or applied)
+        type: boolean
+        default: false
 
 concurrency:
   group: >-
-    infra-gcp-vision-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('apply-{0}', github.sha) }}
+    infra-gcp-vision-${{ github.event_name == 'pull_request' && format('pr-{0}', github.ref) || format('{0}-{1}', inputs.images && 'images' || 'apply', github.sha) }}
   cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
@@ -189,7 +210,8 @@ jobs:
     if: >-
       vars.GCP_VISION_APPLY == 'true' &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      !inputs.images
     runs-on: ubuntu-latest
     timeout-minutes: 30
     environment: staging
@@ -307,7 +329,8 @@ jobs:
     if: >-
       vars.GCP_VISION_APPLY != 'true' &&
       github.ref == 'refs/heads/main' &&
-      (github.event_name == 'push' || github.event_name == 'workflow_dispatch')
+      (github.event_name == 'push' || github.event_name == 'workflow_dispatch') &&
+      !inputs.images
     runs-on: ubuntu-latest
     timeout-minutes: 20
     strategy:
@@ -366,3 +389,200 @@ jobs:
           set -e
           { echo; echo '```'; tail -c 30000 plan.txt; echo '```'; } >> "$GITHUB_STEP_SUMMARY"
           if [ "$code" != 0 ]; then echo "::error::terraform plan failed"; exit 1; fi
+
+  # --- the image job (ACA-2506): "Run workflow" on main with `images` ticked; it pushes, it never applies ---
+  # The deploy identity holds artifactregistry.admin on the two vision repositories only (bootstrap AR_ONLY).
+  # The gate answers vision-apply-staging, the one principal tf-vision-deploy accepts, only for a job of this
+  # file on refs/heads/main in an Environment; from any other ref the token exchange is refused.
+  images-staging:
+    name: images staging (gcp-vision; build, push, read back the digests)
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.images &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 150
+    environment: staging
+    concurrency:
+      group: infra-gcp-vision-images-staging
+      cancel-in-progress: false
+    permissions:
+      contents: read
+      id-token: write # Workload Identity Federation → tf-vision-deploy@academorix-staging (vision repositories)
+    outputs:
+      worker_image: ${{ steps.digests.outputs.worker_image }}
+      gpu_worker_image: ${{ steps.digests.outputs.gpu_worker_image }}
+    env:
+      WIF_PROVIDER: ${{ vars.GCP_VISION_STAGING_WIF_PROVIDER }}
+      DEPLOY_SA: ${{ vars.GCP_VISION_STAGING_DEPLOY_SA }}
+      CONTEXT: workers/video-analysis
+      CPU_REPO: me-central1-docker.pkg.dev/academorix-staging/academorix-vision/worker
+      GPU_REPO: europe-west4-docker.pkg.dev/academorix-staging/academorix-vision-gpu/worker-gpu
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - name: Bootstrapped, registries switched on, build context guarded?
+        run: |
+          set -euo pipefail
+          if [ -z "$WIF_PROVIDER" ] || [ -z "$DEPLOY_SA" ]; then
+            echo "::error::gcp-vision staging not bootstrapped (GCP_VISION_STAGING_* variables unset)"; exit 1
+          fi
+          tfvars=infra/gcp-vision/envs/staging.tfvars
+          for s in enable_registry enable_gpu_registry; do
+            grep -Eq "^${s}[[:space:]]*=[[:space:]]*true[[:space:]]*$" "$tfvars" ||
+              { echo "::error::${tfvars}: ${s} is not true (stage 1 makes the registries first)"; exit 1; }
+          done
+          for f in Dockerfile.cpu Dockerfile.gpu .dockerignore tests/test_build_context.py; do
+            [ -f "$CONTEXT/$f" ] || { echo "::error::$CONTEXT/$f is missing: nothing is built without it"; exit 1; }
+          done
+      - name: Build-context guard (no footage, weights, data or .env file reaches docker build)
+        working-directory: workers/video-analysis
+        run: |
+          set -euo pipefail
+          python3 -m venv "$RUNNER_TEMP/guard"
+          "$RUNNER_TEMP/guard/bin/pip" install --disable-pip-version-check pytest==8.4.2
+          "$RUNNER_TEMP/guard/bin/python" -I -m pytest -p no:cacheprovider tests/test_build_context.py
+      - name: Room for the CUDA layers
+        run: |
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc /opt/hostedtoolcache/CodeQL
+          df -h /
+      # Built before any Google credential exists, so the one-hour access token covers the pushes only.
+      - name: Build the CPU image (Dockerfile.cpu, target runtime)
+        run: |
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+            -f "$CONTEXT/Dockerfile.cpu" --target runtime --load -t vision-worker:ci "$CONTEXT"
+      - name: Build the GPU image (Dockerfile.gpu, target runtime)
+        run: |
+          docker buildx build --platform linux/amd64 --provenance=false --sbom=false \
+            -f "$CONTEXT/Dockerfile.gpu" --target runtime --load -t vision-worker-gpu:ci "$CONTEXT"
+      - id: auth
+        uses: google-github-actions/auth@7c6bc770dae815cd3e89ee6cdf493a5fab2cc093 # v3.0.0
+        with:
+          workload_identity_provider: ${{ env.WIF_PROVIDER }}
+          service_account: ${{ env.DEPLOY_SA }}
+          token_format: access_token
+          access_token_lifetime: 3600s
+          create_credentials_file: false
+      - name: Push under a tag that is never reused (both repositories have immutable tags)
+        env:
+          ACCESS_TOKEN: ${{ steps.auth.outputs.access_token }}
+        run: |
+          set -euo pipefail
+          tag="${GITHUB_SHA::12}-${GITHUB_RUN_ID}-${GITHUB_RUN_ATTEMPT}"
+          for host in me-central1-docker.pkg.dev europe-west4-docker.pkg.dev; do
+            printf '%s' "$ACCESS_TOKEN" | docker login -u oauth2accesstoken --password-stdin "https://${host}"
+          done
+          docker tag vision-worker:ci "${CPU_REPO}:${tag}"
+          docker tag vision-worker-gpu:ci "${GPU_REPO}:${tag}"
+          docker push "${CPU_REPO}:${tag}"
+          docker push "${GPU_REPO}:${tag}"
+          echo "PUSHED_TAG=${tag}" >> "$GITHUB_ENV"
+      - id: digests
+        name: Read back each digest from its registry (the pull request pins the digest, never the tag)
+        run: |
+          set -euo pipefail
+          digest() { docker buildx imagetools inspect "$1" --format '{{json .Manifest}}' | jq -r .digest; }
+          cpu="$(digest "${CPU_REPO}:${PUSHED_TAG}")"
+          gpu="$(digest "${GPU_REPO}:${PUSHED_TAG}")"
+          for d in "$cpu" "$gpu"; do
+            [[ "$d" =~ ^sha256:[0-9a-f]{64}$ ]] || { echo "::error::not a digest: $d"; exit 1; }
+          done
+          echo "worker_image=${CPU_REPO}@${cpu}" >> "$GITHUB_OUTPUT"
+          echo "gpu_worker_image=${GPU_REPO}@${gpu}" >> "$GITHUB_OUTPUT"
+          {
+            echo "### gcp-vision staging images (commit \`${GITHUB_SHA::12}\`)"
+            echo "- CPU: \`${CPU_REPO}@${cpu}\`"
+            echo "- GPU: \`${GPU_REPO}@${gpu}\`"
+          } >> "$GITHUB_STEP_SUMMARY"
+      - name: Sign out of the registries
+        if: always()
+        run: |
+          for host in me-central1-docker.pkg.dev europe-west4-docker.pkg.dev; do
+            docker logout "https://${host}" || true
+          done
+
+  # The pull request that pins the two digests in envs/staging.tfvars: GITHUB_TOKEN only, no Google access, no
+  # Environment. It edits the two image lines and nothing else (ci/scripts/vision-image-pin.mjs; the diff is
+  # checked), keeps an open pull request's branch and adds a commit to it (never a force push), and checks
+  # `ci.sh ready staging` before it pushes. A pull request opened by GITHUB_TOKEN starts no workflow: the
+  # commit that switches the jobs on (runbook section 5, stage 2) runs its checks and its plan. It only
+  # creates or updates the pull request: it never reviews, approves, labels or merges it (no gh pr review,
+  # gh pr merge, --auto or gh api); the merge stays on the normal gate (runbook section 2).
+  images-pr:
+    name: images staging (gcp-vision; the pull request that pins the digests)
+    needs: [images-staging]
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      inputs.images &&
+      github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    concurrency:
+      group: infra-gcp-vision-images-pr
+      cancel-in-progress: false
+    permissions:
+      contents: write # push the pull request's branch
+      pull-requests: write # open or update the pull request
+    env:
+      WORKER_IMAGE: ${{ needs.images-staging.outputs.worker_image }}
+      GPU_WORKER_IMAGE: ${{ needs.images-staging.outputs.gpu_worker_image }}
+      TFVARS: infra/gcp-vision/envs/staging.tfvars
+      PIN_BRANCH: bot/vision-images-staging
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
+        with:
+          node-version: 24
+      - name: Open or update the pull request
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          gh auth setup-git
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          branch="$PIN_BRANCH"
+          pr="$(gh pr list --head "$branch" --base main --state open --json number --jq '.[0].number // empty')"
+          if [ -n "$pr" ]; then
+            git fetch --depth=1 origin "refs/heads/${branch}"
+            git switch -c pin FETCH_HEAD
+          else
+            # a branch left without an open pull request is never overwritten: this run takes its own name
+            if git ls-remote --exit-code --heads origin "$branch" > /dev/null; then branch="${branch}-${GITHUB_RUN_ID}"; fi
+            git switch -c pin
+          fi
+          node ci/scripts/vision-image-pin.mjs "$TFVARS" --worker "$WORKER_IMAGE" --gpu "$GPU_WORKER_IMAGE"
+          changed="$(git diff --name-only)"
+          if [ -z "$changed" ]; then
+            echo "::notice::${TFVARS} already pins these digests; nothing to open"; exit 0
+          fi
+          [ "$changed" = "$TFVARS" ] || { echo "::error::the pin changed more than ${TFVARS}: ${changed}"; exit 1; }
+          infra/gcp-vision/scripts/ci.sh ready staging
+          git add -- "$TFVARS"
+          git commit -q -m "chore(gcp-vision): pin the staging worker images by digest" \
+            -m "From ${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} (commit ${GITHUB_SHA::12})." \
+            -m "Refs: ACA-2506"
+          git push origin "HEAD:refs/heads/${branch}"
+          {
+            echo "Pins the staging vision worker images by digest, built and pushed by"
+            echo "${GITHUB_SERVER_URL}/${GITHUB_REPOSITORY}/actions/runs/${GITHUB_RUN_ID} from \`${GITHUB_SHA::12}\`:"
+            echo
+            echo "- \`worker_image = \"${WORKER_IMAGE}\"\`"
+            echo "- \`gpu_worker_image = \"${GPU_WORKER_IMAGE}\"\`"
+            echo
+            echo "Only those two lines of \`${TFVARS}\` change. Before merging (docs/runbooks/gcp-vision.md,"
+            echo "section 5, stage 2): the weights are uploaded (section 6), then a commit on this branch sets"
+            echo "\`enable_worker_job = true\` and \`enable_gpu_job = true\`. A pull request opened by GITHUB_TOKEN"
+            echo "starts no workflow, so that commit is what runs the checks and the plan."
+            echo
+            echo "Refs: ACA-2506"
+          } > "$RUNNER_TEMP/body.md"
+          if [ -n "$pr" ]; then
+            gh pr edit "$pr" --body-file "$RUNNER_TEMP/body.md"
+          else
+            gh pr create --base main --head "$branch" \
+              --title "chore(gcp-vision): pin the staging worker images by digest" --body-file "$RUNNER_TEMP/body.md"
+          fi

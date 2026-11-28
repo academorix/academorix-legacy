@@ -1,5 +1,5 @@
 import { useTrack } from "@academorix/analytics/react";
-import { useImportAthletes } from "@academorix/api/react";
+import { useAthleteImports, useImportAthletes } from "@academorix/api/react";
 import {
   ATHLETE_IMPORT_TEMPLATE_CSV,
   IMPORT_COLUMNS,
@@ -10,6 +10,7 @@ import { useState } from "react";
 
 import { HoldInvitesOption } from "@/components/platform/hold-invites";
 import { HeldInvitesCard } from "@/components/dashboard/setup/held-invites-card";
+import { AthleteImportsUndo } from "./import-undo";
 import {
   ImportRoute,
   type ImportResult,
@@ -20,7 +21,8 @@ import { checkHead, joinParts } from "@/components/platform/import-route-model";
 /*
  * /athletes/import — the shared ImportDrawer (Upload → Map → Validate → Confirm → Complete)
  * over the athlete importer: the Validate step is the server dry run, Confirm creates only the
- * valid rows. One idempotency key per import.
+ * valid rows. One idempotency key per import. "Recent imports", each with its own undo
+ * (ACA-688), sits under the first step and on the last one, which then waits for the person.
  */
 
 const SPEC: ImportSpec<ImportResult<typeof useImportAthletes>> = {
@@ -74,11 +76,20 @@ export function ImportAthletesRoute() {
   const { mutateAsync } = useImportAthletes();
   const track = useTrack();
   const [held, setHeld] = useState(false);
+  // The last step waits for the person only when there is an import to offer an undo for (owners and admins).
+  const imports = useAthleteImports();
   return (
     <ImportRoute
       confirmExtra={<HoldInvitesOption held={held} onChange={setHeld} />}
-      followUp={<HeldInvitesCard />}
+      followUp={
+        <>
+          <HeldInvitesCard />
+          <AthleteImportsUndo />
+        </>
+      }
+      holdComplete={(imports.data?.items.length ?? 0) > 0}
       spec={SPEC}
+      uploadExtra={<AthleteImportsUndo />}
       write={async (a) => {
         if (a.dryRun) return mutateAsync(a);
         const r = await mutateAsync({ ...a, holdInvites: held });

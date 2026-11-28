@@ -48,9 +48,20 @@ export interface ImportRouteProps<R> {
   write(args: ImportWriteArgs): Promise<R>;
   confirmExtra?: ReactNode;
   followUp?: ReactNode;
+  /** Under the first step (the drawer's `uploadExtra`). */
+  uploadExtra?: ReactNode;
+  /** The last step waits for the person (the drawer's `holdComplete`). */
+  holdComplete?: boolean;
 }
 
-export function ImportRoute<R>({ spec, write, confirmExtra, followUp }: ImportRouteProps<R>) {
+export function ImportRoute<R>({
+  spec,
+  write,
+  confirmExtra,
+  followUp,
+  uploadExtra,
+  holdComplete,
+}: ImportRouteProps<R>) {
   const t = useT();
   const k = importKeys(spec.base, spec);
   const tt = t as Say;
@@ -86,10 +97,12 @@ export function ImportRoute<R>({ spec, write, confirmExtra, followUp }: ImportRo
       description={tt(k.description)}
       fields={fields}
       followUp={followUp}
+      holdComplete={holdComplete}
       maxRows={spec.maxRows}
       next={tt(k.next)}
       template={spec.template}
       title={tt(k.title)}
+      uploadExtra={uploadExtra}
     />
   );
 }

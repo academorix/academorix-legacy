@@ -1,4 +1,4 @@
-import { fromPublicId } from "@academorix/db";
+import { fromPublicId, withTenant } from "@academorix/db";
 import { api } from "encore.dev/api";
 import { CronJob } from "encore.dev/cron";
 import { error } from "encore.dev/log";
@@ -7,6 +7,7 @@ import { tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { InvoiceRow, OrderRow } from "./entities";
 import { voidExternalOrder } from "./external-orders";
+import { moneyGate } from "./gate";
 import { resolveIssuer } from "./issuer";
 import { DERIVED, systemActor, userActor, writeOp, type Actor } from "./op";
 import { createOrder } from "./orders";
@@ -14,7 +15,6 @@ import { insertPayLink } from "./pay-links";
 import { loadSettings } from "./settings";
 import { withoutDemoTenants } from "../../lib/demo-tenants";
 import { tenancy } from "~encore/clients";
-import { withTenant } from "@academorix/db";
 import { getOrm } from "./orm";
 import { knownTenants } from "./outbox";
 import { guestContactRetentionDays, guestPayLinkDays } from "./settings-read";
@@ -34,6 +34,12 @@ import { ensureWalkInPayer } from "./walk-in";
  *
  * The paid status comes only from the signed provider path (pay-links.ts, `payment_intent.succeeded`): there is no
  * endpoint here that marks anything paid. Amounts are integer minor units. No deposit: the hire is the invoice.
+ *
+ * Money module gate (owner decision D2, ACA-1712): a guest invoice is an order and an online card payment, so both
+ * creates refuse with `money_module_off` while the academy's `payments` module is off, before any other work. The
+ * signed-in create asks with the caller's AuthData; the public hire page (no session) asks for the academy's own
+ * answer. The void stays open: an unpaid invoice made while the module was on can still be withdrawn after it is
+ * switched off. The retention sweep is a job and is never gated.
  */
 
 const REF = /^hire-quote:[A-Za-z0-9_.-]{4,140}$/;
@@ -158,13 +164,15 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
   );
   // 2. A fresh pay link. The token is the credential: it leaves through a closure, never through the stored result
   //    of the write (the idempotency store keeps responses), and every call has its own key.
-  let minted: {
-    token: string;
-    expiresAt: string;
-    totalMinor: number;
-    currency: string;
-    number: string;
-  } | null = null;
+  const minted: {
+    link?: {
+      token: string;
+      expiresAt: string;
+      totalMinor: number;
+      currency: string;
+      number: string;
+    };
+  } = {};
   await writeOp(
     actor,
     {
@@ -188,7 +196,7 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
         "system",
         days,
       );
-      minted = {
+      minted.link = {
         token,
         expiresAt: expiresAt.toISOString(),
         totalMinor: inv.totalMinor,
@@ -197,7 +205,14 @@ async function createGuest(actor: Actor, req: GuestInvoiceRequest): Promise<Gues
       };
     },
   );
-  const link = minted!;
+  const link = minted.link;
+  // Two calls for the same ref in the same millisecond share a link key: the second replays the first's stored
+  // answer, its closure never runs and no token reaches it. It asks again; nothing is lost (the invoice is there).
+  if (!link)
+    throw coded.aborted(
+      "commerce_guest_invoice_link_try_again",
+      "the pay link could not be made; try again",
+    );
   return {
     invoiceId,
     invoiceNumber: link.number,
@@ -217,14 +232,19 @@ export const createGuestInvoice = api(
     tags: ["writes-as-caller"],
   },
   async (req: GuestInvoiceRequest): Promise<GuestInvoiceWire> =>
-    guard(async () => createGuest(userActor(tenantCaller()), req)),
+    guard(async () => {
+      const a = tenantCaller();
+      await moneyGate.requireModule("payments", a.tenantID);
+      return createGuest(userActor(a), req);
+    }),
 );
 
 /**
  * The same create for the PUBLIC hire page: the hirer who accepts a quote has no session, so facilities calls this
  * with the tenant it resolved from the host (never from client input). Internal only (`expose: false`, no public
  * route); the scope must belong to that tenant or the invoicing entity read refuses it. Acts as the system actor
- * "Hire page"; idempotent by externalRef exactly like `createGuestInvoice`.
+ * "Hire page"; idempotent by externalRef exactly like `createGuestInvoice`. Refuses with `money_module_off` while
+ * the academy's own `payments` module is off (no member's override: there is no member).
  */
 export const createGuestInvoiceForTenant = api(
   {
@@ -237,11 +257,15 @@ export const createGuestInvoiceForTenant = api(
     guard(async () => {
       const { tenantId, ...rest } = req;
       fromPublicId("tenant", tenantId);
+      await moneyGate.requireModuleForAcademy("payments", tenantId);
       return createGuest(systemActor(tenantId, "Hire page"), rest);
     }),
 );
 
-/** Void the UNPAID guest invoice behind `externalRef` (a replaced or declined quote). A paid one is refused. */
+/**
+ * Void the UNPAID guest invoice behind `externalRef` (a replaced or declined quote). A paid one is refused. Not gated:
+ * withdrawing an invoice made while `payments` was on must still work once it is switched off.
+ */
 export const voidGuestInvoice = api(
   {
     expose: false,

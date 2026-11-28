@@ -100,9 +100,14 @@ export default function SignIn() {
   }, [notice]);
 
   const fail = (e: unknown, method: AuthMethodTried) => {
-    // A closed passkey sheet is not an error (ui.md 5g.8): one neutral line, the step stays.
+    // A closed passkey sheet is not an error (ui.md 5g.8): back to the email field, the address
+    // kept, with one neutral line under it, from the email step and the methods step alike (the
+    // console's `passkeyCancelled()`).
     const neutral = signInNotice(e, method);
-    if (neutral) return setNotice(t(neutral));
+    if (neutral) {
+      setStep("email");
+      return setNotice(t(neutral));
+    }
     const key = authErrorKey(e, method);
     if (!key) return;
     void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
@@ -185,7 +190,7 @@ export default function SignIn() {
 
   const methods = lookup?.methods ?? [];
   const workspace = lookup?.workspaces.length === 1 ? lookup.workspaces[0] : null;
-  // The neutral line sits by the way back in: the email field, or the chosen address.
+  // The neutral line sits under the email field, the way back in.
   const noticeLine = notice ? (
     <Text
       testID="signIn.notice"
@@ -290,7 +295,6 @@ export default function SignIn() {
               setStep("email");
             }}
           />
-          {noticeLine}
           {methods.includes("password") ? (
             <>
               <PasswordField

@@ -7,7 +7,8 @@ import { authErrorKey, passkeyCancelled, signInNotice } from "./auth-errors";
 /*
  * CTO ruling 28 Nov 2026 (ACA-2521): the phone handles a closed passkey sheet the way the console
  * does (ui.md 5g.8, "A closed system prompt is not an error"), through the one shared
- * `isPasskeyCancel` in @academorix/identity. Sign-in stays where it was with one neutral line; the
+ * `isPasskeyCancel` in @academorix/identity. Sign-in goes back to the email field (the address kept)
+ * with one neutral line under it, from either step, as the console's `passkeyCancelled()` does; the
  * offer and Settings → Passkeys carry on quietly; a real failure is one plain sentence.
  */
 const read = (p: string) => readFileSync(new URL(p, import.meta.url), "utf8");
@@ -37,10 +38,20 @@ describe("a closed passkey sheet (ui.md 5g.8)", () => {
 
   it("every phone passkey site reads a cancel through the shared helper", () => {
     const signIn = read("../app/sign-in.tsx");
+    // A cancel from the email step or the methods step returns to the email field with the line.
     expect(signIn).toMatch(
-      /const neutral = signInNotice\(e, method\);\s+if \(neutral\) return setNotice\(t\(neutral\)\);/,
+      /const neutral = signInNotice\(e, method\);\s+if \(neutral\) \{\s+setStep\("email"\);\s+return setNotice\(t\(neutral\)\);\s+\}/,
     );
     expect(signIn).toMatch(/testID="signIn\.notice"/);
+    // The line is drawn under the email field only, never on the methods step.
+    expect(signIn.match(/\{noticeLine\}/g)).toHaveLength(1);
+    const emailStep = signIn.slice(
+      signIn.indexOf('testID="signIn.screen"'),
+      signIn.indexOf('testID="signIn.methods"'),
+    );
+    expect(emailStep).toMatch(/testID="signIn\.email"[\s\S]*\{noticeLine\}/);
+    // The address is kept: the cancel path never clears it.
+    expect(signIn).not.toMatch(/setEmail\(""\)/);
     const add = read("../app/security/passkeys.tsx");
     expect(add).toMatch(/if \(passkeyCancelled\(e\)\) return;/);
     const offer = read("../app/security/add-passkey.tsx");

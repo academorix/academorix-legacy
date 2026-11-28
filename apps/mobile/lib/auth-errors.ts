@@ -21,7 +21,8 @@ export function passkeyCancelled(e: unknown): boolean {
 
 /**
  * The ONE neutral line a cancelled "Sign in with a passkey" leaves (muted, never red, no error name);
- * `null` for anything else. The person stays on the step they were on.
+ * `null` for anything else. Sign-in goes back to the email field (the address kept) and shows it
+ * there.
  */
 export function signInNotice(e: unknown, method: AuthMethodTried): AcademorixMessageKey | null {
   return method === "passkey" && passkeyCancelled(e) ? "auth.signIn.passkeyNotUsed" : null;

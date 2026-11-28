@@ -1,6 +1,7 @@
 import {
   academiesInReach,
   emailDomainAllowed,
+  guestMayHoldRole,
   isOrgRole,
   memberChangeProblem,
   orgCan,
@@ -46,6 +47,7 @@ import { readRollup } from "./rollups";
 import { foundAcademy, RULES, type CreatedAcademyWire } from "./signup";
 import { academyWire } from "./tree";
 import { profileOf } from "./realms";
+import { assertGuestMayHold } from "./org-guests";
 import type {
   AcademyRollupWire,
   OrganizationHomeWire,
@@ -620,6 +622,8 @@ export const addOrganizationMember = api(
       const reach: OrgReach = { role, academyIds: req.academyIds ?? null };
       const bad = reachProblem(reach, all);
       if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
+      // Option A (FIG-88): a guest of an organization requiring single sign-on is a viewer only.
+      await assertGuestMayHold(req.id, email, role);
       return idempotent(
         idempotencyStore,
         {
@@ -720,6 +724,11 @@ export const updateOrganizationMember = api(
       const reach: OrgReach = { role, academyIds: academyIds ? [...academyIds] : null };
       const bad = reachProblem(reach, all);
       if (bad) throw coded.invalidArgument("tenancy_invalid_argument", bad);
+      // Option A (FIG-88): a guest of an organization requiring single sign-on is a viewer only.
+      if (!guestMayHoldRole(role)) {
+        const { users } = await identity.userDirectory({ userIds: [req.userId] });
+        await assertGuestMayHold(req.id, users[0]?.email ?? null, role);
+      }
       return idempotent(
         idempotencyStore,
         {
@@ -736,6 +745,8 @@ export const updateOrganizationMember = api(
             });
             r.role = role;
             r.academyIds = reach.academyIds ? [...reach.academyIds] : null;
+            // A flagged guest grant is settled once the role is one a guest may hold.
+            if (guestMayHoldRole(role)) r.guestFlaggedAt = null;
             r.updatedAt = new Date();
             await em.flush();
             return r;

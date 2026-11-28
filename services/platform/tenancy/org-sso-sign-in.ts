@@ -1,4 +1,4 @@
-import { newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
+import { fromPublicId, newPublicId, tryFromPublicId, withGlobal } from "@academorix/db";
 import { currentRequest } from "encore.dev";
 import { api } from "encore.dev/api";
 import { info } from "encore.dev/log";
@@ -10,6 +10,7 @@ import { publishAuditMessage } from "./audit-publish";
 import { AccountMemberRow, AccountRow } from "./entities";
 import { organizationAcademyIds, organizationMembers, rootPathOf } from "./org-access";
 import { breakGlassAuditMessages, breakGlassNotices } from "./org-break-glass";
+import { guestRoleFlaggedAuditMessages } from "./org-security-audit";
 import { getOrm } from "./orm";
 
 /*
@@ -21,6 +22,9 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/organization-break-glass-audit the audit lines (identity refuses
  *                                                         the sign-in when this fails)
  *   POST /internal/tenancy/organization-break-glass       tell the other owners and admins
+ *   POST /internal/tenancy/organization-guest-role        a guest found holding an owner or
+ *                                                         admin role (option A, FIG-88): flag
+ *                                                         the grant, an audit line per academy
  */
 
 export interface OrgSsoMembershipWire {
@@ -122,5 +126,53 @@ export const alertOrganizationBreakGlass = api(
         notified: notices.length,
       });
       return { notified: notices.length };
+    }),
+);
+
+/**
+ * A guest (an address on none of the organization's verified single sign-on domains) was found
+ * holding an owner or admin role at sign-in and refused (identity org-sso-sign-in.ts). The member
+ * row is flagged (`guest_flagged_at`, kept until an owner changes the role to one a guest may
+ * hold) and each academy's audit log gets a line, ids only. The role itself is left for an owner to
+ * change: the sign-in refusal already keeps the guest out. Identity calls it best effort.
+ */
+export const flagOrganizationGuestRole = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/organization-guest-role" },
+  async (req: {
+    accountId: string;
+    userId: string;
+    role: string;
+    at: string;
+  }): Promise<{ flagged: boolean; written: number }> =>
+    guard(async () => {
+      if (!tryFromPublicId("account", req.accountId) || !tryFromPublicId("user", req.userId))
+        throw coded.invalidArgument("invalid_input", "the organization or the person is invalid");
+      const at = Number.isFinite(Date.parse(req.at)) ? req.at : new Date().toISOString();
+      const flagged = await withGlobal(await getOrm(), async (em) => {
+        const rows = await em.execute<{ user_id: string }[]>(
+          `UPDATE account_members SET guest_flagged_at = coalesce(guest_flagged_at, ?::timestamptz)
+            WHERE account_id = ?::uuid AND user_id = ? AND role IN ('owner', 'admin')
+            RETURNING user_id`,
+          [at, fromPublicId("account", req.accountId), req.userId],
+        );
+        return rows.length > 0;
+      });
+      if (!flagged) return { flagged: false, written: 0 };
+      const roots = new Map<string, string>();
+      for (const tenantId of await organizationAcademyIds(req.accountId))
+        roots.set(tenantId, await rootPathOf(tenantId));
+      const messages = guestRoleFlaggedAuditMessages({
+        accountId: req.accountId,
+        guestUserId: req.userId,
+        roots,
+        at,
+        requestId: currentRequest()?.trace?.traceId ?? newPublicId("event"),
+      });
+      for (const m of messages) await publishAuditMessage(m);
+      info("organization guest role flagged", {
+        accountId: req.accountId,
+        written: messages.length,
+      });
+      return { flagged: true, written: messages.length };
     }),
 );

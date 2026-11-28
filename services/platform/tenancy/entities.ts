@@ -29,6 +29,8 @@ export const AccountMemberRow = defineEntity({
     addedBy: p.text().nullable(),
     /** `sso` when single sign-on or SCIM made the member (sso-members.ts); null otherwise. */
     source: p.text().nullable(),
+    /** A guest found holding an owner or admin role at sign-in (option A, FIG-88; org-sso-sign-in.ts). */
+    guestFlaggedAt: p.datetime().columnType("timestamptz").nullable(),
     createdAt: p.datetime().columnType("timestamptz"),
     updatedAt: p.datetime().columnType("timestamptz"),
   },

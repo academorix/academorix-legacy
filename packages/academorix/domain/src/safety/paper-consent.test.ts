@@ -1,7 +1,12 @@
 import { describe, expect, it } from "vitest";
 
 import {
+  ADULT_CONSENT_AGE,
+  CONSENT_CENTER_KINDS,
+  SELF_DECIDED_CONSENT_KINDS,
   canShowInMedia,
+  countedDecisions,
+  guardianDecides,
   confirmsPaper,
   consentInForce,
   consentInForceWindow,
@@ -411,19 +416,14 @@ describe("R4 ruling (CTO, FIG-88, 28 Nov): unattributed legacy ticks lapse after
   const read = (kind: ConsentEntry["kind"], now: Date, events = [tick(kind)], policy = off) =>
     currentConsents(events, ath, { unversionedPhoto: policy, now })[kind];
 
-  it("only emergency treatment is kept unconfirmed; every other kind lapses", () => {
-    expect(UNCONFIRMED_KEPT_KINDS).toEqual(["emergency_treatment"]);
+  it("only emergency treatment and medical sharing are kept unconfirmed; every other kind lapses", () => {
+    // R6 (CTO ruling, 28 Nov): medical sharing is protective, like emergency treatment.
+    expect(UNCONFIRMED_KEPT_KINDS).toEqual(["emergency_treatment", "medical_sharing"]);
     const s: UnattributedInput = { basis: "paper_legacy", paperForm: { unattributed: true } };
-    const lapsing: ConsentCenterKind[] = [
-      "photo",
-      "transport",
-      "medical_sharing",
-      "video",
-      "marketing",
-      "ai",
-    ];
+    const lapsing: ConsentCenterKind[] = ["photo", "transport", "video", "marketing", "ai"];
     for (const k of lapsing) expect(unconfirmedLapses(k, s), k).toBe(true);
     expect(unconfirmedLapses("emergency_treatment", s)).toBe(false);
+    expect(unconfirmedLapses("medical_sharing", s)).toBe(false);
     // An attributed legacy record, paper and a person's own yes are not unattributed ticks.
     expect(unconfirmedLapses("transport", { basis: "paper_legacy", paperForm: {} })).toBe(false);
     expect(
@@ -473,9 +473,29 @@ describe("R4 ruling (CTO, FIG-88, 28 Nov): unattributed legacy ticks lapse after
     expect(read("photo", inside, [tick("photo")], late).graceUntil).toBe(graceEnd);
   });
 
-  it("medical sharing lapses like every non-emergency kind", () => {
-    expect(consentInForce("medical_sharing", read("medical_sharing", inside), inside)).toBe(true);
-    expect(consentInForce("medical_sharing", read("medical_sharing", after), after)).toBe(false);
+  it("R6: medical sharing does not lapse, with the photo re-ask on or off: still 'not confirmed'", () => {
+    const years = new Date("2029-01-01T00:00:00.000Z");
+    const on: UnversionedPhotoPolicy = { reask: true, openedAt: "2026-11-01T00:00:00.000Z" };
+    for (const policy of [off, on]) {
+      const s = read("medical_sharing", years, [tick("medical_sharing")], policy);
+      expect(s.graceUntil ?? null).toBeNull();
+      expect(consentInForce("medical_sharing", s, years)).toBe(true);
+      expect(consentInForceWindow("medical_sharing", s, years)).toEqual({
+        inForce: true,
+        inForceUntil: null,
+      });
+      // Still shown apart and never counted in coverage: guardians keep being asked to confirm.
+      expect(consentStanding("medical_sharing", s, years)).toBe("unconfirmed");
+      expect(s).toMatchObject({ granted: true, basis: "paper_legacy" });
+      expect(s.paperForm?.unattributed).toBe(true);
+      // Photo and transport ticks in the same academy still lapse after their grace.
+      expect(consentInForce("photo", read("photo", years, [tick("photo")], policy), years)).toBe(
+        false,
+      );
+      expect(
+        consentInForce("transport", read("transport", years, [tick("transport")], policy), years),
+      ).toBe(false);
+    }
   });
 
   it("emergency treatment does not lapse: still 'not confirmed', still in force", () => {
@@ -544,6 +564,98 @@ describe("adults (CTO ruling, FIG-88, 28 Nov): the athlete's own decision supers
     expect(supersededGuardianDecision([], ath, "ai", "usr_self")).toBeNull();
     expect(supersededGuardianDecision([g1], ath, "video_analysis", "usr_self")).toBeNull();
     expect(supersededGuardianDecision([g1], "ath_other", "ai", "usr_self")).toBeNull();
+  });
+});
+
+describe("R6 adults (CTO ruling, FIG-88, 28 Nov): from 18 the athlete decides every kind", () => {
+  const child = "2026-03-01T09:00:00.000Z";
+  const adultAt = "2026-11-28T09:00:00.000Z";
+  const mum = (kind: ConsentCenterKind, granted: boolean, at = child) =>
+    entry({
+      id: `cns_mum_${kind}`,
+      kind,
+      by: "usr_mum",
+      byName: "Mona",
+      at,
+      basis: "person",
+      granted,
+    });
+  const self = (kind: ConsentCenterKind, granted: boolean, at = adultAt) =>
+    entry({
+      id: `cns_self_${kind}`,
+      kind,
+      by: "usr_self",
+      byName: "Rami",
+      at,
+      basis: "person",
+      granted,
+      byAthlete: true,
+    });
+
+  it("a guardian decides only while the athlete is a child; an unknown age reads as a child", () => {
+    expect(ADULT_CONSENT_AGE).toBe(18);
+    expect(guardianDecides(17)).toBe(true);
+    expect(guardianDecides(18)).toBe(false);
+    expect(guardianDecides(40)).toBe(false);
+    expect(guardianDecides(Number.NaN)).toBe(true);
+    // Every kind is the athlete's own from 18, not only AI and the video kinds.
+    expect(SELF_DECIDED_CONSENT_KINDS).toEqual(CONSENT_CENTER_KINDS);
+  });
+
+  it("the guardian's childhood answer still counts, on every kind, until the adult answers", () => {
+    for (const kind of CONSENT_CENTER_KINDS) {
+      const s = currentConsents([mum(kind, true)], ath, { adult: true })[kind];
+      expect(s, kind).toMatchObject({ granted: true, byName: "Mona", adultToAnswer: true });
+    }
+  });
+
+  it("the adult's first answer supersedes it on every kind, even a guardian's own standing no", () => {
+    // A yes over the guardian's yes, a no over it, and a yes over the guardian's own no (R1 never
+    // lets one person's no stand over the adult's own decision).
+    const pairs: [boolean, boolean][] = [
+      [true, false],
+      [true, true],
+      [false, true],
+    ];
+    for (const kind of CONSENT_CENTER_KINDS) {
+      for (const [before, own] of pairs) {
+        const s = currentConsents([mum(kind, before), self(kind, own)], ath, { adult: true })[kind];
+        expect(s, `${kind} ${before}->${own}`).toMatchObject({
+          granted: own,
+          byName: "Rami",
+          basis: "person",
+          adultToAnswer: false,
+        });
+      }
+    }
+  });
+
+  it("once the adult answered, a later guardian or paper decision does not count", () => {
+    const later = "2026-12-01T09:00:00.000Z";
+    const s = currentConsents(
+      [mum("photo", true), self("photo", false), mum("photo", true, later), paper({ at: later })],
+      ath,
+      { adult: true },
+    ).photo;
+    expect(s).toMatchObject({ granted: false, byName: "Rami", adultToAnswer: false });
+    // The decisions that count are the adult's own; the rest stay as history.
+    expect(
+      countedDecisions([mum("photo", true), self("photo", false), paper({ at: later })]).map(
+        (e) => e.id,
+      ),
+    ).toEqual(["cns_self_photo"]);
+    expect(countedDecisions([mum("photo", true)]).map((e) => e.id)).toEqual(["cns_mum_photo"]);
+  });
+
+  it("asks the adult only about kinds they have not answered themself; never a child", () => {
+    const set = currentConsents([mum("photo", true), self("transport", true)], ath, {
+      adult: true,
+    });
+    expect(set.photo.adultToAnswer).toBe(true);
+    expect(set.marketing.adultToAnswer).toBe(true);
+    expect(set.transport.adultToAnswer).toBe(false);
+    const childSet = currentConsents([mum("photo", true)], ath);
+    expect(CONSENT_CENTER_KINDS.some((k) => childSet[k].adultToAnswer)).toBe(false);
   });
 });
 

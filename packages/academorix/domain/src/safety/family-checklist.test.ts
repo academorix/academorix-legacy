@@ -68,6 +68,23 @@ describe("familyChecklist", () => {
     expect(photoDone({ at, basis: "person" })).toBe(true);
   });
 
+  it("R6: on an adult athlete's own list a consent is done only once they answered it themself", () => {
+    const at = "2026-11-28T10:00:00Z";
+    const photoDone = (
+      audience: FamilyChecklistInput["audience"],
+      photo: FamilyChecklistInput["consents"]["photo"],
+    ) =>
+      familyChecklist({ ...base, audience, consents: { ...base.consents, photo } }).find(
+        (i) => i.id === "photoConsent",
+      )?.done;
+    // The guardian's answer from their childhood stands, but the adult has not answered yet.
+    expect(photoDone("athlete_self", { at, basis: "person", adultToAnswer: true })).toBe(false);
+    // Their own answer ticks it.
+    expect(photoDone("athlete_self", { at, basis: "person", adultToAnswer: false })).toBe(true);
+    // A guardian's own list is unchanged by the flag (the flag is for the athlete's own list).
+    expect(photoDone("guardian", { at, basis: "person", adultToAnswer: true })).toBe(true);
+  });
+
   it("never asks an adult athlete for an ID document where the academy does not collect them (U6)", () => {
     const adult = {
       audience: "athlete_self" as const,

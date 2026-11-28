@@ -218,13 +218,36 @@ export function consentTextVersion(kind: ConsentCenterKind): string | null {
   return CONSENT_TEXT_VERSIONS[kind] ?? null;
 }
 
-/** Consent kinds an adult athlete (18+) decides for themselves; a guardian decides every kind. */
-export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = [
-  "ai",
-  "video_analysis",
-  "leaderboard_name",
-  "skills_challenges",
-];
+/** The age from which an athlete decides every consent themself (CTO ruling, FIG-88, 28 Nov). */
+export const ADULT_CONSENT_AGE = 18;
+
+/**
+ * Consent kinds an adult athlete (18+) decides for themselves. R6 (ACA-2584, CTO ruling FIG-88,
+ * 28 Nov): every kind. From 18 a guardian makes no NEW decision for the athlete on any kind
+ * (`guardianDecides`); the answer from their childhood stands until the athlete answers, and the
+ * athlete's own decisions then are the only ones that count (`countedDecisions`).
+ */
+export const SELF_DECIDED_CONSENT_KINDS: readonly ConsentCenterKind[] = CONSENT_CENTER_KINDS;
+
+/**
+ * R6: may a guardian (or staff from a guardian's paper form) record a NEW consent decision for an
+ * athlete of this age? Under 18 yes; from 18 never, on any kind. An unknown age (no date of birth,
+ * NaN) is read as a child, as every other age rule here does.
+ */
+export function guardianDecides(age: number): boolean {
+  return !(age >= ADULT_CONSENT_AGE);
+}
+
+/**
+ * R6: the decisions that count for one athlete and kind. Once the athlete has made a decision of
+ * their own (`byAthlete`, possible only from 18), only theirs count: the guardians' answers from
+ * their childhood (and any paper or legacy record) are history. Before that, every decision on
+ * record counts, read by `standingDecision`.
+ */
+export function countedDecisions<E extends { byAthlete?: boolean }>(decisions: readonly E[]): E[] {
+  const own = decisions.filter((e) => e.byAthlete === true);
+  return own.length > 0 ? own : [...decisions];
+}
 
 /**
  * Skills challenges: may this athlete record attempts, be scored and appear (anonymously) on the
@@ -340,15 +363,20 @@ export function readUnversionedPhoto(
 
 /**
  * R4 (ACA-2584, CTO ruling FIG-88, 28 Nov): the kinds an unattributed legacy tick (a migrated
- * staff yes nobody's name was recorded with) keeps counting for until a guardian answers. Only
- * emergency treatment: it stays in force indefinitely, labelled "Recorded by the academy, not
- * confirmed", and guardians keep being reminded to confirm it.
+ * staff yes nobody's name was recorded with) keeps counting for until a guardian answers: the
+ * protective ones. Emergency treatment, and (R6, CTO ruling 28 Nov) medical sharing: the on-duty
+ * coach seeing allergies and conditions during a session protects the child. They stay in force
+ * indefinitely, labelled "Recorded by the academy, not confirmed", and guardians keep being
+ * reminded to confirm them.
  */
-export const UNCONFIRMED_KEPT_KINDS: readonly ConsentCenterKind[] = ["emergency_treatment"];
+export const UNCONFIRMED_KEPT_KINDS: readonly ConsentCenterKind[] = [
+  "emergency_treatment",
+  "medical_sharing",
+];
 
 /**
- * R4: how long an unattributed legacy tick of every other kind (photo, transport, medical sharing,
- * and any non-emergency kind) still counts, from when it was put on file in the Consent Centre
+ * R4: how long an unattributed legacy tick of every other kind (photo, transport, and any kind not
+ * in UNCONFIRMED_KEPT_KINDS) still counts, from when it was put on file in the Consent Centre
  * (`PaperFormRef.filedAt`, the hand-over), WHATEVER the academy's photo re-ask setting. After it,
  * the tick counts as not given until a guardian confirms it.
  */
@@ -361,8 +389,8 @@ export interface UnattributedInput {
 }
 
 /**
- * R4: does this state count only through the grace (an unattributed legacy tick of a kind other
- * than emergency treatment)? Read on the standing decision (`currentConsents`).
+ * R4: does this state count only through the grace (an unattributed legacy tick of a kind not in
+ * UNCONFIRMED_KEPT_KINDS)? Read on the standing decision (`currentConsents`).
  */
 export function unconfirmedLapses(kind: ConsentCenterKind, s: UnattributedInput): boolean {
   return (
@@ -391,9 +419,9 @@ function earlierOf(a: Iso | null | undefined, b: Iso): Iso {
  * A yes that counts now. For every kind it is `consentGrantCurrent`, except a photo yes with no
  * wording version (ACA-1883): it counts while the academy does not ask it again, or until its
  * `graceUntil`, then counts as no until the person answers again; and an unattributed legacy tick
- * of any kind but emergency treatment (R4), which counts only until its `graceUntil`, whatever the
- * re-ask setting. Read the state through `currentConsents` with the academy's
- * `UnversionedPhotoPolicy`.
+ * of any kind but emergency treatment and medical sharing (R4, R6), which counts only until its
+ * `graceUntil`, whatever the re-ask setting. Read the state through `currentConsents` with the
+ * academy's `UnversionedPhotoPolicy`.
  */
 export function consentInForce(
   kind: ConsentCenterKind,
@@ -411,9 +439,9 @@ export function consentInForce(
  * The current answer as its consumers must read it (ACA-2584, ACA-1883): `inForce` is
  * `consentInForce` now, and `inForceUntil` the time an in-force yes stops counting on its own (a
  * photo yes with no wording version that is asked again, or an unattributed legacy tick of any kind
- * but emergency treatment (R4), at the end of its grace); null when it counts until someone answers
- * again. A consumer that keeps the answer (people's mirror, the athlete snapshot) stores both and
- * reads `inForce && (until === null || now < until)`.
+ * but emergency treatment and medical sharing (R4, R6), at the end of its grace); null when it
+ * counts until someone answers again. A consumer that keeps the answer (people's mirror, the
+ * athlete snapshot) stores both and reads `inForce && (until === null || now < until)`.
  */
 export function consentInForceWindow(
   kind: ConsentCenterKind,
@@ -454,12 +482,18 @@ export interface ConsentEntry {
   paperForm?: PaperFormRef | null;
   /**
    * ACA-2584 (CTO ruling, FIG-88, 28 Nov): from 18 the athlete's own decision supersedes a
-   * guardian's decision from their childhood for a kind they decide themselves
-   * (`SELF_DECIDED_CONSENT_KINDS`). On the athlete's first own decision for that kind, the id of
-   * the guardian's decision it superseded (`supersededGuardianDecision`); null or absent otherwise.
-   * Ids and the kind only, never a name. The history shows it on that entry.
+   * guardian's decision from their childhood, for every kind (R6, `SELF_DECIDED_CONSENT_KINDS`).
+   * On the athlete's first own decision for that kind, the id of the guardian's decision it
+   * superseded (`supersededGuardianDecision`); null or absent otherwise. Ids and the kind only,
+   * never a name. The history shows it on that entry.
    */
   supersedes?: string | null;
+  /**
+   * R6: the athlete themself made this decision (their own account; possible only from 18). Once
+   * one is on record for a kind, only the athlete's own decisions count for it
+   * (`countedDecisions`). Absent = someone else (a guardian, or staff for paper).
+   */
+  byAthlete?: boolean;
 }
 
 /** ACA-2584: who stands behind a Consent Centre decision (see `ConsentEntry.basis`). */
@@ -482,7 +516,8 @@ export interface PaperFormRef {
   /**
    * R4 (ACA-2584): a migrated tick nobody's name was recorded with. It reads "Recorded by the
    * academy, not confirmed" and is never counted in coverage (`consentStanding`: `unconfirmed`).
-   * For every kind but emergency treatment it counts only through its grace (`unconfirmedLapses`).
+   * For every kind but emergency treatment and medical sharing it counts only through its grace
+   * (`unconfirmedLapses`).
    */
   unattributed?: boolean;
   /**
@@ -534,8 +569,8 @@ export const PAPER_FORM_ATTESTATION_TEXT =
  * `paper` (a paper form on file, in force), `paper_legacy` (a migrated staff-recorded yes, in
  * force, waiting for the guardian), `unconfirmed` (R4: a migrated tick nobody's name was recorded
  * with, "Recorded by the academy, not confirmed", never counted; past its grace, for every kind but
- * emergency treatment, it is `not_given`), or `not_given`. Reports show them apart and count only
- * the first three.
+ * emergency treatment and medical sharing, it is `not_given`), or `not_given`. Reports show them
+ * apart and count only the first three.
  */
 export type ConsentStanding = "given" | "paper" | "paper_legacy" | "unconfirmed" | "not_given";
 
@@ -599,6 +634,13 @@ export interface ConsentState {
    * standing decision's own time, which can be older than a decision it outranks.
    */
   decisionsThrough?: Iso | null;
+  /**
+   * R6 (CTO ruling, FIG-88, 28 Nov): the athlete is 18 or over and has not answered this kind
+   * themself yet. Their guardian's answer from their childhood (if any) still stands, nobody else
+   * may decide it now, and the athlete's own Consent Centre asks them to answer. Absent or false
+   * for a child, and once the athlete answered.
+   */
+  adultToAnswer?: boolean;
 }
 
 /**
@@ -721,9 +763,10 @@ export function currentConsents(
   athleteId: string,
   /**
    * How the academy reads a photo yes with no wording version (ACA-1883); the setting's default
-   * when not given. `now` is the time the grace is measured against.
+   * when not given. `now` is the time the grace is measured against. `adult` (R6): the athlete is
+   * 18 or over, so every kind they have not answered themself is marked `adultToAnswer`.
    */
-  opts: { unversionedPhoto?: UnversionedPhotoPolicy; now?: Date } = {},
+  opts: { unversionedPhoto?: UnversionedPhotoPolicy; now?: Date; adult?: boolean } = {},
 ): Record<ConsentCenterKind, ConsentState> {
   const out = {} as Record<ConsentCenterKind, ConsentState>;
   for (const k of CONSENT_CENTER_KINDS)
@@ -737,6 +780,8 @@ export function currentConsents(
       paperForm: null,
       pendingPaper: null,
       decisionsThrough: null,
+      // Only an adult's states carry the flag, so a child's answer keeps its shape.
+      ...(opts.adult === true ? { adultToAnswer: true } : {}),
     };
   const byKind = new Map<ConsentCenterKind, ConsentEntry[]>();
   for (const e of entries) {
@@ -745,10 +790,13 @@ export function currentConsents(
     list.push(e);
     byKind.set(e.kind, list);
   }
-  for (const list of byKind.values()) {
+  for (const all of byKind.values()) {
+    // R6: once the athlete answered a kind themself (from 18), only their own decisions count.
+    const list = countedDecisions(all);
+    const answered = list.some((d) => d.byAthlete === true);
     const e = standingDecision(list, (d) => d.by);
     const pending = pendingPaperDecision(list, (d) => d.by);
-    const through = decisionsThrough(list);
+    const through = decisionsThrough(all);
     if (e) {
       const textVersion = e.textVersion ?? null;
       const basis = e.basis ?? "person";
@@ -762,6 +810,7 @@ export function currentConsents(
         paperForm: basis === "person" ? null : (e.paperForm ?? null),
         pendingPaper: pending?.paperForm ?? null,
         decisionsThrough: through,
+        ...(opts.adult === true ? { adultToAnswer: !answered } : {}),
       };
     }
   }
@@ -771,8 +820,9 @@ export function currentConsents(
     opts.now ?? new Date(),
   );
   // R4 (CTO ruling, FIG-88, 28 Nov): an unattributed legacy tick of any kind but emergency
-  // treatment counts only through its grace, whatever the re-ask setting (a photo one never longer
-  // than the photo re-ask grace either); then it counts as not given until a guardian confirms.
+  // treatment and medical sharing (R6) counts only through its grace, whatever the re-ask setting
+  // (a photo one never longer than the photo re-ask grace either); then it counts as not given
+  // until a guardian confirms.
   for (const k of CONSENT_CENTER_KINDS) {
     const s = out[k];
     if (!s.granted || !s.paperForm || !unconfirmedLapses(k, s)) continue;
@@ -783,7 +833,7 @@ export function currentConsents(
 
 /**
  * ACA-2584 (CTO ruling, FIG-88, 28 Nov): from 18 the athlete's own decision supersedes a guardian's
- * decision from their childhood, for a kind the athlete decides themselves. When `self` (the
+ * decision from their childhood, for every kind (R6). When `self` (the
  * athlete's own user) has made no decision of their own yet for this athlete and kind, the id of the
  * latest decision someone else made for it (the one the athlete's first own decision supersedes);
  * null when there is none or the athlete already decided. Ids only.

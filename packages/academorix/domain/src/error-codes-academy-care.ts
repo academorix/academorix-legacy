@@ -757,4 +757,6 @@ export const ACADEMY_CARE_ERROR_CODES = [
   "people_lead_marketing_consent_family_only",
   "safety_paper_form_file_in_use",
   "people_trial_video_decided_by_guardian",
+  // R6 (ACA-2584, CTO ruling 28 Nov): from 18 the athlete decides every consent; a guardian can't
+  "safety_adult_decides_consent",
 ] as const;

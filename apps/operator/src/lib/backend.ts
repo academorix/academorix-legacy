@@ -30,7 +30,8 @@ export const api = createHttpClient({
   // Operator Flag, the second factor and the roster's `platform_config` itself.
   // `identity`: the account's security summary and step-up (`/identity/me/*`); the sign-in itself
   // goes through the identity client below (Ops is passwordless: no reset here).
-  services: ["support", "verification", "identity", "website", "settings"],
+  // `assistant`: Ops > Tours (`/assistant/operator/guides*`); the service checks the roster itself.
+  services: ["support", "verification", "identity", "website", "settings", "assistant"],
 });
 
 export const identity = createWebIdentityClient({ baseURL: `${base}/auth`, apiBaseURL: base });

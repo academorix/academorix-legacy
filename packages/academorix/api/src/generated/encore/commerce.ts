@@ -1316,6 +1316,11 @@ export namespace commerce {
         athleteId: string | null
         athleteName: string | null
         /**
+         * Who the balance is charged to or credited to (name only), so finance reads it before posting; null with no payer.
+         */
+        payerName: string | null
+
+        /**
          * Positive = owed to the academy (invoice); negative = owed to the family (wallet credit).
          */
         amount: Money | null

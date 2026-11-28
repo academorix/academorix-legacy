@@ -12,6 +12,7 @@ test("the steps cover the generators named in the goal 1 order, in dependency or
   const ids = STEPS.map((s) => s.id);
   for (const id of [
     "settings",
+    "tours-seed",
     "encore-client",
     "contract-client",
     "api-inventory",
@@ -19,6 +20,7 @@ test("the steps cover the generators named in the goal 1 order, in dependency or
   ])
     assert.ok(ids.includes(id), id);
   const before = (a, b) => assert.ok(ids.indexOf(a) < ids.indexOf(b), `${a} before ${b}`);
+  before("tours-seed", "encore-client");
   before("settings", "encore-client");
   before("service-declarations", "encore-client");
   before("service-declarations", "api-inventory");

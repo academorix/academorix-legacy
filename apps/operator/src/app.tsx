@@ -56,6 +56,8 @@ import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
 import { ErasureScreen } from "./screens/erasure";
 import { TenantsScreen } from "./screens/tenants";
+import { TourEditorScreen } from "./screens/tour-editor";
+import { ToursScreen } from "./screens/tours";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
 import { PoliciesScreen } from "./screens/website-policies";
@@ -91,6 +93,7 @@ const SCREENS: Record<string, ReactNode> = {
   starterPolicies: <StarterPoliciesScreen />,
   releases: <ReleasesScreen />,
   announcements: <AnnouncementsScreen />,
+  tours: <ToursScreen />,
   health: <HealthScreen />,
   jobs: <JobsScreen />,
   tickets: <TicketsScreen />,
@@ -212,6 +215,7 @@ const router = createBrowserRouter([
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
       { path: "/tenants/:id/erasure", element: <ErasureScreen /> },
+      { path: "/tours/:id", element: <TourEditorScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },

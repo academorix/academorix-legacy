@@ -3,6 +3,7 @@ import {
   UNRESOLVED_AFTER_HOURS,
   entitlementExceptionKeys,
   exceptionResolutionBlocker,
+  heldTotalWithVat,
   type EntitlementExceptionKind,
   type EntitlementExceptionResolution,
 } from "@academorix/domain";
@@ -22,6 +23,9 @@ import { loadNames } from "../names";
 import { actorUserId, systemActor, tenantRoot, userActor, writeOp, type Tx } from "../op";
 import { getOrm } from "../orm";
 import { knownTenants } from "../outbox";
+import { resolveIssuer } from "../issuer";
+import { salesPolicyAt } from "../tax-policy";
+import type { SalesPolicy } from "../tax-policy-rules";
 import { holds, me, read, staff } from "../shared";
 import { settleUnresolvedReservation } from "./consumption";
 import { invoiceHeldPayg } from "./held";
@@ -252,6 +256,11 @@ export interface EntitlementExceptionWire {
   units: number | null;
   /** payg_held: the session's locked price (before VAT). */
   amount: { amountMinor: number; currency: string } | null;
+  /**
+   * payg_held: the same price with the VAT the invoice will add (the invoicing entity's rate for the session's branch, worked out here
+   * at read time and never stored); null when it cannot be worked out (no branch known or no entity). Equals `amount` when no VAT applies.
+   */
+  amountWithVat: { amountMinor: number; currency: string } | null;
   keptStatus: Mark | null;
   incomingStatus: Mark | null;
   occurrences: number;
@@ -268,6 +277,61 @@ export interface ListExceptionsRequest {
   status?: string;
   kind?: string;
   athleteId?: string;
+}
+
+/**
+ * The price of the held pay-as-you-go sessions in a list as the INVOICE will carry it (CN-23, N6-5): the invoice's own tax call
+ * (`heldTotalWithVat`: `computeTax` with the branch's rate, the academy's price-entry and rounding policy and the currency step)
+ * on the locked price. The rate and the policy are read the way the invoice reads them (`resolveIssuer`, `salesPolicyAt` at the
+ * issuing branch), once per branch and currency per request. Worked out at read time, never stored, whole minor units. A row whose
+ * branch is unknown, whose entity or policy cannot be read, or whose currency differs from the issuing currency is left out: the
+ * screen shows the locked price only.
+ */
+async function vatInclusive(
+  a: ReturnType<typeof me>,
+  rows: readonly ExceptionRow[],
+): Promise<Map<string, { amountMinor: number; currency: string }>> {
+  const held = rows.filter(
+    (r) => r.kind === "payg_held" && r.booking_id && r.amount_minor !== null && r.currency,
+  );
+  const out = new Map<string, { amountMinor: number; currency: string }>();
+  if (!held.length) return out;
+  const scopes = await read(a, (em) =>
+    em.execute<{ booking_id: string; session_scope_path: string | null }[]>(
+      `SELECT booking_id::text AS booking_id, session_scope_path::text AS session_scope_path
+         FROM booking_fundings WHERE tenant_id = ${T} AND booking_id = ANY(?::uuid[])`,
+      [`{${held.map((r) => r.booking_id).join(",")}}`],
+    ),
+  );
+  const pathOf = new Map(scopes.map((x) => [x.booking_id, x.session_scope_path]));
+  const known = new Map<
+    string,
+    { rateBps: number; policy: SalesPolicy; currency: string } | null
+  >();
+  for (const r of held) {
+    const path = pathOf.get(r.booking_id as string) ?? null;
+    if (!path) continue;
+    const key = `${path}|${r.currency}`;
+    if (!known.has(key)) {
+      try {
+        const issuer = await resolveIssuer(userActor(a), { path }, r.currency as string);
+        known.set(key, {
+          rateBps: issuer.regime.rateBps,
+          policy: await salesPolicyAt(userActor(a), issuer.scopeId),
+          currency: issuer.currency,
+        });
+      } catch {
+        known.set(key, null);
+      }
+    }
+    const k = known.get(key);
+    if (!k || k.currency !== r.currency) continue;
+    out.set(r.id, {
+      amountMinor: heldTotalWithVat(Number(r.amount_minor), k.rateBps, k.policy, k.currency),
+      currency: k.currency,
+    });
+  }
+  return out;
 }
 
 /** `GET /commerce/admin/exceptions` — entitlements.view; open first, 200 at most. */
@@ -317,6 +381,7 @@ export const listEntitlementExceptions = api(
         got.rows.map((r) => toPublicId("athlete", r.athlete_id)),
         [],
       );
+      const withVat = await vatInclusive(a, got.rows);
       return {
         open: got.open,
         // The rule the resolve routes check (`entitlements.adjust`, tenant-wide), told to the console.
@@ -347,6 +412,7 @@ export const listEntitlementExceptions = api(
             resolutionReason: r.resolution_reason,
             firstSeenAt: iso(r.first_seen_at)!,
             lastSeenAt: iso(r.last_seen_at)!,
+            amountWithVat: withVat.get(r.id) ?? null,
           };
         }),
       };

@@ -684,3 +684,24 @@ export function familyPrice(input: {
     currency: input.currency,
   };
 }
+
+/**
+ * The price of one held pay-as-you-go session as the invoice will carry it (CN-23, N6-5). The invoice raises one event line at the
+ * locked price and prices it with `computeTax(lines, rate, policy, currency)`; this is that same call on the same single line, so the
+ * figure staff read in the exceptions queue is the figure the invoice then totals: price entered net or gross (`tax.priceEntry`),
+ * the document or line rounding (`tax.rounding`) and the provider step of a 3-decimal currency (KWD, BHD, OMR). The caller reads the
+ * branch's rate and policy.
+ */
+export function heldTotalWithVat(
+  priceMinor: number,
+  rateBps: number,
+  policy: TaxPolicy,
+  currency: string,
+): number {
+  return computeTax(
+    [{ quantity: 1, unitMinor: priceMinor, discountMinor: 0 }],
+    rateBps,
+    policy,
+    currency,
+  ).total;
+}

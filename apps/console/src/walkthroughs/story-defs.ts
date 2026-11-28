@@ -4,6 +4,11 @@ import type { ConsoleStory } from "./model";
  * The console Story Catalogue (spec 053 stories.md): 18 section stories plus 6 role Variants.
  * Copy lives in the i18n catalogues as `story.<id>.s<n>.title|body` and `story.<id>.cta.<ctaId>`.
  * Bump a story's `version` to show it again to everyone who saw an older one.
+ *
+ * `illustration` is the section's snippet (the fallback for a slide with no `picture`); `picture` is
+ * the slide's OWN brand illustration (shapes, never words), one per slide, so no two slides of a
+ * story look alike. Ops manages the same tours as platform records (`@academorix/domain`
+ * `platform-tours.ts`); this catalogue is their seed and their fallback (`pnpm tours:seed:gen`).
  */
 export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
   {
@@ -17,21 +22,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.overview.s1.title",
         body: "story.console.overview.s1.body",
         illustration: "overview",
+        picture: "welcome-progress",
       },
       {
         title: "story.console.overview.s2.title",
         body: "story.console.overview.s2.body",
         illustration: "overview",
+        picture: "perf-distance",
       },
       {
         title: "story.console.overview.s3.title",
         body: "story.console.overview.s3.body",
         illustration: "overview",
+        picture: "structure",
       },
       {
         title: "story.console.overview.s4.title",
         body: "story.console.overview.s4.body",
         illustration: "overview",
+        picture: "ai-sidekick",
         cta: {
           id: "open-command-center",
           label: "story.console.overview.cta.open-command-center",
@@ -52,21 +61,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.overview.coach.s1.title",
         body: "story.console.overview.coach.s1.body",
         illustration: "overview",
+        picture: "team-pennant",
       },
       {
         title: "story.console.overview.coach.s2.title",
         body: "story.console.overview.coach.s2.body",
         illustration: "overview",
+        picture: "attendance",
       },
       {
         title: "story.console.overview.coach.s3.title",
         body: "story.console.overview.coach.s3.body",
         illustration: "overview",
+        picture: "security",
       },
       {
         title: "story.console.overview.coach.s4.title",
         body: "story.console.overview.coach.s4.body",
         illustration: "overview",
+        picture: "welcome-register",
         cta: {
           id: "open-registers",
           label: "story.console.overview.coach.cta.open-registers",
@@ -87,16 +100,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.overview.front_desk.s1.title",
         body: "story.console.overview.front_desk.s1.body",
         illustration: "overview",
+        picture: "primer-kiosk",
       },
       {
         title: "story.console.overview.front_desk.s2.title",
         body: "story.console.overview.front_desk.s2.body",
         illustration: "overview",
+        picture: "attendance",
       },
       {
         title: "story.console.overview.front_desk.s3.title",
         body: "story.console.overview.front_desk.s3.body",
         illustration: "overview",
+        picture: "welcome-safety",
         cta: {
           id: "open-reception",
           label: "story.console.overview.front_desk.cta.open-reception",
@@ -117,16 +133,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.overview.finance.s1.title",
         body: "story.console.overview.finance.s1.body",
         illustration: "overview",
+        picture: "fees",
       },
       {
         title: "story.console.overview.finance.s2.title",
         body: "story.console.overview.finance.s2.body",
         illustration: "overview",
+        picture: "payment",
       },
       {
         title: "story.console.overview.finance.s3.title",
         body: "story.console.overview.finance.s3.body",
         illustration: "overview",
+        picture: "notifications",
         cta: {
           id: "open-invoices",
           label: "story.console.overview.finance.cta.open-invoices",
@@ -147,16 +166,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.overview.medical.s1.title",
         body: "story.console.overview.medical.s1.body",
         illustration: "overview",
+        picture: "perf-heart",
       },
       {
         title: "story.console.overview.medical.s2.title",
         body: "story.console.overview.medical.s2.body",
         illustration: "overview",
+        picture: "access-log",
       },
       {
         title: "story.console.overview.medical.s3.title",
         body: "story.console.overview.medical.s3.body",
         illustration: "overview",
+        picture: "welcome-safety",
         cta: {
           id: "open-medical",
           label: "story.console.overview.medical.cta.open-medical",
@@ -177,21 +199,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.academy.s1.title",
         body: "story.console.academy.s1.body",
         illustration: "academy",
+        picture: "academy",
       },
       {
         title: "story.console.academy.s2.title",
         body: "story.console.academy.s2.body",
         illustration: "academy",
+        picture: "plan",
       },
       {
         title: "story.console.academy.s3.title",
         body: "story.console.academy.s3.body",
         illustration: "academy",
+        picture: "sports",
       },
       {
         title: "story.console.academy.s4.title",
         body: "story.console.academy.s4.body",
         illustration: "academy",
+        picture: "venue",
         cta: {
           id: "add-branch",
           label: "story.console.academy.cta.add-branch",
@@ -212,21 +238,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.people.s1.title",
         body: "story.console.people.s1.body",
         illustration: "people",
+        picture: "primer-profile",
       },
       {
         title: "story.console.people.s2.title",
         body: "story.console.people.s2.body",
         illustration: "people",
+        picture: "welcome-family",
       },
       {
         title: "story.console.people.s3.title",
         body: "story.console.people.s3.body",
         illustration: "people",
+        picture: "signed-document",
       },
       {
         title: "story.console.people.s4.title",
         body: "story.console.people.s4.body",
         illustration: "people",
+        picture: "welcome-register",
         cta: {
           id: "add-athlete",
           label: "story.console.people.cta.add-athlete",
@@ -247,21 +277,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.teams.s1.title",
         body: "story.console.teams.s1.body",
         illustration: "teams-group",
+        picture: "team-pennant",
       },
       {
         title: "story.console.teams.s2.title",
         body: "story.console.teams.s2.body",
         illustration: "teams-group",
+        picture: "structure",
       },
       {
         title: "story.console.teams.s3.title",
         body: "story.console.teams.s3.body",
         illustration: "teams-group",
+        picture: "pennant-win",
       },
       {
         title: "story.console.teams.s4.title",
         body: "story.console.teams.s4.body",
         illustration: "teams-group",
+        picture: "welcome-register",
         cta: {
           id: "create-team",
           label: "story.console.teams.cta.create-team",
@@ -282,21 +316,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.enrollment.s1.title",
         body: "story.console.enrollment.s1.body",
         illustration: "enrollment",
+        picture: "welcome-register",
       },
       {
         title: "story.console.enrollment.s2.title",
         body: "story.console.enrollment.s2.body",
         illustration: "enrollment",
+        picture: "primer-children",
       },
       {
         title: "story.console.enrollment.s3.title",
         body: "story.console.enrollment.s3.body",
         illustration: "enrollment",
+        picture: "primer-profile",
       },
       {
         title: "story.console.enrollment.s4.title",
         body: "story.console.enrollment.s4.body",
         illustration: "enrollment",
+        picture: "signed-document",
         cta: {
           id: "open-registrations",
           label: "story.console.enrollment.cta.open-registrations",
@@ -317,21 +355,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.schedule.s1.title",
         body: "story.console.schedule.s1.body",
         illustration: "schedule",
+        picture: "primer-calendar",
       },
       {
         title: "story.console.schedule.s2.title",
         body: "story.console.schedule.s2.body",
         illustration: "schedule",
+        picture: "structure",
       },
       {
         title: "story.console.schedule.s3.title",
         body: "story.console.schedule.s3.body",
         illustration: "schedule",
+        picture: "error",
       },
       {
         title: "story.console.schedule.s4.title",
         body: "story.console.schedule.s4.body",
         illustration: "schedule",
+        picture: "venue",
         cta: {
           id: "new-session",
           label: "story.console.schedule.cta.new-session",
@@ -352,16 +394,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.schedule.coach.s1.title",
         body: "story.console.schedule.coach.s1.body",
         illustration: "schedule",
+        picture: "primer-calendar",
       },
       {
         title: "story.console.schedule.coach.s2.title",
         body: "story.console.schedule.coach.s2.body",
         illustration: "schedule",
+        picture: "notifications",
       },
       {
         title: "story.console.schedule.coach.s3.title",
         body: "story.console.schedule.coach.s3.body",
         illustration: "schedule",
+        picture: "welcome-register",
         cta: {
           id: "open-calendar",
           label: "story.console.schedule.coach.cta.open-calendar",
@@ -382,16 +427,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.attendance.s1.title",
         body: "story.console.attendance.s1.body",
         illustration: "attendance",
+        picture: "attendance",
       },
       {
         title: "story.console.attendance.s2.title",
         body: "story.console.attendance.s2.body",
         illustration: "attendance",
+        picture: "primer-kiosk",
       },
       {
         title: "story.console.attendance.s3.title",
         body: "story.console.attendance.s3.body",
         illustration: "attendance",
+        picture: "welcome-safety",
         cta: {
           id: "open-registers",
           label: "story.console.attendance.cta.open-registers",
@@ -412,21 +460,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.coach-studio.s1.title",
         body: "story.console.coach-studio.s1.body",
         illustration: "coach-studio",
+        picture: "structure",
       },
       {
         title: "story.console.coach-studio.s2.title",
         body: "story.console.coach-studio.s2.body",
         illustration: "coach-studio",
+        picture: "news-feed",
       },
       {
         title: "story.console.coach-studio.s3.title",
         body: "story.console.coach-studio.s3.body",
         illustration: "coach-studio",
+        picture: "team-pennant",
       },
       {
         title: "story.console.coach-studio.s4.title",
         body: "story.console.coach-studio.s4.body",
         illustration: "coach-studio",
+        picture: "goal",
         cta: {
           id: "open-studio",
           label: "story.console.coach-studio.cta.open-studio",
@@ -447,21 +499,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.development.s1.title",
         body: "story.console.development.s1.body",
         illustration: "development",
+        picture: "welcome-progress",
       },
       {
         title: "story.console.development.s2.title",
         body: "story.console.development.s2.body",
         illustration: "development",
+        picture: "perf-boots",
       },
       {
         title: "story.console.development.s3.title",
         body: "story.console.development.s3.body",
         illustration: "development",
+        picture: "goal",
       },
       {
         title: "story.console.development.s4.title",
         body: "story.console.development.s4.body",
         illustration: "development",
+        picture: "team-pennant",
         cta: {
           id: "open-progress",
           label: "story.console.development.cta.open-progress",
@@ -482,21 +538,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.health.s1.title",
         body: "story.console.health.s1.body",
         illustration: "health",
+        picture: "perf-heart",
       },
       {
         title: "story.console.health.s2.title",
         body: "story.console.health.s2.body",
         illustration: "health",
+        picture: "perf-boots",
       },
       {
         title: "story.console.health.s3.title",
         body: "story.console.health.s3.body",
         illustration: "health",
+        picture: "access-log",
       },
       {
         title: "story.console.health.s4.title",
         body: "story.console.health.s4.body",
         illustration: "health",
+        picture: "welcome-safety",
         cta: {
           id: "open-incidents",
           label: "story.console.health.cta.open-incidents",
@@ -517,16 +577,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.health.medical.s1.title",
         body: "story.console.health.medical.s1.body",
         illustration: "health",
+        picture: "perf-heart",
       },
       {
         title: "story.console.health.medical.s2.title",
         body: "story.console.health.medical.s2.body",
         illustration: "health",
+        picture: "security",
       },
       {
         title: "story.console.health.medical.s3.title",
         body: "story.console.health.medical.s3.body",
         illustration: "health",
+        picture: "welcome-safety",
         cta: {
           id: "open-medical",
           label: "story.console.health.medical.cta.open-medical",
@@ -547,16 +610,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.competition.s1.title",
         body: "story.console.competition.s1.body",
         illustration: "competition",
+        picture: "pennant-win",
       },
       {
         title: "story.console.competition.s2.title",
         body: "story.console.competition.s2.body",
         illustration: "competition",
+        picture: "surface-pitch",
       },
       {
         title: "story.console.competition.s3.title",
         body: "story.console.competition.s3.body",
         illustration: "competition",
+        picture: "perf-match",
         cta: {
           id: "open-competitions",
           label: "story.console.competition.cta.open-competitions",
@@ -577,21 +643,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.finance.s1.title",
         body: "story.console.finance.s1.body",
         illustration: "finance",
+        picture: "fees",
       },
       {
         title: "story.console.finance.s2.title",
         body: "story.console.finance.s2.body",
         illustration: "finance",
+        picture: "payment",
       },
       {
         title: "story.console.finance.s3.title",
         body: "story.console.finance.s3.body",
         illustration: "finance",
+        picture: "staff",
       },
       {
         title: "story.console.finance.s4.title",
         body: "story.console.finance.s4.body",
         illustration: "finance",
+        picture: "plan",
         cta: {
           id: "open-plans",
           label: "story.console.finance.cta.open-plans",
@@ -612,16 +682,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.commerce.s1.title",
         body: "story.console.commerce.s1.body",
         illustration: "commerce",
+        picture: "payment",
       },
       {
         title: "story.console.commerce.s2.title",
         body: "story.console.commerce.s2.body",
         illustration: "commerce",
+        picture: "error",
       },
       {
         title: "story.console.commerce.s3.title",
         body: "story.console.commerce.s3.body",
         illustration: "commerce",
+        picture: "fees",
         cta: {
           id: "open-orders",
           label: "story.console.commerce.cta.open-orders",
@@ -642,21 +715,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.front-desk.s1.title",
         body: "story.console.front-desk.s1.body",
         illustration: "front-desk",
+        picture: "primer-kiosk",
       },
       {
         title: "story.console.front-desk.s2.title",
         body: "story.console.front-desk.s2.body",
         illustration: "front-desk",
+        picture: "welcome-safety",
       },
       {
         title: "story.console.front-desk.s3.title",
         body: "story.console.front-desk.s3.body",
         illustration: "front-desk",
+        picture: "signed-document",
       },
       {
         title: "story.console.front-desk.s4.title",
         body: "story.console.front-desk.s4.body",
         illustration: "front-desk",
+        picture: "attendance",
         cta: {
           id: "open-reception",
           label: "story.console.front-desk.cta.open-reception",
@@ -677,16 +754,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.communication.s1.title",
         body: "story.console.communication.s1.body",
         illustration: "communication",
+        picture: "news-feed",
       },
       {
         title: "story.console.communication.s2.title",
         body: "story.console.communication.s2.body",
         illustration: "communication",
+        picture: "welcome-safety",
       },
       {
         title: "story.console.communication.s3.title",
         body: "story.console.communication.s3.body",
         illustration: "communication",
+        picture: "notifications",
         cta: {
           id: "new-announcement",
           label: "story.console.communication.cta.new-announcement",
@@ -707,16 +787,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.marketing.s1.title",
         body: "story.console.marketing.s1.body",
         illustration: "marketing",
+        picture: "news-feed",
       },
       {
         title: "story.console.marketing.s2.title",
         body: "story.console.marketing.s2.body",
         illustration: "marketing",
+        picture: "ai-sidekick",
       },
       {
         title: "story.console.marketing.s3.title",
         body: "story.console.marketing.s3.body",
         illustration: "marketing",
+        picture: "welcome-progress",
         cta: {
           id: "new-campaign",
           label: "story.console.marketing.cta.new-campaign",
@@ -737,16 +820,19 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.reports.s1.title",
         body: "story.console.reports.s1.body",
         illustration: "reports-group",
+        picture: "perf-distance",
       },
       {
         title: "story.console.reports.s2.title",
         body: "story.console.reports.s2.body",
         illustration: "reports-group",
+        picture: "signed-document",
       },
       {
         title: "story.console.reports.s3.title",
         body: "story.console.reports.s3.body",
         illustration: "reports-group",
+        picture: "welcome-progress",
         cta: {
           id: "open-reports",
           label: "story.console.reports.cta.open-reports",
@@ -767,21 +853,25 @@ export const CONSOLE_STORY_DEFS: readonly ConsoleStory[] = [
         title: "story.console.settings.s1.title",
         body: "story.console.settings.s1.body",
         illustration: "settings",
+        picture: "branding",
       },
       {
         title: "story.console.settings.s2.title",
         body: "story.console.settings.s2.body",
         illustration: "settings",
+        picture: "plan",
       },
       {
         title: "story.console.settings.s3.title",
         body: "story.console.settings.s3.body",
         illustration: "settings",
+        picture: "security",
       },
       {
         title: "story.console.settings.s4.title",
         body: "story.console.settings.s4.body",
         illustration: "settings",
+        picture: "staff",
         cta: {
           id: "invite-staff",
           label: "story.console.settings.cta.invite-staff",

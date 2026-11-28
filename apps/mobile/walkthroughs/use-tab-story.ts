@@ -5,7 +5,7 @@ import { AppState } from "react-native";
 
 import { storyGate } from "@/lib/story-gate";
 
-import { MOBILE_STORIES, type MobileTab } from "./stories";
+import type { MobileTab } from "./stories";
 import { useStories } from "./use-stories";
 
 /** Route group (the tab's folder) → the tab a story belongs to. */
@@ -39,16 +39,16 @@ const SETTLE_MS = 1200;
  */
 export function usePersonaTabStory(persona: Persona) {
   const segments = useSegments() as string[];
-  const { enabled, viewer, seen, ready, accountCreatedAt } = useStories();
+  const { enabled, viewer, seen, ready, accountCreatedAt, catalogue, releaseNotes } = useStories();
   const tab = segments[0] === persona ? TAB_OF_GROUP[segments[1] ?? ""] : undefined;
 
   useEffect(() => {
     if (!enabled || !ready || !tab) return;
-    const story = pickStory(MOBILE_STORIES, `mobile:${persona}:${tab}`, viewer);
-    const due = story && isStoryDue(MOBILE_STORIES, story, viewer, seen) ? story : null;
+    const story = pickStory(catalogue, `mobile:${persona}:${tab}`, viewer);
+    const due = story && isStoryDue(catalogue, story, viewer, seen) ? story : null;
     // Row 15.49: "What's new" takes a turn only when no story is due, under the same presenter lock.
     // A release that shipped before the account was made is not news (ACA-2229).
-    if (!due && !whatsNewDue("mobile", seen, accountCreatedAt)) return;
+    if (!due && !whatsNewDue("mobile", seen, accountCreatedAt, releaseNotes)) return;
     const timer = setTimeout(() => {
       const now = Date.now();
       if (!storyGate.canPlay(now)) return;
@@ -58,5 +58,5 @@ export function usePersonaTabStory(persona: Persona) {
       else router.push("/whats-new");
     }, SETTLE_MS);
     return () => clearTimeout(timer);
-  }, [enabled, ready, tab, persona, viewer, seen, accountCreatedAt]);
+  }, [enabled, ready, tab, persona, viewer, seen, accountCreatedAt, catalogue, releaseNotes]);
 }

@@ -339,17 +339,69 @@ export function readUnversionedPhoto(
 }
 
 /**
+ * R4 (ACA-2584, CTO ruling FIG-88, 28 Nov): the kinds an unattributed legacy tick (a migrated
+ * staff yes nobody's name was recorded with) keeps counting for until a guardian answers. Only
+ * emergency treatment: it stays in force indefinitely, labelled "Recorded by the academy, not
+ * confirmed", and guardians keep being reminded to confirm it.
+ */
+export const UNCONFIRMED_KEPT_KINDS: readonly ConsentCenterKind[] = ["emergency_treatment"];
+
+/**
+ * R4: how long an unattributed legacy tick of every other kind (photo, transport, medical sharing,
+ * and any non-emergency kind) still counts, from when it was put on file in the Consent Centre
+ * (`PaperFormRef.filedAt`, the hand-over), WHATEVER the academy's photo re-ask setting. After it,
+ * the tick counts as not given until a guardian confirms it.
+ */
+export const UNCONFIRMED_LEGACY_GRACE_DAYS = UNVERSIONED_PHOTO_GRACE_DAYS;
+
+/** The parts of a state that say whether it is an unattributed legacy tick (R4). */
+export interface UnattributedInput {
+  basis?: ConsentBasis;
+  paperForm?: { unattributed?: boolean } | null;
+}
+
+/**
+ * R4: does this state count only through the grace (an unattributed legacy tick of a kind other
+ * than emergency treatment)? Read on the standing decision (`currentConsents`).
+ */
+export function unconfirmedLapses(kind: ConsentCenterKind, s: UnattributedInput): boolean {
+  return (
+    s.basis === "paper_legacy" &&
+    s.paperForm?.unattributed === true &&
+    !includesValue(UNCONFIRMED_KEPT_KINDS, kind)
+  );
+}
+
+/**
+ * R4: the time an unattributed legacy tick stops counting: UNCONFIRMED_LEGACY_GRACE_DAYS after it
+ * was put on file (`filedAt`); a record without that time is measured from its attestation (the
+ * original tick, earlier, so never longer).
+ */
+export function unconfirmedGraceUntil(form: Pick<PaperFormRef, "attestedAt" | "filedAt">): Iso {
+  const from = Date.parse(form.filedAt ?? form.attestedAt);
+  return new Date(from + UNCONFIRMED_LEGACY_GRACE_DAYS * 86_400_000).toISOString();
+}
+
+/** The earlier of two optional times (null when neither is set). */
+function earlierOf(a: Iso | null | undefined, b: Iso): Iso {
+  return a && Date.parse(a) < Date.parse(b) ? a : b;
+}
+
+/**
  * A yes that counts now. For every kind it is `consentGrantCurrent`, except a photo yes with no
  * wording version (ACA-1883): it counts while the academy does not ask it again, or until its
- * `graceUntil`, then counts as no until the person answers again. Read the state through
- * `currentConsents` with the academy's `UnversionedPhotoPolicy`.
+ * `graceUntil`, then counts as no until the person answers again; and an unattributed legacy tick
+ * of any kind but emergency treatment (R4), which counts only until its `graceUntil`, whatever the
+ * re-ask setting. Read the state through `currentConsents` with the academy's
+ * `UnversionedPhotoPolicy`.
  */
 export function consentInForce(
   kind: ConsentCenterKind,
-  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil">,
+  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil"> & UnattributedInput,
   now: Date = new Date(),
 ): boolean {
   if (!s.granted) return false;
+  if (unconfirmedLapses(kind, s)) return !!s.graceUntil && now.getTime() < Date.parse(s.graceUntil);
   if (kind === "photo" && (s.textVersion ?? null) === null)
     return !s.askAgain || (!!s.graceUntil && now.getTime() < Date.parse(s.graceUntil));
   return consentGrantCurrent(kind, s);
@@ -358,18 +410,21 @@ export function consentInForce(
 /**
  * The current answer as its consumers must read it (ACA-2584, ACA-1883): `inForce` is
  * `consentInForce` now, and `inForceUntil` the time an in-force yes stops counting on its own (a
- * photo yes with no wording version that is asked again, at the end of its grace); null when it
- * counts until someone answers again. A consumer that keeps the answer (people's mirror, the
- * athlete snapshot) stores both and reads `inForce && (until === null || now < until)`.
+ * photo yes with no wording version that is asked again, or an unattributed legacy tick of any kind
+ * but emergency treatment (R4), at the end of its grace); null when it counts until someone answers
+ * again. A consumer that keeps the answer (people's mirror, the athlete snapshot) stores both and
+ * reads `inForce && (until === null || now < until)`.
  */
 export function consentInForceWindow(
   kind: ConsentCenterKind,
-  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil"> &
-    Pick<Partial<ConsentState>, "basis">,
+  s: Pick<ConsentState, "granted" | "textVersion" | "askAgain" | "graceUntil"> & UnattributedInput,
   now: Date = new Date(),
 ): { inForce: boolean; inForceUntil: Iso | null } {
   const inForce = consentInForce(kind, s, now);
-  const lapses = inForce && kind === "photo" && (s.textVersion ?? null) === null && !!s.askAgain;
+  const lapses =
+    inForce &&
+    (unconfirmedLapses(kind, s) ||
+      (kind === "photo" && (s.textVersion ?? null) === null && !!s.askAgain));
   return { inForce, inForceUntil: lapses ? (s.graceUntil ?? null) : null };
 }
 
@@ -397,6 +452,14 @@ export interface ConsentEntry {
   basis?: ConsentBasis;
   /** The paper form behind a `paper` / `paper_legacy` decision; null for a person's own. */
   paperForm?: PaperFormRef | null;
+  /**
+   * ACA-2584 (CTO ruling, FIG-88, 28 Nov): from 18 the athlete's own decision supersedes a
+   * guardian's decision from their childhood for a kind they decide themselves
+   * (`SELF_DECIDED_CONSENT_KINDS`). On the athlete's first own decision for that kind, the id of
+   * the guardian's decision it superseded (`supersededGuardianDecision`); null or absent otherwise.
+   * Ids and the kind only, never a name. The history shows it on that entry.
+   */
+  supersedes?: string | null;
 }
 
 /** ACA-2584: who stands behind a Consent Centre decision (see `ConsentEntry.basis`). */
@@ -419,8 +482,14 @@ export interface PaperFormRef {
   /**
    * R4 (ACA-2584): a migrated tick nobody's name was recorded with. It reads "Recorded by the
    * academy, not confirmed" and is never counted in coverage (`consentStanding`: `unconfirmed`).
+   * For every kind but emergency treatment it counts only through its grace (`unconfirmedLapses`).
    */
   unattributed?: boolean;
+  /**
+   * When the record was put on file in the Consent Centre (a migrated tick: its hand-over). R4:
+   * the grace of an unattributed tick runs from it (`unconfirmedGraceUntil`).
+   */
+  filedAt?: Iso;
 }
 
 /** The attestation version a migrated tick with no recorder is stored with (R4). */
@@ -464,8 +533,9 @@ export const PAPER_FORM_ATTESTATION_TEXT =
  * How a decision counts in coverage (ACA-2584): `given` (the person's own yes, in force),
  * `paper` (a paper form on file, in force), `paper_legacy` (a migrated staff-recorded yes, in
  * force, waiting for the guardian), `unconfirmed` (R4: a migrated tick nobody's name was recorded
- * with, "Recorded by the academy, not confirmed", never counted), or `not_given`. Reports show
- * them apart and count only the first three.
+ * with, "Recorded by the academy, not confirmed", never counted; past its grace, for every kind but
+ * emergency treatment, it is `not_given`), or `not_given`. Reports show them apart and count only
+ * the first three.
  */
 export type ConsentStanding = "given" | "paper" | "paper_legacy" | "unconfirmed" | "not_given";
 
@@ -700,7 +770,35 @@ export function currentConsents(
     opts.unversionedPhoto ?? DEFAULT_UNVERSIONED_PHOTO_POLICY,
     opts.now ?? new Date(),
   );
+  // R4 (CTO ruling, FIG-88, 28 Nov): an unattributed legacy tick of any kind but emergency
+  // treatment counts only through its grace, whatever the re-ask setting (a photo one never longer
+  // than the photo re-ask grace either); then it counts as not given until a guardian confirms.
+  for (const k of CONSENT_CENTER_KINDS) {
+    const s = out[k];
+    if (!s.granted || !s.paperForm || !unconfirmedLapses(k, s)) continue;
+    out[k] = { ...s, graceUntil: earlierOf(s.graceUntil, unconfirmedGraceUntil(s.paperForm)) };
+  }
   return out;
+}
+
+/**
+ * ACA-2584 (CTO ruling, FIG-88, 28 Nov): from 18 the athlete's own decision supersedes a guardian's
+ * decision from their childhood, for a kind the athlete decides themselves. When `self` (the
+ * athlete's own user) has made no decision of their own yet for this athlete and kind, the id of the
+ * latest decision someone else made for it (the one the athlete's first own decision supersedes);
+ * null when there is none or the athlete already decided. Ids only.
+ */
+export function supersededGuardianDecision(
+  entries: readonly Pick<ConsentEntry, "id" | "athleteId" | "kind" | "by" | "at">[],
+  athleteId: string,
+  kind: ConsentCenterKind,
+  self: string,
+): string | null {
+  const mine = entries.filter((e) => e.athleteId === athleteId && e.kind === kind);
+  if (mine.some((e) => e.by === self)) return null;
+  let out: (typeof mine)[number] | null = null;
+  for (const e of mine) if (out === null || e.at >= out.at) out = e;
+  return out?.id ?? null;
 }
 
 export function consentHistory(

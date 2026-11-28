@@ -12,11 +12,17 @@ import {
   isPaperFormKind,
   PAPER_FORM_KINDS,
   PHOTO_CONSENT_TEXT_VERSION,
+  type ConsentCenterKind,
   type ConsentEntry,
   type PaperFormRef,
+  type UnattributedInput,
+  type UnversionedPhotoPolicy,
   ownLatestDecision,
   pendingPaperDecision,
   standingDecision,
+  supersededGuardianDecision,
+  UNCONFIRMED_KEPT_KINDS,
+  unconfirmedLapses,
 } from "./consent";
 
 /*
@@ -319,11 +325,17 @@ describe("CTO rules R1-R4 (ACA-2584, binding)", () => {
         unattributed: true,
       },
     });
-    const c = currentConsents([tick], ath).transport;
+    // Inside its grace (R4 ruling of 28 Nov: from its attestation when no hand-over time is kept).
+    const now = new Date("2026-12-01T00:00:00.000Z");
+    const c = currentConsents([tick], ath, { now }).transport;
     expect(c.basis).toBe("paper_legacy");
-    expect(consentStanding("transport", c)).toBe("unconfirmed");
+    expect(consentStanding("transport", c, now)).toBe("unconfirmed");
     expect(
-      consentStanding("transport", currentConsents([legacy({ kind: "transport" })], ath).transport),
+      consentStanding(
+        "transport",
+        currentConsents([legacy({ kind: "transport" })], ath, { now }).transport,
+        now,
+      ),
     ).toBe("paper_legacy");
   });
 
@@ -371,6 +383,167 @@ describe("the in-force window consumers keep (people's mirror, the snapshot)", (
   it("a no is never in force", () => {
     const s = currentConsents([entry({ granted: false })], ath).photo;
     expect(consentInForceWindow("photo", s)).toEqual({ inForce: false, inForceUntil: null });
+  });
+});
+
+describe("R4 ruling (CTO, FIG-88, 28 Nov): unattributed legacy ticks lapse after the grace", () => {
+  const filedAt = "2026-11-28T00:00:00.000Z";
+  const graceEnd = "2026-12-28T00:00:00.000Z";
+  const inside = new Date("2026-12-10T00:00:00.000Z");
+  const after = new Date("2027-01-30T00:00:00.000Z");
+  const off: UnversionedPhotoPolicy = { reask: false, openedAt: null };
+  const tick = (kind: ConsentEntry["kind"]) =>
+    legacy({
+      kind,
+      // The original tick, months before the hand-over: the grace runs from the hand-over.
+      at: "2026-03-01T09:00:00.000Z",
+      paperForm: {
+        ...form,
+        source: "legacy_people_link",
+        formTemplateId: null,
+        formVersion: null,
+        hasFile: false,
+        attestedAt: "2026-03-01T09:00:00.000Z",
+        unattributed: true,
+        filedAt,
+      },
+    });
+  const read = (kind: ConsentEntry["kind"], now: Date, events = [tick(kind)], policy = off) =>
+    currentConsents(events, ath, { unversionedPhoto: policy, now })[kind];
+
+  it("only emergency treatment is kept unconfirmed; every other kind lapses", () => {
+    expect(UNCONFIRMED_KEPT_KINDS).toEqual(["emergency_treatment"]);
+    const s: UnattributedInput = { basis: "paper_legacy", paperForm: { unattributed: true } };
+    const lapsing: ConsentCenterKind[] = [
+      "photo",
+      "transport",
+      "medical_sharing",
+      "video",
+      "marketing",
+      "ai",
+    ];
+    for (const k of lapsing) expect(unconfirmedLapses(k, s), k).toBe(true);
+    expect(unconfirmedLapses("emergency_treatment", s)).toBe(false);
+    // An attributed legacy record, paper and a person's own yes are not unattributed ticks.
+    expect(unconfirmedLapses("transport", { basis: "paper_legacy", paperForm: {} })).toBe(false);
+    expect(
+      unconfirmedLapses("transport", { basis: "paper", paperForm: { unattributed: true } }),
+    ).toBe(false);
+    expect(unconfirmedLapses("transport", { basis: "person" })).toBe(false);
+  });
+
+  it("transport, with the re-ask OFF, counts through the grace from the hand-over, then not", () => {
+    const s = read("transport", inside);
+    expect(s.graceUntil).toBe(graceEnd);
+    expect(consentInForce("transport", s, inside)).toBe(true);
+    expect(consentInForceWindow("transport", s, inside)).toEqual({
+      inForce: true,
+      inForceUntil: graceEnd,
+    });
+    expect(consentStanding("transport", s, inside)).toBe("unconfirmed");
+    const late = read("transport", after);
+    expect(consentInForce("transport", late, after)).toBe(false);
+    expect(consentInForceWindow("transport", late, after)).toEqual({
+      inForce: false,
+      inForceUntil: null,
+    });
+    expect(consentStanding("transport", late, after)).toBe("not_given");
+    // The record stays: still the tick, still waiting for a guardian to confirm.
+    expect(late).toMatchObject({ granted: true, basis: "paper_legacy" });
+    expect(late.paperForm?.unattributed).toBe(true);
+  });
+
+  it("photo, with the re-ask OFF, lapses at the grace end too (no longer 'indefinitely')", () => {
+    const s = read("photo", inside);
+    expect(consentInForceWindow("photo", s, inside)).toEqual({
+      inForce: true,
+      inForceUntil: graceEnd,
+    });
+    const late = read("photo", after);
+    expect(consentInForce("photo", late, after)).toBe(false);
+    expect(consentStanding("photo", late, after)).toBe("not_given");
+  });
+
+  it("photo, with the re-ask ON, ends at the earlier of the photo grace and its own", () => {
+    const early = { reask: true, openedAt: "2026-11-01T00:00:00.000Z" };
+    const s = read("photo", inside, [tick("photo")], early);
+    expect(s.graceUntil).toBe("2026-12-01T00:00:00.000Z");
+    expect(consentInForce("photo", s, inside)).toBe(false);
+    const late = { reask: true, openedAt: "2026-12-20T00:00:00.000Z" };
+    expect(read("photo", inside, [tick("photo")], late).graceUntil).toBe(graceEnd);
+  });
+
+  it("medical sharing lapses like every non-emergency kind", () => {
+    expect(consentInForce("medical_sharing", read("medical_sharing", inside), inside)).toBe(true);
+    expect(consentInForce("medical_sharing", read("medical_sharing", after), after)).toBe(false);
+  });
+
+  it("emergency treatment does not lapse: still 'not confirmed', still in force", () => {
+    const years = new Date("2029-01-01T00:00:00.000Z");
+    const s = read("emergency_treatment", years);
+    expect(s.graceUntil ?? null).toBeNull();
+    expect(consentInForce("emergency_treatment", s, years)).toBe(true);
+    expect(consentInForceWindow("emergency_treatment", s, years)).toEqual({
+      inForce: true,
+      inForceUntil: null,
+    });
+    expect(consentStanding("emergency_treatment", s, years)).toBe("unconfirmed");
+  });
+
+  it("a guardian's confirmation after the lapse turns it back on, as their own yes", () => {
+    const kinds: ConsentCenterKind[] = ["transport", "photo"];
+    for (const kind of kinds) {
+      const confirm = entry({
+        kind,
+        by: "usr_mum",
+        byName: "Mona",
+        at: "2027-01-31T09:00:00.000Z",
+        basis: "person",
+        textVersion: kind === "photo" ? PHOTO_CONSENT_TEXT_VERSION : null,
+      });
+      const later = new Date("2027-02-01T00:00:00.000Z");
+      const s = read(kind, later, [tick(kind), confirm]);
+      expect(s).toMatchObject({ granted: true, basis: "person", paperForm: null });
+      expect(consentInForce(kind, s, later)).toBe(true);
+      expect(consentInForceWindow(kind, s, later)).toEqual({ inForce: true, inForceUntil: null });
+      expect(consentStanding(kind, s, later)).toBe("given");
+    }
+  });
+
+  it("a record without a hand-over time is measured from its attestation (never longer)", () => {
+    const old = legacy({
+      kind: "transport",
+      paperForm: { ...form, source: "legacy_guest", hasFile: false, unattributed: true },
+    });
+    const s = currentConsents([old], ath, { now: inside }).transport;
+    expect(s.graceUntil).toBe("2026-12-28T09:00:00.000Z");
+  });
+
+  it("an attributed legacy transport yes is unchanged (no grace)", () => {
+    const s = currentConsents([legacy({ kind: "transport" })], ath, { now: after }).transport;
+    expect(s.graceUntil ?? null).toBeNull();
+    expect(consentInForce("transport", s, after)).toBe(true);
+  });
+});
+
+describe("adults (CTO ruling, FIG-88, 28 Nov): the athlete's own decision supersedes", () => {
+  const t1 = "2025-01-01T09:00:00.000Z";
+  const t2 = "2025-06-01T09:00:00.000Z";
+  const t3 = "2026-11-28T09:00:00.000Z";
+  const g1 = entry({ id: "cns_g1", kind: "ai", by: "usr_mum", at: t1, basis: "person" });
+  const g2 = entry({ id: "cns_g2", kind: "ai", by: "usr_dad", at: t2, basis: "person" });
+
+  it("names the guardian's latest decision for that kind, before the athlete's first own one", () => {
+    expect(supersededGuardianDecision([g1, g2], ath, "ai", "usr_self")).toBe("cns_g2");
+    expect(supersededGuardianDecision([g2, g1], ath, "ai", "usr_self")).toBe("cns_g2");
+  });
+
+  it("nothing once the athlete decided themself, with no guardian decision, or for other kinds", () => {
+    const own = entry({ id: "cns_own", kind: "ai", by: "usr_self", at: t3, basis: "person" });
+    expect(supersededGuardianDecision([g1, own], ath, "ai", "usr_self")).toBeNull();
+    expect(supersededGuardianDecision([], ath, "ai", "usr_self")).toBeNull();
+    expect(supersededGuardianDecision([g1], ath, "video_analysis", "usr_self")).toBeNull();
+    expect(supersededGuardianDecision([g1], "ath_other", "ai", "usr_self")).toBeNull();
   });
 });
 

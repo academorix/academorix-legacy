@@ -526,8 +526,11 @@ export async function videoMonth(a: Tenant): Promise<{
 
 // --- operator: footage hours per academy (V21 / VD-3, ACA-857) ------------------------------
 
+/** The academies' names, or none when tenancy can't answer (the rows keep an empty name). */
+type TenantNames = { tenants: { id: string; name: string }[] };
+
 function videoOperatorOnly(): void {
-  const a = getAuthData() as AuthData | null;
+  const a = getAuthData();
   if (!a?.operator || a.actingFor)
     throw coded.permissionDenied("ai_platform_operators_only", "platform operators only");
   if (!operatorFactorSatisfied(a))
@@ -624,7 +627,7 @@ export const aiVideoFootageOperator = api(
       for (let i = 0; i < academies.length; i += 200) {
         const { tenants } = await tenancy
           .tenantSummaries({ ids: academies.slice(i, i + 200).map((r) => r.tenantId) })
-          .catch(() => ({ tenants: [] as { id: string; name: string }[] }));
+          .catch((): TenantNames => ({ tenants: [] }));
         for (const s of tenants) names.set(s.id, s.name);
       }
       for (const r of academies) r.name = names.get(r.tenantId) ?? "";

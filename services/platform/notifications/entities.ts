@@ -57,13 +57,21 @@ export const DeliveryRow = defineEntity({
     lastError: p.text().nullable(),
     createdAt: ts(),
     updatedAt: ts(),
-    /** Set (committed) right before the provider is called for a safeguarding notice; null = never called. */
+    /** Set (committed) right before the provider is called (every channel, ACA-2242); null = never called. */
     providerCallAt: tsNull(),
     // SMS (spec 048): provider, account model, billable units, sha256 of the number sent to.
     provider: p.text().nullable(),
     accountModel: p.text().nullable(),
     units: p.integer().nullable(),
     toHash: p.text().nullable(),
+    // ACA-2242 (migration 25): the lane order and the claim's lease (the pre-send mark is
+    // `providerCallAt`, ACA-2185).
+    priority: p.integer().default(5),
+    claimedUntil: tsNull(),
+    // Migration 26 (ACA-2242, CTO ruling): an emergency push re-sent once by the reaper, and when
+    // its final failure was reported to safety's roll-call.
+    resentAt: tsNull(),
+    undeliveredReportedAt: tsNull(),
   },
 });
 

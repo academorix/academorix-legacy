@@ -1,0 +1,149 @@
+import { fromPublicId, newPublicId, withGlobal, withTenant } from "@academorix/db";
+import { afterAll, beforeAll, describe, expect, it, vi } from "vitest";
+
+import { emergencyDeliveryFailed } from "../../platform/notifications/events";
+import {
+  emergencyDeliveriesHealthy,
+  markUndelivered,
+  undeliveredUnacknowledged,
+} from "./emergency-delivery";
+import { BroadcastRow } from "./entities";
+import { getOrm } from "./orm";
+import { careWorld, type CareWorld } from "./test-world";
+import { broadcastView } from "./views";
+
+/*
+ * ACA-2242, CTO ruling (25 Nov): an emergency push that failed for good (notifications' one
+ * re-send failed too) is reported on `emergency-delivery-failed`. The alert's roll-call shows that
+ * recipient "not delivered" until they acknowledge, and the emergency heartbeat's predicate is
+ * false while any recipient of the last 24 h is not delivered and has not acknowledged.
+ */
+
+let w: CareWorld;
+const made: string[] = [];
+
+beforeAll(async () => {
+  w = await careWorld("undelivered");
+}, 120_000);
+
+async function bypass<T>(statement: string, params: unknown[] = []): Promise<T> {
+  return withGlobal(await getOrm(), async (em) => {
+    await em.execute("select set_config('app.bypass_rls', 'on', true)");
+    return em.execute(statement, params) as Promise<T>;
+  });
+}
+
+afterAll(async () => {
+  for (const id of made) {
+    await bypass(`DELETE FROM emergency_recipients WHERE broadcast_id = ?::uuid`, [id]);
+    await bypass(`DELETE FROM emergency_broadcasts WHERE id = ?::uuid`, [id]);
+  }
+});
+
+/** A live alert (notified) to these recipients, stored as the send leaves it. */
+async function alertTo(users: readonly string[]): Promise<string> {
+  const broadcastId = newPublicId("emergencyBroadcast");
+  const id = fromPublicId("emergencyBroadcast", broadcastId);
+  const tenant = fromPublicId("tenant", w.tenantId);
+  made.push(id);
+  await withTenant(await getOrm(), w.owner, async (em) => {
+    await em.execute(
+      `INSERT INTO emergency_broadcasts (id, tenant_id, kind, title, message, sent_by, sent_by_name,
+                                         sent_at, notified_at, handed_off, handoff_completed_at)
+       VALUES (?::uuid, ?::uuid, 'weather', 'Lightning', 'Inside now', ?::uuid, 'Owner', now(), now(), ?, now())`,
+      [id, tenant, fromPublicId("user", w.owner.userID), users.length],
+    );
+    for (const [i, u] of users.entries())
+      await em.execute(
+        `INSERT INTO emergency_recipients (broadcast_id, user_id, tenant_id, name, role, athlete_ids)
+         VALUES (?::uuid, ?::uuid, ?::uuid, ?, 'guardian', '{}')`,
+        [id, fromPublicId("user", u), tenant, `Guardian ${i}`],
+      );
+  });
+  return broadcastId;
+}
+
+const report = (broadcastId: string, user: string, failedAt = new Date()) => ({
+  version: 1 as const,
+  tenantId: w.tenantId,
+  broadcastId,
+  recipientUserId: user,
+  deliveryId: newPublicId("delivery"),
+  channel: "push",
+  failedAt: failedAt.toISOString(),
+});
+
+async function view(broadcastId: string) {
+  return withTenant(await getOrm(), w.owner, async (em) =>
+    broadcastView(em, await em.findOneOrFail(BroadcastRow, { id: broadcastId as never })),
+  );
+}
+
+async function acknowledge(broadcastId: string, user: string) {
+  await withTenant(await getOrm(), w.owner, (em) =>
+    em.execute(
+      `UPDATE emergency_recipients SET ack_at = now(), ack_status = 'safe'
+        WHERE broadcast_id = ?::uuid AND user_id = ?::uuid`,
+      [fromPublicId("emergencyBroadcast", broadcastId), fromPublicId("user", user)],
+    ),
+  );
+}
+
+describe("the roll-call shows a recipient the alert could not reach (CTO ruling b1)", () => {
+  it("a failed re-send reported by notifications reads 'not delivered' until they acknowledge", async () => {
+    const [ana, ben] = [newPublicId("user"), newPublicId("user")];
+    const b = await alertTo([ana, ben]);
+    // Through the topic, as notifications publishes it.
+    await emergencyDeliveryFailed.publish(report(b, ana));
+    await vi.waitFor(
+      async () => expect((await view(b)).rollCall).toMatchObject({ notDelivered: 1 }),
+      { timeout: 20_000, interval: 100 },
+    );
+    const v = await view(b);
+    const byUser = new Map(v.recipients.map((r) => [r.userId, r]));
+    expect(byUser.get(ana)!.delivery).toBe("not_delivered");
+    expect(byUser.get(ben)!.delivery).toBeNull();
+    // Still pending in the roll-call, and marked there too.
+    expect(v.rollCall.pending.find((p) => p.userId === ana)?.delivery).toBe("not_delivered");
+
+    // A redelivered report changes nothing; an acknowledgement answers it.
+    expect(await markUndelivered(report(b, ana))).toBe(0);
+    await acknowledge(b, ana);
+    const after = await view(b);
+    expect(after.rollCall.notDelivered).toBe(0);
+    expect(after.recipients.find((r) => r.userId === ana)!.delivery).toBeNull();
+  }, 60_000);
+
+  it("a report for another academy's alert changes nothing here (RLS)", async () => {
+    const ana = newPublicId("user");
+    const b = await alertTo([ana]);
+    const other = { ...report(b, ana), tenantId: newPublicId("tenant") };
+    expect(await markUndelivered(other)).toBe(0);
+    expect((await view(b)).rollCall.notDelivered).toBe(0);
+    // A malformed id is ignored, never retried.
+    expect(await markUndelivered({ ...report(b, ana), broadcastId: "nope" })).toBe(0);
+  }, 60_000);
+});
+
+describe("the emergency heartbeat's delivery predicate (CTO ruling b2)", () => {
+  it("is false while a recipient of the last 24 h is not delivered and unacknowledged; true once acknowledged or older", async () => {
+    expect(await undeliveredUnacknowledged()).toBe(0);
+    expect(await emergencyDeliveriesHealthy()).toBe(true);
+
+    const [ana, ben] = [newPublicId("user"), newPublicId("user")];
+    const b = await alertTo([ana, ben]);
+    expect(await markUndelivered(report(b, ana))).toBe(1);
+    expect(await undeliveredUnacknowledged()).toBe(1);
+    expect(await emergencyDeliveriesHealthy()).toBe(false);
+
+    await acknowledge(b, ana);
+    expect(await emergencyDeliveriesHealthy()).toBe(true);
+
+    // Not delivered 25 hours ago and never acknowledged: outside the window.
+    const old = await alertTo([ben]);
+    expect(await markUndelivered(report(old, ben, new Date(Date.now() - 25 * 3_600_000)))).toBe(1);
+    expect(await emergencyDeliveriesHealthy()).toBe(true);
+    // The same row seen from a day earlier is inside the window: the boundary is the 24 h.
+    expect(await emergencyDeliveriesHealthy(new Date(Date.now() - 2 * 3_600_000))).toBe(false);
+  }, 60_000);
+});

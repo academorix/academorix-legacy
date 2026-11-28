@@ -139,6 +139,12 @@ describe("health predicates", () => {
     expect(emergencyPathReady({ handoffStuck: 1 })).toBe(false);
   });
 
+  it("emergency fan-out is not ready while a recipient is not delivered and unacknowledged (ACA-2242)", () => {
+    expect(emergencyPathReady({ handoffStuck: 0, notDelivered: 0 })).toBe(true);
+    expect(emergencyPathReady({ handoffStuck: 0, notDelivered: 1 })).toBe(false);
+    expect(emergencyPathReady({ handoffStuck: 1, notDelivered: 0 })).toBe(false);
+  });
+
   it("pendingTooLong is strictly over the limit; nothing pending is never too long", () => {
     const now = 1_000_000_000;
     expect(pendingTooLong(null, now, DELIVERY_STUCK_MS)).toBe(false);

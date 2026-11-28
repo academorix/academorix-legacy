@@ -75,6 +75,8 @@ import { testEnvAllowed } from "../../lib/test-env-only";
 import { operatorSignInPlugin } from "./operator-sign-in";
 import { ssoRedeemPlugin } from "./sso-redeem";
 import { securityHooksPlugin } from "./security-hooks";
+import { FACTOR_LOCKOUT } from "./backup-code-rule";
+import { backupCodesPlugin } from "./backup-codes-plugin";
 import { sessionLockPlugin } from "./session-lock-plugin";
 import { recordSecurityEvent } from "./security-events-store";
 import { refuseDeletedAccount } from "./account-deleted-check";
@@ -535,6 +537,10 @@ function create(
       securityHooksPlugin(),
       // CTO 27 Nov 2026: a locked session can't change the account (session-lock-plugin.ts).
       sessionLockPlugin(),
+      // ACA-2707: backup codes are identity's own and hashed; enrolment on an account that has a
+      // factor needs a proved one; enrolment answers carry the new codes (backup-codes-plugin.ts).
+      // After the operator and lock guards above, which only refuse.
+      backupCodesPlugin(),
       // ACA-2430: Cloudflare Turnstile on the web magic-link request (identity/turnstile.ts).
       turnstilePlugin({ hostAllowed: isTrustedHostname }),
       // Clears the own-verification mark when a /verify-email request ends, even on a refusal.
@@ -564,7 +570,19 @@ function create(
       // identity.operatorSignIn is on (verdict SI-3, ON by default with a kill switch; ACA-777, ACA-1976), and then judges an
       // existing factor (a session that proved one) and a fresh session. An account that has a
       // password is still asked for it.
-      twoFactor({ issuer: "Academorix", allowPasswordless: true }),
+      // ACA-2707: Better Auth makes no backup codes of its own (it would store them encrypted, not
+      // hashed): identity keeps them in its own table and answers every backup-code route itself
+      // (backup-codes-plugin.ts, below). The lockout is the one backup codes share (backup-code-rule.ts).
+      twoFactor({
+        issuer: "Academorix",
+        allowPasswordless: true,
+        backupCodeOptions: { customBackupCodesGenerate: () => [] },
+        accountLockout: {
+          enabled: true,
+          maxFailedAttempts: FACTOR_LOCKOUT.maxFailedAttempts,
+          durationSeconds: FACTOR_LOCKOUT.durationSeconds,
+        },
+      }),
       magicLink({
         // The link's browser binding lives exactly as long (identity/one-time-link-browser.ts).
         // F-13 (ACA-2216): the token is stored only as its SHA-256 (`magic-link:<base64url hash>`), so a

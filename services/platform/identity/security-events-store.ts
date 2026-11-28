@@ -21,6 +21,17 @@ export const SECURITY_ACTIONS = [
   "step_up.failed",
   "passkey.added",
   "passkey.removed",
+  // ACA-2707: a passkey ceremony that failed in the browser (the error name only), backup codes
+  // (issued, used: never a code) and operator recovery (requested, decided, refused, used, lapsed).
+  "passkey.ceremony_failed",
+  "backup_codes.issued",
+  "backup_code.used",
+  "operator_recovery.requested",
+  "operator_recovery.approved",
+  "operator_recovery.declined",
+  "operator_recovery.refused",
+  "operator_recovery.used",
+  "operator_recovery.lapsed",
   "sso.connection.saved",
   "sso.connection.tested",
   "sso.domain.added",

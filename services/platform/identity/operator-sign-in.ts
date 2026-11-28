@@ -26,6 +26,7 @@ import {
 } from "../../lib/rate-limit";
 import { db } from "./db";
 import { failureCode, holdToFloor, raceToFloor } from "./equal-timing";
+import { usableRecoveryFor } from "./operator-recovery-store";
 import { sendAuthEmail } from "./mailer";
 import { authSecret } from "./secrets";
 import { CODE_SIGN_IN_PATH } from "./sign-in-code-rule";
@@ -531,8 +532,15 @@ export function enrolmentDecision(a: {
   hasFactor: boolean;
   enrolUntil: string | null;
   now: number;
+  /**
+   * ACA-2707: this session is the next sign-in after an approved operator recovery (another
+   * operator with `platform_config` approved it after the waiting period; operator-recovery.ts).
+   * It may enrol one new factor even though the account has one it can no longer use.
+   */
+  recovery?: boolean;
 }): EnrolmentDecision {
   if (!a.operator || isOperatorSessionFactor(a.sessionFactor)) return "allow";
+  if (a.recovery === true) return "allow";
   if (a.hasFactor) return "not_invited";
   const until = a.enrolUntil ? Date.parse(a.enrolUntil) : Number.NaN;
   return Number.isFinite(until) && until > a.now ? "allow" : "not_invited";
@@ -546,10 +554,15 @@ async function factorsOf(userUuid: string): Promise<{ passkeys: number; totp: bo
 }
 
 /** The decision for a session, read fresh from the roster and the account's factors. */
-export async function enrolmentDecisionFor(session: {
-  userId: string;
-  secondFactor?: string | null;
-}): Promise<EnrolmentDecision> {
+export async function enrolmentDecisionFor(
+  session: {
+    userId: string;
+    secondFactor?: string | null;
+    createdAt?: Date | string;
+  },
+  /** ACA-2707: an approved recovery counts (the enrolment routes only, never account changes). */
+  opts: { recovery?: boolean } = {},
+): Promise<EnrolmentDecision> {
   let roster: { operator: boolean; enrolUntil: string | null };
   try {
     roster = await support.isOperator({ userId: toPublicId("user", session.userId) });
@@ -559,12 +572,18 @@ export async function enrolmentDecisionFor(session: {
     return "not_invited";
   }
   const f = await factorsOf(session.userId);
+  const hasFactor = f.passkeys > 0 || f.totp;
+  const recovery =
+    opts.recovery === true && roster.operator && hasFactor && session.createdAt
+      ? (await usableRecoveryFor(session.userId, session.createdAt)) !== null
+      : false;
   return enrolmentDecision({
     operator: roster.operator,
     sessionFactor: session.secondFactor ?? null,
-    hasFactor: f.passkeys > 0 || f.totp,
+    hasFactor,
     enrolUntil: roster.enrolUntil,
     now: Date.now(),
+    recovery,
   });
 }
 
@@ -885,7 +904,7 @@ export function operatorSignInPlugin(opts: {
           handler: createAuthMiddleware(async (ctx) => {
             // Every session the request names (none: Better Auth answers "no session" itself).
             for (const s of await sessionRows(ctx)) {
-              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              if ((await enrolmentDecisionFor(s, { recovery: true })) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "OPERATOR_ENROLMENT_NOT_INVITED",
                 message:
@@ -903,7 +922,7 @@ export function operatorSignInPlugin(opts: {
             // Every session the request names (none: a sign-in's own verify step, no session yet).
             for (const s of await sessionRows(ctx)) {
               if ((await factorsOf(s.userId)).totp) continue;
-              if ((await enrolmentDecisionFor(s)) === "allow") continue;
+              if ((await enrolmentDecisionFor(s, { recovery: true })) === "allow") continue;
               throw new AuthAPIError("FORBIDDEN", {
                 code: "OPERATOR_ENROLMENT_NOT_INVITED",
                 message:
@@ -924,12 +943,19 @@ export function operatorSignInPlugin(opts: {
               const covered = await factorBoundCovers(s.userId, hasPassword);
               if (!covered) continue;
               const f = await factorsOf(s.userId);
+              const hasFactor = f.passkeys > 0 || f.totp;
               const decision = factorBoundDecision({
                 covered,
-                hasFactor: f.passkeys > 0 || f.totp,
+                hasFactor,
                 sessionFactor: s.secondFactor,
               });
-              if (decision !== "allow")
+              // ACA-2707: the next sign-in after an approved recovery enrols a new factor (the
+              // enrolment routes only; nothing is read back, turned off or removed this way).
+              const recovered =
+                decision !== "allow" &&
+                ENROL_START_PATHS.includes(ctx.path ?? "") &&
+                (await usableRecoveryFor(s.userId, s.createdAt)) !== null;
+              if (decision !== "allow" && !recovered)
                 throw new AuthAPIError("FORBIDDEN", {
                   code: "SECOND_FACTOR_REQUIRED",
                   message:

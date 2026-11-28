@@ -65,8 +65,8 @@ describe("securityStatusFrom", () => {
     });
   });
 
-  it("reports no backup codes while two-step is off", () => {
-    const s = securityStatusFrom({
+  it("reports backup codes for any second factor, none for an account without one (ACA-2707)", () => {
+    const withPasskey = securityStatusFrom({
       roles: [],
       policy: null,
       graceStartedAt: null,
@@ -74,7 +74,16 @@ describe("securityStatusFrom", () => {
       backupCodesRemaining: 5,
       now: NOW,
     });
-    expect(s).toMatchObject({ passkeys: 2, backupCodesRemaining: null });
+    expect(withPasskey).toMatchObject({ passkeys: 2, backupCodesRemaining: 5 });
+    const noFactor = securityStatusFrom({
+      roles: [],
+      policy: null,
+      graceStartedAt: null,
+      factors: { passkeys: 0, totp: false },
+      backupCodesRemaining: 5,
+      now: NOW,
+    });
+    expect(noFactor).toMatchObject({ passkeys: 0, backupCodesRemaining: null });
   });
 });
 

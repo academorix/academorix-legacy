@@ -9,6 +9,7 @@ import { caller, requirePermission, tenantCaller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { idempotent, idempotencyActor } from "../../lib/idempotency";
 import { getAuth } from "./better-auth";
+import { unusedBackupCodes } from "./backup-codes";
 import { idempotencyStore } from "./cache";
 import { db } from "./db";
 import { getOrm } from "./orm";
@@ -56,10 +57,10 @@ async function academyPolicy(): Promise<PolicyValues | null> {
   }
 }
 
+/** Unused backup codes (identity's own table, backup-codes.ts); null when they can't be counted. */
 async function backupCodesLeft(userUuid: string): Promise<number | null> {
   try {
-    const r = await getAuth().api.viewBackupCodes({ body: { userId: userUuid } });
-    return r.backupCodes.length;
+    return await unusedBackupCodes(userUuid);
   } catch {
     return null;
   }
@@ -107,7 +108,8 @@ export const mySecurity = api(
           policy,
           graceStartedAt,
           factors,
-          backupCodesRemaining: factors.totp ? await backupCodesLeft(uid) : null,
+          backupCodesRemaining:
+            factors.totp || factors.passkeys > 0 ? await backupCodesLeft(uid) : null,
           now: new Date(Math.max(Date.now(), graceStartedAt?.getTime() ?? 0)),
         }),
         hasPassword: row?.password === true,

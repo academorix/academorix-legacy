@@ -6,6 +6,7 @@ import { getOrm } from "./orm";
 
 const GLOBAL = [
   "known_tenants",
+  "operator_notifications",
   "qa_outbox",
   "whatsapp_templates",
   ...WORKFLOW_GLOBAL_TABLES,

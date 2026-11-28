@@ -6,6 +6,7 @@ import { accountErased, type AccountErasedV1 } from "../identity/events";
 import { recordSystemAudit } from "./audit-publish";
 import { ERASED } from "./contact-members";
 import { knownTenants } from "./core";
+import { eraseOperatorNotices } from "./operator-notices";
 import { getOrm } from "./orm";
 
 /*
@@ -44,6 +45,8 @@ import { getOrm } from "./orm";
  *   CLEARED  on their deliveries, the SHA-256 of the number or address a message went to
  *            (`to_hash`) and the provider's message id (`provider_ref`, outside the inbox; it
  *            finds the number or address at the provider) — the delivery rows themselves stay.
+ * Also DELETED, once and outside any academy: their operator inbox notices
+ *   (`operator_notifications`, ACA-2271: numbers only, but linked to them).
  * Not reached: a lead's WhatsApp window (lead messages): leads have no account, so no link to a
  * member is kept for them.
  * Idempotent: a redelivery changes nothing. Counts only are logged on failure, never values.
@@ -219,6 +222,7 @@ export async function onAccountErased(msg: AccountErasedV1): Promise<{
       throw e;
     }
   }
+  await eraseOperatorNotices(msg.userId);
   return out;
 }
 

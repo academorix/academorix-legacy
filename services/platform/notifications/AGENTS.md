@@ -44,6 +44,14 @@
   free and unblocked by text, worded "Your access changed. Open the app for details." Identity
   mails the new sign-in and password notices itself and never texts them.
 
+- Operator inbox (ACA-2271, `operator-notices.ts`, migration 28): `operator_notifications` belongs to
+  no academy (no tenant_id, no RLS, listed in `migrations.test.ts` GLOBAL). Isolation is in code:
+  the three endpoints are internal, every query filters on the operator's `user_id`, and support
+  passes the operator from its session (never from the client). A notice stores a platform-level
+  kind (`ai_budget_alert`) and numbers / codes only (`cleanBudgetParams` refuses anything else);
+  the words are made on read in en / ar / ru. One notice per (operator, dedupe key); kept 365 days
+  (trimmed on deliver); an account erasure deletes the operator's rows. Logs carry counts only.
+
 - Match Day alerts (`match-notices.ts`) follow competition's `match-events` (ids only); who gets
   what is the pure `matchIntents` in `@academorix/domain`. Goal / full-time alerts need
   `match.goalPush` and the member's "Live match alerts"; injury notices `match.live`. Only the

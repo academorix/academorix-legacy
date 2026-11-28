@@ -1,13 +1,14 @@
 import { newPublicId } from "@academorix/db";
 import { AI_NOTICE_VERSION, aiCreditMonth } from "@academorix/domain";
 import { afterEach, describe, expect, it } from "vitest";
-import { ai, config, tenancy } from "~encore/clients";
+import { ai, config, notifications, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
 import { authAs, grant, idem, testSlug } from "../../lib/testing";
 import { AI_MONTHLY_BUDGET_REACHED } from "./budget";
 import {
   budgetAlertCopy,
+  budgetNoticeKey,
   notifyBudgetAlert,
   percentUsed,
   setBudgetAlertDepsForTests,
@@ -21,7 +22,9 @@ import { getOrm } from "./orm";
  * `ai.budget.monthlyCapMicros`, once each per month, an email to the roster's `billing` /
  * `platform_config` operators only (support.listOperators → identity.supportContacts →
  * notifications.sendTransactionalEmail). Numbers only. With Resend unset (`encore test`) the
- * account door answers `skipped` and nothing fails.
+ * account door answers `skipped` and nothing fails. The same operators get one Ops inbox notice per
+ * month and threshold (ACA-2271, notifications.deliverOperatorNotices); either channel failing
+ * leaves the other alone.
  */
 
 const operator: AuthData = {
@@ -142,6 +145,18 @@ describe("platform budget alert email (billing / platform_config operators only)
       const ar = sent.find((m) => m.to === "config-op@example.test")!;
       expect(ar.subject).toContain("80%");
       expect(ar.text).toContain("دولار أمريكي");
+      // The Ops inbox: one notice each for the eligible operators, none for the others.
+      const inbox = await notifications.listOperatorNotices({ userId: BILLING, locale: "en" });
+      expect(inbox.unread).toBe(1);
+      expect(inbox.notices[0]).toMatchObject({
+        kind: "ai_budget_alert",
+        title: "80% of this month's platform AI budget used",
+      });
+      expect((await notifications.listOperatorNotices({ userId: CONFIG })).unread).toBe(1);
+      expect((await notifications.listOperatorNotices({ userId: SUPPORT_ONLY })).notices).toEqual(
+        [],
+      );
+      expect((await notifications.listOperatorNotices({ userId: RELEASES })).notices).toEqual([]);
 
       await gen(A.as("coach")); // still past 80%: nothing more
       expect(sent).toHaveLength(2);
@@ -155,6 +170,7 @@ describe("platform budget alert email (billing / platform_config operators only)
           .map((m) => m.idempotencyKey)
           .sort(),
       ).toEqual([`ai-budget:${month}:100:${BILLING}`, `ai-budget:${month}:100:${CONFIG}`].sort());
+      expect((await notifications.listOperatorNotices({ userId: BILLING })).unread).toBe(2);
       expect(sent.find((m) => m.idempotencyKey.endsWith(`:100:${BILLING}`))!.subject).toBe(
         "Academorix AI: this month's platform AI budget is used up",
       );
@@ -211,6 +227,33 @@ describe("platform budget alert email (billing / platform_config operators only)
       capMicros: 1,
     });
     expect(out.map((r) => r.status)).toEqual(["failed", "failed"]);
+  });
+
+  it("the inbox and the email: one failing leaves the other; a repeat adds no notice", async () => {
+    const asked: { ids: string[]; key: string }[] = [];
+    setBudgetAlertDepsForTests({
+      ...fakeRoster,
+      inbox: async (ids, a) => {
+        asked.push({ ids, key: budgetNoticeKey(a) });
+        throw new Error("notifications unavailable");
+      },
+    });
+    const a = { month: "2026-09", threshold: 80 as const, spendMicros: 8, capMicros: 10 };
+    const out = await notifyBudgetAlert(a);
+    expect(out.map((r) => r.status)).toEqual(["skipped", "skipped"]);
+    expect(asked).toEqual([{ ids: [BILLING, CONFIG], key: "ai-budget:2026-09:80" }]);
+
+    setBudgetAlertDepsForTests({
+      ...fakeRoster,
+      send: async () => {
+        throw new Error("provider down");
+      },
+    });
+    const b = { ...a, month: "2026-08" };
+    expect((await notifyBudgetAlert(b)).map((r) => r.status)).toEqual(["failed", "failed"]);
+    await notifyBudgetAlert(b); // a retry: the inbox keeps one notice
+    const notes = (await notifications.listOperatorNotices({ userId: BILLING })).notices;
+    expect(notes.filter((n) => n.body.includes("2026-08"))).toHaveLength(1);
   });
 
   it("an empty roster sends nothing; the real collaborators never throw", async () => {

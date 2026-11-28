@@ -10,8 +10,10 @@ import { assertFakesAllowed } from "../../lib/provider-mode";
  * `billing` or `platform_config`. The roster comes from support's internal `listOperators`, the
  * addresses from identity's internal `supportContacts` (no academy context; never stored), and the
  * mail goes through notifications' account door `sendTransactionalEmail` (root domain, no inbox,
- * Resend; unset under `encore test` = `skipped`). No in-app notice: notifications has no inbox
- * without an academy (an operator inbox is a follow-up). Numbers only: the percentage, the spend,
+ * Resend; unset under `encore test` = `skipped`). The same operators also get an in-app notice in
+ * the Ops inbox (ACA-2271: notifications' internal `deliverOperatorNotices`, kind `ai_budget_alert`,
+ * one per operator, month and threshold), and budget.ts logs `warn("ai platform budget alert")`
+ * for the Better Stack log alert (the third channel). Numbers only: the percentage, the spend,
  * the ceiling and the month; never an academy, a member or a question. Best effort: a failure is
  * logged (counts and codes only, never an address) and never fails the AI call that crossed it.
  */
@@ -44,12 +46,38 @@ export interface BudgetAlertDeps {
     text: string;
     idempotencyKey: string;
   }) => Promise<{ status: SendStatus }>;
+  /** The Ops in-app inbox (ACA-2271): one notice per operator for this month and threshold. */
+  inbox: (userIds: string[], alert: BudgetAlert) => Promise<{ created: number }>;
 }
+
+/** The inbox notice's dedupe key: one per operator, month and threshold. */
+export const budgetNoticeKey = (a: BudgetAlert) => `ai-budget:${a.month}:${a.threshold}`;
+
+/** Operators per inbox call (the endpoint's limit). */
+const INBOX_CHUNK = 200;
 
 const realDeps: BudgetAlertDeps = {
   operators: async () => (await support.listOperators()).operators,
   contacts: async (userIds) => (await identity.supportContacts({ userIds })).contacts,
   send: (mail) => notifications.sendTransactionalEmail(mail),
+  inbox: async (userIds, a) => {
+    let created = 0;
+    for (let i = 0; i < userIds.length; i += INBOX_CHUNK)
+      created += (
+        await notifications.deliverOperatorNotices({
+          kind: "ai_budget_alert",
+          userIds: userIds.slice(i, i + INBOX_CHUNK),
+          dedupeKey: budgetNoticeKey(a),
+          params: {
+            month: a.month,
+            threshold: a.threshold,
+            spendMicros: a.spendMicros,
+            capMicros: a.capMicros,
+          },
+        })
+      ).created;
+    return { created };
+  },
 };
 
 let depsOverride: Partial<BudgetAlertDeps> | null = null;
@@ -112,9 +140,11 @@ export interface BudgetAlertSent {
 const FAILED: { status: SendStatus } = { status: "failed" };
 
 /**
- * Email one threshold's alert to the eligible operators. Answers one result per operator emailed
- * (none for an operator without `billing` / `platform_config`). The idempotency key (month,
- * threshold, operator) makes a retried send a no-op at the provider. Never throws.
+ * Email one threshold's alert to the eligible operators and put it in their Ops inbox. Answers one
+ * result per operator emailed (none for an operator without `billing` / `platform_config`). The
+ * idempotency key (month, threshold, operator) makes a retried send a no-op at the provider, and
+ * the inbox's dedupe key (month, threshold) a retried notice. Neither channel waits on the other's
+ * failure. Never throws.
  */
 export async function notifyBudgetAlert(a: BudgetAlert): Promise<BudgetAlertSent[]> {
   const deps: BudgetAlertDeps = { ...realDeps, ...depsOverride };
@@ -133,6 +163,21 @@ export async function notifyBudgetAlert(a: BudgetAlert): Promise<BudgetAlertSent
         threshold: a.threshold,
       });
       return out;
+    }
+    try {
+      const r = await deps.inbox(ids, a);
+      info("ai platform budget alert in the operator inbox", {
+        month: a.month,
+        threshold: a.threshold,
+        operators: ids.length,
+        created: r.created,
+      });
+    } catch (e) {
+      warn("ai platform budget alert not in the operator inbox", {
+        month: a.month,
+        threshold: a.threshold,
+        error: e instanceof Error ? e.message : "unknown",
+      });
     }
     for (const c of await deps.contacts(ids)) {
       if (!ids.includes(c.userId)) continue;

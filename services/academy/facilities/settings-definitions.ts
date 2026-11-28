@@ -7,6 +7,13 @@ import { defineSettings } from "@academorix/settings";
  * Facilities page saves them through `PUT /facilities/settings` (./settings.ts).
  */
 
+/**
+ * The prefix facilities reads its keys with (`settings.tenantValuesInternal`): the module prefix, one segment. The settings
+ * service refuses a longer one such as `facilities.hire.` (ACA-1501 r2: that refusal failed every hire quote), so a read
+ * takes the whole module and picks its key from the entries.
+ */
+export const FACILITIES_SETTINGS_PREFIX = "facilities.";
+
 /** The billing currency until an academy sets its own. */
 export const DEFAULT_CURRENCY = "AED";
 

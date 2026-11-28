@@ -28,7 +28,8 @@ export function quoteValidMaxDaysOf(value: unknown): number {
 
 /**
  * Whether a quote may stay open until `validUntil` when made or replaced at `now` under the academy's ceiling of `maxDays`:
- * null when it may, else the message to refuse with. The ceiling is clamped to the platform's hard cap whatever is passed.
+ * null when it may, else the message to refuse with. A ceiling that is not a whole number from 1 to `QUOTE_VALID_LIMIT_DAYS`
+ * is never clamped: it falls back to the default 90, the same rule as `quoteValidMaxDaysOf`.
  */
 export function validUntilProblem(validUntil: Date, now: Date, maxDays: number): string | null {
   const days = quoteValidMaxDaysOf(maxDays);

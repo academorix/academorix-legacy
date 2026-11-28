@@ -86,8 +86,6 @@ export const hireIdempotency = (a: AuthData & { tenantID: string }, op: string, 
 export { LINE_NAME_MAX, QUOTE_LINES_MAX, UNIT_MINOR_MAX, LINE_MINOR_MAX };
 export type { HireQuoteFreeLineInput };
 
-/** A quote stays open at most this long from the day it is made or replaced, until the academy sets its own (ACA-1501). */
-export { QUOTE_VALID_MAX_DAYS };
 export const QUOTE_EXTRAS_MAX = 20;
 export const QUOTE_STATUSES = Object.keys(QUOTE_NEXT) as QuoteStatus[];
 /**

@@ -199,6 +199,7 @@ export const CONTRACT_METHODS = {
   academyPlan: { part: "SignupApi", service: "tenancy", endpoint: "GET /tenancy/plan", encore: ["tenancy.academyPlan"], idempotent: false, resource: null, sensitive: false },
   academyRequirements: { part: "VerificationApi", service: "verification", endpoint: "GET /verification/requirements", encore: ["verification.listRequirements"], idempotent: false, resource: "verification", sensitive: false },
   academySignIns: { part: "SecurityApi", service: "identity", endpoint: "GET /identity/security/sign-ins", encore: ["identity.academySignIns"], idempotent: false, resource: "security", sensitive: false },
+  academyUsageLedger: { part: "SignupApi", service: "tenancy", endpoint: "GET /tenancy/billing/usage", encore: ["tenancy.academyUsageLedger"], idempotent: false, resource: null, sensitive: false },
   acceptCommunityRules: { part: "CommunityApi", service: "community", endpoint: "POST /community/rules/accept", encore: ["community.acceptRules"], idempotent: true, resource: null, sensitive: false },
   acceptDisputes: { part: "CommerceApi", service: "commerce", endpoint: "POST /commerce/admin/disputes/accept", encore: ["commerce.acceptDisputes"], idempotent: true, resource: null, sensitive: false },
   acceptFamilyInvite: { part: "FamilyInviteeApi", service: "people", endpoint: "PUT /people/invites/:id/accept", encore: ["people.acceptFamilyInvite"], idempotent: true, resource: "family-invites", sensitive: false },

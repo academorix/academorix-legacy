@@ -41,12 +41,14 @@ export const COMPANY_NAME = "Figentra Technologies FZ-LLC";
 const COMPANY_PATTERNS = [
   // Another form of the name: the unregistered "… LLC" included (ACA-2547). The switch point
   // composes the name from its legal form (`Figentra Technologies ${LEGAL_FORM}`).
-  String.raw`Figentra Technologies(?! FZ-LLC\b| \$\{LEGAL_FORM\})`,
+  // Between the words, any run of whitespace counts as one space (`\s+`: double spaces, NBSP
+  // U+00A0, narrow NBSP U+202F, tabs), so a spacing trick hides no other form.
+  String.raw`Figentra\s+Technologies(?!\s+FZ-LLC\b|\s+\$\{LEGAL_FORM\})`,
   // "FZ-LLC" only after the company's name or as the legal form alone in a string ("FZ-LLC").
-  String.raw`(?<!Figentra Technologies |")\bFZ-LLC\b`,
-  String.raw`\bFZ ?LLC\b`,
-  String.raw`\bLLC[- ]FZ\b`,
-  String.raw`\bLLC ?\(FZ\)`,
+  String.raw`(?<!Figentra\s+Technologies\s+|")\bFZ-LLC\b`,
+  String.raw`\bFZ\s*LLC\b`,
+  String.raw`\bLLC[-\s]FZ\b`,
+  String.raw`\bLLC\s*\(FZ\)`,
   String.raw`\bFZE\b`,
   String.raw`\bL\.L\.C\b`,
   String.raw`ش\.م\.ح`,

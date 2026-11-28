@@ -21,3 +21,4 @@ export * from "../metric-delta";
 export * from "../mediaday-mark";
 // Media day (MD-5): coach review, then the family approves the portrait.
 export * from "../mediaday-review";
+export * from "../mediaday-family";

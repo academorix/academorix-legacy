@@ -120,6 +120,52 @@ test("must fail: an Expo +not-found route, an ErrorBoundary and an errorElement 
   assert.match(out.join("\n"), /router\.tsx: errorElement <Oops> renders neither/);
 });
 
+test("a root layout whose ErrorBoundary draws through its own screen passes", () => {
+  assert.deepEqual(
+    run(
+      {
+        "src/app/_layout.tsx":
+          'import { Broke } from "@/broke";\nexport default function Root() { return <Stack />; }\nexport function ErrorBoundary({ error, retry }) {\n  return (\n    <Providers>\n      <Broke error={error} retry={retry} />\n    </Providers>\n  );\n}\nfunction Later() { return null; }\n',
+        "src/broke.tsx":
+          'import { StatePage } from "./state-page";\nexport const Broke = () => <StatePage illustration="error" title="t" />;\n',
+      },
+      { rootLayout: "src/app/_layout.tsx" },
+    ),
+    [],
+  );
+});
+
+test("must fail: a root layout with no ErrorBoundary, one that draws nothing, or no layout", () => {
+  const none = run(
+    { "src/app/_layout.tsx": "export default function Root() { return <Stack />; }\n" },
+    { rootLayout: "src/app/_layout.tsx" },
+  );
+  assert.deepEqual(none, [
+    "src/app/_layout.tsx: the root layout exports no ErrorBoundary: a screen that throws must still show a state page with a brand illustration",
+  ]);
+  // A commented-out boundary is no boundary.
+  const commented = run(
+    {
+      "src/app/_layout.tsx":
+        'export default function Root() { return <Stack />; }\n// export function ErrorBoundary() { return <StatePage illustration="error" />; }\n',
+    },
+    { rootLayout: "src/app/_layout.tsx" },
+  );
+  assert.equal(commented.length, 1, commented.join("\n"));
+  const blank = run(
+    {
+      "src/app/_layout.tsx":
+        "export default function Root() { return <Stack />; }\nexport function ErrorBoundary() {\n  return <Text>Broke</Text>;\n}\n",
+    },
+    { rootLayout: "src/app/_layout.tsx" },
+  );
+  assert.deepEqual(blank, [
+    "src/app/_layout.tsx: ErrorBoundary renders neither a state page nor a brand illustration",
+  ]);
+  const gone = run({}, { rootLayout: "src/app/_layout.tsx" });
+  assert.deepEqual(gone, ["src/app/_layout.tsx: the root layout is not here any more"]);
+});
+
 test("must fail: a Worker state page with no drawing", () => {
   const out = run({ "src/outage.ts": 'statePageHtml({ lang: "en", title: "t", body: "b" });\n' });
   assert.deepEqual(out, [

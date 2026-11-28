@@ -13,7 +13,10 @@
  *   3. a route-level state renders neither a state page nor an illustration: a Next `not-found`,
  *      `error`, `global-error` or `global-not-found` file under `app/`, an Expo `+not-found` route,
  *      an exported `ErrorBoundary`, a router `errorElement`. A component it renders counts when that
- *      component's own file draws (followed through local imports, four levels deep).
+ *      component's own file draws (followed through local imports, four levels deep);
+ *   4. an Expo app's root layout (`rootLayout`) exports no `ErrorBoundary`: a screen that throws with
+ *      no route boundary below would show a blank or developer screen instead of a state page (the
+ *      boundary's own drawing is then checked by 3).
  *
  * There is no allow-list: a state that cannot carry a drawing goes to the owner, never into an
  * exception here. The renderers are the brand set's own (`SpotIllustration`, `BrandIllustration`,
@@ -61,6 +64,7 @@ export const APPS = {
       { name: "MessageScreen", prop: "illustration", def: "components/ui/message-screen.tsx" },
     ],
     calls: [],
+    rootLayout: "app/_layout.tsx",
   },
   web: {
     root: "apps/web",
@@ -265,6 +269,19 @@ export function stateProblems(config) {
         file: rel(def),
         line: 1,
         message: `${s.name} no longer draws its illustration through ${app.renderers.join(" / ")}`,
+      });
+  }
+
+  // 4. The root layout keeps the app's last boundary (its drawing is checked with the other files).
+  if (app.rootLayout) {
+    const layout = join(app.abs, app.rootLayout);
+    if (!existsSync(layout))
+      out.push({ file: rel(layout), line: 1, message: `the root layout is not here any more` });
+    else if (errorBoundary(code(readFileSync(layout, "utf8"))) === null)
+      out.push({
+        file: rel(layout),
+        line: 1,
+        message: `the root layout exports no ErrorBoundary: a screen that throws must still show a state page with a brand illustration`,
       });
   }
 

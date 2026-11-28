@@ -2,10 +2,11 @@ import { toPublicId, tryFromPublicId, uuidv7, withTenant } from "@academorix/db"
 import { api, type Query } from "encore.dev/api";
 import { info } from "encore.dev/log";
 
-import { caller, requirePermission, tenantCaller } from "../../lib/authz";
+import { caller } from "../../lib/authz";
 import { coded, guard } from "../../lib/errors";
 import { getOrm } from "./orm";
 import { withPrivileged } from "./store";
+import type { ActionContext } from "../../lib/kit/action";
 
 /*
  * The developer API's request log and requests meter, per API key (ACA-949; Settings → Users &
@@ -103,73 +104,75 @@ export const recordApiKeyRequest = api(
     }),
 );
 
-/** One key's requests, newest first, and its meter (owners / admins of the academy). */
-export const apiKeyRequests = api(
-  { expose: true, auth: true, method: "GET", path: "/support/api-keys/:keyId/requests" },
-  async (req: {
+/** Input checks of `apiKeyRequests`: the generated wrapper runs them after the permission check. */
+export function prepareApiKeyRequests(req: {
+  keyId: string;
+  /** The `nextCursor` of the previous page. */
+  cursor?: Query<string>;
+  limit?: Query<number>;
+}) {
+  const keyUuid = tryFromPublicId("apiKey", req.keyId);
+  if (!keyUuid) throw coded.notFound("support_api_key_not_found", "API key not found");
+  const limit = Math.max(1, Math.min(PAGE_MAX, Math.trunc(req.limit ?? 50)));
+  const before = req.cursor ? cursorOf(req.cursor) : null;
+  const now = Date.now();
+  return { keyUuid, limit, before, now };
+}
+
+/** The body of `apiKeyRequests`: the generated wrapper does the session, the permission, the transaction. */
+export async function apiKeyRequestsHandler(
+  { em }: ActionContext,
+  req: {
     keyId: string;
     /** The `nextCursor` of the previous page. */
     cursor?: Query<string>;
     limit?: Query<number>;
-  }): Promise<ApiKeyRequestsWire> =>
-    guard(async () => {
-      const a = tenantCaller();
-      requirePermission(a, "settings.tenant.edit", null);
-      const keyUuid = tryFromPublicId("apiKey", req.keyId);
-      if (!keyUuid) throw coded.notFound("support_api_key_not_found", "API key not found");
-      const limit = Math.max(1, Math.min(PAGE_MAX, Math.trunc(req.limit ?? 50)));
-      const before = req.cursor ? cursorOf(req.cursor) : null;
-      const now = Date.now();
-      // The academy's own rows only (RLS on app.tenant_id); a key of another academy reads empty.
-      return withTenant(await getOrm(), a, async (em) => {
-        const rows = await em.execute<
-          {
-            id: string;
-            at: Date | string;
-            method: string;
-            route: string;
-            status: number;
-            latency_ms: number;
-          }[]
-        >(
-          `SELECT id, at, method, route, status, latency_ms FROM api_key_requests
+  },
+  { keyUuid, limit, before, now }: ReturnType<typeof prepareApiKeyRequests>,
+): Promise<ApiKeyRequestsWire> {
+  // The academy's own rows only (RLS on app.tenant_id); a key of another academy reads empty.
+  const rows = await em.execute<
+    {
+      id: string;
+      at: Date | string;
+      method: string;
+      route: string;
+      status: number;
+      latency_ms: number;
+    }[]
+  >(
+    `SELECT id, at, method, route, status, latency_ms FROM api_key_requests
             WHERE key_id = ?::uuid ${before ? "AND (at, id) < (?::timestamptz, ?::uuid)" : ""}
             ORDER BY at DESC, id DESC LIMIT ?`,
-          before ? [keyUuid, before.at, before.id, limit + 1] : [keyUuid, limit + 1],
-        );
-        const [m] = await em.execute<{ d1: string; d30: string; f30: string }[]>(
-          `SELECT count(*) FILTER (WHERE at >= ?::timestamptz) AS d1,
+    before ? [keyUuid, before.at, before.id, limit + 1] : [keyUuid, limit + 1],
+  );
+  const [m] = await em.execute<{ d1: string; d30: string; f30: string }[]>(
+    `SELECT count(*) FILTER (WHERE at >= ?::timestamptz) AS d1,
                   count(*) AS d30,
                   count(*) FILTER (WHERE status >= 400) AS f30
              FROM api_key_requests WHERE key_id = ?::uuid AND at >= ?::timestamptz`,
-          [
-            new Date(now - DAY_MS).toISOString(),
-            keyUuid,
-            new Date(now - 30 * DAY_MS).toISOString(),
-          ],
-        );
-        const page = rows.slice(0, limit);
-        const last = page[page.length - 1];
-        return {
-          entries: page.map((r) => ({
-            id: toPublicId("event", r.id),
-            at: new Date(r.at).toISOString(),
-            method: r.method,
-            route: r.route,
-            status: Number(r.status),
-            latencyMs: Number(r.latency_ms),
-          })),
-          nextCursor:
-            rows.length > limit && last ? `${new Date(last.at).toISOString()}|${last.id}` : null,
-          meter: {
-            last24h: Number(m?.d1 ?? 0),
-            last30d: Number(m?.d30 ?? 0),
-            failed30d: Number(m?.f30 ?? 0),
-          },
-        };
-      });
-    }),
-);
+    [new Date(now - DAY_MS).toISOString(), keyUuid, new Date(now - 30 * DAY_MS).toISOString()],
+  );
+  const page = rows.slice(0, limit);
+  const last = page[page.length - 1];
+  return {
+    entries: page.map((r) => ({
+      id: toPublicId("event", r.id),
+      at: new Date(r.at).toISOString(),
+      method: r.method,
+      route: r.route,
+      status: Number(r.status),
+      latencyMs: Number(r.latency_ms),
+    })),
+    nextCursor:
+      rows.length > limit && last ? `${new Date(last.at).toISOString()}|${last.id}` : null,
+    meter: {
+      last24h: Number(m?.d1 ?? 0),
+      last30d: Number(m?.d30 ?? 0),
+      failed30d: Number(m?.f30 ?? 0),
+    },
+  };
+}
 
 function cursorOf(cursor: string): { at: string; id: string } {
   const [at, id] = cursor.split("|");

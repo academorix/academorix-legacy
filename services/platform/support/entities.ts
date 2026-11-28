@@ -190,18 +190,6 @@ export const OperatorTenantLogRow = defineEntity({
   },
 });
 
-export const ENTITIES = [
-  SupportGrantRow,
-  AccountGrantRow,
-  SupportTicketRow,
-  SupportTicketMessageRow,
-  ImpersonationSessionRow,
-  ImpersonationRequestRow,
-  OperatorRosterRow,
-  OperatorRosterChangeRow,
-  OperatorTenantLogRow,
-];
-
 export type SupportGrantEntity = InferEntity<typeof SupportGrantRow>;
 export type AccountGrantEntity = InferEntity<typeof AccountGrantRow>;
 export type ImpersonationSessionEntity = InferEntity<typeof ImpersonationSessionRow>;

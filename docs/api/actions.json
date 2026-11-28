@@ -18,7 +18,7 @@
   "exposedWritesWithGuardOnly": 201,
   "exposedWritesWithAudit": 484,
   "exposedWritesIdempotent": 822,
-  "withRisk": 796,
+  "withRisk": 797,
   "withResource": 331,
   "withApp": 20,
   "live": 241,
@@ -80719,7 +80719,7 @@
    "permission": [
     "settings.tenant.edit"
    ],
-   "permissionSource": "literal",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
    "risk": "L3",
@@ -80743,7 +80743,7 @@
     "type": "ApiKeyRequestsWire",
     "hash": "066fa6411b7b"
    },
-   "source": "services/platform/support/api-key-requests.ts"
+   "source": "services/platform/support/api.ts"
   },
   {
    "key": "support.applyTenantCoupon",
@@ -81144,7 +81144,7 @@
     "type": "SupportGrantWire",
     "hash": "2b6d53695d83"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.createTicket",
@@ -81555,10 +81555,10 @@
     "user"
    ],
    "permission": [],
-   "permissionSource": "none",
+   "permissionSource": "declared",
    "permissionChecks": [],
    "guards": [],
-   "risk": null,
+   "risk": "L0",
    "idempotency": "none",
    "audit": [],
    "resource": null,
@@ -81579,7 +81579,7 @@
     "type": "SupportTicketDetailWire",
     "hash": "032972b6e9f2"
    },
-   "source": "services/platform/support/tickets.ts"
+   "source": "services/platform/support/api.ts"
   },
   {
    "key": "support.grantActivity",
@@ -81623,7 +81623,7 @@
     "type": "SupportActivityWire",
     "hash": "daebb4bd5d23"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.help",
@@ -81928,7 +81928,7 @@
     "type": null,
     "hash": "9f29ed78c08e"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.listOperators",
@@ -84728,7 +84728,7 @@
     "type": "SupportGrantWire",
     "hash": "2b6d53695d83"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.sampleHealth",
@@ -85398,7 +85398,7 @@
     "type": "SupportSessionWire",
     "hash": "f441288c84de"
    },
-   "source": "services/platform/support/api.ts"
+   "source": "services/platform/support/endpoints.ts"
   },
   {
    "key": "support.suspendTenant",

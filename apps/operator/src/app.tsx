@@ -66,6 +66,7 @@ import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
 import { ErasureScreen } from "./screens/erasure";
+import { ProposalDetailScreen, ProposalsScreen } from "./screens/proposals";
 import { TenantsScreen } from "./screens/tenants";
 import { TourEditorScreen } from "./screens/tour-editor";
 import { ToursScreen } from "./screens/tours";
@@ -98,6 +99,7 @@ const SCREENS: Record<string, ReactNode> = {
   subscriptions: <SubscriptionsScreen />,
   prices: <PricesScreen />,
   calculator: <CalculatorScreen />,
+  proposals: <ProposalsScreen />,
   payments: <PaymentsScreen />,
   flags: <FlagsScreen />,
   platformSettings: <PlatformSettingsScreen />,
@@ -233,6 +235,7 @@ const router = createBrowserRouter([
       { path: "/tours/:id", element: <TourEditorScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       { path: "/incidents/:id", element: <IncidentDetailScreen /> },
+      { path: "/proposals/:id", element: <ProposalDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },
       // Signed out, every address shows the sign-in; signed in, the sign-in addresses lead home

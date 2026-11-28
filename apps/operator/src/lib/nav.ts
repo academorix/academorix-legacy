@@ -109,6 +109,9 @@ export const NAV_SECTIONS: readonly NavSection[] = [
       },
       { id: "prices", to: "/prices", labelKey: "ops.nav.prices", icon: "prices" },
       { id: "calculator", to: "/calculator", labelKey: "ops.nav.calculator", icon: "prices" },
+      // Proposals (R1-32c, ACA-1015): every operator reads; roster `billing` writes and moves them
+      // (the screen hides the controls, the server refuses).
+      { id: "proposals", to: "/proposals", labelKey: "ops.nav.proposals", icon: "prices" },
       { id: "payments", to: "/payments", labelKey: "ops.nav.payments", icon: "payments" },
     ],
   },

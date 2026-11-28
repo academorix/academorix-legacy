@@ -1627,6 +1627,94 @@ export namespace support {
         aiGenerated: boolean
     }
 
+    export interface OpsProposalAddOnWire {
+        id: string
+        units: number
+    }
+
+    export type OpsProposalCadenceWire = "period" | "monthly" | "yearly" | "once"
+
+    export interface OpsProposalChargeWire {
+        key: string
+        cadence: OpsProposalCadenceWire
+        amountMinor: number
+    }
+
+    export type OpsProposalCurrencyWire = "AED" | "SAR" | "USD"
+
+    export interface OpsProposalDetailWire {
+        proposal: OpsProposalWire
+        /**
+         * Oldest first; the first one is its writing, as a draft.
+         */
+        events: OpsProposalEventWire[]
+    }
+
+    export interface OpsProposalEventWire {
+        /**
+         * evt_…
+         */
+        id: string
+
+        status: OpsProposalStatusWire
+        note: string | null
+        byName: string
+        at: string
+    }
+
+    export type OpsProposalPeriodWire = "month" | "year"
+
+    export type OpsProposalPlanWire = "starter" | "pro" | "business" | "enterprise"
+
+    /**
+     * * Ops proposals (R1-32c, ACA-1015; proposals.ts). The literal lists mirror `OPS_PROPOSAL_*` in
+     * * @academorix/api (the contract) and the catalogue's plan ids and currencies in
+     * * @academorix/domain; proposal-rule.ts checks values against those lists at run time.
+     */
+    export type OpsProposalStatusWire = "draft" | "sent" | "accepted" | "declined" | "withdrawn"
+
+    export interface OpsProposalWire {
+        /**
+         * opr_…
+         */
+        id: string
+
+        /**
+         * ten_…
+         */
+        tenantId: string
+
+        academyName: string
+        plan: OpsProposalPlanWire
+        billedPlan: OpsProposalPlanWire
+        period: OpsProposalPeriodWire
+        currency: OpsProposalCurrencyWire
+        athletes: number
+        academies: number
+        branches: number
+        staffLogins: number
+        addOns: OpsProposalAddOnWire[]
+        priceBookVersion: string
+        charges: OpsProposalChargeWire[]
+        periodMinor: number
+        monthlyMinor: number
+        yearlyMinor: number
+        onceMinor: number
+        perYearMinor: number
+        /**
+         * YYYY-MM-DD, the last day the offer stands.
+         */
+        validUntil: string
+
+        note: string | null
+        status: OpsProposalStatusWire
+        createdByName: string
+        createdAt: string
+        updatedAt: string
+        sentAt: string | null
+        closedAt: string | null
+    }
+
     export interface PersonRefWire {
         userId: string
         name: string
@@ -2111,6 +2199,7 @@ export namespace support {
             this.clearTestOutbox = this.clearTestOutbox.bind(this)
             this.closeTicket = this.closeTicket.bind(this)
             this.createGrant = this.createGrant.bind(this)
+            this.createOperatorProposal = this.createOperatorProposal.bind(this)
             this.createTicket = this.createTicket.bind(this)
             this.declareOperatorIncident = this.declareOperatorIncident.bind(this)
             this.devAddOperator = this.devAddOperator.bind(this)
@@ -2129,6 +2218,7 @@ export namespace support {
             this.listGrants = this.listGrants.bind(this)
             this.listTickets = this.listTickets.bind(this)
             this.markAcademyLive = this.markAcademyLive.bind(this)
+            this.moveOperatorProposal = this.moveOperatorProposal.bind(this)
             this.operatorAcademyAiHealth = this.operatorAcademyAiHealth.bind(this)
             this.operatorAcademyInvites = this.operatorAcademyInvites.bind(this)
             this.operatorAiFeedback = this.operatorAiFeedback.bind(this)
@@ -2154,6 +2244,8 @@ export namespace support {
             this.operatorNotificationCopy = this.operatorNotificationCopy.bind(this)
             this.operatorNotificationCopyOne = this.operatorNotificationCopyOne.bind(this)
             this.operatorPayments = this.operatorPayments.bind(this)
+            this.operatorProposal = this.operatorProposal.bind(this)
+            this.operatorProposals = this.operatorProposals.bind(this)
             this.operatorReleases = this.operatorReleases.bind(this)
             this.operatorReply = this.operatorReply.bind(this)
             this.operatorRequestFile = this.operatorRequestFile.bind(this)
@@ -2431,6 +2523,62 @@ export namespace support {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("POST", `/support/grants`, JSON.stringify(body), {headers})
             return await resp.json() as SupportGrantWire
+        }
+
+        /**
+         * `POST /support/operator/proposals` — write a proposal to a lead academy, as a draft (`billing`).
+         */
+        public async createOperatorProposal(params: {
+    idempotencyKey: string
+    /**
+     * The lead academy (ten_…).
+     */
+    tenantId: string
+
+    plan: OpsProposalPlanWire
+    billedPlan: OpsProposalPlanWire
+    period: OpsProposalPeriodWire
+    currency: OpsProposalCurrencyWire
+    athletes: number
+    academies: number
+    branches: number
+    staffLogins: number
+    addOns: OpsProposalAddOnWire[]
+    priceBookVersion: string
+    charges: OpsProposalChargeWire[]
+    /**
+     * YYYY-MM-DD, today to 180 days on.
+     */
+    validUntil: string
+
+    note?: string
+}): Promise<OpsProposalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                academies:        params.academies,
+                addOns:           params.addOns,
+                athletes:         params.athletes,
+                billedPlan:       params.billedPlan,
+                branches:         params.branches,
+                charges:          params.charges,
+                currency:         params.currency,
+                note:             params.note,
+                period:           params.period,
+                plan:             params.plan,
+                priceBookVersion: params.priceBookVersion,
+                staffLogins:      params.staffLogins,
+                tenantId:         params.tenantId,
+                validUntil:       params.validUntil,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/proposals`, JSON.stringify(body), {headers})
+            return await resp.json() as OpsProposalWire
         }
 
         public async createTicket(params: CreateTicketRequest): Promise<SupportTicketWire> {
@@ -2774,6 +2922,33 @@ export namespace support {
 }
         }
 
+        /**
+         * `POST /support/operator/proposals/:id/status` — send, record the answer, or withdraw (`billing`).
+         */
+        public async moveOperatorProposal(id: string, params: {
+    idempotencyKey: string
+    status: OpsProposalStatusWire
+    /**
+     * Why, in a few words (the academy's reason for declining, say).
+     */
+    note?: string
+}): Promise<OpsProposalWire> {
+            // Convert our params into the objects we need for the request
+            const headers = makeRecord<string, string>({
+                "idempotency-key": params.idempotencyKey,
+            })
+
+            // Construct the body with only the fields which we want encoded within the body (excluding query string or header fields)
+            const body: Record<string, any> = {
+                note:   params.note,
+                status: params.status,
+            }
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("POST", `/support/operator/proposals/${encodeURIComponent(id)}/status`, JSON.stringify(body), {headers})
+            return await resp.json() as OpsProposalWire
+        }
+
         public async operatorAcademyAiHealth(id: string): Promise<AcademyAiHealthWire> {
             // Now make the actual call to the API
             const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/tenants/${encodeURIComponent(id)}/ai-health`)
@@ -3075,6 +3250,38 @@ export namespace support {
             return await resp.json() as {
     payments: OperatorPaymentsWire[]
     summary: OperatorPaymentsSummaryWire
+}
+        }
+
+        /**
+         * `GET /support/operator/proposals/:id` — one proposal and its history, oldest first.
+         */
+        public async operatorProposal(id: string): Promise<OpsProposalDetailWire> {
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/proposals/${encodeURIComponent(id)}`)
+            return await resp.json() as OpsProposalDetailWire
+        }
+
+        /**
+         * `GET /support/operator/proposals` — open ones first, then the newest (every operator).
+         */
+        public async operatorProposals(params: {
+    /**
+     * `open` (draft or sent), `closed` or `all` (the default).
+     */
+    state?: string
+}): Promise<{
+    items: OpsProposalWire[]
+}> {
+            // Convert our params into the objects we need for the request
+            const query = makeRecord<string, string | string[]>({
+                state: params.state,
+            })
+
+            // Now make the actual call to the API
+            const resp = await this.baseClient.callTypedAPI("GET", `/support/operator/proposals`, undefined, {query})
+            return await resp.json() as {
+    items: OpsProposalWire[]
 }
         }
 

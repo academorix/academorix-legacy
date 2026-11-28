@@ -832,3 +832,73 @@ export interface PlatformIncidentDetailWire {
   /** Oldest first; the first one is the declaration. */
   updates: PlatformIncidentUpdateWire[];
 }
+
+/*
+ * Ops proposals (R1-32c, ACA-1015; proposals.ts). The literal lists mirror `OPS_PROPOSAL_*` in
+ * @academorix/api (the contract) and the catalogue's plan ids and currencies in
+ * @academorix/domain; proposal-rule.ts checks values against those lists at run time.
+ */
+export type OpsProposalStatusWire = "draft" | "sent" | "accepted" | "declined" | "withdrawn";
+export type OpsProposalCadenceWire = "period" | "monthly" | "yearly" | "once";
+export type OpsProposalPeriodWire = "month" | "year";
+export type OpsProposalPlanWire = "starter" | "pro" | "business" | "enterprise";
+export type OpsProposalCurrencyWire = "AED" | "SAR" | "USD";
+
+export interface OpsProposalChargeWire {
+  key: string;
+  cadence: OpsProposalCadenceWire;
+  amountMinor: number;
+}
+
+export interface OpsProposalAddOnWire {
+  id: string;
+  units: number;
+}
+
+export interface OpsProposalWire {
+  /** opr_… */
+  id: string;
+  /** ten_… */
+  tenantId: string;
+  academyName: string;
+  plan: OpsProposalPlanWire;
+  billedPlan: OpsProposalPlanWire;
+  period: OpsProposalPeriodWire;
+  currency: OpsProposalCurrencyWire;
+  athletes: number;
+  academies: number;
+  branches: number;
+  staffLogins: number;
+  addOns: OpsProposalAddOnWire[];
+  priceBookVersion: string;
+  charges: OpsProposalChargeWire[];
+  periodMinor: number;
+  monthlyMinor: number;
+  yearlyMinor: number;
+  onceMinor: number;
+  perYearMinor: number;
+  /** YYYY-MM-DD, the last day the offer stands. */
+  validUntil: string;
+  note: string | null;
+  status: OpsProposalStatusWire;
+  createdByName: string;
+  createdAt: string;
+  updatedAt: string;
+  sentAt: string | null;
+  closedAt: string | null;
+}
+
+export interface OpsProposalEventWire {
+  /** evt_… */
+  id: string;
+  status: OpsProposalStatusWire;
+  note: string | null;
+  byName: string;
+  at: string;
+}
+
+export interface OpsProposalDetailWire {
+  proposal: OpsProposalWire;
+  /** Oldest first; the first one is its writing, as a draft. */
+  events: OpsProposalEventWire[];
+}

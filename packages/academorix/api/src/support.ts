@@ -14,7 +14,7 @@
  *
  * Tenant, operator and grant never come from the client: the server reads them from the session.
  */
-import type { DataRegionId, Iso } from "@academorix/domain";
+import type { AcademyPlanId, CatalogueCurrency, DataRegionId, Iso } from "@academorix/domain";
 
 export type SupportGrantScope = "account" | "academy";
 export type SupportGrantStatus = "active" | "revoked" | "expired";
@@ -661,6 +661,144 @@ export interface PlatformIncident {
   updatedAt: Iso;
   resolvedAt: Iso | null;
   updateCount: number;
+}
+
+/*
+ * Ops proposals (R1-32c, ACA-1015; board OpsProposal): what Academorix offers one lead academy,
+ * written by sales in Ops from the calculator's quote (the catalogue's own rater) and moved
+ * draft -> sent -> accepted / declined, or withdrawn. A proposal keeps the quote as it was rated
+ * when it was written (the charges, the price book version), so a later price change never alters
+ * an offer already made. Accepting records the academy's yes; it changes no plan (the plan is
+ * changed on the academy's page, as today). The note may be pasted to the academy, so it carries
+ * no personal data (`opsProposalTextProblem`, the incidents rule), on the server and in the form.
+ */
+export const OPS_PROPOSAL_STATUSES = [
+  "draft",
+  "sent",
+  "accepted",
+  "declined",
+  "withdrawn",
+] as const;
+export type OpsProposalStatus = (typeof OPS_PROPOSAL_STATUSES)[number];
+/** Which proposals a list asks for: open = draft or sent; closed = the other three. */
+export const OPS_PROPOSAL_STATES = ["open", "closed", "all"] as const;
+export type OpsProposalState = (typeof OPS_PROPOSAL_STATES)[number];
+/** How a quoted charge is billed (the calculator's cadences). */
+export const OPS_PROPOSAL_CADENCES = ["period", "monthly", "yearly", "once"] as const;
+export type OpsProposalCadence = (typeof OPS_PROPOSAL_CADENCES)[number];
+export const OPS_PROPOSAL_PERIODS = ["month", "year"] as const;
+export type OpsProposalPeriod = (typeof OPS_PROPOSAL_PERIODS)[number];
+export const OPS_PROPOSAL_NOTE_MAX = 1000;
+/** A proposal is valid for at most this many days from the day it is written. */
+export const OPS_PROPOSAL_VALID_DAYS_MAX = 180;
+export const OPS_PROPOSAL_CHARGES_MAX = 60;
+/** The most of any count (athletes, academies, branches, staff logins, add-on units). */
+export const OPS_PROPOSAL_COUNT_MAX = 100_000;
+/** The largest single charge, in minor units (ten million in the currency). */
+export const OPS_PROPOSAL_CHARGE_MAX_MINOR = 1_000_000_000;
+
+/** Where a proposal may move from each status; accepted, declined and withdrawn are final. */
+export const OPS_PROPOSAL_MOVES: Readonly<Record<OpsProposalStatus, readonly OpsProposalStatus[]>> =
+  {
+    draft: ["sent", "withdrawn"],
+    sent: ["accepted", "declined", "withdrawn"],
+    accepted: [],
+    declined: [],
+    withdrawn: [],
+  };
+
+/** Why a proposal note may not be kept (email, phone, person id), or null: the incidents rule. */
+export const opsProposalTextProblem = (text: string): "email" | "phone" | "person_id" | null =>
+  platformIncidentTextProblem(text);
+
+/** One quoted charge: the calculator's line key, how it is billed, its amount in that cadence. */
+export interface OpsProposalCharge {
+  key: string;
+  cadence: OpsProposalCadence;
+  amountMinor: number;
+}
+
+/** A held add-on and its units (0 for a flat one). */
+export interface OpsProposalAddOn {
+  id: string;
+  units: number;
+}
+
+/** The totals of a quote, the calculator's sums. Pure; the server stores what this answers. */
+export interface OpsProposalTotals {
+  /** Charged with each billing period (a month, or a year). */
+  periodMinor: number;
+  /** Usage billed every month. */
+  monthlyMinor: number;
+  /** Charged once a year whatever the period. */
+  yearlyMinor: number;
+  /** Charged once. */
+  onceMinor: number;
+  /** Everything recurring over a year (the one-off excluded). */
+  perYearMinor: number;
+}
+
+export function opsProposalTotals(
+  charges: readonly OpsProposalCharge[],
+  period: OpsProposalPeriod,
+): OpsProposalTotals {
+  const sum = (c: OpsProposalCadence) =>
+    charges.reduce((s, x) => (x.cadence === c ? s + x.amountMinor : s), 0);
+  const periodMinor = sum("period");
+  const monthlyMinor = sum("monthly");
+  const yearlyMinor = sum("yearly");
+  return {
+    periodMinor,
+    monthlyMinor,
+    yearlyMinor,
+    onceMinor: sum("once"),
+    perYearMinor:
+      (period === "year" ? periodMinor : periodMinor * 12) + monthlyMinor * 12 + yearlyMinor,
+  };
+}
+
+/** A proposal to one lead academy (`opr_…`). Money is integer minor units of `currency`. */
+export interface OpsProposal extends OpsProposalTotals {
+  /** opr_… */
+  id: string;
+  /** The lead academy (ten_…). */
+  tenantId: string;
+  /** The academy's name when the proposal was written. */
+  academyName: string;
+  /** The plan sales chose. */
+  plan: AcademyPlanId;
+  /** The plan the quote bills (the best-price rule may move it up). */
+  billedPlan: AcademyPlanId;
+  period: OpsProposalPeriod;
+  currency: CatalogueCurrency;
+  athletes: number;
+  academies: number;
+  branches: number;
+  staffLogins: number;
+  addOns: readonly OpsProposalAddOn[];
+  /** The price book version the quote was rated at. */
+  priceBookVersion: string;
+  charges: readonly OpsProposalCharge[];
+  /** The last day the offer stands (YYYY-MM-DD). */
+  validUntil: string;
+  note: string | null;
+  status: OpsProposalStatus;
+  createdByName: string;
+  createdAt: Iso;
+  updatedAt: Iso;
+  sentAt: Iso | null;
+  /** When it was accepted, declined or withdrawn. */
+  closedAt: Iso | null;
+}
+
+/** One step in a proposal's history (the first is its writing, as a draft). */
+export interface OpsProposalEvent {
+  /** evt_… */
+  id: string;
+  status: OpsProposalStatus;
+  note: string | null;
+  byName: string;
+  at: Iso;
 }
 
 /** A ticket in "My requests" (own; owners / admins also see the academy's). */
@@ -1423,6 +1561,50 @@ export interface SupportApi {
     body: string;
     severity?: PlatformIncidentSeverity;
   }): Promise<PlatformIncident>;
+  /**
+   * `GET /support/operator/proposals` — proposals to lead academies, open ones first, then the
+   * newest (every operator reads; R1-32c, ACA-1015). `state` defaults to `all`.
+   */
+  operatorProposals(q?: { state?: OpsProposalState }): Promise<{
+    items: readonly OpsProposal[];
+  }>;
+  /** One proposal and its history, oldest first (every operator reads). */
+  operatorProposal(id: string): Promise<{
+    proposal: OpsProposal;
+    events: readonly OpsProposalEvent[];
+  }>;
+  /**
+   * Write a proposal to a lead academy, as a draft (roster `billing`): the calculator's terms and
+   * the quote it rated. The server checks the ids against the catalogue and works out the totals
+   * from the charges. No personal data in the note; on the operator trail of that academy.
+   */
+  createOperatorProposal(input: {
+    idempotencyKey: string;
+    tenantId: string;
+    plan: AcademyPlanId;
+    billedPlan: AcademyPlanId;
+    period: OpsProposalPeriod;
+    currency: CatalogueCurrency;
+    athletes: number;
+    academies: number;
+    branches: number;
+    staffLogins: number;
+    addOns: readonly OpsProposalAddOn[];
+    priceBookVersion: string;
+    charges: readonly OpsProposalCharge[];
+    validUntil: string;
+    note?: string;
+  }): Promise<OpsProposal>;
+  /**
+   * Move a proposal (roster `billing`): send a draft, record the academy's answer to a sent one
+   * (accepted after `validUntil` is refused), or withdraw it. `OPS_PROPOSAL_MOVES` lists the moves.
+   */
+  moveOperatorProposal(input: {
+    idempotencyKey: string;
+    id: string;
+    status: OpsProposalStatus;
+    note?: string;
+  }): Promise<OpsProposal>;
   /** `GET /support/operator/starter-policies` — every operator reads; the roster's `platform_config` writes. */
   operatorStarterPolicies(): Promise<OperatorStarterPolicies>;
   /**

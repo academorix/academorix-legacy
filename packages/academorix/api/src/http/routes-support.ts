@@ -432,6 +432,57 @@ export const SUPPORT_ROUTES: { [K in keyof AcademorixClient]?: HttpRoute<K> } = 
         }),
       ),
   },
+  operatorProposals: {
+    service: "support",
+    endpoint: "GET /support/operator/proposals",
+    impl: (c) => (q) =>
+      wire(c.enc.support.operatorProposals(q?.state !== undefined ? { state: q.state } : {})),
+  },
+  operatorProposal: {
+    service: "support",
+    endpoint: "GET /support/operator/proposals/:id",
+    impl: (c) => (id) => wire(c.enc.support.operatorProposal(id)),
+  },
+  createOperatorProposal: {
+    service: "support",
+    endpoint: "POST /support/operator/proposals",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.createOperatorProposal({
+          idempotencyKey: i.idempotencyKey,
+          tenantId: i.tenantId,
+          plan: i.plan,
+          billedPlan: i.billedPlan,
+          period: i.period,
+          currency: i.currency,
+          athletes: i.athletes,
+          academies: i.academies,
+          branches: i.branches,
+          staffLogins: i.staffLogins,
+          addOns: i.addOns.map((a) => ({ id: a.id, units: a.units })),
+          priceBookVersion: i.priceBookVersion,
+          charges: i.charges.map((x) => ({
+            key: x.key,
+            cadence: x.cadence,
+            amountMinor: x.amountMinor,
+          })),
+          validUntil: i.validUntil,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
+  moveOperatorProposal: {
+    service: "support",
+    endpoint: "POST /support/operator/proposals/:id/status",
+    impl: (c) => (i) =>
+      wire(
+        c.enc.support.moveOperatorProposal(i.id, {
+          idempotencyKey: i.idempotencyKey,
+          status: i.status,
+          ...(i.note !== undefined ? { note: i.note } : {}),
+        }),
+      ),
+  },
   operatorStarterPolicies: {
     service: "support",
     endpoint: "GET /support/operator/starter-policies",

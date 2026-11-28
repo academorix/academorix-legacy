@@ -12,7 +12,7 @@
   "services": 43,
   "servicesWithClasses": 7,
   "entities": 377,
-  "fields": 4416,
+  "fields": 4417,
   "classed": 589,
   "missing": 0,
   "unknown": 0,
@@ -1152,7 +1152,7 @@
   "platform/support": {
    "file": null,
    "entities": 9,
-   "fields": 104
+   "fields": 105
   },
   "platform/tenancy": {
    "file": null,

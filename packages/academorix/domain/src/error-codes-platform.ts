@@ -777,6 +777,12 @@ export const PLATFORM_ERROR_CODES = [
   "support_incident_invalid",
   "support_incident_personal_data",
   "support_incident_resolved",
+  // ACA-1015: Ops proposals (Ops > Proposals).
+  "support_proposal_not_found",
+  "support_proposal_invalid",
+  "support_proposal_personal_data",
+  "support_proposal_move_not_allowed",
+  "support_proposal_expired",
   "tenancy_academy_founding_offer_changed_while_this_checkout",
   "tenancy_vat_number_not_valid",
   "tenancy_founding_grants_failed_precondition",

@@ -361,6 +361,8 @@ export const ID_PREFIX = {
   supportTicketMessage: "stm",
   /** Support: a file an operator asked for inside a ticket (ACA-949). */
   supportFileRequest: "sfq",
+  /** Ops: a proposal to a lead academy, written by sales from the calculator's quote (ACA-1015). */
+  opsProposal: "opr",
   // --- website control (Ops > Website) ---
   /** Website: one revision of a promotion (announcement bar, callout, banner). */
   websitePromotion: "wpr",

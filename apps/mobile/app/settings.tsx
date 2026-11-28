@@ -1,5 +1,6 @@
 import {
   useAssistantAvailability,
+  useConsentCenter,
   useMyQuoteAsks,
   useMyReferral,
   useMySecurity,
@@ -81,11 +82,18 @@ export default function Settings() {
   const privateOn = useRouteOn("/private-sessions");
   const paymentMethodsOn = useRouteOn("/payment-methods") && payer;
   const groups = (s: SettingsSection) => groupsInSection(USER_SETTING_GROUPS, s, persona);
-  // An adult athlete decides their own Academorix AI consent (C9); never offered under 18 (C10).
+  // An adult athlete decides their own consents (C9, R6); never offered under 18 (C10).
   const selfAthleteId = persona === "athlete" ? (me?.athleteId ?? null) : null;
   const aiAvailability = useAssistantAvailability(!!selfAthleteId).data;
   const aiConsentRow =
     !!selfAthleteId && !!aiAvailability && aiAvailability.reason !== "minor_athlete";
+  // R6 (CTO ruling, 28 Nov): from 18 the athlete decides every consent; the row says when the
+  // server marks one they have not answered themself yet (their guardian's answer stands until
+  // then).
+  const ownConsents = useConsentCenter(aiConsentRow ? selfAthleteId : null).data;
+  const consentsToAnswer =
+    ownConsents?.viewer === "self" &&
+    ownConsents.visibleKinds.some((k) => ownConsents.current[k].adultToAnswer === true);
   const personaGroups = groups("persona");
   // Board QuotePermission: a guardian the academy asked to quote sees their answers here.
   const quoteAsks = useMyQuoteAsks(persona === "family").data?.asks.length ?? 0;
@@ -304,9 +312,13 @@ export default function Settings() {
           ) : null}
           {aiConsentRow && selfAthleteId ? (
             <NavRow
-              testID="settings.aiConsent"
-              label={t("mobile.settings.aiConsent")}
-              description={t("mobile.settings.aiConsentDescription")}
+              testID="settings.ownConsents"
+              label={t("mobile.settings.ownConsents")}
+              description={
+                consentsToAnswer
+                  ? t("mobile.settings.ownConsentsToAnswer")
+                  : t("mobile.settings.ownConsentsDescription")
+              }
               href={{
                 pathname: "/safety/consents/[athleteId]",
                 params: { athleteId: selfAthleteId, self: "1" },

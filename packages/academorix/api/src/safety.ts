@@ -146,6 +146,16 @@ export interface ConsentCenterView {
   /** The kinds the academy asks about (D3), decided by the server; hidden kinds keep their answers. */
   visibleKinds: readonly ConsentCenterKind[];
   history: readonly ConsentEntry[];
+  /**
+   * R6 (ACA-2584, CTO ruling 28 Nov), the server's answer: `self` when the caller is the adult
+   * athlete reading their own Consent Centre, `guardian` otherwise.
+   */
+  viewer?: "guardian" | "self";
+  /**
+   * R6: may the caller record a new decision? From 18 the athlete decides every kind, so their
+   * guardian reads but may not decide (the server refuses it). Absent: yes (an older server).
+   */
+  canDecide?: boolean;
 }
 
 export interface AccessLogView {

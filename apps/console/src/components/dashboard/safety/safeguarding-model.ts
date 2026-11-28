@@ -87,7 +87,8 @@ export function consentWord(s: {
 /**
  * The consent is in force: a yes to the current wording (an ask-again yes is not), and not past the
  * end the server set on it (`graceUntil`: R4, CTO ruling 28 Nov, an unconfirmed legacy tick of any
- * kind but emergency treatment counts only through its grace, then as not given).
+ * kind but emergency treatment and medical sharing (R6) counts only through its grace, then as not
+ * given; the server sets no end on those two).
  */
 export function consentInForce(
   s: { granted: boolean; askAgain?: boolean; graceUntil?: string | null },

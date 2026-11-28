@@ -28,6 +28,7 @@ import {
   FamilyConsentChildNotice,
   useFamilyConsentLocked,
 } from "@/components/family-consent/child-consent-notice";
+import { footbarConnectOutcome, footbarReturnedError } from "@/lib/footbar-connect";
 
 /** Where our server's Footbar callback sends the browser back to (the app scheme in every build). */
 const returnUrl = () => Linking.createURL("integrations/footbar/connected");
@@ -36,7 +37,9 @@ const returnUrl = () => Linking.createURL("integrations/footbar/connected");
  * Consent step before connecting Footbar: what is shared with the academy, a consent switch
  * that must be on, then "Continue to Footbar". In sandbox (fixtures) the connection is
  * confirmed directly; otherwise the Footbar sign-in opens in an auth session and the state it
- * returns is confirmed. A native formSheet route.
+ * returns is confirmed. The toast says what really happened (`footbarConnectOutcome`): connected
+ * only when no error came back and the server says connected; a family consent refusal from the
+ * callback or any failed attempt says nothing was shared. A native formSheet route.
  */
 export default function FootbarConnectSheet() {
   const { t } = useI18n();
@@ -74,6 +77,7 @@ export default function FootbarConnectSheet() {
     try {
       const start = await connect.mutateAsync({ athleteId, consent: true });
       let state = start.state;
+      let returnedError: string | null = null;
       if (!start.sandbox) {
         // ASWebAuthenticationSession / Custom Tab: an ephemeral session, so no Footbar cookie
         // lingers on a shared family phone.
@@ -84,14 +88,30 @@ export default function FootbarConnectSheet() {
           setError(t("mobile.footbar.connect.cancelled"));
           return;
         }
-        const returned = Linking.parse(res.url).queryParams?.state;
-        if (typeof returned !== "string" || !returned) {
+        const query = Linking.parse(res.url).queryParams;
+        returnedError = footbarReturnedError(query);
+        const returned = query?.state;
+        if (!returnedError && (typeof returned !== "string" || !returned)) {
           setError(t("mobile.footbar.connect.unfinished"));
           return;
         }
-        state = returned;
+        if (typeof returned === "string" && returned) state = returned;
       }
-      const view = await confirm.mutateAsync({ athleteId, state });
+      // A refused or failed attempt came back with an error: nothing to confirm.
+      const view = returnedError ? null : await confirm.mutateAsync({ athleteId, state });
+      const outcome = footbarConnectOutcome({ returnedError, status: view?.status });
+      if (outcome !== "connected" || view === null) {
+        void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Error);
+        toast.show({
+          variant: "danger",
+          label: t("mobile.footbar.connect.notShared"),
+          description:
+            outcome === "family_consent"
+              ? t("mobile.footbar.connect.familyConsentRequired", { name: first })
+              : t("mobile.footbar.connect.unfinished"),
+        });
+        return;
+      }
       void Haptics.notificationAsync(Haptics.NotificationFeedbackType.Success);
       toast.show({
         variant: "success",

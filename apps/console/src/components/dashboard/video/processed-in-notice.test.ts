@@ -2,6 +2,9 @@ import assert from "node:assert/strict";
 import { readFileSync } from "node:fs";
 import { describe, it } from "node:test";
 
+import { createI18n } from "@academorix/i18n";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
+
 import {
   processedAbroad,
   processedAbroadOf,
@@ -144,22 +147,99 @@ describe("the disclosure's words", () => {
     assert.match(en["console.video.processedIn.body"] ?? "", /stays stored in Qatar \(Doha\)/);
   });
 
-  it("name Qatar (Doha) in every catalogue, never a vague region word (CTO 28 Nov)", () => {
-    for (const lang of ["en", "ar", "de", "es", "fr", "pt-BR", "ru", "tr", "zh-Hans"]) {
-      const body = catalogue(lang)["console.video.processedIn.body"] ?? "";
-      assert.match(body, /Doha|الدوحة|Доха|多哈/, lang);
+  /*
+   * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
+   * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
+   * the twelve newer catalogues carry no copy of it and fall back to the English line
+   * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
+   */
+  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
+  const NEWER: readonly AcademorixLocale[] = [
+    "bn",
+    "de",
+    "es",
+    "fa",
+    "fil",
+    "fr",
+    "hi",
+    "ml",
+    "pt-BR",
+    "tr",
+    "ur",
+    "zh-Hans",
+  ];
+  const BODY = "console.video.processedIn.body";
+  const METERING = "setting.video.metering.cloudRunMicrosPerHour.description";
+  /** What a reader of `lang` sees for `key`: the console's translator, English as the fallback. */
+  const shown = (lang: AcademorixLocale, key: string) =>
+    createI18n({
+      locales: ACADEMORIX_LOCALES,
+      catalogs: { en: catalogue("en"), [lang]: catalogue(lang) },
+      locale: lang,
+    }).t(key);
+
+  it("name Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
+    for (const lang of ["en", ...REVIEWED]) {
+      const body = catalogue(lang)[BODY] ?? "";
+      assert.match(body, /Doha|الدوحة|Доха/, lang);
       assert.doesNotMatch(body.toLowerCase(), /hosting|الاستضافة/, lang);
     }
   });
 
-  it("are translated in every full catalogue", () => {
+  it("are translated in ar and ru: the titles, the body and the metering text", () => {
     const en = catalogue("en");
-    for (const lang of ["ar", "ru", "fr", "es", "pt-BR"]) {
+    for (const lang of REVIEWED) {
       const c = catalogue(lang);
-      for (const k of keys) {
+      for (const k of [...keys, METERING]) {
         assert.ok(c[k], `${lang}: ${k}`);
         assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
       }
+      assert.match(c[METERING] ?? "", /الدوحة|Дох/, `${lang}: the metering text names Doha`);
+    }
+    assert.match(en[METERING] ?? "", /\bDoha\b/);
+  });
+
+  it("titles stay translated in the full newer catalogues (they name no place)", () => {
+    const en = catalogue("en");
+    for (const lang of ["fr", "es", "pt-BR"]) {
+      const c = catalogue(lang);
+      for (const k of ["console.video.processedIn.eu", "console.video.processedIn.us"]) {
+        assert.ok(c[k], `${lang}: ${k}`);
+        assert.notEqual(c[k], en[k], `${lang}: ${k} is translated`);
+      }
+    }
+  });
+
+  it("the twelve newer catalogues carry no body or metering text: they fall back to English (ACA-2125)", () => {
+    const en = catalogue("en");
+    for (const lang of NEWER) {
+      const c = catalogue(lang);
+      assert.equal(BODY in c, false, `${lang}: ${BODY} falls back to English`);
+      assert.equal(METERING in c, false, `${lang}: ${METERING} falls back to English`);
+      assert.equal(shown(lang, BODY), en[BODY], `${lang}: reads the English body`);
+      assert.equal(shown(lang, METERING), en[METERING], `${lang}: reads the English metering text`);
+    }
+  });
+
+  it("is still shown in full in de and zh-Hans: the translated title and the English body", () => {
+    const en = catalogue("en");
+    // Nothing in the notice depends on the language: only the server's place decides if it draws.
+    assert.equal(processedAbroad("eu"), "eu");
+    assert.equal(processedAbroad("us"), "us");
+    assert.doesNotMatch(notice, /locale|lang|\.has\(/, "the notice never hides for a language");
+    const SHOWN_IN: readonly AcademorixLocale[] = ["de", "zh-Hans"];
+    for (const lang of SHOWN_IN) {
+      const c = catalogue(lang);
+      for (const k of ["console.video.processedIn.eu", "console.video.processedIn.us"]) {
+        const title = shown(lang, k);
+        assert.equal(title, c[k], `${lang}: ${k} is the ${lang} title`);
+        assert.ok(title.trim().length > 0, `${lang}: ${k} is not empty`);
+        assert.notEqual(title, en[k], `${lang}: ${k} is translated`);
+      }
+      const body = shown(lang, BODY);
+      assert.equal(body, en[BODY], `${lang}: the body is the English line`);
+      assert.notEqual(body, BODY, `${lang}: the body is a sentence, never the raw key`);
+      assert.match(body, /stays stored in Qatar \(Doha\)/, lang);
     }
   });
 });

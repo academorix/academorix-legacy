@@ -1,5 +1,7 @@
 import { readFileSync } from "node:fs";
 import { processedAbroad, processedAbroadOf } from "@academorix/api";
+import { createI18n } from "@academorix/i18n";
+import { ACADEMORIX_LOCALES, type AcademorixLocale } from "@academorix/i18n/definitions/locales";
 import { describe, expect, it } from "vitest";
 
 /*
@@ -110,11 +112,41 @@ describe("the disclosure's words", () => {
     "mobile.video.processedIn.us",
     "mobile.video.processedIn.body",
   ];
-  it("are in English and every full catalogue", () => {
+  /*
+   * CTO ruling (b), 28 Nov 2026: ACA-2125 stays the one rule for hosting claims in unreviewed
+   * languages. A line that names Doha is translated only in en, ar and ru (the reviewed catalogues);
+   * the twelve newer catalogues carry no copy of it and fall back to the English line
+   * (data-hosting-claims.test.ts). The titles name no place, so they stay translated.
+   */
+  const REVIEWED: readonly AcademorixLocale[] = ["ar", "ru"];
+  const NEWER: readonly AcademorixLocale[] = [
+    "bn",
+    "de",
+    "es",
+    "fa",
+    "fil",
+    "fr",
+    "hi",
+    "ml",
+    "pt-BR",
+    "tr",
+    "ur",
+    "zh-Hans",
+  ];
+  const BODY = "mobile.video.processedIn.body";
+  /** What a reader of `lang` sees for `key`: the phone's translator, English as the fallback. */
+  const shown = (lang: AcademorixLocale, key: string) =>
+    createI18n({
+      locales: ACADEMORIX_LOCALES,
+      catalogs: { en: catalogue("en"), [lang]: catalogue(lang) },
+      locale: lang,
+    }).t(key);
+
+  it("are in English, and translated in ar and ru (titles and body)", () => {
     const en = catalogue("en");
     expect(en["mobile.video.processedIn.eu"]).toBe("Analysed on secure servers in the EU");
     expect(en["mobile.video.processedIn.us"]).toBe("Analysed on secure servers in the US");
-    for (const lang of ["ar", "ru", "fr", "es", "pt-BR"]) {
+    for (const lang of REVIEWED) {
       const c = catalogue(lang);
       for (const k of keys) {
         expect(c[k], `${lang}: ${k}`).toBeTruthy();
@@ -123,13 +155,54 @@ describe("the disclosure's words", () => {
     }
   });
 
-  it("say the video stays stored in Qatar (Doha), never a vague region word (CTO 28 Nov)", () => {
+  it("titles stay translated in the full newer catalogues (they name no place)", () => {
     const en = catalogue("en");
-    expect(en["mobile.video.processedIn.body"]).toMatch(/stays stored in Qatar \(Doha\)/);
-    for (const lang of ["en", "ar", "de", "es", "fr", "pt-BR", "ru", "tr", "zh-Hans"]) {
-      const body = catalogue(lang)["mobile.video.processedIn.body"] ?? "";
-      expect(body, lang).toMatch(/Doha|الدوحة|Доха|多哈/);
+    for (const lang of ["fr", "es", "pt-BR"]) {
+      const c = catalogue(lang);
+      for (const k of ["mobile.video.processedIn.eu", "mobile.video.processedIn.us"]) {
+        expect(c[k], `${lang}: ${k}`).toBeTruthy();
+        expect(c[k], `${lang}: ${k}`).not.toBe(en[k]);
+      }
+    }
+  });
+
+  it("say the video stays stored in Qatar (Doha) in en, ar and ru, never a vague region word (CTO 28 Nov)", () => {
+    const en = catalogue("en");
+    expect(en[BODY]).toMatch(/stays stored in Qatar \(Doha\)/);
+    for (const lang of ["en", ...REVIEWED]) {
+      const body = catalogue(lang)[BODY] ?? "";
+      expect(body, lang).toMatch(/Doha|الدوحة|Доха/);
       expect(body.toLowerCase(), lang).not.toMatch(/hosting|الاستضافة/);
+    }
+  });
+
+  it("the twelve newer catalogues carry no body: they fall back to English (ACA-2125)", () => {
+    const en = catalogue("en");
+    for (const lang of NEWER) {
+      expect(BODY in catalogue(lang), `${lang}: ${BODY} falls back to English`).toBe(false);
+      expect(shown(lang, BODY), `${lang}: reads the English body`).toBe(en[BODY]);
+    }
+  });
+
+  it("is still shown in full in de and zh-Hans: the translated title and the English body", () => {
+    const en = catalogue("en");
+    // Nothing in the notice depends on the language: only the server's place decides if it draws.
+    expect(processedAbroad("eu")).toBe("eu");
+    expect(processedAbroad("us")).toBe("us");
+    expect(notice).not.toMatch(/locale|lang|\.has\(/);
+    const SHOWN_IN: readonly AcademorixLocale[] = ["de", "zh-Hans"];
+    for (const lang of SHOWN_IN) {
+      const c = catalogue(lang);
+      for (const k of ["mobile.video.processedIn.eu", "mobile.video.processedIn.us"]) {
+        const title = shown(lang, k);
+        expect(title, `${lang}: ${k}`).toBe(c[k]);
+        expect(title.trim().length, `${lang}: ${k} is not empty`).toBeGreaterThan(0);
+        expect(title, `${lang}: ${k} is translated`).not.toBe(en[k]);
+      }
+      const body = shown(lang, BODY);
+      expect(body, `${lang}: the body is the English line`).toBe(en[BODY]);
+      expect(body, `${lang}: never the raw key`).not.toBe(BODY);
+      expect(body, lang).toMatch(/stays stored in Qatar \(Doha\)/);
     }
   });
 });

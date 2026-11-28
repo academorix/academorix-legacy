@@ -1,32 +1,39 @@
 /**
  * Guardrail (ACA-2543, CTO ruling 28 Nov 2026): the website says where academy data lives in the
- * words of the legal texts, from one source, and never says "hosting region".
+ * words of the legal texts, from one source, never says "hosting region", and never announces a move
+ * of academy data ("we intend to move it to Amazon Web Services in the UAE", "moving to the UAE").
  *
  * Legal text v2.2 (owner-approved 27 Nov 2026): academy data is stored in Qatar (Doha); some AI and
  * video processing runs in the EU or the US, with consent. Those words are `DATA_LOCATION`
  * (`@academorix/domain/company-facts`), in English, Arabic and Russian; every page builds its
  * sentence from them. Held here:
  *
- *   1. no served string says "hosting region" (nor "hosting regions", "primary hosting region"):
- *      every snapshot document, the navigation, the site settings and the safety page set, in
- *      English and drafted into Arabic and Russian by their dictionaries;
- *   2. no dictionary entry says it, used or not: the Arabic and Russian dictionaries and every
+ *   1. no served string says "hosting region" (nor "hosting regions", "primary hosting region") or
+ *      announces a move of academy data (v2.2 stores it in Qatar; other regions are planned, each
+ *      with its own sign-off, never a destination academy data is moving to): every snapshot
+ *      document, the navigation, the site settings and the safety page set, in English and drafted
+ *      into Arabic and Russian by their dictionaries;
+ *   2. no dictionary entry says either, used or not: the Arabic and Russian dictionaries and every
  *      language file the site serves (`public/i18n`, the twelve on-demand languages included);
- *   3. no other served source says it: the landing's routes and components, the marketing modules
- *      outside the snapshot (product bar, share pictures, llms.txt), the academy websites
- *      (`apps/sites`), the console, the mobile app, the i18n catalogues, the assistant's help
- *      corpora and the academy-site seed content;
+ *   3. no served source file says either: every module of the website (`apps/web` app, components
+ *      and all of `lib`), the academy websites (`apps/sites`), the console, the mobile apps, the
+ *      Oversight app, the help centre articles (`apps/docs/content`), the domain package (the
+ *      data-region registry's "Data hosted in" note among them), the emails, the i18n catalogues,
+ *      the assistant's help corpora and the academy-site seed content; test files aside;
  *   4. the sentences match the single source: the snapshot types no place of its own, the trust,
  *      data-residency and AI pages carry the long form and the consented-processing clause, every
  *      Arabic and Russian translation of a sentence built from the source carries the source's
- *      words in that language, and the academy-site privacy notice says the same place;
- *   5. the guard fails on each form of the term, planted in a document, a dictionary and a file.
+ *      words in that language, the academy-site privacy notice says the same place, and the
+ *      console's and the mobile app's hosting note is the source's processing clause;
+ *   5. the guard fails on each form of either, planted in a document, a dictionary, a website
+ *      module (`lib`) and a domain module.
  *
  * Legal text is not marketing copy: the terms, privacy notice and DPA are the owner-approved
  * `docs/legal/v1.0/*.md`, served verbatim from the repository and changed only by a new approved
- * legal version (`legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`). So `legal` documents, and the
- * dictionary entries that translate their sentences, are outside this guard by type; nothing else
- * is, and there is no list of allowed strings.
+ * legal version (`legal-v1.test.mjs`, `legal-pages-pinned.test.mjs`). So `legal` documents, the
+ * dictionary entries that translate their sentences, and those same sentences where a source file
+ * holds them (the generated legal modules), are outside this guard by type; nothing else is, and
+ * there is no list of allowed strings.
  *
  * Run: `pnpm --filter @academorix/web test`.
  */
@@ -42,6 +49,8 @@ const WEB = resolve(dirname(fileURLToPath(import.meta.url)), "..");
 const ROOT = resolve(WEB, "../..");
 const C = "../lib/marketing/content";
 const { DATA_LOCATION } = await import("@academorix/domain/company-facts");
+const { DATA_REGION_REGISTRY, dataRegionHosting } =
+  await import("../../../packages/academorix/domain/src/data-regions.ts");
 const { LOCAL_DOCS, LOCAL_NAVIGATION, LOCAL_SITE_SETTINGS } = await import(`${C}/local.ts`);
 const { translate } = await import(`${C}/translate.ts`);
 const { SAFETY_PAGES, SAFETY_HOME_SECTION } = await import(`${C}/docs/safety.ts`);
@@ -53,14 +62,26 @@ const { RU } = await import(`${C}/ru/index.ts`);
 // Arabic diacritics (harakat, shadda, sukun, dagger alif) vary between writers; match without them.
 const bare = (s) => s.replace(/[ً-ْٰ]/g, "");
 
-/** "hosting region" in English, Arabic and Russian, in every form the site has used. */
+/**
+ * "hosting region" in English, Arabic and Russian, in every form the site has used; and the
+ * announced move of academy data ("we intend to move it to Amazon Web Services in the UAE", "we plan
+ * to move them to the UAE", "moving to AWS in the UAE", "ونعتزم نقلها إلى …", "перенос в ОАЭ").
+ * A notice before a move "to another region" is a commitment, not a claim, and is not matched.
+ */
 const TERMS = [
   /\bhosting[\s-]+regions?\b/i,
   /(?:منطق[ةه]|مناطق)\s+(?:ال)?استضاف[ةه]/,
   /регион\p{L}*\s+(?:размещения|хостинга)|хостинг-регион/iu,
+  /\b(?:intends?|plans?|planning) to move\b/i,
+  /\bmov(?:e|es|ing)\b[^.;"]{0,40}?\bto (?:Amazon Web Services|AWS\b|the UAE\b|the United Arab Emirates)/i,
+  /\bplanned (?:move|home for (?:academy )?data)\b/i,
+  /(?:نعتزم|نخطط|نخطّط)\s+(?:ل)?نقل/,
+  /(?:تنتقل|ننقل|نقل\p{L}*|النقل)\s+(?:\p{L}+\s+){0,2}إلى\s+(?:Amazon Web Services|AWS|الإمارات)/u,
+  /планиру\p{L}*\s+(?:\p{L}+\s+){0,2}перен\p{L}*/iu,
+  /перен\p{L}*\s+(?:[\p{L}-]+\s+){0,3}в\s+(?:Amazon Web Services|AWS|ОАЭ)/iu,
 ];
 
-/** The form of the term a text holds, or null. */
+/** The form of the term (or the move claim) a text holds, or null. */
 export const termIn = (text) => {
   for (const re of TERMS) {
     const m = bare(text).match(re);
@@ -129,11 +150,40 @@ export function termsInDictionary(dict, name) {
   return found;
 }
 
-/** Where a source file's text says the term: `file:line: "form"`. */
-export function termsInText(text, name) {
+/**
+ * The legal text wherever it is shown: the legal documents' sentences in English, as drafted into
+ * Arabic and Russian, and the dictionary translations of those sentences. A source file that holds
+ * one (the generated legal modules) holds legal text, outside this guard by type (see the header).
+ */
+const LEGAL_TEXTS = new Set([
+  ...LEGAL_SENTENCES,
+  ...Object.values(LOCAL_DOCS)
+    .flat()
+    .filter(isLegal)
+    .flatMap((d) => [AR, RU].flatMap((dict) => stringsOf(translate(d, dict).value))),
+  ...[AR, RU].flatMap((dict) =>
+    Object.entries(dict.strings)
+      .filter(([en]) => LEGAL_SENTENCES.has(en))
+      .map(([, tr]) => tr),
+  ),
+]);
+
+/** A source line without the legal sentences it quotes (as written, or JSON-escaped). */
+function withoutLegal(line, legal) {
+  let out = line;
+  for (const s of legal) {
+    if (s.length < 20) continue;
+    for (const form of [s, JSON.stringify(s).slice(1, -1)])
+      if (out.includes(form)) out = out.split(form).join("");
+  }
+  return out;
+}
+
+/** Where a source file's text says the term: `file:line: "form"`, legal sentences aside. */
+export function termsInText(text, name, legal = LEGAL_TEXTS) {
   const found = [];
   text.split("\n").forEach((line, i) => {
-    const t = termIn(line);
+    const t = termIn(line) && termIn(withoutLegal(line, legal));
     if (t) found.push(`${name}:${i + 1}: "${t}"`);
   });
   return found;
@@ -176,7 +226,7 @@ const SKIP_DIRS = new Set([
   "coverage",
   "src-tauri",
 ]);
-const SOURCE = /\.(ts|tsx|mjs|js|json)$/;
+const SOURCE = /\.(ts|tsx|mjs|js|json|mdx)$/;
 const TEST_FILE = /\.test\.(ts|tsx|mjs|js)$|\.spec\.(ts|tsx)$/;
 
 function sourceFiles(dir) {
@@ -188,15 +238,14 @@ function sourceFiles(dir) {
   });
 }
 
-/** What the site and the apps serve outside the snapshot (the snapshot is held above). */
+/**
+ * Every tree that renders words a person reads, whole (build output and test files aside): the
+ * snapshot is held above as documents too, and here as files with everything around it.
+ */
 const SERVED_SOURCES = [
   "apps/web/app",
   "apps/web/components",
-  "apps/web/lib/marketing/og",
-  "apps/web/lib/marketing/product-bar.ts",
-  "apps/web/lib/marketing/llms.ts",
-  "apps/web/lib/marketing/llms-full.ts",
-  "apps/web/lib/marketing/copy.ts",
+  "apps/web/lib",
   "apps/sites/app",
   "apps/sites/components",
   "apps/sites/lib",
@@ -205,19 +254,42 @@ const SERVED_SOURCES = [
   "apps/mobile/app",
   "apps/mobile/components",
   "apps/mobile/lib",
+  "apps/mobile/modules",
+  "apps/oversight/src",
+  "apps/oversight-mobile/app",
+  "apps/oversight-mobile/components",
+  "apps/oversight-mobile/lib",
+  "apps/docs/content",
+  "packages/academorix/domain/src",
+  "packages/academorix/emails/src",
   "packages/figentra/i18n/locales",
   "services/insights/assistant/generated",
   "services/lib/seed",
 ];
 
-test("no route, component, app, catalogue, help corpus or site seed says it", () => {
-  const files = SERVED_SOURCES.flatMap((p) => {
-    const abs = join(ROOT, p);
-    return statSync(abs).isDirectory() ? sourceFiles(abs) : [abs];
-  });
-  assert.ok(files.length > 2000, `scanned ${files.length} files`);
+/** The files the scan reads. */
+const servedFiles = () => SERVED_SOURCES.flatMap((p) => sourceFiles(join(ROOT, p)));
+
+test("no website module, app, help article, domain module, catalogue, help corpus or site seed says it", () => {
+  const files = servedFiles();
+  assert.ok(files.length > 5000, `scanned ${files.length} files`);
   const found = files.flatMap((f) => termsInText(readFileSync(f, "utf8"), relative(ROOT, f)));
   assert.deepEqual(found, []);
+});
+
+test("the scan reads the modules a fixed list once missed", () => {
+  const scanned = new Set(servedFiles().map((f) => relative(ROOT, f)));
+  for (const f of [
+    "apps/web/lib/marketing/residency.ts",
+    "apps/web/lib/marketing/live-shots/generated/home/data-map.ts",
+    "apps/web/lib/marketing/live-frame-words.ts",
+    "apps/web/lib/marketing/content/docs/land/trust.ts",
+    "packages/academorix/domain/src/data-regions.ts",
+    "packages/academorix/domain/src/company-facts.ts",
+    "apps/docs/content/docs/privacy-and-data/where-data-is-stored.mdx",
+  ])
+    assert.ok(scanned.has(f), `${f} is scanned`);
+  assert.ok(![...scanned].some((f) => TEST_FILE.test(f)), "no test file is scanned");
 });
 
 /* ------------------------------------------------------------------- 4. the single source */
@@ -331,6 +403,17 @@ test("the academy websites' privacy notice names the same place", () => {
   }
 });
 
+test("the console's and the mobile app's hosting note is the source's processing clause", () => {
+  const hosted = DATA_REGION_REGISTRY.filter((r) => r.hosting);
+  assert.ok(hosted.length >= 1, "a region with hosting text");
+  for (const region of hosted)
+    for (const lang of ["en", "ar", "ru"]) {
+      const { note } = dataRegionHosting(region, lang);
+      assert.equal(note, DATA_LOCATION[lang].processing, `${region.id} ${lang}`);
+      assert.equal(termIn(note), null, `${region.id} ${lang}: ${note}`);
+    }
+});
+
 /* ------------------------------------------------------------------- 5. the guard fails */
 
 test("the guard catches every form of the term, in a document, a dictionary and a file", () => {
@@ -366,4 +449,70 @@ test("the guard catches every form of the term, in a document, a dictionary and 
   assert.equal(termsInDictionary(dict, "planted.json").length, 1);
   assert.equal(termsInDictionary({ strings: { "In our hosting region": "x" } }, "k").length, 1);
   assert.equal(termsInText("a\nconst s = 'kept in one hosting region';\n", "x.ts").length, 1);
+});
+
+test("the guard catches every form of an announced move, and leaves the notice commitment alone", () => {
+  for (const s of [
+    "We intend to move it to Amazon Web Services in the United Arab Emirates (me-central-1) {{opensOn:uae}}.",
+    "We plan to move them to the UAE {{opensOn:uae}} and will tell academies.",
+    "Personal data is hosted in Doha, moving to the UAE {{opensOn:uae}}.",
+    "Google Cloud today; moving to AWS in the UAE",
+    "with a planned move to the UAE",
+    "our planned home for academy data, opening {{opensOn:uae}}",
+    "ونعتزم نقلها إلى Amazon Web Services في الإمارات العربية المتحدة",
+    "وتنتقل إلى الإمارات {{opensOn:uae}}",
+    "والنقل إلى AWS في الإمارات",
+    "Мы планируем перенести их в Amazon Web Services в ОАЭ",
+    "перенос в ОАЭ {{opensOn:uae}}",
+  ])
+    assert.ok(termIn(s), s);
+  for (const s of [
+    "We give academies at least 14 days' written notice before we move their data to another region.",
+    "A customer's data moves to another region only after at least 14 days' written notice.",
+    "No money moves until someone marks it paid out.",
+    "The athlete moves to the next stage.",
+    "Records, people, files and backups are hosted here. To move an academy, contact support.",
+    "نُقدّم لكل أكاديمية إشعاراً كتابياً قبل 14 يوماً على الأقل من نقل بياناتها إلى منطقة أخرى.",
+    "لنقل أكاديمية، تواصل مع الدعم.",
+    "Чтобы перенести академию, обратитесь в поддержку.",
+    "Мы письменно уведомляем академии не менее чем за 14 дней до переноса их данных в другой регион.",
+    DATA_LOCATION.en.processing,
+    DATA_LOCATION.ar.processing,
+    DATA_LOCATION.ru.processing,
+  ])
+    assert.equal(termIn(s), null, s);
+});
+
+const plant = (file, line) => {
+  const text = readFileSync(join(ROOT, file), "utf8");
+  assert.deepEqual(termsInText(text, file), [], `${file} is clean before planting`);
+  return `${text}\n${line}\n`;
+};
+
+for (const file of [
+  "apps/web/lib/marketing/residency.ts",
+  "packages/academorix/domain/src/data-regions.ts",
+])
+  test(`a claim planted in ${file} fails the scan`, () => {
+    assert.ok(
+      servedFiles().some((f) => relative(ROOT, f) === file),
+      `${file} is scanned`,
+    );
+    for (const line of [
+      'export const NOTE = "Kept in our hosting region.";',
+      'export const NOTE = "We intend to move it to Amazon Web Services in the UAE.";',
+      'export const NOTE = "ونعتزم نقلها إلى الإمارات.";',
+      'export const NOTE = "Мы планируем перенести их в ОАЭ.";',
+    ])
+      assert.equal(termsInText(plant(file, line), file).length, 1, line);
+  });
+
+test("a legal sentence hides only itself: a claim beside it on the same line still fails", () => {
+  const legal = [...LEGAL_TEXTS].find((s) => termIn(s));
+  assert.ok(legal, "the legal text holds a sentence the guard would match");
+  assert.deepEqual(termsInText(`  ${JSON.stringify(legal)},`, "legal.ts"), []);
+  assert.equal(
+    termsInText(`  ${JSON.stringify(legal)}: "We plan to move them to the UAE.",`, "x.ts").length,
+    1,
+  );
 });

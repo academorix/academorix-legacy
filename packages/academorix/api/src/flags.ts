@@ -4,8 +4,10 @@
  *
  *   development  everything on (a local backend, so every screen can be worked on)
  *   staging      everything on (the full demo world, for testing; owner decision 2026-10-04),
- *                except a module marked `staging: false` (globalIds, wearables: not usable;
- *                mediaday: built and kept switched off until its privacy assessment is signed)
+ *                except a module marked `staging: false` (globalIds: the person registry is
+ *                not set up; wearables: Footbar is configured, off until an operator turns it
+ *                on; mediaday: built and kept switched off until its privacy assessment is
+ *                signed)
  *   production   every module but those in `PILOT_OFF_MODULES`
  *
  * `pilot: true` = on by default for an academy in production. `pilot: false` is a default, not a
@@ -17,12 +19,12 @@
  * expenses, payroll, bookings, privateSessions, goals, performance, pathways, awards, studio,
  * competition, trials, enrollment, marketing and identityDocuments (config migration 3 also
  * stores them as global overrides, so the decision is in the override history). Still off in
- * production: community (waits for the owner's signature), globalIds and wearables (the person
- * registry and Footbar are not set up), workforce (server only) and mediaday (AI portraits of
- * children: waits for its privacy assessment). Staging stays on for all but globalIds, wearables
- * and mediaday so testers still see them. What still
- * protects each module is code, not this default: restrictive RLS and the DSL rota for
- * safeguarding cases, the medical read rules, the community's moderation-contact and
+ * production: community (waits for the owner's signature), globalIds (the person registry is
+ * not set up) and wearables (Footbar is configured, off until an operator turns it on),
+ * workforce (server only) and mediaday (AI portraits of children: waits for its privacy
+ * assessment). Staging stays on for all but globalIds, wearables and mediaday so testers still
+ * see them. What still protects each module is code, not this default: restrictive RLS and the
+ * DSL rota for safeguarding cases, the medical read rules, the community's moderation-contact and
  * safeguarding-lead readiness gate, marketing's consent ledger, the AI academy switch (off until
  * the academy turns it on, `services/platform/ai`).
  *
@@ -252,11 +254,11 @@ export type ModuleKey = keyof typeof MODULE_FLAGS;
  * Oryx pilot back to a smaller set; the owner's "all on now" (2026-11-28, FIG-88) switched the
  * seventeen D2 modules on again (messaging and the money, booking, development, competition,
  * enrolment, marketing and identity document modules). Left off: `community` (waits for the
- * owner's signature on its DPIA), `globalIds` and `wearables` (the person registry and Footbar are
- * not set up), `workforce` (server only for now) and `mediaday` (AI portraits of children: waits
- * for its privacy assessment). Staging keeps them on (bar `globalIds` / `wearables` / `mediaday`)
- * so testers still see them. Each entry
- * here must be `pilot: false` above, so a change to either is a test failure until both agree.
+ * owner's signature on its DPIA), `globalIds` (the person registry is not set up) and `wearables`
+ * (Footbar is configured, off until an operator turns it on), `workforce` (server only for now)
+ * and `mediaday` (AI portraits of children: waits for its privacy assessment). Staging keeps them
+ * on (bar `globalIds` / `wearables` / `mediaday`) so testers still see them. Each entry here must
+ * be `pilot: false` above, so a change to either is a test failure until both agree.
  */
 export const PILOT_OFF_MODULES = [
   "wearables",

@@ -36,8 +36,9 @@ describe("ROUTE_MODULES", () => {
   });
 
   it("only the pilot-off modules are disabled in production (owner decision of 2026-11-28, all on, FIG-88)", () => {
-    // The person registry and Footbar are not set up and the community waits for the owner's
-    // signature; the modules decision D2 (ACA-2011) cut for the Oryx pilot are on again since the
+    // The person registry is not set up, Footbar is configured but off until an operator turns it
+    // on, and the community waits for the owner's signature; the modules decision D2 (ACA-2011)
+    // cut for the Oryx pilot are on again since the
     // owner's "all on now". A module an operator turns off per academy lands on the Coming soon
     // screen too. When one of these goes live, drop it from `PILOT_OFF_MODULES`.
     const disabledModules = new Set<keyof typeof MODULE_FLAGS>();

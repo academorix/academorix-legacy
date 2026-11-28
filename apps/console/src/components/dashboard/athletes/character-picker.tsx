@@ -7,9 +7,9 @@ import { useState } from "react";
 
 import { ChoiceCards, Notice, notify } from "@/components/platform";
 import { useConsoleSession } from "@/lib/console-session";
-import { useT } from "@/lib/i18n";
+import { useI18n, useT } from "@/lib/i18n";
 
-import { characterPackReady } from "../character-art";
+import { characterAlt, characterPackReady } from "../character-art";
 import { characterWrite, pickedCharacter } from "../character-pack";
 import { RoleAvatar } from "../role-avatar";
 import { Panel } from "../ui";
@@ -23,6 +23,10 @@ import { Panel } from "../ui";
  * a family member or an athlete (persona is presentation) and shows only when the server says
  * `can.editAvatar`; the server re-checks the write (`PATCH /people/athletes/:id/avatar`).
  * Until the design lane's pack is copied in (AC-2), a note stands in for the grid.
+ *
+ * Alt text (AC-9): the chosen character's picture is named by the manifest's words for the
+ * current language and read out under the preview as the choice moves, so a screen reader hears
+ * what each character looks like. Nothing here names a child: the cast ids are never shown.
  */
 export function AthleteCharacterPanel({ athleteId }: { athleteId: Id<"athlete"> }) {
   const { me } = useConsoleSession();
@@ -57,11 +61,14 @@ function CharacterPicker({
   stored: AvatarConfig | null;
 }) {
   const t = useT();
+  const { locale } = useI18n();
   const save = useSaveAthleteAvatar();
   const [saved, setSaved] = useState<CharacterId | null>(pickedCharacter(stored));
   const [draft, setDraft] = useState<CharacterId | null>(saved);
   const dirty = draft !== saved;
   const art = { role: "athlete" as const, seed: athleteId, sportKey, season: null };
+  const draftAlt = draft ? characterAlt(draft, locale) : null;
+  const draftNumber = draft ? CHARACTER_IDS.indexOf(draft) + 1 : 0;
 
   const commit = async (id: CharacterId | null) => {
     try {
@@ -87,9 +94,14 @@ function CharacterPicker({
               {...art}
               avatar={draft ? characterWrite(draft) : null}
               className="size-36 md:size-48"
-              name={t("avatar.characters.preview")}
+              name={draftAlt ?? t("avatar.characters.preview")}
               px={192}
             />
+            <p aria-live="polite" className="type-small text-center text-muted">
+              {draft && draftAlt
+                ? t("avatar.characters.chosen", { n: draftNumber, alt: draftAlt })
+                : null}
+            </p>
             {dirty ? <p className="type-small text-muted">{t("avatar.builder.unsaved")}</p> : null}
             <div className="flex w-full flex-col gap-2">
               <Button

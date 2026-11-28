@@ -32443,6 +32443,7 @@
   "console.care.care.messages.unarchivedDone": "Back in your list",
   "console.settings.specs.website.off": "The Website editor isn't switched on for your academy yet. Your published website stays as it is.",
   "avatar.characters.option": "Character {n}",
+  "avatar.characters.chosen": "Character {n}: {alt}",
   "setting.option.sites.forms.botCheck.firstParty": "First-party check (recommended; no third party involved)",
   "console.settings.workflows.emptyRecentWhy": "Messages, reminders and setup steps your academy starts appear here as they run.",
   "setting.privacy.website.staffPhoto": "Show my photo on the academy website",

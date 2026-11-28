@@ -1,11 +1,13 @@
 import {
   CHARACTER_IDS,
+  characterAlt as altFor,
   characterCropForSize,
   characterFile,
   missingCharacterFiles,
   parseCharacterManifest,
   type CharacterCrop,
   type CharacterId,
+  type CharacterManifestEntry,
 } from "@academorix/brand/characters";
 
 /**
@@ -50,6 +52,28 @@ export function characterArt(
   const src = urls[characterFile(id, crop)];
   const src2x = urls[characterFile(id, characterCropForSize(px * 2))];
   return src && src2x ? { src, src2x } : null;
+}
+
+/** The checked manifest's entries by character id, or null when the manifest is absent or bad. */
+export type CharacterEntries = ReadonlyMap<CharacterId, CharacterManifestEntry>;
+
+export function characterEntries(manifest: unknown): CharacterEntries | null {
+  if (manifest === undefined) return null;
+  const parsed = parseCharacterManifest(manifest);
+  return parsed.ok ? new Map(parsed.characters.map((c) => [c.id, c])) : null;
+}
+
+/**
+ * The picture's alt text (AC-9): the manifest's words for `locale`, never a child's name and never
+ * made up here. Null without a checked manifest, so a caller falls back to its own generic label.
+ */
+export function characterAltText(
+  id: CharacterId,
+  locale: string,
+  entries: CharacterEntries | null,
+): string | null {
+  const entry = entries?.get(id);
+  return entry ? altFor(entry, locale) : null;
 }
 
 /** The library character a stored athlete avatar names, or null (initials). */

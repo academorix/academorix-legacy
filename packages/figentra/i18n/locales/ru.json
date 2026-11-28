@@ -32331,6 +32331,7 @@
   "console.rest.competition.playedThisMonth": "Сыграно в этом месяце",
   "console.care.care.messages.editKeptNote": "Все увидят, что сообщение изменено. Оригинал сохраняется в целях защиты детей.",
   "avatar.characters.option": "Персонаж {n}",
+  "avatar.characters.chosen": "Персонаж {n}: {alt}",
   "ops.health.ai.hint": "По последнему реальному вызову или проверке модели; эта страница не обращается к поставщику.",
   "console.sportsSettings.rules.surface.football-5": "Поле 5 на 5",
   "console.settings.modules.switch.on": "Включён для вашей академии.",

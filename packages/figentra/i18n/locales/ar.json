@@ -32510,6 +32510,7 @@
   "console.rest.competition.reschedule.done": "تم تغيير موعد المباراة",
   "console.ops.reports.saved.sharing": "المشاركة",
   "avatar.characters.option": "الشخصية {n}",
+  "avatar.characters.chosen": "الشخصية {n}: {alt}",
   "mobile.community.album.photo": "الصورة {n} من {total}، من {space}",
   "console.playerCard.special.titleTooLong": "اجعله أقلّ من {max} حرفًا",
   "console.rest.competition.reschedule.startsAtTime": "وقت البداية الجديد",

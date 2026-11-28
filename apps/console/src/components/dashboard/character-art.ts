@@ -1,6 +1,12 @@
 import type { CharacterId } from "@academorix/brand/characters";
 
-import { characterArt as artFrom, characterPack, type CharacterArt } from "./character-pack";
+import {
+  characterAltText,
+  characterArt as artFrom,
+  characterEntries,
+  characterPack,
+  type CharacterArt,
+} from "./character-pack";
 
 /**
  * The ready-made athlete characters' head crops (AC-3), read from the brand package's pack
@@ -21,11 +27,18 @@ const MANIFESTS = import.meta.glob<unknown>(
   { eager: true, import: "default" },
 );
 
-const PACK_URLS = characterPack(HEADS, MANIFESTS[`${PACK}manifest.json`]);
+const MANIFEST = MANIFESTS[`${PACK}manifest.json`];
+const PACK_URLS = characterPack(HEADS, MANIFEST);
+const ENTRIES = PACK_URLS ? characterEntries(MANIFEST) : null;
 
 /** The picture of a library character for an avatar of `px` CSS pixels, or null without the pack. */
 export function characterArt(id: CharacterId, px: number): CharacterArt | null {
   return artFrom(id, px, PACK_URLS);
+}
+
+/** The character picture's alt text from the manifest for `locale` (AC-9), or null without the pack. */
+export function characterAlt(id: CharacterId, locale: string): string | null {
+  return characterAltText(id, locale, ENTRIES);
 }
 
 /** Whether the whole, checked pack is there, so the picker grid can offer every character (AC-6). */

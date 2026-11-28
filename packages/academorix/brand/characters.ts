@@ -125,8 +125,38 @@ export interface CharacterManifestEntry {
   sport: string;
   /** The age band the drawing reads as, as the design lane wrote it (for example "8-11"). */
   ageBand: string;
-  /** The picture's alt text: what it shows, never a child's name. */
+  /** The picture's alt text in English: what it shows, never a child's name (AC-9). */
   alt: string;
+  /**
+   * The same alt text in other languages, keyed by locale (`ar`, `ru`, `pt-BR` …), when the design
+   * lane's manifest carries them. `characterAlt()` falls back to `alt` for a missing locale.
+   */
+  altByLocale?: Partial<Record<string, string>>;
+}
+
+/**
+ * Whether a piece of text names one of the cast (`Omar`, `layla` …) as a whole word. The cast ids
+ * are children's first names, so alt text, a file name or an analytics label that carries one would
+ * read as a child's name (AC-9): the manifest's alt text must describe the picture instead.
+ */
+export function mentionsCastName(value: string): boolean {
+  const words = value.toLowerCase().split(/[^a-z]+/);
+  return words.some((w) => IDS.has(w));
+}
+
+/**
+ * The character's alt text for `locale`: the exact locale, then its language (`pt` for `pt-BR`),
+ * then the English `alt`. Never a child's name; the parser refused any that names the cast.
+ */
+export function characterAlt(entry: CharacterManifestEntry, locale: string): string {
+  const by = entry.altByLocale;
+  if (by) {
+    const exact = by[locale];
+    if (exact) return exact;
+    const lang = by[locale.split("-")[0] ?? locale];
+    if (lang) return lang;
+  }
+  return entry.alt;
 }
 
 export type CharacterManifestResult =
@@ -136,11 +166,26 @@ export type CharacterManifestResult =
 const text = (value: unknown, max: number): value is string =>
   typeof value === "string" && value.trim().length > 0 && value.length <= max;
 
+const LOCALE = /^[a-z]{2,3}(-[A-Za-z0-9]{2,4})?$/;
+
+/** The optional localised alt texts: each a known-shaped locale and a short text, or undefined when bad. */
+function readAltByLocale(value: unknown): Partial<Record<string, string>> | null | undefined {
+  if (value === undefined) return null;
+  if (typeof value !== "object" || value === null || Array.isArray(value)) return undefined;
+  const out: Partial<Record<string, string>> = {};
+  for (const [locale, alt] of Object.entries(value as Record<string, unknown>)) {
+    if (!LOCALE.test(locale) || !text(alt, 200) || mentionsCastName(alt)) return undefined;
+    out[locale] = alt;
+  }
+  return out;
+}
+
 /**
  * Checks the design lane's `manifest.json` against this map before the pack is used: `count`
  * equals 32, every listed id is known and appears once, every id of the list is present, and each
- * entry carries a sport, an age band and alt text. Answers the entries in the order of
- * `CHARACTER_IDS`, so callers never depend on the manifest's own order.
+ * entry carries a sport, an age band and alt text. Alt text (and any localised alt) that names one
+ * of the cast is refused (AC-9): it describes the picture, never a child's name. Answers the
+ * entries in the order of `CHARACTER_IDS`, so callers never depend on the manifest's own order.
  */
 export function parseCharacterManifest(value: unknown): CharacterManifestResult {
   if (typeof value !== "object" || value === null) return { ok: false, reason: "not an object" };
@@ -156,7 +201,16 @@ export function parseCharacterManifest(value: unknown): CharacterManifestResult 
     if (byId.has(e.id)) return { ok: false, reason: `duplicate id ${e.id}` };
     if (!text(e.sport, 40) || !text(e.ageBand, 20) || !text(e.alt, 200))
       return { ok: false, reason: `incomplete entry ${e.id}` };
-    byId.set(e.id, { id: e.id, sport: e.sport, ageBand: e.ageBand, alt: e.alt });
+    if (mentionsCastName(e.alt)) return { ok: false, reason: `alt text names a child ${e.id}` };
+    const altByLocale = readAltByLocale(e.altByLocale);
+    if (altByLocale === undefined) return { ok: false, reason: `bad localised alt ${e.id}` };
+    byId.set(e.id, {
+      id: e.id,
+      sport: e.sport,
+      ageBand: e.ageBand,
+      alt: e.alt,
+      ...(altByLocale ? { altByLocale } : {}),
+    });
   }
   const missing = CHARACTER_IDS.filter((id) => !byId.has(id));
   if (missing.length > 0) return { ok: false, reason: `missing ${missing.join(", ")}` };

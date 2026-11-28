@@ -28,10 +28,25 @@ const FIGURES_ROLES = [
   "technical_director",
 ] as const satisfies readonly (typeof OFFICIAL_ROLES)[number][];
 
+/**
+ * Video and voice answers (ACA-878): the roles that plan, record or review a visit read the setting;
+ * only the head of licensing changes it (`manageSettings` in the contract's role table); only an
+ * inspector (`conductInspections`) records.
+ */
+const ANSWER_MEDIA_READER_ROLES = [
+  "chairman",
+  "head_of_licensing",
+  "inspector",
+  "technical_director",
+] as const satisfies readonly (typeof OFFICIAL_ROLES)[number][];
+
 /** Every exposed endpoint of this service and the roles it serves. Nothing else is served. */
 export const OVERSIGHT_ROUTE_ROLES: Readonly<Record<string, readonly string[]>> = {
   getOversightFigures: FIGURES_ROLES,
   listAuditEntries: AUDIT_READER_ROLES,
+  getAnswerMediaSettings: ANSWER_MEDIA_READER_ROLES,
+  setAnswerMediaSettings: ["head_of_licensing"],
+  permitAnswerRecording: ["inspector"],
 };
 
 export type RouteRefusal = "not_found" | "missing_permission";

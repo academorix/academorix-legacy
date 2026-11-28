@@ -44,3 +44,15 @@ export function withFiguresJobList<T>(orm: Orm, fn: (em: Em) => Promise<T>): Pro
     return fn(em);
   });
 }
+
+/**
+ * The answer media retention job's list of authorities holding a recording past its time: SELECT only
+ * (the `visit_answer_recordings_purge_list` policy), never a write. Each authority's deletion then runs
+ * in `withAuthority` (ACA-878).
+ */
+export function withAnswerMediaPurgeList<T>(orm: Orm, fn: (em: Em) => Promise<T>): Promise<T> {
+  return withGlobal(orm, async (em) => {
+    await em.execute("select set_config('app.oversight_answer_media_purge', 'on', true)");
+    return fn(em);
+  });
+}

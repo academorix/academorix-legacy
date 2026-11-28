@@ -90,4 +90,55 @@ export const AuthorityAuditLineRow = defineEntity({
   },
 });
 
-export const ENTITIES = [RegisterAcademyRow, FigureCellRow, FigureRunRow, AuthorityAuditLineRow];
+/**
+ * An authority's video and voice answer setting (migration 3, ACA-878): no row means the defaults,
+ * both off and kept 12 months. `updatedBy` is the head of licensing's user id.
+ */
+export const AnswerMediaSettingsRow = defineEntity({
+  name: "AnswerMediaSettingsRow",
+  tableName: "authority_answer_media_settings",
+  properties: {
+    authorityId: p.text().primary(),
+    videoAnswers: p.boolean(),
+    voiceAnswers: p.boolean(),
+    retentionMonths: p.integer(),
+    updatedBy: p.text(),
+    updatedAt: ts(),
+  },
+});
+
+/**
+ * One recording permit of a visit answer (migration 3, ACA-878): issued only after the notice, the
+ * record that it came first. Ids, references and times only; deleted at `retainUntil`.
+ */
+export const AnswerRecordingRow = defineEntity({
+  name: "AnswerRecordingRow",
+  tableName: "visit_answer_recordings",
+  properties: {
+    authorityId: p.text().primary(),
+    recordingId: p.uuid().primary(),
+    purpose: p.text(),
+    academyRef: p.text(),
+    visitRef: p.text(),
+    itemKey: p.text(),
+    recordedBy: p.text(),
+    recorderRole: p.text(),
+    noticeVersion: p.text(),
+    noticeShownAt: ts(),
+    toldPresent: p.boolean(),
+    permittedAt: ts(),
+    permitExpiresAt: ts(),
+    maxDurationMs: p.integer(),
+    maxBytes: p.integer(),
+    retainUntil: ts(),
+  },
+});
+
+export const ENTITIES = [
+  RegisterAcademyRow,
+  FigureCellRow,
+  FigureRunRow,
+  AuthorityAuditLineRow,
+  AnswerMediaSettingsRow,
+  AnswerRecordingRow,
+];

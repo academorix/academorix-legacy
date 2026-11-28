@@ -17,6 +17,10 @@ Nothing reads `app.tenant_id`.
 | `runOversightFiguresJob` | POST | `/internal/oversight/figures/run` | internal, cron `oversight-figures` (every hour) | works out every authority's figures, one authority per transaction; a failure is logged by authority id and the rest carry on |
 | `listAuditEntries` | GET | `/oversight/audit/entries?q=&kind=&officialId=&academyId=&from=&to=&cursor=&limit=` | official (`authority`), the chairman (`can.viewAudit`; the auditor waits for a granted window) | the authority's audit log, newest first, 1 to 100 lines a page (25 by default), opaque cursor, `total`; lines about an academy outside reach are left out, and an academy filter outside reach answers `oversight_not_found`; reading is itself a `read` line; another role is `missing_permission` |
 | `verifyAuthorityAudit` | POST | `/internal/oversight/audit/verify` | internal | walks one authority's chain and names the first break (`seq_gap`, `prev_hash_mismatch`, `hash_mismatch`, `other_authority`) |
+| `getAnswerMediaSettings` | GET | `/oversight/answer-media/settings` | official (`authority`): chairman, head of licensing, inspector, technical director | whether video and voice-note answers are on (both off by default), the retention (12 months by default), the notice version and each kind's limits (30 s) |
+| `setAnswerMediaSettings` | PUT | `/oversight/answer-media/settings` | official: head of licensing (`manageSettings`) | turns each kind on or off and sets the retention, 1 to 12 months; a shorter retention shortens what is kept; audited (`settings`); the same values again is `oversight_nothing_changed` |
+| `permitAnswerRecording` | POST | `/oversight/answer-media/permits` | official: inspector (`conductInspections`) | a recording permit, issued only after the notice; refused while the kind is off (`oversight_unsupported_type`), on a mystery visit (`oversight_wrong_kind`), without this notice version shown in the last 15 minutes and the people present told (`oversight_precondition_failed`), or for an academy outside reach (`oversight_not_found`); audited (`answer`) |
+| `runAnswerMediaPurge` | POST | `/internal/oversight/answer-media/purge` | internal, cron `oversight-answer-media-purge` (daily 03:15 UTC) | deletes every recording past its retention, one authority per transaction, with one system line per authority |
 
 ## The figures (figures.ts)
 
@@ -71,6 +75,24 @@ first mystery-visit item needs counsel and the owner and is not one of them.
 
 The presence, handshake and device endpoints themselves are not in this service yet; they call these
 rules when they move in (the key for the token HMAC is declared with them).
+
+## Video and voice-note answers (answer-media*.ts; ACA-878, row IN-14)
+
+Built to the CTO decision of 26 Nov, protectively, while counsel's view on recording another adult is
+awaited:
+
+| Rule | How | Where |
+| --- | --- | --- |
+| Off by default until counsel replies | a per-authority setting, `video_answers` and `voice_answers` false until the head of licensing turns one on; no row means the defaults | `authority_answer_media_settings`, `DEFAULT_ANSWER_MEDIA_SETTINGS` |
+| A notice before recording | the recorder shows the notice (`oversight.answerMedia.notice.video` / `.voice`, version `ANSWER_MEDIA_NOTICE_VERSION`) and confirms the people present were told; the server issues a permit only after it, shown no more than 15 minutes before; the permit row is the record that the notice came first (`told_present` is true by a CHECK) | `permitRefusal`, `visit_answer_recordings` |
+| No hidden recording | never on a mystery visit: the phone's `mystery` hint can only refuse, never allow (once visits live here the server's own kind decides, like `resolveStampSilent`) | `permitRefusal` |
+| Private storage | the files service's purposes `visit_video` / `visit_voice_note` (A13, `services/platform/files/visit-answer-purpose.ts`): never public, never a variant, never `downloadUrl`, scanned; 30 seconds each, the same limits here (a test compares them) | `ANSWER_MEDIA_LIMITS` |
+| 12-month default retention | `retentionMonths` 1 to 12 (12 by default, never longer); each permit carries `retain_until`; a shorter setting shortens what is kept; the daily job deletes what is past its time | `retainUntil`, `runAnswerMediaPurge` |
+
+The bytes themselves: the files service stores tenant files only (RLS on `app.tenant_id`) and an authority
+is not a tenant, so the clip is uploaded once files takes an owner that is not a tenant (the A1 pattern)
+or the authority gets its own classified bucket (`infra/platform` `ENCORE_UPLOAD_BUCKETS`). The permit,
+the setting, the notice and the retention are in place for it.
 
 ## Not built yet (ACA-845 follow-ups)
 

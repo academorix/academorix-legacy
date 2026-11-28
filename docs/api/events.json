@@ -4,7 +4,7 @@
  "totals": {
   "topics": 125,
   "subscriptions": 280,
-  "cronJobs": 116,
+  "cronJobs": 117,
   "services": 48
  },
  "topics": [
@@ -3658,6 +3658,13 @@
    "schedule": null,
    "every": "10m",
    "source": "services/platform/support/jobs.ts"
+  },
+  {
+   "name": "oversight-answer-media-purge",
+   "service": "oversight",
+   "schedule": "15 3 * * *",
+   "every": null,
+   "source": "services/oversight/oversight/answer-media-api.ts"
   },
   {
    "name": "oversight-figures",

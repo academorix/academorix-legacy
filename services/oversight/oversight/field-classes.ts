@@ -60,4 +60,33 @@ export const FIELD_CLASSES = defineFieldClasses({
     prevHash: "internal",
     hash: "internal",
   },
+  // Video and voice answers (ACA-878): switches, a retention and the head of licensing's user id.
+  AnswerMediaSettingsRow: {
+    authorityId: "internal",
+    videoAnswers: "internal",
+    voiceAnswers: "internal",
+    retentionMonths: "internal",
+    updatedBy: "internal",
+    updatedAt: "internal",
+  },
+  // A recording permit: the inspector's user id (no name), references, the notice's version and times.
+  // The clip itself is a private `visit_video` / `visit_voice_note` file, never a column here.
+  AnswerRecordingRow: {
+    authorityId: "internal",
+    recordingId: "internal",
+    purpose: "internal",
+    academyRef: "internal",
+    visitRef: "internal",
+    itemKey: "internal",
+    recordedBy: "internal",
+    recorderRole: "internal",
+    noticeVersion: "internal",
+    noticeShownAt: "internal",
+    toldPresent: "internal",
+    permittedAt: "internal",
+    permitExpiresAt: "internal",
+    maxDurationMs: "internal",
+    maxBytes: "internal",
+    retainUntil: "internal",
+  },
 });

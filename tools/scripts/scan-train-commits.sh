@@ -130,28 +130,32 @@ else
   rules_base="$(commit_of "${bases[0]}")" || exit 2
 fi
 
-# gitleaks, fail closed: GITLEAKS, then one on PATH that runs, then mise's install (the hook's order).
+work="$(mktemp -d "${TMPDIR:-/tmp}/scan-train-commits.XXXXXX")" || exit 3
+# shellcheck disable=SC2064 # expand now: the folder of this run
+trap "rm -rf '$work'" EXIT
+mkdir -p "$work/empty" "$work/rules" "$work/c" || exit 3
+
+# gitleaks, fail closed: GITLEAKS, then one on PATH, then mise's install (the hook's order). Every scan runs gitleaks
+# from an empty folder, where mise's shim finds no mise.toml and fails, so a candidate must run THERE: a shim on PATH
+# gives way to the binary it points at (`mise which gitleaks`, read here in the repository, beside mise.toml).
+runs_there() { (cd "$work/empty" && "$1" version >/dev/null 2>&1); }
 resolve_gitleaks() {
   local candidate
   if [ -n "${GITLEAKS:-}" ]; then
     candidate="$(cd "$start" && command -v "$GITLEAKS" 2>/dev/null)" || return 1
     case "$candidate" in */*) candidate="$(absolute "$candidate")" ;; esac
-  elif candidate="$(command -v gitleaks 2>/dev/null)" && "$candidate" version >/dev/null 2>&1; then
+    runs_there "$candidate" || return 1
+  elif candidate="$(command -v gitleaks 2>/dev/null)" && runs_there "$candidate"; then
     :
-  elif command -v mise >/dev/null 2>&1 && candidate="$(mise which gitleaks 2>/dev/null)"; then
+  elif command -v mise >/dev/null 2>&1 && candidate="$(mise which gitleaks 2>/dev/null)" &&
+    runs_there "$candidate"; then
     :
   else
     return 1
   fi
-  "$candidate" version >/dev/null 2>&1 || return 1
   printf '%s\n' "$candidate"
 }
 gitleaks="$(resolve_gitleaks)" || broken "gitleaks not found or does not run (mise install: pinned in mise.toml; or GITLEAKS=<path>)"
-
-work="$(mktemp -d "${TMPDIR:-/tmp}/scan-train-commits.XXXXXX")" || exit 3
-# shellcheck disable=SC2064 # expand now: the folder of this run
-trap "rm -rf '$work'" EXIT
-mkdir -p "$work/empty" "$work/rules" "$work/c" || exit 3
 
 # --- the rules: the base's .gitleaks.toml and .gitleaksignore -----------------------------------------------------
 in_commit() { git cat-file -e "$1:$2" 2>/dev/null; }

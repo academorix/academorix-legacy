@@ -11,6 +11,7 @@
 //   - a base that is not an ancestor of the tip is refused;
 //   - a config that flags nothing (canary sabotage): fails as scanner broken, before any commit is judged;
 //   - no gitleaks in reach: fails as scanner broken;
+//   - a mise shim on PATH that runs only beside mise.toml (the build box): the binary it points at is used;
 //   - a clean range passes; the train scope reads only HEAD's commits on none of the bases;
 //   - tools/scripts/full-checks.sh secrets runs it (the box gate runs that).
 // No token-shaped literal sits in this file: the planted value is generated at run time.
@@ -18,6 +19,7 @@ import assert from "node:assert/strict";
 import { spawnSync } from "node:child_process";
 import { randomBytes } from "node:crypto";
 import {
+  chmodSync,
   existsSync,
   mkdirSync,
   mkdtempSync,
@@ -247,6 +249,31 @@ test("no gitleaks in reach fails as scanner broken", () => {
   });
   assert.equal(r.status, 3, r.stdout + r.stderr);
   assert.match(r.stderr, /SCANNER BROKEN: gitleaks not found/);
+});
+
+test("a mise shim on PATH that runs only beside mise.toml gives way to the binary it points at", () => {
+  const repo = fixtureRepo();
+  writeFileSync(join(repo.dir, "mise.toml"), "[tools]\n");
+  const base = repo.commit("README.md", "# fixture\n");
+  repo.commit("src/a.txt", "nothing to see\n");
+  const bin = join(work, `shim-bin-${n++}`);
+  mkdirSync(bin, { recursive: true });
+  // The shim fails where no mise.toml is (the scan's empty folder), the way mise's shim does; mise which names the
+  // real binary.
+  writeFileSync(
+    join(bin, "gitleaks"),
+    `#!/bin/sh\n[ -f mise.toml ] || { echo "mise ERROR No version is set for shim: gitleaks" >&2; exit 1; }\nexec "${GITLEAKS}" "$@"\n`,
+  );
+  writeFileSync(
+    join(bin, "mise"),
+    `#!/bin/sh\n[ "$1 $2" = "which gitleaks" ] && { echo "${GITLEAKS}"; exit 0; }\nexit 1\n`,
+  );
+  chmodSync(join(bin, "gitleaks"), 0o755);
+  chmodSync(join(bin, "mise"), 0o755);
+  const r = repo.scan([base, "HEAD"], { GITLEAKS: null, PATH: `${bin}:/usr/bin:/bin` });
+  assert.equal(r.code, 0, r.out);
+  assert.match(r.out, /canary flagged/);
+  assert.match(r.out, /1 commit\(s\) clean/);
 });
 
 test("a clean range passes; an empty range passes after the canary", () => {

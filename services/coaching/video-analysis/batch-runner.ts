@@ -42,7 +42,7 @@ import {
  *   start     is accepted ONCE per AWS Batch attempt, only while Batch itself reports that attempt
  *             starting or running: `running`, attempts = Batch's attempt number, and in return the
  *             attempt's own key (signs `outputs` / `complete`), the job spec and fresh presigned GET
- *             URLs (1 hour) for the video's parts in the UAE bucket. A second start in the same
+ *             URLs (1 hour) for the video's parts in the Doha store. A second start in the same
  *             attempt (a copied token) is refused; a spot retry's next attempt may start again.
  *   outputs   presigned PUT URLs (15 minutes) for `result.json` and, for a job that cuts clips, the
  *             `<clip or reel id>.mp4` its own stored spec names (kind-jobs-rules.ts); nothing else.

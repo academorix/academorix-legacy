@@ -1,5 +1,5 @@
 # runway.yaml (version 2): what the video analysis worker needs; version 1's facts sit under `legacy:` while video-worker.yml still does the work.
-# Purpose: the GPU batch worker (Docker image on AWS Batch) and the CDK app that creates its AWS resources (ADR 0041, 0045).
+# Purpose: the video analysis worker image (today the Cloud Run jobs of ADR 0073: the Doha CPU job, and the EU GPU job from Dockerfile.gpu); history: this unit first shipped the AWS Batch image and the CDK app for its AWS resources (ADR 0041, 0045, superseded).
 # Scope: workers/video-analysis and infra/video-analysis together, because video-worker.yml tests and deploys both as one.
 # Owner: build-lane (proposed; no CODEOWNERS file exists)
 # Secrets: names only, never a value
@@ -44,10 +44,10 @@ environments:
 needs:
   - kind: queue
     provided-by: in-unit
-    note: the AWS Batch job queue and compute environment, made by the CDK stack (infra/video-analysis/src/worker-stack.ts)
+    note: history (ADR 0045, superseded by ADR 0073; the jobs now run as Cloud Run job executions, infra/gcp-vision) — the AWS Batch job queue and compute environment, made by the CDK stack (infra/video-analysis/src/worker-stack.ts)
   - kind: object-storage
     provided-by: aws-managed
-    note: the raw video and the result live in the backend's private care-files bucket (an S3 bucket the Encore app owns, in the Encore environment's region; docs/runbooks/video-worker.md); this unit only gets presigned URLs, never bucket credentials. `encore` is reserved for the backend unit itself (rule D3)
+    note: the raw video and the result are stored in Qatar (Doha), in the backend's private GCS video store (GCP me-central1, ADR 0073); history, the backend's care-files S3 bucket in the Encore environment's region (docs/runbooks/video-worker.md, ADR 0045). This unit only gets signed URLs, never bucket credentials. `encore` is reserved for the backend unit itself (rule D3)
 
 secrets:
   # Role ARNs of the GitHub Environments staging and production; AWS access is GitHub OIDC only, no keys exist.

@@ -44,11 +44,12 @@ export function gcsVideoBucketFor(
  * The bucket name is not secret and lives in code, by Encore environment NAME exactly as
  * `SCAN_BUCKET_BY_ENV_NAME` in scan.ts does. It is EMPTY on purpose: infrastructure fills it when
  * the private bucket exists (the runbook), and the storage stays closed until then and until the
- * video privacy assessment is signed (`video.privacy.assessmentSigned`). The region is fixed: match
- * video is children's data and storage stays in the UAE.
+ * video privacy assessment is signed (`video.privacy.assessmentSigned`). The region is fixed for this
+ * superseded bucket only. Match video is children's data and is stored in Qatar (Doha), in the GCS
+ * bucket above (ADR 0073); history: ADR 0045 planned to keep it in the UAE in this bucket.
  */
 
-/** The only region the video bucket may live in (data residency: storage stays in the UAE). */
+/** The only region the superseded S3 bucket may live in (history: ADR 0045's UAE plan). */
 export const VIDEO_BUCKET_REGION = "me-central-1";
 
 /** Video bucket names by Encore environment NAME. Empty until the buckets exist. */

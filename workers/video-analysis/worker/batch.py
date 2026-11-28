@@ -20,7 +20,7 @@ Batch attempt; ``start`` answers this attempt's own key, which signs every later
 in this process's memory. The flow:
 
 1. ``start`` (signed with the enrol token): the Encore service answers the attempt key, the job spec
-   and short-lived presigned GET URLs for the video's parts (in the UAE bucket).
+   and short-lived presigned GET URLs for the video's parts (in the Doha store).
 2. Fetch the model weights from the private weights bucket in the GPU region (job role, read only)
    and check their sha256 against ``WEIGHTS_SHA256``. A mismatch stops the job before any video is
    read (ADR 0042 rule 3). Then the parts are streamed into one temporary file.

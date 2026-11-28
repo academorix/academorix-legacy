@@ -320,8 +320,12 @@ function ladderScoring(sportKey: string) {
   return s;
 }
 
+/**
+ * Running a ladder needs competitions.manage. Asked of the caller here (the same answer as
+ * `ctx.manager`), so the refusal reads the permission itself.
+ */
 const requireManager = (ctx: LadderCtx) => {
-  if (!ctx.manager)
+  if (!canManage(ctx.a))
     throw coded.permissionDenied(
       "competition_only_competition_managers_run_ladders",
       "Only competition managers run ladders",

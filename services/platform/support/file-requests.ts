@@ -46,8 +46,9 @@ import type { SupportFileRequestWire, SupportTicketMessageWire } from "./wire";
  *        purpose only); on the operator trail
  *
  * Who: the operator side is roster `support` (requireSupportOperator, anyone else not_found); the
- * member side is whoever sees the ticket (its filer; owners / admins see the academy's), academy
- * from AuthData. Audit and trail carry ids only: request, ticket and file ids, never a file name
+ * member side is the ticket's filer, or for another member's ticket settings.tenant.edit at the
+ * academy root (requireActOnTicket, ACA-2451: seeing the ticket is not enough), academy from
+ * AuthData. Audit and trail carry ids only: request, ticket and file ids, never a file name
  * or the text of the ask.
  */
 

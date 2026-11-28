@@ -73,6 +73,8 @@ export const UPLOAD_PURPOSES = [
   // marketing (sites revamp wave 3f): a PDF the academy offers as a download section on its site
   // (`site_download`: PDF only, at most 10 MB; the site serves it at `/sites/download/<key>`).
   "site_download",
+  // support (ACA-949): a file support asked for inside a case; read by support through the request.
+  "support_file",
 ] as const;
 export type UploadPurpose = (typeof UPLOAD_PURPOSES)[number];
 

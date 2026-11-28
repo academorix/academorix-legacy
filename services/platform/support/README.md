@@ -27,6 +27,12 @@ contact-support tickets) and the support chat identity (Chatwoot HMAC or Interco
 | `operatorTickets` / `operatorTicket`         | GET    | `/support/operator/tickets[/:id]`  | operator with `support` (else `not_found`)               |
 | `operatorReply`                              | POST   | `/support/operator/tickets/:id/messages` | → `waiting_on_member` + inbox `account.support_ticket_replied` (no body) |
 | `operatorResolveTicket`                      | PUT    | `/support/operator/tickets/:id/resolve` | → `resolved` (idempotent, audited)                   |
+| `operatorRequestFile`                        | POST   | `/support/operator/tickets/:id/file-requests` | ACA-949: ask for a file (the ask is the operator's message; ≤ 5 open; audited + trail, ids only) |
+| `sendRequestedFile`                          | POST   | `/support/tickets/:id/file-requests/:requestId/send` | whoever sees the ticket: their own clean `support_file` upload, attached to the request (audited, ids only) |
+| `operatorRequestedFile`                      | GET    | `/support/operator/tickets/:id/file-requests/:requestId/file` | operator with `support`: a five-minute signed link through files `ownedFileUrl` (trail) |
+| `apiKeyRequests`                             | GET    | `/support/api-keys/:keyId/requests` | ACA-949: a key's request log + meter (method, route template, status, latency, time; 90 days); `settings.tenant.edit` |
+| `recordApiKeyRequest`                        | POST   | `/internal/support/api-key-requests` | every tenant-data service's middleware, as the key's caller (lib/impersonation.ts) |
+| `supportRouting`                             | GET    | `/support/routing`                 | ACA-949: premium routing (the `premium_support` add-on through the app gate); any member |
 | `intercomIdentity`                           | GET    | `/support/intercom/identity`       | staff (console role), outside sessions                   |
 | `supportChatIdentity`                        | GET    | `/support/chat/identity`           | the chat provider; Chatwoot identity for staff / consenting guardians, outside sessions |
 | `isOperator` / `impersonationContext`        | POST   | `/internal/support/*`              | identity's authHandler                                   |

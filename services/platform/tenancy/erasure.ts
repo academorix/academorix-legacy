@@ -41,6 +41,8 @@ import { getOrm } from "./orm";
  *   POST /internal/tenancy/erasure/request   a platform operator, with a reason and optionally the day the
  *                                            agreement ended (support checks the roster; ACA-2110)
  *   POST /internal/tenancy/erasure/status    the progress (state, dates, services reported), for Ops
+ *   POST /internal/tenancy/erasure/cancel    an operator takes back an operator-started closure, only
+ *                                            before erase_after (support checks the roster; ACA-2110)
  *   POST /internal/tenancy/erasure/sweep     cron (jobs.ts): closing → erasing + `due` after the grace period;
  *                                            also flips an erasing academy whose receipts are all in
  *   POST /internal/tenancy/erasure/retention-targets  academies erasing / erased + their retention
@@ -392,26 +394,101 @@ export interface OperatorErasureWire extends ClosureWire {
 export const operatorErasureStatus = api(
   { expose: false, method: "POST", path: "/internal/tenancy/erasure/status" },
   async (req: { tenantId: string }): Promise<OperatorErasureWire> =>
+    guard(async () => erasureStatusOf(req.tenantId)),
+);
+
+async function erasureStatusOf(tenantId: string): Promise<OperatorErasureWire> {
+  const orm = await getOrm();
+  return withGlobal(orm, async (em) => {
+    const t = await em.findOne(TenantRow, { id: tenantId as never });
+    if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+    const got = await em.execute<{ service: string }[]>(
+      `SELECT service FROM tenant_erasure_receipts WHERE tenant_id = ?::uuid`,
+      [fromPublicId("tenant", tenantId)],
+    );
+    const have = new Set(got.map((r) => r.service));
+    const started = t.status === "erasing" || t.status === "erased";
+    return {
+      ...wire(t),
+      source: t.closureSource ?? null,
+      erasedAt: t.erasedAt?.toISOString() ?? null,
+      reported: ERASURE_SERVICES.filter((s) => have.has(s)),
+      waiting: started && t.status !== "erased" ? ERASURE_SERVICES.filter((s) => !have.has(s)) : [],
+    };
+  });
+}
+
+/** Why an operator cancel is refused, or null when it may go ahead (ACA-2110). */
+export type ErasureCancelRefusal =
+  | "tenancy_erasure_not_closing"
+  | "tenancy_erasure_owner_started"
+  | "tenancy_erasure_past_erase_after";
+
+/**
+ * Pure: an operator may take back only an operator-started closure that is still `closing` and
+ * whose `erase_after` has not come (from then on the sweep may already be erasing; an owner's
+ * own closure is the owner's to cancel, in Settings).
+ */
+export function erasureCancelRefusal(
+  t: { status: string; closureSource?: string | null; eraseAfter?: Date | null },
+  now: Date,
+): ErasureCancelRefusal | null {
+  if (t.status !== "closing") return "tenancy_erasure_not_closing";
+  if (t.closureSource !== "operator") return "tenancy_erasure_owner_started";
+  if (!t.eraseAfter || t.eraseAfter.getTime() <= now.getTime())
+    return "tenancy_erasure_past_erase_after";
+  return null;
+}
+
+const CANCEL_REFUSED: Record<ErasureCancelRefusal, string> = {
+  tenancy_erasure_not_closing: "Only an academy that is still closing can be taken back",
+  tenancy_erasure_owner_started: "The owner started this closure; only the owner can cancel it",
+  tenancy_erasure_past_erase_after:
+    "The grace period has ended and erasure may have started; it can no longer be cancelled",
+};
+
+/**
+ * Internal, for the Support Service's Operator Console (roster `support`, a fresh second factor
+ * and a reason are checked there): take back an operator-started closure before `erase_after`
+ * (ACA-2110). The row is locked, so a concurrent sweep can't flip it to `erasing` underneath;
+ * after `erase_after` the answer is `failed_precondition` even if the sweep has not run yet.
+ * Publishes `cancelled` (source operator); support audits it on the academy's chain.
+ */
+export const operatorCancelErasure = api(
+  { expose: false, method: "POST", path: "/internal/tenancy/erasure/cancel" },
+  async (req: { tenantId: string }): Promise<OperatorErasureWire & { changed: boolean }> =>
     guard(async () => {
       const orm = await getOrm();
-      return withGlobal(orm, async (em) => {
-        const t = await em.findOne(TenantRow, { id: req.tenantId as never });
-        if (!t) throw coded.notFound("tenancy_academy_not_found", "academy not found");
-        const got = await em.execute<{ service: string }[]>(
-          `SELECT service FROM tenant_erasure_receipts WHERE tenant_id = ?::uuid`,
-          [fromPublicId("tenant", req.tenantId)],
+      const closingAt = await withGlobal(orm, async (em) => {
+        const row = await em.findOne(
+          TenantRow,
+          { id: req.tenantId as never },
+          { lockMode: LockMode.PESSIMISTIC_WRITE },
         );
-        const have = new Set(got.map((r) => r.service));
-        const started = t.status === "erasing" || t.status === "erased";
-        return {
-          ...wire(t),
-          source: t.closureSource ?? null,
-          erasedAt: t.erasedAt?.toISOString() ?? null,
-          reported: ERASURE_SERVICES.filter((s) => have.has(s)),
-          waiting:
-            started && t.status !== "erased" ? ERASURE_SERVICES.filter((s) => !have.has(s)) : [],
-        };
+        if (!row) throw coded.notFound("tenancy_academy_not_found", "academy not found");
+        const refusal = erasureCancelRefusal(row, new Date());
+        if (refusal) throw coded.failedPrecondition(refusal, CANCEL_REFUSED[refusal]);
+        const was = row.closingAt;
+        row.status = "active";
+        row.closingAt = null;
+        row.eraseAfter = null;
+        row.closureSource = null;
+        row.closureReason = null;
+        row.closureOwnerUserId = null;
+        await em.flush();
+        return was;
       });
+      await tenantErasureRequested.publish({
+        version: 1,
+        dedupeKey: `erasure:${req.tenantId}:${closingAt!.toISOString()}:cancelled`,
+        tenantId: req.tenantId,
+        kind: "cancelled",
+        source: "operator",
+        eraseAfter: null,
+        occurredAt: new Date().toISOString(),
+      });
+      info("tenant-erasure: an operator took back the closure", { tenantId: req.tenantId });
+      return { ...(await erasureStatusOf(req.tenantId)), changed: true };
     }),
 );
 

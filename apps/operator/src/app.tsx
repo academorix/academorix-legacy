@@ -54,6 +54,7 @@ import { SubscriptionsScreen } from "./screens/subscriptions";
 import { SupportScreen } from "./screens/support";
 import { TenantDetailScreen } from "./screens/tenant-detail";
 import { WorkbenchScreen } from "./screens/workbench";
+import { ErasureScreen } from "./screens/erasure";
 import { TenantsScreen } from "./screens/tenants";
 import { TicketDetailScreen, TicketsScreen } from "./screens/tickets";
 import { VerificationScreen } from "./screens/verification";
@@ -210,6 +211,7 @@ const router = createBrowserRouter([
       ...WEBSITE_ROUTES,
       { path: "/tenants/:id", element: <TenantDetailScreen /> },
       { path: "/tenants/:id/workbench", element: <WorkbenchScreen /> },
+      { path: "/tenants/:id/erasure", element: <ErasureScreen /> },
       { path: "/tickets/:id", element: <TicketDetailScreen /> },
       // The operator trail moved into Change history.
       { path: "/trail", element: <Navigate replace to="/history?source=trail" /> },

@@ -18,6 +18,7 @@ const SUPPORT: OpsAction[] = [
   "live",
   "suspend",
   "reinstate",
+  "erasure",
   "note",
 ];
 

@@ -81,6 +81,8 @@ interface Identified {
   sessionCreatedAt?: string | null;
   /** An API key's access (read-only keys have every write refused). */
   apiKeyAccess?: ApiKeyAccess;
+  /** The API key's public id (`apk_…`), for its request log (ACA-949). */
+  apiKeyId?: string;
   /** A scoped key's scope and permission groups (row 20.30): its creator's grants are narrowed. */
   apiKeyScope?: Pick<ResolvedApiKey, "scopePath" | "permissions">;
   /** The realm a host-bound child session names (custom-host-sign-in.ts); session credentials only. */
@@ -109,6 +111,7 @@ async function identify(p: AuthParams): Promise<Identified | null> {
       sessionID: null,
       activeTenantId: toPublicId("tenant", k.tenantUuid),
       apiKeyAccess: k.access,
+      apiKeyId: toPublicId("apiKey", k.keyUuid),
       apiKeyScope: { scopePath: k.scopePath, permissions: k.permissions },
     };
   }
@@ -341,6 +344,7 @@ export async function authDataFor(
     ...(operatorPolicy ? { operatorSession: operatorPolicy[0] } : {}),
     actingFor,
     ...(id.apiKeyAccess ? { apiKeyAccess: id.apiKeyAccess } : {}),
+    ...(id.apiKeyId ? { apiKeyId: id.apiKeyId } : {}),
   };
   if (!tenantID)
     return {

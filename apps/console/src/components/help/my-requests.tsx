@@ -21,13 +21,15 @@ import { PageState } from "@/components/platform/page-states";
 import { useI18n } from "@/lib/i18n";
 
 import { SupportConfirmDialog } from "./confirm-dialog";
+import { FileRequestCard } from "./file-request-card";
 import { SupportFiles } from "./support-files";
 import { lastReply, ticketPlace } from "./support-ticket-model";
 
 /*
  * "My requests" in the Help panel (row 2.50): the member's support tickets (owners / admins also
  * see the academy's), each ticket's thread, a reply box and Close. What the member may do comes
- * from the server (`can.reply`, `can.close`); a closed ticket shows no reply box.
+ * from the server (`can.reply`, `can.close`); a closed ticket shows no reply box. A file support
+ * asked for (ACA-949) shows under its message, with the upload to send it.
  */
 
 const STATUS: Record<SupportTicketStatus, { tone: ChipTone; icon: typeof Clock }> = {
@@ -127,7 +129,7 @@ export function RequestThread({ id }: { id: string }) {
 
 function Thread({ detail }: { detail: SupportTicketDetail }) {
   const { t, format } = useI18n();
-  const { ticket, messages } = detail;
+  const { ticket, messages, fileRequests } = detail;
   const last = lastReply(messages);
 
   return (
@@ -171,6 +173,16 @@ function Thread({ detail }: { detail: SupportTicketDetail }) {
                 {m.body}
               </p>
               <SupportFiles fileIds={m.fileRefs} />
+              {fileRequests
+                .filter((r) => r.messageId === m.id)
+                .map((r) => (
+                  <FileRequestCard
+                    key={r.id}
+                    canSend={ticket.can.reply}
+                    request={r}
+                    ticketId={ticket.id}
+                  />
+                ))}
             </Card>
           </li>
         ))}

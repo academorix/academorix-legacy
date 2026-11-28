@@ -57,6 +57,7 @@ import { useConfirmThenRetry } from "@/components/dashboard/security/confirm-the
 import { PasswordField } from "@/components/password-field";
 import { useConsoleSession, useOptionalConsoleSession } from "@/lib/console-session";
 import { isDesktop } from "@/lib/desktop-env";
+import { formatDate, formatDateTime } from "@/components/dashboard/format";
 import { useI18n } from "@/lib/i18n";
 import { identity } from "@/lib/identity";
 import { Notice } from "@/components/platform";
@@ -134,7 +135,7 @@ function BackToSetup() {
 }
 
 function RequirementBanner() {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const s = useMySecurity().data;
   if (!s || s.requirement !== "required") return null;
   const enrolled = s.passkeys > 0 || s.totp;
@@ -142,7 +143,7 @@ function RequirementBanner() {
     ? t(s.passkeys > 0 ? "auth.security.requiredMetPasskey" : "auth.security.requiredMet")
     : s.enrolmentDue
       ? t("auth.security.requiredNow")
-      : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt, locale) });
+      : t("auth.security.requiredBy", { date: fmtDate(s.graceEndsAt) });
   return (
     <Notice icon={ShieldCheck} kind={enrolled ? "success" : "warning"}>
       {text}
@@ -206,8 +207,8 @@ const DesktopPasskeyNote = __DESKTOP__
   ? lazy(() => import("@/components/auth/desktop-passkey-note"))
   : null;
 
-const fmtDate = (iso: string | null, locale: string) =>
-  iso ? new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(new Date(iso)) : "";
+/** The shared formatters: the person's date and time format (spec 051 D4), never the bare language. */
+const fmtDate = (iso: string | null) => (iso ? formatDate(iso) : "");
 
 /** Exported for onboarding's inline security step (row 20.24). */
 /**
@@ -215,7 +216,7 @@ const fmtDate = (iso: string | null, locale: string) =>
  * goes away once one exists; more devices are added from Sign-in and security.
  */
 export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const qc = useQueryClient();
   const list = useQuery({ queryKey: KEYS.passkeys, queryFn: () => identity.listPasskeys() });
   const refreshStatus = useRefreshMySecurity();
@@ -330,7 +331,7 @@ export function PasskeysCard({ once = false }: { once?: boolean } = {}) {
                 <span className="min-w-0">
                   <span className="block truncate font-medium">{label}</span>
                   <span className="type-small text-muted">
-                    {t("auth.security.addedOn", { date: fmtDate(p.createdAt, locale) })}
+                    {t("auth.security.addedOn", { date: fmtDate(p.createdAt) })}
                   </span>
                 </span>
                 <Button
@@ -715,12 +716,7 @@ function describeSession(s: SessionSummary, t: ReturnType<typeof useI18n>["t"]) 
   return { parsed, name, kind: parsed.kind };
 }
 
-const fmtDateTime = (iso: string | null, locale: string) =>
-  iso
-    ? new Intl.DateTimeFormat(locale, { dateStyle: "medium", timeStyle: "short" }).format(
-        new Date(iso),
-      )
-    : "";
+const fmtDateTime = (iso: string | null) => (iso ? formatDateTime(iso) : "");
 
 function SessionsCard() {
   const { t, locale } = useI18n();
@@ -871,11 +867,11 @@ function SessionsCard() {
                 },
                 {
                   label: t("auth.security.detail.lastActive"),
-                  value: fmtDateTime(detail.lastActiveAt ?? detail.createdAt, locale),
+                  value: fmtDateTime(detail.lastActiveAt ?? detail.createdAt),
                 },
                 {
                   label: t("auth.security.detail.signedIn"),
-                  value: fmtDateTime(detail.createdAt, locale),
+                  value: fmtDateTime(detail.createdAt),
                 },
               ]}
             />
@@ -992,7 +988,7 @@ function UaePassCard() {
         <div className="space-y-1">
           <Chip color="success" size="sm" variant="soft">
             <Chip.Label>
-              {t("auth.uaePass.linkedOn", { date: fmtDate(linked.createdAt, locale) })}
+              {t("auth.uaePass.linkedOn", { date: fmtDate(linked.createdAt) })}
             </Chip.Label>
           </Chip>
           {user?.verifiedIdentity?.verified ? (

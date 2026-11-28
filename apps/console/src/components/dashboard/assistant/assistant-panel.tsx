@@ -103,7 +103,7 @@ import {
 import { hasUndo, type UndoValue } from "@/components/platform/ui-tools/runner-model";
 import { useI18n, useT } from "@/lib/i18n";
 
-import { formatNumber } from "../datetime";
+import { formatNumber, formatTime } from "../datetime";
 import { OverlaySheet, StackedOverlayProvider } from "../drawer";
 import { AI_FAILURE_KEY, aiFailure, aiFailureOf, type AiFailure } from "./ai-errors";
 import { escapeFellToPage } from "./escape-model";
@@ -246,7 +246,7 @@ let handledRequestAt = 0;
 function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
   const docked = variant === "slot";
   const t = useT();
-  const { formatLocale, locale } = useI18n();
+  const { locale } = useI18n();
   const aiLocale = assistantLocale(locale);
   const { isOpen, close, request } = useAssistant();
   const navigate = useNavigate();
@@ -854,10 +854,7 @@ function AssistantSurface({ variant }: { variant: "sheet" | "slot" }) {
                       </ChatListView.Preview>
                     </ChatListView.Text>
                     <ChatListView.Meta>
-                      {new Intl.DateTimeFormat(formatLocale, {
-                        hour: "numeric",
-                        minute: "2-digit",
-                      }).format(new Date(r.savedAt))}
+                      {formatTime(new Date(r.savedAt).toISOString())}
                     </ChatListView.Meta>
                   </ChatListView.ItemContent>
                 </ChatListView.Item>

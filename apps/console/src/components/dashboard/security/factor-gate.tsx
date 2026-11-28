@@ -4,6 +4,7 @@ import { Button } from "@heroui/react";
 import type { ReactNode } from "react";
 import { Navigate, useLocation, useNavigate } from "react-router";
 
+import { formatDate } from "@/components/dashboard/format";
 import { Notice } from "@/components/platform/notice";
 import type { StripRead } from "@/components/platform/shell/strip-model";
 import {
@@ -55,14 +56,14 @@ export function useFactorStripRead(): StripRead {
 }
 
 /** A date of a usual length: it sizes the pending banner's line, never shown. */
-const SIZER_DATE = new Date(Date.UTC(2026, 8, 28));
+const SIZER_DATE = "2026-09-28T12:00:00.000Z";
 
 /**
  * The grace-period nudge in the app strip. In the slot (`slotted`) it keeps its box from the first
  * paint (`strip-pending.tsx`).
  */
 export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
-  const { t, locale } = useI18n();
+  const { t } = useI18n();
   const navigate = useNavigate();
   const { pathname } = useLocation();
   const q = useMySecurity();
@@ -71,7 +72,6 @@ export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
     q.status === "pending" ? "pending" : s && factorBannerDue(s, pathname) ? "show" : "hide";
   const shape = useStripShape(slotted, read);
   if (shape === "none") return null;
-  const date = (iso: Date) => new Intl.DateTimeFormat(locale, { dateStyle: "medium" }).format(iso);
   if (shape === "show" && s?.graceEndsAt)
     return (
       <Notice
@@ -85,7 +85,7 @@ export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
         kind="warning"
         layout="banner"
       >
-        {t("auth.security.requiredBy", { date: date(new Date(s.graceEndsAt)) })}
+        {t("auth.security.requiredBy", { date: formatDate(s.graceEndsAt) })}
       </Notice>
     );
   return (
@@ -100,7 +100,7 @@ export function FactorBanner({ slotted = false }: { slotted?: boolean }) {
         kind="warning"
         layout="banner"
       >
-        <StripWords>{t("auth.security.requiredBy", { date: date(SIZER_DATE) })}</StripWords>
+        <StripWords>{t("auth.security.requiredBy", { date: formatDate(SIZER_DATE) })}</StripWords>
       </Notice>
     </StripHold>
   );

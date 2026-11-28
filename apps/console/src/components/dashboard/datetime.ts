@@ -8,8 +8,9 @@ import { numberLocaleFor, type NumberStyle } from "../../lib/number-format.ts";
 
 /**
  * The person's date / time / zone preference (spec 051 D4), set by `PreferencesProvider`.
- * `locale` keeps the console's long-standing style ("Oct 12, 2026", 24-hour). A plain
- * calendar date (YYYY-MM-DD) is never shifted by the zone; only timestamps are.
+ * `locale` writes the UI locale's own style, 24-hour: "Oct 12, 2026" in US English, "12 Oct 2026"
+ * in an en-GB session (the region comes from `lib/format-region.ts`). A plain calendar date
+ * (YYYY-MM-DD) is never shifted by the zone; only timestamps are.
  */
 export interface FormatOptions {
   dateFormat: "locale" | "d-mon-y" | "dmy" | "mdy" | "ymd";
@@ -71,10 +72,11 @@ function build(o: FormatOptions) {
       month: "long",
       timeZone,
     }),
+    // `hourCycle`, not `hour12: false`: some engines read the latter as h24 and write midnight as 24:00.
     time: new Intl.DateTimeFormat(locale, {
       hour: "2-digit",
       minute: "2-digit",
-      hour12: o.timeFormat === "h12",
+      hourCycle: o.timeFormat === "h12" ? "h12" : "h23",
       timeZone,
     }),
     // "14 Nov 2026": day, month as a word, year, in the language's own month name.

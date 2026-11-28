@@ -56,6 +56,7 @@ import { useEffect, useRef, useState } from "react";
 import { useAssistantContext } from "../assistant";
 import { useNavigate, useSearchParams } from "react-router";
 
+import { formatDate, formatTime } from "@/components/dashboard/format";
 import { useI18n, useT } from "@/lib/i18n";
 
 import { Bound, NotePrompt } from "../commerce/kit";
@@ -580,15 +581,12 @@ function MembersPanel({
   onClose: () => void;
 }) {
   const tr = useT();
-  const { formatLocale } = useI18n();
   const navigate = useNavigate();
   const [, setParams] = useSearchParams();
   const audience = threadAudience(t, myUserId);
   const athlete = t.athletes[0];
   const athleteFirst = athlete ? firstName(athlete.name) : null;
-  const kept = new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" }).format(
-    new Date(t.retainUntil),
-  );
+  const kept = formatDate(t.retainUntil);
   const messageOwn = (name: string) =>
     setParams(
       (p) => {
@@ -801,7 +799,6 @@ function Conversation({
   canCompose: boolean;
 }) {
   const tr = useT();
-  const { formatLocale } = useI18n();
   const names = useNames();
   const me = useMe();
   const [membersOpen, setMembersOpen] = useState(false);
@@ -862,7 +859,7 @@ function Conversation({
     ),
   )} · ${tr("console.care.care.messages.peopleCount", { count: t.members.length })}`;
   const readerTime = `${tr("console.care.care.messages.todayAt", {
-    time: new Intl.DateTimeFormat(formatLocale, { timeStyle: "short" }).format(openedAt),
+    time: formatTime(openedAt.toISOString()),
   })}`;
 
   const clearComposer = () => {
@@ -1002,9 +999,7 @@ function Conversation({
                 <p className="type-small flex items-start gap-2 text-muted">
                   <Lock aria-hidden className="mt-0.5 size-3.5 shrink-0" />
                   {tr("console.care.care.messages.retentionLine", {
-                    date: new Intl.DateTimeFormat(formatLocale, { dateStyle: "medium" }).format(
-                      new Date(t.retainUntil),
-                    ),
+                    date: formatDate(t.retainUntil),
                   })}
                 </p>
               </>

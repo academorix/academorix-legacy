@@ -24637,5 +24637,12 @@
   "notifications.safeguarding.concern_raised.title": "Bagong alalahanin sa safeguarding",
   "notifications.account.no_safeguarding_lead.title": "Walang nakatakdang safeguarding lead",
   "notifications.safeguarding.concern_raised.titleUrgent": "Agarang alalahanin sa safeguarding",
-  "notifications.safeguarding.concern_raised.body": "May isinumiteng alalahanin. Buksan ang case log para basahin ito."
+  "notifications.safeguarding.concern_raised.body": "May isinumiteng alalahanin. Buksan ang case log para basahin ito.",
+  "nav.group.workforce": "Mga tauhan",
+  "nav.item.workforce-overview": "Pangkalahatang-tanaw",
+  "nav.item.workforce-rota": "Iskedyul ng duty",
+  "nav.item.workforce-tasks": "Mga gawain ngayon",
+  "nav.item.workforce-checklists": "Pagbubukas at pagsasara",
+  "nav.item.workforce-templates": "Mga template ng gawain",
+  "console.area.workforce": "ang mga tauhan"
 }

@@ -1481,7 +1481,10 @@ export const routes: RouteObject[] = [
             path: "communication/notifications/log",
             element: page("nav.item.delivery-log", <DeliveryLog />),
           },
-          { path: "workforce", element: page("nav.item.workforce", <WorkforceOverview />) },
+          {
+            path: "workforce",
+            element: page("nav.item.workforce-overview", <WorkforceOverview />),
+          },
           {
             path: "workforce/rota",
             element: page("nav.item.workforce-rota", <WorkforceRota />),

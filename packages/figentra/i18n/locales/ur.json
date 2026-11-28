@@ -29605,5 +29605,12 @@
   "ops.salesPath.livesIn": "کہاں ہے",
   "ops.salesPath.step.leadForm.where": "اکیڈمیاں · لیڈز",
   "ops.salesPath.step.support.title": "معاونت",
-  "ops.salesPath.step.createAcademy.title": "اکیڈمی بنانا"
+  "ops.salesPath.step.createAcademy.title": "اکیڈمی بنانا",
+  "nav.group.workforce": "عملہ",
+  "nav.item.workforce-overview": "مجموعی نظر",
+  "nav.item.workforce-rota": "ڈیوٹی روسٹر",
+  "nav.item.workforce-tasks": "آج کے کام",
+  "nav.item.workforce-checklists": "کھولنا اور بند کرنا",
+  "nav.item.workforce-templates": "کاموں کے سانچے",
+  "console.area.workforce": "عملہ"
 }

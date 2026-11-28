@@ -24637,5 +24637,12 @@
   "notifications.account.no_safeguarding_lead.body": "একটি শিশু সুরক্ষা উদ্বেগ জানানো হয়েছে এবং কোনো শিশু সুরক্ষা প্রধান নির্ধারিত নেই। এখনই একজন প্রধান নির্ধারণ করুন।",
   "notifications.safeguarding.concern_raised.body": "একটি উদ্বেগ জানানো হয়েছে। এটি পড়তে কেস লগ খুলুন।",
   "notifications.safeguarding.concern_raised.title": "নতুন শিশু সুরক্ষা উদ্বেগ",
-  "notifications.account.no_safeguarding_lead.title": "কোনো শিশু সুরক্ষা প্রধান নির্ধারিত নেই"
+  "notifications.account.no_safeguarding_lead.title": "কোনো শিশু সুরক্ষা প্রধান নির্ধারিত নেই",
+  "nav.group.workforce": "কর্মীবাহিনী",
+  "nav.item.workforce-overview": "সারসংক্ষেপ",
+  "nav.item.workforce-rota": "ডিউটি রোস্টার",
+  "nav.item.workforce-tasks": "আজকের কাজ",
+  "nav.item.workforce-checklists": "খোলা ও বন্ধ করা",
+  "nav.item.workforce-templates": "কাজের টেমপ্লেট",
+  "console.area.workforce": "কর্মীবাহিনী"
 }

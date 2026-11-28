@@ -24637,5 +24637,12 @@
   "notifications.safeguarding.concern_raised.title": "نگرانی جدید درباره حفاظت از کودکان",
   "notifications.account.no_safeguarding_lead.title": "مسئول حفاظت تعیین نشده است",
   "notifications.account.no_safeguarding_lead.body": "یک نگرانی درباره حفاظت از کودکان ثبت شد و مسئول حفاظت تعیین نشده است. همین حالا یک مسئول تعیین کنید.",
-  "notifications.safeguarding.concern_raised.body": "یک نگرانی ثبت شد. برای خواندن آن، دفتر پرونده‌ها را باز کنید."
+  "notifications.safeguarding.concern_raised.body": "یک نگرانی ثبت شد. برای خواندن آن، دفتر پرونده‌ها را باز کنید.",
+  "nav.group.workforce": "نیروی کار",
+  "nav.item.workforce-overview": "نمای کلی",
+  "nav.item.workforce-rota": "برنامهٔ شیفت",
+  "nav.item.workforce-tasks": "کارهای امروز",
+  "nav.item.workforce-checklists": "باز کردن و بستن",
+  "nav.item.workforce-templates": "الگوهای کار",
+  "console.area.workforce": "نیروی کار"
 }

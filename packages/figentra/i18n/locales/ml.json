@@ -6163,5 +6163,12 @@
   "notifications.safeguarding.concern_raised.title": "പുതിയ കുട്ടികളുടെ സംരക്ഷണ ആശങ്ക",
   "notifications.safeguarding.concern_raised.body": "ഒരു ആശങ്ക ഉന്നയിച്ചു. വായിക്കാൻ കേസ് ലോഗ് തുറക്കുക.",
   "notifications.account.no_safeguarding_lead.title": "കുട്ടികളുടെ സംരക്ഷണ ചുമതലക്കാരനെ നിശ്ചയിച്ചിട്ടില്ല",
-  "notifications.account.no_safeguarding_lead.body": "കുട്ടികളുടെ സംരക്ഷണ ആശങ്ക ഉന്നയിച്ചു, എന്നാൽ സംരക്ഷണ ചുമതലക്കാരനെ നിശ്ചയിച്ചിട്ടില്ല. ഇപ്പോൾ ഒരാളെ നിയോഗിക്കുക."
+  "notifications.account.no_safeguarding_lead.body": "കുട്ടികളുടെ സംരക്ഷണ ആശങ്ക ഉന്നയിച്ചു, എന്നാൽ സംരക്ഷണ ചുമതലക്കാരനെ നിശ്ചയിച്ചിട്ടില്ല. ഇപ്പോൾ ഒരാളെ നിയോഗിക്കുക.",
+  "nav.group.workforce": "തൊഴിൽശക്തി",
+  "nav.item.workforce-overview": "അവലോകനം",
+  "nav.item.workforce-rota": "ഡ്യൂട്ടി റോസ്റ്റർ",
+  "nav.item.workforce-tasks": "ഇന്നത്തെ ജോലികൾ",
+  "nav.item.workforce-checklists": "തുറക്കലും അടയ്ക്കലും",
+  "nav.item.workforce-templates": "ജോലി ടെംപ്ലേറ്റുകൾ",
+  "console.area.workforce": "തൊഴിൽശക്തി"
 }

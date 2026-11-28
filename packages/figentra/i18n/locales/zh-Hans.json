@@ -6173,5 +6173,12 @@
   "notifications.safeguarding.concern_raised.title": "新的儿童保护关切",
   "notifications.account.no_safeguarding_lead.title": "尚未指定儿童保护负责人",
   "notifications.safeguarding.concern_raised.titleUrgent": "紧急儿童保护关切",
-  "notifications.account.no_safeguarding_lead.body": "有人提出了一项儿童保护关切，但尚未指定儿童保护负责人。请立即指定一位负责人。"
+  "notifications.account.no_safeguarding_lead.body": "有人提出了一项儿童保护关切，但尚未指定儿童保护负责人。请立即指定一位负责人。",
+  "nav.group.workforce": "员工管理",
+  "nav.item.workforce-overview": "概览",
+  "nav.item.workforce-rota": "值班表",
+  "nav.item.workforce-tasks": "今日任务",
+  "nav.item.workforce-checklists": "开场与闭场",
+  "nav.item.workforce-templates": "任务模板",
+  "console.area.workforce": "员工管理"
 }

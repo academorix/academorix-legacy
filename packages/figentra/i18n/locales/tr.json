@@ -24647,5 +24647,12 @@
   "notifications.safeguarding.concern_raised.title": "Yeni çocuk koruma endişesi",
   "notifications.account.no_safeguarding_lead.body": "Bir çocuk koruma endişesi bildirildi ve atanmış bir çocuk koruma sorumlusu yok. Şimdi bir sorumlu atayın.",
   "notifications.safeguarding.concern_raised.titleUrgent": "Acil çocuk koruma endişesi",
-  "notifications.safeguarding.concern_raised.body": "Bir endişe bildirildi. Okumak için vaka kaydını açın."
+  "notifications.safeguarding.concern_raised.body": "Bir endişe bildirildi. Okumak için vaka kaydını açın.",
+  "nav.group.workforce": "Personel",
+  "nav.item.workforce-overview": "Genel bakış",
+  "nav.item.workforce-rota": "Nöbet çizelgesi",
+  "nav.item.workforce-tasks": "Bugünün görevleri",
+  "nav.item.workforce-checklists": "Açılış ve kapanış",
+  "nav.item.workforce-templates": "Görev şablonları",
+  "console.area.workforce": "personel"
 }

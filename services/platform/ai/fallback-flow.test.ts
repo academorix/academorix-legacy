@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 
 import { newPublicId, withTenant } from "@academorix/db";
 import { AI_NOTICE_VERSION } from "@academorix/domain";
-import { afterAll, afterEach, beforeAll, describe, expect, it, vi } from "vitest";
+import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest";
 import { ai, config, tenancy } from "~encore/clients";
 
 import type { AuthData } from "../../lib/auth-data";
@@ -26,7 +26,9 @@ vi.mock("@academorix/domain", async (importOriginal) => ({
   AI_NOTICE_VERSION: "2026-11-13.1",
 }));
 
-const llm = fakeAi();
+// A fresh fake per test: restore() takes the engine override away, so one made at module scope
+// would answer only the first test and leave the rest to the default echo engine.
+let llm: ReturnType<typeof fakeAi>;
 const operator: AuthData = {
   ...authAs({ tenantID: null, name: "Platform Operator", operator: true }),
   secondFactor: "totp",
@@ -96,6 +98,9 @@ beforeAll(async () => {
   A = await academy("aifba", "anthropic");
 });
 
+beforeEach(() => {
+  llm = fakeAi();
+});
 afterEach(() => llm.restore());
 afterAll(async () => {
   for (const k of ["ai.provider.bedrock", "ai.provider.default"]) await globalFlag(k, null);
@@ -125,13 +130,17 @@ describe("provider fallback (AI-D9)", () => {
   it("never moves the call of an academy that chose its provider", async () => {
     llm.scriptBedrock([]);
     llm.failNext(529);
+    const before = (await usage(A.tenantId)).length;
     const err = await gen(A.coach).catch((e: unknown) => e);
     expect(err).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
     expect(llm.bedrockCalls()).toHaveLength(0);
+    // The scripted failure was what answered: one error row, no answer from anywhere.
+    expect((await usage(A.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
   });
 
   it("never falls back on a rate limit, a rejected key or a refusal", async () => {
     llm.scriptBedrock([]);
+    const before = (await usage(D.tenantId)).length;
     llm.failNext(429);
     expect(await gen(D.coach).catch((e: unknown) => e)).toMatchObject({ code: "unavailable" });
     llm.failNext(401);
@@ -144,6 +153,8 @@ describe("provider fallback (AI-D9)", () => {
       message: AI_REFUSED,
     });
     expect(llm.bedrockCalls()).toHaveLength(0);
+    // Every one of the three was answered by its scripted failure, never by a model.
+    expect((await usage(D.tenantId)).slice(before).map((x) => x.outcome)).not.toContain("ok");
   });
 
   it("has nowhere to go while Bedrock is off", async () => {
@@ -151,9 +162,11 @@ describe("provider fallback (AI-D9)", () => {
     try {
       llm.scriptBedrock([]);
       llm.failNext(503);
+      const before = (await usage(D.tenantId)).length;
       const err = await gen(D.coach).catch((e: unknown) => e);
       expect(err).toMatchObject({ code: "unavailable", message: PROVIDER_FAILED });
       expect(llm.bedrockCalls()).toHaveLength(0);
+      expect((await usage(D.tenantId)).slice(before).map((x) => x.outcome)).toEqual(["error"]);
     } finally {
       await globalFlag("ai.provider.bedrock", true);
     }

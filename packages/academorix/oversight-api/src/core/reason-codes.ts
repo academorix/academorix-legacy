@@ -166,6 +166,7 @@ export const OVERSIGHT_REASON_FAMILIES: Readonly<Record<string, readonly ApiErro
   principal_not_allowed: ["not_found"],
   authority_principal_required: ["not_found"],
   reauth_required: ["failed_precondition"],
+  sso_reauth_required: ["permission_denied"],
   rebind_required: ["failed_precondition"],
   record_not_found: ["failed_precondition"],
   request_in_progress: ["failed_precondition"],
@@ -259,6 +260,11 @@ export const OVERSIGHT_REASONS: readonly string[] = Object.keys(OVERSIGHT_REASON
 export const PLATFORM_REASON_CODES = {
   /** The last step-up is older than the window: `services/lib/step-up.ts` (`requireFreshSecondFactor`, 10 minutes). */
   reauth_required: "step_up_required",
+  /**
+   * A record that names a person needs a fresh single sign-on confirmation (board AuthRealmStates
+   * F): `services/lib/step-up.ts` (`requireFreshSsoStepUp`, 10 minutes).
+   */
+  sso_reauth_required: "sso_step_up_required",
 } as const satisfies Readonly<Record<string, ErrorCode>>;
 
 /**

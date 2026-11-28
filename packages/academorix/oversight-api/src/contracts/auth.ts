@@ -79,6 +79,12 @@ export interface SessionAuth {
   authLevel: AuthLevel;
   /** Until when the last step-up counts, or `null` when none counts. */
   stepUpUntil: IsoDateTime | null;
+  /**
+   * When this session last confirmed through the authority's single sign-on (a step-up before a
+   * record that names a person, board AuthRealmStates F), or `null` when it has not. Absent from
+   * a server that does not say.
+   */
+  ssoConfirmedAt?: IsoDateTime | null;
   device: SessionDevice;
 }
 
@@ -471,6 +477,15 @@ export interface StepUpChallenge {
   attemptsLeft: number;
 }
 
+/**
+ * Where a single sign-on step-up goes: the authority's provider page for this confirmation, and the
+ * connection's label for the button ("Confirm with your NYSA account").
+ */
+export interface SsoStepUpStart {
+  startUrl: string;
+  provider: string;
+}
+
 export type StepUpResult =
   | { outcome: "elevated"; authLevel: "elevated"; stepUpUntil: IsoDateTime }
   | { outcome: "wrong_code"; attemptsLeft: number }
@@ -684,6 +699,17 @@ export interface AuthApi {
    * and lock (5, then 15 minutes). Takes a code only: a passkey is a way in, not a step-up.
    */
   completeStepUp(input: { code: string }): Promise<StepUpResult>;
+  /**
+   * Starts a confirmation through the authority's single sign-on (identity `POST
+   * /identity/me/step-up/sso`; board AuthRealmStates F). A record that names a person opens only
+   * within ten minutes of one where the authority connected its provider: a recent sign-in or an
+   * authenticator code is not enough (`permission_denied`, reason `sso_reauth_required`, details
+   * `purpose` and `provider`). The provider comes back to `returnPath` on `returnHost` (a host of
+   * this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the
+   * session that asked is stamped, and only when the provider names the person who asked. A POST
+   * with no key; the answer is a single-use link (never cached).
+   */
+  beginSsoStepUp(input: { returnHost: string; returnPath: string }): Promise<SsoStepUpStart>;
 
   /**
    * The authority principal of the calling session (identity: `GET /identity/authority/me`): the

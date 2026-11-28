@@ -31,7 +31,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 <!-- gen:routes:start contents -->
 | Domain | Calls | Writes |
 | --- | --- | --- |
-| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 35 | 15 |
+| SESSION (sign-in, passkeys, invitations, step-up, the official's devices, live status and changes) | 36 | 15 |
 | OVERVIEW | 4 | 0 |
 | MAP (coverage, drawn areas and the map rules are in this domain) | 9 | 2 |
 | ENTITIES | 2 | 1 |
@@ -58,7 +58,7 @@ section 7, "Wire protocol". The table is generated from the route table (see "Th
 | CALLS (the call state machine, section 10.1) | 9 | 6 |
 | FILES (section 8.1) | 6 | 5 |
 | EXPORTS (section 8.2) | 5 | 4 |
-| **All** | **368** | **191** |
+| **All** | **369** | **191** |
 <!-- gen:routes:end -->
 
 ## 1. Rules that hold for every endpoint
@@ -230,6 +230,7 @@ How the generated parts work is in "The generated parts" at the end of this sect
 | `listMyPasskeys()` | `GET /oversight/me/passkeys` | B | signed-in official | no | 200; session official; service identity; provider side (not mapped by the HTTP adapter) | id, name, created, last used; never the public key |
 | `removePasskey({ passkeyId })` | `DELETE /oversight/me/passkeys/:passkeyId` | - | signed-in official | yes, step-up `security_setting` | 200; session official; `X-Oversight-Request`, `Idempotency-Key`; service identity; provider side (not mapped by the HTTP adapter) | `404` for anyone else's; asks for a step-up (`security_setting`); removing the last one is an audit line |
 | `beginStepUp({ purpose })` | `POST /oversight/session/step-up` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `purpose`; `X-Oversight-Request`; service identity; provider side (not mapped by the HTTP adapter) | **Provider-side.** what a step-up asks for: a second-factor code, its length and the attempts left (the server has no begin: `completeStepUp` is the one call) |
+| `beginSsoStepUp({ returnHost, returnPath })` | `POST /identity/me/step-up/sso` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `returnHost`, `returnPath`; `X-Oversight-Request`; service identity | **Write:** no (a new provider round trip each time). The single sign-on confirmation before a record that names a person (board AuthRealmStates F): `{ startUrl, provider }`, the authority's provider page and the connection's label. The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A named record answers `permission_denied`, reason `sso_reauth_required` (details `purpose`, `provider`), without a confirmation in the last ten minutes |
 | `completeStepUp({ code })` | `POST /identity/me/step-up` | - | signed-in official | no, no `Idempotency-Key` | 200; session official; body `code`; `X-Oversight-Request`; service identity | **Write:** no (the code is the proof; the platform's endpoint wants an `Idempotency-Key` header, which the adapter sends as a fresh one per attempt on a real server). the second-factor code (`POST /identity/me/step-up { code }`, the platform answers `{ confirmedAt }`): `elevated` with `stepUpUntil`, `wrong_code` with `attemptsLeft`, `locked` or `failed`; wrong codes share the second factor's counter. A passkey is a way in, never a step-up |
 <!-- gen:routes:end -->
 

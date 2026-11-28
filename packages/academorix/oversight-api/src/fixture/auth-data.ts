@@ -31,6 +31,12 @@ export interface StoredSession {
   idleExpiresAt: number;
   expiresAt: number;
   stepUpUntil: number | null;
+  /**
+   * When this session last confirmed through the authority's single sign-on (a step-up before a
+   * record that names a person, board AuthRealmStates F); `null` before it has. Absent from a demo
+   * stored before it existed (read as `null`).
+   */
+  ssoStepUpAt?: number | null;
   /** Set when the session was ended: signed out, revoked here or from another device. */
   endedAt: number | null;
 }
@@ -217,6 +223,7 @@ export function startSession(
         idleExpiresAt: now + 25 * MINUTE,
         expiresAt: signedInAt + absoluteMs(rt),
         stepUpUntil: null,
+        ssoStepUpAt: null,
         endedAt: null,
       });
     }
@@ -233,6 +240,8 @@ export function startSession(
     expiresAt: now + absoluteMs(rt),
     // The sign-in itself is the first proof.
     stepUpUntil: now + stepUpMs(rt),
+    // A sign-in is never a single sign-on confirmation for a named record (board F).
+    ssoStepUpAt: null,
     endedAt: null,
   };
   auth.sessions.push(session);
@@ -261,6 +270,18 @@ export function stepUpFresh(rt: FixtureRuntime, s: StoredSession): boolean {
   return s.stepUpUntil !== null && s.stepUpUntil > rt.nowMs();
 }
 
+/**
+ * Whether a single sign-on confirmation counts now: within the step-up window (ten minutes by
+ * default, the authority's own setting), this session's own stamp only. The demo's default mode
+ * counts every sign-in as just verified, as for the code step-up.
+ */
+export function ssoStepUpFresh(rt: FixtureRuntime, s: StoredSession): boolean {
+  if (authStateOf(rt).stepUp === "demo_fresh") return true;
+  const at = s.ssoStepUpAt ?? null;
+  const now = rt.nowMs();
+  return at !== null && at <= now && now - at <= stepUpMs(rt);
+}
+
 /** `OversightSession.auth` for a session. */
 export function authOf(rt: FixtureRuntime, s: StoredSession): SessionAuth {
   const now = rt.nowMs();
@@ -277,6 +298,7 @@ export function authOf(rt: FixtureRuntime, s: StoredSession): SessionAuth {
     lifetimes: lifetimesNow(rt),
     authLevel: fresh ? "elevated" : "standard",
     stepUpUntil: fresh ? iso(demo ? s.expiresAt : s.stepUpUntil!) : null,
+    ssoConfirmedAt: s.ssoStepUpAt ? iso(s.ssoStepUpAt) : null,
     device: s.device,
   };
 }

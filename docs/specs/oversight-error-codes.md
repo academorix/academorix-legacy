@@ -41,6 +41,7 @@ other service's codes do.
 | Reason | Platform code |
 | --- | --- |
 | `reauth_required` | `step_up_required` |
+| `sso_reauth_required` | `sso_step_up_required` |
 | `second_factor_required` | `realm_second_factor_required` |
 | `principal_not_allowed` | `principal_not_allowed` |
 | `authority_principal_required` | `authority_principal_required` |
@@ -53,6 +54,10 @@ a non-official on an Oversight endpoint). They are in the catalogue (`error-code
 
 `reauth_required` moves from `failed_precondition` to the platform's `permission_denied` (`services/lib/step-up.ts`
 `requireFreshSecondFactor`, the same ten-minute window as spec 7.8.5).
+
+`sso_reauth_required` (`permission_denied`, details `purpose` and `provider`) is a record that names a person while the
+authority connected its single sign-on and the session has not confirmed through it in the last ten minutes
+(`services/lib/step-up.ts` `requireFreshSsoStepUp`; board AuthRealmStates F). `beginSsoStepUp` starts the confirmation.
 
 ## A code for a refusal with no reason
 

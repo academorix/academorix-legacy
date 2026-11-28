@@ -183,6 +183,7 @@ export function demoFixture(rt: FixtureRuntime): OversightDemoApi {
         if (stepUp === "stale") {
           auth.stepUp = "enforced";
           session.stepUpUntil = now - 1000;
+          session.ssoStepUpAt = null;
         }
         if (secondFactor === "missing") auth.secondFactorMissing = true;
         if (secondFactor === "present") auth.secondFactorMissing = false;

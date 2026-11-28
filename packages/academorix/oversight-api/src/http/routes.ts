@@ -122,6 +122,8 @@ export const OVERSIGHT_READ_EXCEPTIONS: Partial<Record<OversightMethod, string>>
   submitSecondFactor: "a step of the sign-in conversation: counts an attempt against the lock",
   beginPasskeyRegistration: "creates a `state` with WebAuthn creation options; asks for a step-up",
   beginStepUp: "creates a step-up `state` (what may be used, attempts left)",
+  beginSsoStepUp:
+    "creates a single sign-on step-up `state` and answers the provider's single-use address",
   completeStepUp:
     "consumes a step-up `state`, counts an attempt and moves the session to `elevated`",
   beginPortalSignIn: "a step of the portal's sign-in conversation: creates a `state`",
@@ -671,6 +673,24 @@ export const OVERSIGHT_ROUTES: Record<OversightMethod, RouteSpec> = {
     providerSide: true,
     domain: "session",
     note: "**Provider-side.** what a step-up asks for: a second-factor code, its length and the attempts left (the server has no begin: `completeStepUp` is the one call)",
+  },
+  beginSsoStepUp: {
+    verb: "POST",
+    path: "/identity/me/step-up/sso",
+    pathParams: [],
+    query: [],
+    body: ["returnHost", "returnPath"],
+    headers: ["X-Oversight-Request"],
+    level: "B",
+    levels: "-",
+    who: "signed-in official",
+    session: "official",
+    idempotent: false,
+    stepUp: null,
+    success: 200,
+    service: "identity",
+    domain: "session",
+    note: "**Write:** no (a new provider round trip each time). The single sign-on confirmation before a record that names a person (board AuthRealmStates F): `{ startUrl, provider }`, the authority's provider page and the connection's label. The provider comes back to `returnPath` on `returnHost` (a host of this authority, else `invalid_argument`) with `#sso_step_up=confirmed` or `failed`; only the session that asked is stamped, and only when the provider names the person who asked. A named record answers `permission_denied`, reason `sso_reauth_required` (details `purpose`, `provider`), without a confirmation in the last ten minutes",
   },
   completeStepUp: {
     verb: "POST",

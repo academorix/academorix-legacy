@@ -40,6 +40,22 @@ describe("hasFreshSsoStepUp", () => {
     expect(hasFreshSsoStepUp({ ssoStepUpAt: ago(-5 * 60_000) }, now)).toBe(false);
   });
 
+  it("uses the realm's own stepUp.minutes, as the apps do: 5 and 30", () => {
+    // Five: the server no longer allows ten.
+    expect(hasFreshSsoStepUp({ ssoStepUpAt: ago(4 * 60_000), stepUpMinutes: 5 }, now)).toBe(true);
+    expect(hasFreshSsoStepUp({ ssoStepUpAt: ago(6 * 60_000), stepUpMinutes: 5 }, now)).toBe(false);
+    // Thirty: the server no longer refuses after ten.
+    expect(hasFreshSsoStepUp({ ssoStepUpAt: ago(25 * 60_000), stepUpMinutes: 30 }, now)).toBe(true);
+    expect(hasFreshSsoStepUp({ ssoStepUpAt: ago(31 * 60_000), stepUpMinutes: 30 }, now)).toBe(
+      false,
+    );
+    expect(
+      refusal(() =>
+        requireFreshSsoStepUp({ ssoStepUpAt: ago(25 * 60_000), stepUpMinutes: 30 }, now),
+      ),
+    ).toBeNull();
+  });
+
   it("never counts inside an Impersonation Session", () => {
     const actingFor = {
       operatorUserID: "usr_op",

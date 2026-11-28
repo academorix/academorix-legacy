@@ -68,13 +68,7 @@ export function Person360Actions({
   const label = t("console.people360.actions", { name });
   return (
     <Dropdown>
-      <Button
-        isIconOnly
-        aria-label={label}
-        className="bg-background/70 backdrop-blur"
-        size="sm"
-        variant="ghost"
-      >
+      <Button isIconOnly aria-label={label} className="bg-surface" size="sm" variant="ghost">
         <Ellipsis aria-hidden className="size-4" />
       </Button>
       <Dropdown.Popover className="min-w-[240px]" placement="bottom end">

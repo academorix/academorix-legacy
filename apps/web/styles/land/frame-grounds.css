@@ -11,12 +11,13 @@
    their selectors at the same specificity: a re-grab keeps the frame ground. Three things change:
      1. the mat, bleed, case panel and stage a screen stands on (they were Surface secondary, and on a
         few re-grabbed boards plain Surface);
-     2. the 10px tray ring around a window (`fr-tray`, a band of ground with a second hairline round
-        it) is dropped: on the Surface ground it drew a box around the window's own edge, a lighter
-        rounded box inside a darker one (owner, 26 Nov: one clean edge). The window keeps its own
-        hairline and its drop shadow;
-     3. the trust pages' windows (`.sx-win`, `.dr-win`), which drew the same ring.
-   Every other hairline and shadow stays as generated ("shadows never cut" still holds).
+     2. a captured window (`fr-browser`, `fr-window`, with or without the 10px tray ring) draws its own
+        one ring and no shadow: the tray band (a lighter rounded box inside a darker one, owner, 26 Nov:
+        one clean edge) and the drop shadows are dropped (the mockup system, owner 28 Nov: a product
+        frame is one ring and no shadow, ui.md "Surfaces" item 5). `!important` because the generated
+        sheets reach a window through up to six classes, per board;
+     3. the trust pages' windows (`.sx-win`, `.dr-win`), the same.
+   Every other hairline and shadow stays as generated: a card floating over a screen keeps its own.
    Inside a generated screen `--ld-frame-ground` resolves to the screen's own Surface (its `.light` /
    `.dark` class declares it again); the fallback is the screen's ground token. */
 
@@ -40,25 +41,9 @@
   background: var(--ld-frame-ground, var(--background));
 }
 
-/* ── 2 · a window's own edge, no tray ring ───────────────────────────────────────────────────────── */
-.axl .fr-browser.fr-tray,
-.axl .fr-window.fr-tray,
-.axl.axb .fr-browser.fr-tray,
-.axl.axb .fr-window.fr-tray,
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-browser.fr-tray,
-.axl.axb:where(.lvb11, .lvb12, .lvb14, .lvb15, .lvb18, .lvb19, .lvb20) .fr-window.fr-tray {
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-    0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
-    0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
-}
-/* a window with a cut edge: the hairline stays on every side, the drop shadow follows the cut */
-.axl.axb :is(.fr-browser, .fr-window).fr-tray:is(.lk-flush-b, .lk-flush-r, .lk-flush-l) {
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-    var(--fl-x, 0px) var(--fl-y, 0px) 24px -4px color-mix(in oklch, var(--ink) 7%, transparent);
+/* ── 2 · a window's own edge: one ring, no tray ring, no shadow ─────────────────────────────────────── */
+.axl :is(.fr-browser, .fr-window) {
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent) !important;
 }
 
 /* ── 3 · the trust pages' windows, the same ──────────────────────────────────────────────────────── */
@@ -66,9 +51,5 @@
 .axl:where(.lvs97) .sx-win.soft,
 .axl .dr-win,
 .axl .dr-win.soft {
-  box-shadow:
-    0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent),
-    0 1px 2px 0 color-mix(in oklch, var(--ink) 6%, transparent),
-    0 24px 48px -6px color-mix(in oklch, var(--ink) 7%, transparent),
-    0 56px 96px -28px color-mix(in oklch, var(--ink) 12%, transparent);
+  box-shadow: 0 0 0 1px color-mix(in oklch, var(--foreground) 8%, transparent);
 }

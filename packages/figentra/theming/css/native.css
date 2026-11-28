@@ -81,6 +81,12 @@
       --color-settings-accent-communication: oklch(0.135 0.006 125);
       --color-settings-accent-safety: oklch(0.64 0.15 82);
       --color-settings-accent-data: oklch(0.2 0.012 120);
+      --color-glass-ground: oklch(0.985 0.008 120);
+      --color-glass-hi: oklch(0.97 0.002 125 / 0.7);
+      --color-glass-edge: oklch(0.92 0.008 120);
+      --color-glass-muted: oklch(0.382 0.012 120);
+      --color-glass-danger: oklch(0.398 0.1197 27.29);
+      --color-glass-link: oklch(0.38 0.0886 135.14);
       --background: var(--color-background);
       --foreground: var(--color-foreground);
       --surface: var(--color-surface);
@@ -152,8 +158,17 @@
       --settings-accent-communication: var(--color-settings-accent-communication);
       --settings-accent-safety: var(--color-settings-accent-safety);
       --settings-accent-data: var(--color-settings-accent-data);
+      --glass-ground: var(--color-glass-ground);
+      --glass-hi: var(--color-glass-hi);
+      --glass-edge: var(--color-glass-edge);
+      --glass-muted: var(--color-glass-muted);
+      --glass-danger: var(--color-glass-danger);
+      --glass-link: var(--color-glass-link);
       --field-border-width: 1px;
       --field-shadow: 0 0 0 0 transparent inset;
+      --glass-mix: 72%;
+      --glass-blur: 20px;
+      --glass-saturate: 1.6;
     }
 
     @variant dark {
@@ -228,6 +243,12 @@
       --color-settings-accent-communication: oklch(0.97 0.002 125);
       --color-settings-accent-safety: oklch(0.83 0.15 82);
       --color-settings-accent-data: oklch(0.97 0.002 125);
+      --color-glass-ground: oklch(0.145 0.006 125);
+      --color-glass-hi: oklch(0.97 0.002 125 / 0.05);
+      --color-glass-edge: oklch(0.211 0.0057 125);
+      --color-glass-muted: oklch(0.76 0.005 125);
+      --color-glass-danger: oklch(0.7 0.19 25);
+      --color-glass-link: oklch(0.92 0.209 130);
       --background: var(--color-background);
       --foreground: var(--color-foreground);
       --surface: var(--color-surface);
@@ -299,8 +320,23 @@
       --settings-accent-communication: var(--color-settings-accent-communication);
       --settings-accent-safety: var(--color-settings-accent-safety);
       --settings-accent-data: var(--color-settings-accent-data);
+      --glass-ground: var(--color-glass-ground);
+      --glass-hi: var(--color-glass-hi);
+      --glass-edge: var(--color-glass-edge);
+      --glass-muted: var(--color-glass-muted);
+      --glass-danger: var(--color-glass-danger);
+      --glass-link: var(--color-glass-link);
       --field-border-width: 1px;
       --field-shadow: 0 0 0 0 transparent inset;
+      --glass-mix: 88%;
+      --glass-blur: 24px;
+      --glass-saturate: 1.5;
     }
   }
+}
+
+/* The floating tier's glass (docs/standards/ui.md 5e): the opaque ground and edge; GlassSurface blurs. */
+@utility glass {
+  background-color: var(--glass-ground);
+  border-color: var(--glass-edge);
 }

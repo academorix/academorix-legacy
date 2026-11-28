@@ -1038,6 +1038,13 @@ export const siteSettings = defineType({
             str("cardMoved", { description: "Tokens: {n} {m}" }),
             str("cardDrop", { description: "Tokens: {n} {m}" }),
             str("cardBack"),
+            str("owner", { description: "A board card's drawer: the owner field's label." }),
+            str("when", { description: "A board card's drawer: the date field's label." }),
+            str("status", { description: "A board card's drawer: the status field's label." }),
+            str("nextStep", { description: "A board card's drawer: the next step's label." }),
+            str("activity", { description: "A board card's drawer: the activity heading." }),
+            str("openRecord", { description: "A board card's drawer: its quiet action." }),
+            str("escKey", { description: "The keycap of a close that answers Escape." }),
           ],
           {
             title: "Product frames",

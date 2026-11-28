@@ -278,7 +278,7 @@ function ListLayout({
   return (
     <div className={clsx("space-y-4", className)} data-page-layout="list">
       <div
-        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-[var(--frame-x,0px)] border-b border-separator bg-background/90 px-[var(--frame-x,0px)] py-2.5 backdrop-blur"
+        className="sticky top-[calc(3.5rem+env(safe-area-inset-top))] z-10 -mx-[var(--frame-x,0px)] glass border-b px-[var(--frame-x,0px)] py-2.5"
         data-slot="page-toolbar"
       >
         <div className="flex flex-wrap items-center gap-x-3 gap-y-2">

@@ -398,7 +398,7 @@ export function CommandCenter({ isOpen, onOpenChange, ...handlers }: CommandCent
       className={
         sheet
           ? "flex h-full min-h-0 flex-col !max-h-none !max-w-none rounded-none bg-transparent shadow-none"
-          : "max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"
+          : "glass is-floating border max-sm:h-dvh max-sm:!max-h-none max-sm:w-screen max-sm:!max-w-none max-sm:rounded-none max-sm:pt-[env(safe-area-inset-top)] max-sm:flex max-sm:flex-col"
       }
     >
       <CommandUi.InputGroup aria-label={t("console.palette.search")}>

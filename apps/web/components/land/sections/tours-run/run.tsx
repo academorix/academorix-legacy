@@ -309,7 +309,8 @@ function Row({ row, site }: { row: RunRow; site: SectionProps<RunSplitSection>["
 export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
   const id = section.anchor ?? section._key;
   const rows = section.rows?.length ? section.rows : null;
-  const bleed = !rows && (section.scene ?? "bleed") === "bleed" && !section.card;
+  // a "bleed" scene draws bare in its column: the grey band is retired (the mockup system A2)
+  const plain = !rows && (section.scene ?? "bleed") === "bleed" && !section.card;
   const words = (
     <div className="mod-split-t">
       {section.eyebrow || section.status ? (
@@ -364,13 +365,13 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
     </ul>
   ) : section.shot ? (
     <div
-      className={cn("mod-split-s", bleed ? "is-bleed" : "is-tray")}
+      className={cn("mod-split-s", plain ? "is-plain" : "is-tray")}
       {...motion("wipe", "live")}
       style={
         {
           "--wipe-bg": "var(--surface-secondary)",
           "--live-dur": "5000ms",
-          ...(section.sceneWidth && !bleed ? { maxWidth: section.sceneWidth } : {}),
+          ...(section.sceneWidth ? { maxWidth: section.sceneWidth } : {}),
         } as CSSProperties
       }
     >
@@ -393,7 +394,6 @@ export function RunSplit({ section, site }: SectionProps<RunSplitSection>) {
         "ld-sec mod-sec mod-split run-split",
         ANCHOR_CLASS,
         TONE[section.tone ?? "default"],
-        bleed && "is-bleed",
         rows && "has-rows",
       )}
       id={id}

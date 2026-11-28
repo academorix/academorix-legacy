@@ -1905,9 +1905,8 @@
       gap: 8px;
       min-height: 68px;
       padding: 10px var(--ld-gutter) 14px;
-      background: color-mix(in oklch, var(--background) 92%, transparent);
-      backdrop-filter: blur(16px);
-      border-top: 1px solid var(--separator);
+      border-top: 1px solid;
+      @apply glass;
     }
     .rs-sharebar .rs-sl {
       flex: 1 1 auto;

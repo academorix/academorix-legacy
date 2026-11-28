@@ -99,3 +99,9 @@
 :where(.lk-crop, .lk-phonecrop, .ro-art, .lk-lift) [data-ld-frame] {
   max-inline-size: none;
 }
+/* in a module figure, a split's scene or a story panel the frame stands on its column's START edge, the
+   caption's and the eyebrow's (the mockup system, A3: never wider than its column, on its edge), not
+   centred in a wider slot */
+:is(.mod-figure, .mod-split-s, .mod-case-s) [data-ld-frame] {
+  margin-inline: 0 auto;
+}

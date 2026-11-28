@@ -284,10 +284,7 @@ function TopBar({
         ? t("oversight.shell.collapseSidebar")
         : t("oversight.shell.expandSidebar");
   return (
-    <div
-      ref={barRef}
-      className="shell-bar bg-background/90 pt-[env(safe-area-inset-top)] backdrop-blur"
-    >
+    <div ref={barRef} className="shell-bar glass pt-[env(safe-area-inset-top)]">
       {/* Never two strips: no connection is the most severe and takes the place; while the set-up strip
           or that one shows, the beta notice is a chip in the bar. */}
       {offline ? (

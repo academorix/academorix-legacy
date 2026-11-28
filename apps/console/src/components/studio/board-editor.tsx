@@ -2476,6 +2476,7 @@ function BoardEditor({
           >
             {boardNode}
             <BoardOverlay
+              replaying={playing}
               zoomPercent={zoomPercent}
               onFit={() => canvas.current?.fit()}
               onZoom={(f) => canvas.current?.zoom(f)}

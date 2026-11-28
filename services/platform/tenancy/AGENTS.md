@@ -58,6 +58,13 @@
     returns (custom roles, direct grants). A reviewer adds a photo only for someone staff now.
   - Files leave only through `doomed_file_ids`: set in the same locked transaction that lets a
     file go, cleared per id once `files.removeOwnedFiles` confirmed it (strict for this purpose).
+  - SP-3 (ACA-1142, migration 70): the purge's delete-all runs with no transaction open; a short
+    transaction takes the row's `purge_lease` (15 minutes at most) and a second deletes the row under
+    it or gives it back; while it stands writes are refused (`tenancy_staff_photo_changed`) and a
+    return leaves `left_at`. Account erasure first records the user id in the global
+    `staff_photo_erased_users` (ids only): a reviewer add for an erased account is refused
+    (`tenancy_staff_photo_not_staff`) even while iam still lists their roles, and the sweep marks due
+    any row that appears for one.
     Never delete "every file of the staff record"; the sweep retries what failed (due today).
   - The purge claims a row under its lock and re-checks `left_at` there; the sweep first
     reconciles every academy's rows with iam (expired / started grants, lost events). A restore

@@ -301131,7 +301131,7 @@
      "rows"
     ]
    },
-   "source": "services/care/safety/console.ts:886"
+   "source": "services/care/safety/console.ts:887"
   },
   {
    "service": "safety",
@@ -301467,6 +301467,39 @@
             "byName"
            ],
            "name": "ConsentStateWire"
+          },
+          "ai_portrait": {
+           "type": "object",
+           "properties": {
+            "granted": {
+             "type": "boolean"
+            },
+            "at": {
+             "type": "string",
+             "nullable": true
+            },
+            "byName": {
+             "type": "string",
+             "nullable": true
+            },
+            "textVersion": {
+             "type": "string",
+             "nullable": true
+            },
+            "askAgain": {
+             "type": "boolean"
+            },
+            "graceUntil": {
+             "type": "string",
+             "nullable": true
+            }
+           },
+           "required": [
+            "granted",
+            "at",
+            "byName"
+           ],
+           "name": "ConsentStateWire"
           }
          },
          "required": [
@@ -301478,7 +301511,8 @@
           "ai",
           "video_analysis",
           "leaderboard_name",
-          "skills_challenges"
+          "skills_challenges",
+          "ai_portrait"
          ],
          "name": "ConsentSetWire"
         }
@@ -301629,6 +301663,21 @@
          "granted",
          "total"
         ]
+       },
+       "ai_portrait": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "number"
+         },
+         "total": {
+          "type": "number"
+         }
+        },
+        "required": [
+         "granted",
+         "total"
+        ]
        }
       },
       "required": [
@@ -301640,7 +301689,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "ai_portrait"
       ]
      }
     },
@@ -301680,7 +301730,7 @@
      "canReport"
     ]
    },
-   "source": "services/care/safety/console.ts:934"
+   "source": "services/care/safety/console.ts:935"
   },
   {
    "service": "safety",
@@ -301939,7 +301989,7 @@
      "incidents"
     ]
    },
-   "source": "services/care/safety/console.ts:953"
+   "source": "services/care/safety/console.ts:954"
   },
   {
    "service": "safety",
@@ -302803,6 +302853,39 @@
          "byName"
         ],
         "name": "ConsentStateWire"
+       },
+       "ai_portrait": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "boolean"
+         },
+         "at": {
+          "type": "string",
+          "nullable": true
+         },
+         "byName": {
+          "type": "string",
+          "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
+         },
+         "graceUntil": {
+          "type": "string",
+          "nullable": true
+         }
+        },
+        "required": [
+         "granted",
+         "at",
+         "byName"
+        ],
+        "name": "ConsentStateWire"
        }
       },
       "required": [
@@ -302814,7 +302897,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "ai_portrait"
       ],
       "name": "ConsentSetWire"
      },
@@ -303262,6 +303346,39 @@
          "byName"
         ],
         "name": "ConsentStateWire"
+       },
+       "ai_portrait": {
+        "type": "object",
+        "properties": {
+         "granted": {
+          "type": "boolean"
+         },
+         "at": {
+          "type": "string",
+          "nullable": true
+         },
+         "byName": {
+          "type": "string",
+          "nullable": true
+         },
+         "textVersion": {
+          "type": "string",
+          "nullable": true
+         },
+         "askAgain": {
+          "type": "boolean"
+         },
+         "graceUntil": {
+          "type": "string",
+          "nullable": true
+         }
+        },
+        "required": [
+         "granted",
+         "at",
+         "byName"
+        ],
+        "name": "ConsentStateWire"
        }
       },
       "required": [
@@ -303273,7 +303390,8 @@
        "ai",
        "video_analysis",
        "leaderboard_name",
-       "skills_challenges"
+       "skills_challenges",
+       "ai_portrait"
       ],
       "name": "ConsentSetWire"
      },
@@ -303945,7 +304063,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1506"
+   "source": "services/care/safety/console.ts:1507"
   },
   {
    "service": "safety",
@@ -304273,7 +304391,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1415"
+   "source": "services/care/safety/console.ts:1416"
   },
   {
    "service": "safety",
@@ -304601,7 +304719,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1383"
+   "source": "services/care/safety/console.ts:1384"
   },
   {
    "service": "safety",
@@ -305223,7 +305341,7 @@
      "broadcasts"
     ]
    },
-   "source": "services/care/safety/console.ts:1194"
+   "source": "services/care/safety/console.ts:1195"
   },
   {
    "service": "safety",
@@ -305588,7 +305706,7 @@
     ],
     "name": "EmergencyBroadcastWire"
    },
-   "source": "services/care/safety/console.ts:1261"
+   "source": "services/care/safety/console.ts:1262"
   },
   {
    "service": "safety",
@@ -305663,7 +305781,7 @@
      "candidates"
     ]
    },
-   "source": "services/care/safety/console.ts:1113"
+   "source": "services/care/safety/console.ts:1114"
   },
   {
    "service": "safety",
@@ -306458,7 +306576,7 @@
     ],
     "name": "IncidentWire"
    },
-   "source": "services/care/safety/console.ts:986"
+   "source": "services/care/safety/console.ts:987"
   },
   {
    "service": "safety",
@@ -356485,7 +356603,7 @@
      "missingStaffIds"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1201"
+   "source": "services/platform/tenancy/staff-photos.ts:1235"
   },
   {
    "service": "tenancy",
@@ -356525,7 +356643,7 @@
      "reconciled"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1600"
+   "source": "services/platform/tenancy/staff-photos.ts:1689"
   },
   {
    "service": "tenancy",
@@ -376688,7 +376806,7 @@
     ],
     "name": "StaffPhotoRowWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:854"
+   "source": "services/platform/tenancy/staff-photos.ts:889"
   },
   {
    "service": "tenancy",
@@ -376752,7 +376870,7 @@
      "photoFileId"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:988"
+   "source": "services/platform/tenancy/staff-photos.ts:1023"
   },
   {
    "service": "tenancy",
@@ -377287,7 +377405,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:756"
+   "source": "services/platform/tenancy/staff-photos.ts:791"
   },
   {
    "service": "tenancy",
@@ -377404,7 +377522,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:606"
+   "source": "services/platform/tenancy/staff-photos.ts:641"
   },
   {
    "service": "tenancy",
@@ -377541,7 +377659,7 @@
     ],
     "name": "MyStaffPhotoWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:620"
+   "source": "services/platform/tenancy/staff-photos.ts:655"
   },
   {
    "service": "tenancy",
@@ -377623,7 +377741,7 @@
      "cacheControl"
     ]
    },
-   "source": "services/platform/tenancy/staff-photos.ts:1143"
+   "source": "services/platform/tenancy/staff-photos.ts:1177"
   },
   {
    "service": "tenancy",
@@ -377820,7 +377938,7 @@
     ],
     "name": "StaffPhotoQueueWire"
    },
-   "source": "services/platform/tenancy/staff-photos.ts:825"
+   "source": "services/platform/tenancy/staff-photos.ts:860"
   },
   {
    "service": "tenancy",

@@ -20,7 +20,9 @@
  *    The must-fail case below proves the guard refuses each kind.
  *    Not words either: in a data module, a lowercase identifier the module itself declares as a
  *    member of a string-literal type (`type Team = "home" | "away"`, then `team: "home"`): it is a
- *    value of that type (a state, a kind), never shown. A word in such a type is still refused.
+ *    value of that type (a state, a kind), never shown. A word in such a type is still refused, and
+    so is such a value printed straight into visible text (a JSX child, a text attribute or a
+    template in one): it would show the identifier, untranslated (CTO ruling 6, round 5).
  * 3. The hero's working board (`hero-board*.tsx`, its data and words) is read through every
  *    dictionary with no word left in English, its short words in their console sense (the
  *    `context` rule of `translate.ts`), names in the dictionary's script, and it takes the page's
@@ -201,24 +203,10 @@ const inEveryDictionary = (text) => Object.values(DICTS).every((d) => Object.has
 /** A lowercase identifier ("home", "matchPrep"), the only kind of value a literal type excuses. */
 const IDENTIFIER = /^[a-z][a-zA-Z0-9]*$/;
 
-/**
- * The hard-coded English UI strings of one mockup component's source: `[{ line, text, why }]`.
- * `data` marks a data module (string properties are text unless technical, see the header).
- */
-export function hardCodedWords(fileName, source, { data = false } = {}) {
-  const sf = ts.createSourceFile(
-    fileName,
-    source,
-    ts.ScriptTarget.Latest,
-    true,
-    fileName.endsWith(".tsx") ? ts.ScriptKind.TSX : ts.ScriptKind.TS,
-  );
-  const out = [];
-  const add = (node, text, why) =>
-    out.push({ line: sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, text, why });
-  const literal = (n) =>
-    n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : null;
-  // the module's own string-literal type members (`type Team = "home" | "away"`): identifiers
+const literalOf = (n) =>
+  n && (ts.isStringLiteral(n) || ts.isNoSubstitutionTemplateLiteral(n)) ? n.text : null;
+/** The module's own string-literal type members (`type Team = "home" | "away"`): identifiers. */
+function declaredLiterals(sf) {
   const declared = new Set();
   const collect = (n) => {
     if (ts.isLiteralTypeNode(n) && ts.isStringLiteral(n.literal) && IDENTIFIER.test(n.literal.text))
@@ -226,16 +214,81 @@ export function hardCodedWords(fileName, source, { data = false } = {}) {
     ts.forEachChild(n, collect);
   };
   collect(sf);
+  return declared;
+}
+
+/**
+ * A program that type-checks `files` (path → source; a path not listed is read from disk), so the
+ * guard can ask the type of what a part prints. The web app's compiler options (its `@/` alias).
+ */
+export function mockupProgram(files) {
+  const config = ts.getParsedCommandLineOfConfigFile(
+    resolve(web, "tsconfig.json"),
+    {},
+    { ...ts.sys, onUnRecoverableConfigFileDiagnostic: () => {} },
+  );
+  const options = { ...config?.options, noEmit: true, incremental: false, skipLibCheck: true };
+  const host = ts.createCompilerHost(options, true);
+  const own = new Map([...files].map(([f, text]) => [resolve(web, f), text]));
+  const getSourceFile = host.getSourceFile.bind(host);
+  host.getSourceFile = (name, lang, ...rest) =>
+    own.has(name)
+      ? ts.createSourceFile(name, own.get(name), lang, true)
+      : getSourceFile(name, lang, ...rest);
+  const fileExists = host.fileExists.bind(host);
+  host.fileExists = (name) => own.has(name) || fileExists(name);
+  const readFile = host.readFile.bind(host);
+  host.readFile = (name) => own.get(name) ?? readFile(name);
+  return ts.createProgram([...own.keys()], options, host);
+}
+
+/**
+ * The hard-coded English UI strings of one mockup component's source: `[{ line, text, why }]`.
+ * `data` marks a data module (string properties are text unless technical, see the header).
+ * `program` type-checks the file (`mockupProgram`): a value of a string-literal type is an identifier,
+ * so one printed straight into visible text (a JSX child, a text attribute) is refused.
+ */
+export function hardCodedWords(fileName, source, { data = false, program } = {}) {
+  const typed = program ?? mockupProgram(new Map([[fileName, source]]));
+  const sf = typed.getSourceFile(resolve(web, fileName));
+  const checker = typed.getTypeChecker();
+  const out = [];
+  const add = (node, text, why) =>
+    out.push({ line: sf.getLineAndCharacterOfPosition(node.getStart()).line + 1, text, why });
+  const literal = literalOf;
+  const declared = declaredLiterals(sf);
+  /** Whether an expression's type is a string-literal type of identifiers (`"home" | "away"`). */
+  const literalTyped = (e) => {
+    const type = checker.getTypeAtLocation(e);
+    const parts = type.isUnion() ? type.types : [type];
+    return parts.every((t) => t.isStringLiteral() && IDENTIFIER.test(t.value));
+  };
+  /** A literal-type value printed as it is, or inside a template: the printed expression. */
+  const printsIdentifier = (e) => {
+    if (!e || literal(e) !== null) return null;
+    if (ts.isTemplateExpression(e)) {
+      for (const span of e.templateSpans) {
+        const hit = printsIdentifier(span.expression);
+        if (hit) return hit;
+      }
+      return null;
+    }
+    return literalTyped(e) ? e.getText(sf) : null;
+  };
   const visit = (n) => {
     if (ts.isJsxText(n) && isUiWords(n.text)) add(n, n.text.trim(), "JSX text");
     if (ts.isJsxAttribute(n) && TEXT_ATTRS.has(n.name.getText(sf)) && n.initializer) {
       const init = n.initializer;
       const text = literal(init) ?? (ts.isJsxExpression(init) ? literal(init.expression) : null);
       if (text !== null && isUiWords(text)) add(n, text, `${n.name.getText(sf)} literal`);
+      const shown = ts.isJsxExpression(init) ? printsIdentifier(init.expression) : null;
+      if (shown) add(n, shown, `${n.name.getText(sf)} prints a literal-type value`);
     }
     if (ts.isJsxExpression(n) && (ts.isJsxElement(n.parent) || ts.isJsxFragment(n.parent))) {
       const text = literal(n.expression);
       if (text !== null && isUiWords(text)) add(n, text, "JSX child literal");
+      const shown = printsIdentifier(n.expression);
+      if (shown) add(n, shown, "JSX child prints a literal-type value");
     }
     if (data && ts.isPropertyAssignment(n)) {
       const text = literal(n.initializer);
@@ -335,6 +388,52 @@ describe("the guard: no hard-coded English in a mockup component", () => {
     );
   });
 
+  it("refuses a literal-type value printed straight into visible text (must fail)", () => {
+    const tsx = [
+      'type Team = "zzhome" | "zzaway";',
+      'const ROWS: { team: Team; label: string }[] = [{ team: "zzhome", label: "x" }];',
+      "export function Board() {",
+      "  return (",
+      "    <ul>",
+      "      {ROWS.map((r) => (",
+      "        <li key={r.team} data-team={r.team} title={r.team}>",
+      "          {r.team}",
+      "          {`${r.label} · ${r.team}`}",
+      "          {r.label}",
+      "        </li>",
+      "      ))}",
+      "    </ul>",
+      "  );",
+      "}",
+    ].join("\n");
+    assert.deepEqual(
+      hardCodedWords("fixture-typed.tsx", tsx).map((v) => [v.line, v.text, v.why]),
+      [
+        [7, "r.team", "title prints a literal-type value"],
+        [8, "r.team", "JSX child prints a literal-type value"],
+        [9, "r.team", "JSX child prints a literal-type value"],
+      ],
+      "a key or data attribute may carry it; visible text and a title may not",
+    );
+    const program = mockupProgram(
+      new Map([
+        [
+          "scripts/fixture-data.ts",
+          'export type Team = "zzhome" | "zzaway";\nexport const ROWS: { team: Team; note: string }[] = [{ team: "zzhome", note: "n" }];',
+        ],
+        [
+          "scripts/fixture-part.tsx",
+          'import { ROWS } from "./fixture-data";\nexport const Chip = () => <b>{ROWS[0].team}{ROWS[0].note}</b>;',
+        ],
+      ]),
+    );
+    assert.deepEqual(
+      hardCodedWords("scripts/fixture-part.tsx", "", { program }).map((v) => v.text),
+      ["ROWS[0].team"],
+      "a literal type from another module counts too; a string does not",
+    );
+  });
+
   it("covers the whole sidekick section: every file of its folder and its copy modules", () => {
     for (const f of [
       "copy.ts",
@@ -356,9 +455,11 @@ describe("the guard: no hard-coded English in a mockup component", () => {
     ]);
   });
 
+  // one program for every mockup, so a part's printed values are read with their types
+  const program = mockupProgram(new Map(MOCKUPS.map((f) => [f, read(f)])));
   for (const file of MOCKUPS) {
     it(`${file} holds no hard-coded English UI string`, () => {
-      const found = hardCodedWords(file, read(file), { data: file.endsWith(".ts") });
+      const found = hardCodedWords(file, read(file), { data: file.endsWith(".ts"), program });
       assert.deepEqual(
         found.map((v) => `${file}:${v.line} ${v.why}: "${v.text}"`),
         [],

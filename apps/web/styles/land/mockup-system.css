@@ -10,13 +10,16 @@
      1. ONE shadow, on the floating tier only (`--overlay-shadow`: the ring and one soft drop);
      2. one surface: every panel a screen stands on is the frame ground, with no dot grid;
      3. no fade: a screen the board cuts ends on its own edge;
-     4. one media height per row of figures, the captions on one line.
+     4. one media height per row of figures, the captions on one line;
+     5. a card whole in its panel: a figure's card is never cut at its foot or its end (round 4).
    ════════════════════════════════════════════════════════════════════════════════════════════════════ */
 
 /* ── 1 · one shadow, on the floating tier only ───────────────────────────────────────────────────── */
-/* The lifted parts of a hero, a split scene and a sample case: cards, chips, pills, toasts and the
-   windows that stand on the scene. */
-:is(.mod-hero, .mod-split-s, .tg-split-s, .mod-case-s)
+/* The lifted parts of a hero, a split scene, a sample case and a figure's tray: cards, chips, pills,
+   toasts, the windows that stand on the scene, and a tray's card (`.br-crop`). The floating tier
+   reaches 28 px below a part (8 px down, 24 px blur, -4 px spread), so a card with that much of its
+   panel round it keeps its whole shadow (round 4: the capture's 96 px drop was cut by the panel). */
+:is(.mod-hero, .mod-split-s, .tg-split-s, .mod-case-s, .mod-tray)
   :is(.axl, .axl.axb)
   :is(
     .hx-card,
@@ -35,15 +38,23 @@
     .ap-shelf,
     .ap-inv,
     .fr-browser,
-    .fr-window
+    .fr-window,
+    .br-crop
   ) {
   box-shadow: var(--overlay-shadow);
 }
 /* a window inside a lifted part is drawn by the part: no second shadow under the first */
-:is(.mod-hero, .mod-split-s, .tg-split-s, .mod-case-s)
+:is(.mod-hero, .mod-split-s, .tg-split-s, .mod-case-s, .mod-tray)
   :is(.axl, .axl.axb)
   :is(.lh-win, .lh-card, .hx-card, .lk-lift)
   :is(.fr-browser, .fr-window) {
+  box-shadow: none;
+}
+/* a captured window that IS the screen of a site window (the console's billing and usage on the
+   pricing page, round 3 screenshot 396): the site's window is its edge, so the capture draws no edge,
+   corner or drop of its own inside it and the screen fills its frame */
+.ld-browser > .ld-screen :is(.axl, .axl.axb) :is(.fr-browser, .fr-window).fr-tray {
+  border-radius: 0;
   box-shadow: none;
 }
 /* no glow behind a hero's cards */
@@ -138,4 +149,36 @@
     [data-ld-frame]::after {
     content: none;
   }
+}
+
+/* ── 5 · a card whole in its panel ───────────────────────────────────────────────────────────────── */
+/* The Branches figures (owner, round 3, screenshots 406 to 408): the board pins each card to its
+   panel's start and top and lets it run off the end and the foot (`lk-flush-r lk-flush-b`), so the
+   card was cut at its bottom and right edges. Each card now stands whole in the middle of its panel,
+   all four corners round, drawn smaller where it is larger than the panel (`zoom`, so the panel
+   centres the size it shows): the settings cards (420 x 372 in a 384 x 400 panel) at 0.8, the safety
+   and cover cards (462 x 232 in 588 x 260) at 0.86. At least 28 px of panel stays round each card,
+   the reach of its one shadow (section 1). */
+[data-ld-frame] :is(.axl, .axl.axb) .br-mini.ctr {
+  justify-content: center;
+  align-items: center;
+  padding: 24px;
+}
+[data-ld-frame] :is(.axl, .axl.axb) .br-mini.ctr > .br-crop {
+  zoom: var(--ld-card-fit, 1);
+  border-radius: 14px !important;
+}
+[data-ld-frame][data-shot^="modules/branches-settings-"] {
+  --ld-card-fit: 0.8;
+}
+[data-ld-frame][data-shot^="modules/branches-rollups-"] {
+  --ld-card-fit: 0.86;
+}
+/* the transfer being approved (Branches, staff between branches): the board hangs it past the stage's
+   end and foot (396 x 330 at 251, 202 in a 473 x 520 stage); it moves 119 px in and is drawn at 0.8,
+   so it ends 24 px inside the end and 54 px above the foot */
+[data-ld-frame][data-shot="modules/branches-staff"] :is(.axl, .axl.axb) .br-over > :nth-child(2) {
+  translate: -119px 0;
+  scale: 0.8;
+  transform-origin: 0 0;
 }
